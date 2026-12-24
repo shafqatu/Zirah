@@ -47,6 +47,8 @@ class simple_decorator_t : public wf::custom_data_t
     void look_for_once();
     /** The words on the chip changed (zirah-decoration/once_label). */
     void relabel_once();
+    /** The Window word changed (zirah-decoration/menu_label): laid out and drawn again. */
+    void relabel_menu();
 };
 
 /** The program behind a window, also while the transaction that maps it is being made. */

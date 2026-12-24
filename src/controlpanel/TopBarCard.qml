@@ -375,8 +375,8 @@ Card {
                 columns: 2
                 columnSpacing: 24
                 Repeater {
-                    // (not Start and Power, which never move; not the app's menus until the bar has them)
-                    model: BarItems.startOwn.concat(BarItems.endOwn, BarItems.extras).filter(k => BarItems.pinned.indexOf(k) < 0 && k !== "menus")
+                    // (not Start and Power, which never move)
+                    model: BarItems.startOwn.concat(BarItems.endOwn, BarItems.extras).filter(k => BarItems.pinned.indexOf(k) < 0)
                     delegate: Item {
                         id: row
                         required property string modelData

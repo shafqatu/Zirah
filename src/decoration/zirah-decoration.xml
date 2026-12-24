@@ -13,6 +13,11 @@
 			<_short>Windows not to frame</_short>
 			<default>none</default>
 		</option>
+		<option name="menu_label" type="string">
+			<_short>The Window word after a frame's buttons</_short>
+			<_long>It opens the window's menu (the shell's Window card), as a right click on the title row does. The Zirah shell sets it in the person's language.</_long>
+			<default>Window</default>
+		</option>
 		<option name="once_label" type="string">
 			<_short>Words on the "Just this once" chip</_short>
 			<_long>On the title bar of a window opened just this once (src/once/CONTRACT.md). The Zirah shell sets them in the person's language.</_long>

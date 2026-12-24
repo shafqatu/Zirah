@@ -6,7 +6,8 @@
 //
 // ZIRAH_WEEKLY_SOURCES names a folder to read instead (tests and pictures):
 // net-2026-12-22.json, privacy-log.json, updates.json, backup-status.json,
-// now.json {now, used, total, health, versions, starts…}, coredump/ (crash files)
+// now.json {now, used, total, health, versions, starts…}, coredump/ (crash files),
+// doctor/checkups.json (Zirah Doctor's check-ups)
 // and diary.json (the diary's Week(), with its Settings() as "settings"; not there:
 // it doesn't answer). Nothing of the computer's is read then.
 #include "weekly.h"
@@ -42,6 +43,10 @@ public:
     int versions();
     void disk(qint64 *used, qint64 *total) const;
     QString health() const;
+    /** Zirah Doctor's monthly check-up made on this day ({} when none): what it found
+     *  that is still worth a look, {n, titles}. Doctor keeps it in
+     *  ~/.local/state/zirah/doctor/checkups.json (src/doctor/core/checkups.h). */
+    QJsonObject doctor(const QDate &day) const;
     /** What stopped by itself on this day: programs from systemd's crash files, and
      *  Windows apps from the locker diary, each from one place only. A Windows app
      *  leaves no file; Store apps and those of Linux boxes do, and the diary has their

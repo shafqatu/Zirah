@@ -29,7 +29,8 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: (current && current.title) ? current.title : qsTr("Terminal")
+    // A repair shop's Terminal (Lend it safely) is the shop's box, whatever runs in it
+    title: TerminalApp.shopBox ? qsTr("Terminal · the shop’s box") : (current && current.title) ? current.title : qsTr("Terminal")
 
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }
@@ -550,6 +551,7 @@ Window {
         helpAbout: "app:org.zirah.Terminal"
         menuKey: false
         closeKey: win.keysOf("closeWindow")
+        fullKey: win.keysOf("fullScreen")     // the title bar's F11 and Window › Enter Full Screen
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"),
                 { id: "tabs", title: qsTr("Tabs"), icon: "M3 6h7l2 3h9v10H3z" },
                 { id: "sides", title: qsTr("Sides"), icon: "M4 5h16v14H4z M12 5v14" },
@@ -617,7 +619,8 @@ Window {
         model: win.actions
         delegate: Shortcut {
             required property var modelData
-            sequences: Actions.keysOf(modelData, win.keyOverrides)
+            // Full screen is the title bar's (its key is commands.fullKey): one Shortcut, not two that clash
+            sequences: modelData.id === "fullScreen" ? [] : Actions.keysOf(modelData, win.keyOverrides)
             enabled: sequences.length > 0 && !confirm.visible && !saveDialog.visible && !pasteCard.visible && win.openTool !== "settings"
                      && (win.openTool !== "palette" || modelData.id === "palette")
             onActivated: win.run(modelData.id)
@@ -632,9 +635,10 @@ Window {
         property string keys: ""
         property bool on: false
         signal clicked()
-        readonly property color ink: win.t.titleClear ? win.t.winText : win.t.toolText
+        readonly property color ink: titleBar.ink
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        width: 28; height: 28
+        // (as high as the slim row allows)
+        width: 28; height: titleBar.controlHeight
         radius: win.t.appRadius > 0 ? 6 : 0
         color: on ? Qt.rgba(ink.r, ink.g, ink.b, 0.2) : tbMouse.containsMouse ? Qt.rgba(ink.r, ink.g, ink.b, 0.12) : "transparent"
         border.width: on && win.t.style === "mono" ? 1 : 0
@@ -977,7 +981,7 @@ Window {
         TitleBar {
             id: titleBar
             commands: commands
-            z: 5                      // its tooltips over the page
+            z: fullScreen ? 50 : 5    // its tooltips over the page
             width: parent.width
             title: win.title
             titleSlides: true
@@ -999,11 +1003,11 @@ Window {
                     readonly property var here: BoxFolders.boxes ? BoxFolders.here(win.current ? win.current.workingDirectory : "") : ({})
                     readonly property string box: here.box || ""
                     readonly property bool on: win.openTool === "box"
-                    readonly property color ink: win.t.titleClear ? win.t.winText : win.t.toolText
+                    readonly property color ink: titleBar.ink
                     // (a tab that is a shell inside a box, or another program, has no folder to choose for)
                     visible: BoxFolders.boxes.length > 0 && !(win.currentPane && win.currentPane.own)
                     anchors.verticalCenter: parent.verticalCenter
-                    width: boxRow.implicitWidth + 16; height: 28
+                    width: boxRow.implicitWidth + 16; height: titleBar.controlHeight
                     radius: win.t.appRadius > 0 ? 6 : 0
                     color: on ? Qt.rgba(ink.r, ink.g, ink.b, 0.2) : boxMouse.containsMouse ? Qt.rgba(ink.r, ink.g, ink.b, 0.12) : "transparent"
                     border.width: on && win.t.style === "mono" ? 1 : 0
@@ -1079,7 +1083,7 @@ Window {
                     width: 9; height: 18; color: "transparent"
                     Rectangle {
                         anchors.centerIn: parent; width: 1; height: parent.height
-                        color: win.t.titleClear ? win.t.winText : win.t.toolText; opacity: 0.25
+                        color: titleBar.ink; opacity: 0.25
                     }
                 }
                 ToolButton {
@@ -1096,9 +1100,9 @@ Window {
                 // New tab: the plus opens one; the arrow beside it, the profiles
                 Rectangle {
                     id: newTabButton
-                    readonly property color ink: win.t.titleClear ? win.t.winText : win.t.toolText
+                    readonly property color ink: titleBar.ink
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 44; height: 28
+                    width: 44; height: titleBar.controlHeight
                     radius: win.t.appRadius > 0 ? 6 : 0
                     color: menu.visible && menu.menuWidth === 320 ? Qt.rgba(ink.r, ink.g, ink.b, 0.2)
                          : (plusMouse.containsMouse || caretMouse.containsMouse) ? Qt.rgba(ink.r, ink.g, ink.b, 0.12) : "transparent"
@@ -1283,7 +1287,9 @@ Window {
 
                         // ---- the tree of sides
                         function makePane(directory, command) {
-                            const p = paneComponent.createObject(paneOwner, { tab: tabPage, startDir: directory || "", startCmd: command || [] })
+                            // (a repair shop's new side opens in the shop's box: TerminalApp.shopBox)
+                            const cmd = command && command.length ? command : TerminalApp.shopBox ? TerminalApp.shopCommand : []
+                            const p = paneComponent.createObject(paneOwner, { tab: tabPage, startDir: directory || "", startCmd: cmd })
                             p.parent = paneArea
                             return p
                         }

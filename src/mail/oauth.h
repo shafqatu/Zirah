@@ -20,7 +20,15 @@ struct Tokens
     qint64 expiresAt = 0;          // seconds since the epoch
     QString error;                 // for the person
     bool signInAgain = false;      // the provider refused the refresh token
+    QString scope;                 // what the provider says it granted (for the journal)
+    QString serverWords;           // the provider's own error and description (for the journal)
+    QString signedInAs;            // the account the provider's page signed in, as an address (Microsoft's id_token)
 };
+
+/** The address in an OpenID id_token (from the token endpoint, over TLS, so
+ *  as the provider sent it): preferred_username, or email when that isn't an
+ *  address (a phone number). Empty when there's none. */
+QString idTokenName(const QString &idToken);
 
 class OAuthFlow : public QObject
 {

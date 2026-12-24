@@ -11,6 +11,7 @@
  "%1 less than last week@@data on a disk": "O %1 menej ako minulý týždeň",
  "%1 listened to the microphone for the first time": "Aplikácia %1 prvýkrát použila mikrofón",
  "%1 more than last week@@data on a disk": "O %1 viac ako minulý týždeň",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "Používateľ %2 povolil %1 z nich, len pre to požičanie",
  "%1 sent@@data": "Odoslané: %1",
  "%1 stopped by itself %Ln times": [
   "Aplikácia %1 sa sama zastavila %Ln raz",
@@ -27,7 +28,7 @@
  "%1 went online@@how much data": "%1 išlo na internet",
  "%1 · once a week@@Week 52 · …": "%1 · raz týždenne",
  "%1 · only on Mondays@@Week 52 · …": "%1 · len v pondelok",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — Opýtať sa Profesora",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — Týždenný report",
  "%1, %2, since %3@@a company; in a country; a day": "%1, %2, od %3",
  "%1, in %Ln countries@@data": [
   "%1, %Ln krajina",
@@ -37,6 +38,7 @@
  "%1, in 1 country@@data": "%1, 1 krajina",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, od %2.",
  "%1, since %2@@a company; a day": "%1, od %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Doktor ukáže každú s jednou opravou.",
  "%Ln ad and tracking companies": [
   "%Ln reklamná a sledovacia firma",
   "%Ln reklamné a sledovacie firmy",
@@ -72,6 +74,11 @@
   "%Ln dni zo 7",
   "%Ln dní zo 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "Počas požičania bolo pripojené %Ln zariadenie",
+  "Počas požičania boli pripojené %Ln zariadenia",
+  "Počas požičania bolo pripojených %Ln zariadení"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln nové miesto",
   "%Ln nové miesta",
@@ -87,10 +94,20 @@
   "Z ostatných nepoznáme %Ln.",
   "Z ostatných nepoznáme %Ln."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "Bol otvorený %Ln z vašich súborov. Ktorý, uvádza správa.",
+  "Boli otvorené %Ln z vašich súborov. Ktoré, uvádza správa.",
+  "Bolo otvorených %Ln z vašich súborov. Ktoré, uvádza správa."
+ ],
  "%Ln older versions kept.": [
   "Uchovaná %Ln staršia verzia.",
   "Uchované %Ln staršie verzie.",
   "Uchovaných %Ln starších verzií."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "Počas požičania bol pripojený %Ln USB kľúč",
+  "Počas požičania boli pripojené %Ln USB kľúče",
+  "Počas požičania bolo pripojených %Ln USB kľúčov"
  ],
  "%Ln tries stopped": [
   "%Ln pokus zastavený",
@@ -117,8 +134,11 @@
  "1 app was updated@@a short title": "Aktualizovaná 1 aplikácia",
  "1 app went online.": "1 aplikácia išla online.",
  "1 app went online@@a short title": "1 aplikácia išla online",
+ "1 device was plugged in while it was lent": "Počas požičania bolo pripojené 1 zariadenie",
  "1 new place@@that an app went to": "1 nové miesto",
+ "1 of your files was opened. The note says which.": "Bol otvorený 1 z vašich súborov. Ktorý, uvádza správa.",
  "1 older version kept.": "Uchovaná 1 staršia verzia.",
+ "1 stick was plugged in while it was lent": "Počas požičania bol pripojený 1 USB kľúč",
  "1 try stopped": "1 pokus zastavený",
  "1 try to follow you was stopped.": "Zastavený 1 pokus o sledovanie.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Hovor v aplikácii %1 dňa %2, %3.",
@@ -133,6 +153,7 @@
  "A year of weeks": "Rok týždňov",
  "About week %1": "Okolo týždňa %1",
  "Adds it up": "Sčítava",
+ "Allowed by %1 for that lending only@@the borrower's name": "Povolené používateľom %1 len pre to požičanie",
  "An address without a name": "Adresa bez mena",
  "An update on %1 didn’t start, so the version before came back.": "Aktualizácia z %1 sa nespustila, a tak sa vrátila predchádzajúca verzia.",
  "An update to Zirah didn’t start": "Aktualizácia Zirahu sa nespustila",
@@ -179,6 +200,7 @@
  "Four lines at the top right. The whole report if you want it.": "Štyri riadky vpravo hore. Celá správa, ak ju chcete.",
  "From Backup@@where a record comes from: Zirah Backup": "Zo Zálohovania",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Z Konzoly a z denníka",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Z aplikácie Zirah Doktor, keď je zapnutá",
  "Good afternoon.": "Dobré popoludnie.",
  "Good evening.": "Dobrý večer.",
  "Good morning.": "Dobré ráno.",
@@ -203,6 +225,7 @@
  "It only helps if you ask him about the report.": "Pomáha len vtedy, keď sa ho na správu opýtate.",
  "It shows its age@@a disk": "Má svoje roky",
  "It still works. Its page says what was found.": "Stále funguje. Na jeho stránke je, čo sa zistilo.",
+ "It wasn’t let in@@a USB stick": "Nebol povolený",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Chodila na %Ln miesto denne, do %1.",
   "Chodila na %Ln miesta denne, do %1.",
@@ -228,6 +251,14 @@
  "Kept 30 days": "Uchováva sa 30 dní",
  "Kept 8 days": "Uchováva sa 8 dní",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Uchováva sa rok, vo vašom domovskom priečinku. Po 30 dňoch zmiznú mená webov a zostanú počty.",
+ "Lent %Ln times: to %1.@@names": [
+  "Požičané %Ln-krát: %1.",
+  "Požičané %Ln-krát: %1.",
+  "Požičané %Ln-krát: %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Požičané raz: %1, čas: %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Požičané raz: %1, čas: %2",
+ "Lent to %1, for %2@@a name; how long": "Požičané: %1, čas: %2",
  "Let It Through Again": "Znova prepustiť",
  "Let it through again@@a site that's blocked": "Znova prepustiť",
  "Let through@@a site": "Prepustené",
@@ -262,6 +293,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Nikto tu nevie, čie je, a poslalo sa tam %1.",
  "Nobody here knows whose it is.@@a place": "Nikto tu nevie, čie je.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Nič z toho nikdy nebolo zapnuté.",
+ "None of them were let in@@USB sticks": "Žiadny nebol povolený",
  "None was stopped.@@places": "Žiadne nebolo zastavené.",
  "None went anywhere unusual.@@apps": "Žiadna nezamierila nikam neobvyklo.",
  "Not backed up on any day.": "Nezálohované žiadny deň.",
@@ -271,6 +303,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Pre správu sa teraz nič nepočíta. Týždne, ktoré máte, zostanú, kým nebudú staré rok.",
  "Nothing leaves": "Nič neodchádza",
  "Nothing new, nothing odd, nothing to do.": "Nič nové, nič čudné, nič na riešenie.",
+ "Nothing of yours was reached.": "K ničomu vášmu sa nikto nedostal.",
  "Nothing stopped": "Nič nebolo zastavené",
  "Nothing stopped by itself": "Nič sa samo nezastavilo",
  "On %1 it didn’t work.@@the backup": "Dňa %1 to nefungovalo.",
@@ -309,6 +342,7 @@
  "Open Updates…": "Otvoriť Aktualizácie…",
  "Open Week": "Otvoriť týždeň",
  "Open Week %1": "Otvoriť týždeň %1",
+ "Open Zirah Doctor…": "Otvoriť Zirah Doktor…",
  "Open week %1": "Otvoriť týždeň %1",
  "Personal › Notifications": "Osobné › Oznámenia",
  "Pick a week in Earlier Weeks first": "Najprv vyberte týždeň v Skorších týždňoch",
@@ -341,6 +375,7 @@
  "Site names go after 30 days. The counts stay.": "Mená webov zmiznú po 30 dňoch. Počty zostanú.",
  "Sites you opened": "Weby, ktoré ste otvorili",
  "Sites you opened in a browser": "Weby, ktoré ste otvorili v prehliadači",
+ "Six small records on this computer, added up once a week.": "Šesť malých záznamov v tomto počítači, sčítaných raz za týždeň.",
  "Space, disk health, apps that stopped": "Miesto, zdravie disku, aplikácie, ktoré sa zastavili",
  "Started %Ln times@@the computer": [
   "Spustené %Ln raz",
@@ -378,16 +413,36 @@
   "Mikrofón bol zapnutý %Ln ráz. Kamera nikdy."
  ],
  "The microphone was on once: %1.": "Mikrofón bol zapnutý raz: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Mesačná kontrola našla %Ln vec, ktorá stojí za pozornosť",
+  "Mesačná kontrola našla %Ln veci, ktoré stoja za pozornosť",
+  "Mesačná kontrola našla %Ln vecí, ktoré stoja za pozornosť"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Mesačná kontrola našla %Ln vec, ktorá stojí za pozornosť.",
+  "Mesačná kontrola našla %Ln veci, ktoré stoja za pozornosť.",
+  "Mesačná kontrola našla %Ln vecí, ktoré stoja za pozornosť."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Mesačná kontrola našla 1 vec, ktorá stojí za pozornosť",
+ "The monthly check-up found 1 thing worth a look.": "Mesačná kontrola našla 1 vec, ktorá stojí za pozornosť.",
  "The next one came on %1.@@a backup": "Ďalšia prebehla %1.",
+ "The note has something to look at.": "V správe je niečo na pozretie.",
  "The professor doesn’t write at the moment.": "Profesor teraz nepíše.",
  "The same company as the ones from before": "Tá istá firma ako tie predtým",
  "The taller the notebook, the more went online.": "Čím vyšší zošit, tým viac išlo na internet.",
  "The version before is in use": "Používa sa predchádzajúca verzia",
+ "The walls stopped %Ln tries.": [
+  "Múry zastavili %Ln pokus.",
+  "Múry zastavili %Ln pokusy.",
+  "Múry zastavili %Ln pokusov."
+ ],
+ "The walls stopped 1 try.": "Múry zastavili 1 pokus.",
  "The week %1 first listened to the microphone@@an app": "Týždeň, keď aplikácia %1 prvýkrát použila mikrofón",
  "The week %1 first used the camera@@an app": "Týždeň, keď aplikácia %1 prvýkrát použila kameru",
  "The week %1 kept stopping@@an app": "Týždeň, keď sa aplikácia %1 stále zastavovala",
  "The week %1 went to new places@@an app": "Týždeň, keď aplikácia %1 zamierila na nové miesta",
  "The week an update went back": "Týždeň, keď sa aktualizácia vrátila",
+ "The week of the monthly check-up": "Týždeň mesačnej kontroly",
  "The week the backup drive stayed in the drawer": "Týždeň, keď záložný disk zostal v zásuvke",
  "The week the disk filled up": "Týždeň, keď sa disk zaplnil",
  "The week the disk showed its age": "Týždeň, keď disk ukázal svoj vek",
@@ -408,6 +463,7 @@
  "What came, what went back": "Čo prišlo, čo sa vrátilo",
  "What changed, and if anything went back": "Čo sa zmenilo a či sa niečo vrátilo",
  "What is odd about %1?@@an app": "Čo je zvláštne na aplikácii %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Nálezy, ktoré stoja za pozornosť",
  "What others on this computer did": "Čo robili ostatní v tomto počítači",
  "What was stopped": "Čo bolo zastavené",
  "What you wrote, typed or said": "Čo ste napísali, naťukali alebo povedali",
@@ -425,6 +481,7 @@
  "Your mail server": "Váš poštový server",
  "Zirah Backup isn’t set up": "Zirah Zálohovanie nie je nastavené",
  "Zirah Backup isn’t set up.": "Zirah Zálohovanie nie je nastavené.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Doktor ich ukáže, každú s jednou opravou.",
  "Zirah and %Ln apps": [
   "Zirah a %Ln aplikácia",
   "Zirah a %Ln aplikácie",

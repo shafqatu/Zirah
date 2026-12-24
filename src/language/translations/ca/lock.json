@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "%1 demana més temps",
  "%1 from %2 · text hidden": "%1 de %2 · text amagat",
+ "%1 gave this computer back.": "%1 ha tornat aquest ordinador.",
+ "%1 lent this computer until %2.": "%1 ha prestat aquest ordinador fins a les %2.",
  "%1 notifications": "%1 notificacions",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Esperen aquí, bloquejades, fins que %3 decideixi.",
+ "%1’s things are kept": "Les coses de %1 es conserven",
+ "%n hours": [
+  "%n hora",
+  "%n hores"
+ ],
+ "%n items": [
+  "%n element",
+  "%n elements"
+ ],
+ "+1 hour": "+1 hora",
+ "+30 minutes": "+30 minuts",
  "1 notification": "1 notificació",
  "Alarm, ringing": "Alarma, sonant",
+ "Ask %1 for more time": "Demana més temps a %1",
+ "Back to %1’s desktop": "Torna a l’escriptori de %1",
  "Darkens the background behind text": "Enfosqueix el fons darrere del text",
+ "Give %1 more time": "Dona més temps a %1",
+ "Give %1 more time…": "Dona més temps a %1…",
+ "Give more time": "Dona més temps",
+ "Given back": "Tornat",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Lliureu-lo sense desbloquejar-lo abans. La targeta següent demana la vostra contrasenya, de manera que només vós el podeu prestar, i només vós el podeu recuperar.",
+ "Lend…": "Presta…",
+ "Lent %1 – %2 · %3": "Prestat %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Prestat a %1 · queda %n min",
+  "Prestat a %1 · queden %n min"
+ ],
+ "Lent to %1 · given back": "Prestat a %1 · tornat",
  "Makes this screen easier to read": "Facilita la lectura d’aquesta pantalla",
  "Next way to type: %1": "Següent forma d’escriure: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "No cal contrasenya per posposar o aturar una alarma. No s’obre res més.",
+ "Only %1’s password ends the lending, or gives more time.": "Només la contrasenya de %1 acaba el préstec o dona més temps.",
  "Restart now? Apps that are open lose what isn’t saved.": "Voleu reiniciar ara? Les aplicacions obertes perdran el que no s’hagi desat.",
  "Shut Down": "Apaga",
  "Shut down now? Apps that are open lose what isn’t saved.": "Voleu apagar ara? Les aplicacions obertes perdran el que no s’hagi desat.",
  "Someone is connected from another computer: type your password.": "Algú està connectat des d’un altre ordinador: escriviu la contrasenya.",
+ "Starting %1’s desktop…": "S’està iniciant l’escriptori de %1…",
+ "Taking it back from %1": "Recuperar l’ordinador de %1",
+ "That isn’t the PIN. Try again.": "No és el PIN. Torneu-ho a provar.",
+ "Then the computer goes back to %1.": "Després l’ordinador torna a %1.",
  "Timer, ringing": "Temporitzador, sonant",
- "Type your password to unlock": "Escriviu la contrasenya per desbloquejar"
+ "Type your PIN to unlock": "Escriviu el PIN per desbloquejar",
+ "Type your password only here, on your own screen — never on %1’s": "Escriviu la contrasenya només aquí, a la vostra pantalla — mai a la de %1",
+ "Type your password to lend this computer": "Escriviu la vostra contrasenya per prestar aquest ordinador",
+ "Type your password to unlock": "Escriviu la contrasenya per desbloquejar",
+ "Your apps are waiting, locked": "Les vostres aplicacions esperen, bloquejades",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "La vostra contrasenya torna a desbloquejar el clauer, així que aquí no n’hi ha prou amb l’empremta."
 }

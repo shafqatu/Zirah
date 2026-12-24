@@ -42,6 +42,10 @@ Item {
     Popup { id: p41; name: "once";    edge: "right"; margin: 200; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p41)
         onOpenChanged: if (open && Once.pill.width > 0) Layer.setMargins(p41, 4, Math.max(6, Math.min(Math.round(bar.width - Once.pill.x - Once.pill.width), bar.width - width - 6)), 0, 0)
         OnceList {} }
+    // A sign-in coming back to a Linux box: the card under the bar's light (SignInPanel.qml),
+    // and which box a link of a box app's own kind goes to, when two could take it (BoxLinkAsk.qml)
+    Popup { id: p43; name: "signin";  edge: "right"; margin: 200; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p43); SignInPanel {} }
+    Lazy { when: (SignIns.which.id || "") !== ""; sourceComponent: Component { BoxLinkAsk { id: boxLinkAsk; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(boxLinkAsk) } } }
     // Travel mode: the card under the bar's suitcase (TravelPanel.qml), which it stays under
     Popup { id: p42; name: "travel";  edge: "right"; margin: 200; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p42)
         onOpenChanged: if (open && TravelGuard.pill.width > 0) Layer.setMargins(p42, 4, Math.max(6, Math.min(Math.round(bar.width - TravelGuard.pill.x - TravelGuard.pill.width - 275), bar.width - width - 6)), 0, 0)
@@ -51,10 +55,12 @@ Item {
     Popup { id: p32; name: "timers";  edge: "right"; margin: 220; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p32); TimersPanel {} }
     Lazy { when: Clocks.timerRings.length > 0; sourceComponent: Component { TimerBanner { id: timerBanner; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(timerBanner) } } }
     Lazy { when: Clocks.alarmRing.key !== undefined; sourceComponent: Component { AlarmCard { id: alarmCard; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(alarmCard) } } }
+    // Zirah Workflows: the panel under the bar's workflow pill (WorkflowsPanel.qml, workflowbridge.h)
+    Popup { id: p70; name: "workflows"; edge: "right"; margin: 220; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p70); WorkflowsPanel {} }
     // The professor's card under his face in the top bar (ProfessorPanel.qml): the
     // one door to Zirah Help and the AI on this computer
     Popup { id: p50; name: "professor"; edge: "right"; margin: 14; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p50); ProfessorPanel {} }
-    Popup { id: p9; name: "appmenu";  edge: "left";  margin: 72;  screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p9); AppMenu {} }
+    Popup { id: p9; name: "windowmenu"; edge: "left"; margin: 72;  screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p9); WindowMenu {} }
     // A right click on the top bar (BarMenu.qml), under the pointer; and arranging the bar on
     // the bar itself, with its shelf, then "Your top bar is saved" with Undo (ArrangeBar.qml)
     Popup { id: p13; name: "barmenu"; edge: "right"; margin: 6;   screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p13); BarMenu {} }
@@ -101,6 +107,8 @@ Item {
     Lazy { when: FriendHelp.live; sourceComponent: Component { FriendHost { host: parts.host } } }
     // Logging out: Zirah's lit steel over everything until the session ends
     Lazy { when: Shell.leaving; sourceComponent: Component { GoodbyeScreen { id: goodbye; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(goodbye) } } }
+    // Lend it safely (lendshell.h): the Lend sheet, Switching, the note; Hello, the Lent tag and card
+    Lazy { when: LendDesk.wanted; sourceComponent: Component { LendParts { host: parts.host } } }
     // Dialogs (uninstall, administrator's password) and the app menus, above everything
     Overlay { id: overlay; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(overlay) }
 }

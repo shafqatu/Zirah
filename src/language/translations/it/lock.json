@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "%1 chiede più tempo",
  "%1 from %2 · text hidden": "%1 da %2 · testo nascosto",
+ "%1 gave this computer back.": "%1 ha restituito questo computer.",
+ "%1 lent this computer until %2.": "%1 ha prestato questo computer fino alle %2.",
  "%1 notifications": "%1 notifiche",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Aspettano qui, bloccate, finché %3 non decide.",
+ "%1’s things are kept": "Le cose di %1 sono conservate",
+ "%n hours": [
+  "%n ora",
+  "%n ore"
+ ],
+ "%n items": [
+  "%n elemento",
+  "%n elementi"
+ ],
+ "+1 hour": "+1 ora",
+ "+30 minutes": "+30 minuti",
  "1 notification": "1 notifica",
  "Alarm, ringing": "Sveglia, in suoneria",
+ "Ask %1 for more time": "Chiedi più tempo a %1",
+ "Back to %1’s desktop": "Torna al desktop di %1",
  "Darkens the background behind text": "Scurisce lo sfondo dietro il testo",
+ "Give %1 more time": "Concedi più tempo a %1",
+ "Give %1 more time…": "Concedi più tempo a %1…",
+ "Give more time": "Concedi più tempo",
+ "Given back": "Restituito",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Consegnalo senza sbloccarlo prima. La scheda successiva chiede la tua password, così solo tu puoi prestarlo, e solo tu puoi riprenderlo.",
+ "Lend…": "Presta…",
+ "Lent %1 – %2 · %3": "Prestato %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Prestato a %1 · manca %n min",
+  "Prestato a %1 · mancano %n min"
+ ],
+ "Lent to %1 · given back": "Prestato a %1 · restituito",
  "Makes this screen easier to read": "Rende questa schermata più facile da leggere",
  "Next way to type: %1": "Prossimo metodo di digitazione: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Non serve la password per posticipare o fermare una sveglia. Nient’altro si apre.",
+ "Only %1’s password ends the lending, or gives more time.": "Solo la password di %1 termina il prestito o concede più tempo.",
  "Restart now? Apps that are open lose what isn’t saved.": "Riavviare ora? Le app aperte perdono ciò che non è salvato.",
  "Shut Down": "Spegni",
  "Shut down now? Apps that are open lose what isn’t saved.": "Spegnere ora? Le app aperte perdono ciò che non è salvato.",
  "Someone is connected from another computer: type your password.": "Qualcuno è connesso da un altro computer: digita la password.",
+ "Starting %1’s desktop…": "Avvio del desktop di %1…",
+ "Taking it back from %1": "Riprendi il computer da %1",
+ "That isn’t the PIN. Try again.": "Non è il PIN. Riprova.",
+ "Then the computer goes back to %1.": "Poi il computer torna a %1.",
  "Timer, ringing": "Timer, in suoneria",
- "Type your password to unlock": "Digita la password per sbloccare"
+ "Type your PIN to unlock": "Digita il tuo PIN per sbloccare",
+ "Type your password only here, on your own screen — never on %1’s": "Digita la tua password solo qui, sul tuo schermo — mai su quello di %1",
+ "Type your password to lend this computer": "Digita la tua password per prestare questo computer",
+ "Type your password to unlock": "Digita la password per sbloccare",
+ "Your apps are waiting, locked": "Le tue app aspettano, bloccate",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "La tua password sblocca di nuovo il portachiavi, quindi qui l’impronta non basta."
 }

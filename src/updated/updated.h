@@ -127,6 +127,10 @@ public slots:
     // System add-ons: what this computer has and could have, as a JSON array
     // (anyone may ask; see docs/design.md for the keys)
     QString Addons();
+    // The same for the add-ons named (at most 64), hidden ones too, which
+    // Addons() leaves out until they're here: a language's pack before it
+    // comes (its size, and how far its download is). Anyone may ask.
+    QString AddonsNamed(const QStringList &names);
     // Download the add-on for the running version (and for an update that's
     // waiting); it comes in at the next restart. An administrator's password.
     void InstallAddon(const QString &name);
@@ -165,6 +169,7 @@ private:
     void runCheck(bool manual);
     void fetchInfo(const QString &version);
     void fetchAddonInfo(const QString &version);
+    static bool lentNow();
     // Files the channel lists in its SHA256SUMS, once both its signatures
     // check out (GnuPG and ML-DSA); failed(why) when something didn't
     void fetchListed(const QStringList &names, const std::function<void(const QString &, const QByteArray &)> &done,

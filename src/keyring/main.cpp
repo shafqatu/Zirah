@@ -10,6 +10,7 @@
 //
 // The CLI never prints a secret unless asked with --show or --code, and those
 // go through the same re-ask prompt as the Passwords app.
+#include "boxbuses.h"
 #include "broker.h"
 #include "callers.h"
 #include "control.h"
@@ -161,6 +162,9 @@ int runDaemon(QCoreApplication &app)
 
     SecretService secrets(broker, bus);
     ZirahApi api(broker, bus);
+    // (each running Lockers box's own keyring, when zirah-box-doors asks: boxbuses.h)
+    BoxCompartments boxes(broker);
+    api.setBoxes(&boxes);
     if (!secrets.registerObject() || !api.registerObject()) {
         qCritical("zirah-keyring: couldn't register the objects on the session bus");
         return 1;

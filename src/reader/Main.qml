@@ -18,7 +18,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: libraryShown ? qsTr("Library — Zirah Reader") : pane ? qsTr("%1 — Zirah Reader").arg(pane.title) : "Zirah Reader"
+    title: libraryShown ? qsTr("Library — Zirah Reader") : pane ? qsTr("%1 — Zirah Reader").arg(pane.title) : qsTr("Zirah Reader")
 
     // The desktop's look, live
     Binding { target: Theme; property: "name"; value: Appearance.theme }
@@ -853,39 +853,42 @@ Window {
     Timer { id: noteTimer; interval: 3000; onTriggered: root.noteText = "" }
 
     // ---- keys -------------------------------------------------------------------------------------
+    // The keys run their entries in the list (commands.run), so a greyed entry's key does nothing:
+    // a document hidden under the library is left alone, and Markdown has no Save a Copy As….
+    // In Pages, Delete deletes the chosen pages (Delete Pages), as the grid's own key meant to.
     component Key: Shortcut { enabled: !root.modal && !root.typing }
-    Key { sequence: StandardKey.Open; onActivated: root.run("open") }
-    Key { sequence: StandardKey.Save; onActivated: root.run("save") }
-    Key { sequence: "Ctrl+Shift+S"; onActivated: root.run("saveAs") }
-    Key { sequence: StandardKey.Print; onActivated: root.run("print") }
-    Key { sequence: "Ctrl+W"; onActivated: root.run("close") }
-    Key { sequences: [StandardKey.Undo]; onActivated: root.run("undo") }
-    Key { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; onActivated: root.run("redo") }
-    Key { sequence: StandardKey.Find; onActivated: root.run("find") }
-    Key { sequence: "F3"; onActivated: root.run("findNext") }
-    Key { sequence: "Shift+F3"; onActivated: root.run("findPrevious") }
-    Key { sequences: [StandardKey.Copy]; onActivated: root.run("copy") }
-    Key { sequence: StandardKey.SelectAll; onActivated: root.run("selectAll") }
-    Key { sequences: [StandardKey.Delete, "Backspace"]; onActivated: root.run("delete") }
+    Key { sequence: StandardKey.Open; onActivated: commands.run("open") }
+    Key { sequence: StandardKey.Save; onActivated: commands.run("save") }
+    Key { sequence: "Ctrl+Shift+S"; onActivated: commands.run("saveAs") }
+    Key { sequence: StandardKey.Print; onActivated: commands.run("print") }
+    Key { sequence: "Ctrl+W"; onActivated: commands.run("close") }
+    Key { sequences: [StandardKey.Undo]; onActivated: commands.run("undo") }
+    Key { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; onActivated: commands.run("redo") }
+    Key { sequence: StandardKey.Find; onActivated: commands.run("find") }
+    Key { sequence: "F3"; onActivated: commands.run("findNext") }
+    Key { sequence: "Shift+F3"; onActivated: commands.run("findPrevious") }
+    Key { sequences: [StandardKey.Copy]; onActivated: commands.run("copy") }
+    Key { sequence: StandardKey.SelectAll; onActivated: commands.run("selectAll") }
+    Key { sequences: [StandardKey.Delete, "Backspace"]; onActivated: commands.run(root.mode === "pages" && root.shownPane && root.shownPane.grid ? "deletePage" : "delete") }
     Key { sequence: "Escape"; onActivated: root.run("escape") }
-    Key { sequences: ["Ctrl+=", "Ctrl++", StandardKey.ZoomIn]; onActivated: root.run("zoomIn") }
-    Key { sequences: ["Ctrl+-", StandardKey.ZoomOut]; onActivated: root.run("zoomOut") }
-    Key { sequence: "Ctrl+0"; onActivated: root.run("actualSize") }
-    Key { sequence: "Ctrl+Shift+L"; onActivated: root.run("straighten") }
-    Key { sequence: "Ctrl+9"; onActivated: root.run("fitWidth") }
-    Key { sequence: "Ctrl+Tab"; onActivated: root.run("nextTab") }
-    Key { sequence: "Ctrl+Shift+Tab"; onActivated: root.run("previousTab") }
-    Key { sequence: "PgDown"; onActivated: if (root.pane) root.pane.scrollPage(1) }
-    Key { sequence: "PgUp"; onActivated: if (root.pane) root.pane.scrollPage(-1) }
-    Key { sequence: "Space"; onActivated: if (root.pane) root.pane.scrollPage(1) }
-    Key { sequence: "Down"; onActivated: if (root.pane) root.pane.scrollLines(1) }
-    Key { sequence: "Up"; onActivated: if (root.pane) root.pane.scrollLines(-1) }
-    Key { sequence: "Home"; onActivated: root.run("firstPage") }
+    Key { sequences: ["Ctrl+=", "Ctrl++", StandardKey.ZoomIn]; onActivated: commands.run("zoomIn") }
+    Key { sequences: ["Ctrl+-", StandardKey.ZoomOut]; onActivated: commands.run("zoomOut") }
+    Key { sequence: "Ctrl+0"; onActivated: commands.run("actualSize") }
+    Key { sequence: "Ctrl+Shift+L"; onActivated: commands.run("straighten") }
+    Key { sequence: "Ctrl+9"; onActivated: commands.run("fitWidth") }
+    Key { sequence: "Ctrl+Tab"; onActivated: commands.run("nextTab") }
+    Key { sequence: "Ctrl+Shift+Tab"; onActivated: commands.run("previousTab") }
+    Key { sequence: "PgDown"; onActivated: if (root.shownPane) root.shownPane.scrollPage(1) }
+    Key { sequence: "PgUp"; onActivated: if (root.shownPane) root.shownPane.scrollPage(-1) }
+    Key { sequence: "Space"; onActivated: if (root.shownPane) root.shownPane.scrollPage(1) }
+    Key { sequence: "Down"; onActivated: if (root.shownPane) root.shownPane.scrollLines(1) }
+    Key { sequence: "Up"; onActivated: if (root.shownPane) root.shownPane.scrollLines(-1) }
+    Key { sequence: "Home"; onActivated: commands.run("firstPage") }
     // A book's pages turn with the arrows (and Space, Page Up and Page Down above)
     Key { sequence: "Left"; enabled: root.bookShown && !root.modal && !root.typing; onActivated: root.pane.scrollPage(-1) }
     Key { sequence: "Right"; enabled: root.bookShown && !root.modal && !root.typing; onActivated: root.pane.scrollPage(1) }
-    Key { sequence: "Ctrl+L"; onActivated: root.run("library") }
-    Key { sequence: "End"; onActivated: root.run("lastPage") }
+    Key { sequence: "Ctrl+L"; onActivated: commands.run("library") }
+    Key { sequence: "End"; onActivated: commands.run("lastPage") }
 
     // ---- window ----------------------------------------------------------------------------------------
     Item {
@@ -899,7 +902,7 @@ Window {
         TitleBar {
             id: titleBar
             width: parent.width
-            title: root.libraryShown ? qsTr("Library — Zirah Reader") : root.pane ? (root.pane.modified ? qsTr("%1 — Edited").arg(root.pane.title) : root.pane.title) : "Zirah Reader"
+            title: root.libraryShown ? qsTr("Library — Zirah Reader") : root.pane ? (root.pane.modified ? qsTr("%1 — Edited").arg(root.pane.title) : root.pane.title) : qsTr("Zirah Reader")
             clear: true
             active: root.active
             maximized: root.maximized

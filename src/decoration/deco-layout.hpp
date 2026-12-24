@@ -24,6 +24,8 @@ enum decoration_area_type_t
     DECORATION_AREA_RESIZE_RIGHT  = WLR_EDGE_RIGHT | DECORATION_AREA_RESIZE_BIT,
     DECORATION_AREA_RESIZE_TOP    = WLR_EDGE_TOP | DECORATION_AREA_RESIZE_BIT,
     DECORATION_AREA_RESIZE_BOTTOM = WLR_EDGE_BOTTOM | DECORATION_AREA_RESIZE_BIT,
+    /* The Window word after the buttons (drawn with the title) */
+    DECORATION_AREA_MENU          = (1 << 19),
 };
 
 /**
@@ -84,6 +86,8 @@ enum decoration_layout_action_t
     DECORATION_ACTION_CLOSE           = 3,
     DECORATION_ACTION_TOGGLE_MAXIMIZE = 4,
     DECORATION_ACTION_MINIMIZE        = 5,
+    /* The window's menu (the shell's Window card), at `at` */
+    DECORATION_ACTION_MENU            = 6,
 };
 
 /**
@@ -135,6 +139,8 @@ class decoration_layout_t
         decoration_layout_action_t action;
         /* For resizing action, determine the edges for resize request */
         uint32_t edges;
+        /* For the menu: where it opens, in the decoration's coordinates */
+        wf::point_t at{0, 0};
     };
 
     /** Handle motion event to (x, y) relative to the decoration */
@@ -153,6 +159,9 @@ class decoration_layout_t
      * Handle focus lost event.
      */
     void handle_focus_lost();
+
+    /** A right click: the window's menu at the pointer when it's on the title row. */
+    action_response_t handle_menu_click();
 
   private:
     const int titlebar_size;

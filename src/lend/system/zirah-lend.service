@@ -1,0 +1,30 @@
+[Unit]
+Description=Zirah: lend this computer safely
+Documentation=file:///usr/share/doc/zirah/design.md
+# Before the sign-in screen: after a cut while the computer was lent, the
+# borrower's space and walls are back and the sign-in screen offers only the
+# two ways in. After the swap part's start (which leaves a lent space alone)
+# and the firewall.
+Before=greetd.service
+# (and after the app firewall's engine, whose rules for a child go in at once)
+After=zirah-swap.service nftables.service usbguard.service opensnitch.service systemd-logind.service dbus.service local-fs.target
+Wants=dbus.service
+
+[Service]
+Type=dbus
+BusName=org.zirah.Lend
+ExecStart=/usr/libexec/zirah/zirah-lendd
+Restart=on-failure
+# It makes accounts, mounts and encrypts the borrower's space, puts up the
+# firewall's walls and reads the journal for what they stopped. Its own
+# files are 0700/0600; the status in /run/zirah is for everyone (0644).
+NoNewPrivileges=yes
+ProtectClock=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+# A password or a key in memory never goes into a core dump
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

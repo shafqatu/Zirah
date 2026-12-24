@@ -1,0 +1,17 @@
+#%PAM-1.0
+# The desktop of someone this computer is lent to (zirah-lent-session@.service,
+# src/lend). zirah-lendd starts it, at the owner's word, so nobody is asked
+# for anything here; only the lent accounts (group zirah-lent) pass.
+auth     requisite  pam_succeed_if.so quiet user ingroup zirah-lent
+auth     required   pam_permit.so
+account  requisite  pam_succeed_if.so quiet user ingroup zirah-lent
+@include common-account
+
+session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux.so close
+session    required   pam_loginuid.so
+session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux.so open
+session    required   pam_env.so readenv=1
+session    required   pam_env.so readenv=1 envfile=/etc/default/locale
+session    required   pam_limits.so
+session    optional   pam_keyinit.so force revoke
+@include common-session

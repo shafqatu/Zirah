@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Zirah
-Description=Zirah startup screen: the steel-and-gold vault door, a blocks progress bar and what is starting, on brushed steel.
+Description=Zirah startup screen: the crest (the round steel shield with the helmet), its field shining, a blocks progress bar and what is starting, on pale brushed steel.
 ModuleName=script
 
 [script]

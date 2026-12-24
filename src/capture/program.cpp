@@ -212,8 +212,11 @@ std::string sessionCompositor(int fd)
     free(session);
     free(mine);
     if (!active) return "the compositor's login session isn't this person's, or isn't the one in use";
+    // (a lent desktop's Wayfire is its session's leader itself: zirah-session
+    // becomes it, src/lend/system/zirah-lent-session@.service)
     const pid_t up = zirah_trust::parent_of(cred.pid);
-    if (up != leader && (up <= 1 || zirah_trust::parent_of(up) != leader)) return "the compositor wasn't started by the login session";
+    if (cred.pid != leader && up != leader && (up <= 1 || zirah_trust::parent_of(up) != leader))
+        return "the compositor wasn't started by the login session";
     if (!same) return "this program isn't in the compositor's login session";
     return {};
 }

@@ -62,6 +62,13 @@ Rectangle {
     }
     function nodeOf(id) { return editor.nodes.find((x) => x.id === id) }
     function outY(n, out) { return n && n.outs[out] ? n.outs[out].y : 54 }
+    // Where a wire leaves a box: its plug on the right, or the red "didn't
+    // work" plug under it (kErrPort, 9)
+    readonly property int errPort: 9
+    function outPoint(id, out) {
+        const q = posOf(id)
+        return out === errPort ? Qt.point(q.x + boxW / 2, q.y + boxH) : Qt.point(q.x + boxW, q.y + outY(nodeOf(id), out))
+    }
 
     // ---- what a try or a run says about each box -------------------------------------------------
     readonly property string mode: app.under === "try" ? "try" : app.under === "run" && app.shownRun ? "run" : ""
@@ -87,6 +94,7 @@ Rectangle {
             if (!r.in && !(n && n.isStart)) return { text: qsTr("Nothing reached it"), tone: "none" }
             if (n && n.isIf) return { text: qsTr("%1 yes, %2 no").arg(r.out).arg(r.no), tone: "ok" }
             if (n && n.isStart) return { text: Workflows.kindWords(n.kindOut, r.in), tone: "ok" }
+            if ((r.failed || 0) > 0) return { text: r.out ? qsTr("%1 done, %2 didn’t").arg(r.out).arg(r.failed) : qsTr("%1 didn’t work").arg(r.failed), tone: "warn" }
             return { text: qsTr("All %1 · %2").arg(r.out).arg(r.ms < 1000 ? qsTr("<1 s") : Math.round(r.ms / 1000) + " s"), tone: "ok" }
         }
         return null
@@ -104,7 +112,7 @@ Rectangle {
         if (mode !== "run") return ""
         const r = (app.shownRun.nodes || {})[w.from]
         if (!r) return ""
-        return String(w.out === 1 ? r.no : r.out)
+        return String(w.out === errPort ? (r.failed || 0) : w.out === 1 ? r.no : r.out)
     }
 
     // ---- drawing a wire ------------------------------------------------------------------------------
@@ -127,9 +135,9 @@ Rectangle {
     }
     function beginWire(n, out) {
         if (editor.viewOnly) return
-        const q = posOf(n.id)
+        const p = outPoint(n.id, out)
         pick = null; hint = null
-        wire = { from: n.id, out: out, kind: n.outs[out].kind, x1: q.x + boxW, y1: q.y + outY(n, out) }
+        wire = { from: n.id, out: out, kind: out === errPort ? (n.errKind || "files") : n.outs[out].kind, x1: p.x, y1: p.y }
         wireEnd = Qt.point(wire.x1, wire.y1)
     }
     function moveWire(p) {
@@ -200,7 +208,10 @@ Rectangle {
                     g.fillStyle = d
                     g.beginPath(); g.arc(9, 9, 1.1, 0, Math.PI * 2); g.fill()
                 }
-                onPainted: if (!taken) { taken = true; dots.source = toDataURL("image/png") }
+                // The picture is taken after the paint has finished: toDataURL
+                // inside onPainted runs the canvas's flush again, freeing its
+                // drawing list twice (AddressSanitizer, Qt 6.12)
+                onPainted: if (!taken) { taken = true; Qt.callLater(() => { dots.source = dotTile.toDataURL("image/png") }) }
             }
             Image {
                 id: dots
@@ -230,17 +241,21 @@ Rectangle {
                 delegate: Item {
                     id: wireItem
                     required property var modelData
-                    readonly property var a: board.posOf(modelData.from)
+                    readonly property bool err: modelData.err === true
+                    readonly property var a: board.outPoint(modelData.from, modelData.out)
                     readonly property var b: board.posOf(modelData.to)
-                    readonly property real x1: a.x + board.boxW
-                    readonly property real y1: a.y + board.outY(board.nodeOf(modelData.from), modelData.out)
+                    readonly property real x1: a.x
+                    readonly property real y1: a.y
                     readonly property real x2: b.x
                     readonly property real y2: b.y + 54
                     readonly property real dx: Math.max(34, Math.abs(x2 - x1) / 2)
+                    // A red wire leaves downwards, then turns to the box it goes to
+                    readonly property real c1x: err ? x1 : x1 + dx
+                    readonly property real c1y: err ? y1 + Math.max(40, Math.abs(y2 - y1) * 0.6) : y1
                     readonly property bool taken: {
                         if (board.mode !== "try") return true
                         const r = (board.editor.tryResult.nodes || {})[modelData.from]
-                        return r ? (modelData.out === 1 ? r.no > 0 : r.out > 0) : false
+                        return r ? (err ? r.failed > 0 : modelData.out === 1 ? r.no > 0 : r.out > 0) : false
                     }
                     Shape {
                         anchors.fill: parent
@@ -248,13 +263,13 @@ Rectangle {
                         opacity: wireItem.taken ? 1 : 0.45
                         ShapePath {
                             strokeWidth: 2.6
-                            strokeColor: Tokens.kind(wireItem.modelData.kind)
+                            strokeColor: wireItem.err ? (Tokens.mono ? Tokens.ink : Tokens.bad) : Tokens.kind(wireItem.modelData.kind)
                             fillColor: "transparent"
                             capStyle: ShapePath.RoundCap
-                            strokeStyle: wireItem.taken ? ShapePath.SolidLine : ShapePath.DashLine
-                            dashPattern: [2.2, 2]
+                            strokeStyle: wireItem.taken && !wireItem.err ? ShapePath.SolidLine : ShapePath.DashLine
+                            dashPattern: wireItem.err ? [2.6, 1.8] : [2.2, 2]
                             startX: wireItem.x1; startY: wireItem.y1
-                            PathCubic { x: wireItem.x2; y: wireItem.y2; control1X: wireItem.x1 + wireItem.dx; control1Y: wireItem.y1; control2X: wireItem.x2 - wireItem.dx; control2Y: wireItem.y2 }
+                            PathCubic { x: wireItem.x2; y: wireItem.y2; control1X: wireItem.c1x; control1Y: wireItem.c1y; control2X: wireItem.x2 - wireItem.dx; control2Y: wireItem.y2 }
                         }
                     }
                     // How many went along (a run), or a ✕ to take it away (a box picked)
@@ -263,10 +278,10 @@ Rectangle {
                         readonly property bool remover: count === "" && !board.editor.viewOnly
                                                         && (board.editor.selected === wireItem.modelData.from || board.editor.selected === wireItem.modelData.to)
                         visible: count !== "" || remover
-                        x: (wireItem.x1 + wireItem.x2) / 2 - width / 2; y: (wireItem.y1 + wireItem.y2) / 2 - height / 2
+                        x: (wireItem.x1 + wireItem.x2) / 2 - width / 2; y: (wireItem.y1 + wireItem.y2) / 2 - height / 2 + (wireItem.err ? 18 : 0)
                         width: count !== "" ? countText.implicitWidth + 14 : 18; height: 18
                         radius: Tokens.square ? 0 : 9
-                        color: Tokens.mono ? Tokens.paper : count !== "" ? Tokens.kind(wireItem.modelData.kind) : Tokens.node
+                        color: Tokens.mono ? Tokens.paper : count !== "" ? (wireItem.err ? Tokens.bad : Tokens.kind(wireItem.modelData.kind)) : Tokens.node
                         border.width: Tokens.mono || count === "" ? 1 : 0; border.color: Tokens.mono ? Tokens.ink : Tokens.nodeEdge
                         Text { id: countText; anchors.centerIn: parent; visible: parent.count !== ""; text: parent.count; color: Tokens.mono ? Tokens.ink : "#FFFFFF"; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold; font.family: board.t.font }
                         PathIcon { anchors.centerIn: parent; visible: parent.remover; path: Icons.cross; size: 10; color: Theme.c.muted; lineWidth: 2.6 }
@@ -291,14 +306,15 @@ Rectangle {
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeWidth: 2.6
-                    strokeColor: board.wire ? Tokens.kind(board.wire.kind) : "transparent"
+                    readonly property bool err: board.wire !== null && board.wire.out === board.errPort
+                    strokeColor: board.wire ? (err ? Tokens.bad : Tokens.kind(board.wire.kind)) : "transparent"
                     fillColor: "transparent"
                     strokeStyle: ShapePath.DashLine
                     dashPattern: [2.4, 1.6]
                     startX: board.wire ? board.wire.x1 : 0; startY: board.wire ? board.wire.y1 : 0
                     PathCubic {
                         x: board.wireEnd.x; y: board.wireEnd.y
-                        control1X: (board.wire ? board.wire.x1 : 0) + 50; control1Y: board.wire ? board.wire.y1 : 0
+                        control1X: (board.wire ? board.wire.x1 : 0) + (parent.err ? 0 : 50); control1Y: (board.wire ? board.wire.y1 : 0) + (parent.err ? 50 : 0)
                         control2X: board.wireEnd.x - 30; control2Y: board.wireEnd.y
                     }
                 }
@@ -308,7 +324,7 @@ Rectangle {
                 x: board.wireEnd.x - 7; y: board.wireEnd.y - 7
                 width: 14; height: 14; radius: 7
                 color: Tokens.node
-                border.width: 2.5; border.color: board.wire ? Tokens.kind(board.wire.kind) : "transparent"
+                border.width: 2.5; border.color: board.wire ? (board.wire.out === board.errPort ? Tokens.bad : Tokens.kind(board.wire.kind)) : "transparent"
             }
 
             // Boxes

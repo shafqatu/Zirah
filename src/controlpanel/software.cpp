@@ -1,4 +1,6 @@
 #include "software.h"
+#include "addontexts.h"
+#include "autostart.h"
 #include "opener.h"
 #include "storeentry.h"
 #include "sysfacts.h"
@@ -73,7 +75,7 @@ QString iconOf(const QString &id)
     return {};
 }
 QString userMimeapps() { return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/mimeapps.list"; }
-QString userAutostart() { return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/autostart"; }
+QString userAutostart() { return zirah::autostart::userFolder(); }
 
 // Installed apps with their package and size (dpkg), on a worker thread
 QVariantList collectApps()
@@ -493,7 +495,7 @@ QVariantMap collectInstalled(const QVariantList &apps)
                           : state == "bad" ? (a.value("reason").toString().isEmpty() ? QObject::tr("Didn’t load") : a.value("reason").toString())
                           : state == "removing" ? QObject::tr("Goes at the next restart")
                           : forRunning ? QObject::tr("Signed add-on for Zirah %1").arg(running) : QObject::tr("Signed add-on");
-        QString title = a.value("title").toString(a.value("name").toString());
+        QString title = zirah::addontexts::inLanguage(a.value("title").toString(a.value("name").toString()));
         if (!a.value("driver").toString().isEmpty()) title += ' ' + a.value("driver").toString();
         QVariantMap r = row("addon", title, sub, qint64(a.value("size").toDouble()));
         r.insert("icon", a.value("icon").toString("drivers"));
@@ -704,58 +706,22 @@ QString SoftwareCatalog::setDefault(const QString &categoryId, const QString &ap
 
 void SoftwareCatalog::loadStartup()
 {
+    // One list for here and Zirah Doctor's Start-up page (common/autostart.h)
     m_startup.clear();
-    QStringList dirs{userAutostart()};
-    for (const QString &d : QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation))
-        if (!dirs.contains(d + "/autostart")) dirs << d + "/autostart";
-    QSet<QString> seen;
-    for (int i = 0; i < dirs.size(); ++i) {
-        for (const QFileInfo &fi : QDir(dirs.at(i)).entryInfoList({"*.desktop"}, QDir::Files, QDir::Name)) {
-            if (seen.contains(fi.fileName())) continue;
-            seen.insert(fi.fileName());
-            if (fi.fileName() == "xdg-user-dirs.desktop") continue;   // part of the session
-            const auto kv = readEntry(fi.filePath());
-            if (kv.contains("OnlyShowIn") && !kv.value("OnlyShowIn").split(';', Qt::SkipEmptyParts).contains("Zirah")) continue;
-            if (kv.value("NotShowIn").split(';', Qt::SkipEmptyParts).contains("Zirah")) continue;
-            const bool system = QFileInfo::exists(dirs.value(1) + "/" + fi.fileName()) || i > 0;
-            const bool on = kv.value("Hidden") != "true" && kv.value("X-GNOME-Autostart-enabled") != "false";
-            QString name = localized(kv, "Name");
-            if (name.isEmpty()) name = fi.completeBaseName();
-            m_startup << QVariantMap{{"file", fi.fileName()}, {"name", name}, {"comment", localized(kv, "Comment")},
-                                     {"on", on}, {"system", system}, {"icon", kv.value("Icon")}};
-        }
-    }
+    for (const zirah::autostart::Entry &e : zirah::autostart::list())
+        m_startup << QVariantMap{{"file", e.file}, {"name", e.name}, {"comment", e.comment},
+                                 {"on", e.on}, {"system", e.system}, {"icon", e.icon}};
     emit startupChanged();
 }
 
 QString SoftwareCatalog::setStartup(const QString &file, bool on)
 {
-    if (file.contains('/') || !file.endsWith(".desktop")) return tr("That isn't a startup entry.");
-    const QString mine = userAutostart() + "/" + file;
-    QString source = mine;
-    if (!QFileInfo::exists(mine)) {
-        for (const QString &d : QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation))
-            if (QFileInfo::exists(d + "/autostart/" + file)) { source = d + "/autostart/" + file; break; }
+    switch (zirah::autostart::setOn(file, on)) {
+    case zirah::autostart::Done::NotAnEntry: return tr("That isn't a startup entry.");
+    case zirah::autostart::Done::CantRead: return tr("Couldn't read the startup entry.");
+    case zirah::autostart::Done::CantSave: return tr("Couldn't save the change.");
+    case zirah::autostart::Done::Ok: break;
     }
-    QStringList lines;
-    {
-        QFile f(source);
-        if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) return tr("Couldn't read the startup entry.");
-        lines = QString::fromUtf8(f.readAll()).split('\n');
-    }
-    // Hidden=true turns it off (a copy in your folder shadows the system's)
-    int entry = lines.indexOf("[Desktop Entry]");
-    if (entry < 0) return tr("Couldn't read the startup entry.");
-    int end = entry + 1;
-    while (end < lines.size() && !lines.at(end).startsWith('[')) ++end;
-    for (int i = end - 1; i > entry; --i)
-        if (lines.at(i).startsWith("Hidden=") || lines.at(i).startsWith("X-GNOME-Autostart-enabled=")) { lines.removeAt(i); --end; }
-    if (!on) lines.insert(entry + 1, "Hidden=true");
-    QDir().mkpath(userAutostart());
-    QSaveFile f(mine);
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) return tr("Couldn't save the change.");
-    f.write(lines.join('\n').toUtf8());
-    if (!f.commit()) return tr("Couldn't save the change.");
     loadStartup();
     return {};
 }

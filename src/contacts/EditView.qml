@@ -74,8 +74,7 @@ Item {
             if (phones.count === 0) phones.append({ label: "mobile", value: "", pref: false })
             if (emails.count === 0) emails.append({ label: "home", value: "", pref: false })
         }
-        book = c.book || startBook || (writable.find(b => b.id === "local:contacts") || writable[0] || {}).id || ""
-        if (!writable.some(b => b.id === book) && writable.length) book = writable[0].id
+        pickBook()
         photoState = "keep"; photoData = ""; photoW = 0; photoH = 0; zoom = 1; dx = 0; dy = 0
         problem = ""; saving = false
         if (c.hasPhoto && c.uid)
@@ -87,6 +86,14 @@ Item {
             })
         Qt.callLater(() => firstField.field.input.forceActiveFocus())
     }
+    // Where the card is kept: its own book, the one chosen in the sidebar, or this computer
+    function pickBook() {
+        const want = (card || {}).book || startBook || (writable.find(b => b.id === "local:contacts") || writable[0] || {}).id || ""
+        book = !writable.length || writable.some(b => b.id === want) ? want : writable[0].id
+    }
+    // The address books may come after the form (a new contact opened at start-up): then
+    // nothing was picked, "Kept in" showed no choice and the text read "sends the change to  only"
+    onWritableChanged: if (!writable.some(b => b.id === book)) pickBook()
     // Loaded once per editing (a sync that brings the card again doesn't undo typing)
     property string loadedFor: "-"
     onCardChanged: if (loadedFor !== (card.uid || "")) { loadedFor = card.uid || ""; load() }

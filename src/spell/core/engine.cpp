@@ -1,7 +1,10 @@
 #include "engine.h"
 
+#include <QDir>
 #include <QFile>
 #include <QJsonObject>
+
+#include <algorithm>
 
 namespace zirah::spell
 {
@@ -145,21 +148,56 @@ const std::vector<const Engine::Loaded *> Engine::listsFor(QChar::Script script)
     return out;
 }
 
+const std::vector<const Engine::Loaded *> Engine::listsFor(const QString &word) const
+{
+    std::vector<const Loaded *> out;
+    for (const Loaded *l : listsFor(scriptOf(word)))
+        if (alphabetHas(l->code, word)) out.push_back(l);
+    return out;
+}
+
 bool Engine::right(const QString &word) const
 {
     if (!worthChecking(word) || own(word)) return true;
-    const auto lists = listsFor(scriptOf(word));
+    const auto lists = listsFor(word);
     if (lists.empty()) return true;   // no list judges these letters: never marked
     for (const Loaded *l : lists)
         if (l->list->knows(word)) return true;
     return false;
 }
 
+QString Engine::looksLike(const QString &word) const
+{
+    const QChar::Script script = scriptOf(word);
+    if (script == QChar::Script_Latin || script == QChar::Script_Unknown || script == QChar::Script_Common) return {};
+    if (!worthChecking(word) || own(word) || !listsFor(word).empty()) return {};
+    // (Arabic's letters with Urdu, Pashto, Persian or Sindhi: never marked, never hinted)
+    if (script == QChar::Script_Arabic && m_arabicShared) return {};
+    for (const QString &code : m_codes) {
+        const Language *l = languageFor(code);
+        // (one whose list is here, or whose alphabet the word doesn't fit, can't be it)
+        if (!l || l->script != script || !alphabetHas(code, word)) continue;
+        if (std::any_of(m_loaded.begin(), m_loaded.end(), [&](const Loaded &d) { return d.list && d.code == code; })) continue;
+        // Theirs: its list on its way (Hunspell), or none to have (Urdu)
+        return l->kind == Kind::Hunspell ? QString::fromLatin1(l->code) : QString();
+    }
+    // Only a language whose pack there is to have
+    const QString guess = guessLanguage(word);
+    return !guess.isEmpty() && m_packs.contains(QStringLiteral("lang-") + guess) ? guess : QString();
+}
+
+QSet<QString> Engine::catalogPacks(const QString &dir)
+{
+    QSet<QString> out;
+    for (const QString &f : QDir(dir).entryList({QStringLiteral("lang-*.conf")}, QDir::Files)) out.insert(f.chopped(5));
+    return out;
+}
+
 QStringList Engine::suggest(const QString &word, int most) const
 {
     // Each list's best in turn: the first language's first, then the next's
     QList<QStringList> each;
-    for (const Loaded *l : listsFor(scriptOf(word))) each << l->list->suggest(word, most);
+    for (const Loaded *l : listsFor(word)) each << l->list->suggest(word, most);
     QStringList out;
     for (int i = 0; out.size() < most; ++i) {
         bool any = false;
@@ -177,7 +215,7 @@ QStringList Engine::checkedIn(const QString &word) const
 {
     QStringList out;
     if (!worthChecking(word)) return out;
-    for (const Loaded *l : listsFor(scriptOf(word))) out << l->name;
+    for (const Loaded *l : listsFor(word)) out << l->name;
     return out;
 }
 

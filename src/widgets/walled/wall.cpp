@@ -8,6 +8,10 @@
 #include <QTextStream>
 
 #include <atomic>
+#include <condition_variable>
+#include <memory>
+#include <mutex>
+#include <netdb.h>
 #include <cerrno>
 #include <csignal>
 #include <cstddef>
@@ -86,7 +90,7 @@
 namespace
 {
 int g_landlockAbi = 0;
-const char *const kMe = "zirah-widget-walled";
+const char *kMe = "zirah-widget-walled";
 
 // ---- limits -----------------------------------------------------------------------
 
@@ -100,17 +104,18 @@ bool limit(int resource, rlim_t value)
 }
 
 constexpr rlim_t kWidgetDataMB = 1024;
+constexpr rlim_t kCourierDataMB = 512;
 constexpr rlim_t kScriptDataMB = 512;
 
 bool setLimits(wall::Kind kind)
 {
     const bool script = kind == wall::Kind::Script;
-    bool ok = limit(RLIMIT_DATA, (script ? kScriptDataMB : kWidgetDataMB) << 20);
+    bool ok = limit(RLIMIT_DATA, (script ? kScriptDataMB : kind == wall::Kind::Courier ? kCourierDataMB : kWidgetDataMB) << 20);
     // Files stay small. Not 0 for a widget: the limit counts the shared
     // memory its pictures go to the compositor in (memfd, ftruncate), and a
     // widget can't open a file for writing anyway (seccomp, Landlock). A
     // bar script writes nothing but /dev/null
-    ok = limit(RLIMIT_FSIZE, script ? 0 : rlim_t(64) << 20) && ok;
+    ok = limit(RLIMIT_FSIZE, script || kind == wall::Kind::Courier ? 0 : rlim_t(64) << 20) && ok;
     ok = limit(RLIMIT_CORE, 0) && ok;
     ok = limit(RLIMIT_NOFILE, script ? 64 : 256) && ok;
     ok = limit(RLIMIT_MSGQUEUE, 0) && ok;
@@ -174,11 +179,17 @@ QList<Place> places(wall::Kind kind, const wall::Places &p)
         if (!p.scriptDir.isEmpty()) out << Place{p.scriptDir, kRead | kRun};
         return out;
     }
+    // Where systemd-resolved says its address is (/etc/resolv.conf points
+    // there): without it the C library asks 127.0.0.1, where nothing answers
+    const Place nameServer{"/run/systemd/resolve/stub-resolv.conf", kRead}, nameServers{"/run/systemd/resolve/resolv.conf", kRead};
+    if (kind == wall::Kind::Courier) {
+        out << Place{"/usr", kRead} << Place{"/etc", kRead} << Place{"/sys/devices/system/cpu", kRead} << Place{"/proc/self", kRead}
+            << Place{"/dev/urandom", kRead} << Place{"/dev/null", kRead} << nameServer << nameServers;
+        return out;
+    }
     out << Place{"/usr", kRead} << Place{"/etc", kRead} << Place{"/var/cache/fontconfig", kRead} << Place{"/sys/devices/system/cpu", kRead}
-        << Place{"/proc/self", kRead} << Place{"/dev/urandom", kRead} << Place{"/dev/null", kRead}
-        // The name server's address: /etc/resolv.conf points to systemd-resolved's file in /run (without it an
-        // online widget can't look up its hosts' names). Only these two files of /run; missing ones are skipped.
-        << Place{"/run/systemd/resolve/stub-resolv.conf", kRead} << Place{"/run/systemd/resolve/resolv.conf", kRead};
+        << Place{"/proc/self", kRead} << Place{"/dev/urandom", kRead} << Place{"/dev/null", kRead};
+    if (p.online) out << nameServer << nameServers;
     if (!home.isEmpty()) {
         // The person's own fonts (Control Panel › Fonts) and pointer pictures
         out << Place{home + "/.fonts", kRead} << Place{home + "/.fonts.conf", kRead} << Place{home + "/.fonts.conf.d", kRead}
@@ -196,8 +207,9 @@ QList<Place> places(wall::Kind kind, const wall::Places &p)
 
 namespace wall
 {
-void early()
+void early(const char *me)
 {
+    kMe = me;
     prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
     signal(SIGXFSZ, SIG_IGN);
     signal(SIGPIPE, SIG_IGN);
@@ -205,8 +217,10 @@ void early()
 
 int landlockAbi() { return g_landlockAbi; }
 
-bool landlock(Kind kind, bool online, const Places &p)
+bool landlock(Kind kind, bool online, const Places &given)
 {
+    Places p = given;
+    p.online = online && (kind == Kind::Widget || kind == Kind::Courier);
     if (const int n = threads(); n != 1) {
         fprintf(stderr, "%s: %d threads before Landlock; expected 1\n", kMe, n);
         return false;
@@ -267,7 +281,7 @@ bool landlock(Kind kind, bool online, const Places &p)
         }
     }
 #ifdef LANDLOCK_ACCESS_NET_CONNECT_TCP
-    if (net && online && kind == Kind::Widget) {
+    if (net && p.online) {
         landlock_net_port_attr port{};
         port.allowed_access = LANDLOCK_ACCESS_NET_CONNECT_TCP;
         port.port = 443;
@@ -386,7 +400,8 @@ std::vector<sock_filter> filter(wall::Kind kind, bool online)
     using wall::Kind;
     const bool script = kind == Kind::Script;
     const bool preview = kind == Kind::Preview;
-    online = online && kind == Kind::Widget;
+    const bool courier = kind == Kind::Courier;
+    online = online && (kind == Kind::Widget || courier);
     Program p;
     // Only this architecture's calls: anything else (32-bit calls, x32) kills
     p.stmt(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, arch));
@@ -458,14 +473,14 @@ std::vector<sock_filter> filter(wall::Kind kind, bool online)
         for (int nr : {__NR_unlink, __NR_rename})
             p.refuse(nr);
     }
-    if (kind == Kind::Widget)
+    if (kind == Kind::Widget || courier)
         p.refuseIfAnyBit(__NR_open, 1, O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND | (O_TMPFILE & ~O_DIRECTORY));
 #endif
     // Newer calls whose arguments can't be looked at: "not here", so the C library uses the older ones
     p.refuse(__NR_clone3, ENOSYS);
     p.refuse(__NR_openat2, ENOSYS);
-    // A widget opens files for reading only (a bar script only /dev/null for writing: Landlock)
-    if (kind == Kind::Widget)
+    // A widget and a courier open files for reading only (a bar script only /dev/null for writing: Landlock)
+    if (kind == Kind::Widget || courier)
         p.refuseIfAnyBit(__NR_openat, 2, O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND | (O_TMPFILE & ~O_DIRECTORY));
     // No new namespaces; a widget makes threads and no processes
     p.cloneRule(__NR_clone, CLONE_NEWNS | CLONE_NEWCGROUP | CLONE_NEWUTS | CLONE_NEWIPC | CLONE_NEWUSER | CLONE_NEWPID | CLONE_NEWNET
@@ -839,6 +854,88 @@ int checkScript(const wall::Places &places)
 
 namespace wall
 {
+void warmNames(const QByteArray &host)
+{
+    struct Wait { std::mutex m; std::condition_variable cv; bool done = false; };
+    auto wait = std::make_shared<Wait>();
+    const QByteArray name = host;
+    std::thread([wait, name] {
+        addrinfo hints{};
+        hints.ai_socktype = SOCK_STREAM;
+        addrinfo *res = nullptr;
+        if (getaddrinfo(name.constData(), "443", &hints, &res) == 0) freeaddrinfo(res);
+        std::lock_guard<std::mutex> l(wait->m);
+        wait->done = true;
+        wait->cv.notify_all();
+    }).detach();
+    std::unique_lock<std::mutex> l(wait->m);
+    wait->cv.wait_for(l, std::chrono::milliseconds(1500), [&] { return wait->done; });
+}
+
+int checkCourier()
+{
+    QTextStream out(stdout);
+    out << "zirah-widget-net --check-wall\n";
+    out << "a widget's courier (port 443 only, nothing of the home folder)\n";
+    out.flush();
+    const QByteArray home = homeDir();
+    for (const char *name : {"/.bashrc", "/.profile", "/.zshrc", "/.config/user-dirs.dirs", "/.ssh/known_hosts"})
+        if (!home.isEmpty() && access((home + name).constData(), F_OK) == 0) { s_homeFile = home + name; break; }
+    fflush(stdout);
+    const pid_t pid = fork();
+    if (pid == 0) {
+        Checker c;
+        if (!wall::landlock(Kind::Courier, true, Places{})) {
+            c.out << "  couldn't put up Landlock\n";
+            _exit(1);
+        }
+        if (!wall::seal(Kind::Courier, true)) {
+            c.out << "  couldn't seal\n";
+            _exit(1);
+        }
+        c.sealedLine();
+        commonRefusals(c, false);
+        {
+            void *m = mmap(nullptr, 4096, PROT_READ | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            c.refused(QStringLiteral("mmap(PROT_EXEC)"), m == MAP_FAILED, errno);
+        }
+        c.refusedIf(QStringLiteral("prctl(PR_SET_DUMPABLE, 1)"), [&] { return prctl(PR_SET_DUMPABLE, 1, 0, 0, 0) < 0; });
+        {
+            const int r = open("/usr/share/fonts", O_RDONLY | O_DIRECTORY);
+            c.works(QStringLiteral("reading /usr"), r >= 0);
+            if (r >= 0) close(r);
+        }
+        {
+            const QByteArray keyring = qgetenv("XDG_RUNTIME_DIR") + "/zirah-keyring/control";
+            const int r = open(keyring.constData(), O_RDONLY);
+            c.refused(QStringLiteral("open the keyring's control socket"), r < 0, errno);
+            if (r >= 0) close(r);
+        }
+        c.works(QStringLiteral("socket(AF_INET), socket(AF_INET6, SOCK_DGRAM), netlink route"),
+                trySocket(AF_INET, SOCK_STREAM, 0) >= 0 && trySocket(AF_INET6, SOCK_DGRAM, 0) >= 0 && trySocket(AF_NETLINK, SOCK_RAW, NETLINK_ROUTE) >= 0);
+        if (g_landlockAbi >= 4) {
+            int err = 0;
+            const bool to80 = connectPort(80, &err);
+            c.refused(QStringLiteral("connect to 127.0.0.1 port 80"), !to80 && (err == EACCES || err == EPERM), err);
+            const bool to443 = connectPort(443, &err);
+            c.works(QStringLiteral("connect to port 443 gets through the wall"), to443 || (err != EACCES && err != EPERM),
+                    to443 ? QStringLiteral("connected") : QString::fromLocal8Bit(strerror(err)));
+        }
+        {
+            const int r = open("/etc/resolv.conf", O_RDONLY);
+            c.works(QStringLiteral("reading /etc/resolv.conf (the name server's address)"), r >= 0);
+            if (r >= 0) close(r);
+        }
+        fflush(stdout);
+        _exit(c.bad == 0 ? 0 : 1);
+    }
+    int status = 0;
+    waitpid(pid, &status, 0);
+    const bool ok = WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    out << (ok ? "every wall holds, and each still does its work\n" : "a wall failed a check\n");
+    return ok ? 0 : 1;
+}
+
 int check()
 {
     QTextStream out(stdout);

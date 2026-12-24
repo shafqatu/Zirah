@@ -64,7 +64,7 @@ Window {
     // Go to an item ("fonts", "env/path"), or the grid (""). Tools with their
     // own window (Task Manager…) just open. goingBack: don't add this place
     // to the trail.
-    function open(id, goingBack) {
+    function open(id, goingBack, sure) {
         let sub = ""
         const slash = id.indexOf("/")
         if (slash > 0) { sub = id.slice(slash + 1); id = id.slice(0, slash) }
@@ -78,6 +78,7 @@ Window {
         }
         const there = !it ? "" : sub !== "" ? id + "/" + sub : id
         if (there === place) return
+        if (!sure && askLeave(there, () => open(there, goingBack, true))) return
         if (!goingBack) trail = trail.slice(-49).concat([place])
         subPage = it ? sub : ""
         page = it ? id : ""
@@ -85,10 +86,20 @@ Window {
     }
     function goHome() { open("") }
     function back() {
-        if (trail.length === 0) { open("", true); return }
-        const to = trail[trail.length - 1]
-        trail = trail.slice(0, -1)
-        open(to, true)
+        const to = trail.length === 0 ? "" : trail[trail.length - 1]
+        const go = () => { if (trail.length > 0) trail = trail.slice(0, -1); open(to, true, true) }
+        if (!askLeave(to, go)) go()
+    }
+    // A page with changes not saved yet (Environment & Aliases: its `unsaved`) asks before
+    // it's left for another page or the grid; `then` goes on. False: nothing to ask.
+    function askLeave(to, then) {
+        const it = pageLoader.item
+        if (page === "" || !it || !it.unsaved) return false
+        const next = to.split("/")[0]
+        if ((next === "path" ? "env" : next) === page) return false
+        confirm.ask(qsTr("Leave without saving?"), qsTr("Your changes to “%1” are lost.").arg(current ? current.label : ""),
+                    qsTr("Leave"), then, { danger: true, cancel: qsTr("Cancel") })
+        return true
     }
     // The two views: the grid of everything, or a page beside a list of
     // everything. The one picked is where the Control Panel opens next time.
@@ -119,7 +130,11 @@ Window {
             win.requestActivate()
         }
     }
+    // While this computer is lent, its borrower's search and Go menu leave out the owner's pages (src/lend)
+    readonly property bool lentHere: Lend.borrower
+    onLentHereChanged: Items.setBorrower(lentHere)
     Component.onCompleted: {
+        Items.setBorrower(Lend.borrower)
         if (ControlPanel.startPage) open(ControlPanel.startPage)
         else if (ControlPanel.view === "list") showList()
         trail = []
@@ -135,7 +150,7 @@ Window {
         // (an id has no "/": "go.security:viruses" is Security Center › Viruses)
         if (id.startsWith("go.")) { open(id.slice(3).replace(":", "/")); return }
         switch (id) {
-        case "find": goHome(); home.focusSearch(); break
+        case "find": { const go = () => { open("", false, true); home.focusSearch() }; if (!askLeave("", go)) go(); break }
         case "showGrid": showGrid(); break
         case "showList": showList(); break
         case "back": back(); break
@@ -168,7 +183,7 @@ Window {
                                  words: Items.keywords[it.id] || it.words || "" })
         Items.groups.forEach((g, n) => {
             const sub = Items.items.filter(it => it.group === g && !it.app).map(entry)
-            const parts = Items.parts.filter(it => it.group === g).map(entry)
+            const parts = Items.parts.filter(it => it.group === g && !(Lend.borrower && it.owner)).map(entry)
             if (parts.length) sub.push({ separator: true }, ...parts)
             list.push({ id: "group" + n, menu: "go", label: Items.groupName(g), submenu: sub })
         })
@@ -215,7 +230,6 @@ Window {
             onDragStarted: WindowControl.startMove(win)
             commands: commands
             // Back, beside the window buttons, on a page
-            readonly property color ink: clear && win.t.titleClear ? win.t.winText : win.t.toolText
             leading: TitlePill {
                 visible: win.page !== ""
                 ink: titleBar.ink

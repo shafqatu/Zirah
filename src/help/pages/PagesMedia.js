@@ -62,7 +62,7 @@ var pages = [
     { id: "music", q: "Play music",
       words: "song songs album albums mp3 listen player tune tunes playlist artist audio",
       steps: [{ t: "In Files, put your songs in Music.", at: { files: "side", item: "Music" } },
-              { t: "Click the vault door, type audio and click Zirah Audio.", at: { start: "audio", hit: "Zirah Audio", icon: "org.zirah.Audio" } },
+              { t: "Click the shield, type audio and click Zirah Audio.", at: { start: "audio", hit: "Zirah Audio", icon: "org.zirah.Audio" } },
               { t: "Click an album, then click Play.",
                 at: { app: "org.zirah.Audio", tools: ["Albums", "Songs", "Artists", "Recently added", "New playlist"], n: 0, find: ["Albums"], body: "grid" } }],
       note: "The song’s name shows in the top bar. Click it there to pause or skip.",
@@ -71,7 +71,7 @@ var pages = [
 
     { id: "video", q: "Watch a video",
       words: "videos film films movie movies play player clip mp4 subtitles full screen", sure: "movie movies",
-      steps: [{ t: "Click the vault door, type video and click Zirah Video.", at: { start: "video", hit: "Zirah Video", icon: "org.zirah.Video" } },
+      steps: [{ t: "Click the shield, type video and click Zirah Video.", at: { start: "video", hit: "Zirah Video", icon: "org.zirah.Video" } },
               { t: "Click Open and choose your video.",
                 at: { app: "org.zirah.Video", tools: ["Open…", "Open a web address…"], n: 0, find: ["Open…"], body: "blank" } }],
       note: "Double-clicking a video in Files opens it too. F fills the whole screen.",
@@ -91,7 +91,7 @@ var pages = [
 
     { id: "voice", q: "Record my voice",
       words: "recorder recording sound audio memo dictaphone dictate speech talk interview lecture sing microphone",
-      steps: [{ t: "Click the vault door, type recorder and click Zirah Recorder.", at: { start: "recorder", hit: "Zirah Recorder", icon: "org.zirah.Recorder" } },
+      steps: [{ t: "Click the shield, type recorder and click Zirah Recorder.", at: { start: "recorder", hit: "Zirah Recorder", icon: "org.zirah.Recorder" } },
               { t: "Click the round red button at the bottom and speak.",
                 at: { app: "org.zirah.Recorder", tools: ["Marker", "Record", "Done"], n: 1, find: ["Record (R)"], body: "blank" } },
               { t: "Click Done to stop and keep it.",
@@ -102,7 +102,7 @@ var pages = [
 
     { id: "photo", q: "Take a photo with the camera",
       words: "webcam selfie picture snap film video myself portrait qr code scan mirror",
-      steps: [{ t: "Click the vault door, type camera and click Zirah Camera.", at: { start: "camera", hit: "Zirah Camera", icon: "org.zirah.Camera" } },
+      steps: [{ t: "Click the shield, type camera and click Zirah Camera.", at: { start: "camera", hit: "Zirah Camera", icon: "org.zirah.Camera" } },
               { t: "Click the round button at the bottom.",
                 at: { app: "org.zirah.Camera", tools: ["Photo", "Video", "QR code", "Mirror", "Take a photo"], n: 4, find: ["Take a photo"], body: "picture" } }],
       note: "Photos land in Pictures, in Camera. Video, at the top, films instead.",
@@ -111,7 +111,7 @@ var pages = [
 
     { id: "photo-what", q: "Find a photo by what’s in it",
       words: "picture pictures search album albums dog beach snow car similar look like describe meaning", sure: "albums",
-      steps: [{ t: "Click the vault door, type pictures and click Pictures.", at: { start: "pictures", hit: "Pictures", icon: "org.zirah.Pictures" } },
+      steps: [{ t: "Click the shield, type pictures and click Pictures.", at: { start: "pictures", hit: "Pictures", icon: "org.zirah.Pictures" } },
               { t: "Press Find by what’s in it at the top, or Ctrl and F." },
               { t: "Type what it shows, such as “a red car”. The albums below make themselves." }],
       note: "It needs search by meaning, with Pictures too, from Control Panel › Search. It never recognises faces.",
@@ -119,7 +119,7 @@ var pages = [
       about: ["org.zirah.Pictures"], also: ["own-words", "crop"] },
     { id: "draw", q: "Draw something",
       words: "paint painting sketch drawing brush pencil doodle art colour whiteboard diagram picture",
-      steps: [{ t: "Click the vault door, type paint and click Paint.", at: { start: "paint", hit: "Paint", icon: "org.zirah.Paint" } },
+      steps: [{ t: "Click the shield, type paint and click Paint.", at: { start: "paint", hit: "Paint", icon: "org.zirah.Paint" } },
               { t: "Click Brush at the left, then draw.",
                 at: { app: "org.zirah.Paint", tools: ["Brush", "Pencil", "Eraser", "Fill", "Shapes"], n: 0, find: ["Brush"], body: "blank" } },
               { t: "Click the Save sign at the top right and give it a name.",

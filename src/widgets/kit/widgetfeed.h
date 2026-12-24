@@ -36,6 +36,11 @@ class WidgetFeed : public QObject
     // network refuses them too)
     Q_PROPERTY(QStringList allowed READ allowed NOTIFY allowedChanged)
     Q_PROPERTY(QStringList online READ online NOTIFY allowedChanged)
+    // A widget with a key (0.9.7): "" while it's there, "missing" when the
+    // person hasn't given one yet, "refused" when its site said no; keyHost
+    // is the site. Widget shows its "Needs your key" face then
+    Q_PROPERTY(QString keyState READ keyState NOTIFY keyChanged)
+    Q_PROPERTY(QString keyHost READ keyHost NOTIFY keyChanged)
 
 public:
     static WidgetFeed *instance();
@@ -48,6 +53,8 @@ public:
     QVariantMap look() const { return m_look; }
     QStringList allowed() const { return m_allowed; }
     QStringList online() const { return m_online; }
+    QString keyState() const { return m_keyState; }
+    QString keyHost() const { return m_keyHost; }
 
     void setBattery(const QVariantMap &battery);
     void setComputer(const QVariantMap &computer);
@@ -56,6 +63,7 @@ public:
     void setLook(const QVariantMap &look);
     void setAllowed(const QStringList &reads);
     void setOnline(const QStringList &hosts);
+    void setKey(const QString &state, const QString &host);
 
     // A line from the host: {"t":"feed", …} (a full snapshot of the agreed
     // reads: what isn't in it is empty again) or {"t":"look","look":{…}}.
@@ -73,11 +81,15 @@ public slots:
     void pickRow(const QString &row) { emit rowPicked(row); }
     // The tile was clicked: QuickTile's clicked()
     void clickTile() { emit tileClicked(); }
+    // The face's "Add key…": the host shows its own key card (only it asks for a key)
+    void askKey() { if (!m_keyState.isEmpty()) emit keyAsked(); }
 
 signals:
     void changed();          // battery, computer, weather or calendar
     void lookChanged();
     void allowedChanged();
+    void keyChanged();
+    void keyAsked();
     // What a widget's BarItem shows: { symbol, text, head, sub, rows: [{ name, label, symbol, radio, check, on } | { line: true }] }
     void barItem(const QVariantMap &item);
     void barItemGone();
@@ -95,4 +107,5 @@ private:
     QVariantMap m_battery, m_computer, m_weather, m_look;
     QVariantList m_calendar;
     QStringList m_allowed, m_online;
+    QString m_keyState, m_keyHost;
 };

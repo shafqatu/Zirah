@@ -53,6 +53,9 @@ class ShellController : public QObject
     Q_PROPERTY(QStringList pinned READ pinned WRITE setPinned NOTIFY settingsChanged)
     Q_PROPERTY(QVariantList windows READ windows NOTIFY windowsChanged)
     Q_PROPERTY(QVariantMap focused READ focused NOTIFY windowsChanged)
+    // The window menu (WindowMenu.qml): which window, and where on the main screen
+    // it opens ({id, x, y}: x, y on that screen, y under the bar; -1 for its spot)
+    Q_PROPERTY(QVariantMap windowMenu READ windowMenu NOTIFY windowMenuChanged)
     Q_PROPERTY(bool dockCovered READ dockCovered NOTIFY windowsChanged)
     Q_PROPERTY(QStringList launching READ launching NOTIFY launchingChanged)
     Q_PROPERTY(int workspace READ workspace NOTIFY workspaceChanged)
@@ -229,6 +232,15 @@ public:
     Q_INVOKABLE void minimizeWindow(int viewId, bool minimized);
     Q_INVOKABLE void closeWindow(int viewId);
     Q_INVOKABLE void toggleMaximize(int viewId);
+    Q_INVOKABLE void toggleFullscreen(int viewId);
+    /**
+     * The window's menu, the shell's Window card: from its frame's Window word or
+     * a right click on its row (x, y on the whole desktop, `output` the screen it's
+     * on), a right click on a Zirah app's own row (x from the window's left, y -1)
+     * or Alt+Space (x, y -1: at the window's top-left corner).
+     */
+    Q_INVOKABLE void openWindowMenu(int viewId, int x = -1, int y = -1, const QString &output = QString());
+    QVariantMap windowMenu() const { return m_windowMenu; }
     Q_INVOKABLE void toggleOnTop(int viewId);   // pinned above other windows, or not
     Q_INVOKABLE void snapWindow(int viewId, const QString &slot);   // l, r, c, tl, tr, bl, br, restore
     Q_INVOKABLE void toggleOverview();
@@ -305,6 +317,7 @@ signals:
     void leavingChanged();
     void appsChanged();
     void windowsChanged();
+    void windowMenuChanged();
     void launchingChanged();
     void workspaceChanged();
     void compositorChanged();
@@ -400,6 +413,7 @@ private:
     QString m_gpuName; bool m_gpuAccelerated = false;
 
     QVariantList m_windows; QVariantMap m_focused; bool m_dockCovered = false;
+    QVariantMap m_windowMenu;
     QSet<int> m_onTop;                     // windows pinned on top: Wayfire's window list doesn't say
     QRect m_dockRect; QMap<QString, qint64> m_launching;
     int m_workspace = 0, m_workspaceCount = 1, m_outputId = -1;

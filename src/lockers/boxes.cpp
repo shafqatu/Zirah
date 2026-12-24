@@ -1,6 +1,8 @@
 #include "boxes.h"
+#include "lent.h"
 #include "boxpm.h"
 #include "commands.h"
+#include "doorsrules.h"
 #include "engine.h"
 #include "registry.h"
 
@@ -33,7 +35,13 @@ namespace lockers
 {
 // role names of the apps model
 static const QStringList appRoles{"key", "name", "comment", "icon", "iconPath", "exec", "wmClass", "dock", "search", "exported",
-                                  "terminal", "categories", "letter", "hue"};
+                                  "terminal", "categories", "mimeTypes", "letter", "hue"};
+
+// "Apps in your Linux boxes" written again (zirah-box-doors router), not waited for
+static void routerChanged()
+{
+    QProcess::startDetached(QStringLiteral("/usr/libexec/zirah/zirah-box-doors"), {QStringLiteral("router")});
+}
 
 struct System { QString key, name, version, image, note, pm; };
 
@@ -514,6 +522,8 @@ QString Boxes::problemWith(const QVariantMap &spec) const
 
 void Boxes::make(const QVariantMap &specIn)
 {
+    if (lockers::noInstalls()) { emit message(lockers::noInstallsText()); return; }   // (src/lend)
+    if (lockers::noBoxes()) { emit message(lockers::noBoxesText()); return; }
     const QString problem = problemWith(specIn);
     if (!problem.isEmpty()) { emit message(problem); return; }
     QVariantMap spec = specIn;
@@ -755,6 +765,8 @@ void Boxes::setCurrent(const QString &name)
     m_appsTimer.stop();
     watchApps({});
     m_startedAt = Engine::instance()->item(name).value("startedAt").toDouble();
+    m_doors.clear();
+    emit doorsChanged();
     emit currentChanged();
     emit appsChanged();
     emit foundChanged();
@@ -894,7 +906,8 @@ void Boxes::scan()
                                 {"exec", kv.value("Exec")}, {"wmClass", kv.value("StartupWMClass", key)},
                                 {"dock", isExported && pinned.contains(ex.value("@id"))}, {"search", isExported && ex.value("NoDisplay") != "true"},
                                 {"exported", isExported}, {"terminal", kv.value("Terminal") == "true"},
-                                {"categories", kv.value("Categories")}, {"letter", tile.value("letter")}, {"hue", tile.value("hue")}};
+                                {"categories", kv.value("Categories")}, {"mimeTypes", kv.value("MimeType")},
+                                {"letter", tile.value("letter")}, {"hue", tile.value("hue")}};
         }
         std::sort(rows.begin(), rows.end(), [](const QVariant &a, const QVariant &b) {
             return a.toMap().value("name").toString().localeAwareCompare(b.toMap().value("name").toString()) < 0;
@@ -908,6 +921,7 @@ void Boxes::scan()
                 if (it.value().value("X-Zirah-Installed") == "appimage") continue;
                 QFile::remove(appsDir() + '/' + it.value().value("@id") + ".desktop");
                 setPinned(it.value().value("@id"), false);
+                if (!it.value().value("X-Zirah-Box-Schemes").isEmpty()) routerChanged();
             }
         m_apps->setRows(rows);
         if (code == 0) BoxCommands::instance()->refresh(box);
@@ -948,6 +962,7 @@ void Boxes::exportApp(const QVariantMap &app, bool dock, bool search)
     if (!dock && !search) {
         QFile::remove(file);
         setPinned(id, false);
+        routerChanged();
         scan();
         return;
     }
@@ -968,16 +983,23 @@ void Boxes::exportApp(const QVariantMap &app, bool dock, bool search)
               << "TryExec=zirah-box"
               << "Terminal=" + QString(app.value("terminal").toBool() ? "true" : "false");
         if (!app.value("categories").toString().isEmpty()) lines << "Categories=" + app.value("categories").toString();
+        // Its documents open with it; its kinds of link come through "Apps in
+        // your Linux boxes", to the box that asked (doorsrules.h)
+        QStringList schemes;
+        if (const QString docs = lockers::doors::documentTypes(app.value("mimeTypes").toString(), &schemes); !docs.isEmpty())
+            lines << "MimeType=" + docs;
         lines << "StartupWMClass=" + app.value("wmClass").toString()
               << "X-Zirah-Box=" + box << "X-Zirah-Box-App=" + app.value("key").toString()
               << "X-Zirah-Box-System=" + systemName << "X-Zirah-Box-Letter=" + boxTile.value("letter").toString()
               << "X-Zirah-Box-Hue=" + boxTile.value("hue").toString();
+        if (!schemes.isEmpty()) lines << "X-Zirah-Box-Schemes=" + schemes.join(';') + ';';
         if (!search) lines << "NoDisplay=true";
         QSaveFile f(file);
         if (!f.open(QIODevice::WriteOnly)) { emit message(tr("Couldn't write %1.").arg(file)); return; }
         f.write((lines.join('\n') + '\n').toUtf8());
         f.commit();
         setPinned(id, dock);
+        routerChanged();
         scan();
     };
     if (iconName.isEmpty()) { write({}); return; }
@@ -1089,6 +1111,7 @@ void Boxes::findPackages(const QString &textIn)
 
 void Boxes::install(const QString &package)
 {
+    if (lockers::noInstalls()) { emit message(lockers::noInstallsText()); return; }   // (src/lend)
     if (m_current.isEmpty() || m_pm.isEmpty() || m_installing.value("running").toBool()) return;
     if (!QRegularExpression("^[A-Za-z0-9_.+-]+$").match(package).hasMatch()) return;
     const QString box = m_current;
@@ -1171,6 +1194,7 @@ void Boxes::removeBox(const QString &name, bool withHome)
             else if (f.open(QIODevice::WriteOnly)) { f.write((x.join('\n') + '\n').toUtf8()); f.commit(); }
             emit x11Changed();
         }
+        forgetDoors(name);
         emit message(withHome ? tr("%1 and its home folder are gone.").arg(name) : tr("%1 is gone. Its home folder stays in Linux files.").arg(name));
         if (m_current == name) setCurrent({});
         Engine::instance()->refresh();

@@ -40,6 +40,8 @@ class Editor : public QObject
     Q_PROPERTY(QVariantMap tryResult READ tryResult NOTIFY tryChanged)
     Q_PROPERTY(bool trying READ trying NOTIFY tryChanged)
     Q_PROPERTY(bool running READ running NOTIFY runsChanged)
+    Q_PROPERTY(QString mode READ mode NOTIFY changed)                   // one | queue | restart: when it starts while it runs
+    Q_PROPERTY(QVariantList questions READ questions NOTIFY changed)    // a shared one's questions, before it's allowed
 
   public:
     explicit Editor(QObject *parent = nullptr);
@@ -70,6 +72,8 @@ class Editor : public QObject
     QVariantMap tryResult() const { return m_try; }
     bool trying() const { return m_tryProc != nullptr; }
     bool running() const { return m_runProc != nullptr; }
+    QString mode() const { return m_flow.mode(); }
+    QVariantList questions() const;
 
     // Boxes and wires
     Q_INVOKABLE QString addNode(const QString &action, double x, double y);
@@ -94,6 +98,9 @@ class Editor : public QObject
     // Turn a starter on (with its settings) or off; "" or what's wrong
     Q_INVOKABLE QString setStarter(const QString &kind, bool on, const QVariantMap &set);
     Q_INVOKABLE QVariantMap checkWhen(const QString &words) const;   // {ok, understood, why}
+    // Its web hook (0.9.7): {url, secret, example} once it has one, or {}
+    Q_INVOKABLE QVariantMap hook() const;
+    Q_INVOKABLE QString newHookSecret();   // a new secret: the old one stops working
 
     // Notes on the board
     Q_INVOKABLE QString addNote(double x, double y);
@@ -112,12 +119,22 @@ class Editor : public QObject
     // A workflow from someone else
     Q_INVOKABLE QString allow();
     Q_INVOKABLE QString removeCommandsAndAllow();
+    // With the answers to its questions (by index), and without its commands if asked
+    Q_INVOKABLE QString allowWith(const QVariantMap &answers, bool withoutCommands);
+
+    // Run settings: when it starts while it runs; a box's tries
+    Q_INVOKABLE void setMode(const QString &mode);
+
+    // Sharing (0.9.7): what goes, and sending it as a file, by Nearby Share or as text
+    Q_INVOKABLE QVariantMap sharePreview() const;   // {questions: [text], hook, size}
+    Q_INVOKABLE QString shareTo(const QString &how, const QString &folder = QString());   // file | nearby | text; "" or why not
 
   signals:
     void changed();
     void selectionChanged();
     void runsChanged();
     void tryChanged();
+    void hookChanged();
     void message(const QString &text);
 
   private:
@@ -126,6 +143,7 @@ class Editor : public QObject
     void save(bool startersToo, bool timesChanged = false);
     void applyStartersLater(bool timesChanged);
     QVariantMap nodeMap(const wf::Node &n) const;
+    static QString fileNameFor(const QString &name);
 
     wf::Flow m_flow;
     bool m_viewOnly = false;

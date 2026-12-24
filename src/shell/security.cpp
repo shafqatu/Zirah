@@ -1,5 +1,6 @@
 #include "security.h"
 #include "devboard.h"
+#include "lendinfo.h"
 #include "notifications.h"
 #include "remotedesktop.h"
 #include "shell.h"
@@ -214,7 +215,7 @@ void SecurityAgent::onUsbPresence(uint id, uint event, uint target, const QStrin
 {
     if (event != 1 || target != 1) return;   // only devices just plugged in and blocked
     if (!sessionActive()) return;            // the session in front answers
-    Usb d{id, usbName(rule, attributes), usbKind(rule, attributes), false};
+    Usb d{id, usbName(rule, attributes), usbKind(rule, attributes), false, zirah::devboard::attribute(rule, attributes, QStringLiteral("id"))};
     if (locked()) {
         d.whileLocked = true;
         m_waitingUnlock.append(d);
@@ -245,6 +246,8 @@ bool SecurityAgent::standard() const
 // (50-zirah-security.rules), so no app can let a device in on its own.
 void SecurityAgent::answerUsb(uint id, bool allow, bool remember)
 {
+    // Lent (src/lend): the borrower's answer counts for this lending only, never remembered
+    if (const LendInfo *lend = LendInfo::instance(); lend && lend->borrower()) remember = false;
     QDBusMessage m = method(QStringLiteral("AnswerUsb"));
     m << id << allow << remember;
     QDBusConnection::systemBus().asyncCall(m);
@@ -294,7 +297,7 @@ void SecurityAgent::askUsb(const Usb &d)
 {
     addQuestion(QVariantMap{{QStringLiteral("id"), QStringLiteral("usb-%1").arg(d.id)}, {QStringLiteral("source"), QStringLiteral("usb")},
                             {QStringLiteral("kind"), d.kind}, {QStringLiteral("usbId"), d.id}, {QStringLiteral("name"), d.name},
-                            {QStringLiteral("whileLocked"), d.whileLocked}});
+                            {QStringLiteral("hwId"), d.hwId}, {QStringLiteral("whileLocked"), d.whileLocked}});
 }
 
 void SecurityAgent::answer(const QString &id, const QVariantMap &a)

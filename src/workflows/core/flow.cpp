@@ -10,6 +10,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QCryptographicHash>
 
 namespace wf
 {
@@ -39,7 +40,20 @@ QJsonObject Flow::toJson() const
     QJsonObject o{{"zirahWorkflow", 1}, {"id", id}, {"name", name}, {"hue", hue}, {"made", made}, {"changed", changed},
                   {"starters", st}, {"nodes", nd}, {"wires", wr}, {"notes", nt}};
     if (!origin.isEmpty()) o.insert("origin", QJsonObject{{"from", origin.from}, {"via", origin.via}, {"at", origin.at}});
+    if (!options.isEmpty()) o.insert("options", mapToJson(options));
+    if (!questions.isEmpty()) {
+        QJsonArray q;
+        for (const Question &x : questions)
+            q.append(QJsonObject{{"node", x.node}, {"key", x.key}, {"text", x.text}, {"type", x.type}, {"was", QJsonValue::fromVariant(x.was)}});
+        o.insert("questions", q);
+    }
     return o;
+}
+
+QString Flow::mode() const
+{
+    const QString m = options.value(QStringLiteral("mode")).toString();
+    return m == QLatin1String("one") || m == QLatin1String("restart") ? m : QStringLiteral("queue");
 }
 
 Flow Flow::fromJson(const QJsonObject &o, QString *error)
@@ -69,13 +83,20 @@ Flow Flow::fromJson(const QJsonObject &o, QString *error)
     for (const QJsonValue &v : o.value("wires").toArray()) {
         const QJsonObject w = v.toObject();
         Wire wire{w.value("from").toString(), w.value("out").toInt(), w.value("to").toString()};
-        if (!ids.contains(wire.from) || !ids.contains(wire.to) || wire.out < 0 || wire.out > 1) continue;   // a loose wire: dropped
+        if (!ids.contains(wire.from) || !ids.contains(wire.to) || ((wire.out < 0 || wire.out > 1) && wire.out != kErrPort)) continue;   // a loose wire: dropped
         if (!f.wires.contains(wire)) f.wires.append(wire);
     }
     for (const QJsonValue &v : o.value("notes").toArray()) {
         const QJsonObject n = v.toObject();
         f.notes.append({n.value("id").toString(), pointOf(n.value("pos")), qBound(120.0, n.value("width").toDouble(280), 600.0),
                         n.value("text").toString().left(1000)});
+    }
+    f.options = o.value("options").toObject().toVariantMap();
+    for (const QJsonValue &v : o.value("questions").toArray()) {
+        const QJsonObject q = v.toObject();
+        if (f.questions.size() >= 20) break;
+        f.questions.append({q.value("node").toString().left(64), q.value("key").toString().left(64), q.value("text").toString().left(200),
+                            q.value("type").toString().left(16), q.value("was").toVariant()});
     }
     const QJsonObject og = o.value("origin").toObject();
     f.origin = {og.value("from").toString().left(80), og.value("via").toString().left(80), qint64(og.value("at").toDouble())};
@@ -183,11 +204,14 @@ bool loadFlowFile(const QString &path, Flow *flow, QString *error)
     if (f.size() > 4 * 1024 * 1024) { if (error) *error = QStringLiteral("The file is too big to be a workflow."); return false; }
     if (!f.open(QIODevice::ReadOnly)) { if (error) *error = QStringLiteral("The file can’t be read."); return false; }
     QJsonParseError pe;
-    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &pe);
+    const QByteArray bytes = f.read(4 * 1024 * 1024 + 1);
+    if (bytes.size() > 4 * 1024 * 1024) { if (error) *error = QStringLiteral("The file is too big to be a workflow."); return false; }
+    const QJsonDocument doc = QJsonDocument::fromJson(bytes, &pe);
     if (!doc.isObject()) { if (error) *error = QStringLiteral("The file isn’t a workflow (it isn’t JSON)."); return false; }
     QString why;
     Flow fl = Flow::fromJson(doc.object(), &why);
     if (!why.isEmpty()) { if (error) *error = why; return false; }
+    fl.loadedHash = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex();
     *flow = fl;
     return true;
 }
@@ -234,6 +258,7 @@ Flow blankFlow(const QString &name, const QStringList &takenIds)
 QString kindOfFile(const QString &path)
 {
     static QMimeDatabase db;
+    if (QFileInfo(path).isDir()) return QStringLiteral("folders");
     const QString suffix = QFileInfo(path).suffix().toLower();
     static const QStringList pics{"jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "jxl", "tif", "tiff", "bmp", "gif", "dng", "cr2", "cr3", "nef", "arw", "orf", "rw2", "raf"};
     if (pics.contains(suffix)) return QStringLiteral("pictures");
@@ -247,7 +272,10 @@ QString kindOfFile(const QString &path)
 
 bool kindFits(const QString &carried, const QString &input)
 {
-    if (input == QLatin1String("files") || input.isEmpty()) return true;
+    if (input.isEmpty()) return true;
+    // Any file: text too (written into a file when a box needs one), but not a
+    // folder or a bare "go"
+    if (input == QLatin1String("files")) return carried != QLatin1String("folders") && carried != QLatin1String("go");
     return carried == input;
 }
 
@@ -255,7 +283,9 @@ QString kindWord(const QString &kind, int count)
 {
     if (kind == QLatin1String("pictures")) return count == 1 ? QStringLiteral("1 picture") : QStringLiteral("%1 pictures").arg(count);
     if (kind == QLatin1String("pdf")) return count == 1 ? QStringLiteral("1 PDF") : QStringLiteral("%1 PDFs").arg(count);
-    if (kind == QLatin1String("text")) return count == 1 ? QStringLiteral("1 text file") : QStringLiteral("%1 text files").arg(count);
+    if (kind == QLatin1String("text")) return count == 1 ? QStringLiteral("1 text") : QStringLiteral("%1 texts").arg(count);
+    if (kind == QLatin1String("folders")) return count == 1 ? QStringLiteral("1 folder") : QStringLiteral("%1 folders").arg(count);
+    if (kind == QLatin1String("go")) return count == 1 ? QStringLiteral("once") : QStringLiteral("%1 times").arg(count);
     return count == 1 ? QStringLiteral("1 file") : QStringLiteral("%1 files").arg(count);
 }
 

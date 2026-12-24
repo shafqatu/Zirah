@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "पिछले हफ़्ते से %1 कम",
  "%1 listened to the microphone for the first time": "%1 ने पहली बार माइक्रोफ़ोन सुना",
  "%1 more than last week@@data on a disk": "पिछले हफ़्ते से %1 ज़्यादा",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "इनमें से %1 को %2 ने सिर्फ़ उसी उधार के लिए अनुमति दी",
  "%1 sent@@data": "%1 भेजा",
  "%1 stopped by itself %Ln times": [
   "%1 अपने-आप %Ln बार रुका",
@@ -24,7 +25,7 @@
  "%1 went online@@how much data": "%1 ऑनलाइन गया",
  "%1 · once a week@@Week 52 · …": "%1 · हफ़्ते में एक बार",
  "%1 · only on Mondays@@Week 52 · …": "%1 · सिर्फ़ सोमवार को",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — प्रोफ़ेसर से पूछें",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — साप्ताहिक रिपोर्ट",
  "%1, %2, since %3@@a company; in a country; a day": "%1, %2, %3 से",
  "%1, in %Ln countries@@data": [
   "%1, %Ln देश में",
@@ -33,6 +34,7 @@
  "%1, in 1 country@@data": "%1, 1 देश में",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, %2 से।",
  "%1, since %2@@a company; a day": "%1, %2 से",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1। Zirah डॉक्टर हर एक को एक सुधार के साथ दिखाता है।",
  "%Ln ad and tracking companies": [
   "%Ln विज्ञापन और ट्रैकिंग कंपनियाँ",
   "%Ln विज्ञापन और ट्रैकिंग कंपनियाँ"
@@ -61,6 +63,10 @@
   "7 में से %Ln दिन",
   "7 में से %Ln दिन"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "उधार के दौरान %Ln डिवाइस लगाया गया",
+  "उधार के दौरान %Ln डिवाइस लगाए गए"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln नई जगह",
   "%Ln नई जगहें"
@@ -73,9 +79,17 @@
   "बाकी में से %Ln अनजान है।",
   "बाकी में से %Ln अनजान हैं।"
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "आपकी %Ln फ़ाइल खोली गई। नोट बताता है कौन-सी।",
+  "आपकी %Ln फ़ाइलें खोली गईं। नोट बताता है कौन-सी।"
+ ],
  "%Ln older versions kept.": [
   "%Ln पुराना वर्शन रखा गया।",
   "%Ln पुराने वर्शन रखे गए।"
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "उधार के दौरान %Ln स्टिक लगाई गई",
+  "उधार के दौरान %Ln स्टिक लगाई गईं"
  ],
  "%Ln tries stopped": [
   "%Ln कोशिशें रोकी गईं",
@@ -98,8 +112,11 @@
  "1 app was updated@@a short title": "1 ऐप अपडेट हुआ",
  "1 app went online.": "1 ऐप ऑनलाइन गया।",
  "1 app went online@@a short title": "1 ऐप ऑनलाइन गया",
+ "1 device was plugged in while it was lent": "उधार के दौरान 1 डिवाइस लगाया गया",
  "1 new place@@that an app went to": "1 नई जगह",
+ "1 of your files was opened. The note says which.": "आपकी 1 फ़ाइल खोली गई। नोट बताता है कौन-सी।",
  "1 older version kept.": "1 पुराना वर्शन रखा गया।",
+ "1 stick was plugged in while it was lent": "उधार के दौरान 1 स्टिक लगाई गई",
  "1 try stopped": "1 कोशिश रोकी गई",
  "1 try to follow you was stopped.": "आपका पीछा करने की 1 कोशिश रोकी गई।",
  "A call in %1 on %2, %3.@@an app, a day, how long": "%2 को %1 में एक कॉल, %3।",
@@ -113,6 +130,7 @@
  "A year of weeks": "एक साल के हफ़्ते",
  "About week %1": "हफ़्ता %1 के बारे में",
  "Adds it up": "जोड़ते हैं",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 ने सिर्फ़ उसी उधार के लिए अनुमति दी",
  "An address without a name": "बिना नाम का एक पता",
  "An update on %1 didn’t start, so the version before came back.": "%1 पर एक अपडेट शुरू नहीं हुआ, इसलिए पहले वाला वर्शन लौट आया।",
  "An update to Zirah didn’t start": "Zirah का एक अपडेट शुरू नहीं हुआ",
@@ -157,6 +175,7 @@
  "Four lines at the top right. The whole report if you want it.": "ऊपर दाईं ओर चार पंक्तियाँ। पूरी रिपोर्ट, अगर आप चाहें।",
  "From Backup@@where a record comes from: Zirah Backup": "बैकअप से",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "कंसोल और डायरी से",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Zirah डॉक्टर से, जब यह चालू हो",
  "Good afternoon.": "नमस्कार।",
  "Good evening.": "शुभ संध्या।",
  "Good morning.": "शुभ प्रभात।",
@@ -181,6 +200,7 @@
  "It only helps if you ask him about the report.": "यह तभी काम आता है जब आप उनसे रिपोर्ट के बारे में पूछें।",
  "It shows its age@@a disk": "यह पुरानी पड़ रही है",
  "It still works. Its page says what was found.": "यह अब भी चलती है। इसके पन्ने पर लिखा है कि क्या मिला।",
+ "It wasn’t let in@@a USB stick": "इसे अंदर नहीं आने दिया गया",
  "It went to %Ln a day, until %1.@@places, a day": [
   "%1 तक यह रोज़ %Ln जगह जाता था।",
   "%1 तक यह रोज़ %Ln जगहें जाता था।"
@@ -204,6 +224,13 @@
  "Kept 30 days": "30 दिन रखा जाता है",
  "Kept 8 days": "8 दिन रखा जाता है",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "एक साल तक रखी जाती हैं, आपके होम फ़ोल्डर में। 30 दिन बाद साइटों के नाम चले जाते हैं और गिनती रहती है।",
+ "Lent %Ln times: to %1.@@names": [
+  "%Ln बार उधार दिया: %1 को।",
+  "%Ln बार उधार दिया: %1 को।"
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "एक बार उधार दिया: %1 को, %2 के लिए।",
+ "Lent once: to %1, for %2@@a name; how long": "एक बार उधार दिया: %1 को, %2 के लिए",
+ "Lent to %1, for %2@@a name; how long": "%1 को उधार दिया, %2 के लिए",
  "Let It Through Again": "फिर से जाने दें",
  "Let it through again@@a site that's blocked": "फिर से जाने दें",
  "Let through@@a site": "जाने दिया",
@@ -236,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "यहाँ कोई नहीं जानता कि यह किसकी है, और इसे %1 मिला।",
  "Nobody here knows whose it is.@@a place": "यहाँ कोई नहीं जानता कि यह किसकी है।",
  "None of them was ever on.@@the camera, the microphone, the screen": "इनमें से कोई भी कभी चालू नहीं था।",
+ "None of them were let in@@USB sticks": "इनमें से किसी को अंदर नहीं आने दिया गया",
  "None was stopped.@@places": "कोई नहीं रोकी गई।",
  "None went anywhere unusual.@@apps": "कोई अनोखी जगह नहीं गया।",
  "Not backed up on any day.": "किसी दिन बैकअप नहीं हुआ।",
@@ -245,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "रिपोर्ट के लिए अब कुछ नहीं गिना जाता। जो हफ़्ते आपके पास हैं वे एक साल पुराने होने तक रहते हैं।",
  "Nothing leaves": "कुछ बाहर नहीं जाता",
  "Nothing new, nothing odd, nothing to do.": "कुछ नया नहीं, कुछ अजीब नहीं, करने को कुछ नहीं।",
+ "Nothing of yours was reached.": "आपकी किसी चीज़ तक कोई नहीं पहुँचा।",
  "Nothing stopped": "कुछ नहीं रोका गया",
  "Nothing stopped by itself": "कुछ अपने-आप नहीं रुका",
  "On %1 it didn’t work.@@the backup": "%1 को यह काम नहीं किया।",
@@ -280,6 +309,7 @@
  "Open Updates…": "अपडेट खोलें…",
  "Open Week": "हफ़्ता खोलें",
  "Open Week %1": "हफ़्ता %1 खोलें",
+ "Open Zirah Doctor…": "Zirah डॉक्टर खोलें…",
  "Open week %1": "हफ़्ता %1 खोलें",
  "Personal › Notifications": "निजी › सूचनाएँ",
  "Pick a week in Earlier Weeks first": "पहले “पिछले हफ़्ते” में कोई हफ़्ता चुनें",
@@ -310,6 +340,7 @@
  "Site names go after 30 days. The counts stay.": "साइटों के नाम 30 दिन बाद चले जाते हैं। गिनती रहती है।",
  "Sites you opened": "जो साइटें आपने खोलीं",
  "Sites you opened in a browser": "ब्राउज़र में आपने कौन सी साइटें खोलीं",
+ "Six small records on this computer, added up once a week.": "इस कंप्यूटर पर छह छोटे रिकॉर्ड, हफ़्ते में एक बार जोड़े जाते हैं।",
  "Space, disk health, apps that stopped": "जगह, डिस्क की सेहत, रुके हुए ऐप",
  "Started %Ln times@@the computer": [
   "%Ln बार शुरू हुआ",
@@ -343,16 +374,33 @@
   "माइक्रोफ़ोन %Ln बार चालू था। कैमरा कभी नहीं।"
  ],
  "The microphone was on once: %1.": "माइक्रोफ़ोन एक बार चालू था: %1।",
+ "The monthly check-up found %Ln things worth a look": [
+  "मासिक जाँच में %Ln चीज़ देखने लायक मिली",
+  "मासिक जाँच में %Ln चीज़ें देखने लायक मिलीं"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "मासिक जाँच में %Ln चीज़ देखने लायक मिली।",
+  "मासिक जाँच में %Ln चीज़ें देखने लायक मिलीं।"
+ ],
+ "The monthly check-up found 1 thing worth a look": "मासिक जाँच में 1 चीज़ देखने लायक मिली",
+ "The monthly check-up found 1 thing worth a look.": "मासिक जाँच में 1 चीज़ देखने लायक मिली।",
  "The next one came on %1.@@a backup": "अगला %1 को हुआ।",
+ "The note has something to look at.": "नोट में देखने लायक कुछ है।",
  "The professor doesn’t write at the moment.": "प्रोफ़ेसर अभी नहीं लिख रहे।",
  "The same company as the ones from before": "वही कंपनी जो पहले वालों की है",
  "The taller the notebook, the more went online.": "नोटबुक जितनी ऊँची, उतना ज़्यादा ऑनलाइन गया।",
  "The version before is in use": "पहले वाला वर्शन इस्तेमाल में है",
+ "The walls stopped %Ln tries.": [
+  "दीवारों ने %Ln कोशिश रोकी।",
+  "दीवारों ने %Ln कोशिशें रोकीं।"
+ ],
+ "The walls stopped 1 try.": "दीवारों ने 1 कोशिश रोकी।",
  "The week %1 first listened to the microphone@@an app": "जिस हफ़्ते %1 ने पहली बार माइक्रोफ़ोन सुना",
  "The week %1 first used the camera@@an app": "जिस हफ़्ते %1 ने पहली बार कैमरा इस्तेमाल किया",
  "The week %1 kept stopping@@an app": "जिस हफ़्ते %1 बार-बार रुकता रहा",
  "The week %1 went to new places@@an app": "जिस हफ़्ते %1 नई जगहों पर गया",
  "The week an update went back": "जिस हफ़्ते एक अपडेट वापस हो गया",
+ "The week of the monthly check-up": "मासिक जाँच वाला हफ़्ता",
  "The week the backup drive stayed in the drawer": "जिस हफ़्ते बैकअप ड्राइव दराज़ में पड़ी रही",
  "The week the disk filled up": "जिस हफ़्ते डिस्क भर गई",
  "The week the disk showed its age": "जिस हफ़्ते डिस्क पुरानी पड़ती दिखी",
@@ -373,6 +421,7 @@
  "What came, what went back": "क्या आया, क्या वापस हुआ",
  "What changed, and if anything went back": "क्या बदला, और क्या कुछ वापस हुआ",
  "What is odd about %1?@@an app": "%1 में अजीब क्या है?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "इसे क्या देखने लायक मिला",
  "What others on this computer did": "इस कंप्यूटर पर दूसरों ने क्या किया",
  "What was stopped": "क्या रोका गया",
  "What you wrote, typed or said": "आपने क्या लिखा, टाइप किया या कहा",
@@ -390,6 +439,7 @@
  "Your mail server": "आपका मेल सर्वर",
  "Zirah Backup isn’t set up": "Zirah बैकअप सेट नहीं है",
  "Zirah Backup isn’t set up.": "Zirah बैकअप सेट नहीं है।",
+ "Zirah Doctor shows them, each with one fix.": "Zirah डॉक्टर उन्हें दिखाता है, हर एक के साथ एक सुधार।",
  "Zirah and %Ln apps": [
   "Zirah और %Ln ऐप",
   "Zirah और %Ln ऐप"

@@ -7,6 +7,7 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
+#include <QDBusVariant>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -17,6 +18,7 @@
 #include <QSet>
 #include <QLocale>
 #include <QRegularExpression>
+#include <QTimer>
 
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
@@ -82,6 +84,48 @@ QVariant callJson(const QString &method, const QVariantList &args = {})
     return QJsonDocument::fromJson(r.arguments().first().toString().toUtf8()).toVariant();
 }
 
+// What systemd-resolved does about encrypted DNS right now (its DNSOverTLS: yes,
+// opportunistic or no), or "" when it doesn't answer. The level only asks for it
+// (src/securityd writes resolved.conf.d); this is what the resolver took.
+QString resolverDnsOverTls()
+{
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.resolve1"), QStringLiteral("/org/freedesktop/resolve1"),
+                                                    QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
+    m << QStringLiteral("org.freedesktop.resolve1.Manager") << QStringLiteral("DNSOverTLS");
+    const QDBusMessage r = QDBusConnection::systemBus().call(m, QDBus::Block, 3000);
+    if (r.type() != QDBusMessage::ReplyMessage || r.arguments().isEmpty()) return {};
+    return r.arguments().first().value<QDBusVariant>().variant().toString();
+}
+
+// What the level asked the resolver for (the security service's file), to know
+// when resolved hasn't taken a new level yet
+QString askedDnsOverTls()
+{
+    QFile f(QStringLiteral("/etc/systemd/resolved.conf.d/60-zirah-security.conf"));
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    for (const QByteArray &row : f.readAll().split('\n'))
+        if (row.trimmed().startsWith("DNSOverTLS=")) return QString::fromLatin1(row.trimmed().mid(11));
+    return {};
+}
+
+// After how many seconds idle the screen locks: the shell's swayidle reads
+// /etc/xdg/swayidle/config (the security service writes it for the level and
+// for Travel). 0: no timeout there locks it; -1: no such file.
+int lockSeconds()
+{
+    QFile f(QStringLiteral("/etc/xdg/swayidle/config"));
+    if (!f.open(QIODevice::ReadOnly)) return -1;
+    static const QRegularExpression timeout(QStringLiteral("^\\s*timeout\\s+(\\d+)\\s.*zirah-lock"));
+    int least = 0;
+    for (const QByteArray &row : f.readAll().split('\n')) {
+        const QRegularExpressionMatch m = timeout.match(QString::fromUtf8(row));
+        if (!m.hasMatch()) continue;
+        const int secs = m.captured(1).toInt();
+        if (secs > 0 && (least == 0 || secs < least)) least = secs;
+    }
+    return least;
+}
+
 // usbguard-dbus answers a(us): (id, rule)
 QList<QPair<uint, QString>> idRules(const QString &path, const QString &iface, const QString &method, const QString &query)
 {
@@ -137,7 +181,11 @@ SecurityStatus::SecurityStatus(QObject *parent) : QObject(parent)
     refresh();
 }
 
-void SecurityStatus::serviceChanged() { refresh(); }
+void SecurityStatus::serviceChanged()
+{
+    m_dnsLookedAgain = false;   // (a new level: the resolver may be a moment behind again)
+    refresh();
+}
 
 QString SecurityStatus::when(qint64 secs) const
 {
@@ -225,14 +273,33 @@ void SecurityStatus::refresh()
         add(tr("App isolation"), tr("AppArmor is on, but Zirah’s profiles aren’t installed."), tr("On"), "warn");
     else
         add(tr("App isolation"), tr("AppArmor is off in this kernel."), tr("Off"), "warn");
-    if (service) {
-        key = "dns";
-        add(tr("Encrypted DNS"), strict ? tr("Names are looked up encrypted, or not at all.") : tr("Names are looked up encrypted when the network allows it."),
-            strict ? tr("Always") : tr("When possible"), "ok");
-        key = "lock";
-        add(tr("Screen lock"), strict ? tr("Locks after 2 minutes and when the lid closes.") : tr("Locks after 5 minutes and when the lid closes."),
-            strict ? tr("2 min") : tr("5 min"), "ok");
+    // Encrypted DNS and the screen lock: as the resolver and the shell's swayidle have them,
+    // not as the level says (Travel locks sooner, and a level just changed may not have reached them)
+    key = "dns";
+    const QString dot = resolverDnsOverTls();
+    if (dot == QLatin1String("yes"))
+        add(tr("Encrypted DNS"), tr("Names are looked up encrypted, or not at all."), tr("Always"), "ok");
+    else if (dot == QLatin1String("opportunistic"))
+        add(tr("Encrypted DNS"), tr("Names are looked up encrypted when the network allows it."), tr("When possible"), "ok");
+    else
+        add(tr("Encrypted DNS"), tr("Names are looked up without encryption, so the network can see them."), tr("Off"), "warn");
+    // resolved reloads a moment after the service writes its file: look again once
+    const QString asked = askedDnsOverTls();
+    if (!asked.isEmpty() && asked != dot && !m_dnsLookedAgain) {
+        m_dnsLookedAgain = true;
+        QTimer::singleShot(3000, this, &SecurityStatus::refresh);
     }
+    key = "lock";
+    const int secs = lockSeconds();
+    const int mins = secs > 0 ? (secs + 59) / 60 : 0;
+    if (mins == 2)
+        add(tr("Screen lock"), tr("Locks after 2 minutes and when the lid closes."), tr("2 min"), "ok");
+    else if (mins == 5)
+        add(tr("Screen lock"), tr("Locks after 5 minutes and when the lid closes."), tr("5 min"), "ok");
+    else if (mins > 0)
+        add(tr("Screen lock"), tr("Locks after %n minutes and when the lid closes.", nullptr, mins), tr("%1 min").arg(mins), "ok");
+    else
+        add(tr("Screen lock"), tr("The screen doesn’t lock by itself after a while."), tr("Off"), "warn");
     // Window isolation: Wayland only
     key = "windows";
     add(tr("Window isolation"), tr("Apps can’t read other windows or keystrokes."), tr("On"), "ok");

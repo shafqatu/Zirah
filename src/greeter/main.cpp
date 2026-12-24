@@ -66,6 +66,9 @@ static double loginScale()
 
 int main(int argc, char *argv[])
 {
+    // Lend it safely's status is zirah-lendd's own file; a sample of one's own
+    // only for pictures (ZIRAH_SNAPSHOT)
+    if (!qEnvironmentVariableIsSet("ZIRAH_SNAPSHOT")) qunsetenv("ZIRAH_LEND_SAMPLE");
     if (!gpuAccelerated() && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND"))
         qputenv("QT_QUICK_BACKEND", "software");
     if (!qEnvironmentVariableIsSet("QT_SCALE_FACTOR"))

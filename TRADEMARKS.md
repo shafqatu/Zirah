@@ -1,7 +1,8 @@
 # The Zirah name and logo
 
 Zirah's code is free software (GPL-3.0-or-later, see `LICENSE`): use it, change
-it and share it. The name **Zirah** and the vault-door logo are different: they
+it and share it. The name **Zirah** and its logo (the round shield, and its
+crest with the helmet) are different: they
 say "this is the real Zirah", so they stay with the Zirah project.
 
 **Fine without asking**
@@ -11,7 +12,7 @@ say "this is the real Zirah", so they stay with the Zirah project.
 
 **Needs another name and logo**
 - A changed version you share with others (a fork, a respin, Zirah with other
-  apps or settings). Call it something else, and remove the logo, the vault-door
+  apps or settings). Call it something else, and remove the logo, the shield
   start-up pictures and the name from its os-release, start-up screens and
   "About" pages. You may say it is "based on Zirah".
 

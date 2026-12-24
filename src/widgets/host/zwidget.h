@@ -24,9 +24,12 @@ QString withoutComments(const QString &qml);
 struct Lists {
     QStringList reads;    // only knownReads(), each once, in that order
     QStringList online;   // only isHost(), each once, at most 8
+    // The keys it asks for (0.9.7): "HOST HOW [LINK]" as src/widgets/net/rules.h
+    // reads them, each for a host in online, one per host, at most 4
+    QStringList keys;
 };
-// The `reads: [...]` and `online: [...]` of the root object, by a plain text
-// scan; anything it can't read counts as nothing
+// The `reads: [...]`, `online: [...]` and `keys: [...]` of the root object,
+// by a plain text scan; anything it can't read counts as nothing
 Lists scan(const QString &qml);
 // The root's `title: qsTr("…")` or `title: "…"`; "" when there's none
 QString title(const QString &qml);
@@ -42,7 +45,7 @@ bool isFileName(const QString &name);
 
 struct Package {
     QString title;
-    QStringList reads, online;          // what it says, already cleaned (as Lists)
+    QStringList reads, online, keys;    // what it says, already cleaned (as Lists); never a key itself
     QMap<QString, QByteArray> files;    // name → bytes
 };
 // A .zwidget file's bytes; false (and why, in words for people) if it isn't one.

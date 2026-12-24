@@ -47,6 +47,8 @@ class OfficeApp : public QObject
     Q_INVOKABLE QVariantMap describe(const QString &path) const;
     /** Opening a file: "viewer" (a stranger's: read-only first), "edit" (started), "getting" (the editor isn't here yet) */
     Q_INVOKABLE QString open(const QString &path);
+    /** File › Open…: the desktop's file chooser (the portal, drawn as Files); emits fileChosen */
+    Q_INVOKABLE void chooseFile();
     Q_INVOKABLE QString edit(const QString &path);
     Q_INVOKABLE QString newDocument(const QString &kind);
     /** A new file in Documents from a template, in the format picked; then edited. Returns its path or "" */
@@ -87,8 +89,12 @@ class OfficeApp : public QObject
     void loaded(int serial, const QString &path, const QVariantMap &facts, int pages, const QString &error);
     void exactReady(const QString &path, const QString &pdf, const QString &error);
     void toast(const QString &text);
+    void fileChosen(const QString &path);
     void editorReady();
     void aiChanged();
+
+  private slots:
+    void onFileChosen(uint response, const QVariantMap &results);
 
   private:
     explicit OfficeApp(QObject *parent = nullptr);
@@ -109,6 +115,7 @@ class OfficeApp : public QObject
     QString m_pending;
     QString m_demo;
     bool m_scanning = false;
+    bool m_choosing = false;   // the file chooser is open (chooseFile)
     bool m_asking = false;
     QTimer m_poll;
     mutable QMutex m_lock;

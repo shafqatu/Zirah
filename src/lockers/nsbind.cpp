@@ -85,6 +85,21 @@ int unbind(const char *path)
         trees[i] = fd;
     }
     for (int i = 0; i < count && i < 64; ++i) {
+        if (steps[i].kind != Op::BindDir) continue;
+        trees[i] = -1;
+        const int fd = open_tree(AT_FDCWD, steps[i].target, OPEN_TREE_CLONE | OPEN_TREE_CLOEXEC | AT_SYMLINK_NOFOLLOW);
+        if (fd < 0) { trees[i] = -errno; continue; }
+        struct stat st;
+        if (fstat(fd, &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != getuid()) { close(fd); trees[i] = -ESTALE; continue; }
+        // Sockets only, and read-only to the box: nothing in it runs, no devices,
+        // nothing left there or put in place of a socket (connecting to a socket
+        // on a read-only mount still works, as with Flatpak's X11 folder)
+        struct mount_attr attr {};
+        attr.attr_set = MOUNT_ATTR_RDONLY | MOUNT_ATTR_NOSUID | MOUNT_ATTR_NODEV | MOUNT_ATTR_NOEXEC;
+        if (mount_setattr(fd, "", AT_EMPTY_PATH, &attr, sizeof attr) != 0) { trees[i] = -errno; close(fd); continue; }
+        trees[i] = fd;
+    }
+    for (int i = 0; i < count && i < 64; ++i) {
         if (steps[i].kind != Op::BindFile) continue;
         trees[i] = -1;
         const int fd = open_tree(AT_FDCWD, steps[i].target, OPEN_TREE_CLONE | OPEN_TREE_CLOEXEC | AT_SYMLINK_NOFOLLOW);
@@ -105,6 +120,7 @@ int unbind(const char *path)
         switch (s.kind) {
         case Op::Unbind:
             r = unbind(s.path);
+            if (r == 0 && strcmp(s.path, s.target) == 0) rmdir(s.path);   // the doors' folder (run: target = path)
             break;
         case Op::Bind: {
             if (trees[i] < 0) { r = -trees[i]; break; }
@@ -137,6 +153,20 @@ int unbind(const char *path)
             if (move_mount(trees[i], "", AT_FDCWD, s.path, MOVE_MOUNT_F_EMPTY_PATH) != 0) r = errno;
             break;
         }
+        case Op::BindDir: {
+            if (trees[i] < 0) { r = -trees[i]; break; }
+            r = makeParents(s.path);
+            if (r) break;
+            struct stat st;
+            if (lstat(s.path, &st) == 0) {
+                if (!S_ISDIR(st.st_mode)) { r = EEXIST; break; }
+            } else if (mkdir(s.path, 0700) != 0) {
+                r = errno;
+                break;
+            }
+            if (move_mount(trees[i], "", AT_FDCWD, s.path, MOVE_MOUNT_F_EMPTY_PATH) != 0) r = errno;
+            break;
+        }
         case Op::Link: {
             r = makeParents(s.path);
             if (r) break;
@@ -161,6 +191,18 @@ int unbind(const char *path)
 }
 }   // namespace
 
+std::string doorsFolder(const std::string &leaf)
+{
+    if (leaf.empty() || leaf.size() > 120 || leaf[0] == '.') return {};
+    for (const char ch : leaf)
+        if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '_' || ch == '-'))
+            return {};
+    return "/run/user/" + std::to_string(getuid()) + "/zirah-box-doors/" + leaf;
+}
+
+std::string doorsInBox() { return "/run/user/" + std::to_string(getuid()) + "/zirah-doors"; }
+std::string busLinkInBox() { return "/run/user/" + std::to_string(getuid()) + "/bus"; }
+
 bool managedPath(const std::string &path)
 {
     auto starts = [&](const char *p) { return path.rfind(p, 0) == 0 && path.size() > strlen(p); };
@@ -180,13 +222,26 @@ std::vector<int> run(pid_t conmonPid, pid_t boxPid, const std::vector<Op> &ops, 
         // Only paths Zirah manages, and links only under /dev/serial
         const bool linkOk = (o.kind == Op::Link || o.kind == Op::Unlink) && o.path.rfind("/dev/serial/", 0) == 0
                             && o.path.find("/..") == std::string::npos;
-        // Zirah's X server for boxes, and nothing else, at its one place
+        // Zirah's X server for boxes, the box's xdg-open and its browser entry, and nothing else, each at its one place
         const bool x11Ok = o.kind == Op::BindFile && o.path == kX11InBox && (o.target == kX11Program || o.target == kX11ProgramEl9);
-        if (o.kind == Op::BindFile && !x11Ok) {
+        const bool openOk = o.kind == Op::BindFile && ((o.path == kOpenInBox && o.target == kOpenProgram)
+                                                       || (o.path == kBrowserEntryInBox && o.target == kBrowserEntry));
+        if (o.kind == Op::BindFile && !x11Ok && !openOk) {
             if (error) *error = "not a file Zirah puts in boxes: " + o.target;
             return results;
         }
-        if ((!managedPath(o.path) && !linkOk && !x11Ok) || o.path.size() >= kPath || o.target.size() >= kPath) {
+        // The box's doors: its own folder of this session's, at their one place, and the
+        // link that makes their bus the box's session bus
+        const std::string doorsBase = "/run/user/" + std::to_string(getuid()) + "/zirah-box-doors/";
+        const bool doorsOk = (o.kind == Op::BindDir && o.path == doorsInBox() && o.target.rfind(doorsBase, 0) == 0
+                              && doorsFolder(o.target.substr(doorsBase.size())) == o.target)
+                             || (o.kind == Op::Unbind && o.path == doorsInBox() && o.target == o.path)
+                             || ((o.kind == Op::Link || o.kind == Op::Unlink) && o.path == busLinkInBox() && o.target == "zirah-doors/bus");
+        if (o.kind == Op::BindDir && !doorsOk) {
+            if (error) *error = "not a folder Zirah puts in boxes: " + o.target;
+            return results;
+        }
+        if ((!managedPath(o.path) && !linkOk && !x11Ok && !openOk && !doorsOk) || o.path.size() >= kPath || o.target.size() >= kPath) {
             if (error) *error = "not a path Zirah passes: " + o.path;
             return results;
         }

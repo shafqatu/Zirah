@@ -31,11 +31,19 @@ Sheet {
         preview = ({})
         text = Pim.readText(p)
         if (!text) { error = qsTr("%1 couldn’t be read.").arg(fileName); open(); return }
-        if (!target && writable.length) target = (writable.find(x => x.source === "local") || writable[0]).id
+        pickTarget()
         ask()
         open()
     }
-    function openText(t, name) { path = name || qsTr("events.ics"); text = t; error = ""; if (!target && writable.length) target = writable[0].id; ask(); open() }
+    function openText(t, name) { path = name || qsTr("events.ics"); text = t; error = ""; pickTarget(); ask(); open() }
+    // This computer's calendar first; another when the one picked before is gone
+    function pickTarget() {
+        if (writable.some(x => x.id === target)) return
+        target = writable.length ? (writable.find(x => x.source === "local") || writable[0]).id : ""
+    }
+    // Started with --import, the file comes before the service has said which
+    // calendars there are: pick one when they come (which asks again)
+    onWritableChanged: if (visible && text) pickTarget()
     function ask() {
         Pim.ask("importPreview", { text: im.text, calendar: im.target }, function (r) {
             if (r.error) { im.error = r.error; return }

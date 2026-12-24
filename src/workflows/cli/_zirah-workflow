@@ -1,0 +1,31 @@
+#compdef zirah-workflow
+# zsh completion for zirah-workflow (Zirah Workflows from the terminal)
+
+_zirah_workflow_names() {
+    local -a names
+    names=(${(f)"$(zirah-workflow list --names 2>/dev/null)"})
+    _describe -t workflows 'workflow' names
+}
+
+_zirah-workflow() {
+    local -a commands
+    commands=(
+        'list:your workflows'
+        'run:run one; what is piped in goes in'
+        'try:what it would do, changing nothing'
+        'runs:the last runs'
+        'help:how to use it'
+    )
+    if (( CURRENT == 2 )); then
+        _describe -t commands 'command' commands
+        return
+    fi
+    case $words[2] in
+        run|try)
+            if (( CURRENT == 3 )); then _zirah_workflow_names; else _files; fi ;;
+        runs)
+            (( CURRENT == 3 )) && _zirah_workflow_names ;;
+    esac
+}
+
+_zirah-workflow "$@"

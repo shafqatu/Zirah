@@ -9,6 +9,7 @@
  "%1 less than last week@@data on a disk": "Geçen haftadan %1 az",
  "%1 listened to the microphone for the first time": "%1 mikrofonu ilk kez dinledi",
  "%1 more than last week@@data on a disk": "Geçen haftadan %1 fazla",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 tanesine %2 tarafından yalnızca o ödünç verme için izin verildi",
  "%1 sent@@data": "%1 gönderildi",
  "%1 stopped by itself %Ln times": [
   "%1 kendiliğinden %Ln kez durdu"
@@ -21,7 +22,7 @@
  "%1 went online@@how much data": "%1 internete gitti",
  "%1 · once a week@@Week 52 · …": "%1 · haftada bir",
  "%1 · only on Mondays@@Week 52 · …": "%1 · yalnızca pazartesi günleri",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — Profesör’e Sor",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — Haftalık rapor",
  "%1, %2, since %3@@a company; in a country; a day": "%1, %2, %3 tarihinden beri",
  "%1, in %Ln countries@@data": [
   "%1, %Ln ülkede"
@@ -29,6 +30,7 @@
  "%1, in 1 country@@data": "%1, 1 ülkede",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, %2 tarihinden beri.",
  "%1, since %2@@a company; a day": "%1, %2 tarihinden beri",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Doktor her birini tek bir düzeltmeyle gösterir.",
  "%Ln ad and tracking companies": [
   "%Ln reklam ve izleme şirketi"
  ],
@@ -50,6 +52,9 @@
  "%Ln days of 7": [
   "7 günün %Ln günü"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "Ödünçteyken %Ln cihaz takıldı"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln yeni yer"
  ],
@@ -59,8 +64,14 @@
  "%Ln of the others aren’t known.@@places": [
   "Diğerlerinden %Ln tanesi bilinmiyor."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "Dosyalarınızdan %Ln tanesi açıldı. Hangileri olduğu notta yazıyor."
+ ],
  "%Ln older versions kept.": [
   "%Ln eski sürüm saklandı."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "Ödünçteyken %Ln bellek takıldı"
  ],
  "%Ln tries stopped": [
   "%Ln deneme durduruldu"
@@ -79,8 +90,11 @@
  "1 app was updated@@a short title": "1 uygulama güncellendi",
  "1 app went online.": "1 uygulama çevrimiçi oldu.",
  "1 app went online@@a short title": "1 uygulama çevrimiçi oldu",
+ "1 device was plugged in while it was lent": "Ödünçteyken 1 cihaz takıldı",
  "1 new place@@that an app went to": "1 yeni yer",
+ "1 of your files was opened. The note says which.": "Dosyalarınızdan 1 tanesi açıldı. Hangisi olduğu notta yazıyor.",
  "1 older version kept.": "1 eski sürüm saklandı.",
+ "1 stick was plugged in while it was lent": "Ödünçteyken 1 bellek takıldı",
  "1 try stopped": "1 deneme durduruldu",
  "1 try to follow you was stopped.": "Sizi izlemeye yönelik 1 deneme durduruldu.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "%1 içinde bir görüşme, %2, %3.",
@@ -93,6 +107,7 @@
  "A year of weeks": "Bir yıllık haftalar",
  "About week %1": "%1. hafta hakkında",
  "Adds it up": "Toplar",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 tarafından yalnızca o ödünç verme için izin verildi",
  "An address without a name": "Adı olmayan bir adres",
  "An update on %1 didn’t start, so the version before came back.": "%1 tarihli bir güncelleme başlamadı; bu yüzden önceki sürüm geri geldi.",
  "An update to Zirah didn’t start": "Zirah güncellemesi başlamadı",
@@ -135,6 +150,7 @@
  "Four lines at the top right. The whole report if you want it.": "Sağ üstte dört satır. İsterseniz raporun tamamı.",
  "From Backup@@where a record comes from: Zirah Backup": "Yedekleme’den",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Konsol’dan ve günlükten",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Zirah Doktor’dan, açık olduğunda",
  "Good afternoon.": "İyi günler.",
  "Good evening.": "İyi akşamlar.",
  "Good morning.": "Günaydın.",
@@ -159,6 +175,7 @@
  "It only helps if you ask him about the report.": "Yalnızca ona rapor hakkında sorarsanız yardımcı olur.",
  "It shows its age@@a disk": "Yaşını gösteriyor",
  "It still works. Its page says what was found.": "Hâlâ çalışıyor. Sayfası nelerin bulunduğunu söyler.",
+ "It wasn’t let in@@a USB stick": "İçeri alınmadı",
  "It went to %Ln a day, until %1.@@places, a day": [
   "%1 tarihine kadar günde %Ln yere gidiyordu."
  ],
@@ -180,6 +197,12 @@
  "Kept 30 days": "30 gün saklanır",
  "Kept 8 days": "8 gün saklanır",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Bir yıl boyunca, ev klasörünüzde saklanır. 30 gün sonra site adları silinir, sayılar kalır.",
+ "Lent %Ln times: to %1.@@names": [
+  "%Ln kez ödünç verildi: %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Bir kez ödünç verildi: %1 adlı kişiye, %2 süreyle.",
+ "Lent once: to %1, for %2@@a name; how long": "Bir kez ödünç verildi: %1 adlı kişiye, %2 süreyle",
+ "Lent to %1, for %2@@a name; how long": "Ödünç verildi: %1 adlı kişiye, %2 süreyle",
  "Let It Through Again": "Yeniden izin ver",
  "Let it through again@@a site that's blocked": "Yeniden izin ver",
  "Let through@@a site": "İzin ver",
@@ -210,6 +233,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Burada kimse kimin olduğunu bilmiyor; ona %1 gönderildi.",
  "Nobody here knows whose it is.@@a place": "Burada kimse kimin olduğunu bilmiyor.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Hiçbiri hiç açılmadı.",
+ "None of them were let in@@USB sticks": "Hiçbiri içeri alınmadı",
  "None was stopped.@@places": "Hiçbiri durdurulmadı.",
  "None went anywhere unusual.@@apps": "Hiçbiri alışılmadık bir yere gitmedi.",
  "Not backed up on any day.": "Hiçbir gün yedeklenmedi.",
@@ -219,6 +243,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Şu an rapor için hiçbir şey sayılmıyor. Mevcut haftalar bir yaşına gelene kadar kalır.",
  "Nothing leaves": "Hiçbir şey çıkmaz",
  "Nothing new, nothing odd, nothing to do.": "Yeni bir şey yok, garip bir şey yok, yapılacak bir şey yok.",
+ "Nothing of yours was reached.": "Size ait hiçbir şeye ulaşılmadı.",
  "Nothing stopped": "Hiçbir şey durdurulmadı",
  "Nothing stopped by itself": "Hiçbir şey kendiliğinden durmadı",
  "On %1 it didn’t work.@@the backup": "%1 günü çalışmadı.",
@@ -251,6 +276,7 @@
  "Open Updates…": "Güncellemeler’i aç…",
  "Open Week": "Haftayı aç",
  "Open Week %1": "%1. haftayı aç",
+ "Open Zirah Doctor…": "Zirah Doktor’u aç…",
  "Open week %1": "%1. haftayı aç",
  "Personal › Notifications": "Kişisel › Bildirimler",
  "Pick a week in Earlier Weeks first": "Önce “Önceki haftalar” bölümünde bir hafta seçin",
@@ -279,6 +305,7 @@
  "Site names go after 30 days. The counts stay.": "Site adları 30 gün sonra silinir. Sayılar kalır.",
  "Sites you opened": "Açtığınız siteler",
  "Sites you opened in a browser": "Tarayıcıda açtığınız siteler",
+ "Six small records on this computer, added up once a week.": "Bu bilgisayarda haftada bir toplanan altı küçük kayıt.",
  "Space, disk health, apps that stopped": "Alan, disk sağlığı, duran uygulamalar",
  "Started %Ln times@@the computer": [
   "%Ln kez başlatıldı"
@@ -308,16 +335,30 @@
   "Mikrofon %Ln kez açıldı. Kamera hiç açılmadı."
  ],
  "The microphone was on once: %1.": "Mikrofon bir kez açıldı: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Aylık kontrol, bakmaya değer %Ln şey buldu"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Aylık kontrol, bakmaya değer %Ln şey buldu."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Aylık kontrol, bakmaya değer 1 şey buldu",
+ "The monthly check-up found 1 thing worth a look.": "Aylık kontrol, bakmaya değer 1 şey buldu.",
  "The next one came on %1.@@a backup": "Bir sonraki: %1.",
+ "The note has something to look at.": "Notta bakılacak bir şey var.",
  "The professor doesn’t write at the moment.": "Profesör şu an yazmıyor.",
  "The same company as the ones from before": "Öncekilerle aynı şirket",
  "The taller the notebook, the more went online.": "Defter ne kadar uzunsa internete o kadar çok şey gitti.",
  "The version before is in use": "Önceki sürüm kullanımda",
+ "The walls stopped %Ln tries.": [
+  "Duvarlar %Ln denemeyi durdurdu."
+ ],
+ "The walls stopped 1 try.": "Duvarlar 1 denemeyi durdurdu.",
  "The week %1 first listened to the microphone@@an app": "%1 uygulamasının mikrofonu ilk kez dinlediği hafta",
  "The week %1 first used the camera@@an app": "%1 uygulamasının kamerayı ilk kez kullandığı hafta",
  "The week %1 kept stopping@@an app": "%1 uygulamasının durup durduğu hafta",
  "The week %1 went to new places@@an app": "%1 uygulamasının yeni yerlere gittiği hafta",
  "The week an update went back": "Bir güncellemenin geri alındığı hafta",
+ "The week of the monthly check-up": "Aylık kontrolün haftası",
  "The week the backup drive stayed in the drawer": "Yedek sürücüsünün çekmecede kaldığı hafta",
  "The week the disk filled up": "Diskin dolduğu hafta",
  "The week the disk showed its age": "Diskin yaşını gösterdiği hafta",
@@ -338,6 +379,7 @@
  "What came, what went back": "Ne geldi, ne geri alındı",
  "What changed, and if anything went back": "Ne değişti ve bir şey geri alındı mı",
  "What is odd about %1?@@an app": "%1 uygulamasında garip olan ne?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Bakmaya değer bulduğu şeyler",
  "What others on this computer did": "Bu bilgisayardaki diğer kişilerin yaptıkları",
  "What was stopped": "Neler durduruldu",
  "What you wrote, typed or said": "Yazdıklarınız, tuşladıklarınız ya da söyledikleriniz",
@@ -355,6 +397,7 @@
  "Your mail server": "E-posta sunucunuz",
  "Zirah Backup isn’t set up": "Zirah Yedekleme ayarlanmadı",
  "Zirah Backup isn’t set up.": "Zirah Yedekleme ayarlanmadı.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Doktor onları her biri için tek bir düzeltmeyle gösterir.",
  "Zirah and %Ln apps": [
   "Zirah ve %Ln uygulama"
  ],

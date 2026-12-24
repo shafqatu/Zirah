@@ -31,6 +31,7 @@ qt_add_executable(zirah-shell
     cast.cpp cast.h
     # Open it just this once (src/once): what's open in throwaway lockers now
     once.cpp once.h ${CMAKE_SOURCE_DIR}/common/once.h
+    signins.cpp signins.h
     # "Check it for viruses?" for a stick you plug in (src/viruscheck)
     ${CMAKE_SOURCE_DIR}/common/viruscheck.cpp ${CMAKE_SOURCE_DIR}/common/viruscheck.h
     media.cpp media.h
@@ -75,9 +76,7 @@ qt_add_executable(zirah-shell
     typingflags.cpp typingflags.h
     # Wayland and typing switches for Chromium-based and Electron apps, at login
     ${CMAKE_SOURCE_DIR}/common/chromiumflags.cpp ${CMAKE_SOURCE_DIR}/common/chromiumflags.h
-    # The app in front's menus, from its own list (AppMenu.qml, AppMenuBar.qml; src/common/commandbridge.h)
-    appcommands.cpp appcommands.h ${CMAKE_SOURCE_DIR}/common/commandsanitize.h
-    # Your browser: a web app's menu opens it in another one (AppMenu.qml; Browsers)
+    # Your browser: a web app's window menu opens it in another one (WindowMenu.qml; Browsers)
     ${CMAKE_SOURCE_DIR}/common/browsers.cpp ${CMAKE_SOURCE_DIR}/common/browsers.h
     ${CMAKE_SOURCE_DIR}/common/browserlist.cpp ${CMAKE_SOURCE_DIR}/common/browserlist.h
     ${CMAKE_SOURCE_DIR}/common/cjkfonts.cpp ${CMAKE_SOURCE_DIR}/common/cjkfonts.h
@@ -112,6 +111,8 @@ qt_add_executable(zirah-shell
     # Zirah Clocks (src/clocks): the alarm card, the timers' banner and pill, the clock panel's clocks
     clocks.cpp clocks.h
     ${CMAKE_SOURCE_DIR}/clocks/client/clocksclient.cpp ${CMAKE_SOURCE_DIR}/clocks/client/clocksclient.h ${CMAKE_SOURCE_DIR}/clocks/common/clockswire.h
+    # Zirah Workflows (src/workflows, 0.9.7): its light, keys, Search rows and clipboard box
+    workflowbridge.cpp workflowbridge.h
 )
 # The professor's weekly report (src/report): Monday's card, the dot on his face, his card about a week
 include(${CMAKE_SOURCE_DIR}/report/sources.cmake)
@@ -131,6 +132,12 @@ include(${CMAKE_SOURCE_DIR}/friend/sources.cmake)
 target_sources(zirah-shell PRIVATE ${ZIRAH_FRIEND_SHELL} ${ZIRAH_FRIEND_VISITS})
 target_include_directories(zirah-shell PRIVATE ${CMAKE_SOURCE_DIR}/friend/shell ${CMAKE_SOURCE_DIR}/friend)
 target_link_libraries(zirah-shell PRIVATE zirahfriend)
+# Lend it safely (src/lend): the power card's row, the Lend sheet, the switch and the note
+# afterwards; the borrower's Hello, Lent tag, Lent card and Give it back (lendshell.h)
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
+target_sources(zirah-shell PRIVATE ${ZIRAH_LEND_CLIENT} lendshell.cpp lendshell.h)
+target_include_directories(zirah-shell PRIVATE ${ZIRAH_LEND_INCLUDES})
+set_source_files_properties(LendLook.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 set_source_files_properties(AiLook.qml SecurityExplain.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # Search finds Control Panel's pages from Control Panel's own list (one list, two programs)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Items.js PROPERTIES QT_RESOURCE_ALIAS CpItems.js)
@@ -174,8 +181,7 @@ qt_add_qml_module(zirah-shell
         LookPanel.qml
         ClockPanel.qml
         SecurityPanel.qml
-        AppMenu.qml
-        AppMenuBar.qml
+        WindowMenu.qml
         SnapPicker.qml
         DesktopIcons.qml
         Overlay.qml
@@ -260,6 +266,11 @@ qt_add_qml_module(zirah-shell
         CloudsPanel.qml
         # Open it just this once (src/once): the pill, its list, and the panel of one
         OnceLight.qml
+        SignInLight.qml
+        SignInPanel.qml
+        BoxLinkAsk.qml
+        BoxLinkCard.qml
+        BoxBadge.qml
         OnceList.qml
         OncePanel.qml
         # Zirah Weather: the clock panel's weather (weather.h)
@@ -275,6 +286,34 @@ qt_add_qml_module(zirah-shell
         EarbudCard.qml
         EarbudFace.qml
         EarbudsFace.qml
+        # Zirah Workflows (workflowbridge.h): the top bar's pill and its panel
+        WorkflowLight.qml
+        WorkflowsPanel.qml
+        # Lend it safely (lendshell.h): the owner's and the borrower's faces
+        LendLook.qml
+        LendParts.qml
+        LendHost.qml
+        LendSheet.qml
+        LendSwitching.qml
+        LendNote.qml
+        LendLanes.qml
+        LendHello.qml
+        LendGiveBack.qml
+        LentTag.qml
+        LentCard.qml
+        LentWarning.qml
+        LentWelcome.qml
+        LentWash.qml
+        LendKeyBadge.qml
+        LendSealed.qml
+        LendTagPill.qml
+        LendRing.qml
+        LendPill.qml
+        LendStatusIcon.qml
+        LendOption.qml
+        LendCheckBox.qml
+        LendChoice.qml
+        LendCard.qml
         ${CMAKE_SOURCE_DIR}/controlpanel/PageHero.qml
         ${CMAKE_SOURCE_DIR}/controlpanel/Paint.js
         ${CMAKE_SOURCE_DIR}/controlpanel/Items.js
@@ -366,14 +405,6 @@ target_link_libraries(zirah-dockorder-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test
 add_executable(zirah-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
 target_include_directories(zirah-askwords-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-askwords-tests PRIVATE Qt6::Core Qt6::Test)
-
-# The top bar's menus from apps' sockets: who may give them, what's kept (make tests APP=appcommands),
-# and a fake app that tries to put its menus on another window (tests/fakecommands.cpp)
-add_executable(zirah-appcommands-tests EXCLUDE_FROM_ALL tests/tst_appcommands.cpp appcommands.cpp appcommands.h)
-target_include_directories(zirah-appcommands-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/common)
-target_link_libraries(zirah-appcommands-tests PRIVATE Qt6::Core Qt6::Network Qt6::Qml Qt6::Test)
-add_executable(zirah-fake-commands EXCLUDE_FROM_ALL tests/fakecommands.cpp)
-target_link_libraries(zirah-fake-commands PRIVATE Qt6::Core Qt6::Network)
 
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
 add_executable(zirah-desktop-keeper keeper/keeper.cpp keeper/rules.h)

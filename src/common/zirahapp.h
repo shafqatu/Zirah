@@ -68,6 +68,8 @@ class Appearance : public QObject
     Q_INVOKABLE void openHelp(const QString &about);
     /** Help › Report a Problem… (CommandList.qml): the problem report about this app. */
     Q_INVOKABLE void reportProblem();
+    /** The shell's Window card for `window` (the one in front), under its row at `x` on the screen. */
+    Q_INVOKABLE bool windowMenu(QWindow *window, qreal x);
 
   signals:
     void changed();

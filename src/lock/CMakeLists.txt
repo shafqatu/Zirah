@@ -13,6 +13,8 @@ if(NOT LOCK_PROTOCOLS)
     set(LOCK_PROTOCOLS /usr/share/wayland-protocols)
 endif()
 
+# Lend it safely's faces (src/lend/CONTRACT.md): the Lend singleton
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 qt_add_executable(zirah-lock
     main.cpp
     lockscreen.cpp lockscreen.h
@@ -24,10 +26,11 @@ qt_add_executable(zirah-lock
     ${CMAKE_SOURCE_DIR}/capture/program.cpp ${CMAKE_SOURCE_DIR}/capture/capture.h
     ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
     ${CMAKE_SOURCE_DIR}/capture/keptgroup.cpp
+    ${ZIRAH_LEND_CLIENT}
 )
 # libdbus calls the program's own getresgid() (keptgroup.cpp): exported for it
 target_link_options(zirah-lock PRIVATE -Wl,--export-dynamic-symbol=getresgid)
-target_include_directories(zirah-lock PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/clocks/client ${CMAKE_SOURCE_DIR}/clocks/common)
+target_include_directories(zirah-lock PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/clocks/client ${CMAKE_SOURCE_DIR}/clocks/common ${ZIRAH_LEND_INCLUDES})
 qt6_generate_wayland_protocol_client_sources(zirah-lock
     FILES ${LOCK_PROTOCOLS}/staging/ext-session-lock/ext-session-lock-v1.xml)
 qt_add_qml_module(zirah-lock

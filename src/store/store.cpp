@@ -3,6 +3,7 @@
 #include "store.h"
 #include "walls.h"
 #include "powerstate.h"
+#include "lendinfo.h"
 
 #include <QCoreApplication>
 #include <QDBusConnection>
@@ -72,6 +73,9 @@ QString exportedIcon(const QString &id)
     return QFileInfo::exists(svg) ? svg : QString();
 }
 
+// While this computer is lent (src/lend): the status, as every program reads it
+LendInfo *lend() { return LendInfo::create(nullptr, nullptr); }
+
 QString cacheDir()
 {
     const QString d = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
@@ -98,6 +102,11 @@ Store::Store(QObject *parent) : QObject(parent)
     m_reload.setSingleShot(true);
     m_reload.setInterval(600);
     connect(&m_reload, &QTimer::timeout, this, [this] { load(true); });
+    // Lent or given back: whose installation the pages show, and what may be installed
+    connect(lend(), &LendInfo::statusChanged, this, [this] {
+        emit lentChanged();
+        if (!m_sample) m_reload.start();
+    });
     if (m_sample) {
         QTimer::singleShot(0, this, &Store::loadSample);
         return;
@@ -105,6 +114,12 @@ Store::Store(QObject *parent) : QObject(parent)
     // The timer's runs and other people's changes: the state folder and Flatpak's exports
     for (const QString &d : {m_stateDir, QStringLiteral("/var/lib/flatpak/exports/share/applications"), QStringLiteral("/var/lib/flatpak/repo")})
         if (QFileInfo::exists(d)) m_watch.addPath(d);
+    // A borrower's own installation (made by their first install)
+    if (lent()) {
+        const QString own = QDir::homePath() + QStringLiteral("/.local/share/flatpak");
+        QDir().mkpath(own);
+        m_watch.addPath(own);
+    }
     connect(&m_watch, &QFileSystemWatcher::directoryChanged, this, [this] {
         if (m_jobs.isEmpty()) m_reload.start();
     });
@@ -197,9 +212,9 @@ void Store::load(bool withUpdates)
         if (!withUpdates) load(true);   // then ask the remotes for updates (network)
         else if (m_reloadAgain) { m_reloadAgain = false; load(true); }
     });
-    watcher->setFuture(QtConcurrent::run([withUpdates] {
+    watcher->setFuture(QtConcurrent::run([withUpdates, mine = lent()] {
         Result r;
-        r.snap = readFlatpak(withUpdates);
+        r.snap = readFlatpak(withUpdates, mine);
         QSet<QString> installed;
         for (const InstalledInfo &in : r.snap.apps) installed.insert(in.id);
         for (const QString &remote : {QStringLiteral("flathub"), QStringLiteral("flathub-community")}) {
@@ -755,7 +770,17 @@ QVariantMap Store::app(const QString &id)
     }
     m.insert("backVersion", backVersion);
     m.insert("needsAdmin", needsAdmin(id));
+    // A borrower's own (src/lend): in their space, theirs to remove
+    m.insert("mine", in && in->user);
     return m;
+}
+
+bool Store::lent() const { return lend()->borrower(); }
+
+bool Store::noInstalls() const
+{
+    LendInfo *l = lend();
+    return l->borrower() && (l->child() || !l->status().value(QStringLiteral("switches")).toMap().value(QStringLiteral("installs"), true).toBool());
 }
 
 bool Store::needsAdmin(const QString &id) const
@@ -955,8 +980,14 @@ void Store::runHelper(const QString &id, const QString &kind, bool admin, const 
     emit jobsChanged();
     if (m_sample) { fakeJob(id, kind); return; }
     auto *p = new QProcess(this);
-    p->setProgram(QStringLiteral("/usr/bin/pkexec"));
-    p->setArguments(QStringList{QString::fromLatin1(admin ? kAdmin : kHelper)} + args);
+    if (lent()) {
+        // A borrower's own installation: as themselves, no root, no polkit
+        p->setProgram(QString::fromLatin1(kHelper));
+        p->setArguments(QStringList{QStringLiteral("--user")} + args);
+    } else {
+        p->setProgram(QStringLiteral("/usr/bin/pkexec"));
+        p->setArguments(QStringList{QString::fromLatin1(admin ? kAdmin : kHelper)} + args);
+    }
     p->setProcessChannelMode(QProcess::SeparateChannels);
     auto lastError = std::make_shared<QString>();
     connect(p, &QProcess::readyReadStandardOutput, this, [this, p, id, lastError] {
@@ -1027,34 +1058,70 @@ void Store::fakeJob(const QString &id, const QString &kind)
     t->start();
 }
 
+// While it's lent, what's the owner's to do (src/lend)
+QString Store::ownersOnly() const { return tr("While this computer is lent, only %1 can change that.").arg(lend()->ownerFirst()); }
+
 void Store::install(const QString &id)
 {
     const App *a = find(id);
     if (!a) return;
     const bool admin = needsAdmin(id);
+    if (lent()) {
+        // Into the borrower's own space, checked apps only; none for a child
+        if (noInstalls()) { emit done(id, QStringLiteral("install"), false, tr("%1 lent this computer to %2 without new apps.").arg(lend()->ownerFirst(), lend()->name())); return; }
+        if (admin) { emit done(id, QStringLiteral("install"), false, tr("Only apps from checked publishers can be installed while this computer is lent.")); return; }
+        runHelper(id, QStringLiteral("install"), false, {QStringLiteral("install"), a->ref});
+        return;
+    }
     if (admin) runHelper(id, QStringLiteral("install"), true, {QStringLiteral("install"), a->ref, a->remote});
     else runHelper(id, QStringLiteral("install"), false, {QStringLiteral("install"), a->ref});
 }
 
-void Store::remove(const QString &id) { runHelper(id, QStringLiteral("remove"), true, {QStringLiteral("remove"), id}); }
+void Store::remove(const QString &id)
+{
+    if (lent()) {
+        // Only the borrower's own; the owner's apps stay
+        const InstalledInfo *in = installedInfo(id);
+        if (!in || !in->user) {
+            const App *a = find(id);
+            emit done(id, QStringLiteral("remove"), false, tr("%1 is there for everyone on this computer. Only %2 can remove it.").arg(a ? a->name : id, lend()->ownerFirst()));
+            return;
+        }
+        runHelper(id, QStringLiteral("remove"), false, {QStringLiteral("remove"), id});
+        return;
+    }
+    runHelper(id, QStringLiteral("remove"), true, {QStringLiteral("remove"), id});
+}
 
 void Store::updateApps(const QStringList &ids)
 {
     const QString key = ids.size() == 1 ? ids.first() : QStringLiteral("*updates");
+    // (a borrower's helper sees only their own installation)
     runHelper(key, QStringLiteral("update"), false, QStringList{QStringLiteral("update")} + ids);
 }
 
-void Store::goBack(const QString &id) { runHelper(id, QStringLiteral("goback"), false, {QStringLiteral("goback"), id}); }
-void Store::release(const QString &id) { runHelper(id, QStringLiteral("release"), false, {QStringLiteral("release"), id}); }
+void Store::goBack(const QString &id)
+{
+    if (lent()) { emit done(id, QStringLiteral("goback"), false, ownersOnly()); return; }
+    runHelper(id, QStringLiteral("goback"), false, {QStringLiteral("goback"), id});
+}
+void Store::release(const QString &id)
+{
+    // (kept at a version by the owner: theirs to let go)
+    if (lent()) { emit done(id, QStringLiteral("release"), false, ownersOnly()); return; }
+    runHelper(id, QStringLiteral("release"), false, {QStringLiteral("release"), id});
+}
 
 void Store::setCommunity(bool on)
 {
+    if (lent()) { emit done(QStringLiteral("*community"), QStringLiteral("community"), false, ownersOnly()); return; }
     runHelper(QStringLiteral("*community"), QStringLiteral("community"), true, {QStringLiteral("community"), on ? QStringLiteral("on") : QStringLiteral("off")});
     if (m_sample) { m_snap.communityOn = on; ++m_revision; emit changed(); }
 }
 
 void Store::setAutoUpdate(bool on)
 {
+    if (lent()) { emit done(QStringLiteral("*autoupdate"), QStringLiteral("autoupdate"), false, ownersOnly()); return; }
     runHelper(QStringLiteral("*autoupdate"), QStringLiteral("autoupdate"), false, {QStringLiteral("autoupdate"), on ? QStringLiteral("on") : QStringLiteral("off")});
     if (m_sample) { m_settings.insert(QStringLiteral("autoUpdate"), on); ++m_revision; emit changed(); }
 }
@@ -1071,6 +1138,8 @@ void Store::setShowReviews(bool on)
 void Store::refresh()
 {
     if (m_sample) return;
+    // (the list is the system's, fetched by the owner's store and the timer)
+    if (lent()) { load(true); return; }
     runHelper(QStringLiteral("*refresh"), QStringLiteral("refresh"), false, {QStringLiteral("refresh")});
 }
 

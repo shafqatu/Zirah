@@ -2,9 +2,11 @@
 // do, .zwidget files in and out, widgets.json, what bar scripts print.
 // make tests APP=widgets
 #include "children.h"
+#include "keybox.h"
 #include "store.h"
 #include "zwidget.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -143,7 +145,7 @@ private slots:
         s.placed << Placement{s.nextId("zirah/clock"), "zirah/clock", "DP-1", 24, 56};
         s.placed << Placement{s.nextId("zirah/clock"), "zirah/clock", "DP-1", 24, 230};
         QCOMPARE(s.placed[1].id, QStringLiteral("zirah/clock#2"));
-        s.added.insert("shared/cricket-scores", Added{"Cricket scores", {"battery"}, {"scores.example.org"}, "c.zwidget", "2026-12-21"});
+        s.added.insert("shared/cricket-scores", Added{"Cricket scores", {"battery"}, {"scores.example.org"}, {}, "c.zwidget", "2026-12-21"});
         s.scripts = true;
         QVERIFY(s.save());
         Store t;
@@ -173,6 +175,97 @@ private slots:
         QVERIFY(!Store::isPlacementId("own/a#0"));
         QVERIFY(!Store::isPlacementId("own/a"));
         qunsetenv("ZIRAH_WIDGETS_CONFIG");
+    }
+
+    // Keys for widgets (0.9.7): what a widget asks for, what widgets.json keeps
+    void keys()
+    {
+        const QString qml = "Widget {\n"
+                            "    title: \"Train times\"\n"
+                            "    online: [\"api.railtime.example\", \"api.aircheck.example\"]\n"
+                            "    keys: [\"api.railtime.example Bearer https://railtime.example/keys\", \"api.other.example Bearer\",\n"
+                            "           \"api.aircheck.example Cookie\", \"api.railtime.example ?again\"]\n"
+                            "}\n";
+        const zwidget::Lists l = zwidget::scan(qml);
+        // Only agreed hosts, one key each, never Zirah's own headers
+        QCOMPARE(l.keys, QStringList{"api.railtime.example Bearer https://railtime.example/keys"});
+
+        // A .zwidget's keys come through, and never a key itself: pack writes only what it asks for
+        QTemporaryDir tmp;
+        const QString dir = tmp.filePath("own/train-times");
+        QDir().mkpath(dir);
+        QFile f(dir + "/widget.qml");
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(qml.toUtf8());
+        f.close();
+        QString why;
+        const QByteArray bytes = zwidget::pack(dir, &why);
+        QVERIFY2(!bytes.isEmpty(), qPrintable(why));
+        QCOMPARE(QJsonDocument::fromJson(bytes).object().value("keys").toArray().size(), 1);
+        zwidget::Package p;
+        QVERIFY(zwidget::read(bytes, &p, &why));
+        QCOMPARE(p.keys, l.keys);
+        // A file that asks for a key elsewhere than where it goes online: left out
+        QJsonObject o = QJsonDocument::fromJson(bytes).object();
+        o.insert("keys", QJsonArray{"evil.example Bearer", "api.aircheck.example X-Api-Key"});
+        QVERIFY(zwidget::read(QJsonDocument(o).toJson(), &p, &why));
+        // (what the file says and what its code asks for, both: the card shows all of it)
+        QCOMPARE(p.keys, (QStringList{"api.aircheck.example X-Api-Key", "api.railtime.example Bearer https://railtime.example/keys"}));
+
+        // widgets.json: the agreed keys and their use, never a key
+        qputenv("ZIRAH_WIDGETS_CONFIG", tmp.filePath("widgets.json").toUtf8());
+        Store s;
+        s.load();
+        s.added.insert("shared/train-times", Added{"Train times", {}, {"api.railtime.example"}, {"api.railtime.example Bearer"}, "t.zwidget", "2026-12-23"});
+        KeyUse u;
+        u.set = "2026-12-23";
+        u.ending = "7f3a";
+        u.count(QDateTime(QDate(2026, 12, 23), QTime(17, 17, 2)));
+        u.count(QDateTime(QDate(2026, 12, 23), QTime(17, 18, 0)));
+        u.count(QDateTime(QDate(2026, 12, 15), QTime(9, 0, 0)));   // (before the week: dropped by the next count)
+        u.count(QDateTime(QDate(2026, 12, 23), QTime(17, 19, 0)));
+        s.keys["shared/train-times"]["api.railtime.example"] = u;
+        QVERIFY(s.save());
+        Store t;
+        t.load();
+        QCOMPARE(t.added.value("shared/train-times").keys, QStringList{"api.railtime.example Bearer"});
+        const KeyUse back = t.keys.value("shared/train-times").value("api.railtime.example");
+        QCOMPARE(back.set, QStringLiteral("2026-12-23"));
+        QCOMPARE(back.ending, QStringLiteral("7f3a"));
+        QCOMPARE(back.last, QStringLiteral("2026-12-23T17:19:00"));
+        QCOMPARE(back.week(QDate(2026, 12, 23)), (QList<int>{0, 0, 0, 0, 0, 0, 3}));
+        QFile saved(Store::path());
+        QVERIFY(saved.open(QIODevice::ReadOnly));
+        QVERIFY(!saved.readAll().contains("Bearer sk"));
+        // A key that isn't for an agreed host, a hand-made ending: left out
+        QFile g(Store::path());
+        QVERIFY(g.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        g.write("{\"version\":1,\"added\":{\"shared/x\":{\"title\":\"X\",\"online\":[\"a.example\"],\"keys\":[\"b.example Bearer\",\"a.example Bearer\"]}},"
+                "\"keys\":{\"shared/x\":{\"a.example\":{\"set\":\"yesterday\",\"ending\":\"a b c d e\",\"days\":{\"2026-12-23\":-4}}},\"../y\":{}}}");
+        g.close();
+        t.load();
+        QCOMPARE(t.added.value("shared/x").keys, QStringList{"a.example Bearer"});
+        QVERIFY(t.keys.value("shared/x").value("a.example").set.isEmpty());
+        QVERIFY(t.keys.value("shared/x").value("a.example").ending.isEmpty());
+        QCOMPARE(t.keys.value("shared/x").value("a.example").days.value("2026-12-23"), 0);
+        QCOMPARE(t.keys.size(), 1);
+        // Key ids and what's left to forget: kept, and only well-formed ones
+        const QString id = "0123456789abcdef0123456789abcdef";
+        t.keyIds.insert("shared/x", id);
+        t.forget << qMakePair(QStringLiteral("shared/old"), id);
+        QVERIFY(t.save());
+        Store u2;
+        u2.load();
+        QCOMPARE(u2.keyIds.value("shared/x"), id);
+        QCOMPARE(u2.forget.size(), 1);
+        QVERIFY(!Store::isKeyId("../x"));
+        QVERIFY(!Store::isKeyId("0123456789ABCDEF0123456789ABCDEF"));
+        qunsetenv("ZIRAH_WIDGETS_CONFIG");
+        // Each item carries the widget's id: a widget of an old name never finds the old one's
+        const QJsonObject a = QJsonDocument::fromJson(KeyBox::attributes("shared/x", id, "a.example")).object();
+        QCOMPARE(a.value("xdg:schema").toString(), QStringLiteral("zirah-widget-key"));
+        QCOMPARE(a.value("id").toString(), id);
+        QVERIFY(!QJsonDocument::fromJson(KeyBox::attributes("shared/x", id, {})).object().contains("host"));
     }
 
     void scripts()

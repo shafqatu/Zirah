@@ -21,6 +21,9 @@ Item {
     property string lifted: ""
     property string picked: ""
     property var hot: null
+    // The bar's own items in its » menu, with no room even at its tightest
+    // (TopBar.movedOff): they keep their place, 0 wide and unseen
+    property var movedOff: []
     signal act(string action, Item from)
     readonly property var t: Theme.t
     readonly property var sz: probe.sz
@@ -54,33 +57,56 @@ Item {
         return out
     }
 
-    // What the bar plans with (TopBar.qml): everything but the status items,
-    // which it measures at each width itself, and how many status pieces there are
-    readonly property real planWidth: {
-        // (read so the sum is made again when the zones change)
-        const changed = [zones.layout, startRow.implicitWidth, midRow.implicitWidth, endRow.implicitWidth]
-        let w = 14
-        let shown = 0
-        for (const r of [startRep, midRep, endRep]) {
-            let n = 0
-            for (let i = 0; i < r.count; ++i) {
-                const p = r.itemAt(i)
-                if (!p || (!p.status && p.planWidth <= 0)) continue
-                if (!p.status) w += p.planWidth
-                ++n
+    // Pieces made and gone, so the sums below are made again with the new ones
+    property int built: 0
+    // What the bar plans with (TopBar.qml), at each of its levels: everything
+    // but the status items, which it measures at each level itself. Made only
+    // of the pieces' plans, never of what they show now, so the bar's choice
+    // can't feed back on itself (BarSlot.plan); items in » still count.
+    readonly property var plans: {
+        const changed = [zones.layout, zones.built]
+        const out = []
+        for (let l = 0; l < 4; ++l) {
+            let w = 14
+            for (const r of [startRep, midRep, endRep]) {
+                let n = 0
+                for (let i = 0; i < r.count; ++i) {
+                    const p = r.itemAt(i)
+                    if (!p || (!p.status && p.plan[l] <= 0)) continue
+                    if (!p.status) w += p.plan[l]
+                    ++n
+                }
+                if (n > 1) w += (n - 1) * gap
             }
-            if (n > 1) w += (n - 1) * gap
-            shown += n
+            out.push(w + (midRep.count > 0 ? 24 : 12))
         }
-        if (midRep.count > 0) w += 24
-        else w += 12
-        return w
+        return out
     }
+    // How many status pieces there are (the bar leaves a little room between them)
     readonly property int segments: {
+        const changed = [zones.layout, zones.built]
         let n = 0
         for (const r of [startRep, midRep, endRep]) for (let i = 0; i < r.count; ++i) { const p = r.itemAt(i); if (p && p.status) ++n }
-        const changed = [zones.layout, startRow.implicitWidth, endRow.implicitWidth]
         return n
+    }
+    // The bar's own items that may go into » when even the tightest level has
+    // no room (TopBar.movedOff), in the order they go: by kind
+    // (BarItems.moveOrder), then the one nearest the middle first. w: the room
+    // each leaves at that level.
+    readonly property var movable: {
+        const changed = [zones.layout, zones.built]
+        const out = []
+        for (const [zone, r] of [["start", startRep], ["middle", midRep], ["end", endRep]])
+            for (let i = 0; i < r.count; ++i) {
+                const p = r.itemAt(i)
+                if (!p || p.status) continue
+                const rank = BarItems.moveRank(p.first)
+                if (rank < 0 || p.plan[3] <= 0) continue
+                const inner = zone === "middle" ? 2 : zone === "start" ? i / r.count : (r.count - 1 - i) / r.count
+                out.push({ id: p.first, w: p.plan[3] + gap, rank: rank, inner: inner })
+            }
+        out.sort((a, b) => a.rank - b.rank || b.inner - a.inner)
+        return out
     }
 
     // Which zone a point along the bar is in, and the item there ("" between)
@@ -98,7 +124,7 @@ Item {
     function itemAt(x, y) {
         for (const zone of ["start", "middle", "end"])
             for (const p of piecesOf(zone)) {
-                if (!p.shown) continue
+                if (!p.shown || p.off) continue
                 const q = p.mapToItem(zones, 0, 0)
                 if (x < q.x || x >= q.x + p.width || y < 0 || y >= zones.height) continue
                 // (status items side by side are one piece: which of them)
@@ -114,7 +140,7 @@ Item {
     }
     function rectOf(id) {
         const p = pieceOf(id)
-        if (!p || !p.shown) return null
+        if (!p || !p.shown || p.off) return null
         const q = p.mapToItem(zones, 0, 0)
         return Qt.rect(q.x + pad, q.y, p.width - 2 * pad, p.height)
     }
@@ -142,14 +168,20 @@ Item {
         readonly property Item content: loader.item
         readonly property real realWidth: content ? content.implicitWidth : 0
         readonly property bool empty: realWidth <= 0
-        readonly property real planWidth: status || !content ? 0 : content.planWidth
+        readonly property var plan: status || !content ? [0, 0, 0, 0] : content.plan
         readonly property bool isPinned: BarItems.pinned.indexOf(first) >= 0
         readonly property bool isLocked: !isPinned && BarItems.staysOn.indexOf(first) >= 0
+        // In the bar's » menu: 0 wide and unseen, but still made, so it plans as
+        // before (never hidden: see pad above)
+        readonly property bool off: zones.movedOff.indexOf(first) >= 0
+        // Arranging: in the real bar's » menu now (a » on it)
+        readonly property bool inMore: zones.arrange && BarItems.movedOff.indexOf(first) >= 0
         readonly property real inner: zones.arrange ? Math.max(realWidth, empty ? pic.implicitWidth : 0) + 8 : realWidth
         readonly property bool shown: inner > 0
-        width: shown ? inner + 2 * zones.pad : 0
+        width: shown && !off ? inner + 2 * zones.pad : 0
         height: zones.height
-        opacity: zones.arrange && zones.lifted === first ? 0.3 : 1
+        opacity: off ? 0 : zones.arrange && zones.lifted === first ? 0.3 : 1
+        enabled: !off
 
         Loader {
             id: loader
@@ -164,6 +196,7 @@ Item {
                 id: statusArea
                 order: piece.modelData.ids
                 level: zones.level
+                forceMore: zones.movedOff.length > 0
                 onAct: (action) => zones.act(action, statusArea)
             }
         }
@@ -209,7 +242,7 @@ Item {
             }
         }
         Rectangle {
-            visible: zones.arrange && (piece.isPinned || piece.isLocked)
+            visible: zones.arrange && (piece.isPinned || piece.isLocked || piece.inMore)
             anchors { right: parent.right; rightMargin: zones.pad - 4; bottom: parent.bottom; bottomMargin: -5 }
             width: 15; height: 15
             radius: zones.square ? 2 : 7.5
@@ -221,7 +254,7 @@ Item {
                 size: 10
                 lineWidth: 2.4
                 color: zones.t.text
-                path: BarItems.icons[piece.isPinned ? "pin" : "lock"]
+                path: piece.inMore ? "M6.5 7l5 5-5 5 M12.5 7l5 5-5 5" : BarItems.icons[piece.isPinned ? "pin" : "lock"]
             }
         }
     }
@@ -230,13 +263,13 @@ Item {
         id: startRow
         x: 6 - zones.pad
         height: zones.height
-        Repeater { id: startRep; model: zones.pieces(zones.layout.start); delegate: Piece { zone: "start" } }
+        Repeater { id: startRep; onItemAdded: ++zones.built; onItemRemoved: ++zones.built; model: zones.pieces(zones.layout.start); delegate: Piece { zone: "start" } }
     }
     Row {
         id: endRow
         x: zones.width - 8 - width + zones.pad
         height: zones.height
-        Repeater { id: endRep; model: zones.pieces(zones.layout.end); delegate: Piece { zone: "end" } }
+        Repeater { id: endRep; onItemAdded: ++zones.built; onItemRemoved: ++zones.built; model: zones.pieces(zones.layout.end); delegate: Piece { zone: "end" } }
     }
     // The middle, centred; toward the end if it would touch the start's items.
     // While arranging an empty middle is a box to drop into.
@@ -251,7 +284,7 @@ Item {
         width: squeezed ? 0 : want
         height: zones.height
         x: Math.round(Math.max(lo, Math.min(hi, (zones.width - want) / 2)))
-        Repeater { id: midRep; model: zones.pieces(zones.layout.middle); delegate: Piece { zone: "middle" } }
+        Repeater { id: midRep; onItemAdded: ++zones.built; onItemRemoved: ++zones.built; model: zones.pieces(zones.layout.middle); delegate: Piece { zone: "middle" } }
     }
     Shape {
         visible: zones.arrange

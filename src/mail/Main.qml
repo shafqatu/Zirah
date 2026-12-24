@@ -203,7 +203,7 @@ Window {
     function run(id) {
         const key = Mail.currentKey
         switch (id) {
-        // (Ctrl+N starts one with no account too: Compose shows the providers then)
+        // (greyed with no account: Add Account… first; another app's message still waits in Drafts)
         case "newMessage": compose(Mail.draftFor("new", "")); break
         case "addAccount": addAccount(""); break
         case "print": printMessage(); break
@@ -223,12 +223,12 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newMessage") }
-    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
-    Shortcut { sequence: "F5"; onActivated: win.run("refresh") }
-    Shortcut { sequence: StandardKey.Print; enabled: !win.draft; onActivated: win.run("print") }
-    Shortcut { sequence: "Ctrl+R"; enabled: !win.draft && Mail.currentKey !== ""; onActivated: win.run("reply") }
-    Shortcut { sequence: "Ctrl+Shift+R"; enabled: !win.draft && Mail.currentKey !== ""; onActivated: win.run("replyAll") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: commands.run("newMessage") }
+    Shortcut { sequence: "Ctrl+F"; onActivated: commands.run("find") }
+    Shortcut { sequence: "F5"; onActivated: commands.run("refresh") }
+    Shortcut { sequence: StandardKey.Print; enabled: !win.draft; onActivated: commands.run("print") }
+    Shortcut { sequence: "Ctrl+R"; enabled: !win.draft && Mail.currentKey !== ""; onActivated: commands.run("reply") }
+    Shortcut { sequence: "Ctrl+Shift+R"; enabled: !win.draft && Mail.currentKey !== ""; onActivated: commands.run("replyAll") }
 
     Component.onCompleted: startupTimer.start()
     // Command-line helpers (demo and pictures of the app)

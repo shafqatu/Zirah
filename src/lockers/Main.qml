@@ -131,6 +131,12 @@ Window {
         onTriggered: { const n = win.tab.split(":")[1] || "fedora-45"; win.askPutBack(n, Copies.locker(n).copies.find(c => c.complete)) }
     }
     function newContainer(image) { startImage = image || ""; go("newContainer") }
+    // Lent to a child, or without new apps (src/lend): nothing new is made here
+    readonly property bool noInstalls: Lend.borrower && (Lend.child || (Lend.status.switches || {}).installs === false)
+    readonly property string lentReason: qsTr("Installing isn’t part of this lending")
+    // Any lent account: no new Linux boxes (it has no ids to spare for one: src/lockers/lent.h)
+    readonly property bool noBoxes: Lend.borrower
+    readonly property string notLent: qsTr("Not while this computer is lent")
     function newVmFrom(source, disc) { newVmSource = source || ""; newVmDisc = disc || ""; go("newVm") }
     function startVm(name) { Machines.start(name); Machines.openWindow(name) }
 
@@ -225,7 +231,7 @@ Window {
         const openVm = qsTr("Open a virtual machine first")
         const startFirst = qsTr("Start it first")
         const p = isProject && shown && shown.project ? shown.project : null
-        const full = !!p && p.running > 0 && p.running === p.total
+        const up = !!p && p.running > 0       // (partly running too: it can be stopped)
         const logs = isItem && win.tab === "logs" && shown && shown.logStream ? shown.logStream : null
         const cmdsTab = page === "commands" && win.tab !== "folders"
         const snapPicked = isVm && !!shown && shown.picked !== undefined && shown.picked !== ""
@@ -242,15 +248,15 @@ Window {
         }
         // The ports a browser can open (as "Where it answers" shows the link)
         const ports = (isItem ? (row.ports || []) : []).map((pt, i) => ({ i: i, pt: pt })).filter(x => win.webPort(x.pt))
-        return [
-            { id: "newContainer", menu: "file", label: qsTr("New Container"), shortcut: "Ctrl+N", enabled: ok, reason: noPodman, words: qsTr("make add podman docker") },
-            { id: "newBox", menu: "file", label: qsTr("New Linux Box"), enabled: ok, reason: noPodman, words: qsTr("make add distrobox ubuntu fedora arch") },
-            { id: "newVm", menu: "file", label: qsTr("New Virtual Machine"), words: qsTr("make add vm qemu windows") },
+        const list = [
+            { id: "newContainer", menu: "file", label: qsTr("New Container"), shortcut: "Ctrl+N", enabled: ok && !win.noInstalls, reason: win.noInstalls ? win.lentReason : noPodman, words: qsTr("make add podman docker") },
+            { id: "newBox", menu: "file", label: qsTr("New Linux Box"), enabled: ok && !win.noBoxes, reason: win.noInstalls ? win.lentReason : win.noBoxes ? win.notLent : noPodman, words: qsTr("make add distrobox ubuntu fedora arch") },
+            { id: "newVm", menu: "file", label: qsTr("New Virtual Machine"), enabled: !win.noInstalls, reason: win.lentReason, words: qsTr("make add vm qemu windows") },
             { id: "openProject", menu: "file", label: qsTr("Open a Project…"), enabled: ok, reason: noPodman, words: qsTr("compose yaml") },
 
             commands.std("find", { label: qsTr("Search Everything") }),
-            { id: "findSoftware", menu: "edit", label: qsTr("Find Software in the Box"), enabled: isBox && Boxes.packageManager !== "" && running,
-              reason: isBox ? startFirst : qsTr("Open a Linux box first"), words: qsTr("package install program") },
+            { id: "findSoftware", menu: "edit", label: qsTr("Find Software in the Box"), enabled: isBox && Boxes.packageManager !== "" && running && !win.noInstalls,
+              reason: win.noInstalls ? win.lentReason : isBox ? startFirst : qsTr("Open a Linux box first"), words: qsTr("package install program") },
 
             { id: "tabOverview", menu: "view", label: isBox ? qsTr("Apps") : qsTr("Overview"),
               checked: locker && !["logs", "walls", "snapshots", "copies"].includes(win.tab), enabled: locker, reason: qsTr("Open a locker first") },
@@ -303,7 +309,7 @@ Window {
             { id: "openBoxHome", menu: "locker", label: qsTr("Open Its Home in Files"), enabled: isBox, reason: qsTr("Open a Linux box first") },
             { id: "remove", menu: "locker", label: isBox ? qsTr("Remove Box…") : qsTr("Remove…"), enabled: isItem || isBox, reason: openOne, words: qsTr("delete") },
             { separator: true, menu: "locker" },
-            { id: "projectStartStop", menu: "locker", label: full ? qsTr("Stop All") : qsTr("Start the Project"), enabled: !!p, reason: qsTr("Open a project first"),
+            { id: "projectStartStop", menu: "locker", label: up ? qsTr("Stop All") : qsTr("Start the Project"), enabled: !!p, reason: qsTr("Open a project first"),
               words: qsTr("compose up down") },
             { id: "projectUpdate", menu: "locker", label: qsTr("Update Images"), enabled: !!p && p.file !== "",
               reason: p ? qsTr("This project has no compose file") : qsTr("Open a project first") },
@@ -368,6 +374,8 @@ Window {
             { separator: true, menu: "tools" },
             { id: "openTerminalApp", menu: "tools", label: qsTr("Open Terminal"), words: qsTr("shell console") }
         ]
+        // Under a sheet or a question the commands wait for it (Ctrl+N, Ctrl+F and F5 ran under them)
+        return asking ? list.map(e => e.separator ? e : Object.assign({}, e, { enabled: false, reason: qsTr("Close the open sheet first") })) : list
     }
     function run(id) {
         const shown = pageLoader.item
@@ -403,7 +411,7 @@ Window {
         case "projectStartStop":
             if (!p) return
             // A project's first start downloads its images
-            if (p.running > 0 && p.running === p.total) Lockers.projectStop(name)
+            if (p.running > 0) Lockers.projectStop(name)
             else if (p.total > 0) Lockers.projectUp(name)
             else whenDownloading(qsTr("the images for %1").arg(name), "", () => Lockers.projectUp(name))
             return
@@ -482,9 +490,9 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: win.run("refresh") }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newContainer") }
-    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
+    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: commands.run("refresh") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: commands.run("newContainer") }
+    Shortcut { sequence: "Ctrl+F"; onActivated: commands.run("find") }
     readonly property bool asking: menu.visible || putBackSheet.visible || whoSheet.visible || confirmDialog.visible
     Shortcut { sequences: ["Alt+Left", "Back"]; enabled: win.canGoBack && !win.asking; onActivated: win.run("back") }
 
@@ -493,7 +501,9 @@ Window {
         anchors.fill: parent
         focus: true
         readonly property real gap: win.t.panelGap
-        Keys.onEscapePressed: if (win.section !== win.page) win.run("back")
+        // (not on a New form: an Esc meant for a field or a list threw away what was filled in;
+        // its Cancel button and Back still leave it)
+        Keys.onEscapePressed: if (win.section !== win.page && !["newContainer", "newBox", "newVm"].includes(win.page)) win.run("back")
         // The mouse's back button, anywhere in the window
         TapHandler {
             acceptedButtons: Qt.BackButton
@@ -558,7 +568,7 @@ Window {
                 anchors.fill: parent
                 visible: Lockers.status === "ok" || win.vmPage
                 active: Lockers.status === "ok" || win.vmPage
-                sourceComponent: ({
+                sourceComponent: (win.noInstalls && ["newContainer", "newBox", "newVm"].includes(win.page)) || (win.noBoxes && win.page === "newBox") ? lentComp : ({
                     all: listPage, containers: listPage, boxes: listPage, images: imagesPage, data: dataPage, projects: projectsPage,
                     project: projectsPage, item: detailPage, box: boxPage, newContainer: newContainerPage, newBox: newBoxPage,
                     vms: vmsComp, vm: vmComp, newVm: newVmComp, discs: discsComp, copies: copiesComp,
@@ -579,6 +589,7 @@ Window {
             Component { id: discsComp; DiscsPage {} }
             Component { id: copiesComp; CopiesPage {} }
             Component { id: commandsComp; CommandsPage {} }
+            Component { id: lentComp; LentPage { kind: win.page; boxesOnly: !win.noInstalls } }
         }
 
         Glass {

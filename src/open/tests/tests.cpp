@@ -405,6 +405,12 @@ static void testProgram()
     // Spell check's "Language & Region…": the same, at the Spelling card
     RUN_ALLOWED(QStringList({"--dry-run", "spelling"}));
     CHECK(run({"--dry-run", "spelling", "de"}).code == 2);
+    // "Check Russian spelling too…": the sheet, with one of the spelling-only languages picked
+    RUN_ALLOWED(QStringList({"--dry-run", "add-spelling"}));
+    RUN_ALLOWED(QStringList({"--dry-run", "add-spelling", "ru"}));
+    CHECK(run({"--dry-run", "add-spelling", "de"}).code == 2);
+    CHECK(run({"--dry-run", "add-spelling", "ru", "uk"}).code == 2);
+    CHECK(run({"--dry-run", "add-spelling", "--page=x"}).code == 2);
     RUN_ALLOWED(QStringList({"--dry-run", "file", shown.filePath("report.pdf")}));
     RUN_ALLOWED(QStringList({"--dry-run", "folder", shown.path()}));
     RUN_ALLOWED(QStringList({"--dry-run", "folder", shown.path(), "report.pdf"}));

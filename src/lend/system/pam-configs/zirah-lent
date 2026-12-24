@@ -1,0 +1,7 @@
+Name: Zirah: a lent account signs in only on its own walled desktop
+Default: yes
+Priority: 900
+Account-Type: Additional
+Account:
+	[success=1 default=ignore]	pam_succeed_if.so quiet user notingroup zirah-lent
+	requisite	pam_succeed_if.so quiet service in zirah-lent:systemd-user:zirah-lock:zirah-password-check:zirah-lend-check

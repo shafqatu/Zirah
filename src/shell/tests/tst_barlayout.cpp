@@ -55,9 +55,9 @@ private slots:
 
     void presets()
     {
-        QCOMPARE(zones(bl::preset("own")), QStringLiteral("start over app |  | lights flag professor sec upd act net sound bt bat alarm bell weather clock power"));
-        QCOMPARE(zones(bl::preset("clock")), QStringLiteral("start over app | clock | lights flag professor sec upd act net sound bt bat alarm bell weather power"));
-        QCOMPARE(zones(bl::preset("basics")), QStringLiteral("start app |  | lights sec upd net sound bat bell clock power"));
+        QCOMPARE(zones(bl::preset("own")), QStringLiteral("start over |  | lights flag professor sec upd act net sound bt bat alarm bell weather clock power"));
+        QCOMPARE(zones(bl::preset("clock")), QStringLiteral("start over | clock | lights flag professor sec upd act net sound bt bat alarm bell weather power"));
+        QCOMPARE(zones(bl::preset("basics")), QStringLiteral("start |  | lights sec upd net sound bat bell clock power"));
         for (const char *p : {"own", "clock", "basics"}) {
             QCOMPARE(bl::clean(bl::preset(p)), bl::preset(p));
             // the same in QML
@@ -68,10 +68,10 @@ private slots:
     void clean()
     {
         // Duplicates, unknown items and a misplaced Start and Power
-        const QVariantMap messy = bl::layoutOf({"app", "start", "rocket", "app"}, {"power", "clock"}, {"bell", "clock"});
+        const QVariantMap messy = bl::layoutOf({"over", "start", "rocket", "over"}, {"power", "clock"}, {"bell", "clock"});
         // (Security, the network and the lights come back, in Zirah's order)
         QVERIFY(!bl::onBar(messy, "sec"));
-        QCOMPARE(zones(bl::clean(messy)), QStringLiteral("start app | clock | lights sec net bell power"));
+        QCOMPARE(zones(bl::clean(messy)), QStringLiteral("start over | clock | lights sec net bell power"));
         const QVariantMap fixed = bl::clean(bl::layoutOf({}, {}, {"bell", "clock"}));
         QCOMPARE(zones(fixed), QStringLiteral("start |  | lights sec net bell clock power"));
     }
@@ -85,8 +85,10 @@ private slots:
         QCOMPARE(l, bl::preset("own"));                                    // back before the clock
         QCOMPARE(bl::withItem(l, "sec", false), l);                        // can't leave
         QCOMPARE(bl::withItem(l, "power", false), l);
-        l = bl::withItem(bl::withItem(l, "shot", true), "menus", true);    // extras: the start's end; menus after the app
-        QCOMPARE(bl::zoneOf(l, "start").join(' '), QStringLiteral("start over app menus shot"));
+        l = bl::withItem(bl::withItem(l, "shot", true), "clip", true);     // extras: the start's end
+        QCOMPARE(bl::zoneOf(l, "start").join(' '), QStringLiteral("start over shot clip"));
+        QCOMPARE(bl::withItem(l, "menus", true), l);                       // (the app's menus left the bar in 0.9.7)
+        QCOMPARE(bl::withItem(l, "app", true), l);
         QCOMPARE(bl::withItem(l, "rocket", true), l);
         // The clock in the middle, taken off and put back: its own place at the end
         QVariantMap m = bl::withItem(bl::withItem(bl::preset("clock"), "clock", false), "clock", true);
@@ -95,7 +97,7 @@ private slots:
 
     void firstLayout()
     {
-        QCOMPARE(zones(bl::firstLayout({"weather", "upd"})), QStringLiteral("start over app |  | lights flag professor sec act net sound bt bat alarm bell clock power"));
+        QCOMPARE(zones(bl::firstLayout({"weather", "upd"})), QStringLiteral("start over |  | lights flag professor sec act net sound bt bat alarm bell clock power"));
         QCOMPARE(bl::firstLayout({"sec", "net"}), bl::preset("own"));    // those never leave
     }
 
@@ -128,11 +130,11 @@ private slots:
 
     void qmlSteps()
     {
-        // The app's name walks from the start into the middle, then on to the end
-        QVariantMap l = layoutOf(call("stepped", {bl::preset("own"), "app", true}));
-        QCOMPARE(zones(l), QStringLiteral("start over | app | lights flag professor sec upd act net sound bt bat alarm bell weather clock power"));
-        l = layoutOf(call("stepped", {l, "app", true}));
-        QCOMPARE(bl::zoneOf(l, "end").first(), QStringLiteral("app"));
+        // Overview walks from the start into the middle, then on to the end
+        QVariantMap l = layoutOf(call("stepped", {bl::preset("own"), "over", true}));
+        QCOMPARE(zones(l), QStringLiteral("start | over | lights flag professor sec upd act net sound bt bat alarm bell weather clock power"));
+        l = layoutOf(call("stepped", {l, "over", true}));
+        QCOMPARE(bl::zoneOf(l, "end").first(), QStringLiteral("over"));
         // Never past Start or Power
         QCOMPARE(zones(layoutOf(call("stepped", {bl::preset("own"), "over", false}))), zones(bl::preset("own")));
         QCOMPARE(zones(layoutOf(call("stepped", {bl::preset("own"), "clock", true}))), zones(bl::preset("own")));
@@ -181,8 +183,8 @@ private slots:
         QVERIFY(!bl::isPlugin("plugin:Own/Pomodoro"));
         QVERIFY(!bl::isPlugin("plugin:own/../x"));
         QVERIFY(!bl::isPlugin("rocket"));
-        const QVariantMap mid = bl::clean(bl::layoutOf({"start", "app"}, {"plugin:own/pomodoro"}, {"sec", "net", "power"}));
-        QCOMPARE(zones(mid), QStringLiteral("start app | plugin:own/pomodoro | lights sec net power"));
+        const QVariantMap mid = bl::clean(bl::layoutOf({"start", "over"}, {"plugin:own/pomodoro"}, {"sec", "net", "power"}));
+        QCOMPARE(zones(mid), QStringLiteral("start over | plugin:own/pomodoro | lights sec net power"));
         QVariantMap l = bl::withItem(bl::preset("own"), "plugin:own/pomodoro", true);
         QCOMPARE(bl::zoneOf(l, "end").mid(0, 4).join(' '), QStringLiteral("lights flag professor plugin:own/pomodoro"));
         QCOMPARE(bl::withItem(l, "plugin:own/pomodoro", false), bl::preset("own"));

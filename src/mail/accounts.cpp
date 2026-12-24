@@ -205,7 +205,8 @@ OAuthClient oauthClient(const QString &provider)
         if (c.tenant.isEmpty()) c.tenant = "common";
         c.authUrl = "https://login.microsoftonline.com/" + c.tenant + "/oauth2/v2.0/authorize";
         c.tokenUrl = "https://login.microsoftonline.com/" + c.tenant + "/oauth2/v2.0/token";
-        c.scope = "offline_access https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send";
+        // openid profile email: the id_token says which account signed in, the name IMAP wants (net.h)
+        c.scope = "openid profile email offline_access https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send";
     }
     return c;
 }

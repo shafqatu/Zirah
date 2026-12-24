@@ -59,6 +59,21 @@ style_t style_for_theme(const std::string& name);
 /** Invisible margin around floating windows that takes resize drags (px). */
 static constexpr int RESIZE_MARGIN = 6;
 
+/**
+ * Every window's one slim row (0.9.7, "menus in a slim window row"): its
+ * buttons, its menus as words and its title, in every look. Zirah's own apps
+ * draw theirs as high (src/ui/TitleBar.qml).
+ */
+static constexpr int SLIM_ROW = 26;
+
+/**
+ * The word after the buttons in a frame Zirah draws (Firefox, box apps,
+ * Windows programs): it opens the shell's Window card, as a right click on
+ * the row does (zirah-decoration/menu_label, which the shell sets in the
+ * person's language).
+ */
+std::string menu_label();
+
 class decoration_theme_t
 {
   public:
@@ -81,6 +96,11 @@ class decoration_theme_t
     int button_count() const;
     /** Width taken by the buttons, from the bar's left edge, plus breathing room. */
     int buttons_extent() const;
+    /** The Window word after the buttons (a top-level window's frame): on or off. */
+    void set_menu_word(bool on) { menu_word = on && !frame_only; }
+    bool has_menu_word() const { return menu_word; }
+    /** Its width with its padding (0 without it), and where it starts from the buttons' end. */
+    int menu_word_width() const;
 
     /**
      * Paint the outline and the hard shadow of a window whose visible frame
@@ -110,6 +130,7 @@ class decoration_theme_t
     // No option_wrapper_t here: see current_theme_name() in deco-theme.cpp
     style_t s;
     bool frame_only = false;
+    bool menu_word  = false;
 };
 }
 }

@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 vähemmän kuin viime viikolla",
  "%1 listened to the microphone for the first time": "%1 kuunteli mikrofonia ensimmäistä kertaa",
  "%1 more than last week@@data on a disk": "%1 enemmän kuin viime viikolla",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%2 salli niistä %1 vain sen lainauksen ajaksi",
  "%1 sent@@data": "Lähetetty: %1",
  "%1 stopped by itself %Ln times": [
   "%1 pysähtyi itsestään %Ln kerran",
@@ -24,7 +25,7 @@
  "%1 went online@@how much data": "%1 meni verkkoon",
  "%1 · once a week@@Week 52 · …": "%1 · kerran viikossa",
  "%1 · only on Mondays@@Week 52 · …": "%1 · vain maanantaisin",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — Kysy Professorilta",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — Viikkoraportti",
  "%1, %2, since %3@@a company; in a country; a day": "%1, %2, alkaen %3",
  "%1, in %Ln countries@@data": [
   "%1, %Ln maassa",
@@ -33,6 +34,7 @@
  "%1, in 1 country@@data": "%1, 1 maassa",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, alkaen %2.",
  "%1, since %2@@a company; a day": "%1, alkaen %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah-lääkäri näyttää kunkin yhdellä korjauksella.",
  "%Ln ad and tracking companies": [
   "%Ln mainos- ja seurantayritys",
   "%Ln mainos- ja seurantayritystä"
@@ -61,6 +63,10 @@
   "%Ln / 7 päivä",
   "%Ln / 7 päivää"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln laite kytkettiin lainan aikana",
+  "%Ln laitetta kytkettiin lainan aikana"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln uusi osoite",
   "%Ln uutta osoitetta"
@@ -73,9 +79,17 @@
   "%Ln muista on tuntematon.",
   "%Ln muista on tuntematonta."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln tiedostoistasi avattiin. Yhteenveto kertoo, mikä.",
+  "%Ln tiedostoistasi avattiin. Yhteenveto kertoo, mitkä."
+ ],
  "%Ln older versions kept.": [
   "%Ln vanhempi versio säilytetty.",
   "%Ln vanhempaa versiota säilytetty."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln tikku kytkettiin lainan aikana",
+  "%Ln tikkua kytkettiin lainan aikana"
  ],
  "%Ln tries stopped": [
   "%Ln yritys pysäytetty",
@@ -98,8 +112,11 @@
  "1 app was updated@@a short title": "1 sovellus päivitettiin",
  "1 app went online.": "1 sovellus otti yhteyden verkkoon.",
  "1 app went online@@a short title": "1 sovellus otti yhteyden verkkoon",
+ "1 device was plugged in while it was lent": "1 laite kytkettiin lainan aikana",
  "1 new place@@that an app went to": "1 uusi osoite",
+ "1 of your files was opened. The note says which.": "1 tiedostoistasi avattiin. Yhteenveto kertoo, mikä.",
  "1 older version kept.": "1 vanhempi versio säilytetty.",
+ "1 stick was plugged in while it was lent": "1 tikku kytkettiin lainan aikana",
  "1 try stopped": "1 yritys pysäytetty",
  "1 try to follow you was stopped.": "1 yritys seurata sinua pysäytettiin.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Puhelu sovelluksessa %1, %2, %3.",
@@ -113,6 +130,7 @@
  "A year of weeks": "Vuosi viikkoja",
  "About week %1": "Viikosta %1",
  "Adds it up": "Laskee yhteen",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 salli vain sen lainauksen ajaksi",
  "An address without a name": "Osoite ilman nimeä",
  "An update on %1 didn’t start, so the version before came back.": "Päivitys (%1) ei käynnistynyt, joten edellinen versio palasi.",
  "An update to Zirah didn’t start": "Zirahin päivitys ei käynnistynyt",
@@ -157,6 +175,7 @@
  "Four lines at the top right. The whole report if you want it.": "Neljä riviä oikeassa yläkulmassa. Koko raportti, jos haluat.",
  "From Backup@@where a record comes from: Zirah Backup": "Varmuuskopioista",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Konsolista ja päiväkirjasta",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Zirah-lääkäriltä, kun se on käytössä",
  "Good afternoon.": "Hyvää iltapäivää.",
  "Good evening.": "Hyvää iltaa.",
  "Good morning.": "Hyvää huomenta.",
@@ -181,6 +200,7 @@
  "It only helps if you ask him about the report.": "Se auttaa vain, jos kysyt häneltä raportista.",
  "It shows its age@@a disk": "Se alkaa näyttää ikäänsä",
  "It still works. Its page says what was found.": "Se toimii vielä. Sen sivulla kerrotaan, mitä löytyi.",
+ "It wasn’t let in@@a USB stick": "Sitä ei päästetty sisään",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Se otti yhteyden %Ln osoitteeseen päivässä päivään %1 asti.",
   "Se otti yhteyden %Ln osoitteeseen päivässä päivään %1 asti."
@@ -204,6 +224,13 @@
  "Kept 30 days": "Säilytetään 30 päivää",
  "Kept 8 days": "Säilytetään 8 päivää",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Säilytetään vuoden kotikansiossasi. 30 päivän jälkeen sivustojen nimet poistuvat ja luvut säilyvät.",
+ "Lent %Ln times: to %1.@@names": [
+  "Lainattu %Ln kerran: %1.",
+  "Lainattu %Ln kertaa: %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Lainattu kerran: käyttäjälle %1, kesto %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Lainattu kerran: käyttäjälle %1, kesto %2",
+ "Lent to %1, for %2@@a name; how long": "Lainassa käyttäjällä %1, kesto %2",
  "Let It Through Again": "Salli se uudelleen",
  "Let it through again@@a site that's blocked": "Salli se uudelleen",
  "Let through@@a site": "Sallittu",
@@ -236,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Kukaan täällä ei tiedä, kenen se on, ja se sai %1.",
  "Nobody here knows whose it is.@@a place": "Kukaan täällä ei tiedä, kenen se on.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Yksikään niistä ei ollut koskaan päällä.",
+ "None of them were let in@@USB sticks": "Yhtäkään niistä ei päästetty sisään",
  "None was stopped.@@places": "Yhtäkään ei pysäytetty.",
  "None went anywhere unusual.@@apps": "Yksikään ei kävi epätavallisissa osoitteissa.",
  "Not backed up on any day.": "Ei varmuuskopioitu yhtenäkään päivänä.",
@@ -245,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Raporttiin ei nyt lasketa mitään. Olemassa olevat viikot säilyvät, kunnes ne ovat vuoden vanhoja.",
  "Nothing leaves": "Mikään ei poistu tietokoneelta",
  "Nothing new, nothing odd, nothing to do.": "Ei mitään uutta, ei mitään outoa, ei mitään tehtävää.",
+ "Nothing of yours was reached.": "Mihinkään omaasi ei päästy käsiksi.",
  "Nothing stopped": "Mitään ei pysäytetty",
  "Nothing stopped by itself": "Mikään ei pysähtynyt itsestään",
  "On %1 it didn’t work.@@the backup": "Päivänä %1 se ei onnistunut.",
@@ -280,6 +309,7 @@
  "Open Updates…": "Avaa Päivitykset…",
  "Open Week": "Avaa viikko",
  "Open Week %1": "Avaa viikko %1",
+ "Open Zirah Doctor…": "Avaa Zirah-lääkäri…",
  "Open week %1": "Avaa viikko %1",
  "Personal › Notifications": "Henkilökohtainen › Ilmoitukset",
  "Pick a week in Earlier Weeks first": "Valitse ensin viikko kohdasta Aiemmat viikot",
@@ -310,6 +340,7 @@
  "Site names go after 30 days. The counts stay.": "Sivustojen nimet poistuvat 30 päivän jälkeen. Luvut säilyvät.",
  "Sites you opened": "Avaamasi sivustot",
  "Sites you opened in a browser": "Sivustot, jotka avasit selaimessa",
+ "Six small records on this computer, added up once a week.": "Kuusi pientä tallennetta tällä tietokoneella, laskettu yhteen kerran viikossa.",
  "Space, disk health, apps that stopped": "Tila, levyn kunto, pysähtyneet sovellukset",
  "Started %Ln times@@the computer": [
   "Käynnistetty %Ln kerran",
@@ -343,16 +374,33 @@
   "Mikrofoni oli päällä %Ln kertaa. Kamera ei koskaan."
  ],
  "The microphone was on once: %1.": "Mikrofoni oli päällä kerran: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Kuukausittainen tarkastus löysi %Ln katsomisen arvoisen asian",
+  "Kuukausittainen tarkastus löysi %Ln katsomisen arvoista asiaa"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Kuukausittainen tarkastus löysi %Ln katsomisen arvoisen asian.",
+  "Kuukausittainen tarkastus löysi %Ln katsomisen arvoista asiaa."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Kuukausittainen tarkastus löysi 1 katsomisen arvoisen asian",
+ "The monthly check-up found 1 thing worth a look.": "Kuukausittainen tarkastus löysi 1 katsomisen arvoisen asian.",
  "The next one came on %1.@@a backup": "Seuraava tuli: %1.",
+ "The note has something to look at.": "Yhteenvedossa on jotain katsottavaa.",
  "The professor doesn’t write at the moment.": "Professori ei kirjoita tällä hetkellä.",
  "The same company as the ones from before": "Sama yritys kuin aiemmilla",
  "The taller the notebook, the more went online.": "Mitä korkeampi muistikirja, sitä enemmän meni verkkoon.",
  "The version before is in use": "Edellinen versio on käytössä",
+ "The walls stopped %Ln tries.": [
+  "Muurit pysäyttivät %Ln yrityksen.",
+  "Muurit pysäyttivät %Ln yritystä."
+ ],
+ "The walls stopped 1 try.": "Muurit pysäyttivät 1 yrityksen.",
  "The week %1 first listened to the microphone@@an app": "Viikko, jolloin %1 kuunteli mikrofonia ensimmäistä kertaa",
  "The week %1 first used the camera@@an app": "Viikko, jolloin %1 käytti kameraa ensimmäistä kertaa",
  "The week %1 kept stopping@@an app": "Viikko, jolloin %1 pysähteli koko ajan",
  "The week %1 went to new places@@an app": "Viikko, jolloin %1 kävi uusissa osoitteissa",
  "The week an update went back": "Viikko, jolloin päivitys peruttiin",
+ "The week of the monthly check-up": "Kuukausittaisen tarkastuksen viikko",
  "The week the backup drive stayed in the drawer": "Viikko, jolloin varmuuskopioasema jäi kaappiin",
  "The week the disk filled up": "Viikko, jolloin levy täyttyi",
  "The week the disk showed its age": "Viikko, jolloin levy alkoi näyttää ikäänsä",
@@ -373,6 +421,7 @@
  "What came, what went back": "Mitä tuli, mitä peruttiin",
  "What changed, and if anything went back": "Mikä muuttui ja palautettiinko jotain",
  "What is odd about %1?@@an app": "Mikä on outoa sovelluksessa %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Mitä se löysi katsomisen arvoista",
  "What others on this computer did": "Mitä muut tämän tietokoneen käyttäjät tekivät",
  "What was stopped": "Mitä pysäytettiin",
  "What you wrote, typed or said": "Mitä kirjoitit, naputit tai sanoit",
@@ -390,6 +439,7 @@
  "Your mail server": "Sähköpostipalvelimesi",
  "Zirah Backup isn’t set up": "Varmuuskopiointia ei ole määritetty",
  "Zirah Backup isn’t set up.": "Varmuuskopiointia ei ole määritetty.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah-lääkäri näyttää ne, kunkin yhdellä korjauksella.",
  "Zirah and %Ln apps": [
   "Zirah ja %Ln sovellus",
   "Zirah ja %Ln sovellusta"

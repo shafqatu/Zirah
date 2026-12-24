@@ -17,6 +17,7 @@ qt_add_executable(zirah-lockers
     ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
 )
 set_source_files_properties(Look.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 qt_add_qml_module(zirah-lockers
     URI Zirah.Lockers
     VERSION 1.0
@@ -43,9 +44,12 @@ qt_add_qml_module(zirah-lockers
         WallsMini.qml
         NewBox.qml
         BoxPage.qml
+        DoorsBand.qml
         VmsPage.qml
         VmPage.qml
         NewVm.qml
+        # While this computer is lent to a child, or without new apps (src/lend)
+        LentPage.qml
         VmWindow.qml
         VmSharePanel.qml
         VmPicture.qml
@@ -63,6 +67,7 @@ qt_add_qml_module(zirah-lockers
     SOURCES
         engine.cpp engine.h
         boxes.cpp boxes.h
+        boxesdoors.cpp
         boxfind.cpp boxfind.h
         logstream.cpp logstream.h
         registry.cpp registry.h
@@ -75,8 +80,10 @@ qt_add_qml_module(zirah-lockers
         boxanswers.cpp boxanswers.h boxpm.h
         boxfolder.cpp boxfolder.h
         commands.cpp commands.h
+        doorsrules.cpp doorsrules.h
+        lent.h ${ZIRAH_LEND_CLIENT}
 )
-target_include_directories(zirah-lockers PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(zirah-lockers PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR} ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-lockers PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Network Qt6::Multimedia
     PkgConfig::LOCKERS_GIO util crypt
@@ -112,6 +119,8 @@ target_link_libraries(zirah-boxfind-tests PRIVATE Qt6::Core Qt6::Test)
 # into (the Installer, Control Panel › Software, the shell's uninstall and a
 # daily user timer use it; see appsbox.cpp)
 qt_add_executable(zirah-apps-box appsbox.cpp boxremove.cpp boxremove.h boxpm.h boxuse.cpp boxuse.h registry.cpp registry.h unixhttp.cpp unixhttp.h
+    # Box apps' kinds of link, for "Apps in your Linux boxes" (the doors)
+    doorsrules.cpp doorsrules.h
     # Chromium-based and Electron apps get Wayland and typing switches (chromiumflags.h)
     ${CMAKE_SOURCE_DIR}/common/chromiumflags.cpp ${CMAKE_SOURCE_DIR}/common/chromiumflags.h)
 target_include_directories(zirah-apps-box PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/common)
@@ -179,6 +188,32 @@ install(FILES zirah-lockers-wait.service zirah-lockers-wait.timer DESTINATION li
 add_executable(zirah-copyplan-tests EXCLUDE_FROM_ALL tests/tst_copyplan.cpp copy/copyplan.cpp copy/copyplan.h)
 target_include_directories(zirah-copyplan-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/copy)
 target_link_libraries(zirah-copyplan-tests PRIVATE Qt6::Core Qt6::Test)
+
+# The doors in the Linux boxes' walls (boxdoors.cpp; 0.9.7): web links out to the
+# person's browser, sign-ins back to the app that asked (a return port for one
+# sign-in, the box apps' own kinds of link through "Apps in your Linux boxes"),
+# and a session bus of each box's own, where Zirah's keyring answers for that
+# box alone. A user service started when zirah-box first asks; the box's
+# xdg-open (boxopen.c, static: boxes have any Linux) is its other end.
+enable_language(C)
+qt_add_executable(zirah-box-doors boxdoors.cpp doorsrules.cpp doorsrules.h doorsnet.cpp doorsnet.h nsbind.cpp nsbind.h
+    boxanswers.cpp boxanswers.h
+    ${CMAKE_SOURCE_DIR}/open/launch.cpp ${CMAKE_SOURCE_DIR}/open/launch.h)
+target_include_directories(zirah-box-doors PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/open ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-box-doors PRIVATE Qt6::Core Qt6::Network Qt6::DBus)
+install(TARGETS zirah-box-doors RUNTIME DESTINATION libexec/zirah)
+install(FILES zirah-box-doors.service DESTINATION lib/systemd/user)
+install(FILES org.zirah.BoxDoors.service DESTINATION share/dbus-1/services)
+install(FILES box-bus.conf zirah-box-browser.desktop DESTINATION share/zirah/lockers)
+add_executable(zirah-box-open boxopen.c)
+set_target_properties(zirah-box-open PROPERTIES AUTOMOC OFF)
+target_compile_options(zirah-box-open PRIVATE -Os -Wall -Wextra)
+target_link_options(zirah-box-open PRIVATE -static)
+install(TARGETS zirah-box-open RUNTIME DESTINATION libexec/zirah)
+# What may go out of a box and come back in (doorsrules.h)
+add_executable(zirah-doorsrules-tests EXCLUDE_FROM_ALL tests/tst_doorsrules.cpp doorsrules.cpp doorsrules.h)
+target_include_directories(zirah-doorsrules-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-doorsrules-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test)
 
 qt_add_executable(zirah-box-devices boxdevices.cpp nsbind.cpp nsbind.h unixhttp.cpp unixhttp.h)
 target_include_directories(zirah-box-devices PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

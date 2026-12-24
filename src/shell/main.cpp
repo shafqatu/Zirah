@@ -12,7 +12,7 @@
 #include "diary.h"
 #include "emoji.h"
 #include "keysheet.h"
-#include "appcommands.h"
+#include "signins.h"
 #include "lookup.h"
 #include "typing.h"
 #include "activation.h"
@@ -35,11 +35,14 @@
 #include "uninstall.h"
 #include "maclink.h"
 #include "aiclient.h"
+#include "workflowbridge.h"   // Zirah Workflows
+#include "lendshell.h"        // Lend it safely
 #include <LayerShellQt/Shell>
 #include <LayerShellQt/Window>
 #include <QCommandLineParser>
 #include <QtConcurrent/QtConcurrentRun>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDir>
@@ -128,6 +131,9 @@ public slots:
     void LockerAppStopped(const QString &key) { if (LockerDiary *d = LockerDiary::instance()) d->fellOver(key); }
     // The window in front, pinned on top of the others or not (its shortcut)
     void PinOnTop() { m_c->toggleOnTop(m_c->focused().value(QStringLiteral("id")).toInt()); }
+    // A right click on a Zirah app's own title row: the Window card of the window in
+    // front, under its row, x from its left on the screen (TitleBar.qml, CommandHub)
+    void WindowMenu(int x) { if (const int id = m_c->focused().value(QStringLiteral("id")).toInt()) m_c->openWindowMenu(id, qBound(0, x, 100000), -1); }
     // Control Panel › Notifications: everything the page shows, as JSON
     QString NotificationSettings()
     {
@@ -157,6 +163,10 @@ public slots:
     void AskPower(const QString &what) { m_c->askPower(what); }
     void Dump() { m_c->dump(); }
     void Repaint() { m_c->requestRepaint(); }
+    // Lend it safely: the Lend sheet (the lock screen's Lend button runs zirah-shell --lend once unlocked)
+    void Lend() { m_c->closePanels(); LendDesk::create(qmlEngine(m_c), nullptr)->openSheet(); }
+    // A lending's note again (Security Center › Lending's "Open the note"): an id yyyyMMdd-HHmmss
+    void LendNote(const QString &id) { m_c->closePanels(); LendDesk::create(qmlEngine(m_c), nullptr)->openNote(id.left(15)); }
     void SetTheme(const QString &name) { m_c->setThemeName(name); }
     void SetDockPosition(const QString &position) { m_c->setDockPosition(position); }
     // Lockers: an app from a Linux box on the dock, or off it
@@ -214,8 +224,14 @@ public slots:
     }
     // The professor's list (professoracts.h), for the Ask Professor window: the
     // same things done the same way as from his card. Answers {ok, said, sub, why, undo} as JSON.
+    // Any program of the person's may call it, as it may SetDark, Lock or securityd's
+    // SetSiteRule itself (docs/design.md, "Who may ask the shell"); one journal line
+    // names the program that asked, never what it asked, so a surprise can be traced.
     QString ProfessorDo(const QString &json, const QDBusMessage &msg)
     {
+        const QDBusReply<uint> pid = QDBusConnection::sessionBus().interface()->servicePid(msg.service());
+        const QString program = pid.isValid() ? QFile::symLinkTarget(QStringLiteral("/proc/%1/exe").arg(pid.value())) : QString();
+        qInfo().noquote() << "zirah-shell: the professor's list was asked by" << (program.isEmpty() ? QStringLiteral("a program it couldn't name") : program);
         const QVariantMap a = QJsonDocument::fromJson(json.toUtf8()).object().toVariantMap();
         msg.setDelayedReply(true);
         ProfessorActs::instance()->run(a, [msg](const QVariantMap &r) {
@@ -267,11 +283,11 @@ static void takePicture()
     const QString open = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN");
     const QString typed = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_TYPE");
     QTimer::singleShot(600, [open, typed] {
-        // (first) The app menu's card with an app's list (appcommands.h): a file of the app's answer
-        if (const QString list = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_COMMANDS"); !list.isEmpty()) AppCommands::create(nullptr, nullptr)->sample(list);
         // (the made-up notifications first, so a panel opened next has them)
         if (const QString notify = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY"); !notify.isEmpty() && NotificationServer::instance())
             NotificationServer::instance()->sample(notify);
+        // Sign-ins coming back to Linux boxes (signins.h, before its card opens): "port" (the light; with _OPEN=signin its card), "which", "sent"
+        if (const QString signin = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_SIGNIN"); !signin.isEmpty()) SignIns::create(nullptr, nullptr)->picture(signin);
         // "arrange": arranging the top bar (ArrangeBar.qml); "quick:bt": Quick settings, with the page
         // behind a tile; a panel by its name otherwise
         if (ShellController *c = ShellController::instance(); c && open == QLatin1String("arrange")) c->arrangeBar(true);
@@ -474,8 +490,10 @@ int main(int argc, char *argv[])
     QCommandLineOption invertOpt("invert", "Invert the screen's colours, or put them back");
     QCommandLineOption pinOpt("pin-on-top", "Pin the window in front on top of the others, or unpin it");
     QCommandLineOption inputOpt("input-action", "What a Mac keyboard's key or a touchpad gesture asked for (src/input-plugin)", "name");
+    QCommandLineOption lendOpt("lend", "Open the running shell's Lend this computer sheet");
+    QCommandLineOption lendNoteOpt("lend-note", "Open the running shell's note of a lending (its id, yyyyMMdd-HHmmss)", "id");
     QCommandLineOption professorOpt("professor", "Open or close Ask Professor, or give the keyboard to the card that's up (Super+F1)");
-    parser.addOptions({clipboardOpt, emojiOpt, lookUpOpt, inputOpt, professorOpt});
+    parser.addOptions({clipboardOpt, emojiOpt, lookUpOpt, inputOpt, professorOpt, lendOpt, lendNoteOpt});
     parser.addOptions({pinOpt, launcherOpt, searchOpt, overviewOpt, windowsOpt, lockOpt, dumpOpt, repaintOpt, themeOpt, dockOpt, powerOpt, cornerOpt, invertOpt});
     parser.process(app);
     if (parser.isSet(launcherOpt)) return sendAction("ToggleLauncher");
@@ -490,6 +508,12 @@ int main(int argc, char *argv[])
     if (parser.isSet(lockOpt)) return sendAction("Lock");
     if (parser.isSet(dumpOpt)) return sendAction("Dump");
     if (parser.isSet(repaintOpt)) return sendAction("Repaint");
+    if (parser.isSet(lendOpt)) return sendAction("Lend");
+    if (parser.isSet(lendNoteOpt)) {
+        const QString id = parser.value(lendNoteOpt);
+        if (!QRegularExpression(QStringLiteral("^\\d{8}-\\d{6}$")).match(id).hasMatch()) { qWarning("zirah-shell: --lend-note wants a lending's id, yyyyMMdd-HHmmss"); return 2; }
+        return sendAction("LendNote", {id});
+    }
     if (parser.isSet(themeOpt)) return sendAction("SetTheme", {parser.value(themeOpt)});
     if (parser.isSet(dockOpt)) return sendAction("SetDockPosition", {parser.value(dockOpt)});
     if (parser.isSet(powerOpt)) return sendAction("TogglePanel", {QStringLiteral("power")});
@@ -567,6 +591,9 @@ int main(int argc, char *argv[])
     // Chromium-based and Electron apps already installed get Wayland's and the
     // input method's switches, a little after login (chromiumflags.h)
     QTimer::singleShot(20000, [] { (void)QtConcurrent::run([] { zirah::chromium::sweep(); }); });
+
+    // Zirah Workflows: its keys, the top bar's pill, the clipboard box (workflowbridge.h)
+    WorkflowBridge::create(nullptr, nullptr);
 
     return app.exec();
 }

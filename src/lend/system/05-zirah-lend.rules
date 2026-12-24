@@ -1,0 +1,65 @@
+// Lend it safely (src/lend): someone this computer is lent to is nobody's
+// administrator. Every polkit question from a lent account (group zirah-lent)
+// is answered no, except what the person at any computer may do without a
+// password, listed here, and, for Others with those switches on, firmware
+// updates (zirah-lent-firmware). Each no is written to the journal, where
+// zirah-lendd reads it for the note ("The walls stopped…"). This file sorts
+// before Zirah's other rules (10-zirah-firmware, 10-zirah-flatpak, 50-…), so
+// its answer is the one that counts.
+polkit.addRule(function(action, subject) {
+    if (!subject.isInGroup("zirah-lent")) return polkit.Result.NOT_HANDLED;
+    var id = action.id;
+
+    // As for anyone at the computer (the actions' own defaults then apply)
+    var free = [
+        // USB devices: the cards' answers (zirah-securityd never remembers them
+        // for a lent account), looking at what's plugged in
+        "org.zirah.security.answer", "org.usbguard.Devices1.listDevices", "org.usbguard.Policy1.listRules",
+        // Looking at the disks and the disk's state (nothing changes)
+        "org.zirah.disks.look", "org.zirah.disk.status",
+        // The power mode, Ask the professor (on this computer only)
+        "org.zirah.power.mode", "org.zirah.ai.use",
+        // Sleep; apps keeping the screen on
+        "org.freedesktop.login1.suspend", "org.freedesktop.login1.suspend-multiple-sessions",
+        "org.freedesktop.login1.inhibit-block-idle", "org.freedesktop.login1.inhibit-delay-sleep",
+        "org.freedesktop.login1.inhibit-block-sleep",
+        // Sound and video in time (PipeWire)
+        "org.freedesktop.RealtimeKit1.acquire-real-time", "org.freedesktop.RealtimeKit1.acquire-high-priority"
+    ];
+    // (not "Block all network": it's for the whole computer and would outlast the lending)
+    if (free.indexOf(id) >= 0) return polkit.Result.NOT_HANDLED;
+
+    // Network drives at home: only with "Your home devices" (the drive's
+    // connection is the kernel's, past the firewall's walls for their sockets)
+    if ((id == "org.zirah.netmount.mount" || id == "org.zirah.netmount.unmount") && subject.isInGroup("zirah-lent-home"))
+        return polkit.Result.NOT_HANDLED;
+
+    // Sticks: only one that came while it's lent, never the owner's disks that
+    // were here before (zirah-lendd knows their serials, hashed)
+    var sticks = ["org.freedesktop.udisks2.filesystem-mount", "org.freedesktop.udisks2.encrypted-unlock",
+                  "org.freedesktop.udisks2.eject-media", "org.freedesktop.udisks2.power-off-drive"];
+    if (sticks.indexOf(id) >= 0) {
+        var device = action.lookup("device") || "";
+        var serial = action.lookup("drive.serial") || "";
+        if (/^\/dev\/[A-Za-z0-9._\/-]+$/.test(device) || /^[A-Za-z0-9._ -]{1,120}$/.test(serial)) {
+            try {
+                polkit.spawn(["/usr/libexec/zirah/zirah-lendd", "--mountable", device, serial]);
+                return polkit.Result.NOT_HANDLED;
+            } catch (error) {
+                polkit.log("zirah-lend: refused " + id + " for a disk that was here before");
+                return polkit.Result.NO;
+            }
+        }
+    }
+
+    // A repair shop's firmware updates: Zirah's firmware helper and fwupd
+    // itself (never going back to an older version)
+    if (subject.isInGroup("zirah-lent-firmware") && subject.active === true && subject.local === true) {
+        if (id == "org.zirah.firmware.update" || id == "org.zirah.firmware.restart-update") return polkit.Result.YES;
+        if (id.indexOf("org.freedesktop.fwupd.update-") === 0 || id == "org.freedesktop.fwupd.device-activate"
+            || id == "org.freedesktop.fwupd.verify-update") return polkit.Result.YES;
+    }
+
+    polkit.log("zirah-lend: refused " + id);
+    return polkit.Result.NO;
+});

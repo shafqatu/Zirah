@@ -6,6 +6,10 @@
   "%n paraula per revisar · F7",
   "%n paraules per revisar · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n paraula per revisar · F7 · %1",
+  "%n paraules per revisar · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Un capítol no pot anar dins d’ell mateix.",
  "A picture inside the note": "Una imatge dins de la nota",
  "Added to SUMMARY.md": "Afegit a SUMMARY.md",
@@ -53,6 +57,7 @@
  "Not in the contents": "No és a l’índex",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Notes ha conservat els canvis no desats de l’última vegada. Deseu-los o tanqueu per deixar-los anar.",
  "Notes’ text": "Text de Notes",
+ "Nothing to look at · %1": "Cap paraula per revisar · %1",
  "Numbered List": "Llista numerada",
  "Open Folder as a Book…": "Obre una carpeta com a llibre…",
  "Open a Folder as a Book": "Obre una carpeta com a llibre",

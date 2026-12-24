@@ -6,11 +6,13 @@
 // marks a week read or a thing fine.
 //
 // For pictures: ZIRAH_WEEKLY_HOME is another home folder with made-up weeks in
-// it, and ZIRAH_WEEKLY_NOW ("2026-12-28T09:05:00") another now.
+// it, and ZIRAH_WEEKLY_NOW ("2026-12-28T09:05:00") another now; with
+// ZIRAH_LEND_SAMPLE=DIR/lend.json, DIR/lend-history.json are the lendings.
 #include "store.h"
 
 #include <QDateTime>
 #include <QFileSystemWatcher>
+#include <QJsonArray>
 #include <QObject>
 #include <QSet>
 #include <QTimer>
@@ -103,7 +105,14 @@ signals:
     void done(const QString &key, const QString &host, bool blocked, bool ok, const QString &why);
     void wayBack(const QString &key, const QString &way, const QString &day);
 
+private Q_SLOTS:
+    /** This computer's lendings of the last year (zirah-lendd's History(), src/lend): each
+     *  week's are put into that week as "lent", for the card's line and the report's. */
+    void readLent();
+
 private:
+    void setLent(const QJsonArray &lent);
+    QJsonArray lentIn(const weekly::Week &w) const;
     void load();
     void watch();
     QString fileStamp() const;
@@ -119,4 +128,6 @@ private:
     QString m_stamp;                  // the files' sizes and times as last read
     QFileSystemWatcher m_watch;
     QTimer m_soon;
+    QJsonArray m_lent;                // the heads of the lendings' notes, newest first
+    QTimer m_lentSoon;
 };

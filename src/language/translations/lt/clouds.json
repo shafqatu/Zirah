@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Debesijos diskų variklio šiame kompiuteryje nėra (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Debesijos diskų tarnyba neatsako.",
  "Control Panel didn’t open.": "Valdymo skydas neatsidarė.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Programa Failai negalėjo sulaukti Dropbox atsakymo: prievadai %1, %2 ir %3 visi užimti. Uždarykite juos naudojančią programą ir bandykite dar kartą.",
  "Files couldn’t wait for the browser (%1).": "Failai nesulaukė naršyklės (%1).",
  "Firefox couldn’t be started for signing in.": "Nepavyko paleisti Firefox prisijungimui.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Vienoje pusėje vienu metu ištrinta daug failų, todėl Failai dar neištrynė jų kitoje pusėje.",

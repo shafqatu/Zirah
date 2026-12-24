@@ -98,6 +98,7 @@ Round count(const Store &store, Gather &gather)
             s.crashes = gather.crashes(d);
             s.diary = gather.diaryHas(d);
             s.diaryLate = gather.diaryLate();
+            s.doctor = gather.doctor(d);
         }
         const QString key = d.toString(Qt::ISODate);
         s.starts = starts.contains(key) ? int(starts.value(key).toArray().size()) : d >= since ? 0 : -1;

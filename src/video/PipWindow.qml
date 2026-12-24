@@ -89,19 +89,22 @@ Window {
                     GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.55) }
                 }
             }
-            IconButton { x: 8; y: 8; size: 28; iconSize: 15; icon: Icons.full; tip: qsTr("Back to the window"); ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: VideoApp.setPip(false) }
+            IconButton { x: 8; y: 8; size: 28; iconSize: 15; icon: Icons.full; tip: qsTr("Back to the window"); command: "pip"; ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: VideoApp.setPip(false) }
             IconButton { anchors.right: parent.right; anchors.rightMargin: 8; y: 8; size: 28; iconSize: 15; icon: Icons.close; tip: qsTr("Stop and close"); command: "stopPip"; ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: { pip.player.setPaused(true); VideoApp.setPip(false) } }
             Row {
                 anchors.centerIn: parent
                 spacing: 18
                 IconButton { anchors.verticalCenter: parent.verticalCenter; size: 34; icon: Icons.back10; tip: qsTr("Back 10 seconds"); command: "back10"; ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: pip.player.seekBy(-10) }
                 Rectangle {
+                    id: pipPlay
+                    readonly property string command: "playPause"
                     width: 46; height: 46; radius: 23
                     color: Qt.rgba(1, 1, 1, 0.22)
                     border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.35)
                     PathIcon { anchors.centerIn: parent; anchors.horizontalCenterOffset: pip.player.paused ? 2 : 0; size: 20; lineWidth: 2.6; path: pip.player.paused ? Icons.play : Icons.pause; color: "#FFFFFF" }
                     Accessible.role: Accessible.Button; Accessible.name: pip.player.paused ? qsTr("Play") : qsTr("Pause")
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pip.player.togglePause() }
+                    MouseArea { id: pipPlayMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pip.player.togglePause() }
+                    HoverTip { target: pipPlay; hovered: pipPlayMouse.containsMouse; command: pipPlay.command; text: pipPlay.Accessible.name }
                 }
                 IconButton { anchors.verticalCenter: parent.verticalCenter; size: 34; icon: Icons.fwd10; tip: qsTr("On 10 seconds"); command: "forward10"; ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: pip.player.seekBy(10) }
             }

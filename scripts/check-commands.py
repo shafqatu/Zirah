@@ -40,7 +40,7 @@ MOVING = {"Up", "Down", "Left", "Right", "PgUp", "PgDown", "Home", "End", "Space
 # Keys an app documents that are no command of their own (another key for one,
 # opening a menu of the window's menu bar)
 KEYS = {
-    "notes": {"Alt+F": "opens File (as F10 does)", "Alt+E": "opens Edit", "Alt+O": "opens Format", "Alt+V": "opens View",
+    "notes": {"Alt+F": "opens File (F10 opens the whole card)", "Alt+E": "opens Edit", "Alt+O": "opens Format", "Alt+V": "opens View",
               "Ctrl+Y": "Redo's other key", "Ctrl+=": "Zoom In's other key", "Ctrl+Shift+E": "Ctrl+E backwards"},
     "dictionary": {"Ctrl+L": "Look Up a Word's other key", "/": "Look Up a Word's other key",
                    "Back": "the mouse's Back button", "Forward": "the mouse's Forward button"},

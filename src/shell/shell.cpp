@@ -29,6 +29,7 @@
 #include "lookup.h"
 #include "keysheet.h"
 #include "plugins.h"
+#include "lendinfo.h"
 #include <QScreen>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -37,6 +38,7 @@
 #include <QDBusServiceWatcher>
 #include <QColor>
 #include <QDateTime>
+#include <cmath>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -148,6 +150,9 @@ const QList<PrefSpec> &prefSpecs()
         // How see-through the top bar, the dock and the All apps grid are:
         // 0 solid to 100 clear, -1 the theme's own (Desktop & Dock › See-through)
         {"look.bar", -1, {}}, {"look.dock", -1, {}}, {"look.grid", -1, {}},
+        // And Frosted's and Glass's windows, with the cards over them: 0 solid
+        // to 100, -1 Zirah's own, 30 (Appearance › See-through windows; Theme.winSee)
+        {"look.window", -1, {}},
         {"region.languages", QString(), {}},                     // "en_GB:de_DE", in order; "" is the computer's
         {"region.formats", QString(), {}},                       // "en_GB.UTF-8"; "" is the computer's
         // Urdu, Pashto and others in Arabic letters (src/language): their hand,
@@ -465,8 +470,27 @@ void ShellController::loadSettings()
         static const char *const firstDock[] = {
             "org.zirah.Files", "firefox-esr", "org.zirah.Mail", "org.zirah.Calendar", "org.zirah.Notes",
             "org.zirah.Office", "org.zirah.Pictures", "org.zirah.Store", "org.zirah.ControlPanel"};
-        for (const char *id : firstDock)
-            if (m_apps->byId(QString::fromLatin1(id))) m_pinned << QString::fromLatin1(id);
+        // Someone this computer is lent to: the apps their hello card names as
+        // ready for them (LendHello.qml), by the kind of lending (its status
+        // file, there for everyone: src/lend/CONTRACT.md)
+        QStringList dock;
+        const uid_t me = ::getuid();
+        if (me >= 59000 && me <= 59099) {
+            QFile f(QStringLiteral("/run/zirah/lend.json"));
+            const QString kind = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.read(1 << 16)).object().value(QLatin1String("kind")).toString()
+                                                             : QString();
+            if (kind == QLatin1String("child"))
+                dock = {"firefox-esr", "org.zirah.Notes", "org.zirah.Calculator", "org.zirah.Pictures", "org.zirah.Camera", "org.zirah.Clocks"};
+            else if (kind == QLatin1String("others"))
+                dock = {"firefox-esr", "org.zirah.Files", "org.zirah.Doctor", "org.zirah.Terminal", "org.zirah.Notes"};
+            else
+                dock = {"firefox-esr", "org.zirah.Office", "org.zirah.Files", "org.zirah.Pictures", "org.zirah.Video", "org.zirah.Audio",
+                        "org.zirah.Notes", "org.zirah.Camera"};
+        } else {
+            for (const char *id : firstDock) dock << QString::fromLatin1(id);
+        }
+        for (const QString &id : std::as_const(dock))
+            if (m_apps->byId(id)) m_pinned << id;
     }
     emit settingsChanged();
 }
@@ -781,8 +805,12 @@ void ShellController::applyThemeToCompositor()
     // "Frosted Night" and the like for the dark versions
     set({{"zirah-decoration/theme", m_dark ? m_theme + QStringLiteral(" Night") : m_theme}});
     // Layer surfaces show up with their scope as app_id.
-    // Zirah apps get it too: their sidebars are frosted.
-    set({{"blur/blur_by_default", blur ? "app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\" | app_id contains \"org.zirah.\"" : "none"}});
+    // Zirah apps get it too: their sidebars are frosted. Not when their
+    // windows are solid (Appearance › See-through windows at Solid): nothing
+    // would show through, so the blur would be work for nothing.
+    const bool windowsBlur = m_prefs.value("look.window", -1).toInt() != 0;
+    const QString panels = QStringLiteral("app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\"");
+    set({{"blur/blur_by_default", !blur ? QStringLiteral("none") : windowsBlur ? panels + QStringLiteral(" | app_id contains \"org.zirah.\"") : panels}});
     set({{"animate/duration", m_reduceMotion ? "0ms" : "220ms"}, {"animate/fade_duration", m_reduceMotion ? "0ms" : "180ms"}});
 }
 
@@ -865,6 +893,48 @@ void ShellController::closeWindow(int viewId)
     m_ipc->call("zirah-desktop/asked", {{"id", viewId}});
 }
 void ShellController::toggleMaximize(int viewId) { m_ipc->call("wm-actions/toggle_maximize", {{"view_id", viewId}}); }
+// Full screen for any window, from the bar's Window menu (Super+F11 is Wayfire's own)
+void ShellController::toggleFullscreen(int viewId)
+{
+    bool now = false;
+    for (const QVariant &v : m_windows)
+        if (v.toMap().value("id").toInt() == viewId) now = v.toMap().value("fullscreen").toBool();
+    m_ipc->call("wm-actions/set-fullscreen", {{"view_id", viewId}, {"state", !now}}, [](const QJsonObject &r) {
+        if (r.contains("error")) qWarning() << "zirah-shell: full screen:" << r;
+    });
+}
+void ShellController::openWindowMenu(int viewId, int x, int y, const QString &output)
+{
+    QVariantMap w;
+    for (const QVariant &v : m_windows)
+        if (v.toMap().value("id").toInt() == viewId) w = v.toMap();
+    if (w.isEmpty()) return;
+    // Open for this window already: the same click or keys close it
+    if (m_openPanel == QLatin1String("windowmenu") && m_windowMenu.value("id").toInt() == viewId
+        && QDateTime::currentMSecsSinceEpoch() - m_windowMenu.value("at").toLongLong() > 300) {
+        closePanels();
+        return;
+    }
+    // On the main screen, where the bar and its cards are: the window's own spot
+    // (its top-left corner under its row) when it's elsewhere or none was given
+    QScreen *main = nullptr;
+    for (QScreen *sc : QGuiApplication::screens())
+        if (sc->name() == m_mainScreen) main = sc;
+    if (!main) main = QGuiApplication::primaryScreen();
+    const bool here = x >= 0 && y >= 0 && main && (output.isEmpty() || output == main->name());
+    // (Wayfire's are within the screen; 26: every window's slim row, SLIM_ROW in src/decoration)
+    QPoint at = here ? QPoint(x, y) - main->geometry().topLeft()
+                     : QPoint(w.value("x").toInt() + (x >= 0 && y < 0 ? x : 0), w.value("y").toInt() + 26);
+    at.setY(qMax(0, at.y() - barHeight()));
+    at.setX(qMax(0, at.x()));
+    // (corner: at the window's corner, for Alt+Space; on a desktop read from the right, its right one)
+    m_windowMenu = {{"id", viewId}, {"x", at.x()}, {"y", at.y()}, {"corner", x < 0 && y < 0}, {"width", w.value("width").toInt()},
+                    {"at", QDateTime::currentMSecsSinceEpoch()}};
+    emit windowMenuChanged();
+    if (m_openPanel == QLatin1String("windowmenu")) emit openPanelChanged();   // (moves to the new spot)
+    else setOpenPanel(QStringLiteral("windowmenu"));
+}
+
 // Only the shell pins windows (the window menu and the shortcut both come
 // here), so it keeps the list itself
 void ShellController::toggleOnTop(int viewId)
@@ -981,6 +1051,12 @@ void ShellController::onEvent(const QString &name, const QJsonObject &data)
         if (Warnings *w = Warnings::instance()) w->frozenEvent(data);
         return;
     }
+    if (name == QLatin1String("zirah-window")) {   // a window's menu asked for (src/desktop-plugin)
+        if (data.value("kind").toString() == QLatin1String("menu"))
+            openWindowMenu(data.value("view").toInt(), int(std::lround(data.value("x").toDouble())),
+                           int(std::lround(data.value("y").toDouble())), data.value("output").toString());
+        return;
+    }
     if (name == QLatin1String("zirah-once")) {   // the chip on a once-window (once.h)
         if (OnceLockers *o = OnceLockers::instance()) o->chipClicked(data);
         return;
@@ -1056,6 +1132,7 @@ void ShellController::normalizeTopBar()
     pick("size", {"standard", "compact", "large"});
     // The keyboard on the bar: its flag, or letters ("EN") as before 0.9.6
     pick("keyboard", {"flag", "letters"});
+    b.remove("join");      // (0.9.7's first images: maximized windows shared the bar's row)
     QVariantMap meters = b.value("meters").toMap(), m;
     for (const QString &k : {"cpu", "gpu", "mem", "swap", "net"}) m[k] = meters.contains(k) ? meters.value(k).toBool() : true;
     b["meters"] = m;
@@ -1810,8 +1887,16 @@ void ShellController::runAutostart()
 // Power actions go through logind, which checks with polkit that this is the
 // active local session. Nothing here runs as root.
 void ShellController::lock() { closePanels(); runDetached({"loginctl", "lock-session"}); }
+// Lent (src/lend/CONTRACT.md, "Waits"): the borrower's desktop sleeps and locks, nothing more;
+// it ends with Give it back or the owner's password
+static bool lentHere()
+{
+    const LendInfo *lend = LendInfo::instance();
+    return lend && lend->borrower();
+}
 void ShellController::logOut()
 {
+    if (lentHere()) return;
     closePanels();
     const QString id = qEnvironmentVariable("XDG_SESSION_ID");
     const QStringList argv = id.isEmpty() ? QStringList{"loginctl", "terminate-user", userName()} : QStringList{"loginctl", "terminate-session", id};
@@ -1825,8 +1910,8 @@ void ShellController::logOut()
     QTimer::singleShot(900, this, [this, argv] { runDetached(argv); });
     QTimer::singleShot(15000, this, [this] { if (m_leaving) { m_leaving = false; emit leavingChanged(); } });
 }
-void ShellController::restart() { closePanels(); runDetached({"systemctl", "reboot", "--no-wall"}); }
-void ShellController::shutDown() { closePanels(); runDetached({"systemctl", "poweroff", "--no-wall"}); }
+void ShellController::restart() { if (lentHere()) return; closePanels(); runDetached({"systemctl", "reboot", "--no-wall"}); }
+void ShellController::shutDown() { if (lentHere()) return; closePanels(); runDetached({"systemctl", "poweroff", "--no-wall"}); }
 void ShellController::suspend() { closePanels(); runDetached({"systemctl", "suspend"}); }
 
 // The power menu: Log out, Restart and Shut down ask once, then happen by
@@ -1836,6 +1921,7 @@ void ShellController::suspend() { closePanels(); runDetached({"systemctl", "susp
 void ShellController::askPower(const QString &what)
 {
     if (what != QLatin1String("logout") && what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
+    if (lentHere()) return;
     if (m_powerStage == QLatin1String("closing") || m_powerStage == QLatin1String("waiting")) cancelPower();
     m_powerKeep = false;
     closePanels();
@@ -1866,6 +1952,7 @@ void ShellController::askPower(const QString &what)
 void ShellController::askPowerKeeping(const QString &what)
 {
     if (what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
+    if (lentHere()) return;
     askPower(what);
     m_powerKeep = true;
 }
@@ -2176,7 +2263,7 @@ void ShellController::applyPrefs(const QStringList &keys)
             applyRegion();
         }
         if (key == "clock.24h" || key == "clock.week" || key == "clock.islamic" || key == "region.formats") tickClock();
-        if (key == "a11y.solid") applyThemeToCompositor();
+        if (key == "a11y.solid" || key == "look.window") applyThemeToCompositor();
         if (key == "privacy.mic") muteMicrophones(!m_prefs.value("privacy.mic").toBool(), true);
     }
 }
@@ -2240,6 +2327,8 @@ void ShellController::inputAction(const QString &what)
     else if (act == "search") openSearch();
     else if (act == "emoji") openEmoji();
     else if (act == "taskmanager") openTaskManager();
+    // Alt+Space: the window menu of the window in front (Shortcuts "window-menu")
+    else if (act == "window-menu") { if (m_focused.contains("id")) openWindowMenu(m_focused.value("id").toInt()); }
     else if (act == "shortcuts") { if (KeySheet *s = KeySheet::instance()) s->keep(); }
     else if (act == "widgets") { if (PluginHost *p = PluginHost::instance()) p->showSheet(); }
     else if (act == "dnd") { if (NotificationServer *n = NotificationServer::instance()) n->setDoNotDisturb(!n->doNotDisturb()); }

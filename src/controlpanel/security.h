@@ -56,4 +56,5 @@ class SecurityStatus : public QObject
     QString m_level, m_error;
     QVariantMap m_status;
     QVariantList m_apps, m_devices, m_activity;
+    bool m_dnsLookedAgain = false;   // refresh looked again once for a resolver still on the old level
 };

@@ -1,33 +1,19 @@
 #pragma once
-// The app's side of "every command findable" (src/ui/CommandList.qml): the
-// top bar asks the app for the commands of its window used last, and runs one
-// of them, over a socket of the app's own,
-//
-//   $XDG_RUNTIME_DIR/zirah-commands/<pid>.sock      (the folder 0700)
-//
-// one JSON line each way:
-//   {"get": true}   → {"app": "...", "menus": [...], "entries": [...]}
-//   {"run": "id"}   → {"ok": true} (then it runs, in the window used last)
-// A sealed app (src/common/seal.h) has its own /run/user/<uid>, so its socket
-// is at zirah-apps/<spec>/zirah-commands/<pid>.sock outside; the shell looks
-// there too and knows the app by the socket's peer (SO_PEERCRED), never by
-// the file's name. Only the shell asks: the kernel-protected one where there
-// is one (its group, src/capture/trust.hpp), the user's own processes
-// otherwise (a build tree, a test). What goes out is checked as the shell
-// checks it (commandsanitize.h). An app listens once it has a list.
+// The app's side of "every command findable" (src/ui/CommandList.qml): each
+// window's commands are its own, shown in its slim row (menu words, the menu
+// button, F10) since 0.9.7, when the menus left the top bar; nothing goes out
+// of the app for them. What's left here is for development:
 //
 // For the check (scripts/check-commands.py): ZIRAH_COMMANDS_DUMP=/path.json
 // writes every list, every keyboard shortcut and every button that names a
 // command, ZIRAH_COMMANDS_DELAY ms (2500) after start, then quits. For
 // pictures (with ZIRAH_SNAPSHOT): ZIRAH_COMMANDS_SHOW="view" opens the first
 // window's card at a menu after a second, "view:zoom" searching for words.
+// And Zirah.Ui's CommandHub is told where Help is (Appearance).
 //
 // Header only and part of zirahapp.cpp (registerAppTypes), so an app needs
 // nothing for it.
-#include "commandsanitize.h"
-
 #include <QCoreApplication>
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -42,20 +28,8 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QSaveFile>
-#include <QSocketNotifier>
-#include <QStandardPaths>
 #include <QTimer>
 #include <QWindow>
-
-#include <cerrno>
-#include <cstring>
-#include <fcntl.h>
-#include <grp.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
-#include <sys/time.h>
-#include <sys/un.h>
-#include <unistd.h>
 
 namespace zirah
 {
@@ -66,15 +40,8 @@ class CommandBridge : public QObject
     CommandBridge(QQmlEngine *engine, QObject *host) : QObject(engine), m_engine(engine), m_host(host)
     {
         hub();
-        if (qGuiApp) {
-            // The window used last: the top bar's card has the keyboard while it's
-            // open, so the app's focused window is none by then
-            connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow *w) {
-                if (w) m_last = w;
-                listenOnce();
-            });
-        }
-        QTimer::singleShot(0, this, [this] { listenOnce(); });
+        // (once the windows are made, the module is there: Help's place for F1)
+        QTimer::singleShot(0, this, [this] { hub(); });
         if (const QString show = qEnvironmentVariable("ZIRAH_COMMANDS_SHOW"); !show.isEmpty()) {
             QTimer::singleShot(1000, this, [this, show] {
                 const QList<QObject *> all = lists();
@@ -120,21 +87,6 @@ class CommandBridge : public QObject
         return v.metaType() == QMetaType::fromType<QJSValue>() ? v.value<QJSValue>().toQObject() : v.value<QObject *>();
     }
 
-    // The list of the window used last (or of a dialog's window), else the only one
-    QObject *listNow()
-    {
-        const QList<QObject *> all = lists();
-        for (QWindow *w = m_last; w; w = w->transientParent())
-            for (QObject *l : all)
-                if (windowOf(l) == w) return l;
-        QObject *shown = nullptr;
-        for (QObject *l : all)
-            if (auto *w = qobject_cast<QWindow *>(windowOf(l)); w && w->isVisible()) {
-                if (shown) return nullptr;   // several windows and none used yet: no guess
-                shown = l;
-            }
-        return shown;
-    }
 
     static QVariantMap collect(QObject *list, bool withWindow)
     {
@@ -142,148 +94,6 @@ class CommandBridge : public QObject
         QMetaObject::invokeMethod(list, "collect", Qt::DirectConnection, Q_RETURN_ARG(QVariant, got), Q_ARG(QVariant, withWindow));
         if (got.metaType() == QMetaType::fromType<QJSValue>()) got = got.value<QJSValue>().toVariant();
         return got.toMap();
-    }
-
-    // ---- the socket (plain POSIX and QtCore: not every app has Qt Network) ----
-    void listenOnce()
-    {
-        if (m_listen >= 0 || m_failed || lists().isEmpty()) return;
-        const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-        if (run.isEmpty()) return;
-        m_failed = true;   // (one try)
-        const QByteArray dir = QFile::encodeName(run + QStringLiteral("/zirah-commands"));
-        // The user's alone: made 0700 here, or already so and the user's
-        if (::mkdir(dir.constData(), 0700) != 0 && errno != EEXIST) return;
-        struct stat st{};
-        if (::lstat(dir.constData(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != ::getuid() || (st.st_mode & 077) != 0) {
-            qWarning("commands: %s isn't a folder of this user's alone; no menus for the top bar", dir.constData());
-            return;
-        }
-        m_path = dir + '/' + QByteArray::number(QCoreApplication::applicationPid()) + ".sock";
-        struct sockaddr_un addr{};
-        addr.sun_family = AF_UNIX;
-        if (size_t(m_path.size()) >= sizeof addr.sun_path) return;
-        std::memcpy(addr.sun_path, m_path.constData(), size_t(m_path.size()));
-        const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
-        if (fd < 0) return;
-        // A socket left by a copy that crashed with the same pid is in the way; no one answers on it
-        ::unlink(m_path.constData());
-        if (::bind(fd, reinterpret_cast<const sockaddr *>(&addr), sizeof addr) != 0 || ::listen(fd, 8) != 0) {
-            qWarning("commands: can't listen on %s: %s", m_path.constData(), std::strerror(errno));
-            ::close(fd);
-            return;
-        }
-        m_failed = false;
-        m_listen = fd;
-        auto *heard = new QSocketNotifier(fd, QSocketNotifier::Read, this);
-        connect(heard, &QSocketNotifier::activated, this, [this] {
-            for (int one; (one = ::accept4(m_listen, nullptr, nullptr, SOCK_CLOEXEC | SOCK_NONBLOCK)) >= 0;) {
-                if (m_open >= 8 || !fromShell(one)) { ::close(one); continue; }
-                take(one);
-            }
-        });
-    }
-    ~CommandBridge() override
-    {
-        if (m_listen >= 0) {
-            ::close(m_listen);
-            ::unlink(m_path.constData());
-        }
-    }
-
-    // One connection: a request line in (4 KB at most, within 2 s), one answer out
-    struct Connection : QObject
-    {
-        int fd = -1;
-        QByteArray buffer;
-        QSocketNotifier *in = nullptr;
-    };
-    void take(int fd)
-    {
-        ++m_open;
-        auto *c = new Connection;
-        c->setParent(this);
-        c->fd = fd;
-        c->in = new QSocketNotifier(fd, QSocketNotifier::Read, c);
-        QTimer::singleShot(2000, c, [this, c] { finish(c); });
-        connect(c->in, &QSocketNotifier::activated, c, [this, c] {
-            char chunk[1024];
-            const ssize_t n = ::recv(c->fd, chunk, sizeof chunk, 0);
-            if (n <= 0) {
-                if (n == 0 || (errno != EAGAIN && errno != EINTR)) finish(c);
-                return;
-            }
-            c->buffer.append(chunk, n);
-            if (c->buffer.size() > 4096) { finish(c); return; }
-            const qsizetype end = c->buffer.indexOf('\n');
-            if (end < 0) return;
-            sendAll(c->fd, answer(QJsonDocument::fromJson(c->buffer.left(end)).object()));
-            finish(c);
-        });
-    }
-    void finish(Connection *c)
-    {
-        if (c->fd < 0) return;
-        c->in->setEnabled(false);
-        ::close(c->fd);
-        c->fd = -1;
-        --m_open;
-        c->deleteLater();
-    }
-    static void sendAll(int fd, const QByteArray &data)
-    {
-        // The shell reads as it comes; a list is small, but give up after a second
-        const int flags = ::fcntl(fd, F_GETFL);
-        ::fcntl(fd, F_SETFL, flags & ~O_NONBLOCK);
-        struct timeval tv{1, 0};
-        ::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
-        for (qsizetype at = 0; at < data.size();) {
-            const ssize_t n = ::send(fd, data.constData() + at, size_t(data.size() - at), MSG_NOSIGNAL);
-            if (n <= 0) { if (n < 0 && errno == EINTR) continue; return; }
-            at += n;
-        }
-    }
-
-    // The shell asks, run by this user: the kernel-protected one (its group as its
-    // saved or effective group, its name) on a Zirah with protected programs
-    static bool fromShell(int fd)
-    {
-        struct ucred cred{};
-        socklen_t len = sizeof cred;
-        if (::getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0 || cred.uid != ::getuid()) return false;
-        const struct group *g = ::getgrnam("zirah-shell");
-        if (!g) return true;   // no protected shell here (a build tree, a test)
-        QFile f(QStringLiteral("/proc/%1/status").arg(cred.pid));
-        if (!f.open(QIODevice::ReadOnly)) return false;
-        bool name = false, group = false;
-        for (const QByteArray &line : f.readAll().split('\n')) {
-            if (line.startsWith("Name:")) name = line.mid(5).trimmed() == "zirah-shell";
-            if (line.startsWith("Gid:")) {
-                const QList<QByteArray> ids = line.mid(4).simplified().split(' ');
-                group = ids.size() >= 3 && (ids.at(1).toUInt() == g->gr_gid || ids.at(2).toUInt() == g->gr_gid);
-            }
-        }
-        return name && group;
-    }
-
-    QByteArray answer(const QJsonObject &request)
-    {
-        QObject *list = listNow();
-        if (request.value(QLatin1String("get")).toBool()) {
-            const QJsonObject reply = list ? commands::sanitize(collect(list, false)) : QJsonObject{{QStringLiteral("menus"), QJsonArray()}};
-            return QJsonDocument(reply).toJson(QJsonDocument::Compact) + '\n';
-        }
-        const QString id = request.value(QLatin1String("run")).toString();
-        if (!commands::validId(id) || !list) return "{\"ok\":false}\n";
-        // Only what the list has, as it is now
-        QSet<QString> runnable;
-        commands::sanitize(collect(list, false), &runnable);
-        if (!runnable.contains(id)) return "{\"ok\":false}\n";
-        QPointer<QObject> l(list);
-        QTimer::singleShot(0, this, [l, id] {
-            if (l) QMetaObject::invokeMethod(l, "run", Qt::DirectConnection, Q_ARG(QVariant, id));
-        });
-        return "{\"ok\":true}\n";
     }
 
     // ---- the check's dump ----
@@ -372,10 +182,5 @@ class CommandBridge : public QObject
     QPointer<QQmlEngine> m_engine;
     QPointer<QObject> m_host;
     QPointer<QObject> m_hub;
-    QPointer<QWindow> m_last;
-    int m_listen = -1;
-    bool m_failed = false;
-    QByteArray m_path;
-    int m_open = 0;
 };
 }

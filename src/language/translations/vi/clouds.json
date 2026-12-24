@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Bộ máy của ổ đám mây không có trên máy tính này (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Dịch vụ ổ đám mây không trả lời.",
  "Control Panel didn’t open.": "Bảng điều khiển không mở được.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Tệp không chờ được phản hồi của Dropbox: các cổng %1, %2 và %3 đều đang được dùng. Hãy đóng ứng dụng đang dùng chúng rồi thử lại.",
  "Files couldn’t wait for the browser (%1).": "Tệp không thể chờ trình duyệt (%1).",
  "Firefox couldn’t be started for signing in.": "Không thể khởi động Firefox để đăng nhập.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Nhiều tệp bị xóa cùng lúc ở một phía, nên Tệp chưa xóa chúng ở phía bên kia.",

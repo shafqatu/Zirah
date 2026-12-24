@@ -135,7 +135,7 @@ Rectangle {
                 Cell { what: "over"; x: 42; width: 32
                     PathIcon { anchors.centerIn: parent; size: 17; lineWidth: 1.7; color: pic.t.barText; path: "M3 4.5h11.3v8.3H3z M9.8 11.3H21v8.200H9.8z" } }
                 Cell { what: "app"; x: 78; width: appWord.implicitWidth + 20
-                    BarWords { id: appWord; x: 10; font.weight: Font.DemiBold; text: pic.windowed ? all.windowTitle : all.at.bar === "app" || all.at.snap ? qsTr("Notes") : "Zirah" } }
+                    BarWords { id: appWord; x: 10; font.weight: Font.DemiBold; text: pic.windowed ? all.windowTitle : all.at.bar === "app" || all.at.snap ? qsTr("Notes") : qsTr("Zirah") } }
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 6
                     height: parent.height

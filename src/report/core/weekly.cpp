@@ -258,6 +258,9 @@ QJsonObject sumDay(const DaySources &s, const QJsonObject &before)
         if (s.diaryLate && s.day.daysTo(s.now.date()) <= 3) whole = false;
         const qint64 starts = std::max<qint64>(s.starts, num(was, "starts", -1));
         if (starts >= 0) c.insert(QStringLiteral("starts"), starts);
+        // The monthly check-up: as it is now (a fix since takes its finding away), else as it was
+        const QJsonObject doctor = !s.doctor.isEmpty() ? s.doctor : was.value(QLatin1String("doctor")).toObject();
+        if (!doctor.isEmpty()) c.insert(QStringLiteral("doctor"), doctor);
         day.insert(QStringLiteral("computer"), c);
     }
     QJsonArray parts;
@@ -741,6 +744,8 @@ QJsonObject sumWeek(const Week &w, const QHash<QDate, QJsonObject> &days, int si
         qint64 starts = 0, used = -1, total = -1, was = -1;
         QString health, healthWas;
         bool counted = false;
+        QJsonObject doctor;                                  // the week's monthly check-up, if it found something
+        int doctorDay = 0;
         for (int i = -kCompareDays; i < 7; ++i) {
             const QJsonObject d = days.value(monday.addDays(i)).value(QLatin1String("computer")).toObject();
             if (i < 0) {
@@ -752,6 +757,7 @@ QJsonObject sumWeek(const Week &w, const QHash<QDate, QJsonObject> &days, int si
             if (num(d, "total", -1) > 0) { used = num(d, "used"); total = num(d, "total"); }
             if (!str(d, "health").isEmpty()) health = str(d, "health");
             if (d.contains(QLatin1String("starts"))) { counted = true; starts += num(d, "starts"); }
+            if (d.contains(QLatin1String("doctor"))) { doctor = d.value(QLatin1String("doctor")).toObject(); doctorDay = i; }
             const QJsonObject cr = d.value(QLatin1String("crashes")).toObject();
             for (auto it = cr.constBegin(); it != cr.constEnd(); ++it) {
                 Fell &f = crashes[it.key()];
@@ -774,6 +780,10 @@ QJsonObject sumWeek(const Week &w, const QHash<QDate, QJsonObject> &days, int si
                 looks.append(QJsonObject{{"id", QStringLiteral("disk|") + health}, {"kind", "disk"}, {"health", health}, {"new", health != healthWas},
                                          {"weight", health == QLatin1String("bad") ? 100 : 65}});
         }
+        // Zirah Doctor only adds to "Worth a look" (pick P2): nothing when all is fine
+        if (num(doctor, "n") > 0)
+            looks.append(QJsonObject{{"id", QStringLiteral("doctor|") + w.key()}, {"kind", "doctor"}, {"n", num(doctor, "n")},
+                                     {"titles", doctor.value(QLatin1String("titles"))}, {"day", doctorDay}, {"weight", 50}});
         QJsonArray cr;
         for (auto it = crashes.constBegin(); it != crashes.constEnd(); ++it) {
             const int n = it->crash.n;

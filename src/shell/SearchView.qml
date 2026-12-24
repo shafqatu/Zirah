@@ -155,7 +155,10 @@ Item {
         const kinds = (launcher ? launcher.pickedKinds : [])
         const onlyFiles = kinds.length > 0 && !kinds.includes("app") && !kinds.includes("setting")
         const apps = onlyFiles ? [] : appMatches(query).slice(0, 4)
-        const settings = onlyFiles || !findsSettings ? [] : SearchSettings.find(query, 4, Say.fold)
+        // Lend this computer… ("lend", "guest", "repair"), never on a lent desktop nor while trying Zirah;
+        // it opens the Lend sheet itself, so Control Panel's tile of it (Users › Lend this computer) steps aside
+        let lend = onlyFiles || !canLend() ? null : SearchSettings.findLend(query, Say.fold)
+        const settings = (onlyFiles || !findsSettings ? [] : SearchSettings.find(query, 5, Say.fold)).filter(s => !lend || s.id !== "users/lend").slice(0, 4)
         const files = (r.files || []).map(f => Object.assign({}, f, { kind: "file", label: f.kind }))
         const inside = (r.inside || []).map(f => Object.assign({}, f, { kind: "inside", label: f.kind }))
         const drives = (r.drives || []).map(f => Object.assign({}, f, { kind: "file", label: f.kind, drive: true }))
@@ -169,6 +172,7 @@ Item {
         const called = a => ql.trim().indexOf(" ") > 0 && a.keywords.some(k => Say.fold(k).startsWith(ql))
         if (apps.length && ql.length > 0 && (starts(apps[0].name) || called(apps[0]))) top = { kind: "app", app: apps.shift() }
         else if (files.length && (files[0].score || 0) >= 100) top = files.shift()
+        else if (lend && lend.score >= 30 && (!settings.length || lend.score >= settings[0].score)) { top = lend; lend = null }
         else if (settings.length && settings[0].score >= 30) top = settings.shift()
         else if (meaningReady || waits) top = null       // what means the same comes first
         else if (files.length) top = files.shift()
@@ -199,7 +203,11 @@ Item {
         if (inside.length) { out.push(header(qsTr("Inside files"), (r.insideTotal || 0) > inside.length + 1 ? qsTr("All %1 ›").arg(r.insideTotal) : "", r.insideTotal)); for (const f of inside) out.push(f) }
         if (drives.length) { out.push(header(qsTr("On drives"))); for (const f of drives) out.push(f) }
         if (apps.length) { out.push(header(qsTr("Apps"))); for (const a of apps) out.push({ kind: "app", app: a }) }
+        if (lend) { settings.push(lend); settings.sort((a, b) => b.score - a.score) }
         if (settings.length) { out.push(header(qsTr("Settings"))); for (const s of settings) out.push(s) }
+        // Zirah Workflows with a Search starter (workflowbridge.h): Enter runs one
+        const flows = onlyFiles ? [] : WorkflowRuns.find(query, 3)
+        if (flows.length) { out.push(header(qsTr("Workflows"))); for (const w of flows) out.push({ kind: "workflow", id: w.id, label: w.name, hue: w.hue, keys: /^[A-Za-z0-9+]{1,40}$/.test(w.keys || "") ? w.keys : "" }) }
         const found = out.some(x => x.kind !== "header" && x.kind !== "ask")
         if (!found && r.suggestion) {
             out.push(header(qsTr("Did you mean")))
@@ -218,6 +226,7 @@ Item {
         if (meaningOn && m.state === "trouble" && m.trouble) { out.push(header(qsTr("By meaning"))); out.push(note(m.trouble)) }
         return out
     }
+    function canLend() { return !Lend.borrower && !Lend.active && Shell.userName !== "zirah-guest" }
     function picks(r) { return r.kind !== "header" && r.kind !== "note" }
     function firstSelectable(from, step) {
         for (let i = from; i >= 0 && i < rows.length; i += step) if (picks(rows[i])) return i
@@ -278,6 +287,8 @@ Item {
             else if (row.what === "locked") { Shell.launch("org.zirah.Files"); Shell.closePanels() }
             break
         case "ask": launcher.askZirah(); break
+        case "workflow": WorkflowRuns.start(row.id, "search"); Shell.closePanels(); break
+        case "lend": Shell.closePanels(); LendDesk.openSheet(row.start || ""); break
         }
     }
     function inPlaceValue(id) {
@@ -441,6 +452,7 @@ Item {
                     const c = sv.current
                     if (c && c.kind === "sum") return [["Enter", qsTr("Copy")], ["Ctrl Enter", qsTr("Open in Calculator")], ["Esc", qsTr("Close")]]
                     if (c && c.kind === "setting") return [["↑↓", qsTr("Move")], ["Enter", c.inPlace ? qsTr("Switch it") : qsTr("Open its page")], ["Ctrl Enter", qsTr("Open its page")]]
+                    if (c && c.kind === "lend") return [["↑↓", qsTr("Move")], ["Enter", qsTr("Open")], ["Esc", qsTr("Close")]]
                     if (launcher && launcher.askShown) return [["Tab", qsTr("Ask Professor")], ["↑↓", qsTr("Move")], ["Enter", qsTr("Open")]]
                     return [["↑↓", qsTr("Move")], ["Enter", qsTr("Open")], ["Ctrl Enter", qsTr("Show in Files")], ["Tab", qsTr("Filters")]]
                 }

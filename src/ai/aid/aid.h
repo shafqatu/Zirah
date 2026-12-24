@@ -216,6 +216,7 @@ private:
     QJsonArray buildMessages(const QJsonObject &req, const QString &purpose) const;
     int roomFor(const QJsonObject &req) const;
     static QString officePrompt(const QString &purpose);
+    static QString workflowsPrompt(const QString &purpose);
     QJsonObject officeStatus() const;
     void finish(const QString &id, const QJsonObject &result);
     void fail(const QString &id, const QString &why);

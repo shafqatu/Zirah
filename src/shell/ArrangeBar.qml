@@ -196,6 +196,17 @@ Window {
                         font.family: win.t.font; font.pixelSize: Theme.fs(12)
                         wrapMode: Text.Wrap
                     }
+                    // No room on the bar for everything even at its tightest: the
+                    // items that went into its » menu carry a » above (BarZones.qml,
+                    // TopBar.movedOff)
+                    Text {
+                        visible: BarItems.movedOff.length > 0
+                        width: parent.width
+                        text: qsTr("No room for the items marked »: they’re in the » menu beside the power button.")
+                        color: win.t.text
+                        font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
+                        wrapMode: Text.Wrap
+                    }
                 }
 
                 // Three bars to start from, drawn small
@@ -233,7 +244,7 @@ Window {
                                     Row {
                                         x: 3; anchors.verticalCenter: parent.verticalCenter
                                         spacing: 1.5
-                                        Repeater { model: tile.l.start; delegate: Rectangle { required property string modelData; width: modelData === "app" ? mini.unit * 2.4 : mini.unit; height: 6; radius: 1; color: modelData === "start" ? (win.mono ? "#000000" : Theme.c.accent) : Qt.alpha(win.t.barText, 0.55) } }
+                                        Repeater { model: tile.l.start; delegate: Rectangle { required property string modelData; width: mini.unit; height: 6; radius: 1; color: modelData === "start" ? (win.mono ? "#000000" : Theme.c.accent) : Qt.alpha(win.t.barText, 0.55) } }
                                     }
                                     Row {
                                         anchors.centerIn: parent

@@ -17,7 +17,8 @@ class Region : public QObject
     Q_OBJECT
     QML_NAMED_ELEMENT(Region)
     QML_SINGLETON
-    // [{code: "en_GB", name: "English (UK)", hello: "Hello"}], in order
+    // [{code: "en_GB", name: "English (UK)", hello: "Hello", spelling: false}], in order
+    // (spelling: for spelling only, 0.9.7: Zirah isn't in it, its pack is the word list alone)
     Q_PROPERTY(QVariantList languages READ languages NOTIFY changed)
     Q_PROPERTY(QString formats READ formats NOTIFY changed)              // "en_GB"
     Q_PROPERTY(QString formatsName READ formatsName NOTIFY changed)      // "United Kingdom"

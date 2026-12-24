@@ -8,6 +8,13 @@
 // and pen (pure black and white, for the Mono theme), or the older life, steel,
 // plaster and engrave. HEAD=1 in the environment draws only his head. make.sh
 // makes the files in branding/professor with it.
+//
+// DOCTOR=1 dresses him as Zirah Doctor's doctor: a white coat over a blue
+// shirt, a stethoscope round his neck and a head mirror on a band; his face,
+// hair and hands stay exactly as drawn (without it every picture is the same
+// to the pixel). CAMY moves the camera up or down, HALF sets how much of him
+// fits, INKW thickens the outline for small pictures. make-doctor.sh makes
+// branding/professor/doctor with it.
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -56,7 +63,10 @@ static F hsh(int x,int y,int z){unsigned n=x*374761393u+y*668265263u+z*214748364
 static F noise(V p){int i=floorf(p.x),j=floorf(p.y),k=floorf(p.z);F x=p.x-i,y=p.y-j,z=p.z-k;x=x*x*(3-2*x);y=y*y*(3-2*y);z=z*z*(3-2*z);
     auto l=[&](int a,int b){return mix(hsh(i,j+a,k+b),hsh(i+1,j+a,k+b),x);};return mix(mix(l(0,0),l(1,0),y),mix(l(0,1),l(1,1),y),z);}
 static F fbm(V p){return noise(p)*.55f+noise(p*2.1f+v(3,1,7))*.28f+noise(p*4.3f+v(9,2,4))*.17f;}
-enum M { NONE, SKIN, HAIR, EYE, RIM, JACKET, SHIRT, TIE, TEETH, INSIDE, TEAR, HANDM, BOOK, BRASS, GLASS, BULB, RAY,PENM,COVER,LEAF, DIAL };
+enum M { NONE, SKIN, HAIR, EYE, RIM, JACKET, SHIRT, TIE, TEETH, INSIDE, TEAR, HANDM, BOOK, BRASS, GLASS, BULB, RAY,PENM,COVER,LEAF, DIAL, BAND, TUBE, STEELP, MIRR, EARTIP };
+static bool DOC=false;
+struct V;static std::vector<V> TR,TL;   // the stethoscope's tube, right and left, made once before drawing   // DOCTOR=1: white coat, stethoscope, head mirror (Zirah Doctor's icon)
+static V MC=v(0,.86f,1.00f),MN=norm(v(0,.55f,.84f));const F MR=.27f;   // the head mirror: centre, facing, radius
 struct HandP { F on=0;V at,f=v(0,1,0),n=v(0,0,1);F c[4]={0,0,0,0},spread=1,th=0,s=-1; };   // th: 0 out, 1 folded, 2 up
 struct Pose { HandP hd[2];F watch=0,wind=0,wroll=0;V watchAt;F glass=0,sand=1,turn=0,books=0,sway=0,bulb=0,bulbOn=0;V bulbAt; F pen=0;V penA,penB;F read=0,readTilt=0;V readAt; F yaw=0,pitch=0,roll=0,lean=0,rise=0; F blinkL=0,blinkR=0,wide=0,joy=0,sad=0; F lookX=0,lookY=0,pupil=1; F browIn=0,browOut=0,frown=0; F smile=.25f,open=0,mouthW=1; F hair=0,hairUp=0; F tear=0; F light=0; };
 struct Lock { V a,b,c; F r; V side; V m; F R; F ph; int id; F w; };   // w: how much it moves
@@ -135,6 +145,20 @@ struct Scene {
             V w=l*(1/max(r,.001f));F a=w.x*i;F b=i<0?q.blinkL:q.blinkR;F arch=1-powf(fabsf(a-.02f)/.80f,2.2f);F up=mix(.36f+.16f*q.wide-.06f*q.joy,-.20f,b)*arch-.16f*a*q.sad-.03f*a+.02f,lo=mix(-.30f-.06f*q.wide+.24f*q.joy,-.22f,b)*arch;
             F ap=min(up-w.y,w.y-lo)*.19f;F sh=r-.2085f;if(w.y>up){F f=(w.y-up);sh+=.010f*expf(-(f-.20f)*(f-.20f)*260);}lid=min(lid,smax(sh,ap*.9f,.008f));}
         return ball;}
+    // The stethoscope round his neck: a tube through these points (Catmull-Rom), the ear pieces on his right, the chest piece on his left
+    static const vector<V>&tubeR(){static vector<V> P={v(0,-1.42f,-.80f),v(.36f,-1.32f,-.72f),v(.55f,-1.25f,-.40f),v(.58f,-1.33f,-.05f),v(.53f,-1.62f,.15f),v(.47f,-1.85f,.27f),v(.44f,-2.05f,.42f),v(.43f,-2.17f,.49f)};return P;}
+    static vector<V> curve(const vector<V>&K,int n){vector<V>o;for(size_t i=0;i+1<K.size();i++){V p0=K[i?i-1:0],p1=K[i],p2=K[i+1],p3=K[min(i+2,K.size()-1)];for(int k=0;k<n;k++){F t=F(k)/n,t2=t*t,t3=t2*t;o.push_back((p1*2+(p2-p0)*t+(p0*2-p1*5+p2*4-p3)*t2+(p1*3-p0-p2*3+p3)*t3)*.5f);}}o.push_back(K.back());return o;}
+    static void steth(V p,F&d,int&m){
+        const vector<V>&R=TR,&L=TL;
+        if(len(p-v(0,-1.75f,-.10f))-1.15f>d)return;
+        F t=1e9f;for(auto*C:{&R,&L})for(size_t i=0;i+1<C->size();i++)t=min(t,caps(p,(*C)[i],(*C)[i+1],.036f));Scene::put(d,m,t,TUBE);
+        // the chest piece: a short stem, a round head
+        V a=R.back(),b=v(.43f,-2.25f,.53f);Scene::put(d,m,caps(p,a,b,.028f),STEELP);V cn=norm(v(.10f,.30f,.95f));V o=p-v(.43f,-2.33f,.56f);F z=dot(o,cn);F r=len(o-cn*z);
+        Scene::put(d,m,max(r-.125f,fabsf(z)-.030f)-.012f,STEELP);
+        // the ear pieces: a yoke and two metal tubes ending in soft tips
+        V y=L.back();V e1=v(-.54f,-2.36f,.50f),e2=v(-.31f,-2.38f,.55f);Scene::put(d,m,len(p-y)-.045f,STEELP);
+        Scene::put(d,m,smin(caps(p,y,e1,.021f),caps(p,y,e2,.021f),.02f),STEELP);Scene::put(d,m,min(len(p-e1)-.045f,len(p-e2)-.045f),EARTIP);
+    }
     F map(V pw,int&m)const{
         V p=toBody(pw);F d=1e9f;m=NONE;V h=toHead(p);F hb=len(h-v(0,.15f,-.1f))-1.95f;
         if(hb<.3f){
@@ -147,6 +171,11 @@ struct Scene {
             F cap=ell(h-v(0,.37f,-.22f),v(.835f,.870f,.965f));F cut=(h.z-.36f-.60f*(h.y-.45f));if(h.y<.45f)cut=h.z+.03f-.30f*max(0.f,h.y);cap=max(cap,max(cut*.7f,-(h.y+.40f)))+.02f*noise(v(h.x*9,h.y*4,h.z*9));if(cap<d){d=cap;m=HAIR;HT=norm(v(h.x,h.y-.3f,h.z+.3f));}
             {const F cs=4.4f/GN;int x=(h.x+2.2f)/cs,y=(h.y+1.5f)/cs,z=(h.z+2.4f)/cs;if(h.x>-2.2f&&h.y>-1.5f&&h.z>-2.4f&&x<GN&&y<GN&&z<GN){int k=(z*GN+y)*GN+x;for(unsigned short i:grid[k])lock(hair[i],h,d,m);d=min(d,far[k]);}}
             if(q.tear>0&&q.tear<1){F k=q.tear;V t=v(.40f+.045f*k,-.16f-.55f*k,.755f-.04f*k);F r=.040f*sm(0,.15f,k);V o=h-t;put(d,m,smin(len(o)-r,cone(o,v(0,0,0),v(-.01f,.11f,.02f),r*.8f,.004f),.02f),TEAR);}
+            if(DOC){F zc=-.17f,rx=.835f,rz=.965f;F el=len(v(h.x/rx,0,(h.z-zc)/rz));F dr=(el-1)*min(rx,rz);F yb=.60f+.07f*cl((h.z-zc)/rz);
+                put(d,m,max(fabsf(dr)-.016f,fabsf(h.y-yb)-.046f)-.006f,BAND);
+                V o=h-MC;F a=dot(o,MN);V pl=o-MN*a;F r=len(pl);put(d,m,max(r-(MR-.012f),fabsf(a+.006f)-.016f)-.004f,MIRR);
+                put(d,m,len(v(r-MR,a,0))-.016f,RIM);
+                put(d,m,caps(h,v(0,.665f,.80f),MC-MN*.03f,.026f),STEELP);put(d,m,len(h-v(0,.67f,.815f))-.042f,STEELP);}
         }else d=hb;
         F bb=p.y+.95f;if(bb<d){ // shoulders, jacket, shirt, tie
             F t=ell(p-v(0,-2.62f,-.30f),v(1.62f,.98f,.78f));t=smin(t,cone(v(fabsf(p.x),p.y,p.z),v(.30f,-1.62f,-.34f),v(1.12f,-2.02f,-.32f),.34f,.40f),.25f);
@@ -156,6 +185,7 @@ struct Scene {
             V c=v(fabsf(p.x),p.y,p.z);F co=1e9f;{V o=p-v(0,-1.50f,-.20f);F rr=len(v(o.x,0,o.z));F y=o.y+.20f*o.z;co=max(fabsf(rr-.462f+.10f*y)-.018f,fabsf(y+.10f)-.105f);}
             F leaf=cone(c,v(.07f,-1.71f,.33f),v(.30f,-1.83f,.36f),.045f,.02f);(void)leaf;put(d,m,co,SHIRT);
             F kn=ell(p-v(0,-1.745f,.335f),v(.105f,.095f,.085f));F bl=max(ell(p-v(0,-2.45f,.40f),v(.20f,.75f,.14f)),p.y+1.80f);put(d,m,min(kn,bl),TIE);
+            if(DOC)steth(p,d,m);
         }
         for(int i=0;i<2;i++)if(q.hd[i].on>0){const HandP&H=q.hd[i];F g=i?1:-1;V a=v(g*1.10f,-2.02f,-.28f),e=elbow(i),w=H.at,f=norm(w-e);
             F ar=smin(cone(p,a,e,.36f,.275f),cone(p,e,w-f*.17f,.275f,.205f),.08f);ar=max(ar,dot(p-(w-f*.15f),f));put(d,m,ar+.004f*noise(p*26.f),JACKET);put(d,m,max(caps(p,w-f*.24f,w,.160f),max(dot(p-(w-f*.050f),f),-dot(p-(w-f*.20f),f))),SHIRT);put(d,m,hand(p,H),HANDM);}
@@ -210,7 +240,10 @@ const Pose&q=S.q;V alb=v(.7f,.7f,.7f),emit=v(0,0,0);F gl=.2f,rough=.5f,sss=0,met
     case HANDM:alb=lin(0xDCA988)*(.94f+.12f*fbm(b*6.f));sss=1;gl=.25f;rough=.5f;break;case BOOK:alb=lin(0xB8B0A4);gl=.05f;rough=.8f;break;case BRASS:alb=lin(0xD8AE5A);gl=.5f;rough=.3f;break;case DIAL:alb=lin(0xF6F1E2);gl=.35f;rough=.2f;break;case GLASS:case BULB:alb=lin(0xE8F0F4);gl=.6f;rough=.1f;break;case RAY:alb=v(0,0,0);break;case PENM:alb=lin(0x24503F);gl=.7f;rough=.15f;break;case COVER:alb=lin(0x8E2F2A);gl=.1f;rough=.6f;break;case LEAF:alb=lin(0xEFE7D2);gl=.02f;rough=.9f;break;
     case TEETH:alb=lin(0xDCD2BE);gl=.4f;rough=.2f;break;
     case INSIDE:alb=lin(0x4A1C1C);gl=.1f;break;
-    case TEAR:alb=lin(0xC8DDE8);gl=.9f;rough=.04f;emit=v(.10f,.14f,.17f);break;}
+    case TEAR:alb=lin(0xC8DDE8);gl=.9f;rough=.04f;emit=v(.10f,.14f,.17f);break;
+    case BAND:alb=lin(0x34383E);gl=.15f;rough=.6f;break;case TUBE:alb=lin(0x23272D);gl=.45f;rough=.28f;break;case EARTIP:alb=lin(0x1C1D21);gl=.2f;rough=.5f;break;
+    case STEELP:alb=lin(0xC9D2DA);metal=1;gl=.9f;rough=.22f;break;case MIRR:alb=lin(0xDCE5EC);metal=1;gl=1;rough=.06f;break;}
+    if(DOC&&m==JACKET){alb=lin(0xEEF0F1);gl=.05f;rough=.85f;sss=.15f;}if(DOC&&m==SHIRT){alb=lin(0xA9C4DF);}
     if(st==STEEL){metal=1;gl=1;rough=.30f;alb=lin(0x8FA0B4);emit=v(0,0,0);
         if(m==SKIN){alb=lin(0x93A5BA);rough=.34f+.10f*noise(v(h.x*3,h.y*60,h.z*3));}if(m==HAIR){alb=lin(0xC6D3E2);rough=.22f;}if(m==EYE){alb=pupil>.5f?lin(0x14181D):iris>0?lin(0x4E6A88):lin(0xDCE4EC);rough=.20f;}
         if(m==RIM){alb=lin(0xF0BE55);rough=.10f;}if(m==JACKET){alb=lin(0x2F3F56);rough=.62f;gl=.7f;}if(m==SHIRT){alb=lin(0xAFBCCB);rough=.30f;}if(m==TIE){alb=lin(0xE0AC48);rough=.25f;}if(m==INSIDE)alb=lin(0x10151C);if(m==TEAR){alb=lin(0xF7D98C);rough=.08f;}}
@@ -238,7 +271,7 @@ int main(int c,char**a){
     if(c<8)return 2;string out=a[1],sn=string(a[2])+",";int cols=atoi(a[3]),sz=atoi(a[4]),ss=atoi(a[5]);bool bg=string(a[6])!="none";int bh=bg?strtol(a[6],0,16):0;
     vector<string>SN;for(size_t i=0,j;(j=sn.find(',',i))!=string::npos;i=j+1)SN.push_back(sn.substr(i,j-i));
     vector<pair<string,F>>L;for(int i=7;i<c;i++){string q=a[i];size_t k=q.find('*');if(k!=string::npos){int n=atoi(q.c_str()+k+1);for(int f=0;f<n;f++)L.push_back({q.substr(0,k),F(f)/n});}else{k=q.find(':');L.push_back({q.substr(0,k),k==string::npos?0:atof(q.c_str()+k+1)});}}
-    buildHair();bool head=getenv("HEAD")!=nullptr;F half=head?.142f:.184f;V ro=v(0,head?.12f:-.24f,11.2f);int rows=(L.size()+cols-1)/cols,W=cols*sz,H=rows*sz,n2=sz*ss;
+    buildHair();DOC=getenv("DOCTOR")!=nullptr;{vector<V>k=Scene::tubeR();TR=Scene::curve(k,8);vector<V>kl=k;kl.back()=v(.43f,-2.10f,.45f);for(auto&q:kl)q.x=-q.x;TL=Scene::curve(kl,8);}bool head=getenv("HEAD")!=nullptr;F half=head?.142f:.184f;V ro=v(0,head?.12f:-.24f,11.2f);if(getenv("HALF"))half=atof(getenv("HALF"));if(getenv("CAMY"))ro.y=atof(getenv("CAMY"));F inkw=getenv("INKW")?atof(getenv("INKW")):1;int rows=(L.size()+cols-1)/cols,W=cols*sz,H=rows*sz,n2=sz*ss;
     vector<vector<unsigned char>>px(SN.size(),vector<unsigned char>(size_t(W)*H*4));if(bg)for(auto&P:px)for(size_t i=0;i<P.size();i+=4){P[i]=bh>>16;P[i+1]=bh>>8;P[i+2]=bh;P[i+3]=255;}
     int nt=max(2u,thread::hardware_concurrency()-1);auto par=[&](int n,auto f){atomic<int>j{0};vector<thread>T;for(int i=0;i<nt;i++)T.emplace_back([&]{for(int k;(k=j++)<n;)f(k);});for(auto&t:T)t.join();};
     const F scale=sz/360.f*ss;
@@ -249,7 +282,7 @@ int main(int c,char**a){
                 auto at=[&](int i,int j)->const Hit&{return B[cl(y+j,0,n2-1)*n2+(int)cl(x+i,0,n2-1)];};(void)at;
                 if(st<=PLASTER){if(X.m){Out o=shade(S,X,st);C[y*n2+x]=v(tone(o.c.x),tone(o.c.y),tone(o.c.z));A[y*n2+x]=1;}continue;}
                 // pen and burin: lines from the light, the form and the edges
-                F edge=0;{int r=max(1,(int)lroundf(scale*(st>=INK?1.05f:.75f)));for(int k=0;k<8;k++){int i=(int)lroundf(cosf(k*.7854f)*r),j=(int)lroundf(sinf(k*.7854f)*r);int xx=min(max(x+i,0),n2-1),yy=min(max(y+j,0),n2-1);const Hit&O=B[yy*n2+xx];
+                F edge=0;{int r=max(1,(int)lroundf(scale*inkw*(st>=INK?1.05f:.75f)));for(int k=0;k<8;k++){int i=(int)lroundf(cosf(k*.7854f)*r),j=(int)lroundf(sinf(k*.7854f)*r);int xx=min(max(x+i,0),n2-1),yy=min(max(y+j,0),n2-1);const Hit&O=B[yy*n2+xx];
                     bool both=O.m==HAIR&&X.m==HAIR;F dz=O.m&&X.m?fabsf(O.t-X.t):9;if(O.m!=X.m&&(O.m==0||X.m==0||dz>.03f||O.m==RIM||X.m==RIM||O.m==EYE||X.m==EYE))edge=1;if(X.m&&O.m&&dz>(both?.16f:.085f))edge=1;if(X.m&&O.m&&!both&&dot(O.n,X.n)<(st>=INK?.80f:.70f))edge=max(edge,X.m==JACKET||X.m==SHIRT?.9f:.75f);}}
                 F ink=edge;V wash=v(1,1,1);F wa=0;
                 if(X.m){Out o=shade(S,X,st==ENGRAVE?PLASTER:LIFE);F l=o.lum;const V&h=X.h;F px1=2*half*11.2f/n2;
@@ -263,7 +296,7 @@ int main(int c,char**a){
                     else{const bool onHead=X.m==SKIN||X.m==HAIR;const V wp=onHead?X.h:X.b;F n1=noise(wp*3.1f),n3=fbm(wp*11.f);V w0;F k=0;F hz=noise(wp*1.4f+v(3,3,3));
                         if(X.m==SKIN){w0=lin(0xE9B48E);k=.30f+.55f*sm(.30f,.02f,l-.42f+.12f*n1);V o2=v(fabsf(h.x),h.y,h.z)-v(.43f,-.20f,.64f),o3=h-v(0,-.30f,1.05f);F rr=expf(-dot(o2,o2)*9)+expf(-dot(o3,o3)*22);w0=mix(w0,lin(0xDB7A5E),cl(rr)*.75f);k+=.25f*cl(rr);}
                         else if(X.m==HAIR){w0=lin(0x8FA3B8);k=.55f*sm(.50f,.12f,l-.28f+.15f*n1);ink=max(ink,sm(.40f,.30f,l)*.75f);}
-                        else if(X.m==JACKET){w0=mix(lin(0x3F5F86),lin(0x5E86A8),hz);k=.62f+.30f*sm(.45f,.2f,l+.1f*n1);}
+                        else if(X.m==JACKET&&!DOC){w0=mix(lin(0x3F5F86),lin(0x5E86A8),hz);k=.62f+.30f*sm(.45f,.2f,l+.1f*n1);}
                         else if(X.m==HANDM){w0=mix(lin(0xE9B48E),lin(0xDB8A6C),.45f*n1);k=.34f+.50f*sm(.34f,.05f,l-.40f+.10f*n1);}
                         else if(X.m==BOOK){int kb=0;F bd=9;for(int i=0;i<5;i++){F e=S.book(X.b,i);if(e<bd){bd=e;kb=i;}}static const int BC[5]={0xA8392E,0x2F6A73,0xC98A2B,0x4B5E93,0x5F7F4A};w0=lin(BC[kb]);k=.80f+.15f*sm(.45f,.2f,l);F bx=fabsf(X.b.x);if(X.n.z>.5f&&fabsf(bx-.42f)<.022f){w0=lin(0xF3E2B0);k=.9f;}}
                         else if(X.m==BRASS){w0=lin(0xD39B33);k=.80f;}
@@ -279,8 +312,15 @@ int main(int c,char**a){
                             if(fabsf(max(fabsf(ex-.04f)-.350f,fabsf(ey)-.415f))<.012f)gold=1;
                             if(o.x>0){V c=v(ex,ey-.115f,0);F a=atan2f(c.y,c.x);F rr=len(c);F dd=9;if(a>-PI*.5f||a<-PI*.97f+.0f){dd=fabsf(rr-.135f);}V g1=v(0,-.135f,0);if(!(a>-PI*.5f||a<-PI*.97f))dd=min(len(c-v(-.135f,0,0)),len(c-g1));dd=min(dd,caps(c,v(0,-.135f,0),v(0,-.225f,0),.0f));if(dd<.036f||len(c-v(0,-.335f,0))<.043f)gold=1;}
                             if(gold>0){w0=lin(0xF0C658);k=.95f;}}
+                        else if(DOC&&X.m==JACKET){F sh2=sm(.66f,.22f,l+.06f*n1);w0=mix(lin(0xF1F4F6),lin(0x8FA3B8),sh2);k=.10f+.62f*sh2;
+                            V c=v(fabsf(X.b.x),X.b.y,X.b.z);if(X.b.x>0&&X.n.z>.2f){F top=fabsf(c.y+2.06f),side=min(fabsf(c.x-.50f),fabsf(c.x-.86f));if((top<.012f&&c.x>.50f&&c.x<.86f)||(side<.012f&&c.y<-2.06f))ink=max(ink,.85f);}}
+                        else if(DOC&&X.m==SHIRT){w0=lin(0x8FB4DA);k=.55f+.25f*sm(.6f,.3f,l);}
+                        else if(X.m==BAND||X.m==EARTIP){w0=lin(0x2E333A);k=.92f*(1-.45f*sm(.55f,.85f,l));}
+                        else if(X.m==TUBE){w0=lin(0x263241);k=.95f*(1-.55f*sm(.50f,.80f,l));}
+                        else if(X.m==STEELP){w0=mix(lin(0xE3E9EE),lin(0x7D8E9F),sm(.75f,.30f,l));k=.35f+.45f*sm(.70f,.30f,l);}
+                        else if(X.m==MIRR){V o=X.h-MC;F a=dot(o,MN);F r=len(o-MN*a);w0=mix(lin(0xEAF2F7),lin(0x93B4CF),sm(.05f,.22f,r)*.8f);k=.55f;F hl=fabsf(dot(o,norm(v(1,.9f,-.68f))));if(hl<.035f&&r<MR*.8f)k=.05f;if(r<.032f)ink=1;else if(fabsf(r-.075f)<.006f)ink=max(ink,.45f);}
                         else if(X.m==TIE){w0=lin(0xB23A2C);k=.85f;}else if(X.m==RIM){ink=1;}else if(X.m==INSIDE){w0=lin(0x7A2A28);k=.9f;}else if(X.m==TEAR){w0=lin(0x4AA3DA);k=.8f;}else{w0=lin(0xB9C4CE);k=.35f*sm(.75f,.4f,l);}
-                        k*=.82f+.36f*n3;wash=w0;wa=cl(k);F hatch=X.m==SKIN||X.m==HANDM?sm(.46f,.36f,l):0;if(hatch>0)ink=max(ink,hatch*.55f*line(wp.x*.9f+wp.y*.6f,.036f,.36f));if(st==PEN){wa=0;if(X.m==JACKET)ink=1-edge*.95f;else if(X.m==TIE)ink=max(edge,line(X.b.x+X.b.y,.085f,.5f));else if(X.m==HAIR)ink=max(edge,sm(.44f,.34f,l));else if(X.m==BOOK){int kb=0;F bd=9;for(int i=0;i<5;i++){F e=S.book(X.b,i);if(e<bd){bd=e;kb=i;}}ink=kb%2?edge:max(edge,line(X.b.x+X.b.y,.07f,kb==2?.35f:.6f));}else if(X.m==GLASS)ink=max(edge,k>.85f?line(X.b.x+X.b.y,.05f,.6f):0.f);else if(X.m==BRASS)ink=max(edge,.0f);else if(X.m==PENM)ink=1-edge*.95f;else if(X.m==LEAF)ink=max(edge,ink);else if(X.m==COVER){bool gold=tone(w0.y)>.6f;ink=gold?0.f:1-edge*.95f;if(gold)ink=0;}else if((X.m==SKIN||X.m==HANDM)&&l<.52f)ink=max(ink,line(wp.x*.9f+wp.y*.6f,.050f,cl((.56f-l)*2.2f)*.6f));}}
+                        k*=.82f+.36f*n3;wash=w0;wa=cl(k);F hatch=X.m==SKIN||X.m==HANDM?sm(.46f,.36f,l):0;if(hatch>0)ink=max(ink,hatch*.55f*line(wp.x*.9f+wp.y*.6f,.036f,.36f));if(st==PEN){wa=0;if(DOC&&X.m==JACKET)ink=max(ink,l<.48f?line(X.b.x-X.b.y*.8f,.060f,cl((.52f-l)*1.6f)*.5f):0.f);else if(DOC&&X.m==SHIRT)ink=max(edge,line(X.b.x*.7f+X.b.y,.050f,.22f));else if(X.m==TUBE||X.m==BAND||X.m==EARTIP)ink=1;else if(X.m==STEELP)ink=max(edge,l<.45f?line(X.b.x+X.b.y,.045f,.35f):0.f);else if(X.m==MIRR)ink=max(ink,0.f);else if(X.m==JACKET)ink=1-edge*.95f;else if(X.m==TIE)ink=max(edge,line(X.b.x+X.b.y,.085f,.5f));else if(X.m==HAIR)ink=max(edge,sm(.44f,.34f,l));else if(X.m==BOOK){int kb=0;F bd=9;for(int i=0;i<5;i++){F e=S.book(X.b,i);if(e<bd){bd=e;kb=i;}}ink=kb%2?edge:max(edge,line(X.b.x+X.b.y,.07f,kb==2?.35f:.6f));}else if(X.m==GLASS)ink=max(edge,k>.85f?line(X.b.x+X.b.y,.05f,.6f):0.f);else if(X.m==BRASS)ink=max(edge,.0f);else if(X.m==PENM)ink=1-edge*.95f;else if(X.m==LEAF)ink=max(edge,ink);else if(X.m==COVER){bool gold=tone(w0.y)>.6f;ink=gold?0.f:1-edge*.95f;if(gold)ink=0;}else if((X.m==SKIN||X.m==HANDM)&&l<.52f)ink=max(ink,line(wp.x*.9f+wp.y*.6f,.050f,cl((.56f-l)*2.2f)*.6f));}}
                 }
                 V ic=st==ENGRAVE?v(.13f,.17f,.21f):v(.11f,.12f,.16f);F pa=X.m?1:0;V paper=st==PEN?v(1,1,1):st==ENGRAVE?v(.965f,.955f,.925f):v(.985f,.980f,.965f);if(st==PEN)ic=v(0,0,0);V w1=v(tone(wash.x),tone(wash.y),tone(wash.z));V base=X.m?mix(paper,w1,wa):paper;F al=max(pa,ink);C[y*n2+x]=mix(base,ic,al>0?ink:0);A[y*n2+x]=al;}});
             par(sz,[&](int y){for(int x=0;x<sz;x++){V q;F al=0;for(int j=0;j<ss;j++)for(int i=0;i<ss;i++){int k=(y*ss+j)*n2+x*ss+i;q=q+C[k]*A[k];al+=A[k];}if(al<=0)continue;q=q*(1/al);al/=ss*ss;unsigned char*w=&px[z][(size_t(oy+y)*W+ox+x)*4];F cc[3]={q.x*255,q.y*255,q.z*255};for(int i=0;i<3;i++)w[i]=(unsigned char)(bg?mix((F)w[i],cc[i],al):cc[i]+.5f);w[3]=bg?255:(unsigned char)(al*255+.5f);}});

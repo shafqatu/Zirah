@@ -146,7 +146,10 @@ void Watch::refreshPeople()
     for (const QString &name : QDir(QStringLiteral("/run/user")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         bool ok = false;
         const uint uid = name.toUInt(&ok);
-        if (ok && uid >= 1000 && uid < 60000) here.insert(uid);   // people, not the system's accounts
+        // People, not the system's accounts; nor someone this computer is lent
+        // to (59000–59099, src/lend/CONTRACT.md): their files stay in their own
+        // space only, and nothing here may hold that space open
+        if (ok && uid >= 1000 && uid < 60000 && !(uid >= 59000 && uid <= 59099)) here.insert(uid);
     }
     for (uint uid : m_people.keys())
         if (!here.contains(uid)) leavePerson(uid);
@@ -195,8 +198,14 @@ void Watch::leavePerson(uint uid)
     const QByteArray trash = it->home + "/.local/share/Trash/files";
     dropUnder(root);
     dropUnder(folderAt(trash));
+    const quint64 dev = it->dev;
     ::close(it->mount);
     m_people.erase(it);
+    // (the gate's own copy too, once no one's home is on that disk: else it
+    // would keep a home of its own, a lent one say, from ever being let go)
+    bool still = false;
+    for (const Person &p : std::as_const(m_people)) still = still || p.dev == dev;
+    if (!still) m_gate.dropMount(dev);
 }
 
 QByteArray Watch::homeOf(uint uid) const { return m_people.value(uid).home; }

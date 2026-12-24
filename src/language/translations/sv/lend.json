@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%1 den %2",
+ "%1 tomorrow": "%1 i morgon",
+ "A PIN has 4 to 8 digits.": "En pinkod har 4 till 8 siffror.",
+ "First decide what happens to the things from the last lending.": "Bestäm först vad som ska hända med sakerna från det senaste utlånet.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Inga fler skrivbord kan sparas här. Ta bort ett i Säkerhetscenter › Utlåning.",
+ "Only a folder of yours can be shared.": "Bara en mapp som är din kan delas.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Bara en administratör kan tillåta drivrutinstillägg eller firmware-uppdateringar.",
+ "Restart the computer before lending it again.": "Starta om datorn innan du lånar ut den igen.",
+ "Something in that isn’t right. Check it and try again.": "Något i det stämmer inte. Kontrollera och försök igen.",
+ "That can’t be done just now.": "Det går inte att göra just nu.",
+ "That desktop is lent just now.": "Det skrivbordet är utlånat just nu.",
+ "That didn’t work. Your desktop is as it was.": "Det fungerade inte. Ditt skrivbord är som det var.",
+ "That end time has passed. Pick another.": "Den sluttiden har passerat. Välj en annan.",
+ "That isn’t %1’s password.": "Det är inte %1s lösenord.",
+ "That isn’t allowed from here.": "Det är inte tillåtet härifrån.",
+ "That isn’t the PIN.": "Det är inte pinkoden.",
+ "That isn’t the password.": "Det är inte lösenordet.",
+ "That kept desktop isn’t here any more.": "Det sparade skrivbordet finns inte här längre.",
+ "The PIN couldn’t be set.": "Pinkoden kunde inte ställas in.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Nyckeln till det sparade skrivbordet finns inte i din nyckelring. Starta ett nytt skrivbord åt dem.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Murarna kunde inte sättas upp, så den lånades inte ut. Ditt skrivbord är som det var.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Låntagarens skrivbord startade inte. Ditt skrivbord är som det var.",
+ "Their kept desktop couldn’t be opened.": "Låntagarens sparade skrivbord kunde inte öppnas.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Låntagarens murar kunde inte komma tillbaka efter omstarten, så bara ägaren kan fortsätta.",
+ "This computer is lent already.": "Den här datorn är redan utlånad.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "För många felaktiga försök. Försök igen om %n minut.",
+  "För många felaktiga försök. Försök igen om %n minuter."
+ ],
+ "Your screen has to lock first. Try again.": "Skärmen måste låsas först. Försök igen.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Utlåningstjänsten i Zirah svarar inte. Försök igen om en stund."
+}

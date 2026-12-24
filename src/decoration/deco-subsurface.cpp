@@ -49,9 +49,10 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
         {
             int target_width  = width * scale;
             int target_height = height * scale;
+            const std::string label = theme.has_menu_word() ? wf::decor::menu_label() : std::string();
             if ((title_texture.tex.width != target_width) || (title_texture.tex.height != target_height) ||
                 (title_texture.current_text != view->get_title()) || (title_texture.active != active) ||
-                (title_texture.end_room != end_room))
+                (title_texture.end_room != end_room) || (title_texture.label != label))
             {
                 auto surface = theme.render_titlebar(view->get_title(), target_width, target_height,
                     scale, active, end_room);
@@ -60,6 +61,7 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
                 title_texture.current_text = view->get_title();
                 title_texture.active = active;
                 title_texture.end_room = end_room;
+                title_texture.label    = label;
             }
         }
     }
@@ -70,6 +72,7 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
         std::string current_text = "";
         bool active = true;
         int end_room = 0;
+        std::string label;      // the Window word's, in the person's language
     } title_texture;
 
     // A once-window ("Open it just this once", deco-once.hpp): the ring in the
@@ -89,7 +92,7 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
     wf::region_t drawn_region;
     // From the chip to the title bar's end, and the title bar of Zirah's own
     // apps (src/ui/TitleBar.qml)
-    static constexpr int CHIP_INSET = 10, OWN_TITLE_HEIGHT = 40;
+    static constexpr int CHIP_INSET = 10, OWN_TITLE_HEIGHT = wf::decor::SLIM_ROW;
 
   public:
     wf::decor::decoration_theme_t theme;
@@ -126,6 +129,9 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
             theme.set_buttons(wf::decor::button_type_t(wf::decor::BUTTON_MINIMIZE |
                 wf::decor::BUTTON_TOGGLE_MAXIMIZE | wf::decor::BUTTON_CLOSE));
         }
+
+        // The Window word: a window of its own (a dialog has its owner's)
+        theme.set_menu_word(!view->parent);
 
         // make sure to hide frame if the view is fullscreen
         update_decoration_size();
@@ -380,6 +386,12 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
 
     void handle_pointer_button(const wlr_pointer_button_event& ev) override
     {
+        // A right click on the title row: the window's menu where it was clicked
+        if ((ev.button == BTN_RIGHT) && (ev.state == WL_POINTER_BUTTON_STATE_PRESSED))
+        {
+            return handle_action(layout.handle_menu_click());
+        }
+
         if (ev.button != BTN_LEFT)
         {
             return;
@@ -417,6 +429,18 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
               case wf::decor::DECORATION_ACTION_MINIMIZE:
                 return wf::get_core().default_wm->minimize_request(view, true);
                 break;
+
+              case wf::decor::DECORATION_ACTION_MENU:
+              {
+                // As an app asks for it (xdg_toplevel.show_window_menu): the
+                // desktop plugin tells the shell, which shows its Window card
+                // there (src/desktop-plugin, src/shell/AppMenu.qml)
+                wf::view_show_window_menu_signal ev;
+                ev.view = view;
+                ev.relative_position = action.at + get_offset();
+                wf::get_core().emit(&ev);
+                break;
+              }
 
               default:
                 break;
@@ -605,6 +629,11 @@ void wf::simple_decorator_t::look_for_once()
         wf::scene::add_front(view->get_surface_root_node(), edge);
         wf::scene::add_front(view->get_surface_root_node(), chip);
     }
+}
+
+void wf::simple_decorator_t::relabel_menu()
+{
+    deco->resize(deco->size);
 }
 
 void wf::simple_decorator_t::relabel_once()

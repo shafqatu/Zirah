@@ -620,7 +620,7 @@ Window {
         TitleBar {
             id: titleBar
             width: parent.width
-            height: win.nativeFrame ? 32 : 38   // a Mac's title bar: its buttons in the middle of ours
+            normalHeight: win.nativeFrame ? 32 : 26   // (a Mac's title bar: its buttons in the middle of ours)
             title: ""
             active: win.active
             maximized: win.maximized
@@ -633,12 +633,21 @@ Window {
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
         }
-        // The board's name (a menu: new, open, rename…) and whether it's saved
+        // The board's name (a menu: new, open, rename…) and whether it's saved,
+        // in the room the title bar gives a title (titleX): the name elides, the
+        // save state goes first, and with less than a short word it's left out:
+        // never over the menus or the buttons.
         Item {
             id: titleArea
-            anchors.centerIn: titleBar
-            width: titleRow.implicitWidth + 16; height: 28
-            visible: !win.renaming
+            readonly property real full: Math.ceil(nameMetrics.advanceWidth) + 8 + Math.ceil(stateMetrics.advanceWidth) + 8 + 12 + 16
+            readonly property real room: titleBar.roomHi - titleBar.roomLo
+            readonly property bool roomy: room >= full
+            x: titleBar.titleX(width)
+            anchors.verticalCenter: titleBar.verticalCenter
+            width: Math.min(full, room); height: titleBar.controlHeight
+            visible: !win.renaming && titleBar.titleFits
+            TextMetrics { id: nameMetrics; text: board.name; font: nameText.font }
+            TextMetrics { id: stateMetrics; text: stateText.text; font: stateText.font }
             Rectangle {
                 anchors.fill: parent
                 radius: Tokens.btnRadius
@@ -649,26 +658,33 @@ Window {
                 anchors.centerIn: parent
                 spacing: 8
                 Text {
-                    anchors.baseline: parent.children[1].baseline
+                    id: nameText
+                    anchors.baseline: stateText.baseline
+                    // (the room less the chevron, and the save state while it fits)
+                    width: Math.min(Math.ceil(nameMetrics.advanceWidth) + 1,
+                                    titleArea.width - 16 - 8 - 12 - (stateText.visible ? 8 + Math.ceil(stateMetrics.advanceWidth) : 0))
+                    elide: Text.ElideRight
                     text: board.name
-                    color: win.t.toolText
+                    color: titleBar.ink
                     opacity: win.active ? 1 : 0.6
                     font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                 }
                 Text {
+                    id: stateText
+                    visible: titleArea.roomy
                     anchors.verticalCenter: parent.verticalCenter
                     // Someone else's board isn't saved here: whose it is instead
                     text: win.onShared ? qsTr("Shared by %1").arg(win.share.hostName)
                         : ({ saved: qsTr("Saved"), saving: qsTr("Saving…"), edited: qsTr("Edited"), "new": qsTr("New"),
                              error: qsTr("Not saved") })[board.saveState] || ""
-                    color: board.saveState === "error" ? win.t.danger : win.t.toolMuted
+                    color: board.saveState === "error" ? win.t.danger : titleBar.inkMuted
                     font.family: win.t.font; font.pixelSize: Theme.fs(12)
                 }
                 PathIcon {
                     anchors.verticalCenter: parent.verticalCenter
                     size: 12; lineWidth: 2.4
                     path: Icons.icons.chevron
-                    color: win.t.toolMuted
+                    color: titleBar.inkMuted
                 }
             }
             MouseArea {
@@ -684,8 +700,9 @@ Window {
         Field {
             id: nameField
             visible: win.renaming
-            anchors.centerIn: titleBar
-            width: 280; height: 28
+            x: titleBar.titleX(width)
+            anchors.verticalCenter: titleBar.verticalCenter
+            width: Math.min(280, titleBar.roomHi - titleBar.roomLo); height: titleBar.controlHeight
             name: qsTr("Board name")
             onAccepted: { board.rename(text); win.renaming = false; canvas.forceActiveFocus() }
             Keys.onEscapePressed: { win.renaming = false; canvas.forceActiveFocus() }

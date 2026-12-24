@@ -500,10 +500,11 @@ Column {
                 Accessible.role: Accessible.Graphic
                 Accessible.name: qsTr("The sealed system and NVIDIA’s driver as an add-on: %1").arg(aoUnder.text)
                 Row {
-                    height: 128
+                    // (taller when the words need it, as Urdu's Nastaliq does: under the symbols at the top)
+                    height: Math.max(128, Math.max(sysWords.height, aoWords2.height) + 52)
                     // The system: sealed
                     Rectangle {
-                        width: 146; height: 128
+                        width: 146; height: parent.height
                         radius: page.c.square ? 0 : 8
                         border.width: page.mono ? 1 : 0; border.color: page.c.text
                         gradient: Gradient {
@@ -512,6 +513,7 @@ Column {
                         }
                         Glyph { x: 12; y: 12; px: 22; d: page.lockD; ink: page.mono ? page.c.bg : "#FFFFFF" }
                         Column {
+                            id: sysWords
                             x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
                             width: parent.width - 24
                             spacing: 1
@@ -524,7 +526,7 @@ Column {
                     // The add-on
                     Rectangle {
                         id: aoBox
-                        width: 156; height: 128
+                        width: 156; height: parent.height
                         radius: page.c.square ? 0 : 8
                         opacity: addonCard.ao === "none" ? 0.9 : 1
                         color: addonCard.ao === "on" ? page.toneSoft("ok") : addonCard.ao === "ready" ? page.toneSoft("info") : addonCard.ao === "bad" ? page.toneSoft("bad") : page.tileColor
@@ -547,6 +549,7 @@ Column {
                             }
                         }
                         Column {
+                            id: aoWords2
                             x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
                             width: parent.width - 24
                             spacing: 1
@@ -572,11 +575,15 @@ Column {
                         }
                     }
                 }
+                // (wraps under the drawing: German's runs wider than the two pieces)
                 Row {
+                    width: parent.width
                     spacing: 6
-                    Glyph { anchors.verticalCenter: parent.verticalCenter; px: 13; stroke: 2.2; d: page.checkedD; ink: page.toneInk("ok") }
+                    Glyph { y: Math.max(0, Math.round((signedWords.height / Math.max(1, signedWords.lineCount) - height) / 2)); px: 13; stroke: 2.2; d: page.checkedD; ink: page.toneInk("ok") }
                     Text {
-                        anchors.verticalCenter: parent.verticalCenter
+                        id: signedWords
+                        width: parent.width - 13 - parent.spacing
+                        wrapMode: Text.Wrap
                         text: qsTr("Both signed by Zirah · %1").arg(({ none: page.view === "simple" ? qsTr("joins once it’s ready") : qsTr("joins when you install it"),
                                                                        ready: qsTr("joins at the next start"),
                                                                        on: qsTr("joined at start-up"), bad: qsTr("left out this start") })[addonCard.ao])

@@ -19,6 +19,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTimeZone>
 #include <cmath>
@@ -50,12 +51,56 @@ QString helloFor(const QString &lang)
     return words.value(lang);
 }
 
+// Zirah's own words are in it (src/language: "pt_BR", then "pt"; Chinese only as China's)
+static bool zirahSpeaks(const QString &code)
+{
+    static const QString words = QStringLiteral("/usr/share/zirah/translations/zirah_");
+    const QString lang = code.section(u'_', 0, 0);
+    return QFile::exists(words + code + QStringLiteral(".qm")) || (lang != u"zh" && QFile::exists(words + lang + QStringLiteral(".qm")));
+}
+
 QString languageLabel(const QLocale &loc)
 {
     QString name = loc.nativeLanguageName();
     if (!name.isEmpty()) name[0] = name[0].toUpper();
     const QString where = loc.nativeTerritoryName();
     return where.isEmpty() ? name : name + " (" + where + ")";
+}
+
+// A language whose add-on is its word list alone (SpellingOnly=yes in the
+// catalog: Russian, Greek…), as TypingSettings::spellingOnlyPack says; here
+// too, as Welcome and the installer have region.cpp without TypingSettings
+bool spellingOnlyPack(const QString &code)
+{
+    const QString dir = QStringLiteral("/usr/share/zirah/addons/");
+    const QString full = code.section(u'.', 0, 0).section(u'@', 0, 0);
+    for (QString c : {full, full.section(u'_', 0, 0)}) {
+        c = c.toLower().replace(u'_', u'-');
+        const QString conf = dir + QStringLiteral("lang-") + c + QStringLiteral(".conf");
+        if (!QFile::exists(conf)) continue;
+        return QSettings(conf, QSettings::IniFormat).value(QStringLiteral("Addon/SpellingOnly")).toString() == QLatin1String("yes");
+    }
+    return false;
+}
+
+// The country of "eu_FR": a pair glibc has that Qt doesn't know (Basque in
+// France) comes back from QLocale as the language's own country (Spain), so
+// both Basques said "Euskara (Espainia)"
+QLocale::Territory territoryOf(const QString &code)
+{
+    const QLocale::Territory t = QLocale::codeToTerritory(code.section(u'_', 1));
+    return t != QLocale::AnyTerritory ? t : QLocale(code).territory();
+}
+
+// languageLabel(), with the real country, in English, when Qt doesn't know the pair
+QString labelFor(const QString &code)
+{
+    const QLocale loc(code);
+    const QLocale::Territory where = territoryOf(code);
+    if (where == loc.territory()) return languageLabel(loc);
+    QString name = loc.nativeLanguageName();
+    if (!name.isEmpty()) name[0] = name[0].toUpper();
+    return name + " (" + QLocale::territoryToString(where) + ")";
 }
 
 // "+4230+00131" or "+423000+0013100" → degrees
@@ -107,8 +152,11 @@ QVariantList Region::languages() const
     QVariantList out;
     for (const QString &code : prefLanguages()) {
         const QLocale loc(code);
-        out << QVariantMap{{"code", code}, {"name", code.contains('_') ? languageLabel(loc) : QLocale::languageToString(loc.language())},
-                           {"hello", helloFor(code.section('_', 0, 0)).isEmpty() ? loc.nativeLanguageName() : helloFor(code.section('_', 0, 0))}};
+        // For spelling only (0.9.7: Russian, Greek…): Zirah isn't in it, its pack is the word list alone
+        const bool spelling = !zirahSpeaks(code) && spellingOnlyPack(code);
+        out << QVariantMap{{"code", code}, {"name", code.contains('_') ? labelFor(code) : QLocale::languageToString(loc.language())},
+                           {"hello", helloFor(code.section('_', 0, 0)).isEmpty() ? loc.nativeLanguageName() : helloFor(code.section('_', 0, 0))},
+                           {"spelling", spelling}};
     }
     return out;
 }
@@ -185,20 +233,21 @@ QVariantList Region::languageChoices() const
         seen << m.captured(1);
         const QLocale loc(m.captured(1));
         if (loc.language() == QLocale::C) continue;
+        const QString label = labelFor(m.captured(1));
         // The line below in English with the place: tells 中文 (中国) from 中文 (台湾),
         // which show as boxes until the CJK fonts are here
-        const QString english = QLocale::languageToString(loc.language()) + QStringLiteral(" (") + QLocale::territoryToString(loc.territory()) + u')';
-        QString sub = english.compare(languageLabel(loc), Qt::CaseInsensitive) == 0 ? QLocale::languageToString(loc.language()) : english;
+        const QString english = QLocale::languageToString(loc.language()) + QStringLiteral(" (") + QLocale::territoryToString(territoryOf(m.captured(1))) + u')';
+        QString sub = english.compare(label, Qt::CaseInsensitive) == 0 ? QLocale::languageToString(loc.language()) : english;
         // Which Zirah speaks all through (src/language: "pt_BR", then "pt";
         // Chinese only as China's): the others get their dates and numbers,
         // and English words
-        const QString code = m.captured(1), lang = code.section(u'_', 0, 0);
-        static const QString words = QStringLiteral("/usr/share/zirah/translations/zirah_");
-        const bool speaks = QFile::exists(words + code + QStringLiteral(".qm")) || (lang != u"zh" && QFile::exists(words + lang + QStringLiteral(".qm")));
+        const QString code = m.captured(1);
+        const bool speaks = zirahSpeaks(code);
         if (speaks) sub += QStringLiteral(" · ") + tr("Zirah speaks it");
         // (speaks, english: spell check's "Add a language" says what each brings)
-        out << QVariantMap{{"value", code}, {"label", languageLabel(loc)}, {"sub", sub}, {"speaks", speaks},
-                           {"english", QLocale::languageToString(loc.language())}};
+        // (hello: Add a language's spelling-only rows say it, as the Languages tiles do)
+        out << QVariantMap{{"value", code}, {"label", label}, {"sub", sub}, {"speaks", speaks},
+                           {"english", QLocale::languageToString(loc.language())}, {"hello", helloFor(code.section(u'_', 0, 0))}};
     }
     QCollator col;
     std::sort(out.begin(), out.end(), [&](const QVariant &a, const QVariant &b) { return col.compare(a.toMap().value("label").toString(), b.toMap().value("label").toString()) < 0; });
@@ -211,7 +260,7 @@ QVariantList Region::regionChoices() const
     for (const QVariant &v : languageChoices()) {
         const QVariantMap m = v.toMap();
         const QLocale loc(m.value("value").toString());
-        out << QVariantMap{{"value", m.value("value")}, {"label", QLocale::territoryToString(loc.territory())},
+        out << QVariantMap{{"value", m.value("value")}, {"label", QLocale::territoryToString(territoryOf(m.value("value").toString()))},
                            {"sub", QLocale::languageToString(loc.language()) + " · " + loc.toCurrencyString(1234.56)}};
     }
     QCollator col;

@@ -45,6 +45,22 @@ public:
 
     /** True when the word is right, or isn't one any list can judge. */
     bool right(const QString &word) const;
+    /** A word worth checking that no list of the person's judges, though a
+     *  language could (0.9.7: a Russian word for someone with English and
+     *  German): that language's code. One of the person's own written in those
+     *  letters, its list not here yet, comes first; else guessLanguage(), if
+     *  its pack is one there is to have (setPacks). "" for every other word
+     *  (checked, not worth checking, letters of a language of theirs with no
+     *  list, Latin letters, a language with no pack). */
+    QString looksLike(const QString &word) const;
+    /** The language packs there are to have ("lang-ru"…): the add-on
+     *  catalog's, as catalogPacks() reads them. A guessed language with no
+     *  pack is never offered (0.9.7: Hebrew's and Galician's wait for a legal
+     *  check; development images have no catalog at all). */
+    void setPacks(const QSet<QString> &packs) { m_packs = packs; }
+    /** The language packs of an add-on catalog (sealed images:
+     *  /usr/share/zirah/addons/lang-*.conf). */
+    static QSet<QString> catalogPacks(const QString &dir = QStringLiteral("/usr/share/zirah/addons"));
     /** What it might have been, best first, from the lists of its letters. */
     QStringList suggest(const QString &word, int most = 6) const;
     /** The names of the lists a word in these letters is checked in ("English (UK)", "Deutsch"). */
@@ -63,6 +79,8 @@ private:
         std::unique_ptr<WordList> list;
     };
     const std::vector<const Loaded *> listsFor(QChar::Script script) const;
+    /** The lists of the word's letters that can judge it (alphabetHas). */
+    const std::vector<const Loaded *> listsFor(const QString &word) const;
     bool own(const QString &word) const;
 
     QString m_dir;
@@ -71,6 +89,7 @@ private:
     std::vector<Loaded> m_loaded;
     bool m_arabicShared = false;     // Urdu, Pashto, Persian or Sindhi is the person's too
     QSet<QString> m_own, m_ownLower;
+    QSet<QString> m_packs;
 };
 
 }   // namespace zirah::spell

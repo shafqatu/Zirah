@@ -58,6 +58,16 @@ Item {
     }
 
     // ---- the tabs ----
+    // Each tab as wide as its word needs (bold, so choosing one moves nothing), the room left
+    // shared out evenly; seven equal tabs ran "Retouch" into "Mark up". Words that still can't
+    // fit (longer languages) all get smaller together.
+    FontMetrics { id: tabFont; font.family: Tokens.font; font.pixelSize: Theme.fs(10); font.weight: Font.Bold; font.letterSpacing: -0.1 }
+    readonly property var tabNeeds: toolList.map(t => Math.max(38, Math.ceil(tabFont.advanceWidth(t.t)) + 8))
+    readonly property real tabNeedsSum: tabNeeds.reduce((a, b) => a + b, 0)
+    readonly property real tabFit: tabNeedsSum > 0 ? Math.min(1, tabs.width / tabNeedsSum) : 1
+    function tabWidth(i) {
+        return tabFit < 1 ? tabNeeds[i] * tabFit : tabNeeds[i] + (tabs.width - tabNeedsSum) / tabNeeds.length
+    }
     Row {
         id: tabs
         x: 8; y: 10; width: parent.width - 16; height: 48
@@ -65,8 +75,9 @@ Item {
             model: panel.toolList
             delegate: Item {
                 required property var modelData
+                required property int index
                 readonly property bool on: panel.ed.tool === modelData.id
-                width: tabs.width / 7; height: tabs.height
+                width: panel.tabWidth(index); height: tabs.height
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData.t
                 Accessible.checked: on
@@ -79,9 +90,12 @@ Item {
                     PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.1; path: modelData.d; color: on ? Tokens.acc : Tokens.sideText }
                 }
                 Text {
-                    anchors.horizontalCenter: parent.horizontalCenter; y: 33
+                    x: 1; y: 33; width: parent.width - 2
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
                     text: modelData.t
-                    font.family: Tokens.font; font.pixelSize: Theme.fs(10); font.weight: on ? Font.Bold : Font.Medium; font.letterSpacing: -0.1
+                    font.family: Tokens.font; font.pixelSize: Math.max(Theme.fs(8), Theme.fs(10) * panel.tabFit)
+                    font.weight: on ? Font.Bold : Font.Medium; font.letterSpacing: -0.1
                     color: on ? Tokens.acc : Tokens.sideText
                 }
                 MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { panel.pickingGrey = false; panel.ed.tool = modelData.id } }

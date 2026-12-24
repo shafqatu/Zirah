@@ -255,9 +255,24 @@ const spinner = (size, color, width = 2.6) =>
 
 let markSeq = 0;
 function mark(k, size) {
-  if (k.mark.metal) return `<img src="mark-metal.svg" width="${size}" height="${size}" alt="" aria-hidden="true" style="display:block;flex-shrink:0;filter:drop-shadow(0 ${Math.round(size / 24)}px ${Math.round(size / 10)}px rgba(15,23,42,0.28));">`;
+  // Zirah's mark (0.9.7): F, the crest (the round steel shield with the helmet
+  // in front) from 60 px, E, the shield, from 40 px, and the shield made for
+  // small sizes below that; flat looks draw the shield in two colours (as
+  // branding/mark.py and src/ui/Mark.qml draw them)
+  if (k.mark.metal) {
+    const file = size >= 60 ? 'crest.svg' : size >= 40 ? 'mark-metal.svg' : 'mark-small.svg';
+    return `<img src="${file}" width="${size}" height="${size}" alt="" aria-hidden="true" style="display:block;flex-shrink:0;filter:drop-shadow(0 ${Math.round(size / 24)}px ${Math.round(size / 10)}px rgba(15,23,42,0.28));">`;
+  }
   const id = 'fxm' + ++markSeq;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink:0"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect x="0" y="0" width="100" height="100" fill="#FFFFFF"/><g transform="translate(50 48) scale(.5) translate(-50 -50)"><path d="M50 45 L50 35 M54.33 52.5 L62.99 57.5 M45.67 52.5 L37.01 57.5" fill="none" stroke="#000000" stroke-width="6" stroke-linecap="round"/><path d="M46 33 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M60.72 58.5 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M31.28 58.5 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M45.5 50 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0" fill="#000000"/></g></mask></defs><path d="M50 5 L87 15.5 V46 C87 70.5 70.5 86.5 50 96 C29.5 86.5 13 70.5 13 46 V15.5 Z" fill="none" stroke="${k.mark.ink}" stroke-width="${size < 40 ? 10 : 6.5}" stroke-linejoin="round"/>${size < 40 ? "" : [[50, 29], [66.5, 38.5], [66.5, 57.5], [50, 67], [33.5, 57.5], [33.5, 38.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${k.mark.ink}"/>`).join("")}<circle cx="50" cy="48" r="${size < 40 ? 18 : 12.5}" fill="${k.mark.accent}" mask="url(#${id})"/></svg>`;
+  const ring = size < 26 ? 11 : size < 50 ? 9.5 : 8;
+  const field = 48 - ring - (size < 26 ? 5 : 6), tip = field - 3, half = size < 26 ? 6.5 : 5.4;
+  const f = (n) => n.toFixed(2);
+  let rays = '';
+  for (let r = 0; r < 8; r++) {
+    const a = r * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), t = r % 2 ? tip * 0.855 : tip;  // the diagonals shorter
+    rays += `M${f(50 + t * s)} ${f(50 - t * c)} L${f(50 + half * c)} ${f(50 + half * s)} L${f(50 - half * c)} ${f(50 - half * s)} Z `;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink:0"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect x="0" y="0" width="100" height="100" fill="#FFFFFF"/><path d="${rays}" fill="#000000"/><circle cx="50" cy="50" r="10" fill="#000000"/></mask></defs><circle cx="50" cy="50" r="${48 - ring / 2}" fill="none" stroke="${k.mark.ink}" stroke-width="${ring}"/><circle cx="50" cy="50" r="${field}" fill="${k.mark.accent}" mask="url(#${id})"/><circle cx="50" cy="50" r="${size < 26 ? 7 : 5.5}" fill="${k.mark.ink}"/></svg>`;
 }
 
 // A USB stick with Zirah's shield on it.
@@ -396,7 +411,7 @@ function assess(d) {
 const chosen = () => S.disks.find((d) => d.id === S.sel) || null;
 
 // ---------------------------------------------------------------- a look at Zirah
-// Real screenshots of Zirah, taken on the 0.9.6 development image as "Alex"
+// Real screenshots of Zirah, taken on the 0.9.7 development image as "Alex"
 // (look/CREDITS.md), shown while the stick is written. A fourth item is where
 // the picture is pinned when the box cuts it (CSS object-position), for a
 // slide whose words point at a corner.
@@ -414,6 +429,7 @@ const SLIDES = [
   ['look/shot-weather.jpg', 'Weather that doesn’t track you', 'You choose the town. Zirah never guesses where you are from your internet address.'],
   ['look/shot-pictures.jpg', 'Your pictures, big', 'Zirah Pictures opens photos with a filmstrip of the rest, and Edit is one click away.'],
   ['look/shot-passwords.jpg', 'Passwords stay with you', 'Kept on this computer, and shown only after your login password.'],
+  ['look/shot-doctor.jpg', 'A check-up when you want one', 'Zirah Doctor looks at speed, space, updates, safety and more, then shows only what’s worth a look, each with one plain fix.'],
   ['look/shot-help.jpg', 'Help in plain words', 'Say what you want to do, or press F1 in any app to open the page about it.']
 ];
 const slideOf = (src) => SLIDES.find((s) => s[0] === src);

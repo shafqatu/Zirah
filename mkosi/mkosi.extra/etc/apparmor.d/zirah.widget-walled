@@ -39,7 +39,8 @@ profile zirah-widget-walled /usr/libexec/zirah/zirah-widget-walled {
   # Wayland (the compositor's socket it starts with). As zirah.widgets
   # explains, Debian 6.12's AppArmor doesn't check Unix sockets by path or
   # D-Bus messages: the program makes no Unix socket once sealed, and these
-  # say what it needs for a kernel that does
+  # say what it needs for a kernel that does. A widget with a key talks to
+  # its courier (zirah-widget-net) on a socket the host made (descriptor 3)
   network unix stream,
   unix (connect, send, receive, getattr, getopt, setopt, shutdown) type=stream,
   deny dbus,
@@ -120,6 +121,17 @@ profile zirah-widget-walled /usr/libexec/zirah/zirah-widget-walled {
   @{PROC}/{cpuinfo,meminfo,loadavg,uptime,stat} r,
   @{sys}/class/power_supply/ r,
   @{sys}/devices/**/power_supply/** r,
+
+  # --check-wall's own folder (wall::check in wall.cpp, mkdtemp): a widget,
+  # an out folder and a bar script made only to try the walls on, removed
+  # afterwards. Only these names. The walls themselves (Landlock) give no
+  # widget or script any of /tmp, so this is for a kernel without them
+  owner /tmp/zirah-wall-check-??????/ rw,
+  owner /tmp/zirah-wall-check-??????/{widget,out,scripts}/ rw,
+  owner /tmp/zirah-wall-check-??????/widget/widget.qml rw,
+  owner /tmp/zirah-wall-check-??????/out/{check.png,.check.png.part} rw,
+  owner /tmp/zirah-wall-check-??????/scripts/check.5s.sh rw,
+  owner /tmp/zirah-wall-check-??????/scripts/check.5s.sh ix,
 
   # Nothing else of the home folder or the drives
   deny @{HOME}/.ssh/** rwklx,

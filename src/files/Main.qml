@@ -1118,6 +1118,7 @@ Window {
         if (was[id]) id = was[id]
         if (id.startsWith("size:")) { const s = id.slice(5).split("x"); win.width = s[0]; win.height = s[1]; return }   // (tests)
         if (id.startsWith("side:")) { if (sideBySide) sidesLoader.item.run(id.slice(5)); return }
+        if (id.startsWith("stick:")) { lentBar.chosen(Number(id.slice(6))); return }   // Copy to a stick, while lent
         if (id.startsWith("sides:")) {   // (tests: "sides:RIGHT", this folder and that one side by side)
             if (!sideBySide) toggleSideBySide()
             sidesLoader.item.rightPane.show(id.slice(6))
@@ -1238,10 +1239,29 @@ Window {
             maximized: win.maximized
             radius: win.radius
             commands: commands
+            // Over the panels: the path's suggestions hang down over the files
+            z: titleBar.fullScreen ? 50 : 5
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            // The folder's toolbar is the title bar's middle (0.9.7: one row
+            // less above the files); side by side has a path bar on each side
+            middle: Toolbar {
+                id: toolbar
+                inHeader: true
+                visible: win.versionsPath === "" && !win.sideBySide
+                width: parent ? parent.width : 0
+                height: parent ? parent.height : 40
+                ink: titleBar.ink
+                inkMuted: titleBar.inkMuted
+                host: win
+                folder: folder
+                commands: commands
+                onEscapePressed: win.focusView()
+                onHeaderDragged: titleBar.dragStarted()
+                onHeaderDoubleClicked: titleBar.maximizeClicked()
+            }
         }
 
         Panel {
@@ -1268,19 +1288,9 @@ Window {
             anchors.rightMargin: Math.min(frame.gap, Math.max(detailsPanel.width, guidePanel.width))
             y: sidePanel.y; height: sidePanel.height
 
-            Toolbar {
-                id: toolbar
-                z: 3   // its path suggestions hang over the files
-                width: parent.width
-                host: win
-                folder: folder
-                commands: commands
-                onEscapePressed: win.focusView()
-            }
-
             TabBar {
                 id: tabBar
-                anchors.top: toolbar.bottom
+                anchors.top: parent.top
                 width: parent.width
                 host: win
                 visible: win.tabs.length > 1
@@ -1298,7 +1308,7 @@ Window {
                 id: viewArea
                 anchors.top: cloudBanner.visible ? cloudBanner.bottom : tabBar.bottom
                 anchors.topMargin: cloudBanner.visible ? 4 : 0
-                anchors.bottom: meaningStrip.top
+                anchors.bottom: lentBar.top
                 width: parent.width
                 clip: true
 
@@ -1388,6 +1398,14 @@ Window {
                     border.width: 2
                     border.color: win.mono ? win.t.cText : win.t.accent
                 }
+            }
+
+            // While this computer is lent: what becomes of the borrower's files, and Copy to a stick (src/lend)
+            LentBar {
+                id: lentBar
+                anchors.bottom: meaningStrip.top
+                width: parent.width
+                host: win
             }
 
             // What means the same as what's typed (search by meaning, when it's on)

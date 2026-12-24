@@ -60,6 +60,12 @@ public:
     Q_INVOKABLE void prepare(const QString &user);
     Q_INVOKABLE void answer(const QString &response);   // to a non-password prompt
     Q_INVOKABLE void cancel();
+    // Lend it safely (src/lend/CONTRACT.md), after a restart while it's lent: the
+    // two ways in. The borrower carries on with their PIN ("" when they have none)
+    // through zirah-lendd, never greetd; the owner's password goes to zirah-lendd
+    // first (it ends the lending), then signs them in as usual
+    Q_INVOKABLE void continueLent(const QString &pin);
+    Q_INVOKABLE void takeBackAndLogin(const QString &user, const QString &password);
     Q_INVOKABLE void restart();
     Q_INVOKABLE void shutDown();
 
@@ -110,4 +116,8 @@ private:
     QString m_fingerToken, m_finger, m_fingerNote;
     int m_fingerTries = 0;
     QTimer m_again;                    // after a wrong try: open the sign-in again
+    // Lend it safely
+    bool m_takingBack = false;         // zirah-lendd's answer to the owner's take-back awaited
+    bool m_continuing = false;         // zirah-lendd's answer to the borrower's Continue awaited
+    QString m_takeBackUser, m_takeBackPassword;
 };

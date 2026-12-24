@@ -14,6 +14,7 @@ Item {
     readonly property var editor: Workflows.editor
     property alias board: board
     property alias reach: reachPanel
+    property alias report: runReport
 
     // Files to try it with, or to run it on: Zirah's own picker
     readonly property QtObject tryDialog: QtObject {
@@ -80,6 +81,7 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             visible: !page.editor.viewOnly
+            PushButton { text: qsTr("Share…"); icon: Icons.share; property string command: "share"; onClicked: page.app.sheet = "share" }
             PushButton { text: page.editor.trying ? qsTr("Trying…") : qsTr("Try with a file"); enabled: !page.editor.trying; property string command: "tryFile"; onClicked: tryDialog.open() }
             PushButton { primary: true; text: page.editor.running ? qsTr("Running…") : qsTr("Run"); enabled: !page.editor.running; property string command: "run"; onClicked: page.runClicked() }
         }
@@ -106,7 +108,7 @@ Item {
         clip: true
         RunsList { anchors.fill: parent; visible: page.app.under === "runs"; app: page.app; onTryClicked: tryDialog.open() }
         TryStrip { anchors.fill: parent; visible: page.app.under === "try"; app: page.app; board: board; onAnother: tryDialog.open() }
-        RunReport { anchors.fill: parent; visible: page.app.under === "run"; app: page.app }
+        RunReport { id: runReport; anchors.fill: parent; visible: page.app.under === "run"; app: page.app }
         ReachPanel { id: reachPanel; anchors.fill: parent; visible: page.app.under === "reach"; app: page.app }
     }
 }

@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     app.setApplicationName("zirah-scan");
     app.setOrganizationName("Zirah");
-    app.setApplicationDisplayName(QStringLiteral("Zirah Scan"));
+    app.setApplicationDisplayName(QObject::tr("Zirah Scan"));
     app.setDesktopFileName("org.zirah.Scan");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");

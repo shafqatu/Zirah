@@ -21,6 +21,7 @@
 #include <QPainter>
 #include <QPdfWriter>
 #include <QProcess>
+#include <QRandomGenerator>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QThreadPool>
@@ -413,6 +414,39 @@ QString OfficeApp::open(const QString &path)
     // A stranger's file: look first (Office's Protected View)
     if (!d.value(QStringLiteral("origin")).toString().isEmpty()) return QStringLiteral("viewer");
     return edit(path);
+}
+
+// One question at a time; nothing happens when the chooser is cancelled
+void OfficeApp::chooseFile()
+{
+    if (m_choosing) return;
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) return;
+    const QString token = QStringLiteral("zirahoffice%1").arg(QRandomGenerator::global()->bounded(1000000));
+    // The request's path is known ahead (sender name and token): listen before asking
+    const QString sender = bus.baseService().mid(1).replace(QLatin1Char('.'), QLatin1Char('_'));
+    bus.connect(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2").arg(sender, token),
+                QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"), this, SLOT(onFileChosen(uint, QVariantMap)));
+    m_choosing = true;
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("/org/freedesktop/portal/desktop"),
+                                                    QStringLiteral("org.freedesktop.portal.FileChooser"), QStringLiteral("OpenFile"));
+    m << QString() << QString()   // (the chooser's own title: Open File)
+      << QVariantMap{{QStringLiteral("handle_token"), token}, {QStringLiteral("modal"), true}};
+    auto *watch = new QDBusPendingCallWatcher(bus.asyncCall(m), this);
+    connect(watch, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        if (w->isError()) {   // no portal: nothing will answer
+            m_choosing = false;
+            emit toast(tr("Files couldn’t open to choose: %1").arg(w->error().message()));
+        }
+    });
+}
+
+void OfficeApp::onFileChosen(uint response, const QVariantMap &results)
+{
+    m_choosing = false;
+    const QStringList uris = results.value(QStringLiteral("uris")).toStringList();
+    if (response == 0 && !uris.isEmpty()) emit fileChosen(QUrl(uris.first()).toLocalFile());
 }
 
 QString OfficeApp::edit(const QString &path)

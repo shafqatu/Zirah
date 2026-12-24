@@ -6,6 +6,10 @@
   "%n woord om na te gaan · F7",
   "%n woorde om na te gaan · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n om na te kyk · F7 · %1",
+  "%n om na te kyk · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "’n Hoofstuk kan nie binne homself gaan nie.",
  "A picture inside the note": "’n Prent binne die nota",
  "Added to SUMMARY.md": "By SUMMARY.md gevoeg",
@@ -53,6 +57,7 @@
  "Not in the contents": "Nie in die inhoud nie",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Notas het jou ongestoorde veranderinge van laas keer behou. Stoor hulle, of maak toe om hulle te laat gaan.",
  "Notes’ text": "Notas se teks",
+ "Nothing to look at · %1": "Niks om na te kyk nie · %1",
  "Numbered List": "Genommerde lys",
  "Open Folder as a Book…": "Maak vouer as boek oop…",
  "Open a Folder as a Book": "Maak ’n vouer as ’n boek oop",

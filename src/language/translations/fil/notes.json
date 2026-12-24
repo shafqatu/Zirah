@@ -6,6 +6,10 @@
   "%n titingnan · F7",
   "%n titingnan · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n ang titingnan · F7 · %1",
+  "%n ang titingnan · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Hindi maaaring pumasok sa sarili nito ang isang kabanata.",
  "A picture inside the note": "Isang larawan sa loob ng tala",
  "Added to SUMMARY.md": "Idinagdag sa SUMMARY.md",
@@ -53,6 +57,7 @@
  "Not in the contents": "Wala sa nilalaman",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Itinabi ng Mga Tala ang mga hindi mo pa na-save na pagbabago noong huli. I-save ang mga ito, o isara para pakawalan.",
  "Notes’ text": "Teksto sa Mga Tala",
+ "Nothing to look at · %1": "Walang dapat tingnan · %1",
  "Numbered List": "May numerong listahan",
  "Open Folder as a Book…": "Magbukas ng folder bilang aklat…",
  "Open a Folder as a Book": "Magbukas ng folder bilang aklat",

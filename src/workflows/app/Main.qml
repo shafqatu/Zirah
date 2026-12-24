@@ -17,7 +17,7 @@ Window {
     readonly property var demo: Workflows.demo
     readonly property bool demoMode: demo.step !== undefined
     readonly property string demoStep: demoMode ? demo.step : ""
-    width: 1068
+    width: 1180
     height: 742
     minimumWidth: 820; minimumHeight: 560
     visible: true
@@ -49,16 +49,26 @@ Window {
     readonly property real radius: maximized ? 0 : t.appRadius
 
     // What shows: sheets over the window, the sidebar's tab, what's under the diagram
-    property string sheet: ""                  // starters | describe | delete
+    property string sheet: ""                  // starters | describe | share
     property string sideTab: "actions"         // actions | box
     property string under: "runs"              // runs | try | run | reach
     property var shownRun: null                // a run shown box by box
     function showRun(run) { shownRun = run; under = run ? "run" : "runs" }
+    // The Gallery, with one ready-made workflow picked ("" for the first)
+    function showTemplate(id) {
+        if (id !== "") { galleryPage.group = "all"; galleryPage.picked = id; galleryPage.looking = false }
+        Workflows.view = "gallery"
+    }
     function toast(text) { toaster.show(text) }
 
     Connections {
         target: Workflows
         function onMessage(text) { root.toast(text) }
+        function onChosen(purpose, paths) {
+            if (purpose !== "import" || !paths.length) return
+            const id = Workflows.importFile(paths[0])
+            if (id) Workflows.open(id)
+        }
         function onViewChanged() {
             root.sheet = ""
             root.under = root.editor.viewOnly ? "reach" : "runs"
@@ -98,6 +108,14 @@ Window {
             if (s === "Describe it") root.sheet = "describe"
             return
         }
+        if (s === "Gallery") { Workflows.view = "gallery"; return }
+        if (s === "Runs") { Workflows.view = "runs"; return }
+        if (s === "Share") {
+            const shared = find((w) => w.allowed && w.name === "Receipts into one PDF") || find((w) => w.allowed)
+            if (shared) Workflows.open(shared)
+            root.sheet = "share"
+            return
+        }
         if (s === "From someone else") {
             const id = find((w) => !w.allowed)
             if (id) Workflows.open(id)
@@ -106,7 +124,34 @@ Window {
             if (cmd) root.editor.selected = cmd.id
             return
         }
-        const id = find((w) => w.starterKinds.indexOf("drop") >= 0) || (lib.length ? lib[0].id : "")
+        if (s === "Try again" || s === "Run tests" || s === "Look inside") {
+            const tests = find((w) => w.name === "Run tests when I save")
+            if (!tests) return
+            Workflows.open(tests)
+            const box = root.editor.nodes.find((n) => n.action === "box.run")
+            if (box) root.editor.selected = box.id
+            if (s === "Look inside") {
+                const bad = root.editor.runs.find((r) => !r.ok || r.failed > 0)
+                if (bad) { root.showRun(bad); Qt.callLater(() => editorPage.report.lookInside(bad.failedAt || bad.stoppedAt || "")) }
+            }
+            if (s === "Run tests") { const bad = root.editor.runs.find((r) => !r.ok || r.failed > 0); if (bad) root.showRun(bad) }
+            return
+        }
+        if (s === "Web hook") {
+            const pick = find((w) => w.allowed && w.name === "Pretty JSON") || find((w) => w.allowed)
+            if (pick) Workflows.open(pick)
+            root.editor.setStarter("hook", true, {})
+            root.sheet = "starters"
+            Qt.callLater(() => { startersSheet.focusKind = "hook" })
+            return
+        }
+        if (s === "Starters") {
+            const pick = find((w) => w.allowed && w.starterKinds.indexOf("folder") >= 0) || (lib.length ? lib[0].id : "")
+            if (pick) Workflows.open(pick)
+            root.sheet = "starters"
+            return
+        }
+        const id = find((w) => w.allowed && w.starterKinds.indexOf("files") >= 0) || find((w) => w.allowed) || (lib.length ? lib[0].id : "")
         if (!id) return
         Workflows.open(id)
         if (s === "The diagram" || s === "Starts when") {
@@ -130,8 +175,9 @@ Window {
     readonly property alias commandList: commands
     function run(id) {
         const e = editor
-        if (id.startsWith("template.")) { const w = Workflows.fromTemplate(id.slice(9)); if (w) Workflows.open(w); return }
+        if (id.startsWith("template.")) { showTemplate(id.slice(9)); return }
         if (id.startsWith("filter.")) { Workflows.filter = id.slice(7); Workflows.view = "library"; return }
+        if (id.startsWith("go.")) { Workflows.view = id.slice(3); return }
         if (id.startsWith("add.")) {
             const a = id.slice(4)
             if (e.selected !== "") e.addAfter(e.selected, 0, a, 0, 0) || e.addNode(a, 300, 300)
@@ -142,7 +188,13 @@ Window {
         switch (id) {
         case "new": { const w = Workflows.newWorkflow(""); if (w) Workflows.open(w) } break
         case "describe": sheet = "describe"; break
-        case "library": Workflows.view = "library"; break
+        case "library": Workflows.filter = "all"; Workflows.view = "library"; break
+        case "openFile": Workflows.choose("import", qsTr("Open a workflow"), false, false, ""); break
+        case "pasteFlow": {
+            const id = Workflows.importText(Workflows.clipboardText())
+            if (id) Workflows.open(id)
+        } break
+        case "share": sheet = "share"; break
         case "undo": e.undo(); break
         case "delete": if (e.selected !== "") e.removeNode(e.selected); break
         case "nameColour": e.selected = ""; sideTab = "box"; break
@@ -163,6 +215,9 @@ Window {
         case "runAgain": if (shownRun) e.runAgain(shownRun.run); break
         case "changeBox": if (shownRun && shownRun.stoppedAt !== undefined) { e.selected = shownRun.stoppedAt; sideTab = "box" } break
         case "showInFiles": if (shownRun && (shownRun.outputs || []).length) Workflows.openFolderOf(shownRun.outputs[0]); break
+        case "lookInside": if (shownRun && shownRun.ok === true && (shownRun.failed || 0) > 0) editorPage.report.lookInside(shownRun.failedAt); break
+        case "boxByBox": editorPage.report.looking = ""; break
+        case "addTemplate": if (Workflows.view === "gallery" && galleryPage.tpl) galleryPage.addIt(); break
         case "allow": editorPage.reach.allowIt(); break
         case "allowAsIs": editorPage.reach.allowAll(); break
         case "deleteIt": Workflows.remove(e.id); break
@@ -191,13 +246,23 @@ Window {
         const at = run ? runs.findIndex((r) => r.run === run.run) : -1
         const noRun = qsTr("Show a run first")
         const filters = [["all", qsTr("All Workflows")], ["today", qsTr("Ran Today")], ["look", qsTr("Need a Look")], null,
-                         ["drop", qsTr("Dropping on Its Icon")], ["files", qsTr("Right-Click in Files")], ["folders", qsTr("Folders and Drives")],
-                         ["times", qsTr("At Set Times")], null, ["failed", qsTr("Didn’t Finish")], ["waiting", qsTr("Waiting for Your OK")]]
+                         ["keys", qsTr("Keys and Search")], ["files", qsTr("Files and Folders")], ["drives", qsTr("Drives and Phone")],
+                         ["network", qsTr("Network")], ["times", qsTr("Set Times")], ["programs", qsTr("Terminal and Hooks")],
+                         null, ["failed", qsTr("Didn’t Finish")], ["waiting", qsTr("Waiting for Your OK")]]
         return [
             { id: "new", menu: "file", label: qsTr("New Workflow"), shortcut: "Ctrl+N", words: qsTr("make create blank") },
-            { id: "templates", menu: "file", label: qsTr("New from a Template"), words: qsTr("start from example"),
-              submenu: Workflows.templates.filter((x) => x.id !== "describe").map((x) => ({ id: "template." + x.id, label: x.title, words: x.sub })) },
+            { id: "templates", menu: "file", label: qsTr("New from the Gallery"), words: qsTr("start from example template ready-made"),
+              submenu: [{ id: "go.gallery", label: qsTr("Open the Gallery…") }].concat(...Workflows.templateGroups.filter((g) => g.id !== "all").map((g) =>
+                  [{ separator: true }].concat(Workflows.templates.filter((x) => x.group === g.id).map((x) => ({ id: "template." + x.id, label: x.title, words: x.sub }))))) },
             { id: "describe", menu: "file", label: qsTr("Describe It…"), words: qsTr("ai draws it professor words") },
+            // The Gallery's Add it: the one shown there, with its answers
+            { id: "addTemplate", menu: "file", label: qsTr("Add to Your Workflows"), enabled: Workflows.view === "gallery" && !!galleryPage.tpl,
+              reason: qsTr("Pick one in the Gallery first"), words: qsTr("templates ready-made examples") },
+            { separator: true, menu: "file" },
+            { id: "openFile", menu: "file", label: qsTr("Open a Workflow File…"), shortcut: "Ctrl+O", words: qsTr("import fxflow someone sent") },
+            { id: "pasteFlow", menu: "file", label: qsTr("Paste a Workflow"), words: qsTr("import text clipboard someone sent") },
+            { id: "share", menu: "file", label: qsTr("Share…"), enabled: inEditor && !e.viewOnly, reason: inEditor ? qsTr("Allow it first") : noFlow,
+              words: qsTr("send export nearby file copy as text") },
             commands.std("undo", { enabled: can && e.canUndo, reason: can ? qsTr("Nothing to undo") : why }),
             { separator: true, menu: "edit" },
             commands.std("delete", { label: qsTr("Take This Box Out"), enabled: can && sel.id !== undefined && sel.isStart !== true,
@@ -213,7 +278,9 @@ Window {
             { separator: true, menu: "view" },
             { id: "filters", menu: "view", label: qsTr("Show"), words: qsTr("filter"),
               submenu: filters.map((f) => f ? ({ id: "filter." + f[0], label: f[1], checked: Workflows.view !== "editor" && Workflows.filter === f[0] }) : ({ separator: true })) },
-            { id: "library", menu: "go", label: qsTr("Your Workflows"), enabled: Workflows.view === "editor", reason: qsTr("They’re showing"), words: qsTr("back library all") },
+            { id: "library", menu: "go", label: qsTr("Your Workflows"), checked: Workflows.view === "library", words: qsTr("back library all") },
+            { id: "go.gallery", menu: "go", label: qsTr("Gallery"), checked: Workflows.view === "gallery", words: qsTr("templates ready-made examples") },
+            { id: "go.runs", menu: "go", label: qsTr("Runs"), checked: Workflows.view === "runs", words: qsTr("history log failed look inside") },
             { id: "note", menu: "insert", label: qsTr("Note"), enabled: can, reason: why, words: qsTr("sticky comment") },
             { separator: true, menu: "insert" },
             ...Workflows.catalog.map((g) => ({ id: "group." + g.id, menu: "insert", label: g.name, enabled: can, reason: why,
@@ -234,6 +301,12 @@ Window {
               reason: run ? qsTr("Only for a run that didn’t finish") : noRun },
             { id: "showInFiles", menu: "workflow", label: qsTr("Show in Files"), enabled: !!run && run.ok === true && (run.outputs || []).length > 0,
               reason: run ? qsTr("It made no files") : noRun },
+            // The run's Look inside (a finished run where some items didn't work) and its ‹ back
+            { id: "lookInside", menu: "workflow", label: qsTr("Look Inside"), enabled: !!run && run.ok === true && (run.failed || 0) > 0 && editorPage.report.looking === "",
+              reason: !run ? noRun : editorPage.report.looking !== "" ? qsTr("Inside it now") : qsTr("Only for a run where something didn’t work"),
+              words: qsTr("history log failed look inside") },
+            { id: "boxByBox", menu: "workflow", label: qsTr("Back to Box by Box"), enabled: !!run && editorPage.report.looking !== "",
+              reason: run ? qsTr("Look inside a box first") : noRun },
             { separator: true, menu: "workflow" },
             { id: "allow", menu: "workflow", label: e.hasCommands ? qsTr("Take Out the Command, Then Allow") : qsTr("Allow It"),
               enabled: inEditor && e.viewOnly, reason: inEditor ? qsTr("It’s allowed already") : noFlow, words: qsTr("trust from someone else") },
@@ -257,10 +330,11 @@ Window {
             if (root.sheet !== "") root.sheet = ""
             else if (board && board.picking) board.cancelPick()
             else if (root.editor.selected !== "") root.editor.selected = ""
-            else if (Workflows.view === "editor") Workflows.view = "library"
+            else if (Workflows.view !== "library") Workflows.view = "library"
         }
     }
     Shortcut { sequences: [StandardKey.New]; onActivated: root.run("new") }
+    Shortcut { sequences: [StandardKey.Open]; onActivated: root.run("openFile") }
 
     property alias board: editorPage.board
 
@@ -307,7 +381,18 @@ Window {
                 width: parent.width - x; height: parent.height
                 LibraryPage {
                     anchors.fill: parent
-                    visible: Workflows.view !== "editor"
+                    visible: Workflows.view === "library"
+                    app: root
+                }
+                GalleryPage {
+                    id: galleryPage
+                    anchors.fill: parent
+                    visible: Workflows.view === "gallery"
+                    app: root
+                }
+                RunsPage {
+                    anchors.fill: parent
+                    visible: Workflows.view === "runs"
                     app: root
                 }
                 EditorPage {
@@ -329,12 +414,18 @@ Window {
         MouseArea { anchors.fill: parent; onClicked: root.sheet = "" }
     }
     StartersSheet {
+        id: startersSheet
         visible: root.sheet === "starters"
         anchors.centerIn: parent
         app: root
     }
     DescribeSheet {
         visible: root.sheet === "describe"
+        anchors.centerIn: parent
+        app: root
+    }
+    ShareSheet {
+        visible: root.sheet === "share"
         anchors.centerIn: parent
         app: root
     }

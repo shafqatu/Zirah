@@ -35,11 +35,11 @@ Window {
     function updateInput() { Layer.setInputRect(win, 0, 0, width, barH) }
 
     // Where one of the bar's things is on the screen, for the professor's ring
-    // (GuideHost.qml): start, over, app, quick (the network, sound and battery
+    // (GuideHost.qml): start, over, quick (the network, sound and battery
     // signs), clock, power, face. Null when it isn't there.
     function guideRect(what) {
         if (what === "signs") what = "quick"
-        const id = ({ start: "start", over: "over", app: "app", face: "professor" })[what]
+        const id = ({ start: "start", over: "over", face: "professor" })[what]
         if (id) {
             const r = zones.rectOf(id)
             return r ? Qt.rect(Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)) : null
@@ -82,12 +82,32 @@ Window {
         else if (action !== "") Shell.togglePanel(action)
     }
 
-    // The fullest level of the status items that fits beside the rest. The
-    // rest is planned with the app's name even when level 3 hides it, so the
-    // choice doesn't feed back on itself (BarZones.planWidth).
-    readonly property var statusOrder: zones.onBarIds.filter(k => BarItems.statusIds.indexOf(k) >= 0)
-    readonly property real room: width - zones.planWidth - Math.max(0, zones.segments - 1) * 4
-    readonly property int level: m0.implicitWidth <= room ? 0 : m1.implicitWidth <= room ? 1 : m2.implicitWidth <= room ? 2 : 3
+    // The roomiest level, 0 … 3, at which everything fits: the status items as
+    // measured at that level (m0…m3, with the camera's and remote access's
+    // lights) beside everything else as it would be at that level
+    // (BarZones.plans). Neither is made of what the bar shows now, so the
+    // choice can't feed back on itself: once it did, and the desktop stopped
+    // answering (0.9.6).
+    readonly property var statusOrder: ["priv", "remote"].concat(zones.onBarIds.filter(k => BarItems.statusIds.indexOf(k) >= 0))
+    readonly property real joins: Math.max(0, zones.segments - 1) * 4
+    function need(m, l) { return m.implicitWidth + zones.plans[l] + joins }
+    readonly property int level: need(m0, 0) <= width ? 0 : need(m1, 1) <= width ? 1 : need(m2, 2) <= width ? 2 : 3
+    // No room even at level 3: the bar's own items that go into its » menu,
+    // beside the power button, until the rest fits (BarZones.movable has them
+    // in the order they go; MorePanel.qml lists them). With the » counted in
+    // (mMore), whether or not it shows already.
+    readonly property var movedOff: {
+        if (level < 3 || need(m3, 3) <= width) return []
+        let over = need(mMore, 3) - width
+        const out = []
+        for (const c of zones.movable) {
+            if (over <= 0) break
+            out.push(c.id)
+            over -= c.w
+        }
+        return out
+    }
+    Binding { target: BarItems; property: "movedOff"; value: win.movedOff }
 
     Repainter { id: repaint }
     Connections { target: Shell; function onRepaintRequested() { repaint.kick() } }
@@ -102,6 +122,7 @@ Window {
         StatusArea { id: m1; order: win.statusOrder; level: 1; measureOnly: true }
         StatusArea { id: m2; order: win.statusOrder; level: 2; measureOnly: true }
         StatusArea { id: m3; order: win.statusOrder; level: 3; measureOnly: true }
+        StatusArea { id: mMore; order: win.statusOrder; level: 3; forceMore: true; measureOnly: true }
     }
 
     Item {
@@ -141,6 +162,7 @@ Window {
             id: zones
             anchors.fill: parent
             level: win.level
+            movedOff: win.movedOff
             onAct: (action, from) => win.act(action, from)
         }
 
@@ -159,9 +181,9 @@ Window {
 
         // Just this once's and Travel's lists hang under their pills (MainParts.qml);
         // the list reaches a little past the pill's end, as drawn
-        readonly property Item lights: { const p = zones.layout && zones.planWidth >= 0 && zones.pieceOf("lights"); return p && p.content ? p.content.lightsItem : null }
+        readonly property Item lights: { const p = zones.layout && zones.built >= 0 && zones.pieceOf("lights"); return p && p.content ? p.content.lightsItem : null }
         function pill(item, extra) {
-            const moved = [zones.layout, zones.level, zones.planWidth, win.width]
+            const moved = [zones.layout, zones.level, zones.plans, zones.movedOff, win.width]
             if (!item || item.width <= 0) return Qt.rect(0, 0, 0, 0)
             const q = item.mapToItem(bar, 0, 0)
             return Qt.rect(q.x, 0, item.width + extra, win.barH)

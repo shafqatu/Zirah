@@ -9,7 +9,13 @@
 abi <abi/4.0>,
 include <tunables/global>
 
-profile zirah-widgets /usr/libexec/zirah/zirah-widgets {
+# (attach_disconnected: the namespace links it checks Control Panel by,
+# /proc/<pid>/ns/mnt and its own, have no path in this one; without it the
+# keys' methods refused Control Panel too. mediate_deleted: widgets.json and
+# shared widgets are written to a file without a name first, which the kernel
+# takes for a deleted one; with attach_disconnected and without it, every
+# save was refused, QEMU 23 Dec)
+profile zirah-widgets /usr/libexec/zirah/zirah-widgets flags=(attach_disconnected,mediate_deleted) {
   include <abstractions/base>
   include <abstractions/fonts>
   include <abstractions/freedesktop.org>
@@ -67,6 +73,16 @@ profile zirah-widgets /usr/libexec/zirah/zirah-widgets {
   # Wayland buffers, if Qt can't make them in memory; the session bus
   owner @{run}/user/@{uid}/wayland-shm-* rw,
   owner @{run}/user/@{uid}/bus rw,
+  # Widgets' keys (0.9.7): the keyring's control socket only, items under
+  # the schema "zirah-widget-key" that only this program reads; a key goes
+  # from here to its widget's courier and nowhere else
+  owner @{run}/user/@{uid}/zirah-keyring/ r,
+  owner @{run}/user/@{uid}/zirah-keyring/control rw,
+  # Who calls the keys' methods on the bus: Control Panel's program,
+  # unsteered (src/capture/trust.cpp), read from /proc (it has no profile)
+  ptrace (read) peer=unconfined,
+  @{PROC}/[0-9]*/{exe,stat,status,environ,maps,mountinfo,cmdline} r,
+  @{PROC}/[0-9]*/ns/{,*} r,
 
   # ---- Its own files -----------------------------------------------------
 
@@ -82,9 +98,11 @@ profile zirah-widgets /usr/libexec/zirah/zirah-widgets {
   owner @{HOME}/.local/share/zirah/widgets/{,own/,own/**} r,
   owner @{HOME}/.local/share/zirah/widgets/ w,
   owner @{HOME}/.local/share/zirah/widgets/shared/{,**} rwl,
-  owner @{HOME}/.local/share/zirah/widgets/own/* w,
+  owner @{HOME}/.local/share/zirah/widgets/own/{*,*/} w,
   owner @{HOME}/.local/share/zirah/bar-scripts/{,*} r,
-  owner @{HOME}/.local/share/Trash/{,**} rw,
+  # (l: Qt moves to the Trash by a link first and gives up when that is
+  # refused, so without it a removed widget stayed, QEMU 23 Dec)
+  owner @{HOME}/.local/share/Trash/{,**} rwl,
 
   # ---- Never what runs later, or another app's data ----------------------
 
@@ -94,16 +112,19 @@ profile zirah-widgets /usr/libexec/zirah/zirah-widgets {
   deny @{HOME}/.local/bin/{,**} wl,
   deny @{HOME}/.local/share/applications/{,**} wl,
   deny @{HOME}/.local/share/zirah/bar-scripts/{,**} wl,
-  deny @{run}/user/@{uid}/{systemd,gnupg,podman,doc,dconf,zirah-keyring}{,/**} rw,
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,doc,dconf}{,/**} rw,
   deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,
   deny @{HOME}/.local/share/zirah/{mail,certificates,passwords,keyring,boxes}/{,**} rwkl,
   deny @{HOME}/.config/zirah/{passwords.json,mail.json,lockers.json} rwkl,
 
   # ---- Other programs ----------------------------------------------------
 
-  # Each person's widget and bar script, walled off
+  # Each person's widget and bar script, walled off; a widget with a key
+  # gets a courier (0.9.7), walled off as well, the two joined by a socket
   /usr/libexec/zirah/zirah-widget-walled Px,
+  /usr/libexec/zirah/zirah-widget-net Px,
   signal (send) set=(term, kill) peer=zirah-widget-walled,
+  signal (send) set=(term, kill) peer=zirah-widget-net,
   # "Make a widget…": Control Panel, started as every app is (systemd-run --user)
   /usr/bin/systemd-run ix,
 

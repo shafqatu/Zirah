@@ -1076,7 +1076,7 @@ Item {
                 InfoRow {
                     first: true
                     icon: dialog.icons.shell; hue: "#2563EB"
-                    title: "Zirah"
+                    title: qsTr("Zirah")
                     sub: qsTr("zsh, in your home folder")
                     keys: pp.newTab ? dialog.caps(dialog.keysFor(pp.newTab)[0]) : []
                 }

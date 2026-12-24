@@ -21,6 +21,7 @@ Column {
     readonly property var rows: WidgetSettings.added.filter(w => w.kind !== "zirah" || w.placed > 0 || w.bar)
     readonly property var own: rows.filter(w => w.kind === "own")
     property string editing: ""          // the own widget open in the editor (its folder's name)
+    property string keyed: ""            // a shared widget with keys, its keys shown beside the list (0.9.7)
     property bool naming: false          // "Make a widget" asks for its name
     // Scrolls the page (the nearest Flickable above it) until the item shows:
     // the name's card opens below the list, often under the window's edge
@@ -40,10 +41,18 @@ Column {
     Component.onCompleted: WidgetSettings.refresh()
     Connections { target: WidgetSettings; function onFailed(why) { page.tell(why) } }
 
+    // Keys: asked of the host for every own and shared one
+    onRowsChanged: { for (const w of rows) if (w.kind !== "zirah") WidgetSettings.loadKeys(w.widget) }
+    function keysOf(w) { return WidgetSettings.keys[w.widget] || [] }
     // What a widget is, what it reads and where it goes online, in a line
     function subOf(w) {
         const reads = w.reads || [], online = w.online || []
         const parts = [w.bar ? qsTr("Widget and bar item") : qsTr("Widget")]
+        const ks = keysOf(w)
+        if (ks.length > 0) {
+            const set = ks.filter(k => k.set)
+            parts.push(set.length > 0 ? qsTr("key for %1").arg(set.map(k => k.host).join(", ")) : qsTr("no key yet"))
+        }
         // Zirah's own: the host's words for what it reads ("Zirah’s weather"), already translated
         if (w.kind === "zirah" && w.readsWords) {
             parts.push(w.readsWords)
@@ -57,6 +66,7 @@ Column {
         return parts.join(" · ")
     }
     function pillOf(w) {
+        if (keysOf(w).some(k => k.state !== "ok")) return { text: qsTr("Needs a key"), tone: "warn" }
         return w.kind === "own" ? { text: qsTr("Yours"), tone: "info" }
              : w.kind === "shared" ? { text: qsTr("Shared"), tone: "warn" }
              : { text: qsTr("Zirah’s"), tone: "ok" }
@@ -142,14 +152,19 @@ Column {
                         required property int index
                         readonly property var w: modelData
                         readonly property bool mine: w.kind === "own"
-                        readonly property bool open: mine && page.editing === w.name
+                        readonly property bool keyed: page.keysOf(w).length > 0
+                        readonly property bool open: mine ? page.editing === w.name : keyed && page.keyed === w.widget
+                        function pick() {
+                            if (mine) { page.editing = w.name; page.keyed = "" }
+                            else if (keyed) { page.keyed = w.widget; page.editing = "" }
+                        }
                         width: parent.width
                         height: Math.max(54, texts.implicitHeight + 20)
                         color: "transparent"
-                        activeFocusOnTab: mine
-                        Keys.onReturnPressed: page.editing = w.name
-                        Keys.onSpacePressed: page.editing = w.name
-                        Accessible.role: mine ? Accessible.Button : Accessible.StaticText
+                        activeFocusOnTab: mine || keyed
+                        Keys.onReturnPressed: pick()
+                        Keys.onSpacePressed: pick()
+                        Accessible.role: mine || keyed ? Accessible.Button : Accessible.StaticText
                         Accessible.name: w.title + ", " + page.subOf(w) + ", " + page.pillOf(w).text
                         Rectangle { visible: row.index > 0; width: parent.width; height: 1; color: page.c.divider }
                         // The open one tinted (inside the card's corners), the others when the pointer is on them
@@ -157,7 +172,7 @@ Column {
                             anchors.fill: parent; anchors.margins: 4
                             radius: page.c.itemRadius
                             color: row.open && !page.c.mono ? Paint.alpha(page.c.accent, page.t.dark ? 0.16 : 0.08)
-                                 : rowMouse.containsMouse && row.mine ? page.c.hover : "transparent"
+                                 : rowMouse.containsMouse && (row.mine || row.keyed) ? page.c.hover : "transparent"
                         }
                         // The open one: a mark at its start (Mono too, which has no tint)
                         Rectangle {
@@ -176,9 +191,9 @@ Column {
                             id: rowMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            enabled: row.mine
+                            enabled: row.mine || row.keyed
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: page.editing = row.w.name
+                            onClicked: row.pick()
                         }
                         NetIconBox {
                             id: rowIcon
@@ -317,13 +332,18 @@ Column {
             }
         }
 
-        // ---- The one open: its code and its live pictures ----
-        Item {
+        // ---- The one open: its keys, its code and its live pictures ----
+        Column {
             id: right
             anchors.right: parent.right
             y: page.wide ? 0 : left.height + 16
             width: page.wide ? body.width - left.width - 18 : body.width
-            height: page.editing !== "" ? editor.height : empty.height
+            spacing: 14
+            WidgetKeys {
+                width: parent.width
+                widget: page.editing !== "" ? "own/" + page.editing : page.keyed
+                host: page.host
+            }
             WidgetEditor {
                 id: editor
                 visible: page.editing !== ""
@@ -333,7 +353,7 @@ Column {
             }
             Card {
                 id: empty
-                visible: page.editing === ""
+                visible: page.editing === "" && page.keyed === ""
                 width: parent.width
                 padding: 16
                 spacing: 6

@@ -214,6 +214,8 @@ Window {
             const presets = pl.eqPresets || []
             const goTo = (v, label, words) => ({ id: "go:" + v, menu: "view", label: label, checked: root.view === v, words: words })
             return [
+                commands.std("open"),
+                { separator: true, menu: "file" },
                 { id: "newPlaylist", menu: "file", label: qsTr("New Playlist…"), words: qsTr("make list") },
                 { separator: true, menu: "file" },
                 { id: "playlist.play", menu: "file", label: qsTr("Play This Playlist"), enabled: list, reason: noList },
@@ -362,6 +364,7 @@ Window {
             return
         case "back": goBack(); return
         case "find": if (!sidebarShown) go(lastLibraryView); sidebar.focusSearch(); return
+        case "open": AudioApp.chooseFiles(); return
         case "plremove": case "qplay": case "qremove": if (arg !== "") menuIndex = n; break
         case "playPause": AudioApp.togglePause(); return
         case "previousTrack": AudioApp.previous(); return
@@ -456,6 +459,7 @@ Window {
     Key { sequence: "]"; onActivated: root.run("faster") }
     Key { sequence: "Backspace"; onActivated: root.run("normalSpeed") }
     Shortcut { sequence: "Ctrl+F"; onActivated: root.run("find") }
+    Key { sequence: StandardKey.Open; onActivated: commands.run("open") }
     Shortcut { sequence: "Ctrl+Q"; onActivated: root.run("quit") }
     Shortcut { sequence: "Escape"; onActivated: root.goBack() }
 

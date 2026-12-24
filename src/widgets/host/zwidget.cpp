@@ -1,5 +1,7 @@
 #include "zwidget.h"
 
+#include <rules.h>
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -115,7 +117,7 @@ QString cleanText(const QString &s, int max)
 
 void addUnique(QStringList &to, const QStringList &from) { for (const QString &s : from) if (!to.contains(s)) to << s; }
 
-Lists clean(const QStringList &reads, const QStringList &online)
+Lists clean(const QStringList &reads, const QStringList &online, const QStringList &keys = {})
 {
     Lists l;
     for (const QString &r : knownReads())
@@ -124,6 +126,9 @@ Lists clean(const QStringList &reads, const QStringList &online)
         const QString host = h.trimmed().toLower();
         if (isHost(host) && !l.online.contains(host) && l.online.size() < 8) l.online << host;
     }
+    QStringList texts;
+    for (const QString &k : keys) texts << k.left(400);
+    l.keys = zirah::widgetnet::keyTexts(zirah::widgetnet::parseKeys(texts, l.online));
     return l;
 }
 
@@ -182,7 +187,8 @@ Lists scan(const QString &qml)
 {
     const QString text = withoutComments(qml);
     return clean(stringList(text, rootProperty(text, QStringLiteral("reads"))),
-                 stringList(text, rootProperty(text, QStringLiteral("online"))));
+                 stringList(text, rootProperty(text, QStringLiteral("online"))),
+                 stringList(text, rootProperty(text, QStringLiteral("keys"))));
 }
 
 QString title(const QString &qml)
@@ -276,14 +282,16 @@ bool read(const QByteArray &bytes, Package *out, QString *why)
         return l;
     };
     // What it says and what its code asks for, both: the card shows all it would be allowed
-    const Lists said = clean(strings("reads"), strings("online"));
+    const Lists said = clean(strings("reads"), strings("online"), strings("keys"));
     const Lists asked = scan(source);
-    QStringList reads = said.reads, online = said.online;
+    QStringList reads = said.reads, online = said.online, keys = said.keys;
     addUnique(reads, asked.reads);
     addUnique(online, asked.online);
-    const Lists both = clean(reads, online);
+    addUnique(keys, asked.keys);
+    const Lists both = clean(reads, online, keys);
     p.reads = both.reads;
     p.online = both.online;
+    p.keys = both.keys;
     *out = p;
     return true;
 }
@@ -356,6 +364,8 @@ QByteArray pack(const QString &dir, QString *why)
                   {QStringLiteral("reads"), QJsonArray::fromStringList(l.reads)},
                   {QStringLiteral("online"), QJsonArray::fromStringList(l.online)},
                   {QStringLiteral("files"), files}};
+    // (the keys it asks for, never a key: the person's own stays in their keyring)
+    if (!l.keys.isEmpty()) o.insert(QStringLiteral("keys"), QJsonArray::fromStringList(l.keys));
     const QByteArray out = QJsonDocument(o).toJson(QJsonDocument::Indented);
     if (out.size() > MaxFileBytes) return no("A widget file can be at most 4 MB.");
     return out;

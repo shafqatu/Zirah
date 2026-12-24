@@ -42,6 +42,8 @@ Window {
     readonly property var earbudCards: EarbudCards.cards.filter(c => !(c.kind === "low" && (Notifications.quiet || (Shell.privacy || {}).mic === true)))
     // The camera's questions and Wi-Fi codes from Zirah Camera (CameraCard.qml, cameraguard.h)
     readonly property var cameraCards: CameraGuard.cards
+    // A sign-in sent into the Linux box that asked for it (BoxLinkCard.qml, signins.h)
+    readonly property var boxLinkCards: SignIns.cards.filter(c => c.kind === "sent")
     // The helper's warning (Warnings, warnings.h): one at a time. While the clock's
     // panel is open it's listed there, except the battery's last ones; while he shows
     // someone around (Guide.busy) the others wait too
@@ -70,7 +72,7 @@ Window {
     property int menuFor: 0
     // (pictures of the shell: the first banner's menu open; main.cpp)
     function pictureMenu() { if (banners.length > 0) menuFor = banners[0].id }
-    readonly property bool hasCards: list.length > 0 || banners.length > 0 || nearbyCards.length > 0 || printCards.length > 0 || phoneCards.length > 0 || earbudCards.length > 0 || cameraCards.length > 0 || hasWarning || hasWeekly || hasOffer || hasUndo
+    readonly property bool hasCards: list.length > 0 || banners.length > 0 || nearbyCards.length > 0 || printCards.length > 0 || phoneCards.length > 0 || earbudCards.length > 0 || cameraCards.length > 0 || boxLinkCards.length > 0 || hasWarning || hasWeekly || hasOffer || hasUndo
     Presence { id: presence; window: win; shown: win.hasCards }
     function updateInput() {
         if (!hasCards) Layer.setInputRect(win, 0, 0, 1, 1)
@@ -94,6 +96,7 @@ Window {
     onPhoneCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
     onEarbudCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
     onCameraCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
+    onBoxLinkCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
     onHasWarningChanged: { Qt.callLater(updateInput); repaint.kick() }
 
     Repainter { id: repaint }
@@ -126,6 +129,8 @@ Window {
         if (q.source === "give") return qsTr("Give “%1” to %2?").arg(q.name || qsTr("this USB device")).arg(q.box ? "“" + q.box + "”" : qsTr("a virtual machine"))
         if (q.source === "screen") return q.can === "see" ? qsTr("Someone wants to see your screen") : qsTr("Someone wants to use your screen")
         if (q.source === "usb") {
+            // (lent: the borrower's words, the board LendDesktop)
+            if (Lend.borrower && q.kind === "storage") return qsTr("A USB stick was plugged in")
             if (q.whileLocked) return qsTr("Plugged in while the screen was locked")
             if (q.kind === "keyboard") return qsTr("A keyboard was plugged in")
             if (q.kind === "network") return qsTr("A network adapter was plugged in")
@@ -142,6 +147,7 @@ Window {
                                                     : qsTr("Say Give only if you just asked for this in Lockers")
         if (q.source === "screen") return qsTr("Remote desktop · from %1").arg(q.address)
         if (q.source === "usb") {
+            if (Lend.borrower && q.kind === "storage" && q.name) return qsTr("“%1”, a storage stick").arg(q.name)
             if (q.whileLocked) return qsTr("It was kept blocked while you were away")
             if (q.kind === "keyboard") return qsTr("It can’t type anything until you allow it")
             if (q.kind === "network") return qsTr("It can’t carry any traffic until you allow it")
@@ -167,7 +173,9 @@ Window {
         ]
         if (q.source === "usb") {
             const out = [{ k: qsTr("Device"), v: q.name || qsTr("A device that doesn’t give its name") }]
-            if (q.whileLocked) out.push({ k: qsTr("If unsure"), v: qsTr("If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.") })
+            // Lent: this lending only, never remembered, and the owner sees it afterwards
+            if (Lend.borrower) out.push({ k: qsTr("While lent"), v: qsTr("Let it in while it’s lent? Zirah asks again next time, and %1 sees it in the note.").arg(Lend.ownerFirst) })
+            else if (q.whileLocked) out.push({ k: qsTr("If unsure"), v: qsTr("If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.") })
             else if (q.kind === "keyboard") out.push({ k: qsTr("Why ask"), v: qsTr("A keyboard can type commands as if it were you. Allow it only if you just plugged it in yourself.") })
             else if (q.kind === "network") out.push({ k: qsTr("Why ask"), v: qsTr("A network adapter can reroute this computer’s traffic. Allow it only if you just plugged it in yourself.") })
             else if (q.kind === "unknown") out.push({ k: qsTr("Why ask"), v: qsTr("It doesn’t say what kind of device it is. Some network adapters and other risky devices work this way.") })
@@ -229,7 +237,9 @@ Window {
                     property string scope: "site"
                     property string duration: win.once(q) ? "quit" : "always"
                     property string network: "this"
-                    property bool remember: true
+                    // (lent: never remembered, Lend it safely)
+                    readonly property bool lent: usb && Lend.borrower
+                    property bool remember: !lent
                     // Never more than it was given: the computer's clock can be set right meanwhile
                     readonly property int secondsGiven: card.screen ? 30 : card.give ? (q.seconds || 60) : 24
                     readonly property real secondsLeft: q.deadline ? Math.min(secondsGiven, Math.max(0, q.deadline - win.now)) : -1
@@ -460,7 +470,7 @@ Window {
                         }
                         // Remember the device, or only for now
                         Row {
-                            visible: card.usb
+                            visible: card.usb && !card.lent
                             width: parent.width
                             spacing: 10
                             Text { width: 70; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Answer"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5) }
@@ -506,7 +516,7 @@ Window {
                                 id: allowButton
                                 primary: true
                                 // A long name ("python3 running backup.py") would squeeze the countdown
-                                text: card.give ? qsTr("Give") : card.changed ? (win.appName(card.q).length <= 16 ? qsTr("Allow new %1").arg(win.appName(card.q)) : qsTr("Allow the new one")) : qsTr("Allow")
+                                text: card.give ? qsTr("Give") : card.lent ? qsTr("Allow this time") : card.changed ? (win.appName(card.q).length <= 16 ? qsTr("Allow new %1").arg(win.appName(card.q)) : qsTr("Allow the new one")) : qsTr("Allow")
                                 onClicked: Security.answer(card.q.id, { verdict: "allow", scope: card.scope, duration: card.duration, network: card.network, remember: card.remember, can: card.can })
                             }
                         }
@@ -545,6 +555,17 @@ Window {
             Repeater {
                 model: win.cameraCards.slice(0, 3)
                 delegate: CameraCard {
+                    required property var modelData
+                    x: cards.width - win.narrow
+                    width: win.narrow
+                    item: modelData
+                }
+            }
+
+            // A sign-in sent into a Linux box (zirah-box-doors keeps it a few seconds)
+            Repeater {
+                model: win.boxLinkCards.slice(0, 1)
+                delegate: BoxLinkCard {
                     required property var modelData
                     x: cards.width - win.narrow
                     width: win.narrow

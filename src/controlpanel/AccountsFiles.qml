@@ -338,9 +338,10 @@ NetSheet {
         }
     }
 
-    // ---- before release: no registration yet
+    // ---- before release: no registration yet (registration holds the problem;
+    // empty once Zirah's app is registered with the service)
     Rectangle {
-        visible: sheet.oauth
+        visible: sheet.oauth && sheet.registration !== ""
         width: parent.width
         height: regText.implicitHeight + 22
         radius: sheet.c.radius

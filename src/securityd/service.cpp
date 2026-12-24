@@ -156,6 +156,8 @@ QString whyOf(const QString &rule, const QString &action)
     if (const QLatin1String pre("000-zirah-list-"); rule.startsWith(pre)) return QStringLiteral("list:") + rule.mid(pre.size());
     // The cloud engine's walls (CloudHosts): its drives' servers, nothing else
     if (rule.contains(QLatin1String("-fxclouds-"))) return QStringLiteral("clouds");
+    // A child this computer is lent to: only the sites ticked (src/lend writes these two)
+    if (rule.contains(QLatin1String("-zirah-lend-"))) return QStringLiteral("lend");
     if (rule.isEmpty()) return action == QLatin1String("allow") ? QStringLiteral("you") : QStringLiteral("noanswer");
     return QStringLiteral("you");
 }
@@ -859,19 +861,32 @@ void Service::applyLevel()
             QFile::setPermissions(kIdle, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
         }
     }
-    // Names looked up encrypted: when the network allows (Standard), or always (Strict)
+    // Names looked up encrypted: when the network allows (Standard), or always (Strict).
+    // systemd-resolved reads the file as its own user, and this service's umask is 0077, so
+    // the folder is made 0755 and the file 0644. 0.9.6 left them 0700/0600, which resolved
+    // skipped without a word (encrypted DNS stayed off), so modes are mended here too.
     const QByteArray conf = QByteArrayLiteral("# Written by Zirah's security service (Security Center's level)\n[Resolve]\nDNSOverTLS=")
                             + (strict ? "yes" : "opportunistic") + "\n";
+    const QByteArray dir = QFileInfo(kResolved).path().toLocal8Bit(), file = kResolved.toLocal8Bit();
     QFile old(kResolved);
     const QByteArray before = old.open(QIODevice::ReadOnly) ? old.readAll() : QByteArray();
+    old.close();
+    bool changed = false;
     if (before != conf) {
-        QDir().mkpath(QFileInfo(kResolved).path());
+        QDir().mkpath(QString::fromLocal8Bit(dir));
         QSaveFile f(kResolved);
         if (f.open(QIODevice::WriteOnly)) {
             f.write(conf);
-            if (f.commit()) QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("try-reload-or-restart"), QStringLiteral("systemd-resolved.service")});
+            changed = f.commit();
         }
     }
+    const auto readable = [&changed](const QByteArray &path, mode_t mode) {
+        struct stat st;
+        if (::stat(path.constData(), &st) == 0 && (st.st_mode & 07777) != mode && ::chmod(path.constData(), mode) == 0) changed = true;
+    };
+    readable(dir, 0755);
+    readable(file, 0644);
+    if (changed) QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("try-reload-or-restart"), QStringLiteral("systemd-resolved.service")});
 }
 
 void Service::applyBlocklists()
@@ -2397,7 +2412,12 @@ void Service::AnswerUsb(uint device, bool allow, bool remember)
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the person at the computer can answer this."));
         return;
     }
-    authorize(QStringLiteral("org.zirah.security.answer"), [device, allow, remember] {
+    // Someone this computer is lent to (src/lend: uids 59000–59099) answers
+    // for that lending only: never remembered, and blocked again when the
+    // owner takes it back
+    const uint who = callerUid();
+    const bool keep = remember && !(who >= 59000 && who <= 59099);
+    authorize(QStringLiteral("org.zirah.security.answer"), [device, allow, remember = keep] {
         // USBGuard's targets: 0 allow, 1 block (as the shell's own call did)
         QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.usbguard1"), QStringLiteral("/org/usbguard1/Devices"),
                                                         QStringLiteral("org.usbguard.Devices1"), QStringLiteral("applyDevicePolicy"));

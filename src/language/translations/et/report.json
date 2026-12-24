@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 vähem kui eelmisel nädalal",
  "%1 listened to the microphone for the first time": "%1 kuulas mikrofoni esimest korda",
  "%1 more than last week@@data on a disk": "%1 rohkem kui eelmisel nädalal",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%2 lubas neist %1 ainult selle laenamise ajaks",
  "%1 sent@@data": "Saadetud: %1",
  "%1 stopped by itself %Ln times": [
   "%1 peatus ise %Ln kord",
@@ -24,7 +25,7 @@
  "%1 went online@@how much data": "%1 võrgus",
  "%1 · once a week@@Week 52 · …": "%1 · kord nädalas",
  "%1 · only on Mondays@@Week 52 · …": "%1 · ainult esmaspäeviti",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 – Küsi Professorilt",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 – Nädalaaruanne",
  "%1, %2, since %3@@a company; in a country; a day": "%1, %2, alates %3",
  "%1, in %Ln countries@@data": [
   "%1, %Ln riigis",
@@ -33,6 +34,7 @@
  "%1, in 1 country@@data": "%1, 1 riigis",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, alates %2.",
  "%1, since %2@@a company; a day": "%1, alates %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Arst näitab igaüht ühe parandusega.",
  "%Ln ad and tracking companies": [
   "%Ln reklaami- ja jälgimisettevõte",
   "%Ln reklaami- ja jälgimisettevõtet"
@@ -61,6 +63,10 @@
   "%Ln päev 7-st",
   "%Ln päeva 7-st"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "Laenamise ajal ühendati %Ln seade",
+  "Laenamise ajal ühendati %Ln seadet"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln uus koht",
   "%Ln uut kohta"
@@ -73,9 +79,17 @@
   "%Ln teistest pole teada.",
   "%Ln teistest pole teada."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "Avati %Ln teie fail. Kokkuvõte ütleb, milline.",
+  "Avati %Ln teie faili. Kokkuvõte ütleb, millised."
+ ],
  "%Ln older versions kept.": [
   "%Ln varasem versioon hoitud.",
   "%Ln varasemat versiooni hoitud."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "Laenamise ajal ühendati %Ln mälupulk",
+  "Laenamise ajal ühendati %Ln mälupulka"
  ],
  "%Ln tries stopped": [
   "%Ln katse peatatud",
@@ -98,8 +112,11 @@
  "1 app was updated@@a short title": "1 rakendus uuendatud",
  "1 app went online.": "1 rakendus läks võrku.",
  "1 app went online@@a short title": "1 rakendus läks võrku",
+ "1 device was plugged in while it was lent": "Laenamise ajal ühendati 1 seade",
  "1 new place@@that an app went to": "1 uus koht",
+ "1 of your files was opened. The note says which.": "Avati 1 teie fail. Kokkuvõte ütleb, milline.",
  "1 older version kept.": "1 varasem versioon hoitud.",
+ "1 stick was plugged in while it was lent": "Laenamise ajal ühendati 1 mälupulk",
  "1 try stopped": "1 katse peatatud",
  "1 try to follow you was stopped.": "1 katse teid jälgida peatati.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Kõne rakenduses %1, %2, %3.",
@@ -113,6 +130,7 @@
  "A year of weeks": "Aasta nädalaid",
  "About week %1": "Umbes %1. nädal",
  "Adds it up": "Liidab kokku",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 lubas ainult selle laenamise ajaks",
  "An address without a name": "Aadress ilma nimeta",
  "An update on %1 didn’t start, so the version before came back.": "Rakenduse %1 uuendus ei käivitunud, seega tuli tagasi eelmine versioon.",
  "An update to Zirah didn’t start": "Zirahi uuendus ei käivitunud",
@@ -157,6 +175,7 @@
  "Four lines at the top right. The whole report if you want it.": "Neli rida paremas ülanurgas. Kogu aruanne, kui soovite.",
  "From Backup@@where a record comes from: Zirah Backup": "Varundusest",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Konsoolist ja päevikust",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Rakendusest Zirah Arst, kui see on sees",
  "Good afternoon.": "Tere päevast.",
  "Good evening.": "Tere õhtust.",
  "Good morning.": "Tere hommikust.",
@@ -181,6 +200,7 @@
  "It only helps if you ask him about the report.": "See aitab ainult siis, kui küsite temalt aruande kohta.",
  "It shows its age@@a disk": "See näitab vanuse märke",
  "It still works. Its page says what was found.": "See töötab veel. Selle lehel on kirjas, mis leiti.",
+ "It wasn’t let in@@a USB stick": "Seda ei lastud sisse",
  "It went to %Ln a day, until %1.@@places, a day": [
   "See läks päevas %Ln kohta kuni %1.",
   "See läks päevas %Ln kohta kuni %1."
@@ -204,6 +224,13 @@
  "Kept 30 days": "Hoitakse 30 päeva",
  "Kept 8 days": "Hoitakse 8 päeva",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Hoitakse aasta teie kodukaustas. 30 päeva pärast saitide nimed kaovad ja arvud jäävad.",
+ "Lent %Ln times: to %1.@@names": [
+  "Laenatud %Ln kord: %1.",
+  "Laenatud %Ln korda: %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Laenatud üks kord: kasutajale %1, kestus %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Laenatud üks kord: kasutajale %1, kestus %2",
+ "Lent to %1, for %2@@a name; how long": "Laenatud kasutajale %1, kestus %2",
  "Let It Through Again": "Lase uuesti läbi",
  "Let it through again@@a site that's blocked": "Lase uuesti läbi",
  "Let through@@a site": "Lase läbi",
@@ -236,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Siin ei tea keegi, kellele see kuulub, ja see sai %1.",
  "Nobody here knows whose it is.@@a place": "Siin ei tea keegi, kellele see kuulub.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Ükski neist ei olnud kunagi sees.",
+ "None of them were let in@@USB sticks": "Ühtegi neist ei lastud sisse",
  "None was stopped.@@places": "Ühtegi ei peatatud.",
  "None went anywhere unusual.@@apps": "Ükski ei läinud kuhugi ebatavalisse kohta.",
  "Not backed up on any day.": "Ühelgi päeval varundamata.",
@@ -245,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Aruande jaoks ei loeta praegu midagi kokku. Olemasolevad nädalad jäävad, kuni need saavad aasta vanaks.",
  "Nothing leaves": "Midagi ei lahku arvutist",
  "Nothing new, nothing odd, nothing to do.": "Midagi uut, midagi kummalist, midagi teha.",
+ "Nothing of yours was reached.": "Teie asjadeni ei jõutud.",
  "Nothing stopped": "Midagi ei peatatud",
  "Nothing stopped by itself": "Miski ei peatunud ise",
  "On %1 it didn’t work.@@the backup": "%1 see ei õnnestunud.",
@@ -280,6 +309,7 @@
  "Open Updates…": "Ava Uuendused…",
  "Open Week": "Ava nädal",
  "Open Week %1": "Ava nädal %1",
+ "Open Zirah Doctor…": "Ava Zirah Arst…",
  "Open week %1": "Ava nädal %1",
  "Personal › Notifications": "Isiklik › Teavitused",
  "Pick a week in Earlier Weeks first": "Valige esmalt nädal vaates Varasemad nädalad",
@@ -310,6 +340,7 @@
  "Site names go after 30 days. The counts stay.": "Saitide nimed kaovad 30 päeva pärast. Arvud jäävad.",
  "Sites you opened": "Saidid, mille avasite",
  "Sites you opened in a browser": "Saidid, mille avasite brauseris",
+ "Six small records on this computer, added up once a week.": "Kuus väikest kirjet selles arvutis, liidetud kord nädalas.",
  "Space, disk health, apps that stopped": "Ruum, ketta tervis, rakendused, mis peatusid",
  "Started %Ln times@@the computer": [
   "Käivitatud %Ln kord",
@@ -343,16 +374,33 @@
   "Mikrofon oli sees %Ln korda. Kaamera mitte kunagi."
  ],
  "The microphone was on once: %1.": "Mikrofon oli sees ühe korra: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Igakuine ülevaatus leidis %Ln asja, mida tasub vaadata",
+  "Igakuine ülevaatus leidis %Ln asja, mida tasub vaadata"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Igakuine ülevaatus leidis %Ln asja, mida tasub vaadata.",
+  "Igakuine ülevaatus leidis %Ln asja, mida tasub vaadata."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Igakuine ülevaatus leidis 1 asja, mida tasub vaadata",
+ "The monthly check-up found 1 thing worth a look.": "Igakuine ülevaatus leidis 1 asja, mida tasub vaadata.",
  "The next one came on %1.@@a backup": "Järgmine tehti %1.",
+ "The note has something to look at.": "Kokkuvõttes on midagi vaadata.",
  "The professor doesn’t write at the moment.": "Professor ei kirjuta praegu.",
  "The same company as the ones from before": "Sama ettevõte, mis varasematel",
  "The taller the notebook, the more went online.": "Mida kõrgem märkmik, seda rohkem läks võrku.",
  "The version before is in use": "Kasutusel on eelmine versioon",
+ "The walls stopped %Ln tries.": [
+  "Müürid peatasid %Ln katse.",
+  "Müürid peatasid %Ln katset."
+ ],
+ "The walls stopped 1 try.": "Müürid peatasid 1 katse.",
  "The week %1 first listened to the microphone@@an app": "Nädal, mil %1 kuulas esimest korda mikrofoni",
  "The week %1 first used the camera@@an app": "Nädal, mil %1 kasutas esimest korda kaamerat",
  "The week %1 kept stopping@@an app": "Nädal, mil %1 pidevalt peatus",
  "The week %1 went to new places@@an app": "Nädal, mil %1 läks uutesse kohtadesse",
  "The week an update went back": "Nädal, mil uuendus pöörati tagasi",
+ "The week of the monthly check-up": "Igakuise ülevaatuse nädal",
  "The week the backup drive stayed in the drawer": "Nädal, mil varunduskettad jäid sahtlisse",
  "The week the disk filled up": "Nädal, mil ketas sai täis",
  "The week the disk showed its age": "Nädal, mil ketas näitas vanuse märke",
@@ -373,6 +421,7 @@
  "What came, what went back": "Mis tuli, mis pöörati tagasi",
  "What changed, and if anything went back": "Mis muutus ja kas midagi pöörati tagasi",
  "What is odd about %1?@@an app": "Mis on %1 puhul kummaline?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Mida see leidis vaatamist väärivat",
  "What others on this computer did": "Mida teised selles arvutis tegid",
  "What was stopped": "Mis peatati",
  "What you wrote, typed or said": "Mida te kirjutasite, tippisite või ütlesite",
@@ -390,6 +439,7 @@
  "Your mail server": "Teie postiserver",
  "Zirah Backup isn’t set up": "Zirahi varundust pole seadistatud",
  "Zirah Backup isn’t set up.": "Zirahi varundust pole seadistatud.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Arst näitab neid, igaühel üks parandus.",
  "Zirah and %Ln apps": [
   "Zirah ja %Ln rakendus",
   "Zirah ja %Ln rakendust"

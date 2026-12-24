@@ -7,6 +7,8 @@ import Zirah.Ui
 Rectangle {
     id: button
     property var commands: null            // the window's CommandList
+    // The arrow's colour: the title bar's (TitleBar sets the top bar's while it shares its row)
+    property color ink: t.toolText
     readonly property bool open: !!commands && commands.shown
     readonly property var t: Theme.t
     readonly property var c: Theme.c
@@ -31,7 +33,7 @@ Rectangle {
         x: 25; anchors.verticalCenter: parent.verticalCenter
         size: 10; lineWidth: 3
         path: "M5 9l7 7 7-7"
-        color: button.open && button.strong ? button.t.cSelText : button.t.toolText
+        color: button.open && button.strong ? button.t.cSelText : button.ink
     }
     MouseArea {
         id: mouse

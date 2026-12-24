@@ -50,6 +50,10 @@ class SpellWatcher : public QQuickItem
     Q_PROPERTY(bool switchedOff READ switchedOff NOTIFY stateChanged)
     // The person's languages: [{code, name, state, pack}]
     Q_PROPERTY(QVariantList languages READ languages NOTIFY stateChanged)
+    // Words here no list of the person's judges (0.9.7, board SpellingPacks):
+    // {count: all of them, lang: the language most of those in the commonest
+    // letters look like ("ru"), of: how many are in those letters}, or {}
+    Q_PROPERTY(QVariantMap unchecked READ unchecked NOTIFY marksChanged)
 
 public:
     explicit SpellWatcher(QQuickItem *parent = nullptr);
@@ -77,9 +81,12 @@ public:
     bool on() const;
     bool switchedOff() const;
     QVariantList languages() const;
+    QVariantMap unchecked() const;
 
     /** The marked word at a place in the text: {start, end, word}, or {} */
     Q_INVOKABLE QVariantMap markAt(int position) const;
+    /** The word no list judges at a place in the text: {start, end, word, lang}, or {} */
+    Q_INVOKABLE QVariantMap uncheckedAt(int position) const;
     /** The next marked word from a place (round to the start again): {start, end, word, index, total}, or {} */
     Q_INVOKABLE QVariantMap next(int from) const;
     /** Where a piece of the text is, in this item */
@@ -99,6 +106,9 @@ public:
     Q_INVOKABLE void recheck();
     /** Control Panel › Language & Region, at its Spelling card (through zirah-open, which walled apps may run) */
     Q_INVOKABLE void openSettings();
+    /** Control Panel's Add a language, showing the ones Zirah can check, with
+     *  this one picked ("ru"; "" none), through zirah-open add-spelling */
+    Q_INVOKABLE void addLanguage(const QString &lang);
 
 signals:
     void targetChanged();
@@ -140,6 +150,8 @@ private:
     bool m_active = true, m_cardOpen = false, m_menuKeys = true, m_skipQuotes = false;
     QColor m_color = QColor(0xDC, 0x26, 0x26);
     QList<Word> m_bad;              // the marked words, in order
+    struct Unchecked { Word word; QString lang; };
+    QList<Unchecked> m_unchecked;   // words no list judges, and what they look like
     QList<QRectF> m_waves;          // where their waves go
     QSet<QString> m_ignored;
     // The word being written: not marked until the cursor leaves it (a move

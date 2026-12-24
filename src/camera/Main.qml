@@ -211,15 +211,17 @@ Window {
     // ---- keys ---------------------------------------------------------------------------------------
     readonly property bool typing: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
     component Key: Shortcut { enabled: !root.typing && !root.demoMode }
-    Key { sequence: "Space"; onActivated: root.run("shutter") }
-    Key { sequence: "Return"; onActivated: root.run("shutter") }
-    Key { sequence: "P"; enabled: !root.taking; onActivated: root.run("modePhoto") }
-    Key { sequence: "V"; enabled: !root.taking; onActivated: root.run("modeVideo") }
-    Key { sequence: "Q"; enabled: !root.taking; onActivated: root.run("modeQr") }
-    Key { sequence: "M"; enabled: !root.taking; onActivated: root.run("modeMirror") }
-    Key { sequence: "T"; onActivated: root.run("timer") }
-    Key { sequence: "F"; onActivated: root.run("flip") }
-    Key { sequence: "G"; onActivated: root.run("grid") }
+    // (through the command list: a key does nothing where its button is hidden or greyed,
+    // as T, F and G did in QR code mode)
+    Key { sequence: "Space"; onActivated: commands.run("shutter") }
+    Key { sequence: "Return"; onActivated: commands.run("shutter") }
+    Key { sequence: "P"; enabled: !root.taking; onActivated: commands.run("modePhoto") }
+    Key { sequence: "V"; enabled: !root.taking; onActivated: commands.run("modeVideo") }
+    Key { sequence: "Q"; enabled: !root.taking; onActivated: commands.run("modeQr") }
+    Key { sequence: "M"; enabled: !root.taking; onActivated: commands.run("modeMirror") }
+    Key { sequence: "T"; onActivated: commands.run("timer") }
+    Key { sequence: "F"; onActivated: commands.run("flip") }
+    Key { sequence: "G"; onActivated: commands.run("grid") }
     Shortcut {
         sequence: "Escape"
         onActivated: {

@@ -60,7 +60,9 @@ struct State
         const int n = snprintf(text, sizeof text, "{\"done\":%llu,\"total\":%llu,\"left\":%llu,\"finished\":%s,\"ssd\":%s,\"trimmed\":%s,\"journal\":%s}\n", done, total, left, b(finished),
                                b(ssd), b(trimmed), b(journal));
         const std::string next = std::string(kState) + ".new";
-        ::mkdir("/run/zirah", 0755);
+        // 0755 whatever this program's umask (077): when the sweep is the first to make it, the
+        // shell, Control Panel and Files must still read in it (disk.json, disk-health.json, this note)
+        if (::mkdir("/run/zirah", 0755) == 0) (void)::chmod("/run/zirah", 0755);
         const int fd = ::open(next.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
         if (fd < 0) return;
         (void)::fchmod(fd, 0644);

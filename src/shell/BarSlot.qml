@@ -4,7 +4,7 @@ import Zirah.Ui
 import Zirah.Shell
 
 // One item of the top bar that isn't a status item (those are StatusRow's,
-// barmodel.js): Start, Overview, the app's name, the keyboard, the
+// barmodel.js): Start, Overview, the keyboard, the
 // professor, the lights that come and go, and the buttons a person may put
 // on the bar (Screenshot, Clipboard, Emoji, Search, Workspaces, Show
 // desktop, Do Not Disturb). BarZones.qml places them; BarItems.qml names them.
@@ -18,9 +18,17 @@ Item {
     signal act(string action, Item from)
     readonly property var t: Theme.t
     readonly property int barH: Shell.barHeight
-    // What the bar plans its width with (TopBar.qml): the app's name counts
-    // even when the narrowest bar hides it, so the bar doesn't choose by what it chose
-    readonly property real planWidth: loader.item ? (loader.item.planWidth !== undefined ? loader.item.planWidth : loader.item.width) : 0
+    // Its width at each of the bar's levels, 0 roomy … 3 tightest, as the bar
+    // plans with them (TopBar.qml): made only of what doesn't change with the
+    // level, so the bar can't choose by what it chose. An item that looks the
+    // same at every level is as wide as it is.
+    readonly property var plan: {
+        const it = loader.item
+        if (!it) return [0, 0, 0, 0]
+        if (it.plan !== undefined) return it.plan
+        const w = it.width
+        return [w, w, w, w]
+    }
     readonly property Item lightsItem: item === "lights" && loader.item ? loader.item : null
     implicitWidth: loader.item ? loader.item.width : 0
     implicitHeight: barH
@@ -33,8 +41,6 @@ Item {
             switch (slot.item) {
             case "start": return start
             case "over": return over
-            case "app": return app
-            case "menus": return slot.arrange ? picture : menus
             case "lights": return slot.arrange ? picture : lights
             case "flag": return flag
             case "professor": return professor
@@ -50,23 +56,6 @@ Item {
         BarPicture { item: slot.item; sz: slot.sz }
     }
 
-    // The app's menus, one title each (AppMenuBar.qml, from the "every command
-    // findable" work): the bar reads only its implicit size; its clicks are its own.
-    // It may take the bar's sizes (sz) and level (at 3 the titles fold into "»").
-    Component {
-        id: menus
-        Loader {
-            id: menuBar
-            source: "AppMenuBar.qml"
-            width: item ? item.implicitWidth : 0
-            height: item ? item.implicitHeight : 0
-            onLoaded: {
-                if ("sz" in item) item.sz = Qt.binding(() => slot.sz)
-                if ("level" in item) item.level = Qt.binding(() => slot.level)
-            }
-        }
-    }
-
     // A plugin's item (src/widgets): its symbol and a few words, drawn here from
     // what the plugin said (Plugins, pluginitems.cpp); a click opens its menu
     Component {
@@ -77,6 +66,10 @@ Item {
             // (a plugin that is gone, or not there yet, keeps its place and shows nothing)
             visible: p !== null
             width: p ? implicitWidth : 0
+            // (its words go at level 3; from what never changes with the level:
+            // see plan above; 9: BarButton's ends, 6: its spacing)
+            readonly property real fullWidth: p ? plugIcon.width + (p.text !== "" ? plugWords.implicitWidth + 6 : 0) + 2 * 9 : 0
+            readonly property var plan: p ? [fullWidth, fullWidth, fullWidth, plugIcon.width + 2 * 9] : [0, 0, 0, 0]
             tip: p ? p.from : ""
             active: Shell.openPanel === "pluginmenu" && Plugins.menuFor === slot.item
             Accessible.role: Accessible.Button
@@ -87,6 +80,7 @@ Item {
                 slot.act("pluginmenu", plugButton)
             }
             PathIcon {
+                id: plugIcon
                 anchors.verticalCenter: parent.verticalCenter
                 size: Math.min(17, slot.sz.icon)
                 color: slot.t.barText
@@ -94,6 +88,7 @@ Item {
                 path: BarItems.symbolPath(plugButton.p ? plugButton.p.symbol : "puzzle")
             }
             Text {
+                id: plugWords
                 visible: plugButton.p !== null && plugButton.p.text !== "" && slot.level < 3
                 anchors.verticalCenter: parent.verticalCenter
                 // (isolated: a plugin's words never turn the bar's own around)
@@ -117,7 +112,7 @@ Item {
                 quiet: true
                 width: 34
                 onClicked: Shell.toggleLauncher()
-                // Zirah's steel badge (LauncherMark.qml): 20 px, 24 on the Large bar
+                // Zirah's round shield (LauncherMark.qml): 20 px, 24 on the Large bar
                 LauncherMark {
                     size: slot.barH >= 40 ? 24 : 20
                     hovered: launcherButton.hovered
@@ -158,30 +153,6 @@ Item {
                     PathMove { x: 2; y: 3 } PathLine { x: 9.5; y: 3 } PathLine { x: 9.5; y: 8.5 } PathLine { x: 2; y: 8.5 } PathLine { x: 2; y: 3 }
                     PathMove { x: 6.5; y: 7.5 } PathLine { x: 14; y: 7.5 } PathLine { x: 14; y: 13 } PathLine { x: 6.5; y: 13 } PathLine { x: 6.5; y: 7.5 }
                 }
-            }
-        }
-    }
-
-    // The focused app's name and its menu (AppMenu.qml)
-    Component {
-        id: app
-        BarButton {
-            id: appButton
-            readonly property bool named: Shell.focused.name !== undefined
-            // (with the name, as the bar plans: see planWidth)
-            readonly property real planWidth: named ? Math.ceil(appName.advanceWidth) + 10 + 2 * 9 + 6 : 0
-            visible: named || slot.arrange
-            width: named || slot.arrange ? implicitWidth : 0
-            // (lit for its own card, not for a menu opened from the bar's menus: AppMenuBar.qml)
-            active: Shell.openPanel === "appmenu" && AppCommands.dropMenu === "" && !AppCommands.dropWhole
-            onClicked: slot.act("appmenu", appButton)
-            TextMetrics { id: appName; text: Shell.focused.name || ""; font.family: slot.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-            Text { visible: slot.level < 3; text: Shell.focused.name || (slot.arrange ? BarItems.name("app") : ""); color: slot.t.barText; font.family: slot.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-            Shape {
-                preferredRendererType: Shape.CurveRenderer
-                width: 10; height: 10; anchors.verticalCenter: parent.verticalCenter
-                ShapePath { strokeColor: slot.t.barText; strokeWidth: 2.2; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
-                    PathMove { x: 2; y: 3.5 } PathLine { x: 5; y: 6.5 } PathLine { x: 8; y: 3.5 } }
             }
         }
     }

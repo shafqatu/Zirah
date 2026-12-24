@@ -1,5 +1,7 @@
 #include "workflowsapp.h"
 
+#include "templates.h"
+
 #include "aiclient.h"
 #include "catalog.h"
 #include "schedule.h"   // src/jobs/core: when a timed workflow runs next
@@ -7,6 +9,7 @@
 #include "trust.h"
 #include "words.h"
 
+#include <QClipboard>
 #include <QDate>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -15,7 +18,10 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
@@ -30,37 +36,60 @@ QVariantMap g_start;
 
 QString shortPathOf(const QString &p) { return wf::placeWords(p); }
 
-// A workflow's small picture for its card: boxes at their places, scaled into
-// 206 × 52, with straight joins
-QVariantMap miniOf(const wf::Flow &f)
-{
-    if (f.nodes.isEmpty()) return {};
-    double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const wf::Node &n : f.nodes) {
-        x0 = qMin(x0, n.pos.x()); y0 = qMin(y0, n.pos.y());
-        x1 = qMax(x1, n.pos.x()); y1 = qMax(y1, n.pos.y());
-    }
-    const double bw = 30, bh = 14, W = 206, H = 52;
-    const double sx = x1 > x0 ? (W - bw - 4) / (x1 - x0) : 0, sy = y1 > y0 ? (H - bh - 4) / (y1 - y0) : 0;
-    const double s = qMin(sx > 0 ? sx : 1e9, sy > 0 ? sy : 1e9);
-    const double scale = s > 1e8 ? 0 : s;
-    const double offX = (W - ((x1 - x0) * scale + bw)) / 2, offY = (H - ((y1 - y0) * scale + bh)) / 2;
-    QHash<QString, QPointF> at;
-    QVariantList boxes, lines;
-    for (const wf::Node &n : f.nodes) {
-        const QPointF p(offX + (n.pos.x() - x0) * scale, offY + (n.pos.y() - y0) * scale);
-        at.insert(n.id, p);
-        const wf::Action *a = wf::action(n.action);
-        boxes.append(QVariantMap{{"x", p.x()}, {"y", p.y()}, {"w", bw}, {"h", bh}, {"start", n.action == QLatin1String("start")}, {"hazard", a && a->advanced}});
-    }
-    for (const wf::Wire &w : f.wires) {
-        const QPointF a = at.value(w.from), b = at.value(w.to);
-        lines.append(QVariantMap{{"x1", a.x() + bw}, {"y1", a.y() + bh / 2}, {"x2", b.x()}, {"y2", b.y() + bh / 2}});
-    }
-    return {{"boxes", boxes}, {"lines", lines}};
-}
 
 wf::Node nodeAt(const QString &id, const QString &action, double x, double y, const QVariantMap &set = {}) { return {id, action, QPointF(x, y), set}; }
+
+// The sidebar's "Started by" groups a workflow's starters fall in
+QStringList starterGroupsOf(const QStringList &kinds)
+{
+    static const QList<QPair<QString, QStringList>> groups{
+        {"keys", {"shortcut", "search"}}, {"files", {"drop", "files", "folder", "arrive"}}, {"drives", {"usb", "phone"}},
+        {"network", {"wifi", "vpn", "online"}}, {"times", {"times", "login", "wake"}}, {"programs", {"terminal", "hook"}}};
+    QStringList out;
+    for (const auto &g : groups)
+        for (const QString &k : kinds)
+            if (g.second.contains(k)) { out.append(g.first); break; }
+    return out;
+}
+
+QDBusMessage agentCall(const QString &member)
+{
+    return QDBusMessage::createMethodCall(QStringLiteral("org.zirah.WorkflowsAgent"), QStringLiteral("/org/zirah/WorkflowsAgent"),
+                                          QStringLiteral("org.zirah.WorkflowsAgent1"), member);
+}
+
+QString runnerPath()
+{
+    const QByteArray env = qgetenv("ZIRAH_WORKFLOW_RUN");
+    return env.isEmpty() ? QStringLiteral("/usr/libexec/zirah-workflow-run") : QString::fromLocal8Bit(env);
+}
+
+// A workflow's boxes in the order things go through them: from the start
+// along the wires, then top to bottom
+QList<const wf::Node *> inOrder(const wf::Flow &f)
+{
+    QHash<QString, int> depth;
+    if (const wf::Node *st = f.start()) depth.insert(st->id, 0);
+    for (int round = 0; round < f.nodes.size(); ++round)
+        for (const wf::Wire &w : f.wires)
+            if (depth.contains(w.from) && depth.value(w.to, -1) < depth.value(w.from) + 1 && depth.value(w.from) < f.nodes.size()) depth.insert(w.to, depth.value(w.from) + 1);
+    QList<const wf::Node *> out;
+    for (const wf::Node &n : f.nodes) out.append(&n);
+    std::stable_sort(out.begin(), out.end(), [&](const wf::Node *a, const wf::Node *b) {
+        const int da = depth.value(a->id, 999), db = depth.value(b->id, 999);
+        return da != db ? da < db : a->pos.y() < b->pos.y();
+    });
+    return out;
+}
+
+QString fxOf(const wf::Node &n)
+{
+    const wf::Action *a = wf::action(n.action);
+    if (a)
+        for (const wf::Group &g : wf::groups())
+            if (g.id == a->group) return g.fx;
+    return {};
+}
 } // namespace
 
 namespace
@@ -113,6 +142,26 @@ WorkflowsApp::WorkflowsApp(QObject *parent) : QObject(parent)
             "steps": [{"action": "files.move", "settings": {"folder": "~/Documents/Receipts"}}, {"action": "tell.notify", "settings": {"text": "{count} filed"}}]})"));
     }
 
+    // zirah-workflows --ask ID: the question, from the agent
+    if (const QString askId = g_start.value(QStringLiteral("ask")).toString(); !askId.isEmpty()) {
+        QDBusMessage m = agentCall(QStringLiteral("Question"));
+        m << askId;
+        const QDBusMessage r = QDBusConnection::sessionBus().call(m, QDBus::Block, 5000);
+        if (r.type() == QDBusMessage::ReplyMessage)
+            m_asking = QJsonDocument::fromJson(r.arguments().value(0).toString().toUtf8()).object().toVariantMap();
+    }
+    if (m_demo.value(QStringLiteral("step")).toString() == QLatin1String("Ask me")) {
+        const QString copied = QStringLiteral(R"({"id":7,"name":"Robin Vale","roles":["admin","editor"],"since":"2026-03-14"})");
+        m_asking = {{"id", "demo"}, {"kind", "pick"}, {"title", "Clipboard tools"}, {"question", tr("What should it do with what you copied?")}, {"text", copied},
+                    {"keys", "Super+Alt+V"}};
+        m_asking.insert("options", QVariantList{
+            QVariantMap{{"value", "json"}, {"label", tr("Format JSON")}, {"sub", tr("9 lines, 2 spaces")},
+                        {"preview", QStringLiteral("{\n  \"id\": 7,\n  \"name\": \"Robin Vale\",\n  \"roles\": [\n    \"admin\",\n    \"editor\"\n  ],\n  \"since\": \"2026-03-14\"\n}")}},
+            QVariantMap{{"value", "oneline"}, {"label", tr("Make it one line")}, {"sub", tr("86 characters")}, {"preview", "{\"id\":7,\"name\":\"Robin Vale\",\"roles\":[\"admin\",\"editor\"],\"since\":\"2026-03-14\"}"}},
+            QVariantMap{{"value", "base64"}, {"label", tr("Encode as base64")}, {"sub", tr("120 characters")}, {"preview", "eyJpZCI6NywibmFtZSI6IlJvYmluIFZhbGUiLCJyb2xlcyI6WyJhZG1pbiIsImVkaXRvciJdfQ=="}},
+            QVariantMap{{"value", "uuid"}, {"label", tr("A new UUID")}, {"sub", tr("Instead of what you copied")}, {"preview", "5b0f9c2e-8d41-4a7e-b3c6-0f2d7e9a1c58"}}});
+    }
+
     startWith(g_start);
 }
 
@@ -153,11 +202,89 @@ WorkflowsApp *WorkflowsApp::create(QQmlEngine *, QJSEngine *)
 
 void WorkflowsApp::setStart(const QVariantMap &start) { g_start = start; }
 
+// A week of made-up runs for the design's pictures and the tests: each box
+// with how many went in and out, one run of the tests that failed in its box
+static bool makeSampleRuns(const QHash<QString, QString> &made)
+{
+    const QDate today = QDate::currentDate();
+    QRandomGenerator rnd(97);
+    struct Plan { const char *tpl; QList<QPair<int, int>> at; int files; };   // (days ago, minute of the day)
+    const QList<Plan> plans{
+        {"run-tests", {{0, 642}, {0, 615}, {0, 590}, {1, 1010}, {1, 905}, {2, 700}, {3, 845}, {3, 860}, {4, 990}, {5, 600}}, 3},
+        {"clipboard-tools", {{0, 631}, {0, 555}, {1, 720}, {2, 610}, {3, 1000}, {4, 640}, {5, 700}, {6, 800}}, 1},
+        {"pretty-json", {{0, 628}, {1, 830}, {2, 900}, {4, 760}}, 1},
+        {"backup-drive", {{0, 531}, {4, 545}}, 1},
+        {"phone-photos", {{1, 1140}}, 212},
+        {"receipts", {{1, 1090}, {3, 1220}}, 6},
+        {"shrink-photos", {{2, 980}, {5, 1100}}, 12},
+        {"tidy-downloads", {{3, 600}}, 41}};
+    for (const Plan &plan : plans) {
+        const QString id = made.value(QString::fromLatin1(plan.tpl));
+        wf::Flow f;
+        if (id.isEmpty() || !wf::loadFlow(id, &f)) return false;
+        QStringList starterKinds;
+        for (const wf::Starter &st : f.starters) starterKinds.append(st.kind);
+        QList<QPair<int, int>> times = plan.at;   // oldest first, as they'd be written
+        std::sort(times.begin(), times.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
+        int k = 0;
+        for (const auto &[ago, minute] : times) {
+            const QDateTime at(today.addDays(-ago), QTime(minute / 60, minute % 60, int(rnd.bounded(50))));
+            wf::RunResult r;
+            r.flowId = id;
+            r.runId = QStringLiteral("%1-%2").arg(at.toMSecsSinceEpoch()).arg(++k);
+            r.at = at.toMSecsSinceEpoch();
+            r.by = starterKinds.value(0, QStringLiteral("you"));
+            r.files = plan.files;
+            r.ok = true;
+            const bool fails = QLatin1String(plan.tpl) == QLatin1String("run-tests") && ago == 0 && minute == 642;
+            qint64 ms = 0;
+            QHash<QString, wf::NodeResult> done;   // what each box gave, along its wires
+            for (const wf::Node *n : inOrder(f)) {
+                wf::NodeResult nr;
+                nr.id = n->id;
+                const bool start = n->action == QLatin1String("start");
+                nr.in = start ? plan.files : 0;
+                for (const wf::Wire &w : f.wires) {
+                    if (w.to != n->id || !done.contains(w.from)) continue;
+                    const wf::NodeResult &from = done[w.from];
+                    nr.in += w.out == wf::kErrPort ? from.failed : w.out == 1 ? from.no : from.out;
+                }
+                if (nr.in == 0) continue;   // nothing came: it didn't run
+                nr.out = nr.in;
+                nr.ms = start ? 0 : qint64(80 + rnd.bounded(plan.files > 50 ? 4000 : 900));
+                if (n->action == QLatin1String("box.run")) {
+                    nr.ms = fails ? 14020 : 9000 + rnd.bounded(6000);
+                    QVariantMap item{{"in", wf::kindWord(QStringLiteral("files"), plan.files)}, {"out", QVariantList{}}, {"ok", !fails}, {"ms", nr.ms},
+                                     {"details", QVariantMap{{"exit", fails ? 2 : 0}}}};
+                    item.insert("log", fails ? QStringLiteral("$ make test   (box \u201cdev\u201d, ~/Linux files/dev/my-app)\npython -m pytest -q\n..F.............................          [ 66%]\n"
+                                                              "FAILED tests/test_api.py::test_signup_sends_mail\n    assert outbox.count == 1\nE   assert 0 == 1\n"
+                                                              "1 failed, 31 passed in 14.02s\nmake: *** [Makefile:8: test] Error 1")
+                                             : QStringLiteral("$ make test\npython -m pytest -q\n................................          [100%]\n32 passed in 9.81s"));
+                    if (fails) { item.insert("why", QStringLiteral("exit code 2")); item.insert("code", QStringLiteral("failed")); nr.failed = 1; nr.out = 0; }
+                    nr.items.append(item);
+                }
+                if (n->action == QLatin1String("decide.if")) { nr.out = nr.in * 2 / 3; nr.no = nr.in - nr.out; }
+                ms += nr.ms;
+                done.insert(n->id, nr);
+                r.nodes.append(nr);
+            }
+            r.ended = r.at + ms + 300;
+            if (!wf::appendRunRecord(r)) return false;
+        }
+    }
+    return true;
+}
+
 bool WorkflowsApp::makeSamples()
 {
     WorkflowsApp app;
-    for (const QString &t : {QStringLiteral("shrink"), QStringLiteral("sort"), QStringLiteral("phone"), QStringLiteral("scans")})
-        if (app.fromTemplate(t).isEmpty()) return false;
+    QHash<QString, QString> made;   // template → workflow
+    for (const char *t : {"tidy-downloads", "shrink-photos", "backup-drive", "receipts", "phone-photos", "pretty-json", "clipboard-tools", "run-tests"}) {
+        const QString id = app.fromTemplate(QString::fromLatin1(t));
+        if (id.isEmpty()) return false;
+        made.insert(QString::fromLatin1(t), id);
+    }
+    if (!makeSampleRuns(made)) return false;
     // Tidy screenshots: Fridays at 17:00, kept by Zirah Jobs
     wf::Flow tidy = wf::blankFlow(QStringLiteral("Tidy screenshots"), wf::flowIds());
     tidy.hue = QStringLiteral("#0D9488");
@@ -222,11 +349,12 @@ void WorkflowsApp::loadLibrary()
         if (res == QLatin1String("bad")) ++failed;
         if (!allowed) ++waiting;
         if (today_) ++ranToday;
-        QString starter = f.starters.isEmpty() ? QStringLiteral("Nothing starts it yet") : wf::starterTitle(f.starters.first().kind);
+        QString starter = f.starters.isEmpty() ? tr("Nothing starts it yet") : wf::starterTitle(f.starters.first().kind);
         QString starterKind = f.starters.isEmpty() ? QString() : f.starters.first().kind;
-        if (starterKind == QLatin1String("times")) starter = wf::starterLine(f.starters.first());
-        else if (starterKind == QLatin1String("folder")) starter = wf::starterLine(f.starters.first());
-        if (!allowed) starter = QStringLiteral("From %1 · not allowed yet").arg(f.origin.from.isEmpty() ? QStringLiteral("someone else") : f.origin.from);
+        if (!f.starters.isEmpty() && !wf::starterLine(f.starters.first()).isEmpty()
+            && QStringList{"times", "folder", "shortcut", "usb", "phone", "wifi", "vpn", "wake", "arrive"}.contains(starterKind))
+            starter = wf::starterLine(f.starters.first());
+        if (!allowed) starter = tr("From %1 · not allowed yet").arg(f.origin.from.isEmpty() ? tr("someone else") : f.origin.from);
         QStringList kinds;
         for (const wf::Starter &s : f.starters) kinds.append(s.kind);
         // When it runs next, for one with set times
@@ -241,26 +369,23 @@ void WorkflowsApp::loadLibrary()
             }
         }
         m_library.append(QVariantMap{{"id", id}, {"name", f.name}, {"hue", f.hue}, {"allowed", allowed}, {"res", res},
-                                     {"lastText", runs.isEmpty() ? (allowed ? QStringLiteral("Not run yet") : QStringLiteral("Not run")) : QStringLiteral("Last run ") + words::when(last.at, false)},
+                                     {"lastText", runs.isEmpty() ? (allowed ? tr("Not run yet") : tr("Not run")) : tr("Last run %1").arg(words::when(last.at, false))},
                                      {"starter", starter}, {"starterKind", starterKind}, {"starterKinds", kinds}, {"days", days}, {"count", count},
-                                     {"countText", count ? QStringLiteral("%1 %2 in 7 days").arg(count).arg(count == 1 ? QStringLiteral("run") : QStringLiteral("runs")) : QStringLiteral("No runs yet")},
-                                     {"mini", miniOf(f)}, {"hasCommands", wf::hasCommands(f)}, {"today", today_}, {"changed", f.changed}});
+                                     {"countText", count ? words::counted(QT_TRANSLATE_N_NOOP("workflows", "%n run(s) in 7 days"), count) : tr("No runs yet")},
+                                     {"mini", wf::miniOf(f)}, {"hasCommands", wf::hasCommands(f)}, {"today", today_}, {"changed", f.changed}});
     }
     std::sort(m_library.begin(), m_library.end(), [](const QVariant &a, const QVariant &b) { return a.toMap().value("changed").toLongLong() > b.toMap().value("changed").toLongLong(); });
     QVariantList bars;
     int total = 0;
     for (int i = 0; i < 7; ++i) {
         const QDate d = today.addDays(i - 6);
-        bars.append(QVariantMap{{"day", QLocale::c().dayName(d.dayOfWeek(), QLocale::ShortFormat)}, {"n", perDay.at(i)}, {"today", i == 6}});
+        bars.append(QVariantMap{{"day", QLocale().dayName(d.dayOfWeek(), QLocale::ShortFormat)}, {"n", perDay.at(i)}, {"today", i == 6}});
         total += perDay.at(i);
     }
     QVariantMap counts;
     for (const QVariant &v : std::as_const(m_library)) {
         const QStringList k = v.toMap().value("starterKinds").toStringList();
-        if (k.contains(QStringLiteral("drop"))) counts["drop"] = counts.value("drop").toInt() + 1;
-        if (k.contains(QStringLiteral("files"))) counts["files"] = counts.value("files").toInt() + 1;
-        if (k.contains(QStringLiteral("folder")) || k.contains(QStringLiteral("usb"))) counts["folders"] = counts.value("folders").toInt() + 1;
-        if (k.contains(QStringLiteral("times"))) counts["times"] = counts.value("times").toInt() + 1;
+        for (const QString &g : starterGroupsOf(k)) counts[g] = counts.value(g).toInt() + 1;
     }
     m_week = {{"bars", bars}, {"total", total}, {"failed", failed}, {"waiting", waiting}, {"ranToday", ranToday}, {"count", m_library.size()}, {"next", next}, {"counts", counts}};
 }
@@ -277,17 +402,23 @@ QVariantList WorkflowsApp::library() const
         else if (m_filter == QLatin1String("look")) keep = m.value("res").toString() == QLatin1String("bad") || m.value("res").toString() == QLatin1String("view");
         else if (m_filter == QLatin1String("failed")) keep = m.value("res").toString() == QLatin1String("bad");
         else if (m_filter == QLatin1String("waiting")) keep = m.value("res").toString() == QLatin1String("view");
-        else if (m_filter == QLatin1String("drop")) keep = k.contains(QStringLiteral("drop"));
-        else if (m_filter == QLatin1String("files")) keep = k.contains(QStringLiteral("files"));
-        else if (m_filter == QLatin1String("folders")) keep = k.contains(QStringLiteral("folder")) || k.contains(QStringLiteral("usb"));
-        else if (m_filter == QLatin1String("times")) keep = k.contains(QStringLiteral("times"));
+        else keep = starterGroupsOf(k).contains(m_filter);
         if (keep) out.append(v);
     }
     return out;
 }
 
 void WorkflowsApp::setFilter(const QString &f) { if (f != m_filter) { m_filter = f; emit libraryChanged(); } }
-void WorkflowsApp::setView(const QString &v) { if (v != m_view) { m_view = v; if (v == QLatin1String("library")) { m_editor.clearTry(); refresh(); } emit viewChanged(); } }
+void WorkflowsApp::setView(const QString &v)
+{
+    if (v == m_view) return;
+    m_view = v;
+    if (v != QLatin1String("editor")) m_editor.clearTry();
+    if (v == QLatin1String("library")) refresh();
+    if (v == QLatin1String("runs")) refreshAllRuns();
+    if (v == QLatin1String("gallery")) refreshBoxes();
+    emit viewChanged();
+}
 void WorkflowsApp::clearPendingFiles() { m_pendingFiles.clear(); emit viewChanged(); }
 
 QVariantList WorkflowsApp::catalog() const { return wf::catalogForQml(); }
@@ -319,50 +450,15 @@ QString WorkflowsApp::newWorkflow(const QString &name)
     return f.id;
 }
 
-QVariantList WorkflowsApp::templates() const
-{
-    return {QVariantMap{{"id", "describe"}, {"title", "Describe it"}, {"sub", "The AI draws it"}, {"fx", "ai"}},
-            QVariantMap{{"id", "shrink"}, {"title", "Shrink photos"}, {"sub", "For email or chat"}, {"fx", "imageviewer"}},
-            QVariantMap{{"id", "sort"}, {"title", "Sort Downloads"}, {"sub", "Into folders by kind"}, {"fx", "downloads"}},
-            QVariantMap{{"id", "phone"}, {"title", "Copy phone photos"}, {"sub", "When the phone is plugged in"}, {"fx", "files"}},
-            QVariantMap{{"id", "scans"}, {"title", "Pictures into one PDF"}, {"sub", "Right-click in Files"}, {"fx", "pdf"}}};
-}
+QVariantList WorkflowsApp::templates() const { return wf::templatesForQml(); }
+QVariantList WorkflowsApp::starterChoices() const { return wf::startersForQml(); }
+QVariantList WorkflowsApp::templateGroups() const { return wf::templateGroupsForQml(); }
 
-QString WorkflowsApp::fromTemplate(const QString &t)
+QString WorkflowsApp::fromTemplate(const QString &t, const QVariantMap &answers)
 {
-    wf::Flow f;
-    if (t == QLatin1String("shrink")) {
-        f = wf::blankFlow(QStringLiteral("Shrink photos for email"), wf::flowIds());
-        f.hue = QStringLiteral("#DB2777");
-        f.nodes[0].set = {{"accepts", "pictures"}};
-        f.nodes += {nodeAt("n2", "pictures.resize", 250, 160, {{"width", 1600}}), nodeAt("n3", "decide.if", 460, 160, {{"test", "bigger"}, {"mb", 1}}),
-                    nodeAt("n4", "pictures.jpeg", 670, 20, {{"quality", 80}}), nodeAt("n5", "files.save", 880, 160, {{"folder", "~/Pictures/For email"}})};
-        f.wires = {{"n1", 0, "n2"}, {"n2", 0, "n3"}, {"n3", 0, "n4"}, {"n3", 1, "n5"}, {"n4", 0, "n5"}};
-        f.notes.append({"note1", QPointF(40, 20), 300, QStringLiteral("Work mail only takes pictures under 1 MB, so the bigger ones become JPEGs.")});
-    } else if (t == QLatin1String("sort")) {
-        f = wf::blankFlow(QStringLiteral("Sort Downloads"), wf::flowIds());
-        f.hue = QStringLiteral("#0891B2");
-        f.starters = {{"folder", {{"folder", "~/Downloads"}}}};
-        f.nodes += {nodeAt("n2", "decide.if", 250, 160, {{"test", "picture"}}), nodeAt("n3", "files.move", 460, 20, {{"folder", "~/Pictures"}}),
-                    nodeAt("n4", "decide.if", 460, 300, {{"test", "pdf"}}), nodeAt("n5", "files.move", 670, 300, {{"folder", "~/Documents"}})};
-        f.wires = {{"n1", 0, "n2"}, {"n2", 0, "n3"}, {"n2", 1, "n4"}, {"n4", 0, "n5"}};
-    } else if (t == QLatin1String("phone")) {
-        f = wf::blankFlow(QStringLiteral("Copy phone photos"), wf::flowIds());
-        f.hue = QStringLiteral("#2563EB");
-        f.starters = {{"usb", {{"label", ""}, {"folder", "DCIM"}}}};
-        f.nodes[0].set = {{"accepts", "pictures"}};
-        f.nodes += {nodeAt("n2", "files.copy", 250, 160, {{"folder", "~/Pictures/Imports"}}), nodeAt("n3", "tell.notify", 460, 160, {{"text", "{count} copied"}})};
-        f.wires = {{"n1", 0, "n2"}, {"n2", 0, "n3"}};
-    } else if (t == QLatin1String("scans")) {
-        f = wf::blankFlow(QStringLiteral("Pictures into one PDF"), wf::flowIds());
-        f.hue = QStringLiteral("#7C3AED");
-        f.starters = {{"files", {}}};
-        f.nodes[0].set = {{"accepts", "pictures"}};
-        f.nodes += {nodeAt("n2", "pdf.make", 250, 160, {{"page", "a4"}, {"pattern", "Scans {date}"}}), nodeAt("n3", "files.save", 460, 160, {{"folder", "~/Documents"}})};
-        f.wires = {{"n1", 0, "n2"}, {"n2", 0, "n3"}};
-    } else {
-        return {};
-    }
+    const wf::Template *tpl = wf::findTemplate(t);
+    if (!tpl) return {};
+    wf::Flow f = wf::templateFlow(*tpl, answers, wf::flowIds());
     wf::localFolders(f);   // ~/Dokument in Swedish
     QString err;
     if (!wf::saveAllowed(f, &err)) { emit message(err); return {}; }
@@ -466,7 +562,7 @@ QString WorkflowsApp::aiWhy() const
     const AiClient *ai = AiClient::instance();
     if (!ai->present()) return tr("The AI Assistant isn’t on this computer.");
     if (!ai->on()) return tr("Turn on the AI Assistant in Control Panel first.");
-    if (ai->status().value(QStringLiteral("model")).toString().isEmpty()) return tr("Choose a model in Control Panel › AI Assistant first.");
+    if (ai->status().value(QStringLiteral("model")).toString().isEmpty()) return tr("Choose a model in Control Panel › Professor first.");
     return {};
 }
 
@@ -485,7 +581,7 @@ void WorkflowsApp::describe(const QString &text)
         }
     const QString prompt = QStringLiteral(
         "Turn this into a Zirah workflow: \"%1\"\n\n"
-        "Reply with JSON only, like {\"name\": \"…\", \"starter\": \"drop|files|folder|usb|login\", \"folder\": \"~/Downloads\", "
+        "Reply with JSON only, like {\"name\": \"…\", \"starter\": \"drop|files|folder|usb|phone|login|wake|online|arrive|search|terminal\", \"folder\": \"~/Downloads\", "
         "\"takes\": \"files|pictures|pdf\", \"steps\": [{\"action\": \"…\", \"settings\": {…}}]}. "
         "Steps run one after another. Use only these actions:\n%2").arg(m_asked, acts.join(u'\n'));
     m_described.clear();
@@ -513,7 +609,9 @@ void WorkflowsApp::makeDescribed(const QString &answer)
         return;
     }
     wf::Flow f = wf::blankFlow(o.value("name").toString().left(80).isEmpty() ? QStringLiteral("New workflow") : o.value("name").toString().left(80), wf::flowIds());
-    static const QStringList okStarters{"drop", "files", "folder", "usb", "login"};
+    // Starters that need nothing more than a folder (a shortcut's keys, a
+    // time, a network or a web hook are the person's to set, on the sheet)
+    static const QStringList okStarters{"drop", "files", "folder", "usb", "phone", "login", "wake", "online", "arrive", "search", "terminal"};
     const QString starter = o.value("starter").toString();
     if (okStarters.contains(starter)) {
         QVariantMap set;
@@ -558,7 +656,7 @@ void WorkflowsApp::makeDescribed(const QString &answer)
         checks.append(QVariantMap{{"text", m.value("text").toString() + u'.'}, {"tone", m.value("tone")}});
     }
     checks.append(QVariantMap{{"text", tr("Nothing leaves this computer.")}, {"tone", "ok"}});
-    if (skipped) checks.append(QVariantMap{{"text", tr("%n step(s) the AI gave didn’t fit and were left out.", nullptr, skipped)}, {"tone", "warn"}});
+    if (skipped) checks.append(QVariantMap{{"text", words::counted(QT_TRANSLATE_N_NOOP("workflows", "%n step(s) the AI gave didn’t fit and were left out."), skipped)}, {"tone", "warn"}});
     if (f.nodes.size() < 2) {
         m_described = {{"ok", false}, {"why", tr("The AI didn’t give steps Zirah can use. Try saying it another way.")}};
     } else {
@@ -582,4 +680,270 @@ QString WorkflowsApp::useDescribed()
     refresh();
     if (open(f.id)) m_editor.tidy();
     return f.id;
+}
+
+// ---- the Runs page ---------------------------------------------------------------------------------
+// Every workflow's runs of the last 7 days: the week as stacked bars (the five
+// busiest workflows in their colours), then each run with what started it, how
+// long it took and how far it got, box by box.
+
+namespace
+{
+// How each box of a run did, in the workflow's order: ok | bad | part | none
+QVariantList stepsOf(const wf::Flow &f, const wf::RunResult &r)
+{
+    QHash<QString, wf::NodeResult> by;
+    for (const wf::NodeResult &n : r.nodes) by.insert(n.id, n);
+    QVariantList out;
+    for (const wf::Node *n : inOrder(f)) {
+        if (out.size() >= 8) break;
+        const bool start = n->action == QLatin1String("start");
+        if (!by.contains(n->id)) { out.append(QStringLiteral("none")); continue; }
+        const wf::NodeResult nr = by.value(n->id);
+        if (!nr.error.isEmpty() && nr.out == 0) out.append(QStringLiteral("bad"));
+        else if (!nr.error.isEmpty() || nr.failed > 0) out.append(QStringLiteral("part"));
+        else if (nr.in > 0 || start) out.append(QStringLiteral("ok"));
+        else out.append(QStringLiteral("none"));
+    }
+    return out;
+}
+} // namespace
+
+void WorkflowsApp::refreshAllRuns()
+{
+    const QDate today = QDate::currentDate();
+    struct Seen { QString id, name, hue; int n = 0; };
+    QHash<QString, Seen> flows;
+    QList<QPair<qint64, QVariantMap>> rows;
+    QList<QHash<QString, int>> perDay(7);
+    QList<int> dayBad(7, 0);
+    int total = 0, failed = 0;
+    qint64 allMs = 0, slowMs = -1;
+    QString slowName;
+    for (const QString &id : wf::flowIds()) {
+        wf::Flow f;
+        if (!wf::loadFlow(id, &f)) continue;
+        for (const wf::RunResult &r : wf::runsOf(id, 400)) {
+            const QDateTime at = QDateTime::fromMSecsSinceEpoch(r.at);
+            const int ago = int(at.date().daysTo(today));
+            if (ago < 0 || ago > 6 || r.tried) continue;
+            Seen &s = flows[id];
+            s.id = id; s.name = f.name; s.hue = f.hue;
+            ++s.n;
+            ++total;
+            ++perDay[6 - ago][id];
+            const qint64 ms = qMax<qint64>(0, r.ended - r.at);
+            allMs += ms;
+            if (ms > slowMs) { slowMs = ms; slowName = f.name; }
+            int itemsFailed = 0, inAtFail = 0;
+            for (const wf::NodeResult &n : r.nodes) {
+                itemsFailed += n.failed;
+                if (n.id == r.stoppedAt || (n.failed && !inAtFail)) inAtFail = n.in;
+            }
+            QString tone = QStringLiteral("ok"), status;
+            if (!r.ok) {
+                ++failed;
+                ++dayBad[6 - ago];
+                tone = QStringLiteral("bad");
+                status = itemsFailed > 0 && inAtFail > itemsFailed ? tr("%1 of %2").arg(itemsFailed).arg(inAtFail)
+                       : tr("Didn’t finish");
+            } else if (itemsFailed > 0) {
+                // Finished, its red plugs took what didn't work (docs/design.md)
+                tone = QStringLiteral("warn");
+                status = tr("%n didn’t work", nullptr, itemsFailed);
+            } else {
+                status = r.files > 1 ? QLocale().toString(r.files) : tr("Done");
+            }
+            const wf::Node *stop = f.node(r.stoppedAt);
+            rows.append({r.at, QVariantMap{{"flow", id}, {"run", r.runId}, {"name", f.name}, {"hue", f.hue}, {"at", r.at},
+                                           {"time", ago == 0 ? QLocale().toString(at.time(), QStringLiteral("HH:mm")) : QLocale().dayName(at.date().dayOfWeek(), QLocale::ShortFormat)},
+                                           {"by", r.by}, {"byText", words::byText(r.by)}, {"took", words::shortDuration(ms)}, {"ok", r.ok}, {"tone", tone},
+                                           {"status", status}, {"why", r.why}, {"stoppedTitle", stop ? wf::boxTitle(f, *stop) : QString()},
+                                           {"steps", stepsOf(f, r)}, {"failed", itemsFailed}, {"files", r.files}}});
+        }
+    }
+    std::sort(rows.begin(), rows.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+    QList<Seen> busiest = flows.values();
+    std::sort(busiest.begin(), busiest.end(), [](const Seen &a, const Seen &b) { return a.n != b.n ? a.n > b.n : a.name < b.name; });
+    busiest = busiest.mid(0, 5);
+    // Each in its own colour on the chart: one that shares its colour with a
+    // busier one (workflows from one Gallery group do) takes the next free one
+    {
+        static const QStringList spare{"#0F766E", "#2563EB", "#DB2777", "#7C3AED", "#EA580C", "#0891B2", "#65A30D", "#B45309"};
+        QStringList used;
+        QHash<QString, QString> chartHue;
+        for (Seen &s : busiest) {
+            if (s.hue.isEmpty() || used.contains(s.hue, Qt::CaseInsensitive))
+                for (const QString &h : spare)
+                    if (!used.contains(h, Qt::CaseInsensitive)) { s.hue = h; break; }
+            used.append(s.hue);
+            chartHue.insert(s.id, s.hue);
+        }
+        for (auto &r : rows)
+            if (const QString h = chartHue.value(r.second.value(QStringLiteral("flow")).toString()); !h.isEmpty()) r.second.insert(QStringLiteral("hue"), h);
+    }
+    QVariantList legend, days, list;
+    for (const Seen &s : std::as_const(busiest)) legend.append(QVariantMap{{"name", s.name}, {"hue", s.hue}, {"n", s.n}});
+    for (int i = 0; i < 7; ++i) {
+        const QDate d = today.addDays(i - 6);
+        QVariantList parts;
+        int n = 0, rest = 0;
+        for (auto it = perDay.at(i).cbegin(); it != perDay.at(i).cend(); ++it) n += it.value();
+        rest = n;
+        for (const Seen &s : std::as_const(busiest)) {
+            const int k = perDay.at(i).value(s.id);
+            if (k) parts.append(QVariantMap{{"hue", s.hue}, {"n", k}});
+            rest -= k;
+        }
+        if (rest > 0) parts.append(QVariantMap{{"hue", "#94A3B8"}, {"n", rest}});
+        days.append(QVariantMap{{"day", QLocale().dayName(d.dayOfWeek(), QLocale::ShortFormat)}, {"n", n}, {"bad", dayBad.at(i)}, {"today", i == 6}, {"parts", parts}});
+    }
+    for (const auto &r : std::as_const(rows)) {
+        if (list.size() >= 300) break;
+        list.append(r.second);
+    }
+    m_allRuns = {{"total", total}, {"failed", failed}, {"took", words::duration(allMs)}, {"slowest", slowName}, {"days", days}, {"legend", legend}, {"runs", list}};
+    emit allRunsChanged();
+}
+
+QVariantMap WorkflowsApp::runDetail(const QString &flowId, const QString &runId) const
+{
+    wf::Flow f;
+    if (!wf::loadFlow(flowId, &f)) return {};
+    wf::RunResult run;
+    bool found = false;
+    for (const wf::RunResult &r : wf::runsOf(flowId, 400))
+        if (r.runId == runId) { run = r; found = true; break; }
+    if (!found) return {};
+    QHash<QString, wf::NodeResult> by;
+    for (const wf::NodeResult &n : run.nodes) by.insert(n.id, n);
+    QVariantList boxes;
+    QString look;
+    for (const wf::Node *n : inOrder(f)) {
+        const bool start = n->action == QLatin1String("start");
+        const bool reached = by.contains(n->id);
+        const wf::NodeResult nr = by.value(n->id);
+        const wf::Action *a = wf::action(n->action);
+        const QString tone = !reached ? QStringLiteral("none") : !nr.error.isEmpty() && nr.out == 0 ? QStringLiteral("bad")
+                           : !nr.error.isEmpty() || nr.failed > 0 ? QStringLiteral("part") : (nr.in > 0 || start) ? QStringLiteral("ok") : QStringLiteral("none");
+        QString foot;
+        if (!reached || (nr.in == 0 && !start && nr.error.isEmpty())) foot = tr("Nothing reached it");
+        else if (start) foot = wf::kindWord(wf::kindOut(f, n->id), nr.in);
+        else if (!nr.error.isEmpty() && nr.out == 0) foot = nr.error;
+        else if (nr.failed > 0) foot = tr("%1 done · %2 didn’t").arg(nr.out).arg(nr.failed);
+        else if (n->action == QLatin1String("decide.if")) foot = tr("%1 yes · %2 no").arg(nr.out).arg(nr.no);
+        else foot = tr("%1 done").arg(nr.out);
+        QString line = start ? (f.starters.isEmpty() ? QString() : wf::starterLine(f.starters.first())) : wf::summary(*n);
+        boxes.append(QVariantMap{{"id", n->id}, {"title", start && !f.starters.isEmpty() ? wf::starterTitle(f.starters.first().kind) : wf::boxTitle(f, *n)},
+                                 {"sub", line}, {"fx", fxOf(*n)}, {"isStart", start}, {"hazard", a && a->advanced}, {"starter", f.starters.isEmpty() ? QString() : f.starters.first().kind},
+                                 {"in", nr.in}, {"out", nr.out}, {"no", nr.no}, {"failed", nr.failed}, {"tries", nr.tries}, {"ms", nr.ms},
+                                 {"took", nr.ms > 0 ? words::shortDuration(nr.ms) : QString()}, {"error", nr.error}, {"code", nr.code}, {"tone", tone},
+                                 {"foot", foot}, {"items", nr.items}, {"notes", nr.notes}});
+        if (look.isEmpty() && (tone == QLatin1String("bad") || tone == QLatin1String("part")) && !nr.items.isEmpty()) look = n->id;
+    }
+    if (look.isEmpty())
+        for (const QVariant &b : std::as_const(boxes)) {
+            const QVariantMap m = b.toMap();
+            if (!m.value("isStart").toBool() && !m.value("items").toList().isEmpty()) { look = m.value("id").toString(); break; }
+        }
+    const wf::Node *stop = f.node(run.stoppedAt);
+    const bool kept = !run.keep.isEmpty() && QFileInfo(run.keep).isDir();
+    // Run again from here: what's done stays done, the rest goes again
+    QStringList done, again;
+    for (const QVariant &b : std::as_const(boxes)) {
+        const QVariantMap m = b.toMap();
+        for (const QVariant &it : m.value("items").toList()) {
+            const QVariantMap im = it.toMap();
+            (im.value("ok").toBool() ? done : again).append(im.value("in").toString());
+        }
+    }
+    return {{"flow", flowId}, {"run", run.runId}, {"name", f.name}, {"hue", f.hue}, {"when", words::when(run.at, true)}, {"ok", run.ok}, {"why", run.why},
+            {"kept", kept}, {"stoppedAt", run.stoppedAt}, {"stoppedTitle", stop ? wf::boxTitle(f, *stop) : QString()},
+            {"took", words::duration(run.ended - run.at)}, {"by", run.by}, {"byText", words::byText(run.by)}, {"files", run.files},
+            {"filesText", words::filesText(run.files)}, {"outputs", run.outputs}, {"boxes", boxes}, {"look", look}, {"texts", run.texts}, {"copied", run.copied}};
+}
+
+void WorkflowsApp::runAgain(const QString &flowId, const QString &runId)
+{
+    if (!wf::isAllowed(flowId)) { emit message(tr("It’s view only until you allow it.")); return; }
+    if (!m_demo.isEmpty()) return;
+    if (QProcess::startDetached(runnerPath(), {QStringLiteral("--again"), runId, QStringLiteral("--quiet"), flowId}))
+        emit message(tr("Running it again from where it stopped…"));
+    else
+        emit message(tr("The runner didn’t start."));
+}
+
+void WorkflowsApp::copyText(const QString &text) const
+{
+    if (QClipboard *c = QGuiApplication::clipboard()) c->setText(text);
+}
+
+QString WorkflowsApp::clipboardText() const
+{
+    const QClipboard *c = QGuiApplication::clipboard();
+    return c ? c->text() : QString();
+}
+
+QString WorkflowsApp::importText(const QString &text)
+{
+    const QByteArray bytes = text.trimmed().toUtf8();
+    QJsonParseError pe;
+    const QJsonDocument doc = QJsonDocument::fromJson(bytes, &pe);
+    if (pe.error != QJsonParseError::NoError || !doc.isObject() || bytes.size() > 2 * 1024 * 1024) {
+        emit message(tr("That isn’t a workflow."));
+        return {};
+    }
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/pasted");
+    QDir().mkpath(dir);
+    const QString path = dir + QStringLiteral("/pasted.fxflow");
+    QSaveFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) < 0 || !f.commit()) { emit message(tr("It couldn’t be read in.")); return {}; }
+    QString err;
+    const QString id = wf::importFlow(path, tr("pasted text"), &err);
+    QFile::remove(path);
+    if (id.isEmpty()) emit message(err);
+    refresh();
+    return id;
+}
+
+// Lockers' Linux boxes, for the questions and settings that name one
+void WorkflowsApp::refreshBoxes()
+{
+    if (!m_demo.isEmpty()) {
+        m_boxes = {QVariantMap{{"name", "dev"}, {"system", "Debian 13"}}, QVariantMap{{"name", "web"}, {"system", "Ubuntu 26.04"}}};
+        emit boxesChanged();
+        return;
+    }
+    if (m_boxesAsked) return;
+    m_boxesAsked = true;
+    auto *p = new QProcess(this);
+    connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus) {
+        p->deleteLater();
+        m_boxesAsked = false;
+        if (code != 0) return;
+        QVariantList boxes;
+        for (const QString &line : QString::fromUtf8(p->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts)) {
+            const QString name = line.section(u'\t', 0, 0).trimmed();
+            if (!name.isEmpty()) boxes.append(QVariantMap{{"name", name}, {"system", line.section(u'\t', 1).trimmed()}});
+        }
+        m_boxes = boxes;
+        emit boxesChanged();
+    });
+    p->start(QStringLiteral("/usr/bin/podman"), {QStringLiteral("ps"), QStringLiteral("-a"), QStringLiteral("--filter"), QStringLiteral("label=org.zirah.box=1"),
+                                                QStringLiteral("--format"), QStringLiteral("{{.Names}}\t{{index .Labels \"org.zirah.box.system\"}}")});
+}
+
+// ---- Ask me ------------------------------------------------------------------------------------------
+// A running workflow asks through the agent; the agent opens this window with
+// the question's id, and only this program may read it and answer (agent.cpp).
+
+void WorkflowsApp::answer(const QVariantMap &a)
+{
+    const QString id = m_asking.value(QStringLiteral("id")).toString();
+    if (!id.isEmpty() && m_demo.isEmpty()) {
+        QDBusMessage m = agentCall(QStringLiteral("Answer"));
+        m << id << QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(a)).toJson(QJsonDocument::Compact));
+        QDBusConnection::sessionBus().call(m, QDBus::Block, 3000);
+    }
+    emit answered();
 }

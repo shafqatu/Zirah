@@ -5,7 +5,8 @@ import Zirah.Shell
 // The lights that come and go, together as one item of the top bar (the
 // canvas board "TopBarYourWay", 21 Dec 2026): each shows only while
 // something happens. The camera and microphone, remote access, recording,
-// Cast and the screen reader always show while they are on; the others can
+// Cast, a sign-in coming back to a Linux box and the screen reader always
+// show while they are on; the others can
 // be switched off (Shell.topBar.lightsOff: music, timer, event, phone,
 // clouds, travel, once, keys).
 // A slot is never hidden, only 0 wide: the lights work out their width from
@@ -23,17 +24,26 @@ Item {
     implicitHeight: sz.cap
     readonly property var off: Shell.topBar.lightsOff || []
     function on(name) { return off.indexOf(name) < 0 }
-    // The width the bar plans with: the full one where a light has two
-    // (the bar's level must not make itself smaller, TopBar.qml)
-    readonly property real planWidth: {
-        let w = 0, n = 0
+    // The widths the bar plans with, at each of its levels (TopBar.qml), made
+    // only of what doesn't change with the level, so its choice can't feed back
+    // on itself: a light with a shorter look gives both (fullWidth, and
+    // compactWidth for level 2 and tighter; one without compactWidth is
+    // planned full width there too, too wide rather than too narrow); the
+    // others are as wide at every level. The camera's and remote access's lights are measured with the
+    // status items, at each level (TopBar.qml): only their spacing counts here.
+    readonly property var plan: {
+        const w = [0, 0, 0, 0], n = [0, 0, 0, 0]
         for (let i = 0; i < row.children.length; ++i) {
             const c = row.children[i]
-            if (!c.visible || c.width <= 0) continue
-            w += c.planWidth !== undefined ? c.planWidth : c.width
-            ++n
+            if (!c.allowed || !c.item) continue
+            const it = c.item
+            for (let l = 0; l < 4; ++l) {
+                if (it === watched) { if (watched.implicitWidth > 0) ++n[l]; continue }
+                const at = it.fullWidth === undefined ? it.width : l >= 2 && it.compactWidth !== undefined ? it.compactWidth : it.fullWidth
+                if (at > 0) { w[l] += at; ++n[l] }
+            }
         }
-        return w + Math.max(0, n - 1) * spacing
+        return w.map((x, l) => x + Math.max(0, n[l] - 1) * spacing)
     }
     // Where Just this once's and Travel's pills are, for their lists (TopBar.qml)
     readonly property Item onceItem: once.shown ? once.item : null
@@ -44,7 +54,6 @@ Item {
         property bool allowed: true
         default property Item item
         readonly property bool shown: allowed && item !== null && item.width > 0
-        readonly property real planWidth: !shown ? 0 : item.fullWidth !== undefined && item.fullWidth > 0 ? item.fullWidth : item.width
         visible: allowed && item !== null
         width: shown ? item.width + lights.spacing : 0
         height: lights.sz.cap
@@ -70,6 +79,8 @@ Item {
         Slot { ReaderLight { sz: lights.sz } }
         Slot { allowed: lights.on("music"); MediaLight { id: media; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, media) } }
         Slot { CastLight { id: cast; sz: lights.sz; onAct: (action) => lights.act(action, cast) } }
+        // A sign-in coming back to a Linux box, while its return port is open (SignInLight.qml)
+        Slot { id: signin; SignInLight { id: signinLight; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, signinLight) } }
         // Live captions listening show as the recording light's "Sound · Live
         // captions" (it records the computer's sound): no light of their own
         Slot { CaptureLight { id: capture; sz: lights.sz; pal: lights.pal; onAct: (action) => lights.act(action, capture) } }
@@ -77,5 +88,7 @@ Item {
         Slot { allowed: lights.on("phone"); PhoneLight { id: phone; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, phone) } }
         Slot { id: travel; allowed: lights.on("travel"); TravelLight { id: travelLight; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, travelLight) } }
         Slot { id: once; allowed: lights.on("once"); OnceLight { id: onceLight; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, onceLight) } }
+        // A workflow running, and how one ended (WorkflowLight.qml; always shows while it runs)
+        Slot { WorkflowLight { id: workflow; sz: lights.sz; onAct: (action) => lights.act(action, workflow) } }
     }
 }

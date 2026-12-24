@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 klo %1",
+ "%1 tomorrow": "huomenna klo %1",
+ "A PIN has 4 to 8 digits.": "PIN-koodissa on 4–8 numeroa.",
+ "First decide what happens to the things from the last lending.": "Päätä ensin, mitä edellisen lainauksen tavaroille tapahtuu.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Enempää työpöytiä ei voi säilyttää täällä. Poista yksi kohdassa Tietoturvakeskus › Lainaus.",
+ "Only a folder of yours can be shared.": "Vain oman kansiosi voi jakaa.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Vain ylläpitäjä voi sallia ajurilisäosat tai laiteohjelmistopäivitykset.",
+ "Restart the computer before lending it again.": "Käynnistä tietokone uudelleen ennen kuin lainaat sen taas.",
+ "Something in that isn’t right. Check it and try again.": "Jokin siinä ei ole oikein. Tarkista ja yritä uudelleen.",
+ "That can’t be done just now.": "Sitä ei voi tehdä juuri nyt.",
+ "That desktop is lent just now.": "Se työpöytä on juuri nyt lainassa.",
+ "That didn’t work. Your desktop is as it was.": "Se ei onnistunut. Työpöytäsi on ennallaan.",
+ "That end time has passed. Pick another.": "Se päättymisaika on jo mennyt. Valitse toinen.",
+ "That isn’t %1’s password.": "Se ei ole käyttäjän %1 salasana.",
+ "That isn’t allowed from here.": "Se ei ole sallittua täältä.",
+ "That isn’t the PIN.": "Se ei ole oikea PIN-koodi.",
+ "That isn’t the password.": "Se ei ole oikea salasana.",
+ "That kept desktop isn’t here any more.": "Sitä säilytettyä työpöytää ei ole enää täällä.",
+ "The PIN couldn’t be set.": "PIN-koodia ei voitu asettaa.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Säilytetyn työpöydän avain ei ole avainnipussasi. Aloita hänelle uusi työpöytä.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Muureja ei voitu pystyttää, joten tietokonetta ei lainattu. Työpöytäsi on ennallaan.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Hänen työpöytänsä ei käynnistynyt. Työpöytäsi on ennallaan.",
+ "Their kept desktop couldn’t be opened.": "Hänen säilytettyä työpöytäänsä ei voitu avata.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Hänen muurinsa eivät voineet palata uudelleenkäynnistyksen jälkeen, joten vain omistaja voi jatkaa.",
+ "This computer is lent already.": "Tämä tietokone on jo lainassa.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Liian monta väärää yritystä. Yritä uudelleen %n minuutin kuluttua.",
+  "Liian monta väärää yritystä. Yritä uudelleen %n minuutin kuluttua."
+ ],
+ "Your screen has to lock first. Try again.": "Näytön täytyy ensin lukittua. Yritä uudelleen.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Zirahin lainauspalvelu ei vastaa. Yritä hetken päästä uudelleen."
+}

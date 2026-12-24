@@ -150,8 +150,17 @@ void decoration_layout_t::resize(int width, int height, int pad)
     const wf::geometry_t v = {pad, pad, width - 2 * pad, height - 2 * pad};
     if (this->titlebar_size > 0)
     {
-        // Buttons first, so they win hit tests over the title bar
+        // Buttons first, so they win hit tests over the title bar; then the
+        // Window word after them (the theme draws it with the title)
         create_buttons({v.x + outline, v.y + outline}, v.width - 2 * outline);
+        if (const int ww = theme.menu_word_width(); ww > 0)
+        {
+            const int inner = v.width - 2 * outline;
+            const int wx    = desktop_right_to_left() ? inner - theme.buttons_extent() - ww : theme.buttons_extent();
+            this->layout_areas.push_back(std::make_unique<decoration_area_t>(
+                DECORATION_AREA_MENU, wf::geometry_t{v.x + outline + wx, v.y + outline, ww, titlebar_size}));
+        }
+
         this->layout_areas.push_back(std::make_unique<decoration_area_t>(
             DECORATION_AREA_TITLE, wf::geometry_t{v.x + outline, v.y + outline,
                 v.width - 2 * outline, titlebar_size}));
@@ -212,6 +221,20 @@ void decoration_layout_t::unset_hover(std::optional<wf::point_t> position)
     }
 }
 
+decoration_layout_t::action_response_t decoration_layout_t::handle_menu_click()
+{
+    auto area = find_area_at(current_input);
+    if (!current_input || !area || !((area->get_type() == DECORATION_AREA_TITLE) ||
+        (area->get_type() == DECORATION_AREA_MENU)))
+    {
+        return {DECORATION_ACTION_NONE, 0};
+    }
+
+    action_response_t r{DECORATION_ACTION_MENU, 0};
+    r.at = *current_input;
+    return r;
+}
+
 /** Handle motion event to (x, y) relative to the decoration */
 decoration_layout_t::action_response_t decoration_layout_t::handle_motion(
     int x, int y)
@@ -219,22 +242,22 @@ decoration_layout_t::action_response_t decoration_layout_t::handle_motion(
     auto previous_area = find_area_at(current_input);
     auto current_area  = find_area_at(wf::point_t{x, y});
 
-    if (previous_area == current_area)
+    // A move starts once the pointer has gone 3 px from a press on the title,
+    // as in Zirah's own title bars, so a hand that shifts during a double
+    // click still maximizes. Wherever the pointer is by then: a quick drag
+    // down from a slim title is already below it at its first step. The move
+    // takes the release, so a double click waiting for it is dropped: left
+    // set, a later click on the title toggled maximize on its own.
+    auto begin_area = is_grabbed ? find_area_at(grab_origin) : nullptr;
+    if (begin_area && (begin_area->get_type() & DECORATION_AREA_MOVE_BIT) &&
+        ((std::abs(x - grab_origin.x) > 3) || (std::abs(y - grab_origin.y) > 3)))
     {
-        // A move starts once the pointer has gone 3 px, as in Zirah's own
-        // title bars, so a hand that shifts during a double click still
-        // maximizes. The move takes the release, so a double click waiting
-        // for it is dropped: left set, a later click on the title toggled
-        // maximize on its own.
-        if (is_grabbed && current_area &&
-            (current_area->get_type() & DECORATION_AREA_MOVE_BIT) &&
-            ((std::abs(x - grab_origin.x) > 3) || (std::abs(y - grab_origin.y) > 3)))
-        {
-            is_grabbed = false;
-            double_click_at_release = false;
-            return {DECORATION_ACTION_MOVE, 0};
-        }
-    } else
+        is_grabbed = false;
+        double_click_at_release = false;
+        return {DECORATION_ACTION_MOVE, 0};
+    }
+
+    if (previous_area != current_area)
     {
         unset_hover(current_input);
         if (current_area && (current_area->get_type() == DECORATION_AREA_BUTTON))
@@ -301,6 +324,14 @@ decoration_layout_t::action_response_t decoration_layout_t::handle_press_event(
         is_grabbed = false;
         auto begin_area = find_area_at(grab_origin);
         auto end_area   = find_area_at(current_input);
+
+        if (begin_area && (begin_area->get_type() == DECORATION_AREA_MENU) && (begin_area == end_area))
+        {
+            const auto g = begin_area->get_geometry();
+            action_response_t r{DECORATION_ACTION_MENU, 0};
+            r.at = desktop_right_to_left() ? wf::point_t{g.x + g.width, g.y + g.height} : wf::point_t{g.x, g.y + g.height};
+            return r;
+        }
 
         if (begin_area && (begin_area->get_type() == DECORATION_AREA_BUTTON))
         {

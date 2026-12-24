@@ -6,7 +6,7 @@ import Zirah.Shell
 // Logging out (22 Dec 2026, the user: "O1 · Lit steel", branding first): once
 // every app has closed, the whole screen shows what shutting down and
 // restarting show (the start-up theme, zirah.script): the lit steel, the
-// shield with its name, and "Logging out…" where "Shutting down…" stands,
+// crest with its name, its field shining, and "Logging out…" where "Shutting down…" stands,
 // until the session ends and the sign-in screen comes. Its pictures are the
 // start-up screen's own; the words are drawn here, so they're in the person's
 // language. It isn't themed: it's Zirah's, like the start-up screen.
@@ -45,14 +45,18 @@ Window {
             smooth: true
             asynchronous: false
         }
-        // The shield, ZIRAH and the thin line under it
+        // The crest, ZIRAH and the thin line under it
         Image {
+            id: splash
             x: Math.round((win.width - 300) / 2); y: win.top
             width: 300; height: 300
             source: win.theme + "splash.png"
             smooth: true
             asynchronous: false
         }
+        // and over splash.png's crest (branding/splash.svg puts it at 58, 8,
+        // 184 px), the same crest with its field shining, as at start-up
+        CrestMark { x: splash.x + 58; y: splash.y + 8; size: 184 }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             y: win.top + 300 + 40

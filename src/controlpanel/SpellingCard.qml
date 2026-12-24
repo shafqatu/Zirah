@@ -11,9 +11,22 @@ import "Paint.js" as Paint
 // What it shows comes from the spelling service (src/spell) through
 // Zirah.Ui's Spelling; the switch and English's spellings are shell.json
 // prefs ("spelling.on", "spelling.english") the service follows.
+// 0.9.7 (board SpellingPacks): a pack on its way shows how far, the
+// spelling-only languages say their pack is the list alone, and "Add a
+// language for spelling…" opens Add a language at those Zirah can check.
 Card {
     id: card
     property var host
+    signal addForSpelling()
+    function mb(bytes) { return bytes >= 10e6 ? Math.round(bytes / 1e6) : (bytes / 1e6).toFixed(1) }
+    // The spelling-only languages there are packs for, by name (the add-on
+    // catalog's: none on development images; 0.9.7 holds Hebrew's and
+    // Galician's back for a legal check)
+    readonly property var spellingOnly: {
+        const names = { ru_RU: qsTr("Russian"), uk_UA: qsTr("Ukrainian"), el_GR: qsTr("Greek"), he_IL: qsTr("Hebrew"),
+                        eu_ES: qsTr("Basque"), gl_ES: qsTr("Galician"), sw_KE: qsTr("Swahili") }
+        return Object.keys(names).filter((code) => TypingSettings.spellingOnlyPack(code)).map((code) => names[code])
+    }
     padding: 16
     spacing: 10
     readonly property var t: Theme.t
@@ -22,6 +35,12 @@ Card {
     readonly property string english: Appearance.prefs["spelling.english"] || ""
     function set(key, value) { const why = ControlPanel.setPref(key, value); if (why && host) host.toast(why) }
     Component.onCompleted: { Spelling.refresh(); Spelling.loadWords() }
+    // A language added, taken away or moved: ask again. Apps let go of the
+    // spelling service after a quiet minute, so its "changed" wouldn't reach
+    // a Control Panel that has been open that long (the card kept its old
+    // languages); asking holds the line open while the service reads them
+    readonly property string languageCodes: Region.languages.map((l) => l.code).join(":")
+    onLanguageCodesChanged: Spelling.refresh()
 
     // ---- the title and the switch
     Item {
@@ -86,9 +105,13 @@ Card {
                 required property var modelData
                 readonly property string code: modelData.code
                 readonly property bool isEnglish: code.split("_")[0] === "en"
+                // Its pack: on its way (TypingSettings.packs: getting, how far), or a try that failed
+                readonly property var fetch: modelData.pack ? (TypingSettings.packs[modelData.pack] || null) : null
+                readonly property bool getting: modelData.state === "pack" && !!fetch && fetch.state === "getting"
+                readonly property bool listOnly: !!modelData.pack && TypingSettings.spellingOnlyPack(code)
                 readonly property string kind: modelData.state === "ready" || modelData.state === "apps" ? "ok" : modelData.state === "pack" ? "warn" : "none"
                 width: parent.width
-                height: Math.max(44, detail.implicitHeight + 12)
+                height: Math.max(44, detailCol.implicitHeight + 12)
                 Rectangle { width: parent.width; height: 1; color: card.c.divider }
                 Text {
                     id: name
@@ -97,22 +120,53 @@ Card {
                     text: row.modelData.name
                     color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                 }
-                Text {
-                    id: detail
+                Column {
+                    id: detailCol
                     anchors.left: name.right; anchors.leftMargin: 12
                     anchors.right: tail.left; anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
+                    spacing: 5
+                Text {
+                    id: detail
+                    width: parent.width
                     wrapMode: Text.Wrap; lineHeight: 1.15
                     color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(12)
                     text: {
                         if (row.isEnglish) return (row.modelData.list || "") === "en_US"
                             ? qsTr("Word list comes with Zirah · American spellings: color, organize")
                             : qsTr("Word list comes with Zirah · British spellings: colour, organise")
+                        if (row.getting) {
+                            const size = row.fetch.size || 0, pc = row.fetch.progress || 0
+                            const what = row.listOnly ? qsTr("Getting its spelling pack") : qsTr("Getting its language pack")
+                            return size > 0 ? qsTr("%1 · %2 of %3 MB").arg(what).arg(card.mb(size * pc / 100)).arg(card.mb(size))
+                                 : pc > 0 ? qsTr("%1 · %2%").arg(what).arg(pc) : what + "…"
+                        }
+                        if (row.modelData.state === "pack" && row.fetch && row.fetch.state === "password")
+                            return qsTr("Its pack needs an administrator’s password; Get it asks again")
+                        if (row.modelData.state === "pack" && row.fetch) return qsTr("Its pack didn’t come; Get it tries again")
                         if (row.modelData.state === "apps") return qsTr("Came with its language pack · in Zirah apps only; Office and Firefox can’t check it yet")
+                        if (row.modelData.state === "ready" && row.listOnly) return qsTr("Came with its spelling pack · Zirah apps, Office and Firefox check it")
                         if (row.modelData.state === "ready") return qsTr("Came with its language pack")
+                        if (row.modelData.state === "pack" && row.listOnly) return qsTr("Comes with its spelling pack, which isn’t on this computer yet")
                         if (row.modelData.state === "pack") return qsTr("Comes with its language pack, which isn’t on this computer yet")
                         return qsTr("No good free word list exists yet, so its words are never marked wrong.")
                     }
+                }
+                // How far (a straight bar: no spinner)
+                Rectangle {
+                    visible: row.getting
+                    width: Math.min(300, parent.width); height: 6
+                    radius: card.c.square ? 0 : 3
+                    color: card.c.mono ? "#FFFFFF" : Paint.alpha(card.c.text, card.t.dark ? 0.14 : 0.1)
+                    border.width: card.c.mono ? 1 : 0; border.color: card.c.text
+                    Rectangle {
+                        width: parent.width * Math.max(0.03, Math.min(1, (row.fetch ? row.fetch.progress || 0 : 0) / 100)); height: parent.height
+                        radius: parent.radius
+                        color: card.c.mono ? card.c.text : card.c.accent
+                    }
+                    Accessible.role: Accessible.ProgressBar
+                    Accessible.name: detail.text
+                }
                 }
                 Row {
                     id: tail
@@ -128,7 +182,7 @@ Card {
                         onPicked: (v) => card.set("spelling.english", v)
                     }
                     PushButton {
-                        visible: row.modelData.state === "pack"
+                        visible: row.modelData.state === "pack" && !row.getting
                         anchors.verticalCenter: parent.verticalCenter
                         height: 26; fontSize: 12; padding: 10
                         text: qsTr("Get it")
@@ -144,12 +198,46 @@ Card {
                         Text {
                             id: chip
                             anchors.centerIn: parent
-                            text: row.kind === "ok" ? qsTr("Ready") : row.kind === "warn" ? qsTr("Not here yet") : qsTr("No word list")
+                            text: row.kind === "ok" ? qsTr("Ready") : row.getting ? qsTr("On its way") : row.kind === "warn" ? qsTr("Not here yet") : qsTr("No word list")
                             color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
                         }
                     }
                 }
             }
+        }
+    }
+
+    // ---- the languages Zirah checks though it isn't in them (spelling-only packs)
+    Row {
+        visible: card.spellingOnly.length > 0
+        width: parent.width
+        spacing: 12
+        Rectangle {
+            id: addSpelling
+            width: addText.implicitWidth + 24; height: 28
+            radius: card.c.itemRadius
+            color: addMouse.containsMouse ? card.c.hover : "transparent"
+            border.width: 1.5; border.color: card.c.divider
+            Text { id: addText; anchors.centerIn: parent; text: "+  " + qsTr("Add a language for spelling…"); color: card.c.accent
+                   font.family: card.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium }
+            MouseArea {
+                id: addMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                enabled: !Region.busy
+                onClicked: card.addForSpelling()
+            }
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Add a language for spelling")
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - addSpelling.width - 12
+            wrapMode: Text.Wrap
+            text: qsTr("%1: checked here even though Zirah’s menus aren’t in them yet.", "%1: languages, such as Russian, Greek")
+                  .arg(card.spellingOnly.join(qsTr(", ", "between the names of languages")))
+            color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11.5)
         }
     }
 

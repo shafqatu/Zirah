@@ -35,8 +35,23 @@ var shield = "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z M8.5 12l2.5 2.5 
 var bell = "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4"
 var note = "M5 4h14v12l-4 4H5z M15 20v-4h4"
 var more = "M5 12h.01 M12 12h.01 M19 12h.01"
+var phone = "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M11 18h2"
+var sun = "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2.5v2 M12 19.5v2 M4.6 4.6l1.4 1.4 M18 18l1.4 1.4 M2.5 12h2 M19.5 12h2 M4.6 19.4L6 18 M18 6l1.4-1.4"
+var arrive = "M12 3v10 M8 9l4 4 4-4 M4 15l2 5h12l2-5"
+var hook = "M10 14l4-4 M10.6 6.6l1.6-1.6a3.5 3.5 0 0 1 5 5L15.4 11.6 M8.6 12.4L7 14a3.5 3.5 0 0 0 5 5l1.6-1.6"
+var share = "M12 15V3 M8 7l4-4 4 4 M5 11v9h14v-9"
+var box = "M4 7.5l8-4.5 8 4.5v9L12 21l-8-4.5z M4 7.5l8 4.5 8-4.5 M12 12v9"
+var ask = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.3 M12 16.8h.01"
+var stop = "M7 7h10v10H7z"
+var copy = "M9 9h11v11H9z M5 15V4h11"
+var runs = "M4 19V9 M9 19V5 M14 19v-7 M19 19v-4"
+var gallery = "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"
+var plug = "M9 3v5 M15 3v5 M6 8h12v4a6 6 0 0 1-12 0z M12 18v3"
+var vpn = "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z M9.5 11v-1.5a2.5 2.5 0 0 1 5 0V11 M8.8 11h6.4v4.5H8.8z"
 
 // A starter's icon
 function starter(kind) {
-    return ({ drop: drop, files: menu, folder: folder, usb: usb, shortcut: keyboard, times: clock, login: login, wifi: wifi, start: flow })[kind] || flow
+    return ({ drop: drop, files: menu, folder: folder, usb: usb, shortcut: keyboard, times: clock, login: login, wifi: wifi, start: flow,
+              search: search, terminal: terminal, phone: phone, vpn: vpn, online: globe, wake: sun, arrive: arrive, hook: hook,
+              you: flow, bar: flow, again: refresh })[kind] || flow
 }

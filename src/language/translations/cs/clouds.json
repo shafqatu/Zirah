@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Modul cloudových jednotek není v tomto počítači (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Služba cloudových jednotek neodpovídá.",
  "Control Panel didn’t open.": "Ovládací panely se neotevřely.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Aplikace Soubory se nemohla dočkat odpovědi Dropboxu: porty %1, %2 a %3 jsou všechny obsazené. Zavřete aplikaci, která je používá, a zkuste to znovu.",
  "Files couldn’t wait for the browser (%1).": "Soubory se nemohly dočkat prohlížeče (%1).",
  "Firefox couldn’t be started for signing in.": "Firefox se pro přihlášení nepodařilo spustit.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Najednou bylo na jedné straně smazáno mnoho souborů, proto je Soubory zatím na druhé straně nesmazaly.",

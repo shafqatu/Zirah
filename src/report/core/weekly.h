@@ -92,6 +92,7 @@ struct DaySources
     bool diary = false;                          // the locker diary answered for this day: its word replaces what it said before
     bool diaryLate = false;                      // it's there and didn't answer in time: the day is counted once more
     int starts = -1;
+    QJsonObject doctor;                          // Zirah Doctor's monthly check-up of this day: {n, titles}, {} if none
 };
 /** The day's sum. `before` is the sum made earlier on the same day, if any: what
  *  can only be read on the day itself (how full the disk is) is kept from it. */

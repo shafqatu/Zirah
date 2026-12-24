@@ -39,8 +39,10 @@ Window {
 
     // today, week, rain, warning
     property string page: "today"
+    readonly property bool sheetOpen: addSheet.visible || settingsSheet.visible
     function showPage(p) {
         if (!p) return
+        if (sheetOpen && (p === "add" || p === "settings")) return      // (not a second sheet on the first)
         if (p === "add") { addSheet.open(); return }
         if (p === "settings") { settingsSheet.open(); return }
         if (["today", "week", "rain", "warning"].includes(p)) page = p
@@ -95,7 +97,8 @@ Window {
                 { separator: true, menu: "place" },
                 { id: "removePlace", menu: "place", label: p ? qsTr("Remove %1").arg(p.name) : qsTr("Remove Place"), enabled: !!p,
                   reason: noPlace, words: qsTr("delete forget") })
-            return out
+            // Under a sheet the commands wait for it: Ctrl+N and Ctrl+, put one sheet on the other
+            return win.sheetOpen ? out.map(e => e.separator ? e : Object.assign({}, e, { enabled: false, reason: qsTr("Close the open sheet first") })) : out
         }
         onTriggered: (id) => win.run(id)
     }
@@ -116,12 +119,12 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: win.run("refresh") }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("addPlace") }
-    Shortcut { sequence: "Ctrl+,"; onActivated: win.run("preferences") }
-    Shortcut { sequence: "Ctrl+1"; onActivated: win.run("today") }
-    Shortcut { sequence: "Ctrl+2"; onActivated: win.run("week") }
-    Shortcut { sequence: "Ctrl+3"; onActivated: win.run("rain") }
+    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: commands.run("refresh") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: commands.run("addPlace") }
+    Shortcut { sequence: "Ctrl+,"; onActivated: commands.run("preferences") }
+    Shortcut { sequence: "Ctrl+1"; onActivated: commands.run("today") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: commands.run("week") }
+    Shortcut { sequence: "Ctrl+3"; onActivated: commands.run("rain") }
 
     Item {
         id: frame

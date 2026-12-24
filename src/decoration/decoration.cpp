@@ -15,6 +15,8 @@
 #include "wayfire/signal-provider.hpp"
 #include "wayfire/toplevel-view.hpp"
 #include "wayfire/toplevel.hpp"
+#include <wayfire/plugins/common/move-drag-interface.hpp>
+#include <wayfire/plugins/common/shared-core-data.hpp>
 
 // Zirah window frames. A fork of Wayfire's decoration plugin (MIT, see
 // LICENSE.wayfire): the frames follow the Zirah theme in
@@ -24,6 +26,8 @@ class wayfire_decoration : public wf::plugin_interface_t
     wf::view_matcher_t ignore_views{"zirah-decoration/ignore_views"};
     wf::option_wrapper_t<std::string> theme{"zirah-decoration/theme"};
     wf::option_wrapper_t<std::string> once_label{"zirah-decoration/once_label"};
+    // The Window word after a frame's buttons, in the person's language (the shell sets it)
+    wf::option_wrapper_t<std::string> menu_label{"zirah-decoration/menu_label"};
     wf::shared_data::ref_ptr_t<zirah_once::clients_t> once_clients;
 
     wf::signal::connection_t<wf::txn::new_transaction_signal> on_new_tx =
@@ -115,8 +119,25 @@ class wayfire_decoration : public wf::plugin_interface_t
     };
 
   public:
+    // A maximized window dragged by its title bar comes out of maximized once
+    // the pointer has gone far enough, as with Super+drag. Wayfire's move
+    // plugin did that only for its own Super+drag: a move the window asks for
+    // (this frame's title bar, or an app's own, which is every Zirah app) kept
+    // it maximized and it sprang back on release (23 Dec 2026, Files, Control
+    // Panel and Firefox alike).
+    wf::shared_data::ref_ptr_t<wf::move_drag::core_drag_t> drag;
+    wf::signal::connection_t<wf::move_drag::snap_off_signal> on_snap_off =
+        [=] (wf::move_drag::snap_off_signal*)
+    {
+        if (drag->view)
+        {
+            wf::move_drag::adjust_view_on_snap_off(drag->view);
+        }
+    };
+
     void init() override
     {
+        drag->connect(&on_snap_off);
         wf::get_core().connect(&on_view_mapped);
         wf::get_core().connect(&on_view_unmapped);
         wf::get_core().connect(&on_decoration_state_changed);
@@ -127,6 +148,19 @@ class wayfire_decoration : public wf::plugin_interface_t
         {
             update_view_decoration(view);
         }
+
+        menu_label.set_callback([=] ()
+        {
+            for (auto& view : wf::get_core().get_all_views())
+            {
+                auto toplevel = wf::toplevel_cast(view);
+                auto deco     = toplevel ? toplevel->toplevel()->get_data<wf::simple_decorator_t>() : nullptr;
+                if (deco)
+                {
+                    deco->relabel_menu();
+                }
+            }
+        });
 
         once_label.set_callback([=] ()
         {
@@ -162,6 +196,7 @@ class wayfire_decoration : public wf::plugin_interface_t
 
     void fini() override
     {
+        on_snap_off.disconnect();
         for (auto view : wf::get_core().get_all_views())
         {
             view->erase_data<wf::decor::once_popup_t>();

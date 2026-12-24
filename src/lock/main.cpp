@@ -10,6 +10,8 @@
 //                        so swayidle can let the computer sleep
 //   ZIRAH_LOCK_DEMO=waiting|missed|restart|misses ZIRAH_SNAPSHOT=/x.png zirah-lock
 //                        a picture of the lock screen for the docs, no lock
+//   ZIRAH_LOCK_DEMO=lend|lend-borrower ZIRAH_LEND_SAMPLE=/x/lend.json …
+//                        Lend it safely's faces, from a status of one's own
 #include "../capture/capture.h"
 #include "lockscreen.h"
 #include "sessionlock.h"
@@ -20,6 +22,8 @@
 #include <QGuiApplication>
 #include <QHash>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
@@ -103,6 +107,19 @@ bool gpuAccelerated()
     return false;
 }
 
+// The lent account (uids 59000–59099, src/lend/CONTRACT.md) while it's lent, and no PIN set
+bool borrowerWithoutPin()
+{
+    const uid_t uid = ::getuid();
+    if (uid < 59000 || uid > 59099) return false;
+    QFile f(QStringLiteral("/run/zirah/lend.json"));
+    if (!f.open(QIODevice::ReadOnly)) return false;
+    const QJsonObject o = QJsonDocument::fromJson(f.read(1 << 16)).object();
+    const QString state = o.value(QLatin1String("state")).toString();
+    return (state == QLatin1String("lent") || state == QLatin1String("restarted")) && o.value(QLatin1String("uid")).toInteger(-1) == qint64(uid)
+           && !o.value(QLatin1String("pin")).toBool();
+}
+
 // Tell the waiting parent (-f) that the screen is locked
 void announceLocked()
 {
@@ -135,6 +152,14 @@ int main(int argc, char *argv[])
         const passwd *pw = ::getpwuid(::getuid());
         if (pw && !std::strcmp(pw->pw_name, "zirah-guest")) return 0;
     }
+    // Lend it safely: the status is zirah-lendd's own file, never one named by
+    // whoever started this lock (a picture's sample only)
+    if (!picture) qunsetenv("ZIRAH_LEND_SAMPLE");
+    // A borrower without a PIN while it's lent: as for the guest, nothing to
+    // lock (their space is theirs; the owner's things are walled off anyway).
+    // When their time is up the lock does come up: only the owner's password
+    // goes on from there.
+    if (!picture && borrowerWithoutPin()) return 0;
 
     if (!picture) {
         // One lock at a time: if another zirah-lock holds the screen, it's locked already
@@ -228,6 +253,7 @@ int main(int argc, char *argv[])
         // Give the session back (the compositor has it before unlock() returns), and go
         qInfo("zirah-lock: giving the session back");
         lock.unlock();
+        controller.afterUnlock();
         // The keeper must not start it again, whatever happens on the way out
         if (g_doneFd >= 0) {
             (void)!::write(g_doneFd, "U", 1);

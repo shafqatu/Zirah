@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "%1 beder om mere tid",
  "%1 from %2 · text hidden": "%1 fra %2 · tekst skjult",
+ "%1 gave this computer back.": "%1 gav denne computer tilbage.",
+ "%1 lent this computer until %2.": "%1 lånte denne computer ud indtil %2.",
  "%1 notifications": "%1 notifikationer",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. De venter her, låst, indtil %3 bestemmer.",
+ "%1’s things are kept": "Ting fra %1 gemmes",
+ "%n hours": [
+  "%n time",
+  "%n timer"
+ ],
+ "%n items": [
+  "%n element",
+  "%n elementer"
+ ],
+ "+1 hour": "+1 time",
+ "+30 minutes": "+30 minutter",
  "1 notification": "1 notifikation",
  "Alarm, ringing": "Alarm, ringer",
+ "Ask %1 for more time": "Bed %1 om mere tid",
+ "Back to %1’s desktop": "Tilbage til %1s skrivebord",
  "Darkens the background behind text": "Gør baggrunden bag teksten mørkere",
+ "Give %1 more time": "Giv %1 mere tid",
+ "Give %1 more time…": "Giv %1 mere tid…",
+ "Give more time": "Giv mere tid",
+ "Given back": "Givet tilbage",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Giv den videre uden at låse op først. Det næste kort beder om din adgangskode, så kun du kan låne den ud, og kun du kan tage den tilbage.",
+ "Lend…": "Lån ud…",
+ "Lent %1 – %2 · %3": "Lånt ud %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Lånt ud til %1 · %n min. tilbage",
+  "Lånt ud til %1 · %n min. tilbage"
+ ],
+ "Lent to %1 · given back": "Lånt ud til %1 · givet tilbage",
  "Makes this screen easier to read": "Gør denne skærm lettere at læse",
  "Next way to type: %1": "Næste måde at skrive på: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Du behøver ingen adgangskode for at slumre eller stoppe en alarm. Intet andet åbner.",
+ "Only %1’s password ends the lending, or gives more time.": "Kun %1s adgangskode afslutter udlånet eller giver mere tid.",
  "Restart now? Apps that are open lose what isn’t saved.": "Genstart nu? Åbne apps mister det, der ikke er gemt.",
  "Shut Down": "Sluk",
  "Shut down now? Apps that are open lose what isn’t saved.": "Sluk nu? Åbne apps mister det, der ikke er gemt.",
  "Someone is connected from another computer: type your password.": "Nogen er forbundet fra en anden computer: skriv din adgangskode.",
+ "Starting %1’s desktop…": "Starter %1s skrivebord…",
+ "Taking it back from %1": "Tager den tilbage fra %1",
+ "That isn’t the PIN. Try again.": "Det er ikke pinkoden. Prøv igen.",
+ "Then the computer goes back to %1.": "Så går computeren tilbage til %1.",
  "Timer, ringing": "Timer, ringer",
- "Type your password to unlock": "Skriv din adgangskode for at låse op"
+ "Type your PIN to unlock": "Skriv din pinkode for at låse op",
+ "Type your password only here, on your own screen — never on %1’s": "Skriv kun din adgangskode her, på din egen skærm – aldrig på %1s",
+ "Type your password to lend this computer": "Skriv din adgangskode for at låne denne computer ud",
+ "Type your password to unlock": "Skriv din adgangskode for at låse op",
+ "Your apps are waiting, locked": "Dine apps venter, låst",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Din adgangskode låser din nøglering op igen, så din finger er ikke nok her."
 }

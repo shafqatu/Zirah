@@ -1,6 +1,7 @@
 // Tests for Mail without a mail server: MIME reading and writing, the HTML
 // cleaner, S/MIME against messages made by the openssl command line, Mail's
-// own signing and encryption, the secret file and the OAuth listener.
+// own signing and encryption, the secret file, the OAuth listener and the
+// XOAUTH2 sign-in Mail makes on IMAP itself.
 //
 //   make-samples.sh /tmp/s && zirah-mail-tests /tmp/s
 //
@@ -15,6 +16,7 @@
 #include "smime.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -31,6 +33,8 @@
 
 #include <cstdio>
 #include <cstring>
+#include <string>
+#include <vector>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -486,6 +490,19 @@ static void testOAuth()
     const QUrlQuery q(auth);
     CHECK_EQ(q.queryItemValue("code_challenge_method"), QString("S256"));
     CHECK_EQ(q.queryItemValue("client_id"), QString("test-client"));
+    CHECK_EQ(q.queryItemValue("prompt"), QString("consent"));
+    {
+        // Microsoft's page always asks which account (not the one the browser has), and asks for the id_token
+        writeAll(tmp.path() + "/oauth.conf", "[google]\nclient_id=test-client\n[microsoft]\nclient_id=test-ms\n");
+        OAuthFlow ms(oauthClient("microsoft"), "sam@msn.com");
+        QString msError;
+        CHECK(ms.start(&msError));
+        const QUrlQuery mq{QUrl(ms.authUrl())};
+        CHECK_EQ(mq.allQueryItemValues("prompt"), QStringList({"select_account"}));
+        CHECK_EQ(mq.queryItemValue("login_hint", QUrl::FullyDecoded), QString("sam@msn.com"));
+        CHECK(mq.queryItemValue("scope", QUrl::FullyDecoded).split(' ').contains("openid"));
+        ms.cancel();
+    }
     const QString redirect = q.queryItemValue("redirect_uri", QUrl::FullyDecoded);
     CHECK(redirect.startsWith("http://127.0.0.1:"));
     const QString state = q.queryItemValue("state", QUrl::FullyDecoded);
@@ -511,6 +528,186 @@ static void testOAuth()
     CHECK(got.error.contains("wasn't allowed"));
     qunsetenv("ZIRAH_MAIL_OAUTH_NO_BROWSER");
     qunsetenv("ZIRAH_MAIL_OAUTH_CONF");
+}
+
+// XOAUTH2 on IMAP as Mail's socket makes it (net.h says why), against the
+// lines Outlook's and Gmail's servers really send
+static void testImapSignIn()
+{
+    struct Script
+    {
+        std::vector<std::string> lines;
+        size_t next = 0;
+        std::string sent;
+    };
+    auto run = [](Script &s) {
+        return net::imapXOAuth2([&s] { return s.next < s.lines.size() ? s.lines[s.next++] : std::string(); },
+                                [&s](const std::string &bytes) { s.sent += bytes; }, "someone@msn.com", "tok-123");
+    };
+    const std::string answer = QByteArray("user=someone@msn.com\x01" "auth=Bearer tok-123\x01\x01").toBase64().toStdString();
+
+    // Outlook says yes
+    Script yes{{"* OK Microsoft Exchange IMAP4 service ready.", "+ ", "Z1 OK AUTHENTICATE completed."}};
+    net::ImapSignIn r = run(yes);
+    CHECK(r.tried && r.ok);
+    CHECK(yes.sent == "Z1 AUTHENTICATE XOAUTH2\r\n" + answer + "\r\n");
+
+    // Outlook says no: its own words, nothing of the token
+    Script no{{"* OK Microsoft Exchange IMAP4 service ready.", "+ ", "Z1 NO AUTHENTICATE failed."}};
+    r = run(no);
+    CHECK(r.tried && !r.ok);
+    CHECK_EQ(QString::fromStdString(r.serverWords), QString("NO AUTHENTICATE failed."));
+
+    // Gmail first says why in base64 JSON, and wants an empty line for its last word
+    const std::string why = QByteArray(R"({"status":"400","schemes":"Bearer","scope":"https://mail.google.com/"})").toBase64().toStdString();
+    Script gmail{{"* OK Gimap ready for requests", "+ ", "+ " + why, "Z1 NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)"}};
+    r = run(gmail);
+    CHECK(r.tried && !r.ok);
+    CHECK(QString::fromStdString(r.serverWords).startsWith("NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)"));
+    CHECK(QString::fromStdString(r.serverWords).contains("\"status\":\"400\""));
+    CHECK(gmail.sent == "Z1 AUTHENTICATE XOAUTH2\r\n" + answer + "\r\n\r\n");
+
+    // A new CAPABILITY list on the way doesn't matter
+    Script caps{{"* OK ready", "+ ", "* CAPABILITY IMAP4rev1 IDLE", "Z1 OK [CAPABILITY IMAP4rev1 IDLE] done"}};
+    CHECK(run(caps).ok);
+
+    // Signed in already, or going away: left for vmime, nothing sent
+    Script pre{{"* PREAUTH welcome back"}};
+    r = run(pre);
+    CHECK(!r.tried && !r.ok && pre.sent.empty());
+    CHECK(r.greeting == "* PREAUTH welcome back");
+    Script bye{{"* BYE too busy"}};
+    CHECK(!run(bye).tried);
+
+    // The server goes away halfway
+    Script gone{{"* OK ready", "+ "}};
+    r = run(gone);
+    CHECK(r.tried && !r.ok && !r.serverWords.empty());
+    for (const Script *s : {&no, &gmail, &gone}) CHECK(s->sent.find("tok-123") == std::string::npos);   // only ever in base64
+}
+
+// Only with ZIRAH_MAIL_NET_TESTS=1: a made-up token to Outlook's and Gmail's
+// servers, which refuse it (nothing is sent: signing in comes first). Mail
+// gets as far as asking, and the servers' words reach the journal.
+static QStringList g_logged;
+static void keepLog(QtMsgType, const QMessageLogContext &, const QString &m)
+{
+    g_logged << m;
+    std::fprintf(stderr, "  log: %s\n", qPrintable(m));
+}
+
+// Who Microsoft's page signed in, and who IMAP signs in as (net.h)
+static void testSignInNames()
+{
+    auto jwt = [](const QJsonObject &claims) {
+        auto b64 = [](const QByteArray &b) { return QString::fromLatin1(b.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals)); };
+        return b64(R"({"alg":"RS256","typ":"JWT"})") + "." + b64(QJsonDocument(claims).toJson(QJsonDocument::Compact)) + ".c2lnbmF0dXJl";
+    };
+    CHECK_EQ(idTokenName(jwt({{"preferred_username", "sam@outlook.com"}, {"email", "sam@msn.com"},
+                              {"tid", "9188040d-6c67-4c5b-b112-36a304b66dad"}})), QString("sam@outlook.com"));
+    CHECK_EQ(idTokenName(jwt({{"preferred_username", "+44 7700 900123"}, {"email", "sam@msn.com"}})), QString("sam@msn.com"));
+    CHECK(idTokenName(jwt({{"name", "Sam"}})).isEmpty());
+    CHECK(idTokenName("not a token").isEmpty());
+    CHECK(idTokenName(QString()).isEmpty());
+
+    Account a = preset("microsoft", "sam@msn.com");
+    a.auth = "oauth2";
+    a.username = "sam@outlook.com";   // the sign-in name first, then the address, then the first again twice
+    CHECK_EQ(net::signInTries(a).join(' '), QString("sam@outlook.com sam@msn.com sam@outlook.com sam@outlook.com"));
+    a.username = "Sam@MSN.com";
+    CHECK_EQ(net::signInTries(a).join(' '), QString("Sam@MSN.com Sam@MSN.com Sam@MSN.com"));
+    a.username.clear();
+    CHECK_EQ(net::signInTries(a).join(' '), QString("sam@msn.com sam@msn.com sam@msn.com"));
+    a.auth = "password";
+    CHECK_EQ(net::signInTries(a).join(' '), QString("sam@msn.com"));
+
+    for (const char *yes : {"a@outlook.com", "a@Outlook.de", "a@hotmail.co.uk", "a@live.com.au", "a@msn.com", "a@windowslive.com"})
+        CHECK(net::personalMicrosoft(yes));
+    for (const char *no : {"a@contoso.com", "a@gmail.com", "a@live.example.org", "a@outlookmail.com", "a@mail.outlook.example.com"})
+        CHECK(!net::personalMicrosoft(no));
+}
+
+// Against tests/standin-imap.py (an Outlook-like IMAP that opens some
+// mailboxes, as its file says), with its authority trusted: off unless
+// ZIRAH_MAIL_STANDIN_IMAP=localhost:PORT
+static void testStandIn()
+{
+    const QString at = qEnvironmentVariable("ZIRAH_MAIL_STANDIN_IMAP");
+    if (at.isEmpty()) {
+        std::printf("(the stand-in Outlook checks skipped; tests/standin-imap.py says how to run them)\n");
+        return;
+    }
+    auto account = [&](const QString &username, const QString &email) {
+        Account a = preset("microsoft", email);
+        a.auth = "oauth2";
+        a.username = username;
+        a.imap = {at.section(':', 0, 0), at.section(':', 1).toInt(), "tls"};
+        return a;
+    };
+    auto connect = [](const Account &a, qint64 *ms = nullptr) {
+        QElapsedTimer t;
+        t.start();
+        try {
+            net::Session s(a, nullptr);
+            s.setSecret("good-token");
+            const QList<net::Folder> folders = s.folders();
+            if (ms) *ms = t.elapsed();
+            return folders.isEmpty() ? QString("(no folders)") : QString();
+        } catch (const net::Error &e) {
+            if (ms) *ms = t.elapsed();
+            return e.message();
+        }
+    };
+    qint64 ms = 0;
+    CHECK_EQ(connect(account("open@outlook.com", "alias@msn.com"), &ms), QString());          // the sign-in name opens it
+    CHECK(ms < 1500);
+    CHECK_EQ(connect(account("other@outlook.com", "open@outlook.com"), &ms), QString());      // then the address
+    CHECK(ms < 1500);
+    CHECK_EQ(connect(account("flaky@outlook.com", "flaky@outlook.com"), &ms), QString());     // a moment later, once more
+    CHECK(ms >= 1900);
+    const QString personal = connect(account("never@msn.com", "never@msn.com"));
+    std::printf("  never@msn.com: %s\n", qPrintable(personal.left(90)));
+    CHECK(personal.contains("Forwarding and IMAP"));
+    CHECK(connect(account("never@contoso.com", "never@contoso.com")).contains("IT people"));
+    CHECK(connect(account("bad@outlook.com", "bad@outlook.com")).contains("Sign in again"));   // a plain no is still a no
+}
+
+static void testOAuthRefusals()
+{
+    if (qEnvironmentVariable("ZIRAH_MAIL_NET_TESTS") != "1") {
+        std::printf("(XOAUTH2 against Outlook and Gmail skipped; ZIRAH_MAIL_NET_TESTS=1 runs it)\n");
+        return;
+    }
+    const QtMessageHandler previous = qInstallMessageHandler(keepLog);
+    for (const auto &[provider, email] : {std::pair{"microsoft", "someone@msn.com"}, {"google", "someone@gmail.com"}}) {
+        Account a = preset(provider, email);
+        a.auth = "oauth2";
+        g_logged.clear();
+        bool refused = false;
+        try {
+            net::Session s(a, nullptr);
+            s.setSecret("made-up-token");
+            s.connect();
+        } catch (const net::Error &e) {
+            refused = e.needsSignIn();
+            std::printf("  %s: %s\n", qPrintable(a.imap.host), qPrintable(e.message()));
+        }
+        CHECK(refused);
+        CHECK(g_logged.join('\n').contains(a.imap.host + " refused the sign-in: NO"));
+    }
+    // Outlook's sending server, through vmime's own XOAUTH2
+    Account a = preset("microsoft", "someone@msn.com");
+    g_logged.clear();
+    bool refused = false;
+    try {
+        net::send(a, "made-up-token", a.email, {"nobody@example.invalid"}, "Subject: never sent\r\n\r\nnever sent\r\n", nullptr);
+    } catch (const net::Error &e) {
+        refused = e.needsSignIn();
+        std::printf("  %s: %s\n", qPrintable(a.smtp.host), qPrintable(e.message()));
+    }
+    CHECK(refused);
+    CHECK(g_logged.join('\n').contains("smtp.office365.com refused the sign-in: 535"));
+    qInstallMessageHandler(previous);
 }
 
 // Only with ZIRAH_MAIL_NET_TESTS=1: TLS handshakes with public servers (no
@@ -558,7 +755,11 @@ int main(int argc, char *argv[])
     testSharedAccounts();
     testKeyringSocket();
     testOAuth();
+    testImapSignIn();
+    testSignInNames();
+    testStandIn();
     testTls();
+    testOAuthRefusals();
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
 }

@@ -41,6 +41,7 @@ QString AccountSignIn::start(const QString &kind, const QString &email, const QS
     m_parts = parts;
     m_account = account;
     m_tokens.clear();
+    m_signedInAs.clear();
     m_rounds.clear();
     const bool wantsMail = parts.contains("mail");
     QStringList pimParts;
@@ -80,6 +81,7 @@ void AccountSignIn::roundDone(const mail::Tokens &t)
         return;
     }
     m_tokens << t.refresh;
+    if (m_rounds.value(m_round).contains("mail")) m_signedInAs = t.signedInAs;
     if (++m_round < m_rounds.size()) {
         emit changed();
         nextRound();
@@ -108,24 +110,29 @@ void AccountSignIn::save()
     const QString mailToken = wantsMail ? m_tokens.value(0) : QString();
     const QString pimToken = (cal || book) ? m_tokens.value(m_tokens.size() - 1) : QString();
 
+    // Mail signs in with the name Microsoft's page signed in, when it isn't the address (mail's net.h)
+    const bool otherName = wantsMail && !m_signedInAs.isEmpty() && m_signedInAs.compare(m_email, Qt::CaseInsensitive) != 0;
+    const QString signInName = otherName ? m_signedInAs : m_email;
+    const QString alsoSay = otherName ? " " + tr("Microsoft's page signed in as %1, so that's the mailbox Mail reads.").arg(m_signedInAs) : QString();
+
     auto self = QPointer<AccountSignIn>(this);
-    auto afterMail = [self, id, cal, book, pimToken](bool kept) {
+    auto afterMail = [self, id, cal, book, pimToken, alsoSay](bool kept) {
         if (!self) return;
         if (!kept) {
             self->finish(false, tr("The keyring didn’t keep Mail’s sign-in (is it locked?), so the account wasn’t added."));
             return;
         }
         if (!cal && !book) {
-            self->finish(true, tr("%1 is in Mail now.").arg(self->m_email));
+            self->finish(true, tr("%1 is in Mail now.").arg(self->m_email) + alsoSay);
             return;
         }
         QJsonObject req{{"kind", self->m_kind}, {"email", self->m_email}, {"refreshToken", pimToken}, {"calendar", cal}, {"contacts", book}};
-        self->m_pim->ask("addAccount", req, [self](const QJsonObject &r) {
+        self->m_pim->ask("addAccount", req, [self, alsoSay](const QJsonObject &r) {
             if (!self) return;
             if (r.contains("error")) self->finish(false, r.value("error").toString());
             else {
                 if (!r.value("account").toString().isEmpty()) self->m_account = r.value("account").toString();
-                self->finish(true, tr("%1 is added. Its calendars and contacts are coming in.").arg(self->m_email));
+                self->finish(true, tr("%1 is added. Its calendars and contacts are coming in.").arg(self->m_email) + alsoSay);
             }
         });
     };
@@ -135,14 +142,15 @@ void AccountSignIn::save()
     }
     // Mail's part: its token under Mail's own name, then its settings in the shared list
     const QString kind = m_kind, email = m_email;
-    std::thread([self, id, kind, email, mailToken, cal, book, afterMail] {
+    std::thread([self, id, kind, email, signInName, mailToken, cal, book, afterMail] {
         const bool ok = mail::SecretStore::instance().write(id, QStringLiteral("refresh_token"), mailToken.toUtf8());
-        QMetaObject::invokeMethod(self, [self, ok, id, kind, email, cal, book, afterMail] {
+        QMetaObject::invokeMethod(self, [self, ok, id, kind, email, signInName, cal, book, afterMail] {
             if (!self) return;
             if (!ok) { afterMail(false); return; }
             mail::Account m = mail::preset(kind, email);
             m.id = id;
             m.auth = QStringLiteral("oauth2");
+            m.username = signInName;
             const bool saved = pim::changeAccounts([&](QJsonArray &list) {
                 int at = -1;
                 for (int i = 0; i < list.size(); ++i)

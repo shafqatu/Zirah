@@ -179,7 +179,7 @@ Item {
                     id: door
                     required property var modelData
                     readonly property bool on: modelData.on
-                    readonly property string called: modelData.box === "" ? "Zirah" : modelData.box
+                    readonly property string called: modelData.box === "" ? qsTr("Zirah") : modelData.box
                     x: hero.doorX; y: modelData.at - 23
                     width: 220; height: 46; radius: Look.ir
                     color: on ? (Look.mono ? Look.paper : Look.dark ? Qt.rgba(1, 1, 1, 0.94) : "#FFFFFF") : (Look.mono ? Look.ink : Qt.rgba(1, 1, 1, 0.12))
@@ -259,7 +259,7 @@ Item {
                         delegate: Text {
                             required property string modelData
                             width: page.colW; leftPadding: page.tight ? 0 : 8; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
-                            text: modelData === "" ? "Zirah" : modelData
+                            text: modelData === "" ? qsTr("Zirah") : modelData
                             color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
                         }
                     }
@@ -298,7 +298,7 @@ Item {
                                 required property var modelData
                                 readonly property bool on: modelData.on
                                 readonly property bool has: modelData.has
-                                readonly property string called: modelData.box === "" ? "Zirah" : modelData.box
+                                readonly property string called: modelData.box === "" ? qsTr("Zirah") : modelData.box
                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                                 width: page.tight ? Math.min(page.colW, 62) : page.colW; height: 32
                                 radius: Look.square ? 0 : 16

@@ -20,6 +20,16 @@
 // stand-in stands for the first matching item. libsecret's lookup (search,
 // unlock, read) works unchanged that way, and the files never need
 // attribute hashes in the clear.
+//
+// A Lockers box's own keyring (0.9.7, "Its own keyring"): a second
+// SecretService, in box mode, on that box's own session bus (boxbuses.h).
+// There it shows one collection, the box's (Keyring::openBoxCollection),
+// under every alias; any app in that box may read what's in it once the
+// login keyring is open (the box is the wall, as programs in a box can't be
+// told apart from each other); a caller that isn't a program of that very
+// box (callers.h, "box:<name>:…") is refused everything; and nothing can be
+// locked, deleted or renamed from there. The person's own Secret Service
+// never shows a box's collection.
 #include "broker.h"
 
 #include <QDBusArgument>
@@ -30,6 +40,7 @@
 #include <QDBusVirtualObject>
 #include <QHash>
 #include <QMap>
+#include <QPointer>
 
 #include <memory>
 
@@ -56,6 +67,8 @@ class SecretService : public QDBusVirtualObject
     static inline const QString kRoot = QStringLiteral("/org/freedesktop/secrets");
 
     SecretService(Broker &broker, const QDBusConnection &bus, QObject *parent = nullptr);
+    /** Box mode: the Secret Service of the Lockers box `box`, on its own bus. */
+    SecretService(Broker &broker, const QDBusConnection &bus, const QString &box, QObject *parent = nullptr);
     ~SecretService() override;
     bool registerObject();
 
@@ -89,6 +102,36 @@ class SecretService : public QDBusVirtualObject
         StringMap attributes;
         qint64 until = 0;
     };
+
+    bool boxMode() const { return !m_box.isEmpty(); }
+    static constexpr int kBoxItemsMost = 1000;
+    static constexpr qsizetype kBoxSecretMost = 1024 * 1024;
+    static constexpr qsizetype kBoxBytesMost = 8 * 1024 * 1024;   // all of a box's keyring, as kept (base64)
+    static constexpr int kBoxWritesPerMinute = 60;
+    QString boxTooMuch(const QString &cid, qsizetype secretSize, const QString &label, const StringMap &attributes);
+    QList<qint64> m_boxWrites;
+    // A callback left with the broker (it may wait for the keyring to open, or
+    // for an answer): run only while this service is still there. A box's goes
+    // with its bus, and the broker's list of waiting callers outlives it.
+    Broker::Done guarded(Broker::Done done)
+    {
+        QPointer<SecretService> self(this);
+        return [self, done = std::move(done)](bool ok) {
+            if (self) done(ok);
+        };
+    }
+    /** The collections this Secret Service shows: the person's own (no box's), or its box's alone. */
+    bool visible(const QString &cid) const;
+    QStringList visibleIds() const;
+    /** The box's collection, made if the keyring is open ("" if it can't be yet). */
+    QString boxScope();
+    /** Its own programs only (box mode), else "" */
+    QString refusal(const Caller &c) const;
+    bool mayRead(const Caller &c, const QString &cid, const QString &iid) const;
+    void consumeOnce(const Caller &c, const QString &cid, const QString &iid);
+    /** What the broker knows a box bus's caller by: its name on that bus can be anyone's on the person's */
+    Caller forBroker(const Caller &c) const;
+    QString brokerName(const QString &busName) const;
 
     Target parse(const QString &path) const;
     QString collectionPath(const QString &cid) const;
@@ -129,6 +172,8 @@ class SecretService : public QDBusVirtualObject
     Broker &m_broker;
     Keyring &m_keyring;
     QDBusConnection m_bus;
+    QString m_box, m_scope;                      // box mode: its name, its collection's id
+    std::unique_ptr<CallerResolver> m_callers;   // box mode: who is who on its bus
     QDBusServiceWatcher m_watcher;
     QHash<QString, Session> m_sessions;
     QHash<QString, PromptObject> m_prompts;

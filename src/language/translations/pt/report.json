@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 menos do que na semana passada",
  "%1 listened to the microphone for the first time": "%1 ouviu o microfone pela primeira vez",
  "%1 more than last week@@data on a disk": "%1 mais do que na semana passada",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 com autorização de %2, só para esse empréstimo",
  "%1 sent@@data": "%1 enviado",
  "%1 stopped by itself %Ln times": [
   "%1 parou sozinho %Ln vez",
@@ -24,7 +25,7 @@
  "%1 went online@@how much data": "%1 ficou online",
  "%1 · once a week@@Week 52 · …": "%1 · uma vez por semana",
  "%1 · only on Mondays@@Week 52 · …": "%1 · só à segunda-feira",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — Perguntar ao Professor",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — Relatório semanal",
  "%1, %2, since %3@@a company; in a country; a day": "%1, %2, desde %3",
  "%1, in %Ln countries@@data": [
   "%1, em %Ln país",
@@ -33,6 +34,7 @@
  "%1, in 1 country@@data": "%1, em 1 país",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, desde %2.",
  "%1, since %2@@a company; a day": "%1, desde %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. O Zirah Doutor mostra cada uma com uma correção.",
  "%Ln ad and tracking companies": [
   "%Ln empresa de publicidade e rastreio",
   "%Ln empresas de publicidade e rastreio"
@@ -61,6 +63,10 @@
   "%Ln dia de 7",
   "%Ln dias de 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "Foi ligado %Ln dispositivo enquanto estava emprestado",
+  "Foram ligados %Ln dispositivos enquanto estava emprestado"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln lugar novo",
   "%Ln lugares novos"
@@ -73,9 +79,17 @@
   "%Ln dos outros não é conhecido.",
   "%Ln dos outros não são conhecidos."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "Foi aberto %Ln dos seus ficheiros. A nota diz qual.",
+  "Foram abertos %Ln dos seus ficheiros. A nota diz quais."
+ ],
  "%Ln older versions kept.": [
   "%Ln versão mais antiga guardada.",
   "%Ln versões mais antigas guardadas."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "Foi ligada %Ln pen enquanto estava emprestado",
+  "Foram ligadas %Ln pens enquanto estava emprestado"
  ],
  "%Ln tries stopped": [
   "%Ln tentativa impedida",
@@ -98,8 +112,11 @@
  "1 app was updated@@a short title": "1 aplicação foi atualizada",
  "1 app went online.": "1 aplicação ficou online.",
  "1 app went online@@a short title": "1 aplicação ficou online",
+ "1 device was plugged in while it was lent": "Foi ligado 1 dispositivo enquanto estava emprestado",
  "1 new place@@that an app went to": "1 lugar novo",
+ "1 of your files was opened. The note says which.": "Foi aberto 1 dos seus ficheiros. A nota diz qual.",
  "1 older version kept.": "1 versão mais antiga guardada.",
+ "1 stick was plugged in while it was lent": "Foi ligada 1 pen enquanto estava emprestado",
  "1 try stopped": "1 tentativa impedida",
  "1 try to follow you was stopped.": "1 tentativa de o seguir foi impedida.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Uma chamada em %1 em %2, %3.",
@@ -113,6 +130,7 @@
  "A year of weeks": "Um ano de semanas",
  "About week %1": "Cerca da semana %1",
  "Adds it up": "Soma",
+ "Allowed by %1 for that lending only@@the borrower's name": "Com autorização de %1, só para esse empréstimo",
  "An address without a name": "Um endereço sem nome",
  "An update on %1 didn’t start, so the version before came back.": "Uma atualização em %1 não arrancou, por isso voltou a versão anterior.",
  "An update to Zirah didn’t start": "Uma atualização do Zirah não arrancou",
@@ -157,6 +175,7 @@
  "Four lines at the top right. The whole report if you want it.": "Quatro linhas no canto superior direito. O relatório inteiro, se quiser.",
  "From Backup@@where a record comes from: Zirah Backup": "Da Cópia de segurança",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Da Consola e do diário",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Do Zirah Doutor, quando está ativado",
  "Good afternoon.": "Boa tarde.",
  "Good evening.": "Boa noite.",
  "Good morning.": "Bom dia.",
@@ -181,6 +200,7 @@
  "It only helps if you ask him about the report.": "Só ajuda se lhe perguntar sobre o relatório.",
  "It shows its age@@a disk": "Mostra a sua idade",
  "It still works. Its page says what was found.": "Ainda funciona. A página dele diz o que foi encontrado.",
+ "It wasn’t let in@@a USB stick": "Não foi autorizada",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Ia a %Ln por dia, até %1.",
   "Ia a %Ln por dia, até %1."
@@ -204,6 +224,13 @@
  "Kept 30 days": "Guardado 30 dias",
  "Kept 8 days": "Guardado 8 dias",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Guardado durante um ano, na sua pasta pessoal. Passados 30 dias os nomes dos sites desaparecem e as contagens ficam.",
+ "Lent %Ln times: to %1.@@names": [
+  "Emprestado %Ln vez: a %1.",
+  "Emprestado %Ln vezes: a %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Emprestado uma vez: a %1, durante %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Emprestado uma vez: a %1, durante %2",
+ "Lent to %1, for %2@@a name; how long": "Emprestado a %1, durante %2",
  "Let It Through Again": "Voltar a permitir",
  "Let it through again@@a site that's blocked": "Voltar a permitir",
  "Let through@@a site": "Permitido",
@@ -236,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Ninguém aqui sabe de quem é e recebeu %1.",
  "Nobody here knows whose it is.@@a place": "Ninguém aqui sabe de quem é.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Nenhum deles esteve alguma vez ligado.",
+ "None of them were let in@@USB sticks": "Nenhuma foi autorizada",
  "None was stopped.@@places": "Nenhum foi impedido.",
  "None went anywhere unusual.@@apps": "Nenhuma foi a lado nenhum fora do habitual.",
  "Not backed up on any day.": "Nenhum dia com cópia de segurança.",
@@ -245,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Já nada é contado para o relatório. As semanas que tem ficam até fazerem um ano.",
  "Nothing leaves": "Nada sai",
  "Nothing new, nothing odd, nothing to do.": "Nada de novo, nada de estranho, nada a fazer.",
+ "Nothing of yours was reached.": "Nada seu foi alcançado.",
  "Nothing stopped": "Nada foi impedido",
  "Nothing stopped by itself": "Nada parou sozinho",
  "On %1 it didn’t work.@@the backup": "Em %1 não funcionou.",
@@ -280,6 +309,7 @@
  "Open Updates…": "Abrir Atualizações…",
  "Open Week": "Abrir a semana",
  "Open Week %1": "Abrir a semana %1",
+ "Open Zirah Doctor…": "Abrir o Zirah Doutor…",
  "Open week %1": "Abrir a semana %1",
  "Personal › Notifications": "Pessoal › Notificações",
  "Pick a week in Earlier Weeks first": "Escolha primeiro uma semana em Semanas anteriores",
@@ -310,6 +340,7 @@
  "Site names go after 30 days. The counts stay.": "Os nomes dos sites desaparecem após 30 dias. As contagens ficam.",
  "Sites you opened": "Sites que abriu",
  "Sites you opened in a browser": "Sites que abriu num navegador",
+ "Six small records on this computer, added up once a week.": "Seis pequenos registos neste computador, somados uma vez por semana.",
  "Space, disk health, apps that stopped": "Espaço, saúde do disco, aplicações que pararam",
  "Started %Ln times@@the computer": [
   "Iniciado %Ln vez",
@@ -343,16 +374,33 @@
   "O microfone esteve ligado %Ln vezes. A câmara nunca."
  ],
  "The microphone was on once: %1.": "O microfone esteve ligado uma vez: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "O check-up mensal encontrou %Ln coisa que merece atenção",
+  "O check-up mensal encontrou %Ln coisas que merecem atenção"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "O check-up mensal encontrou %Ln coisa que merece atenção.",
+  "O check-up mensal encontrou %Ln coisas que merecem atenção."
+ ],
+ "The monthly check-up found 1 thing worth a look": "O check-up mensal encontrou 1 coisa que merece atenção",
+ "The monthly check-up found 1 thing worth a look.": "O check-up mensal encontrou 1 coisa que merece atenção.",
  "The next one came on %1.@@a backup": "A seguinte chegou em %1.",
+ "The note has something to look at.": "A nota tem algo para ver.",
  "The professor doesn’t write at the moment.": "O Professor não escreve neste momento.",
  "The same company as the ones from before": "A mesma empresa que os de antes",
  "The taller the notebook, the more went online.": "Quanto mais alto o caderno, mais foi online.",
  "The version before is in use": "Está em uso a versão anterior",
+ "The walls stopped %Ln tries.": [
+  "Os muros travaram %Ln tentativa.",
+  "Os muros travaram %Ln tentativas."
+ ],
+ "The walls stopped 1 try.": "Os muros travaram 1 tentativa.",
  "The week %1 first listened to the microphone@@an app": "A semana em que %1 ouviu o microfone pela primeira vez",
  "The week %1 first used the camera@@an app": "A semana em que %1 usou a câmara pela primeira vez",
  "The week %1 kept stopping@@an app": "A semana em que %1 parou muitas vezes",
  "The week %1 went to new places@@an app": "A semana em que %1 foi a lugares novos",
  "The week an update went back": "A semana em que uma atualização voltou atrás",
+ "The week of the monthly check-up": "A semana do check-up mensal",
  "The week the backup drive stayed in the drawer": "A semana em que a unidade da cópia de segurança ficou na gaveta",
  "The week the disk filled up": "A semana em que o disco encheu",
  "The week the disk showed its age": "A semana em que o disco mostrou a idade",
@@ -373,6 +421,7 @@
  "What came, what went back": "O que chegou e o que voltou atrás",
  "What changed, and if anything went back": "O que mudou e se algo voltou atrás",
  "What is odd about %1?@@an app": "O que há de estranho em %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "O que encontrou que merece atenção",
  "What others on this computer did": "O que outras pessoas fizeram neste computador",
  "What was stopped": "O que foi impedido",
  "What you wrote, typed or said": "O que escreveu, digitou ou disse",
@@ -390,6 +439,7 @@
  "Your mail server": "O seu servidor de correio",
  "Zirah Backup isn’t set up": "A Cópia de segurança do Zirah não está configurada",
  "Zirah Backup isn’t set up.": "A Cópia de segurança do Zirah não está configurada.",
+ "Zirah Doctor shows them, each with one fix.": "O Zirah Doutor mostra-as, cada uma com uma correção.",
  "Zirah and %Ln apps": [
   "O Zirah e %Ln aplicação",
   "O Zirah e %Ln aplicações"

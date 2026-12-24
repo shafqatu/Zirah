@@ -15,6 +15,11 @@ import Zirah.Ui
 //
 // An app with a menu of its own sets ownMenu: false and puts entriesAt(pos)
 // and languagesEntry() in it, then hands what's chosen to choose(id).
+//
+// Words in letters none of the person's lists is for (Russian beside English
+// and German) are never marked; a right-click on one, and F7 with nothing
+// marked, offer the spelling-only pack that fits their letters (0.9.7, the
+// canvas board "SpellingPacks"), through Control Panel's Add a language.
 SpellWatcher {
     id: spell
     anchors.fill: parent
@@ -52,13 +57,53 @@ SpellWatcher {
     readonly property string bookIcon: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11 M12 7v5 M9.5 9.5h5"
     readonly property string eyeIcon: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z M4 4l16 16"
     readonly property string penIcon: "M4 20l4-1 11-11-3-3L5 16z M14 6l3 3"
+    readonly property string listIcon: "M4 6h10 M4 11h10 M4 16h6 M17 13v8 M13 17h8"
     readonly property string globeIcon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9 M12 3c-2.5 2.6-3.7 5.6-3.7 9s1.2 6.4 3.7 9"
+
+    // The spelling-only languages (and one of the person's own whose list is on its way), by name
+    function languageName(code) {
+        const names = { ru: qsTr("Russian"), uk: qsTr("Ukrainian"), el: qsTr("Greek"), he: qsTr("Hebrew"),
+                        eu: qsTr("Basque"), gl: qsTr("Galician"), sw: qsTr("Swahili") }
+        if (names[code]) return names[code]
+        const own = ownLanguage(code)
+        return own ? own.name : code
+    }
+    // "Cyrillic", "Greek", "Hebrew": the letters such words are in; with
+    // Russian checked, Ukrainian words (і, ї, є, ґ) aren't: "Ukrainian", as
+    // "Cyrillic not checked" would be wrong (and the other way round)
+    function lettersOf(code) {
+        if (code === "ru" || code === "uk") {
+            if (ownLanguage(code === "ru" ? "uk" : "ru")) return code === "uk" ? qsTr("Ukrainian", "letters") : qsTr("Russian", "letters")
+            return qsTr("Cyrillic", "letters")
+        }
+        return code === "el" ? qsTr("Greek", "letters") : code === "he" ? qsTr("Hebrew", "letters") : ""
+    }
+    // One of the person's languages ("uk" for uk_UA), or null
+    function ownLanguage(code) {
+        for (const l of languages) if (l.code === code || l.code.split("_")[0] === code) return l
+        return null
+    }
+    /** Notes' status line: "Cyrillic not checked", or "" */
+    readonly property string uncheckedNote: unchecked.count > 0 && lettersOf(unchecked.lang) !== ""
+        ? qsTr("%1 not checked", "Cyrillic, Greek or Hebrew letters").arg(lettersOf(unchecked.lang)) : ""
+    // The entry for a word no list judges: the pack that fits its letters
+    function uncheckedEntry(u) {
+        const own = ownLanguage(u.lang)
+        const letters = lettersOf(u.lang)
+        if (own) return { id: "spell:region", label: qsTr("Get the %1 spelling list…").arg(languageName(u.lang)), icon: listIcon, strong: true,
+                          detail: letters !== "" ? qsTr("%1 words here aren’t checked until it comes").arg(letters) : "" }
+        return { id: "spell:addlang:" + u.lang, label: qsTr("Check %1 spelling too…").arg(languageName(u.lang)), icon: listIcon, strong: true,
+                 detail: letters !== "" ? qsTr("%1 words here aren’t checked yet").arg(letters) : "" }
+    }
 
     /** The spelling entries for a place in the text: the suggestions and what
      *  to do with the word, or none when it isn't marked */
     function entriesAt(pos) {
         menuMark = markAt(pos)
-        if (!menuMark.word) return []
+        if (!menuMark.word) {
+            const u = uncheckedAt(pos)
+            return u.word ? [uncheckedEntry(u)] : []
+        }
         menuWords = suggestions(menuMark.word)
         const list = menuWords.length > 0
             ? menuWords.map((w, i) => ({ id: "spell:s:" + i, label: w, bold: i === 0 }))
@@ -81,6 +126,7 @@ SpellWatcher {
                               : l.state === "pack" ? qsTr("Comes with its language pack") : "" })
         }
         list.push({ separator: true })
+        list.push({ id: "spell:addlang", label: qsTr("Add a language for spelling…") })
         list.push({ id: "spell:region", label: qsTr("Language & Region…") })
         return { id: "spell:languages", label: qsTr("Spelling languages"), icon: globeIcon, submenu: list }
     }
@@ -99,6 +145,8 @@ SpellWatcher {
             turnOff()
         } else if (id === "spell:region") {
             openSettings()
+        } else if (id === "spell:addlang" || id.startsWith("spell:addlang:")) {
+            addLanguage(id.length > 14 ? id.substring(14) : "")
         } else if (id === "spell:next") {
             if (edit) edit.forceActiveFocus()
             nextWanted()
@@ -131,7 +179,7 @@ SpellWatcher {
         id: menuMaker
         ContextMenu {
             menuWidth: 280
-            submenuWidth: 250
+            submenuWidth: 260   // ("Add a language for spelling…" on one line)
             onChosen: (id) => {
                 if (spell.choose(id) || !spell.edit) return
                 if (id === "cut") spell.edit.cut()
@@ -160,6 +208,12 @@ SpellWatcher {
         card.words = m.word ? suggestions(m.word) : []
         card.checkedIn = m.word ? checkedIn(m.word) : []
         card.chosen = 0
+        // Nothing marked, but words no list judges: the pack that fits them
+        const u = unchecked
+        const own = !m.word && u.count > 0 ? ownLanguage(u.lang) : null
+        card.hint = !m.word && u.count > 0 && lettersOf(u.lang) !== ""
+            ? { count: u.of, lang: u.lang, name: languageName(u.lang), letters: lettersOf(u.lang), own: !!own,
+                checked: languages.filter((l) => l.state === "ready" || l.state === "apps").map((l) => l.name) } : ({})
         placeCard()
         card.visible = true
         cardOpen = true
@@ -213,6 +267,7 @@ SpellWatcher {
             onAdd: { const m = spell.cardMark; spell.addWord(m.word); spell.showNext(m.start) }
             onSkipped: spell.skip()
             onClose: spell.closeCard()
+            onAddLanguage: (lang) => { spell.closeCard(); if (lang === "own") spell.openSettings(); else spell.addLanguage(lang) }
         }
     }
 }

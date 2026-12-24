@@ -16,6 +16,13 @@
 #include <QQuickWindow>
 #include <QImage>
 #include <QtQml>
+#include <cmath>
+// (only in programs that have the bus: the keyring's prompt, for one, keeps away from it)
+#if __has_include(<QDBusConnection>)
+#include <QDBusConnection>
+#include <QDBusMessage>
+#define ZIRAH_APP_HAS_DBUS 1
+#endif
 
 namespace zirah
 {
@@ -67,6 +74,24 @@ void Appearance::watch()
 }
 
 void Appearance::openHelp(const QString &about) { zirah::openHelp(about); }
+
+// A right click on a Zirah app's title row: the shell's Window card, as for
+// every window (src/shell, WindowMenu.qml). Only for the window in front; a
+// sealed app may not reach the shell, nor a program without the bus, and
+// then it has its own Window menu.
+bool Appearance::windowMenu(QWindow *window, qreal x)
+{
+#ifndef ZIRAH_APP_HAS_DBUS
+    Q_UNUSED(window) Q_UNUSED(x)
+    return false;
+#else
+    if (!window || !window->isActive()) return false;
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                    QStringLiteral("org.zirah.Shell"), QStringLiteral("WindowMenu"));
+    m.setArguments({int(std::lround(qBound<qreal>(0, x, 100000)))});
+    return QDBusConnection::sessionBus().call(m, QDBus::Block, 400).type() == QDBusMessage::ReplyMessage;
+#endif
+}
 
 void Appearance::reportProblem() { zirah::openProblemReport(QGuiApplication::desktopFileName()); }
 
@@ -174,9 +199,21 @@ void registerAppTypes(QQmlApplicationEngine &engine)
     qmlRegisterSingletonInstance("Zirah.App", 1, 0, "Appearance", appearance);
     qmlRegisterSingletonInstance("Zirah.App", 1, 0, "WindowControl", control);
     qmlRegisterSingletonInstance("Zirah.App", 1, 0, "Clipboard", new Clipboard(&engine));
-    // Opened just this once (src/once/CONTRACT.md): the title bars leave room for the compositor's chip
-    if (qEnvironmentVariableIsSet("ZIRAH_ONCE"))
-        if (auto *theme = engine.singletonInstance<QObject *>("Zirah.Ui", "Theme")) theme->setProperty("once", true);
+    if (auto *theme = engine.singletonInstance<QObject *>("Zirah.Ui", "Theme")) {
+        // Opened just this once (src/once/CONTRACT.md): the title bars leave room for the compositor's chip
+        if (qEnvironmentVariableIsSet("ZIRAH_ONCE")) theme->setProperty("once", true);
+        // How see-through the windows are (Control Panel › Appearance › See-through
+        // windows; prefs "look.window", 0..100, -1 Zirah's own): every app's Theme
+        // follows it here, not in each app's Main.qml. Reduce transparency makes
+        // the level Basic, where nothing is see-through anyway.
+        auto see = [appearance, theme] {
+            bool ok = false;
+            const double v = appearance->prefs().value(QStringLiteral("look.window")).toDouble(&ok);
+            theme->setProperty("winSee", ok && v >= 0 ? qMin(v, 100.0) / 100.0 : -1.0);
+        };
+        see();
+        QObject::connect(appearance, &Appearance::changed, theme, see);
+    }
     // F1, and the professor's ring around a button (helpmark.h)
     auto *mark = new HelpMark(&engine);
     QObject::connect(appearance, &Appearance::folderRead, mark, &HelpMark::read);

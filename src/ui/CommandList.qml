@@ -2,11 +2,11 @@ import QtQuick
 import Zirah.Ui
 
 // One window's commands, in one list (docs: "every command findable in every
-// app"). The same list is the card of the menu button beside the window
-// buttons (TitleBar's `commands`, F10), the top bar's card under the app's
-// name and its menus beside it (src/shell/AppMenu.qml, through the app base:
-// src/common/commandbridge.h), the toolbar's More (OverflowRow.qml) and the
-// check (make check-commands). Declared once in an app window:
+// app"). The same list is the window's menus in its slim row (TitleBar's
+// `commands`: a word each, dropping its menu, or the menu button when they
+// don't fit; F10 opens the whole card, with its search), the toolbar's More
+// (OverflowRow.qml) and the check (make check-commands, through the app base:
+// src/common/commandbridge.h). Declared once in an app window:
 //
 //   CommandList {
 //       id: commands
@@ -21,7 +21,7 @@ import Zirah.Ui
 //       onTriggered: (id) => root.run(id)
 //   }
 //
-// entries is a function: it's asked each time a card, the top bar or the
+// entries is a function: it's asked each time a card, a menu or the
 // check wants the list, so enabled and checked are always as they are now.
 // An entry: { id, menu, label, shortcut?, enabled?, reason?, checked?, icon?,
 // words?, separator?, submenu? } (ContextMenu.qml shows the same entries):
@@ -49,9 +49,14 @@ Item {
     property bool canNewWindow: false
     // Window › Close Window shows the app's own key for closing the whole window (Ctrl+W), else Super+Q
     property string closeKey: ""
+    // Window › Enter Full Screen and the title bar's key for it: F11, or the app's own
+    // key where it keeps a key table (Terminal's Settings › Keys); "" leaves it with no key
+    property string fullKey: "F11"
     // Edit ends with Next Misspelt Word (F7), Check Spelling Here and Spelling Settings…
     property bool spelling: false
     signal triggered(string id)
+    // Left or Right in a menu dropped from its word: the row opens the one beside it
+    signal sidewaysAsked(int step)
     readonly property bool zirahCommands: true   // what the app base and the check look for
 
     Component.onCompleted: CommandHub.add(list)
@@ -116,8 +121,15 @@ Item {
         const maximized = !!window && window.visibility === Window.Maximized
         out.push({ id: "window.minimize", menu: "window", label: qsTr("Minimize"), shortcut: "Super+H" },
                  { id: "window.maximize", menu: "window", label: maximized ? qsTr("Restore") : qsTr("Maximize"), shortcut: "Super+M",
-                   enabled: !oneSize, reason: qsTr("This window has one size") },
-                 { separator: true, menu: "window" },
+                   enabled: !oneSize, reason: qsTr("This window has one size") })
+        // Full screen in every app (0.9.7): the standard command (F11, its words),
+        // here where the app's own menus have none (Pictures and Video keep theirs)
+        if (!given.some(e => e && e.id === "fullScreen")) {
+            const full = !!window && window.visibility === Window.FullScreen
+            out.push(Object.assign({}, stdTable.fullScreen, { id: "window.fullScreen", menu: "window", shortcut: fullKey,
+                                   label: full ? qsTr("Exit Full Screen") : qsTr("Enter Full Screen") }))
+        }
+        out.push({ separator: true, menu: "window" },
                  { id: "window.close", menu: "window", label: qsTr("Close Window"), shortcut: closeKey !== "" ? closeKey : "Super+Q" })
         return out
     }
@@ -235,6 +247,7 @@ Item {
         switch (id) {
         case "window.minimize": if (window) window.showMinimized(); break
         case "window.maximize": if (window) { if (window.visibility === Window.Maximized) window.showNormal(); else window.showMaximized() } break
+        case "window.fullScreen": FullScreen.toggle(window); break
         case "window.close": if (window) window.close(); break
         case "help.app": CommandHub.openHelp(helpAbout); break
         case "help.find": CommandHub.openHelp(""); break
@@ -263,6 +276,15 @@ Item {
     }
     function close() { if (overlay) overlay.close() }
     function toggle(under, fromKeyboard) { if (shown) close(); else open(under, fromKeyboard) }
+    // One menu dropped under its word in the window's row (TitleBar.qml), as a
+    // classic menu bar's; "" while none is (the whole card, or nothing)
+    readonly property string dropped: overlay ? overlay.dropped : ""
+    function drop(under, menuId, fromKeyboard) {
+        if (!window || !window.contentItem) return
+        if (!overlay) overlay = overlayComponent.createObject(window.contentItem)
+        if (!overlay) return
+        overlay.dropUnder(under, menuId, fromKeyboard === true)
+    }
 
     Component {
         id: overlayComponent
@@ -275,9 +297,12 @@ Item {
             property Item before: null              // where the keyboard was, for when it closes
             property real spotX: 8                  // where the card wants to be: under the button
             property real spotY: 48
+            property string dropped: ""             // the one menu shown, under its word
             function openUnder(item, fromKeyboard, menuId) {
-                before = list.window ? list.window.activeFocusItem : null
+                if (!visible) before = list.window ? list.window.activeFocusItem : null
                 const all = list.collect(true)
+                dropped = ""
+                card.single = false
                 card.load(all.menus, all.entries, menuId)
                 // Under the button (kept inside the window, by frame's x and y); at the top without one
                 if (item) {
@@ -289,10 +314,22 @@ Item {
                 visible = true
                 card.begin(fromKeyboard)
             }
+            function dropUnder(item, menuId, fromKeyboard) {
+                if (!visible) before = list.window ? list.window.activeFocusItem : null
+                const all = list.collect(true)
+                dropped = menuId
+                card.single = true
+                card.load([], all.entries.filter(e => !!e && e.menu === menuId), "")
+                const p = item ? item.mapToItem(host, 0, item.height + 2) : Qt.point(8, 48)
+                spotX = p.x; spotY = p.y
+                visible = true
+                card.begin(fromKeyboard)
+            }
             function search(words) { card.search(words) }
             function close() {
                 if (!visible) return
                 visible = false
+                dropped = ""
                 card.reset()
                 // The keyboard goes back where it was
                 if (before && before.visible) before.forceActiveFocus()
@@ -319,6 +356,7 @@ Item {
                     onChosen: (id) => { host.close(); list.run(id) }
                     onSearchHelp: (text) => { host.close(); list.searchHelp(text) }
                     onCloseAsked: host.close()
+                    onSideways: (step) => list.sidewaysAsked(step)
                 }
             }
         }

@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 کو %1",
+ "%1 tomorrow": "کل %1",
+ "A PIN has 4 to 8 digits.": "PIN میں 4 سے 8 ہندسے ہوتے ہیں۔",
+ "First decide what happens to the things from the last lending.": "پہلے طے کریں کہ پچھلے ادھار کی چیزوں کا کیا کرنا ہے۔",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "یہاں مزید ڈیسک ٹاپ نہیں رکھے جا سکتے۔ حفاظتی مرکز › ادھار میں ایک ہٹائیں۔",
+ "Only a folder of yours can be shared.": "صرف آپ کا اپنا فولڈر شیئر ہو سکتا ہے۔",
+ "Only an administrator can allow driver add-ons or firmware updates.": "ڈرائیور ایڈ آنز یا فرم ویئر اپ ڈیٹس کی اجازت صرف منتظم دے سکتا ہے۔",
+ "Restart the computer before lending it again.": "دوبارہ ادھار دینے سے پہلے کمپیوٹر دوبارہ شروع کریں۔",
+ "Something in that isn’t right. Check it and try again.": "اس میں کچھ ٹھیک نہیں۔ جانچ کر دوبارہ کوشش کریں۔",
+ "That can’t be done just now.": "یہ ابھی نہیں ہو سکتا۔",
+ "That desktop is lent just now.": "وہ ڈیسک ٹاپ اس وقت ادھار پر ہے۔",
+ "That didn’t work. Your desktop is as it was.": "یہ کام نہیں ہوا۔ آپ کا ڈیسک ٹاپ ویسا ہی ہے جیسا تھا۔",
+ "That end time has passed. Pick another.": "ختم ہونے کا وہ وقت گزر چکا ہے۔ کوئی اور چنیں۔",
+ "That isn’t %1’s password.": "یہ %1 کا پاس ورڈ نہیں۔",
+ "That isn’t allowed from here.": "یہاں سے اس کی اجازت نہیں۔",
+ "That isn’t the PIN.": "یہ درست PIN نہیں۔",
+ "That isn’t the password.": "یہ درست پاس ورڈ نہیں۔",
+ "That kept desktop isn’t here any more.": "وہ رکھا ہوا ڈیسک ٹاپ اب یہاں نہیں ہے۔",
+ "The PIN couldn’t be set.": "PIN نہیں لگ سکا۔",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "رکھے ہوئے ڈیسک ٹاپ کی کلید آپ کی کی رنگ میں نہیں۔ ان کے لیے نیا ڈیسک ٹاپ شروع کریں۔",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "دیواریں کھڑی نہیں ہو سکیں، اس لیے ادھار نہیں دیا گیا۔ آپ کا ڈیسک ٹاپ ویسا ہی ہے جیسا تھا۔",
+ "Their desktop didn’t start. Your desktop is as it was.": "ان کا ڈیسک ٹاپ شروع نہیں ہوا۔ آپ کا ڈیسک ٹاپ ویسا ہی ہے جیسا تھا۔",
+ "Their kept desktop couldn’t be opened.": "ان کا رکھا ہوا ڈیسک ٹاپ نہیں کھل سکا۔",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "دوبارہ شروع ہونے کے بعد ان کی دیواریں واپس نہیں آ سکیں، اس لیے اب صرف مالک ہی آگے بڑھ سکتا ہے۔",
+ "This computer is lent already.": "یہ کمپیوٹر پہلے ہی ادھار پر ہے۔",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "بہت زیادہ غلط کوششیں۔ %n منٹ بعد دوبارہ کوشش کریں۔",
+  "بہت زیادہ غلط کوششیں۔ %n منٹ بعد دوبارہ کوشش کریں۔"
+ ],
+ "Your screen has to lock first. Try again.": "پہلے آپ کی اسکرین کا لاک ہونا ضروری ہے۔ دوبارہ کوشش کریں۔",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "زرہ کی ادھار سروس جواب نہیں دے رہی۔ تھوڑی دیر میں دوبارہ کوشش کریں۔"
+}

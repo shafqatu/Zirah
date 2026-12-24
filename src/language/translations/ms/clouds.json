@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Enjin pemacu awan tiada pada komputer ini (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Perkhidmatan pemacu awan tidak menjawab.",
  "Control Panel didn’t open.": "Panel Kawalan tidak dibuka.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Fail tidak dapat menunggu jawapan Dropbox: port %1, %2 dan %3 semuanya sedang digunakan. Tutup apl yang menggunakannya dan cuba lagi.",
  "Files couldn’t wait for the browser (%1).": "Fail tidak dapat menunggu pelayar (%1).",
  "Firefox couldn’t be started for signing in.": "Firefox tidak dapat dimulakan untuk daftar masuk.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Banyak fail dipadam pada satu belah sekali gus, jadi Fail belum memadamnya pada belah yang lain.",

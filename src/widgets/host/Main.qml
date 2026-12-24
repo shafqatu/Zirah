@@ -55,4 +55,9 @@ Item {
         model: 1
         delegate: Sheet {}
     }
+    // A widget's key, asked for by the host itself (KeyCard.qml)
+    Instantiator {
+        model: 1
+        delegate: KeyCard {}
+    }
 }

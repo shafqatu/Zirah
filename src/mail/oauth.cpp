@@ -3,6 +3,7 @@
 
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QDebug>
 #include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -10,6 +11,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRandomGenerator>
+#include <QStringList>
 #include <QTcpSocket>
 #include <QUrl>
 #include <QUrlQuery>
@@ -42,6 +44,18 @@ QByteArray formBody(const QList<QPair<QString, QString>> &fields)
     return out;
 }
 
+bool isAddress(const QString &s) { return s.count('@') == 1 && !s.startsWith('@') && !s.endsWith('@') && !s.contains(' '); }
+
+// Microsoft's OpenID scopes (for the id_token): asked when signing in, never
+// when renewing, which may ask only for what the first sign-in asked
+QString withoutOpenIdScopes(const QString &scope)
+{
+    QStringList kept;
+    for (const QString &s : scope.split(' ', Qt::SkipEmptyParts))
+        if (s != "openid" && s != "profile" && s != "email") kept << s;
+    return kept.join(' ');
+}
+
 Tokens readTokens(QNetworkReply *reply)
 {
     Tokens t;
@@ -53,6 +67,7 @@ Tokens readTokens(QNetworkReply *reply)
     }
     if (o.contains("error")) {
         const QString code = o.value("error").toString();
+        t.serverWords = (code + " " + o.value("error_description").toString()).simplified().left(300);
         t.signInAgain = code == "invalid_grant" || code == "unauthorized_client" || code == "invalid_client";
         t.error = t.signInAgain ? QObject::tr("The sign-in has expired or was withdrawn. Sign in again.")
                                 : QObject::tr("The sign-in service said no (%1).").arg(code);
@@ -60,10 +75,24 @@ Tokens readTokens(QNetworkReply *reply)
     }
     t.access = o.value("access_token").toString();
     t.refresh = o.value("refresh_token").toString();
+    t.scope = o.value("scope").toString();
+    t.signedInAs = idTokenName(o.value("id_token").toString());
     t.expiresAt = QDateTime::currentSecsSinceEpoch() + qMax(60, o.value("expires_in").toInt(3600)) - 60;
     if (t.access.isEmpty()) t.error = QObject::tr("The sign-in service sent no access token.");
     return t;
 }
+}
+
+QString idTokenName(const QString &idToken)
+{
+    const QStringList parts = idToken.split('.');
+    if (parts.size() != 3) return QString();
+    const QJsonObject claims = QJsonDocument::fromJson(QByteArray::fromBase64(parts.at(1).toLatin1(), QByteArray::Base64UrlEncoding)).object();
+    for (const char *claim : {"preferred_username", "email"}) {
+        const QString name = claims.value(claim).toString().trimmed();
+        if (isAddress(name)) return name;
+    }
+    return QString();
 }
 
 QString pkceVerifier() { return QString::fromLatin1(base64url(randomBytes(48))); }
@@ -116,6 +145,10 @@ bool OAuthFlow::start(QString *error)
         {"state", m_state}, {"login_hint", m_email}};
     if (m_client.provider == "google") params << qMakePair(QString("access_type"), QString("offline"))
                                               << qMakePair(QString("prompt"), QString("consent"));
+    // Microsoft's page goes on with the account signed in already in the
+    // browser, whatever login_hint says: always ask which (the mailbox must
+    // be the token's, net.h). One prompt only; consent comes up by itself.
+    if (m_client.provider == "microsoft") params << qMakePair(QString("prompt"), QString("select_account"));
     m_authUrl = m_client.authUrl + "?" + QString::fromLatin1(formBody(params));
     m_timeout.start();
     if (qEnvironmentVariableIsSet("ZIRAH_MAIL_OAUTH_NO_BROWSER")) return true;   // tests open the page themselves
@@ -188,12 +221,28 @@ void OAuthFlow::exchange(const QString &code)
     QNetworkRequest req{QUrl(m_client.tokenUrl)};
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
     req.setTransferTimeout(30000);
-    QNetworkReply *reply = m_nam->post(req, formBody({{"grant_type", "authorization_code"}, {"code", code},
-                                                      {"redirect_uri", m_redirect}, {"client_id", m_client.clientId},
-                                                      {"client_secret", m_client.clientSecret}, {"code_verifier", m_verifier}}));
+    QList<QPair<QString, QString>> fields{{"grant_type", "authorization_code"}, {"code", code},
+                                          {"redirect_uri", m_redirect}, {"client_id", m_client.clientId},
+                                          {"client_secret", m_client.clientSecret}, {"code_verifier", m_verifier}};
+    // Microsoft gives a token for one resource: say which (Outlook's, or Graph's)
+    if (m_client.provider == "microsoft") fields << qMakePair(QString("scope"), m_client.scope);
+    QNetworkReply *reply = m_nam->post(req, formBody(fields));
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
         Tokens t = readTokens(reply);
+        // The journal: what was granted, or the provider's words (never a token)
+        if (t.error.isEmpty()) {
+            qInfo().noquote() << "Sign-in with" << m_client.provider << "granted:" << (t.scope.isEmpty() ? QStringLiteral("(it didn't say)") : t.scope);
+            // Who signed in, said without the addresses
+            if (m_client.provider == "microsoft")
+                qInfo().noquote() << "Sign-in with microsoft:"
+                                  << (t.signedInAs.isEmpty() ? QStringLiteral("no id_token with an address, so Mail signs in with the address typed")
+                                      : t.signedInAs.compare(m_email, Qt::CaseInsensitive) == 0
+                                          ? QStringLiteral("Microsoft's page signed in the address typed")
+                                          : QStringLiteral("Microsoft's page signed in another name than the address typed (an alias, or another account)"));
+        }
+        else if (!t.serverWords.isEmpty())
+            qWarning().noquote() << "Sign-in with" << m_client.provider << "was refused:" << t.serverWords;
         if (t.error.isEmpty() && t.refresh.isEmpty())
             t.error = tr("The provider gave no lasting sign-in, so Mail would have to ask again within the hour.");
         finish(t);
@@ -223,13 +272,14 @@ Tokens refreshTokens(const OAuthClient &client, const QString &refreshToken)
     req.setTransferTimeout(30000);
     QList<QPair<QString, QString>> fields{{"grant_type", "refresh_token"}, {"refresh_token", refreshToken},
                                           {"client_id", client.clientId}, {"client_secret", client.clientSecret}};
-    if (client.provider == "microsoft") fields << qMakePair(QString("scope"), client.scope);
+    if (client.provider == "microsoft") fields << qMakePair(QString("scope"), withoutOpenIdScopes(client.scope));
     QNetworkReply *reply = nam.post(req, formBody(fields));
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
     loop.exec();
     t = readTokens(reply);
     delete reply;
+    if (!t.serverWords.isEmpty()) qWarning().noquote() << "Renewing the sign-in with" << client.provider << "was refused:" << t.serverWords;
     if (t.refresh.isEmpty() && t.error.isEmpty()) t.refresh = refreshToken;   // Google keeps the old one
     return t;
 }

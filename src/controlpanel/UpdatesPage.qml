@@ -134,7 +134,7 @@ Column {
         const known = Addons.list   // (read again once the add-ons' titles are in)
         const list = sl.addons || []
         if (!list.length || !sl.version) return null
-        const a = list[0], title = (Addons.get(a.name).title || a.name).replace(/ driver$/, "").replace(/ add-on$/i, "")   // "NVIDIA"
+        const a = list[0], title = Addons.get(a.name).short || a.name   // "NVIDIA" (addontexts.h: shortTitle)
         // (the copy's version is on the line above)
         if (!a.here) return { text: qsTr("%1 add-on: not yet").arg(title), ok: false }
         return { text: qsTr("%1 add-on: %2").arg(title).arg(isMine ? qsTr("in use") : qsTr("here")), ok: true }

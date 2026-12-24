@@ -20,12 +20,17 @@
 # languages in their language packs"): each pack also brings its language's
 # spelling list for the spelling service (src/spell), which Office and
 # Firefox use too; Swahili has a pack with its spelling list alone.
+# Spelling-only packs (0.9.7, the user's OK 23 Dec 2026: "Only the six"):
+# Russian, Ukrainian, Greek, Hebrew, Basque and Galician, which Zirah doesn't
+# speak yet, get packs with their spelling list alone, like Swahili's; the
+# catalog says SpellingOnly=yes, and Control Panel's Add a language says so.
 # Run again after changing the table:   python3 scripts/language-addons.py
 #
 # The table: Zirah's code (src/language/words.py), name, Debian's
 # firefox-esr-l10n-<x> and libreoffice-l10n-<x> (None: there is none), and
 # their installed KB as apt-cache showed them on 14 December 2026.
 import os
+import shutil
 
 LANGS = [
     ("sv", "Swedish", "sv-se", "sv", 535, 4235),
@@ -62,6 +67,14 @@ LANGS = [
     # Swahili: Debian has neither Firefox's nor Office's; its pack is its
     # spelling list alone (Zirah's own words aren't in Swahili yet)
     ("sw", "Swahili", None, None, 0, 0),
+    # Spelling only (0.9.7): Debian has Firefox's and Office's words for
+    # these, but Zirah's own aren't in them yet, so only the list comes
+    ("ru", "Russian", None, None, 0, 0),
+    ("uk", "Ukrainian", None, None, 0, 0),
+    ("el", "Greek", None, None, 0, 0),
+    ("he", "Hebrew", None, None, 0, 0),
+    ("eu", "Basque", None, None, 0, 0),
+    ("gl", "Galician", None, None, 0, 0),
 ]
 
 # Each language's spelling list (src/spell/core/languages.cpp says the same):
@@ -81,8 +94,22 @@ SPELL = {
     "tr": ("hunspell-tr", [], 37519), "id": ("hunspell-id", [], 457), "vi": ("hunspell-vi", [], 38),
     "af": ("hunspell-af", [], 1190), "ar": ("hunspell-ar", [], 7131), "hi": ("hunspell-hi", [], 296),
     "sw": ("hunspell-sw", [], 616),
+    # Spelling only (0.9.7; sizes measured from trixie's packages 23 Dec
+    # 2026); their licences, from Debian's copyright files: Russian's is a
+    # BSD-style licence (keep the notice, mark changes, no endorsement; no
+    # advertising clause), Hebrew's (Hspell's) AGPL-3+, Galician's "GPL"
+    # with no version, the others GPL/LGPL/MPL. Hebrew and Galician are HELD
+    # below until the legal check
+    "ru": ("hunspell-ru", [], 3544), "uk": ("hunspell-uk", [], 8737), "el": ("hunspell-el", [], 10141),
+    "he": ("hunspell-he", [], 7875), "eu": ("hunspell-eu", [], 5074), "gl": ("hunspell-gl", [], 9489),
 }
 VOIKKO = (["libvoikko1", "libhfstospell11", "voikko-fi"], 4467)
+# Packs not made yet (the user, 23 Dec 2026: "Build four, hold two"):
+# Hebrew's AGPL-3+ and Galician's versionless "GPL" wait for the legal check.
+# No add-on and no catalog entry, so neither Control Panel nor the apps offer
+# them (the spelling service offers only the catalog's packs); to make them,
+# take them out of here and run this script again
+HELD = {"he", "gl"}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDONS = os.path.join(ROOT, "mkosi", "addons")
@@ -123,6 +150,13 @@ done
 """
 
 for code, name, ff, lo, ff_kb, lo_kb in LANGS:
+    if code in HELD:
+        for old in (os.path.join(ADDONS, "lang-" + code), os.path.join(CATALOG, "lang-" + code + ".conf")):
+            if os.path.isdir(old):
+                shutil.rmtree(old)
+            elif os.path.exists(old):
+                os.remove(old)
+        continue
     spell = SPELL.get(code)
     voikko = code == "fi"
     # Add-on names are a-z, 0-9 and - only (build-addon.sh, zirah-updated):
@@ -171,6 +205,8 @@ sh /src/scripts/addon-copyright.sh {' '.join(everything)}
         description = f"{apps} in {name}: their menus and words. Zirah's own apps speak it already."
     else:
         description = f"{name} spelling for Zirah's apps, Zirah Office and Firefox."
+    # (Control Panel's Add a language: "Spelling only", not Firefox and Office)
+    only = "" if apps else "SpellingOnly=yes\n"
     write(os.path.join(CATALOG, f"lang-{code}.conf"), f"""# Zirah's system add-ons (docs/design.md, "System add-ons"): what
 # Control Panel and zirah-updated know about each one before it's
 # installed. Made by scripts/language-addons.py; built by
@@ -188,5 +224,5 @@ Architectures=x86-64 arm64
 Live=yes
 Icon=language
 Hidden=yes
-""")
-print(f"{len(LANGS)} language packs written")
+{only}""")
+print(f"{len(LANGS) - len(HELD)} language packs written ({', '.join(sorted(HELD))} held)")

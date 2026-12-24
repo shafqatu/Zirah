@@ -8,7 +8,7 @@ var AI = "#9333EA"
 var DEEP = "#6D28D9"
 // The models' sizes, and the kinds of things handed to it (the AI log)
 var tierHue = { Tiny: "#0891B2", Small: "#16A34A", Medium: AI, Large: "#EA580C" }
-var kindHue = { typed: "#2563EB", text: "#0891B2", file: "#EA580C", security: "#16A34A", office: "#9333EA", change: "#64748B" }
+var kindHue = { typed: "#2563EB", text: "#0891B2", file: "#EA580C", security: "#16A34A", office: "#9333EA", workflows: "#0D9488", change: "#64748B" }
 // People's circles, by their place among the accounts (Alex blue, Sam pink…)
 var people = ["#2563EB", "#DB2777", "#7C3AED", "#EA580C", "#16A34A", "#0D9488"]
 
@@ -92,6 +92,8 @@ function room(t, c) {
 var icons = {
     spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z",
     sparkOne: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
+    // Zirah Workflows: two boxes wired into a third
+    flow: "M3 4.5h6v5H3z M3 14.5h6v5H3z M15 9.5h6v5h-6z M9 7h3v5h3 M9 17h3v-5",
     check: "M5 12.5l4.5 4.5L19 7.5",
     cross: "M7 7l10 10 M17 7L7 17",
     chat: "M4 5h16v11H9l-5 4z",

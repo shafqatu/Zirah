@@ -6,6 +6,7 @@
 #include <flatpak.h>
 #pragma pop_macro("signals")
 
+#include <algorithm>
 #include <memory>
 
 namespace store
@@ -36,7 +37,7 @@ QString runtimeOf(const QByteArray &metadata)
 }
 }   // namespace
 
-Snapshot readFlatpak(bool withUpdates)
+Snapshot readFlatpak(bool withUpdates, bool alsoUser)
 {
     Snapshot s;
     s.arch = str(flatpak_get_default_arch());
@@ -132,7 +133,67 @@ Snapshot readFlatpak(bool withUpdates)
             s.runtimes << rt;
         }
     }
+    // A borrower's own apps (the store's helper --user installs them there)
+    GPtr<FlatpakInstallation> mine;
+    if (alsoUser) {
+        g_clear_error(&err);
+        mine.reset(flatpak_installation_new_user(nullptr, &err));
+        g_autoptr(GPtrArray) own = mine ? flatpak_installation_list_installed_refs(mine.get(), nullptr, nullptr) : nullptr;
+        for (guint i = 0; own && i < own->len; ++i) {
+            auto *r = FLATPAK_INSTALLED_REF(g_ptr_array_index(own, i));
+            g_autofree char *full = flatpak_ref_format_ref(FLATPAK_REF(r));
+            if (flatpak_ref_get_kind(FLATPAK_REF(r)) == FLATPAK_REF_KIND_APP) {
+                InstalledInfo a;
+                a.id = str(flatpak_ref_get_name(FLATPAK_REF(r)));
+                a.ref = str(full);
+                a.origin = str(flatpak_installed_ref_get_origin(r));
+                a.name = str(flatpak_installed_ref_get_appdata_name(r));
+                a.summary = str(flatpak_installed_ref_get_appdata_summary(r));
+                a.version = str(flatpak_installed_ref_get_appdata_version(r));
+                a.license = str(flatpak_installed_ref_get_appdata_license(r));
+                a.commit = str(flatpak_ref_get_commit(FLATPAK_REF(r)));
+                a.size = qint64(flatpak_installed_ref_get_installed_size(r));
+                g_autoptr(GBytes) md = flatpak_installed_ref_load_metadata(r, nullptr, nullptr);
+                a.metadata = bytes(md);
+                a.runtime = runtimeOf(a.metadata);
+                a.user = true;
+                if (!a.runtime.isEmpty()) runtimeUsers[QStringLiteral("runtime/") + a.runtime] += 1;
+                // (Flatpak runs the person's own copy first)
+                s.apps.erase(std::remove_if(s.apps.begin(), s.apps.end(), [&](const InstalledInfo &x) { return x.id == a.id; }), s.apps.end());
+                s.apps << a;
+            } else {
+                RuntimeInfo rt;
+                rt.ref = str(full);
+                rt.id = str(flatpak_ref_get_name(FLATPAK_REF(r)));
+                rt.branch = str(flatpak_ref_get_branch(FLATPAK_REF(r)));
+                rt.size = qint64(flatpak_installed_ref_get_installed_size(r));
+                s.runtimes << rt;
+            }
+        }
+    }
     for (RuntimeInfo &rt : s.runtimes) rt.users = runtimeUsers.value(rt.ref);
+
+    // The borrower's updates are their own apps' only
+    if (withUpdates && alsoUser) {
+        g_autoptr(GPtrArray) ups = mine ? flatpak_installation_list_installed_refs_for_update(mine.get(), nullptr, nullptr) : nullptr;
+        s.updatesKnown = mine != nullptr;
+        for (guint i = 0; ups && i < ups->len; ++i) {
+            auto *r = FLATPAK_INSTALLED_REF(g_ptr_array_index(ups, i));
+            g_autofree char *full = flatpak_ref_format_ref(FLATPAK_REF(r));
+            UpdateInfo u;
+            u.id = str(flatpak_ref_get_name(FLATPAK_REF(r)));
+            u.ref = str(full);
+            u.origin = str(flatpak_installed_ref_get_origin(r));
+            u.app = flatpak_ref_get_kind(FLATPAK_REF(r)) == FLATPAK_REF_KIND_APP;
+            u.user = true;
+            GPtr<FlatpakRemoteRef> rr(flatpak_installation_fetch_remote_ref_sync_full(
+                mine.get(), flatpak_installed_ref_get_origin(r), flatpak_ref_get_kind(FLATPAK_REF(r)), flatpak_ref_get_name(FLATPAK_REF(r)),
+                flatpak_ref_get_arch(FLATPAK_REF(r)), flatpak_ref_get_branch(FLATPAK_REF(r)), FLATPAK_QUERY_FLAGS_ONLY_CACHED, nullptr, nullptr));
+            if (rr) u.download = qint64(flatpak_remote_ref_get_download_size(rr.get()));
+            s.updates << u;
+        }
+        return s;
+    }
 
     if (withUpdates) {
         g_clear_error(&err);

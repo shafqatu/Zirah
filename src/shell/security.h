@@ -71,6 +71,7 @@ private:
         uint id = 0;
         QString name, kind;   // keyboard | network | unknown | other
         bool whileLocked = false;
+        QString hwId;         // vendor:product ("0781:5583"), as a lending's note names it
     };
     void refreshStatus();
     void addQuestion(const QVariantMap &q);

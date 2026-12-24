@@ -8,6 +8,9 @@
 // - Google Drive, OneDrive and Dropbox on their own pages in Firefox (OAuth
 //   with PKCE, no secret in Zirah), once Zirah has its registrations with
 //   them (/etc/zirah/mail-oauth.conf, shared with Mail and Calendar).
+//   Google and Microsoft take any port on 127.0.0.1 for the answer; Dropbox
+//   wants the exact address, port and all, so for Dropbox Files listens on
+//   one of the ports registered in Zirah's Dropbox app (kDropboxPorts).
 #include "service.h"
 #include "accounts.h"
 #include "oauth.h"
@@ -28,6 +31,11 @@
 
 namespace
 {
+// The answer addresses registered in Zirah's Dropbox app, tried in turn in case
+// one is taken: http://127.0.0.1:28741/, :28742/ and :28743/. Below Linux's
+// range for outgoing ports (32768 and up), so a connection rarely holds one.
+constexpr quint16 kDropboxPorts[] = {28741, 28742, 28743};
+
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
 
 QString flowId()
@@ -114,7 +122,16 @@ class OAuthSignIn : public QObject
     }
     QString start()
     {
-        if (!m_server.listen(QHostAddress::LocalHost, 0)) return tr("Files couldn’t wait for the browser (%1).").arg(m_server.errorString());
+        if (m_kind == QLatin1String("dropbox")) {
+            bool listening = false;
+            for (quint16 port : kDropboxPorts)
+                if ((listening = m_server.listen(QHostAddress::LocalHost, port))) break;
+            if (!listening)
+                return tr("Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.")
+                    .arg(kDropboxPorts[0]).arg(kDropboxPorts[1]).arg(kDropboxPorts[2]);
+        } else if (!m_server.listen(QHostAddress::LocalHost, 0)) {
+            return tr("Files couldn’t wait for the browser (%1).").arg(m_server.errorString());
+        }
         m_redirect = QStringLiteral("http://127.0.0.1:%1/").arg(m_server.serverPort());
         QUrlQuery q;
         q.addQueryItem(QStringLiteral("client_id"), m_reg.clientId);
@@ -134,6 +151,8 @@ class OAuthSignIn : public QObject
             url = QUrl(QStringLiteral("https://login.microsoftonline.com/%1/oauth2/v2.0/authorize").arg(m_reg.tenant));
             q.addQueryItem(QStringLiteral("scope"), QStringLiteral("offline_access Files.ReadWrite.All User.Read"));
             if (!m_email.isEmpty()) q.addQueryItem(QStringLiteral("login_hint"), m_email);
+            // Its page goes on with the account the browser has, whatever login_hint says: always ask which
+            q.addQueryItem(QStringLiteral("prompt"), QStringLiteral("select_account"));
         } else {
             url = QUrl(QStringLiteral("https://www.dropbox.com/oauth2/authorize"));
             q.addQueryItem(QStringLiteral("token_access_type"), QStringLiteral("offline"));

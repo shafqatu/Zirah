@@ -6,6 +6,7 @@
 #include <QFileSystemWatcher>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QObject>
 #include <QPointer>
 #include <QQmlAbstractUrlInterceptor>
@@ -20,6 +21,7 @@ class QQuickItem;
 class QQuickWindow;
 class QSocketNotifier;
 class QWindow;
+namespace zirah::widgetnet { class Link; }
 
 namespace walled
 {
@@ -42,20 +44,68 @@ public:
     QUrl intercept(const QUrl &url, DataType type) override;
 };
 
-// GET and HEAD to agreed hosts over https, redirects only to agreed hosts,
-// no proxy, no disk cache; everything else fails
+// GET, HEAD and POST to agreed hosts over https, with the widget's own
+// headers only (never Authorization, Cookie and the rest Zirah keeps:
+// src/widgets/net/rules.h), redirects only to agreed hosts, no proxy, no disk
+// cache; everything else fails. A widget with a courier has no network of
+// its own: every request becomes a CourierReply instead
 class WalledNetwork : public QNetworkAccessManager
 {
 public:
-    explicit WalledNetwork(QObject *parent);
+    WalledNetwork(bool viaCourier, QObject *parent);
 protected:
     QNetworkReply *createRequest(Operation op, const QNetworkRequest &request, QIODevice *data) override;
+private:
+    bool m_viaCourier;
 };
 
 class NetworkFactory : public QQmlNetworkAccessManagerFactory
 {
 public:
-    QNetworkAccessManager *create(QObject *parent) override { return new WalledNetwork(parent); }
+    bool viaCourier = false;
+    QNetworkAccessManager *create(QObject *parent) override { return new WalledNetwork(viaCourier, parent); }
+};
+
+// The socket to the widget's courier (descriptor 3; src/widgets/CONTRACT.md,
+// "Widget ↔ courier"), in the main thread. Requests come from any thread
+// (pictures load in a thread of their own); answers go back by signal
+class CourierLink : public QObject
+{
+    Q_OBJECT
+public:
+    explicit CourierLink(int fd, QObject *parent = nullptr);
+    static CourierLink *instance();
+    static quint64 nextId();
+    // From any thread
+    void post(quint64 id, const QJsonObject &head, const QByteArray &body);
+    void cancel(quint64 id);
+signals:
+    void answered(quint64 id, const QJsonObject &head, const QByteArray &body);
+    void gone();
+private:
+    zirah::widgetnet::Link *m_link = nullptr;
+};
+
+// A request through the courier, as a QNetworkReply (what Fetch's
+// XMLHttpRequest, Image and Loader read)
+class CourierReply : public QNetworkReply
+{
+    Q_OBJECT
+public:
+    CourierReply(QNetworkAccessManager::Operation op, const QNetworkRequest &request, const QByteArray &method, const QByteArray &body,
+                 QObject *parent);
+    void abort() override;
+    bool isSequential() const override { return true; }
+    qint64 bytesAvailable() const override { return m_data.size() - m_pos + QIODevice::bytesAvailable(); }
+protected:
+    qint64 readData(char *data, qint64 max) override;
+private:
+    void answered(quint64 id, const QJsonObject &head, const QByteArray &body);
+    void failWith(NetworkError code, const QString &why);
+    quint64 m_id = 0;
+    QByteArray m_data;
+    qint64 m_pos = 0;
+    bool m_done = false;
 };
 
 // "A Window a widget makes is closed": any window but ours that shows is hidden again
@@ -74,7 +124,7 @@ void applyLook(QQmlEngine &engine, const QVariantMap &look);
 // One JSON line on stdout (dropped past 8 KB); false once the host is gone
 bool say(const QJsonObject &line);
 
-// The host's lines on stdin: feed, look, row, tile; quits when stdin ends
+// The host's lines on stdin: feed, look, row, tile, key; quits when stdin ends
 class HostLines : public QObject
 {
     Q_OBJECT
@@ -108,6 +158,8 @@ public slots:
     void itemGone();
     void tile(const QVariantMap &tile);
     void tileGone();
+    // The kit's "Add key…" (WidgetFeed.askKey())
+    void askKey();
 };
 
 // Control Panel's live pictures: the widget in DIR drawn seven times

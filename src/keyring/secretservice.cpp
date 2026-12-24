@@ -121,8 +121,17 @@ void registerSecretTypes()
 }
 
 SecretService::SecretService(Broker &broker, const QDBusConnection &bus, QObject *parent)
-    : QDBusVirtualObject(parent), m_broker(broker), m_keyring(broker.keyring()), m_bus(bus)
+    : SecretService(broker, bus, QString(), parent)
 {
+}
+
+SecretService::SecretService(Broker &broker, const QDBusConnection &bus, const QString &box, QObject *parent)
+    : QDBusVirtualObject(parent), m_broker(broker), m_keyring(broker.keyring()), m_bus(bus), m_box(box)
+{
+    if (boxMode()) {
+        m_scope = Keyring::boxCollectionId(box);
+        m_callers = std::make_unique<CallerResolver>(bus);
+    }
     registerSecretTypes();
     m_watcher.setConnection(m_bus);
     m_watcher.setWatchMode(QDBusServiceWatcher::WatchForUnregistration);
@@ -130,6 +139,7 @@ SecretService::SecretService(Broker &broker, const QDBusConnection &bus, QObject
 
     auto collectionSignal = [this](const QString &name) {
         return [this, name](const QString &cid, const QString &iid) {
+            if (!visible(cid)) return;
             signal(collectionPath(cid), kCollection, name, {QVariant::fromValue(QDBusObjectPath(itemPath(cid, iid)))});
             propertiesChanged(collectionPath(cid), kCollection, {{"Items", QVariant::fromValue(itemsOf(cid))}});
         };
@@ -139,9 +149,10 @@ SecretService::SecretService(Broker &broker, const QDBusConnection &bus, QObject
     connect(&m_keyring, &Keyring::itemDeleted, this, collectionSignal("ItemDeleted"));
     auto serviceSignal = [this](const QString &name) {
         return [this, name](const QString &cid) {
+            if (!visible(cid)) return;
             signal(kRoot, kService, name, {QVariant::fromValue(QDBusObjectPath(collectionPath(cid)))});
             QList<QDBusObjectPath> list;
-            for (const QString &id : m_keyring.collectionIds()) list.append(QDBusObjectPath(collectionPath(id)));
+            for (const QString &id : visibleIds()) list.append(QDBusObjectPath(collectionPath(id)));
             propertiesChanged(kRoot, kService, {{"Collections", QVariant::fromValue(list)}});
         };
     };
@@ -150,7 +161,7 @@ SecretService::SecretService(Broker &broker, const QDBusConnection &bus, QObject
     connect(&m_keyring, &Keyring::collectionChanged, this, serviceSignal("CollectionChanged"));
     auto lockSignal = [this] {
         // "Locked" differs per program; this tells clients to ask again.
-        for (const QString &id : m_keyring.collectionIds())
+        for (const QString &id : visibleIds())
             propertiesChanged(collectionPath(id), kCollection, {{"Locked", collectionLocked({}, id)}});
     };
     connect(&m_keyring, &Keyring::stateChanged, this, lockSignal);
@@ -184,8 +195,9 @@ SecretService::Target SecretService::parse(const QString &path) const
         t.kind = Kind::Prompt;
         t.id = parts[1];
     } else if ((parts[0] == "collection" || parts[0] == "aliases") && (parts.size() == 2 || parts.size() == 3)) {
-        t.cid = parts[0] == "aliases" ? m_keyring.aliasTarget(parts[1]) : parts[1];
-        if (t.cid.isEmpty() || !m_keyring.collectionIds().contains(t.cid)) return Target();
+        // (in a box every alias is its own keyring: "default", "login", "session"…)
+        t.cid = parts[0] != "aliases" ? parts[1] : boxMode() ? m_scope : m_keyring.aliasTarget(parts[1]);
+        if (t.cid.isEmpty() || !visible(t.cid) || !m_keyring.collectionIds().contains(t.cid)) return Target();
         t.kind = Kind::Collection;
         if (parts.size() == 3) {
             t.kind = Kind::Item;
@@ -250,9 +262,62 @@ Caller SecretService::caller(const QDBusMessage &m)
     const QString name = m.service();
     auto it = m_callerCache.constFind(name);
     if (it != m_callerCache.cend() && nowMs() - it->second < 2000) return it->first;
-    const Caller c = m_broker.callers().resolve(name);
+    const Caller c = boxMode() ? m_callers->resolve(name) : m_broker.callers().resolve(name);
     m_callerCache.insert(name, {c, nowMs()});
     return c;
+}
+
+// ---- the person's, or one box's -----------------------------------------------------------------------------
+bool SecretService::visible(const QString &cid) const
+{
+    return boxMode() ? cid == m_scope : !Keyring::isBoxCollection(cid);
+}
+
+QStringList SecretService::visibleIds() const
+{
+    QStringList ids;
+    for (const QString &id : m_keyring.collectionIds())
+        if (visible(id)) ids.append(id);
+    return ids;
+}
+
+QString SecretService::boxScope()
+{
+    if (!boxMode()) return {};
+    return m_keyring.collectionIds().contains(m_scope) ? m_scope : m_keyring.openBoxCollection(m_box);
+}
+
+QString SecretService::refusal(const Caller &c) const
+{
+    if (!boxMode()) return {};
+    QString name, path;
+    bool box = false;
+    if (CallerResolver::containerParts(c.exe, &name, &path, &box) && box && name == m_box) return {};
+    return QStringLiteral("Only the programs of the Linux box “%1” use its keyring").arg(m_box);
+}
+
+bool SecretService::mayRead(const Caller &c, const QString &cid, const QString &iid) const
+{
+    // In a box: anything in its own keyring, while the keyring is open
+    if (boxMode()) return cid == m_scope && m_keyring.isOpen() && refusal(c).isEmpty();
+    return m_broker.mayRead(c, cid, iid);
+}
+
+void SecretService::consumeOnce(const Caller &c, const QString &cid, const QString &iid)
+{
+    if (!boxMode()) m_broker.consumeOnce(c, cid, iid);
+}
+
+QString SecretService::brokerName(const QString &busName) const
+{
+    return boxMode() ? QStringLiteral("box/%1/%2").arg(m_box, busName) : busName;
+}
+
+Caller SecretService::forBroker(const Caller &c) const
+{
+    Caller b = c;
+    b.busName = brokerName(c.busName);
+    return b;
 }
 
 void SecretService::watch(const QString &busName)
@@ -276,13 +341,15 @@ void SecretService::nameGone(const QString &busName)
         if (it->owner == busName && !it->started) it = m_prompts.erase(it);
         else ++it;
     }
-    m_broker.cancelFor(busName);
+    if (m_callers) m_callers->forget(busName);
+    m_broker.cancelFor(brokerName(busName));
 }
 
 // ---- who may see what ------------------------------------------------------------------------------------
 bool SecretService::collectionLocked(const Caller &c, const QString &cid) const
 {
     if (!m_keyring.isOpen()) return true;
+    if (boxMode()) return cid != m_scope;
     if (cid == Keyring::kPasswords) return c.busName.isEmpty() ? !m_keyring.isPasswordsOpen() : !m_broker.hasGrace(c);
     return false;
 }
@@ -290,7 +357,7 @@ bool SecretService::collectionLocked(const Caller &c, const QString &cid) const
 bool SecretService::itemLocked(const Caller &c, const Target &t)
 {
     const QString iid = resolve(t);
-    return iid.isEmpty() || !m_broker.mayRead(c, t.cid, iid);
+    return iid.isEmpty() || !mayRead(c, t.cid, iid);
 }
 
 // ---- dispatch -------------------------------------------------------------------------------------------------
@@ -305,6 +372,10 @@ bool SecretService::handleMessage(const QDBusMessage &m, const QDBusConnection &
         return true;
     }
     const Caller c = caller(m);
+    if (const QString why = refusal(c); !why.isEmpty()) {
+        error(m, "org.freedesktop.DBus.Error.AccessDenied", why);
+        return true;
+    }
     if (iface == kProps) {
         properties(m, c, t);
         return true;
@@ -344,7 +415,7 @@ bool SecretService::handleMessage(const QDBusMessage &m, const QDBusConnection &
         } else if (m.member() == "Dismiss") {
             reply(m);
             const PromptObject p = m_prompts.take(id);
-            m_broker.cancelFor(p.owner);
+            m_broker.cancelFor(brokerName(p.owner));
             const QVariant empty = p.resultType == "o" ? QVariant::fromValue(none()) : QVariant::fromValue(QList<QDBusObjectPath>());
             signal(path, kPrompt, "Completed", {true, QVariant::fromValue(QDBusVariant(empty))});
         } else {
@@ -375,7 +446,7 @@ QString SecretService::introspect(const QString &path) const
     case Kind::Prompt: xml = QString::fromLatin1(kPromptXml); break;
     case Kind::None:
         if (path == kRoot + "/collection")
-            for (const QString &id : m_keyring.collectionIds()) xml += "  <node name=\"" + id + "\"/>\n";
+            for (const QString &id : visibleIds()) xml += "  <node name=\"" + id + "\"/>\n";
         break;
     }
     return xml;
@@ -414,7 +485,7 @@ void SecretService::service(const QDBusMessage &m, const Caller &c)
     } else if (member == "SearchItems" && args.size() == 1) {
         const StringMap attributes = qdbus_cast<StringMap>(args[0]);
         QList<QDBusObjectPath> unlocked, locked;
-        for (const QString &cid : m_keyring.collectionIds()) {
+        for (const QString &cid : visibleIds()) {
             const Collection *col = m_keyring.collection(cid);
             if (!col) continue;
             if (!col->isMetaOpen()) {
@@ -424,11 +495,15 @@ void SecretService::service(const QDBusMessage &m, const Caller &c)
                 continue;
             }
             for (const QString &iid : matching(cid, attributes))
-                (m_broker.mayRead(c, cid, iid) ? unlocked : locked).append(QDBusObjectPath(itemPath(cid, iid)));
+                (mayRead(c, cid, iid) ? unlocked : locked).append(QDBusObjectPath(itemPath(cid, iid)));
         }
         reply(m, {QVariant::fromValue(unlocked), QVariant::fromValue(locked)});
     } else if (member == "Unlock" && args.size() == 1) {
         unlock(m, c, qdbus_cast<QList<QDBusObjectPath>>(args[0]));
+    } else if (boxMode() && (member == "Lock" || member == "LockService")) {
+        // A box doesn't lock the person's keyring (nothing of its own is locked: it's open with the login)
+        if (member == "Lock") reply(m, {QVariant::fromValue(QList<QDBusObjectPath>()), QVariant::fromValue(none())});
+        else reply(m);
     } else if (member == "Lock" && args.size() == 1) {
         QList<QDBusObjectPath> done;
         bool all = false, passwords = false;
@@ -456,24 +531,30 @@ void SecretService::service(const QDBusMessage &m, const Caller &c)
             const Target t = parse(p.path());
             if (t.kind != Kind::Item) continue;
             const QString iid = resolve(t);
-            if (iid.isEmpty() || !m_broker.mayRead(c, t.cid, iid)) continue;
+            if (iid.isEmpty() || !mayRead(c, t.cid, iid)) continue;
             SecureBytes plain;
             SecretStruct s;
             if (!m_keyring.readSecret(t.cid, iid, Keyring::kValue, &plain)) continue;
             const Item *it = m_keyring.collection(t.cid)->item(iid);
             if (!encode(session, plain, it->meta.value("contentType").toString("text/plain"), &s)) continue;
             out.insert(p, s);
-            m_broker.consumeOnce(c, t.cid, iid);
+            consumeOnce(c, t.cid, iid);
             if (t.cid == Keyring::kPasswords) m_keyring.markUsed(iid);
         }
         reply(m, {QVariant::fromValue(out)});
     } else if (member == "ReadAlias" && args.size() == 1) {
-        const QString cid = m_keyring.aliasTarget(args[0].toString());
+        const QString cid = boxMode() ? m_scope : m_keyring.aliasTarget(args[0].toString());
         reply(m, {QVariant::fromValue(cid.isEmpty() || !m_keyring.collectionIds().contains(cid) ? none()
                                                                                                : QDBusObjectPath(collectionPath(cid)))});
     } else if (member == "SetAlias" && args.size() == 2) {
         const QString path = qdbus_cast<QDBusObjectPath>(args[1]).path();
         const Target t = parse(path);
+        if (boxMode()) {
+            // Every alias already is the box's keyring
+            if (t.kind == Kind::Collection) reply(m);
+            else error(m, "org.freedesktop.DBus.Error.AccessDenied", QStringLiteral("In a Linux box every alias is its own keyring"));
+            return;
+        }
         if (path != "/" && t.kind != Kind::Collection) {
             error(m, kErrNoObject, QStringLiteral("No such collection"));
             return;
@@ -483,6 +564,19 @@ void SecretService::service(const QDBusMessage &m, const Caller &c)
             return;
         }
         reply(m);
+    } else if (boxMode() && member == "CreateCollection" && args.size() == 2) {
+        // A box has one: its own (made now, or once the keyring is open)
+        if (const QString id = boxScope(); !id.isEmpty()) {
+            reply(m, {QVariant::fromValue(QDBusObjectPath(collectionPath(id))), QVariant::fromValue(none())});
+            return;
+        }
+        const QString prompt = newPrompt(c.busName, "o", [this, c](auto complete) {
+            m_broker.ensureOpen(forBroker(c), guarded([this, complete](bool ok) {
+                const QString id = ok ? boxScope() : QString();
+                complete(!ok, id.isEmpty() ? QVariant() : QVariant::fromValue(QDBusObjectPath(collectionPath(id))));
+            }));
+        });
+        reply(m, {QVariant::fromValue(none()), QVariant::fromValue(QDBusObjectPath(prompt))});
     } else if (member == "CreateCollection" && args.size() == 2) {
         const QVariantMap props = qdbus_cast<QVariantMap>(args[0]);
         const QString alias = args[1].toString();
@@ -504,10 +598,10 @@ void SecretService::service(const QDBusMessage &m, const Caller &c)
             return;
         }
         const QString prompt = newPrompt(c.busName, "o", [this, c, make](auto complete) {
-            m_broker.ensureOpen(c, [this, make, complete](bool ok) {
+            m_broker.ensureOpen(c, guarded([this, make, complete](bool ok) {
                 const QString id = ok ? make() : QString();
                 complete(!ok, id.isEmpty() ? QVariant() : QVariant::fromValue(QDBusObjectPath(collectionPath(id))));
-            });
+            }));
         });
         reply(m, {QVariant::fromValue(none()), QVariant::fromValue(QDBusObjectPath(prompt))});
     } else {
@@ -537,7 +631,7 @@ void SecretService::unlock(const QDBusMessage &m, const Caller &c, const QList<Q
         if (t.kind == Kind::Collection) return true;
         const QString iid = resolve(t);
         if (iid.isEmpty()) return false;
-        if (m_broker.mayRead(c, t.cid, iid)) return true;
+        if (mayRead(c, t.cid, iid)) return true;
         *needsAccess = t.cid + "/" + iid;
         return false;
     };
@@ -577,11 +671,11 @@ void SecretService::unlock(const QDBusMessage &m, const Caller &c, const QList<Q
                 if (state(p, &o, &r, &a, &w) || a.isEmpty() || denied->contains(a)) continue;
                 const QString cid = a.section('/', 0, 0), iid = a.section('/', 1);
                 auto self = weak.lock();
-                m_broker.askAccess(c, cid, iid, [self, denied, a](bool ok) {
+                m_broker.askAccess(c, cid, iid, guarded([self, denied, a](bool ok) {
                     // Not allowed: leave it out and go on with the rest.
                     if (!ok) denied->append(a);
                     (*self)();
-                });
+                }));
                 return;
             }
             complete(false, result());
@@ -595,12 +689,12 @@ void SecretService::unlock(const QDBusMessage &m, const Caller &c, const QList<Q
                 (*askAccess)();
                 return;
             }
-            m_broker.reask(c, "use", what, [complete, askAccess](bool ok) {
+            m_broker.reask(c, "use", what, guarded([complete, askAccess](bool ok) {
                 if (!ok) complete(true, {});
                 else (*askAccess)();
-            });
+            }));
         };
-        if (needsOpen) m_broker.ensureOpen(c, afterOpen);
+        if (needsOpen) m_broker.ensureOpen(forBroker(c), guarded(afterOpen));
         else afterOpen(true);
     });
     reply(m, {QVariant::fromValue(unlocked), QVariant::fromValue(QDBusObjectPath(prompt))});
@@ -622,6 +716,10 @@ void SecretService::collection(const QDBusMessage &m, const Caller &c, const Tar
     } else if (member == "CreateItem" && args.size() == 3) {
         createItem(m, c, t);
     } else if (member == "Delete") {
+        if (boxMode()) {
+            error(m, "org.freedesktop.DBus.Error.AccessDenied", QStringLiteral("A Linux box’s keyring goes only with the box, in Lockers"));
+            return;
+        }
         if (t.cid == Keyring::kLogin || t.cid == Keyring::kPasswords) {
             error(m, "org.freedesktop.DBus.Error.AccessDenied", QStringLiteral("This collection is part of Zirah and can’t be deleted"));
             return;
@@ -635,6 +733,33 @@ void SecretService::collection(const QDBusMessage &m, const Caller &c, const Tar
     } else {
         error(m, "org.freedesktop.DBus.Error.UnknownMethod", QStringLiteral("No method %1 here").arg(member));
     }
+}
+
+// A box's keyring holds what a box's apps keep (sign-ins, tokens), not a box's
+// files: so much and no more, and not written over and over (each write saves
+// the whole file), so a box can't fill or stall the person's keyring
+QString SecretService::boxTooMuch(const QString &cid, qsizetype secretSize, const QString &label, const StringMap &attributes)
+{
+    if (!boxMode()) return {};
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    while (!m_boxWrites.isEmpty() && now - m_boxWrites.constFirst() > 60000) m_boxWrites.removeFirst();
+    if (m_boxWrites.size() >= kBoxWritesPerMinute) return QStringLiteral("A box's keyring takes %1 changes a minute").arg(kBoxWritesPerMinute);
+    if (secretSize > kBoxSecretMost) return QStringLiteral("A box's keyring keeps secrets of up to 1 MB");
+    if (label.size() > 4096 || attributes.size() > 64) return QStringLiteral("Too long a name, or too many attributes, for a box's keyring");
+    qsizetype adding = secretSize * 4 / 3 + label.size() * 2;
+    for (auto it = attributes.cbegin(); it != attributes.cend(); ++it) {
+        if (it.key().size() > 1024 || it.value().size() > 4096) return QStringLiteral("Too long an attribute for a box's keyring");
+        adding += (it.key().size() + it.value().size()) * 2;
+    }
+    qsizetype kept = 0;
+    if (const Collection *c = m_keyring.collection(cid))
+        for (const Item &it : c->items) {
+            kept += it.sealedMeta.size();
+            for (const QString &v : it.secrets) kept += v.size();
+        }
+    if (kept + adding > kBoxBytesMost) return QStringLiteral("A box's keyring keeps up to 8 MB in all");
+    m_boxWrites.append(now);
+    return {};
 }
 
 void SecretService::createItem(const QDBusMessage &m, const Caller &c, const Target &t)
@@ -657,6 +782,10 @@ void SecretService::createItem(const QDBusMessage &m, const Caller &c, const Tar
     const QString label = props.value(kItem + ".Label").toString();
     const QVariant attrsVariant = props.value(kItem + ".Attributes");
     const StringMap attributes = attrsVariant.isValid() ? qdbus_cast<StringMap>(attrsVariant) : StringMap();
+    if (const QString too = boxTooMuch(t.cid, qsizetype(plain.size()), label, attributes); !too.isEmpty()) {
+        error(m, "org.freedesktop.DBus.Error.LimitsExceeded", too);
+        return;
+    }
     QString iid;
     if (replace) {
         // Only an item this program could read is replaced; another
@@ -664,12 +793,18 @@ void SecretService::createItem(const QDBusMessage &m, const Caller &c, const Tar
         for (const QString &id : matching(t.cid, attributes)) {
             const Item *it = m_keyring.collection(t.cid)->item(id);
             if (toStringMap(it->meta.value("attributes").toObject()) == attributes || t.cid == Keyring::kPasswords)
-                if (m_broker.mayRead(c, t.cid, id)) {
+                if (mayRead(c, t.cid, id)) {
                     iid = id;
                     break;
                 }
         }
     }
+    // (a box's: a thousand items at most; one replaced doesn't count)
+    if (iid.isEmpty() && boxMode())
+        if (const Collection *col = m_keyring.collection(t.cid); col && col->items.size() >= kBoxItemsMost) {
+            error(m, "org.freedesktop.DBus.Error.LimitsExceeded", QStringLiteral("A box's keyring keeps up to %1 items").arg(kBoxItemsMost));
+            return;
+        }
     QByteArray value = plain.toByteArray();
     bool ok = false;
     if (!iid.isEmpty()) {
@@ -719,7 +854,7 @@ void SecretService::item(const QDBusMessage &m, const Caller &c, const Target &t
     const QString member = m.member();
     const QVariantList args = m.arguments();
     const QString iid = resolve(t);
-    if (iid.isEmpty() || !m_broker.mayRead(c, t.cid, iid)) {
+    if (iid.isEmpty() || !mayRead(c, t.cid, iid)) {
         error(m, kErrLocked, QStringLiteral("The item is locked"));
         return;
     }
@@ -738,7 +873,7 @@ void SecretService::item(const QDBusMessage &m, const Caller &c, const Target &t
             error(m, "org.freedesktop.DBus.Error.Failed", QStringLiteral("The secret couldn’t be read"));
             return;
         }
-        m_broker.consumeOnce(c, t.cid, iid);
+        consumeOnce(c, t.cid, iid);
         if (t.cid == Keyring::kPasswords) m_keyring.markUsed(iid);
         reply(m, {QVariant::fromValue(s)});
     } else if (member == "SetSecret" && args.size() == 1) {
@@ -748,12 +883,20 @@ void SecretService::item(const QDBusMessage &m, const Caller &c, const Target &t
             error(m, why == "session" ? kErrNoSession : QStringLiteral("org.freedesktop.DBus.Error.InvalidArgs"), why);
             return;
         }
+        if (const QString too = boxTooMuch(t.cid, qsizetype(plain.size()), {}, {}); !too.isEmpty()) {
+            error(m, "org.freedesktop.DBus.Error.LimitsExceeded", too);
+            return;
+        }
         QByteArray value = plain.toByteArray();
         const bool ok = m_keyring.setItemSecret(t.cid, iid, value);
         wipe(value);
         if (ok) reply(m);
         else error(m, "org.freedesktop.DBus.Error.Failed", m_keyring.lastError());
     } else if (member == "Delete") {
+        if (const QString too = boxTooMuch(t.cid, 0, {}, {}); !too.isEmpty()) {
+            error(m, "org.freedesktop.DBus.Error.LimitsExceeded", too);
+            return;
+        }
         const bool ok = t.cid == Keyring::kPasswords ? m_keyring.setDeleted(iid, true) : m_keyring.removeItem(t.cid, iid);
         if (ok) reply(m, {QVariant::fromValue(none())});
         else error(m, "org.freedesktop.DBus.Error.Failed", m_keyring.lastError());
@@ -769,7 +912,7 @@ QVariantMap SecretService::propertiesOf(const Caller &c, const Target &t, QStrin
     if (t.kind == Kind::Service) {
         *iface = kService;
         QList<QDBusObjectPath> list;
-        for (const QString &id : m_keyring.collectionIds()) list.append(QDBusObjectPath(collectionPath(id)));
+        for (const QString &id : visibleIds()) list.append(QDBusObjectPath(collectionPath(id)));
         p.insert("Collections", QVariant::fromValue(list));
     } else if (t.kind == Kind::Collection) {
         *iface = kCollection;
@@ -819,7 +962,11 @@ void SecretService::properties(const QDBusMessage &m, const Caller &c, const Tar
         const QString name = args[1].toString();
         const QVariant value = qdbus_cast<QDBusVariant>(args[2]).variant();
         bool ok = false;
-        if (t.kind == Kind::Collection && name == "Label") {
+        if (t.kind == Kind::Collection && name == "Label" && boxMode()) {
+            // (its name is the box's)
+            error(m, "org.freedesktop.DBus.Error.PropertyReadOnly", name);
+            return;
+        } else if (t.kind == Kind::Collection && name == "Label") {
             if (collectionLocked(c, t.cid)) {
                 error(m, kErrLocked, QStringLiteral("The collection is locked"));
                 return;
@@ -827,8 +974,13 @@ void SecretService::properties(const QDBusMessage &m, const Caller &c, const Tar
             ok = m_keyring.setCollectionLabel(t.cid, value.toString());
         } else if (t.kind == Kind::Item && (name == "Label" || name == "Attributes")) {
             const QString iid = resolve(t);
-            if (iid.isEmpty() || !m_broker.mayRead(c, t.cid, iid)) {
+            if (iid.isEmpty() || !mayRead(c, t.cid, iid)) {
                 error(m, kErrLocked, QStringLiteral("The item is locked"));
+                return;
+            }
+            if (const QString too = name == "Label" ? boxTooMuch(t.cid, 0, value.toString(), {}) : boxTooMuch(t.cid, 0, {}, qdbus_cast<StringMap>(value));
+                !too.isEmpty()) {
+                error(m, "org.freedesktop.DBus.Error.LimitsExceeded", too);
                 return;
             }
             QJsonObject meta = m_keyring.collection(t.cid)->item(iid)->meta;

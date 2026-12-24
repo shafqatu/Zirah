@@ -8,6 +8,12 @@
 //
 // ZIRAH_STORE_SAMPLE=src/store/sample.json shows made-up apps and runs
 // nothing (pictures in every theme).
+//
+// While this computer is lent (src/lend/CONTRACT.md), the borrower's store
+// installs, updates and removes in their own user installation, through
+// zirah-store-helper --user (no root, no polkit: org.zirah.store.* is refused
+// to lent accounts), from Flathub's checked apps only; a child, or a lending
+// without installs, installs nothing. The owner's store is as it was.
 #include "appstream.h"
 #include "flatpakdata.h"
 
@@ -44,6 +50,10 @@ class Store : public QObject
     Q_PROPERTY(double diskBytes READ diskBytes NOTIFY changed)
     Q_PROPERTY(bool sample READ sample CONSTANT)
     Q_PROPERTY(QVariantList sections READ sections CONSTANT)
+    // While this computer is lent (src/lend), for the borrower: apps go into their own
+    // space (the helper's --user), and none at all for a child or with installs off
+    Q_PROPERTY(bool lent READ lent NOTIFY lentChanged)
+    Q_PROPERTY(bool noInstalls READ noInstalls NOTIFY lentChanged)
 
   public:
     static Store *instance();
@@ -60,6 +70,8 @@ class Store : public QObject
     double diskBytes() const;
     bool sample() const { return m_sample; }
     QVariantList sections() const;
+    bool lent() const;
+    bool noInstalls() const;
 
     // Pages
     Q_INVOKABLE QVariantMap home() const;
@@ -97,6 +109,7 @@ class Store : public QObject
     void jobsChanged();
     void done(const QString &id, const QString &kind, bool ok, const QString &text);
     void showRequested(const QString &id);
+    void lentChanged();
 
   private:
     explicit Store(QObject *parent = nullptr);
@@ -116,6 +129,7 @@ class Store : public QObject
     // Installs started outside the window (Control Panel › Browser, at login:
     // zirah-browser), shown as the store's own jobs: $XDG_RUNTIME_DIR/zirah/store-jobs
     void readOutsideJobs();
+    QString ownersOnly() const;
 
     bool m_sample = false;
     QString m_stateDir;

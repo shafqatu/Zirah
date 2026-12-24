@@ -85,6 +85,13 @@ class Boxes : public QObject
     Q_PROPERTY(QVariantMap idle READ idle NOTIFY idleChanged)
     // The Electronics box's tools: { size, installed, extras: [{ key, name, size }] }
     Q_PROPERTY(QVariantMap electronics READ electronics CONSTANT)
+    // The current box's doors (0.9.7, boxesdoors.cpp; zirah-box-doors and the keyring say):
+    // { box, running,
+    //   links: { on, recent: [{ host, at, app, signIn }] },
+    //   signins: { on, schemes: [], today: [{ from, to, port, app, why }], open: [{ port, until, app }], back: [{ scheme, at, app }] },
+    //   keyring: { on, live, locked, items: [{ label, program, modified }] },
+    //   leftOut: { app, count, bytes } (an apps box: what its last install left out) }
+    Q_PROPERTY(QVariantMap doors READ doors NOTIFY doorsChanged)
 
   public:
     // Not default-constructible on purpose: QML would otherwise make a second
@@ -119,6 +126,7 @@ class Boxes : public QObject
     QVariantMap addingX11() const { return m_addingX11; }
     QVariantMap idle() const { return m_idle; }
     QVariantMap electronics() const;
+    QVariantMap doors() const { return m_doors; }
 
     // spec = { system (key), image (for "other"), name, shares: [{ path, write }],
     //          windows, sound, gpu, network, usb, admin, licence (this computer's
@@ -153,6 +161,10 @@ class Boxes : public QObject
     Q_INVOKABLE void lookIdle();
     // This computer's network ID for licences: { iface, mac, hostname }
     Q_INVOKABLE QVariantMap licenceId() const;
+    // Its doors: asked again; a switch ("links", "signins", "keyring"); "Empty…" on its keyring
+    Q_INVOKABLE void lookAtDoors();
+    Q_INVOKABLE void setDoor(const QString &door, bool on);
+    Q_INVOKABLE void emptyKeyring();
 
   signals:
     void makingChanged();
@@ -164,12 +176,16 @@ class Boxes : public QObject
     void hardwareChanged();
     void x11Changed();
     void idleChanged();
+    void doorsChanged();
     void made(const QString &name);
     void message(const QString &text);
 
   private slots:
     // The security service's news (Standard or Strict may have changed)
     void securityChanged() { readLevel(); }
+    // The doors' news, and the box keyrings' (only the box in front is asked again)
+    void doorsNews();
+    void boxKeyringNews(const QString &box);
 
   private:
     void setMaking(int step, const QString &text, const QString &error = {});
@@ -214,6 +230,12 @@ class Boxes : public QObject
     QFileSystemWatcher m_appsWatch;
     QTimer m_appsTimer;
     double m_startedAt = 0;
+    void watchDoors();
+    /** The box went: its doors' switches and record, and its keyring when its home went too. */
+    void forgetDoors(const QString &name);
+    QVariantMap m_doors;
+    bool m_doorsWatched = false;
+    int m_doorsAsked = 0;
     QHash<QString, QStringList> m_autoSearch;   // box → app names to put in search once it's scanned
 };
 }

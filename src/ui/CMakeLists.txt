@@ -13,12 +13,16 @@ endif()
 set_source_files_properties(Theme.qml CommandHub.qml EarbudArt.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # What can be on the top bar, for the shell and Control Panel (0.9.6)
 set_source_files_properties(BarItems.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# The top bar's row for maximized windows (0.9.7)
+set_source_files_properties(FullScreen.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(zirahui
     URI Zirah.Ui
     VERSION 1.0
     QML_FILES
         Theme.qml
+        FullScreen.qml
         Mark.qml
+        CrestMark.qml
         Wallpaper.qml
         Glass.qml
         FButton.qml
@@ -56,6 +60,8 @@ qt_add_qml_module(zirahui
         FingerZone.qml
         # Zirah's helper, the professor (branding/professor)
         Professor.qml
+        # ... as Zirah Doctor's doctor: its app icon on each theme's tile
+        DoctorIcon.qml
         # ... and the marks of his pen (the tour, Help's "Show me on my screen")
         InkMark.qml
         KeyCap.qml

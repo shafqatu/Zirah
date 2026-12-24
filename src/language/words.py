@@ -419,7 +419,7 @@ def check(langs):
 # read from the right: each %1 stands between Unicode's "first strong isolate"
 # and "pop directional isolate". Texts that become names of files don't.
 # Numbers come in the digits the person reads: %L1 for %1, %Ln for %n.
-PLAIN = {"%1 copy", "%1 copy %2", "%1 (%2)", "Copy of %1", "%1.zip"}
+PLAIN = {"%1 copy", "%1 copy %2", "%1 (%2)", "Copy of %1", "%1.zip", "%1’s things · %2"}
 
 
 def isolated(s, text, lang):

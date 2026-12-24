@@ -164,7 +164,15 @@ set(ZIRAH_PROGRAMS
                     # Widgets and plugins (0.9.6): the widget host zirah-widgets, the walled
                     # zirah-widget-walled and the Widgets kit (src/widgets/CONTRACT.md); after
                     # weather, pim and clocks, whose libraries feed Zirah's own widgets
-                    widgets)
+                    widgets
+                    # Zirah Doctor (0.9.7): a check-up that fixes what it can (zirah-doctor, its
+                    # pkexec helper zirah-doctor-helper and the monthly check-up's timer); a front
+                    # door to Virus check, Disks, Disk health, Task Manager, Updates and Backup
+                    doctor
+                    # Lend it safely (0.9.7): zirah-lendd, root, hands the computer to someone
+                    # else on a walled desktop of their own and takes it back (src/lend/CONTRACT.md);
+                    # the faces are the shell's, the lock's, the greeter's, Control Panel's
+                    lend)
 add_subdirectory(ui)
 # The language each of them speaks, and windows read from the right
 add_subdirectory(language)
@@ -186,11 +194,11 @@ endforeach()
 # language too, through src/language's loader without its window parts.
 # (Programs with windows have it through zirahuiplugin; one in both lists
 # would fail to link, which is how a mix-up shows.)
-set(ZIRAH_WINDOWLESS zirah-apps-box zirah-backup zirah-box-commands zirah-clocks-agent zirah-clouds zirah-crontab zirah-diary
+set(ZIRAH_WINDOWLESS zirah-apps-box zirah-backup zirah-box-commands zirah-box-doors zirah-clocks-agent zirah-clouds zirah-crontab zirah-diary
                       zirah-health-notices zirah-job-run zirah-jobs-agent zirah-jobs-helper zirah-keyring
                       zirah-lockers-copy zirah-nearby-bridge zirah-office-ai zirah-once zirah-open zirah-passwords-bridge
                       zirah-phone-engine zirah-pim zirah-search zirah-securityd zirah-travel-engine zirah-updated zirah-virusd zirah-vpn-run zirah-weather-fetch
-                      zirah-windows zirah-workflow-run zirah-workflows-agent)
+                      zirah-windows zirah-workflow zirah-workflow-run zirah-workflow-web zirah-workflows-agent)
 foreach(program IN LISTS ZIRAH_WINDOWLESS)
     if(TARGET ${program})
         # (an object library: its objects go into the program, with language.h)
@@ -200,7 +208,12 @@ endforeach()
 
 # Branding shared by the shell and the greeter.
 set(ZIRAH_BRANDING_DIR "${CMAKE_SOURCE_DIR}/../branding" CACHE PATH "Folder with the logo SVGs")
+# (branding/mark.py makes them: E, the shield; E for 16-39 px; E flat; F, the
+# crest, and F in two layers for its shine)
 install(FILES ${ZIRAH_BRANDING_DIR}/zirah-mark-metal.svg
-              ${ZIRAH_BRANDING_DIR}/zirah-mark-rust.svg
+              ${ZIRAH_BRANDING_DIR}/zirah-mark-small.svg
               ${ZIRAH_BRANDING_DIR}/zirah-mark-flat.svg
+              ${ZIRAH_BRANDING_DIR}/zirah-crest.svg
+              ${ZIRAH_BRANDING_DIR}/zirah-crest-under.svg
+              ${ZIRAH_BRANDING_DIR}/zirah-crest-over.svg
         DESTINATION share/zirah)

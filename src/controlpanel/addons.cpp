@@ -1,4 +1,5 @@
 #include "addons.h"
+#include "addontexts.h"
 #include "passwordwait.h"
 
 #include <QDBusConnection>
@@ -31,6 +32,25 @@ QString plainError(const QDBusMessage &r)
     const QString msg = r.errorMessage().trimmed();
     return msg.isEmpty() ? AddonsInfo::tr("That didn’t work.") : msg;
 }
+
+// The list as zirah-updated hands it on, with the catalog's English names and
+// variants in the person's language (addontexts.h); "short" is the name for
+// lines that say "add-on" themselves ("NVIDIA add-on: here")
+QVariantList inLanguage(const QJsonArray &list)
+{
+    QVariantList out;
+    for (const QJsonValue &v : list) {
+        QVariantMap m = v.toObject().toVariantMap();
+        if (const QString title = m.value(QStringLiteral("title")).toString(); !title.isEmpty()) {
+            m.insert(QStringLiteral("title"), zirah::addontexts::inLanguage(title));
+            m.insert(QStringLiteral("short"), zirah::addontexts::shortTitle(title));
+        }
+        if (const QString variant = m.value(QStringLiteral("variant")).toString(); !variant.isEmpty())
+            m.insert(QStringLiteral("variant"), zirah::addontexts::inLanguage(variant));
+        out << m;
+    }
+    return out;
+}
 }   // namespace
 
 AddonsInfo::AddonsInfo(QObject *parent) : QObject(parent)
@@ -62,7 +82,7 @@ void AddonsInfo::readSample()
     if (!f.open(QIODevice::ReadOnly)) return;
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
     m_service = m_loaded = true;
-    m_list = o.value(QLatin1String("list")).toArray().toVariantList();
+    m_list = inLanguage(o.value(QLatin1String("list")).toArray());
     m_held = o.value(QLatin1String("held")).toObject().toVariantMap();
     m_current = o.value(QLatin1String("current")).toString();
     m_load = o.value(QLatin1String("load")).toArray().toVariantList();
@@ -83,7 +103,7 @@ void AddonsInfo::read()
         w->deleteLater();
         const QDBusMessage r = w->reply();
         const bool ok = r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty();
-        if (ok) m_list = QJsonDocument::fromJson(r.arguments().first().toString().toUtf8()).array().toVariantList();
+        if (ok) m_list = inLanguage(QJsonDocument::fromJson(r.arguments().first().toString().toUtf8()).array());
         else m_list.clear();
         m_service = ok;
         QDBusMessage s = QDBusMessage::createMethodCall(kService, kPath, kInterface, QStringLiteral("Status"));

@@ -182,7 +182,110 @@ static QString otherLine(const Week &w, const QJsonObject &look, QString *icon)
         *icon = QStringLiteral("refresh");
         return Words::tr("An update on %1 didn’t start, so the version before came back.").arg(Words::dayName(dayOf(w, int(num(look, "day")))));
     }
+    if (kind == QLatin1String("doctor")) {
+        *icon = QStringLiteral("steth");
+        const int n = int(num(look, "n"));
+        return n == 1 ? Words::tr("The monthly check-up found 1 thing worth a look.") : Words::tr("The monthly check-up found %Ln things worth a look.", nullptr, n);
+    }
     return {};
+}
+
+// ---- lending this computer (src/lend) ------------------------------------------------------
+// The week's lendings, as the client puts them in from zirah-lendd's History(): the
+// heads of their notes (src/lend/CONTRACT.md), with the note's own lists or only
+// how many of each. Who, for how long, whether anything of the owner's was
+// reached, what the walls stopped, what was plugged in.
+namespace
+{
+qint64 lentSecs(const QJsonObject &h)
+{
+    const qint64 m = num(h, "minutes");
+    if (m > 0) return m * 60;
+    const qint64 since = num(h, "since"), back = num(h, "back");
+    return since > 0 && back > since ? back - since : 0;
+}
+// "53 minutes", "1 h 20 min", "8 days"
+QString lentFor(const QJsonObject &h)
+{
+    const qint64 s = lentSecs(h);
+    if (s < 24 * 3600) return Words::minutes(s);
+    const qint64 d = std::max<qint64>(1, qRound64(double(s) / 86400.0));
+    return d == 1 ? Words::tr("1 day") : Words::tr("%1 days").arg(Words::number(d));
+}
+// "Nothing of yours was reached.": only when the head (nothingReached) or the note's checks say so
+QString reachedOf(const QJsonObject &h)
+{
+    if (const QJsonValue n = h.value(QLatin1String("nothingReached")); n.isBool())
+        return n.toBool() ? Words::tr("Nothing of yours was reached.") : Words::tr("The note has something to look at.");
+    if (!h.value(QLatin1String("checks")).isObject()) return {};
+    const QJsonObject c = obj(h, "checks");
+    const qint64 opened = num(c, "filesOpened");
+    if (opened == 1) return Words::tr("1 of your files was opened. The note says which.");
+    if (opened > 1) return Words::tr("%Ln of your files were opened. The note says which.", nullptr, int(opened));
+    const bool fine = c.value(QLatin1String("keyring")).toBool(true) && c.value(QLatin1String("files")).toBool(true) && !c.value(QLatin1String("homeOpen")).toBool(false);
+    return fine ? Words::tr("Nothing of yours was reached.") : Words::tr("The note has something to look at.");
+}
+// "The walls stopped 2 tries."
+QString wallsOf(const QJsonObject &h)
+{
+    const QJsonValue v = h.value(QLatin1String("stopped"));
+    const qint64 n = v.isDouble() ? num(h, "stopped") : h.value(QLatin1String("walls")).isArray() ? arr(h, "walls").size() : num(h, "walls");
+    return n <= 0 ? QString() : n == 1 ? Words::tr("The walls stopped 1 try.") : Words::tr("The walls stopped %Ln tries.", nullptr, int(n));
+}
+// "1 stick was plugged in while it was lent", and who let it in; {} if nothing was
+QVariantMap devicesOf(const QJsonObject &h)
+{
+    const QJsonArray all = arr(h, "devices");
+    // A head counts them: devices (every kind) and sticks (storage); all sticks are said as sticks
+    const qint64 devices = h.value(QLatin1String("devices")).isDouble() ? num(h, "devices") : 0, stickCount = num(h, "sticks");
+    bool sticks = !all.isEmpty() || stickCount >= devices;
+    const qint64 n = !all.isEmpty() ? all.size() : sticks ? stickCount : devices;
+    if (n <= 0) return {};
+    qint64 allowed = 0;
+    if (!all.isEmpty()) {
+        for (const QJsonValue &v : all) {
+            const QString kind = str(v.toObject(), "kind");
+            if (!kind.isEmpty() && kind != QLatin1String("storage")) sticks = false;
+            if (v.toObject().value(QLatin1String("allowed")).toBool()) ++allowed;
+        }
+    }
+    const QString title = sticks ? (n == 1 ? Words::tr("1 stick was plugged in while it was lent") : Words::tr("%Ln sticks were plugged in while it was lent", nullptr, int(n)))
+                                 : (n == 1 ? Words::tr("1 device was plugged in while it was lent") : Words::tr("%Ln devices were plugged in while it was lent", nullptr, int(n)));
+    // (a head's sticksAllowed, if it has one: how many the borrower let in)
+    if (all.isEmpty() && h.value(QLatin1String("sticksAllowed")).isDouble() && sticks) allowed = num(h, "sticksAllowed");
+    QString text;
+    if (!all.isEmpty() || (h.value(QLatin1String("sticksAllowed")).isDouble() && sticks)) {
+        if (allowed == n) text = Words::tr("Allowed by %1 for that lending only", "the borrower's name").arg(str(h, "name"));
+        else if (allowed == 0) text = n == 1 ? Words::tr("It wasn’t let in", "a USB stick") : Words::tr("None of them were let in", "USB sticks");
+        else text = Words::tr("%1 of them allowed by %2 for that lending only", "a number; the borrower's name").arg(Words::number(allowed), str(h, "name"));
+    }
+    return tile(QStringLiteral("usb"), title, text);
+}
+// Monday's line: "Lent once: to Alex, for 53 minutes. Nothing of yours was reached."
+QVariantMap lentLine(const QJsonArray &lent)
+{
+    if (lent.size() == 1) {
+        const QJsonObject h = lent.first().toObject();
+        return line(QStringLiteral("key"), both(Words::tr("Lent once: to %1, for %2.", "a name; how long").arg(str(h, "name"), lentFor(h)), reachedOf(h)));
+    }
+    QStringList names;
+    for (const QJsonValue &v : lent) if (!names.contains(str(v.toObject(), "name"))) names << str(v.toObject(), "name");
+    return line(QStringLiteral("key"), Words::tr("Lent %Ln times: to %1.", "names", int(lent.size())).arg(QLocale().createSeparatedList(names)));
+}
+// The report's: a line for each lending, and one for what was plugged in
+QVariantList lentRows(const QJsonArray &lent)
+{
+    QVariantList out;
+    for (const QJsonValue &v : lent) {
+        const QJsonObject h = v.toObject();
+        const QString title = lent.size() == 1 ? Words::tr("Lent once: to %1, for %2", "a name; how long").arg(str(h, "name"), lentFor(h))
+                                               : Words::tr("Lent to %1, for %2", "a name; how long").arg(str(h, "name"), lentFor(h));
+        out << tile(QStringLiteral("key"), title, both(reachedOf(h), wallsOf(h)));
+        const QVariantMap devices = devicesOf(h);
+        if (!devices.isEmpty()) out << devices;
+    }
+    return out;
+}
 }
 
 QVariantMap Words::card(const Week &w, const QJsonObject &week, const QJsonObject &fine, const QDateTime &now)
@@ -234,6 +337,8 @@ QVariantMap Words::card(const Week &w, const QJsonObject &week, const QJsonObjec
         r.insert(QStringLiteral("look"), true);
         rows.insert(std::min<qsizetype>(at++, rows.size()), r);
     }
+    // This computer was lent this week: its line after what's worth a look
+    if (!arr(week, "lent").isEmpty()) rows.insert(std::min<qsizetype>(at, rows.size()), lentLine(arr(week, "lent")));
     while (rows.size() > 4) rows.removeLast();
 
     const int hour = now.time().hour();
@@ -356,6 +461,17 @@ static QVariantMap strip(const Week &w, const QJsonObject &look)
         icon = QStringLiteral("refresh");
         button = Words::tr("Open Updates…");
         open = QStringLiteral("page:updates");
+    } else if (kind == QLatin1String("doctor")) {
+        // What Zirah Doctor's monthly check-up found: its first findings, in its own words
+        const int n = int(num("n"));
+        title = n == 1 ? Words::tr("The monthly check-up found 1 thing worth a look") : Words::tr("The monthly check-up found %Ln things worth a look", nullptr, n);
+        QStringList titles;
+        for (const QJsonValue &t : arr(look, "titles")) if (!t.toString().isEmpty()) titles << t.toString();
+        text = titles.isEmpty() ? Words::tr("Zirah Doctor shows them, each with one fix.")
+                                : Words::tr("%1. Zirah Doctor shows each with one fix.", "the findings' titles").arg(titles.mid(0, 2).join(QStringLiteral("; ")));
+        icon = QStringLiteral("steth");
+        button = Words::tr("Open Zirah Doctor…");
+        open = QStringLiteral("app:org.zirah.Doctor --results");
     }
     s.insert(QStringLiteral("title"), title);
     s.insert(QStringLiteral("text"), text);
@@ -573,6 +689,8 @@ QVariantMap Words::report(const Week &w, const QJsonObject &week, const QJsonObj
     if (has(week, "updates")) computer << updatesTile(w, week);
     if (has(week, "computer")) computer << crashTile(week) << diskTile(week);
     r.insert(QStringLiteral("computer"), computer);
+    // Lent this week (src/lend): [{icon, title, text}]
+    if (!arr(week, "lent").isEmpty()) r.insert(QStringLiteral("lent"), lentRows(arr(week, "lent")));
     return r;
 }
 
@@ -656,6 +774,7 @@ static QString weekName(const QJsonObject &week)
     if (kind == QLatin1String("full")) return Words::tr("The week the disk filled up");
     if (kind == QLatin1String("crash")) return Words::tr("The week %1 kept stopping", "an app").arg(crashName(l));
     if (kind == QLatin1String("back")) return Words::tr("The week an update went back");
+    if (kind == QLatin1String("doctor")) return Words::tr("The week of the monthly check-up");
     return Words::tr("A quiet week");
 }
 

@@ -26,6 +26,7 @@ class ReportApp : public QObject
     Q_PROPERTY(QString said READ said NOTIFY changed)              // under a page: why something didn't work
     Q_PROPERTY(QString toast READ toast NOTIFY toastChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY toastChanged)
+    Q_PROPERTY(bool canGoBack READ canGoBack NOTIFY changed)       // Back has a page to go to (it never closes the window)
     Q_PROPERTY(QString wayBack READ wayBack NOTIFY changed)        // the diary's way back for the app looked at
     Q_PROPERTY(QString wayBackDay READ wayBackDay NOTIFY changed)
 public:
@@ -43,6 +44,12 @@ public:
     QString said() const { return m_said; }
     QString toast() const { return m_toast; }
     bool canUndo() const { return bool(m_undo); }
+    bool canGoBack() const
+    {
+        return m_page == QLatin1String("look") || m_page == QLatin1String("how")
+            || (m_page == QLatin1String("report") && m_whole && m_report.value(QStringLiteral("quiet")).toBool())
+            || (m_page == QLatin1String("weeks") && !m_report.isEmpty());
+    }
     QString wayBack() const { return m_way; }
     QString wayBackDay() const { return m_wayDay; }
 

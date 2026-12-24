@@ -551,6 +551,22 @@
       ["Ctrl+W", "Close"]
     ]
   },
+  "org.zirah.Doctor": {
+    "in": "In Zirah Doctor",
+    "keys": [
+      ["F5", "Start a check-up", "Check-up", "check scan examine"],
+      ["Ctrl+1", "Go to the check-up", "Check-up"],
+      ["Ctrl+2", "Go to Speed", "Speed", "slow"],
+      ["Ctrl+3", "Go to Start-up", "Start-up", "boot sign-in"],
+      ["Ctrl+4", "Go to Space", "Space", "full clean junk"],
+      ["Ctrl+5", "Go to Safety", "Safety", "security virus"],
+      ["Ctrl+6", "Go to Updates & repair", "Updates", "repair go back"],
+      ["Ctrl+7", "Go to Disk & battery", "Disk & battery", "health"],
+      ["Ctrl+8", "Go to Internet & sound", "Internet", "network wifi printer"],
+      ["Ctrl+9", "Go to the Doctor’s log", "Log", "undo history"],
+      ["Ctrl+W", "Close"]
+    ]
+  },
   "org.zirah.DiskUsage": {
     "in": "In Disks",
     "keys": [

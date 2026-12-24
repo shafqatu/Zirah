@@ -756,7 +756,6 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
-    readonly property var menus: commands.menus.map(m => ({ title: m.title, entries: () => commands.entriesOf(m.id) }))
     function fileEntries() {
         const list = [
             { id: "new", label: qsTr("New"), shortcut: "Ctrl+N" },
@@ -943,13 +942,14 @@ Window {
         property string icon: ""
         property string tip: ""
         property bool on: false
+        property color ink: Theme.c.text        // (the title bar's, on it)
         signal clicked()
         width: 28; height: 26
         radius: win.t.appRadius > 0 ? 6 : 0
         color: on ? Theme.c.segBg : (bbm.containsMouse ? Theme.c.hover : "transparent")
         Accessible.role: Accessible.Button
         Accessible.name: tip
-        PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 1.9; path: bb.icon; color: Theme.c.text }
+        PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 1.9; path: bb.icon; color: bb.ink }
         MouseArea { id: bbm; anchors.fill: parent; hoverEnabled: true; onClicked: bb.clicked() }
     }
 
@@ -974,10 +974,11 @@ Window {
     Key { sequences: ["Ctrl+=", "Ctrl++", StandardKey.ZoomIn]; onActivated: win.run("zoomIn") }
     Key { sequences: ["Ctrl+-", StandardKey.ZoomOut]; onActivated: win.run("zoomOut") }
     Key { sequence: "Ctrl+0"; onActivated: win.run("zoomReset") }
-    Key { sequences: ["F10", "Alt+F"]; onActivated: menuBar.open(0, true) }
-    Key { sequence: "Alt+E"; onActivated: menuBar.open(1, true) }
-    Key { sequence: "Alt+O"; enabled: !win.modal && win.isMarkdown; onActivated: menuBar.open(2, true) }
-    Key { sequence: "Alt+V"; onActivated: menuBar.open(win.menus.length - 1, true) }
+    // (F10 is the title bar's: the whole card, with its search)
+    Key { sequence: "Alt+F"; onActivated: titleBar.showMenu("file") }
+    Key { sequence: "Alt+E"; onActivated: titleBar.showMenu("edit") }
+    Key { sequence: "Alt+O"; enabled: !win.modal && win.isMarkdown; onActivated: titleBar.showMenu("format") }
+    Key { sequence: "Alt+V"; onActivated: titleBar.showMenu("view") }
     Key { sequence: "Ctrl+E"; enabled: !win.modal && win.isMarkdown; onActivated: win.cycleMode(1) }
     Key { sequence: "Ctrl+Shift+E"; enabled: !win.modal && win.isMarkdown; onActivated: win.cycleMode(-1) }
     MdKey { sequence: "Ctrl+B"; onActivated: win.run("bold") }
@@ -1016,28 +1017,18 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
-        }
-
-        // The page, its menus and its status, on one floating panel
-        Panel {
-            id: sheet
-            x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
-            width: parent.width - 2 * frame.gap; height: parent.height - y - frame.gap
-
-            MenuBar {
-                id: menuBar
-                width: parent.width
-                menu: menu
-                menus: win.menus
-            }
+            // Its menus as words in the slim row, as every app's (0.9.7), with Window and Help
+            commands: commands
             // Markdown: the headings at the left, and Edit / Both / View
             Row {
-                anchors.right: menuBar.right; anchors.rightMargin: 8
-                y: 4
+                anchors.verticalCenter: parent.verticalCenter
+                width: visible ? implicitWidth : 0
                 spacing: 6
                 visible: win.isMarkdown
                 BarButton {
                     anchors.verticalCenter: parent.verticalCenter
+                    height: titleBar.controlHeight
+                    ink: titleBar.ink
                     icon: "M4 5h16 M4 5v14h16V5 M9 5v14 M5.5 9h2 M5.5 12h2"
                     tip: win.bookMode ? qsTr("Contents") : qsTr("Outline")
                     on: NotesApp.outline
@@ -1045,16 +1036,23 @@ Window {
                 }
                 Segmented {
                     anchors.verticalCenter: parent.verticalCenter
-                    itemHeight: 22
+                    itemHeight: titleBar.controlHeight - 4
                     options: [{ label: qsTr("Edit"), value: "edit" }, { label: qsTr("Both"), value: "both" }, { label: qsTr("View"), value: "view" }]
                     current: NotesApp.mdMode
                     onPicked: (v) => NotesApp.mdMode = v
                 }
             }
+        }
+
+        // The page and its status, on one floating panel
+        Panel {
+            id: sheet
+            x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
+            width: parent.width - 2 * frame.gap; height: parent.height - y - frame.gap
 
             FindBar {
                 id: findBar
-                anchors.top: menuBar.bottom
+                anchors.top: parent.top
                 width: parent.width
                 onFindNext: win.findStep(false)
                 onFindPrevious: win.findStep(true)
@@ -1586,22 +1584,27 @@ Window {
                         visible: win.isMarkdown
                         text: win.bookMode ? qsTr("Book: %1").arg(NotesApp.displayPath(win.book.folder || "")) : qsTr("Markdown")
                     }
-                    // Spell check: how many words to look at (a click is F7)
+                    // Spell check: how many words to look at (a click is F7), and
+                    // letters none of the person's lists is for ("Cyrillic not checked")
                     Item {
-                        visible: win.showEditor && notesSpell.checking && notesSpell.count > 0
+                        visible: win.showEditor && notesSpell.checking && (notesSpell.count > 0 || notesSpell.uncheckedNote !== "")
                         width: visible ? spellChip.width + 16 : 0; height: parent.height
                         Rectangle {
                             id: spellChip
                             anchors.centerIn: parent
                             width: spellText.implicitWidth + 16; height: 20
                             radius: Theme.c.square ? 0 : 10
-                            color: Theme.c.mono ? "#FFFFFF" : Qt.rgba(Qt.color(Theme.c.bad).r, Qt.color(Theme.c.bad).g, Qt.color(Theme.c.bad).b, win.t.dark ? 0.14 : 0.08)
+                            // (red only with words to look at: "Nothing to look at · Cyrillic not checked" is plain)
+                            readonly property color hue: notesSpell.count > 0 ? Theme.c.bad : Theme.c.text
+                            color: Theme.c.mono ? "#FFFFFF" : Qt.rgba(Qt.color(hue).r, Qt.color(hue).g, Qt.color(hue).b, win.t.dark ? 0.14 : (notesSpell.count > 0 ? 0.08 : 0.06))
                             border.width: Theme.c.mono ? 1 : 0
                             border.color: Theme.c.text
                             Text {
                                 id: spellText
                                 anchors.centerIn: parent
-                                text: qsTr("%n to look at · F7", "", notesSpell.count)
+                                text: notesSpell.count === 0 ? qsTr("Nothing to look at · %1").arg(notesSpell.uncheckedNote)
+                                    : notesSpell.uncheckedNote !== "" ? qsTr("%n to look at · F7 · %1", "", notesSpell.count).arg(notesSpell.uncheckedNote)
+                                    : qsTr("%n to look at · F7", "", notesSpell.count)
                                 color: Theme.c.text; font.family: win.t.font; font.pixelSize: Theme.fs(11.5)
                             }
                             MouseArea { anchors.fill: parent; onClicked: { editor.forceActiveFocus(); notesSpell.choose("spell:next") } }
@@ -1662,7 +1665,6 @@ Window {
 
         ContextMenu {
             id: menu
-            passThrough: menuBar
             menuWidth: 250
             onChosen: (id) => { if (!notesSpell.choose(id) && !commands.runSpelling(id)) win.run(id) }
             onClosed: if (!findBar.visible && !fileDialog.visible) { if (preview.activeFocus || !win.showEditor) preview.forceActiveFocus(); else editor.forceActiveFocus() }

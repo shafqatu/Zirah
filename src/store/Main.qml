@@ -83,7 +83,10 @@ Window {
         function onDone(id, kind, ok, text) {
             const name = (Store.app(id) || {}).name || ""
             if (!ok) { win.toast(text || qsTr("That didn’t work."), ""); return }
-            if (kind === "install") win.toast(qsTr("%1 is installed, for everyone on this computer.").arg(name), id)
+            // A borrower's (src/lend): in their own space
+            if (kind === "install" && Store.lent) win.toast(qsTr("%1 is installed, in %2’s space only.").arg(name).arg(Lend.name), id)
+            else if (kind === "remove" && Store.lent) win.toast(qsTr("%1 was removed.").arg(name), "")
+            else if (kind === "install") win.toast(qsTr("%1 is installed, for everyone on this computer.").arg(name), id)
             else if (kind === "remove") win.toast(qsTr("%1 was removed for everyone. Each person’s own data for it stays in their home folder.").arg(name), "")
             else if (kind === "goback") win.toast(qsTr("%1 went back, and stays there until you let it update.").arg(name), "")
             else if (kind === "update" || kind === "release") win.toast(id.startsWith("*") ? qsTr("Apps are up to date.") : qsTr("%1 is up to date.").arg(name), "")
@@ -100,10 +103,17 @@ Window {
     // Installing: the risky warning first, then the helper
     function install(app) {
         if (!app || !app.id) return
+        // Lent to a child, or without new apps (src/lend)
+        if (Store.noInstalls) { toast(qsTr("Installing isn’t part of this lending"), ""); return }
         if (app.risky) { risky.show(app); return }
         Store.install(app.id)
     }
     function askRemove(app) {
+        if (Store.lent) {
+            confirm.ask(qsTr("Remove %1?").arg(app.name), qsTr("It goes from %1’s space. Nothing changes for anyone else here.").arg(Lend.name),
+                        qsTr("Remove"), () => Store.remove(app.id))
+            return
+        }
         confirm.ask(qsTr("Remove %1 for everyone?").arg(app.name),
                     qsTr("It goes for every account on this computer, which is why the administrator’s password is needed. Each person’s own data for it stays in their home folder (.var/app)."),
                     qsTr("Remove"), () => Store.remove(app.id))
@@ -181,14 +191,16 @@ Window {
             { id: "installed", menu: "go", label: qsTr("Installed"), checked: sideCurrent === "installed", words: qsTr("my apps") },
             { id: "updates", menu: "go", label: qsTr("Updates"), checked: sideCurrent === "updates" },
             { id: "settings", menu: "go", label: qsTr("Settings"), checked: sideCurrent === "settings", words: qsTr("preferences options community") },
-            { id: "install", menu: "app", label: qsTr("Install"), enabled: !!a.id && !a.installed && !busy,
-              reason: reason(qsTr("It’s installed already")), words: qsTr("get download add") },
+            { id: "install", menu: "app", label: qsTr("Install"), enabled: !!a.id && !a.installed && !busy && !Store.noInstalls && !(Store.lent && a.community),
+              reason: Store.noInstalls ? qsTr("Installing isn’t part of this lending") : Store.lent && a.community ? qsTr("Only checked apps while this computer is lent")
+                      : reason(qsTr("It’s installed already")), words: qsTr("get download add") },
             { id: "open", menu: "app", label: qsTr("Open"), enabled: !!a.installed, reason: reason(qsTr("Not installed")), words: qsTr("launch start run") },
             { id: "update", menu: "app", label: a.held ? qsTr("Update from %1").arg(a.heldVersion) : qsTr("Update"),
               enabled: !!a.installed && !!a.updateAvailable && !busy, reason: reason(qsTr("No update for this app")), words: qsTr("upgrade newer") },
             { id: "goBack", menu: "app", label: back !== "" ? qsTr("Go Back to %1…").arg(back) : qsTr("Go Back to the Version Before…"),
               enabled: !!a.installed && back !== "" && !busy, reason: reason(qsTr("No older version to go back to")), words: qsTr("older version undo downgrade") },
-            { id: "remove", menu: "app", label: qsTr("Remove…"), enabled: !!a.installed && !busy, reason: reason(qsTr("Not installed")),
+            { id: "remove", menu: "app", label: qsTr("Remove…"), enabled: !!a.installed && !busy && (!Store.lent || !!a.mine),
+              reason: Store.lent && a.installed ? qsTr("Only %1 can remove it").arg(Lend.ownerFirst) : reason(qsTr("Not installed")),
               words: qsTr("uninstall delete everyone") },
             { separator: true, menu: "app" },
             { id: "website", menu: "app", label: qsTr("Open the Website"), enabled: (a.homepage || "") !== "",
