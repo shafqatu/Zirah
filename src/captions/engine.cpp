@@ -321,6 +321,11 @@ int main()
             continue;
         }
 
+        // A last scrap of sound (the stream ended a moment after it began):
+        // whisper.cpp 1.9.5 reads past a buffer under 201 samples
+        // (CVE-2026-17512, unfixed upstream), and a tenth of a second holds no word
+        if (window.size() < size_t(kRate) / 10) continue;
+
         whisper_full_params wp = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
         wp.n_threads = threads;
         wp.print_progress = false;
