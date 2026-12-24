@@ -62,6 +62,7 @@ Item {
 
     Image {
         id: picture
+        objectName: "wallpaperPhoto"   // the shell's wait screen stays until it's on (src/shell/main.cpp, tellWhenDrawn)
         anchors.fill: parent
         source: Theme.wallpaperSource
         fillMode: Image.PreserveAspectCrop

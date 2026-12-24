@@ -58,6 +58,7 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QQuickItem>
+#include <QPointer>
 #include <QQuickItemGrabResult>
 #include <QPainter>
 #include <QScreen>
@@ -410,6 +411,38 @@ static void tellWhenDrawn()
             QObject::disconnect(*once);
             if (--*left == 0) tell();
         }, Qt::QueuedConnection);
+    }
+    // A wallpaper's photo loads in the background, over the drawn circles: on
+    // a slow (emulated) computer the circles showed for 5 s after sign-in
+    // (24 Dec 2026). Each photo counts too: loaded (or failed) at the screen's
+    // size and faded in, then one more frame of its window.
+    QList<QPointer<QQuickItem>> photos;
+    for (QWindow *w : QGuiApplication::topLevelWindows())
+        if (auto *qw = qobject_cast<QQuickWindow *>(w); qw && qw->isVisible() && qw->contentItem())
+            for (QQuickItem *p : qw->contentItem()->findChildren<QQuickItem *>(QStringLiteral("wallpaperPhoto"))) photos << p;
+    if (!photos.isEmpty()) {
+        ++*left;
+        auto *look = new QTimer(qApp);
+        look->setInterval(100);
+        QObject::connect(look, &QTimer::timeout, look, [look, photos, left, tell] {
+            for (const QPointer<QQuickItem> &p : photos) {
+                if (!p || !p->isVisible() || !p->window()) continue;
+                const int status = p->property("status").toInt();   // Image.Null 0, Ready 1, Loading 2, Error 3
+                if (status == 2 || (status == 1 && (p->opacity() < 0.999 || p->width() <= 1))) return;
+            }
+            look->stop();
+            look->deleteLater();
+            QQuickWindow *qw = nullptr;
+            for (const QPointer<QQuickItem> &p : photos) if (p && p->window()) qw = p->window();
+            if (!qw) { if (--*left == 0) tell(); return; }
+            auto once = std::make_shared<QMetaObject::Connection>();
+            *once = QObject::connect(qw, &QQuickWindow::frameSwapped, qw, [once, left, tell] {
+                QObject::disconnect(*once);
+                if (--*left == 0) tell();
+            }, Qt::QueuedConnection);
+            qw->update();
+        });
+        look->start();
     }
     if (*left == 0) tell();
     QTimer::singleShot(20000, qApp, tell);
