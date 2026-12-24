@@ -10,7 +10,7 @@ Rectangle {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property var pane: win.pane
-    implicitHeight: 34
+    implicitHeight: Theme.footerHeight   // (every app's footer: the tabs fit it)
     color: "transparent"
     Rectangle { width: parent.width; height: 1; color: bar.c.divider }
     Accessible.role: Accessible.PageTabList
@@ -53,7 +53,7 @@ Rectangle {
                     readonly property bool on: bar.win.current === index
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(220, name.implicitWidth + 44)
-                    height: 26
+                    height: Theme.footerHeight - 4
                     radius: bar.c.itemRadius
                     color: on ? bar.t.cSelBg : (tm.containsMouse ? bar.c.hover : "transparent")
                     Accessible.role: Accessible.PageTab

@@ -940,9 +940,9 @@ void ShellController::openWindowMenu(int viewId, int x, int y, const QString &ou
         if (sc->name() == m_mainScreen) main = sc;
     if (!main) main = QGuiApplication::primaryScreen();
     const bool here = x >= 0 && y >= 0 && main && (output.isEmpty() || output == main->name());
-    // (Wayfire's are within the screen; 26: every window's slim row, SLIM_ROW in src/decoration)
+    // (Wayfire's are within the screen; 32: every window's row, SLIM_ROW in src/decoration)
     QPoint at = here ? QPoint(x, y) - main->geometry().topLeft()
-                     : QPoint(w.value("x").toInt() + (x >= 0 && y < 0 ? x : 0), w.value("y").toInt() + 26);
+                     : QPoint(w.value("x").toInt() + (x >= 0 && y < 0 ? x : 0), w.value("y").toInt() + 32);
     at.setY(qMax(0, at.y() - barHeight()));
     at.setX(qMax(0, at.x()));
     // (corner: at the window's corner, for Alt+Space; on a desktop read from the right, its right one)

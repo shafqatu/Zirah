@@ -620,7 +620,7 @@ Window {
         TitleBar {
             id: titleBar
             width: parent.width
-            normalHeight: win.nativeFrame ? 32 : 26   // (a Mac's title bar: its buttons in the middle of ours)
+            normalHeight: 32   // (a Mac's title bar too: its buttons in the middle of ours)
             title: ""
             active: win.active
             maximized: win.maximized

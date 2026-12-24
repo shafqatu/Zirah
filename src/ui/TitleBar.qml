@@ -1,9 +1,9 @@
 import QtQuick
 import Zirah.Ui
 
-// The title bar of a Zirah app window: one slim row (0.9.7, "menus in a slim
-// window row"), as high as the row of the frames Zirah draws for other apps
-// (SLIM_ROW in src/decoration): the window buttons, the window's menus as
+// The title bar of a Zirah app window: one row (0.9.7, "menus in a slim
+// window row"; 32 points since 0.9.8), as high as the row of the frames Zirah
+// draws for other apps (SLIM_ROW in src/decoration): the window buttons, the window's menus as
 // words (File Edit View …, then Window and Help: its list, CommandList.qml),
 // and the title, in the middle when it fits there (between pinstripes in the
 // classic themes), with an optional slot at the end. A word drops its menu
@@ -65,12 +65,14 @@ Item {
     onCommandsChanged: Qt.callLater(lookForOwnFull)
     Component.onCompleted: Qt.callLater(lookForOwnFull)
 
-    // The slim row, every look's; an app with another row says so (the Mac
-    // Whiteboard's, beside the Mac's own buttons)
-    property real normalHeight: 26
+    // The window's one row, every look's: 32, with 26-point buttons and tools
+    // (0.9.8: a little more header, paid by a slimmer footer, Theme.footerHeight);
+    // an app with another row says so (the Mac Whiteboard's, beside the Mac's own
+    // buttons). The frames Zirah draws for other apps are as high (SLIM_ROW).
+    property real normalHeight: 32
     readonly property real rowHeight: normalHeight
     // What fits in it: the menu words, and the buttons apps put in its slots
-    readonly property real controlHeight: rowHeight - 4
+    readonly property real controlHeight: rowHeight - 6
     height: fullScreen ? 0 : rowHeight
     z: fullScreen ? 50 : 0
     // What's written and drawn on it

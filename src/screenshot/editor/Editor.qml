@@ -581,7 +581,7 @@ Window {
             id: statusBar
             anchors.bottom: parent.bottom
             width: parent.width
-            height: 28
+            height: Theme.footerHeight   // (every app's footer)
             Rectangle { width: parent.width; height: 1; color: editor.c.divider }
             Text {
                 x: 14

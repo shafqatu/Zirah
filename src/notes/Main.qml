@@ -1563,7 +1563,7 @@ Window {
                 id: statusBar
                 visible: NotesApp.statusBar
                 anchors.bottom: parent.bottom
-                width: parent.width; height: Math.round(Theme.fs(12) * 1.4 + 14)
+                width: parent.width; height: Theme.footerHeight   // (every app's footer)
                 color: "transparent"
                 Rectangle { width: parent.width; height: 1; color: Theme.c.divider }
                 // (editor.length: also recount when text changes before the cursor)

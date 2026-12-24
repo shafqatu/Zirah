@@ -8,7 +8,7 @@ Item {
     id: bar
     property var canvas
     signal zoomClicked(Item from)
-    implicitHeight: 30
+    implicitHeight: Theme.footerHeight   // (every app's footer)
 
     Rectangle { width: parent.width; height: 1; color: Tokens.line }
     Row {
@@ -18,7 +18,7 @@ Item {
         Rectangle {
             id: zoomChip
             anchors.verticalCenter: parent.verticalCenter
-            width: zoomText.implicitWidth + 16; height: 20
+            width: zoomText.implicitWidth + 16; height: Theme.footerHeight - 6
             radius: Tokens.boxR
             color: zoomMouse.containsMouse ? Qt.darker(Tokens.iconBg, Tokens.dark ? 0.8 : 1.06) : Tokens.iconBg
             border.width: Tokens.mono ? 1 : 0; border.color: Tokens.iconRing
