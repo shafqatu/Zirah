@@ -125,7 +125,6 @@ VoiceTyping::VoiceTyping(QObject *parent) : QObject(parent), m_ipc(new WayfireIp
     m_quiet.setInterval(8000);
     connect(&m_quiet, &QTimer::timeout, this, [this] { if (!m_holdMode) stop(); });
     m_fade.setSingleShot(true);
-    m_fade.setInterval(3000);
     connect(&m_fade, &QTimer::timeout, this, [this] {
         if (m_kept || tidying()) { m_fade.start(); return; }
         dismiss();
@@ -325,9 +324,9 @@ void VoiceTyping::start()
     placeCard();
     // Never in password boxes, on the lock screen or while a friend helps:
     // the microphone isn't opened at all
-    if (refuseNow()) { if (m_state == QLatin1String("refused")) m_fade.start(); return; }
+    if (refuseNow()) { if (m_state == QLatin1String("refused")) fadeLater(); return; }
     const QString id = model();
-    if (id.isEmpty()) { setState(QStringLiteral("needs-model")); m_fade.start(); return; }
+    if (id.isEmpty()) { setState(QStringLiteral("needs-model")); fadeLater(); return; }
 
     ShellController *c = ShellController::instance();
     Typing *t = Typing::instance();
@@ -448,7 +447,7 @@ void VoiceTyping::listenerGone(int code)
     if (m_restart) { start(); return; }
     if (m_state != QLatin1String("finishing") && !m_discard && code != 0 && m_round.isEmpty()) {
         setState(QStringLiteral("error"), m_why.isEmpty() ? tr("Voice typing stopped (%1).").arg(code) : m_why);
-        m_fade.start();
+        fadeLater();
         return;
     }
     finished();
@@ -539,7 +538,7 @@ void VoiceTyping::finished()
         // Stopped for a password box, the lock screen, another window: nothing more
         m_live.clear();
         setState(m_round.isEmpty() ? QStringLiteral("off") : QStringLiteral("done"));
-        if (!m_round.isEmpty()) m_fade.start();
+        if (!m_round.isEmpty()) fadeLater();
         return;
     }
     // No text box took them as they came: pasted now, by the clipboard
@@ -567,7 +566,7 @@ void VoiceTyping::finished()
     }
     setState(QStringLiteral("done"));
     if (m_mode == QLatin1String("tidied")) tidy();
-    m_fade.start();
+    fadeLater();
 }
 
 // Tidied: the professor's version, swapped in for the plain one
@@ -608,7 +607,7 @@ void VoiceTyping::tidy()
                 me->m_plain = text;
                 me->m_typed = better;
                 me->m_tidied = true;
-                me->m_fade.start();
+                me->fadeLater();
                 emit me->changed();
             });
         }
@@ -658,7 +657,7 @@ void VoiceTyping::undo()
             me->m_typed = plain;
             me->m_tidied = false;
             me->m_plain.clear();
-            me->m_fade.start();
+            me->fadeLater();
             emit me->changed();
         });
         return;
@@ -710,12 +709,22 @@ void VoiceTyping::setLanguage(const QString &code)
     }
 }
 
+// "Done · N words" goes after 3 s; a card with a Settings button ("needs a
+// listening model", "stopped") stays 10 s, time to read its two lines and press
+// it; neither goes while the pointer is on it (keep)
+void VoiceTyping::fadeLater()
+{
+    const bool button = m_state == QLatin1String("needs-model") || m_state == QLatin1String("error");
+    m_fade.setInterval(button ? 10000 : 3000);
+    m_fade.start();
+}
+
 void VoiceTyping::keep(bool on)
 {
     m_kept = on;
     if (!on && (m_state == QLatin1String("done") || m_state == QLatin1String("refused") || m_state == QLatin1String("needs-model") ||
                 m_state == QLatin1String("error")))
-        m_fade.start();
+        fadeLater();
 }
 
 void VoiceTyping::dismiss()
