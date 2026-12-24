@@ -38,6 +38,7 @@ class ShellWeather : public QObject
 
   public:
     explicit ShellWeather(QObject *parent = nullptr);
+    ~ShellWeather() override;
     static ShellWeather *instance();
     static ShellWeather *create(QQmlEngine *, QJSEngine *);
 

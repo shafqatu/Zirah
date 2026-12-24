@@ -17,6 +17,18 @@ namespace
 QString wakeSocket() { return qEnvironmentVariable("ZIRAH_WAKE_SOCKET", QStringLiteral("/run/zirah-wake.socket")); }
 }
 
+// Before the members go: a helper still running is killed as its QProcess is
+// destroyed, and its "finished" would run our handler on members already freed
+// (the fault that stopped Notes on quit, there through a socket; 25 Dec 2026)
+GreeterAlarm::~GreeterAlarm()
+{
+    m_player.disconnect();
+    if (m_player.state() != QProcess::NotRunning) {
+        m_player.kill();
+        m_player.waitForFinished(1000);
+    }
+}
+
 GreeterAlarm::GreeterAlarm(QObject *parent) : QObject(parent)
 {
     m_poll.setInterval(15 * 1000);

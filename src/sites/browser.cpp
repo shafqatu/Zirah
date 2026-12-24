@@ -248,6 +248,9 @@ int fetch(const Browser &b, bool makeIt)
         if (c.pending && c.browser == b.id) settle();
         ::_exit(0);
     }
+    // Nothing of ours runs as the helper's QProcess goes at the end of this function
+    // (its handlers use locals already gone by then)
+    helper.disconnect();
     const int code = helper.exitStatus() == QProcess::NormalExit ? helper.exitCode() : -1;
 
     if (code == 0 && installed(b)) {

@@ -76,6 +76,8 @@ CloudsClient::CloudsClient(bool watch, QObject *parent) : QObject(parent), m_wat
 CloudsClient::~CloudsClient()
 {
     if (g_instance == this) g_instance = nullptr;
+    // Nothing of ours runs while it goes (its callers may be gone already)
+    m_socket.disconnect();
     m_socket.abort();
 }
 

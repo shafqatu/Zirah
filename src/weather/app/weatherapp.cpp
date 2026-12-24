@@ -64,6 +64,18 @@ QString fetchProgram()
 }
 }
 
+// Before the members go: a helper still running is killed as its QProcess is
+// destroyed, and its "finished" would run our handler on members already freed
+// (the fault that stopped Notes on quit, there through a socket; 25 Dec 2026)
+WeatherApp::~WeatherApp()
+{
+    m_fetch.disconnect();
+    if (m_fetch.state() != QProcess::NotRunning) {
+        m_fetch.kill();
+        m_fetch.waitForFinished(1000);
+    }
+}
+
 WeatherApp::WeatherApp(QObject *parent) : QObject(parent)
 {
     m_reloadSoon.setSingleShot(true);

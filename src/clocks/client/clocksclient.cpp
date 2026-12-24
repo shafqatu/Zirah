@@ -52,7 +52,12 @@ ClocksClient::ClocksClient(QObject *parent) : QObject(parent)
     connectNow();
 }
 
-ClocksClient::~ClocksClient() { m_socket.abort(); }
+ClocksClient::~ClocksClient()
+{
+    // Nothing of ours runs while it goes (its callers may be gone already)
+    m_socket.disconnect();
+    m_socket.abort();
+}
 
 void ClocksClient::useSample(const QVariantMap &state)
 {

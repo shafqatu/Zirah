@@ -17,6 +17,13 @@ namespace
 class RcRequest : public QObject
 {
   public:
+    // A request freed before it finished (its Rclone going): the socket goes first,
+    // or its "disconnected" would run finish() on members already freed
+    ~RcRequest() override
+    {
+        m_socket.disconnect();
+        m_socket.abort();
+    }
     RcRequest(const QString &socket, const QString &path, const QJsonObject &params, Rclone::Answer answer, int timeoutMs, QObject *parent)
         : QObject(parent), m_answer(std::move(answer))
     {

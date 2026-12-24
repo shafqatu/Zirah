@@ -678,8 +678,10 @@ void AdminAgent::onCancelled(GCancellable *cancellable, void *self)
         for (int i = 0; i < a->m_queue.size(); ++i) {
             if (a->m_queue.at(i)->cancellable != cancellable) continue;
             if (i == 0) {
-                if (a->m_session) polkit_agent_session_cancel(a->m_session);
-                a->finish(false, true);
+                // cancel() lets the session go before cancelling it: cancelled while
+                // still connected, its "completed" ran at once, counted as a wrong
+                // password and started a new session for a request that was ending
+                a->cancel();
             } else {
                 Pending *p = a->m_queue.takeAt(i);
                 g_task_return_new_error(p->task, POLKIT_ERROR, POLKIT_ERROR_CANCELLED, "Cancelled");

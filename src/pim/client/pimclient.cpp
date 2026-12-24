@@ -65,6 +65,8 @@ PimClient::PimClient(Door door, bool watch, QObject *parent) : QObject(parent), 
 
 PimClient::~PimClient()
 {
+    // Nothing of ours runs while it goes (its callers may be gone already)
+    m_socket.disconnect();
     m_socket.abort();
 }
 

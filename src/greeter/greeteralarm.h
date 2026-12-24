@@ -33,6 +33,7 @@ class GreeterAlarm : public QObject
 
   private:
     explicit GreeterAlarm(QObject *parent = nullptr);
+    ~GreeterAlarm() override;
     void ask();
     void send(const QByteArray &line, bool thenAsk);
     void play();

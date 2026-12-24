@@ -52,6 +52,7 @@ class WeatherApp : public QObject
   public:
     // (no default: QML would make a default-constructible singleton itself, not through create())
     explicit WeatherApp(QObject *parent);
+    ~WeatherApp() override;
     static WeatherApp *instance();
     static WeatherApp *create(QQmlEngine *, QJSEngine *);
 

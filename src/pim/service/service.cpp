@@ -155,7 +155,9 @@ void PimService::onFrame(Client *c, const QJsonObject &req)
     const QJsonValue id = req.value("id");
     QPointer<QLocalSocket> socket = c->socket;
     Reply reply = [this, c, id, socket](const QJsonObject &answer) {
-        if (!socket || !m_clients.contains(c)) return;
+        // Only the connection that asked: a client gone meanwhile may have left its
+        // address to a new one (another app), which must not get this answer
+        if (!socket || !m_clients.contains(c) || c->socket != socket) return;
         QJsonObject o = answer;
         o.insert("id", id);
         send(c, o);
