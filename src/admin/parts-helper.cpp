@@ -1228,6 +1228,10 @@ constexpr const char *kSwapFile = "/var/lib/zirah/disk/swap";
 constexpr const char *kSwapTaken = "/var/lib/zirah/disk/swap-taken";
 constexpr const char *kSwapOff = "/run/zirah-swap-off";   // why it stayed off this start (Disks shows it)
 constexpr const char *kSwapLent = "/var/lib/zirah/disk/swap-lent";   // the part holds a lent desktop's space (src/lend)
+// That there is a swap part, for the person's programs: Lend's sheet runs as the person and
+// can't look in /var/lib/zirah/disk (0700), so a lent desktop's space would be "in memory"
+// there though it lasts a restart (src/lend/client/lendinfo.cpp, lastsRestart)
+constexpr const char *kSwapMark = "/run/zirah/lend-swap-part";
 constexpr const char *kSwapName = "zirah-swap";
 constexpr const char *kSwapDev = "/dev/mapper/zirah-swap";
 constexpr int kSwapPriority = 10;
@@ -1245,11 +1249,17 @@ SwapRecord loadSwap()
     if (r.uuid.empty() || r.bytes == 0) return {};
     return r;
 }
+void markSwap()
+{
+    mkdir("/run/zirah", 0755);
+    writeFile(kSwapMark, "Zirah has its own swap part: a lent desktop's space lasts a restart (src/lend)\n", 0644);
+}
 void saveSwap(const SwapRecord &r)
 {
     makeDiskDir();
     if (!writeFile(kSwapFile, "partuuid=" + r.uuid + "\nbytes=" + num(r.bytes) + "\n", 0600))
         fail("The swap part couldn’t be written down (" + std::string(kSwapFile) + ").");
+    markSwap();
 }
 
 // The disk Zirah runs from (under /) and the part written down, if it's there
@@ -1995,7 +2005,8 @@ int swapStart()
     unlink(kSwapOff);
     takeInstallerSwap();
     const SwapRecord r = loadSwap();
-    if (r.uuid.empty()) { emit("{\"ok\":true,\"swap\":false}"); return 0; }
+    if (r.uuid.empty()) { unlink(kSwapMark); emit("{\"ok\":true,\"swap\":false}"); return 0; }
+    markSwap();
     if (exists(kSwapLent)) {
         // Someone's space while this computer is lent (zirah-lendd): never
         // swap over it; it's swap again once the owner throws it away
@@ -2067,6 +2078,7 @@ int swapSize(const std::string &bytesText)
             if (o.uuid == r.uuid) fail("The swap part couldn’t be removed (" + lastWords(t) + "). Restart to use it again.");
         partOut(px, d, p);
         unlink(kSwapFile);   // swap-taken stays: the mark's line is never read again
+        unlink(kSwapMark);
         progress("done", 100, "The swap part is gone");
         emit("{\"ok\":true,\"size\":0}");
         return 0;
