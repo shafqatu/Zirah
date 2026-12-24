@@ -132,17 +132,49 @@ Item {
             color: pane.ink
             font.family: pane.family; font.pixelSize: Theme.fs(14)
         }
-        Text {
+        // Nothing to draw: the words go in the largest of the four parts the axes
+        // cut the graph into, clear of the axes and their numbers (they were
+        // written across the x axis, 24 Dec 2026), on a patch of the LCD's glass
+        FontMetrics { id: tickType; font.family: pane.family; font.pixelSize: Theme.fs(13) }
+        Item {
+            id: emptySpot
             visible: pane.drawn.length === 0
-            anchors.centerIn: parent
-            width: Math.min(parent.width - 60, 380)
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            lineHeight: 1.3
-            text: Calc.functions.length ? qsTr("These functions can't be drawn. The worksheet says why.")
-                                        : qsTr("Define a function in the worksheet to draw it here, for example\nf(x) = x^2 − 2")
-            color: pane.ink
-            font.family: pane.family; font.pixelSize: Theme.fs(14)
+            // Where Plot draws the axes and their numbers (plot.cpp, "Axes with their ticks")
+            readonly property real ax: (0 - plot.xMin) / (plot.xMax - plot.xMin) * plot.width
+            readonly property real ay: (1 - (0 - plot.yMin) / (plot.yMax - plot.yMin)) * plot.height
+            readonly property real labelX: Math.max(4, Math.min(ax + 8, plot.width - 60))
+            readonly property real labelY: Math.max(3, Math.min(ay + 7, plot.height - tickType.height - 3))
+            readonly property rect spot: {
+                const w = plot.width, h = plot.height, gap = 8
+                const cols = [[0, Math.min(ax, labelX) - gap], [Math.max(ax, labelX + tickType.advanceWidth("−0.00")) + gap, w]]
+                const rows = [[0, Math.min(ay, labelY) - gap], [Math.max(ay, labelY + tickType.height) + gap, h]]
+                let best = Qt.rect(0, 0, w, h), most = -1
+                for (const r of rows)
+                    for (const c of cols) {
+                        const cw = c[1] - c[0], rh = r[1] - r[0]
+                        if (cw > 0 && rh > 0 && cw * rh > most) { most = cw * rh; best = Qt.rect(c[0], r[0], cw, rh) }
+                    }
+                return best
+            }
+            x: spot.x; y: spot.y; width: spot.width; height: spot.height
+            Rectangle {
+                anchors.centerIn: emptyNote
+                width: emptyNote.width + 24; height: emptyNote.height + 16
+                radius: 4
+                color: Look.glass(pane.t)
+            }
+            Text {
+                id: emptyNote
+                anchors.centerIn: parent
+                width: Math.max(140, Math.min(parent.width - 48, 380))
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                lineHeight: 1.3
+                text: Calc.functions.length ? qsTr("These functions can't be drawn. The worksheet says why.")
+                                            : qsTr("Define a function in the worksheet to draw it here, for example\nf(x) = x^2 − 2")
+                color: pane.ink
+                font.family: pane.family; font.pixelSize: Theme.fs(14)
+            }
         }
     }
 

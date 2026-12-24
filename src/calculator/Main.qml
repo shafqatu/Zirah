@@ -58,15 +58,47 @@ Window {
     function setMode(m) {
         if (m === mode) return
         rememberSize()
-        if (maximized) WindowControl.toggleMaximize(win)
         const size = sizeFor(m)
         mode = m
         Calc.setSetting("mode", m)
-        width = size.width
-        height = size.height
+        if (maximized) {
+            // The new size once it's no longer maximized: set now, the size it
+            // had before being maximized came back over it (24 Dec 2026)
+            sizeAfter = size
+            maximizedSize = Qt.size(width, height)
+            WindowControl.toggleMaximize(win)
+        } else {
+            width = size.width
+            height = size.height
+        }
         if (m === "simple") simpleView.forceActiveFocus()
         else focusAdvanced()
     }
+    property size sizeAfter: Qt.size(0, 0)
+    property size maximizedSize: Qt.size(0, 0)
+    // (Qt says it's no longer maximized first, before `maximized` follows, and
+    // then gives the size it had before; the new one goes after that)
+    function sizeBack() {
+        if (sizeAfter.width <= 0 || visibility === Window.Maximized || visibility === Window.FullScreen) return
+        if (width === maximizedSize.width && height === maximizedSize.height) return
+        Qt.callLater(takeSizeAfter)
+    }
+    function takeSizeAfter() {
+        // (The numbers, not sizeAfter itself: a size read from a property follows it)
+        const w = sizeAfter.width, h = sizeAfter.height
+        if (w <= 0) return
+        sizeAfter = Qt.size(0, 0)
+        width = Math.max(w, minimumWidth)
+        height = Math.max(h, minimumHeight)
+    }
+    // (And if the size it gets back is the maximized one, a moment later anyway)
+    Timer { id: sizeLater; interval: 400; onTriggered: win.takeSizeAfter() }
+    onVisibilityChanged: {
+        if (sizeAfter.width > 0 && visibility === Window.Windowed) sizeLater.restart()
+        sizeBack()
+    }
+    onWidthChanged: sizeBack()
+    onHeightChanged: sizeBack()
     // From main.cpp (--add, or AddLines on the session bus): the sums go on the
     // worksheet, so the bigger view is shown. main.cpp has kept only plain sums
     function addLines(lines) {
