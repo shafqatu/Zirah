@@ -3,8 +3,13 @@
 // portals again when the compositor closes on them, also at log-out, and then
 // nobody listens on the socket WAYLAND_DISPLAY still names: Qt would abort
 // ("no Qt platform plugin could be initialized") and leave a crash record each
-// time. Asked before the QGuiApplication; the caller ends with an error, so
-// systemd tries again as before (the next log-in, or the desktop's return).
+// time. Asked before the QGuiApplication; the caller then ends with
+// kDesktopGoneExit, which its unit names in RestartPreventExitStatus=: it used
+// to end with 1, and Restart=on-failure started it again every 2 seconds for as
+// long as the person's service manager stayed (another login of theirs kept it:
+// 36 times until the next sign-in, 24 Dec 2026). Losing a desktop that's there
+// (a crash) still ends with an error and is started again; the next log-in's
+// first question starts it anew (D-Bus activation).
 #include <QByteArray>
 
 #include <cerrno>
@@ -15,6 +20,8 @@
 
 namespace zirah
 {
+constexpr int kDesktopGoneExit = 3;
+
 inline bool desktopGone()
 {
     const QByteArray platform = qgetenv("QT_QPA_PLATFORM"), display = qgetenv("WAYLAND_DISPLAY");

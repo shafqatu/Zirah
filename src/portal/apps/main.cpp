@@ -48,7 +48,7 @@ int main(int argc, char *argv[])
     if (!display && platform.isEmpty()) qputenv("QT_QPA_PLATFORM", "offscreen");
     if (zirah::desktopGone()) {
         std::fprintf(stderr, "The desktop isn't there any more.\n");
-        return 1;
+        return zirah::kDesktopGoneExit;
     }
     zirah::prepareRendering();
 

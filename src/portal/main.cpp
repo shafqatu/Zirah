@@ -56,7 +56,7 @@ int main(int argc, char *argv[])
     if (!wayland && platform.isEmpty()) qputenv("QT_QPA_PLATFORM", "offscreen");   // no display at all: answer "no"
     if (zirah::desktopGone()) {
         std::fprintf(stderr, "The desktop isn't there any more.\n");
-        return 1;
+        return zirah::kDesktopGoneExit;
     }
     // Before the application object: Qt's Wayland windows go on the layer shell.
     if (wayland) LayerShellQt::Shell::useLayerShell();

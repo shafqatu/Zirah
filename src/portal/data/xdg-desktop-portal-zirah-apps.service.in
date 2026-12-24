@@ -15,4 +15,6 @@ BusName=org.freedesktop.impl.portal.desktop.zirahapps
 ExecStart=@PORTAL_APPS_EXE@
 Restart=on-failure
 RestartSec=2
+# 3: the desktop it was started for has gone (src/common/desktopgone.h): no new try
+RestartPreventExitStatus=3
 Slice=session.slice
