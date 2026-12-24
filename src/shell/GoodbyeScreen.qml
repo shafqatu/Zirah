@@ -40,8 +40,9 @@ Window {
 
     readonly property string theme: "file:///usr/share/plymouth/themes/zirah/"
     // Laid out as zirah.script lays out the start-up screen: one centred column
-    // of the 300 px mark, 40 px, then the line (120 px for the status area)
-    readonly property real top: Math.round(height / 2 - (300 + 40 + 120) / 2)
+    // of the 356 px mark (300 x 300 until 0.9.8), 40 px, then the line (120 px
+    // for the status area)
+    readonly property real top: Math.round(height / 2 - (356 + 40 + 120) / 2)
 
     Item {
         id: all
@@ -61,17 +62,17 @@ Window {
         Image {
             id: splash
             x: Math.round((win.width - 300) / 2); y: win.top
-            width: 300; height: 300
+            width: 300; height: 356
             source: win.theme + "splash.png"
             smooth: true
             asynchronous: false
         }
-        // and over splash.png's crest (branding/splash.svg puts it at 58, 8,
-        // 184 px), the same crest with its field shining, as at start-up
-        CrestMark { x: splash.x + 58; y: splash.y + 8; size: 184 }
+        // and over splash.png's crest (branding/splash.svg puts it at 30, 8,
+        // 240 px), the same crest with its field shining, as at start-up
+        CrestMark { x: splash.x + 30; y: splash.y + 8; size: 240 }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: win.top + 300 + 40
+            y: win.top + 356 + 40
             text: qsTr("Logging out…")
             color: "#1B2633"
             font.family: "Sora"; font.weight: Font.DemiBold; font.pixelSize: 22

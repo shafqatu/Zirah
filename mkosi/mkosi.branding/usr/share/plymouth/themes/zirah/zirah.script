@@ -66,7 +66,7 @@ glow.sprite.SetPosition(glow_x, glow_y, 0);
 
 # The shine: branding/shine.py's 14 pictures of the crest's field with the
 # flash at phases SHINE_P0 to SHINE_P1 (bottom left 0, top right 1; out of
-# sight beyond them), at splash.png's 80, 30. Two sprites over the mark: one
+# sight beyond them), at splash.png's 59, 37 (80, 30 with the 184-px crest). Two sprites over the mark: one
 # picture, and the next fading in over it.
 SHINE_N = 14;
 SHINE_P0 = -0.13;
@@ -75,8 +75,8 @@ for (i = 0; i < SHINE_N; i++) {
   if (i < 10) shine_images[i] = Image("shine-0" + i + ".png");
   else shine_images[i] = Image("shine-" + i + ".png");
 }
-shine_x = centre_x - mark.image.GetWidth() / 2 + 80;
-shine_y = top + 30;
+shine_x = centre_x - mark.image.GetWidth() / 2 + 59;
+shine_y = top + 37;
 shine_a.sprite = Sprite(shine_images[0]);
 shine_a.sprite.SetPosition(shine_x, shine_y, 3);
 shine_a.sprite.SetOpacity(0);
@@ -87,7 +87,7 @@ shine_shown = -2;
 
 # The light that spreads out from the door: a small and a large soft disc of
 # the steel's palest colour, under the steel, coming up one after the other
-door_cy = top + 100;
+door_cy = top + 128;
 light.image = Image("boot-light.png");
 light_small = Math.Int(screen_h * 0.8);
 light_big = Math.Int(screen_h * 1.8);
