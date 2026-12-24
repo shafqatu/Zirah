@@ -30,6 +30,18 @@ Column {
         preferredRendererType: Shape.CurveRenderer
         ShapePath { scale: Qt.size(px / 24, px / 24); strokeColor: ink; strokeWidth: stroke; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: d } }
     }
+    // A processor's name as people say it, for the drawn computer's small screen:
+    // "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz" is "Intel Core i7-9750H",
+    // "AMD Ryzen 7 5800X 8-Core Processor" is "AMD Ryzen 7 5800X". The list
+    // under it keeps the whole name.
+    function cpuName(n) {
+        return (n || "").replace(/\((R|TM)\)|®|™/gi, "")
+            .replace(/\s*@\s*[\d.]+\s*[GM]Hz/i, "")
+            .replace(/\s+(w\/|with)\s+Radeon.*$/i, "")
+            .replace(/\s+\d+-Core(\s+Processor)?$/i, "")
+            .replace(/\s+(CPU|Processor)(?=\s|$)/gi, "")
+            .replace(/\s+/g, " ").trim()
+    }
     // A meter on the drawn screen: what, how much, and a bar
     component Meter: Item {
         id: meter
@@ -40,8 +52,15 @@ Column {
         property bool bar: true
         width: parent ? parent.width : 0; height: 34
         Glyph { y: 2; px: 15; d: meter.d; ink: hero.d.text }
-        Text { x: 22; y: 0; text: meter.label; color: hero.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
-        Text { anchors.right: parent.right; y: 0; text: meter.value; color: hero.text; font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
+        // The label takes what the value leaves, and is shortened with … past that
+        // (a long processor name ran under "6 cores" and off the screen, 25 Dec 2026)
+        Text {
+            x: 22; y: 0
+            width: Math.max(0, meter.width - 22 - meterValue.implicitWidth - 8)
+            elide: Text.ElideRight
+            text: meter.label; color: hero.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5)
+        }
+        Text { id: meterValue; anchors.right: parent.right; y: 0; text: meter.value; color: hero.text; font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
         Rectangle {
             visible: meter.bar
             x: 22; y: 20
@@ -148,7 +167,7 @@ Column {
                         }
                         Meter {
                             d: "M8 8h8v8H8z M5 5h14v14H5z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3"
-                            label: page.f.cpuModel || qsTr("Processor")
+                            label: page.cpuName(page.f.cpuModel) || qsTr("Processor")
                             value: page.f.cores ? (page.f.cores === 1 ? qsTr("1 core") : qsTr("%1 cores").arg(page.f.cores)) : ""
                             bar: false
                             height: 30
