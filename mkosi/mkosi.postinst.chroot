@@ -292,6 +292,15 @@ if [ -e /usr/libexec/zirah/zirah-captions-listen ]; then
     chmod 2755 /usr/libexec/zirah/zirah-captions-listen
 fi
 
+# Read aloud: the same for its player and speech engine
+# (src/readaloud/zirah-read-engine.socket, 0660 to zirah-read-play): it runs
+# setgid zirah-read-play, connects first thing and drops the group (play.cpp)
+getent group zirah-read-play >/dev/null || groupadd --system zirah-read-play
+if [ -e /usr/libexec/zirah/zirah-read-play ]; then
+    chown root:zirah-read-play /usr/libexec/zirah/zirah-read-play
+    chmod 2755 /usr/libexec/zirah/zirah-read-play
+fi
+
 # Cameras at the Strict level (src/securityd/camerastrict.h): the camera devices
 # belong to zirah-camera then, and only the system-started zirah-pipewire@UID and
 # zirah-wireplumber@UID services run with it (as their primary group). No setgid

@@ -343,6 +343,33 @@ QRectF SpellWatcher::rectOf(int start, int end) const
     return a.united(b);
 }
 
+QVariantList SpellWatcher::rectsOf(int start, int end) const
+{
+    QVariantList out;
+    if (!m_target || end <= start) return out;
+    end = std::min(end, start + 4000);
+    const auto at = [this](int pos) {
+        QRectF r;
+        QMetaObject::invokeMethod(m_target, "positionToRectangle", Qt::DirectConnection, Q_RETURN_ARG(QRectF, r), Q_ARG(int, pos));
+        return r;
+    };
+    QRectF line = at(start), last = line;
+    qreal step = line.height() / 2;    // a letter's width, roughly
+    for (int pos = start + 1; pos <= end; ++pos) {
+        const QRectF r = at(pos);
+        if (std::abs(r.y() - last.y()) > last.height() / 2) {
+            // A new line: this one ends after its last letter
+            out.append(QRectF(line.x(), line.y(), std::max<qreal>(step, last.x() + step - line.x()), line.height()));
+            line = r;
+        } else if (r.x() > last.x()) {
+            step = r.x() - last.x();
+        }
+        last = r;
+    }
+    out.append(QRectF(line.x(), line.y(), std::max<qreal>(1, last.x() - line.x()), line.height()));
+    return out;
+}
+
 QSGNode *SpellWatcher::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
 {
     auto *node = static_cast<WaveNode *>(old);

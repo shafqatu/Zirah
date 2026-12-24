@@ -96,6 +96,8 @@ qt_add_qml_module(zirahui
         spellclient.cpp spellclient.h
         spellwatcher.cpp spellwatcher.h
         spelling.h
+        # Voice typing and read aloud from a writing field's menu (the shell's, over D-Bus)
+        speechlink.cpp speechlink.h
         flagpicture.cpp flagpicture.h       # a keyboard's flag, from Noto Color Emoji (the top bar, typing)
         ${UI_QRCODE}
         ${UI_KEYFACES}
@@ -103,6 +105,12 @@ qt_add_qml_module(zirahui
 # (Network: the spelling service's socket)
 find_package(Qt6 REQUIRED COMPONENTS Network)
 target_link_libraries(zirahui PRIVATE Qt6::Core Qt6::Qml Qt6::Quick Qt6::Network)
+# (DBus: read aloud's following along, speechlink.cpp; not in the Mac Whiteboard)
+if(NOT APPLE)
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_link_libraries(zirahui PRIVATE Qt6::DBus)
+    target_compile_definitions(zirahui PRIVATE ZIRAH_UI_DBUS)
+endif()
 # (Say's language part is in every program through zirahuiplugin: src/language)
 target_include_directories(zirahui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../language)
 if(UI_QRCODE)

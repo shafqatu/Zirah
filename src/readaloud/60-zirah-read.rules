@@ -1,0 +1,15 @@
+// Zirah read aloud (docs/design.md, "Read aloud"): the person at the
+// computer may download one of the listed natural voices, or stop the
+// download, without a password, as with live captions' models. Removing one
+// (zirah-read-remove@) still asks an administrator (systemd's default).
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        subject.active === true && subject.local === true) {
+        var unit = action.lookup("unit");
+        var verb = action.lookup("verb");
+        if (unit && /^zirah-read-fetch@(af_ZA\-google|ar_JO\-clartts|ca_ES\-upc_ona|cs_CZ\-jirka|de_DE\-thorsten|de_DE\-kerstin|en_GB\-cori\-high|en_US\-ljspeech\-high|es_ES\-davefx|et_EE\-news|fi_FI\-harri|fr_FR\-siwis|hu_HU\-anna|hu_HU\-berta|hu_HU\-imre|it_IT\-paola|nb_NO\-talesyntese|nb_NO\-nvcc|nl_NL\-pim|nl_NL\-ronnie|nl_NL\-alex|pl_PL\-darkman|pl_PL\-gosia|pl_PL\-mc_speech|pt_PT\-tugao|pt_BR\-cadu|pt_BR\-faber|pt_BR\-jeff|ro_RO\-mihai|sk_SK\-lili|sv_SE\-nst|vi_VN\-vais1000)\.service$/.test(unit) &&
+            (verb == "start" || verb == "stop")) {
+            return polkit.Result.YES;
+        }
+    }
+});

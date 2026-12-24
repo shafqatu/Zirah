@@ -88,6 +88,10 @@ qt_add_executable(zirah-shell
     emoji.cpp emoji.h
     # Zirah Dictionary's Look up card (Super+Shift+D; zirah-dictionary-lookup reads the words)
     lookup.cpp lookup.h
+    # Voice typing (Ctrl twice; src/captions' listener and engine) and its plain rules
+    voicetyping.cpp voicetyping.h dictationrules.cpp dictationrules.h
+    # Read aloud (Super+R; src/readaloud's player and engine)
+    readaloud.cpp readaloud.h
     # The shortcut sheet (hold Super): what each key does (sheetkeys) and when it
     # shows (KeySheet); appkeys.json has every app's own shortcuts
     sheetkeys.cpp sheetkeys.h keysheet.cpp keysheet.h ${CMAKE_SOURCE_DIR}/common/keynames.h
@@ -241,6 +245,9 @@ qt_add_qml_module(zirah-shell
         ClipboardPanel.qml
         EmojiPicker.qml
         LookUpCard.qml
+        VoiceTypingCard.qml
+        ReadAloudCard.qml
+        ReadAloudLight.qml
         ShortcutSheet.qml
         SheetKey.qml
         SheetRow.qml
@@ -405,6 +412,14 @@ target_link_libraries(zirah-dockorder-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test
 add_executable(zirah-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
 target_include_directories(zirah-askwords-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-askwords-tests PRIVATE Qt6::Core Qt6::Test)
+
+# Voice typing's plain rules and the speech engine's "agree twice" (make tests APP=dictation)
+add_executable(zirah-dictation-tests EXCLUDE_FROM_ALL tests/tst_dictation.cpp dictationrules.cpp dictationrules.h
+               ${CMAKE_SOURCE_DIR}/captions/dictate.cpp ${CMAKE_SOURCE_DIR}/captions/dictate.h)
+target_include_directories(zirah-dictation-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+# dictate.cpp includes whisper.h for its engine part; the tests use only its words
+target_compile_definitions(zirah-dictation-tests PRIVATE ZIRAH_DICTATE_WORDS_ONLY)
+target_link_libraries(zirah-dictation-tests PRIVATE Qt6::Core Qt6::Test)
 
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
 add_executable(zirah-desktop-keeper keeper/keeper.cpp keeper/rules.h)

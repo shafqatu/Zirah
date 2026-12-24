@@ -91,6 +91,8 @@ public:
     Q_INVOKABLE QVariantMap next(int from) const;
     /** Where a piece of the text is, in this item */
     Q_INVOKABLE QRectF rectOf(int start, int end) const;
+    /** Where the text from START to END is, one rectangle a line (read aloud's tint) */
+    Q_INVOKABLE QVariantList rectsOf(int start, int end) const;
     Q_INVOKABLE QStringList suggestions(const QString &word);
     /** The languages it was looked for in, by name ("English (US)", "Deutsch") */
     Q_INVOKABLE QStringList checkedIn(const QString &word);

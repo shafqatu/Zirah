@@ -803,6 +803,8 @@ Window {
         // A selected word: Zirah Dictionary's card (right-click only)
         const word = !full && hasSel ? NotesApp.lookUpWord(editor.selectedText) : ""
         if (word !== "") list.push({ separator: true }, { id: "lookUp", label: qsTr("Look Up “%1”").arg(word) })
+        // Voice typing and read aloud (Zirah.Ui's SpellCheck does them)
+        if (!full) list.push({ separator: true }, ...notesSpell.speechEntries())
         if (!full) list.push({ separator: true }, notesSpell.languagesEntry())
         return list
     }

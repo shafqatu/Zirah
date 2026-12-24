@@ -571,9 +571,13 @@ void Typing::heard(const QStringList &f)
     } else if (what == QLatin1String("focus")) {
         const bool in = f.value(1) == QLatin1String("1");
         const QString purpose = f.value(2, QStringLiteral("normal"));
-        if (in != m_textFocus || purpose != m_purpose) {
+        const QString program = in ? f.value(3) : QString();
+        const QStringList can = in ? f.value(4).split(QLatin1Char(','), Qt::SkipEmptyParts) : QStringList();
+        if (in != m_textFocus || purpose != m_purpose || program != m_program || can != m_can) {
             m_textFocus = in;
             m_purpose = purpose;
+            m_program = program;
+            m_can = can;
             emit focusChanged();
         }
         if (in) flushWaiting(true);
@@ -584,8 +588,25 @@ void Typing::heard(const QStringList &f)
         m_candidates = f.mid(4);
         emit candidatesChanged();
     } else if (what == QLatin1String("committed")) {
-        // Nothing to do: a text that found no text box was given to the
+        // Nothing else to do: a text that found no text box was given to the
         // fallback before it was sent (insert() checks the focus first)
+        if (f.value(2) == QLatin1String("1")) emit spacedFirst();
+    } else if (what == QLatin1String("deleted")) {
+        if (!m_takeBackDone) return;
+        m_takeBackTimer.stop();
+        const bool done = f.value(1) == QLatin1String("1");
+        const QString text = m_takeBack;
+        const bool keys = m_takeBackKeys;
+        auto then = std::move(m_takeBackDone);
+        m_takeBackDone = nullptr;
+        m_takeBack.clear();
+        if (done) { then(true); return; }
+        // The box doesn't say what it holds: Backspace, once a character
+        // (only when the caller knows nothing moved since)
+        if (!keys || m_purpose == QLatin1String("password")) { then(false); return; }
+        bool ok = true;
+        for (int i = 0; i < int(text.toUcs4().size()) && ok; ++i) ok = pressKeys(QStringLiteral("BackSpace"));
+        then(ok);
     }
 }
 
@@ -677,6 +698,8 @@ static bool sessionLocked()
     return false;
 }
 
+bool Typing::locked() { return sessionLocked(); }
+
 bool Typing::pressKeys(const QString &combo)
 {
     if (!m_vk || sessionLocked()) return false;
@@ -738,10 +761,52 @@ void Typing::key(const QString &name, const QStringList &mods)
     pressKeys(combo + name);
 }
 
-void Typing::commit(const QString &text)
+void Typing::keyText(const QString &text)
 {
     if (text.isEmpty()) return;
     if (m_ready && m_textFocus) send({QStringLiteral("commit"), text});
+}
+
+void Typing::commit(const QString &text)
+{
+    if (text.isEmpty() || text.size() > kMaxCommit) return;
+    // Never into a password box: a password is typed by the person, key by key (keyText)
+    if (m_ready && m_textFocus && m_purpose != QLatin1String("password")) send({QStringLiteral("commit"), text});
+}
+
+void Typing::commitSpaced(const QString &text)
+{
+    if (text.isEmpty() || text.size() > kMaxCommit) return;
+    if (m_ready && m_textFocus && m_purpose != QLatin1String("password")) send({QStringLiteral("spaced"), text});
+}
+
+bool Typing::showSpoken(const QString &text)
+{
+    const bool appHasIt = m_textFocus && !QGuiApplication::focusWindow();
+    if (!m_ready || !appHasIt || m_purpose == QLatin1String("password") || text.size() > kMaxCommit) return false;
+    send({QStringLiteral("preedit"), text});
+    return true;
+}
+
+void Typing::takeBack(const QString &text, bool keysToo, std::function<void(bool)> done)
+{
+    if (m_takeBackDone) { auto old = std::move(m_takeBackDone); m_takeBackDone = nullptr; old(false); }
+    if (text.isEmpty() || !m_ready || !m_textFocus || m_purpose == QLatin1String("password")) {
+        if (done) done(false);
+        return;
+    }
+    m_takeBack = text;
+    m_takeBackKeys = keysToo;
+    m_takeBackDone = done ? std::move(done) : [](bool) {};
+    if (!m_takeBackTimer.isSingleShot()) {
+        m_takeBackTimer.setSingleShot(true);
+        connect(&m_takeBackTimer, &QTimer::timeout, this, [this] {
+            // Fcitx didn't answer: as if it couldn't
+            heard({QStringLiteral("deleted"), QStringLiteral("0")});
+        });
+    }
+    m_takeBackTimer.start(800);
+    send({QStringLiteral("delete"), text});
 }
 
 void Typing::pick(int index)

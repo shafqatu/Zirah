@@ -27,6 +27,8 @@
 #include "emoji.h"
 #include "clipboard.h"
 #include "lookup.h"
+#include "voicetyping.h"
+#include "readaloud.h"
 #include "keysheet.h"
 #include "plugins.h"
 #include "lendinfo.h"
@@ -170,6 +172,18 @@ const QList<PrefSpec> &prefSpecs()
         {"sheet.view", QStringLiteral("keys"), {"keys", "list"}},
         {"privacy.recent", true, {}},                            // remember files you open
         {"privacy.mic", true, {}},                               // off: every microphone is muted, apps hear silence
+        // Voice typing (voicetyping.h; Control Panel › Voice typing & reading): Ctrl twice or
+        // only the shortcut (Super+Y); only while Ctrl is held; what gets typed; the listening
+        // model (auto: the best for this computer); the language (""; Language & Region's first)
+        {"voice.start", QStringLiteral("ctrl"), {"ctrl", "key"}},
+        {"voice.hold", false, {}},
+        {"voice.typed", QStringLiteral("commands"), {"heard", "commands", "tidied"}},
+        {"voice.model", QStringLiteral("auto"), {"auto", "base", "small-q5_1", "large-v3-turbo-q5_0"}},
+        {"voice.language", QString(), {"", "en", "ur", "ar", "hi", "zh_CN", "de", "fr", "es", "it", "pt", "pt_BR", "nl", "sv", "da", "nb", "fi",
+                                       "pl", "cs", "sk", "hu", "ro", "hr", "sl", "et", "lv", "lt", "tr", "id", "ms", "vi", "fil", "sw", "af", "ca"}},
+        // Read aloud (readaloud.h): how fast, and each word marked as it's said in Zirah's apps
+        {"read.speed", QStringLiteral("1.25"), {"0.75", "1", "1.25", "1.5", "1.75", "2"}},
+        {"read.mark", true, {}},
     };
     return specs;
 }
@@ -2331,6 +2345,15 @@ void ShellController::inputAction(const QString &what)
     else if (act == "window-menu") { if (m_focused.contains("id")) openWindowMenu(m_focused.value("id").toInt()); }
     else if (act == "shortcuts") { if (KeySheet *s = KeySheet::instance()) s->keep(); }
     else if (act == "widgets") { if (PluginHost *p = PluginHost::instance()) p->showSheet(); }
+    // Voice typing (Super+Y; Ctrl twice comes from the compositor itself) and read aloud (Super+R)
+    else if (act == "voice-typing") { if (VoiceTyping *v = VoiceTyping::instance()) v->toggle(); }
+    else if (act == "read-aloud") {
+        // Again while it reads: stop
+        if (ReadAloud *r = ReadAloud::instance()) {
+            if (r->state() == QLatin1String("reading") || r->state() == QLatin1String("paused") || r->state() == QLatin1String("starting")) r->stop();
+            else r->readSelection();
+        }
+    }
     else if (act == "dnd") { if (NotificationServer *n = NotificationServer::instance()) n->setDoNotDisturb(!n->doNotDisturb()); }
     else if (act == "desktop-left") { if (m_workspace > 0) setWorkspace(m_workspace - 1); }
     else if (act == "desktop-right") { if (m_workspace + 1 < m_workspaceCount) setWorkspace(m_workspace + 1); }

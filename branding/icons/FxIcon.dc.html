@@ -305,6 +305,12 @@ class Component extends DCLogic {
         ['body', 'M6 32a26 26 0 1 0 52 0a26 26 0 1 0-52 0z'],
         ['paper', 'M28 17a4 4 0 1 0 8 0a4 4 0 1 0-8 0z'],
         ['markLine', 'M17 25l15 3 15-3 M32 28v10 M32 38l-7 13 M32 38l7 13', 3.8]] },
+      // Voice typing & reading (24 Dec 2026, 0.9.8): a microphone in the page's blue, and read aloud's
+      // violet sound coming back
+      voice: { label: 'Voice typing & reading', hue: '#2563EB', accent: '#7C3AED', gloss: 'M22 10h12v5H22z', layers: [
+        ['body', 'M20 14a8 8 0 0 1 16 0v14a8 8 0 0 1-16 0z'],
+        ['line', 'M13 27a15 15 0 0 0 30 0 M28 42v9 M20 55h16', 3.6],
+        ['accentLine', 'M47 21a10 10 0 0 1 0 14 M53 15a19 19 0 0 1 0 26', 3.6]] },
       users: { label: 'Users', hue: '#A855F7', accent: '#EC4899', gloss: 'M12 12h20v6H12z', layers: [
         ['body2', 'M37 19a8 8 0 1 0 16 0a8 8 0 1 0-16 0z M31 51c0-10 6-16 14-16s14 6 14 16z'],
         ['body', 'M12 24a9 9 0 1 0 18 0a9 9 0 1 0-18 0z M4 58c0-12 8-19 17-19s17 7 17 19z']] },

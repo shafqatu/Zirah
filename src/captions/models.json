@@ -1,5 +1,5 @@
 {
-  "comment": "Live captions' speech models (docs/design.md, 'Live captions'): whisper.cpp's own conversions of OpenAI's Whisper (MIT), from the whisper.cpp project's Hugging Face page at the fixed revision below. zirah-captions-fetch takes a file only when its size and SHA-256 match these, which ship inside the sealed /usr. Checked 4 December 2026. needGB: the engine's memory with that model; it is used only when that is at most half the computer's memory and 1 GB, as the AI's models. The .en models are English only and better at it; the others work out which language is spoken.",
+  "comment": "Live captions' speech models (docs/design.md, 'Live captions'): whisper.cpp's own conversions of OpenAI's Whisper (MIT), from the whisper.cpp project's Hugging Face page at the fixed revision below. zirah-captions-fetch takes a file only when its size and SHA-256 match these, which ship inside the sealed /usr. Checked 4 December 2026; Small (q5_1) and Turbo (large-v3-turbo, q5_0) added for voice typing on 24 December 2026, read from the same revision (voice: offered on Control Panel › Voice typing & reading; cores and memoryGB: what the computer needs before Zirah picks it by itself). needGB: the engine's memory with that model; it is used only when that is at most half the computer's memory and 1 GB, as the AI's models. The .en models are English only and better at it; the others work out which language is spoken.",
   "repo": "ggerganov/whisper.cpp",
   "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
   "license": "MIT",
@@ -11,6 +11,10 @@
     { "id": "base", "name": "Base", "language": "", "file": "ggml-base.bin", "bytes": 147951465, "needGB": 0.5,
       "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe", "what": "Other languages; quality varies by language." },
     { "id": "tiny", "name": "Tiny", "language": "", "file": "ggml-tiny.bin", "bytes": 77691713, "needGB": 0.3,
-      "sha256": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21", "what": "Other languages, quicker; quality varies by language." }
+      "sha256": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21", "what": "Other languages, quicker; quality varies by language." },
+    { "id": "small-q5_1", "name": "Small", "language": "", "file": "ggml-small-q5_1.bin", "bytes": 190085487, "needGB": 0.6, "voice": true,
+      "sha256": "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb", "what": "Voice typing: under a second per sentence on most computers, fewer mistakes than Base." },
+    { "id": "large-v3-turbo-q5_0", "name": "Turbo", "language": "", "file": "ggml-large-v3-turbo-q5_0.bin", "bytes": 574041195, "needGB": 1.2, "voice": true, "cores": 4, "memoryGB": 8,
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2", "what": "Voice typing: near the best Whisper there is, in every language. Needs 4 cores and 8 GB." }
   ]
 }

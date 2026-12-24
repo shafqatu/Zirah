@@ -1,0 +1,44 @@
+Zirah read aloud: who made the natural voices
+
+The natural voices are Piper voices (https://huggingface.co/rhasspy/piper-voices,
+revision 97f2183611472245675bc257b5849a85ad0e853e), downloaded only when you ask for one in
+Control Panel › Voice typing & reading. Each was trained on the recordings
+named below, most of them on from an earlier voice model; each keeps the
+licence given. Thank you to everyone who recorded, gathered and trained them.
+
+Piper itself: libpiper 1.9.2 (https://github.com/OHF-Voice/piper1-gpl),
+GPL-3.0-or-later. eSpeak NG (the robotic voices, and every voice's
+pronunciation): GPL-3.0-or-later, Debian's package.
+
+af_ZA-google: Google (af). Licence: CC BY-SA 4.0. Recordings: Google's Afrikaans speech set (openslr.org/32). Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+ar_JO-clartts: ClArTTS (ar). Licence: CC BY 4.0. Recordings: ClArTTS (clartts.com). Trained on from: rdh (one Flemish speaker), CC0.
+ca_ES-upc_ona: Ona (ca). Licence: CC BY-SA 3.0 ES. Recordings: UPC festcat (collectivat.cat). Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+cs_CZ-jirka: Jirka (cs). Licence: CC0. Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+de_DE-thorsten: Thorsten (de). Licence: CC0. Recordings: Thorsten-Voice. Trained on from: rdh (one Flemish speaker), CC0.
+de_DE-kerstin: Kerstin (de). Licence: CC0. Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+en_GB-cori-high: Cori (en). Licence: Public domain. Recordings: LibriVox recordings.
+en_US-ljspeech-high: Linda (en). Licence: Public domain. Recordings: LJ Speech.
+es_ES-davefx: Dave (es). Licence: CC0. Trained on from: rdh (one Flemish speaker), CC0.
+et_EE-news: News (et). Licence: CC BY. Recordings: Speech corpus of Estonian news sentences (University of Tartu). Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+fi_FI-harri: Harri (fi). Licence: CC0. Trained on from: rdh (one Flemish speaker), CC0.
+fr_FR-siwis: Siwis (fr). Licence: CC BY 4.0. Recordings: SIWIS French speech synthesis database (University of Edinburgh). Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+hu_HU-anna: Anna (hu). Licence: CC0. Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+hu_HU-berta: Berta (hu). Licence: CC0. Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+hu_HU-imre: Imre (hu). Licence: CC0. Trained on from: rdh (one Flemish speaker), CC0.
+it_IT-paola: Paola (it). Licence: CC0. Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+nb_NO-talesyntese: Talesyntese (nb). Licence: CC0. Recordings: Språkbanken (National Library of Norway). Trained on from: rdh (one Flemish speaker), CC0.
+nb_NO-nvcc: NVCC (nb). Licence: CC0. Recordings: Språkbanken (National Library of Norway).
+nl_NL-pim: Pim (nl). Licence: CC0. Trained on from: rdh (one Flemish speaker), CC0.
+nl_NL-ronnie: Ronnie (nl). Licence: CC0. Trained on from: rdh (one Flemish speaker), CC0.
+nl_NL-alex: Alex (nl). Licence: CC0. Trained on from: rdh (one Flemish speaker), CC0.
+pl_PL-darkman: Darkman (pl). Licence: CC0. Trained on from: rdh (one Flemish speaker), CC0.
+pl_PL-gosia: Gosia (pl). Licence: CC0. Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+pl_PL-mc_speech: MC Speech (pl). Licence: CC0. Recordings: The MC Speech dataset. Trained on from: rdh (one Flemish speaker), CC0.
+pt_PT-tugao: Tugão (pt). Licence: CC0. Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+pt_BR-cadu: Cadu (pt_BR). Licence: CC0. Trained on from: rdh (one Flemish speaker), CC0.
+pt_BR-faber: Faber (pt_BR). Licence: CC0. Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+pt_BR-jeff: Jeff (pt_BR). Licence: CC0. Trained on from: rdh (one Flemish speaker), CC0.
+ro_RO-mihai: Mihai (ro). Licence: CC0. Trained on from: rdh (one Flemish speaker), CC0.
+sk_SK-lili: Lili (sk). Licence: CC0. Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.
+sv_SE-nst: NST (sv). Licence: CC0. Recordings: NST (National Library of Norway's Språkbanken), trained by KBLab.
+vi_VN-vais1000: VAIS-1000 (vi). Licence: CC BY 4.0. Recordings: VAIS-1000 Vietnamese speech synthesis corpus. Trained on from: Hi-Fi TTS reader 92 (Cori Samuel), CC BY 4.0.

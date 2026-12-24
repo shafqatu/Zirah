@@ -1,0 +1,52 @@
+# Downloads one of read aloud's natural voices (docs/design.md, "Read aloud";
+# voices.json) into /var/lib/zirah-read, readable by everyone and writable
+# only by this user. The person at the computer starts it from Control Panel ›
+# Voice typing & reading without a password (60-zirah-read.rules), only after
+# saying yes to the download. It may reach the network and nothing else of the
+# system; it waits while the network is metered, goes on from where it
+# stopped, and keeps the files only if their sizes and fingerprints match the
+# list (zirah-read-fetch).
+[Unit]
+Description=Zirah read aloud: download the %i voice
+Documentation=file:///usr/share/doc/zirah/design.md
+After=network-online.target
+
+[Service]
+Type=oneshot
+NotifyAccess=main
+ExecStart=/usr/libexec/zirah/zirah-read-fetch %i
+User=zirah-read
+Group=zirah-read
+StateDirectory=zirah-read
+StateDirectoryMode=0755
+WorkingDirectory=/var/lib/zirah-read
+# Long enough to wait out a metered network for a while; Control Panel can
+# start it again
+TimeoutStartSec=12h
+UMask=0022
+LimitCORE=0
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateIPC=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @clock @cpu-emulation @obsolete @raw-io
+SystemCallErrorNumber=EPERM

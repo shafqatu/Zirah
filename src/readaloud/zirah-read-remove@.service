@@ -1,0 +1,20 @@
+# Removes one of read aloud's natural voices (Control Panel › Voice typing &
+# reading). Starting it asks an administrator's password (systemd's own
+# polkit rule), as removing the AI's models does.
+[Unit]
+Description=Zirah read aloud: remove the %i voice
+Documentation=file:///usr/share/doc/zirah/design.md
+CollectMode=inactive-or-failed
+
+[Service]
+Type=oneshot
+User=zirah-read
+Group=zirah-read
+StateDirectory=zirah-read
+StateDirectoryMode=0755
+ExecStart=/bin/rm -f /var/lib/zirah-read/%i.onnx /var/lib/zirah-read/%i.onnx.partial /var/lib/zirah-read/%i.onnx.json /var/lib/zirah-read/%i.onnx.json.partial
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+CapabilityBoundingSet=

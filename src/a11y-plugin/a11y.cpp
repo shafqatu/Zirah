@@ -71,6 +71,16 @@
 //     Lock doesn't toggle; pressed a second time within the keyboard's repeat
 //     delay of that first press (input/kb_repeat_delay), that second press
 //     and its release go through as normal (Caps Lock toggles).
+//     "taps": [keysym] (voice typing's "Ctrl twice", docs/design.md "Voice
+//     typing") asks for one event only, never the keys themselves: a key of
+//     the list (either Ctrl: Control_L and _R count as one) pressed alone
+//     and let go, then pressed alone again within 400 ms of being let go,
+//     with no other key or button in between. {"event":"zirah-a11y-tap",
+//     "id":id,"kind":K}: K "double" when the second press is let go within
+//     400 ms; "hold" once the second press has been held 300 ms; "release"
+//     when that held key is let go, or another key or button is pressed while
+//     it is held. Ctrl+C, Ctrl+V and Ctrl+click never make one (a key or a
+//     click comes between). The taps are not consumed: apps see Ctrl as ever.
 //   zirah-a11y/refocus    the window with the keyboard loses it for a moment
 //                          and gets it back (an input grab of 60 ms, as a
 //                          click away and back would). The shell asks after
@@ -79,6 +89,9 @@
 //                          app's text box didn't take keys until it was
 //                          focused afresh (smoke test, 4 Dec 2026). Nothing
 //                          happens when no app window has the keyboard.
+//   zirah-a11y/pointer    where the pointer is now, {"x","y"} in the layout's
+//                          points: voice typing's card goes beside it
+//                          (src/shell/voicetyping.cpp)
 #include <wayfire/core.hpp>
 #include <wayfire/input-device.hpp>
 #include <wayfire/plugin.hpp>
@@ -259,6 +272,7 @@ class plugin_t : public wf::plugin_interface_t
         bool grab_all = false;
         std::vector<uint32_t> modifiers;
         std::vector<std::pair<uint32_t, uint32_t>> grabs;
+        std::vector<uint32_t> taps;
     };
     std::vector<monitor_t> monitors;
     std::set<uint32_t> grabbed_keypresses;   // keysyms pressed and consumed
@@ -266,6 +280,13 @@ class plugin_t : public wf::plugin_interface_t
     uint32_t last_keysym = 0;
     uint32_t last_keysym_time = 0;
     bool saw_first_release = false;
+
+    // ---- taps (a key of a monitor's "taps", pressed twice on its own)
+    enum class tap_t { idle, first_down, first_up, second_down, held };
+    tap_t tap_state  = tap_t::idle;
+    uint32_t tap_sym = 0;      // the key (Control_L for either Ctrl)
+    uint32_t tap_at  = 0;      // when it was last pressed or let go
+    wf::wl_timer<false> tap_hold;
 
   public:
     void init() override
@@ -277,6 +298,7 @@ class plugin_t : public wf::plugin_interface_t
         ipc->register_method("zirah-a11y/state", ipc_state);
         ipc->register_method("zirah-a11y/key-monitor", ipc_key_monitor);
         ipc->register_method("zirah-a11y/refocus", ipc_refocus);
+        ipc->register_method("zirah-a11y/pointer", ipc_pointer);
         ipc->connect(&on_client_disconnected);
         sticky.set_callback([this]
         {
@@ -296,7 +318,9 @@ class plugin_t : public wf::plugin_interface_t
         ipc->unregister_method("zirah-a11y/state");
         ipc->unregister_method("zirah-a11y/key-monitor");
         ipc->unregister_method("zirah-a11y/refocus");
+        ipc->unregister_method("zirah-a11y/pointer");
         refocus_timer.disconnect();
+        tap_hold.disconnect();
         if (refocus_grab)
         {
             refocus_grab->ungrab_input();
@@ -564,6 +588,147 @@ class plugin_t : public wf::plugin_interface_t
         return grabbed;
     }
 
+    // ---- taps ----------------------------------------------------------------
+
+    static uint32_t tap_family(uint32_t keysym)
+    {
+        switch (keysym)
+        {
+          case XKB_KEY_Control_R:
+            return XKB_KEY_Control_L;
+          case XKB_KEY_Shift_R:
+            return XKB_KEY_Shift_L;
+          case XKB_KEY_Alt_R:
+            return XKB_KEY_Alt_L;
+          case XKB_KEY_Super_R:
+            return XKB_KEY_Super_L;
+          default:
+            return keysym;
+        }
+    }
+
+    bool tap_wanted(uint32_t family) const
+    {
+        for (const auto& m : monitors)
+        {
+            for (uint32_t t : m.taps)
+            {
+                if (tap_family(t) == family)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    void tap_send(const char *kind)
+    {
+        for (const auto& m : monitors)
+        {
+            for (uint32_t t : m.taps)
+            {
+                if (tap_family(t) == tap_sym)
+                {
+                    m.client->send_json({{"event", "zirah-a11y-tap"}, {"id", m.id}, {"kind", kind}});
+                    break;
+                }
+            }
+        }
+    }
+
+    // Anything else happened: no tap now. A held one is let go.
+    void tap_reset()
+    {
+        tap_hold.disconnect();
+        if (tap_state == tap_t::held)
+        {
+            tap_send("release");
+        }
+
+        tap_state = tap_t::idle;
+    }
+
+    void watch_taps(wlr_keyboard *kbd, wlr_keyboard_key_event *ev)
+    {
+        if ((tap_state == tap_t::idle) &&
+            std::none_of(monitors.begin(), monitors.end(), [] (const monitor_t& m) { return !m.taps.empty(); }))
+        {
+            return;
+        }
+
+        if (!kbd->xkb_state)
+        {
+            return;
+        }
+
+        constexpr uint32_t tap_ms  = 400;
+        constexpr uint32_t hold_ms = 300;
+        const bool press = ev->state == WL_KEYBOARD_KEY_STATE_PRESSED;
+        const uint32_t family = tap_family(xkb_state_key_get_one_sym(kbd->xkb_state, ev->keycode + 8));
+        if (!tap_wanted(family))
+        {
+            if (press)
+            {
+                tap_reset();
+            }
+
+            return;
+        }
+
+        if (press)
+        {
+            // On its own: the keyboard's list of keys down holds only this one
+            const bool alone = std::all_of(kbd->keycodes, kbd->keycodes + kbd->num_keycodes,
+                [&] (uint32_t k) { return k == ev->keycode; });
+            if (!alone)
+            {
+                return tap_reset();
+            }
+
+            if ((tap_state == tap_t::first_up) && (family == tap_sym) && (ev->time_msec - tap_at <= tap_ms))
+            {
+                tap_state = tap_t::second_down;
+                tap_at    = ev->time_msec;
+                tap_hold.set_timeout(hold_ms, [this]
+                {
+                    if (tap_state == tap_t::second_down)
+                    {
+                        tap_state = tap_t::held;
+                        tap_send("hold");
+                    }
+                });
+                return;
+            }
+
+            tap_reset();
+            tap_state = tap_t::first_down;
+            tap_sym   = family;
+            tap_at    = ev->time_msec;
+            return;
+        }
+
+        if (family != tap_sym)
+        {
+            return tap_reset();
+        }
+
+        if ((tap_state == tap_t::first_down) && (ev->time_msec - tap_at <= tap_ms))
+        {
+            tap_state = tap_t::first_up;
+            tap_at    = ev->time_msec;
+        } else if (tap_state == tap_t::second_down)
+        {
+            tap_hold.disconnect();
+            tap_state = tap_t::idle;
+            tap_send("double");
+        } else
+        {
+            tap_reset();
+        }
+    }
+
     // ---- slow keys -----------------------------------------------------------
 
     void accept_slow(uint32_t keycode)
@@ -621,6 +786,13 @@ class plugin_t : public wf::plugin_interface_t
             sig->mode = wf::input_event_processing_mode_t::IGNORE;
             ev->update_state = false;
         };
+
+        // Voice typing's taps (only told, never taken); every real key counts,
+        // even one slow or bounce keys hold back
+        if (!injecting)
+        {
+            watch_taps(kbd, ev);
+        }
 
         if (!injecting && !mod)
         {
@@ -728,6 +900,11 @@ class plugin_t : public wf::plugin_interface_t
         [this] (wf::input_event_signal<wlr_pointer_button_event> *sig)
     {
         tap_mod = 0;
+        if ((tap_state != tap_t::idle) && (sig->event->state == WL_POINTER_BUTTON_STATE_PRESSED))
+        {
+            tap_reset();
+        }
+
         if (sticky && (sig->event->state == WL_POINTER_BUTTON_STATE_RELEASED))
         {
             used(last_kbd);
@@ -780,6 +957,15 @@ class plugin_t : public wf::plugin_interface_t
     // Focus taken away and given back (see "zirah-a11y/refocus" above)
     std::unique_ptr<wf::input_grab_t> refocus_grab;
     wf::wl_timer<false> refocus_timer;
+    wf::ipc::method_callback ipc_pointer = [] (nlohmann::json) -> nlohmann::json
+    {
+        const wf::pointf_t at = wf::get_core().get_cursor_position();
+        nlohmann::json out = wf::ipc::json_ok();
+        out["x"] = int(at.x);
+        out["y"] = int(at.y);
+        return out;
+    };
+
     wf::ipc::method_callback ipc_refocus = [this] (nlohmann::json) -> nlohmann::json
     {
         auto *output = wf::get_core().seat->get_active_output();
@@ -815,6 +1001,7 @@ class plugin_t : public wf::plugin_interface_t
         WFJSON_OPTIONAL_FIELD(data, "remove", boolean);
         WFJSON_OPTIONAL_FIELD(data, "modifiers", array);
         WFJSON_OPTIONAL_FIELD(data, "grabs", array);
+        WFJSON_OPTIONAL_FIELD(data, "taps", array);
         const std::string id = data.value("id", "");
         auto it = std::find_if(monitors.begin(), monitors.end(),
             [&] (const monitor_t& m) { return (m.client == client) && (m.id == id); });
@@ -844,6 +1031,18 @@ class plugin_t : public wf::plugin_interface_t
         if (data.count("grab_all"))
         {
             m.grab_all = data["grab_all"];
+        }
+
+        if (data.count("taps"))
+        {
+            m.taps.clear();
+            for (const auto& v : data["taps"])
+            {
+                if (v.is_number_unsigned())
+                {
+                    m.taps.push_back(v);
+                }
+            }
         }
 
         if (data.count("modifiers") || data.count("grabs"))
