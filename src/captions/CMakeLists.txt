@@ -49,7 +49,7 @@ install(DIRECTORY ${BINARY_DIR}/bin/ DESTINATION ${CMAKE_INSTALL_LIBDIR}/whisper
         FILES_MATCHING PATTERN "libwhisper.so*")
 
 # ---- the engine (inside the walls; no Qt)
-add_executable(zirah-captions-engine engine.cpp)
+add_executable(zirah-captions-engine engine.cpp dictate.cpp)
 set_target_properties(zirah-captions-engine PROPERTIES AUTOMOC OFF
     BUILD_RPATH ${BINARY_DIR}/bin INSTALL_RPATH ${WHISPER_LIBDIR})
 add_dependencies(zirah-captions-engine whisper-cpp)
@@ -73,6 +73,7 @@ set_target_properties(zirah-captions-fetch zirah-captions-listen PROPERTIES AUTO
 
 install(TARGETS zirah-captions-engine zirah-captions-fetch zirah-captions-listen RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/zirah)
 install(FILES zirah-captions-engine.socket zirah-captions-engine@.service zirah-captions-fetch@.service zirah-captions-remove@.service
+              zirah-voice-engine.socket zirah-voice-engine@.service
         DESTINATION lib/systemd/system)
 install(FILES 71-zirah-captions.preset DESTINATION lib/systemd/system-preset)
 install(FILES zirah-captions.sysusers DESTINATION lib/sysusers.d RENAME zirah-captions.conf)

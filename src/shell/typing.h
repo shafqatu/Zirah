@@ -118,6 +118,8 @@ public:
     /** Keys as if typed, through the virtual keyboard: "ctrl+v", "Return",
         "BackSpace", "Left"… (xkb key names, modifiers ctrl/shift/alt/super). */
     Q_INVOKABLE bool pressKeys(const QString &combo);
+    /** The session is locked (the lock screen runs): the shell never types then */
+    static bool locked();
 
     /** Switch to a way of typing (its id), or the next one (Ctrl+Space). */
     Q_INVOKABLE void switchTo(const QString &id);
@@ -130,8 +132,28 @@ public:
     // through Fcitx (so engines compose), elsewhere through the virtual keyboard
     Q_INVOKABLE void key(const QString &name, const QStringList &mods = {});
     // A screen-keyboard key's letter in the chosen layout (KeyFaces, 0.9.6),
-    // straight into the text box: Urdu, Arabic, Pashto and every other layout
+    // straight into the text box: Urdu, Arabic, Pashto and every other layout.
+    // The person pressed the key, so it types into password boxes too.
+    Q_INVOKABLE void keyText(const QString &text);
+    // Text into the text box that has the focus, now; never into a password box
     Q_INVOKABLE void commit(const QString &text);
+    // Voice typing's first words of a round: as commit, with a space in front
+    // when the box says the cursor is right after a word (spacedFirst() then)
+    void commitSpaced(const QString &text);
+
+    // Voice typing (voicetyping.cpp): the words being said shown in the text
+    // box (Fcitx's preedit; "" takes them away). False when they can't be
+    // shown there: no text box in an app, a password box, Fcitx not running.
+    bool showSpoken(const QString &text);
+    // Its Undo: take @text out from just before the cursor. Fcitx does it when
+    // the box says what it holds and that is what's there; otherwise, when
+    // @keysToo, the shell presses Backspace once for each character. @done
+    // says whether it was taken out.
+    void takeBack(const QString &text, bool keysToo, std::function<void(bool)> done);
+    // What the text box with the focus can do: "preedit", "surrounding"
+    QStringList focusCan() const { return m_can; }
+    // The program Fcitx names for it ("" when it says nothing)
+    QString focusProgram() const { return m_program; }
     Q_INVOKABLE void pick(int index);           // a candidate on the strip
     Q_INVOKABLE void page(int dir);             // the strip's previous/next page
 
@@ -145,6 +167,7 @@ signals:
     void methodsChanged();
     void currentChanged();
     void focusChanged();
+    void spacedFirst();     // commitSpaced() put a space in front
     void keyboardChanged();
     void candidatesChanged();
     void availableChanged();
@@ -201,4 +224,12 @@ private:
     QString m_waiting;
     std::function<void()> m_otherwise;
     QTimer m_waitTimer;
+
+    QStringList m_can;
+    QString m_program;
+    // Voice typing's Undo waiting for Fcitx's answer
+    QString m_takeBack;
+    bool m_takeBackKeys = false;
+    std::function<void(bool)> m_takeBackDone;
+    QTimer m_takeBackTimer;
 };

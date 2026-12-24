@@ -1,3 +1,6 @@
 # Live captions (src/captions): the engine's socket listens from start-up; an
 # engine starts only when captions are turned on and a listener connects
 enable zirah-captions-engine.socket
+# Voice typing (docs/design.md, "Voice typing"): the same engine behind its
+# own socket, started only while voice typing listens
+enable zirah-voice-engine.socket

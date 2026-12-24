@@ -19,6 +19,8 @@
 #include "drives.h"
 #include "travelguard.h"
 #include "friendhelp.h"
+#include "voicetyping.h"
+#include "readaloud.h"
 #include "fullframes.h"
 #include "iconprovider.h"
 #include "shell.h"
@@ -601,6 +603,10 @@ int main(int argc, char *argv[])
         qWarning() << "zirah-shell: could not become the notification server:" << session.lastError().message();
     // Typing help (sticky, slow and bounce keys) and visual alerts (a11ykeys.h)
     A11yKeys::create(nullptr, nullptr);
+    // Voice typing: Ctrl twice from the start (voicetyping.h)
+    VoiceTyping::create(nullptr, nullptr);
+    // Read aloud: Super+R and Zirah's apps (org.zirah.Shell.ReadAloud, readaloud.h)
+    ReadAloud::create(nullptr, nullptr);
     // Apps that stop or freeze, the battery, the disk (warnings.h)
     Warnings::create(nullptr, nullptr);
     if (!stopped.isEmpty()) QTimer::singleShot(2500, Warnings::instance(), [signal = stopped.toInt()] { Warnings::instance()->desktopCameBack(signal); });

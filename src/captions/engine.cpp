@@ -22,6 +22,7 @@
 // last 0.2 s of sound.
 #include "whisper.h"
 #include "ggml-backend.h"
+#include "dictate.h"
 
 #include <algorithm>
 #include <atomic>
@@ -117,7 +118,7 @@ std::string field(const std::string &line, const char *name)
 bool plainName(const std::string &s, size_t max)
 {
     if (s.empty() || s.size() > max) return false;
-    return std::all_of(s.begin(), s.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-'; });
+    return std::all_of(s.begin(), s.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_'; });
 }
 
 // The sound so far, filled by the reading thread
@@ -282,6 +283,12 @@ int main()
              std::to_string(threads) + ",\"loadMs\":" + std::to_string(loadMs) + "}")) {
         whisper_free(ctx);
         return 0;
+    }
+    // Voice typing listens its own way (dictate.cpp)
+    if (field(first, "mode") == "dictate") {
+        const int code = zirah::dictate::run(ctx, language, say);
+        whisper_free(ctx);
+        return code;
     }
 
     Inbox in;

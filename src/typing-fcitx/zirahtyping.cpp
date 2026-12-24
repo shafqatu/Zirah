@@ -15,7 +15,20 @@
 //
 //   shell -> here
 //     commit<TAB>TEXT          type TEXT into the text box that has the focus
-//                              (answer: committed<TAB>1|0)
+//                              (answer: committed<TAB>1|0); voice typing's
+//                              words being said go first
+//     spaced<TAB>TEXT          voice typing's first words of a round: as
+//                              commit, with a space in front when the box says
+//                              the cursor is just after a letter, a digit or a
+//                              mark that ends a sentence (answer:
+//                              committed<TAB>1|0<TAB>1 when a space went in)
+//     preedit<TAB>TEXT         voice typing: the words being said, shown in the
+//                              text box underlined and not yet typed ("" takes
+//                              them away); never in a password box
+//     delete<TAB>TEXT          voice typing's Undo: take TEXT out from just
+//                              before the cursor, only if it is there (answer:
+//                              deleted<TAB>1|0; 0 when the box doesn't say what
+//                              it holds, or holds something else there)
 //     key<TAB>KEY              the on-screen keyboard: a key ("a", "Return",
 //                              "Control+a") through the input method, pressed
 //                              and let go, as a real keyboard's would be
@@ -34,14 +47,20 @@
 //                              name \x1f label \x1f language
 //     available<TAB>ENTRY<TAB>…                  (the same, all installed)
 //     current<TAB>ID
-//     focus<TAB>1|0<TAB>PURPOSE<TAB>PROGRAM      a text box has the focus or not
+//     focus<TAB>1|0<TAB>PURPOSE<TAB>PROGRAM<TAB>CAN   a text box has the focus
+//                              or not; CAN: what it can do, "preedit" and
+//                              "surrounding" with commas between
 //     panel<TAB>PREEDIT<TAB>PREV<TAB>NEXT<TAB>CANDIDATE<TAB>…   (osk only)
-//     committed<TAB>1|0
+//     committed<TAB>1|0[<TAB>1: spaced put a space in front]
+//     deleted<TAB>1|0
+#include <cctype>
 #include <fcitx-utils/capabilityflags.h>
 #include <fcitx-utils/event.h>
 #include <fcitx-utils/handlertable.h>
 #include <fcitx-utils/key.h>
 #include <fcitx-utils/log.h>
+#include <fcitx-utils/textformatflags.h>
+#include <fcitx-utils/utf8.h>
 #include <fcitx-utils/trackableobject.h>
 #include <fcitx/addonfactory.h>
 #include <fcitx/addoninstance.h>
@@ -55,6 +74,8 @@
 #include <fcitx/inputmethodmanager.h>
 #include <fcitx/inputpanel.h>
 #include <fcitx/instance.h>
+#include <fcitx/surroundingtext.h>
+#include <fcitx/text.h>
 #include <fcitx/userinterface.h>
 
 #include <cerrno>
@@ -173,6 +194,7 @@ private:
         handlers_.emplace_back(instance_->watchEvent(EventType::InputContextFocusOut, EventWatcherPhase::Default,
                                                      [this](fcitx::Event &e) {
                                                          auto &ice = static_cast<fcitx::InputContextEvent &>(e);
+                                                         if (spoken_.get() == ice.inputContext()) spoken_.unwatch();
                                                          if (focused_.get() == ice.inputContext()) {
                                                              focused_.unwatch();
                                                              sendFocus(ice.inputContext(), false);
@@ -229,6 +251,35 @@ private:
         }
     }
 
+    // Whether TEXT, typed at the cursor, needs a space in front: the box says
+    // what's just before the cursor, and it's a letter, a digit or a mark
+    // that ends a sentence or a clause, and TEXT starts with a letter or digit
+    static bool needsSpace(fcitx::InputContext *ic, const std::string &text)
+    {
+        if (!ic->capabilityFlags().test(fcitx::CapabilityFlag::SurroundingText)) return false;
+        const fcitx::SurroundingText &around = ic->surroundingText();
+        if (!around.isValid() || around.cursor() == 0) return false;
+        const std::string &all = around.text();
+        const size_t at = fcitx::utf8::ncharByteLength(all.begin(), around.cursor());
+        if (at == 0 || at > all.size()) return false;
+        size_t start = at - 1;
+        while (start > 0 && (static_cast<unsigned char>(all[start]) & 0xC0) == 0x80) --start;
+        const uint32_t before = fcitx::utf8::getChar(all.substr(start, at - start));
+        const uint32_t first = fcitx::utf8::getChar(text);
+        if (before == fcitx::utf8::INVALID_CHAR || first == fcitx::utf8::INVALID_CHAR) return false;
+        // (letters of scripts written with spaces: Chinese never gets one)
+        auto wordy = [](uint32_t c) { return c < 0x80 ? std::isalnum(int(c)) != 0 : c >= 0xC0 && c < 0x2000; };
+        if (!wordy(first)) return false;
+        if (wordy(before)) return true;
+        switch (before) {
+        case '.': case ',': case '!': case '?': case ';': case ':': case ')': case ']': case '"':
+        case 0x2019: case 0x201D: case 0x060C: case 0x061F: case 0x06D4: case 0x0964:
+            return true;
+        default:
+            return false;
+        }
+    }
+
     fcitx::InputContext *target()
     {
         fcitx::InputContext *ic = focused_.get();
@@ -244,8 +295,50 @@ private:
         const std::string rest = tab == std::string::npos ? std::string() : packet.substr(tab + 1);
         if (what == "commit") {
             fcitx::InputContext *ic = target();
+            if (ic) unsay(ic);
             if (ic && !rest.empty()) ic->commitString(rest);
             send(ic ? "committed\t1" : "committed\t0");
+        } else if (what == "spaced") {
+            fcitx::InputContext *ic = target();
+            if (ic) unsay(ic);
+            if (!ic || rest.empty()) { send("committed\t0"); return; }
+            if (std::string(purposeOf(ic->capabilityFlags())) == "password") { send("committed\t0"); return; }
+            const bool space = needsSpace(ic, rest);
+            ic->commitString(space ? " " + rest : rest);
+            send(space ? "committed\t1\t1" : "committed\t1");
+        } else if (what == "preedit") {
+            fcitx::InputContext *ic = target();
+            if (!ic) return;
+            // Never in a password box, and never over an input method's own
+            // words being put together
+            if (std::string(purposeOf(ic->capabilityFlags())) == "password") { unsay(ic); return; }
+            if (spoken_.get() != ic && !ic->inputPanel().clientPreedit().empty()) return;
+            if (rest.empty()) { unsay(ic); return; }
+            fcitx::Text text;
+            text.append(rest, fcitx::TextFormatFlags(fcitx::TextFormatFlag::Underline) | fcitx::TextFormatFlag::DontCommit);
+            text.setCursor(int(rest.size()));
+            ic->inputPanel().setClientPreedit(text);
+            ic->updatePreedit();
+            spoken_ = ic->watch();
+        } else if (what == "delete") {
+            fcitx::InputContext *ic = target();
+            bool done = false;
+            if (ic && !rest.empty() && ic->capabilityFlags().test(fcitx::CapabilityFlag::SurroundingText)) {
+                const fcitx::SurroundingText &around = ic->surroundingText();
+                const std::string &all = around.text();
+                const unsigned cursor = around.cursor();
+                const size_t chars = fcitx::utf8::lengthValidated(rest);
+                if (around.isValid() && chars != fcitx::utf8::INVALID_LENGTH && cursor >= chars) {
+                    // The characters just before the cursor, as bytes
+                    const size_t endByte = fcitx::utf8::ncharByteLength(all.begin(), cursor);
+                    const size_t startByte = fcitx::utf8::ncharByteLength(all.begin(), cursor - unsigned(chars));
+                    if (endByte <= all.size() && all.compare(startByte, endByte - startByte, rest) == 0) {
+                        ic->deleteSurroundingText(-int(chars), unsigned(chars));
+                        done = true;
+                    }
+                }
+            }
+            send(done ? "deleted\t1" : "deleted\t0");
         } else if (what == "key") {
             fcitx::InputContext *ic = target();
             if (!ic) return;
@@ -318,8 +411,22 @@ private:
 
     void sendFocus(fcitx::InputContext *ic, bool in)
     {
-        send(std::string("focus\t") + (in ? "1" : "0") + '\t' + purposeOf(ic->capabilityFlags()) + '\t'
-             + clean(ic->program()));
+        const fcitx::CapabilityFlags caps = ic->capabilityFlags();
+        std::string can;
+        if (caps.test(fcitx::CapabilityFlag::Preedit)) can = "preedit";
+        if (caps.test(fcitx::CapabilityFlag::SurroundingText)) can += can.empty() ? "surrounding" : ",surrounding";
+        // A box that turned into a password box loses the words being said at once
+        if (std::string(purposeOf(caps)) == "password") unsay(ic);
+        send(std::string("focus\t") + (in ? "1" : "0") + '\t' + purposeOf(caps) + '\t' + clean(ic->program()) + '\t' + can);
+    }
+
+    // Voice typing's words being said, taken away again
+    void unsay(fcitx::InputContext *ic)
+    {
+        if (!ic || spoken_.get() != ic) return;
+        spoken_.unwatch();
+        ic->inputPanel().setClientPreedit(fcitx::Text());
+        ic->updatePreedit();
     }
 
     void sendPanel(fcitx::InputContext *ic)
@@ -374,6 +481,7 @@ private:
     std::unique_ptr<fcitx::EventSource> defer_;
     std::vector<std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>>> handlers_;
     fcitx::TrackableObjectReference<fcitx::InputContext> focused_;
+    fcitx::TrackableObjectReference<fcitx::InputContext> spoken_;   // shows voice typing's words being said
 };
 
 class ZirahTypingFactory : public fcitx::AddonFactory

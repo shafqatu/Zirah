@@ -43,6 +43,12 @@
 //                                   Zirah Scan handing the pages back: Zirah Reader puts FILE (a PDF in
 //                                   $XDG_RUNTIME_DIR/zirah-scan-out) into the PDF waiting as TOKEN, after,
 //                                   before or instead of page PAGE. Only Zirah Scan asks
+//   zirah-open voice-typing        voice typing into the caller's text box (right-click › Start voice
+//                                   typing, src/ui/SpellCheck.qml): the shell's, as Ctrl twice; it
+//                                   listens only for the text box in front, and never in a password box
+//   zirah-open read-aloud          read the selected text aloud (right-click › Read aloud in an app
+//                                   walled off from D-Bus): the shell's, as Super+R; it reads the
+//                                   selection itself, nothing of the caller's is passed on
 //   zirah-open --dry-run …         check, and print the app and its command instead of starting it
 //   zirah-open --serve             (systemd --user, zirah-open@.service) one request from a sealed app
 //
@@ -141,7 +147,7 @@ void cleanEnvironment()
 
 Outcome usage()
 {
-    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | spelling | add-spelling [LANG] | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT | problems APP PID | scan | scan-into TOKEN PAGES PAGE SIGNED TITLE | scanned FILE TOKEN WHERE PAGE"));
+    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | spelling | add-spelling [LANG] | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT | problems APP PID | voice-typing | read-aloud | scan | scan-into TOKEN PAGES PAGE SIGNED TITLE | scanned FILE TOKEN WHERE PAGE"));
 }
 
 QString programPath(const QString &program)
@@ -280,6 +286,18 @@ Outcome handle(QStringList args, const QString &activationToken, const QString &
             return say(Refused, tr("“%1” isn't a picture.").arg(QFileInfo(v.target).fileName()));
         if (dryRun) return {Started, {}, QStringLiteral("wallpaper: %1\n").arg(v.target)};
         if (const QString why = zirahopen::setWallpaper(v.target); !why.isEmpty()) return say(NotStarted, why);
+        return {};
+    } else if (what == QLatin1String("voice-typing") && args.size() == 1) {
+        // Right-click › Start voice typing: the shell's voice typing, for the text box in
+        // front (it decides; nothing of the caller's is passed on)
+        if (dryRun) return {Started, {}, QStringLiteral("voice-typing: shell\n")};
+        if (const QString why = zirahopen::shellAction(QStringLiteral("voice-typing")); !why.isEmpty()) return say(NotStarted, why);
+        return {};
+    } else if (what == QLatin1String("read-aloud") && args.size() == 1) {
+        // Right-click › Read aloud where the app can't reach the shell: Super+R's reading
+        // of the selection (the shell takes it, as Look Up does)
+        if (dryRun) return {Started, {}, QStringLiteral("read-aloud: shell\n")};
+        if (const QString why = zirahopen::shellAction(QStringLiteral("read-aloud")); !why.isEmpty()) return say(NotStarted, why);
         return {};
     } else if (what == QLatin1String("wifi") && args.size() == 2) {
         // Zirah Camera's Wi-Fi code: the shell asks whether to join; nothing joins here

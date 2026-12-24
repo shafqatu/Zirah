@@ -665,6 +665,8 @@ BY_HAND = [   # what, where its version is set, how to find it there, the newest
     ("Tailscale (add-on)", "mkosi/addons/tailscale/addon.conf", r'^PACKAGES="tailscale=([^"\s]+)"', tailscale),
     ("llama.cpp (the AI's engine)", "src/ai/CMakeLists.txt", r"/llama\.cpp_(\S+?)\.debian\.tar\.xz", lambda: debian_sid("llama.cpp")),
     ("whisper.cpp (captions)", "src/captions/CMakeLists.txt", r"/whisper\.cpp_(\S+?)\.debian\.tar\.xz", lambda: debian_sid("whisper.cpp")),
+    # libpiper, copied from piper1-gpl for read aloud (src/readaloud/piper/ZIRAH.md); Debian has no Piper
+    ("libpiper (read aloud's voices)", "src/readaloud/CMakeLists.txt", r'PIPER_VERSION="([^"]+)"', lambda: github("OHF-Voice/piper1-gpl")),
 ]
 
 

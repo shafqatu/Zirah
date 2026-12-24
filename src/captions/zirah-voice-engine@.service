@@ -1,0 +1,62 @@
+# Zirah's voice typing engine (docs/design.md, "Voice typing"): the live
+# captions engine's program in its walls, started for voice typing only:
+# whisper.cpp, one for each listener (zirah-voice-engine.socket), talking only
+# over that connection (its standard input and output).
+#
+# The AI engine's walls (src/ai/zirah-ai-engine.service): a network space of
+# its own with no devices in it; the kernel refuses it every network socket;
+# a throwaway user made at each start; nothing of the system to write, no home
+# folders, /var empty but for the speech models (read only); no rights to
+# gain. zirah-ai-wallcheck tries every way out first and stops the start if
+# one works (its lines go to the listener, which skips them); the engine
+# checks itself that the models can't be changed.
+[Unit]
+Description=Zirah voice typing engine
+Documentation=file:///usr/share/doc/zirah/design.md
+CollectMode=inactive-or-failed
+
+[Service]
+Type=simple
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStartPre=/usr/libexec/zirah/zirah-ai-wallcheck
+ExecStart=/usr/libexec/zirah/zirah-captions-engine
+# Voice typing stops after 8 s of quiet at most, and the listener closes the
+# connection then; an hour is far more than anyone speaks in one go
+RuntimeMaxSec=1h
+TimeoutStopSec=5
+Nice=0
+DynamicUser=yes
+UMask=0077
+LimitCORE=0
+MemoryMax=2G
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+TemporaryFileSystem=/var:ro
+BindReadOnlyPaths=-/var/lib/zirah-captions
+PrivateTmp=yes
+PrivateIPC=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @clock @cpu-emulation @obsolete @raw-io
+SystemCallErrorNumber=EPERM

@@ -1,0 +1,86 @@
+# Zirah: read aloud's speech engine (Piper and eSpeak NG, src/readaloud), one
+# for each player (zirah-read-engine@.service). docs/design.md, "Read aloud".
+# Like live captions' engine (zirah.captions-engine), it assumes the engine has
+# been taken over (it reads voice files made by others, and text from
+# anywhere): it may read its libraries (eSpeak NG's data among them), the
+# voices, Zirah's list of them and what the processor tells about itself, and
+# talk on the one connection it was handed (its standard input and output). No
+# network, no home folders, no programs to start, nothing to write at all.
+# systemd's walls hold it as well (a network space with no devices, no network
+# sockets, a throwaway user, an empty /var but for the voices, read only). The
+# wall check that runs before it (zirah-ai-wallcheck) keeps the AI engine's
+# profile.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah.read-engine /usr/libexec/zirah/zirah-read-engine {
+  # The program, the loader and its libraries (ONNX Runtime's, and eSpeak NG's
+  # dictionaries and voices in /usr/lib/<multiarch>/espeak-ng-data)
+  /usr/libexec/zirah/zirah-read-engine mr,
+  /etc/ld.so.cache r,
+  /usr/lib{,32,64}/ld-*.so* mr,
+  /usr/lib/@{multiarch}/ r,
+  /usr/lib/@{multiarch}/** mr,
+  /usr/share/vulkan/** r,
+  /etc/vulkan/** r,
+  /usr/share/drirc.d/ r,
+  /usr/share/drirc.d/** r,
+  /etc/drirc r,
+  /usr/share/libdrm/** r,
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  # The C.UTF-8 locale eSpeak NG's letters are read in
+  /etc/locale.alias r,
+  /usr/lib/locale/ r,
+  /usr/lib/locale/** r,
+  # Who it runs as (the throwaway user, through nss-systemd)
+  /etc/nsswitch.conf r,
+  /etc/passwd r,
+  /etc/group r,
+  # Nothing to find beside the program or in the working folder (quietly refused)
+  deny / r,
+  deny /usr/libexec/zirah/ r,
+
+  # The voices, read only, and Zirah's list of them (sizes)
+  /var/lib/zirah-read/ r,
+  /var/lib/zirah-read/*.onnx r,
+  /var/lib/zirah-read/*.onnx.json r,
+  /usr/share/zirah/read/voices.json r,
+  # Its own check tries to write there; that must stay shut (and quiet)
+  deny /var/lib/zirah-read/** wl,
+
+  # The connection it was handed, and nothing else
+  network unix stream,
+  deny network inet,
+  deny network inet6,
+  deny network netlink,
+  deny network packet,
+
+  # What the processor says about itself, and the memory there is
+  @{PROC}/cpuinfo r,
+  @{PROC}/meminfo r,
+  @{PROC}/stat r,
+  @{PROC}/@{pid}/{stat,status,maps,mounts,cgroup,mountinfo} r,
+  @{PROC}/@{pid}/net/dev r,
+  @{PROC}/@{pid}/task/ r,
+  @{PROC}/@{pid}/task/*/{stat,comm} rw,
+  @{PROC}/sys/kernel/** r,
+  /sys/devices/system/cpu/ r,
+  /sys/devices/system/cpu/** r,
+  /sys/devices/system/node/ r,
+  /sys/devices/system/node/** r,
+  /sys/fs/cgroup/** r,
+  /sys/kernel/mm/transparent_hugepage/** r,
+  /dev/null rw,
+  /dev/zero r,
+  /dev/urandom r,
+
+  deny /home/** rwklx,
+  deny /root/** rwklx,
+  deny @{HOME}/** rwklx,
+  deny /usr/** wl,
+  deny /etc/** wl,
+  deny /tmp/** wl,
+
+  signal (receive) peer=unconfined,
+}

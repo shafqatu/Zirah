@@ -1,0 +1,21 @@
+# Voice typing's speech engine (docs/design.md, "Voice typing"): the captions
+# engine's own program, behind a socket of its own so voice typing never
+# takes live captions' places (zirah-captions-engine.socket, two at most).
+# The same rule for who may connect: only the listener the shell runs
+# (setgid zirah-captions-listen, connects first thing and drops the group).
+# One engine at a time per person signed in, two in all; each takes at most
+# 2 GB (MemoryMax): Turbo needs about 1.2 GB.
+[Unit]
+Description=Zirah voice typing engine socket
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Socket]
+ListenStream=/run/zirah-voice.sock
+SocketUser=root
+SocketGroup=zirah-captions-listen
+SocketMode=0660
+Accept=yes
+MaxConnections=2
+
+[Install]
+WantedBy=sockets.target

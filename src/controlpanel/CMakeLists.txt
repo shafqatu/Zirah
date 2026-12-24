@@ -117,6 +117,7 @@ qt_add_qml_module(zirah-control-panel
         SearchMeaning.qml
         LanguagePage.qml
         AccessibilityPage.qml
+        VoicePage.qml
         # Accessibility › Typing help: sticky, slow and bounce keys (src/a11y-plugin)
         TypingHelpPage.qml
         # Accessibility › Hearing: live captions (src/captions), visual alerts, mono sound
@@ -333,6 +334,8 @@ qt_add_qml_module(zirah-control-panel
         phonesettings.cpp phonesettings.h ${CMAKE_SOURCE_DIR}/phone/client/phonebus.h
         # Accessibility › Hearing: live captions' speech models and settings
         captionsmodels.cpp captionsmodels.h
+        # Voice typing & reading: read aloud's voices, the try-it strip (VoicePage.qml)
+        voicesettings.cpp voicesettings.h
         # Language & Region › Typing (the shell's org.zirah.Shell.Typing, Mozc and CJK font add-ons)
         typingsettings.cpp typingsettings.h ${CMAKE_SOURCE_DIR}/common/cjkfonts.cpp ${CMAKE_SOURCE_DIR}/common/cjkfonts.h
         clipsettings.cpp clipsettings.h

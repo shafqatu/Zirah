@@ -77,6 +77,8 @@ Item {
         Slot { allowed: lights.on("clouds"); CloudsLight { id: clouds; sz: lights.sz; onAct: (action) => lights.act(action, clouds) } }
         Slot { allowed: lights.on("event"); NextEventLight { id: nextEvent; sz: lights.sz; onAct: (action) => lights.act(action, nextEvent) } }
         Slot { ReaderLight { sz: lights.sz } }
+        // Read aloud reading (Super+R, readaloud.h): violet, as the screen reader's
+        Slot { ReadAloudLight { sz: lights.sz } }
         Slot { allowed: lights.on("music"); MediaLight { id: media; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, media) } }
         Slot { CastLight { id: cast; sz: lights.sz; onAct: (action) => lights.act(action, cast) } }
         // A sign-in coming back to a Linux box, while its return port is open (SignInLight.qml)

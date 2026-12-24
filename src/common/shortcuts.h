@@ -62,6 +62,11 @@ inline const QList<Entry> &all()
         // Zirah Dictionary's Look up card for the selected word (src/shell/lookup.h).
         // Super+D is Show desktop, so Shift is added
         {"lookup", "apps", "Look up the selected word", "", "<super> <shift> KEY_D", "zirah-shell --look-up", true},
+        // Voice typing into the text box in use (src/shell/voicetyping.h): Ctrl twice is
+        // the compositor's own (zirah-a11y taps); this is for those who turn that off
+        {"voice-typing", "apps", "Voice typing", "", "<super> KEY_Y", "zirah-shell --input-action voice-typing", true},
+        // Read the selected text aloud (src/shell/readaloud.h); in Zirah's apps, from the cursor
+        {"read-aloud", "apps", "Read the selected text aloud", "", "<super> KEY_R", "zirah-shell --input-action read-aloud", true},
         // Accessibility › Invert colours, at any time
         {"invert", "apps", "Invert colours", "", "<super> <ctrl> KEY_I", "zirah-shell --invert", true},
         // Widgets on the desktop: the widget host's "Add widgets" (src/widgets). Super+W shows

@@ -91,6 +91,10 @@ Item {
     Connections { target: Shell; function onEmojiRequested() { Emoji.toggle() } }
     Lazy { when: Clipboard.open; sourceComponent: Component { ClipboardPanel { id: clipPanel; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(clipPanel) } } }
     Lazy { when: Emoji.open; sourceComponent: Component { EmojiPicker { id: emojiPicker; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(emojiPicker) } } }
+    // Voice typing's card beside the pointer (Ctrl twice, voicetyping.h): never takes the keyboard
+    Lazy { when: VoiceTyping.state !== "off"; sourceComponent: Component { VoiceTypingCard { id: voiceCard; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(voiceCard) } } }
+    // Read aloud's card above the dock (Super+R, readaloud.h): the keyboard only to read the selection
+    Lazy { when: ReadAloud.state !== "off"; sourceComponent: Component { ReadAloudCard { id: readCard; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(readCard) } } }
     // Zirah Dictionary's Look up card (Super+Shift+D, lookup.h): takes the keyboard while open
     Lazy { when: LookUp.open; sourceComponent: Component { LookUpCard { id: lookUpCard; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(lookUpCard) } } }
     // The shortcut sheet (hold Super; Super+/ keeps it open, keysheet.h)

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img" aria-label="Voice typing &amp; reading">
+    <defs>
+      <linearGradient id="ti-Glass-voice-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#467aee"/>
+        <stop offset="1" stop-color="#184099"/>
+      </linearGradient>
+      <linearGradient id="bl-Glass-voice-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#719af2"/>
+        <stop offset="1" stop-color="#2563EB"/>
+      </linearGradient>
+      <radialGradient id="br-Glass-voice-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#719af2"/>
+        <stop offset="0.55" stop-color="#2563EB"/>
+        <stop offset="1" stop-color="#1a45a5"/>
+      </radialGradient>
+      <radialGradient id="ar-Glass-voice-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#b793f5"/>
+        <stop offset="1" stop-color="#7034d5"/>
+      </radialGradient>
+      <linearGradient id="pa-Glass-voice-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF"/>
+        <stop offset="1" stop-color="#E5E7EB"/>
+      </linearGradient>
+      <linearGradient id="dk-Glass-voice-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#334155"/>
+        <stop offset="1" stop-color="#0F172A"/>
+      </linearGradient>
+      <linearGradient id="gl-Glass-voice-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+        <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      </linearGradient>
+      <pattern id="ch-Glass-voice-128" width="2" height="2" patternUnits="userSpaceOnUse">
+        <rect width="2" height="2" fill="#FFFFFF"/>
+        <rect width="1" height="1" fill="#143681"/>
+        <rect x="1" y="1" width="1" height="1" fill="#143681"/>
+      </pattern>
+      <pattern id="dg-Glass-voice-128" width="3" height="3" patternUnits="userSpaceOnUse">
+        <rect width="3" height="3" fill="#FFFFFF"/>
+        <path d="M0 3L3 0" stroke="#000000" stroke-width="1"/>
+      </pattern>
+      <filter id="sh-Glass-voice-128" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.35"/>
+      </filter>
+    </defs>
+
+    <g filter="url(#sh-Glass-voice-128)">
+      <path d="M4 18a14 14 0 0 1 14-14h28a14 14 0 0 1 14 14v28a14 14 0 0 1-14 14H18a14 14 0 0 1-14-14z" fill="url(#ti-Glass-voice-128)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+    </g>
+    <path d="M6 18a12 12 0 0 1 12-12h28a12 12 0 0 1 12 12v8H6z" fill="url(#gl-Glass-voice-128)"/>
+
+    <g transform="translate(8.96 8.96) scale(0.72)" filter="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 14a8 8 0 0 1 16 0v14a8 8 0 0 1-16 0z" fill="#FFFFFF" stroke="none" stroke-width="0" opacity="1"/>
+      <path d="M13 27a15 15 0 0 0 30 0 M28 42v9 M20 55h16" fill="none" stroke="#1a45a5" stroke-width="3.6" opacity="1"/>
+      <path d="M47 21a10 10 0 0 1 0 14 M53 15a19 19 0 0 1 0 26" fill="none" stroke="#7637e1" stroke-width="3.6" opacity="1"/>
+      </g>
+  </svg>

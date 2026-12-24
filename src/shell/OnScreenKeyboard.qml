@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Window
 import Zirah.Ui
 import Zirah.Shell
@@ -105,7 +106,7 @@ Window {
     })
     function typed(text, place) {
         const mods = keyGrid.mods()
-        if (way.own && mods.length === 0 && Typing.textFocus && text !== "") { Typing.commit(text); return }
+        if (way.own && mods.length === 0 && Typing.textFocus && text !== "") { Typing.keyText(text); return }
         // Shortcuts (Ctrl+C) and other ways: the US key in the same place
         const us = (usFaces.keys || {})[place]
         const ch = us ? (mods.length > 0 ? us.base : keyGrid.bigOf(us)) : text
@@ -217,13 +218,36 @@ Window {
                     signal hit()
                     width: 32; height: 28; radius: win.square ? 0 : 6
                     color: toolArea.containsMouse ? win.t.hover : "transparent"
-                    Text { anchors.centerIn: parent; text: parent.glyph; color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(15) }
+                    property string path: ""
+                    property bool lit: false
+                    Text { visible: parent.path === ""; anchors.centerIn: parent; text: parent.glyph; color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(15) }
+                    // A drawn picture (the microphone), blue while it listens
+                    Shape {
+                        visible: parent.path !== ""
+                        anchors.centerIn: parent; width: 18; height: 18
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            strokeColor: parent.parent.lit ? (win.mono ? win.t.text : "#2563EB") : win.t.text
+                            strokeWidth: 1.6; fillColor: "transparent"
+                            capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                            scale: Qt.size(18 / 24, 18 / 24)
+                            PathSvg { path: parent.parent.parent.path || "M0 0" }
+                        }
+                    }
                     MouseArea { id: toolArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.hit() }
                     Accessible.role: Accessible.Button
                     Accessible.name: name
                 }
                 Tool { visible: Typing.hasPrev; glyph: "‹"; name: qsTr("Earlier candidates"); onHit: Typing.page(-1) }
                 Tool { visible: Typing.hasNext; glyph: "›"; name: qsTr("More candidates"); onHit: Typing.page(1) }
+                // Voice typing into the text box in use (voicetyping.h): never for a password
+                Tool {
+                    visible: Typing.purpose !== "password" && Typing.purpose !== "pin"
+                    path: "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1 -6 0zM6 11a6 6 0 0 0 12 0M12 17v3.5"
+                    lit: VoiceTyping.state === "listening" || VoiceTyping.state === "starting"
+                    name: lit ? qsTr("Stop voice typing") : qsTr("Voice typing")
+                    onHit: VoiceTyping.toggle()
+                }
                 Tool { glyph: "☺"; name: qsTr("Emoji and symbols"); onHit: Shell.openEmoji() }
                 Tool { glyph: "⌄"; name: qsTr("Hide the keyboard"); onHit: { win.manual = false; Typing.keyboardShown = false } }
             }

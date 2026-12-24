@@ -40,7 +40,8 @@ Column {
         return first.split("_")[0].toLowerCase()
     }
     readonly property bool english: language === "en"
-    readonly property var models: CaptionsModels.models.filter(m => english ? m.language === "en" : m.language !== "en")
+    // (voice typing's own models, Small and Turbo, are on the Voice typing & reading page)
+    readonly property var models: CaptionsModels.models.filter(m => !m.voice && (english ? m.language === "en" : m.language !== "en"))
     readonly property var present: models.filter(m => m.present)
     // The one captions use: the one picked, else the best one here, else the first
     readonly property string inUse: {

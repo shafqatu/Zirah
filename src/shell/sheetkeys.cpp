@@ -33,6 +33,8 @@ const QList<Words> &words()
         {"lock", QT_TRANSLATE_NOOP("KeySheet", "Lock"), QT_TRANSLATE_NOOP("KeySheet", "Lock the screen"), "pic:lock", "open", "away secure"},
         {"professor", QT_TRANSLATE_NOOP("KeySheet", "Professor"), QT_TRANSLATE_NOOP("KeySheet", "Ask Professor"), "face", "open", "help question ai assistant"},
         {"lookup", QT_TRANSLATE_NOOP("KeySheet", "Look up"), QT_TRANSLATE_NOOP("KeySheet", "Look up a word"), "app:org.zirah.Dictionary", "open", "dictionary meaning"},
+        {"voice-typing", QT_TRANSLATE_NOOP("KeySheet", "Voice typing"), QT_TRANSLATE_NOOP("KeySheet", "Voice typing"), "pic:mic", "open", "dictate dictation speak talk microphone"},
+        {"read-aloud", QT_TRANSLATE_NOOP("KeySheet", "Read aloud"), QT_TRANSLATE_NOOP("KeySheet", "Read the text aloud"), "pic:speak", "open", "speak speech voice listen tts"},
         {"ask", QT_TRANSLATE_NOOP("KeySheet", "Ask about this text"), QT_TRANSLATE_NOOP("KeySheet", "Ask about this text"), "face", "open", "professor selected ai"},
         {"taskmanager", QT_TRANSLATE_NOOP("KeySheet", "Tasks"), QT_TRANSLATE_NOOP("KeySheet", "Task Manager"), "app:org.zirah.TaskManager", "open", "force quit end app stuck"},
 
