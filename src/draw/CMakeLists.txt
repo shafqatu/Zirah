@@ -52,7 +52,7 @@ if(EXISTS "${ZIRAH_EDITOR_DIR}/files.cmake")
     endforeach()
     qt_add_executable(zirah-draw-demo
         demo/main.cpp
-        ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
+        ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
     )
     qt_add_qml_module(zirah-draw-demo
         URI Zirah.DrawDemo

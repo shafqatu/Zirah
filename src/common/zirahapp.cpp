@@ -2,6 +2,7 @@
 #include "commandbridge.h"
 #include "helpmark.h"
 #include "passwordboxes.h"
+#include "themeicon.h"
 #include <algorithm>
 #include <QDir>
 #include <QFile>
@@ -220,5 +221,11 @@ void registerAppTypes(QQmlApplicationEngine &engine)
     QObject::connect(appearance, &Appearance::pointAsked, mark, [mark](const QStringList &words) { mark->point(words); });
     // The windows' command lists, for the top bar and the check (commandbridge.h)
     new CommandBridge(&engine, appearance);
+    // The app's own icon on its menu button (MenuButton's AppIcon, 0.9.7's slim
+    // window rows) is an image://themeicon/ picture: most apps had no such
+    // provider, so the button showed an empty tile and logged "Invalid image
+    // provider" (Notes, 24 Dec 2026). An app that has its own keeps it.
+    if (!engine.imageProvider(QStringLiteral("themeicon")))
+        engine.addImageProvider(QStringLiteral("themeicon"), new ThemeIconProvider);
 }
 }
