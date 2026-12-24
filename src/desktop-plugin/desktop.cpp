@@ -531,9 +531,10 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
         return area;
     }
 
-    static wf::geometry_t fitted(wayfire_toplevel_view view, wf::geometry_t g, wf::geometry_t area)
+    static wf::geometry_t fitted(wayfire_toplevel_view view, wf::geometry_t g, wf::geometry_t area,
+        bool smaller = true)
     {
-        if (view->get_allowed_actions() & wf::VIEW_ALLOW_RESIZE)
+        if (smaller && (view->get_allowed_actions() & wf::VIEW_ALLOW_RESIZE))
         {
             const wf::dimensions_t least = view->toplevel()->get_min_size();
             const auto frame = view->toplevel()->pending().margins;
@@ -545,6 +546,52 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
         g.x = std::max(area.x, std::min(g.x, area.x + area.width - g.width));
         g.y = std::max(area.y, std::min(g.y, area.y + area.height - g.height));
         return g;
+    }
+
+    // A window that won't take the size it's given (an X11 or Windows program,
+    // an app whose real smallest size is bigger than it says) would grow back,
+    // be made smaller again, and so on at every frame: about 30 times a second
+    // with a test window that puts its size back (25 Dec 2026). So the times it
+    // comes back bigger than it was made are counted; after the third within
+    // 2 s it is only moved, with its title bar on the screen, and then left
+    // alone until the person moves or resizes it.
+    struct refused_t : public wf::custom_data_t
+    {
+        wf::dimensions_t made{0, 0};   // the size it was last made
+        int64_t first = 0;             // when it first came back bigger than that (ms)
+        int times     = 0;             // and how often since
+        bool alone    = false;         // given up on
+    };
+
+    // Where to put it: fitted, or only moved once it keeps refusing to be smaller
+    static wf::geometry_t fit_or_move(wayfire_toplevel_view view, wf::geometry_t now, wf::geometry_t room)
+    {
+        wf::geometry_t fit = fitted(view, now, room);
+        if (wf::dimensions(fit) == wf::dimensions(now))
+        {
+            return fit;
+        }
+
+        auto refused = view->get_data_safe<refused_t>();
+        if ((refused->made.width > 0) &&
+            ((now.width > refused->made.width) || (now.height > refused->made.height)))
+        {
+            const int64_t t = wf::get_current_time();
+            if ((refused->times == 0) || (t - refused->first > 2000))
+            {
+                refused->times = 0;
+                refused->first = t;
+            }
+
+            if (++refused->times > 2)
+            {
+                refused->alone = true;
+                return fitted(view, now, room, false);
+            }
+        }
+
+        refused->made = wf::dimensions(fit);
+        return fit;
     }
 
     static void put(wayfire_toplevel_view view, wf::geometry_t now, wf::geometry_t g)
@@ -569,6 +616,22 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
         [this] (wf::view_geometry_changed_signal *ev)
     {
         const wayfire_toplevel_view view = ev->view;
+        if (!view)
+        {
+            return;
+        }
+
+        if (auto refused = view->get_data<refused_t>(); refused && refused->alone)
+        {
+            // Given up on, until the person moves or resizes it
+            if (output->is_plugin_active("move") || output->is_plugin_active("resize"))
+            {
+                view->erase_data<refused_t>();
+            }
+
+            return;
+        }
+
         if (!left_alone(view))
         {
             return;
@@ -608,7 +671,7 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
             return;
         }
 
-        const wf::geometry_t fit = fitted(view, now, room);
+        const wf::geometry_t fit = fit_or_move(view, now, room);
         if (fit == now)
         {
             return;
@@ -638,7 +701,7 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
         const wf::geometry_t area = room_for(now);
         if ((now.width > area.width) || (now.height > area.height))
         {
-            const wf::geometry_t fit = fitted(view, now, area);
+            const wf::geometry_t fit = fit_or_move(view, now, area);
             if (fit != now)
             {
                 put(view, now, fit);
