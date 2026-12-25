@@ -2083,15 +2083,38 @@ QString deviceName(const QString &rule, const QMap<QString, QString> &attributes
 }
 }   // namespace
 
-void Service::usbPresence(uint, uint event, uint target, const QString &rule, const QMap<QString, QString> &attributes)
+void Service::usbPresence(uint id, uint event, uint target, const QString &rule, const QMap<QString, QString> &attributes)
 {
-    if (event != 1) return;   // plugged in
+    // USBGuard's events: 1 plugged in, 3 unplugged; targets: 0 allow, 1 block
+    if (event == 3) m_usbWaiting.remove(id);   // gone: nothing to answer any more
+    if (event != 1) return;
     if (target == 0) log(QStringLiteral("allowed"), QStringLiteral("%1, a device you allowed before").arg(deviceName(rule, attributes)));
     else log(QStringLiteral("blocked"), QStringLiteral("%1, plugged in: blocked until someone allows it").arg(deviceName(rule, attributes)));
+    // Blocked: it waits for an answer. The shell in front asks at once; when
+    // none was (the sign-in screen, another person's turn), the next shell
+    // in front asks (UsbWaiting)
+    if (target == 1) m_usbWaiting.insert(id, UsbWait{rule, attributes});
 }
 
-void Service::usbPolicy(uint, uint oldTarget, uint newTarget, const QString &rule, uint, const QMap<QString, QString> &attributes)
+QString Service::UsbWaiting()
 {
+    if (!fromShell()) return {};
+    if (!callerAtSeat()) {
+        sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the person at the computer can answer this."));
+        return {};
+    }
+    QJsonArray out;
+    for (auto it = m_usbWaiting.cbegin(); it != m_usbWaiting.cend(); ++it) {
+        QJsonObject attributes;
+        for (auto a = it->attributes.cbegin(); a != it->attributes.cend(); ++a) attributes.insert(a.key(), a.value());
+        out.append(QJsonObject{{"id", double(it.key())}, {"rule", it->rule}, {"attributes", attributes}});
+    }
+    return compact(out);
+}
+
+void Service::usbPolicy(uint id, uint oldTarget, uint newTarget, const QString &rule, uint, const QMap<QString, QString> &attributes)
+{
+    if (newTarget != 1) m_usbWaiting.remove(id);   // allowed (or rejected): answered
     if (oldTarget == newTarget) return;
     // A known probe or board let in without the question (Standard, hardware
     // work on: the shell's security.cpp and common/devboard.h decide alike)
@@ -2417,7 +2440,8 @@ void Service::AnswerUsb(uint device, bool allow, bool remember)
     // owner takes it back
     const uint who = callerUid();
     const bool keep = remember && !(who >= 59000 && who <= 59099);
-    authorize(QStringLiteral("org.zirah.security.answer"), [device, allow, remember = keep] {
+    authorize(QStringLiteral("org.zirah.security.answer"), [this, device, allow, remember = keep] {
+        m_usbWaiting.remove(device);   // answered (a Block changes nothing in USBGuard, so no signal says so)
         // USBGuard's targets: 0 allow, 1 block (as the shell's own call did)
         QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.usbguard1"), QStringLiteral("/org/usbguard1/Devices"),
                                                         QStringLiteral("org.usbguard.Devices1"), QStringLiteral("applyDevicePolicy"));

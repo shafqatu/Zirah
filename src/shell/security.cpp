@@ -21,6 +21,7 @@
 #include <QRegularExpression>
 #include <QTimer>
 
+#include <algorithm>
 #include <unistd.h>
 
 namespace {
@@ -111,14 +112,45 @@ SecurityAgent::SecurityAgent(QObject *parent) : QObject(parent)
     });
     refreshStatus();
 
-    // Devices plugged in while locked ask once the screen is unlocked
+    // Devices plugged in while locked ask once the screen is unlocked; those
+    // plugged in while this session wasn't in front, once it is
     m_unlockPoll.setInterval(2000);
     connect(&m_unlockPoll, &QTimer::timeout, this, [this] {
-        if (locked() || !sessionActive()) return;
+        if (!sessionActive() || locked()) return;
         m_unlockPoll.stop();
         const QList<Usb> waiting = m_waitingUnlock;
         m_waitingUnlock.clear();
         for (const Usb &d : waiting) askUsb(d);
+        askWaitingUsb();
+    });
+    // Devices plugged in at the sign-in screen, before this shell was here
+    if (!m_sample) {
+        if (sessionActive() && !locked()) askWaitingUsb();
+        else m_unlockPoll.start();
+    }
+}
+
+void SecurityAgent::askWaitingUsb()
+{
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(method(QStringLiteral("UsbWaiting"))), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusMessage r = w->reply();
+        if (r.type() != QDBusMessage::ReplyMessage || r.arguments().isEmpty()) return;
+        for (const QVariant &v : QJsonDocument::fromJson(r.arguments().first().toString().toUtf8()).toVariant().toList()) {
+            const QVariantMap o = v.toMap();
+            const uint id = o.value(QStringLiteral("id")).toUInt();
+            const QString rule = o.value(QStringLiteral("rule")).toString();
+            QMap<QString, QString> attributes;
+            const QVariantMap a = o.value(QStringLiteral("attributes")).toMap();
+            for (auto it = a.cbegin(); it != a.cend(); ++it) attributes.insert(it.key(), it.value().toString());
+            if (id == 0 || rule.isEmpty()) continue;
+            // Asked as after unlocking (whatever its kind: nobody was here when it
+            // went in), with its own title. A card already up for it stays the
+            // one card: addQuestion keeps ids apart
+            askUsb(Usb{id, usbName(rule, attributes), usbKind(rule, attributes), true,
+                        zirah::devboard::attribute(rule, attributes, QStringLiteral("id")), true});
+        }
     });
 }
 
@@ -213,8 +245,20 @@ void SecurityAgent::onChanged() { refreshStatus(); }
 
 void SecurityAgent::onUsbPresence(uint id, uint event, uint target, const QString &rule, const QMap<QString, QString> &attributes)
 {
+    // Unplugged: its card goes, and so does its wait for the unlock
+    if (event == 3) {
+        removeQuestion(QStringLiteral("usb-%1").arg(id));
+        m_waitingUnlock.erase(std::remove_if(m_waitingUnlock.begin(), m_waitingUnlock.end(), [id](const Usb &d) { return d.id == id; }),
+                              m_waitingUnlock.end());
+        return;
+    }
     if (event != 1 || target != 1) return;   // only devices just plugged in and blocked
-    if (!sessionActive()) return;            // the session in front answers
+    // The session in front answers; this one asks once it's in front, if
+    // nobody has answered by then (the security service keeps it: UsbWaiting)
+    if (!sessionActive()) {
+        if (!m_sample) m_unlockPoll.start();
+        return;
+    }
     Usb d{id, usbName(rule, attributes), usbKind(rule, attributes), false, zirah::devboard::attribute(rule, attributes, QStringLiteral("id"))};
     if (locked()) {
         d.whileLocked = true;
@@ -297,7 +341,8 @@ void SecurityAgent::askUsb(const Usb &d)
 {
     addQuestion(QVariantMap{{QStringLiteral("id"), QStringLiteral("usb-%1").arg(d.id)}, {QStringLiteral("source"), QStringLiteral("usb")},
                             {QStringLiteral("kind"), d.kind}, {QStringLiteral("usbId"), d.id}, {QStringLiteral("name"), d.name},
-                            {QStringLiteral("hwId"), d.hwId}, {QStringLiteral("whileLocked"), d.whileLocked}});
+                            {QStringLiteral("hwId"), d.hwId}, {QStringLiteral("whileLocked"), d.whileLocked},
+                            {QStringLiteral("whileAway"), d.whileAway}});
 }
 
 void SecurityAgent::answer(const QString &id, const QVariantMap &a)

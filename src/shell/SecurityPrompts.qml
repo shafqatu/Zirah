@@ -131,6 +131,7 @@ Window {
         if (q.source === "usb") {
             // (lent: the borrower's words, the board LendDesktop)
             if (Lend.borrower && q.kind === "storage") return qsTr("A USB stick was plugged in")
+            if (q.whileAway) return qsTr("Plugged in while you were away")
             if (q.whileLocked) return qsTr("Plugged in while the screen was locked")
             if (q.kind === "keyboard") return qsTr("A keyboard was plugged in")
             if (q.kind === "network") return qsTr("A network adapter was plugged in")
