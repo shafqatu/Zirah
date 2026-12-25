@@ -579,6 +579,7 @@
  "I opened %1 as well.": "A(z) %1 alkalmazást is megnyitottam.",
  "IT ALSO UNDERSTANDS": "ÉRTI MÉG",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Ha nem Ön csatlakoztatta, válassza a Tiltást, és húzza ki. Semmi sem lett megnyitva rajta.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Ha nem Ön csatlakoztatta, válassza a Tiltást, és húzza ki. Amíg nem válaszol, úgy tud gépelni, mintha Ön lenne.",
  "In %1 h %2 min, %3 – %4": "%1 óra %2 perc múlva, %3 – %4",
  "In %1 minutes, %2 – %3": "%1 perc múlva, %2 – %3",
  "In %n min": [
@@ -636,8 +637,10 @@
  "It was given: %1 you selected%2": "Megkapta: %1, amit kijelölt%2",
  "It was given: %1, %2": "Megkapta: %1, %2",
  "It was kept blocked while you were away": "Tiltva maradt, amíg távol volt",
+ "It was let in so you could type: it was the only keyboard": "Engedélyezve lett, hogy gépelni tudjon: ez volt az egyetlen billentyűzet",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Kézzel került az Ön %1 dobozába, nem a doboz szoftverkezelőjével, ezért a Zirah ott nem tudja eltávolítani.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Ez volt a(z) %1 utolsó alkalmazása, ezért a doboz is megszűnt; a saját mappája a Linux-fájlok között marad.",
+ "It works until you answer": "Működik, amíg nem válaszol",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "A Bluetooth-ja nem tudja a háttérben figyelni a tokot. Csatlakoztassa őket egy kattintással a Gyorsbeállításokban.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "A Rosenpassa nem válaszolt, ezért semmi nem megy át a VPN-en, amíg nem válaszol. A Zirah próbálkozik tovább.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "A Rosenpassa nem válaszolt, ezért a VPN a WireGuard saját kulcsával folytatja. A Zirah próbálkozik tovább.",

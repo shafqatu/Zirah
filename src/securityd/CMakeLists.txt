@@ -26,6 +26,8 @@ target_link_libraries(zirah-opensnitch-proto PUBLIC protobuf::libprotobuf PkgCon
 add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.h snitch.cpp snitch.h identity.cpp identity.h
                traffic.cpp traffic.h netfilter.cpp netfilter.h tools.h vpn.cpp vpn.h hotspot.cpp hotspot.h netuse.cpp netuse.h
                downloadwatch.cpp downloadwatch.h rosenpass.cpp rosenpass.h tailscale.cpp tailscale.h
+               # The only keyboard at the sign-in or lock screen (0.9.9)
+               onlykeyboard.h
                # The camera at Strict: only PipeWire may open it (camerastrict.h)
                camerastrict.cpp camerastrict.h
                # Fingerprint login: the finger broker and fprintd (fingerbroker.h)
@@ -41,6 +43,10 @@ find_library(FINGER_PAM_LIBRARY pam REQUIRED)
 target_include_directories(zirah-securityd PRIVATE ${FINGER_PAM_INCLUDE_DIR})
 target_link_libraries(zirah-securityd PRIVATE Qt6::Core Qt6::DBus Qt6::Network zirah-opensnitch-proto OpenSSL::Crypto ${FINGER_PAM_LIBRARY})
 install(TARGETS zirah-securityd RUNTIME DESTINATION libexec/zirah)
+# The only keyboard's rule on made-up devices and seats (onlykeyboard.h; make tests APP=onlykeyboard)
+find_package(Qt6 REQUIRED COMPONENTS Test)
+add_executable(zirah-onlykeyboard-tests EXCLUDE_FROM_ALL tests/tst_onlykeyboard.cpp onlykeyboard.h)
+target_link_libraries(zirah-onlykeyboard-tests PRIVATE Qt6::Core Qt6::Test)
 install(FILES zirah-securityd.service DESTINATION lib/systemd/system)
 # VPNs: one OpenVPN unit per VPN (started by the service), and its names script
 install(FILES zirah-vpn@.service DESTINATION lib/systemd/system)

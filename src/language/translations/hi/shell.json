@@ -598,6 +598,7 @@
  "I opened %1 as well.": "मैंने %1 भी खोल दिया।",
  "IT ALSO UNDERSTANDS": "यह इन्हें भी समझता है",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "अगर आपने इसे नहीं लगाया, तो ब्लॉक करें चुनें और इसे निकाल दें। इस पर कुछ खोला नहीं गया।",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "अगर आपने इसे नहीं लगाया, तो ब्लॉक करें चुनें और इसे निकाल दें। जब तक आप जवाब नहीं देते, यह आपकी तरह टाइप कर सकता है।",
  "In %1 h %2 min, %3 – %4": "%1 घं %2 मि में, %3 – %4",
  "In %1 minutes, %2 – %3": "%1 मिनट में, %2 – %3",
  "In %n min": [
@@ -656,8 +657,10 @@
  "It was given: %1 you selected%2": "इसे दिया गया: %1 जो आपने चुना%2",
  "It was given: %1, %2": "इसे दिया गया: %1, %2",
  "It was kept blocked while you were away": "आपके दूर रहने के दौरान इसे ब्लॉक रखा गया",
+ "It was let in so you could type: it was the only keyboard": "इसे आने दिया गया ताकि आप टाइप कर सकें: यही अकेला कीबोर्ड था",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "इसे आपके बॉक्स %1 में हाथ से डाला गया था, बॉक्स के सॉफ़्टवेयर मैनेजर से नहीं, इसलिए Zirah इसे वहाँ अनइंस्टॉल नहीं कर सकता।",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "यह %1 का आखिरी ऐप था, इसलिए बॉक्स भी चला गया; उसका होम Linux फ़ाइलों में रहता है।",
+ "It works until you answer": "आपके जवाब देने तक यह काम करता है",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "इसका ब्लूटूथ पीछे चलते हुए केस का पता नहीं लगा सकता। त्वरित सेटिंग में एक क्लिक से इन्हें कनेक्ट करें।",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "इसके Rosenpass ने जवाब नहीं दिया, इसलिए जब तक वह जवाब न दे VPN से कुछ नहीं जाता। Zirah कोशिश करता रहता है।",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "इसके Rosenpass ने जवाब नहीं दिया, इसलिए VPN WireGuard की अपनी कुंजी से चलता रहता है। Zirah कोशिश करता रहता है।",

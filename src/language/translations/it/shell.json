@@ -598,6 +598,7 @@
  "I opened %1 as well.": "Ho aperto anche %1.",
  "IT ALSO UNDERSTANDS": "CAPISCE ANCHE",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Se non l’hai collegato tu, scegli Blocca e scollegalo. Nulla al suo interno è stato aperto.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Se non l’hai collegato tu, scegli Blocca e scollegalo. Finché non rispondi, può digitare come se fossi tu.",
  "In %1 h %2 min, %3 – %4": "Tra %1 h %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "Tra %1 minuti, %2 – %3",
  "In %n min": [
@@ -656,8 +657,10 @@
  "It was given: %1 you selected%2": "Ha ricevuto: %1 che hai selezionato%2",
  "It was given: %1, %2": "Ha ricevuto: %1, %2",
  "It was kept blocked while you were away": "È rimasto bloccato mentre eri via",
+ "It was let in so you could type: it was the only keyboard": "È stato lasciato entrare perché potessi scrivere: era l’unica tastiera",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "È stata messa nel tuo box %1 a mano, non dal gestore di software del box, quindi Zirah non può disinstallarla lì.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Era l’ultima app in %1, quindi anche il box è scomparso; la sua home resta nei file Linux.",
+ "It works until you answer": "Funziona finché non rispondi",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Il suo Bluetooth non riesce ad ascoltare la custodia in background. Connettili con un clic in Impostazioni rapide.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Il suo Rosenpass non ha risposto, quindi nulla passa dalla VPN finché non risponde. Zirah continua a riprovare.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Il suo Rosenpass non ha risposto, quindi la VPN prosegue con la chiave di WireGuard. Zirah continua a riprovare.",

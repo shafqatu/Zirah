@@ -2,10 +2,12 @@
 #include "service.h"
 #include "camerastrict.h"
 #include "netfilter.h"
+#include "onlykeyboard.h"
 #include "tools.h"
 #include "../common/devboard.h"
 #include "../common/passwordwait.h"
 #include "../common/protectedcaller.h"
+#include "../capture/trust.hpp"
 
 #include <QRegularExpression>
 #include <QCoreApplication>
@@ -2093,7 +2095,77 @@ void Service::usbPresence(uint id, uint event, uint target, const QString &rule,
     // Blocked: it waits for an answer. The shell in front asks at once; when
     // none was (the sign-in screen, another person's turn), the next shell
     // in front asks (UsbWaiting)
-    if (target == 1) m_usbWaiting.insert(id, UsbWait{rule, attributes});
+    if (target != 1) return;
+    m_usbWaiting.insert(id, UsbWait{rule, attributes});
+    // At the sign-in screen, the only keyboard types the password meanwhile
+    // (the lock screen's shell asks for the same: UsbOnlyKeyboard)
+    if (zirah::onlykeyboard::signInInFront()) letInOnlyKeyboard(id, QStringLiteral("at the sign-in screen"), QStringLiteral("after signing in"));
+}
+
+bool Service::letInOnlyKeyboard(uint id, const QString &where, const QString &then)
+{
+    auto it = m_usbWaiting.find(id);
+    if (it == m_usbWaiting.end()) return false;   // answered, unplugged, or never blocked
+    if (it->typing) return true;                   // let in already
+    if (!zirah::onlykeyboard::keyboardOnly(zirah::devboard::attribute(it->rule, it->attributes, QStringLiteral("with-interface")))) return false;
+    if (const int others = zirah::onlykeyboard::keyboards(); others > 0) {
+        log(QStringLiteral("blocked"), QStringLiteral("%1, a keyboard plugged in %2: stays blocked, as %3 other keyboard%4 there")
+                                           .arg(deviceName(it->rule, it->attributes), where, QString::number(others),
+                                                others == 1 ? QStringLiteral(" is") : QStringLiteral("s are")));
+        return false;
+    }
+    it->typing = it->ownAllow = true;
+    log(QStringLiteral("allowed"), QStringLiteral("%1, a keyboard plugged in %2: let in for now, as no other keyboard is there; its card asks %3")
+                                       .arg(deviceName(it->rule, it->attributes), where, then));
+    // USBGuard's targets: 0 allow; not remembered: its card asks
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.usbguard1"), QStringLiteral("/org/usbguard1/Devices"),
+                                                    QStringLiteral("org.usbguard.Devices1"), QStringLiteral("applyDevicePolicy"));
+    m << id << uint(0) << false;
+    QDBusConnection::systemBus().asyncCall(m);
+    return true;
+}
+
+// The session in front is locked by Zirah's own lock screen: a zirah-lock
+// that the kernel vouches for (setgid zirah-lock, run by the person in front,
+// trust.hpp; a copy started against someone else's compositor gives the group
+// up) and that belongs to that very session (its audit session, which logind
+// names the session by: pam_loginuid in /etc/pam.d/greetd). The shell's own
+// "locked" only looks at process names, which any program of the person's
+// can take, so the service doesn't go by the shell's word for it.
+static bool lockedInFront()
+{
+    QByteArray session, uid;
+    for (const QByteArray &line : tools::readFile(QStringLiteral("/run/systemd/seats/seat0"), 4096).split('\n')) {
+        if (line.startsWith("ACTIVE=")) session = line.mid(7).trimmed();
+        else if (line.startsWith("ACTIVE_UID=")) uid = line.mid(11).trimmed();
+    }
+    bool okSession = false, okUid = false;
+    session.toUInt(&okSession);
+    const uint who = uid.toUInt(&okUid);
+    if (!okSession || !okUid || who == 0) return false;
+    for (const QString &p : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        bool num = false;
+        const uint pid = p.toUInt(&num);
+        if (!num || pid < 2) continue;
+        if (tools::readFile(QStringLiteral("/proc/") + p + QStringLiteral("/comm"), 64).trimmed() != "zirah-lock") continue;
+        if (tools::readFile(QStringLiteral("/proc/") + p + QStringLiteral("/sessionid"), 64).trimmed() != session) continue;
+        if (zirah_trust::is_protected(pid_t(pid), -1, zirah_trust::protected_program::lock, uid_t(who))) return true;
+    }
+    return false;
+}
+
+bool Service::UsbOnlyKeyboard(uint device)
+{
+    if (!fromShell()) return false;
+    if (!callerAtSeat()) {
+        sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the person at the computer can answer this."));
+        return false;
+    }
+    if (!lockedInFront()) {
+        log(QStringLiteral("blocked"), QStringLiteral("A USB keyboard stays blocked: the desktop said the screen was locked, but Zirah's lock screen isn't up in the session in front"));
+        return false;
+    }
+    return letInOnlyKeyboard(device, QStringLiteral("while the screen was locked"), QStringLiteral("after unlocking"));
 }
 
 QString Service::UsbWaiting()
@@ -2107,14 +2179,23 @@ QString Service::UsbWaiting()
     for (auto it = m_usbWaiting.cbegin(); it != m_usbWaiting.cend(); ++it) {
         QJsonObject attributes;
         for (auto a = it->attributes.cbegin(); a != it->attributes.cend(); ++a) attributes.insert(a.key(), a.value());
-        out.append(QJsonObject{{"id", double(it.key())}, {"rule", it->rule}, {"attributes", attributes}});
+        out.append(QJsonObject{{"id", double(it.key())}, {"rule", it->rule}, {"attributes", attributes}, {"typing", it->typing}});
     }
     return compact(out);
 }
 
 void Service::usbPolicy(uint id, uint oldTarget, uint newTarget, const QString &rule, uint, const QMap<QString, QString> &attributes)
 {
-    if (newTarget != 1) m_usbWaiting.remove(id);   // allowed (or rejected): answered
+    if (newTarget != 1) {
+        // Allowed (or rejected): answered. Not when it's the only keyboard's
+        // allow for now (letInOnlyKeyboard): that one's card still asks
+        auto it = m_usbWaiting.find(id);
+        if (it != m_usbWaiting.end() && it->ownAllow && newTarget == 0) {
+            it->ownAllow = false;
+            return;
+        }
+        m_usbWaiting.remove(id);
+    }
     if (oldTarget == newTarget) return;
     // A known probe or board let in without the question (Standard, hardware
     // work on: the shell's security.cpp and common/devboard.h decide alike)

@@ -149,6 +149,8 @@ Window {
         if (q.source === "screen") return qsTr("Remote desktop · from %1").arg(q.address)
         if (q.source === "usb") {
             if (Lend.borrower && q.kind === "storage" && q.name) return qsTr("“%1”, a storage stick").arg(q.name)
+            // (the only keyboard: let in so the password could be typed, onlykeyboard.h)
+            if (q.typing) return qsTr("It was let in so you could type: it was the only keyboard")
             if (q.whileLocked) return qsTr("It was kept blocked while you were away")
             if (q.kind === "keyboard") return qsTr("It can’t type anything until you allow it")
             if (q.kind === "network") return qsTr("It can’t carry any traffic until you allow it")
@@ -176,6 +178,7 @@ Window {
             const out = [{ k: qsTr("Device"), v: q.name || qsTr("A device that doesn’t give its name") }]
             // Lent: this lending only, never remembered, and the owner sees it afterwards
             if (Lend.borrower) out.push({ k: qsTr("While lent"), v: qsTr("Let it in while it’s lent? Zirah asks again next time, and %1 sees it in the note.").arg(Lend.ownerFirst) })
+            else if (q.typing) out.push({ k: qsTr("If unsure"), v: qsTr("If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.") })
             else if (q.whileLocked) out.push({ k: qsTr("If unsure"), v: qsTr("If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.") })
             else if (q.kind === "keyboard") out.push({ k: qsTr("Why ask"), v: qsTr("A keyboard can type commands as if it were you. Allow it only if you just plugged it in yourself.") })
             else if (q.kind === "network") out.push({ k: qsTr("Why ask"), v: qsTr("A network adapter can reroute this computer’s traffic. Allow it only if you just plugged it in yourself.") })
@@ -496,7 +499,7 @@ Window {
                                     color: win.t.muted
                                     font.family: win.t.font; font.pixelSize: Theme.fs(11.5)
                                     text: card.screen || card.give ? (card.secondsLeft >= 0 ? qsTr("No answer in %1 s means no").arg(Math.ceil(card.secondsLeft)) : "")
-                                        : card.usb ? qsTr("It stays blocked until you answer")
+                                        : card.usb ? (card.q.typing ? qsTr("It works until you answer") : qsTr("It stays blocked until you answer"))
                                         : card.incoming ? qsTr("It stays closed until you answer")
                                         : card.held ? qsTr("Timer stopped: take your time")
                                         : card.secondsLeft >= 0 ? qsTr("No answer in %1 s: offline this time").arg(Math.ceil(card.secondsLeft)) : ""

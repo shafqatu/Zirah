@@ -600,6 +600,7 @@
  "I opened %1 as well.": "Ek het %1 ook oopgemaak.",
  "IT ALSO UNDERSTANDS": "DIT BEGRYP OOK",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "As jy dit nie ingesteek het nie, kies Blokkeer en trek dit uit. Niks daarop is oopgemaak nie.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "As jy dit nie ingesteek het nie, kies Blokkeer en trek dit uit. Totdat jy antwoord, kan dit tik asof dit jy was.",
  "In %1 h %2 min, %3 – %4": "Oor %1 h %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "Oor %1 minute, %2 – %3",
  "In %n min": [
@@ -658,8 +659,10 @@
  "It was given: %1 you selected%2": "Dit is gegee: %1 wat jy gekies het%2",
  "It was given: %1, %2": "Dit is gegee: %1, %2",
  "It was kept blocked while you were away": "Dit is geblokkeer gehou terwyl jy weg was",
+ "It was let in so you could type: it was the only keyboard": "Dit is toegelaat sodat jy kon tik: dit was die enigste sleutelbord",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Dit is met die hand in jou boks %1 gesit, nie deur die boks se sagtewarebestuurder nie, so Zirah kan dit nie daar deïnstalleer nie.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Dit was die laaste program in die %1, so die boks het saamgegaan; sy tuisvouer bly in Linux-lêers.",
+ "It works until you answer": "Dit werk totdat jy antwoord",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Sy Bluetooth kan nie op die agtergrond vir die kassie luister nie. Koppel hulle met een klik in Kitsinstellings.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Sy Rosenpass het nie geantwoord nie, so niks gaan deur die VPN totdat dit doen nie. Zirah hou aan probeer.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Sy Rosenpass het nie geantwoord nie, so die VPN gaan voort met WireGuard se eie sleutel. Zirah hou aan probeer.",

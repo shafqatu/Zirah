@@ -619,6 +619,7 @@
  "I opened %1 as well.": "Es atvēru arī %1.",
  "IT ALSO UNDERSTANDS": "TAS ARĪ SAPROT",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Ja jūs to nepievienojāt, izvēlieties Bloķēt un atvienojiet to. Nekas tajā netika atvērts.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Ja jūs to nepievienojāt, izvēlieties Bloķēt un atvienojiet to. Kamēr neatbildat, tā var rakstīt, it kā tā būtu jūs.",
  "In %1 h %2 min, %3 – %4": "Pēc %1 st. %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "Pēc %1 minūtēm, %2 – %3",
  "In %n min": [
@@ -678,8 +679,10 @@
  "It was given: %1 you selected%2": "Tam tika dots: %1, ko atlasījāt%2",
  "It was given: %1, %2": "Tam tika dots: %1, %2",
  "It was kept blocked while you were away": "Tā tika turēta bloķēta, kamēr jūs nebijāt",
+ "It was let in so you could type: it was the only keyboard": "Tā tika atļauta, lai jūs varētu rakstīt: tā bija vienīgā tastatūra",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Jūsu kastē %1 tā ielikta ar roku, nevis ar kastes programmatūras pārvaldnieku, tāpēc Zirah to tur nevar atinstalēt.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Tā bija pēdējā lietotne kastē %1, tāpēc kaste pazuda kopā ar to; tās mājas mape paliek sadaļā Linux faili.",
+ "It works until you answer": "Tā darbojas, kamēr neatbildat",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Tā Bluetooth fonā nevar klausīties futrāli. Savienojiet tās ar vienu klikšķi sadaļā Ātrie iestatījumi.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Tā Rosenpass nav atbildējis, tāpēc nekas neiet caur VPN, kamēr tas neatbild. Zirah turpina mēģināt.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Tā Rosenpass nav atbildējis, tāpēc VPN turpina darboties ar WireGuard paša atslēgu. Zirah turpina mēģināt.",

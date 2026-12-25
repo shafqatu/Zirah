@@ -598,6 +598,7 @@
  "I opened %1 as well.": "Jeg åbnede også %1.",
  "IT ALSO UNDERSTANDS": "DEN FORSTÅR OGSÅ",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Hvis du ikke tilsluttede den, så vælg Bloker, og tag den ud. Intet på den blev åbnet.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Hvis du ikke tilsluttede den, så vælg Bloker, og tag den ud. Indtil du svarer, kan den skrive, som om det var dig.",
  "In %1 h %2 min, %3 – %4": "Om %1 t. %2 min., %3 – %4",
  "In %1 minutes, %2 – %3": "Om %1 minutter, %2 – %3",
  "In %n min": [
@@ -656,8 +657,10 @@
  "It was given: %1 you selected%2": "Den fik: %1, du markerede%2",
  "It was given: %1, %2": "Den fik: %1, %2",
  "It was kept blocked while you were away": "Den blev holdt blokeret, mens du var væk",
+ "It was let in so you could type: it was the only keyboard": "Den blev lukket ind, så du kunne skrive: det var det eneste tastatur",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Den blev lagt i din boks %1 med håndkraft, ikke af boksens softwarestyring, så Zirah kan ikke afinstallere den der.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Det var den sidste app i %1, så boksen forsvandt med den; dens hjem bliver i Linux-filer.",
+ "It works until you answer": "Den virker, til du svarer",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Dens Bluetooth kan ikke lytte efter etuiet i baggrunden. Tilslut dem med ét klik i Hurtige indstillinger.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Dens Rosenpass har ikke svaret, så intet går gennem VPN’en, før den gør. Zirah bliver ved med at prøve.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Dens Rosenpass har ikke svaret, så VPN’en fortsætter med WireGuards egen nøgle. Zirah bliver ved med at prøve.",

@@ -598,6 +598,7 @@
  "I opened %1 as well.": "Ik heb ook %1 geopend.",
  "IT ALSO UNDERSTANDS": "HET BEGRIJPT OOK",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Als je het niet zelf hebt aangesloten, kies Blokkeren en koppel het los. Er is niets op geopend.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Als je het niet zelf hebt aangesloten, kies Blokkeren en koppel het los. Tot je antwoordt, kan het typen alsof jij het bent.",
  "In %1 h %2 min, %3 – %4": "Over %1 u %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "Over %1 minuten, %2 – %3",
  "In %n min": [
@@ -656,8 +657,10 @@
  "It was given: %1 you selected%2": "Het kreeg: %1 door jou geselecteerd%2",
  "It was given: %1, %2": "Het kreeg: %1, %2",
  "It was kept blocked while you were away": "Het bleef geblokkeerd terwijl je weg was",
+ "It was let in so you could type: it was the only keyboard": "Het werd toegelaten zodat je kon typen: het was het enige toetsenbord",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "De app is met de hand in je box %1 gezet, niet door het softwarebeheer van de box, dus Zirah kan hem daar niet verwijderen.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Het was de laatste app in de %1, dus de box is ook weg; de thuismap ervan blijft in Linux-bestanden.",
+ "It works until you answer": "Het werkt tot je antwoordt",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Zijn Bluetooth kan op de achtergrond niet luisteren naar de case. Verbind ze met één klik in Snelle instellingen.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "De Rosenpass ervan heeft niet geantwoord, dus er gaat niets door de VPN tot dat gebeurt. Zirah blijft het proberen.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "De Rosenpass ervan heeft niet geantwoord, dus de VPN gaat door met de eigen sleutel van WireGuard. Zirah blijft het proberen.",

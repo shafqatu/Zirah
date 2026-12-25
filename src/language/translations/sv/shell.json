@@ -598,6 +598,7 @@
  "I opened %1 as well.": "Jag öppnade %1 också.",
  "IT ALSO UNDERSTANDS": "DEN FÖRSTÅR OCKSÅ",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Om du inte anslöt den, välj Blockera och koppla ur den. Ingenting på den öppnades.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Om du inte anslöt den, välj Blockera och koppla ur den. Tills du svarar kan den skriva som om det vore du.",
  "In %1 h %2 min, %3 – %4": "Om %1 h %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "Om %1 minuter, %2 – %3",
  "In %n min": [
@@ -656,8 +657,10 @@
  "It was given: %1 you selected%2": "Den fick: %1 som du markerade%2",
  "It was given: %1, %2": "Den fick: %1, %2",
  "It was kept blocked while you were away": "Den hölls blockerad medan du var borta",
+ "It was let in so you could type: it was the only keyboard": "Den släpptes in så att du kunde skriva: det var det enda tangentbordet",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Den lades i din box %1 för hand, inte av boxens programhanterare, så Zirah kan inte avinstallera den där.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Det var den sista appen i %1, så boxen försvann med den; dess hem finns kvar i Linux-filer.",
+ "It works until you answer": "Den fungerar tills du svarar",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Dess Bluetooth kan inte lyssna efter fodralet i bakgrunden. Anslut dem med ett klick i Snabbinställningar.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Dess Rosenpass har inte svarat, så ingenting går genom VPN förrän det gör det. Zirah fortsätter försöka.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Dess Rosenpass har inte svarat, så VPN fortsätter med WireGuards egen nyckel. Zirah fortsätter försöka.",

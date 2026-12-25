@@ -149,7 +149,7 @@ void SecurityAgent::askWaitingUsb()
             // went in), with its own title. A card already up for it stays the
             // one card: addQuestion keeps ids apart
             askUsb(Usb{id, usbName(rule, attributes), usbKind(rule, attributes), true,
-                        zirah::devboard::attribute(rule, attributes, QStringLiteral("id")), true});
+                        zirah::devboard::attribute(rule, attributes, QStringLiteral("id")), true, o.value(QStringLiteral("typing")).toBool()});
         }
     });
 }
@@ -264,6 +264,21 @@ void SecurityAgent::onUsbPresence(uint id, uint event, uint target, const QStrin
         d.whileLocked = true;
         m_waitingUnlock.append(d);
         m_unlockPoll.start();
+        // The only keyboard types the password meanwhile, if it's nothing
+        // but a keyboard and no other is there (the service decides); its
+        // card still asks after unlocking
+        if (!m_sample) {
+            QDBusMessage m = method(QStringLiteral("UsbOnlyKeyboard"));
+            m << id;
+            auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m), this);
+            connect(w, &QDBusPendingCallWatcher::finished, this, [this, id](QDBusPendingCallWatcher *w) {
+                w->deleteLater();
+                const QDBusMessage r = w->reply();
+                if (r.type() != QDBusMessage::ReplyMessage || r.arguments().isEmpty() || !r.arguments().first().toBool()) return;
+                for (Usb &d : m_waitingUnlock)
+                    if (d.id == id) d.typing = true;
+            });
+        }
         return;
     }
     // Standard, with hardware work on (Lockers): known probes and boards whose
@@ -342,7 +357,7 @@ void SecurityAgent::askUsb(const Usb &d)
     addQuestion(QVariantMap{{QStringLiteral("id"), QStringLiteral("usb-%1").arg(d.id)}, {QStringLiteral("source"), QStringLiteral("usb")},
                             {QStringLiteral("kind"), d.kind}, {QStringLiteral("usbId"), d.id}, {QStringLiteral("name"), d.name},
                             {QStringLiteral("hwId"), d.hwId}, {QStringLiteral("whileLocked"), d.whileLocked},
-                            {QStringLiteral("whileAway"), d.whileAway}});
+                            {QStringLiteral("whileAway"), d.whileAway}, {QStringLiteral("typing"), d.typing}});
 }
 
 void SecurityAgent::answer(const QString &id, const QVariantMap &a)

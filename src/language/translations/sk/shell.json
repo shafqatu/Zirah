@@ -617,6 +617,7 @@
  "I opened %1 as well.": "Otvoril som aj %1.",
  "IT ALSO UNDERSTANDS": "ROZUMIE AJ",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Ak ste ho nepripojili vy, vyberte Blokovať a odpojte ho. Nič na ňom nebolo otvorené.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Ak ste ho nepripojili vy, vyberte Blokovať a odpojte ho. Kým neodpoviete, môže písať, ako keby ste to boli vy.",
  "In %1 h %2 min, %3 – %4": "O %1 h %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "O %1 min, %2 – %3",
  "In %n min": [
@@ -676,8 +677,10 @@
  "It was given: %1 you selected%2": "Dostal: %1 z vášho výberu%2",
  "It was given: %1, %2": "Dostal: %1, %2",
  "It was kept blocked while you were away": "Počas vašej neprítomnosti zostalo blokované",
+ "It was let in so you could type: it was the only keyboard": "Bolo povolené, aby ste mohli písať: bola to jediná klávesnica",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Do vášho boxu %1 bola vložená ručne, nie správcom softvéru boxu, takže ju tam Zirah nemôže odinštalovať.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Bola to posledná aplikácia v: %1, takže zmizol aj box; jeho domovský priečinok zostáva v súboroch Linuxu.",
+ "It works until you answer": "Funguje, kým neodpoviete",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Jeho Bluetooth nevie na pozadí počúvať puzdro. Pripojte ich jedným kliknutím v Rýchlych nastaveniach.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Jeho Rosenpass neodpovedal, takže cez VPN nič neprejde, kým neodpovie. Zirah to skúša ďalej.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Jeho Rosenpass neodpovedal, takže VPN pokračuje s vlastným kľúčom WireGuard. Zirah to skúša ďalej.",

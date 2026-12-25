@@ -581,6 +581,7 @@
  "I opened %1 as well.": "Tôi cũng đã mở %1.",
  "IT ALSO UNDERSTANDS": "NÓ CŨNG HIỂU",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Nếu bạn không cắm nó vào, hãy chọn Chặn và rút nó ra. Không có gì trên nó được mở.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Nếu bạn không cắm nó vào, hãy chọn Chặn và rút nó ra. Cho đến khi bạn trả lời, nó có thể gõ như thể là bạn.",
  "In %1 h %2 min, %3 – %4": "Sau %1 giờ %2 phút, %3 – %4",
  "In %1 minutes, %2 – %3": "Sau %1 phút, %2 – %3",
  "In %n min": [
@@ -638,8 +639,10 @@
  "It was given: %1 you selected%2": "Nó được cung cấp: %1 bạn đã chọn%2",
  "It was given: %1, %2": "Nó được cung cấp: %1, %2",
  "It was kept blocked while you were away": "Nó đã bị giữ chặn khi bạn vắng mặt",
+ "It was let in so you could type: it was the only keyboard": "Nó được cho phép để bạn có thể gõ: đó là bàn phím duy nhất",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Nó được đưa vào hộp %1 của bạn bằng tay, không qua trình quản lý phần mềm của hộp, nên Zirah không thể gỡ cài đặt nó ở đó.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Đây là ứng dụng cuối cùng trong %1, nên hộp cũng bị gỡ theo; thư mục cá nhân của nó vẫn nằm trong tệp Linux.",
+ "It works until you answer": "Nó vẫn hoạt động cho đến khi bạn trả lời",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Bluetooth của máy không thể chờ tín hiệu hộp sạc ở chế độ nền. Hãy kết nối bằng một cú nhấp trong Cài đặt nhanh.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Rosenpass của nó chưa phản hồi, nên không gì đi qua VPN cho đến khi nó phản hồi. Zirah tiếp tục thử.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Rosenpass của nó chưa phản hồi, nên VPN tiếp tục với khóa riêng của WireGuard. Zirah tiếp tục thử.",

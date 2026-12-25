@@ -713,6 +713,7 @@
  "IT ALSO UNDERSTANDS": "یہ بھی سمجھتا ہے",
  "If unsure": "اگر یقین نہ ہو",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "اگر یہ آپ نے نہیں لگائی تو روکیں چنیں اور اسے نکال دیں۔ اس میں سے کچھ بھی کھولا نہیں گیا۔",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "اگر یہ آپ نے نہیں لگائی تو روکیں چنیں اور اسے نکال دیں۔ جب تک آپ جواب نہ دیں، یہ آپ کی جگہ ٹائپ کر سکتی ہے۔",
  "In %1 h %2 min, %3 – %4": "%1 گھنٹے %2 منٹ میں، %3 – %4",
  "In %1 minutes, %2 – %3": "%1 منٹ میں، %2 – %3",
  "In %n min": [
@@ -776,8 +777,10 @@
  "It was given: %1 you selected%2": "اسے دیا گیا:%2 آپ کے منتخب کیے ہوئے %1",
  "It was given: %1, %2": "اسے دیا گیا: %1، %2",
  "It was kept blocked while you were away": "آپ کی غیر موجودگی میں اسے روکے رکھا گیا",
+ "It was let in so you could type: it was the only keyboard": "اسے آنے دیا گیا تاکہ آپ ٹائپ کر سکیں: یہی اکیلا کی بورڈ تھا",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "یہ آپ کے باکس %1 میں ہاتھ سے ڈالی گئی تھی، باکس کے سافٹ ویئر مینیجر سے نہیں، اس لیے زرہ اسے وہاں ان انسٹال نہیں کر سکتا۔",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "یہ %1 کی آخری ایپ تھی، اس لیے باکس بھی ساتھ ہٹ گیا؛ اس کا ہوم Linux فائلوں میں موجود ہے۔",
+ "It works until you answer": "آپ کے جواب تک یہ کام کرتی رہے گی",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "اس کا بلوٹوتھ پس منظر میں کیس کی آہٹ نہیں لے سکتا۔ فوری ترتیبات میں ایک کلک سے انہیں جوڑیں۔",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "اس کے Rosenpass نے جواب نہیں دیا، اس لیے جب تک جواب نہ آئے، VPN سے کچھ نہیں گزرے گا۔ زرہ کوشش جاری رکھے ہوئے ہے۔",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "اس کے Rosenpass نے جواب نہیں دیا، اس لیے VPN، WireGuard کی اپنی کلید کے ساتھ چل رہا ہے۔ زرہ کوشش جاری رکھے ہوئے ہے۔",

@@ -617,6 +617,7 @@
  "I opened %1 as well.": "Otvorio sam i: %1.",
  "IT ALSO UNDERSTANDS": "TAKOĐER RAZUMIJE",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Ako ga niste vi priključili, odaberite Blokiraj i izvucite ga. Ništa na njemu nije otvoreno.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Ako ga niste vi priključili, odaberite Blokiraj i izvucite ga. Dok ne odgovorite, može tipkati kao da ste vi.",
  "In %1 h %2 min, %3 – %4": "Za %1 h %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "Za %1 min, %2 – %3",
  "In %n min": [
@@ -676,8 +677,10 @@
  "It was given: %1 you selected%2": "Dobio je: %1 koje ste odabrali%2",
  "It was given: %1, %2": "Dobio je: %1, %2",
  "It was kept blocked while you were away": "Ostalo je blokirano dok vas nije bilo",
+ "It was let in so you could type: it was the only keyboard": "Pušteno je da biste mogli tipkati: bila je to jedina tipkovnica",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "U vašu kutiju %1 stavljena je ručno, a ne upraviteljem softvera kutije, pa je Zirah ondje ne može deinstalirati.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Bila je to zadnja aplikacija u: %1, pa je i kutija nestala; njezina osobna mapa ostaje u Linux datotekama.",
+ "It works until you answer": "Radi dok ne odgovorite",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Njegov Bluetooth ne može slušati futrolu u pozadini. Povežite ih jednim klikom u Brzim postavkama.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Njegov Rosenpass nije odgovorio, pa ništa ne ide kroz VPN dok ne odgovori. Zirah pokušava dalje.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Njegov Rosenpass nije odgovorio, pa VPN nastavlja s WireGuardovim vlastitim ključem. Zirah pokušava dalje.",

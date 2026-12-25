@@ -617,6 +617,7 @@
  "I opened %1 as well.": "Otworzyłem też aplikację %1.",
  "IT ALSO UNDERSTANDS": "ROZUMIE TEŻ",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Jeśli nie podłączono go przez ciebie, wybierz Zablokuj i odłącz go. Nic na nim nie zostało otwarte.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Jeśli nie podłączono go przez ciebie, wybierz Zablokuj i odłącz go. Dopóki nie odpowiesz, może pisać w twoim imieniu.",
  "In %1 h %2 min, %3 – %4": "Za %1 godz. %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "Za %1 min, %2 – %3",
  "In %n min": [
@@ -676,8 +677,10 @@
  "It was given: %1 you selected%2": "Otrzymał: %1 (zaznaczone przez ciebie)%2",
  "It was given: %1, %2": "Otrzymał: %1, %2",
  "It was kept blocked while you were away": "Pozostało zablokowane, gdy cię nie było",
+ "It was let in so you could type: it was the only keyboard": "Wpuszczono je, żeby dało się pisać: była to jedyna klawiatura",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Do twojej skrzynki %1 trafiła ręcznie, a nie przez menedżera oprogramowania skrzynki, więc Zirah nie może jej tam odinstalować.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "To była ostatnia aplikacja w: %1, więc skrzynka też zniknęła; jej folder domowy zostaje w plikach Linux.",
+ "It works until you answer": "Działa, dopóki nie odpowiesz",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Bluetooth tego urządzenia nie nasłuchuje etui w tle. Połącz je jednym kliknięciem w Szybkich ustawieniach.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Jego Rosenpass nie odpowiedział, więc nic nie przechodzi przez VPN, dopóki nie odpowie. Zirah ponawia próby.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Jego Rosenpass nie odpowiedział, więc VPN działa dalej z własnym kluczem WireGuard. Zirah ponawia próby.",
