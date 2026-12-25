@@ -228,7 +228,22 @@ PY
     for ax in $(ls addon-*.raw.xz 2> /dev/null); do
         base=${ax%.raw.xz}
         echo "  ${base#addon-}:"
-        [ -f "$base.json" ] && python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$base.json" || bad "$base: no $base.json"
+        # Its own description, or (an add-on carried over unchanged, whose first
+        # version has been withdrawn) a later version's naming these files ("image")
+        if [ -f "$base.json" ]; then
+            python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$base.json" || bad "$base: $base.json isn't JSON"
+        else
+            by=$(python3 -I - "$base" <<'PY'
+import glob, json, sys
+base = sys.argv[1]; name, ver = base[len("addon-"):].rsplit("_", 1)
+for f in sorted(glob.glob("addon-" + name + "_*.json")):
+    j = json.load(open(f))
+    if j.get("name") == name and j.get("image") == ver:
+        print(f)
+PY
+            )
+            [ -n "$by" ] && echo "    carried over: $(echo $by | tr ' ' '\n' | sed 's/\.json$//' | paste -sd' ' -) use these files" || bad "$base: no $base.json, and no version names its files"
+        fi
         xz -dc "$ax" > "$T/addon.raw"
         python3 -I - "$T/addon.raw" "$T/addon-sig.json" <<'PY' || bad "$base: no signature partition"
 import json, subprocess, sys
