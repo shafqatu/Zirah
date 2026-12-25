@@ -2,9 +2,13 @@
 include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 qt_add_executable(zirah-greeter
     main.cpp
+    # The text caret rests 10 s after the last key or click (src/common/caretrest.h)
+    ${CMAKE_SOURCE_DIR}/common/caretrest.cpp ${CMAKE_SOURCE_DIR}/common/caretrest.h
     greeter.cpp greeter.h
     # Alarms of people who aren't logged in ring here, the time only (Zirah Clocks' wake helper)
     greeteralarm.cpp greeteralarm.h
+    # The screen goes darker, then off, then the computer sleeps when nobody is at it (rest.h)
+    rest.cpp rest.h
     ${ZIRAH_LEND_CLIENT}
 )
 qt_add_qml_module(zirah-greeter

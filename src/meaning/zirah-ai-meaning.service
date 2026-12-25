@@ -27,6 +27,11 @@ ExecStart=/usr/libexec/zirah/llama-server --model ${ZIRAH_MEANING_MODEL} $ZIRAH_
 TimeoutStartSec=30
 TimeoutStopSec=10
 Nice=10
+# At the back of the queue, as the search index that asks it (zirah-search):
+# reading a folder never pushes the person's own work aside or the processor
+# up (docs/design.md, "Less power and less memory", option 17)
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
 # Words alone take 650 MB, with the pictures part 1.3 GB; past this the kernel
 # stops it, and reading files goes on later
 MemoryMax=2200M

@@ -17,6 +17,8 @@ endif()
 include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 qt_add_executable(zirah-lock
     main.cpp
+    # The text caret rests 10 s after the last key or click (src/common/caretrest.h)
+    ${CMAKE_SOURCE_DIR}/common/caretrest.cpp ${CMAKE_SOURCE_DIR}/common/caretrest.h
     lockscreen.cpp lockscreen.h
     sessionlock.cpp sessionlock.h
     # An alarm or timer ringing while locked: Snooze and Stop (Zirah Clocks, src/clocks)

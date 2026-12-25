@@ -116,6 +116,7 @@ Debian packages rebuilt here. Debian's version is followed, but each needs a
 |---|---|---|---|
 | MuPDF (`+zirah1`) | lean, without the fonts it carries | `scripts/build-mupdf.sh`, `mkosi/mupdf/` | Debian ships a lean mupdf |
 | obexd (`+0zirah1`) | without Evolution's libraries. Debian's next security update replaces it until this runs again | `scripts/build-obexd.sh`, `mkosi/obexd/` | Debian ships obexd without Evolution |
+| cage (`+zirah1`) | screen off for the sign-in screen: wlroots' output power protocol, which cage 0.2.0 lacks (`mkosi/cage/zirah-output-power.patch`, its protocol file from wlr-protocols beside it). Without it the sign-in screen still goes darker and sleeps, but the screen stays lit | `scripts/build-cage.sh`, `mkosi/cage/` | a Debian cage that offers the protocol itself |
 | PipeWire's AAC codec | Debian leaves it out (licence) | `scripts/build-aac.sh`, `mkosi/aac/` | unlikely |
 
 Pinned downloads Debian can't replace: GeoNames (`scripts/build-places.sh`),
@@ -240,7 +241,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 |---|---|---|
 | `LOOKED_AT` | CVE-2026-135389, -135390 (dtls, only for a server keeping sessions: Help from a friend keeps none), -135392, -135393 (memory before a connection is proved: a visit has one try) counted as settled | the tracker shows each fixed in trixie, or the reason stops being true |
 | `own_fixes()` | CVE numbers named in `src/*/fixes/*.patch` count as settled | by itself, with the patches |
-| `REBUILT` | mupdf, bluez (obexd), pipewire (AAC): reported as "make pkg-…" | with each rebuild |
+| `REBUILT` | mupdf, bluez (obexd), pipewire (AAC), cage: reported as "make pkg-…" | with each rebuild |
 | `BY_HAND` | the versions of section 3 that are watched | with each pin |
 | Tailscale left out of "elsewhere" | it comes from Tailscale's own repository | with the Tailscale pin |
 | `URGENT` | which packages' fixes mean "release soon" | policy: stays |

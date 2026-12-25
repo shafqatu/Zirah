@@ -289,4 +289,12 @@ Card {
         sub: qsTr("They start soon after you plug in. One that’s more than a day late goes ahead with half a battery.")
         Toggle { name: qsTr("Backups and app updates wait"); checked: Power.backgroundWaits; enabled: !Power.busy; onToggled: (on) => Power.setBackgroundWaits(on) }
     }
+    // PCI Express links, PCI devices and the computer's own USB devices sleep
+    // when idle, and a few more (zirah-power-helper, "deep"; 0.9.9)
+    Choice {
+        title: qsTr("Deeper saving")
+        sub: qsTr("Wi-Fi, sound, the card reader and the camera sleep while you aren’t using them. Turn it off if one of them stutters.") + "\n"
+             + qsTr("Mice, keyboards and docks you plug in are left alone.")
+        Toggle { name: qsTr("Deeper saving"); checked: Power.deepSaving; enabled: !Power.busy; onToggled: (on) => Power.setDeepSaving(on) }
+    }
 }

@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
+#include <malloc.h>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -230,6 +231,12 @@ const char *programName(Protected which)
 
 void cleanStart(int &argc, char **argv)
 {
+    // Two memory pools of the C library's, as for every app (zirah::prepareRendering):
+    // with a graphics card the shell's drawing threads filled 16, and it was
+    // 245 MB instead of 105 without. A program installed setgid can't be told
+    // this from outside: the C library ignores MALLOC_ARENA_MAX and every other
+    // MALLOC_ variable for it (25 Dec 2026). The first thing, before any thread.
+    mallopt(M_ARENA_MAX, 2);
     for (const char *name : kCodeVariables) unsetenv(name);
     // Caches of compiled code in the home folder, which any app can write:
     // llvmpipe keeps machine code in Mesa's, Qt keeps the GL driver's program

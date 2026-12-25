@@ -159,6 +159,8 @@ Column {
     readonly property bool saving: toGet >= 0 && wholeSize > 0 && toGet < wholeSize * 0.9
     // Waiting for a connection that doesn't count data
     readonly property bool meteredWait: available !== "" && uState !== "downloading" && how === "auto" && s.WaitOnMetered === true && s.Metered === "yes"
+    // On battery an automatic download waits for the charger, 3 days at most; a security fix doesn't (src/updated)
+    readonly property bool powerWait: available !== "" && uState !== "downloading" && how === "auto" && s.WaitsForPower === true
     // How updates come (0.9.6): auto | ask | manual (older services: their switch)
     readonly property string how: s.Mode || (s.AutoDownload === false ? "ask" : "auto")
     // Versions the person skipped (not ones that didn't start): "Take it after all"
@@ -291,6 +293,12 @@ Column {
                          title: getting ? qsTr("Zirah %1 · %2").arg(available).arg(getting) : qsTr("Zirah %1 is available").arg(available),
                          sub: page.netName ? qsTr("You’re on %1, which counts data, so the update waits for a connection that doesn’t.").arg(page.netName)
                                            : qsTr("This connection counts data, so the update waits for one that doesn’t."),
+                         size: qsTr("Download now if you’d rather not wait."), whole: wholeLine,
+                         button: qsTr("Download now"), act: "download", tick: false, metered: true }
+            if (page.powerWait && !failed)
+                return { kicker: qsTr("WAITING · ON BATTERY"),
+                         title: getting ? qsTr("Zirah %1 · %2").arg(available).arg(getting) : qsTr("Zirah %1 is available").arg(available),
+                         sub: qsTr("This computer is on battery, so the update waits until it’s plugged in, for 3 days at most."),
                          size: qsTr("Download now if you’d rather not wait."), whole: wholeLine,
                          button: qsTr("Download now"), act: "download", tick: false, metered: true }
             let sub

@@ -43,12 +43,15 @@ Item {
         onAccepted: f.accepted()
         onTextEdited: f.edited()
         cursorDelegate: Rectangle {
+            id: caret
             width: Math.max(3, Math.round(input.font.pixelSize * 0.45))
             color: Qt.rgba(f.ink.r, f.ink.g, f.ink.b, 0.72)
             visible: input.activeFocus
             SequentialAnimation on opacity {
-                running: input.activeFocus && !Theme.reduceMotion
+                running: input.activeFocus && !Theme.reduceMotion && Qt.styleHints.cursorFlashTime > 0
                 loops: Animation.Infinite
+                // The caret rests lit 10 s after the last key (src/common/caretrest.h)
+                onRunningChanged: if (!running) caret.opacity = 1
                 NumberAnimation { to: 1; duration: 0 }
                 PauseAnimation { duration: 530 }
                 NumberAnimation { to: 0; duration: 0 }

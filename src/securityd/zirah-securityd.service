@@ -33,6 +33,11 @@ RestrictAddressFamilies=AF_UNIX AF_NETLINK
 # The finger broker keeps the keyring's sealed copy in locked memory: never
 # in a core dump
 LimitCORE=0
+# Its timers (gRPC's, for the firewall's engine) may wait up to 50 ms longer,
+# so that the kernel wakes it for several at once: 16 wake-ups a second on a
+# quiet desktop (25 Dec 2026). The engine's questions and the fingerprint
+# answers come by socket, not by timer, so they are as quick as before.
+TimerSlackNSec=50ms
 
 [Install]
 WantedBy=multi-user.target

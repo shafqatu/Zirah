@@ -61,13 +61,40 @@ Item {
         smooth: true
     }
 
-    // A flash 1.2 s after it shows, then one every 7.6 s: 1.6 s to cross
-    SequentialAnimation on phase {
-        running: crest.shine && !crest.reduceMotion && crest.visible
-        loops: Animation.Infinite
-        PauseAnimation { duration: 1200 }
-        NumberAnimation { from: -0.3; to: 1.3; duration: 1600; easing.type: Easing.InOutSine }
-        PauseAnimation { duration: 4800 }
+    // A flash 1.2 s after it shows, then one every 7.6 s, 1.6 s to cross; after
+    // the third it rests. Each flash is an animation of its own, started by a
+    // timer: Qt draws a frame at every refresh for as long as any animation
+    // runs, its pauses too, so one that never ended kept the sign-in screen
+    // drawing 30–42 frames a second for as long as it was up (25 Dec 2026;
+    // docs/design.md, "Less power and less memory"). flash() starts the three
+    // again (the sign-in screen does when it wakes from dark).
+    property int flashes: 3
+    property int flashed: 0
+    readonly property bool moving: shine && !reduceMotion && visible
+    function flash() {
+        flashed = 0
+        sweep.stop()
+        phase = -0.3
+        if (moving) wait.restart()
+    }
+    onMovingChanged: {
+        if (moving) { if (flashed < flashes && !sweep.running) wait.restart() }
+        else { wait.stop(); sweep.stop(); phase = -0.3 }
+    }
+    Component.onCompleted: if (moving) wait.start()
+    Timer {
+        id: wait
+        interval: crest.flashed === 0 ? 1200 : 6000
+        onTriggered: sweep.restart()
+    }
+    NumberAnimation {
+        id: sweep
+        target: crest; property: "phase"
+        from: -0.3; to: 1.3; duration: 1600; easing.type: Easing.InOutSine
+        onFinished: {
+            crest.flashed++
+            if (crest.flashed < crest.flashes && crest.moving) wait.restart()
+        }
     }
     onPhaseChanged: sheen.requestPaint()
     onReduceMotionChanged: sheen.requestPaint()

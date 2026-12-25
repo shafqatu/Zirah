@@ -11,6 +11,11 @@
 [Unit]
 Description=Zirah AI engine (graphics chip)
 Documentation=file:///usr/share/doc/zirah/design.md
+# Power saver's graphics cap steps aside while this runs and comes back after
+# it stops, crashed or not: zirah-power-graphics@.service, its own unit (this
+# one's environment never reaches a program run as root; docs/design.md,
+# "Less power and less memory", option 15). Wants: this starts even if that fails
+Wants=zirah-power-graphics@%N.service
 
 [Service]
 Type=exec

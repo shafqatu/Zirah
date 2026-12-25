@@ -1,0 +1,24 @@
+# Power saver's graphics cap steps aside while Zirah's AI works on the
+# graphics chip (docs/design.md, "Less power and less memory", option 15).
+# Each of the AI's graphics units (zirah-ai-engine-gpu, zirah-ai-paint-gpu)
+# pulls in its own one of these: it starts just before that unit and stops
+# just after it, or as soon as it fails or crashes (BindsTo=). Each time the
+# power helper looks at what runs now, never at who called: the cap is off
+# while one of the AI's graphics units (or one of these) is up, on again when
+# none is, and only on battery in Power saver with deeper saving on.
+# Its own unit rather than a "+" line in the AI's units: those read
+# /run/zirah-ai/*.env, and nothing written there reaches a program run as
+# root. "-" and the time limits: the AI never waits on this, nor fails by it.
+[Unit]
+Description=Zirah power: the graphics chip's cap, beside %i
+Documentation=file:///usr/share/doc/zirah/design.md
+BindsTo=%i.service
+Before=%i.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/libexec/zirah/zirah-power-helper graphics
+ExecStop=-/usr/libexec/zirah/zirah-power-helper graphics
+TimeoutStartSec=15
+TimeoutStopSec=15

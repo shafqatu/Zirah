@@ -1,4 +1,5 @@
 #include "zirahapp.h"
+#include "caretrest.h"
 #include "commandbridge.h"
 #include "helpmark.h"
 #include "passwordboxes.h"
@@ -18,6 +19,7 @@
 #include <QImage>
 #include <QtQml>
 #include <cmath>
+#include <malloc.h>
 // (only in programs that have the bus: the keyring's prompt, for one, keeps away from it)
 #if __has_include(<QDBusConnection>)
 #include <QDBusConnection>
@@ -49,7 +51,16 @@ void prepareRendering()
 {
     if (!gpuAccelerated() && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND"))
         qputenv("QT_QUICK_BACKEND", "software");
+    // Two of the C library's memory pools instead of one for each thread that
+    // allocates (up to 8 per processor), which keep what was freed in them for
+    // later: with a graphics card an app's drawing threads filled 11 to 16
+    // pools, and Files, Control Panel and Notes were 3 to 18 MB bigger in
+    // their first minute (measured 25 Dec 2026; docs/design.md, "Less power and
+    // less memory"). Before the application object: no other thread yet.
+    mallopt(M_ARENA_MAX, 2);
 }
+// Every app's text carets rest 10 s after the last key or click (caretrest.h)
+Q_COREAPP_STARTUP_FUNCTION(restCaretsSoon)
 
 Appearance::Appearance(QObject *parent) : QObject(parent)
 {

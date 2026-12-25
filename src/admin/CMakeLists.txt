@@ -11,7 +11,7 @@ add_executable(zirah-users-helper users-helper.cpp helperutil.h)
 add_executable(zirah-power-helper power-helper.cpp helperutil.h)
 install(TARGETS zirah-users-helper zirah-power-helper RUNTIME DESTINATION libexec/zirah)
 install(FILES org.zirah.users.policy org.zirah.power.policy DESTINATION share/polkit-1/actions)
-install(FILES zirah-power.service DESTINATION lib/systemd/system)
+install(FILES zirah-power.service zirah-power-graphics@.service DESTINATION lib/systemd/system)
 install(FILES 90-zirah-power.rules DESTINATION lib/udev/rules.d)
 # Walled in (0.9.9, docs/design.md "Services walled in"); the graphics cap's
 # units (zirah-power-graphics@) run the same helper the same way
