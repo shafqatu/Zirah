@@ -76,6 +76,11 @@ public slots:
     // USBGuard as root. For the shell to use in place of calling USBGuard
     // itself, so no other program of the person's can let a device in.
     void AnswerUsb(uint device, bool allow, bool remember);
+    // USB devices plugged in and blocked that nobody has answered for yet:
+    // plugged in at the sign-in screen, or while another person's session
+    // was in front. The shell asks about them once its session is in front
+    // and unlocked (0.9.9). [{id, rule, attributes}]; the shell at the seat only.
+    QString UsbWaiting();
     // The camera's card at Strict (camerastrict.h): the shell's answer for a camera stream
     // (WirePlumber's question ask.<node>), written into the caller's PipeWire as root,
     // since at Strict no program of theirs may write it (so none can answer itself)
@@ -225,6 +230,11 @@ private:
         std::vector<Promise> waiters;
         QTimer *timer = nullptr;
     };
+    struct UsbWait {
+        QString rule;
+        QMap<QString, QString> attributes;
+    };
+    QMap<uint, UsbWait> m_usbWaiting;   // USBGuard's device id → what it said (UsbWaiting)
     struct LaterItem {
         QString id, note;
         Identity who;

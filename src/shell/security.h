@@ -10,7 +10,10 @@
 //     session is in front and unlocked. Anything that can type (keyboards and
 //     most other input devices), carry network traffic, or doesn't say what it
 //     is asks first; at Strict every device asks. A device plugged in while
-//     the screen is locked asks once it's unlocked;
+//     the screen is locked asks once it's unlocked, and one plugged in while
+//     nobody's session was in front (the sign-in screen, another person's
+//     turn) asks once this session is in front and unlocked (the security
+//     service keeps them: UsbWaiting); one unplugged meanwhile doesn't;
 //   - the service's switches for the top bar and Quick settings (Block all
 //     network, the level, Quiet mode).
 //
@@ -72,11 +75,14 @@ private:
         QString name, kind;   // keyboard | network | unknown | other
         bool whileLocked = false;
         QString hwId;         // vendor:product ("0781:5583"), as a lending's note names it
+        bool whileAway = false;   // plugged in while nobody's session was in front (UsbWaiting)
     };
     void refreshStatus();
     void addQuestion(const QVariantMap &q);
     void removeQuestion(const QString &id);
     void askUsb(const Usb &d);
+    // The devices the security service holds for an answer (UsbWaiting), asked
+    void askWaitingUsb();
     // Standard's quiet path: harmless kinds go in, the rest ask
     void askOrLetIn(const Usb &d);
     // A known probe or board at Standard with hardware work on (devboard.h):

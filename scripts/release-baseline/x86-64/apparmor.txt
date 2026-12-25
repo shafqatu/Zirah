@@ -3,7 +3,7 @@
 # A line that isn't here fails the release check.
 /usr/lib/cups/backend/cups-pdf enforce
 /usr/lib/ipsec/lookip enforce
-/usr/sbin/charon-systemd complain
+/usr/sbin/charon-systemd enforce
 /usr/sbin/cupsd enforce
 /usr/sbin/cupsd//third_party enforce
 /usr/sbin/swanctl enforce
@@ -179,3 +179,6 @@ zirah.virus-list enforce
 
 # New in 0.9.8, looked at 25 Dec: read aloud's speech engine, enforced
 zirah.read-engine enforce
+
+# 0.9.9, 25 Dec: strongSwan's charon-systemd enforced (Debian ships it in
+# complain mode; mkosi.postinst.chroot changes it, docs/hand-made.md)

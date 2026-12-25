@@ -13,6 +13,10 @@ install(TARGETS zirah-users-helper zirah-power-helper RUNTIME DESTINATION libexe
 install(FILES org.zirah.users.policy org.zirah.power.policy DESTINATION share/polkit-1/actions)
 install(FILES zirah-power.service DESTINATION lib/systemd/system)
 install(FILES 90-zirah-power.rules DESTINATION lib/udev/rules.d)
+# Walled in (0.9.9, docs/design.md "Services walled in"); the graphics cap's
+# units (zirah-power-graphics@) run the same helper the same way
+install(FILES zirah-power.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-power.service.d)
+install(FILES zirah-power-graphics@.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-power-graphics@.service.d)
 # The power modes on a made-up laptop, and src/common/powerstate.h beside them
 # (make tests APP=power)
 find_package(Qt6 REQUIRED COMPONENTS Core Test)
@@ -29,6 +33,8 @@ install(TARGETS zirah-settings-helper RUNTIME DESTINATION libexec/zirah)
 install(FILES org.zirah.settings.policy DESTINATION share/polkit-1/actions)
 install(PROGRAMS zirah-recovery-start DESTINATION libexec/zirah)
 install(FILES zirah-recovery.service DESTINATION lib/systemd/system)
+# Walled in (0.9.9, docs/design.md "Services walled in")
+install(FILES zirah-recovery.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-recovery.service.d)
 install(FILES rescue.service.d/zirah.conf DESTINATION lib/systemd/system/rescue.service.d)
 
 # Files > Network: Windows/Samba shared folders (mount.cifs needs root);
@@ -86,3 +92,6 @@ target_link_libraries(zirah-parts-helper PRIVATE ${CMAKE_DL_LIBS})
 install(TARGETS zirah-parts-helper RUNTIME DESTINATION libexec/zirah)
 install(FILES org.zirah.disks.policy DESTINATION share/polkit-1/actions)
 install(FILES zirah-places.service zirah-swap.service DESTINATION lib/systemd/system)
+# Walled in (0.9.9, docs/design.md "Services walled in")
+install(FILES zirah-places.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-places.service.d)
+install(FILES zirah-swap.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-swap.service.d)

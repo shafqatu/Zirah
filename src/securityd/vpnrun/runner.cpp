@@ -777,7 +777,11 @@ int runHook(int argc, char **argv)
     // pppd: "zirah-vpn-hook IFACE TTY SPEED OWN PEER SOCKET", its words in DNS1, DNS2.
     const bool ppp = argc >= 7;
     const char *to = ppp ? argv[6] : argc >= 2 ? argv[1] : nullptr;
-    if (!to || std::strncmp(to, "/run/zirah-vpn/", 16) != 0) return 0;
+    // (0.9.9: the length comes from the words themselves. The rename left it
+    // at 16, the length of "/run/ferrix-vpn/", so every VPN's words were
+    // dropped and IKEv2, L2TP and SSTP never got past "connecting")
+    static constexpr char kRunDir[] = "/run/zirah-vpn/";
+    if (!to || std::strncmp(to, kRunDir, sizeof kRunDir - 1) != 0) return 0;
     QJsonObject env;
     for (char **e = environ; *e; ++e) {
         const QByteArray v(*e);
