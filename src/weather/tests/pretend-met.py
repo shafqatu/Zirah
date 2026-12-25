@@ -286,6 +286,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 exp['Expires'] = http_date(now + dt.timedelta(minutes=5))
                 return self.answer(200, json.dumps(nowcast(lat, lon, now)).encode(), headers=exp)
             return self.answer(404)
+        # MeteoAlarm refuses an Accept without */* (406), as the real one does since December 2026
+        if u.path.startswith('/feeds.meteoalarm.org/') and '*/*' not in (self.headers.get('Accept') or '*/*'):
+            return self.answer(406, b'Not Acceptable', 'text/html')
         if u.path.startswith('/feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-'):
             country = u.path.rsplit('-', 1)[-1]
             return self.answer(200, atom(country, now).encode(), 'application/atom+xml')
