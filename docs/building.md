@@ -147,6 +147,17 @@ scripts/publish.sh how github     # the gh commands that upload it; prints only
 
 A release is built from a commit (no uncommitted changes), pushed to GitHub first: the release `v0.9.0` points at it, so its source is the "Source code" download beside the images. The two `gh run` lines take USB Maker's builds from the USB Maker workflow's latest good run on main (GitHub Actions keeps them 90 days).
 
+Or all of it in one command, which also runs the tests, uploads, and asks before it publishes:
+
+```bash
+scripts/release-keys.sh mount                      # you: the passphrase
+make release VERSION=0.9.9                         # scripts/release.sh 0.9.9
+make release VERSION=0.9.9 STATUS=1                # what's done, what runs
+make release VERSION=0.9.9 TEST=1 ARCHES=arm64     # a rehearsal: development keys, nothing leaves the Mac
+```
+
+It does the steps above in order for both chips, with the update and fresh-install tests in QEMU, the uploads as each chip's files are ready, and the public check at the end; it stops only when a check fails, and run again it goes on after the last step that finished. It never opens the key image and never takes an older release down. Details: docs/design.md, "One command for a release".
+
 The release build has no development account or wording, keeps the keys in the build VM's memory only while it runs, checks its own result, and refuses the development keys or an address that isn't https. `out/publish/` is the signed folder for any static web host: `scripts/publish.sh how` says how to upload it (nothing uploads it for you), and `ZIRAH_UPDATE_URL` is where it will be. `--release-test` and `scripts/publish.sh --test` do the same with a TEST RELEASE key image (`scripts/release-keys.sh --test create`) and a local address, for trying it in QEMU. Details: docs/design.md, "Release builds, keys and publishing".
 
 ## Staying in step with Debian

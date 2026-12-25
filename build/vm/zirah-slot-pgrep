@@ -1,0 +1,14 @@
+#!/bin/sh
+# For the compiles /var/tmp/zirah-slot.sh starts: dev.sh checks
+# "pgrep -x mkosi" and refuses to compile while one runs. Image builds still
+# count; the light package builds (mkosi/xwayland-satellite, ferrix-aac:
+# 2 jobs at nice 19) do not. Everything else goes to the real pgrep.
+if [ $# -eq 2 ] && [ "$1" = -x ] && [ "$2" = mkosi ]; then
+  rc=1
+  for p in $(/usr/bin/pgrep -x mkosi); do
+    ps -o args= -p "$p" | grep -q "mkosi/xwayland-satellite\|ferrix-aac" && continue
+    echo "$p"; rc=0
+  done
+  exit $rc
+fi
+exec /usr/bin/pgrep "$@"

@@ -12,7 +12,7 @@ VMSH = limactl shell --workdir $(CURDIR) $(VM) --
 # Settings, after the command: make image ARCH=x86-64. Only the command line
 # sets them, never the shell's environment (a shell often has ARCH or VERSION
 # set for something else).
-SETTINGS := ARCH PROFILE VERSION TARGET APP NAME DISK CHANNEL PORT JOBS BY FORCE ADDONS TEST COPY HOW UPDATE_URL PROJECT_URL ALL SECS ENGINE
+SETTINGS := ARCH PROFILE VERSION TARGET APP NAME DISK CHANNEL PORT JOBS BY FORCE ADDONS TEST COPY HOW UPDATE_URL PROJECT_URL ALL SECS ENGINE ARCHES YES STATUS
 D_ARCH := arm64
 D_TARGET = $(ARCH)$(if $(PROFILE),-$(subst $(comma),-,$(PROFILE)))
 D_CHANNEL := stable
@@ -203,6 +203,9 @@ vm-shell: ## A shell inside it, in this folder
 vm-status: ## Is it running
 	scripts/vm.sh status
 
+vm-slots: ## Put build/vm/zirah-slot.sh (the compile slots) into the VM, when no compile holds one
+	scripts/vm.sh slots
+
 space: ## Free space on the Mac and in the VM, and what takes it
 	@scripts/dev.sh space
 
@@ -258,6 +261,12 @@ publish-serve: ## Serve out/publish on http://127.0.0.1:8431 for QEMU (PORT=)
 publish-how: ## How to upload out/publish (HOW=github: the exact gh commands)
 	scripts/publish.sh how $(HOW)
 
+release: ## Every step of a release in order, stopping only when a check fails (VERSION=0.9.9)
+##| Run it again after a stop: it goes on from there. TEST=1: development keys, nothing leaves the Mac;
+##| YES=1: your OK to publish once every test passed (else it asks); ARCHES="arm64"; STATUS=1: what's done
+	$(call need,VERSION,make release VERSION=0.9.9)
+	$(RELEASE_ENV)scripts/release.sh $(VERSION)$(if $(TEST), --test)$(if $(YES), --yes-publish)$(if $(ARCHES), --arches '$(ARCHES)')$(if $(STATUS), --status)
+
 ##@ Staying in step with Debian
 debian-check: ## What Debian has fixed that the released Zirah doesn't have yet, security first
 ##| Also newer Wine, rclone and others set by hand; VERSION=0.9.3: a release build before you publish it
@@ -302,6 +311,6 @@ site-offline: ## The same without asking GitHub: the page then says no release i
 	pkg-obexd pkg-aac pkg-places pkg-rclone pkg-rosenpass pkg-xwayland pkg-windows check-pipewire run run-console \
 	run-usb push usb-list usb vm-create vm-start vm-stop vm-shell vm-status space vm-trim vm-delete \
 	updates-publish updates-withdraw keys-create keys-mount keys-unmount keys-status keys-export \
-	keys-backup publish-add publish-withdraw publish-check publish-serve publish-how debian-check \
+	keys-backup publish-add publish-withdraw publish-check publish-serve publish-how release vm-slots debian-check \
 	debian-check-daily debian-check-off usb-maker \
 	usb-maker-test site site-offline
