@@ -229,6 +229,11 @@ Item {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 6
             width: parent.width - 32
             height: 62
+            // (The light goes over the angle switch when the row is short: at the
+            // narrowest window German "RECHNET" and Finnish "LASKEE" ran under the
+            // last button, 25 Dec 2026; the buttons give way only while Stop shows)
+            readonly property bool stacked: width - (busy.implicitWidth + 14 + footRight.width) - 16 < 5 * 60 + 4 * 8
+            readonly property real rightUsed: footRight.width + (stacked ? 0 : busy.implicitWidth + 14)
             Row {
                 id: tabRow
                 anchors.verticalCenter: parent.verticalCenter
@@ -239,7 +244,7 @@ Item {
                     delegate: CalcKey {
                         required property var modelData
                         property string command: "tab:" + modelData.id
-                        width: Math.round(Math.max(60, Math.min(84, (foot.width - footRight.width - 16 - 4 * 8) / 5)))
+                        width: Math.floor(Math.max(44, Math.min(84, (foot.width - foot.rightUsed - 16 - 4 * 8) / 5)))
                         height: 36
                         label: modelData.label
                         name: modelData.name || modelData.label
@@ -248,17 +253,24 @@ Item {
                         pal: adv.pal
                         family: adv.family
                         size: 14
+                        twoLines: true
                         Accessible.role: Accessible.PageTab
                         Accessible.checked: adv.tab === modelData.id
                         onClicked: adv.tab = modelData.id
                     }
                 }
             }
+            Led {
+                id: busy
+                x: foot.stacked ? footRight.x + slide.x + Math.round((slide.width - width) / 2) : footRight.x - 14 - width
+                y: foot.stacked ? footRight.y + slide.y - 6 - height : Math.round((foot.height - height) / 2)
+                pal: adv.pal; family: adv.family; label: qsTr("BUSY"); on: adv.working
+            }
             Row {
                 id: footRight
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: foot.stacked ? Math.round((busy.height + 6) / 2) : 0
                 spacing: 14
-                Led { anchors.verticalCenter: parent.verticalCenter; pal: adv.pal; family: adv.family; label: qsTr("BUSY"); on: adv.working }
                 CalcKey {
                     property string command: "stop"
                     visible: adv.working
@@ -272,6 +284,7 @@ Item {
                     onClicked: { Calc.stop(); Calc.stopProgram() }
                 }
                 Slide {
+                    id: slide
                     anchors.verticalCenter: parent.verticalCenter
                     pal: adv.pal
                     family: adv.family
