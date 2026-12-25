@@ -60,7 +60,6 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QQuickItem>
-#include <QPointer>
 #include <QQuickItemGrabResult>
 #include <QPainter>
 #include <QScreen>
@@ -68,7 +67,9 @@
 #include <QDebug>
 #include <QEvent>
 #include <algorithm>
+#include <functional>
 #include <memory>
+#include <QElapsedTimer>
 
 // True when a real GPU driver is bound to the first DRM card. Without one,
 // Qt Quick draws with its software renderer (plain shared-memory buffers),
@@ -397,52 +398,83 @@ static void tellWhenDrawn()
     const QString dir = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (!dir.startsWith(u'/')) return;
     auto told = std::make_shared<bool>(false);
-    auto tell = [dir, told] {
+    // (how long it took, in the session's log: zirah-session.log)
+    auto since = std::make_shared<QElapsedTimer>();
+    since->start();
+    auto tell = [dir, told, since] {
         if (*told) return;
         *told = true;
+        qInfo("zirah-shell: the desktop is drawn, %lld ms after it began", static_cast<long long>(since->elapsed()));
         QFile f(dir + QStringLiteral("/zirah-desktop-ready"));
         if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) qWarning() << "zirah-shell: can't say the desktop is drawn:" << f.errorString();
     };
     auto left = std::make_shared<int>(0);
+    // One more frame of a window, counted once: frameSwapped comes from the
+    // render thread, queued, and a window that swaps twice before the first
+    // call runs has two calls on their way however soon it's disconnected
+    // (25 Dec 2026: the desktop was said to be drawn before its photo was on)
+    auto afterFrame = [](QQuickWindow *qw, std::function<void()> then) {
+        auto once = std::make_shared<QMetaObject::Connection>();
+        auto done = std::make_shared<bool>(false);
+        *once = QObject::connect(qw, &QQuickWindow::frameSwapped, qw, [once, done, then] {
+            if (*done) return;
+            *done = true;
+            QObject::disconnect(*once);
+            then();
+        }, Qt::QueuedConnection);
+    };
     for (QWindow *w : QGuiApplication::topLevelWindows()) {
         auto *qw = qobject_cast<QQuickWindow *>(w);
         if (!qw || !qw->isVisible()) continue;
         ++*left;
-        auto once = std::make_shared<QMetaObject::Connection>();
-        *once = QObject::connect(qw, &QQuickWindow::frameSwapped, qw, [once, left, tell] {
-            QObject::disconnect(*once);
-            if (--*left == 0) tell();
-        }, Qt::QueuedConnection);
+        afterFrame(qw, [left, tell] { if (--*left == 0) tell(); });
     }
-    // A wallpaper's photo loads in the background, over the drawn circles: on
-    // a slow (emulated) computer the circles showed for 5 s after sign-in
-    // (24 Dec 2026). Each photo counts too: loaded (or failed) at the screen's
-    // size and faded in, then one more frame of its window.
-    QList<QPointer<QQuickItem>> photos;
-    for (QWindow *w : QGuiApplication::topLevelWindows())
-        if (auto *qw = qobject_cast<QQuickWindow *>(w); qw && qw->isVisible() && qw->contentItem())
-            for (QQuickItem *p : qw->contentItem()->findChildren<QQuickItem *>(QStringLiteral("wallpaperPhoto"))) photos << p;
-    if (!photos.isEmpty()) {
+    // A wallpaper's photo loads in the background (src/ui/Wallpaper.qml): on a
+    // slow (emulated) computer the drawn circles showed for 5 s after sign-in
+    // (24 Dec 2026), and after logging out and in again they still showed
+    // through the cross-fade (0.9.8: the photo was looked at once, could be on
+    // before its window had its size, and was decoded again after). Now the
+    // photos of the windows showing are looked for at each look, a screen's
+    // desktop made again having a new one, and each must be on (Wallpaper.qml's
+    // "settled", nothing above it see-through, its window on the screen at a
+    // size) at two looks in a row; then one more frame of each of their windows.
+    // (looked for from the window: a QML window's items are the window's
+    // children, not its content item's, so 0.9.8 never found one to wait for)
+    const bool anyPhoto = [] {
+        for (QWindow *w : QGuiApplication::topLevelWindows())
+            if (auto *qw = qobject_cast<QQuickWindow *>(w); qw && qw->isVisible()
+                && qw->findChild<QQuickItem *>(QStringLiteral("wallpaperPhoto")))
+                return true;
+        return false;
+    }();
+    if (anyPhoto) {
         ++*left;
         auto *look = new QTimer(qApp);
         look->setInterval(100);
-        QObject::connect(look, &QTimer::timeout, look, [look, photos, left, tell] {
-            for (const QPointer<QQuickItem> &p : photos) {
-                if (!p || !p->isVisible() || !p->window()) continue;
-                const int status = p->property("status").toInt();   // Image.Null 0, Ready 1, Loading 2, Error 3
-                if (status == 2 || (status == 1 && (p->opacity() < 0.999 || p->width() <= 1))) return;
+        auto inARow = std::make_shared<int>(0);
+        QObject::connect(look, &QTimer::timeout, look, [look, inARow, left, tell, afterFrame] {
+            QList<QQuickWindow *> windows;
+            for (QWindow *w : QGuiApplication::topLevelWindows()) {
+                auto *qw = qobject_cast<QQuickWindow *>(w);
+                if (!qw || !qw->isVisible()) continue;
+                for (QQuickItem *p : qw->findChildren<QQuickItem *>(QStringLiteral("wallpaperPhoto"))) {
+                    if (!p->isVisible()) continue;
+                    bool whole = p->property("settled").toBool() && qw->isExposed() && qw->width() > 1 && qw->height() > 1;
+                    for (QQuickItem *up = p->parentItem(); whole && up; up = up->parentItem()) whole = up->opacity() >= 0.999;
+                    if (!whole) { *inARow = 0; return; }
+                    if (!windows.contains(qw)) windows << qw;
+                }
             }
+            if (++*inARow < 2) return;
             look->stop();
             look->deleteLater();
-            QQuickWindow *qw = nullptr;
-            for (const QPointer<QQuickItem> &p : photos) if (p && p->window()) qw = p->window();
-            if (!qw) { if (--*left == 0) tell(); return; }
-            auto once = std::make_shared<QMetaObject::Connection>();
-            *once = QObject::connect(qw, &QQuickWindow::frameSwapped, qw, [once, left, tell] {
-                QObject::disconnect(*once);
-                if (--*left == 0) tell();
-            }, Qt::QueuedConnection);
-            qw->update();
+            qInfo("zirah-shell: the wallpaper is on in %d window(s)", int(windows.size()));
+            if (windows.isEmpty()) { if (--*left == 0) tell(); return; }
+            auto frames = std::make_shared<int>(int(windows.size()));
+            for (QQuickWindow *qw : windows) {
+                afterFrame(qw, [frames, left, tell] { if (--*frames == 0 && --*left == 0) tell(); });
+                qw->update();
+            }
         });
         look->start();
     }
