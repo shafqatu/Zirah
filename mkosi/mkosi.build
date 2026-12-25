@@ -1,0 +1,130 @@
+#!/bin/sh
+# Runs just before mkosi.build.chroot, outside the image, with the build VM's
+# own programs, in the same build overlay: the image with its BuildPackages=,
+# which mkosi throws away once the build scripts are done. Nothing here
+# reaches the image.
+#
+# For an x86-64 image on the arm64 build VM only (docs/design.md, "x86-64
+# compiled natively"). qemu runs the image's x86-64 compiler about 9 times
+# slower than the VM runs its own, so the slowest of the image's build tools
+# are swapped for the VM's own copies of the same versions: GCC's cc1 and
+# cc1plus, and binutils' as, ld.bfd and strip (Debian's x86-64 cross
+# compiler, g++-14-x86-64-linux-gnu). Everything else stays the image's own,
+# under emulation as before: the gcc and g++ drivers with their search paths,
+# start files and libraries, cmake, ninja, Qt's tools, the build folder and
+# every command line. So ninja sees nothing new, and the objects, programs
+# and stripped files come out byte for byte as the emulated tools make them.
+# src/native-tools/check.py checks that here and after the build.
+#
+# --environment=ZIRAH_NATIVE_TOOLS=0 builds the old way, all emulated.
+set -eu
+
+[ "$ARCHITECTURE" = x86-64 ] && [ "$(uname -m)" = aarch64 ] || exit 0
+if [ "${ZIRAH_NATIVE_TOOLS:-1}" = 0 ]; then
+    echo "Native tools: off (ZIRAH_NATIVE_TOOLS=0), Zirah's x86-64 programs compile under emulation"
+    exit 0
+fi
+
+R=/buildroot                            # the image's build overlay
+N=/usr/lib/zirah-native                 # the VM's own tools, in it
+G=14                                    # GCC's major version
+T=x86_64-linux-gnu
+LIBEXEC=/usr/libexec/gcc/$T/$G          # the image's compiler (x86-64)
+
+fail() {
+    echo "mkosi.build: $*" >&2
+    echo "mkosi.build: (an image can still be built with all of it emulated, which takes hours: --environment=ZIRAH_NATIVE_TOOLS=0)" >&2
+    exit 1
+}
+
+# The same versions on both sides. Debian's cross packages come from the
+# same source as the image's own, with "cross1" after the version.
+installed() { # installed [dpkg-query options] PACKAGE: its version
+    s=$(dpkg-query "$@" -W -f '${Status}|${Version}' 2>/dev/null) || return 1
+    case "$s" in "install ok installed|"*) echo "${s#*|}" ;; *) return 1 ;; esac
+}
+for pkg in cpp-$G-x86-64-linux-gnu g++-$G-x86-64-linux-gnu binutils-x86-64-linux-gnu; do
+    vm=$(installed "$pkg") || fail "the build VM has no $pkg (sudo apt install g++-$G-x86-64-linux-gnu, about 64 MB)"
+    image=$(installed --admindir="$R/var/lib/dpkg" "$pkg") || fail "the image's build tools have no $pkg"
+    [ "${vm%cross[0-9]*}" = "$image" ] ||
+        fail "$pkg is $vm in the build VM but $image in the image: they must be the same version (sudo apt install --only-upgrade $pkg in the VM)"
+done
+
+# The image's own compiler's #include <...> folders, in its order: the VM's
+# cc1 and cc1plus search those instead of their own (-nostdinc, then the
+# same folders with -idirafter, which come after every -isystem of a command
+# line, exactly as built-in folders do). The x86-64 cross compiler's own
+# headers (libc6-dev-amd64-cross and the like) are older than the image's.
+incdirs() { # incdirs DRIVER LANGUAGE
+    mkosi-chroot sh -c "LC_ALL=C $T-$1-$G -x$2 -E -v - < /dev/null 2>&1 > /dev/null" |
+        sed -n '/^#include <\.\.\.> search starts here:$/,/^End of search list\.$/p' | sed '1d;$d;s/^ //'
+}
+C_DIRS=$(incdirs gcc c)
+CXX_DIRS=$(incdirs g++ c++)
+for d in $C_DIRS $CXX_DIRS; do
+    case "$d" in /*) [ -d "$R$d" ] || fail "the image's compiler searches $d, which isn't there" ;;
+                 *) fail "unexpected #include folder from the image's compiler: $d" ;; esac
+done
+[ -n "$C_DIRS" ] && [ -n "$CXX_DIRS" ] || fail "the image's compiler named no #include folders"
+idirafter() { for d in "$@"; do printf ' -idirafter %s' "$d"; done; }
+# shellcheck disable=SC2086 # one folder a word (checked above)
+C_ARGS="-nostdinc$(idirafter $C_DIRS)"
+# shellcheck disable=SC2086
+CXX_ARGS="-nostdinc$(idirafter $CXX_DIRS)"
+
+# The VM's programs, with the libraries they load and the VM's own loader,
+# in a folder of their own: the image's x86-64 libraries stay where they are
+# (where the VM's cross compiler keeps its own, its driver says)
+mkdir -p "$R$N/bin" "$R$N/lib"
+cross() { # cross DRIVER FILE: that file of the VM's cross compiler
+    f=$($T-$1-$G -print-prog-name="$2")
+    case "$f" in /*) [ -f "$f" ] && echo "$f" && return ;; esac
+    fail "the build VM's $T-$1-$G has no $2"
+}
+for tool in cc1 cc1plus; do
+    [ -f "$R$LIBEXEC/$tool" ] && [ ! -L "$R$LIBEXEC/$tool" ] || fail "the image has no $LIBEXEC/$tool"
+    cp -L "$(cross g++ $tool)" "$R$N/bin/$tool"
+done
+# (the LTO plugin is beside cc1)
+cp -L "$(dirname "$(cross gcc cc1)")/liblto_plugin.so" "$R$N/lib/liblto_plugin.so"
+for tool in as ld.bfd strip; do
+    [ -f "$R/usr/bin/$T-$tool" ] && [ ! -L "$R/usr/bin/$T-$tool" ] || fail "the image has no /usr/bin/$T-$tool"
+    cp -L "/usr/bin/$T-$tool" "$R$N/bin/$tool"
+done
+libs=$(for f in "$R$N"/bin/* "$R$N/lib/liblto_plugin.so"; do ldd "$f" || exit 1; done) ||
+    fail "can't list the libraries the VM's tools load"
+case "$libs" in *"not found"*) fail "the VM's tools miss a library: $(echo "$libs" | grep 'not found' | head -1)" ;; esac
+echo "$libs" | awk '$2 == "=>" && $3 ~ /^\// { print $1, $3 } $1 ~ /^\/.*ld-linux/ { print "ld-linux-aarch64.so.1", $1 }' |
+    sort -u | while read -r name path; do
+        cp -L "$path" "$R$N/lib/$name"
+    done
+[ -x "$R$N/lib/ld-linux-aarch64.so.1" ] || fail "the VM's loader wasn't found"
+RUN="$N/lib/ld-linux-aarch64.so.1 --library-path $N/lib"
+
+# Each swapped program keeps its place, with the image's own copy beside it as
+# NAME.x86: a small script (run by the image's own sh) starts the VM's copy,
+# or the image's when ZIRAH_EMULATED_TOOLS is set (check.py compares the two)
+# or for what the folders above don't fit (32-bit, -nostdinc of its own)
+swap() { # swap PATH SCRIPT-BODY
+    cp -p "$R$1" "$R$1.x86"
+    printf '#!/bin/sh\n# Made by mkosi.build for this build only: the build VM'"'"'s own %s in place\n# of the image'"'"'s (%s.x86). docs/design.md, "x86-64 compiled natively".\n[ -z "${ZIRAH_EMULATED_TOOLS:-}" ] || exec %s.x86 "$@"\n[ -z "${ZIRAH_NATIVE_TRACE:-}" ] || echo %s >> "$ZIRAH_NATIVE_TRACE"\n%s\n' \
+        "${1##*/}" "$1" "$1" "${1##*/}" "$2" > "$R$1.new"
+    chmod 755 "$R$1.new"
+    mv "$R$1.new" "$R$1"
+}
+for tool in cc1 cc1plus; do
+    if [ $tool = cc1 ]; then args=$C_ARGS; else args=$CXX_ARGS; fi
+    swap "$LIBEXEC/$tool" "case \" \$* \" in *\" -nostdinc\"*|*\" -m32 \"*|*\" -mx32 \"*|*\" -m16 \"*) exec $LIBEXEC/$tool.x86 \"\$@\" ;; esac
+exec $RUN $N/bin/$tool \"\$@\" $args"
+done
+swap /usr/bin/$T-as "exec $RUN $N/bin/as \"\$@\""
+swap /usr/bin/$T-strip "exec $RUN $N/bin/strip \"\$@\""
+# ld is handed the image's LTO plugin by the driver; it gets the VM's (no
+# object here is LTO, the plugin only looks)
+swap /usr/bin/$T-ld.bfd "for a; do shift; [ \"\$a\" = $LIBEXEC/liblto_plugin.so ] && a=$N/lib/liblto_plugin.so; set -- \"\$@\" \"\$a\"; done
+exec $RUN $N/bin/ld.bfd \"\$@\""
+# check.py ZIRAH_NATIVE_VERIFY=all: what the build makes is newer than this
+touch "$R$N/started"
+
+echo "Native tools: the build VM's own cc1, cc1plus, as, ld and strip ($(installed g++-$G-x86-64-linux-gnu), binutils $(installed binutils-x86-64-linux-gnu)) for the x86-64 image's"
+mkosi-chroot python3 /work/src/zirah/native-tools/check.py early

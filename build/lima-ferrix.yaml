@@ -25,8 +25,10 @@ provision:
       export DEBIAN_FRONTEND=noninteractive
       apt-get update
       # mkosi pulls in systemd-repart, systemd-ukify, systemd-boot-efi and friends.
-      # qemu-user-static lets this arm64 VM build x86_64 images.
-      apt-get install -y --no-install-recommends mkosi qemu-user-static uidmap rsync git
+      # qemu-user-static lets this arm64 VM build x86_64 images, and Debian's
+      # x86-64 cross compiler compiles their programs natively (mkosi/mkosi.build;
+      # it must be the same GCC and binutils version as the images').
+      apt-get install -y --no-install-recommends mkosi qemu-user-static uidmap rsync git g++-14-x86-64-linux-gnu
       # scripts/branding.sh renders the logo SVGs with these.
       apt-get install -y --no-install-recommends librsvg2-bin fonts-sora
       systemctl restart systemd-binfmt || true

@@ -45,7 +45,7 @@ scripts/run.sh arm64
 ```
 
 - arm64 images boot natively and quickly on Apple Silicon.
-- x86_64 images build through emulation and boot in an emulated PC, which is slower but works:
+- x86_64 images build in an emulated x86-64 build root (their programs compile natively with Debian's x86-64 cross compiler, docs/design.md, "x86-64 compiled natively") and boot in an emulated PC, which is slower but works:
 
 ```bash
 scripts/build.sh x86-64
