@@ -5,7 +5,14 @@
 # starts find the partition and keep it (systemd-repart makes nothing new).
 #
 # The USB stick: unencrypted, as /usr/lib/repart.d/50-root.conf has it. It
-# moves between computers, so nothing on it is locked to one.
+# moves between computers, so nothing on it is locked to one. The spare
+# system copy (B) only where there's room (repart.d/30-32, Priority=1): an
+# 8 GB stick has the data partition alone. A data partition gets 1 GiB at
+# least; one made smaller before that rule (Zirah 0.9.8 and older made it in
+# whatever was left) is kept as it is. A stick with no room even for that
+# (or a disk image never made bigger) can't start: the start-up screen says
+# so in plain words and stays (zirah.script, status zirah-stick-small),
+# instead of waiting for a data partition that never comes.
 #
 # A disk Install Zirah set up: encrypted (LUKS2), made here, at that
 # computer's first start, so its own security chip is enrolled. Install
@@ -63,19 +70,60 @@ PCRKEY=$USR/lib/systemd/tpm2-pcr-public-key.pem
 # PCR 7 as it is, and PCR 12 when nothing was added at start (zirah-disk-helper binds the same)
 PCRS=7+12:sha256=0000000000000000000000000000000000000000000000000000000000000000
 
+say() { plymouth --ping 2>/dev/null && plymouth update --status="$1" 2>/dev/null; return 0; }
+# 76: no disk to work on, 77: no partition table (systemd-repart.service takes both as fine)
+fine() { [ "$1" = 0 ] || [ "$1" = 76 ] || [ "$1" = 77 ]; }
+# Does a dry run with these definitions make the data partition? (A dry run
+# fails on a stick whose partition table still ends where the image did:
+# then it says no.)
+creates() {
+    systemd-repart --dry-run=yes --json=short "$@" 2>/dev/null \
+        | grep -o '{[^{}]*}' | grep '"zirah-data"' | grep -q '"activity":"create"'
+}
+
+# The stick (or a disk image) is too small for Zirah: no room for the data
+# partition beside Zirah itself. Nothing else can happen at this start, so
+# the start-up screen says so and keeps saying it (the screen may come up
+# later), until the computer is turned off. "8 GB": the sticks sold above
+# Zirah's 6 GB (the image's 4.9 GB and the data partition's 1 GiB).
+too_small() {
+    msg="This USB stick is too small for Zirah, which needs a stick of 8 GB or more. Hold the power button until this computer turns off, then write Zirah to a bigger stick with Zirah USB Maker."
+    echo "$msg" >&2
+    echo "$msg" > /dev/console 2>/dev/null
+    while :; do say zirah-stick-small; sleep 2; done
+}
+
 # Not marked: the stick (or any other unencrypted start). If the start-up
 # partition couldn't be read at all, whether to encrypt isn't known: an
 # existing data partition is kept, but none is made.
 if [ ! -e "$MARK" ]; then
-    if [ ! -e "$START/read" ] && systemd-repart --dry-run=yes --json=short 2>/dev/null \
-            | grep -o '{[^{}]*}' | grep '"zirah-data"' | grep -q '"activity":"create"'; then
+    if [ ! -e "$START/read" ] && creates; then
         echo "The start-up partition wasn't read, so it isn't known whether to encrypt the data partition; not making it" >&2
         exit 1
     fi
-    exec systemd-repart --dry-run=no
+    # systemd-repart's words go to the journal all the same; kept here too, to
+    # tell a stick that's too small from other failures
+    install -d -m 755 /run/zirah-repart
+    said=/run/zirah-repart/stick.log
+    systemd-repart --dry-run=no 2> "$said"
+    rc=$?
+    cat "$said" >&2
+    fine "$rc" && exit "$rc"
+    grep -q "Can't fit requested partitions" "$said" || exit "$rc"
+    # A data partition smaller than 50-root.conf's least: made before there
+    # was one. Kept as it was (systemd-repart refuses a partition below its
+    # SizeMinBytes=, so without it here)
+    kept=/run/zirah-repart/kept
+    install -d -m 755 "$kept"
+    sed '/^SizeMinBytes=/d' "$STD/50-root.conf" > "$kept/50-root.conf"
+    if systemd-repart --dry-run=yes --definitions="$kept" --definitions="$STD" > /dev/null 2>&1 \
+            && ! creates --definitions="$kept" --definitions="$STD"; then
+        echo "The data partition is smaller than 1 GiB (made by an older Zirah); kept as it is" >&2
+        exec systemd-repart --dry-run=no --definitions="$kept" --definitions="$STD"
+    fi
+    too_small
 fi
 
-say() { plymouth --ping 2>/dev/null && plymouth update --status="$1" 2>/dev/null; return 0; }
 # The screen may come up just after this starts: say it again every second
 # until the partition is made
 showing=""
@@ -86,8 +134,6 @@ show() {
 }
 hide() { [ -n "$showing" ] && kill "$showing" 2>/dev/null && wait "$showing" 2>/dev/null; showing=""; return 0; }
 done_() { hide; say zirah-disk-done; }
-# 76: no disk to work on, 77: no partition table (systemd-repart.service takes both as fine)
-fine() { [ "$1" = 0 ] || [ "$1" = 76 ] || [ "$1" = 77 ]; }
 
 chip=no-chip
 [ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null)" = 2 ] && [ -r "$PCRKEY" ] && chip=chip
