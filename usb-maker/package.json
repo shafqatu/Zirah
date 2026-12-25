@@ -1,7 +1,7 @@
 {
   "name": "zirah-usb-maker",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Zirah USB Maker: writes a Zirah image to a USB stick on Windows, macOS and Linux",
   "scripts": {
     "tauri": "tauri",
