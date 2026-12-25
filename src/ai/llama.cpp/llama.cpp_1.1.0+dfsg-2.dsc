@@ -5,7 +5,7 @@ Format: 3.0 (quilt)
 Source: llama.cpp
 Binary: llama.cpp, libllama1, libllama-dev, llama.cpp-tools, llama.cpp-tools-extra, llama.cpp-tools-conversion, llama.cpp-services, llama.cpp-examples, llama.cpp-tests, python3-gguf
 Architecture: any all
-Version: 1:1.0.0+dfsg-1
+Version: 1:1.1.0+dfsg-2
 Maintainer: Debian Deep Learning Team <debian-ai@lists.debian.org>
 Uploaders: Christian Kastner <ckk@debian.org>, Mathieu Baudier <mbaudier@argeo.org>,
 Homepage: https://github.com/ggml-org/llama.cpp/
@@ -14,7 +14,7 @@ Vcs-Browser: https://salsa.debian.org/deeplearning-team/llama.cpp
 Vcs-Git: https://salsa.debian.org/deeplearning-team/llama.cpp.git
 Testsuite: autopkgtest
 Testsuite-Triggers: ca-certificates, dpkg-dev, libggml1-backend-cuda, libggml1-backend-hip, libggml1-backend-vulkan, mesa-vulkan-drivers, nvidia-vulkan-icd, wget
-Build-Depends: dh-sequence-bash-completion, cmake, dh-python, dh-sequence-installsysusers, debhelper-compat (= 13), help2man, libssl-dev, libggml-dev (>= 1.0.0), pkgconf, po-debconf
+Build-Depends: dh-sequence-bash-completion, cmake, dh-python, dh-sequence-installsysusers, debhelper-compat (= 13), help2man, libssl-dev, libggml-dev (>= 1.1.1), pkgconf, po-debconf
 Build-Depends-Indep: dh-sequence-python3, python3-all, pybuild-plugin-pyproject, python3-poetry-core, python3-numpy, python3-tqdm, python3-yaml, python3-sentencepiece, python3-pytest
 Package-List:
  libllama-dev deb libdevel optional arch=any
@@ -28,28 +28,28 @@ Package-List:
  llama.cpp-tools-extra deb science optional arch=any
  python3-gguf deb python optional arch=all
 Checksums-Sha1:
- 0fad33efd113292c71ab6a30b927c1245a6c0ff8 8661300 llama.cpp_1.0.0+dfsg.orig.tar.xz
- df3ea6fcfeb85637008806c2e8572e7d8c8339d1 72284 llama.cpp_1.0.0+dfsg-1.debian.tar.xz
+ 3a1a208234f7120e497def811dc1cf1a5ec315c8 8684228 llama.cpp_1.1.0+dfsg.orig.tar.xz
+ 61a6fcd186a44499e0c215c1a0d20811e9c9a9be 73596 llama.cpp_1.1.0+dfsg-2.debian.tar.xz
 Checksums-Sha256:
- 100a15f3fc669cbefcceb24c4ea15fc83ff5854976aec9d4fa2837301589a6a1 8661300 llama.cpp_1.0.0+dfsg.orig.tar.xz
- ff52f24e364865ff22d2e0c87a927a8651bac97b3c11f1b19cedf948cd2d8774 72284 llama.cpp_1.0.0+dfsg-1.debian.tar.xz
+ 87cb77fd756841d039532370ff466dba10261c6968fccc00f2a8f037ee42c90e 8684228 llama.cpp_1.1.0+dfsg.orig.tar.xz
+ 6574c37f38b508ff3ebb146bb7382f794486816d17f9394489b006b0ead7b658 73596 llama.cpp_1.1.0+dfsg-2.debian.tar.xz
 Files:
- 403e6a092accfd1a5cbf72c0ccf76e54 8661300 llama.cpp_1.0.0+dfsg.orig.tar.xz
- 306c2eb7c859bee4af6e50f6136ffa57 72284 llama.cpp_1.0.0+dfsg-1.debian.tar.xz
+ caca7716318189f25357f144f642d3cf 8684228 llama.cpp_1.1.0+dfsg.orig.tar.xz
+ 3011d8821d289b3bdd8bba43582705ee 73596 llama.cpp_1.1.0+dfsg-2.debian.tar.xz
 
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEEQZ9+mkfDq5UZ8bCjOZU6N95Os2sFAmsEnREACgkQOZU6N95O
-s2sHNA//S2xMrG7q+v0AiYhc6ZMmSwCiDd8HrKCIX4zZYsk02RoIEN7nQJX37l9Q
-4FMkxnIdqigcq/n9eumwsa0ls/c82M0DJXAjEgubjAizKjC1CoLvNtknXh8ipzKe
-Y1nQRt/nxC47ff35GLttDG1qFZ0ht5LXZQa7N2qG3UwnkACf+NIrXGZab0Y6C2j8
-Fdt3PYAOtXwo6P9qgiFi9ch4rIGKSYyvSSmLgkJ5H1NCZ6OO4abKtMTvGoFnFyH6
-byS7p0Un5JjLHVaCf7BSo1Z/mq82ifX31DtBZMS0eaKBy5/Y64lIT77LZGy+IB3O
-SQLbAHxsYPW2PLMSYDo0rEDfUO615c/7UiwEGPyBE65ZaIAQUV5rTAD/pKOymv0T
-7u3es/x9nabkr7QE+NSNkr3fFxQeZF5dQ7G46Ewg9KtlG5CN6/KylikE770DJ0TK
-9kGLdNaympDVKMEEgsvQ1wgHhFN/tPayQgcGfQwutvigfLpPrNO7Rf0DcRur/ejg
-l32RC4Z+2RnJ3gUaMBcrH9Xd7w+xOEOxdov0oQuphjgjozDSwtG23qYIAokvT4R4
-PLahPf3xwMXUCACBmbrJWDUqTypP52Vc04e7jPsAgd8iCNtJkMmKqhkekiDi/4O8
-iT2FlRFekgklSyfJ+R6lbBbJnMXYrB9Piway8n8E3dPOElogJ9g=
-=ZDfD
+iQIzBAEBCgAdFiEEQZ9+mkfDq5UZ8bCjOZU6N95Os2sFAmsKxywACgkQOZU6N95O
+s2v2ChAAkaXrJN4XaQVsX7r9IoxhAqSoED5haZonqc/zOGDbMygPw6dQcFOFLDMc
+opGnetGsk5jS2suQDy/PqI9AXuwTsHzJw9MFo4MUVox18X2/DX6my4W1/5oKCXZS
+cri2fpqaZ+6P4KQQQxjHDevRVxqeOI6NuvvDn/tSEKWBgElZV4BzMe4Pry6tJDZJ
+phqdX8vvfc19vHikTry3fvE7yZ41tNNEA4810sV2mtvi+1ehOFopx1LNjq86QdbV
+row63Tb8P44Ze5JSY2ehF99cLOhI8nd0d+3b+pyJBM6BM8LiOGtRcqTRscZ2mYGq
+bafr6YUWZGc7c0givPmzIHrm8REPXMxhighcWbABNDdhmwjSWcnUEjytGTrWBLpO
+6Z5hU1tXvghz5lqZsZxmp9X+xxCwWcxm24gXnmFtKpIu1mwklYwGFW/QWKC0/jPx
+YmBjqsHcA0uc8NbUw+ZO2zEecXkzTF489gXJqLskZKjNsNQEvE0+id04wjS61LXO
+pXedhnHQQW/+q4Vryv07wstIoIrfUIo+4X681xyCTgSyElPw6OxdPjcVKsBI9elU
+xDsbizMLimgqgm/uwqqSI65UUWO15u7zff43q4Z38cm2H/rVKwzYNa+kpLV9fnpX
+vvwawMPOVDq29l3STLs0zeObkX5oKHXWAMCz131QKAvSRlp77XM=
+=bggi
 -----END PGP SIGNATURE-----

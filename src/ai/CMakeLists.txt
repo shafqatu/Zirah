@@ -7,7 +7,7 @@ include(GNUInstallDirs)
 find_package(Qt6 REQUIRED COMPONENTS Network)
 find_program(PATCH_EXE patch REQUIRED)   # used by llama.cpp/apply-debian.sh
 
-# ---- the engine: Debian's llama.cpp 1.0.0, against Debian's ggml (trixie-backports)
+# ---- the engine: Debian's llama.cpp 1.1.0, against Debian's ggml 1.1.1 (trixie-backports)
 set(LLAMA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp)
 set(LLAMA_LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR}/llama)
 # Its own compile runs beside the rest: one job per 2 GB of free memory, as
@@ -18,11 +18,11 @@ if(LLAMA_JOBS LESS 1)
     set(LLAMA_JOBS 1)
 endif()
 ExternalProject_Add(llama-cpp
-    URL ${LLAMA_DIR}/llama.cpp_1.0.0+dfsg.orig.tar.xz
-    URL_HASH SHA256=100a15f3fc669cbefcceb24c4ea15fc83ff5854976aec9d4fa2837301589a6a1
+    URL ${LLAMA_DIR}/llama.cpp_1.1.0+dfsg.orig.tar.xz
+    URL_HASH SHA256=87cb77fd756841d039532370ff466dba10261c6968fccc00f2a8f037ee42c90e
     DOWNLOAD_EXTRACT_TIMESTAMP OFF
     # Debian's packaging and its patches, in its order
-    PATCH_COMMAND ${CMAKE_COMMAND} -E env CMAKE=${CMAKE_COMMAND} sh ${LLAMA_DIR}/apply-debian.sh ${LLAMA_DIR}/llama.cpp_1.0.0+dfsg-1.debian.tar.xz
+    PATCH_COMMAND ${CMAKE_COMMAND} -E env CMAKE=${CMAKE_COMMAND} sh ${LLAMA_DIR}/apply-debian.sh ${LLAMA_DIR}/llama.cpp_1.1.0+dfsg-2.debian.tar.xz
     CMAKE_ARGS
         -DCMAKE_BUILD_TYPE=Release
         -DCMAKE_INSTALL_PREFIX=/usr
@@ -37,7 +37,7 @@ ExternalProject_Add(llama-cpp
         -DCMAKE_INSTALL_RPATH_USE_LINK_PATH=OFF
         -DLLAMA_USE_SYSTEM_GGML=ON
         -DLLAMA_BUILD_COMMIT=Debian
-        -DLLAMA_BUILD_NUMBER=12359
+        -DLLAMA_BUILD_NUMBER=12774
         -DLLAMA_BUILD_IS_DEV=OFF
         -DLLAMA_BUILD_TESTS=OFF
         -DLLAMA_BUILD_EXAMPLES=OFF

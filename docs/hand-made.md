@@ -36,7 +36,7 @@ How to use it:
 | Wine 0003: quiet owned popups (`WS_POPUP\|WS_THICKFRAME`, shown `SW_SHOWNOACTIVATE`) stay subsurfaces (Scintilla's completion list took the keys) | `mkosi/wine/patches/0003-…` | The same | |
 | Wine 0004: setupapi and `wineboot --update` leave unchanged libraries alone (each app's overlay copied about 1 GB) | `mkosi/wine/patches/0004-…`, `src/windows/main.cpp` | Zirah-specific: likely stays | |
 | Wine 0005: a new window starts at the screen's scale (fractional-scale-v1 arrives late; PuTTY's place) | `mkosi/wine/patches/0005-…` | A Wine release with the same fix | |
-| Wine 0006: Chromium, Electron and CEF browser processes get `--no-sandbox --in-process-gpu --disable-gpu`, as Proton does | `mkosi/wine/patches/0006-…` | Wine running those without help | |
+| Wine 0006: Chromium, Electron and CEF browser processes get `--no-sandbox --in-process-gpu --disable-gpu`, as Proton does | `mkosi/wine/patches/0006-…` | Wine running those without help | Its last hunk needs moving on newer Wine: 11.23's `init_startup_info` calls `load_global_options()` before `init_peb( params )`, and the block goes between `build_wargv` and that (checked 25 Dec 2026) |
 | Wine 0007: programs that weren't raised aren't told they are administrators (VS Code showed "[Administrator]") | `mkosi/wine/patches/0007-…` | Wine's own behaviour changing | |
 | Wine 0008: winewayland sends no empty composition when there is none (it deleted the selected text on focus change) | `mkosi/wine/patches/0008-…` | A Wine release with the same fix | |
 | xwayland-satellite 0.8.3: 0001 slower touchpad scrolling, bigger X Toolkit windows and SCREEN_RESOURCES, held keys let go when a window closes; 0002 ICCCM "Globally Active" input (`WM_TAKE_FOCUS`) for Java and Wine dialogs. Tests added to upstream's `src/server/tests.rs` | `mkosi/xwayland-satellite/patches/`, applied with `patch -F0` by `scripts/build-xwayland-satellite.sh` | A release with the same behaviour. 0002 is a real gap upstream; 0001 is partly taste | A patch that fails stops the build |
@@ -46,7 +46,7 @@ How to use it:
 
 | What | Where | Waiting for | Then |
 |---|---|---|---|
-| llama.cpp 1.0.0: Debian forky's own source package, unchanged, built against ggml 1.0 from trixie-backports | `src/ai/llama.cpp/`, `src/ai/CMakeLists.txt`; backports in `mkosi/mkosi.conf` and `mkosi/mkosi.sandbox/etc/apt/sources.list.d/zirah-backports.sources` | A llama.cpp package in Debian 13 or trixie-backports. `make debian-check` shows sid's version | Use the package, delete the folder. Drop the backports source and pin only when whisper.cpp no longer needs them |
+| llama.cpp 1.1.0: Debian forky's own source package (`1.1.0+dfsg-2`), unchanged, built against ggml 1.1.1 from trixie-backports. Newer ones wait for ggml: 1.1.1 needs ggml 1.2.0, 1.2.0 needs 1.3.0 (25 Dec 2026: trixie-backports has 1.1.1) | `src/ai/llama.cpp/`, `src/ai/CMakeLists.txt`; backports in `mkosi/mkosi.conf` and `mkosi/mkosi.sandbox/etc/apt/sources.list.d/zirah-backports.sources` | A llama.cpp package in Debian 13 or trixie-backports. `make debian-check` shows sid's version | Use the package, delete the folder. Drop the backports source and pin only when whisper.cpp no longer needs them |
 | whisper.cpp 1.9.5: the same, from Debian forky | `src/captions/whisper.cpp/`, `src/captions/CMakeLists.txt` | A whisper.cpp package in Debian 13 or trixie-backports (watched by `make debian-check` since 0.9.8) | The same. Open holes looked at on 24 Dec 2026 (none fixed upstream): CVE-2026-150756 needs a negative `offset_ms` or `whisper_full_parallel` (the engine uses neither); CVE-2026-17513 and CVE-2026-10298 need a crafted model (models are fetched by size and SHA-256 into a folder only the fetcher writes); CVE-2025-14569 is in the examples (not built); CVE-2026-17512 reads past sound under 201 samples, so `engine.cpp` skips windows under 0.1 s. Look again when moving to a newer whisper.cpp |
 | libopenconnect's header, copied from Debian's openconnect 9.12 (LGPL-2.1) for `dlopen` | `src/securityd/vpnrun/openconnect.h`, `gateway.cpp` | Nothing upstream. It could use `libopenconnect-dev` at build time instead | — |
 | Protocol files from wlroots: wlr-data-control, virtual-keyboard, wlr-layer-shell | `src/shell/protocols/`, `src/greeter/protocols/` | Debian's wlroots or wayland-protocols packages shipping them | Point CMake at the installed files |
@@ -78,14 +78,14 @@ before downloading.
 | What | Version and where | Why not Debian's | Watched |
 |---|---|---|---|
 | Wine | 11.16, `mkosi/wine/sources.sh` (`WINE_VERSION`, `WINE_SHA256`); package `11.16-0zirah7` | One Wine 11 for both chips with one set of patches (WoW64: no 32-bit Linux libraries), hidden in `/usr/lib/zirah/windows` (docs/design.md, Windows apps) | yes |
-| rclone | 1.76.0, `scripts/build-rclone.sh` | Debian 13 has 1.60.1; 1.76 needs Go ≥ 1.26 (`golang-1.27-go` from trixie-backports) | yes |
+| rclone | 1.76.1, `scripts/build-rclone.sh` | Debian 13 has 1.60.1; 1.76 needs Go ≥ 1.26 (`golang-1.27-go` from trixie-backports) | yes |
 | Rosenpass | 0.2.3, `scripts/build-rosenpass.sh` | No Debian package; needs Rust 1.88 (rustc and cargo from trixie-backports) | yes |
 | xwayland-satellite | 0.8.3, commit `b83eab90…`, `scripts/build-xwayland-satellite.sh` | No Debian package | yes |
 | Tailscale | 1.106.6, `mkosi/addons/tailscale/addon.conf` and `…/sealed/…/addons/tailscale.conf` (`Driver=`) | Can't be built with Debian 13's Go; Tailscale's own repository | yes |
-| llama.cpp | 1.0.0+dfsg-1 (section 2) | Not in Debian 13 | yes (sid) |
+| llama.cpp | 1.1.0+dfsg-2 (section 2) | Not in Debian 13; newer ones need a ggml newer than trixie-backports' 1.1.1 | yes (sid) |
 | whisper.cpp | 1.9.5+dfsg-1 (section 2) | Not in Debian 13 | yes (sid), since 0.9.8 |
 | libpiper | 1.9.2 (section 2), `PIPER_VERSION` in `src/readaloud/CMakeLists.txt` | Not in Debian | yes (GitHub releases of OHF-Voice/piper1-gpl), since 0.9.8 |
-| Hangover (ARM's Wine) | tag `hangover-11.16`, its Wine `3ea3a149…`, FEX `fa556167…`, Box64 `2f130fab…` (no checksum), `mkosi/wine/sources.sh` | Not in Debian | no: look at Hangover's releases with each Wine move |
+| Hangover (ARM's Wine) | tag `hangover-11.16`, its Wine `3ea3a149…`, FEX `fa556167…`, Box64 `2f130fab…` (no checksum), `mkosi/wine/sources.sh` | Not in Debian | no: look at Hangover's releases with each Wine move. 25 Dec 2026: none between 11.16 and 12.0-rc3 (20 Dec), so both chips stay on Wine 11.16 until a Hangover 12.0; 11.23 had none of the patches' fixes and asked for the same Mono and Gecko |
 | llvm-mingw | 20260826, and bylaws' 20240929, `mkosi/wine/sources.sh` | Needed to build Wine's PE parts | no |
 | Wine Mono 11.3.0, Wine Gecko 2.47.4 | `mkosi/wine/sources.sh` | WineHQ's builds | no: move them with Wine |
 | Rocky Linux 9 image | `9.9-20261112.0`, `scripts/build-xwayland-satellite.sh` (`ROCKY_SHA_*`) | For the el9 build of xwayland-satellite | no |
