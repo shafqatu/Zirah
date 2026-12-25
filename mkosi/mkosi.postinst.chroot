@@ -301,6 +301,20 @@ if [ -e /usr/libexec/zirah/zirah-read-play ]; then
     chmod 2755 /usr/libexec/zirah/zirah-read-play
 fi
 
+# Fewer programs with raised rights (0.9.8, scripts/release-audit): Debian
+# installs these setuid root for setups Zirah doesn't have. Zirah runs
+# ntfs-3g and mount.cifs only from its own root helpers (src/admin), pppd only
+# from the network service (root), and has no host-based ssh login, which is
+# all ssh-keysign is for. Without the bit, a fault in any of them no longer
+# gives root to whoever runs it. dpkg-statoverride keeps the mode through
+# package updates (in development images).
+for plain in /usr/bin/ntfs-3g /usr/sbin/mount.cifs /usr/sbin/pppd /usr/lib/openssh/ssh-keysign; do
+    [ -e "$plain" ] || continue
+    group=$(stat -c %G "$plain")
+    dpkg-statoverride --quiet --remove "$plain" 2>/dev/null || true
+    dpkg-statoverride --update --add root "$group" 0755 "$plain"
+done
+
 # Cameras at the Strict level (src/securityd/camerastrict.h): the camera devices
 # belong to zirah-camera then, and only the system-started zirah-pipewire@UID and
 # zirah-wireplumber@UID services run with it (as their primary group). No setgid
