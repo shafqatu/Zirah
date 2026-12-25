@@ -61,12 +61,11 @@ inline Files pageFiles(const QJsonObject &info, const std::function<bool(double)
         QJsonObject f{{"path", path}, {"bytes", bytes}, {"quant", quantOf(base)}};
         const QRegularExpressionMatch split = splitPart.match(base);
         // (whyKey: what it is in a word, for the window's own words; why: the same in English)
-        static const QRegularExpression helper(QStringLiteral("^dflash[-_.]|(^|[-_.])draft([-_.]|$)"), QRegularExpression::CaseInsensitiveOption);
         static const QRegularExpression imatrix(QStringLiteral("(^|[-_.])imatrix([-_.]|$)"), QRegularExpression::CaseInsensitiveOption);
         if (base.contains(QLatin1String("mmproj"), Qt::CaseInsensitive)) {
             f.insert(QStringLiteral("why"), QStringLiteral("The picture-reading part of another model"));
             f.insert(QStringLiteral("whyKey"), QStringLiteral("picture"));
-        } else if (helper.match(base).hasMatch()) {
+        } else if (gguf::helperName(base)) {
             // A draft that makes another model answer quicker (0.9.8: Muse-Glimmer's
             // page has a dflash- one beside the model), not a model to talk to
             f.insert(QStringLiteral("why"), QStringLiteral("A helper that makes another model quicker, not a model of its own"));

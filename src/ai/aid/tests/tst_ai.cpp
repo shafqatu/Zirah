@@ -25,7 +25,7 @@ struct Writer {
         for (int i = 0; i < n; ++i) num<quint32>(0x3f000000);   // 0.5f
     }
 };
-QByteArray model(const QByteArray &arch, const QByteArray &tmpl, int keysExtra = 0, bool shaped = true)
+QByteArray model(const QByteArray &arch, const QByteArray &tmpl, int keysExtra = 0, bool shaped = true, const QByteArray &name = "Tiny Chat 1B Instruct")
 {
     Writer w;
     w.b = "GGUF";
@@ -33,7 +33,7 @@ QByteArray model(const QByteArray &arch, const QByteArray &tmpl, int keysExtra =
     w.num<quint64>(0);                // tensors
     w.num<quint64>(quint64(7 + keysExtra + (shaped ? 2 : 0)));
     w.kvString("general.architecture", arch);
-    w.kvString("general.name", "Tiny Chat 1B Instruct");
+    w.kvString("general.name", name);
     w.kvString("general.size_label", "1B");
     w.kvStrings("tokenizer.ggml.tokens", {"<s>", "</s>", "hello", "world"});
     w.kvFloats("tokenizer.ggml.scores", 4);
@@ -111,6 +111,18 @@ private slots:
         QVERIFY(!gguf::refusal(readOf(model("llama", "x", 1))).isEmpty());      // in three files
         QVERIFY(!gguf::refusal(readOf(model("llama", "x", 0, false))).isEmpty()); // no size or layers: llama.cpp can't load it
         QVERIFY(!gguf::refusal(readOf(QByteArray("PK\x03\x04 not a model"))).isEmpty());
+    }
+    void refusesHelpers()
+    {
+        // A drafter has its model's chat format and shape: only its name tells
+        const gguf::Info d = readOf(model("muse-glimmer", "x", 0, true, "Muse Glimmer 1.5 30B DFlash2 drafter"));
+        QVERIFY(d.ok);
+        QCOMPARE(gguf::refusal(d), gguf::kHelper);
+        QVERIFY(gguf::helperName(QStringLiteral("dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf")));
+        QVERIFY(gguf::helperName(QStringLiteral("Qwen3-8B-draft-Q4_K_M.gguf")));
+        QVERIFY(!gguf::helperName(QStringLiteral("Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf")));
+        QVERIFY(!gguf::helperName(QStringLiteral("Draftsman 7B Instruct")));
+        QVERIFY(!gguf::helperName(QStringLiteral("Tiny Chat 1B Instruct")));
     }
     void refusesDamagedFiles()
     {

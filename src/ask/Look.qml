@@ -51,6 +51,13 @@ QtObject {
     readonly property color cardBorder: mono ? ink : (dark ? Qt.rgba(1, 1, 1, 0.10) : (unix ? "#5E6373" : (gray ? "#888888" : rgba("#0F172A", 0.09))))
     readonly property color track: mono ? paper : (dark ? Qt.rgba(1, 1, 1, 0.12) : (unix ? "#9EA3B2" : (gray ? "#CCCCCC" : rgba("#0F172A", 0.08))))
     readonly property color dashed: mono ? ink : (dark ? Qt.rgba(1, 1, 1, 0.22) : rgba("#0F172A", 0.22))
+    // The professor's code (0.9.8): its words in colours on the quote's wash;
+    // Mono's one colour has its keywords in bold. Comments are slanted (codecolours.h)
+    readonly property var code: mono ? ({ keyword: ink, string: ink, comment: muted, number: ink, type: ink, func: ink, bold: true })
+        : dark ? ({ keyword: "#D8B4FE", string: "#86EFAC", comment: muted, number: "#FDBA74", type: "#67E8F9", func: "#93C5FD", bold: false })
+        : unix ? ({ keyword: "#5B21B6", string: "#14532D", comment: muted, number: "#9A3412", type: "#155E75", func: "#1E3A8A", bold: false })
+        : gray ? ({ keyword: "#5B1FA0", string: "#166534", comment: muted, number: "#9A3412", type: "#155E75", func: "#1E40AF", bold: false })
+        : ({ keyword: "#7E22CE", string: "#15803D", comment: muted, number: "#C2410C", type: "#0E7490", func: "#1D4ED8", bold: false })
     readonly property color quote: mono ? paper : (dark ? Qt.rgba(1, 1, 1, 0.06) : (unix ? "#C3C7D2" : (gray ? "#EEEEEE" : rgba("#0F172A", 0.05))))
     readonly property color hover: c.hover
     readonly property color accent: mono ? ink : (unix && !dark ? Qt.darker(c.accent, 1.5) : c.accent)

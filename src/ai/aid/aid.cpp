@@ -1069,10 +1069,15 @@ void AiService::pollStart()
     const QString st = unitProperty(m_engineUnit, QStringLiteral("org.freedesktop.systemd1.Unit"), QStringLiteral("ActiveState")).toString();
     if (st == QLatin1String("failed") || (st == QLatin1String("inactive") && m_startClock.elapsed() > 3000)) {
         const QString result = unitProperty(m_engineUnit, QStringLiteral("org.freedesktop.systemd1.Service"), QStringLiteral("Result")).toString();
-        // One the person added: most likely its file, or a kind of model this engine doesn't know yet
+        // One the person added: most likely its file, or a kind of model this engine
+        // doesn't know yet; or a helper added before 0.9.8 refused them
         const QString inUse = m_state.value(QLatin1String("model")).toString();
+        const QJsonObject used = model(inUse);
         startEnded(false, result == QLatin1String("oom-kill")
                               ? kOutOfMemory
+                          : isOwn(inUse) && (gguf::helperName(used.value(QLatin1String("name")).toString()) || gguf::helperName(used.value(QLatin1String("from")).toString()))
+                              ? QStringLiteral("%1 is a helper that makes another model quicker, not a model of its own. Remove it in Control Panel › Professor, and add the model it belongs to or choose another.")
+                                    .arg(used.value(QLatin1String("name")).toString())
                           : isOwn(inUse)
                               ? QStringLiteral("%1 didn’t load: its file may be damaged, or be a kind of model Zirah’s engine doesn’t know yet. Choose another in the Models menu.")
                                     .arg(model(inUse).value(QLatin1String("name")).toString())
@@ -3673,6 +3678,7 @@ void AiService::AddFile(const QDBusUnixFileDescriptor &file, const QString &name
         const gguf::Info info = gguf::read(probe, bytes);
         probe.close();
         if (const QString why = gguf::refusal(info); !why.isEmpty()) return why;
+        if (gguf::helperName(QFileInfo(name).fileName())) return gguf::kHelper;
         const double need = gguf::needGB(bytes);
         if (!fits(QJsonObject{{"needGB", need}}, hardware()))
             return QStringLiteral("It needs about %1 GB of memory, more than this computer can give a model.").arg(need);

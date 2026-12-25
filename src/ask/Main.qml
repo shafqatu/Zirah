@@ -647,6 +647,7 @@ Window {
             else if (step === "settings") { if (first) win.openChat(first); win.settingsOpen = true }
             else if (step === "addmodel" || step === "addcopies") { addModel.open(); demoLater.restart() }
             else if (step === "menu") { if (first) win.openChat(first); demoLater.restart() }
+            else if (step === "code" || step === "codemenu") { if (first) win.openChat(first) }
         }
     }
     Timer {
