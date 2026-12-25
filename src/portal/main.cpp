@@ -58,6 +58,8 @@ int main(int argc, char *argv[])
         std::fprintf(stderr, "The desktop isn't there any more.\n");
         return zirah::kDesktopGoneExit;
     }
+    // and leaving cleanly, not as a failure, when it goes while this runs (log-out)
+    zirah::endCleanlyWhenTheDesktopGoes();
     // Before the application object: Qt's Wayland windows go on the layer shell.
     if (wayland) LayerShellQt::Shell::useLayerShell();
     zirah::prepareRendering();

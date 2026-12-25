@@ -15,6 +15,9 @@ BusName=org.freedesktop.impl.portal.desktop.zirahapps
 ExecStart=@PORTAL_APPS_EXE@
 Restart=on-failure
 RestartSec=2
-# 3: the desktop it was started for has gone (src/common/desktopgone.h): no new try
+# 3: the desktop it was started for has gone (src/common/desktopgone.h), at
+# log-out above all: a clean stop ("inactive", not "failed") and no new try; the
+# next sign-in's first question starts it again
+SuccessExitStatus=3
 RestartPreventExitStatus=3
 Slice=session.slice

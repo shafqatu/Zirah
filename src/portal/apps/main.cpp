@@ -50,6 +50,8 @@ int main(int argc, char *argv[])
         std::fprintf(stderr, "The desktop isn't there any more.\n");
         return zirah::kDesktopGoneExit;
     }
+    // and leaving cleanly, not as a failure, when it goes while this runs (log-out)
+    zirah::endCleanlyWhenTheDesktopGoes();
     zirah::prepareRendering();
 
     QGuiApplication app(argc, argv);
