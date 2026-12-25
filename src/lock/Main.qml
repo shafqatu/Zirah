@@ -20,6 +20,57 @@ Window {
     property string menu: ""              // "", "restart", "power", "a11y", "lend"
     property bool keysShown: false        // the lock screen's own keyboard
     readonly property real textScale: largeText ? 1.12 : 1
+    // Small screens in points (a 1440 × 900 screen at 200 % is 720 × 450): in
+    // 0.9.8 the card covered the clock there, and the corner buttons the card.
+    // fit is 1 on a screen 760 points tall or more and 0 at 450; the clock,
+    // the picture, the room between and the edges' margins shrink with it.
+    readonly property real fit: Math.max(0, Math.min(1, (height - 450) / 310))
+    function sized(small, big) { return Math.round(small + (big - small) * fit) }
+    readonly property real edge: sized(18, 40)    // from the screen's left and right
+    // Where the card may reach down to: above the corner buttons, and the build,
+    // when they're under it (a narrow screen), else the screen's foot
+    function footFor(cardWidth) {
+        const l = (width - cardWidth) / 2 - 8, r = (width + cardWidth) / 2 + 8
+        let foot = height - 12
+        if (corner.visible && corner.x < r) foot = Math.min(foot, corner.y - sized(10, 16))
+        if (buildChip.visible && buildChip.x + buildChip.width > l) foot = Math.min(foot, buildChip.y - sized(10, 16))
+        return foot
+    }
+    // A card between `top` (under the clock) and `foot` (above the corner
+    // buttons or the keyboard): one taller than that room is drawn smaller,
+    // down to 70 %, before it would cover the clock or go under the buttons
+    function shrink(h, top, foot) { return Math.max(0.7, Math.min(1, (foot - top) / Math.max(1, h))) }
+    // and its place there, a little below the middle when there's room; short of
+    // room the buttons and the keyboard stay clear, or with `keepTop` what's above
+    function place(h, s, top, foot, keepTop) {
+        const seen = h * s, middle = (height - seen) / 2 + sized(20, 40)
+        return keepTop ? Math.max(top, Math.min(middle, foot - seen))
+                       : Math.max(8, Math.min(Math.max(top, middle), foot - seen))
+    }
+    // How many notifications came while locked, and from phones (counts only):
+    // under the date, one under the other, or on a short screen beside "Locked"
+    readonly property var counts: {
+        const out = []
+        if (Lock.notifications > 0) out.push(Lock.notifications === 1 ? qsTr("1 notification") : qsTr("%1 notifications").arg(Lock.notifications))
+        // From phones (Zirah Phone): a count per phone, the text hidden
+        for (const p of Lock.phoneCounts) out.push(qsTr("%1 from %2 · text hidden").arg(p.count).arg(p.phone))
+        return out
+    }
+    readonly property bool countsBeside: fit < 0.6
+    Component {
+        id: countChip
+        Rectangle {
+            required property string modelData
+            width: countText.implicitWidth + 22; height: win.sized(22, 24); radius: height / 2
+            color: win.chip; border.width: 1; border.color: win.rule
+            Text {
+                id: countText
+                anchors.centerIn: parent
+                text: parent.modelData
+                color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
+            }
+        }
+    }
 
     // Morning steel (10 Dec 2026, the person's pick of four light looks):
     // white light on brushed steel, dark steel ink, a steel-blue accent
@@ -352,63 +403,44 @@ Window {
     Column {
         id: topInfo
         visible: win.lendMode !== "timeup"
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 44 }
-        spacing: 6
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: win.sized(12, 44) }
+        spacing: win.sized(3, 6)
         scale: win.textScale; transformOrigin: Item.Top
-        // A borrower's own lock: the Lent tag, as on their top bar
-        LentTag {
+        Row {
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: win.lendMode === "borrower"
-            text: win.lentTag(Lend.minutesLeft)
-        }
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: win.lendMode !== "borrower"
-            width: lockedRow.implicitWidth + 22; height: 26; radius: 13
-            color: win.chip; border.width: 1; border.color: win.rule
-            Row {
-                id: lockedRow
-                anchors.centerIn: parent; spacing: 6
-                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2; path: win.lockPath; color: win.inkMuted }
-                Text { text: qsTr("Locked"); color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12) }
+            spacing: 6
+            // A borrower's own lock: the Lent tag, as on their top bar
+            LentTag {
+                visible: win.lendMode === "borrower"
+                text: win.lentTag(Lend.minutesLeft)
             }
-        }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Lock.timeText; color: win.ink; font.family: win.displayFont; font.pixelSize: Theme.fs(76); font.weight: Font.Medium; font.letterSpacing: -1 }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Lock.dateText; color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(18) }
-        // How many notifications came while locked: a count only
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: Lock.notifications > 0
-            width: noteText.implicitWidth + 22; height: 24; radius: 12
-            color: win.chip; border.width: 1; border.color: win.rule
-            Text {
-                id: noteText
-                anchors.centerIn: parent
-                text: Lock.notifications === 1 ? qsTr("1 notification") : qsTr("%1 notifications").arg(Lock.notifications)
-                color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
-            }
-        }
-        // From phones (Zirah Phone): a count per phone, the text hidden
-        Repeater {
-            model: Lock.phoneCounts
-            delegate: Rectangle {
-                required property var modelData
-                anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
-                width: phoneText.implicitWidth + 22; height: 24; radius: 12
+            Rectangle {
+                visible: win.lendMode !== "borrower"
+                width: lockedRow.implicitWidth + 22; height: win.sized(22, 26); radius: height / 2
                 color: win.chip; border.width: 1; border.color: win.rule
-                Text {
-                    id: phoneText
-                    anchors.centerIn: parent
-                    text: qsTr("%1 from %2 · text hidden").arg(modelData.count).arg(modelData.phone)
-                    color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
+                Row {
+                    id: lockedRow
+                    anchors.centerIn: parent; spacing: 6
+                    PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2; path: win.lockPath; color: win.inkMuted }
+                    Text { text: qsTr("Locked"); color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12) }
                 }
             }
+            Repeater { model: win.countsBeside ? win.counts : []; delegate: countChip }
+        }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Lock.timeText; color: win.ink; font.family: win.displayFont; font.pixelSize: Theme.fs(win.sized(44, 76)); font.weight: Font.Medium; font.letterSpacing: -1 }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Lock.dateText; color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(win.sized(14, 18)) }
+        Grid {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: !win.countsBeside && win.counts.length > 0
+            columns: 1; spacing: 6
+            horizontalItemAlignment: Grid.AlignHCenter
+            Repeater { model: win.countsBeside ? [] : win.counts; delegate: countChip }
         }
     }
 
     // ---- top right: battery, network, keyboard ----------------------------------------
     Row {
-        anchors { right: parent.right; rightMargin: 40; top: parent.top; topMargin: 40 }
+        anchors { right: parent.right; rightMargin: win.edge; top: parent.top; topMargin: win.sized(16, 40) }
         spacing: 12
         Text { visible: Lock.battery.present === true; text: Say.digits((Lock.battery.percent || 0) + "%"); color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(13) }
         Text { text: Lock.network.up ? qsTr("Online") : qsTr("Offline"); color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(13) }
@@ -504,13 +536,20 @@ Window {
     Rectangle {
         id: card
         visible: win.primary && (win.lendMode === "" || win.lendMode === "borrower")
-        anchors.centerIn: parent
-        // Below a ringing alarm's card, however tall the counts above it are
-        // and above the screen keyboard, so the password's dots stay in sight
-        anchors.verticalCenterOffset: Math.min(40 + (alarmCard.visible ? Math.max(0, alarmCard.y + alarmCard.height + 20 - (win.height - height) / 2 - 40) : 0),
-                                               lockKeys.visible ? lockKeys.y - 16 - height / 2 - win.height / 2 : 100000)
+        anchors.horizontalCenter: parent.horizontalCenter
+        // A little below the middle; under the clock and the date, and a ringing
+        // alarm's card, however tall the counts above them are; above the corner
+        // buttons where they reach under it, and above the screen keyboard, so the
+        // password's dots stay in sight. Short of room, it's drawn smaller; short
+        // of room still, the alarm's card stays clear, else the buttons and the keyboard do.
+        readonly property real highest: Math.max(topInfo.y + topInfo.height * topInfo.scale + win.sized(10, 20),
+                                                 alarmCard.visible ? alarmCard.y + alarmCard.height + 20 : 0)
+        readonly property real lowest: lockKeys.visible ? lockKeys.y - 16 : win.footFor(width)
+        scale: win.shrink(height, highest, lowest); transformOrigin: Item.Top
+        y: win.place(height, scale, highest, lowest, alarmCard.visible)
         width: 340 * win.textScale
-        height: cardColumn.implicitHeight + 48
+        height: cardColumn.implicitHeight + 2 * pad
+        readonly property real pad: win.sized(14, 24)
         radius: 16
         gradient: Gradient {
             GradientStop { position: 0; color: "#FFFFFF" }
@@ -522,9 +561,9 @@ Window {
 
         Column {
             id: cardColumn
-            x: 24; y: 24
-            width: parent.width - 48
-            spacing: 12
+            x: card.pad; y: card.pad
+            width: parent.width - 2 * card.pad
+            spacing: win.sized(7, 12)
 
             // Lend it safely: the switch to the borrower didn't come through (the shell's words)
             Row {
@@ -547,66 +586,71 @@ Window {
             // The picture, the finger's ring around it, and its badge
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 104; height: 104
-                Rectangle {
+                width: win.sized(54, 104); height: width
+                Item {
                     anchors.centerIn: parent
-                    width: 104; height: 104; radius: 52
-                    color: "transparent"
-                    visible: win.fingerOn
-                    border.width: 2; border.color: win.fingerInk
-                    SequentialAnimation on opacity {
-                        running: Lock.finger === "waiting"
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.35; duration: Theme.durBreath; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0.9; duration: Theme.durBreath; easing.type: Easing.InOutSine }
-                    }
-                }
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 84; height: 84; radius: 42
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: win.accentLight }
-                        GradientStop { position: 0.55; color: "#285484" }
-                        GradientStop { position: 1; color: win.accentDark }
+                    width: 104; height: 104
+                    scale: parent.width / 104
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 104; height: 104; radius: 52
+                        color: "transparent"
+                        visible: win.fingerOn
+                        border.width: 2; border.color: win.fingerInk
+                        SequentialAnimation on opacity {
+                            running: Lock.finger === "waiting"
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 0.35; duration: Theme.durBreath; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 0.9; duration: Theme.durBreath; easing.type: Easing.InOutSine }
+                        }
                     }
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 76; height: 76; radius: 38
+                        width: 84; height: 84; radius: 42
                         gradient: Gradient {
-                            GradientStop { position: 0; color: "#EEF2F7" }
-                            GradientStop { position: 1; color: "#D7E0EB" }
+                            GradientStop { position: 0; color: win.accentLight }
+                            GradientStop { position: 0.55; color: "#285484" }
+                            GradientStop { position: 1; color: win.accentDark }
                         }
-                        Text {
+                        Rectangle {
                             anchors.centerIn: parent
-                            visible: !Lock.picture
-                            text: (Lock.fullName || "?").split(" ").filter(w => w).slice(0, 2).map(w => w[0].toUpperCase()).join("")
-                            color: win.ink; font.family: win.t.font; font.pixelSize: Theme.fs(28); font.weight: Font.DemiBold
+                            width: 76; height: 76; radius: 38
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: "#EEF2F7" }
+                                GradientStop { position: 1; color: "#D7E0EB" }
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                visible: !Lock.picture
+                                text: (Lock.fullName || "?").split(" ").filter(w => w).slice(0, 2).map(w => w[0].toUpperCase()).join("")
+                                color: win.ink; font.family: win.t.font; font.pixelSize: Theme.fs(28); font.weight: Font.DemiBold
+                            }
+                            Image { anchors.fill: parent; visible: !!Lock.picture; source: Lock.picture || ""; sourceSize: Qt.size(152, 152); smooth: true }
                         }
-                        Image { anchors.fill: parent; visible: !!Lock.picture; source: Lock.picture || ""; sourceSize: Qt.size(152, 152); smooth: true }
                     }
-                }
-                Rectangle {
-                    visible: win.fingerOn || (win.lendMode === "" && Lock.fingerNote !== "")
-                    x: 72; y: 72
-                    width: 28; height: 28; radius: 14
-                    color: win.fingerOn ? win.fingerInk : "#E6ECF3"
-                    border.width: 2; border.color: "#FFFFFF"
-                    PathIcon {
-                        anchors.centerIn: parent; size: 16; lineWidth: 2
-                        path: win.fingerOn ? win.fingerPath : win.lockPath
-                        color: win.fingerOn ? win.accentInk : win.inkMuted
+                    Rectangle {
+                        visible: win.fingerOn || (win.lendMode === "" && Lock.fingerNote !== "")
+                        x: 72; y: 72
+                        width: 28; height: 28; radius: 14
+                        color: win.fingerOn ? win.fingerInk : "#E6ECF3"
+                        border.width: 2; border.color: "#FFFFFF"
+                        PathIcon {
+                            anchors.centerIn: parent; size: 16; lineWidth: 2
+                            path: win.fingerOn ? win.fingerPath : win.lockPath
+                            color: win.fingerOn ? win.accentInk : win.inkMuted
+                        }
                     }
                 }
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Lock.fullName
-                color: win.ink; font.family: win.t.font; font.pixelSize: Theme.fs(18); font.weight: Font.DemiBold
+                color: win.ink; font.family: win.t.font; font.pixelSize: Theme.fs(win.sized(16, 18)); font.weight: Font.DemiBold
             }
 
             Rectangle {
                 id: field
-                width: parent.width; height: 42
+                width: parent.width; height: win.sized(36, 42)
                 radius: 9
                 color: "#FFFFFF"
                 border.width: 1; border.color: win.accent
@@ -639,7 +683,7 @@ Window {
             }
 
             Rectangle {
-                width: parent.width; height: 42
+                width: parent.width; height: win.sized(36, 42)
                 radius: 9
                 border.width: 1; border.color: win.accentDark
                 opacity: password.enabled ? 1 : 0.6
@@ -713,15 +757,16 @@ Window {
     Rectangle {
         id: lendCard
         visible: win.primary && win.lendMode === "takeback"
-        anchors.centerIn: parent
-        // Under the clock and the date (and an alarm), above the screen keyboard;
-        // when the more-time choices make it tall, it keeps clear of the date while there's room
-        readonly property real below: Math.max(topInfo.y + topInfo.height * topInfo.scale + 20, alarmCard.visible ? alarmCard.y + alarmCard.height + 20 : 0)
-        anchors.verticalCenterOffset: Math.min(Math.max(40, below - (win.height - height) / 2),
-                                               (win.height - 84 - height) - (win.height - height) / 2,
-                                               lockKeys.visible ? lockKeys.y - 16 - height / 2 - win.height / 2 : 100000)
+        anchors.horizontalCenter: parent.horizontalCenter
+        // Under the clock and the date (and an alarm), above the corner buttons and
+        // the screen keyboard; when the more-time choices make it tall, or the
+        // screen is short, it's drawn smaller before it covers the date
+        readonly property real below: Math.max(topInfo.y + topInfo.height * topInfo.scale + win.sized(10, 20), alarmCard.visible ? alarmCard.y + alarmCard.height + 20 : 0)
+        readonly property real above: lockKeys.visible ? lockKeys.y - 16 : win.footFor(width)
+        scale: win.shrink(height, below, above); transformOrigin: Item.Top
+        y: win.place(height, scale, below, above, false)
         width: 380 * win.textScale
-        height: lendColumn.implicitHeight + 44
+        height: lendColumn.implicitHeight + 2 * lendColumn.y
         radius: 16
         gradient: Gradient {
             GradientStop { position: 0; color: "#FFFFFF" }
@@ -731,9 +776,9 @@ Window {
         MouseArea { anchors.fill: parent }
         Column {
             id: lendColumn
-            x: 24; y: 22
+            x: 24; y: win.sized(16, 22)
             width: parent.width - 48
-            spacing: 12
+            spacing: win.sized(8, 12)
             Rectangle {
                 visible: Lend.name !== ""
                 width: parent.width; height: bannerRow.implicitHeight + 20
@@ -761,7 +806,7 @@ Window {
                 }
             }
             // (the more-time choices need the room on a short screen: the name stays)
-            SteelAvatar { visible: !win.moreOpen || win.height >= 900; anchors.horizontalCenter: parent.horizontalCenter; size: 72; name: Lock.fullName; picture: Lock.picture }
+            SteelAvatar { visible: !win.moreOpen || win.height >= 900; anchors.horizontalCenter: parent.horizontalCenter; size: win.sized(52, 72); name: Lock.fullName; picture: Lock.picture }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Lock.fullName
@@ -828,10 +873,13 @@ Window {
     Rectangle {
         id: switchCard
         visible: win.primary && win.lendMode === "switching"
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: 40
+        anchors.horizontalCenter: parent.horizontalCenter
+        // As the card: a little below the middle, under the clock, above the corners
+        readonly property real below: topInfo.y + topInfo.height * topInfo.scale + win.sized(10, 20)
+        scale: win.shrink(height, below, win.footFor(width)); transformOrigin: Item.Top
+        y: win.place(height, scale, below, win.footFor(width), false)
         width: 440 * win.textScale
-        height: switchColumn.implicitHeight + 48
+        height: switchColumn.implicitHeight + 2 * switchColumn.y
         radius: 16
         gradient: Gradient {
             GradientStop { position: 0; color: "#FFFFFF" }
@@ -868,12 +916,12 @@ Window {
         ]
         Column {
             id: switchColumn
-            x: 24; y: 24
+            x: 24; y: win.sized(16, 24)
             width: parent.width - 48
-            spacing: 16
+            spacing: win.sized(10, 16)
             Row {
                 spacing: 16
-                KeyBadge { id: switchBadge; size: 64; anchors.verticalCenter: parent.verticalCenter }
+                KeyBadge { id: switchBadge; size: win.sized(48, 64); anchors.verticalCenter: parent.verticalCenter }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     width: switchColumn.width - switchBadge.size - 16
@@ -898,7 +946,7 @@ Window {
             }
             Column {
                 width: parent.width
-                spacing: 9
+                spacing: win.sized(6, 9)
                 Repeater {
                     model: switchCard.lines
                     delegate: Row {
@@ -950,10 +998,10 @@ Window {
     Column {
         id: upTop
         visible: win.lendMode === "timeup"
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: win.height < 820 ? 24 : 40 }
-        spacing: 10
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: win.height < 820 ? win.sized(12, 24) : 40 }
+        spacing: win.sized(6, 10)
         scale: win.textScale; transformOrigin: Item.Top
-        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Lock.timeText; color: win.ink; font.family: win.displayFont; font.pixelSize: Theme.fs(64); font.weight: Font.Medium; font.letterSpacing: -1 }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Lock.timeText; color: win.ink; font.family: win.displayFont; font.pixelSize: Theme.fs(win.sized(44, 64)); font.weight: Font.Medium; font.letterSpacing: -1 }
         LentTag {
             anchors.horizontalCenter: parent.horizontalCenter
             textSize: 13
@@ -964,10 +1012,14 @@ Window {
         id: upCard
         visible: win.primary && win.lendMode === "timeup"
         anchors.horizontalCenter: parent.horizontalCenter
-        // Under the clock and the tag, above the screen keyboard when it's out
-        y: Math.max(16, Math.min(upTop.y + upTop.height * upTop.scale + 24, lockKeys.visible ? lockKeys.y - 16 - height : win.height - height - 84))
+        // Under the clock and the tag, above the corner buttons and the screen
+        // keyboard when it's out; drawn smaller on a short screen
+        readonly property real below: upTop.y + upTop.height * upTop.scale + win.sized(12, 24)
+        readonly property real above: lockKeys.visible ? lockKeys.y - 16 : win.footFor(width)
+        scale: win.shrink(height, below, above); transformOrigin: Item.Top
+        y: Math.max(8, Math.min(below, above - height * scale))
         width: 420 * win.textScale
-        height: upColumn.implicitHeight + 44
+        height: upColumn.implicitHeight + 2 * upColumn.y
         radius: 16
         gradient: Gradient {
             GradientStop { position: 0; color: "#FFFFFF" }
@@ -977,10 +1029,11 @@ Window {
         MouseArea { anchors.fill: parent }
         Column {
             id: upColumn
-            x: 24; y: 22
+            x: 24; y: win.sized(16, 22)
             width: parent.width - 48
-            spacing: 12
-            KeyBadge { anchors.horizontalCenter: parent.horizontalCenter; size: 64 }
+            spacing: win.sized(8, 12)
+            // (left out on a short screen, where the words need its room)
+            KeyBadge { visible: win.fit >= 0.25; anchors.horizontalCenter: parent.horizontalCenter; size: win.sized(48, 64) }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: Lend.state === "handing" ? qsTr("Given back") : qsTr("Time’s up")
@@ -1069,8 +1122,9 @@ Window {
 
     // ---- bottom left: the build ---------------------------------------------------------
     Rectangle {
+        id: buildChip
         visible: win.primary
-        anchors { left: parent.left; leftMargin: 40; bottom: parent.bottom; bottomMargin: 32 }
+        anchors { left: parent.left; leftMargin: win.edge; bottom: parent.bottom; bottomMargin: win.sized(17, 32) }
         width: buildRow.implicitWidth + 28; height: 30; radius: 15
         color: win.chip; border.width: 1; border.color: win.rule
         Row {
@@ -1099,7 +1153,7 @@ Window {
     Row {
         id: corner
         visible: win.primary
-        anchors { right: parent.right; rightMargin: 40; bottom: parent.bottom; bottomMargin: 28 }
+        anchors { right: parent.right; rightMargin: win.edge; bottom: parent.bottom; bottomMargin: win.sized(12, 28) }
         spacing: 10
         RoundButton {
             label: qsTr("Accessibility"); on: win.menu === "a11y"
