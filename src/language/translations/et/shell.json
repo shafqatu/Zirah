@@ -600,6 +600,7 @@
  "I opened %1 as well.": "Avasin ka %1.",
  "IT ALSO UNDERSTANDS": "SEE MÕISTAB KA",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Kui te seda ei ühendanud, valige Blokeeri ja ühendage see lahti. Midagi sellel ei avatud.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Kui te seda ei ühendanud, valige Blokeeri ja ühendage see lahti. Kuni vastate, saab see tippida nagu teie ise.",
  "In %1 h %2 min, %3 – %4": "%1 h %2 min pärast, %3 – %4",
  "In %1 minutes, %2 – %3": "%1 minuti pärast, %2 – %3",
  "In %n min": [
@@ -658,8 +659,10 @@
  "It was given: %1 you selected%2": "Sellele anti: %1 teie valitud%2",
  "It was given: %1, %2": "Sellele anti: %1, %2",
  "It was kept blocked while you were away": "See hoiti blokeerituna, kui te eemal olite",
+ "It was let in so you could type: it was the only keyboard": "See lubati, et saaksite tippida: see oli ainus klaviatuur",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "See pandi teie kasti %1 käsitsi, mitte kasti tarkvarahalduriga, seega ei saa Zirah seda seal desinstallida.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "See oli kasti %1 viimane rakendus, seega kast läks sellega kaasa; selle kodu jääb Linuxi failidesse.",
+ "It works until you answer": "See töötab, kuni vastate",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Selle Bluetooth ei saa taustal ümbrist kuulata. Ühendage need ühe klõpsuga Kiirsätetes.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Selle Rosenpass pole vastanud, seega ei lähe miski läbi VPN-i, kuni see vastab. Zirah proovib edasi.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Selle Rosenpass pole vastanud, seega jätkab VPN WireGuardi enda võtmega. Zirah proovib edasi.",

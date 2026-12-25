@@ -714,6 +714,7 @@
  "IT ALSO UNDERSTANDS": "دا هم پوهېږي",
  "If unsure": "که شک وي",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "که تاسو نۀ وي لګولے، “بلاک کړئ” خوښ کړئ او وئې باسئ. په دې کښې هيڅ نۀ دي کولاؤ شوي.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "که تاسو نۀ وي لګولے، “بلاک کړئ” خوښ کړئ او وئې باسئ. تر څو چې ځواب ورنۀ کړئ، دا داسې ټائپ کولے شي لکه چې تاسو ئې ټائپ کوئ.",
  "In %1 h %2 min, %3 – %4": "په %1 ګېنټو %2 منټو کښې، %3 – %4",
  "In %1 minutes, %2 – %3": "په %1 منټو کښې، %2 – %3",
  "In %n min": [
@@ -777,8 +778,10 @@
  "It was given: %1 you selected%2": "ورته ورکړے شو:%2 ستاسو سلېکټ کړي %1",
  "It was given: %1, %2": "ورته ورکړے شو: %1، %2",
  "It was kept blocked while you were away": "تاسو چې نۀ وئ، دا بلاک ساتلے شوے وو",
+ "It was let in so you could type: it was the only keyboard": "دا پرېښودے شو چې تاسو ټائپ وکړئ: دا يواځينے کي بورډ وو",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "دا ستاسو باکس %1 ته په لاس اچولے شوے دے، د باکس د سافټ وېئر منېجر په ذريعه نه، نو زره ئې هلته نۀ شي ان انسټال کولے.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "دا په %1 کښې آخري ايپ وو، نو باکس هم ورسره لاړو؛ د باکس کور په Linux فائلونو کښې پاتې دے.",
+ "It works until you answer": "تر څو چې ځواب ورنۀ کړئ، دا کار کوي",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "د دې بلوټوتھ په شا کښې د کېس اوريدل نۀ شي کولے. په زر سېټنګز کښې په يو کلک ئې کنېکټ کړئ.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "د دې Rosenpass ځواب نۀ دے ورکړے، نو تر څو چې ځواب ورنۀ کړي، په VPN کښې به هيڅ نۀ تېرېږي. زره کوشش جاري ساتي.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "د دې Rosenpass ځواب نۀ دے ورکړے، نو VPN د WireGuard په خپله کۍ چلېږي. زره کوشش جاري ساتي.",

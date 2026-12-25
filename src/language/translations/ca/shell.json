@@ -598,6 +598,7 @@
  "I opened %1 as well.": "També he obert %1.",
  "IT ALSO UNDERSTANDS": "TAMBÉ ENTÉN",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Si no l’heu connectat vós, trieu Bloca i desconnecteu-lo. No s’ha obert res del que conté.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Si no l’heu connectat vós, trieu Bloca i desconnecteu-lo. Fins que no respongueu, pot escriure com si fóssiu vós.",
  "In %1 h %2 min, %3 – %4": "D’aquí a %1 h %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "D’aquí a %1 minuts, %2 – %3",
  "In %n min": [
@@ -656,8 +657,10 @@
  "It was given: %1 you selected%2": "S’ha donat: %1 que heu seleccionat%2",
  "It was given: %1, %2": "S’ha donat: %1, %2",
  "It was kept blocked while you were away": "Es va mantenir blocat mentre éreu fora",
+ "It was let in so you could type: it was the only keyboard": "S’ha permès perquè poguéssiu escriure: era l’únic teclat",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Es va posar a la vostra caixa %1 a mà, no amb el gestor de programari de la caixa, així que Zirah no la hi pot desinstal·lar.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Era l’última aplicació de %1, així que la caixa se n’ha anat amb ella; la seva carpeta personal es queda a Fitxers de Linux.",
+ "It works until you answer": "Funciona fins que respongueu",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "El seu Bluetooth no pot escoltar l’estoig en segon pla. Connecteu-los amb un clic a Configuració ràpida.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "El seu Rosenpass no ha respost, així que res no passa per la VPN fins que ho faci. Zirah ho continua provant.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "El seu Rosenpass no ha respost, així que la VPN continua amb la clau pròpia de WireGuard. Zirah ho continua provant.",

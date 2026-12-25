@@ -600,6 +600,7 @@
  "I opened %1 as well.": "Binuksan ko rin ang %1.",
  "IT ALSO UNDERSTANDS": "NAIINTINDIHAN DIN NITO",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Kung hindi mo ito isinaksak, piliin ang I-block at bunutin ito. Walang nabuksan dito.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Kung hindi mo ito isinaksak, piliin ang I-block at bunutin ito. Hangga't hindi ka sumasagot, nakakapag-type ito na parang ikaw.",
  "In %1 h %2 min, %3 – %4": "Sa %1 oras %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "Sa %1 minuto, %2 – %3",
  "In %n min": [
@@ -658,8 +659,10 @@
  "It was given: %1 you selected%2": "Ibinigay dito: %1 na pinili mo%2",
  "It was given: %1, %2": "Ibinigay dito: %1, %2",
  "It was kept blocked while you were away": "Pinanatiling naka-block ito habang wala ka",
+ "It was let in so you could type: it was the only keyboard": "Pinapasok ito para makapag-type ka: ito lang ang keyboard",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Mano-mano itong inilagay sa box mong %1, hindi ng software manager ng box, kaya hindi ito ma-uninstall ng Zirah doon.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Ito ang huling app sa %1, kaya sumama ang box; nananatili ang home nito sa Mga Linux file.",
+ "It works until you answer": "Gumagana ito hangga't hindi ka sumasagot",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Hindi makinig ang Bluetooth nito sa case sa background. Ikonekta sila sa isang click sa Mabilisang setting.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Hindi pa sumasagot ang Rosenpass nito, kaya walang dadaan sa VPN hanggang sumagot ito. Patuloy na sumusubok ang Zirah.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Hindi pa sumasagot ang Rosenpass nito, kaya nagpapatuloy ang VPN sa sariling key ng WireGuard. Patuloy na sumusubok ang Zirah.",

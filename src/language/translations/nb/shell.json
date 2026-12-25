@@ -598,6 +598,7 @@
  "I opened %1 as well.": "Jeg åpnet %1 også.",
  "IT ALSO UNDERSTANDS": "DEN FORSTÅR OGSÅ",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Hvis du ikke koblet den til, velg Blokker og koble den fra. Ingenting på den ble åpnet.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Hvis du ikke koblet den til, velg Blokker og koble den fra. Til du svarer, kan den skrive som om det var deg.",
  "In %1 h %2 min, %3 – %4": "Om %1 t %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "Om %1 minutter, %2 – %3",
  "In %n min": [
@@ -656,8 +657,10 @@
  "It was given: %1 you selected%2": "Den fikk: %1 du markerte%2",
  "It was given: %1, %2": "Den fikk: %1, %2",
  "It was kept blocked while you were away": "Den ble holdt blokkert mens du var borte",
+ "It was let in so you could type: it was the only keyboard": "Den ble sluppet inn så du kunne skrive: det var det eneste tastaturet",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Den ble lagt i boksen din %1 for hånd, ikke av boksens programvarebehandler, så Zirah kan ikke avinstallere den der.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Det var den siste appen i %1, så boksen gikk med; hjemmemappen blir i Linux-filer.",
+ "It works until you answer": "Den virker til du svarer",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Bluetooth-en i den kan ikke lytte etter etuiet i bakgrunnen. Koble dem til med ett klikk i Hurtiginnstillinger.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Rosenpass har ikke svart, så ingenting går gjennom VPN-en før det gjør det. Zirah prøver hele tiden.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Rosenpass har ikke svart, så VPN-en fortsetter med WireGuards egen nøkkel. Zirah prøver hele tiden.",

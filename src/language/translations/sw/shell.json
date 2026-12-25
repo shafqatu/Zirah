@@ -600,6 +600,7 @@
  "I opened %1 as well.": "Nimefungua %1 pia.",
  "IT ALSO UNDERSTANDS": "PIA INAELEWA",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Ikiwa hukukichomeka, chagua Zuia na ukichomoe. Hakuna kilichofunguliwa kwenye kifaa.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Ikiwa hukukichomeka, chagua Zuia na ukichomoe. Hadi ujibu, kinaweza kuandika kana kwamba ni wewe.",
  "In %1 h %2 min, %3 – %4": "Baada ya saa %1 dak %2, %3 – %4",
  "In %1 minutes, %2 – %3": "Baada ya dakika %1, %2 – %3",
  "In %n min": [
@@ -658,8 +659,10 @@
  "It was given: %1 you selected%2": "Ilipewa: %1 ulizochagua%2",
  "It was given: %1, %2": "Ilipewa: %1, %2",
  "It was kept blocked while you were away": "Ilizuiwa ukiwa mbali",
+ "It was let in so you could type: it was the only keyboard": "Iliruhusiwa ili uweze kuandika: ilikuwa kibodi pekee",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Iliwekwa katika sanduku lako %1 kwa mkono, si na kidhibiti programu cha sanduku, kwa hiyo Zirah haiwezi kuisanidua humo.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Ilikuwa programu ya mwisho katika %1, kwa hiyo sanduku liliondoka nayo; nyumbani yake inabaki kwenye faili za Linux.",
+ "It works until you answer": "Inafanya kazi hadi ujibu",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Bluetooth yake haiwezi kusikiliza kasha chinichini. Viunganishe kwa mbofyo mmoja kwenye Mipangilio ya haraka.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Rosenpass yake haijajibu, kwa hiyo hakuna kinachopita kwenye VPN hadi ijibu. Zirah inaendelea kujaribu.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Rosenpass yake haijajibu, kwa hiyo VPN inaendelea na ufunguo wa WireGuard wenyewe. Zirah inaendelea kujaribu.",

@@ -581,6 +581,7 @@
  "I opened %1 as well.": "我也打开了 %1。",
  "IT ALSO UNDERSTANDS": "它还能理解",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "如果不是你插入的，请选择“阻止”并拔出它。上面的任何内容都没有被打开。",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "如果不是你插入的，请选择“阻止”并拔出它。在你回答之前，它可以像你一样输入。",
  "In %1 h %2 min, %3 – %4": "%1 小时 %2 分钟后，%3 – %4",
  "In %1 minutes, %2 – %3": "%1 分钟后，%2 – %3",
  "In %n min": [
@@ -638,8 +639,10 @@
  "It was given: %1 you selected%2": "它获得了：你选中的 %1%2",
  "It was given: %1, %2": "它获得了：%1，%2",
  "It was kept blocked while you were away": "你离开期间它一直被阻止",
+ "It was let in so you could type: it was the only keyboard": "已让它先用着，好让你能输入：它是唯一的键盘",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "它是手动放进你的盒子 %1 的，不是由盒子的软件管理器安装的，所以 Zirah 无法在那里卸载它。",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "它是%1中的最后一个应用，因此盒子也随之移除；它的主文件夹保留在 Linux 文件中。",
+ "It works until you answer": "在你回答之前，它可以使用",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "它的蓝牙无法在后台监听充电盒。请在“快速设置”中一键连接。",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "它的 Rosenpass 没有响应，因此在响应之前不会有任何内容通过 VPN。Zirah 会继续尝试。",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "它的 Rosenpass 没有响应，因此 VPN 会继续使用 WireGuard 自己的密钥。Zirah 会继续尝试。",

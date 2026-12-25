@@ -581,6 +581,7 @@
  "I opened %1 as well.": "Saya juga membuka %1.",
  "IT ALSO UNDERSTANDS": "JUGA MEMAHAMI",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Jika bukan Anda yang mencolokkannya, pilih Blokir dan cabut. Tidak ada yang dibuka di dalamnya.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Jika bukan Anda yang mencolokkannya, pilih Blokir dan cabut. Sampai Anda menjawab, perangkat ini dapat mengetik seolah-olah itu Anda.",
  "In %1 h %2 min, %3 – %4": "Dalam %1 j %2 mnt, %3 – %4",
  "In %1 minutes, %2 – %3": "Dalam %1 menit, %2 – %3",
  "In %n min": [
@@ -638,8 +639,10 @@
  "It was given: %1 you selected%2": "Diberi: %1 yang Anda pilih%2",
  "It was given: %1, %2": "Diberi: %1, %2",
  "It was kept blocked while you were away": "Tetap diblokir selama Anda pergi",
+ "It was let in so you could type: it was the only keyboard": "Diizinkan agar Anda bisa mengetik: ini satu-satunya keyboard",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Aplikasi ini ditaruh di kotak Anda %1 secara manual, bukan oleh pengelola perangkat lunak kotak, jadi Zirah tidak dapat menghapus instalannya di sana.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Ini aplikasi terakhir di %1, jadi kotaknya ikut hilang; beranda kotak tetap ada di file Linux.",
+ "It works until you answer": "Berfungsi sampai Anda menjawab",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Bluetooth-nya tidak bisa mendengarkan case di latar belakang. Hubungkan dengan satu klik di Pengaturan cepat.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Rosenpass-nya belum menjawab, jadi tidak ada yang melewati VPN sampai menjawab. Zirah terus mencoba.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Rosenpass-nya belum menjawab, jadi VPN berjalan terus dengan kunci WireGuard sendiri. Zirah terus mencoba.",

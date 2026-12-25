@@ -79,8 +79,15 @@ public slots:
     // USB devices plugged in and blocked that nobody has answered for yet:
     // plugged in at the sign-in screen, or while another person's session
     // was in front. The shell asks about them once its session is in front
-    // and unlocked (0.9.9). [{id, rule, attributes}]; the shell at the seat only.
+    // and unlocked (0.9.9). [{id, rule, attributes, typing}]; the shell at the seat only.
+    // typing: let in meanwhile, as the only keyboard (onlykeyboard.h).
     QString UsbWaiting();
+    // The shell's screen is locked and this device, just plugged in and
+    // blocked, waits for its unlocking: if it's nothing but a keyboard and no
+    // other keyboard is there, it's let in for now, so the password can be
+    // typed with it; its card still asks after unlocking (onlykeyboard.h).
+    // True when it was let in. The shell at the seat only.
+    bool UsbOnlyKeyboard(uint device);
     // The camera's card at Strict (camerastrict.h): the shell's answer for a camera stream
     // (WirePlumber's question ask.<node>), written into the caller's PipeWire as root,
     // since at Strict no program of theirs may write it (so none can answer itself)
@@ -233,7 +240,11 @@ private:
     struct UsbWait {
         QString rule;
         QMap<QString, QString> attributes;
+        bool typing = false;     // let in meanwhile: the only keyboard (onlykeyboard.h)
+        bool ownAllow = false;   // that allow is on its way: USBGuard's news of it isn't an answer
     };
+    // The only keyboard, plugged in at the sign-in or lock screen: let in for now (onlykeyboard.h)
+    bool letInOnlyKeyboard(uint id, const QString &where, const QString &then);
     QMap<uint, UsbWait> m_usbWaiting;   // USBGuard's device id → what it said (UsbWaiting)
     struct LaterItem {
         QString id, note;

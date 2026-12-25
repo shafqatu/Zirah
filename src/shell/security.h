@@ -13,7 +13,10 @@
 //     the screen is locked asks once it's unlocked, and one plugged in while
 //     nobody's session was in front (the sign-in screen, another person's
 //     turn) asks once this session is in front and unlocked (the security
-//     service keeps them: UsbWaiting); one unplugged meanwhile doesn't;
+//     service keeps them: UsbWaiting); one unplugged meanwhile doesn't.
+//     Nothing but a keyboard, plugged in at the sign-in or lock screen when no
+//     other keyboard is there, is let in for now so the password can be typed
+//     with it, and still asks (the security service decides: onlykeyboard.h);
 //   - the service's switches for the top bar and Quick settings (Block all
 //     network, the level, Quiet mode).
 //
@@ -76,6 +79,7 @@ private:
         bool whileLocked = false;
         QString hwId;         // vendor:product ("0781:5583"), as a lending's note names it
         bool whileAway = false;   // plugged in while nobody's session was in front (UsbWaiting)
+        bool typing = false;      // let in meanwhile: the only keyboard (UsbOnlyKeyboard, UsbWaiting)
     };
     void refreshStatus();
     void addQuestion(const QVariantMap &q);

@@ -581,6 +581,7 @@
  "I opened %1 as well.": "%1 uygulamasını da açtım.",
  "IT ALSO UNDERSTANDS": "AYRICA ŞUNLARI DA ANLAR",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Siz takmadıysanız Engelle’yi seçin ve çıkarın. Üzerindeki hiçbir şey açılmadı.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Siz takmadıysanız Engelle’yi seçin ve çıkarın. Siz yanıtlayana kadar, siz yazıyormuşsunuz gibi yazabilir.",
  "In %1 h %2 min, %3 – %4": "%1 sa %2 dk sonra, %3 – %4",
  "In %1 minutes, %2 – %3": "%1 dakika sonra, %2 – %3",
  "In %n min": [
@@ -638,8 +639,10 @@
  "It was given: %1 you selected%2": "Verilen: seçtiğiniz %1%2",
  "It was given: %1, %2": "Verilen: %1, %2",
  "It was kept blocked while you were away": "Siz yokken engelli tutuldu",
+ "It was let in so you could type: it was the only keyboard": "Yazabilmeniz için izin verildi: tek klavye buydu",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "%1 kutunuza kutunun yazılım yöneticisiyle değil, elle konmuş; bu yüzden Zirah onu orada kaldıramaz.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "%1 içindeki son uygulamaydı, bu yüzden kutu da gitti; ev klasörü Linux dosyalarında kalır.",
+ "It works until you answer": "Yanıtlayana kadar çalışır",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "Bluetooth’u arka planda kılıfı dinleyemiyor. Hızlı ayarlar’dan tek tıkla bağlayın.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Rosenpass’ı yanıt vermedi, bu yüzden yanıt gelene kadar VPN’den hiçbir şey geçmez. Zirah denemeye devam eder.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Rosenpass’ı yanıt vermedi, bu yüzden VPN WireGuard’ın kendi anahtarıyla devam eder. Zirah denemeye devam eder.",

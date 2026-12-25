@@ -598,6 +598,7 @@
  "I opened %1 as well.": "Abri também %1.",
  "IT ALSO UNDERSTANDS": "TAMBÉM ENTENDE",
  "If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.": "Se não o ligou, escolha Bloquear e desligue-o. Nada nele foi aberto.",
+ "If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.": "Se não o ligou, escolha Bloquear e desligue-o. Até responder, pode escrever como se fosse o utilizador.",
  "In %1 h %2 min, %3 – %4": "Dentro de %1 h %2 min, %3 – %4",
  "In %1 minutes, %2 – %3": "Dentro de %1 minutos, %2 – %3",
  "In %n min": [
@@ -656,8 +657,10 @@
  "It was given: %1 you selected%2": "Recebeu: %1 que selecionou%2",
  "It was given: %1, %2": "Recebeu: %1, %2",
  "It was kept blocked while you were away": "Foi mantido bloqueado enquanto esteve ausente",
+ "It was let in so you could type: it was the only keyboard": "Foi deixado entrar para poder escrever: era o único teclado",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Foi colocada na sua caixa %1 à mão, não pelo gestor de software da caixa, por isso o Zirah não a pode desinstalar lá.",
  "It was the last app in the %1, so the box went with it; its home stays in Linux files.": "Era a última aplicação da %1, por isso a caixa foi com ela; a sua pasta pessoal fica em Ficheiros Linux.",
+ "It works until you answer": "Funciona até responder",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "O Bluetooth dele não consegue escutar o estojo em segundo plano. Ligue-os com um clique nas Definições rápidas.",
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "O Rosenpass não respondeu, por isso nada passa pela VPN até responder. O Zirah continua a tentar.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "O Rosenpass não respondeu, por isso a VPN continua com a chave própria do WireGuard. O Zirah continua a tentar.",
