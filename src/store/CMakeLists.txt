@@ -86,3 +86,6 @@ install(FILES data/org.zirah.store.policy DESTINATION share/polkit-1/actions)
 install(FILES data/10-zirah-flatpak.rules DESTINATION share/polkit-1/rules.d)
 install(FILES data/zirah-flathub.service data/zirah-store-update.service data/zirah-store-update.timer
         DESTINATION lib/systemd/system)
+# Walled in (0.9.9, docs/design.md "Services walled in")
+install(FILES data/zirah-flathub.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-flathub.service.d)
+install(FILES data/zirah-store-update.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-store-update.service.d)

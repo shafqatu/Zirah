@@ -2,47 +2,51 @@
 # 0 = walled in tight, 10 = not at all).
 # From Zirah 0.9.7 Beta, by release-audit --write-baseline: read it through before committing.
 # A unit that isn't here, or one scoring more than 0.1 worse, fails the release check.
-system/zirah-addons-good.service 9.4
-system/zirah-addons-link.service 9.4
+# Lowered in 0.9.9 (25 Dec): the 23 root services that scored 9.4 got a
+# 50-zirah-hardening.conf drop-in each (docs/design.md, "Services walled in").
+# zirah-power-graphics@ is new in 0.9.9 (power-memory-0.9.9), walled in as zirah-power.
+system/zirah-addons-good.service 0.7
+system/zirah-addons-link.service 0.7
 system/zirah-ai-engine-gpu.service 0.7
 system/zirah-ai-engine.service 0.5
 system/zirah-ai-meaning.service 0.5
 system/zirah-ai-paint-gpu.service 0.7
 system/zirah-ai-paint.service 0.5
-system/zirah-aid-resume.service 9.4
+system/zirah-aid-resume.service 0.5
 system/zirah-aid.service 5.9
-system/zirah-boot-check.service 9.4
+system/zirah-boot-check.service 1.9
 system/zirah-boot-files.service 8.4
 system/zirah-captions-engine@.service 0.5
 system/zirah-captions-fetch@.service 1.4
 system/zirah-captions-remove@.service 5.6
-system/zirah-carried.service 9.4
-system/zirah-console-check.service 9.4
+system/zirah-carried.service 2.3
+system/zirah-console-check.service 1.4
 system/zirah-devboards-apply.service 5.3
 system/zirah-diaryd.service 3.5
 system/zirah-disk-health.service 7.4
-system/zirah-disk-status.service 9.4
-system/zirah-flathub.service 9.4
+system/zirah-disk-status.service 3.2
+system/zirah-flathub.service 1.2
 system/zirah-gpu-warm-up.service 1.2
-system/zirah-install-stick.service 9.4
-system/zirah-leave-input-group.service 9.4
+system/zirah-install-stick.service 2.9
+system/zirah-leave-input-group.service 1.0
 system/zirah-lend.service 8.6
 system/zirah-lent-session@.service 9.0
 system/zirah-mac.service 6.7
 system/zirah-pipewire@.service 8.2
-system/zirah-places.service 9.4
-system/zirah-plymouth-done.service 9.4
-system/zirah-power.service 9.4
-system/zirah-recovery.service 9.4
+system/zirah-places.service 4.6
+system/zirah-plymouth-done.service 2.0
+system/zirah-power-graphics@.service 0.9
+system/zirah-power.service 0.9
+system/zirah-recovery.service 0.7
 system/zirah-rosenpass@.service 1.3
 system/zirah-securityd.service 7.3
-system/zirah-ssl-cert.service 9.4
-system/zirah-start-message.service 9.4
-system/zirah-store-update.service 9.4
-system/zirah-swap.service 9.4
+system/zirah-ssl-cert.service 1.0
+system/zirah-start-message.service 1.2
+system/zirah-store-update.service 4.6
+system/zirah-swap.service 3.2
 system/zirah-travel-sweep.service 3.8
 system/zirah-updated.service 7.9
-system/zirah-version-changed.service 9.4
+system/zirah-version-changed.service 0.7
 system/zirah-versiond.service 3.5
 system/zirah-virus-engine@.service 0.4
 system/zirah-virus-list.service 1.3
@@ -52,11 +56,11 @@ system/zirah-vm-usb.service 4.3
 system/zirah-vpn-lookup@.service 3.7
 system/zirah-vpn-run@.service 6.3
 system/zirah-vpn@.service 7.0
-system/zirah-wake-apply.service 9.4
+system/zirah-wake-apply.service 0.7
 system/zirah-wake-helper.service 6.1
-system/zirah-wake.service 9.4
+system/zirah-wake.service 0.7
 system/zirah-wireplumber@.service 8.2
-system/zirah-zram-seen.service 9.4
+system/zirah-zram-seen.service 1.4
 user/zirah-apps-box-update.service 9.4
 user/zirah-backup.service 7.6
 user/zirah-box-devices.service 8.5
@@ -97,5 +101,5 @@ system/zirah-ai-calculator@.service 0.5
 system/zirah-read-engine@.service 0.5
 system/zirah-read-fetch@.service 1.4
 system/zirah-read-remove@.service 5.6
-system/zirah-vm-gpu.service 9.4
+system/zirah-vm-gpu.service 1.7
 system/zirah-voice-engine@.service 0.5

@@ -38,6 +38,9 @@ install(TARGETS zirah-clocks-agent zirah-wake-helper RUNTIME DESTINATION libexec
 install(FILES data/zirah-clocks-agent.service DESTINATION lib/systemd/user)
 install(FILES data/zirah-wake.socket data/zirah-wake-helper.service data/zirah-wake.timer data/zirah-wake.service data/zirah-wake-apply.service
         DESTINATION lib/systemd/system)
+# Walled in (0.9.9, docs/design.md "Services walled in")
+install(FILES data/zirah-wake.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-wake.service.d)
+install(FILES data/zirah-wake-apply.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-wake-apply.service.d)
 install(FILES sounds/harbour-bell.oga sounds/steel-chime.oga sounds/beacon.oga sounds/soft-rise.oga sounds/classic-bell.oga
         DESTINATION share/sounds/zirah/alarms)
 

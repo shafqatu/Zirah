@@ -98,6 +98,8 @@ endif()
 install(FILES zirah-aid.service zirah-aid-resume.service zirah-ai-engine.service zirah-ai-engine-gpu.service
               zirah-ai-paint.service zirah-ai-paint-gpu.service
               zirah-ai-calculator.socket zirah-ai-calculator@.service DESTINATION lib/systemd/system)
+# Walled in (0.9.9, docs/design.md "Services walled in")
+install(FILES zirah-aid-resume.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-aid-resume.service.d)
 install(FILES org.zirah.AI.conf DESTINATION share/dbus-1/system.d)
 install(FILES org.zirah.AI.service DESTINATION share/dbus-1/system-services)
 install(FILES org.zirah.ai.policy DESTINATION share/polkit-1/actions)

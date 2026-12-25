@@ -647,6 +647,42 @@ Six checks, so that a fault in Zirah's code is found before a release, and one t
 - **Fuzz tests** (`make fuzz`, src/fuzz, scripts/fuzz.sh) for the parsers that read outside input: Nearby Share's protocol, HTTP server and whole engine; Cast's media server; the phone link's hello and packets; the AI service's .gguf reader and Hugging Face answers; the updater's piece lists and downloads; the Clouds, Clocks and PIM wire formats; Whiteboard boards; Calculator programs. Each harness calls the real code. They run with ASan and UBSan, either under a small driver of our own (gcc) or under libFuzzer (`ENGINE=libfuzzer`, clang 19). The seeds of every fault found stay in the corpus as regression tests. Before a release each target runs at least 300 s under both engines.
 - clang-tidy 19 (the analyzer's core, C++, unix and security checks, plus a set of bugprone checks) over the root helpers, services, network code and box doors. Run before 0.9.8: no real faults in those folders. The fuzz targets' faults are recorded in the commits that fixed them.
 
+### Services walled in (0.9.9, 25 December 2026)
+
+0.9.8's release check scored 23 of Zirah's own root services 9.4 out of 10 in `systemd-analyze security` (10 = not walled in at all): every one of them could do anything root can. Each now has a drop-in, `UNIT.service.d/50-zirah-hardening.conf` beside the unit (installed by CMake for the units in src/, copied by mkosi for the others), that takes away what the service doesn't use. Its comment says what the service does and so what stays. The release baselines (scripts/release-baseline/ARCH/exposure.txt) hold the new scores, so a later change that loosens one fails the release check.
+
+- **What every one of them loses**, when nothing it does needs it: the capabilities (an empty set when it only writes root's own files and talks to systemd's or D-Bus's socket), new privileges, writing /usr, /etc and the start-up partition (`ProtectSystem=strict` with the few folders it writes), other people's homes, a /tmp shared with others, the real devices, the network, other kinds of sockets, System V IPC, the kernel's settings, modules and log, the clock, the host name, other accounts' processes, new namespaces, real-time, set-user-ID files, memory both writable and executable, other system calls.
+- **What decides what stays.** Learned from the units' own work, not guessed:
+  - `PrivateNetwork=` mounts a /sys of its own, and that one has no efivars. A service that reads the boot counter, Secure Boot's state or lets bootctl look for the start-up partition (boot-check, install-stick, disk-status, carried) is kept off the network by address and socket kind instead.
+  - `ProtectClock=` also shuts every device but the harmless ones. Services that open disks (bootctl, libcryptsetup, swap) don't get it.
+  - A service whose mounts everyone must see (`zirah-places`: the places for files under /media) gets no mount namespace at all: nothing like ProtectSystem=, PrivateTmp=, ProtectHostname=, ProtectKernel*=. It keeps the capabilities for disks and loses the rest.
+  - The start-up screen's socket is an abstract one, which belongs to the network namespace: the services that talk to Plymouth keep the host's (start-message, plymouth-done). plymouth-done looks for the login screen's mark in the login screen's own runtime folder (0700, not root's), so it keeps `CAP_DAC_READ_SEARCH`: without it the start-up screen stayed up its whole 90 s (QEMU).
+  - device-mapper waits for udev through System V semaphores: the swap part keeps the host's IPC. `udevadm trigger --settle` listens for udev's netlink messages in the host's network (zram-seen).
+  - Services that run before sysinit.target (recovery, ssl-cert, start-message, version-changed, addons-link, leave-input-group, console-check, vm-gpu, zram-seen) get `PrivateTmp=disconnected`, a /tmp of their own that needs nothing mounted first.
+  - Store updates keep namespaces, mounts and the capabilities to set them up: Flatpak runs its own small helpers in a bubblewrap box. They also keep set-user-ID files: systemd's filter for those (`RestrictSUIDSGID=`) turns `openat2()` off, which bubblewrap 0.12 needs ("Can't open source /").
+  - The AI service's start-up knock (`zirah-aid-resume`, busctl ... Status, which anyone may call) runs as root with no capabilities in a user namespace of its own. As a passing account (`DynamicUser=`) its call never got its answer.
+
+| Service | Before | After |
+|---|---|---|
+| zirah-addons-good, zirah-addons-link, zirah-version-changed, zirah-recovery, zirah-wake, zirah-wake-apply | 9.4 | 0.7 |
+| zirah-aid-resume | 9.4 | 0.5 |
+| zirah-power | 9.4 | 0.9 |
+| zirah-power-graphics@ (new in 0.9.9: the graphics cap's steps aside for the AI) | new | 0.9 |
+| zirah-ssl-cert, zirah-leave-input-group | 9.4 | 1.0 |
+| zirah-flathub | 9.4 | 1.2 |
+| zirah-start-message | 9.4 | 1.2 |
+| zirah-zram-seen, zirah-console-check | 9.4 | 1.4 |
+| zirah-vm-gpu | 9.4 | 1.7 |
+| zirah-plymouth-done | 9.4 | 2.0 |
+| zirah-boot-check | 9.4 | 1.9 |
+| zirah-carried | 9.4 | 2.3 |
+| zirah-install-stick | 9.4 | 2.9 |
+| zirah-disk-status, zirah-swap | 9.4 | 3.2 |
+| zirah-store-update | 9.4 | 4.6 |
+| zirah-places | 9.4 | 4.6 |
+
+(Scores from `systemd-analyze security --offline` as the release check runs it. Each service's work was checked in QEMU with its drop-in, 25 December: what it makes, removes, mounts or turns on. Units that only run in the initrd were checked as copies in the running system.)
+
 ## Apps
 
 | Source | Default | Notes |
