@@ -16,6 +16,33 @@ qt_policy(SET QTP0004 NEW)
 # All QML modules land under build/qml/<URI path>, where tooling expects them.
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 
+# Hardening (0.9.8): what Debian's own packages get from dpkg-buildflags, for
+# Zirah's code too. A memory fault then stops the program instead of being
+# usable: stack canaries, checked string and memory calls, no stack clash,
+# branch protection (BTI/PAC on ARM, CET on Intel), and full RELRO (the
+# symbol table read-only after start). mkosi.build.chroot refuses an image
+# whose compile or link steps go without these, and scripts/release-check.sh
+# checks every program the image has of Zirah's. Off only for sanitizer and
+# fuzz builds (scripts/fuzz.sh, dev.sh's tests-asan), where ASan checks more.
+# compile_commands.json in the build folder, for static analysis (clang-tidy)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+option(ZIRAH_HARDEN "Build with the hardening flags" ON)
+if(ZIRAH_HARDEN AND CMAKE_CXX_FLAGS MATCHES "-fsanitize=")
+    # A sanitizer build (scripts/asan-check.sh passes its flags as CXXFLAGS):
+    # fortified calls would go round ASan's own checks, which see more
+    set(ZIRAH_HARDEN OFF)
+endif()
+if(ZIRAH_HARDEN)
+    add_compile_options(-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fstack-clash-protection
+                        -Wformat -Werror=format-security)
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+        add_compile_options(-mbranch-protection=standard)
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+        add_compile_options(-fcf-protection=full)
+    endif()
+    add_link_options(-Wl,-z,relro -Wl,-z,now)
+endif()
+
 # ZIRAH_ONLY=<folder>[;<folder>…] builds the shared QML and those programs
 # (for working on some apps while others are half-written); empty builds them
 # all. A folder not on the list yet (still being written) builds only this way.

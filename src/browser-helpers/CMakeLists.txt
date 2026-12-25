@@ -156,7 +156,8 @@ add_custom_target(zirah-browser-extensions ALL DEPENDS ${GEN}/generated.stamp)
 add_executable(zirah-browser-shim shim.c)
 set_target_properties(zirah-browser-shim PROPERTIES AUTOMOC OFF)
 target_compile_options(zirah-browser-shim PRIVATE -Os -Wall -Wextra)
-target_link_options(zirah-browser-shim PRIVATE -static)
+# Static but position-independent (0.9.8): its place in memory differs each run
+target_link_options(zirah-browser-shim PRIVATE -static-pie)
 
 # ---- the host ---------------------------------------------------------------------------------------------
 function(zirah_browser_host target)

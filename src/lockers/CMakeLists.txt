@@ -209,14 +209,16 @@ install(FILES box-bus.conf zirah-box-browser.desktop DESTINATION share/zirah/loc
 add_executable(zirah-box-open boxopen.c)
 set_target_properties(zirah-box-open PROPERTIES AUTOMOC OFF)
 target_compile_options(zirah-box-open PRIVATE -Os -Wall -Wextra)
-target_link_options(zirah-box-open PRIVATE -static)
+# Static but position-independent (0.9.8): its place in memory differs each run
+target_link_options(zirah-box-open PRIVATE -static-pie)
 install(TARGETS zirah-box-open RUNTIME DESTINATION libexec/zirah)
 # The Calculator for AI tools (0.9.8): the box-side bridge to the Calculator's
 # door, as zirah-calculator-mcp and zirah-calculator in each running box
 add_executable(zirah-box-calculator boxcalc.c)
 set_target_properties(zirah-box-calculator PROPERTIES AUTOMOC OFF)
 target_compile_options(zirah-box-calculator PRIVATE -Os -Wall -Wextra)
-target_link_options(zirah-box-calculator PRIVATE -static)
+# Static but position-independent (0.9.8): its place in memory differs each run
+target_link_options(zirah-box-calculator PRIVATE -static-pie)
 install(TARGETS zirah-box-calculator RUNTIME DESTINATION libexec/zirah)
 # Setting the Calculator up in a box's AI apps (aiapps.h): only Zirah's own entry, kept safe from the box's links
 add_executable(zirah-aiapps-tests EXCLUDE_FROM_ALL tests/tst_aiapps.cpp aiapps.cpp aiapps.h)

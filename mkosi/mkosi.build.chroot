@@ -32,6 +32,21 @@ cmake -G Ninja -S "$SRCDIR/zirah" -B "$BUILD" \
     -DZIRAH_VERSION="${IMAGE_VERSION:-0.0.1}" \
     -DZIRAH_WHOLE=ON \
     -DZIRAH_BRANDING_DIR="$SRCDIR/branding" "$@"
+# Hardening (0.9.8, src/CMakeLists.txt's ZIRAH_HARDEN): what Debian's own
+# packages get from dpkg-buildflags. Every compile step must have the flags and
+# every program or library linked full RELRO, or no image is made from it.
+nohard=$(awk '
+    /^build .*(CXX|C)_COMPILER__/ { c = 1; next }
+    /^build .*(CXX|C)_(EXECUTABLE|SHARED_LIBRARY|MODULE_LIBRARY)_LINKER__/ { l = 1; lf = 0; next }
+    c && /^  FLAGS = / { if ($0 !~ /-fstack-protector-strong/ || $0 !~ /-D_FORTIFY_SOURCE=3/ || $0 !~ /-fstack-clash-protection/) { n++; if (n <= 5) print "  compile without the flags: " substr($0, 1, 160) > "/dev/stderr" } c = 0; next }
+    l && /^  LINK_FLAGS = / { if ($0 !~ /-z,now/ || $0 !~ /-z,relro/) { n++; if (n <= 5) print "  link without full RELRO: " substr($0, 1, 160) > "/dev/stderr" } lf = 1; next }
+    /^build / { if (l && !lf) { n++; if (n <= 5) print "  link without its flags" > "/dev/stderr" } c = 0; l = 0 }
+    END { print n + 0 }' "$BUILD/build.ninja")
+if [ "$nohard" != 0 ]; then
+    echo "mkosi.build.chroot: $nohard compile or link steps go without the hardening flags (src/CMakeLists.txt, ZIRAH_HARDEN)" >&2
+    exit 1
+fi
+echo "Hardening: every compile and link step has its flags"
 # One compile per 2 GB of free memory: QML compiled to C++ is large, and an
 # image for the other architecture compiles under emulation, which needs more
 JOBS=$(awk '/MemAvailable/ { j = int($2 / 2000000); print (j < 1 ? 1 : j) }' /proc/meminfo)
@@ -40,6 +55,11 @@ cmake --build "$BUILD" --parallel "$JOBS"
 # Installed without their debugging information (a 48 MB shell is 10 MB
 # without it); the build directory keeps the full programs for debugging
 DESTDIR="$DESTDIR" cmake --install "$BUILD" --strip
+# Zirah's own files, from what was just installed: scripts/release-check.sh
+# checks every program among them for the hardening (and only them: Debian's
+# own and the pinned outside builds have theirs checked apart)
+mkdir -p "$DESTDIR/usr/share/zirah"
+sed "s|^$DESTDIR||" "$BUILD/install_manifest.txt" | LC_ALL=C sort -u > "$DESTDIR/usr/share/zirah/own-files.txt"
 # Zirah's Firefox add-ons as Mozilla signed them, where their files match,
 # and Firefox's enterprise policies (src/firefox-signed): Firefox checks
 # signatures once all are
