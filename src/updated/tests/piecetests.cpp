@@ -9,7 +9,11 @@
 // part-way and carried on by a new job, pieces that don't check out
 // ("mismatch"), a server without byte ranges ("noRanges"), a signed address
 // that runs out (found again), a server that's away ("unreachable"), and an
-// add-on that didn't change (nothing downloaded).
+// add-on that didn't change (nothing downloaded). Then a whole file
+// (fetch.cpp: an add-on's .xz, its piece list) through answers cut off
+// part-way: carried on from the bytes already there, by itself and after a
+// stop, and what isn't the file is never kept.
+#include "../fetch.h"
 #include "../pieces.h"
 #include "../usrsets.h"
 
@@ -18,6 +22,7 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -27,6 +32,7 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QUrl>
 
 #include <cstdio>
 
@@ -123,6 +129,43 @@ QString run(PieceJob &job, int ms = 60000, int stopAfterFetched = -1)
     job.start();
     loop.exec();
     return result;
+}
+
+// The same for a whole file; STOPAT: stops once that many bytes are in DEST.part
+QString run(FileFetch &fetch, int ms = 60000, qint64 stopAt = -1)
+{
+    QEventLoop loop;
+    QString result = QStringLiteral("timeout");
+    QObject::connect(&fetch, &FileFetch::finished, &loop, [&](const QString &r) {
+        result = r;
+        loop.quit();
+    });
+    if (stopAt >= 0) {
+        QObject::connect(&fetch, &FileFetch::progress, &loop, [&] {
+            if (fetch.have() >= stopAt && fetch.running()) {
+                fetch.stop();
+                result = QStringLiteral("stopped");
+                loop.quit();
+            }
+        });
+    }
+    QTimer::singleShot(ms, &loop, &QEventLoop::quit);
+    fetch.start();
+    loop.exec();
+    fetch.disconnect(&loop);
+    return result;
+}
+
+QString okOr(const QString &r) { return r.isEmpty() ? QStringLiteral("ok") : r; }
+
+// The server's log once it has caught up (it writes a line after the last
+// byte of an answer, which may be after the download has finished here)
+QByteArray serverLog(const QString &path)
+{
+    QEventLoop l;
+    QTimer::singleShot(400, &l, &QEventLoop::quit);
+    l.exec();
+    return read(path);
 }
 }   // namespace
 
@@ -371,6 +414,154 @@ int main(int argc, char **argv)
         const QString r2 = run(again);
         check(r2.isEmpty() && again.fetched() == job.fetched() && read(d + QStringLiteral("/part.raw")) == part,
               QStringLiteral("and is the same again with nothing more downloaded (%1 bytes)").arg(again.fetched() - job.fetched()));
+    }
+
+    // 9. A whole file (an add-on's .xz) whose every answer is cut off after
+    // 1 MiB, as GitHub's HTTP/2 stream was ("Connection closed"): carried on
+    // by itself from the bytes already there, each try asking for the rest
+    const QString wholeUrl = QStringLiteral("http://127.0.0.1:%1/new.raw").arg(server.port);
+    const QString logPath = tmp.filePath(QStringLiteral("server.log"));
+    const QString hereDir = tmp.filePath(QStringLiteral("nine"));
+    QDir().mkpath(hereDir);
+    const QString dest = hereDir + QStringLiteral("/new.raw.xz"), part = dest + QStringLiteral(".part");
+    {
+        write(logPath, {});
+        server.set(QJsonObject{{"cut", 1 << 20}});
+        FileFetch f(&net, QUrl(wholeUrl), dest, sha(neu), neu.size());
+        const QString r = run(f);
+        check(r.isEmpty() && read(dest) == neu && !QFile::exists(part), QStringLiteral("cut every 1 MiB: carried on to the end (%1)").arg(okOr(r)));
+        const int tries = int((neu.size() + (1 << 20) - 1) >> 20);
+        check(f.tries() == tries && f.fetched() == neu.size(),
+              QStringLiteral("…in %1 tries, %2 KiB downloaded for %3 KiB (each byte once)").arg(f.tries()).arg(f.fetched() >> 10).arg(neu.size() >> 10));
+        const QByteArray log = serverLog(logPath);
+        bool ranges = true;
+        for (int i = 1; i < tries; ++i) ranges = ranges && log.contains(QStringLiteral(" bytes=%1- ").arg(qint64(i) << 20).toLatin1());
+        check(ranges && log.count(" CUT") == tries - 1, QStringLiteral("…each try asked for the rest (Range: bytes=N-, %1 cut)").arg(log.count(" CUT")));
+        server.set(QJsonObject{});
+        QFile::remove(dest);
+    }
+
+    // 10. Stopped part-way (the service stopped, the computer restarted):
+    // DEST.part stays, and a new download carries on from it
+    {
+        server.set(QJsonObject{{"rate", 2000}});
+        qint64 had = 0;
+        {
+            FileFetch f(&net, QUrl(wholeUrl), dest, sha(neu), neu.size());
+            const QString r = run(f, 60000, 3 << 20);
+            had = f.have();
+            check(r == QLatin1String("stopped") && QFileInfo(part).size() == had && !QFile::exists(dest),
+                  QStringLiteral("stopped at %1 KiB: DEST.part kept").arg(had >> 10));
+        }
+        server.set(QJsonObject{});
+        write(logPath, {});
+        FileFetch f(&net, QUrl(wholeUrl), dest, sha(neu), neu.size());
+        const QString r = run(f);
+        check(r.isEmpty() && read(dest) == neu && f.fetched() == neu.size() - had,
+              QStringLiteral("a new download carried on: %1 KiB more, not %2 (%3)").arg(f.fetched() >> 10).arg(neu.size() >> 10).arg(okOr(r)));
+        check(serverLog(logPath).contains(QStringLiteral(" bytes=%1- ").arg(had).toLatin1()), QStringLiteral("…asking for bytes=%1-").arg(had));
+        QFile::remove(dest);
+    }
+
+    // 11. A server that answers a range with the whole file (200): from the start
+    {
+        write(part, neu.left(2 << 20));
+        server.set(QJsonObject{{"noranges", true}});
+        FileFetch f(&net, QUrl(wholeUrl), dest, sha(neu), neu.size());
+        const QString r = run(f);
+        check(r.isEmpty() && read(dest) == neu && f.fetched() == neu.size(), QStringLiteral("no byte ranges: whole again from the start (%1)").arg(okOr(r)));
+        server.set(QJsonObject{});
+        QFile::remove(dest);
+    }
+
+    // 12. DEST.part from something else: the file doesn't check out, so once
+    // more from the start, and then it does
+    {
+        QByteArray junk(1 << 20, '\0');
+        rng->fillRange(reinterpret_cast<quint32 *>(junk.data()), junk.size() / 4);
+        write(part, junk);
+        FileFetch f(&net, QUrl(wholeUrl), dest, sha(neu), neu.size());
+        const QString r = run(f);
+        check(r.isEmpty() && read(dest) == neu, QStringLiteral("a wrong DEST.part: downloaded again, checks out (%1)").arg(okOr(r)));
+        QFile::remove(dest);
+    }
+
+    // 13. Damaged on the server: "mismatch" after a second download, nothing kept
+    {
+        server.set(QJsonObject{{"corrupt", QJsonArray{QStringLiteral("new.raw")}}});
+        write(logPath, {});
+        FileFetch f(&net, QUrl(wholeUrl), dest, sha(neu), neu.size());
+        const QString r = run(f);
+        const QByteArray log = serverLog(logPath);
+        check(r == QLatin1String("mismatch") && !QFile::exists(dest) && !QFile::exists(part) && f.tries() == 2 && log.count(" 200 ") == 2,
+              QStringLiteral("damaged: %1 after %2 downloads, nothing kept").arg(r).arg(log.count(" 200 ")));
+        server.set(QJsonObject{});
+    }
+
+    // 14. Larger than the add-on's signed .json says: not downloaded (a
+    // server can't fill the disk), "mismatch"
+    {
+        FileFetch f(&net, QUrl(wholeUrl), dest, sha(neu), neu.size() - 4096);
+        const QString r = run(f);
+        check(r == QLatin1String("mismatch") && !QFile::exists(dest) && QFileInfo(part).size() == 0,
+              QStringLiteral("larger than signed: %1, %2 bytes kept").arg(r).arg(QFileInfo(part).size()));
+        QFile::remove(part);
+    }
+
+    // 15. All of it came before (size not known: the server's 416 says it's all there)
+    {
+        write(part, neu);
+        write(logPath, {});
+        FileFetch f(&net, QUrl(wholeUrl), dest, sha(neu));
+        const QString r = run(f);
+        check(r.isEmpty() && read(dest) == neu && f.fetched() == 0 && f.tries() == 1 && serverLog(logPath).contains(" 416 "),
+              QStringLiteral("all there before: checked, nothing downloaded (%1, %2 bytes)").arg(okOr(r)).arg(f.fetched()));
+        QFile::remove(dest);
+    }
+
+    // 16. No server: tried again after each wait, then "unreachable"; and a
+    // server that went away part-way: "brokeOff", DEST.part kept
+    {
+        FileFetch f(&net, QUrl(QStringLiteral("http://127.0.0.1:%1/new.raw").arg(freePort())), dest, sha(neu), neu.size());
+        f.setWaits({100, 100, 100});
+        const QString r = run(f);
+        check(r == QLatin1String("unreachable") && f.tries() == 4, QStringLiteral("server away: %1 after %2 tries").arg(r).arg(f.tries()));
+        server.set(QJsonObject{{"cut", 1 << 20}});
+        FileFetch g(&net, QUrl(wholeUrl), dest, sha(neu), neu.size());
+        g.setWaits({100, 100, 100});
+        QObject::connect(&g, &FileFetch::progress, &g, [&] { if (g.have() >= (2 << 20)) server.set(QJsonObject{{"down", true}}); });
+        const QString r2 = run(g);
+        check(r2 == QLatin1String("brokeOff") && QFileInfo(part).size() == (2 << 20),
+              QStringLiteral("away part-way: %1, %2 KiB kept for the next try").arg(r2).arg(QFileInfo(part).size() >> 10));
+        server.set(QJsonObject{});
+        QFile::remove(part);
+    }
+
+    // 17. Through signed addresses that run out after one request (GitHub's
+    // last 5 minutes), cut every 1 MiB: each try is sent on to a new one
+    // (Range goes with it)
+    {
+        Server gh;
+        check(gh.start(srv, tmp.filePath(QStringLiteral("gh2.json")), {QStringLiteral("--redirect"), QStringLiteral("--redirect-uses"), QStringLiteral("1")}),
+              QStringLiteral("a server like GitHub's listens"));
+        gh.set(QJsonObject{{"cut", 1 << 20}});
+        FileFetch f(&net, QUrl(QStringLiteral("http://127.0.0.1:%1/new.raw").arg(gh.port)), dest, sha(neu), neu.size());
+        const QString r = run(f);
+        check(r.isEmpty() && read(dest) == neu && f.fetched() == neu.size(),
+              QStringLiteral("cut, through redirects: carried on to the end in %1 tries (%2)").arg(f.tries()).arg(okOr(r)));
+        QFile::remove(dest);
+    }
+
+    // 18. A server that ignores ranges and breaks off every time: it gets no
+    // further than the first try, so it gives up (not for ever)
+    {
+        server.set(QJsonObject{{"noranges", true}, {"cut", 1 << 20}});
+        FileFetch f(&net, QUrl(wholeUrl), dest, sha(neu), neu.size());
+        f.setWaits({100, 100, 100});
+        const QString r = run(f);
+        check(r == QLatin1String("brokeOff") && f.tries() == 5, QStringLiteral("ranges ignored, cut each time: %1 after %2 tries").arg(r).arg(f.tries()));
+        server.set(QJsonObject{});
+        QFile::remove(part);
     }
 
     std::printf("%s\n", failures ? "FAILED" : "all passed");

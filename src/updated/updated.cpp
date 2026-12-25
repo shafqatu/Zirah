@@ -211,6 +211,8 @@ bool Updates::start()
     connect(&m_retry, &QTimer::timeout, this, [this] { retryDownload(m_retryVersion); });
     m_infoRetry.setSingleShot(true);
     connect(&m_infoRetry, &QTimer::timeout, this, [this] { Addons(); });   // (asks again if it's still missing)
+    m_addonRetry.setSingleShot(true);
+    connect(&m_addonRetry, &QTimer::timeout, this, [this] { retryAddons(); });
     // Pieces arrive often: the page hears about them at most every 0.4 s
     m_progressTimer.setSingleShot(true);
     connect(&m_progressTimer, &QTimer::timeout, this, [this] { emit Changed(); });
