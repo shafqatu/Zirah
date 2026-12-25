@@ -293,6 +293,7 @@ public:
     bool leaving() const { return m_leaving; }
     /** The goodbye screen's first frame is on the screen: the session can end in a moment. */
     Q_INVOKABLE void goodbyeShown();
+    Q_INVOKABLE void goodbyeFrame();
     void sampleLeaving() { m_leaving = true; emit leavingChanged(); }   // (pictures of the shell only)
     Q_INVOKABLE QString initials(const QString &name) const;
     Q_INVOKABLE QVariantList calendarDays(int year, int month) const;
@@ -430,6 +431,9 @@ private:
     QString m_powerAsk, m_powerStage;
     bool m_leaving = false;     // (logOut: the goodbye screen is up)
     bool m_leaveSent = false;   // (and the session was asked to end)
+    bool m_goodbyeUp = false;   // (the goodbye screen said it's whole on the screen)
+    QTimer *m_goodbyeWatch = nullptr;   // (logOut: the goodbye screen got no further)
+    QElapsedTimer m_goodbyeSince;
     QStringList m_leaveArgv;
     void leaveNow();
     bool m_powerKeep = false;   // (askPowerKeeping: today's version starts next)
