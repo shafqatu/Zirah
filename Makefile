@@ -123,6 +123,11 @@ addon: ## A system add-on for a sealed version (NAME=nvidia VERSION=0.21.0)
 	$(call need,VERSION,make addon NAME=nvidia VERSION=0.21.0)
 	ZIRAH_BUILD_BY='$(BY)' scripts/build-addon.sh $(TARGET) $(NAME) $(VERSION)
 
+addons: ## Every add-on for a sealed version: built when its inputs changed since the last release, else carried over (VERSION=0.9.9; ALL=1 builds all)
+##| TARGET=x86-64-sealed-hardware-release or another whole sealed target; CHANNEL=beta; then into that channel
+	$(call need,VERSION,make addons VERSION=0.9.9 TARGET=x86-64-sealed-hardware-release CHANNEL=beta)
+	ZIRAH_BUILD_BY='$(BY)' scripts/release-addons.sh $(SEALED_TARGET) $(VERSION) $(CHANNEL) $(if $(ALL),--all)
+
 branding: ## Render branding/*.svg into the PNGs the image uses (then commit them)
 	scripts/branding.sh
 
@@ -298,7 +303,7 @@ site-offline: ## The same without asking GitHub: the page then says no release i
 ##- CHANNEL=beta (stable)  NAME=  DISK=  PORT=  TEST=1  COPY=  HOW=github  UPDATE_URL=  PROJECT_URL=
 
 .PHONY: help doctor status apps compile tests check-commands tests-intel lint check clean-dev image image-pc image-sealed \
-	image-stick image-release image-release-test addon branding dictionary-addons code-signing-roots pkg-mupdf \
+	image-stick image-release image-release-test addon addons branding dictionary-addons code-signing-roots pkg-mupdf \
 	pkg-obexd pkg-aac pkg-places pkg-rclone pkg-rosenpass pkg-xwayland pkg-windows check-pipewire run run-console \
 	run-usb push usb-list usb vm-create vm-start vm-stop vm-shell vm-status space vm-trim vm-delete \
 	updates-publish updates-withdraw keys-create keys-mount keys-unmount keys-status keys-export \
