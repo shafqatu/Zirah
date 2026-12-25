@@ -14,6 +14,17 @@ Item {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     function focusSearch() { search.input.forceActiveFocus(); search.input.selectAll() }
+    // Where a row's level, source and message start: as before at the usual text
+    // size, further along when the time or a level's name needs it (at Larger
+    // text the time ran into its level, 25 Dec 2026; "ddd HH:mm" is a day ago)
+    TextMetrics { id: timeRoom; font.family: view.t.monoFont; font.pixelSize: Theme.fs(12); text: "0000 00:00" }
+    TextMetrics { id: levelRoom; font.family: view.t.font; font.pixelSize: Theme.fs(12)
+        text: [qsTranslate("QObject", "Error"), qsTranslate("QObject", "Warning"), qsTranslate("QObject", "Info")]
+              .reduce(function (a, b) { return b.length > a.length ? b : a }) }
+    readonly property real xLevel: 20 + Math.max(76, Math.ceil(timeRoom.advanceWidth) + 6)
+    readonly property real xSource: xLevel + Math.max(84, Math.ceil(levelRoom.advanceWidth) + 18 + 10)
+    // (the source gives way first in a narrow window: the message is what's read)
+    readonly property real xMessage: xSource + Math.round(Math.min(150 * Math.max(1, Theme.textScale), Math.max(100, (width - xSource) / 4))) + 10
 
     // The topic's name, then the level, search, Live and Export (inside the content panel).
     // Narrow, Export, Live and the level go into More, in that order
@@ -135,9 +146,9 @@ Item {
             Item {
                 id: line
                 width: parent.width; height: 30
-                Text { x: 20; width: 70; anchors.verticalCenter: parent.verticalCenter; text: row.time; color: row.open ? view.c.selText : view.c.muted; font.family: view.t.monoFont; font.pixelSize: Theme.fs(12) }
+                Text { x: 20; width: view.xLevel - 26; anchors.verticalCenter: parent.verticalCenter; text: row.time; color: row.open ? view.c.selText : view.c.muted; font.family: view.t.monoFont; font.pixelSize: Theme.fs(12) }
                 Chip {
-                    x: 96; anchors.verticalCenter: parent.verticalCenter
+                    x: view.xLevel; anchors.verticalCenter: parent.verticalCenter
                     implicitHeight: 20
                     text: row.level
                     kind: row.priority <= 3 ? "bad" : (row.priority === 4 ? "warn" : "none")
@@ -146,9 +157,9 @@ Item {
                     color: view.c.mono ? view.c.bg : (kind === "none" ? view.c.segBg : Qt.rgba(dotColor.r, dotColor.g, dotColor.b, view.t.dark ? 0.24 : 0.16))
                     border.color: view.c.text
                 }
-                Text { x: 180; width: 150; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: row.source; color: row.open ? view.c.selText : view.c.text; font.family: view.t.monoFont; font.pixelSize: Theme.fs(12) }
+                Text { x: view.xSource; width: view.xMessage - x - 10; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: row.source; color: row.open ? view.c.selText : view.c.text; font.family: view.t.monoFont; font.pixelSize: Theme.fs(12) }
                 Text {
-                    x: 340; width: parent.width - x - 16
+                    x: view.xMessage; width: parent.width - x - 16
                     anchors.verticalCenter: parent.verticalCenter
                     elide: Text.ElideRight
                     text: row.message
@@ -159,7 +170,7 @@ Item {
             Text {
                 id: meaning
                 visible: row.open
-                x: 340; y: line.height
+                x: view.xMessage; y: line.height
                 width: parent.width - x - 16
                 wrapMode: Text.Wrap
                 text: row.message.length > 120 ? row.message + "\n\n" + row.explain : row.explain
