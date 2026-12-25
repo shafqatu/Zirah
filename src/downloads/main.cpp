@@ -40,7 +40,9 @@
 #include <QUrl>
 
 #include <csignal>
+#include <cstring>
 #include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 namespace
@@ -51,6 +53,28 @@ void onSignal(int)
 {
     const char c = 1;
     [[maybe_unused]] const ssize_t n = ::write(sigFd[0], &c, 1);
+}
+
+// Can a Wayland client connect to the display named by WAYLAND_DISPLAY? (a name
+// in XDG_RUNTIME_DIR, or a whole path)
+bool displayReachable()
+{
+    QByteArray name = qgetenv("WAYLAND_DISPLAY");
+    if (name.isEmpty()) return false;
+    if (!name.startsWith('/')) {
+        const QByteArray runtime = qgetenv("XDG_RUNTIME_DIR");
+        if (runtime.isEmpty()) return false;
+        name = runtime + '/' + name;
+    }
+    sockaddr_un addr{};
+    if (size_t(name.size()) >= sizeof addr.sun_path) return false;
+    addr.sun_family = AF_UNIX;
+    memcpy(addr.sun_path, name.constData(), size_t(name.size()));
+    const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return false;
+    const bool ok = ::connect(fd, reinterpret_cast<const sockaddr *>(&addr), sizeof addr) == 0;
+    ::close(fd);
+    return ok;
 }
 
 int resumeAtLogin(int argc, char *argv[])
@@ -94,8 +118,13 @@ int main(int argc, char *argv[])
         for (const QString &s : sockets)
             if (!s.endsWith(QLatin1String(".lock"))) { found = s; break; }
         if (!found.isEmpty()) qputenv("WAYLAND_DISPLAY", found.toLocal8Bit());
-        else if (background) qputenv("QT_QPA_PLATFORM", "offscreen");   // no display at all: work on, without a window
     }
+    // In the background with no display it can reach (none at all, or one already gone, as
+    // the login screen's when someone signs in): work on without a window. Qt would abort
+    // on a display it can't connect to (25 Dec 2026, three core dumps on 0.9.7)
+    const QByteArray platform = qgetenv("QT_QPA_PLATFORM");
+    if (background && (platform.isEmpty() || platform.startsWith("wayland")) && !displayReachable())
+        qputenv("QT_QPA_PLATFORM", "offscreen");
     zirah::prepareRendering();
     QGuiApplication app(argc, argv);
     app.setApplicationName("zirah-downloads");

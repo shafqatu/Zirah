@@ -4,6 +4,8 @@
 # left to do, so after a restart it comes back only while it has work.
 [Unit]
 Description=Zirah Downloads
+# People only: not the login screen's own account (greetd) or other system users
+ConditionUser=!@system
 
 [Service]
 Type=dbus

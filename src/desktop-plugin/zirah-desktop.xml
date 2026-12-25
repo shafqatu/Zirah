@@ -52,6 +52,11 @@
 			<min>1</min>
 			<max>50</max>
 		</option>
+		<option name="dock_room" type="string">
+			<_short>Where the dock is</_short>
+			<_long>The screen and box of the dock, "screen x y width height", set by the Zirah shell; a window that opens over it but fits beside it is put there. Empty: nothing is moved.</_long>
+			<default></default>
+		</option>
 		<option name="once_copy_out" type="bool">
 			<_short>Copying out of windows opened just this once</_short>
 			<_long>Whether they may set the clipboard or the middle-click selection, or have something dragged out of them (src/once/CONTRACT.md). Pasting into them always works.</_long>

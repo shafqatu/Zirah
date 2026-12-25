@@ -324,7 +324,9 @@ struct Run
         if (have && (now - qint64(old.value("checked").toDouble()) < gap || now < qint64(old.value("expires").toDouble()))) return;
         if (qint64(old.value("waitUntil").toDouble()) > now) return;
         const QUrl u(QStringLiteral("https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-") + country);
-        const Answer a = net.get(u, have ? old.value("lastModified").toString() : QString(), "application/atom+xml", 24 << 20);
+        // (MeteoAlarm answers 406 to an Accept without */*, its feeds and the warnings' words
+        // alike, for every country: seen 25 Dec 2026)
+        const Answer a = net.get(u, have ? old.value("lastModified").toString() : QString(), "application/atom+xml, application/xml;q=0.9, */*;q=0.1", 24 << 20);
         if (!ok(a, QStringLiteral("warnings for %1").arg(country))) {
             if (a.status == 429 || a.status >= 500 || a.status == 404) {
                 old.insert("v", 1);
@@ -352,7 +354,7 @@ struct Run
                 if (!mine || caps >= 10 || w.cap.isEmpty() || (metered && askLess)) continue;
                 const QUrl cu(w.cap);
                 if (cu.host() != QLatin1String("feeds.meteoalarm.org")) continue;
-                const Answer c = net.get(cu, QString(), "application/cap+xml", 1 << 20);
+                const Answer c = net.get(cu, QString(), "application/cap+xml, application/xml;q=0.9, */*;q=0.1", 1 << 20);
                 ++caps;
                 if (ok(c, QStringLiteral("a warning's words")) && c.status == 200) fillFromCap(w, c.body);
             }

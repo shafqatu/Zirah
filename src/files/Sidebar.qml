@@ -494,7 +494,7 @@ Item {
                 width: parent.width; height: diskTitle.implicitHeight
                 Text {
                     id: diskTitle
-                    width: parent.width - diskTotal.implicitWidth - 6
+                    width: parent.width - (diskTotal.visible ? diskTotal.implicitWidth + 6 : 0)
                     elide: Text.ElideRight
                     text: qsTr("%1 free").arg(FileOps.disk.freeText || "")
                     color: side.t.sideText
@@ -502,6 +502,9 @@ Item {
                 }
                 Text {
                     id: diskTotal
+                    // (left out when both don't fit: at Larger text in the narrowest
+                    // window "35 GB f…" lost its word, 25 Dec 2026; the bar shows it)
+                    visible: diskTitle.implicitWidth + 6 + implicitWidth <= parent.width
                     anchors.right: parent.right; anchors.baseline: diskTitle.baseline
                     text: qsTr("of %1").arg(FileOps.disk.totalText || "")
                     color: side.t.sideMuted

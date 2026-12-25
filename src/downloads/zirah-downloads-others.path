@@ -6,6 +6,8 @@
 # done. Nothing runs otherwise. Enabled for everyone (mkosi.postinst.chroot).
 [Unit]
 Description=Zirah Downloads: other apps' big downloads
+# People only: not the login screen's own account (greetd) or other system users
+ConditionUser=!@system
 
 [Path]
 DirectoryNotEmpty=/run/zirah-downloads/%U

@@ -69,7 +69,10 @@ Item {
         }
         BarSlider {
             id: opacitySlider
-            visible: (bar.painting || bar.tool === "shapes") && !bar.tidyMode && !bar.transforming
+            // (as Tidy shapes: shown when there's room for it, not cut at "Opacit"
+            // in the narrowest window, 25 Dec 2026; the brush's card has it too)
+            readonly property bool fits: chip.implicitWidth + 10 + sizeSlider.implicitWidth + 10 + implicitWidth <= leftRoom.width
+            visible: (bar.painting || bar.tool === "shapes") && !bar.tidyMode && !bar.transforming && fits
             anchors.verticalCenter: parent.verticalCenter
             label: qsTr("Opacity")
             from: 1; to: 100

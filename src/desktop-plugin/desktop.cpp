@@ -19,7 +19,8 @@
 // When a screen's size changes, the windows on it are told, so they draw at
 // the new one instead of being stretched to it, and the ones that no longer fit
 // are brought back onto it. A window that grows by itself, or opens too big,
-// is kept on the screen too.
+// is kept on the screen too, and one that opens over the dock but fits beside
+// it is put there.
 //
 // A window opened just this once can't put anything on the clipboard
 // (copyout.hpp), and the shell hears of a click on its chip.
@@ -51,6 +52,7 @@ extern "C" {
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -689,6 +691,91 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
         put(view, now, fit);
     };
 
+    // ---- a window opens clear of the dock ------------------------------------
+    //
+    // The dock keeps no room of its own: it slides away when a window covers it,
+    // so a maximized window gets the whole height. Wayfire's place puts a new
+    // window in the middle of the room under the bar, so one a little taller
+    // than the room above the dock ran under it: Weather, 760 high at 1440 × 900,
+    // covered its last 18 points, and the dock, when the pointer brought it up,
+    // sat over Weather's last row of cards (25 Dec 2026). A window that fits
+    // between the bar and the dock (or beside a dock on the left or right) opens
+    // in the middle of that room instead; a bigger one stays where it was put.
+    // Only a window Wayfire itself put in the middle is moved: never one the app
+    // or a rule put somewhere (it isn't in the middle then), a dialog over its
+    // window, or a maximized or full-screen one. The shell says where the dock
+    // is: zirah-desktop/dock_room, "<screen> <x> <y> <width> <height>" as the
+    // dock reports it, nothing when it always hides; a window that opens on
+    // another screen isn't moved.
+    wf::option_wrapper_t<std::string> dock_room{"zirah-desktop/dock_room"};
+
+    // Where place's "center" (wayfire.ini) puts a window: the middle of the room
+    // under the bar, worked out as Wayfire 0.9 does it
+    static bool centred(wf::geometry_t g, wf::geometry_t area)
+    {
+        return (std::abs(g.x - (area.x + area.width / 2 - g.width / 2)) <= 1) &&
+               (std::abs(g.y - (area.y + area.height / 2 - g.height / 2)) <= 1);
+    }
+
+    wf::geometry_t clear_of_dock(wf::geometry_t g, wf::geometry_t area)
+    {
+        std::istringstream in{std::string(dock_room)};
+        std::string screen;
+        wf::geometry_t dock{0, 0, 0, 0};
+        if (!(in >> screen >> dock.x >> dock.y >> dock.width >> dock.height) || (screen != output->handle->name) ||
+            (dock.width <= 0) || (dock.height <= 0))
+        {
+            return g;
+        }
+
+        // Which edge it's on (a long dock may come near two), then where it is on
+        // the window's desktop
+        const wf::dimensions_t s = wf::dimensions(output->get_relative_geometry());
+        const bool bottom = dock.width >= dock.height;
+        const bool left   = !bottom && (dock.x + dock.width / 2 < s.width / 2);
+        const wf::geometry_t here = output->workarea->get_workarea();
+        dock.x += area.x - here.x;
+        dock.y += area.y - here.y;
+        const bool covers = (g.x < dock.x + dock.width) && (dock.x < g.x + g.width) &&
+            (g.y < dock.y + dock.height) && (dock.y < g.y + g.height);
+        if (!covers)
+        {
+            return g;
+        }
+
+        wf::geometry_t room = area;
+        if (bottom)
+        {
+            room.height = dock.y - area.y;
+        } else if (left)
+        {
+            room.x     = dock.x + dock.width;
+            room.width = area.x + area.width - room.x;
+        } else
+        {
+            room.width = dock.x - area.x;
+        }
+
+        if ((g.width > room.width) || (g.height > room.height))
+        {
+            return g;
+        }
+
+        // In the middle across the dock, as place would have put it; along it,
+        // where it was, inside the room
+        if (bottom)
+        {
+            g.y = room.y + (room.height - g.height) / 2;
+        } else
+        {
+            g.x = room.x + (room.width - g.width) / 2;
+        }
+
+        g.x = std::max(room.x, std::min(g.x, room.x + room.width - g.width));
+        g.y = std::max(room.y, std::min(g.y, room.y + room.height - g.height));
+        return g;
+    }
+
     wf::signal::connection_t<wf::view_mapped_signal> on_mapped = [this] (wf::view_mapped_signal *ev)
     {
         const wayfire_toplevel_view view = wf::toplevel_cast(ev->view);
@@ -705,6 +792,15 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
             if (fit != now)
             {
                 put(view, now, fit);
+            }
+        } else if (!view->parent && centred(now, area) && !view->get_data<refused_t>())
+        {
+            // (A dialog stays over the window it belongs to; left_alone() has
+            // left out maximized and full-screen ones)
+            const wf::geometry_t clear = clear_of_dock(now, area);
+            if (clear != now)
+            {
+                view->move(clear.x, clear.y);
             }
         }
     };

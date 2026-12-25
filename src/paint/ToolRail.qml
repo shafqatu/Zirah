@@ -19,16 +19,23 @@ Item {
         lasso: qsTr("Lasso"), wand: qsTr("Magic wand"), move: qsTr("Move"), crop: qsTr("Crop"), adjust: qsTr("Adjust"), filters: qsTr("Filters")
     })
 
+    // Closer together when the window is low: at the smallest window the last
+    // tools lay over the two colours (25 Dec 2026)
+    readonly property int buttons: Icons.rail.filter(function (r) { return !!r }).length
+    readonly property int lines: Icons.rail.length - buttons
+    readonly property real room: height - 7 - 9 - 36 - 8
+    readonly property bool tight: buttons * 36 + lines * 9 + (Icons.rail.length - 1) * 3 > room
+    readonly property real buttonHeight: tight ? Math.max(26, Math.floor((room - lines * 5 - (Icons.rail.length - 1)) / buttons)) : 36
     Column {
         y: 7
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 3
+        spacing: rail.tight ? 1 : 3
         Repeater {
             model: Icons.rail
             delegate: Item {
                 required property var modelData
                 width: 38
-                height: modelData ? 36 : 9
+                height: modelData ? rail.buttonHeight : (rail.tight ? 5 : 9)
                 Rectangle {
                     visible: !parent.modelData
                     anchors.centerIn: parent

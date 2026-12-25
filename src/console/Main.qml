@@ -162,6 +162,7 @@ Window {
             width: 236
             height: frame.height - y - frame.gap
             Column {
+                id: sideColumn
                 x: 10; y: 14
                 width: parent.width - 20
                 spacing: 1
@@ -258,9 +259,12 @@ Window {
                     }
                 }
             }
-            // A promise, at the foot of the sidebar
+            // A promise, at the foot of the sidebar (when there's room under the
+            // list: at Larger text in the smallest window it lay over Updates,
+            // 25 Dec 2026)
             Row {
                 x: 18; width: parent.width - 36
+                visible: sideColumn.y + sideColumn.height + 12 <= y
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 16
                 spacing: 8
                 PathIcon {

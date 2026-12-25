@@ -99,6 +99,7 @@ Item {
     readonly property real wordPad: 7
     // Their width all together, measured apart (never by what's shown, which follows the choice)
     readonly property real wordsWidth: {
+        wordMetrics.font   // (advanceWidth() is a call: this makes the width follow the text size)
         let w = 0
         for (const m of menuList) w += Math.ceil(wordMetrics.advanceWidth(m.title)) + 2 * wordPad
         return w
@@ -349,7 +350,7 @@ Item {
         required property int index
         readonly property bool lit: bar.openMenu === modelData.id
         readonly property bool mono: bar.t.style === "mono"
-        width: Math.ceil(wordMetrics.advanceWidth(modelData.title)) + 2 * bar.wordPad
+        width: { wordMetrics.font; return Math.ceil(wordMetrics.advanceWidth(modelData.title)) + 2 * bar.wordPad }   // (follows the text size)
         height: bar.controlHeight
         radius: bar.t.appRadius > 0 ? 5 : 0
         color: lit ? (mono ? bar.t.toolText : Qt.alpha(bar.ink, 0.16))

@@ -110,7 +110,8 @@ Rectangle {
             Item {
                 id: plus
                 property string command: "open"
-                width: 28; height: 26
+                // (as high as the tabs: at 26 its hover was cut by the 24-point strip)
+                width: 28; height: Theme.footerHeight - 4
                 anchors.verticalCenter: parent.verticalCenter
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Open")

@@ -369,9 +369,10 @@ Window {
                     clip: true
                     onTextChanged: win.query = text
                     Keys.onEscapePressed: { if (searchView.filtersOpen) searchView.filtersOpen = false; else Shell.closePanels() }
-                    // Enter opens the top app (in search: the picked row); with nothing found, a question goes to Ask Professor
-                    Keys.onReturnPressed: (ev) => win.enter((ev.modifiers & Qt.ControlModifier) !== 0)
-                    Keys.onEnterPressed: (ev) => win.enter((ev.modifiers & Qt.ControlModifier) !== 0)
+                    // Enter opens the top app (in search: the picked row); with nothing found, a question goes to Ask Professor.
+                    // Once per press: a held Enter's repeats (or a slow machine's late release) started Terminal six times
+                    Keys.onReturnPressed: (ev) => { if (!ev.isAutoRepeat && win.open) win.enter((ev.modifiers & Qt.ControlModifier) !== 0) }
+                    Keys.onEnterPressed: (ev) => { if (!ev.isAutoRepeat && win.open) win.enter((ev.modifiers & Qt.ControlModifier) !== 0) }
                     Keys.onTabPressed: (ev) => { if (win.askShown) win.askZirah(); else if (win.searching) searchView.filtersOpen = !searchView.filtersOpen; ev.accepted = true }
                     // (in the photos found, once the caret has nowhere to go)
                     Keys.onRightPressed: (ev) => { if (win.searching) ev.accepted = search.cursorPosition === search.length && searchView.sideways(1); else win.selected = Math.min(win.results.length - 1, win.selected + 1) }

@@ -15,6 +15,9 @@ Item {
     property bool lit: false                // typed on the keyboard, or chosen (a screen's tab)
     property string family: "Inter"
     property real size: 19
+    // (a screen's tab: its name may take two lines before it gets smaller, as
+    // Arabic "الرسم البياني" was cut at the narrowest window, 25 Dec 2026)
+    property bool twoLines: false
     signal clicked()
     readonly property var c: pal ? pal[kind] : null
     readonly property bool down: mouse.pressed || lit
@@ -119,9 +122,14 @@ Item {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: k.pal.bevel && k.down ? 1 : 0
                 width: parent.width - 8
+                height: k.twoLines ? parent.height - 4 : implicitHeight
                 horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
-                fontSizeMode: Text.HorizontalFit
+                wrapMode: k.twoLines ? Text.WordWrap : Text.NoWrap
+                maximumLineCount: k.twoLines ? 2 : 1
+                lineHeight: k.twoLines ? 0.9 : 1
+                fontSizeMode: k.twoLines ? Text.Fit : Text.HorizontalFit
                 minimumPixelSize: 9
                 text: k.label
                 color: k.c.text

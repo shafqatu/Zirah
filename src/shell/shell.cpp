@@ -252,7 +252,7 @@ ShellController::ShellController(QObject *parent)
         // The main screen went: the bar moves at once, the rest follows
         if (gone && gone->name() == m_mainScreen) {
             for (QScreen *sc : QGuiApplication::screens())
-                if (sc != gone) { m_mainScreen = sc->name(); emit screensChanged(); break; }
+                if (sc != gone) { m_mainScreen = sc->name(); emit screensChanged(); applyPrefsToCompositor(); break; }
         }
         m_displaysTimer.start();
     });
@@ -982,8 +982,10 @@ void ShellController::setWorkspace(int index)
 
 void ShellController::setDockRect(int x, int y, int w, int h)
 {
+    const QRect was = m_dockRect;
     m_dockRect = QRect(x, y, w, h);
     refreshViews();
+    if (m_dockRect != was) applyPrefsToCompositor();   // (where new windows open, zirah-desktop/dock_room)
 }
 
 bool ShellController::compositorConnected() const { return m_ipc->connected(); }
@@ -1399,6 +1401,7 @@ void ShellController::applyDisplays()
             if (main != m_mainScreen) {
                 m_mainScreen = main;
                 emit screensChanged();
+                applyPrefsToCompositor();
             }
         }
         if (m_displaysAgain) {
@@ -2296,7 +2299,7 @@ void ShellController::foldersMoved(const QVariantMap &moved)
 void ShellController::applyPrefs(const QStringList &keys)
 {
     for (const QString &key : keys) {
-        if (key.startsWith("corner.") || key == "a11y.zoom" || key == "a11y.invert" || key == "sheet.hold") applyPrefsToCompositor();
+        if (key.startsWith("corner.") || key == "a11y.zoom" || key == "a11y.invert" || key == "sheet.hold" || key == "dock.hide") applyPrefsToCompositor();
         if (key.startsWith("region.")) {
             writeSessionEnv();
             applyRegion();
@@ -2313,11 +2316,18 @@ void ShellController::applyPrefsToCompositor()
     // Zoom, inverted colours and the hot corners that do something
     // (src/desktop-plugin runs "zirah-shell --corner" for those), at once
     auto cornerOn = [this](const char *which) { const QString w = m_prefs.value(QString("corner.") + which).toString(); return !w.isEmpty() && w != "none"; };
+    // Where the dock is, so a window that opens over it but fits beside it is
+    // put there (src/desktop-plugin, 25 Dec 2026); nothing when it always hides
+    const bool dockKept = m_dockRect.isValid() && !m_mainScreen.isEmpty() && m_prefs.value("dock.hide").toString() != "always";
+    const QString dockRoom = dockKept ? QString("%1 %2 %3 %4 %5").arg(m_mainScreen).arg(m_dockRect.x()).arg(m_dockRect.y())
+                                                  .arg(m_dockRect.width()).arg(m_dockRect.height())
+                                      : QString();
     m_ipc->call("wayfire/set-config-options",
                 {{"zirah-desktop/zoom", m_prefs.value("a11y.zoom").toBool()},
                  {"zirah-desktop/invert", m_prefs.value("a11y.invert").toBool()},
                  {"zirah-desktop/corner_tl", cornerOn("tl")}, {"zirah-desktop/corner_bl", cornerOn("bl")},
                  {"zirah-desktop/corner_br", cornerOn("br")},
+                 {"zirah-desktop/dock_room", dockRoom},
                  // Super held that long brings up the shortcut sheet (src/input-plugin; 0 never)
                  {"zirah-input/hold_delay", qRound(m_prefs.value("sheet.hold").toString().toDouble() * 1000)}});
 }

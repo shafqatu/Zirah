@@ -25,11 +25,15 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: 26
-        PaneTitle { anchors.verticalCenter: parent.verticalCenter; word: qsTr("Graph") }
+        // (The names of the lines go under the title when they don't fit beside
+        // it: Finnish at Larger text ran them over GRAPH, 25 Dec 2026)
+        readonly property bool twoRows: title.implicitWidth + legend.width + reset.width + 2 * 18 > width
+        height: twoRows ? 26 + 24 : 26
+        PaneTitle { id: title; y: Math.round((26 - height) / 2); word: qsTr("Graph") }
         Row {
-            anchors.right: reset.left; anchors.rightMargin: 18
-            anchors.verticalCenter: parent.verticalCenter
+            id: legend
+            x: header.twoRows ? 0 : reset.x - 18 - width
+            y: header.twoRows ? 26 + Math.round((24 - height) / 2) : Math.round((26 - height) / 2)
             spacing: 18
             Repeater {
                 model: pane.drawn
@@ -63,7 +67,7 @@ Item {
             id: reset
             property string command: "resetGraph"
             anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
+            y: Math.round((26 - height) / 2)
             text: " " + qsTr("Reset view") + " "
             name: qsTr("Reset view")
             onClicked: plot.resetView()
@@ -197,6 +201,9 @@ Item {
                 delegate: Text {
                     required property var modelData
                     width: (factsGrid.width - factsGrid.columnSpacing) / 2
+                    // (two lines for a long list of roots, and only then cut)
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    maximumLineCount: 2
                     elide: Text.ElideRight
                     text: modelData.label + (modelData.label.endsWith("=") ? " " : ": ") + modelData.value
                     color: pane.ink
@@ -204,11 +211,13 @@ Item {
                 }
             }
         }
+        // (on as many lines as it needs: at 1040 wide it was cut at "double-click
+        // to r…", 25 Dec 2026, and German and Finnish are longer still)
         Text {
             id: hint
             anchors.bottom: parent.bottom
             width: parent.width
-            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
             text: qsTr("Worked out for the part in view. Drag to move, scroll to zoom, double-click to reset.")
             color: pane.faint(0.55)
             font.family: pane.family; font.pixelSize: Theme.fs(12)
