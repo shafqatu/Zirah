@@ -18,7 +18,12 @@ Item {
         { id: "disk", label: qsTr("Disk"), total: Monitor.totals.diskText || "", pct: Monitor.totals.disk || 0, width: 96 },
         { id: "energy", label: qsTr("Energy"), total: "", pct: 0, width: 100 }
     ]
-    readonly property real numbersWidth: 96 + 110 + 96 + 100
+    // Fewer numbers in a narrow window: Energy, then Disk, go before a process's
+    // name has under 180 points (at the narrowest window the names ran under the
+    // numbers, 25 Dec 2026)
+    readonly property int numbersShown: width - 20 - (96 + 110 + 96 + 100) >= 180 ? 4 : (width - 20 - (96 + 110 + 96) >= 180 ? 3 : 2)
+    readonly property var shownColumns: columns.slice(0, numbersShown)
+    readonly property real numbersWidth: [96, 110, 96, 100].slice(0, numbersShown).reduce(function (a, b) { return a + b }, 0)
     // A light tint that grows with use, like the design's heat map
     function heat(pct) {
         if (c.mono || pct <= 0) return "transparent"
@@ -46,13 +51,15 @@ Item {
         Row {
             anchors.right: parent.right; height: parent.height
             Repeater {
-                model: view.columns
+                model: view.shownColumns
                 delegate: Rectangle {
                     required property var modelData
+                    required property int index
                     width: modelData.width; height: header.height - 1
                     color: view.heat(modelData.pct)
                     Column {
-                        anchors.right: parent.right; anchors.rightMargin: 12
+                        // (the last one clear of the list's scroll bar, as its rows are)
+                        anchors.right: parent.right; anchors.rightMargin: index === view.numbersShown - 1 ? 18 : 12
                         anchors.verticalCenter: parent.verticalCenter
                         Text {
                             anchors.right: parent.right
@@ -146,7 +153,7 @@ Item {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, parent.width - 40 - (noteChip.visible ? noteChip.width + 10 : 0))
+                        width: Math.max(0, Math.min(implicitWidth, parent.width - 40 - (noteChip.visible ? noteChip.width + 10 : 0)))
                         elide: Text.ElideRight
                         text: row.name + (row.count > 1 ? "  (" + row.count + ")" : "")
                         color: row.on ? view.c.selText : view.c.text
@@ -170,13 +177,16 @@ Item {
                             { w: 110, text: row.memText, pct: row.mem / 50e6 },
                             { w: 96, text: row.diskText, pct: 0 },
                             { w: 100, text: row.energy, pct: 0 }
-                        ]
+                        ].slice(0, view.numbersShown)
                         delegate: Rectangle {
                             required property var modelData
+                            required property int index
                             width: modelData.w; height: row.height
                             color: row.on ? "transparent" : view.heat(modelData.pct)
                             Text {
-                                anchors.right: parent.right; anchors.rightMargin: 12
+                                // (the last one clear of the scroll bar: "Very low" ran under
+                                // it in Gray Classic, 25 Dec 2026)
+                                anchors.right: parent.right; anchors.rightMargin: index === view.numbersShown - 1 ? 18 : 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.text
                                 color: row.on ? view.c.selText : view.c.text

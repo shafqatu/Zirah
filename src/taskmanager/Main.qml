@@ -311,7 +311,7 @@ Window {
                             required property var modelData
                             readonly property bool on: win.tab === "performance" && modelData.id === win.resource
                             readonly property color flat: on ? win.t.selBg : (resMouse.containsMouse || activeFocus ? win.t.sideHover : "transparent")
-                            width: sideColumn.width; height: 54
+                            width: sideColumn.width; height: Math.max(54, figures.height + 12)
                             radius: win.t.appRadius > 0 ? 8 : 0
                             gradient: Gradient {
                                 GradientStop { position: 0; color: entry.on && win.t.selGrad.length === 2 ? win.t.selGrad[0] : entry.flat }
@@ -340,12 +340,15 @@ Window {
                                 }
                             }
                             Column {
+                                id: figures
                                 anchors.left: spark.right; anchors.leftMargin: 10
                                 anchors.right: parent.right; anchors.rightMargin: 6
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 1
                                 Text { width: parent.width; elide: Text.ElideRight; text: entry.modelData.label; color: entry.on ? win.t.selText : win.t.sideText; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-                                Text { width: parent.width; elide: Text.ElideRight; text: entry.modelData.short; color: entry.on ? win.t.selText : win.t.sideMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12) }
+                                // (on two lines when it must: at Larger text "4.2 GB of 8 G…"
+                                // lost its number, 25 Dec 2026)
+                                Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: entry.modelData.short; color: entry.on ? win.t.selText : win.t.sideMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12) }
                             }
                             MouseArea { id: resMouse; anchors.fill: parent; hoverEnabled: true; onClicked: entry.activate() }
                         }
@@ -399,7 +402,9 @@ Window {
                     Field {
                         id: search
                         visible: win.tab === "processes"
-                        width: 220
+                        // (narrower in a narrow window, so the view's name keeps 140
+                        // points: it was "Pro…" at the narrowest, 25 Dec 2026)
+                        width: Math.round(Math.max(110, Math.min(220, toolbar.width - 20 - 36 - 140 - endTask.width - toolRow.spacing)))
                         placeholder: qsTr("Search")
                         name: qsTr("Search processes")
                         input.leftPadding: 26
@@ -412,6 +417,7 @@ Window {
                         }
                     }
                     PushButton {
+                        id: endTask
                         property string command: "endTask"
                         visible: win.tab === "processes"
                         text: qsTr("End task")
