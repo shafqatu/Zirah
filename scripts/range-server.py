@@ -22,6 +22,8 @@ what the server does while a computer downloads:
     {"rate": 500}               at most that many KB/s per response
     {"noranges": true}          answer every request with the whole file (200),
                                 as a plain server that doesn't do ranges
+    {"only": ["NAME"], ...}     cut, down, rate and noranges for those files
+                                only (one download breaks off, the rest don't)
 Every response is logged (--log, else stderr) as one line:
     TIME METHOD PATH STATUS RANGE BYTES_SENT
 """
@@ -96,6 +98,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def serve(self):
         c = control()
+        only = c.get("only")
+        if only is not None and posixpath.basename(urllib.parse.urlsplit(self.path).path) not in only:
+            c = {"corrupt": c.get("corrupt")}
         if c.get("down"):
             self.close_connection = True
             self.connection.close()

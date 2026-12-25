@@ -50,6 +50,60 @@ for s in pe.sections:
 else:
     sys.exit("mkosi.postinst (sealed): " + path + " has no .sbat section")
 PY
+    # Every part of a UKI on a 4 KiB step (docs/design.md, "Smaller updates"):
+    # ukify lays the kernel, the initrd and the rest out at the stub's file
+    # alignment, 512 bytes, so a part that grows by a few bytes moves all the
+    # later ones off the 4 KiB pieces a computer looks for, and nothing of
+    # them is found again. 0.9.8's start-up picture grew by 240 KB, and its
+    # unchanged kernel (37.8 MB) and initrd came down whole: 84.5 MB of the
+    # 86.4 MB start file. With the stub at a file alignment of 4096 (a value
+    # the PE format allows), ukify puts every part on 4 KiB (ukify 257 lays
+    # out the stub's own sections again at the alignment it says, and each
+    # added one at that step); what changes costs only itself. Done here too,
+    # so the stub in /usr is a consistent file of its own.
+    python3 - "$stub" <<'PY'
+import struct, sys
+path = sys.argv[1]
+ALIGN = 4096
+up = lambda x: (x + ALIGN - 1) // ALIGN * ALIGN
+d = open(path, "rb").read()
+pe = struct.unpack_from("<I", d, 0x3C)[0]
+if d[pe:pe + 4] != b"PE\0\0":
+    sys.exit("mkosi.postinst (sealed): " + path + " isn't a PE file")
+nsec, optsz = struct.unpack_from("<H", d, pe + 6)[0], struct.unpack_from("<H", d, pe + 20)[0]
+opt, table = pe + 24, pe + 24 + optsz
+falign, headers = struct.unpack_from("<I", d, opt + 36)[0], struct.unpack_from("<I", d, opt + 60)[0]
+if falign == ALIGN:
+    sys.exit(0)
+if struct.unpack_from("<II", d, opt + (144 if d[opt:opt + 2] == b"\x0b\x02" else 128))[0]:
+    sys.exit("mkosi.postinst (sealed): " + path + " is signed")
+secs = []
+for i in range(nsec):
+    raw, ptr = struct.unpack_from("<II", d, table + 40 * i + 16)   # SizeOfRawData, PointerToRawData
+    secs.append((ptr, raw, i))
+out = bytearray(d[:headers])
+hdr = up(headers)
+out += bytes(hdr - len(out))
+end = 0
+for ptr, raw, i in sorted(secs):
+    if raw == 0:
+        continue
+    if ptr < headers or ptr < end:
+        sys.exit("mkosi.postinst (sealed): " + path + ": sections overlap")
+    out += bytes(up(len(out)) - len(out))
+    struct.pack_into("<II", out, table + 40 * i + 16, up(raw), len(out))
+    out += d[ptr:ptr + raw] + bytes(up(raw) - raw)
+    end = ptr + raw
+if end < len(d):
+    sys.exit("mkosi.postinst (sealed): " + path + " has data after its sections")
+struct.pack_into("<I", out, opt + 36, ALIGN)
+struct.pack_into("<I", out, opt + 60, hdr)
+struct.pack_into("<I", out, opt + 64, 0)   # CheckSum (ukify clears it too)
+open(path + ".new", "wb").write(out)
+import os
+os.replace(path + ".new", path)
+print("mkosi.postinst (sealed): %s on 4 KiB steps (%d -> %d bytes)" % (os.path.basename(path), len(d), len(out)))
+PY
 done
 
 [ -d "$BUILDROOT/usr/share/i18n" ] || exit 0

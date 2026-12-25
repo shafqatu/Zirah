@@ -690,6 +690,7 @@ void Updates::addonJobDone(const AddonJob &job, int code, const QString &err, bo
     const bool removed = !QFileInfo(addonDir(job.name)).isDir();
     if (!removed && code == 0 && addonHas(job.name, job.version)) {
         m_addonErrors.remove(job.name);
+        m_addonRetries = 0;
         qInfo("zirah-updated: add-on %s for Zirah %s is here", qPrintable(job.name), qPrintable(job.version));
         bool live = false;
         for (const QJsonValue &v : addonCatalog())
@@ -713,7 +714,7 @@ void Updates::addonJobDone(const AddonJob &job, int code, const QString &err, bo
                                                           : tr("Zirah couldn’t reach its update server. It tries again later.");
         else if (trouble == QLatin1String("brokeOff"))
             // One the person asked for is undone below (Install again); the
-            // others come with the next check
+            // others come again by themselves (m_addonRetry, then each check)
             why = job.install && job.version == m_current ? tr("The download broke off. Try again.")
                                                           : tr("The download broke off; Zirah tries again later.");
         else if (trouble == QLatin1String("invalid"))
@@ -727,6 +728,14 @@ void Updates::addonJobDone(const AddonJob &job, int code, const QString &err, bo
         // (a held update, or Drivers' "simple graphics" card), not something
         // that went wrong; only an install the person asked for says so
         if (!(unavailable && !job.install)) m_addonErrors[job.name] = why;
+        // Broken off, or the server out of reach: the add-ons still missing
+        // are asked for again in 1, 5 and 15 minutes, carrying on from what
+        // came (fetch.h, the pieces' folder); after that with each check
+        if (!unavailable && m_addonRetries < 3 && !m_addonRetry.isActive()) {
+            const QString trouble = downloadTrouble(err);
+            static const int kWaitSeconds[] = {60, 5 * 60, 15 * 60};
+            if (trouble == QLatin1String("brokeOff") || trouble == QLatin1String("unreachable")) m_addonRetry.start(kWaitSeconds[m_addonRetries++] * 1000);
+        }
         // Asked for and nothing came: as if never installed (no empty folder
         // that would look installed)
         if (job.install && job.version == m_current && QDir(addonDir(job.name)).entryList({job.name + QStringLiteral("_*.raw")}, QDir::Files).isEmpty())

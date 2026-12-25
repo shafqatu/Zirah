@@ -8,6 +8,7 @@
 // doesn't answer byte ranges, or too little room on the disk: the whole
 // update is downloaded as before.
 #include "updated.h"
+#include "fetch.h"
 #include "pieces.h"
 
 #include <QCryptographicHash>
@@ -24,6 +25,7 @@
 #include <QTimer>
 #include <QVersionNumber>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
 #include <memory>
@@ -693,24 +695,20 @@ bool Updates::startAddonPieces(const QString &name, const QString &version)
         QTimer::singleShot(0, this, go);
         return true;
     }
-    QNetworkRequest req{QUrl(sourceUrl() + remote + QStringLiteral(".pieces"))};
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    req.setTransferTimeout(60 * 1000);
-    QNetworkReply *r = m_net.get(req);
-    m_addonListReply = r;
-    connect(r, &QNetworkReply::finished, this, [this, r, stage, list, want, name, version, go] {
-        r->deleteLater();
-        if (m_addonListReply != r) return;
-        m_addonListReply = nullptr;
-        const QByteArray body = r->readAll();
-        QSaveFile f(stage + QStringLiteral("/lists/") + list);
-        if (r->error() != QNetworkReply::NoError || QString::fromLatin1(QCryptographicHash::hash(body, QCryptographicHash::Sha256).toHex()) != want
-            || !f.open(QIODevice::WriteOnly) || f.write(body) != body.size() || !f.commit()) {
-            addonPiecesFailed(name, version, r->error() != QNetworkReply::NoError ? QStringLiteral("brokeOff") : QStringLiteral("mismatch"));
+    // (carries on where it broke off, like the whole add-on: fetch.h)
+    auto *fetch = new FileFetch(&m_net, QUrl(sourceUrl() + remote + QStringLiteral(".pieces")), stage + QStringLiteral("/lists/") + list, want, -1, this);
+    m_addonFetch = fetch;
+    connect(fetch, &FileFetch::finished, this, [this, fetch, name, version, go](const QString &result) {
+        fetch->deleteLater();
+        if (m_addonFetch != fetch) return;
+        m_addonFetch = nullptr;
+        if (!result.isEmpty()) {
+            addonPiecesFailed(name, version, result);
             return;
         }
         go();
     });
+    fetch->start();
     return true;
 }
 
@@ -721,7 +719,12 @@ void Updates::installStagedAddon(const QString &stage)
     const AddonJob job = m_addonJob;
     const QString defs = QStringLiteral("/run/zirah-updated/local-addon-") + job.name + QStringLiteral(".d");
     if (!writeLocalDefinitions(QStringLiteral("/usr/lib/sysupdate.addon-") + job.name + QStringLiteral(".d"), defs, stage)) {
-        addonPiecesFailed(job.name, job.version, QStringLiteral("local"));
+        // (not the whole add-on from here again: it would come here again.
+        // systemd-sysupdate downloads it itself, as before 0.9.9; a
+        // carried-over one has no files of its own name, so it waits)
+        qWarning("zirah-updated: add-on %s for %s: can't write %s", qPrintable(job.name), qPrintable(job.version), qPrintable(defs));
+        if (addonImage(job.name, job.version) == job.version) runAddonSysupdate(job);
+        else addonJobDone(job, 1, QStringLiteral("can't write in ") + defs, false);
         return;
     }
     m_addonProc = new QProcess(this);
@@ -737,28 +740,55 @@ void Updates::installStagedAddon(const QString &stage)
     m_addonProc->start();
 }
 
-// The add-on's pieces didn't work out: the whole add-on, as before (a broken-off
-// one carries on in pieces with the next try)
+// FileFetch's and PieceJob's results in the words downloadTrouble() knows
+// (addonJobDone() says them to the person)
+static QString addonTroubleWords(const QString &result, const QString &stage)
+{
+    if (result == QLatin1String("brokeOff")) return QStringLiteral("Download truncated");
+    if (result == QLatin1String("unreachable")) return QStringLiteral("Connection refused");
+    if (result == QLatin1String("mismatch")) return QStringLiteral("DOWNLOAD INVALID");
+    if (result == QLatin1String("space")) return QStringLiteral("No space left on the disk");
+    return QStringLiteral("can't write in ") + stage;
+}
+
+// The add-on's pieces didn't work out. Broken off (the server stopped
+// answering for a while): the job ends with what came kept, and the next try
+// carries on in pieces (m_addonRetry: in a minute or so). Anything else: the
+// whole add-on, as before; the plain file put together so far goes first, so
+// it never stands next to the whole one in the folder systemd-sysupdate
+// installs from.
 void Updates::addonPiecesFailed(const QString &name, const QString &version, const QString &why)
 {
-    qWarning("zirah-updated: add-on %s for %s in pieces: %s; the whole add-on instead", qPrintable(name), qPrintable(version), qPrintable(why));
     const QString file = QStringLiteral("addon-%1_%2.raw").arg(name, version);
+    const QString stage = kStaging + QStringLiteral("/addon-%1_%2").arg(name, version);
+    if (why == QLatin1String("brokeOff") || why == QLatin1String("unreachable")) {
+        qWarning("zirah-updated: add-on %s for %s in pieces: %s; what came is kept for the next try", qPrintable(name), qPrintable(version),
+                 qPrintable(why));
+        addonJobDone(m_addonJob, 1, addonTroubleWords(why, stage), false);
+        return;
+    }
+    qWarning("zirah-updated: add-on %s for %s in pieces: %s; the whole add-on instead", qPrintable(name), qPrintable(version), qPrintable(why));
     if (why == QLatin1String("mismatch") || why == QLatin1String("noRanges")) {
         QJsonObject wo = m_state.value(QLatin1String("wholeOnly")).toObject();
         wo[file] = why;
         m_state[QStringLiteral("wholeOnly")] = wo;
         save();
-        QDir(kStaging + QStringLiteral("/addon-%1_%2").arg(name, version)).removeRecursively();
+        QDir(stage).removeRecursively();
+    } else {
+        QFile::remove(stage + QLatin1Char('/') + file);
     }
     addonWhole();
 }
 
-// The whole add-on: systemd-sysupdate downloads its own .xz; a carried-over
-// one's is the image's, downloaded here
+// The whole add-on: its .xz downloaded here (fetch.h: a download that breaks
+// off carries on from where it stopped), then put in place from the folder
+// by systemd-sysupdate; a carried-over one's is the image's. Only when the
+// channel's doubly signed list isn't here (nothing to check the .xz with)
+// does systemd-sysupdate download it itself, whole, as before 0.9.9.
 void Updates::addonWhole()
 {
     const QString image = addonImage(m_addonJob.name, m_addonJob.version);
-    if (image != m_addonJob.version) fetchAddonWhole(image);
+    if (image != m_addonJob.version || m_sums.contains(QStringLiteral("addon-%1_%2.raw.xz").arg(m_addonJob.name, image))) fetchAddonWhole(image);
     else runAddonSysupdate(m_addonJob);
 }
 
@@ -778,64 +808,35 @@ void Updates::fetchAddonWhole(const QString &image)
         installStagedAddon(stage);
         return;
     }
+    // (the .xz's size, from the add-on's signed .json: the most the server may send)
     const qint64 size = qint64(m_state.value(QLatin1String("addonInfo")).toObject().value(job.name).toObject().value(job.version).toObject()
                                    .value(QLatin1String("size")).toDouble());
-    if (freeBytes(stage) < size + 128LL * 1024 * 1024) {
+    const qint64 have = QFileInfo(dest + QStringLiteral(".part")).size();
+    if (freeBytes(stage) < std::max<qint64>(0, size - have) + 128LL * 1024 * 1024) {
         addonJobDone(job, 1, QStringLiteral("not enough free space"), false);
         return;
     }
-    auto file = std::make_shared<QFile>(dest + QStringLiteral(".part"));
-    auto hash = std::make_shared<QCryptographicHash>(QCryptographicHash::Sha256);
-    if (!file->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        addonJobDone(job, 1, QStringLiteral("can't write in ") + stage, false);
-        return;
-    }
     qInfo("zirah-updated: add-on %s for %s: the whole one (%s)", qPrintable(job.name), qPrintable(job.version), qPrintable(remote));
-    QNetworkRequest req{QUrl(sourceUrl() + remote)};
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    req.setTransferTimeout(60 * 1000);
-    QNetworkReply *r = m_net.get(req);
-    m_addonWholeReply = r;
-    auto failedWrite = std::make_shared<bool>(false);
-    connect(r, &QNetworkReply::readyRead, this, [r, file, hash, failedWrite] {
-        const QByteArray d = r->readAll();
-        hash->addData(d);
-        if (!*failedWrite && file->write(d) != d.size()) *failedWrite = true;
-    });
-    connect(r, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
-        if (total > 0) m_addonProgress = uint(std::min<qint64>(99, got * 100 / total));
+    auto *fetch = new FileFetch(&m_net, QUrl(sourceUrl() + remote), dest, want, size > 0 ? size : -1, this);
+    m_addonFetch = fetch;
+    connect(fetch, &FileFetch::progress, this, [this, fetch] {
+        const qint64 total = fetch->size() > 0 ? fetch->size() : 0;
+        if (total > 0) m_addonProgress = uint(std::min<qint64>(99, fetch->have() * 100 / total));
         if (!m_progressTimer.isActive()) m_progressTimer.start(400);
     });
-    connect(r, &QNetworkReply::finished, this, [this, r, file, hash, failedWrite, want, dest, stage, job] {
-        r->deleteLater();
-        if (m_addonWholeReply != r) return;   // (stopped)
-        m_addonWholeReply = nullptr;
-        const QByteArray d = r->readAll();
-        hash->addData(d);
-        if (!*failedWrite && file->write(d) != d.size()) *failedWrite = true;
-        file->close();
-        if (r->error() != QNetworkReply::NoError) {
-            const bool away = r->error() == QNetworkReply::ConnectionRefusedError || r->error() == QNetworkReply::HostNotFoundError;
-            addonJobDone(job, 1, away ? QStringLiteral("Connection refused") : QStringLiteral("Download truncated"), false);
+    connect(fetch, &FileFetch::finished, this, [this, fetch, stage, job](const QString &result) {
+        fetch->deleteLater();
+        if (m_addonFetch != fetch) return;   // (stopped)
+        m_addonFetch = nullptr;
+        if (!result.isEmpty()) {
+            addonJobDone(job, 1, addonTroubleWords(result, stage), false);
             return;
         }
-        if (*failedWrite) {
-            QFile::remove(file->fileName());
-            addonJobDone(job, 1, QStringLiteral("No space left on the disk"), false);
-            return;
-        }
-        if (QString::fromLatin1(hash->result().toHex()) != want) {
-            QFile::remove(file->fileName());
-            addonJobDone(job, 1, QStringLiteral("DOWNLOAD INVALID"), false);
-            return;
-        }
-        QFile::remove(dest);
-        if (!QFile::rename(file->fileName(), dest)) {
-            addonJobDone(job, 1, QStringLiteral("can't write in ") + stage, false);
-            return;
-        }
+        qInfo("zirah-updated: add-on %s for %s: %lld KB downloaded in %d %s", qPrintable(job.name), qPrintable(job.version), fetch->fetched() >> 10,
+              fetch->tries(), fetch->tries() == 1 ? "try" : "tries");
         installStagedAddon(stage);
     });
+    fetch->start();
     emit Changed();
 }
 
@@ -857,19 +858,17 @@ void Updates::pruneAddonImages(const QString &name)
     }
 }
 
-bool Updates::addonBusy() const { return m_addonProc || m_addonPieces || m_addonListReply || m_addonWholeReply || m_addonInfoWait; }
+bool Updates::addonBusy() const { return m_addonProc || m_addonPieces || m_addonFetch || m_addonInfoWait; }
 
 void Updates::stopAddonPieces()
 {
-    if (m_addonListReply) {
-        QNetworkReply *r = m_addonListReply;
-        m_addonListReply = nullptr;
-        r->abort();
-    }
-    if (m_addonWholeReply) {
-        QNetworkReply *r = m_addonWholeReply;
-        m_addonWholeReply = nullptr;
-        r->abort();
+    if (m_addonFetch) {
+        // (DEST.part stays: the next try carries on from it)
+        FileFetch *f = m_addonFetch;
+        m_addonFetch = nullptr;
+        f->disconnect(this);
+        f->stop();
+        f->deleteLater();
     }
     if (m_addonPieces) {
         PieceJob *j = m_addonPieces;

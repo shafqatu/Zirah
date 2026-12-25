@@ -55,6 +55,8 @@
 
 #include "pieces.h"
 
+class FileFetch;
+
 class QNetworkReply;
 class QProcess;
 class QSocketNotifier;
@@ -311,8 +313,9 @@ private:
     uint m_writePct = 0;              // systemd-sysupdate writing a version put together here
     QTimer m_progressTimer;           // Changed() at most every 0.4 s while pieces come
     PieceJob *m_addonPieces = nullptr;
-    QNetworkReply *m_addonListReply = nullptr;
-    QNetworkReply *m_addonWholeReply = nullptr;   // a carried-over add-on's .xz, downloaded here
+    FileFetch *m_addonFetch = nullptr;            // an add-on's piece list, or its whole .xz (fetch.h: carries on where it broke off)
+    QTimer m_addonRetry;                          // add-ons whose download broke off, tried again after 1, 5, 15 minutes
+    int m_addonRetries = 0;                       // in a row
     bool m_addonInfoWait = false;                 // its .json first
     QString m_aside;                              // the version whose download waits while an add-on asked for comes
     // The add-ons' details for the running version, while they aren't here
