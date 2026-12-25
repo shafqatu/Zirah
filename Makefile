@@ -12,12 +12,14 @@ VMSH = limactl shell --workdir $(CURDIR) $(VM) --
 # Settings, after the command: make image ARCH=x86-64. Only the command line
 # sets them, never the shell's environment (a shell often has ARCH or VERSION
 # set for something else).
-SETTINGS := ARCH PROFILE VERSION TARGET APP NAME DISK CHANNEL PORT JOBS BY FORCE ADDONS TEST COPY HOW UPDATE_URL PROJECT_URL ALL
+SETTINGS := ARCH PROFILE VERSION TARGET APP NAME DISK CHANNEL PORT JOBS BY FORCE ADDONS TEST COPY HOW UPDATE_URL PROJECT_URL ALL SECS ENGINE
 D_ARCH := arm64
 D_TARGET = $(ARCH)$(if $(PROFILE),-$(subst $(comma),-,$(PROFILE)))
 D_CHANNEL := stable
 D_PORT := 8431
 D_JOBS := 2
+D_SECS := 120
+D_ENGINE := driver
 D_BY := $(USER)
 $(foreach v,$(SETTINGS),$(if $(filter command line,$(origin $(v))),,$(eval $(v) := $(D_$(v)))))
 
@@ -76,6 +78,15 @@ check-commands: ## Every app's commands have a visible place (APP=notes: one; AL
 tests-intel: ## The test programs again as Intel programs, before a release (APP="keyring windows": some)
 ##| Under emulation in the build VM, after make image-pc. The first time about an hour, then about 8 minutes
 	@scripts/intel-tests.sh $(APP)
+
+asan-check: ## The memory checker's run: tests, and every program opened and closed (before a release)
+##| Builds with AddressSanitizer + UBSan in the VM's /var/tmp/ferrix-dev-asan (never in an image);
+##| programs start offscreen with no network and are asked to quit after 4 s. About 90 minutes the first time
+	@$(VMSH) env ZIRAH_JOBS=$(JOBS) scripts/asan-check.sh $(if $(TEST),$(TEST),all) < /dev/null
+
+fuzz: ## Fuzz tests of the parsers that read outside input (src/fuzz), with the memory checker
+##| SECS= per target (120), NAME="nearby-http cast-media": some; ENGINE=libfuzzer (clang) finds far more
+	@$(VMSH) env ZIRAH_FUZZ_ENGINE=$(ENGINE) scripts/fuzz.sh $(SECS) $(NAME) < /dev/null
 
 lint: ## Check the QML with qmllint
 	@scripts/lint.sh

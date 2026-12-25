@@ -66,6 +66,10 @@ namespace zirah {
     new for each buffer Qt makes; 0 if it can't be told (then paint it whole).
     A buffer made for another scale than the window's now gets the window's,
     and `rescaled` says so (then paint it whole too). */
+// (no_sanitize "vptr": in a memory checker build, UBSan's check of the cast
+// below needs the type information of Qt's private render loop, which Qt
+// doesn't export, and no program using this would link; 0.9.8)
+__attribute__((no_sanitize("vptr")))
 inline quint64 nextFrameBuffer(QQuickWindow *window, bool *rescaled = nullptr)
 {
     if (rescaled) *rescaled = false;

@@ -636,6 +636,17 @@ Designed on the canvas boards "Fingerprints" and "Fingerprint rules" (v168). A f
 | Disk encryption | AES-256, already quantum-resistant |
 | Secure Boot and TPM | Classical until firmware supports post-quantum |
 
+### How Zirah's own code is checked (0.9.8, 25 December 2026)
+
+Six checks, so that a fault in Zirah's code is found before a release, and one that slips through can't be used:
+
+- **Built hardened.** src/CMakeLists.txt (`ZIRAH_HARDEN`, on) gives every program and library what Debian's own packages get from dpkg-buildflags: `-D_FORTIFY_SOURCE=3`, `-fstack-protector-strong`, `-fstack-clash-protection`, `-Werror=format-security`, branch protection (`-mbranch-protection=standard` on ARM, `-fcf-protection=full` on Intel) and full RELRO (`-z relro -z now`). The static helpers that run inside boxes and browsers are `-static-pie`. mkosi.build.chroot refuses to make an image if any compile or link step in build.ninja is missing the flags, and writes usr/share/zirah/own-files.txt, the list of what cmake installed.
+- **The release check compares against the last release** (scripts/release-audit, Rust, standard library only, run by release-check.sh). Every ELF in own-files.txt must be PIE, have full RELRO, no text relocations, no segment that is both writable and executable, no executable stack, and RPATH/RUNPATH only in /usr or $ORIGIN. Go programs are named rather than failed, because Go's linker lays them out itself. Stack-protector, fortified-call and BTI/PAC/IBT/SHSTK counts are reported. Three lists are compared with scripts/release-baseline/ARCH/: setuid/setgid files and file capabilities, AppArmor profiles and their modes, and the `systemd-analyze security` score of each of Zirah's services. A new line fails, as does a score more than 0.1 worse. `--write-baseline` writes the lists for a person to review and commit. scripts/release-ports.sh lists a running test machine's listening sockets for the same comparison (ports.txt).
+- **Fewer programs with raised rights.** ntfs-3g, mount.cifs, pppd and ssh-keysign lose Debian's setuid bit (dpkg-statoverride in mkosi.postinst.chroot): Zirah runs them only from root helpers.
+- **The memory checker** (`make asan-check`, scripts/asan-check.sh): everything built with AddressSanitizer and UBSan in the VM's /var/tmp/ferrix-dev-asan, never in an image. The test programs run, then every program is opened offscreen with no network and asked to quit after 4 s (scripts/asan/quit.cpp, LD_PRELOAD), because closing is where the faults of 25 December were.
+- **Fuzz tests** (`make fuzz`, src/fuzz, scripts/fuzz.sh) for the parsers that read outside input: Nearby Share's protocol, HTTP server and whole engine; Cast's media server; the phone link's hello and packets; the AI service's .gguf reader and Hugging Face answers; the updater's piece lists and downloads; the Clouds, Clocks and PIM wire formats; Whiteboard boards; Calculator programs. Each harness calls the real code. They run with ASan and UBSan, either under a small driver of our own (gcc) or under libFuzzer (`ENGINE=libfuzzer`, clang 19). The seeds of every fault found stay in the corpus as regression tests. Before a release each target runs at least 300 s under both engines.
+- clang-tidy 19 (the analyzer's core, C++, unix and security checks, plus a set of bugprone checks) over the root helpers, services, network code and box doors. Run before 0.9.8: no real faults in those folders. The fuzz targets' faults are recorded in the commits that fixed them.
+
 ## Apps
 
 | Source | Default | Notes |
