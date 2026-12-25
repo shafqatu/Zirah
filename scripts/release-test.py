@@ -522,9 +522,10 @@ def screen_sign_in(m):
 def serial_shell(m, R):
     """A root shell on the serial line: sam's login, then sudo -i (release
     images); root's automatic login (development images). sudo is run0 on
-    Zirah: polkit asks on the shell's administrator card, on screen (the
-    person is signed in there), so the password is typed on screen, as in
-    the 0.9.8 tests; a password asked on the serial line is answered there."""
+    Zirah. On the serial line polkit asks there ("AUTHENTICATING FOR
+    org.freedesktop.systemd1.manage-units", 26 Dec, 0.9.8), and the password
+    is answered there; if it asks on the shell's administrator card instead
+    (as in the 0.9.8 tests by hand), it is typed on screen."""
     time.sleep(2)
     if not m.dev:
         at = m.mark()
