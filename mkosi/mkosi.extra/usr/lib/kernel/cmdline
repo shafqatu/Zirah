@@ -1,0 +1,1 @@
+apparmor.export_binary=0 workqueue.power_efficient=1
