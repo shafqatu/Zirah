@@ -126,8 +126,10 @@ void PimClient::onFrame(const QJsonObject &o)
         else if (what == "changed") emit changed(o.value("what").toString());
         return;
     }
-    const qint64 id = qint64(o.value("id").toDouble());
-    if (id == 0) return;   // the watch's answer
+    // (0.9.9, clang-tidy: a double past qint64's range, or not a number,
+    // made the old qint64(toDouble()) undefined. toInteger() gives 0 then.)
+    const qint64 id = o.value("id").toInteger();
+    if (id == 0) return;   // the watch's answer, or no usable id
     Waiting w = m_waiting.take(id);
     if (w.answer) w.answer(o);
 }
