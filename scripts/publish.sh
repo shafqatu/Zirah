@@ -749,12 +749,30 @@ add|withdraw)
         # as the version before's is carried over (its .json names those
         # files); small ones come as .xz only. Then only the two newest
         # versions stay (and the stepping stone).
+        # An add-on whose inputs were the same as the last release's wasn't
+        # built (scripts/build-addon.sh): its .json names that release's
+        # files. If only the other channel has them, they come from there
+        # (signed as they are; check_dir checks them like any add-on's).
+        python3 -I "$ROOT/scripts/addon-inputs.py" missing "$NEW" "$V" | while read -r an ai; do
+            for oc in beta stable; do
+                [ "$oc" != "$CH" ] && [ -f "$PUBROOT/$ARCH/$oc/addon-${an}_$ai.raw.xz" ] || continue
+                for f in "$PUBROOT/$ARCH/$oc/addon-${an}_$ai".raw*; do
+                    cp -c "$f" "$NEW/" 2> /dev/null || cp "$f" "$NEW/"
+                done
+                echo "  $an: $V's names the files of $ai, taken from $oc"
+                break
+            done
+        done
         python3 -I "$ROOT/scripts/pieces.py" carry "$NEW" "$V" "$STONE" 20000000
         python3 -I "$ROOT/scripts/pieces.py" keep "$NEW" 2 "$STONE"
     elif [ -n "$STONE" ] && [ "$V" = "$STONE" ]; then
         rm -rf "$NEW"
         fx_die "$V is the stepping stone (scripts/release.conf): computers on 0.9.2 and older update through it, so it stays"
     fi
+    # The inputs lists (scripts/build-addon.sh) of add-ons whose .json left
+    # with a withdrawn version go too; the others stay beside their .json,
+    # never published (SHA256SUMS doesn't name them)
+    python3 -I "$ROOT/scripts/addon-inputs.py" tidy "$NEW"
     # Sign with the release keys (in the VM's memory for this, then gone),
     # then check everything in it
     VMKEYS=$(fx_vm_load "$KEYDIR")

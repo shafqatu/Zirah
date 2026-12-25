@@ -16,6 +16,9 @@ set -euo pipefail
 W=/tmp/zirah-ai-paint
 rm -rf "$W"
 mkdir -p "$W/dl" "$W/src/ggml"
+# (out/ai/pictures-src/ is only a cache: each file is checked against
+# sources.sh's checksum, so it's not one of the add-on's inputs)
+# inputs: not /src/out/ai/pictures-src/
 fetch() { # NAME URL SHA256
     local have="/src/out/ai/pictures-src/$1"
     if [ -f "$have" ] && echo "$3  $have" | sha256sum -c --quiet; then

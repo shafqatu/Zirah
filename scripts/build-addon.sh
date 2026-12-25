@@ -61,6 +61,14 @@
 #                                with an image from before os-release had one)
 #   ZIRAH_ADDON_TEST_MARK=<a-z0-9>  the test add-on only: a line that makes it
 #                                differ from the last one built (update tests)
+#   ZIRAH_ADDON_REUSE=<folder>|0  where the last release's add-ons are (default:
+#                                the target's channel folder); an add-on whose
+#                                inputs list is the same as the last release's
+#                                is carried over instead of built (0: built
+#                                anyway). Every build writes the list beside the
+#                                add-on, addon-NAME_VERSION.inputs (docs/design.md,
+#                                "Add-ons built only when their inputs change";
+#                                scripts/addon-inputs.sh has the rest)
 # Like scripts/build.sh it takes the build lock (one build at a time in the
 # VM); scripts/build.sh calls it with the lock held (ZIRAH_BUILD_LOCK_HELD=1).
 set -euo pipefail
@@ -168,6 +176,12 @@ if [ "$IN_VM" = no ]; then
         fi
     fi
     # --- end release ---
+    # --- inputs ---
+    # Inputs the same as the last release's add-on in the channel: carried
+    # over, not built (scripts/addon-inputs.sh)
+    . "$ROOT/scripts/addon-inputs.sh"
+    inputs_mac
+    # --- end inputs ---
     rc=0
     limactl shell "$VM" -- sudo env ZIRAH_ADDON_KEY="${ZIRAH_ADDON_KEY:-}" ZIRAH_ADDON_CERT="${ZIRAH_ADDON_CERT:-}" \
         ZIRAH_ADDON_OUT="${ZIRAH_ADDON_OUT:-}" ZIRAH_ADDON_KEEP="${ZIRAH_ADDON_KEEP:-0}" ZIRAH_ADDON_SIMULATE="${ZIRAH_ADDON_SIMULATE:-0}" \
@@ -389,6 +403,13 @@ if [ "${ZIRAH_ADDON_SIMULATE:-0}" = 1 ]; then
     done
     exit 0
 fi
+
+# --- inputs ---
+# What the add-on is made from (scripts/addon-inputs.sh): listed before it's
+# built, and compared with the last release's when asked to (reuse)
+. "$ROOT/scripts/addon-inputs.sh"
+inputs_plan
+# --- end inputs ---
 
 MODDIR=""
 # Built modules are kept per kernel, driver and signing certificate: the next
@@ -770,6 +791,10 @@ if gpulist:
     o["gpus"] = json.load(open(gpus))
 json.dump(o, open(out, "w"), separators=(",", ":"))
 PY
+# --- inputs ---
+# Its inputs list beside it (addon-NAME_VERSION.inputs), for the next release
+inputs_record
+# --- end inputs ---
 if [ -z "${ZIRAH_ADDON_OUT:-}" ]; then
     ${UPD_ENV[@]+"${UPD_ENV[@]}"} "$ROOT/scripts/update-set.sh" sign "$TARGET" "$VERSION"
 fi
