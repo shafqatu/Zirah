@@ -58,7 +58,7 @@ usb-maker/
   scripts/       build and test scripts
 ```
 
-The workflow `.github/workflows/usb-maker.yml` (at the repository root) builds all five downloads on GitHub's runners on each push that changes `usb-maker/`, and uploads them to the run. Pushing a tag `usb-maker-v0.1.0` also makes a draft release with all of them and a `SHA256SUMS` file.
+The workflow `.github/workflows/usb-maker.yml` (at the repository root) builds all five downloads on GitHub's runners on each push that changes `usb-maker/`, and uploads them to the run. Its releases, `usb-maker-v<version>` (from 0.9.9 one of its own, made only when its code changes, never marked latest), are made from a run's builds by `scripts/publish.sh usb-maker FOLDER COMMIT`, with a `SHA256SUMS` signed with Zirah's release keys; the workflow doesn't make them.
 
 ### On this Mac
 

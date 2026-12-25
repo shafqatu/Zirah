@@ -30,17 +30,30 @@
 #       (scripts/image-pack.py). One SHA256SUMS for both architectures, signed
 #       with the release keys updates use; ML-DSA-65 with the context string
 #       zirah-images, so it never passes as an update list. TARGET as for
-#       add; a PC's image is x86-64-sealed-hardware. The USB Maker builds
-#       waiting in out/publish/usb-maker/ go into the same release. Its name
-#       ("Zirah 0.9 Beta") comes from scripts/release.conf at build time;
-#       a beta or rc is added to the beta channel only.
-#   scripts/publish.sh usb-maker FOLDER
-#       Puts Zirah USB Maker's builds from FOLDER (and folders in it, as
-#       gh run download leaves them) into out/publish/usb-maker/ for the next
-#       image release: Zirah-USB-Maker-<version>-<system>.<dmg|app.zip|exe|AppImage|deb>,
-#       one version, and Zirah for Mac's Zirah-for-Mac-<version>.zip if
-#       FOLDER has one (.github/workflows/mac.yml). Run image again to add
-#       them to a release already made.
+#       add; a PC's image is x86-64-sealed-hardware. Only Zirah's own files:
+#       from 0.9.9 USB Maker and Zirah for Mac have releases of their own
+#       (below); it says which of theirs go with this Zirah, or that one's
+#       code changed since its last release. Its name ("Zirah 0.9 Beta")
+#       comes from scripts/release.conf at build time; a beta or rc is added
+#       to the beta channel only.
+#   scripts/publish.sh usb-maker FOLDER COMMIT
+#       Zirah USB Maker's own release: its builds from FOLDER (and folders in
+#       it, as gh run download leaves them), Zirah-USB-Maker-<version>-<system>.<dmg|app.zip|exe|AppImage|deb>,
+#       one version, built from COMMIT (the run's commit: its version must be
+#       the one in usb-maker/src-tauri/tauri.conf.json there), into
+#       out/publish/usb-maker/v<version>/: the assets of the GitHub release
+#       usb-maker-v<version>, never "latest". Its own SHA256SUMS, signed as
+#       an image release's is (ML-DSA context zirah-images too, so the
+#       download page's commands check it; it names no Zirah image, so USB
+#       Maker never takes it for one). Refused when its code at COMMIT is
+#       the same as at its last release (a tool gets a new release only
+#       when its own code changes), or that version came from another commit.
+#   scripts/publish.sh mac ZIP COMMIT
+#       The same for Zirah for Mac: Zirah-for-Mac-<version>.zip (or a FOLDER
+#       with one), built from COMMIT (the zip's build number must be COMMIT's
+#       count of commits; .github/workflows/mac.yml takes the version from a
+#       mac-v<version> tag), into out/publish/mac/v<version>/: the release
+#       mac-v<version>, never "latest".
 #   scripts/publish.sh check
 #       Checks everything in out/publish/ again (no keys needed).
 #   scripts/publish.sh serve [PORT]
@@ -50,12 +63,21 @@
 #   scripts/publish.sh how [github]
 #       How to upload out/publish/ to a static host; "github": the exact gh
 #       commands that put each channel onto its GitHub release (when the
-#       images were built with ZIRAH_UPDATE_URL=https://github.com/OWNER/REPO/releases/download/{arch}-{channel}).
+#       images were built with ZIRAH_UPDATE_URL=https://github.com/OWNER/REPO/releases/download/{arch}-{channel}),
+#       and each tool release (first: an image release's notes link to them).
 #       Prints only; runs nothing.
+#
+# Only the release marked "latest" on GitHub is ever a Zirah image release
+# (vVERSION): USB Maker and Zirah for Mac find Zirah through it. The update
+# channels' releases and the tools' are created and published --latest=false.
+# Two image releases are kept; the tools' releases are never taken down.
+# ZIRAH_RELEASES_REPO (owner/repo, default shafqatu/Zirah, as USB Maker's)
+# is where the tools' releases go.
 #
 # --test (before the command) does the same with --release-test builds
 # (out/<target>-release-test/) into out/publish-test/, signed with the key
-# image they were built with (a TEST RELEASE one, usually).
+# image they were built with (a TEST RELEASE one, usually; the tools' with
+# the TEST RELEASE one).
 #
 # The layout is what systemd-sysupdate and zirah-updated read: the image's
 # BaseURL is ZIRAH_UPDATE_URL/<arch>/ (scripts/build.sh), the channel comes
@@ -98,13 +120,30 @@ if [ "${1:-}" = --in-vm ]; then
         echo "Signed SHA256SUMS ($(grep -c . "$DIR/SHA256SUMS") files): GnuPG and ML-DSA-65"
         exit 0
     fi
-    # --- stick images (an images/v<version>/ folder: one GitHub release)
-    imgfiles() { (cd "$DIR" && find . -maxdepth 1 -type f \( -name 'zirah_*.raw.zst' -o -name 'zirah_*.raw.zst.[0-9][0-9][0-9]' -o -name 'zirah_*.json' \
-                                                          -o -regex '\./Zirah-USB-Maker-[0-9][0-9.]*-\(macos-universal\|windows-x64\|windows-arm64\|linux-x86_64\|linux-aarch64\)\(-setup\)?\.\(dmg\|app\.zip\|exe\|AppImage\|deb\)' \
-                                                          -o -regex '\./Zirah-for-Mac-[0-9][0-9.]*\.zip' \) -printf '%f\n' | sort); }
-    if [ "$sub" = image-sign ]; then
+    # --- stick images (an images/v<version>/ folder: one GitHub release) and
+    # the tools' own releases (usb-maker/v<version>/, mac/v<version>/: one each)
+    UM_RE='Zirah-USB-Maker-[0-9][0-9.]*-\(macos-universal\|windows-x64\|windows-arm64\|linux-x86_64\|linux-aarch64\)\(-setup\)?\.\(dmg\|app\.zip\|exe\|AppImage\|deb\)'
+    MAC_RE='Zirah-for-Mac-[0-9][0-9.]*\.zip'
+    # The version a release folder is for (v0.9.9, or .v0.9.9.new while it's made)
+    dirver() { local v; v=$(basename "$DIR"); v=${v#.}; v=${v#v}; echo "${v%.new}"; }
+    # Up to 0.9.8 an image release also carried USB Maker and Zirah for Mac;
+    # from 0.9.9 they have releases of their own and an image release only Zirah's files
+    withtools() { [ "$(printf '%s\n' "$(dirver)" 0.9.8 | sort -V | head -n 1)" = "$(dirver)" ]; }
+    imgfiles() { (cd "$DIR" && if withtools; then
+                      find . -maxdepth 1 -type f \( -name 'zirah_*.raw.zst' -o -name 'zirah_*.raw.zst.[0-9][0-9][0-9]' -o -name 'zirah_*.json' \
+                                                    -o -regex "\./$UM_RE" -o -regex "\./$MAC_RE" \) -printf '%f\n'
+                  else
+                      find . -maxdepth 1 -type f \( -name 'zirah_*.raw.zst' -o -name 'zirah_*.raw.zst.[0-9][0-9][0-9]' -o -name 'zirah_*.json' \) -printf '%f\n'
+                  fi | sort); }
+    toolfiles() { (cd "$DIR" && case "$TOOL" in
+                      usb-maker) find . -maxdepth 1 -type f -regex "\./$UM_RE" -printf '%f\n' ;;
+                      mac) find . -maxdepth 1 -type f -regex "\./$MAC_RE" -printf '%f\n' ;;
+                  esac | sort); }
+    # Sign the folder's list (LISTFN names its files) with the release keys:
+    # GnuPG, and ML-DSA-65 with the context string zirah-images
+    sign_list() {   # LISTFN
         case "$KEYS" in /run/zirah-release-??????) ;; *) echo "No release keys loaded" >&2; exit 1 ;; esac
-        (cd "$DIR" && imgfiles | xargs -r sha256sum > SHA256SUMS)
+        (cd "$DIR" && "$1" | xargs -r sha256sum > SHA256SUMS)
         h=$(mktemp -d "$KEYS/gnupg.XXXXXX")
         gpg --homedir "$h" --batch --quiet --import "$KEYS/updates-signing.asc"
         gpg --homedir "$h" --batch --yes --detach-sign --output "$DIR/SHA256SUMS.gpg" "$DIR/SHA256SUMS"
@@ -113,21 +152,21 @@ if [ "${1:-}" = --in-vm ]; then
         openssl pkeyutl -sign -inkey "$KEYS/mldsa.key" -rawin -in "$DIR/SHA256SUMS" -out "$DIR/SHA256SUMS.mldsa" \
             -pkeyopt context-string:zirah-images
         echo "Signed SHA256SUMS ($(grep -c . "$DIR/SHA256SUMS") files): GnuPG and ML-DSA-65 (zirah-images)"
-        exit 0
-    fi
-    if [ "$sub" = image-check ]; then
-        fail=0
-        bad() { echo "  REFUSED: $*" >&2; fail=1; }
+    }
+    # Check it: the list names exactly the files there (and nothing else is
+    # there), each one's SHA-256, both signatures with the release keys and
+    # not with the development ones. In the folder afterwards; bad() counts.
+    check_list() {   # LISTFN
+        local gpgfpr DEVRING DEVML extra st h
         gpgfpr=$(sed -n 's/^GPG_FPR=//p' "$PUB/FINGERPRINTS")
         DEVRING="$DEVDIR/mkosi.extra/usr/lib/systemd/import-pubring.gpg"
         DEVML="$DEVDIR/mkosi.extra/usr/lib/zirah/mldsa.d/zirah.pem"
         cd "$DIR"
         [ -f SHA256SUMS ] && [ -f SHA256SUMS.gpg ] && [ -f SHA256SUMS.mldsa ] || { echo "  REFUSED: $DIR lacks SHA256SUMS or a signature" >&2; exit 1; }
-        diff <(imgfiles) <(awk '{ sub(/^\*/, "", $2); print $2 }' SHA256SUMS | sort) > /dev/null || bad "SHA256SUMS doesn't list exactly the files in the folder"
-        extra=$(ls | grep -v -x -e 'SHA256SUMS' -e 'SHA256SUMS.gpg' -e 'SHA256SUMS.mldsa' | grep -v -x -F -f <(imgfiles) || true)
+        diff <("$1") <(awk '{ sub(/^\*/, "", $2); print $2 }' SHA256SUMS | sort) > /dev/null || bad "SHA256SUMS doesn't list exactly the files in the folder"
+        extra=$(ls | grep -v -x -e 'SHA256SUMS' -e 'SHA256SUMS.gpg' -e 'SHA256SUMS.mldsa' | grep -v -x -F -f <("$1") || true)
         [ -z "$extra" ] || bad "files that don't belong in the release: $(printf '%s ' $extra)"
         sha256sum --quiet -c SHA256SUMS || bad "a file doesn't match its SHA-256"
-        python3 -I "$(dirname "$0")/image-pack.py" check "$DIR" || bad "the images and their descriptions don't check out"
         h=$(mktemp -d "$T/gnupg.XXXXXX")
         st=$(gpg --homedir "$h" --batch --no-default-keyring --keyring "$PUB/import-pubring.gpg" --trust-model always \
                  --status-fd 1 --verify SHA256SUMS.gpg SHA256SUMS 2> /dev/null || true)
@@ -142,8 +181,38 @@ if [ "${1:-}" = --in-vm ]; then
         if [ -f "$DEVML" ] && openssl pkeyutl -verify -pubin -inkey "$DEVML" -rawin -in SHA256SUMS -sigfile SHA256SUMS.mldsa -pkeyopt context-string:zirah-images > /dev/null 2>&1; then
             bad "SHA256SUMS.mldsa is signed with the DEVELOPMENT ML-DSA key"
         fi
+    }
+    if [ "$sub" = image-sign ]; then
+        sign_list imgfiles
+        exit 0
+    fi
+    if [ "$sub" = image-check ]; then
+        fail=0
+        bad() { echo "  REFUSED: $*" >&2; fail=1; }
+        check_list imgfiles
+        python3 -I "$(dirname "$0")/image-pack.py" check "$DIR" || bad "the images and their descriptions don't check out"
         [ $fail = 0 ] || { echo "REFUSED: $DIR doesn't check out" >&2; exit 1; }
         echo "  Everything in images/$(basename "$DIR") checks out."
+        exit 0
+    fi
+    if [ "$sub" = tool-sign ] || [ "$sub" = tool-check ]; then
+        TOOL=$ARCH
+        case "$TOOL" in usb-maker|mac) ;; *) echo "No such tool: $TOOL" >&2; exit 1 ;; esac
+        if [ "$sub" = tool-sign ]; then sign_list toolfiles; exit 0; fi
+        fail=0
+        bad() { echo "  REFUSED: $*" >&2; fail=1; }
+        check_list toolfiles
+        # One version, the folder's; Zirah for Mac is one zip
+        if [ "$TOOL" = usb-maker ]; then
+            vers=$(toolfiles | sed -E 's/^Zirah-USB-Maker-([0-9][0-9.]*)-.*$/\1/' | sort -u | paste -sd' ' -)
+        else
+            vers=$(toolfiles | sed -E 's/^Zirah-for-Mac-([0-9][0-9.]*)\.zip$/\1/' | sort -u | paste -sd' ' -)
+            [ "$(toolfiles | grep -c .)" = 1 ] || bad "Zirah for Mac's release holds one zip"
+        fi
+        [ -n "$vers" ] || bad "no builds in it"
+        [ "$vers" = "$(dirver)" ] || bad "the builds are version ${vers:-none}, the release $(dirver)"
+        [ $fail = 0 ] || { echo "REFUSED: $DIR doesn't check out" >&2; exit 1; }
+        echo "  Everything in $TOOL/$(basename "$DIR") checks out."
         exit 0
     fi
     # --- check
@@ -284,10 +353,74 @@ CMD="${1:-}"
 if [ "$MODE" = test ]; then PUBROOT="$ROOT/out/publish-test"; SUFFIX=-release-test; else PUBROOT="$ROOT/out/publish"; SUFFIX=-release; fi
 DEVDIR="$ROOT/mkosi/mkosi.profiles/sealed"
 
+# What this script does (the comment at its top)
+usage() { sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d' >&2; }
+
 # Check one channel folder in the VM (public keys only)
 check_dir() {   # DIR ARCH PUBDIR
     limactl shell "$VM" -- bash "$ROOT/scripts/publish.sh" --in-vm check "$1" "$3" "$DEVDIR" "$2"
 }
+
+# The tools with releases of their own (from 0.9.9): Zirah USB Maker
+# (usb-maker-v<version>) and Zirah for Mac (mac-v<version>)
+TOOLS="usb-maker mac"
+tool_name() { case "$1" in usb-maker) echo "Zirah USB Maker" ;; mac) echo "Zirah for Mac" ;; esac; }
+# Its code: what its builds are made from (the folders .github/workflows/usb-maker.yml
+# and mac.yml check out), less what doesn't go into the app. A tool gets a new
+# release only when this changes. Git pathspecs, no spaces or wildcards.
+tool_paths() {
+    case "$1" in
+    usb-maker) echo "usb-maker scripts/notices keys/release :(exclude)usb-maker/README.md :(exclude)usb-maker/core/tests :(exclude)keys/release/README.md" ;;
+    mac) echo "mac usb-maker/core usb-maker/ui usb-maker/src-tauri/icons keys/release :(exclude)mac/README.md :(exclude)usb-maker/core/tests :(exclude)keys/release/README.md" ;;
+    esac
+}
+# Where its releases go: the repository USB Maker and Zirah for Mac download Zirah from
+tool_repo() {
+    local r=${ZIRAH_RELEASES_REPO:-shafqatu/Zirah}
+    [[ "$r" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fx_die "ZIRAH_RELEASES_REPO=$r isn't owner/repo"
+    echo "$r"
+}
+# Its releases so far, oldest first, "VERSION COMMIT": the tags <tool>-v<version>
+# (git fetch zirah --tags brings GitHub's) and the folders made here. A tag
+# and a folder of one version must name one commit.
+tool_releases() {   # TOOL
+    local t=$1 tag v c d
+    {
+        for tag in $(git -C "$ROOT" tag -l "$t-v*"); do
+            v=${tag#"$t"-v}
+            [[ "$v" =~ ^[0-9]+(\.[0-9]+)*$ ]] || continue
+            c=$(git -C "$ROOT" rev-parse --verify --quiet "$tag^{commit}") || continue
+            echo "$v $c"
+        done
+        for d in "$PUBROOT/$t"/v*/; do
+            [ -f "$d.line" ] || continue
+            echo "$(fx_fpr "$d.line" VERSION) $(fx_fpr "$d.line" COMMIT)"
+        done
+    } | sort -u | sort -t' ' -k1,1V | awk '
+        $1 == v && $2 != c { printf "%s-v%s: commit %s and commit %s (a tag and a folder of releases here)\n", t, v, c, $2 > "/dev/stderr"; bad = 1 }
+        $1 != v { print } { v = $1; c = $2 }
+        END { exit bad }' t="$t" || fx_die "Two commits for one $(tool_name "$t") version (above): the tag is the release's source"
+}
+# Which release of the tool goes with Zirah built from COMMIT (one line)
+tool_status() {   # TOOL COMMIT
+    local t=$1 c=$2 last v lc n
+    last=$(tool_releases "$t" | tail -n 1)
+    if [ -z "$last" ]; then
+        echo "$(tool_name "$t"): no release of its own yet (scripts/publish.sh$([ "$MODE" = test ] && echo " --test") $t …)"
+        return 0
+    fi
+    v=${last%% *}; lc=${last#* }
+    # shellcheck disable=SC2046
+    if git -C "$ROOT" diff --quiet "$lc" "$c" -- $(tool_paths "$t"); then
+        echo "$(tool_name "$t"): $t-v$v, https://github.com/$(tool_repo)/releases/tag/$t-v$v (its code is the same at ${c:0:8})"
+    else
+        # shellcheck disable=SC2046
+        n=$(git -C "$ROOT" rev-list --count "$lc..$c" -- $(tool_paths "$t"))
+        echo "$(tool_name "$t"): its code changed after $t-v$v (${n} commits up to ${c:0:8}): a release of its own is due once its version is raised (scripts/publish.sh$([ "$MODE" = test ] && echo " --test") $t …)"
+    fi
+}
+# The tag of the tool's newest release (nothing if none), for an image release's notes
+tool_tag() { local l; l=$(tool_releases "$1" | tail -n 1); [ -z "$l" ] || echo "$1-v${l%% *}"; }
 
 manifest() {
     local f="$PUBROOT/MANIFEST.txt" line ch d v
@@ -329,6 +462,15 @@ manifest() {
             echo "stick images $(basename "$d") (GitHub release $(basename "$d"), latest, of $(fx_fpr "$d/.line" REPO)): SHA256SUMS $(shasum -a 256 "$d/SHA256SUMS" | cut -d' ' -f1)"
             for j in "$d"/zirah_*.json; do
                 python3 -I -c 'import json,sys; j=json.load(open(sys.argv[1])); print("  %s: %.2f GB, as %.2f GB%s" % (j["arch"], j["raw"]["size"]/1e9, j["zst"]["size"]/1e9, " in %d parts" % len(j["parts"]) if j["parts"] else ""))' "$j"
+            done
+        done
+        for t in $TOOLS; do
+            for d in "$PUBROOT/$t"/v*/; do
+                d=${d%/}
+                [ -f "$d/SHA256SUMS" ] && [ -f "$d/.line" ] || continue
+                echo
+                echo "$(tool_name "$t") $(fx_fpr "$d/.line" VERSION) (GitHub release $t-$(basename "$d"), never latest, of $(fx_fpr "$d/.line" REPO), from $(fx_fpr "$d/.line" COMMIT | cut -c1-8)): SHA256SUMS $(shasum -a 256 "$d/SHA256SUMS" | cut -d' ' -f1)"
+                echo "  $(grep -c . "$d/SHA256SUMS") files, $(du -ch "$d"/Zirah-* | tail -n 1 | cut -f1)"
             done
         done
     } > "$f"
@@ -379,6 +521,64 @@ cd - > /dev/null
 EOF
         done
     done
+    # The tools' own releases first: an image release's notes link to them
+    for t in $TOOLS; do
+        for d in "$PUBROOT/$t"/v*/; do
+            d=${d%/}
+            [ -f "$d/SHA256SUMS" ] && [ -f "$d/.line" ] || continue
+            repo=$(fx_fpr "$d/.line" REPO); v=$(fx_fpr "$d/.line" VERSION); tag=$t-v$v; dir=${d#"$ROOT"/}; commit=$(fx_fpr "$d/.line" COMMIT)
+            name="$(tool_name "$t") $v"
+            found=yes
+            if [ -f "$ROOT/docs/release-notes/$tag.md" ]; then
+                notes="--notes-file '$ROOT/docs/release-notes/$tag.md'"
+            elif [ "$t" = usb-maker ]; then
+                notes="--notes \"Zirah USB Maker $v puts Zirah on a USB stick, on Windows, macOS or Linux. It downloads the newest Zirah from https://github.com/$repo/releases/latest, checks both of its signatures and writes the stick; it can also write an image you downloaded. Choose the file for your computer below. SHA256SUMS lists every file, signed with Zirah's release keys (SHA256SUMS.gpg and SHA256SUMS.mldsa), as Zirah's own releases are. The source code is at the bottom.\""
+            else
+                notes="--notes \"Zirah for Mac $v runs Zirah in a window on a Mac with an Apple chip (M1 or newer) and macOS 14 or newer, with no USB stick. It downloads the newest Zirah from https://github.com/$repo/releases/latest and checks both of its signatures. Unzip it and move Zirah to Applications; the first time, open System Settings › Privacy & Security and choose Open Anyway. SHA256SUMS lists the zip, signed with Zirah's release keys (SHA256SUMS.gpg and SHA256SUMS.mldsa). The source code is at the bottom.\""
+            fi
+            # Publishing makes the tag, and a tag runs the tool's workflow as it
+            # is at that commit: up to 0.9.8 that one also made a draft release
+            # of its own, which would make this one a draft again and put
+            # rebuilt, unsigned builds in it. Off while it's published, then.
+            wf=$([ "$t" = usb-maker ] && echo usb-maker.yml || echo mac.yml)
+            off="" on=""
+            if git -C "$ROOT" show "$commit:.github/workflows/$wf" 2> /dev/null | grep -q '^  release:'; then
+                off="gh workflow disable $wf --repo $repo   # ${commit:0:8}'s $wf would make a release of its own on the tag"$'\n'
+                on=$'\n'"sleep 60; gh workflow enable $wf --repo $repo"
+            fi
+            cat <<EOF
+# ---- $name -> https://github.com/$repo/releases/tag/$tag (its own release, never "latest")
+# USB Maker and Zirah for Mac find Zirah through the release marked latest, so
+# that one is always a Zirah image release: this one is made and published
+# with --latest=false (publishing a draft makes it latest unless told not to).
+# It's never taken down: the two-releases rule counts Zirah's image releases only.
+# Once: the release, as a draft first. Its tag is the commit the builds came from.
+gh api repos/$repo/commits/$commit --silent || echo "Push commit $commit to $repo first (git push)"
+gh release view $tag --repo $repo > /dev/null 2>&1 || gh release create $tag --repo $repo --draft --target $commit --latest=false --title "$name" $notes
+
+# Then, from the folder:
+cd $dir
+have=\$(gh api "repos/$repo/releases?per_page=100" --jq '.[] | select(.tag_name == "$tag") | .assets[] | "\\(.name) \\(.digest // "-")"')
+# 1. Each build that isn't there as it is now
+while read -r sum f; do printf '%s\n' "\$have" | grep -qxF "\$f sha256:\$sum" || gh release upload $tag "\$f" --repo $repo --clobber < /dev/null; done < SHA256SUMS
+# 2. The two signatures, then SHA256SUMS last
+gh release upload $tag SHA256SUMS.gpg SHA256SUMS.mldsa --repo $repo --clobber
+gh release upload $tag SHA256SUMS --repo $repo --clobber
+# 3. Files the list doesn't name
+for f in \$(printf '%s\n' "\$have" | cut -d' ' -f1); do case "\$f" in SHA256SUMS*) continue ;; esac; [ -e "\$f" ] || gh release delete-asset $tag "\$f" --repo $repo --yes; done
+# 4. Published, and not "latest"
+${off}gh release edit $tag --repo $repo --draft=false --latest=false${on}
+# 5. Check: it serves this SHA256SUMS, and the latest release is still a Zirah image release
+curl -fsSL https://github.com/$repo/releases/download/$tag/SHA256SUMS | diff - SHA256SUMS && echo "$tag serves this SHA256SUMS"
+latest=\$(gh api repos/$repo/releases/latest --jq .tag_name); case "\$latest" in v[0-9]*) echo "Latest is still \$latest" ;; *) echo "STOP: \$latest is marked latest; mark the newest Zirah release latest again (gh release edit vVERSION --repo $repo --latest)" ;; esac
+cd - > /dev/null
+# The website takes the tools from their newest releases: it's built again
+# on this release (if this tag's .github/workflows/website.yml knows tool
+# tags, from 0.9.9), else by hand: gh workflow run website.yml --repo $repo --ref main
+
+EOF
+        done
+    done
     for d in "$PUBROOT"/images/v*/; do
         d=${d%/}
         [ -f "$d/SHA256SUMS" ] || continue
@@ -396,15 +596,22 @@ EOF
             continue
         fi
         found=yes
+        # USB Maker and Zirah for Mac aren't in it: the notes link to their
+        # own newest releases (scripts/publish.sh usb-maker, mac)
+        umt=$(tool_tag usb-maker); mact=$(tool_tag mac)
+        um_link="https://github.com/$repo/releases${umt:+/tag/$umt}"
+        mac_link="${mact:+https://github.com/$repo/releases/tag/$mact}"
         # The release's text: docs/release-notes/<tag>.md when it's written
         # (it says it's a beta itself), else a short one
         if [ -f "$ROOT/docs/release-notes/$tag.md" ]; then
             notes="--notes-file '$ROOT/docs/release-notes/$tag.md'"
         else
-            notes="--notes \"${first}Get Zirah USB Maker for your computer (Windows, macOS or Linux) from the files below: it writes Zirah to a USB stick and checks every signature. The images themselves: zirah_${tag#v}_x86-64 for PCs, zirah_${tag#v}_arm64 for ARM computers. The source code is at the bottom.\""
+            notes="--notes \"${first}Get Zirah USB Maker for your computer (Windows, macOS or Linux) from ${umt:+its own release, }$um_link: it writes Zirah to a USB stick and checks every signature.${mac_link:+ On a Mac with an Apple chip, Zirah for Mac runs Zirah in a window: $mac_link.} The images themselves: zirah_${tag#v}_x86-64 for PCs, zirah_${tag#v}_arm64 for ARM computers. The source code is at the bottom.\""
         fi
         cat <<EOF
 # ---- stick images $tag -> https://github.com/$repo/releases/tag/$tag (USB Maker reads the latest release)
+# Its notes link to USB Maker, $um_link${mac_link:+, and Zirah for Mac, $mac_link}
+# (docs/release-notes/$tag.md must too): neither is in this release.
 # Once: the release, as a draft first (a draft's files can't be downloaded,
 # so nobody sees it half uploaded), then published and marked latest. Its tag
 # is the commit the images were built from: GitHub adds that source to it.
@@ -465,7 +672,9 @@ SHA256SUMS changes on every publish, so it must not be cached for long):
   computers take byte ranges of: smaller updates).
 - Stick images (scripts/publish.sh image): only as a GitHub release, v<version>
   in the same repository, the one marked latest; the gh commands are in
-  scripts/publish.sh how github too.
+  scripts/publish.sh how github too. So are those of USB Maker's and Zirah
+  for Mac's own releases (scripts/publish.sh usb-maker, mac: usb-maker-v<version>,
+  mac-v<version>), which are never marked latest and never taken down.
 
 After uploading, check it from anywhere:
     curl -fsSI ZIRAH_UPDATE_URL/<arch>/stable/SHA256SUMS
@@ -475,7 +684,7 @@ EOF
 case "$CMD" in
 add|withdraw)
     T="${2:-}"; V="${3:-}"; CH="${4:-stable}"
-    [ -n "$T" ] && [ -n "$V" ] || { sed -n '2,58p' "$0" >&2; exit 1; }
+    [ -n "$T" ] && [ -n "$V" ] || { usage; exit 1; }
     [[ "$V" =~ ^[0-9]+(\.[0-9]+)*$ ]] || fx_die "Version: digits and dots, like 1.0.0"
     case "$CH" in stable|beta) ;; *) fx_die "Channel: stable or beta" ;; esac
     if [ "$CMD" = add ]; then
@@ -571,7 +780,7 @@ add|withdraw)
     ;;
 image)
     T="${2:-}"; V="${3:-}"
-    [ -n "$T" ] && [ -n "$V" ] || { sed -n '2,58p' "$0" >&2; exit 1; }
+    [ -n "$T" ] && [ -n "$V" ] || { usage; exit 1; }
     [[ "$V" =~ ^[0-9]+(\.[0-9]+)*$ ]] || fx_die "Version: digits and dots, like 1.0.0"
     case "$T" in arm64|x86-64) T="$T-sealed" ;; esac
     S="$ROOT/out/$T$SUFFIX"
@@ -625,18 +834,8 @@ image)
             cp -c "$f" "$NEW/" 2> /dev/null || cp "$f" "$NEW/"
         done
     fi
-    # Zirah USB Maker for every computer: the builds waiting in usb-maker/
-    # (scripts/publish.sh usb-maker), or else the ones the release already has
-    UM="$PUBROOT/usb-maker"
-    if ls "$UM"/Zirah-USB-Maker-* > /dev/null 2>&1; then src="$UM"; else src="$D"; fi
-    for f in "$src"/Zirah-USB-Maker-*; do
-        [ -f "$f" ] && { cp -c "$f" "$NEW/" 2> /dev/null || cp "$f" "$NEW/"; }
-    done
-    # Zirah for Mac, the same way
-    if ls "$UM"/Zirah-for-Mac-*.zip > /dev/null 2>&1; then src="$UM"; else src="$D"; fi
-    for f in "$src"/Zirah-for-Mac-*.zip; do
-        [ -f "$f" ] && { cp -c "$f" "$NEW/" 2> /dev/null || cp "$f" "$NEW/"; }
-    done
+    # Only Zirah's own files: USB Maker and Zirah for Mac have releases of
+    # their own (scripts/publish.sh usb-maker, mac), never copied into this one
     built=$(date -j -u -f '%Y-%m-%dT%H:%MZ' "$(fx_fpr "$INFO" BUILT)" +%s 2> /dev/null || stat -f %m "$RAW")
     trap 'rm -rf "$NEW"' EXIT
     python3 -I "$ROOT/scripts/image-pack.py" pack "$RAW" "$NEW" "$V" "$ARCH" "$built" "$NAME" "$STAGE" || fx_die "Couldn't pack $RAW"
@@ -655,12 +854,11 @@ image)
     trap - EXIT
     { grep -E '^(KEYS|GPG_FPR|MLDSA_SHA256)=' "$INFO"; echo "REPO=$REPO"; echo "COMMIT=$COMMIT"; echo "NAME=$NAME"; echo "STAGE=$STAGE"; } > "$LINE"
     echo "images/v$V ($NAME) now has: $(cd "$D" && ls zirah_*.json | sed -E 's/^zirah_[0-9.]+_(.*)\.json$/\1/' | paste -sd' ' -)"
-    um=$(cd "$D" && ls Zirah-USB-Maker-* 2> /dev/null | sed -E 's/^Zirah-USB-Maker-[0-9.]+-//' | paste -sd' ' -) || true
-    echo "USB Maker: ${um:-none (scripts/publish.sh usb-maker FOLDER, then image again)}"
-    mac=$(cd "$D" && ls Zirah-for-Mac-*.zip 2> /dev/null | paste -sd' ' -) || true   # none yet: not an error under pipefail
-    echo "Zirah for Mac: ${mac:-none}"
+    # The tools that go with it: their own releases, or that one is due
+    for t in $TOOLS; do tool_status "$t" "${COMMIT:-HEAD}"; done
     # Two image releases are kept (the newest two): the older ones to take
-    # down once this one is up and marked latest (keeps their tags)
+    # down once this one is up and marked latest (keeps their tags). Only
+    # images/v*: the tools' releases (usb-maker/, mac/) are never taken down.
     # (all but the last two lines)
     older=$(cd "$PUBROOT/images" && ls -d v[0-9]* 2> /dev/null | sed 's/^v//' | sort -V | sed -e :a -e '$d;N;2,2ba' -e 'P;D' || true)
     [ -z "$older" ] || echo "Older than the two newest, to take down once this one is latest (the tags stay):"
@@ -671,40 +869,104 @@ image)
     echo
     echo "The gh commands: scripts/publish.sh$([ "$MODE" = test ] && echo " --test") how github"
     ;;
-usb-maker)
-    F="${2:-}"
-    [ -d "$F" ] || { sed -n '2,58p' "$0" >&2; exit 1; }
-    re='^Zirah-USB-Maker-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$'
-    files=(); ver=""
+usb-maker|mac)
+    TOOL=$CMD; F="${2:-}"; C="${3:-}"
+    [ -e "$F" ] && [ -n "$C" ] || { usage; exit 1; }
+    TNAME=$(tool_name "$TOOL")
+    if [ "$TOOL" = usb-maker ]; then
+        re='^Zirah-USB-Maker-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$'
+        glob='Zirah-USB-Maker-*'; what='Zirah-USB-Maker-<version>-<system>.<dmg|app.zip|exe|AppImage|deb>'
+    else
+        re='^Zirah-for-Mac-([0-9][0-9.]*)\.zip$'
+        glob='Zirah-for-Mac-*.zip'; what='Zirah-for-Mac-<version>.zip'
+    fi
+    # Its builds in FOLDER (and folders in it, as gh run download leaves
+    # them), or the file itself: one version
+    files=(); ver=""; names=" "
     while IFS= read -r f; do
         n=$(basename "$f")
         [[ "$n" =~ $re ]] || continue
-        [ -z "$ver" ] || [ "$ver" = "${BASH_REMATCH[1]}" ] || fx_die "$F holds USB Maker $ver and ${BASH_REMATCH[1]}: one version at a time"
+        [ -z "$ver" ] || [ "$ver" = "${BASH_REMATCH[1]}" ] || fx_die "$F holds $TNAME $ver and ${BASH_REMATCH[1]}: one version at a time"
         ver=${BASH_REMATCH[1]}
+        case "$names" in *" $n "*) fx_die "$F holds $n twice (one is $f): give a folder with one copy of each build" ;; esac
+        names="$names$n "
         files+=("$f")
-    done < <(find "$F" -type f -name 'Zirah-USB-Maker-*' | sort)
-    [ ${#files[@]} -gt 0 ] || fx_die "No Zirah-USB-Maker-<version>-<system>.<dmg|app.zip|exe|AppImage|deb> in $F"
-    # Zirah for Mac's zip, if FOLDER has one (at most one version)
-    macs=()
-    while IFS= read -r f; do
-        [[ "$(basename "$f")" =~ ^Zirah-for-Mac-[0-9][0-9.]*\.zip$ ]] && macs+=("$f")
-    done < <(find "$F" -type f -name 'Zirah-for-Mac-*.zip' | sort)
-    [ ${#macs[@]} -le 1 ] || fx_die "$F holds ${#macs[@]} Zirah for Mac zips: one at a time"
-    [ ${#macs[@]} -eq 0 ] || files+=("${macs[@]}")
-    UM="$PUBROOT/usb-maker"
-    rm -rf "$UM.new"; mkdir -p "$UM.new"
+    done < <(find "$F" -type f -name "$glob" | sort)
+    [ ${#files[@]} -gt 0 ] || fx_die "No $what in $F"
+    [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]] || fx_die "$TNAME $ver: a version is digits and dots, like 0.2.1"
+    [ "$TOOL" = usb-maker ] || [ ${#files[@]} -eq 1 ] || fx_die "$F holds ${#files[@]} Zirah for Mac zips: one at a time"
+    # The commit they were built from: the release's tag points at it, so its
+    # source is the release's "Source code" (GPL). The builds must say so.
+    COMMIT=$(git -C "$ROOT" rev-parse --verify --quiet "$C^{commit}") || fx_die "$C isn't a commit this repository has (the one the builds were made from; git fetch zirah first?)"
+    if [ "$TOOL" = usb-maker ]; then
+        at=$(git -C "$ROOT" show "$COMMIT:usb-maker/src-tauri/tauri.conf.json" 2> /dev/null | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["version"])' 2> /dev/null) || at=""
+        [ "$at" = "$ver" ] || fx_die "At ${COMMIT:0:8} USB Maker is ${at:-no version} (usb-maker/src-tauri/tauri.conf.json), these builds $ver: give the commit they were built from (gh run view RUN --json headSha)"
+    else
+        bv=$(python3 -I - "${files[0]}" <<'PY'
+import plistlib, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    p = plistlib.loads(z.read("Zirah.app/Contents/Info.plist"))
+print(p.get("CFBundleShortVersionString", "-"), p.get("CFBundleVersion", "-"))
+PY
+        ) || fx_die "$(basename "${files[0]}") has no Zirah.app/Contents/Info.plist"
+        [ "${bv%% *}" = "$ver" ] || fx_die "$(basename "${files[0]}") holds Zirah for Mac ${bv%% *}"
+        # (mac/scripts/build.sh: the build number is the count of commits)
+        n=$(git -C "$ROOT" rev-list --count "$COMMIT")
+        [ "${bv#* }" = "$n" ] || fx_die "$(basename "${files[0]}") was built at a commit with ${bv#* } commits, ${COMMIT:0:8} has $n: give the commit it was built from"
+    fi
+    # A tool gets a new release only when its own code changes
+    rels=$(tool_releases "$TOOL")
+    same=$(printf '%s\n' "$rels" | awk -v v="$ver" '$1 == v { print $2 }')
+    if [ -n "$same" ]; then
+        [ "$same" = "$COMMIT" ] || fx_die "$TOOL-v$ver is commit ${same:0:8}: builds from ${COMMIT:0:8} need a version of their own"
+    else
+        last=$(printf '%s\n' "$rels" | tail -n 1)
+        if [ -n "$last" ]; then
+            lv=${last%% *}; lc=${last#* }
+            [ "$(printf '%s\n' "$lv" "$ver" | sort -V | tail -n 1)" = "$ver" ] || fx_die "$TNAME $lv is out already: $ver is older"
+            # shellcheck disable=SC2046
+            if git -C "$ROOT" diff --quiet "$lc" "$COMMIT" -- $(tool_paths "$TOOL"); then
+                fx_die "$TNAME's code at ${COMMIT:0:8} is the same as $TOOL-v$lv's (${lc:0:8}): it gets no new release, and Zirah's image releases go with $TOOL-v$lv"
+            fi
+        fi
+    fi
+    KEYKIND=release; [ "$MODE" = test ] && KEYKIND=test
+    KEYDIR=$(fx_keydir "$KEYKIND") || fx_die "Open the key image: scripts/release-keys.sh$([ "$MODE" = test ] && echo " --test") mount"
+    PUBDIR=$(fx_pubdir "$KEYKIND")
+    fx_check_keys "$KEYDIR" "$PUBDIR"
+    REPO=$(tool_repo)
+    D="$PUBROOT/$TOOL/v$ver"
+    NEW="$PUBROOT/$TOOL/.v$ver.new"
+    rm -rf "$NEW"; mkdir -p "$NEW"
+    trap 'rm -rf "$NEW"' EXIT
     for f in "${files[@]}"; do
-        [ -e "$UM.new/$(basename "$f")" ] && { rm -rf "$UM.new"; fx_die "$(basename "$f") is in $F twice"; }
-        cp -c "$f" "$UM.new/" 2> /dev/null || cp "$f" "$UM.new/"
+        [ -e "$NEW/$(basename "$f")" ] && fx_die "$(basename "$f") is in $F twice"
+        cp -c "$f" "$NEW/" 2> /dev/null || cp "$f" "$NEW/"
     done
-    rm -rf "$UM"; mv "$UM.new" "$UM"
-    echo "USB Maker $ver for the next image release (${UM#"$ROOT"/}):"
-    (cd "$UM" && ls -lh | awk 'NR > 1 { print "  " $NF " (" $5 ")" }')
-    for sys in macos-universal windows-x64 windows-arm64 linux-x86_64 linux-aarch64; do
-        ls "$UM"/Zirah-USB-Maker-"$ver"-"$sys"* > /dev/null 2>&1 || echo "  (none for $sys)"
-    done
-    [ ${#macs[@]} -eq 1 ] || echo "  (no Zirah for Mac)"
-    echo "Then scripts/publish.sh$([ "$MODE" = test ] && echo " --test") image TARGET VERSION (again, for a release already made)."
+    VMKEYS=$(fx_vm_load "$KEYDIR")
+    trap 'fx_vm_unload "$VMKEYS"; rm -rf "$NEW"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    limactl shell "$VM" -- sudo bash "$ROOT/scripts/publish.sh" --in-vm tool-sign "$NEW" "$PUBDIR" "$DEVDIR" "$TOOL" "$VMKEYS"
+    fx_vm_unload "$VMKEYS"; VMKEYS=""
+    echo "Checking ${NEW#"$ROOT"/}:"
+    limactl shell "$VM" -- bash "$ROOT/scripts/publish.sh" --in-vm tool-check "$NEW" "$PUBDIR" "$DEVDIR" "$TOOL" \
+        || fx_die "Not published: the folder didn't check out (above)."
+    if [ -d "$D" ]; then mv "$D" "$D.old"; fi
+    mv "$NEW" "$D"
+    rm -rf "$D.old"
+    trap - EXIT
+    { echo "TOOL=$TOOL"; echo "VERSION=$ver"; echo "KEYS=$KEYKIND"; grep -E '^(GPG_FPR|MLDSA_SHA256)=' "$KEYDIR/FINGERPRINTS"; echo "REPO=$REPO"; echo "COMMIT=$COMMIT"; } > "$D/.line"
+    echo "$TOOL/v$ver: $TNAME $ver, built from ${COMMIT:0:8}, for the release $TOOL-v$ver of $REPO (never \"latest\"):"
+    (cd "$D" && ls -lh | awk 'NR > 1 { print "  " $NF " (" $5 ")" }')
+    if [ "$TOOL" = usb-maker ]; then
+        for sys in macos-universal windows-x64 windows-arm64 linux-x86_64 linux-aarch64; do
+            ls "$D"/Zirah-USB-Maker-"$ver"-"$sys"* > /dev/null 2>&1 || echo "  (none for $sys)"
+        done
+    fi
+    manifest
+    echo
+    echo "The gh commands: scripts/publish.sh$([ "$MODE" = test ] && echo " --test") how github"
     ;;
 check)
     [ -d "$PUBROOT" ] || fx_die "Nothing in ${PUBROOT#"$ROOT"/} yet"
@@ -714,6 +976,18 @@ check)
         [ -f "$d/.line" ] || continue
         echo "images/$(basename "$d"):"
         limactl shell "$VM" -- bash "$ROOT/scripts/publish.sh" --in-vm image-check "$d" "$(fx_pubdir "$(fx_fpr "$d/.line" KEYS)")" "$DEVDIR" - || rc=1
+    done
+    for t in $TOOLS; do
+        for d in "$PUBROOT/$t"/v*/; do
+            d=${d%/}
+            [ -f "$d/.line" ] || continue
+            echo "$t/$(basename "$d"):"
+            limactl shell "$VM" -- bash "$ROOT/scripts/publish.sh" --in-vm tool-check "$d" "$(fx_pubdir "$(fx_fpr "$d/.line" KEYS)")" "$DEVDIR" "$t" || rc=1
+        done
+        # (before 0.9.9, usb-maker/ held the builds for the next image release)
+        if ls "$PUBROOT/$t"/Zirah-* > /dev/null 2>&1; then
+            echo "$t/: loose builds from before 0.9.9 ($(cd "$PUBROOT/$t" && ls Zirah-* | grep -c .)), in no release; a tool's release is a folder $t/v<version>/ now"
+        fi
     done
     for line in "$PUBROOT"/*/.line; do
         [ -f "$line" ] || continue
@@ -735,5 +1009,5 @@ serve)
     exec python3 -I "$ROOT/scripts/range-server.py" --port "$PORT" --directory "$PUBROOT"
     ;;
 how) if [ "${2:-}" = github ]; then how_github; else how; fi ;;
-*) sed -n '2,58p' "$0" >&2; exit 1 ;;
+*) usage; exit 1 ;;
 esac

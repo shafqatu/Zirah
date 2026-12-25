@@ -1,6 +1,10 @@
 # Zirah USB Maker: tests the engine, then builds the app for every computer
-# it runs on. Each build is uploaded as an artifact of the run; pushing a tag
-# usb-maker-v* also makes a draft GitHub release with all of them.
+# it runs on. Each build is uploaded as an artifact of the run (a tag
+# usb-maker-v* builds that commit too). Its releases (usb-maker-v<version>,
+# from 0.9.9) are made from these artifacts by scripts/publish.sh usb-maker
+# FOLDER COMMIT, signed with Zirah's release keys, and published with
+# --latest=false; nothing here makes one, so no unsigned list is put beside
+# them (docs/design.md, "USB Maker and Zirah for Mac: releases of their own").
 name: USB Maker
 
 on:
@@ -120,26 +124,3 @@ jobs:
           name: zirah-usb-maker-${{ matrix.name }}
           path: usb-maker/dist/*
           if-no-files-found: error
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/usb-maker-v')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Checksums
-        run: cd dist && sha256sum * > SHA256SUMS
-      - uses: softprops/action-gh-release@v3
-        with:
-          draft: true
-          # Never "latest": that is always the Zirah image release (v<version>),
-          # whose SHA256SUMS USB Maker reads. Zirah releases carry USB Maker
-          # too (scripts/publish.sh usb-maker, then image).
-          make_latest: false
-          name: Zirah USB Maker ${{ github.ref_name }}
-          files: dist/*

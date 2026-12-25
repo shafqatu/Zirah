@@ -28,8 +28,10 @@ app is signed ad hoc, like USB Maker, with the virtualization and microphone
 entitlements; the download page shows the Open Anyway steps. It's built for
 Intel too, so an Intel Mac gets a page that says Zirah needs Apple silicon
 instead of an error. CI: `.github/workflows/mac.yml` (a tag `mac-v<version>`
-makes a draft release); `scripts/publish.sh usb-maker FOLDER` takes the zip
-into an image release along with USB Maker's builds.
+builds that version). Its releases, `mac-v<version>` (from 0.9.9 one of its
+own, made only when its code changes, never marked latest), are made from
+that build by `scripts/publish.sh mac ZIP COMMIT`, signed with Zirah's
+release keys.
 
 ## What's where on the Mac
 
