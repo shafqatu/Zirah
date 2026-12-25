@@ -129,6 +129,20 @@ chmod 0600 /etc/usbguard/rules.conf /etc/usbguard/usbguard-daemon.conf
 # socket, around polkit; on Zirah only root does (the security service, for
 # the shell's cards), so nobody added to plugdev later gets that
 rm -f /etc/usbguard/IPCAccessControl.d/:plugdev
+# strongSwan's charon-systemd (IKEv2 and L2TP's IPsec, src/securityd/vpnrun):
+# Debian ships its AppArmor profile in complain mode, which only logs. Zirah
+# enforces it, with its own lines in local/usr.sbin.charon-systemd (0.9.9).
+# Its updown script (zirah-vpn-hook, through /bin/sh) runs inside the same
+# profile (ix): zirah-vpn-run@.service has NoNewPrivileges=, under which
+# Debian's way out of the profile for the shell (PUx) is refused, and the
+# VPN then never heard it was up (QEMU, 25 Dec). A profile still complaining,
+# or a shell line that didn't change, stops the build: look at Debian's
+# profile again (docs/hand-made.md).
+cs=/etc/apparmor.d/usr.sbin.charon-systemd
+sed -i -e 's/flags=(complain,attach_disconnected)/flags=(attach_disconnected)/' \
+    -e 's#^\(  /{,usr/}bin/dash  *\)rmPUx,#\1rmix,#' "$cs"
+if grep -q complain "$cs"; then echo "mkosi.postinst: $cs still says complain" >&2; exit 1; fi
+if ! grep -q '^  /{,usr/}bin/dash  *rmix,' "$cs"; then echo "mkosi.postinst: $cs: the shell's line didn't change" >&2; exit 1; fi
 # The app firewall's rules are root's alone
 chmod 0700 /etc/opensnitchd/rules
 chmod 0600 /etc/opensnitchd/rules/*.json

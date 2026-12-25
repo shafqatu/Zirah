@@ -2,5 +2,9 @@
 # src/securityd/vpnrun), with its settings, keys and socket in /run/zirah-vpn
 /run/zirah-vpn/ r,
 /run/zirah-vpn/** rwk,
-/usr/libexec/zirah/zirah-vpn-run Ux,
-/usr/libexec/zirah/zirah-vpn-hook Ux,
+# Its updown script, inside this profile (ix): Ux is refused under the
+# runner's NoNewPrivileges= (0.9.9; Debian's shell line made rmix too,
+# mkosi.postinst.chroot). It only sends the VPN's words to the runner's
+# socket in /run/zirah-vpn. zirah-vpn-hook is a link to zirah-vpn-run.
+/usr/libexec/zirah/zirah-vpn-run rmix,
+/usr/libexec/zirah/zirah-vpn-hook rmix,
