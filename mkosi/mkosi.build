@@ -37,17 +37,29 @@ fail() {
     exit 1
 }
 
-# The same versions on both sides. Debian's cross packages come from the
-# same source as the image's own, with "cross1" after the version.
-installed() { # installed [dpkg-query options] PACKAGE: its version
-    s=$(dpkg-query "$@" -W -f '${Status}|${Version}' 2>/dev/null) || return 1
+# The same versions on both sides. Debian builds its cross packages from the
+# same GCC and binutils sources as the image's own. This script runs in
+# mkosi's sandbox, which has the build VM's /usr but not its package list
+# (/var/lib/dpkg), so the VM's side is read from the changelog each package
+# carries: its first line names the source and its version, "gcc-14
+# (14.2.0-19)", the version of the image's package.
+installed() { # installed PACKAGE: its version in the image's build tools
+    s=$(dpkg-query --admindir="$R/var/lib/dpkg" -W -f '${Status}|${Version}' "$1" 2>/dev/null) || return 1
     case "$s" in "install ok installed|"*) echo "${s#*|}" ;; *) return 1 ;; esac
 }
+source_version() { # source_version PACKAGE: its source's version in the build VM
+    f=/usr/share/doc/$1/changelog.Debian.gz
+    [ -f "$f" ] || return 1
+    gzip -dc "$f" | sed -n '1s/^[^ ]* (\([^)]*\)).*/\1/p'
+}
+versions=
 for pkg in cpp-$G-x86-64-linux-gnu g++-$G-x86-64-linux-gnu binutils-x86-64-linux-gnu; do
-    vm=$(installed "$pkg") || fail "the build VM has no $pkg (sudo apt install g++-$G-x86-64-linux-gnu, about 64 MB)"
-    image=$(installed --admindir="$R/var/lib/dpkg" "$pkg") || fail "the image's build tools have no $pkg"
-    [ "${vm%cross[0-9]*}" = "$image" ] ||
+    vm=$(source_version "$pkg") && [ -n "$vm" ] ||
+        fail "the build VM has no $pkg (sudo apt install g++-$G-x86-64-linux-gnu, about 64 MB)"
+    image=$(installed "$pkg") || fail "the image's build tools have no $pkg"
+    [ "$vm" = "$image" ] ||
         fail "$pkg is $vm in the build VM but $image in the image: they must be the same version (sudo apt install --only-upgrade $pkg in the VM)"
+    versions="${versions:+$versions, }$pkg $vm"
 done
 
 # The image's own compiler's #include <...> folders, in its order: the VM's
@@ -126,5 +138,5 @@ exec $RUN $N/bin/ld.bfd \"\$@\""
 # check.py ZIRAH_NATIVE_VERIFY=all: what the build makes is newer than this
 touch "$R$N/started"
 
-echo "Native tools: the build VM's own cc1, cc1plus, as, ld and strip ($(installed g++-$G-x86-64-linux-gnu), binutils $(installed binutils-x86-64-linux-gnu)) for the x86-64 image's"
+echo "Native tools: the build VM's own cc1, cc1plus, as, ld and strip for the x86-64 image's ($versions)"
 mkosi-chroot python3 /work/src/zirah/native-tools/check.py early
