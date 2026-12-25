@@ -221,7 +221,12 @@ int main(int argc, char *argv[])
         controller.demo(demo);
         QQuickWindow *w = makeWindow(QGuiApplication::primaryScreen(), true);
         if (!w) return 1;
-        w->resize(1280, 800);
+        // (ZIRAH_SNAPSHOT_SIZE=720x450: a small screen in points, 1440 × 900 at 200 %)
+        const QStringList size = qEnvironmentVariable("ZIRAH_SNAPSHOT_SIZE").split(u'x');
+        const int sw = size.size() == 2 ? size[0].toInt() : 0, sh = size.size() == 2 ? size[1].toInt() : 0;
+        w->resize(sw >= 320 && sw <= 4000 && sh >= 240 && sh <= 3000 ? QSize(sw, sh) : QSize(1280, 800));
+        // (ZIRAH_SNAPSHOT_LARGE=1: with the lock's own Large text on)
+        if (qEnvironmentVariableIsSet("ZIRAH_SNAPSHOT_LARGE")) w->setProperty("largeText", true);
         w->show();
         const QString shot = qEnvironmentVariable("ZIRAH_SNAPSHOT");
         if (!shot.isEmpty())

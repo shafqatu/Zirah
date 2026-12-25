@@ -1,4 +1,5 @@
 #include "language.h"
+#include "clockrule.h"
 
 #include <QRegularExpression>
 
@@ -122,7 +123,7 @@ QString said(QString s, const QLocale &l = names())
  *  session's LC_TIME only at the next sign-in. */
 struct Clock
 {
-    bool h24 = true;
+    QString hours = QStringLiteral("auto");    // "24", "12", or "auto": the formats' (clockrule.h)
     QString formats;    // "de_DE.UTF-8"; "" is LC_TIME's
 };
 Clock personsClock()
@@ -137,7 +138,7 @@ Clock personsClock()
         seen = changed;
         QFile f(path);
         const QJsonObject prefs = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("prefs")).toObject() : QJsonObject();
-        clock.h24 = prefs.value(QLatin1String("clock.24h")).toBool(true);
+        clock.hours = clockrule::choice(prefs.value(QLatin1String("clock.hours")).toVariant(), prefs.value(QLatin1String("clock.24h")).toVariant());
         clock.formats = prefs.value(QLatin1String("region.formats")).toString();
     }
     return clock;
@@ -276,10 +277,26 @@ QString dayStart(const QDateTime &when)
     return date(when, format, formats);
 }
 
+QString clockFormat(const QString &hours, const QString &formats, bool leadingZero, bool seconds)
+{
+    const QLocale l = formatsLocale(formats);
+    return clockrule::format(clockrule::twentyFour(hours, l), l, leadingZero, seconds);
+}
+QString clockFormat(bool seconds)
+{
+    const Clock c = personsClock();
+    return clockFormat(c.hours, c.formats, true, seconds);
+}
+bool twentyFourHours()
+{
+    const Clock c = personsClock();
+    return clockrule::twentyFour(c.hours, formatsLocale(c.formats));
+}
+
 QString clock(const QDateTime &when)
 {
     const Clock c = personsClock();
-    return date(when, c.h24 ? QStringLiteral("HH:mm") : QStringLiteral("h:mm ap"), c.formats);
+    return date(when, clockFormat(c.hours, c.formats), c.formats);
 }
 
 QString islamicDate(QDate day, int shift)

@@ -1,4 +1,5 @@
 #include "wxforecast.h"
+#include "../../language/clockrule.h"
 
 #include <QDir>
 #include <QFile>
@@ -268,7 +269,10 @@ bool timeTwentyFour()
 {
     const QString base = qEnvironmentVariableIsSet("XDG_CONFIG_HOME") ? qEnvironmentVariable("XDG_CONFIG_HOME") : QDir::homePath() + QStringLiteral("/.config");
     const QJsonObject prefs = readJson(base + QStringLiteral("/zirah/shell.json")).value("prefs").toObject();
-    return prefs.value("clock.24h").toBool(true);
+    // The person's choice, else their formats' language's (Control Panel ›
+    // Language & Region): "2 pm" in American English, "14:00" in German
+    return zirah::clockrule::twentyFour(zirah::clockrule::choice(prefs.value("clock.hours").toVariant(), prefs.value("clock.24h").toVariant()),
+                                        zirah::clockrule::timeLocale(prefs.value("region.formats").toString()));
 }
 
 QString Forecast::rainSentence(qint64 from, bool h24) const

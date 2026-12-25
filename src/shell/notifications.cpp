@@ -1,6 +1,7 @@
 #include "notifications.h"
 #include "capture.h"
 #include "shell.h"
+#include "language.h"
 
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -330,7 +331,7 @@ void NotificationServer::quietFor(const QString &howLong)
 
 QString NotificationServer::quietUntil() const
 {
-    return m_dnd && m_dndUntil.isValid() ? m_dndUntil.toString(QStringLiteral("HH:mm")) : QString();
+    return m_dnd && m_dndUntil.isValid() ? zirah::language::clock(m_dndUntil) : QString();
 }
 
 // ---- how each app may notify, from its notifications --------------------------
@@ -382,7 +383,7 @@ QVariantMap NotificationServer::toMap(const Note &n) const
     const bool today = n.time.date() == QDate::currentDate();
     return QVariantMap{{"id", n.id}, {"app", n.app}, {"appId", n.appId}, {"icon", n.icon}, {"summary", n.summary}, {"body", n.body},
                        {"actions", actions}, {"hasDefault", std::any_of(n.actions.cbegin(), n.actions.cend(), [](const auto &a) { return a.first == QLatin1String("default"); })},
-                       {"urgency", n.urgency}, {"time", n.time.toString(today ? QStringLiteral("HH:mm") : QStringLiteral("d MMM HH:mm"))}, {"read", n.read},
+                       {"urgency", n.urgency}, {"time", today ? zirah::language::clock(n.time) : n.time.toString(QStringLiteral("d MMM ")) + zirah::language::clock(n.time)}, {"read", n.read},
                        // How its app may notify (the "⋯" menu), and whether this banner asks
                        {"key", keyFor(n.app, n.appId)}, {"mode", m_modes.value(keyFor(n.app, n.appId), QStringLiteral("banners"))}, {"first", n.first}};
 }

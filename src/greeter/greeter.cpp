@@ -1,5 +1,6 @@
 #include "greeter.h"
 #include "lendinfo.h"
+#include "../language/clockrule.h"
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -15,12 +16,16 @@
 #include <pwd.h>
 #include <string.h>
 
-// The 24-hour clock, as the desktop and the lock screen show it unless the person
-// chose otherwise (Control Panel › Language & Region; "clock.24h", true by default).
-// It used to be the locale's short time, so American English showed "1:11 AM" here
-// and "01:11" on the desktop a moment later (24 Dec 2026). A person's own choice is in
-// their home folder, which isn't read before they sign in.
-static QString clockFormat() { return QStringLiteral("H:mm"); }
+// The clock as the computer's language has it (src/language/clockrule.h):
+// "3:16 AM" in American English, "3:16" in British English or German, as
+// 0.9.7 did. 0.9.8 made it 24-hour for every language, which took American
+// English's AM away. A person's own choice (Control Panel › Language & Region,
+// "24-hour clock") is in their home folder, which isn't read before they sign
+// in; their lock screen and desktop follow it.
+static QString clockFormat(const QLocale &loc)
+{
+    return zirah::clockrule::format(zirah::clockrule::twentyFour(QStringLiteral("auto"), loc), loc, false);
+}
 
 static QString readFile(const QString &path)
 {
@@ -406,7 +411,7 @@ void Greeter::tick()
 {
     const QDateTime now = QDateTime::currentDateTime();
     const QLocale loc = QLocale::system();
-    const QString t = loc.toString(now.time(), clockFormat());
+    const QString t = loc.toString(now.time(), clockFormat(loc));
     const QString d = loc.toString(now.date(), "dddd, d MMMM");
     if (t != m_timeText || d != m_dateText) { m_timeText = t; m_dateText = d; emit clockChanged(); }
 }

@@ -63,9 +63,9 @@ StatusRow {
         // The AI has no light of its own: the professor's face is its door (TopBar.qml)
         ai: ({ show: false }),
         // An alarm within the next 24 hours (Zirah Clocks, clocks.h): the bar's small alarm clock
-        alarm: Clocks.nextAlarm.at ? ({ on: true, time: Say.date(new Date(Clocks.nextAlarm.at), "HH:mm"),
-                                       tip: Clocks.nextAlarm.snoozed ? qsTr("Alarm snoozed until %1").arg(Say.date(new Date(Clocks.nextAlarm.at), "HH:mm"))
-                                                                   : qsTr("Alarm at %1").arg(Say.date(new Date(Clocks.nextAlarm.at), "ddd HH:mm"))
+        alarm: Clocks.nextAlarm.at ? ({ on: true, time: Say.clock(new Date(Clocks.nextAlarm.at)),
+                                       tip: Clocks.nextAlarm.snoozed ? qsTr("Alarm snoozed until %1").arg(Say.clock(new Date(Clocks.nextAlarm.at)))
+                                                                   : qsTr("Alarm at %1").arg(Say.date(new Date(Clocks.nextAlarm.at), "ddd") + " " + Say.clock(new Date(Clocks.nextAlarm.at)))
                                                                      + (Clocks.nextAlarm.name ? " · " + Clocks.nextAlarm.name : "") }) : ({ on: false }),
         // Zirah Weather, where the person put it (weather.h; on the bar or not: the layout)
         weather: Object.assign({ on: true, dark: Theme.t.dark === true || Theme.t.barText === "#FFFFFF" }, Weather.bar)

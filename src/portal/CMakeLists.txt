@@ -235,6 +235,10 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/xdg-desktop-portal-zirah-apps.service
 install(FILES data/org.zirah.FilePicker.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 
 # ---- tests (not installed) --------------------------------------------------------
+# Leaving cleanly when the desktop goes (scripts/dev.sh tests desktopgone)
+find_package(Qt6 REQUIRED COMPONENTS Test)
+add_executable(zirah-desktopgone-tests EXCLUDE_FROM_ALL tests/tst_desktopgone.cpp ${CMAKE_SOURCE_DIR}/common/desktopgone.h)
+target_link_libraries(zirah-desktopgone-tests PRIVATE Qt6::Core Qt6::Test)
 qt_add_executable(zirah-portal-testbackend tests/testbackend.cpp)
 target_link_libraries(zirah-portal-testbackend PRIVATE zirah-portal-core)
 qt_add_executable(zirah-portal-testclient tests/testclient.cpp)

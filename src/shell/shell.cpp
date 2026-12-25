@@ -63,6 +63,7 @@
 #include <QJsonObject>
 #include <QLocale>
 #include "language.h"
+#include "clockrule.h"
 #include <QRegularExpression>
 #include <QProcess>
 #include <QStandardPaths>
@@ -150,7 +151,9 @@ const QList<PrefSpec> &prefSpecs()
         {"clip.exclude", QString(), {}},
         // The emoji picker's skin tone, 0 none to 5 dark (emoji.h)
         {"emoji.tone", 0, {}},
-        {"clock.24h", true, {}},
+        // 12 or 24 hours: "auto" follows the formats' language until the
+        // person chooses (src/language/clockrule.h; "clock.24h" until 0.9.9)
+        {"clock.hours", QStringLiteral("auto"), {"auto", "24", "12"}},
         {"clock.week", true, {}},                                // the ISO week number ("W49") beside the date
         {"bar.weather", true, {}},                               // Zirah Weather's picture and temperature beside the clock, once a place is picked
         // How see-through the top bar, the dock and the All apps grid are:
@@ -1535,9 +1538,9 @@ void ShellController::tickClock()
     const QDateTime now = QDateTime::currentDateTime();
     const QString formats = m_prefs.value("region.formats").toString();
     const QLocale loc = formats.isEmpty() ? QLocale::system() : QLocale(formats.section('.', 0, 0));
-    // Control Panel › Language & Region › 24-hour clock
-    // (with the names and digits the person reads: src/language)
-    const QString t = zirah::language::date(now, m_prefs.value("clock.24h", true).toBool() ? QStringLiteral("HH:mm") : QStringLiteral("h:mm ap"), formats);
+    // Control Panel › Language & Region › 24-hour clock, else the formats'
+    // language's (with the names and digits the person reads: src/language)
+    const QString t = zirah::language::date(now, zirah::language::clockFormat(m_prefs.value("clock.hours").toString(), formats), formats);
     const QString d = zirah::language::date(now, QStringLiteral("ddd d MMM"), formats);
     QString ld = zirah::language::date(now, QStringLiteral("dddd, d MMMM"), formats);
     // Control Panel › Language & Region › Show the Islamic date too
@@ -1921,6 +1924,10 @@ static bool lentHere()
     const LendInfo *lend = LendInfo::instance();
     return lend && lend->borrower();
 }
+// How long the goodbye screen may take to get one frame further, and in all
+// (logOut: frames that never get it whole, the crest's shine say, don't hold
+// the session up for ever)
+static constexpr int kGoodbyeWait = 12000, kGoodbyeMost = 30000;
 void ShellController::logOut()
 {
     if (lentHere()) return;
@@ -1932,25 +1939,57 @@ void ShellController::logOut()
     // then the session ends: once the screen is up, a moment for it to be seen.
     // It used to end 900 ms after asking, and on a slow computer (an emulated
     // one, 24 Dec 2026) the screen wasn't made by then: the desktop just went
-    // black. Should it never say it's up, the session ends after 5 s all the
-    // same. Should the session still be here a while later (logind said no),
+    // black. Should the session still be here a while later (logind said no),
     // the screen goes and the desktop is back.
     m_leaving = true;
     m_leaveArgv = argv;
     m_leaveSent = false;
+    m_goodbyeUp = false;
     emit leavingChanged();
-    QTimer::singleShot(5000, this, &ShellController::leaveNow);
+    // Should the screen stop getting anywhere, the session ends all the same:
+    // kGoodbyeWait after asking for it or after its last frame. A slow
+    // computer is given its time, frame by frame (an emulated x86-64 one drew
+    // a frame every 5 to 10 s, 25 Dec 2026: 0.9.8's 5 s in all ended the
+    // session before its first frame, so "Logging out…" never showed there);
+    // a fast one never waits for this.
+    if (!m_goodbyeWatch) {
+        m_goodbyeWatch = new QTimer(this);
+        m_goodbyeWatch->setSingleShot(true);
+        connect(m_goodbyeWatch, &QTimer::timeout, this, [this] {
+            if (!m_leaving || m_goodbyeUp || m_leaveSent) return;
+            qInfo("zirah-shell: the goodbye screen got no further in %d ms; logging out all the same", kGoodbyeWait);
+            leaveNow();
+        });
+    }
+    m_goodbyeWatch->start(kGoodbyeWait);
+    m_goodbyeSince.start();
 }
+void ShellController::goodbyeFrame()
+{
+    // (each frame it draws before it's whole on the screen: it's getting there)
+    if (!m_leaving || m_leaveSent || m_goodbyeUp || !m_goodbyeWatch) return;
+    const qint64 left = kGoodbyeMost - m_goodbyeSince.elapsed();
+    if (left > 0) m_goodbyeWatch->start(int(qMin<qint64>(kGoodbyeWait, left)));
+}
+// The least time "Logging out…" is whole on the screen before the session ends:
+// long enough to read, and no more, as everything else is done by then. It's
+// counted from when the compositor has shown it (GoodbyeScreen.qml); 0.9.8's
+// 600 ms were counted from its first frame, which often wasn't on the screen.
+static constexpr int kGoodbyeLeast = 1000;
 void ShellController::goodbyeShown()
 {
-    if (m_leaving && !m_leaveSent) QTimer::singleShot(600, this, &ShellController::leaveNow);
+    if (!m_leaving || m_leaveSent || m_goodbyeUp) return;
+    m_goodbyeUp = true;
+    if (m_goodbyeWatch) m_goodbyeWatch->stop();
+    qInfo("zirah-shell: the goodbye screen is on the screen; the session ends in %d ms", kGoodbyeLeast);
+    QTimer::singleShot(kGoodbyeLeast, this, &ShellController::leaveNow);
 }
 void ShellController::leaveNow()
 {
     if (!m_leaving || m_leaveSent || m_leaveArgv.isEmpty()) return;   // (sampleLeaving: only pictures)
     m_leaveSent = true;
     runDetached(m_leaveArgv);
-    QTimer::singleShot(15000, this, [this] { if (m_leaving) { m_leaving = false; m_leaveSent = false; emit leavingChanged(); } });
+    QTimer::singleShot(15000, this, [this] { if (m_leaving) { m_leaving = false; m_leaveSent = false; m_goodbyeUp = false; emit leavingChanged(); } });
 }
 void ShellController::restart() { if (lentHere()) return; closePanels(); runDetached({"systemctl", "reboot", "--no-wall"}); }
 void ShellController::shutDown() { if (lentHere()) return; closePanels(); runDetached({"systemctl", "poweroff", "--no-wall"}); }
@@ -2235,6 +2274,10 @@ void ShellController::offerStickCheck(const QString &place, const QString &name)
 
 void ShellController::normalizePrefs()
 {
+    // 0.9.8's "clock.24h" was written down as true for everyone who never
+    // chose, so only false (12 hours) was a choice (clockrule.h)
+    if (!m_prefs.contains("clock.hours") && m_prefs.contains("clock.24h"))
+        m_prefs.insert("clock.hours", zirah::clockrule::choice({}, m_prefs.value("clock.24h")));
     QVariantMap out;
     for (const PrefSpec &p : prefSpecs()) {
         const QVariant v = m_prefs.contains(p.key) ? coercePref(p, m_prefs.value(p.key)) : QVariant();
@@ -2304,7 +2347,7 @@ void ShellController::applyPrefs(const QStringList &keys)
             writeSessionEnv();
             applyRegion();
         }
-        if (key == "clock.24h" || key == "clock.week" || key == "clock.islamic" || key == "region.formats") tickClock();
+        if (key == "clock.hours" || key == "clock.week" || key == "clock.islamic" || key == "region.formats") tickClock();
         if (key == "a11y.solid" || key == "look.window") applyThemeToCompositor();
         if (key == "privacy.mic") muteMicrophones(!m_prefs.value("privacy.mic").toBool(), true);
     }

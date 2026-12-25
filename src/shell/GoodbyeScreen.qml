@@ -18,16 +18,33 @@ Window {
     flags: Qt.FramelessWindowHint
     visible: false
     width: Screen.width; height: Screen.height
-    // The session ends a moment after this is first on the screen (ShellController::logOut)
+    // Wayfire 0.9 maps a layer surface through a 0×0 configure (Popup.qml):
+    // nothing of it is on the screen until the window has its size
+    readonly property bool sized: width > 1 && height > 1
+    // The session ends a while after this is whole on the screen
+    // (ShellController::goodbyeShown): a frame at its size with everything
+    // faded in, then the frame after it, which Qt draws only once the
+    // compositor has shown that one. It used to say so at its first frame,
+    // often before anything of it was on the screen: on a fast computer
+    // "Logging out…" showed for under 0.4 s, or not at all (0.9.8).
     property bool shown: false
-    onFrameSwapped: if (!shown) { shown = true; Shell.goodbyeShown() }
+    property int wholeFrames: 0
+    onFrameSwapped: {
+        if (shown) return
+        // (getting there: a slow computer is given its time, frame by frame)
+        Shell.goodbyeFrame()
+        if (!sized || all.opacity < 0.999) { wholeFrames = 0; return }
+        if (++wholeFrames < 2) { win.update(); return }
+        shown = true
+        Shell.goodbyeShown()
+    }
     // Kept once made (Lazy): if the session is still there a while later (logind said no)
     // the desktop is back, and a second Log Out shows this again
     Connections {
         target: Shell
         function onLeavingChanged() {
             if (Shell.leaving) win.visible = true
-            else { win.visible = false; win.shown = false }
+            else { win.visible = false; win.shown = false; win.wholeFrames = 0 }
         }
     }
 
@@ -47,8 +64,8 @@ Window {
     Item {
         id: all
         anchors.fill: parent
-        opacity: 0
-        Component.onCompleted: opacity = 1
+        // Faded in once it's on the screen at its size, not while it's still on its way
+        opacity: win.sized && win.visible ? 1 : 0
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
         Image {

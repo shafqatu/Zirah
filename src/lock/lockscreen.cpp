@@ -1,5 +1,6 @@
 #include "lockscreen.h"
 #include "language.h"
+#include "clockrule.h"
 #include "lendinfo.h"
 
 #include <QCoreApplication>
@@ -68,9 +69,13 @@ QJsonObject shellPrefs()
 }
 QString clockText(const QDateTime &when)
 {
+    // The person's choice, else their formats' language's (clockrule.h):
+    // "3:16 AM" in American English, "3:16" in German (the lock's big clock
+    // has no leading zero)
     const QJsonObject prefs = shellPrefs();
-    return zirah::language::date(when, prefs.value(QLatin1String("clock.24h")).toBool(true) ? QStringLiteral("H:mm") : QStringLiteral("h:mm ap"),
-                                 prefs.value(QLatin1String("region.formats")).toString());
+    const QString formats = prefs.value(QLatin1String("region.formats")).toString();
+    const QString hours = zirah::clockrule::choice(prefs.value(QLatin1String("clock.hours")).toVariant(), prefs.value(QLatin1String("clock.24h")).toVariant());
+    return zirah::language::date(when, zirah::language::clockFormat(hours, formats, false), formats);
 }
 
 QString readFile(const QString &path)
