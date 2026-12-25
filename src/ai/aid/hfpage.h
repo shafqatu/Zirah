@@ -8,6 +8,7 @@
 #include "gguf.h"
 
 #include <QByteArray>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -37,29 +38,58 @@ inline bool isRepo(const QString &repo)
 // "siblings"): every .gguf one for the window (files, at most 200), and of
 // those the ones that can be added (kept: path, bytes, sha256). fits(needGB):
 // can this computer give a model that much memory?
+// When the page has the model itself (not only helpers, notes and picture
+// parts) and none of its files fits, tooBig, with the least and the most
+// memory they need (0.9.9; the user, 26 Dec 2026: DeepSeek V4 Flash's page,
+// 87 to 165 GB, offered only its 3.8 GB helper, which was downloaded for 11
+// minutes and dropped). A model in parts counts with all its parts.
 struct Files {
     QJsonArray files, kept;
+    bool tooBig = false;
+    double needLeast = 0, needMost = 0;
 };
+namespace detail {
+// A file's size as the answer gives it, or 0 (a size no whole number holds,
+// 1e30 say, made a qint64 of it was undefined, found by fuzz-ai-hfpage on
+// 25 Dec 2026: only sizes a double holds exactly, far past any model, become
+// bytes; the rest no size)
+inline qint64 sizeOf(const QJsonObject &s)
+{
+    const double size = s.value(QLatin1String("lfs")).toObject().value(QLatin1String("size")).toDouble(s.value(QLatin1String("size")).toDouble());
+    return size > 0 && size < double(qint64(1) << 53) ? qint64(size) : 0;
+}
+} // namespace detail
 inline Files pageFiles(const QJsonObject &info, const std::function<bool(double)> &fits)
 {
     Files out;
     QJsonArray &files = out.files, &kept = out.kept;
     static const QRegularExpression splitPart(QStringLiteral("-(\\d{5})-of-(\\d{5})\\.gguf$"), QRegularExpression::CaseInsensitiveOption);
-    for (const QJsonValue &v : info.value(QLatin1String("siblings")).toArray()) {
+    const QJsonArray siblings = info.value(QLatin1String("siblings")).toArray();
+    // A model in parts: all its parts' bytes, by the path of its first part
+    QHash<QString, qint64> whole;
+    for (const QJsonValue &v : siblings) {
+        const QString path = v.toObject().value(QLatin1String("rfilename")).toString();
+        const QRegularExpressionMatch split = splitPart.match(path);
+        if (!split.hasMatch() || path.size() > 300) continue;
+        const QString first = path.left(split.capturedStart(1)) + QStringLiteral("00001") + path.mid(split.capturedEnd(1));
+        const qint64 bytes = detail::sizeOf(v.toObject());
+        qint64 &sum = whole[first];
+        if (bytes > 0 && sum < (qint64(1) << 53) - bytes) sum += bytes;
+    }
+    bool aModel = false, oneFits = false;
+    for (const QJsonValue &v : siblings) {
         const QJsonObject s = v.toObject();
         const QString path = s.value(QLatin1String("rfilename")).toString();
         if (!path.endsWith(QLatin1String(".gguf"), Qt::CaseInsensitive) || path.contains(QLatin1String("..")) || path.size() > 300) continue;
         const QJsonObject lfs = s.value(QLatin1String("lfs")).toObject();
         const QString sha = lfs.value(QLatin1String("sha256")).toString(lfs.value(QLatin1String("oid")).toString());
-        // (a size no whole number holds, 1e30 say, made a qint64 of it was
-        // undefined, found by fuzz-ai-hfpage on 25 Dec 2026: only sizes a
-        // double holds exactly, far past any model, become bytes; the rest no size)
-        const double size = lfs.value(QLatin1String("size")).toDouble(s.value(QLatin1String("size")).toDouble());
-        const qint64 bytes = size > 0 && size < double(qint64(1) << 53) ? qint64(size) : 0;
+        qint64 bytes = detail::sizeOf(s);
         if (bytes <= 0) continue;
         const QString base = path.section(QLatin1Char('/'), -1);
-        QJsonObject f{{"path", path}, {"bytes", bytes}, {"quant", quantOf(base)}};
         const QRegularExpressionMatch split = splitPart.match(base);
+        // (a model in parts is shown with its whole size: what it needs)
+        if (split.hasMatch() && whole.value(path) > bytes) bytes = whole.value(path);
+        QJsonObject f{{"path", path}, {"bytes", bytes}, {"quant", quantOf(base)}};
         // (whyKey: what it is in a word, for the window's own words; why: the same in English)
         static const QRegularExpression imatrix(QStringLiteral("(^|[-_.])imatrix([-_.]|$)"), QRegularExpression::CaseInsensitiveOption);
         if (base.contains(QLatin1String("mmproj"), Qt::CaseInsensitive)) {
@@ -84,13 +114,23 @@ inline Files pageFiles(const QJsonObject &info, const std::function<bool(double)
             f.insert(QStringLiteral("whyKey"), QStringLiteral("nosha"));
         }
         const double need = gguf::needGB(bytes);
+        const bool fit = fits(need);
         f.insert(QStringLiteral("needGB"), need);
         f.insert(QStringLiteral("memText"), QStringLiteral("%1 GB").arg(gguf::memoryFor(need)));
-        f.insert(QStringLiteral("fits"), fits(need));
+        f.insert(QStringLiteral("fits"), fit);
         files.append(f);
         if (!f.contains(QLatin1String("why"))) kept.append(QJsonObject{{"path", path}, {"bytes", bytes}, {"sha256", sha}});
+        // The model itself: a file of it, whole or in parts, with or without a fingerprint
+        const QString whyKey = f.value(QLatin1String("whyKey")).toString();
+        if (whyKey.isEmpty() || whyKey == u"parts" || whyKey == u"nosha") {
+            out.needLeast = aModel ? qMin(out.needLeast, need) : need;
+            out.needMost = aModel ? qMax(out.needMost, need) : need;
+            aModel = true;
+            oneFits = oneFits || fit;
+        }
         if (files.size() >= 200) break;
     }
+    out.tooBig = aModel && !oneFits;
     return out;
 }
 

@@ -395,6 +395,8 @@
  "The dock sits at the bottom, left or right.": "Die Dok is onder, links of regs.",
  "The language I write in": "Die taal waarin ek skryf",
  "The model is loading into memory, so the first answer takes a few seconds.": "Die model word in die geheue gelaai, so die eerste antwoord neem ’n paar sekondes.",
+ "The model itself needs about %1 GB of memory; this computer can give a model about %2 GB.": "Die model self het ongeveer %1 GB geheue nodig; hierdie rekenaar kan ’n model ongeveer %2 GB gee.",
+ "The model itself needs about %1–%2 GB of memory; this computer can give a model about %3 GB.": "Die model self het ongeveer %1–%2 GB geheue nodig; hierdie rekenaar kan ’n model ongeveer %3 GB gee.",
  "The model, behind walls": "Die model, afgeskerm",
  "The picture-reading part of another model": "Die prentleesdeel van ’n ander model",
  "The professor answers here, on this computer. Nothing you ask leaves it.": "Die Professor antwoord hier, op hierdie rekenaar. Niks wat jy vra, verlaat dit nie.",

@@ -11,7 +11,10 @@
 //      engine: {unit, usesGpu, memMB}, hardware: {memGB, cores, gpu: {name, driver, usable, vramGB, vulkan}},
 //      models: [{id, name, by, tier, license, what, repo, revision, file, bytes, sha256, needGB, memText,
 //                speed, smart, installed, inUse, since, fits, recommended}],
-//      download: {id, state: downloading|waiting|checking|failed, done, total, rate, error},
+//      download: {id, state: downloading|waiting|checking|copying|failed, done, total, rate, error,
+//                 name, own; for an own model that didn't come and is gone from the list
+//                 (0.9.9): dropped, deleted (the downloaded file was), whyKey ("helper" or "");
+//                 kept till cancelDownload() or the next download, the service's restarts too},
 //      metered, disk: {modelsBytes, freeBytes, totalBytes}, today: {date, answers, ms, hours[24]}, queue,
 //      pictures: {addon, painter (the add-on is here), cant ("" or why this computer can't paint),
 //                 files: [{id, name, by, license, bytes, installed}], text, textName, textInstalled, textBytes,
@@ -136,7 +139,8 @@ public:
     Q_INVOKABLE QString bytes(double n) const;
 
     // The person's own models (0.9.6): a Hugging Face page's .gguf files
-    // (lookedUp brings them: {ok, why, repo, revision, page, pick, files}),
+    // (lookedUp brings them: {ok, why, repo, revision, page, pick, files,
+    // tooBig: {least, most, can} when none of the model's own files fits}),
     // one of them added and downloaded, or a .gguf file on this computer
     // handed to the service open (it reads only what the person may read).
     // Adding asks an administrator's password.

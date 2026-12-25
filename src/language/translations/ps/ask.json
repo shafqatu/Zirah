@@ -395,6 +395,8 @@
  "The dock sits at the bottom, left or right.": "ډاک لاندې، کيڼ يا ښي طرف ته وي.",
  "The language I write in": "هغه ژبه چې زۀ پکښې ليکم",
  "The model is loading into memory, so the first answer takes a few seconds.": "ماډل ميموري ته لوډ کېږي، نو اول ځواب څو سېکنډه وخت اخلي.",
+ "The model itself needs about %1 GB of memory; this computer can give a model about %2 GB.": "پخپله ماډل ته تقريباً ‎%1 GB ميموري پکار ده؛ دا کمپيوټر يو ماډل ته تقريباً ‎%2 GB ورکولے شي.",
+ "The model itself needs about %1–%2 GB of memory; this computer can give a model about %3 GB.": "پخپله ماډل ته تقريباً د ‎%1 نه تر ‎%2 GB ميموري پکار ده؛ دا کمپيوټر يو ماډل ته تقريباً ‎%3 GB ورکولے شي.",
  "The model, behind walls": "ماډل، د دېوالونو شاته",
  "The picture-reading part of another model": "د بل ماډل د انځورونو لوستلو برخه",
  "The professor answers here, on this computer. Nothing you ask leaves it.": "پروفېسر دلته، په دې کمپيوټر ځواب ورکوي. هيڅ تپوس مو د دې نه بهر نۀ ځي.",

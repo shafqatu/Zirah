@@ -31,9 +31,21 @@ Pop {
         return mem !== "" ? mem + ", " + gpu : gpu
     }
     function minutesLeft(d) {
-        if (!d.rate || d.rate <= 0 || !d.total) return ""
+        if (!d.rate || d.rate <= 0 || !d.total || d.done >= d.total || d.state === "checking") return ""
         const s = Math.max(1, Math.round((d.total - d.done) / d.rate))
         return s < 60 ? qsTr("%1 s").arg(s) : qsTr("%1 min").arg(Math.ceil(s / 60))
+    }
+    // An own model that didn't come and is gone from the list (0.9.9; the
+    // user, on 0.9.8: a helper downloaded for 11 minutes, refused and dropped,
+    // with the sheet that would have said why long closed): why, here, till
+    // OK or the next download, the AI service's restarts too
+    readonly property bool notAdded: dl.state === "failed" && dl.dropped === true
+    function whyWords(d) {
+        return d.whyKey === "helper" ? qsTr("This is a helper that makes another model quicker, not a model of its own. Add the model it belongs to.") : (d.error || "")
+    }
+    function notAddedWords(d) {
+        const t = qsTr("Couldn’t add %1: %2").arg(d.name || d.id || "").arg(menu.whyWords(d))
+        return d.deleted ? t + " " + qsTr("The file was deleted.") : t
     }
 
     Column {
@@ -52,6 +64,35 @@ Pop {
                 color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
             }
         }
+        // Why the model you added isn't here
+        Rectangle {
+            objectName: "notAddedNote"
+            visible: menu.notAdded
+            width: parent.width
+            height: Math.max(noteText.implicitHeight, noteOk.height) + 20
+            radius: Look.ir
+            color: Look.tone("bad").soft
+            border.width: Look.mono ? 1 : 0; border.color: Look.ink
+            PathIcon { x: 10; y: 11; size: 14; lineWidth: 2; color: Look.tone("bad").ink; path: Look.icons.warn }
+            Text {
+                id: noteText
+                x: 32; y: 10
+                width: parent.width - x - noteOk.width - 22
+                wrapMode: Text.Wrap
+                text: menu.notAdded ? menu.notAddedWords(menu.dl) : ""
+                color: Look.tone("bad").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+            }
+            PushButton {
+                id: noteOk
+                objectName: "notAddedOk"
+                anchors.right: parent.right; anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("OK")
+                fontSize: 12.5
+                enabled: Ai.busy === ""
+                onClicked: Ai.cancelDownload()
+            }
+        }
         Repeater {
             model: menu.listed.concat(menu.own)
             delegate: Rectangle {
@@ -61,8 +102,10 @@ Pop {
                 readonly property bool inUse: m.inUse === true
                 readonly property bool getting: menu.dl.id === m.id && (menu.dl.state === "downloading" || menu.dl.state === "checking" || menu.dl.state === "copying")
                 readonly property bool tooBig: m.fits === false && !m.installed
+                // Its download stopped: why, in place of the third line (Get tries again)
+                readonly property bool failed: menu.dl.id === m.id && menu.dl.state === "failed" && !m.installed && (menu.dl.error || "") !== ""
                 width: parent.width
-                height: rowCol.implicitHeight + 16
+                height: Math.max(rowCol.implicitHeight, row.getting ? howFar.implicitHeight : 0) + 16
                 radius: Look.square ? 0 : 8
                 color: inUse ? (Look.mono ? Look.paper : Look.rgba(Look.primary, Look.dark ? 0.2 : 0.08)) : "transparent"
                 border.width: inUse && Look.mono ? 1.5 : 0; border.color: Look.ink
@@ -74,7 +117,12 @@ Pop {
                     spacing: 1
                     Row {
                         spacing: 6
-                        Text { text: row.m.name; color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                        // (no wider than its column: a long name of an own model wraps)
+                        Text {
+                            width: Math.min(implicitWidth, rowCol.width - (row.inUse ? 19 : 0))
+                            wrapMode: Text.Wrap
+                            text: row.m.name; color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
+                        }
                         PathIcon { visible: row.inUse; anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2.4; color: Look.ink; path: Look.icons.check }
                     }
                     Text {
@@ -85,10 +133,11 @@ Pop {
                     }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
-                        text: row.tooBig ? qsTr("Needs %1; this computer has %2 GB").arg(menu.memWords(row.m)).arg(Math.round(menu.hw.memGB || 0))
+                        text: row.failed ? menu.dl.error
+                              : row.tooBig ? qsTr("Needs %1; this computer has %2 GB").arg(menu.memWords(row.m)).arg(Math.round(menu.hw.memGB || 0))
                               : row.m.own ? qsTr("Not checked by Zirah · from %1").arg(String(row.m.from || "").replace(/^https:\/\/huggingface\.co\//, ""))
                               : row.m.recommended && !row.inUse ? qsTr("The best fit for this computer") : String(row.m.what || "").replace(/\.$/, "")
-                        color: row.tooBig ? Look.tone("bad").ink : Look.muted
+                        color: row.tooBig || row.failed ? Look.tone("bad").ink : Look.muted
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(11)
                     }
                 }
@@ -99,13 +148,17 @@ Pop {
                     anchors.right: actions.left; anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 5
+                    // The two words as wide as the wider of them (0.9.9: "schnell" ran
+                    // into its bars at Larger text, in 40 px)
+                    TextMetrics { id: quickWord; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); text: qsTr("quick") }
+                    TextMetrics { id: cleverWord; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); text: qsTr("clever") }
                     Repeater {
                         model: [{ w: qsTr("quick"), n: row.m.speed || 0 }, { w: qsTr("clever"), n: row.m.smart || 0 }]
                         delegate: Row {
                             id: pair
                             required property var modelData
                             spacing: 6
-                            Text { width: 40; text: pair.modelData.w; color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
+                            Text { width: Math.max(40, Math.ceil(Math.max(quickWord.advanceWidth, cleverWord.advanceWidth))); text: pair.modelData.w; color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
                             Row {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 2
@@ -168,14 +221,36 @@ Pop {
                         onClicked: Ai.download(row.m.id)
                     }
                     Column {
+                        id: howFar
                         visible: row.getting
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         spacing: 4
+                        // How much is here, and the time left: side by side when both
+                        // fit, else the time under it (0.9.9: in one 14-px row without
+                        // widths they ran into each other, "952 MB of 3.8 GB2 min")
                         Item {
-                            width: parent.width; height: 14
-                            Text { text: menu.dl.state === "checking" ? qsTr("Checking…") : (menu.dl.state === "copying" ? qsTr("Copying %1 of %2") : qsTr("%1 of %2")).arg(Ai.bytes(menu.dl.done || 0)).arg(Ai.bytes(menu.dl.total || row.m.bytes || 0)); color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
-                            Text { anchors.right: parent.right; text: menu.minutesLeft(menu.dl); color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
+                            id: dlWords
+                            width: parent.width
+                            readonly property bool oneLine: dlGot.implicitWidth + 6 + dlLeft.implicitWidth <= width
+                            height: oneLine ? Math.max(dlGot.height, dlLeft.height) : dlGot.height + (dlLeft.text !== "" ? dlLeft.height : 0)
+                            Text {
+                                id: dlGot
+                                width: Math.min(implicitWidth, parent.width)
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2; elide: Text.ElideRight
+                                text: menu.dl.state === "checking" ? qsTr("Checking…") : (menu.dl.state === "copying" ? qsTr("Copying %1 of %2") : qsTr("%1 of %2")).arg(Ai.bytes(menu.dl.done || 0)).arg(Ai.bytes(menu.dl.total || row.m.bytes || 0))
+                                color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5)
+                            }
+                            Text {
+                                id: dlLeft
+                                anchors.right: parent.right
+                                y: dlWords.oneLine ? 0 : dlGot.height
+                                width: Math.min(implicitWidth, parent.width)
+                                elide: Text.ElideRight
+                                text: menu.minutesLeft(menu.dl)
+                                color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5)
+                            }
                         }
                         Rectangle {
                             width: parent.width; height: 4; radius: Look.square ? 0 : 2

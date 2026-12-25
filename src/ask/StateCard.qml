@@ -19,6 +19,15 @@ Item {
     readonly property string dlState: card.dl.state || ""
     readonly property bool coming: (card.kind === "off" || card.kind === "nomodel")
                                    && (card.dlState === "downloading" || card.dlState === "copying" || card.dlState === "checking" || card.dlState === "waiting")
+    // An own model that didn't come and is gone from the list (0.9.9): why,
+    // as the Models menu says it, till OK or the next download
+    readonly property bool notAdded: card.dlState === "failed" && card.dl.dropped === true
+    readonly property string notAddedWords: {
+        if (!card.notAdded) return ""
+        const why = card.dl.whyKey === "helper" ? qsTr("This is a helper that makes another model quicker, not a model of its own. Add the model it belongs to.") : (card.dl.error || "")
+        const t = qsTr("Couldn’t add %1: %2").arg(card.dl.name || card.dl.id || "").arg(why)
+        return card.dl.deleted ? t + " " + qsTr("The file was deleted.") : t
+    }
     readonly property string comingName: {
         const ms = Ai.status.models || []
         for (let i = 0; i < ms.length; ++i) if (ms[i].id === card.dl.id) return ms[i].name || ""
@@ -119,8 +128,17 @@ Item {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: card.dl.error || ""
+            text: card.notAdded ? card.notAddedWords : (card.dl.error || "")
             color: Look.tone("bad").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+        }
+        PushButton {
+            objectName: "stateNotAddedOk"
+            visible: !card.coming && card.kind !== "absent" && card.notAdded
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("OK")
+            fontSize: 12.5
+            enabled: Ai.busy === ""
+            onClicked: Ai.cancelDownload()
         }
         Item { width: 1; height: 4 }
         PushButton {

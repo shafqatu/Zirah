@@ -84,7 +84,7 @@ install(TARGETS zirah-aid zirah-ai-wallcheck RUNTIME DESTINATION ${CMAKE_INSTALL
 # scripts/dev.sh --in-vm tests ai
 find_package(Qt6 6.8 QUIET COMPONENTS Test)
 if(Qt6Test_FOUND)
-    qt_add_executable(zirah-ai-tests aid/tests/tst_ai.cpp aid/wishes.h aid/gguf.h)
+    qt_add_executable(zirah-ai-tests aid/tests/tst_ai.cpp aid/wishes.h aid/gguf.h aid/hfpage.h)
     set_target_properties(zirah-ai-tests PROPERTIES EXCLUDE_FROM_ALL TRUE)
     target_include_directories(zirah-ai-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/aid)
     target_link_libraries(zirah-ai-tests PRIVATE Qt6::Core Qt6::Test)

@@ -385,6 +385,8 @@
  "The dock sits at the bottom, left or right.": "Dock altta, solda veya sağda durur.",
  "The language I write in": "Yazdığım dil",
  "The model is loading into memory, so the first answer takes a few seconds.": "Model belleğe yükleniyor, bu yüzden ilk yanıt birkaç saniye sürer.",
+ "The model itself needs about %1 GB of memory; this computer can give a model about %2 GB.": "Modelin kendisi yaklaşık %1 GB bellek gerektirir; bu bilgisayar bir modele yaklaşık %2 GB verebilir.",
+ "The model itself needs about %1–%2 GB of memory; this computer can give a model about %3 GB.": "Modelin kendisi yaklaşık %1–%2 GB bellek gerektirir; bu bilgisayar bir modele yaklaşık %3 GB verebilir.",
  "The model, behind walls": "Model, duvarların ardında",
  "The picture-reading part of another model": "Başka bir modelin resim okuyan parçası",
  "The professor answers here, on this computer. Nothing you ask leaves it.": "Profesör burada, bu bilgisayarda yanıt verir. Sorduğunuz hiçbir şey dışarı çıkmaz.",

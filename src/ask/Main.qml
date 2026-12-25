@@ -645,7 +645,7 @@ Window {
             else if (step === "search") { win.searchChats(); demoLater.restart() }
             else if (step === "projects") { const p = AiHistory.projects; if (p.length) win.openProject(p[0].id); else win.showProjects() }
             else if (step === "settings") { if (first) win.openChat(first); win.settingsOpen = true }
-            else if (step === "addmodel" || step === "addcopies") { addModel.open(); demoLater.restart() }
+            else if (step === "addmodel" || step === "addcopies" || step === "addtoobig") { addModel.open(); demoLater.restart() }
             else if (step === "menu") { if (first) win.openChat(first); demoLater.restart() }
             else if (step === "code" || step === "codemenu") { if (first) win.openChat(first) }
         }
@@ -661,6 +661,7 @@ Window {
             else if (step === "search") sidebar.demoSearch("tax")
             else if (step === "addmodel") addModel.demoLook("Qwen/Qwen3-14B-GGUF")
             else if (step === "addcopies") addModel.demoLook("meta-models/Muse-Glimmer-1.5-30B")
+            else if (step === "addtoobig") addModel.demoLook("sample/DeepSeek-V4-Flash-GGUF")
             else if (step === "menu") win.rowMenu(chat.chatId, 360, 120)
         }
     }

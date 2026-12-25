@@ -115,7 +115,9 @@ public slots:
     // like the listed ones. Removing one is Remove.
     // LookUp: a Hugging Face link or "owner/name"; returns a token, and only
     // the caller hears LookedUp(token, json {ok, why, repo, revision, page,
-    // pick, files: [{path, bytes, needGB, memText, fits, parts}]}).
+    // pick, files: [{path, bytes, needGB, memText, fits, parts}], and
+    // tooBig: {least, most, can} when none of the model's own files fits:
+    // the GB they need and the GB this computer gives a model).
     QString LookUp(const QString &link);
     // One of the files LookUp found: downloaded like a listed model, checked
     // against the fingerprint Hugging Face gives, then against its header
@@ -186,6 +188,11 @@ private:
     bool saveOwn();
     bool isOwn(const QString &id) const;
     void dropOwn(const QString &id);
+    // An own model that didn't come and is gone from the list (refused by its
+    // header after its download, or its copy failed): why, kept in state.json
+    // ("notAdded") and shown with the failed download till the next one or OK
+    // (CancelDownload); deleted: the downloaded file was deleted
+    void keepNotAdded(const QString &id, const QString &why, bool deleted);
     void copiesOf(const QString &repo, const std::function<void(const QJsonArray &)> &then);   // a model's .gguf copies on Hugging Face
     void onWithAdded(const QString &id);                         // added while off: on, and in use once it's in
     void usedOnceIn(const QString &id);
@@ -196,6 +203,7 @@ private:
     bool have(const QString &id) const;
     QJsonObject hardware() const;
     bool fits(const QJsonObject &m, const QJsonObject &hw) const;
+    double canGive(const QJsonObject &hw) const;                  // the most memory fits() lets a model have, GB
     QString recommended(const QJsonObject &hw) const;
     QString level() const;
     bool metered() const;

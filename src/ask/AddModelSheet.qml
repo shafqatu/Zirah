@@ -48,6 +48,14 @@ Item {
         if (k === "nosha") return qsTr("Hugging Face gives no fingerprint to check it by")
         return f.why === undefined ? "" : f.why
     }
+    // None of the model's own files fits (0.9.9; the user, on 0.9.8: DeepSeek V4
+    // Flash's page offered only its helper): how much they need, plainly
+    readonly property var tooBig: result !== null && result.ok === true && result.tooBig !== undefined ? result.tooBig : null
+    function tooBigWords(b) {
+        const least = Math.round(b.least), most = Math.round(b.most), can = Math.floor(b.can)
+        return least === most ? qsTr("The model itself needs about %1 GB of memory; this computer can give a model about %2 GB.").arg(least).arg(can)
+                              : qsTr("The model itself needs about %1–%2 GB of memory; this computer can give a model about %3 GB.").arg(least).arg(most).arg(can)
+    }
     function demoLook(words) { link.text = words; look() }
     function look() {
         const t = link.text.trim()
@@ -251,9 +259,10 @@ Item {
                                     required property var modelData
                                     required property int index
                                     width: parent.width
-                                    height: 44
+                                    height: Math.max(44, copyWords.implicitHeight + 12, copyLook.height + 12)   // (as the files below)
                                     Rectangle { width: parent.width; height: 1; color: Look.line }
                                     Column {
+                                        id: copyWords
                                         x: 4; anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - copyLook.width - 20
                                         Text {
@@ -289,9 +298,18 @@ Item {
                             spacing: 0
                             Text {
                                 bottomPadding: 6
-                                text: sheet.result && sheet.result.ok ? qsTr("%1 · choose one: smaller ones are quicker, bigger ones a little cleverer").arg(sheet.result.repo) : ""
+                                text: !(sheet.result && sheet.result.ok) ? "" : sheet.tooBig ? sheet.result.repo
+                                      : qsTr("%1 · choose one: smaller ones are quicker, bigger ones a little cleverer").arg(sheet.result.repo)
                                 width: parent.width; wrapMode: Text.Wrap
                                 color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                            }
+                            Text {
+                                objectName: "addModelTooBig"
+                                visible: sheet.tooBig !== null
+                                bottomPadding: 8
+                                width: parent.width; wrapMode: Text.Wrap
+                                text: sheet.tooBig !== null ? sheet.tooBigWords(sheet.tooBig) : ""
+                                color: Look.tone("bad").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
                             }
                             Repeater {
                                 model: sheet.result && sheet.result.ok ? sheet.result.files : []
@@ -301,10 +319,13 @@ Item {
                                     readonly property bool usable: modelData.fits && !modelData.why
                                     readonly property bool picked: sheet.result.pick !== "" && modelData.path === sheet.result.pick
                                     width: parent.width
-                                    height: 46
+                                    // (as tall as its words: at Larger text, or in Urdu, a why on
+                                    // two lines ran into the next file in 46 px)
+                                    height: Math.max(46, fileWords.implicitHeight + 12, getButton.visible ? getButton.height + 12 : 0)
                                     Rectangle { width: parent.width; height: 1; color: Look.line }
                                     Rectangle { visible: frow.picked; anchors.fill: parent; anchors.topMargin: 1; color: Look.rgba(Look.primary, Look.dark ? 0.16 : 0.06) }
                                     Column {
+                                        id: fileWords
                                         x: 4; anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - (getButton.visible ? getButton.width + 20 : 8)
                                         Text {

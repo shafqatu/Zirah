@@ -395,6 +395,8 @@
  "The dock sits at the bottom, left or right.": "डॉक नीचे, बाईं ओर या दाईं ओर रहता है।",
  "The language I write in": "जिस भाषा में मैं लिखूँ",
  "The model is loading into memory, so the first answer takes a few seconds.": "मॉडल मेमोरी में लोड हो रहा है, इसलिए पहले जवाब में कुछ सेकंड लगते हैं।",
+ "The model itself needs about %1 GB of memory; this computer can give a model about %2 GB.": "मॉडल को खुद लगभग %1 GB मेमोरी चाहिए; यह कंप्यूटर किसी मॉडल को लगभग %2 GB दे सकता है।",
+ "The model itself needs about %1–%2 GB of memory; this computer can give a model about %3 GB.": "मॉडल को खुद लगभग %1–%2 GB मेमोरी चाहिए; यह कंप्यूटर किसी मॉडल को लगभग %3 GB दे सकता है।",
  "The model, behind walls": "मॉडल, दीवारों के भीतर",
  "The picture-reading part of another model": "किसी दूसरे मॉडल का तस्वीरें पढ़ने वाला हिस्सा",
  "The professor answers here, on this computer. Nothing you ask leaves it.": "प्रोफ़ेसर यहीं, इस कंप्यूटर पर जवाब देते हैं। आप जो पूछते हैं, वह कहीं बाहर नहीं जाता।",
