@@ -38,6 +38,9 @@ struct Info {
     QString chatTemplate;   // tokenizer.chat_template
     int splitCount = 0;     // split.count: a model in several files
     qint64 headerBytes = 0; // how far the keys went
+    qint64 blocks = 0;      // <arch>.block_count: its layers
+    qint64 nextn = 0;       // <arch>.nextn_predict_layers: how many of them guess the words after the next (MTP)
+    bool mtpOnly = false;   // only those layers, none of the model's own: a helper (see read())
 };
 
 // Limits: no real model comes near them
@@ -45,6 +48,8 @@ constexpr qint64 kMaxKeys = 100000;
 constexpr qint64 kMaxKeyName = 65535;
 constexpr qint64 kMaxString = 16 << 20;     // a chat format is some KB
 constexpr qint64 kMaxItems = 50000000;      // a vocabulary is some 100,000s
+constexpr qint64 kMaxTensors = 1000000;     // a big model has some 1,000s
+constexpr qint64 kMaxTensorName = 4096;     // llama.cpp's are at most 64
 
 enum Type : quint32 { U8, I8, U16, I16, U32, I32, F32, Bool, String, Array, U64, I64, F64 };
 
@@ -125,6 +130,26 @@ inline qint64 integer(Reader &r, quint32 t)
     default: skipAny(r, t, 0); return 0;
     }
 }
+// After the keys, the list of the file's tensors: each a name, its number of
+// dimensions (u32), their sizes (u64 each), its kind (u32) and where it is
+// (u64). 1 when a tensor's name starts with prefix, 0 when none does, -1 when
+// it can't be told (a list longer than the file, a name or a count past the
+// limits): nothing is decided from that
+inline int anyTensorStarting(Reader &r, quint64 tensors, const QByteArray &prefix)
+{
+    if (tensors > quint64(kMaxTensors)) return -1;
+    for (quint64 t = 0; t < tensors; ++t) {
+        const quint64 n = r.num<quint64>();
+        if (r.bad || n > quint64(kMaxTensorName)) return -1;
+        const QByteArray name = r.bytes(qint64(n), kMaxTensorName);
+        const quint32 dims = r.num<quint32>();
+        if (r.bad || dims > 8) return -1;
+        r.skip(qint64(dims) * 8 + 4 + 8);
+        if (r.bad) return -1;
+        if (name.startsWith(prefix)) return 1;
+    }
+    return 0;
+}
 } // namespace detail
 
 // Reads the header from where the device is (its start); size: the file's size
@@ -141,7 +166,7 @@ inline Info read(QIODevice &dev, qint64 size)
         info.why = QStringLiteral("This .gguf file is of a kind Zirah can’t read (version %1).").arg(info.version);
         return info;
     }
-    r.num<quint64>();   // tensors
+    const quint64 tensors = r.num<quint64>();
     const quint64 keys = r.num<quint64>();
     if (keys > quint64(kMaxKeys)) r.bad = true;
     QString ctxKey;
@@ -164,7 +189,7 @@ inline Info read(QIODevice &dev, qint64 size)
         else if (key == u"tokenizer.chat_template") text(info.chatTemplate, kMaxString);
         else if (key == u"split.count") info.splitCount = int(detail::integer(r, t));
         else if (key.endsWith(QLatin1String(".context_length")) || key.endsWith(QLatin1String(".embedding_length"))
-                 || key.endsWith(QLatin1String(".block_count")))
+                 || key.endsWith(QLatin1String(".block_count")) || key.endsWith(QLatin1String(".nextn_predict_layers")))
             numbers.insert(key, detail::integer(r, t));
         else detail::skipAny(r, t, 0);
     }
@@ -175,18 +200,36 @@ inline Info read(QIODevice &dev, qint64 size)
     info.ctx = numbers.value(info.arch + QStringLiteral(".context_length"));
     info.shaped = !info.arch.isEmpty() && numbers.contains(info.arch + QStringLiteral(".context_length"))
                   && numbers.contains(info.arch + QStringLiteral(".embedding_length")) && numbers.contains(info.arch + QStringLiteral(".block_count"));
+    info.blocks = numbers.value(info.arch + QStringLiteral(".block_count"));
+    info.nextn = numbers.value(info.arch + QStringLiteral(".nextn_predict_layers"));
     info.headerBytes = dev.pos();
     info.ok = true;
+    // A multi-token prediction head on its own (0.9.9; the user, 26 Dec 2026,
+    // on 0.9.8: DeepSeek V4 Flash's page had its "MTP" file beside the model,
+    // the only one that fit, and it was taken for a model): its layers are all
+    // such layers, or the first of the model's own (blk.0) isn't in it. That's
+    // how llama.cpp tells such a file (llama-model.cpp, nextn_flags). Only
+    // when the file says it has such layers; a list that can't be read
+    // decides nothing (the keys did: it's a whole model file or refused)
+    if (info.nextn > 0 && info.splitCount <= 1) {
+        if (info.blocks > 0 && info.nextn >= info.blocks) info.mtpOnly = true;
+        else if (info.blocks > info.nextn && tensors > 0) info.mtpOnly = detail::anyTensorStarting(r, tensors, QByteArrayLiteral("blk.0.")) == 0;
+    }
     return info;
 }
 
 // A helper that makes another model answer quicker (a draft for speculative
 // decoding), by its name or its file's: 0.9.8, the user, 25 Dec, added
 // "Muse Glimmer 1.5 30B DFlash2 drafter" on 0.9.7, which has its model's chat
-// format and shape, so nothing else in the header tells it apart
+// format and shape, so nothing else in the header tells it apart. 0.9.9 (the
+// user, 26 Dec, on 0.9.8: DeepSeek-V4-Flash-MTP-Q4K-Q8_0-F32.gguf, the only
+// file of its page that fit, was downloaded for 11 minutes and dropped): the
+// other kinds of such heads too, "MTP" and "NextN" (multi-token prediction),
+// and EAGLE's with its number (EAGLE3: a plain "Eagle" is RWKV's chat model)
 inline bool helperName(const QString &s)
 {
-    static const QRegularExpression word(QStringLiteral("(^|[^a-z0-9])(dflash[0-9]*|drafter|draft)([^a-z0-9]|$)"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression word(QStringLiteral("(^|[^a-z0-9])(dflash[0-9]*|drafter|draft|mtp[0-9]*|nextn[0-9]*|eagle[0-9]+)([^a-z0-9]|$)"),
+                                         QRegularExpression::CaseInsensitiveOption);
     return word.match(s).hasMatch();
 }
 inline const QString kHelper = QStringLiteral("This is a helper that makes another model quicker, not a model of its own. Add the model it belongs to.");
@@ -195,7 +238,7 @@ inline const QString kHelper = QStringLiteral("This is a helper that makes anoth
 inline QString refusal(const Info &i)
 {
     if (!i.ok) return i.why;
-    if (helperName(i.name) || helperName(i.basename)) return kHelper;
+    if (helperName(i.name) || helperName(i.basename) || i.mtpOnly) return kHelper;
     if (i.splitCount > 1)
         return QStringLiteral("This model comes in %1 files. Choose one that comes in a single file.").arg(i.splitCount);
     if (i.type == u"adapter")

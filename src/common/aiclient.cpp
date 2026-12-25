@@ -724,6 +724,24 @@ void AiClient::lookUp(const QString &link)
         // GGUF) a model in the form it was trained in, with its .gguf copies
         QTimer::singleShot(700, this, [this, link] {
             const double gb = 1024.0 * 1024 * 1024;
+            // A model too big for this computer, with its MTP helper beside it (0.9.9)
+            if (link.contains(QLatin1String("DeepSeek-V4-Flash"), Qt::CaseInsensitive)) {
+                auto file = [](const QString &path, double bytes, double need, const QString &mem, bool fits) {
+                    return QVariantMap{{"path", path}, {"bytes", bytes}, {"quant", path.section(QLatin1Char('-'), -1).section(QLatin1Char('.'), 0, 0)},
+                                       {"needGB", need}, {"memText", mem}, {"fits", fits}};
+                };
+                QVariantMap mtp = file(QStringLiteral("DeepSeek-V4-Flash-MTP-Q4K-Q8_0-F32.gguf"), 3807602400.0, 5, QStringLiteral("8 GB"), true);
+                mtp.insert(QStringLiteral("why"), QStringLiteral("A helper that makes another model quicker, not a model of its own"));
+                mtp.insert(QStringLiteral("whyKey"), QStringLiteral("helper"));
+                emit lookedUp({{"ok", true}, {"repo", link.section(QLatin1Char('/'), -2)}, {"revision", QStringLiteral("0123456789abcdef0123456789abcdef01234567")},
+                               {"page", QStringLiteral("https://huggingface.co/") + link.section(QLatin1Char('/'), -2)}, {"pick", QString()},
+                               {"files", QVariantList{mtp,
+                                                      file(QStringLiteral("DeepSeek-V4-Flash-Q2.gguf"), 86720111200.0, 90, QStringLiteral("192 GB"), false),
+                                                      file(QStringLiteral("DeepSeek-V4-Flash-Q2_K.gguf"), 99705676384.0, 103.5, QStringLiteral("256 GB"), false),
+                                                      file(QStringLiteral("DeepSeek-V4-Flash-Q4_K.gguf"), 164633502304.0, 170, QStringLiteral("512 GB"), false)}},
+                               {"tooBig", QVariantMap{{"least", 90}, {"most", 170}, {"can", 9}}}});
+                return;
+            }
             if (!link.endsWith(QLatin1String("GGUF"), Qt::CaseInsensitive)) {
                 const QString repo = link.section(QLatin1Char('/'), -2), name = repo.section(QLatin1Char('/'), 1);
                 emit lookedUp({{"ok", false}, {"repo", repo}, {"why", QStringLiteral("That page has the model in a form Zirah can’t run. These pages have it as .gguf:")},

@@ -289,6 +289,15 @@ bool AiService::start()
     // A download stopped by a restart goes on
     const QString pending = m_state.value(QLatin1String("downloading")).toString();
     if (!pending.isEmpty()) QTimer::singleShot(5000, this, [this, pending] { startDownload(pending); });
+    // An own model that didn't come: why stays, as the failed download it was (0.9.9)
+    else if (const QJsonObject no = m_state.value(QLatin1String("notAdded")).toObject(); !no.value(QLatin1String("id")).toString().isEmpty()) {
+        m_dlId = no.value(QLatin1String("id")).toString();
+        m_dlName = no.value(QLatin1String("name")).toString().left(200);
+        m_dlError = no.value(QLatin1String("why")).toString().left(1000);
+        m_dlTotal = qint64(no.value(QLatin1String("bytes")).toDouble());
+        m_dlDone = 0;
+        m_dlState = QStringLiteral("failed");
+    }
     // Paused for a while: resume when the time comes
     const qint64 until = qint64(m_state.value(QLatin1String("pausedUntil")).toDouble());
     if (until > now()) m_pauseTimer.start(int(qMin<qint64>(until - now(), 24 * 3600) * 1000));
@@ -424,6 +433,12 @@ bool AiService::fits(const QJsonObject &m, const QJsonObject &hw) const
     const double vram = hw.value(QLatin1String("gpu")).toObject().value(QLatin1String("vramGB")).toDouble();
     return need <= mem / 2 + 1 || (vram > 0 && need <= vram);
 }
+double AiService::canGive(const QJsonObject &hw) const
+{
+    const double mem = hw.value(QLatin1String("memGB")).toDouble();
+    const double vram = hw.value(QLatin1String("gpu")).toObject().value(QLatin1String("vramGB")).toDouble();
+    return qMax(mem / 2 + 1, vram);
+}
 
 // The cleverest model that fits
 QString AiService::recommended(const QJsonObject &hw) const
@@ -531,6 +546,14 @@ QString AiService::Status()
     if (!m_dlState.isEmpty())
         dl = {{"id", m_dlId}, {"state", m_dlState}, {"done", m_dlDone}, {"total", m_dlTotal}, {"rate", m_dlRate}, {"error", m_dlError},
               {"name", m_dlName}, {"own", m_dlId.startsWith(QLatin1String("own-"))}};
+    // An own model that didn't come and is gone from the list: its entry is
+    // gone, so the windows show why here (dropped), till OK or the next one
+    if (const QJsonObject no = m_state.value(QLatin1String("notAdded")).toObject();
+        m_dlState == QLatin1String("failed") && !m_dlId.isEmpty() && no.value(QLatin1String("id")).toString() == m_dlId) {
+        dl.insert(QStringLiteral("dropped"), true);
+        dl.insert(QStringLiteral("deleted"), no.value(QLatin1String("deleted")).toBool());
+        dl.insert(QStringLiteral("whyKey"), no.value(QLatin1String("whyKey")).toString());
+    }
     QJsonObject today = m_today;
     if (today.value(QLatin1String("date")).toString() != ::today()) today = {{"date", ::today()}, {"answers", 0}, {"ms", 0}, {"hours", QJsonArray()}};
     const QJsonObject o{
@@ -774,6 +797,7 @@ void AiService::CancelDownload()
         m_dlState.clear();
         m_meteredTimer.stop();
         m_state.remove(QStringLiteral("downloading"));
+        m_state.remove(QStringLiteral("notAdded"));
         save();
         emit Changed();
         return QString();
@@ -799,6 +823,7 @@ void AiService::startDownload(const QString &id)
     m_dlName = m.value(QLatin1String("name")).toString();
     m_dlTotal = total;
     m_dlError.clear();
+    m_state.remove(QStringLiteral("notAdded"));
     m_state.insert(QStringLiteral("downloading"), id);
     save();
     m_meteredTimer.start();
@@ -920,10 +945,13 @@ void AiService::finishDownload()
     if (isOwn(m_dlId)) {
         const QString why = ownChecked(m_dlId, dest);
         if (!why.isEmpty()) {
+            // (deleted and gone from the list: why stays till OK, 0.9.9; the
+            // person may have closed the sheet long before it came)
             QFile::remove(dest);
             const QString id = m_dlId;
-            failDownload(why);
+            keepNotAdded(id, why, true);
             dropOwn(id);
+            failDownload(why);
             return;
         }
     }
@@ -3447,6 +3475,15 @@ void AiService::dropOwn(const QString &id)
     if (m_state.value(QLatin1String("useWhenIn")).toString() == id) m_state.remove(QStringLiteral("useWhenIn"));
 }
 
+void AiService::keepNotAdded(const QString &id, const QString &why, bool deleted)
+{
+    const QJsonObject m = model(id);
+    m_state.insert(QStringLiteral("notAdded"),
+                   QJsonObject{{"id", id}, {"name", m.value(QLatin1String("name")).toString(m_dlName)}, {"why", why},
+                               {"whyKey", why == gguf::kHelper ? QStringLiteral("helper") : QString()}, {"deleted", deleted},
+                               {"bytes", m.value(QLatin1String("bytes")).toDouble()}});
+}
+
 // A model added while the professor's AI is off is added to be used (0.9.8:
 // with no standard model the person never met Add a model). It's turned on in
 // the same call: adding asks an administrator's password, as turning on does
@@ -3581,8 +3618,13 @@ void AiService::lookUp(const QString &caller, const QString &token, const QStrin
             });
             return;
         }
-        answer({{"ok", true}, {"repo", l.repo}, {"revision", revision}, {"page", QStringLiteral("https://huggingface.co/") + l.repo},
-                {"pick", l.file}, {"files", files}});
+        QJsonObject found{{"ok", true}, {"repo", l.repo}, {"revision", revision}, {"page", QStringLiteral("https://huggingface.co/") + l.repo},
+                          {"pick", l.file}, {"files", files}};
+        // None of the model's own files fits (0.9.9): how much they need, and
+        // how much this computer gives a model, for the window's own words
+        if (page.tooBig)
+            found.insert(QStringLiteral("tooBig"), QJsonObject{{"least", page.needLeast}, {"most", page.needMost}, {"can", std::floor(canGive(hw))}});
+        answer(found);
     });
 }
 
@@ -3716,6 +3758,7 @@ void AiService::AddFile(const QDBusUnixFileDescriptor &file, const QString &name
         m_dlRate = 0;
         m_dlLastBytes = 0;
         m_dlError.clear();
+        m_state.remove(QStringLiteral("notAdded"));
         m_dlState = QStringLiteral("copying");
         m_dlName = m.value(QLatin1String("name")).toString();
         m_dlClock.start();
@@ -3787,6 +3830,8 @@ void AiService::copyFailed(const QString &why)
     m_dlHash = nullptr;
     m_dlState = QStringLiteral("failed");
     m_dlError = why;
+    keepNotAdded(id, why, false);
     dropOwn(id);
+    save();
     emit Changed();
 }
