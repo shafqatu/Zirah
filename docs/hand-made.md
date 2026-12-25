@@ -36,7 +36,7 @@ How to use it:
 | Wine 0003: quiet owned popups (`WS_POPUP\|WS_THICKFRAME`, shown `SW_SHOWNOACTIVATE`) stay subsurfaces (Scintilla's completion list took the keys) | `mkosi/wine/patches/0003-…` | The same | |
 | Wine 0004: setupapi and `wineboot --update` leave unchanged libraries alone (each app's overlay copied about 1 GB) | `mkosi/wine/patches/0004-…`, `src/windows/main.cpp` | Zirah-specific: likely stays | |
 | Wine 0005: a new window starts at the screen's scale (fractional-scale-v1 arrives late; PuTTY's place) | `mkosi/wine/patches/0005-…` | A Wine release with the same fix | |
-| Wine 0006: Chromium, Electron and CEF browser processes get `--no-sandbox --in-process-gpu --disable-gpu`, as Proton does | `mkosi/wine/patches/0006-…` | Wine running those without help | |
+| Wine 0006: Chromium, Electron and CEF browser processes get `--no-sandbox --in-process-gpu --disable-gpu`, as Proton does | `mkosi/wine/patches/0006-…` | Wine running those without help | Its last hunk needs moving on newer Wine: 11.23's `init_startup_info` calls `load_global_options()` before `init_peb( params )`, and the block goes between `build_wargv` and that (checked 25 Dec 2026) |
 | Wine 0007: programs that weren't raised aren't told they are administrators (VS Code showed "[Administrator]") | `mkosi/wine/patches/0007-…` | Wine's own behaviour changing | |
 | Wine 0008: winewayland sends no empty composition when there is none (it deleted the selected text on focus change) | `mkosi/wine/patches/0008-…` | A Wine release with the same fix | |
 | xwayland-satellite 0.8.3: 0001 slower touchpad scrolling, bigger X Toolkit windows and SCREEN_RESOURCES, held keys let go when a window closes; 0002 ICCCM "Globally Active" input (`WM_TAKE_FOCUS`) for Java and Wine dialogs. Tests added to upstream's `src/server/tests.rs` | `mkosi/xwayland-satellite/patches/`, applied with `patch -F0` by `scripts/build-xwayland-satellite.sh` | A release with the same behaviour. 0002 is a real gap upstream; 0001 is partly taste | A patch that fails stops the build |
@@ -85,7 +85,7 @@ before downloading.
 | llama.cpp | 1.0.0+dfsg-1 (section 2) | Not in Debian 13 | yes (sid) |
 | whisper.cpp | 1.9.5+dfsg-1 (section 2) | Not in Debian 13 | yes (sid), since 0.9.8 |
 | libpiper | 1.9.2 (section 2), `PIPER_VERSION` in `src/readaloud/CMakeLists.txt` | Not in Debian | yes (GitHub releases of OHF-Voice/piper1-gpl), since 0.9.8 |
-| Hangover (ARM's Wine) | tag `hangover-11.16`, its Wine `3ea3a149…`, FEX `fa556167…`, Box64 `2f130fab…` (no checksum), `mkosi/wine/sources.sh` | Not in Debian | no: look at Hangover's releases with each Wine move |
+| Hangover (ARM's Wine) | tag `hangover-11.16`, its Wine `3ea3a149…`, FEX `fa556167…`, Box64 `2f130fab…` (no checksum), `mkosi/wine/sources.sh` | Not in Debian | no: look at Hangover's releases with each Wine move. 25 Dec 2026: none between 11.16 and 12.0-rc3 (20 Dec), so both chips stay on Wine 11.16 until a Hangover 12.0; 11.23 had none of the patches' fixes and asked for the same Mono and Gecko |
 | llvm-mingw | 20260826, and bylaws' 20240929, `mkosi/wine/sources.sh` | Needed to build Wine's PE parts | no |
 | Wine Mono 11.3.0, Wine Gecko 2.47.4 | `mkosi/wine/sources.sh` | WineHQ's builds | no: move them with Wine |
 | Rocky Linux 9 image | `9.9-20261112.0`, `scripts/build-xwayland-satellite.sh` (`ROCKY_SHA_*`) | For the el9 build of xwayland-satellite | no |
