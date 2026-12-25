@@ -204,6 +204,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 |---|---|---|
 | plymouth deactivate instead of quit | `plymouth-quit.service.d/zirah-deactivate.conf`, `plymouth-quit-wait.service.d/…`, `zirah-plymouth-done` | `plymouth quit --retain-splash` blanked the screen |
 | `DeviceTimeout=1` | `mkosi/mkosi.branding/etc/plymouth/plymouthd.conf` | 0 makes plymouthd 24 abort |
+| After `plymouth deactivate`, a plain `plymouth quit` (not `--retain-splash`), and the text console back only once plymouthd is gone (0.9.9) | `zirah-plymouth-done` | with `--retain-splash` after a deactivate, plymouthd 24.004.60 frees its theme inside its running loop and leaves the 60-a-second frame timer behind (`ply_boot_splash_free`, the same in 26.134.222); quitting that way aborted (SIGABRT) once, on the first start of 0.9.8 in an emulated x86-64 machine. Goes when Debian's Plymouth frees its theme safely |
 | A VM's `virtio_gpu` loaded before plymouthd starts (24 Dec 2026) | `mkosi/mkosi.branding/usr/lib/systemd/system/zirah-vm-gpu.service` | under emulation udev loaded it after the timeout, and Plymouth kept its text dots for the whole start, also once the GPU was there |
 | No `Image.Text` (the label plugin is left out of the initrd) | `zirah.script` | a choice for size: stays unless the initrd gets the label plugin |
 
