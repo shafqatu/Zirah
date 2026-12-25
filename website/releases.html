@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Every release · Zirah</title>
-<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.7, which brought Zirah Doctor. A changelog page with a timeline of the releases by day across the top.">
-<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.7.">
+<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.8, which brought a new Calculator, voice typing and read aloud. A changelog page with a timeline of the releases by day across the top.">
+<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.8.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -24,7 +24,7 @@
 <section class="page-top rel-top" aria-labelledby="rel-h">
   <div class="wrap">
     <h1 id="rel-h">Every release, and what it improved</h1>
-    <p class="lead">Eight betas in nine days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
+    <p class="lead">Nine betas in ten days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
 
     <!-- The releases on a true scale of days: the band is Ferrix's steel until the rename, then Zirah's blue -->
     <ol class="days" aria-label="The releases, day by day">
@@ -37,6 +37,7 @@
       <li class="none zirah quiet"><time datetime="2026-12-22">22 Dec</time><span>Built and tested</span></li>
       <li class="zirah"><time datetime="2026-12-23">23 Dec</time><a href="#v0-9-6"><b>0.9.6</b>The first Zirah</a></li>
       <li class="zirah"><time datetime="2026-12-24">24 Dec</time><a href="#v0-9-7"><b>0.9.7</b>A doctor, and lending</a></li>
+      <li class="zirah"><time datetime="2026-12-25">25 Dec</time><a href="#v0-9-8"><b>0.9.8</b>Sums and speech</a></li>
     </ol>
     <p class="band-key" aria-hidden="true"><span class="f">Ferrix</span><span class="z">Zirah</span></p>
   </div>
@@ -45,10 +46,44 @@
 <section class="rel-list" aria-label="The releases">
   <div class="wrap">
 
+    <article class="rel" id="v0-9-8" aria-labelledby="h098">
+      <header>
+        <h2 id="h098">0.9.8 Beta</h2>
+        <p><time data-date-of="0.9.8">25 December 2026</time></p>
+        <p class="tags"><span class="pill soon" data-out="0.9.8">On its way</span><span class="name z">Zirah</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">A new Calculator, typing by talking and text read aloud, all on your computer only, your own AI models whenever you like, and Zirah's most careful release so far.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>A new Calculator: a desk calculator with a green screen and a memory row, and More for a scientific calculator beside a small computer with Graph, Solve, Units, Bits and Programs; Super+C opens it</li>
+          <li>Voice typing: press Ctrl twice in a text box and talk; never in password boxes, and what you say never leaves the computer</li>
+          <li>Read aloud: select text and press Super+R, with pause, skip, speed and a voice for every language</li>
+          <li>Add your own AI model from Control Panel › Professor or Ask Professor's card, even while the professor is off</li>
+          <li>Taller window rows with bigger buttons, and slimmer rows at the bottom of Files, Notes, Task Manager and others</li>
+          <li>A bigger shield on the sign-in, start-up and shut-down screens</li>
+          <li>Every program built hardened, as Debian builds its own, and fewer programs that run with raised rights</li>
+          <li>Tested with millions of made-up inputs, which found 16 faults, all fixed</li>
+          <li>Each release checked against the last before it's signed, and nothing listening on the network by mistake</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>Bluetooth on many real PCs, Intel AX200 among them, no longer says “Not available” once it searches</li>
+          <li>The lock screen simply redraws when the screen's size or scale changes while it's locked</li>
+          <li>Notes and apps with spell check no longer stop as they close; Weather, Clouds and others had the same fault</li>
+          <li>A long processor name fits in Control Panel › About</li>
+          <li>“Zirah is ready” goes away after restarting into an update</li>
+          <li>The sign-in clock follows your 24-hour setting, and each app's menu button shows its icon</li>
+          <li>Signing out while someone else is still signed in no longer leaves a service starting over and over</li>
+        </ul>
+        <p class="notes" data-notes-of="0.9.8" hidden><a href="{{repo_url}}/releases/tag/v0.9.8">The full release notes on GitHub</a></p>
+      </div>
+    </article>
+
     <article class="rel" id="v0-9-7" aria-labelledby="h097">
       <header>
         <h2 id="h097">0.9.7 Beta</h2>
-        <p><time data-date-of="0.9.7">December 2026</time></p>
+        <p><time datetime="2026-12-24">24 December 2026</time></p>
         <p class="tags"><span class="pill soon" data-out="0.9.7">On its way</span><span class="name z">Zirah</span></p>
       </header>
       <div class="body">
@@ -84,8 +119,8 @@
     <article class="rel" id="v0-9-6" aria-labelledby="h096">
       <header>
         <h2 id="h096">0.9.6 Beta</h2>
-        <p><time data-date-of="0.9.6">December 2026</time></p>
-        <p class="tags"><span class="pill soon" data-out="0.9.6">On its way</span><span class="name z">Zirah</span></p>
+        <p><time datetime="2026-12-23">23 December 2026</time></p>
+        <p class="tags"><span class="name z">Zirah</span></p>
       </header>
       <div class="body">
         <p class="sum">The first release as Zirah: a new name and logo, a top bar you arrange, an AI chat window that stays on your computer, spelling checked everywhere, and a disk layout of your own.</p>
@@ -113,7 +148,6 @@
           <li>“Restarting…” no longer flashes up before a restart</li>
           <li>The Tailscale button shows only where Tailscale is offered</li>
         </ul>
-        <p class="notes" data-notes-of="0.9.6" hidden><a href="{{repo_url}}/releases/tag/v0.9.6">The full release notes on GitHub</a></p>
       </div>
     </article>
 

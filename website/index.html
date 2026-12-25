@@ -27,7 +27,8 @@
 <section class="hero" data-look="frosted" aria-labelledby="top">
   <div class="wrap">
     <div class="intro">
-      <a class="pill" href="#new" data-pill>Zirah 0.9.7 is on its way</a>
+      <p class="word top"><b lang="ur" dir="rtl">زرہ</b><span><i>zirah</i>Urdu and Persian for armour: a coat of mail <a href="#why">Why the name</a></span></p>
+      <a class="pill" href="#new" data-pill>Zirah 0.9.8 is on its way</a>
       <h1 id="top">A Linux desktop, built from scratch</h1>
       <p class="lead">Most Linux systems borrow their desktop. Zirah drew its own: the bar, the dock, the windows, the settings and 42 apps. Underneath it's sealed, and every app you add gets a locker of its own.</p>
       <div class="btns">
@@ -60,7 +61,6 @@
       <div class="why-txt">
         <p class="kicker">Why the name</p>
         <h2 id="why-h">Zirah means armour</h2>
-        <p class="word"><b lang="ur" dir="rtl">زرہ</b><span><i>zirah</i>Urdu and Persian for armour: a coat of mail</span></p>
         <p class="lead">A zirah is made of tens of thousands of small steel rings, each linked to the rings around it. One ring stops nothing. Linked together, they turn a blade. Zirah’s crest is drawn from one: the round steel shield, and the helmet with its curtain of mail.</p>
         <p class="lead">Zirah keeps you safe the same way. Not with one big wall, but with eight kinds of protection that hold each other up, so if one gives way, the others still hold. They’re the eight long rays of the shield.</p>
       </div>
@@ -77,6 +77,9 @@
       <li style="--c: var(--green)"><span class="ring" aria-hidden="true">8</span><h3>Nothing sent about you</h3><p>No telemetry and no account. Passwords stay on your computer, the AI never goes online, names are looked up encrypted, and each Wi-Fi network sees a different address. A problem report goes only if you say yes.</p><p class="how">Private by default</p><a href="privacy.html">Zirah and your privacy</a></li>
     </ol>
     <p class="why-end">Each ring is simple on its own. Linked, they’re Zirah.</p>
+    <!-- Not a ninth ring (the shield has eight rays): the Doctor is the one who checks the rings,
+         reading the real settings behind most of them (it does not check the lockers) -->
+    <a class="card why-doc" href="#doctor"><img src="img/icons/doctor.svg" alt="" width="56" height="56" loading="lazy"><span><b>And Zirah Doctor checks them</b><small>It reads the real settings behind the rings, from the firewall to Secure Boot, and tells you if one has come open.</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></a>
   </div>
 </section>
 
@@ -186,7 +189,7 @@
   <div class="wrap">
     <div class="doc-top">
       <div class="doc-txt">
-        <p class="kicker">New in 0.9.7</p>
+        <p class="kicker">Since 0.9.7</p>
         <h2 id="doc-h">Zirah Doctor looks your computer over</h2>
         <p class="lead">When it feels slow, the disk fills up or something just seems off, give it a check-up. The doctor looks at speed, start-up, space, the disk and the battery, updates, safety, the internet and sound. Then he shows only what's worth a look, each with one plain fix.</p>
         <p class="lead">Nothing changes until you say so, and there's no score to worry about.</p>
@@ -235,11 +238,98 @@
   <div class="wrap">
     <div class="next">
       <div class="head">
-        <span class="pill soon" data-out="0.9.7">On its way</span>
-        <h2 id="new-h">New in 0.9.7: a doctor, and a computer you can lend</h2>
-        <p class="lead">Zirah Doctor, a safe way to hand the computer to someone else, more room in every window, a crest that shines, and doors that let apps in a box sign in.</p>
+        <span class="pill soon" data-out="0.9.8">On its way</span>
+        <h2 id="new-h">New in 0.9.8: a calculator, and typing by talking</h2>
+        <p class="lead">A new Calculator, voice typing and read aloud that stay on your computer, your own AI models whenever you like, and Zirah's most careful release so far.</p>
       </div>
       <div class="bento">
+        <!-- The desk calculator in its own green glass and ink (src/calculator/Look.js), beside More's graph -->
+        <article class="card w12 duo wide">
+          <div class="mock calc" aria-hidden="true">
+            <div class="dk">
+              <div class="top"><b>Zirah</b><span class="solar"><i></i><i></i><i></i><i></i></span></div>
+              <div class="lcd"><small>M</small><output>1,284.50</output></div>
+              <div class="pad"><u class="m">MC</u><u class="m">MR</u><u class="m">M−</u><u class="m">M+</u><u class="c">AC</u><u>±</u><u>%</u><u class="o">÷</u><u>7</u><u>8</u><u>9</u><u class="o">×</u><u>4</u><u>5</u><u>6</u><u class="o">−</u><u>1</u><u>2</u><u>3</u><u class="o">+</u><u>⌫</u><u>0</u><u>.</u><u class="eq">=</u></div>
+            </div>
+            <div class="adv">
+              <div class="pick"><span class="on">Graph</span><span>Solve</span><span>Units</span><span>Bits</span><span>Programs</span></div>
+              <svg viewBox="0 0 240 120"><path class="grid" d="M0 20h240M0 40h240M0 80h240M0 100h240M20 0v120M40 0v120M60 0v120M80 0v120M100 0v120M140 0v120M160 0v120M180 0v120M200 0v120M220 0v120"/><path class="axis" d="M0 60h240M120 0v120"/><path class="p1" d="M0 51 6 42 12 35 18 30 24 28 30 29 36 32 42 38 48 46 54 55 60 65 66 74 72 82 78 88 84 91 90 92 96 90 102 85 108 78 114 69 120 60 126 51 132 42 138 35 144 30 150 28 156 29 162 32 168 38 174 46 180 55 186 65 192 74 198 82 204 88 210 91 216 92 222 90 228 85 234 78 240 69"/><path class="p2" d="M0 14Q120 194 240 14"/></svg>
+              <div class="lg"><span style="--c: #0b776d"><i></i>y = 1.6 sin x</span><span style="--c: #d93a40"><i></i>y = x² ÷ 8 − 2.2</span></div>
+            </div>
+          </div>
+          <div><h3>A new Calculator</h3><p>A desk calculator with a green screen and a memory row, and the answer comes when you press =, the way a real one does. <b>More</b> opens a scientific calculator beside a small computer: Graph, Solve, Units, Bits and Programs. Programs are written in the Calculator's own small language, with matrices, loops, functions and plots in the colours you choose, and kept as .calc files.</p><p>Open it with <kbd>Super</kbd>+<kbd>C</kbd> or the keyboard's Calculator key. The professor works sums out with it, and AI apps in a Lockers box can use it too.</p></div>
+        </article>
+        <article class="card w7">
+          <div class="mock voice" aria-hidden="true">
+            <p class="field">Dear Sam, the train gets in at six. <span class="new">See you on the platform</span><i class="caret"></i></p>
+            <div class="lis"><span class="mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></span><span class="say"><b>Listening</b><small>Say “full stop”, “new line” or “scratch that”</small></span></div>
+          </div>
+          <h3>Type by talking</h3><p>Click in a text box, press <kbd>Ctrl</kbd> twice and talk: a pause puts the words in. Say “new line”, “full stop” or “scratch that”, and Undo on the card takes the words out again. It never listens in password boxes, and what you say never leaves the computer.</p>
+        </article>
+        <article class="card w5">
+          <div class="mock aloud" aria-hidden="true">
+            <p><span class="said">The ferry leaves at nine, so</span> <mark>pack</mark> the night before and keep the tickets close.</p>
+            <div class="ctl"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg viewBox="0 0 24 24"><path class="f" d="M6 6l9 6-9 6z"/><path d="M18 6v12"/></svg><b>1.2×</b><small>English, natural</small></div>
+          </div>
+          <h3>Read aloud</h3><p>Select text and press <kbd>Super</kbd>+<kbd>R</kbd>, or right-click and choose Read aloud. Pause, skip a sentence, or change the speed and the voice. Every language has a voice built in, and Zirah's apps mark each word as it's said.</p>
+        </article>
+        <article class="card w5">
+          <div class="mock models" aria-hidden="true">
+            <div class="hd"><b>Add a model</b><small>From a model's page</small></div>
+            <span class="on"><b>4-bit</b><small>2.5 GB</small><em>From its makers</em></span>
+            <span><b>5-bit</b><small>2.9 GB</small></span>
+            <span><b>8-bit</b><small>4.3 GB</small></span>
+          </div>
+          <h3>Your own AI models, any time</h3><p>Add a model is there even while the professor is off or has none yet. Point it at a model's page and Zirah lists the copies that are ready to run, its makers' own first. Adding one turns the professor on, and the professor still never goes online.</p>
+        </article>
+        <article class="card w7">
+          <div class="mock safe" aria-hidden="true">
+            <div class="hd"><img src="img/shield.svg" alt="" width="26" height="26"><b>Checked before it's signed</b></div>
+            <span><i></i>Every program built hardened</span>
+            <span><i></i>Four fewer that run with raised rights</span>
+            <span><i></i>Millions of made-up inputs, 16 faults fixed</span>
+            <span><i></i>Compared with 0.9.7, change by change</span>
+            <span><i></i>Nothing listening on the network</span>
+          </div>
+          <h3>Zirah's most careful release</h3><p>Every program is now built hardened, as Debian builds its own, so a memory fault stops the program instead of helping an attacker. Fewer programs run with raised rights. The parts that read what other devices, downloads and files send were fed millions of made-up inputs, and each release is checked against the last before it's signed.</p>
+        </article>
+        <article class="card w5">
+          <div class="mock room" aria-hidden="true">
+            <div class="win">
+              <div class="row"><span class="dots"><i></i><i></i><i></i></span><b>Files</b><em>A little taller</em></div>
+              <div class="page"><i style="--w: 74%"></i><i style="--w: 58%"></i><i style="--w: 66%"></i></div>
+              <div class="foot"><small>12 items</small><em>Slimmer</em></div>
+            </div>
+          </div>
+          <h3>More room where it counts</h3><p>Window rows are a little taller, with bigger buttons, and the rows at the bottom of Files, Notes, Task Manager, Paint and others are slimmer.</p>
+        </article>
+        <article class="card w7">
+          <div class="mock bt" aria-hidden="true">
+            <div class="qs"><svg viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg><span><b>Bluetooth</b><small>On, searching</small></span></div>
+            <div class="devs"><span><i></i><b>Sam's earbuds</b><small>Connected</small></span><span><i></i><b>Keyboard</b><small>Pair</small></span></div>
+          </div>
+          <h3>Bluetooth on real PCs</h3><p>On many PCs, Intel's AX200 among them, Bluetooth said “Not available” as soon as it started searching, and its tile left Quick settings. It works now.</p>
+        </article>
+      </div>
+      <ul class="ticks">
+        <li>A bigger shield on the sign-in, start-up and shut-down screens</li>
+        <li>Nothing listens on the network by mistake: scanner sharing and the resolver's LLMNR are off</li>
+        <li>Notes, and apps with spell check, no longer stop as they close</li>
+        <li>The lock screen simply redraws when the screen's size or scale changes while it's locked</li>
+        <li>Control Panel › About shortens a long processor name</li>
+        <li>The sign-in clock follows your 24-hour setting</li>
+        <li>“Zirah is ready” goes away after restarting into an update</li>
+        <li>Each app's menu button shows the app's icon</li>
+        <li>Signing out while someone else is signed in no longer leaves a service starting over</li>
+        <li>Help from a friend has the fix for a fault in DTLS (CVE‑2026‑54908)</li>
+      </ul>
+    </div>
+
+    <div class="head before">
+      <h2>What 0.9.7 brought</h2>
+      <p class="lead">Out since 24 December 2026: Zirah Doctor, a safe way to hand the computer to someone else, menus in each window's own row, a crest that shines, and doors that let apps in a box sign in.</p>
+    </div>
+    <div class="bento">
         <a class="card w12 doclink" href="#doctor"><img src="img/icons/doctor.svg" alt="" width="56" height="56"><span><b>Zirah Doctor</b><small>A check-up that fixes what it can, with the professor as the doctor. It's just above.</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
         <article class="card w12 duo wide">
           <img class="pic" src="img/lend.webp" width="1400" height="1057" loading="lazy" alt="The sheet Lend this computer: A friend chosen, the name Sam, An hour, what Sam gets with Wi-Fi and the internet switched on, and what stays yours, from your files to Wi-Fi passwords, locked">
@@ -253,7 +343,7 @@
               <div class="page"><i style="--w: 78%"></i><i style="--w: 62%"></i><i style="--w: 70%"></i></div>
             </div>
           </div>
-          <h3>Menus in each window's slim row</h3><p>Every window has one row of its own, 26 points high instead of 40: its buttons, its menus as words, and its title. The top bar shows no app's menus any more, and a maximized window sits under it. Right-click a window's row or press <kbd>Alt</kbd>+<kbd>Space</kbd> for its window menu, <kbd>F10</kbd> for all its commands, and <kbd>F11</kbd> for full screen.</p>
+          <h3>Menus in each window's slim row</h3><p>Every window has one slim row of its own: its buttons, its menus as words, and its title. The top bar shows no app's menus any more, and a maximized window sits under it. Right-click a window's row or press <kbd>Alt</kbd>+<kbd>Space</kbd> for its window menu, <kbd>F10</kbd> for all its commands, and <kbd>F11</kbd> for full screen.</p>
         </article>
         <article class="card w5">
           <div class="mock shine" aria-hidden="true"><span class="cr"><img src="img/crest.svg" alt="" width="120" height="120"></span><b>Zirah</b></div>
@@ -278,14 +368,16 @@
           <div class="mock wkey" aria-hidden="true"><span class="face"><b>Trains</b><small>Needs your key</small><u>Add key…</u></span><span class="kept"><i></i><span><b>In the keyring</b><small>•••• 7Q2c · only for its own site</small></span></span></div>
           <h3>Keys for widgets</h3><p>Paste a widget's API key once. Zirah keeps it in its keyring and sends it only to the key's own site, over https; the widget itself never sees it.</p>
         </article>
-      </div>
+    </div>
+    <div class="also">
+      <h3>Also in 0.9.7</h3>
       <ul class="ticks">
         <li>Microsoft accounts for calendars, contacts and OneDrive, signed in on Microsoft's own page</li>
         <li>Dropbox as a drive in Files, signed in on Dropbox's own page</li>
         <li>Spelling packs for Russian, Ukrainian, Greek and Basque</li>
         <li>A maximized window comes away when you drag its row</li>
         <li>Restart and Shut Down on the lock screen work</li>
-        <li>Names really are looked up encrypted now: in 0.9.6 that was off by mistake</li>
+        <li>Names really are looked up encrypted, as they were meant to be</li>
         <li>A nearly full top bar no longer freezes the desktop: what has no room goes into a »</li>
         <li>Shortcuts no longer act on something hidden or start what a menu has greyed out</li>
         <li>Audio and Office have File › Open…</li>
@@ -294,73 +386,7 @@
         <li>In Urdu, Arabic and Pashto each app has one name, in the launcher and in its window</li>
       </ul>
     </div>
-
-    <div class="head before">
-      <h2>What 0.9.6 brought</h2>
-      <p class="lead">Out since 23 December 2026, the first release as Zirah: a top bar you arrange, an AI chat that stays on your computer, and spelling checked wherever you write.</p>
-    </div>
-    <div class="bento">
-        <article class="card w7">
-          <div class="mock topbar" aria-hidden="true">
-            <div class="strip"><img src="img/shield.svg" alt="" width="22" height="22"><i class="lift">Weather 12°</i><i class="gap"></i><i class="flag"><u></u>DE</i><i class="opt">Battery</i><i class="bell"></i><b>14:20</b></div>
-            <div class="where"><span>Left</span><span>Middle</span><span>Right</span></div>
-          </div>
-          <h3>A top bar you arrange</h3><p>Choose what's on it, on the left, in the middle or on the right, and drag items along the bar itself. The keyboard you type with shows as its flag, and every notification has a menu for how that app may reach you.</p>
-        </article>
-        <article class="card w5">
-          <div class="mock chat" aria-hidden="true">
-            <div class="side"><small>Today</small><span class="on">Trip budget ★</span><small>Yesterday</small><span>Cover letter</span><span>Garden plan</span></div>
-            <div class="talk"><span class="me">Make this shorter</span><span class="it">Here's a version in 80 words…</span><em>Never goes online</em></div>
-          </div>
-          <h3>Ask Professor, a chat window of its own</h3><p>Chats by day, starred and searchable, projects with their own files, and long writing beside the chat. Add any model you like. It still never goes online.</p>
-        </article>
-        <article class="card w12 duo">
-          <div class="mock spell" aria-hidden="true">
-            <p>Let's meet on <u>Wednsday</u> at the café by the river.</p>
-            <div class="sugg"><b>Wednesday</b><span>Wednesdays</span><span class="add">Add to my words</span></div>
-          </div>
-          <div><h3>Spelling checked wherever you write</h3><p>In Zirah's apps, in Office and in the browsers: wavy lines, suggestions, <kbd>F7</kbd> to the next mistake, and one list of your own words for all of them. English comes with Zirah; other languages come with their language packs.</p></div>
-        </article>
-        <article class="card w5">
-          <div class="mock shell" aria-hidden="true">
-            <span><i>~/garden</i> ls photos</span><em>12 files · 0.02 s</em>
-            <span><i>~/garden</i> du -sh photos</span><em>148M · 0.1 s</em>
-          </div>
-          <h3>Zirah Terminal, much stronger</h3><p>Zirah's 14 colour schemes and your own, see-through or picture backgrounds, settings you try on by pointing at them, command blocks and profiles.</p>
-        </article>
-        <article class="card w7">
-          <div class="mock disk" aria-hidden="true">
-            <div class="parts"><i class="win" style="--w:40%"></i><i class="sys" style="--w:8%"></i><i class="files" style="--w:46%"></i><i class="swap" style="--w:6%"></i></div>
-            <div class="key"><span><i class="win"></i><b>Windows</b> kept, 180 GB</span><span><i class="sys"></i><b>Zirah</b> 20 GB</span><span><i class="files"></i><b>Your files</b> btrfs, 230 GB</span><span><i class="swap"></i><b>Swap</b> 16 GB, encrypted</span></div>
-          </div>
-          <h3>Your own disk layout</h3><p>Beside "Whole disk" and "Beside Windows", Install Zirah can keep, shrink or remove each part of a disk, and make Your files ext4, btrfs or XFS. Swap is encrypted, squeezed into memory first, and as big as your memory unless you choose less.</p>
-        </article>
-        <article class="card w7">
-          <div class="mock buds" aria-hidden="true">
-            <div class="lv"><span><b>Left</b><i style="--w:80%"></i><small>80%</small></span><span><b>Right</b><i style="--w:75%"></i><small>75%</small></span><span><b>Case</b><i style="--w:60%"></i><small>60%</small></span></div>
-            <div class="nc"><span>Off</span><span class="on">Cancellation</span><span>Adaptive</span><span>Transparency</span></div>
-          </div>
-          <h3>Earbuds with a page of their own</h3><p>AirPods, Galaxy Buds and others: each side's battery and the case's, noise control where they have it, and what happens when you take one out. AAC sound, and the AirPods' microphone in calls, come with an add-on offered on the same page.</p>
-        </article>
-        <article class="card w5">
-          <div class="mock upd2" aria-hidden="true"><span><i></i>By themselves</span><span class="on"><i></i>Ask me first</span><span><i></i>Only when I check</span><em>Skip this version</em></div>
-          <h3>Updates your way</h3><p>Let them come by themselves, ask first, or wait until you check. You can skip a version, and Zirah tells you first if it carries security fixes.</p>
-        </article>
-    </div>
-    <div class="also">
-      <h3>Also in 0.9.6</h3>
-      <ul class="ticks">
-        <li>Ferrix became Zirah: a new name, a new logo and new signing keys</li>
-        <li>Widgets on the desktop, plugins on the bar, and your own, made in Control Panel</li>
-        <li>Every app's commands in one list you can search</li>
-        <li>Zirah Scan: crop and straighten pages, then save them or add them to a PDF</li>
-        <li>The screen keyboard types Urdu, Arabic, Pashto and every other language you chose</li>
-        <li>18 new wallpapers: Modern, Classic paintings and Technology</li>
-        <li>Mono is easy to read, in Atkinson Hyperlegible</li>
-        <li>Firefox is plain Firefox, and Zirah's add-ons for it are signed by Mozilla</li>
-      </ul>
-    </div>
-    <a class="more" href="releases.html"><span><b>Every release, and what it improved</b><small>From the first beta on 16 December 2026 to 0.9.7</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="more" href="releases.html"><span><b>Every release, and what it improved</b><small>From the first beta on 16 December 2026 to 0.9.8</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </div>
 </section>
 
@@ -481,7 +507,7 @@
         <li><img src="img/icons/reader.svg" alt="" width="48" height="48" loading="lazy"><b>Reader</b><span>PDFs and books, sign and combine</span></li>
         <li><img src="img/icons/scan.svg" alt="" width="48" height="48" loading="lazy"><b>Scan</b><span>Pages straightened, into a PDF</span></li>
         <li><img src="img/icons/passwords.svg" alt="" width="48" height="48" loading="lazy"><b>Passwords</b><span>Logins, passkeys, codes</span></li>
-        <li><img src="img/icons/calculator.svg" alt="" width="48" height="48" loading="lazy"><b>Calculator</b><span>Sums, graphs and units</span></li>
+        <li><img src="img/icons/calculator.svg" alt="" width="48" height="48" loading="lazy"><b>Calculator</b><span>Desk keypad, graphs, programs</span></li>
         <li><img src="img/icons/weather.svg" alt="" width="48" height="48" loading="lazy"><b>Weather</b><span>Forecasts with no account</span></li>
         <li><img src="img/icons/clocks.svg" alt="" width="48" height="48" loading="lazy"><b>Clocks</b><span>Alarms, timers, the world</span></li>
         <li><img src="img/icons/dictionary.svg" alt="" width="48" height="48" loading="lazy"><b>Dictionary</b><span>Any word you select</span></li>
@@ -558,7 +584,8 @@
         <ul class="ticks">
           <li>It sees only what you hand it, and suggests while you click</li>
           <li>Ask why an app wants something, and it explains the question</li>
-          <li>A chat window of its own, with projects, files and any model you add</li>
+          <li>A chat window of its own, with projects, files and any model you add, whenever you like</li>
+          <li>It works sums out with the Calculator</li>
           <li>It writes and reworks text inside Zirah Office</li>
           <li>It summarises and rewrites text in your Workflows</li>
           <li>It paints pictures from your words, on computers that are strong enough</li>
@@ -575,7 +602,7 @@
       <h2>Updates you can take back</h2>
       <p>Zirah updates as a whole, into a second copy of the system. Let updates come by themselves, ask first, or wait until you check, and restart when it suits you. If the new one doesn't start, the computer goes back by itself.</p>
       <div class="copies" aria-label="Two copies of the system">
-        <div class="copy now"><small>In use</small><b>Zirah 0.9.7</b><div class="meter"><i></i></div><small>Checked at every start</small></div>
+        <div class="copy now"><small>In use</small><b>Zirah 0.9.8</b><div class="meter"><i></i></div><small>Checked at every start</small></div>
         <div class="copy"><small>The other copy</small><b>The next version</b><div class="meter"><i></i></div><small>Downloading, 64%</small></div>
       </div>
       <div class="sizes" role="img" aria-label="Download size of a week's update: the whole system about 1,330 MB; a busy week about 470 MB; a small fix about 150 MB">
@@ -603,7 +630,7 @@
       </div>
       <ol class="steps">
         <li><h3>Get Zirah USB Maker</h3><p>For Windows, macOS or Linux. It downloads Zirah and checks its signatures for you.</p></li>
-        <li><h3>Write a stick</h3><p>Any stick of 8 GB or more. Everything on it is erased.</p></li>
+        <li><h3>Write a stick</h3><p>Any stick of 16 GB or more. Everything on it is erased.</p></li>
         <li><h3>Start from it</h3><p>Open your PC's start-up menu (often <kbd>F12</kbd>, <kbd>F11</kbd> or <kbd>Esc</kbd>) and choose the stick.</p></li>
       </ol>
       <div class="btns mid"><a class="btn primary big" href="download.html">Download Zirah</a><a class="btn plain big" href="features.html">See all features</a></div>

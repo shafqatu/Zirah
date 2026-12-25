@@ -10,7 +10,7 @@ appearance | As see-through as you like | From Solid to “As in 0.9.6”, in Ap
 desktop | A dock that behaves | At the bottom, left or right, with magnifying and hiding if you like. Drag an app onto its Trash to remove it.
 desktop | A dock in your order | Drag an app along the dock and the others make room. Drag one in from All apps, or drop an open app among the kept ones. | 0.9.5
 desktop | A top bar you can shape | Three styles or your own mix, live meters, and a light while the camera or microphone is in use.
-desktop | Menus in each window's slim row | Every window's buttons, menus and title in one row, 26 points high. The top bar shows no app's menus, and a maximized window sits under it. | 0.9.7
+desktop | Menus in each window's slim row | Every window's buttons, menus and title in one slim row. The top bar shows no app's menus, and a maximized window sits under it. | 0.9.7
 desktop | Full screen everywhere | F11 in every app, F10 for all of an app's commands, and the window menu on a right-click or Alt+Space. | 0.9.7
 desktop | A top bar you arrange | Put items on the left, in the middle or on the right, and drag them along the bar itself. The keyboard you type with shows as its flag. | 0.9.6
 desktop | Widgets and plugins | Eight widgets for the desktop, plugins on the bar and in Quick settings, and your own, made in Control Panel. None gets the desktop's own rights. | 0.9.6
@@ -42,6 +42,8 @@ netmonitor | Network Monitor | Which app talks to which country, on a map, for t
 hardware | USB devices ask first | New keyboards and network adapters have to be allowed, and nothing new works while the screen is locked.
 diskusage | Encrypted disk | Opened by the security chip, only for Zirah's own signed system. With a recovery key for you.
 updates | A sealed system | The system files are read-only and checked at every start.
+security | Built hardened | Every program built as Debian builds its own, so a memory fault stops it. Fewer programs run with raised rights. | 0.9.8
+security | Checked against the last release | A new program with raised rights, a weaker AppArmor profile or a newly open port stops a release before it's signed. | 0.9.8
 security | Standard or Strict | Two levels to choose from. Strict asks about everything and wants a PIN at the start.
 users | Lend it safely | Hand the computer to a friend, a child, a partner or a repair shop, with no restart. They see nothing of yours, and a note says what they used. | 0.9.7
 privacy | Camera and microphone light | The top bar shows when they're in use, and Privacy shows by which app. One switch turns them off for all.
@@ -91,7 +93,8 @@ contacts | Contacts | One address book for Mail, Nearby Share and the rest.
 office | Office | Word, Excel and PowerPoint files, edited by LibreOffice behind walls of its own.
 reader | Reader | PDFs: read, mark up, sign, fill in, redact and rearrange. Books: a library with highlights and notes.
 scan | Scan | From the glass, the feeder or your phone, found and straightened. A searchable PDF, pictures, or new pages for a PDF in Reader. | 0.9.6
-calculator | Calculator | From a plain keypad to a worksheet with graphs, units and step-by-step solving.
+calculator | Calculator | A desk calculator with a memory row, and More for graphs, solving, units and bits. Super+C opens it. | 0.9.8
+calculator | Programs in the Calculator | In its own small language, with matrices, loops, functions and plots in your colours, kept as .calc files. | 0.9.8
 dictionary | Dictionary | Select any word and look it up.
 weather | Weather | Today and the week ahead, with warnings. No account.
 clocks | Clocks | Alarms that can wake the computer, timers, a stopwatch and the world.
@@ -159,12 +162,15 @@ fonts | Fonts | Choose, preview and install them for every app.
 help | Help | 151 pages in plain words, and Show me, which points at the spot on your screen.
 ai | The professor | A short tour when you start, and a warning in plain words when something needs you.
 ai | Ask Professor | A local AI, off until you want it. It never goes online and sees only what you hand it.
+ai | Your own models, any time | Add a model even while the professor is off. Zirah lists a model's ready-to-run copies, its makers' first. | 0.9.8
 ai | Ask Professor's own window | Chats by day, starred and searchable, projects with their own files, several files at once, and any model you add. Still offline. | 0.9.6
 office | AI in Office | Drafts, rewrites, formulas from words, and answers about the document you're in.
 wallpaper | Pictures from words | Painted on your own computer, if it's strong enough.
 accessibility | Screen reader and captions | With captions for any sound, made on this computer.
 accessibility | Easier to use | Zoom, high contrast, larger text, less motion, sticky keys and an on-screen keyboard.
 input | A screen keyboard in your language | Urdu, Arabic, Pashto and every other keyboard show their own letters, on the lock screen too. | 0.9.6
+voice | Voice typing | Press Ctrl twice in a text box and talk. Never in password boxes, and what you say never leaves the computer. | 0.9.8
+voice | Read aloud | Select text and press Super+R. Pause, skip, change the speed, with a voice for every language. | 0.9.8
 language | 35 languages | Right to left where it's read that way, with Urdu in Nastaliq.
 language | Spell checking everywhere | In Zirah's apps, in Office and in the browsers, with F7 to the next mistake and one list of your own words. | 0.9.6
 language | Spelling in four more languages | Russian, Ukrainian, Greek and Basque, as packs that check spelling only. | 0.9.7
