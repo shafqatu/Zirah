@@ -24,6 +24,10 @@ ExecStart=/usr/libexec/zirah/freshclam --config-file=/usr/share/zirah/viruscheck
 ExecStartPost=/bin/rm -f /var/lib/zirah-viruslist/freshclam.dat
 ExecStartPost=/usr/bin/touch /var/lib/zirah-viruslist/fetched
 Nice=5
+# At the back of the queue for the processor and the disk (docs/design.md,
+# "Less power and less memory", option 17)
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
 LimitCORE=0
 ProtectHome=yes
 ProtectSystem=strict
