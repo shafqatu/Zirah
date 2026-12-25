@@ -6,6 +6,7 @@
 #include "notifications.h"
 #include "onbattery.h"
 #include "shell.h"
+#include "language.h"
 
 #include <QCoreApplication>
 #include <QDate>
@@ -286,7 +287,7 @@ static QVariantMap toQml(const QString &id, const QString &kind, const QString &
     view["kind"] = kind;
     view["step"] = step;
     view["urgent"] = urgent;
-    view["time"] = QDateTime::fromSecsSinceEpoch(since).toString(QStringLiteral("HH:mm"));
+    view["time"] = zirah::language::clock(QDateTime::fromSecsSinceEpoch(since));
     return view;
 }
 
@@ -565,8 +566,8 @@ void Warnings::appStopped(qint64 pid, const Window &w, int signal, bool memory)
     c.data = {{"pid", pid}, {"app", w.app}, {"name", w.name}, {"files", w.files}, {"signal", signal}, {"memory", memory}, {"known", known},
               {"store", ShellController::instance()->app(w.app).value("path").toString().contains(QLatin1String("/flatpak/"))}};
     c.view = {{"icon", w.icon}, {"appId", known ? w.app : QString()}};
-    const bool h24 = ShellController::instance()->prefs().value(QStringLiteral("clock.24h"), true).toBool();
-    QString body = tr("It closed by itself at %1. Anything you hadn’t saved may be lost.").arg(QTime::currentTime().toString(h24 ? QStringLiteral("HH:mm") : QStringLiteral("h:mm ap")));
+    // (as the top bar's clock: the person's choice, else their formats' language's)
+    QString body = tr("It closed by itself at %1. Anything you hadn’t saved may be lost.").arg(zirah::language::clock(QDateTime::currentDateTime()));
     QVariantList buttons;
     if (known) buttons << button("open", tr("Open again"));
     buttons << button("why", tr("What happened?"));
@@ -1144,7 +1145,7 @@ void Warnings::sample(const QString &what)
     if (what.startsWith(QLatin1String("stopped")) || what == QLatin1String("why") || what == QLatin1String("third")) {
         Card c = paint(QStringLiteral("stopped:paint"), QStringLiteral("stopped"));
         QVariantList b{button("open", tr("Open again")), button("why", tr("What happened?"))};
-        QString body = tr("It closed by itself at %1. Anything you hadn’t saved may be lost.").arg(QStringLiteral("14:32"));
+        QString body = tr("It closed by itself at %1. Anything you hadn’t saved may be lost.").arg(zirah::language::clock(QDateTime(QDate::currentDate(), QTime(14, 32))));
         if (what == QLatin1String("third")) { body += ' ' + tr("That’s the third time today; an update may help."); b << button("update", tr("Look for an update")); }
         say(c, "main", "sad", tr("%1 stopped.").arg(w.name), body, b);
         put(c);

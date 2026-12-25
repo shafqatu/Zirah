@@ -157,7 +157,7 @@ Item {
                     MouseArea { id: evMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Shell.closePanels(); Agenda.openCalendar(ev.modelData.key || "") } }
                     Text {
                         x: 6; width: 44; anchors.verticalCenter: parent.verticalCenter
-                        text: ev.modelData.allDay ? qsTr("All day") : Say.date(new Date(ev.modelData.start * 1000), "HH:mm")
+                        text: ev.modelData.allDay ? qsTr("All day") : Say.clock(new Date(ev.modelData.start * 1000))
                         color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11)
                     }
                     Rectangle {
@@ -201,7 +201,7 @@ Item {
             Text {
                 visible: !!Agenda.tomorrow.summary
                 width: parent.width; elide: Text.ElideRight
-                text: qsTr("Tomorrow: %1 at %2").arg(Agenda.tomorrow.summary || "").arg(Agenda.tomorrow.start ? Say.date(new Date(Agenda.tomorrow.start * 1000), "HH:mm") : "")
+                text: qsTr("Tomorrow: %1 at %2").arg(Agenda.tomorrow.summary || "").arg(Agenda.tomorrow.start ? Say.clock(new Date(Agenda.tomorrow.start * 1000)) : "")
                 color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11)
             }
         }

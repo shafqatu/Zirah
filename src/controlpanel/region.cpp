@@ -1,6 +1,7 @@
 #include "region.h"
 #include "passwordwait.h"
 #include "cpapp.h"
+#include "clockrule.h"
 
 #include <QCollator>
 #include <QDBusConnection>
@@ -33,6 +34,15 @@ QJsonObject shellPrefs()
     QFile f(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/shell.json"));
     if (!f.open(QIODevice::ReadOnly)) return {};
     return QJsonDocument::fromJson(f.read(256 * 1024)).object().value(QLatin1String("prefs")).toObject();
+}
+
+// 24-hour clock: the person's choice, else their formats' language's
+// ("clock.hours", src/language/clockrule.h)
+bool twentyFour(const QJsonObject &prefs)
+{
+    using namespace zirah;
+    return clockrule::twentyFour(clockrule::choice(prefs.value(QLatin1String("clock.hours")).toVariant(), prefs.value(QLatin1String("clock.24h")).toVariant()),
+                                 clockrule::timeLocale(prefs.value(QLatin1String("region.formats")).toString()));
 }
 
 // How each language says hello (the cards say it in their own words)
@@ -180,7 +190,7 @@ QVariantMap Region::samples() const
     const QString f = formats();
     const QLocale loc = f.isEmpty() ? QLocale::c() : QLocale(f);
     const QDate today = QDate::currentDate();
-    const bool h24 = shellPrefs().value(QLatin1String("clock.24h")).toBool(true);
+    const bool h24 = twentyFour(shellPrefs());
     QString measures;
     switch (loc.measurementSystem()) {
     case QLocale::ImperialUSSystem: measures = tr("US customary, °F"); break;
@@ -190,9 +200,9 @@ QVariantMap Region::samples() const
     return {{"date", loc.toString(today, QLocale::LongFormat)}, {"month", loc.standaloneMonthName(today.month()).toUpper()},
             {"day", today.day()}, {"weekday", loc.dayName(today.dayOfWeek())},
             {"shortDate", loc.toString(today, QLocale::ShortFormat)},
-            {"time", loc.toString(QTime::currentTime(), h24 ? QStringLiteral("HH:mm") : QStringLiteral("h:mm ap"))},
-            {"time12", loc.toString(QTime::currentTime(), QStringLiteral("h:mm ap"))},
-            {"time24", loc.toString(QTime::currentTime(), QStringLiteral("HH:mm"))},
+            {"time", loc.toString(QTime::currentTime(), zirah::clockrule::format(h24, loc))}, {"h24", h24},
+            {"time12", loc.toString(QTime::currentTime(), zirah::clockrule::format(false, loc))},
+            {"time24", loc.toString(QTime::currentTime(), zirah::clockrule::format(true, loc))},
             {"number", loc.toString(1234567.89, 'f', 2)}, {"money", loc.toCurrencyString(1234.56)},
             {"currency", loc.currencySymbol(QLocale::CurrencyDisplayName)},
             {"weekStart", loc.dayName(loc.firstDayOfWeek())}, {"measures", measures},
@@ -368,12 +378,12 @@ QVariantMap Region::zoneMap(const Zone &z) const
     const QTimeZone tz(z.zone.toUtf8());
     const QDateTime utc = QDateTime::currentDateTimeUtc();
     const QDateTime there = utc.toTimeZone(tz);
-    const bool h24 = shellPrefs().value(QLatin1String("clock.24h")).toBool(true);
+    const bool h24 = twentyFour(shellPrefs());
     const QDate here = QDate::currentDate();
     return {{"zone", z.zone}, {"city", z.city}, {"country", z.country},
             {"abbreviation", tz.isValid() ? tz.abbreviation(utc) : QString()},
             {"offset", tz.isValid() ? tz.offsetFromUtc(utc) : 0},
-            {"time", there.toString(h24 ? QStringLiteral("HH:mm") : QStringLiteral("h:mm ap"))},
+            {"time", there.toString(zirah::clockrule::format(h24, zirah::clockrule::timeLocale(formats())))},
             {"tomorrow", there.date() > here}, {"yesterday", there.date() < here},
             {"day", sunUp(z.lat, z.lon, utc)},
             {"x", (z.lon + 180) * 1.25}, {"y", (82 - z.lat) * 1.25}};

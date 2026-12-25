@@ -87,7 +87,7 @@ Column {
             x: 28; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 28 - inText.width - 14; elide: Text.ElideRight
             textFormat: Text.StyledText
-            text: (part.next.snoozed ? qsTr("Snoozed until <b>%1</b>") : qsTr("Next alarm: <b>%1</b>")).arg(Say.date(new Date(part.next.at || 0), "dddd HH:mm"))
+            text: (part.next.snoozed ? qsTr("Snoozed until <b>%1</b>") : qsTr("Next alarm: <b>%1</b>")).arg(Say.date(new Date(part.next.at || 0), "dddd") + " " + Say.clock(new Date(part.next.at || 0)))
                   + (part.next.name ? " · " + part.next.name : "")
             color: part.t.text; font.family: part.t.font; font.pixelSize: Theme.fs(11.5)
         }

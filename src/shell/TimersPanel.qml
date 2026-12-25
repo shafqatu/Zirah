@@ -75,7 +75,7 @@ Item {
                 width: col.width - 76
                 spacing: 1
                 Text {
-                    text: !panel.lead ? "" : panel.lead.ringing ? qsTr("Timer · time’s up") : panel.lead.paused ? qsTr("Timer · paused") : qsTr("Timer · ends %1").arg(Say.date(new Date(panel.lead.endsAt), "HH:mm"))
+                    text: !panel.lead ? "" : panel.lead.ringing ? qsTr("Timer · time’s up") : panel.lead.paused ? qsTr("Timer · paused") : qsTr("Timer · ends %1").arg(Say.clock(new Date(panel.lead.endsAt)))
                     color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11)
                 }
                 Text { width: parent.width; elide: Text.ElideRight; text: panel.lead ? panel.lead.name : ""; color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.Bold }
@@ -127,7 +127,7 @@ Item {
             Text { leftPadding: 8; width: parent.width - 120; text: qsTr("Next alarm"); color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(12.5) }
             Text {
                 width: 106; horizontalAlignment: Text.AlignRight
-                text: Clocks.state.next && Clocks.state.next.at ? Say.date(new Date(Clocks.state.next.at), "ddd HH:mm") : ""
+                text: Clocks.state.next && Clocks.state.next.at ? Say.date(new Date(Clocks.state.next.at), "ddd") + " " + Say.clock(new Date(Clocks.state.next.at)) : ""
                 color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
             }
         }

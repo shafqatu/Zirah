@@ -2,6 +2,7 @@
 
 #include "clocksclient.h"
 #include "notifications.h"
+#include "language.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -23,7 +24,8 @@ namespace
 {
 ShellClocks *s_clocks = nullptr;
 qint64 nowMs() { return QDateTime::currentMSecsSinceEpoch(); }
-QString hm(qint64 ms) { return QDateTime::fromMSecsSinceEpoch(ms).toString(QStringLiteral("HH:mm")); }
+// (as the top bar's clock: the person's choice, else their formats' language's)
+QString hm(qint64 ms) { return zirah::language::clock(QDateTime::fromMSecsSinceEpoch(ms)); }
 
 // Is the sun up at (lat, lon) at `ms`? (NOAA's short series, as the app's Sun.js)
 bool isDay(double lat, double lon, qint64 ms)
@@ -181,7 +183,7 @@ QVariantMap ShellClocks::zoneNow(const QString &tz, double lat, double lon) cons
     const QTimeZone z(tz.toUtf8());
     const QDateTime there = z.isValid() ? at.toTimeZone(z) : at;
     const QDateTime local = at.toLocalTime();
-    return {{"hm", there.toString(QStringLiteral("HH:mm"))}, {"hour", there.time().hour()}, {"minute", there.time().minute()},
+    return {{"hm", zirah::language::date(there, zirah::language::clockFormat())}, {"hour", there.time().hour()}, {"minute", there.time().minute()},
             {"dayDiff", int(local.date().daysTo(there.date()))}, {"rel", there.offsetFromUtc() - local.offsetFromUtc()},
             {"day", isDay(lat, lon, now)}};
 }

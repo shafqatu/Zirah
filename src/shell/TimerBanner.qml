@@ -60,7 +60,7 @@ Window {
                         width: parent.width
                         FxIcon { iconId: "clocks"; size: 18; anchors.verticalCenter: parent.verticalCenter }
                         Text { leftPadding: 7; width: parent.width - 18 - 50; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Zirah Clocks · Timer"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(11) }
-                        Text { width: 50; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: Say.date(new Date(card.modelData.at), "HH:mm"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(11) }
+                        Text { width: 50; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: Say.clock(new Date(card.modelData.at)); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(11) }
                     }
                     Text {
                         width: parent.width; elide: Text.ElideRight
@@ -72,7 +72,7 @@ Window {
                         readonly property int mins: Math.round((card.modelData.seconds || 0) / 60)
                         text: (card.modelData.seconds ? (mins >= 1 ? (mins === 1 ? qsTr("1 minute") : qsTr("%1 minutes").arg(mins))
                                                                    : (card.modelData.seconds === 1 ? qsTr("1 second") : qsTr("%1 seconds").arg(card.modelData.seconds))) + ", " : "")
-                              + qsTr("started at %1. Ringing for a minute.").arg(Say.date(new Date(card.modelData.at - (card.modelData.seconds || 0) * 1000), "HH:mm"))
+                              + qsTr("started at %1. Ringing for a minute.").arg(Say.clock(new Date(card.modelData.at - (card.modelData.seconds || 0) * 1000)))
                         color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                     }
                     Row {

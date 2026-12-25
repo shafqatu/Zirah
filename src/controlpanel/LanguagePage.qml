@@ -21,7 +21,8 @@ Column {
     readonly property var langs: Region.languages
     readonly property var sm: Region.samples
     readonly property var clk: Region.clock
-    readonly property bool h24: Appearance.prefs["clock.24h"] !== false
+    // The person's choice, else their formats' language's (Region.samples)
+    readonly property bool h24: page.sm.h24 !== false
     readonly property bool weekOn: Appearance.prefs["clock.week"] !== false
     // ISO 8601 week (Monday first; week 1 holds the year's first Thursday), as the shell counts it
     function isoWeek(d) {
@@ -483,7 +484,7 @@ Column {
                         Text { text: qsTr("24-hour clock"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
                         Small { text: qsTr("%1 rather than %2").arg(page.sm.time24).arg(page.sm.time12) }
                     }
-                    Toggle { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; name: qsTr("24-hour clock"); checked: page.h24; onToggled: (on) => ControlPanel.setPref("clock.24h", on) }
+                    Toggle { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; name: qsTr("24-hour clock"); checked: page.h24; onToggled: (on) => ControlPanel.setPref("clock.hours", on ? "24" : "12") }
                 }
                 Line {}
                 Item {

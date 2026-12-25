@@ -63,6 +63,7 @@
 #include <QJsonObject>
 #include <QLocale>
 #include "language.h"
+#include "clockrule.h"
 #include <QRegularExpression>
 #include <QProcess>
 #include <QStandardPaths>
@@ -150,7 +151,9 @@ const QList<PrefSpec> &prefSpecs()
         {"clip.exclude", QString(), {}},
         // The emoji picker's skin tone, 0 none to 5 dark (emoji.h)
         {"emoji.tone", 0, {}},
-        {"clock.24h", true, {}},
+        // 12 or 24 hours: "auto" follows the formats' language until the
+        // person chooses (src/language/clockrule.h; "clock.24h" until 0.9.9)
+        {"clock.hours", QStringLiteral("auto"), {"auto", "24", "12"}},
         {"clock.week", true, {}},                                // the ISO week number ("W49") beside the date
         {"bar.weather", true, {}},                               // Zirah Weather's picture and temperature beside the clock, once a place is picked
         // How see-through the top bar, the dock and the All apps grid are:
@@ -1532,9 +1535,9 @@ void ShellController::tickClock()
     const QDateTime now = QDateTime::currentDateTime();
     const QString formats = m_prefs.value("region.formats").toString();
     const QLocale loc = formats.isEmpty() ? QLocale::system() : QLocale(formats.section('.', 0, 0));
-    // Control Panel › Language & Region › 24-hour clock
-    // (with the names and digits the person reads: src/language)
-    const QString t = zirah::language::date(now, m_prefs.value("clock.24h", true).toBool() ? QStringLiteral("HH:mm") : QStringLiteral("h:mm ap"), formats);
+    // Control Panel › Language & Region › 24-hour clock, else the formats'
+    // language's (with the names and digits the person reads: src/language)
+    const QString t = zirah::language::date(now, zirah::language::clockFormat(m_prefs.value("clock.hours").toString(), formats), formats);
     const QString d = zirah::language::date(now, QStringLiteral("ddd d MMM"), formats);
     QString ld = zirah::language::date(now, QStringLiteral("dddd, d MMMM"), formats);
     // Control Panel › Language & Region › Show the Islamic date too
@@ -2232,6 +2235,10 @@ void ShellController::offerStickCheck(const QString &place, const QString &name)
 
 void ShellController::normalizePrefs()
 {
+    // 0.9.8's "clock.24h" was written down as true for everyone who never
+    // chose, so only false (12 hours) was a choice (clockrule.h)
+    if (!m_prefs.contains("clock.hours") && m_prefs.contains("clock.24h"))
+        m_prefs.insert("clock.hours", zirah::clockrule::choice({}, m_prefs.value("clock.24h")));
     QVariantMap out;
     for (const PrefSpec &p : prefSpecs()) {
         const QVariant v = m_prefs.contains(p.key) ? coercePref(p, m_prefs.value(p.key)) : QVariant();
@@ -2301,7 +2308,7 @@ void ShellController::applyPrefs(const QStringList &keys)
             writeSessionEnv();
             applyRegion();
         }
-        if (key == "clock.24h" || key == "clock.week" || key == "clock.islamic" || key == "region.formats") tickClock();
+        if (key == "clock.hours" || key == "clock.week" || key == "clock.islamic" || key == "region.formats") tickClock();
         if (key == "a11y.solid" || key == "look.window") applyThemeToCompositor();
         if (key == "privacy.mic") muteMicrophones(!m_prefs.value("privacy.mic").toBool(), true);
     }

@@ -1,6 +1,7 @@
 #include "agenda.h"
 
 #include "notifications.h"
+#include "language.h"
 #include "opener.h"
 #include "pimclient.h"
 
@@ -13,7 +14,8 @@
 namespace
 {
 Agenda *s_agenda = nullptr;
-QString hm(qint64 s) { return QDateTime::fromSecsSinceEpoch(s).toString(QStringLiteral("HH:mm")); }
+// (as the top bar's clock: the person's choice, else their formats' language's)
+QString hm(qint64 s) { return zirah::language::clock(QDateTime::fromSecsSinceEpoch(s)); }
 }
 
 Agenda::Agenda(QObject *parent) : QObject(parent)

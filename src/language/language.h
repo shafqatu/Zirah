@@ -44,9 +44,17 @@ QString day(const QDateTime &when, bool withYear = false);
 QString dayStart(const QDateTime &when);
 /** The QLocale format day() writes with: "d MMM", "d. MMM", "MMM d", "M月d日". */
 QString dayFormat(bool withYear = false);
-/** Hours and minutes, as the person's clock shows them (24-hour unless they
- *  turned that off): "14:05", "2:05 pm". */
+/** Hours and minutes, as the person's clock shows them: their own choice
+ *  (Control Panel › Language & Region, "24-hour clock"), else their formats'
+ *  language's (clockrule.h): "14:05", "2:05 PM". */
 QString clock(const QDateTime &when);
+/** The person's clock is a 24-hour one. */
+bool twentyFourHours();
+/** The QLocale format clock() writes with ("HH:mm", "h:mm AP"), with seconds
+ *  if asked; or the one for a choice ("auto", "24", "12") and formats
+ *  ("de_DE.UTF-8", "" for LC_TIME's) given, as the shell has them. */
+QString clockFormat(bool seconds = false);
+QString clockFormat(const QString &hours, const QString &formats, bool leadingZero = true, bool seconds = false);
 /** A whole number, or any text's digits, in the digits the person reads. */
 QString number(qint64 n);
 QString digits(QString text);
