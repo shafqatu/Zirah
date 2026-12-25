@@ -37,33 +37,45 @@ fail() {
     exit 1
 }
 
-# The same versions on both sides. Debian builds its cross packages from the
-# same GCC and binutils sources as the image's own. This script runs in
-# mkosi's sandbox, which has the build VM's /usr but not its package list
-# (/var/lib/dpkg), so the VM's side is read from the changelog each package
-# carries: its first line names the source and its version, "gcc-14
-# (14.2.0-19)", the version of the image's package.
-# (/usr/bin/dpkg-query itself: the dpkg-query a build script finds first on
-# its PATH is mkosi's helper, which adds options of its own)
-installed() { # installed PACKAGE: its version in the image's build tools
-    s=$(/usr/bin/dpkg-query --admindir="$R/var/lib/dpkg" -W -f '${Status}|${Version}' "$1" 2>/dev/null) || return 1
-    case "$s" in "install ok installed|"*) echo "${s#*|}" ;; *) return 1 ;; esac
+# The VM's cross compiler, found through its driver
+cross() { # cross DRIVER FILE: that file of the VM's cross compiler
+    command -v $T-$1-$G > /dev/null ||
+        fail "the build VM has no $T-$1-$G (sudo apt install g++-$G-x86-64-linux-gnu, about 64 MB)"
+    f=$($T-$1-$G -print-prog-name="$2")
+    case "$f" in /*) [ -f "$f" ] && echo "$f" && return ;; esac
+    fail "the build VM's $T-$1-$G has no $2"
 }
-source_version() { # source_version PACKAGE: its source's version in the build VM
-    f=/usr/share/doc/$1/changelog.Debian.gz
-    [ -f "$f" ] || return 1
-    gzip -dc "$f" | sed -n '1s/^[^ ]* (\([^)]*\)).*/\1/p'
-}
+VM_CC1=$(cross gcc cc1) || exit 1
+VM_CC1PLUS=$(cross g++ cc1plus) || exit 1
+
+# The same versions on both sides, as the programs themselves say: GCC's
+# cc1 and cc1plus with Debian's revision ("GNU C++17 (Debian 14.2.0-19)
+# version 14.2.0"), binutils with the upstream version only ("GNU assembler
+# (GNU Binutils for Debian) 2.44"; check.py compares what they make). Not
+# from the package lists: this script runs in mkosi's sandbox, which has the
+# VM's /usr but not its /var/lib/dpkg, and the build root's list doesn't show
+# the build packages (mkosi lays the image's own files over them).
 versions=
-for pkg in cpp-$G-x86-64-linux-gnu g++-$G-x86-64-linux-gnu binutils-x86-64-linux-gnu; do
-    vm=$(source_version "$pkg") && [ -n "$vm" ] ||
-        fail "the build VM has no $pkg (sudo apt install g++-$G-x86-64-linux-gnu, about 64 MB)"
-    image=$(installed "$pkg") ||
-        fail "the image's build tools have no $pkg ($(/usr/bin/dpkg-query --admindir="$R/var/lib/dpkg" -W "$pkg" 2>&1 | tail -1))"
+for tool in cc1 cc1plus; do
+    [ -f "$R$LIBEXEC/$tool" ] && [ ! -L "$R$LIBEXEC/$tool" ] || fail "the image has no $LIBEXEC/$tool"
+    if [ $tool = cc1 ]; then vm_tool=$VM_CC1; else vm_tool=$VM_CC1PLUS; fi
+    vm=$("$vm_tool" -quiet -version -o /dev/null < /dev/null 2>&1 | head -1)
+    image=$(mkosi-chroot sh -c "$LIBEXEC/$tool -quiet -version -o /dev/null < /dev/null 2>&1" | head -1)
+    case "$vm" in *"(Debian "*) ;; *) fail "the build VM's $tool says no version: $vm" ;; esac
     [ "$vm" = "$image" ] ||
-        fail "$pkg is $vm in the build VM but $image in the image: they must be the same version (sudo apt install --only-upgrade $pkg in the VM)"
-    versions="${versions:+$versions, }$pkg $vm"
+        fail "the build VM's $tool is \"$vm\", the image's \"$image\": they must be the same version (sudo apt install --only-upgrade g++-$G-x86-64-linux-gnu in the VM)"
 done
+versions="GCC ${vm#*(Debian }"; versions="${versions%%)*}"
+for tool in as ld.bfd strip; do
+    [ -f "$R/usr/bin/$T-$tool" ] && [ ! -L "$R/usr/bin/$T-$tool" ] || fail "the image has no /usr/bin/$T-$tool"
+    [ -x "/usr/bin/$T-$tool" ] || fail "the build VM has no /usr/bin/$T-$tool (sudo apt install g++-$G-x86-64-linux-gnu, about 64 MB)"
+    vm=$("/usr/bin/$T-$tool" --version 2>&1 | head -1)
+    image=$(mkosi-chroot "/usr/bin/$T-$tool" --version 2>&1 | head -1)
+    case "$vm" in *" 2."*) ;; *) fail "the build VM's $T-$tool says no version: $vm" ;; esac
+    [ "$vm" = "$image" ] ||
+        fail "the build VM's $T-$tool is \"$vm\", the image's \"$image\": they must be the same version (sudo apt install --only-upgrade binutils-x86-64-linux-gnu in the VM)"
+done
+versions="$versions, binutils ${vm##* }"
 
 # The image's own compiler's #include <...> folders, in its order: the VM's
 # cc1 and cc1plus search those instead of their own (-nostdinc, then the
@@ -91,19 +103,11 @@ CXX_ARGS="-nostdinc$(idirafter $CXX_DIRS)"
 # in a folder of their own: the image's x86-64 libraries stay where they are
 # (where the VM's cross compiler keeps its own, its driver says)
 mkdir -p "$R$N/bin" "$R$N/lib"
-cross() { # cross DRIVER FILE: that file of the VM's cross compiler
-    f=$($T-$1-$G -print-prog-name="$2")
-    case "$f" in /*) [ -f "$f" ] && echo "$f" && return ;; esac
-    fail "the build VM's $T-$1-$G has no $2"
-}
-for tool in cc1 cc1plus; do
-    [ -f "$R$LIBEXEC/$tool" ] && [ ! -L "$R$LIBEXEC/$tool" ] || fail "the image has no $LIBEXEC/$tool"
-    cp -L "$(cross g++ $tool)" "$R$N/bin/$tool"
-done
+cp -L "$VM_CC1" "$R$N/bin/cc1"
+cp -L "$VM_CC1PLUS" "$R$N/bin/cc1plus"
 # (the LTO plugin is beside cc1)
-cp -L "$(dirname "$(cross gcc cc1)")/liblto_plugin.so" "$R$N/lib/liblto_plugin.so"
+cp -L "$(dirname "$VM_CC1")/liblto_plugin.so" "$R$N/lib/liblto_plugin.so"
 for tool in as ld.bfd strip; do
-    [ -f "$R/usr/bin/$T-$tool" ] && [ ! -L "$R/usr/bin/$T-$tool" ] || fail "the image has no /usr/bin/$T-$tool"
     cp -L "/usr/bin/$T-$tool" "$R$N/bin/$tool"
 done
 libs=$(for f in "$R$N"/bin/* "$R$N/lib/liblto_plugin.so"; do ldd "$f" || exit 1; done) ||
