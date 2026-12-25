@@ -43,8 +43,10 @@ fail() {
 # (/var/lib/dpkg), so the VM's side is read from the changelog each package
 # carries: its first line names the source and its version, "gcc-14
 # (14.2.0-19)", the version of the image's package.
+# (/usr/bin/dpkg-query itself: the dpkg-query a build script finds first on
+# its PATH is mkosi's helper, which adds options of its own)
 installed() { # installed PACKAGE: its version in the image's build tools
-    s=$(dpkg-query --admindir="$R/var/lib/dpkg" -W -f '${Status}|${Version}' "$1" 2>/dev/null) || return 1
+    s=$(/usr/bin/dpkg-query --admindir="$R/var/lib/dpkg" -W -f '${Status}|${Version}' "$1" 2>/dev/null) || return 1
     case "$s" in "install ok installed|"*) echo "${s#*|}" ;; *) return 1 ;; esac
 }
 source_version() { # source_version PACKAGE: its source's version in the build VM
@@ -56,7 +58,8 @@ versions=
 for pkg in cpp-$G-x86-64-linux-gnu g++-$G-x86-64-linux-gnu binutils-x86-64-linux-gnu; do
     vm=$(source_version "$pkg") && [ -n "$vm" ] ||
         fail "the build VM has no $pkg (sudo apt install g++-$G-x86-64-linux-gnu, about 64 MB)"
-    image=$(installed "$pkg") || fail "the image's build tools have no $pkg"
+    image=$(installed "$pkg") ||
+        fail "the image's build tools have no $pkg ($(/usr/bin/dpkg-query --admindir="$R/var/lib/dpkg" -W "$pkg" 2>&1 | tail -1))"
     [ "$vm" = "$image" ] ||
         fail "$pkg is $vm in the build VM but $image in the image: they must be the same version (sudo apt install --only-upgrade $pkg in the VM)"
     versions="${versions:+$versions, }$pkg $vm"
