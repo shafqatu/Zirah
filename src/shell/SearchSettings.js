@@ -70,19 +70,31 @@ function words(text) {
 // Chinese has no spaces: its words may be inside a longer run
 function begins(h, w) { return h.indexOf(w) === 0 || (/[\u3400-\u9fff]/.test(w) && h.indexOf(w) > 0) }
 
-// How well the words match (0: not at all); the label counts most
-function score(label, more, want) {
+// How well the words match (0: not at all); the label counts most. far: a
+// page's longer lines, which a word of a page's name doesn't search, as in
+// Control Panel (Items.js): "About" found the weekly report by "A short note
+// about last week" (25 Dec 2026)
+function score(label, more, want, far) {
     if (!want.length) return 0
-    var l = words(label), m = words(more)
+    var l = words(label), m = words(more), f = far ? words(far) : []
     var s = 0
     for (var i = 0; i < want.length; ++i) {
         var w = want[i], hit = 0
         for (var j = 0; j < l.length; ++j) if (begins(l[j], w)) { hit = j === 0 ? 30 : 20; break }
         if (!hit) for (var k = 0; k < m.length; ++k) if (begins(m[k], w)) { hit = 6; break }
+        if (!hit && f.length && !CpItems.naming(w)) for (var n = 0; n < f.length; ++n) if (begins(f[n], w)) { hit = 6; break }
         if (!hit) return 0
         s += hit
     }
     return s
+}
+
+// A switch by its own name, line and words only, a short word (three letters or
+// fewer) whole: for a page's whole name typed (Slovenian "O" listed every
+// switch, Afrikaans "Oor" Bluetooth by "oorfone")
+function byOwn(it, want) {
+    var have = words(it.label + " " + it.detail + " " + it.words + " " + it.en.label + " " + it.en.detail + " " + it.en.words)
+    return want.every(function (w) { return have.some(function (h) { return w.length < 4 && !/[\u3400-\u9fff]/.test(w) ? h === w : begins(h, w) }) })
 }
 
 // Settings for the words typed: in-place switches first, then pages
@@ -91,8 +103,11 @@ function find(text, limit, fold) {
     var want = words(text)
     if (!want.length) return []
     var out = []
+    // A page's whole name typed: only the pages Control Panel lists for it
+    var named = CpItems.named(CpItems.words(text))
     for (var i = 0; i < inPlace.length; ++i) {
         var it = inPlace[i]
+        if (named && !byOwn(it, want)) continue
         var s = Math.max(score(it.label, it.detail + " " + it.words, want), score(it.en.label, it.en.detail + " " + it.en.words, want))
         if (s > 0) out.push({ kind: "setting", id: it.id, label: it.label, detail: it.detail, page: it.page, where: it.where, inPlace: it.open ? "" : it.id, icon: it.icon, score: s + 4 })
     }
@@ -100,8 +115,9 @@ function find(text, limit, fold) {
     for (var p = 0; p < pages.length; ++p) {
         var c = pages[p]
         var e = c.en || {}
-        var t = Math.max(score(c.label, c.desc + " " + (c.long || "") + " " + (CpItems.keywords[c.id] || c.words || ""), want),
-                         score(e.label || "", (e.desc || "") + " " + (e.long || "") + " " + (CpItems.keywordsEn[c.id] || e.words || ""), want))
+        if (named && !CpItems.matches(c, text)) continue
+        var t = Math.max(score(c.label, c.desc + " " + (CpItems.keywords[c.id] || c.words || ""), want, c.long || ""),
+                         score(e.label || "", (e.desc || "") + " " + (CpItems.keywordsEn[c.id] || e.words || ""), want, e.long || ""))
         if (t > 0) out.push({ kind: "setting", id: c.id, label: c.label, detail: c.desc, page: c.app ? "" : c.id, app: c.app || "",
                               where: qsTranslate("shell", "Control Panel › %1").arg(CpItems.groupName(c.group)), inPlace: "", icon: c.app ? "" : c.id.split("/")[0], score: t })   // (a tile that opens an app shows the app's own icon)
     }
