@@ -136,7 +136,7 @@ Window {
         Accessible.role: Accessible.StaticText
         Accessible.name: "Zirah"
         // F, the crest, its blue field shining now and then (CrestMark.qml)
-        CrestMark { anchors.horizontalCenter: parent.horizontalCenter; size: win.crestSize }
+        CrestMark { id: crest; anchors.horizontalCenter: parent.horizontalCenter; size: win.crestSize }
         // The wordmark: Latin in every language, as on the start-up screen
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -285,7 +285,7 @@ Window {
                     border.color: win.fingerInk
                     opacity: Greeter.finger === "waiting" ? 0.9 : 1
                     SequentialAnimation on opacity {
-                        running: Greeter.finger === "waiting"
+                        running: Greeter.finger === "waiting" && !Rest.dark   // (no breathing in the dark: rest.h)
                         loops: Animation.Infinite
                         NumberAnimation { to: 0.35; duration: Theme.durBreath; easing.type: Easing.InOutSine }
                         NumberAnimation { to: 0.9; duration: Theme.durBreath; easing.type: Easing.InOutSine }
@@ -774,5 +774,28 @@ Window {
             }
             shake.restart(); password.forceActiveFocus()
         }
+    }
+
+    // ---- nobody at it: darker after a minute, then the screen goes off (rest.h).
+    // Over everything; it takes no clicks, and a key or the pointer lifts it.
+    Rectangle {
+        anchors.fill: parent
+        z: 1000
+        color: "#000000"
+        opacity: Rest.dark ? 0.55 : 0
+        visible: opacity > 0
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
+    }
+    Connections {
+        target: Rest
+        // Menus close in the dark (a click that turns the screen on lands nowhere: rest.cpp)
+        function onChanged() { if (Rest.dark) win.menu = "" }
+        // Back: the crest flashes its three again
+        function onWoke() { crest.flash() }
+    }
+    Connections {
+        target: GreeterAlarm
+        // An alarm rings for someone who isn't logged in: the screen comes on for it
+        function onChanged() { if (GreeterAlarm.due.key !== undefined) Rest.wake() }
     }
 }

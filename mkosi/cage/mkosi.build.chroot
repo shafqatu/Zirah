@@ -1,0 +1,78 @@
+#!/bin/bash
+# Builds cage from Debian 13's cage source (fetched by scripts/build-cage.sh
+# with apt-get source: Debian's signed index vouches for it; dpkg-source
+# applied Debian's patches) with Zirah's one patch (zirah-output-power.patch:
+# screen off and on through wlroots' output power protocol), the way Debian
+# builds it (its own debian/rules), into cage_<version>+zirah1_<arch>.deb in
+# $BUILDDIR/deb/. <version> is whatever Debian's source says (its changelog):
+# scripts/build-cage.sh fetches the newest trixie or trixie-security has.
+set -euo pipefail
+W="$BUILDDIR/cage"
+rm -rf "$W"; mkdir -p "$W"
+cp -a "$SRCDIR/cage" "$W/src"
+cd "$W/src"
+VERSION=$(dpkg-parsechangelog -l debian/changelog -S Version)
+FVERSION=$VERSION+zirah1
+echo "cage $VERSION, built as $FVERSION"
+# The patch and the protocol file its header is generated from (wlr-protocols,
+# MIT: the notice is inside the file)
+mkdir -p protocol
+install -m 0644 "$SRCDIR/zirah/wlr-output-power-management-unstable-v1.xml" protocol/
+patch -p1 --no-backup-if-mismatch < "$SRCDIR/zirah/zirah-output-power.patch"
+grep -q wlr_output_power_manager_v1_create cage.c || { echo "The patch didn't take" >&2; exit 1; }
+# Its own entry at the top of Debian's changelog: the package's version
+{
+    printf 'cage (%s) trixie; urgency=medium\n\n' "$FVERSION"
+    printf '  * Zirah: screen off and on through wlroots'"'"' output power protocol\n'
+    printf '    (zirah-output-power.patch, for the sign-in screen).\n\n'
+    printf ' -- Zirah developers <dev@zirah.invalid>  %s\n\n' "$(date -R -u -d @"${SOURCE_DATE_EPOCH:-$(date +%s)}")"
+    cat debian/changelog
+} > debian/changelog.new
+mv debian/changelog.new debian/changelog
+# What it is, in its documentation folder
+mkdir -p debian/zirah
+cp "$SRCDIR/cage/zirah-source.dsc" "debian/zirah/cage_$VERSION.dsc"
+cat > debian/zirah/README.Zirah <<TXT
+cage from Debian's source package cage $VERSION (fetched with apt-get source
+from Debian's archive and checked against its signed index; the .dsc here
+names its files and their hashes), built by Zirah (mkosi/cage/ and
+scripts/build-cage.sh in Zirah's source) with Debian's own packaging and one
+patch of Zirah's, zirah-output-power.patch (here too): it offers wlroots'
+output power protocol, so Zirah's sign-in screen can turn the screen off
+when nobody is at it. cage is MIT (copyright).
+TXT
+cp "$SRCDIR/zirah/zirah-output-power.patch" debian/zirah/
+echo 'debian/zirah/*' > debian/cage.docs
+# The libraries it needs: Debian's own cage package of this version says
+# (scripts/build-cage.sh takes its Depends line), because the dpkg database
+# this root shows lacks the build packages mkosi installed, so dpkg-shlibdeps
+# can't place them (it runs, and its answer goes unused)
+DEPENDS=$(cat "$SRCDIR/zirah/debian-depends")
+case "$DEPENDS" in *libwlroots*) ;; *) echo "Debian's Depends for cage look wrong: $DEPENDS" >&2; exit 1 ;; esac
+sed -i 's/^ \${shlibs:Depends},$/ ${zirah:Depends},/' debian/control
+grep -q 'zirah:Depends' debian/control || { echo "debian/control's Depends didn't change" >&2; exit 1; }
+cat >> debian/rules <<'MK'
+
+override_dh_shlibdeps:
+	dh_shlibdeps -- --ignore-missing-info
+
+override_dh_gencontrol:
+	dh_gencontrol -- -Vzirah:Depends="$(ZIRAH_DEPENDS)"
+MK
+export ZIRAH_DEPENDS="$DEPENDS"
+# Two jobs: the build VM shares its memory with other work
+export DEB_BUILD_OPTIONS="parallel=2 nocheck"
+# (-d: mkosi installed the build packages, but not in the dpkg database this root shows)
+dpkg-buildpackage -b -uc -us -d > "$W/build.log" 2>&1 || { tail -60 "$W/build.log"; exit 1; }
+ARCH=$(dpkg --print-architecture)
+DEB="$W/cage_${FVERSION}_$ARCH.deb"
+[ -f "$DEB" ] || { echo "No cage_${FVERSION}_$ARCH.deb made" >&2; ls "$W" >&2; exit 1; }
+# The program offers the protocol: it calls wlroots for it
+dpkg-deb -x "$DEB" "$W/check"
+grep -q wlr_output_power_manager_v1_create "$W/check/usr/bin/cage" || { echo "cage lacks the output power protocol" >&2; exit 1; }
+# Into the build folder (mkosi 25.3 gives this script no output folder);
+# scripts/build-cage.sh takes it from there
+mkdir -p "$BUILDDIR/deb"
+rm -f "$BUILDDIR/deb/"cage_*.deb
+cp "$DEB" "$BUILDDIR/deb/"
+ls -l "$BUILDDIR/deb"

@@ -1,0 +1,124 @@
+Description: Screen off and on through wlroots' output power protocol
+ cage 0.2.0 offers no way to turn a screen off, so a laptop left at Zirah's
+ sign-in screen kept its screen lit until the battery was flat. This offers
+ wlr-output-power-management-unstable-v1 (what wlopm asks): the output is
+ turned off and on again and stays in the layout, where the sign-in screen
+ keeps its place. An output cage leaves off itself (the "last" multi-output
+ mode) is never turned on by it. The protocol's header is generated from
+ protocol/wlr-output-power-management-unstable-v1.xml, which
+ scripts/build-cage.sh copies in from mkosi/cage/ (wlr-protocols, MIT).
+Author: Zirah developers
+Forwarded: no
+Last-Update: 2026-12-25
+---
+diff -u a/cage.c b/cage.c
+--- a/cage.c
++++ b/cage.c
+@@ -29,6 +29,7 @@
+ #include <wlr/types/wlr_idle_notify_v1.h>
+ #include <wlr/types/wlr_output_layout.h>
+ #include <wlr/types/wlr_output_management_v1.h>
++#include <wlr/types/wlr_output_power_management_v1.h>
+ #include <wlr/types/wlr_presentation_time.h>
+ #include <wlr/types/wlr_primary_selection_v1.h>
+ #include <wlr/types/wlr_relative_pointer_v1.h>
+@@ -497,6 +498,15 @@
+ 	server.output_manager_test.notify = handle_output_manager_test;
+ 	wl_signal_add(&server.output_manager_v1->events.test, &server.output_manager_test);
+ 
++	server.output_power_manager_v1 = wlr_output_power_manager_v1_create(server.wl_display);
++	if (!server.output_power_manager_v1) {
++		wlr_log(WLR_ERROR, "Unable to create the output power manager");
++		ret = 1;
++		goto end;
++	}
++	server.output_power_set_mode.notify = handle_output_power_set_mode;
++	wl_signal_add(&server.output_power_manager_v1->events.set_mode, &server.output_power_set_mode);
++
+ 	if (!wlr_gamma_control_manager_v1_create(server.wl_display)) {
+ 		wlr_log(WLR_ERROR, "Unable to create the gamma control manager");
+ 		ret = 1;
+diff -u a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -51,6 +51,8 @@
+ 
+ server_protocols = [
+   [wl_protocol_dir, 'stable/xdg-shell/xdg-shell.xml'],
++  # Zirah: the wlroots header for screen power includes this generated one (from wlr-protocols)
++  [meson.current_source_dir(), 'protocol/wlr-output-power-management-unstable-v1.xml'],
+ ]
+ 
+ server_protos_headers = []
+diff -u a/output.c b/output.c
+--- a/output.c
++++ b/output.c
+@@ -28,6 +28,7 @@
+ #include <wlr/types/wlr_output.h>
+ #include <wlr/types/wlr_output_layout.h>
+ #include <wlr/types/wlr_output_management_v1.h>
++#include <wlr/types/wlr_output_power_management_v1.h>
+ #include <wlr/types/wlr_scene.h>
+ #include <wlr/types/wlr_xdg_shell.h>
+ #include <wlr/util/log.h>
+@@ -398,3 +399,37 @@
+ 
+ 	wlr_output_configuration_v1_destroy(config);
+ }
++
++/* Zirah: a client turns a screen off and on again (wlr-output-power-management,
++ * e.g. wlopm). The output stays in the layout, where views keep their place;
++ * an output this cage leaves off (the "last" multi-output mode) stays off. */
++void
++handle_output_power_set_mode(struct wl_listener *listener, void *data)
++{
++	struct cg_server *server = wl_container_of(listener, server, output_power_set_mode);
++	struct wlr_output_power_v1_set_mode_event *event = data;
++	struct cg_output *output = event->output->data;
++	if (!output) {
++		return;
++	}
++
++	bool on = event->mode == ZWLR_OUTPUT_POWER_V1_MODE_ON;
++	if (on && !wlr_output_layout_get(server->output_layout, event->output)) {
++		return;
++	}
++	if (event->output->enabled == on) {
++		return;
++	}
++
++	wlr_log(WLR_DEBUG, "Turning output %s %s", event->output->name, on ? "on" : "off");
++	struct wlr_output_state state;
++	wlr_output_state_init(&state);
++	wlr_output_state_set_enabled(&state, on);
++	if (!wlr_output_commit_state(event->output, &state)) {
++		wlr_log(WLR_ERROR, "Unable to turn output %s %s", event->output->name, on ? "on" : "off");
++	}
++	wlr_output_state_finish(&state);
++	if (on) {
++		wlr_output_schedule_frame(event->output);
++	}
++}
+diff -u a/output.h b/output.h
+--- a/output.h
++++ b/output.h
+@@ -22,6 +22,7 @@
+ 
+ void handle_output_manager_apply(struct wl_listener *listener, void *data);
+ void handle_output_manager_test(struct wl_listener *listener, void *data);
++void handle_output_power_set_mode(struct wl_listener *listener, void *data);
+ void handle_output_layout_change(struct wl_listener *listener, void *data);
+ void handle_new_output(struct wl_listener *listener, void *data);
+ void output_set_window_title(struct cg_output *output, const char *title);
+diff -u a/server.h b/server.h
+--- a/server.h
++++ b/server.h
+@@ -56,6 +56,8 @@
+ 	struct wlr_output_manager_v1 *output_manager_v1;
+ 	struct wl_listener output_manager_apply;
+ 	struct wl_listener output_manager_test;
++	struct wlr_output_power_manager_v1 *output_power_manager_v1;
++	struct wl_listener output_power_set_mode;
+ 
+ 	struct wlr_relative_pointer_manager_v1 *relative_pointer_manager;
+ 

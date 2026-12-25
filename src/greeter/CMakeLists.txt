@@ -7,6 +7,8 @@ qt_add_executable(zirah-greeter
     greeter.cpp greeter.h
     # Alarms of people who aren't logged in ring here, the time only (Zirah Clocks' wake helper)
     greeteralarm.cpp greeteralarm.h
+    # The screen goes darker, then off, then the computer sleeps when nobody is at it (rest.h)
+    rest.cpp rest.h
     ${ZIRAH_LEND_CLIENT}
 )
 qt_add_qml_module(zirah-greeter
