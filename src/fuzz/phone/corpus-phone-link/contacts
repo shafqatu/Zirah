@@ -1,0 +1,2 @@
+{"id":1767000000000,"type":"kdeconnect.contacts.response_uids_timestamps","body":{"uids":["1","2"],"1":1700000000,"2":1700000001}}
+{"id":1767000000000,"type":"kdeconnect.contacts.response_vcards","body":{"uids":["1","2"],"1":"BEGIN:VCARD\r\nVERSION:2.1\r\nFN:Sam Example\r\nTEL;CELL:+1 555 0100\r\nEMAIL:sam@example.org\r\nEND:VCARD\r\n","2":"BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=C3=A9cole;Jo=\r\n=C3=ABl;;;\r\nTEL;HOME:555 0102\r\nEND:VCARD\r\n"}}

@@ -1,0 +1,12 @@
+POST /api/localsend/v2/prepare-upload HTTP/1.1
+Host: 127.0.0.1:53317
+Content-Length: 453
+
+{"info":{"alias":"Test phone","version":"2.2","deviceModel":"Pixel","deviceType":"mobile","fingerprint":"@F","port":53317,"protocol":"https","download":false},"files":{"0":{"id":"0","fileName":"../../outside.txt","size":4,"fileType":"text/plain"},"1":{"id":"1","fileName":"/abs/.hidden/..\\x:y","size":4},"2":{"id":"2","fileName":"setup.exe","size":4,"fileType":"application/x-msdownload"}}}@NPOST /api/localsend/v2/upload?sessionId=@S&fileId=@I&token=@T HTTP/1.1
+Host: 127.0.0.1:53317
+Transfer-Encoding: chunked
+
+4
+abcd
+0
+

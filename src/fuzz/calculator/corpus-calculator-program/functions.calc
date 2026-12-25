@@ -1,0 +1,20 @@
+function y = fact(n)
+  if n <= 1
+    y = 1;
+  else
+    y = n * fact(n - 1);
+  end
+end
+
+function [lo, hi] = spread(v)
+  lo = min(v);
+  hi = max(v);
+end
+
+f = fact(10)
+[a, b] = spread([4 -2 9 0.5])
+x = linspace(-2, 2, 50);
+plot(x, x.^3 - x, "green")
+hold on
+plot(x, cos(x), "--")
+legend("cubic", "cos")

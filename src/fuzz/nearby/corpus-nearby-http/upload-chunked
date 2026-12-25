@@ -1,0 +1,13 @@
+#POST /api/localsend/v2/upload?sessionId=session&fileId=f1&token=token&size=11 HTTP/1.1
+Host: 127.0.0.1:53317
+User-Agent: test
+Transfer-Encoding: chunked
+
+5
+hello
+1
+ 
+5
+world
+0
+

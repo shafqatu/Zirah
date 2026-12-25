@@ -1,0 +1,4 @@
+'{"id":1767000000000,"type":"kdeconnect.battery","body":{"currentCharge":50}}
+{"type":"kdeconnect.battery","body":{"currentCharge":
+
+{"id":1767000000000,"type":"kdeconnect.telephony","body":{"event":"ringing"}}

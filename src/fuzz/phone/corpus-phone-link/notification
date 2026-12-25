@@ -1,0 +1,3 @@
+{"id":1767000000000,"type":"kdeconnect.notification","body":{"id":"0|com.example.chat|1|null|10001","appName":"Chat","title":"Sam","text":"Lunch?","ticker":"Sam: Lunch?","isClearable":true,"time":"1767000000000","silent":"false","requestReplyId":"abc-123","actions":["Reply","Mark read"]}}
+{"id":1767000000000,"type":"kdeconnect.notification","body":{"id":"1|com.example.mail|2|null|10002","appName":"Quiet app","ticker":"Mail: Hello"},"payloadSize":1200,"payloadTransferInfo":{"port":1740}}
+{"id":1767000000000,"type":"kdeconnect.notification","body":{"id":"0|com.example.chat|1|null|10001","isCancel":true}}

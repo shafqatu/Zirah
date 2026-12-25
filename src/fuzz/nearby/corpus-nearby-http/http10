@@ -1,0 +1,9 @@
+POST /api/localsend/v2/register HTTP/1.0
+Host: 127.0.0.1:53317
+User-Agent: test
+Content-Length: 214
+
+{"alias":"Test phone","version":"2.2","deviceModel":"Samsung","deviceType":"mobile","fingerprint":"A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90","port":53317,"protocol":"https","download":false}GET /api/localsend/v2/info HTTP/1.1
+Host: 127.0.0.1:53317
+User-Agent: test
+

@@ -1,0 +1,9 @@
+RPOST /api/localsend/v2/prepare-upload?pin=@P HTTP/1.1
+Host: 127.0.0.1:53317
+Content-Length: 433
+
+{"info":{"alias":"Test phone","version":"2.2","deviceModel":"Pixel","deviceType":"mobile","fingerprint":"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC","port":53317,"protocol":"https","download":false},"files":{"a1":{"id":"a1","fileName":"notes.txt","size":49,"fileType":"text/plain"},"b2":{"id":"b2","fileName":"Trip/day 1.jpg","size":1000,"fileType":"image/jpeg","metadata":{"modified":"2026-11-30T10:20:30Z"}}}}@NPOST /api/localsend/v2/upload?sessionId=@S&fileId=@I&token=@T HTTP/1.1
+Host: 127.0.0.1:53317
+Content-Length: 49
+
+hello world, these are the bytes of a small file

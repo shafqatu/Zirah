@@ -1,0 +1,4 @@
+{"id":1767000000000,"type":"kdeconnect.clipboard","body":{"content":"copied words"}}
+{"id":1767000000000,"type":"kdeconnect.clipboard.connect","body":{"content":"older words","timestamp":1767000000000}}
+{"id":1767000000000,"type":"kdeconnect.mpris","body":{"playerList":["Music","Podcasts"],"supportAlbumArtPayload":false}}
+{"id":1767000000000,"type":"kdeconnect.mpris","body":{"player":"Music","title":"A song","artist":"A band","album":"An album","isPlaying":true,"pos":1000,"length":200000,"canPause":true}}

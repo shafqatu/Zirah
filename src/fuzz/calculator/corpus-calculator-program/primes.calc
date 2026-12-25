@@ -1,0 +1,14 @@
+% Primes and their gaps
+n = 200;
+keep = true(1, n);
+keep(1) = false;
+for k = 2:floor(sqrt(n))
+  if keep(k)
+    keep(k*k:k:n) = false;
+  end
+end
+p = find(keep);
+g = diff(p);
+bar(p(2:end), g)
+title("Gaps")
+xlabel("prime")

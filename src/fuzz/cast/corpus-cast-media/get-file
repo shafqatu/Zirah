@@ -1,0 +1,5 @@
+ GET @F HTTP/1.1
+Host: 127.0.0.1
+User-Agent: Mozilla/5.0 (CrKey armv7l 1.56.500000) AppleWebKit/537.36
+Accept-Encoding: identity
+

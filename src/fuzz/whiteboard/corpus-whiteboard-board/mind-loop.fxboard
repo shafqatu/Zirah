@@ -1,0 +1,1 @@
+{"format":"zirah-board","version":1,"name":"Loop","elements":[{"id":1,"type":"ellipse","x":0,"y":0,"w":180,"h":70,"text":"Trip"},{"id":2,"type":"rect","x":260,"y":-80,"w":140,"h":44,"text":"Where","parent":5},{"id":5,"type":"rect","x":470,"y":-100,"w":160,"h":34,"text":"Coast","parent":2}]}

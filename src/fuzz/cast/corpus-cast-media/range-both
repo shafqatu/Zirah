@@ -1,0 +1,4 @@
+GET @F HTTP/1.1
+range: bytes=10-20
+Connection: keep-alive
+

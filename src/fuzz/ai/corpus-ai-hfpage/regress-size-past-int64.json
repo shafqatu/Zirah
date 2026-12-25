@@ -1,0 +1,1 @@
+{"id":"someone/Huge-GGUF","sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","siblings":[{"rfilename":"Huge-Q4_K_M.gguf","lfs":{"sha256":"4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c","size":1.5e30}},{"rfilename":"Huge-Q8_0.gguf","size":1e308},{"rfilename":"Huge-F16.gguf","size":9223372036854775807},{"rfilename":"Neg-F32.gguf","size":-1e300}]}

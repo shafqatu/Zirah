@@ -1,0 +1,3 @@
+{"id":1767000000000,"type":"kdeconnect.share.request","body":{"text":"some shared words"}}
+{"id":1767000000000,"type":"kdeconnect.share.request","body":{"url":"https://example.org/page?x=1"}}
+{"id":1767000000000,"type":"kdeconnect.share.request","body":{"filename":"../report.pdf"},"payloadSize":2048,"payloadTransferInfo":{"port":1742}}

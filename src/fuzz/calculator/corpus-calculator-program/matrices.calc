@@ -1,0 +1,13 @@
+A = [2 1 0; 1 3 1; 0 1 4];
+b = [1; 2; 3];
+x = A \ b
+r = A * x - b;
+ok = all(abs(r) < 1e-9)
+I = eye(3);
+B = inv(A) * A - I
+d = det(A)
+z = zeros(2, 3);
+z(2, :) = 1:3
+z(:, 2) = []
+m = reshape(1:12, 3, 4)'
+m(m > 6) = 0

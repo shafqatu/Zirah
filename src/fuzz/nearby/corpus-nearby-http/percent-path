@@ -1,0 +1,11 @@
+GET /api/localsend/v2/%69nfo?x=%zz&y HTTP/1.1
+Host: 127.0.0.1:53317
+User-Agent: test
+
+POST /api/localsend/v2/register HTTP/1.1
+Host: 127.0.0.1:53317
+User-Agent: test
+Connection: keep-alive
+Content-Length: 1
+
+{

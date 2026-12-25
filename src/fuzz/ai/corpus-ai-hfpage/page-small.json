@@ -1,0 +1,1 @@
+{"id":"someone/Other-GGUF","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gated":"auto","siblings":[{"rfilename":"Other-F16.gguf","lfs":{"sha256":"2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e","size":1.5e10}},{"rfilename":"Other-q2_k.gguf","size":-5},{"rfilename":"x.gguf","lfs":{"size":"12"}}]}

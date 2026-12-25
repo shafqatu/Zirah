@@ -1,0 +1,10 @@
+POST /api/localsend/v2/upload?size=4 HTTP/1.1
+Host: 127.0.0.1:53317
+User-Agent: test
+Transfer-Encoding: chunked
+
+4;name=value
+abcd
+0
+X-Trailer: 1
+

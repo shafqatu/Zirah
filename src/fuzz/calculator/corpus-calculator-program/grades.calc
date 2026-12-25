@@ -1,0 +1,9 @@
+% Made-up marks for a small class
+marks = [72 85 91; 64 58 77; 88 93 79];
+avg = mean(marks, 2)
+best = max(marks(:))
+[s, i] = sort(avg, "descend");
+for k = 1:numel(i)
+  printf("%d: %.1f\n", i(k), s(k));
+end
+passed = sum(marks >= 60, 2)'

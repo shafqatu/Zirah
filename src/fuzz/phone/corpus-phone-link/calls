@@ -1,0 +1,3 @@
+{"id":1767000000000,"type":"kdeconnect.telephony","body":{"event":"ringing","phoneNumber":"+15550100","contactName":"Sam Example"}}
+{"id":1767000000000,"type":"kdeconnect.telephony","body":{"event":"talking","phoneNumber":"+15550100"}}
+{"id":1767000000000,"type":"kdeconnect.telephony","body":{"event":"missedCall","phoneNumber":"555 0199"}}

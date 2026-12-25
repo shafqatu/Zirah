@@ -1,0 +1,23 @@
+n = 0;
+total = 0;
+while total < 1000
+  n = n + 1;
+  total = total + n^2;
+end
+disp(n)
+switch mod(n, 3)
+  case 0
+    disp("three")
+  case {1, 2}
+    disp("not three")
+  otherwise
+    disp("?")
+end
+v = [];
+for k = 10:-2:1
+  if k == 4, continue; end
+  v(end+1) = k;
+end
+v
+s = num2str(pi, 8)
+t = ["ab", "cd"]

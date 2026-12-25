@@ -1,0 +1,2 @@
+{"id":1767000000000,"type":"kdeconnect.battery","body":{"currentCharge":81,"isCharging":true,"thresholdEvent":0}}
+{"id":1767000000000,"type":"kdeconnect.connectivity_report","body":{"signalStrengths":{"6":{"networkType":"LTE","signalStrength":3},"7":{"networkType":"5G","signalStrength":9}}}}

@@ -1,0 +1,7 @@
+ÉPOST /api/localsend/v2/prepare-upload?pin=123456&hold HTTP/1.1
+Host: 127.0.0.1:53317
+User-Agent: test
+Expect: 100-continue
+Content-Length: 559
+
+{"info":{"alias":"Test phone","version":"2.2","deviceModel":"Samsung","deviceType":"mobile","fingerprint":"A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90","port":53317,"protocol":"https","download":false},"files":{"f1":{"id":"f1","fileName":"Trip/day 1.jpg","size":123456,"fileType":"image/jpeg","sha256":"abababababababababababababababababababababababababababababababab","metadata":{"modified":"2026-11-30T10:20:30Z"}},"f2":{"id":"f2","fileName":"3ccce05c-5683-4b8a-9a9e-1d2c3b4a5f6e.mov","size":1000000000.0,"fileType":"video/quicktime"}}}

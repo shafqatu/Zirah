@@ -1,0 +1,18 @@
+GET /api/localsend/v2/info HTTP/1.1
+Host: 127.0.0.1:53317
+User-Agent: test
+
+GET /api/localsend/v2/prepare-download HTTP/1.1
+Host: 127.0.0.1:53317
+User-Agent: test
+
+GET /index.html HTTP/1.1
+Host: 127.0.0.1:53317
+User-Agent: test
+
+POST /api/localsend/v2/cancel?sessionId=session HTTP/1.1
+Host: 127.0.0.1:53317
+User-Agent: test
+Connection: close
+Content-Length: 0
+
