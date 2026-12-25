@@ -1,5 +1,7 @@
 qt_add_executable(zirah-shell
     main.cpp
+    # The text caret rests 10 s after the last key or click (src/common/caretrest.h)
+    ${CMAKE_SOURCE_DIR}/common/caretrest.cpp ${CMAKE_SOURCE_DIR}/common/caretrest.h
     shell.cpp shell.h
     barlayout.cpp barlayout.h
     # Plugins' items and tiles, drawn from the widget host's data (src/widgets/CONTRACT.md)

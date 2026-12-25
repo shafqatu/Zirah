@@ -1,4 +1,5 @@
 #include "zirahapp.h"
+#include "caretrest.h"
 #include "commandbridge.h"
 #include "helpmark.h"
 #include "passwordboxes.h"
@@ -58,6 +59,8 @@ void prepareRendering()
     // less memory"). Before the application object: no other thread yet.
     mallopt(M_ARENA_MAX, 2);
 }
+// Every app's text carets rest 10 s after the last key or click (caretrest.h)
+Q_COREAPP_STARTUP_FUNCTION(restCaretsSoon)
 
 Appearance::Appearance(QObject *parent) : QObject(parent)
 {
