@@ -57,7 +57,7 @@ class TestPower : public QObject
     void init()
     {
         qputenv("ZIRAH_POWER_TEST_ROOT", m_dir.path().toUtf8());
-        for (const char *d : {"/sys", "/var", "/run"}) QDir(at(d)).removeRecursively();
+        for (const char *d : {"/sys", "/var", "/run", "/proc", "/drivers"}) QDir(at(d)).removeRecursively();
         QDir().mkpath(at("/var/lib"));
         QDir().mkpath(at("/run"));
         for (const char *cpu : {"policy0", "policy4"}) {
@@ -217,6 +217,143 @@ class TestPower : public QObject
         battery(70, true);
         helper({"apply"});
         QVERIFY(!QFile::exists(at("/run/zirah/store-waits-for-power")));
+    }
+
+    // Deeper saving: on battery what can sleep does, and on the charger all of
+    // it is as it was; switched off, nothing is changed
+    void deeperSaving()
+    {
+        put("/sys/module/pcie_aspm/parameters/policy", "[default] performance powersave powersupersave");
+        const QString wifi = "/sys/bus/pci/devices/0000:01:00.0", nv = "/sys/bus/pci/devices/0000:02:00.0", usbc = "/sys/bus/pci/devices/0000:00:14.0";
+        put(wifi + "/vendor", "0x8086");
+        put(wifi + "/power/control", "on");
+        put(nv + "/vendor", "0x10de");
+        put(nv + "/power/control", "on");
+        put(usbc + "/vendor", "0x8086");
+        put(usbc + "/power/control", "on");
+        QDir().mkpath(at("/drivers/xhci_hcd"));
+        QVERIFY(QFile::link(at("/drivers/xhci_hcd"), at(usbc + "/driver")));
+        // The camera inside, a mouse in a socket, a keyboard inside
+        const QString cam = "/sys/bus/usb/devices/1-5", mouse = "/sys/bus/usb/devices/1-2", keys = "/sys/bus/usb/devices/1-7";
+        put(cam + "/port/connect_type", "hardwired");
+        put(cam + "/power/control", "on");
+        put(cam + "/1-5:1.0/bInterfaceClass", "0e");
+        put(mouse + "/port/connect_type", "hotplug");
+        put(mouse + "/power/control", "on");
+        put(keys + "/port/connect_type", "hardwired");
+        put(keys + "/power/control", "on");
+        put(keys + "/1-7:1.0/bInterfaceClass", "03");
+        put("/proc/sys/kernel/nmi_watchdog", "1");
+        put("/proc/sys/vm/dirty_writeback_centisecs", "500");
+        put("/sys/devices/system/cpu/intel_pstate/no_turbo", "0");
+
+        battery(80, false);
+        QCOMPARE(helper({"apply"}), 0);
+        QCOMPARE(get("/sys/module/pcie_aspm/parameters/policy"), "powersupersave");
+        QCOMPARE(get(wifi + "/power/control"), "auto");
+        QCOMPARE(get(nv + "/power/control"), "on");          // the NVIDIA card's own rule
+        QCOMPARE(get(usbc + "/power/control"), "on");        // a driver left alone
+        QCOMPARE(get(cam + "/power/control"), "auto");
+        QCOMPARE(get(mouse + "/power/control"), "on");
+        QCOMPARE(get(keys + "/power/control"), "on");
+        QCOMPARE(get("/proc/sys/kernel/nmi_watchdog"), "0");
+        QCOMPARE(get("/proc/sys/vm/dirty_writeback_centisecs"), "1500");
+        QCOMPARE(get("/sys/devices/system/cpu/intel_pstate/no_turbo"), "0");   // boost stops in Power saver only
+        QCOMPARE(helper({"on-battery", "saver-now"}), 0);
+        QCOMPARE(get("/sys/devices/system/cpu/intel_pstate/no_turbo"), "1");
+
+        battery(80, true);
+        QCOMPARE(helper({"apply"}), 0);
+        QCOMPARE(get("/sys/module/pcie_aspm/parameters/policy"), "default");
+        QCOMPARE(get(wifi + "/power/control"), "on");
+        QCOMPARE(get(cam + "/power/control"), "on");
+        QCOMPARE(get("/proc/sys/kernel/nmi_watchdog"), "1");
+        QCOMPARE(get("/proc/sys/vm/dirty_writeback_centisecs"), "500");
+        QCOMPARE(get("/sys/devices/system/cpu/intel_pstate/no_turbo"), "0");
+        QVERIFY(!QFile::exists(at("/run/zirah/power-deep")));
+
+        // A device a rule of its own put to sleep is left so on the charger
+        put(wifi + "/power/control", "auto");
+        battery(80, false);
+        helper({"apply"});
+        battery(80, true);
+        helper({"apply"});
+        QCOMPARE(get(wifi + "/power/control"), "auto");
+        put(wifi + "/power/control", "on");
+
+        // Switched off: on battery nothing changes; on again: at once
+        QCOMPARE(helper({"on-battery", "deep", "off"}), 0);
+        battery(80, false);
+        QCOMPARE(helper({"apply"}), 0);
+        QCOMPARE(get(wifi + "/power/control"), "on");
+        QCOMPARE(get("/proc/sys/kernel/nmi_watchdog"), "1");
+        QCOMPARE(helper({"on-battery", "deep", "on"}), 0);
+        QCOMPARE(get(wifi + "/power/control"), "auto");
+        QCOMPARE(helper({"on-battery", "deep", "off"}), 0);
+        QCOMPARE(get(wifi + "/power/control"), "on");
+        QCOMPARE(get("/proc/sys/kernel/nmi_watchdog"), "1");
+    }
+
+    // Power saver's graphics chip (option 15): Intel's top clock down to its
+    // efficient one, AMD's power-saving profile; not while the AI is on the chip
+    void graphicsCap()
+    {
+        put("/sys/class/drm/card0/gt_RP1_freq_mhz", "1000");
+        put("/sys/class/drm/card0/gt_max_freq_mhz", "1150");
+        put("/sys/class/drm/card0-eDP-1/status", "connected");                 // a screen, not a card
+        put("/sys/class/drm/card1/device/tile0/gt0/freq0/rpe_freq", "1400");
+        put("/sys/class/drm/card1/device/tile0/gt0/freq0/max_freq", "2050");
+        // (as the kernel shows it: RDNA's table, the profile in use starred)
+        const auto amdTable = [this](int inUse) {
+            const auto star = [inUse](int i) { return i == inUse ? "*" : " "; };
+            put("/sys/class/drm/card2/device/pp_power_profile_mode",
+                QByteArray("PROFILE_INDEX(NAME) CLOCK_TYPE(NAME) FPS MinActiveFreqType MinActiveFreq\n")
+                + " 0 BOOTUP_DEFAULT" + star(0) + ":\n"
+                + "                    0(       GFXCLK)       0       5       1       0\n"
+                + " 1 3D_FULL_SCREEN" + star(1) + ":\n"
+                + "                    0(       GFXCLK)       1       5       1       0\n"
+                + " 2   POWER_SAVING" + star(2) + ":\n"
+                + "                    0(       GFXCLK)       0       5       1       0\n"
+                + " 3          VIDEO" + star(3) + ":\n"
+                + " 6         CUSTOM" + star(6) + ":");
+        };
+        amdTable(0);
+        put("/sys/class/drm/card3/gt_RP1_freq_mhz", "900");                    // set lower by hand: left alone
+        put("/sys/class/drm/card3/gt_max_freq_mhz", "700");
+        const QString amd = "/sys/class/drm/card2/device/pp_power_profile_mode", xe = "/sys/class/drm/card1/device/tile0/gt0/freq0/max_freq";
+
+        battery(80, false);
+        QCOMPARE(helper({"apply"}), 0);
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1150");          // Balanced: as it was
+        QCOMPARE(helper({"on-battery", "saver-now"}), 0);
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1000");
+        QCOMPARE(get(xe), "1400");
+        QCOMPARE(get(amd), "2");
+        amdTable(2);
+        QCOMPARE(get("/sys/class/drm/card3/gt_max_freq_mhz"), "700");
+        QCOMPARE(helper({"on-battery", "refresh"}), 0);                         // (nothing more to change)
+        QCOMPARE(get(amd).left(19), "PROFILE_INDEX(NAME)");
+
+        // The AI starts on the chip: the cap steps aside; it stops: back
+        put("/run/zirah/test-ai-on-graphics", "");
+        QCOMPARE(helper({"graphics"}), 0);
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1150");
+        QCOMPARE(get(xe), "2050");
+        QCOMPARE(get(amd), "0");
+        amdTable(0);
+        QFile::remove(at("/run/zirah/test-ai-on-graphics"));
+        QCOMPARE(helper({"graphics"}), 0);
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1000");
+        QCOMPARE(get(amd), "2");
+        amdTable(2);
+
+        // Plugged in: all as it was
+        battery(80, true);
+        QCOMPARE(helper({"apply"}), 0);
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1150");
+        QCOMPARE(get(xe), "2050");
+        QCOMPARE(get(amd), "0");
+        QVERIFY(!QFile::exists(at("/run/zirah/power-deep")));
     }
 };
 

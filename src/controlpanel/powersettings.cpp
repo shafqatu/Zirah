@@ -128,11 +128,13 @@ void PowerSettings::readModes()
     m_modeBattery.clear();
     m_saverAt = 20;
     m_backgroundWaits = true;
+    m_deepSaving = true;
     for (const QString &line : readText(kState).split(u'\n')) {
         if (line.startsWith(QLatin1String("mode="))) m_mode = line.mid(5).trimmed();
         if (line.startsWith(QLatin1String("mode-battery="))) m_modeBattery = line.mid(13).trimmed();
         if (line.startsWith(QLatin1String("saver-at="))) m_saverAt = line.mid(9).trimmed().toInt();
         if (line.startsWith(QLatin1String("background="))) m_backgroundWaits = line.mid(11).trimmed() != QLatin1String("go");
+        if (line.startsWith(QLatin1String("deep="))) m_deepSaving = line.mid(5).trimmed() != QLatin1String("off");
     }
     // As the helper takes it when nobody chose one (power-helper.cpp, batteryMode)
     if (m_modeBattery.isEmpty()) m_modeBattery = m_mode == QLatin1String("power-saver") ? m_mode : QStringLiteral("balanced");
@@ -217,6 +219,12 @@ void PowerSettings::setBackgroundWaits(bool on)
 {
     if (on == m_backgroundWaits) return;
     helper({QStringLiteral("on-battery"), QStringLiteral("background"), on ? QStringLiteral("wait") : QStringLiteral("go")});
+}
+
+void PowerSettings::setDeepSaving(bool on)
+{
+    if (on == m_deepSaving) return;
+    helper({QStringLiteral("on-battery"), QStringLiteral("deep"), on ? QStringLiteral("on") : QStringLiteral("off")});
 }
 
 void PowerSettings::setChargeLimit(bool on) { helper({QStringLiteral("charge-limit"), on ? QStringLiteral("on") : QStringLiteral("off")}); }

@@ -31,6 +31,8 @@ class PowerSettings : public QObject
     Q_PROPERTY(int saverAt READ saverAt NOTIFY changed)
     // Backups and Store updates wait for the charger
     Q_PROPERTY(bool backgroundWaits READ backgroundWaits NOTIFY changed)
+    // On battery what can sleep does (zirah-power-helper's "deep"; on unless switched off)
+    Q_PROPERTY(bool deepSaving READ deepSaving NOTIFY changed)
     Q_PROPERTY(int brightness READ brightness NOTIFY changed)         // percent, -1 when the screen has none to set
     Q_PROPERTY(bool hasLid READ hasLid CONSTANT)
     Q_PROPERTY(QString lid READ lid NOTIFY changed)                   // sleep | lock | nothing
@@ -54,6 +56,7 @@ public:
     QString modeWhy() const { return m_modeWhy; }
     int saverAt() const { return m_saverAt; }
     bool backgroundWaits() const { return m_backgroundWaits; }
+    bool deepSaving() const { return m_deepSaving; }
     int brightness() const { return m_brightness; }
     bool hasLid() const { return m_hasLid; }
     QString lid() const { return m_lid; }
@@ -69,6 +72,7 @@ public:
     Q_INVOKABLE void setModeBattery(const QString &mode);
     Q_INVOKABLE void setSaverAt(int percent);
     Q_INVOKABLE void setBackgroundWaits(bool on);
+    Q_INVOKABLE void setDeepSaving(bool on);
     Q_INVOKABLE void setChargeLimit(bool on);
     Q_INVOKABLE void setLid(const QString &what);
     Q_INVOKABLE void setPowerButton(const QString &what);
@@ -92,6 +96,7 @@ private:
     QString m_modeBattery, m_modeNow, m_modeWhy;
     int m_saverAt = 20, m_brightness = -1;
     bool m_backgroundWaits = true;
+    bool m_deepSaving = true;
     QString m_mode, m_lid = QStringLiteral("sleep"), m_powerButton = QStringLiteral("menu"), m_error;
     QJsonObject m_idle;
     bool m_hasLid = false, m_busy = false;
