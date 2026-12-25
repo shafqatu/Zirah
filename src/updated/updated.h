@@ -183,6 +183,14 @@ private:
     void readNotify();
     void finishDownload(int code, const QString &err);
     void maybeAutoDownload();
+    // On battery an automatic download waits for the charger (docs/design.md,
+    // "Less power and less memory", option 14): not a security fix, and for
+    // 3 days at most. "Download now" never waits
+    bool waitForPower(const QString &version);
+    bool securityFix(const QString &version) const;
+    // The automatic work at the back of the queue: this thread's priority for
+    // the processor and the disk, which what it starts meanwhile inherits
+    void gentle(bool on);
     void retryDownload(const QString &version);
     // What went wrong in a systemd-sysupdate run, from its log (updated.cpp)
     static QString downloadTrouble(const QString &log);
@@ -295,6 +303,8 @@ private:
     QTimer m_retry;               // a download that broke off starts again
     QString m_retryVersion;
     int m_retries = 0;            // in a row, for m_retryVersion
+    bool m_powerWait = false;     // an automatic download waits for the charger (waitForPower)
+    bool m_gentle = false;        // the work now is automatic: low priority (gentle)
     QHash<QString, QString> m_verifiedUki;   // version → its start file's SHA-256, from the doubly signed list
     QStringList m_refused;        // versions whose download was refused (signatures); not downloaded again by itself
     QList<AddonJob> m_addonJobs;

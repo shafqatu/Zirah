@@ -24,7 +24,12 @@
 #include <algorithm>
 #include <memory>
 
+#include "powerstate.h"
+
+#include <linux/ioprio.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
+#include <sys/syscall.h>
 #include <sys/un.h>
 #include <unistd.h>
 
@@ -221,6 +226,11 @@ bool Updates::start()
     connect(meteredWatch, &QTimer::timeout, this, [this, meteredWatch] {
         // (quick only while something downloads)
         if (const int every = m_phase == QLatin1String("downloading") ? 15 * 1000 : 60 * 1000; every != meteredWatch->interval()) meteredWatch->setInterval(every);
+        // Waiting for the charger: looked at again (plugged in, its security
+        // mark arrived, or 3 days have gone); the automatic work done, back
+        // to the usual priority
+        if (m_powerWait) maybeAutoDownload();
+        if (m_gentle && m_phase == QLatin1String("idle")) gentle(false);
         static QString was = metered();
         const QString m = metered();
         if (m == was) return;
@@ -556,6 +566,8 @@ QString Updates::Status()
         {"UserSkipped", QJsonArray::fromStringList(userSkipped())},
         {"WaitOnMetered", waitOnMetered()},
         {"Metered", metered()},
+        // (an automatic download waits for the charger: waitForPower)
+        {"WaitsForPower", m_powerWait},
         // (the network's name, for "You're on …, which counts data")
         {"NetworkName", [] {
              QFile f(QStringLiteral("/run/zirah-net/network.json"));
@@ -852,6 +864,9 @@ QString Updates::downloadTrouble(const QString &log)
 void Updates::Download()
 {
     authorize(QStringLiteral("org.zirah.updates.download"), [this] {
+        // Asked for: at once, on battery too, and at the usual priority
+        gentle(false);
+        if (m_powerWait) { m_powerWait = false; emit Changed(); }
         const QString v = available();
         if (m_phase == QLatin1String("downloading")) return QString();
         if (v.isEmpty()) return QStringLiteral("There's no newer version to download.");
@@ -890,7 +905,52 @@ void Updates::maybeAutoDownload()
     // (an add-on download first; this comes after it)
     if (addonBusy()) return;
     if (waitOnMetered() && metered() == QLatin1String("yes")) return;
+    if (waitForPower(v)) return;
+    gentle(true);
     startDownload(v);
+}
+
+bool Updates::securityFix(const QString &version) const
+{
+    return m_state.value(QLatin1String("info")).toObject().value(version).toObject().value(QLatin1String("security")).toBool();
+}
+
+bool Updates::waitForPower(const QString &version)
+{
+    const bool was = m_powerWait;
+    QJsonObject since = m_state.value(QLatin1String("powerWaitSince")).toObject();
+    m_powerWait = false;
+    if (zirah::power::read().onBattery && !securityFix(version)) {
+        if (!since.contains(version)) {
+            // (one version at a time: an older one's wait is forgotten)
+            since = QJsonObject{{version, double(now())}};
+            m_state[QStringLiteral("powerWaitSince")] = since;
+            save();
+        }
+        m_powerWait = now() - qint64(since.value(version).toDouble()) < 3 * 24 * 3600;
+        if (!m_powerWait) qInfo("zirah-updated: %s waited 3 days for the charger; downloading on battery", qPrintable(version));
+    }
+    if (m_powerWait != was) emit Changed();
+    return m_powerWait;
+}
+
+void Updates::gentle(bool on)
+{
+    if (m_gentle == on) return;
+    m_gentle = on;
+    // Linux keeps these per thread: every thread there is now (Qt's network
+    // thread lives on from the first download), and what they start later
+    // (checksums, systemd-sysupdate) takes them on
+    const int nice = on ? 10 : 0;
+    const int io = on ? IOPRIO_PRIO_VALUE(IOPRIO_CLASS_IDLE, 0) : IOPRIO_PRIO_VALUE(IOPRIO_CLASS_NONE, 0);
+    const QStringList tasks = QDir(QStringLiteral("/proc/self/task")).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QString &t : tasks) {
+        bool ok = false;
+        const int tid = t.toInt(&ok);
+        if (!ok) continue;
+        setpriority(PRIO_PROCESS, id_t(tid), nice);
+        syscall(SYS_ioprio_set, IOPRIO_WHO_PROCESS, tid, io);
+    }
 }
 
 void Updates::startDownload(const QString &version)
@@ -900,6 +960,7 @@ void Updates::startDownload(const QString &version)
     m_downloading = version;
     m_progress = 0;
     m_error.clear();
+    m_powerWait = false;
     m_pausing = false;
     m_procErr.clear();
     emit Changed();
