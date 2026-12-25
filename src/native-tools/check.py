@@ -130,7 +130,7 @@ int main(int argc, char **argv)
 def fail(message):
     print(f"native tools: {message}", file=sys.stderr)
     print("native tools: (an image can still be built with all of it emulated, which takes hours:"
-          " --environment=ZIRAH_NATIVE_TOOLS=0)", file=sys.stderr)
+          " ZIRAH_X86_EMULATED=1 scripts/build.sh …)", file=sys.stderr)
     sys.exit(1)
 
 

@@ -18,7 +18,8 @@
 # than the one built for x86-64, from the same preprocessed text.
 # src/native-tools/check.py checks all of that here and after the build.
 #
-# --environment=ZIRAH_NATIVE_TOOLS=0 builds the old way, all emulated.
+# --environment=ZIRAH_NATIVE_TOOLS=0 (ZIRAH_X86_EMULATED=1 scripts/build.sh …)
+# builds the old way, all emulated.
 set -eu
 
 [ "$ARCHITECTURE" = x86-64 ] && [ "$(uname -m)" = aarch64 ] || exit 0
@@ -35,7 +36,7 @@ LIBEXEC=/usr/libexec/gcc/$T/$G          # the image's compiler (x86-64)
 
 fail() {
     echo "mkosi.build: $*" >&2
-    echo "mkosi.build: (an image can still be built with all of it emulated, which takes hours: --environment=ZIRAH_NATIVE_TOOLS=0)" >&2
+    echo "mkosi.build: (an image can still be built with all of it emulated, which takes hours: ZIRAH_X86_EMULATED=1 scripts/build.sh …)" >&2
     exit 1
 }
 

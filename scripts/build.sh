@@ -20,6 +20,10 @@
 # ZIRAH_BUILD_FORCE=1 builds even when nothing changed.
 # ZIRAH_ADDONS="nvidia test" (sealed builds): also builds those system
 # add-ons for the new version (scripts/build-addon.sh), into its update set.
+# ZIRAH_X86_EMULATED=1 (x86-64 builds): Zirah's x86-64 code is compiled the
+# old way, by the image's own compiler under emulation (hours longer), not by
+# the build VM's own cross compiler (docs/design.md, "x86-64 compiled
+# natively"). The way back for a release, without changing any code.
 #
 # Release builds (docs/design.md, "Release builds, keys and publishing"):
 #   ZIRAH_UPDATE_URL=https://updates.example.org/zirah/ \
@@ -96,6 +100,15 @@ if [ -n "$VERSION" ]; then
   [ "$SEALED" = yes ] || { echo "A version is only for sealed builds" >&2; exit 1; }
   [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "Version: digits and dots, like 0.1.1" >&2; exit 1; }
   VERSION_ARG="--image-version=$VERSION"
+fi
+X86_COMPILE=
+if [ "$ARCH" = x86-64 ]; then
+  if [ "${ZIRAH_X86_EMULATED:-0}" = 1 ]; then
+    VERSION_ARG="$VERSION_ARG --environment=ZIRAH_NATIVE_TOOLS=0"
+    X86_COMPILE="emulated, by the image's own compiler (ZIRAH_X86_EMULATED=1)"
+  else
+    X86_COMPILE="natively, by the build VM's cross compiler of the same GCC and binutils (mkosi/mkosi.build)"
+  fi
 fi
 if [ "${ZIRAH_TEST_BROKEN_DESKTOP:-0}" = 1 ]; then
   [ "$SEALED" = yes ] || { echo "ZIRAH_TEST_BROKEN_DESKTOP is only for sealed builds" >&2; exit 1; }
@@ -633,6 +646,7 @@ if [ -z "$(cd "$ROOT" && git status --porcelain 2>/dev/null | head -n 1)" ]; the
     echo "kind: development"
   fi
   echo "source: commit $git_state, uncommitted changes: $git_dirty"
+  [ -z "$X86_COMPILE" ] || echo "x86-64 code compiled: $X86_COMPILE"
 } >> "$ROOT/out/$OUTT/BUILD-INFO"
 if [ "$RELEASE" != no ]; then
   # The same for scripts/publish.sh, with the update set
