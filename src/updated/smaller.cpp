@@ -832,8 +832,8 @@ void Updates::fetchAddonWhole(const QString &image)
             addonJobDone(job, 1, addonTroubleWords(result, stage), false);
             return;
         }
-        qInfo("zirah-updated: add-on %s for %s: %lld KB downloaded in %d tries", qPrintable(job.name), qPrintable(job.version), fetch->fetched() >> 10,
-              fetch->tries());
+        qInfo("zirah-updated: add-on %s for %s: %lld KB downloaded in %d %s", qPrintable(job.name), qPrintable(job.version), fetch->fetched() >> 10,
+              fetch->tries(), fetch->tries() == 1 ? "try" : "tries");
         installStagedAddon(stage);
     });
     fetch->start();
