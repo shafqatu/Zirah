@@ -1,8 +1,11 @@
 # Zirah for Mac: builds the app (mac/scripts/build.sh --zip) on an Apple
 # silicon runner and uploads Zirah-for-Mac-<version>.zip as an artifact of
-# the run; pushing a tag mac-v<version> also makes a draft GitHub release
-# with it. For an image release, scripts/publish.sh usb-maker FOLDER takes
-# the zip along with USB Maker's builds.
+# the run. The version comes from a tag mac-v<version> (0.9.0 otherwise), so
+# a release's zip is built by pushing its tag. Its releases (mac-v<version>,
+# from 0.9.9) are made from that artifact by scripts/publish.sh mac ZIP
+# COMMIT, signed with Zirah's release keys, and published with
+# --latest=false; nothing here makes one, so no unsigned list is put beside
+# them (docs/design.md, "USB Maker and Zirah for Mac: releases of their own").
 name: Zirah for Mac
 
 on:
@@ -67,25 +70,3 @@ jobs:
           name: zirah-for-mac
           path: mac/dist/Zirah-for-Mac-*.zip
           if-no-files-found: error
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/mac-v')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Checksums
-        run: cd dist && sha256sum * > SHA256SUMS
-      - uses: softprops/action-gh-release@v3
-        with:
-          draft: true
-          # Never "latest": that is always the Zirah image release, whose
-          # SHA256SUMS USB Maker and Zirah for Mac read.
-          make_latest: false
-          name: Zirah for Mac ${{ github.ref_name }}
-          files: dist/*

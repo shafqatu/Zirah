@@ -137,15 +137,30 @@ ZIRAH_UPDATE_URL='https://github.com/shafqatu/Zirah/releases/download/{arch}-{ch
 ZIRAH_PROJECT_URL=https://github.com/shafqatu/Zirah \
 ZIRAH_BUILD_BY=release scripts/build.sh x86-64 sealed,hardware 0.9.0 --release
 scripts/publish.sh add x86-64-sealed-hardware 0.9.0 beta        # the update (a finished one: stable, then beta too)
-run=$(gh run list --repo shafqatu/Zirah --workflow 'USB Maker' --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
-gh run download "$run" --repo shafqatu/Zirah --pattern 'zirah-usb-maker-*' --dir out/usb-maker-builds
-scripts/publish.sh usb-maker out/usb-maker-builds                  # USB Maker for every computer
-scripts/publish.sh image x86-64-sealed-hardware 0.9.0              # the stick image, with USB Maker
+scripts/publish.sh image x86-64-sealed-hardware 0.9.0              # the stick image; says if USB Maker or Zirah for Mac is due
 scripts/release-keys.sh unmount
 scripts/publish.sh how github     # the gh commands that upload it; prints only
 ```
 
-A release is built from a commit (no uncommitted changes), pushed to GitHub first: the release `v0.9.0` points at it, so its source is the "Source code" download beside the images. The two `gh run` lines take USB Maker's builds from the USB Maker workflow's latest good run on main (GitHub Actions keeps them 90 days).
+A release is built from a commit (no uncommitted changes), pushed to GitHub first: the release `v0.9.0` points at it, so its source is the "Source code" download beside the images. The image release holds only Zirah's own files (from 0.9.9).
+
+USB Maker and Zirah for Mac have releases of their own (`usb-maker-v<version>`, `mac-v<version>`), made only when their own code has changed; `publish.sh image` says when one is due. They are never marked latest: USB Maker and Zirah for Mac find Zirah through the latest release, which must always be a Zirah image release. With the key image mounted:
+
+```bash
+git fetch zirah --tags                                             # the tools' releases so far
+# USB Maker (raise its version in usb-maker/ first): the builds of the workflow's run for that commit
+run=$(gh run list --repo shafqatu/Zirah --workflow 'USB Maker' --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run download "$run" --repo shafqatu/Zirah --pattern 'zirah-usb-maker-*' --dir out/usb-maker-builds
+scripts/publish.sh usb-maker out/usb-maker-builds "$(gh run view "$run" --repo shafqatu/Zirah --json headSha --jq .headSha)"
+# Zirah for Mac: its version comes from its tag, so pushing the tag builds it
+git push zirah COMMIT:refs/tags/mac-v0.9.9
+run=$(gh run list --repo shafqatu/Zirah --workflow 'Zirah for Mac' --branch mac-v0.9.9 --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run download "$run" --repo shafqatu/Zirah --pattern 'zirah-for-mac' --dir out/mac-builds
+scripts/publish.sh mac out/mac-builds COMMIT
+scripts/publish.sh how github     # their gh commands come first: the image release's notes link to them
+```
+
+GitHub Actions keeps a run's builds 90 days. A tool's release is never taken down; the two-releases rule is for Zirah's image releases only.
 
 The release build has no development account or wording, keeps the keys in the build VM's memory only while it runs, checks its own result, and refuses the development keys or an address that isn't https. `out/publish/` is the signed folder for any static web host: `scripts/publish.sh how` says how to upload it (nothing uploads it for you), and `ZIRAH_UPDATE_URL` is where it will be. `--release-test` and `scripts/publish.sh --test` do the same with a TEST RELEASE key image (`scripts/release-keys.sh --test create`) and a local address, for trying it in QEMU. Details: docs/design.md, "Release builds, keys and publishing".
 

@@ -28,10 +28,13 @@ it already lives in the repository, so nothing is kept twice:
     finished but isn't public yet: no other page links to it, and the
     published site is built without it;
   - the newest published Zirah release, read from GitHub's API: its
-    images (zirah_VERSION_ARCH.json, .raw.zst or its parts), USB Maker's
-    builds and the signed checksums. Drafts and pre-releases are never
-    shown. --offline leaves it out (the page then says no release is out
-    yet); --releases FILE reads the API's answer from a file instead.
+    images (zirah_VERSION_ARCH.json, .raw.zst or its parts) and the signed
+    checksums; and USB Maker's builds and Zirah for Mac's zip from their
+    own newest releases (usb-maker-v…, mac-v…, from 0.9.9), or from the
+    newest image release that still carries them (0.9.8 and older did).
+    Drafts and pre-releases are never shown. --offline leaves it out (the
+    page then says no release is out yet); --releases FILE reads the API's
+    answer from a file instead.
 
 The output goes to out/site/ by default. To look at it:
     python3 -m http.server -d out/site 8000
@@ -72,6 +75,9 @@ FONT_LICENCES = [f"{FONTS}/Inter-copyright.txt", f"{FONTS}/PixelifySans-OFL.txt"
 USB_MAKER = re.compile(r"^Zirah-USB-Maker-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$")
 MAC = re.compile(r"^Zirah-for-Mac-([0-9][0-9.]*)\.zip$")
 IMAGE_JSON = re.compile(r"^zirah_([0-9][0-9.]*)_(x86-64|arm64)\.json$")
+# The tools' own releases (scripts/publish.sh usb-maker, mac), never "latest"
+USB_MAKER_TAG = re.compile(r"^usb-maker-v([0-9]+(?:\.[0-9]+)*)$")
+MAC_TAG = re.compile(r"^mac-v([0-9]+(?:\.[0-9]+)*)$")
 
 
 def die(msg):
@@ -198,20 +204,62 @@ def get(url, token=None, as_json=True):
     return json.loads(body) if as_json else body
 
 
-def release(repo, listing, token):
-    """The newest published, finished-or-beta release that carries images,
-    in the shape site.js reads; None when there's none."""
+def shown(r):
+    """A release people may see: published, not a draft or pre-release."""
+    return not (r.get("draft") or r.get("prerelease")) and r.get("published_at")
+
+
+def uploaded(r):
+    return {a["name"]: a for a in r.get("assets", []) if a.get("state", "uploaded") == "uploaded"}
+
+
+def has_images(r):
+    return any(IMAGE_JSON.match(a.get("name", "")) for a in r.get("assets", []))
+
+
+def tool(listing, files_re, tag_re):
+    """A tool's newest builds: USB Maker's or Zirah for Mac's, from its own
+    releases (tag usb-maker-v<version>, mac-v<version>, from 0.9.9) or the
+    image releases that carried it (0.9.8 and older). The highest version
+    wins; at the same version its own release does. Returns (version, the
+    release, {name: asset} of that version's files), or None."""
     best = None
     for r in listing:
-        if r.get("draft") or r.get("prerelease") or not r.get("published_at"):
+        if not shown(r):
             continue
-        if not any(IMAGE_JSON.match(a.get("name", "")) for a in r.get("assets", [])):
+        m = tag_re.match(r.get("tag_name", ""))
+        if not m and not has_images(r):
+            continue  # the update channels' releases, another tool's
+        files = {}
+        for n, a in uploaded(r).items():
+            f = files_re.match(n)
+            if f and (not m or f.group(1) == m.group(1)):
+                files.setdefault(f.group(1), {})[n] = a
+        for v, fs in files.items():
+            key = (tuple(int(x) for x in v.split(".") if x), bool(m), r["published_at"])
+            if best is None or key > best[0]:
+                best = (key, v, r, fs)
+    return best and best[1:]
+
+
+def release(repo, listing, token):
+    """The newest published, finished-or-beta release that carries images,
+    in the shape site.js reads; None when there's none. USB Maker and Zirah
+    for Mac come from their own releases (tool()); "files", every file of the
+    image release, lists theirs as well, as when the image release carried them."""
+    best = None
+    for r in listing:
+        if not shown(r) or not has_images(r):
             continue
         if best is None or r["published_at"] > best["published_at"]:
             best = r
     if best is None:
         return None
-    assets = {a["name"]: a for a in best["assets"] if a.get("state", "uploaded") == "uploaded"}
+    um_found, mac_found = tool(listing, USB_MAKER, USB_MAKER_TAG), tool(listing, MAC, MAC_TAG)
+    assets = {n: a for n, a in uploaded(best).items() if not (USB_MAKER.match(n) or MAC.match(n))}
+    for found in (um_found, mac_found):
+        if found:
+            assets.update(found[2])
     url = lambda n: assets[n]["browser_download_url"]
     images, name, stage = [], None, None
     for n in sorted(assets):
@@ -235,12 +283,14 @@ def release(repo, listing, token):
             um_version = um_version or m.group(1)
             um.append({"system": m.group(2), "kind": "setup" if m.group(3) else m.group(4),
                        "name": n, "size": assets[n]["size"], "url": url(n)})
-    # Zirah for Mac (mac/scripts/build.sh --zip), when the release has it
+    # Zirah for Mac (mac/scripts/build.sh --zip), when there's one
     mac = None
     for n in sorted(assets):
         m = MAC.match(n)
         if m:
             mac = {"version": m.group(1), "name": n, "size": assets[n]["size"], "url": url(n)}
+    for what, found in (("USB Maker", um_found), ("Zirah for Mac", mac_found)):
+        print(f"build.py: {what} {found[0]} from {found[1]['tag_name']}" if found else f"build.py: no {what} in any release")
     return {
         "tag": best["tag_name"], "name": name or best.get("name") or best["tag_name"], "stage": stage,
         "published": best["published_at"], "url": best["html_url"], "images": images,
@@ -365,7 +415,13 @@ def main():
                 with open(a.releases) as f:
                     listing = json.load(f)
             else:
-                listing = get(f"https://api.github.com/repos/{a.repo}/releases?per_page=100", token)
+                # (the tools' releases stay, so the list grows: every page of it)
+                listing = []
+                for page in range(1, 11):
+                    got = get(f"https://api.github.com/repos/{a.repo}/releases?per_page=100&page={page}", token)
+                    listing += got
+                    if len(got) < 100:
+                        break
             rel = release(a.repo, listing, token)
         except OSError as e:
             die(f"couldn't read the releases ({e}); --offline builds without them")
