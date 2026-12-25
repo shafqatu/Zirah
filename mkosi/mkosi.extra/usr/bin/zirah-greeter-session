@@ -23,6 +23,13 @@ export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=3000
 # Same reason as in zirah-session: without a GPU, have llvmpipe finish each
 # frame before it goes on screen.
 zirah-gpu-accelerated || export LP_NUM_THREADS=0
+# Two of the C library's memory pools for cage and the login screen, instead
+# of one for each drawing thread: with a graphics card the login screen grew
+# from 106 to 177 MB in two minutes as freed memory stayed spread over 11
+# pools, and settled at 120 MB with two (measured 25 Dec 2026). Only here,
+# not for the desktop's session: programs people start themselves keep the
+# C library's own choice.
+export MALLOC_ARENA_MAX=2
 # The start-up screen's picture and progress bar stay up while the login
 # screen loads (zirah-wait-screen, src/greeter/waitscreen.cpp), which becomes
 # the login screen once its picture is on the screen
