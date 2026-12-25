@@ -1,12 +1,16 @@
 # Zirah's website (website/): put together by website/build.py and published
 # with GitHub Pages at https://zirah.org (the domain set in Settings › Pages
 # on 22 Dec 2026; shafqatu.github.io/Zirah forwards to it). It's built again whenever the site or the pictures it uses change,
-# and whenever a stick-image release (tag v…) is published or deleted, so the
-# download page always offers the newest release. Drafts and pre-releases
-# never show. Not on "edited": GitHub sends that for every file added to a
-# release, and the update channels' releases (arm64-beta, x86-64-beta, …)
-# get hundreds at a time. A release event runs this file as it is at the
-# release's tag, so those channel tags point at a commit with this version.
+# and whenever a stick-image release (tag v…) or a release of USB Maker or
+# Zirah for Mac (usb-maker-v…, mac-v…: the download page takes them from
+# their own newest releases) is published or deleted, so the download page
+# always offers the newest ones. Drafts and pre-releases never show. Not on
+# "edited": GitHub sends that for every file added to a release, and the
+# update channels' releases (arm64-beta, x86-64-beta, …) get hundreds at a
+# time. A release event runs this file as it is at the release's tag, so
+# those channel tags point at a commit with this version, and a tool's tag
+# at a commit older than this one starts no build (gh workflow run
+# website.yml --ref main does it by hand).
 #
 # Once, in the repository's Settings › Pages: Source "GitHub Actions".
 name: Website
@@ -41,7 +45,7 @@ jobs:
   # A release event runs on the release's tag, and Pages deploys only from
   # the default branch: so it asks for a run there instead.
   again-on-main:
-    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+    if: github.event_name == 'release' && (startsWith(github.event.release.tag_name, 'v') || startsWith(github.event.release.tag_name, 'usb-maker-v') || startsWith(github.event.release.tag_name, 'mac-v'))
     runs-on: ubuntu-latest
     permissions:
       actions: write
