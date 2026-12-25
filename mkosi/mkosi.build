@@ -77,14 +77,26 @@ for tool in as ld.bfd strip; do
 done
 versions="$versions, binutils ${vm##* }"
 
-# The image's own compiler's #include <...> folders, in its order: the VM's
-# cc1 and cc1plus search those instead of their own (-nostdinc, then the
-# same folders with -idirafter, which come after every -isystem of a command
-# line, exactly as built-in folders do). The x86-64 cross compiler's own
-# headers (libc6-dev-amd64-cross and the like) are older than the image's.
-incdirs() { # incdirs DRIVER LANGUAGE
+# The image's own compiler's #include <...> folders, in its order, are the
+# only ones the VM's cc1 and cc1plus search: -idirafter puts them at the end
+# of the search, after every -isystem of a command line, as built-in folders
+# are, and -isysroot with a folder that isn't there takes away the VM
+# compiler's built-in /usr/include ones (they'd come first). Its other
+# built-in folders, its own (/usr/lib/gcc-cross, /usr/x86_64-linux-gnu, whose
+# libc and kernel headers are older than the image's), aren't in the image:
+# checked below. Not -nostdinc: it also leaves out stdc-predef.h, which GCC
+# includes in every compile (__STDC_IEC_559__, __STDC_ISO_10646__ and
+# others). GCC leaves -i... options out of what it records in an object.
+NOSYSROOT=$N/no-sysroot
+incdirs() { # incdirs DRIVER LANGUAGE: the image's
     mkosi-chroot sh -c "LC_ALL=C $T-$1-$G -x$2 -E -v - < /dev/null 2>&1 > /dev/null" |
         sed -n '/^#include <\.\.\.> search starts here:$/,/^End of search list\.$/p' | sed '1d;$d;s/^ //'
+}
+own_dirs() { # own_dirs DRIVER LANGUAGE: the VM compiler's built-in folders -isysroot leaves
+    LC_ALL=C $T-$1-$G -isysroot "$NOSYSROOT" -x$2 -E -v - < /dev/null 2>&1 > /dev/null |
+        sed -n -e 's/^ignoring nonexistent directory "\(.*\)"$/\1/p' -e 's/^ignoring duplicate directory "\(.*\)"$/\1/p' \
+               -e '/^#include <\.\.\.> search starts here:$/,/^End of search list\.$/s/^ \(\/.*\)/\1/p' |
+        grep -v "^$NOSYSROOT/" || true
 }
 C_DIRS=$(incdirs gcc c)
 CXX_DIRS=$(incdirs g++ c++)
@@ -93,11 +105,17 @@ for d in $C_DIRS $CXX_DIRS; do
                  *) fail "unexpected #include folder from the image's compiler: $d" ;; esac
 done
 [ -n "$C_DIRS" ] && [ -n "$CXX_DIRS" ] || fail "the image's compiler named no #include folders"
+OWN_DIRS=$(own_dirs gcc c; own_dirs g++ c++)
+case "$OWN_DIRS" in */gcc-cross/*) ;; *) fail "the build VM's compiler named none of its own #include folders: $OWN_DIRS" ;; esac
+[ ! -e "$R$NOSYSROOT" ] || fail "$NOSYSROOT is in the image"
+for d in $OWN_DIRS; do
+    [ ! -e "$R$d" ] || fail "the image has $d, which the build VM's compiler would search too"
+done
 idirafter() { for d in "$@"; do printf ' -idirafter %s' "$d"; done; }
 # shellcheck disable=SC2086 # one folder a word (checked above)
-C_ARGS="-nostdinc$(idirafter $C_DIRS)"
+C_ARGS="-isysroot $NOSYSROOT$(idirafter $C_DIRS)"
 # shellcheck disable=SC2086
-CXX_ARGS="-nostdinc$(idirafter $CXX_DIRS)"
+CXX_ARGS="-isysroot $NOSYSROOT$(idirafter $CXX_DIRS)"
 
 # The VM's programs, with the libraries they load and the VM's own loader,
 # in a folder of their own: the image's x86-64 libraries stay where they are
@@ -123,7 +141,7 @@ RUN="$N/lib/ld-linux-aarch64.so.1 --library-path $N/lib"
 # Each swapped program keeps its place, with the image's own copy beside it as
 # NAME.x86: a small script (run by the image's own sh) starts the VM's copy,
 # or the image's when ZIRAH_EMULATED_TOOLS is set (check.py compares the two)
-# or for what the folders above don't fit (32-bit, -nostdinc of its own)
+# or for what the folders above don't fit (32-bit, -nostdinc or -isysroot of its own)
 swap() { # swap PATH SCRIPT-BODY
     cp -p "$R$1" "$R$1.x86"
     printf '#!/bin/sh\n# Made by mkosi.build for this build only: the build VM'"'"'s own %s in place\n# of the image'"'"'s (%s.x86). docs/design.md, "x86-64 compiled natively".\n[ -z "${ZIRAH_EMULATED_TOOLS:-}" ] || exec %s.x86 "$@"\n[ -z "${ZIRAH_NATIVE_TRACE:-}" ] || echo %s >> "$ZIRAH_NATIVE_TRACE"\n%s\n' \
@@ -133,7 +151,7 @@ swap() { # swap PATH SCRIPT-BODY
 }
 for tool in cc1 cc1plus; do
     if [ $tool = cc1 ]; then args=$C_ARGS; else args=$CXX_ARGS; fi
-    swap "$LIBEXEC/$tool" "case \" \$* \" in *\" -nostdinc\"*|*\" -m32 \"*|*\" -mx32 \"*|*\" -m16 \"*) exec $LIBEXEC/$tool.x86 \"\$@\" ;; esac
+    swap "$LIBEXEC/$tool" "case \" \$* \" in *\" -nostdinc\"*|*\" -isysroot\"*|*\" -m32 \"*|*\" -mx32 \"*|*\" -m16 \"*) exec $LIBEXEC/$tool.x86 \"\$@\" ;; esac
 exec $RUN $N/bin/$tool \"\$@\" $args"
 done
 swap /usr/bin/$T-as "exec $RUN $N/bin/as \"\$@\""

@@ -189,8 +189,23 @@ def early():
                 native = subprocess.run(cmd, env=NATIVE_ENV, capture_output=True, text=True, check=True).stdout
                 emulated = subprocess.run(cmd, env=EMULATED, capture_output=True, text=True, check=True).stdout
                 if native != emulated:
-                    diff = sorted(set(native.splitlines()) ^ set(emulated.splitlines()))
-                    fail(f"{' '.join(cmd)}: other macros natively: {diff[:10]}")
+                    n, e = set(native.splitlines()), set(emulated.splitlines())
+                    fail(f"{' '.join(cmd)}: other macros natively: only natively {sorted(n - e)[:10]},"
+                         f" only emulated {sorted(e - n)[:10]}")
+        # The same #include <...> folders, in the same order
+        for driver, lang in (("cc", "c"), ("c++", "c++")):
+            cmd = [driver, f"-x{lang}", "-E", "-v", "/dev/null"]
+            chains = []
+            for env in (NATIVE_ENV, EMULATED):
+                err = subprocess.run(cmd, env=dict(env, LC_ALL="C"), capture_output=True, text=True,
+                                     check=True).stderr
+                m = re.search(r"^#include <\.\.\.> search starts here:\n(.*?)^End of search list\.$", err,
+                              re.S | re.M)
+                if not m:
+                    fail(f"{' '.join(cmd)}: no #include folders in what it says:\n{err[-2000:]}")
+                chains.append(m.group(1).split())
+            if chains[0] != chains[1]:
+                fail(f"{' '.join(cmd)}: other #include folders natively: {chains[0]}, emulated {chains[1]}")
         for name, text in (("t.c", C_TEST), ("t.cpp", CXX_TEST)):
             with open(os.path.join(tmp, name), "w") as f:
                 f.write(text)
@@ -209,8 +224,8 @@ def early():
         missing = {"cc1", "cc1plus", "x86_64-linux-gnu-as", "x86_64-linux-gnu-ld.bfd", "x86_64-linux-gnu-strip"} - ran
         if missing:
             fail(f"the build VM's own {', '.join(sorted(missing))} didn't run")
-    print(f"Native tools: a C and a C++ test (macros, objects, link, strip) come out the same as with the"
-          f" image's own tools ({time.monotonic() - start:.0f} s)")
+    print(f"Native tools: a C and a C++ test (macros, #include folders, objects, link, strip) come out the same"
+          f" as with the image's own tools ({time.monotonic() - start:.0f} s)")
 
 
 def compile_entries(build):
