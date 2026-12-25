@@ -75,214 +75,226 @@ Item {
     readonly property bool notInstallable: f.sealed === false
     readonly property bool ready: !!page.disk && f.uefi === true && !page.notInstallable
 
-    Column {
-        width: parent.width
-        spacing: 14
-
-        Hero {
+    // Above the footer with room to spare: in English at the usual size it
+    // fits without scrolling at 1280 × 800 and 1440 × 900, a beta's note in
+    // the picture included (the lower tiles ended on the footer's line in
+    // 0.9.8, and a beta's went under it); taller words scroll
+    PageBody {
+        anchors.fill: parent
+        footerRoom: 47 + 14
+        Column {
             width: parent.width
-            // (as tall as its words when they need more: the three tags wrap in a narrow
-            // window and in longer languages, and ran out of the box; 24 Dec 2026)
-            height: Math.max(206, heroWords.implicitHeight + 36)
-            hue: Look.installHue
-            LaptopPic { x: 24; anchors.verticalCenter: parent.verticalCenter }
-            Column {
-                id: heroWords
-                x: 24 + 250 + 24
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - x - 24
-                spacing: 6
-                Text {
-                    text: (Setup.facts.version ? qsTr("ZIRAH %1 · ").arg(Setup.facts.version) : qsTr("ZIRAH · ")) + (Setup.facts.stick ? qsTr("ON THIS USB STICK") : qsTr("ON THIS COMPUTER"))
-                    color: Look.hero(Look.installHue).ink
-                    font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8
-                }
-                Text {
-                    text: qsTr("Install Zirah on this computer")
-                    color: page.k.text
-                    font.family: Theme.t.font; font.pixelSize: Theme.fs(25); font.weight: Font.DemiBold; font.letterSpacing: -0.2
-                }
-                Text {
-                    width: Math.min(parent.width, 440)
-                    wrapMode: Text.Wrap
-                    lineHeight: 1.3
-                    text: qsTr("Zirah is copied from this stick onto the computer’s disk. You make your account when Zirah first starts.")
-                    color: page.k.muted
-                    font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
-                }
-                // A beta or release candidate says so before anything is
-                // copied (scripts/release.conf; 16 Dec 2026)
-                Row {
-                    visible: Setup.facts.stage === "beta" || Setup.facts.stage === "rc"
-                    width: Math.min(parent.width, 440)
-                    spacing: 7
-                    PathIcon { y: 1; size: 14; lineWidth: 2.2; color: Look.hero(Look.installHue).ink
-                               path: "M9 3h6 M10 3v6L4.5 18.5A1.6 1.6 0 0 0 5.9 21h12.2a1.6 1.6 0 0 0 1.4-2.5L14 9V3 M7.5 15h9" }
+            spacing: 12
+
+            Hero {
+                width: parent.width
+                // (as tall as its words when they need more: the three tags wrap in a narrow
+                // window and in longer languages, and ran out of the box; 24 Dec 2026)
+                height: Math.max(206, heroWords.implicitHeight + 24)
+                hue: Look.installHue
+                LaptopPic { x: 24; anchors.verticalCenter: parent.verticalCenter }
+                Column {
+                    id: heroWords
+                    x: 24 + 250 + 24
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - x - 24
+                    spacing: 4
                     Text {
-                        width: parent.width - 21
+                        text: (Setup.facts.version ? qsTr("ZIRAH %1 · ").arg(Setup.facts.version) : qsTr("ZIRAH · ")) + (Setup.facts.stick ? qsTr("ON THIS USB STICK") : qsTr("ON THIS COMPUTER"))
+                        color: Look.hero(Look.installHue).ink
+                        font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8
+                    }
+                    Text {
+                        text: qsTr("Install Zirah on this computer")
+                        color: page.k.text
+                        font.family: Theme.t.font; font.pixelSize: Theme.fs(25); font.weight: Font.DemiBold; font.letterSpacing: -0.2
+                    }
+                    Text {
+                        width: Math.min(parent.width, 440)
                         wrapMode: Text.Wrap
                         lineHeight: 1.3
-                        text: Setup.facts.stage === "rc"
-                              ? qsTr("This is a release candidate of Zirah: nearly finished, but keep a copy of anything important.")
-                              : qsTr("This is a beta of Zirah: things may still change or break, so keep a copy of anything important.")
-                        color: page.k.text
-                        font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium
+                        text: qsTr("Zirah is copied from this stick onto the computer’s disk. You make your account when Zirah first starts.")
+                        color: page.k.muted
+                        font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                     }
-                }
-                Item { width: 1; height: 2 }
-                Flow {
-                    width: parent.width
-                    spacing: 6
-                    Repeater {
-                        model: [["M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", qsTr("About 6 minutes")],
-                                ["M4 7h10v10H4z M10 4h10v10", qsTr("Two copies, for safe updates")],
-                                ["M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v10H5z", qsTr("Encrypted at the first start")]]
-                        delegate: Rectangle {
-                            required property var modelData
-                            readonly property var h: Look.hero(Look.installHue)
-                            width: chipRow.implicitWidth + 20; height: 24
-                            radius: page.k.chipR
-                            color: h.chip
-                            border.width: 1; border.color: h.chipBorder
-                            Row {
-                                id: chipRow
-                                anchors.centerIn: parent
-                                spacing: 6
-                                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2.2; path: parent.parent.modelData[0]; color: parent.parent.h.ink }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: parent.parent.modelData[1]
-                                    color: parent.parent.h.ink
-                                    font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
-                                }
-                            }
+                    // A beta or release candidate says so before anything is
+                    // copied (scripts/release.conf; 16 Dec 2026)
+                    Row {
+                        visible: Setup.facts.stage === "beta" || Setup.facts.stage === "rc"
+                        width: Math.min(parent.width, 440)
+                        spacing: 7
+                        PathIcon { y: 1; size: 14; lineWidth: 2.2; color: Look.hero(Look.installHue).ink
+                                   path: "M9 3h6 M10 3v6L4.5 18.5A1.6 1.6 0 0 0 5.9 21h12.2a1.6 1.6 0 0 0 1.4-2.5L14 9V3 M7.5 15h9" }
+                        Text {
+                            width: parent.width - 21
+                            wrapMode: Text.Wrap
+                            lineHeight: 1.3
+                            text: Setup.facts.stage === "rc"
+                                  ? qsTr("This is a release candidate of Zirah: nearly finished, but keep a copy of anything important.")
+                                  : qsTr("This is a beta of Zirah: things may still change or break, so keep a copy of anything important.")
+                            color: page.k.text
+                            font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium
                         }
                     }
-                }
-            }
-        }
-
-        Row {
-            spacing: 10
-            Text { text: qsTr("This computer"); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-            Text {
-                anchors.baseline: parent.children[0].baseline
-                text: Setup.loading ? qsTr("Looking at it now. Nothing changes on it.") : qsTr("Checked just now. Nothing has changed on it yet.")
-                color: page.k.muted
-                font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
-            }
-        }
-
-        // Two rows of three tiles; each row as tall as its tallest
-        Repeater {
-            model: 2
-            delegate: Row {
-                id: tileRow
-                required property int index
-                readonly property var items: index === 0 ? page.checks.slice(0, 3)
-                                             : page.checks.length > 5 ? page.checks.slice(3, 6) : page.checks.slice(3, 5).concat([null])
-                readonly property real cell: (page.width - 20) / 3
-                readonly property real tall: {
-                    let h = 138
-                    for (let i = 0; i < children.length; ++i) if (children[i].wanted) h = Math.max(h, children[i].wanted)
-                    return h
-                }
-                spacing: 10
-                Repeater {
-                    model: tileRow.items
-                    delegate: Tile {
-                        id: tile
-                        required property var modelData
-                        readonly property bool keepUsing: modelData === null
-                        readonly property var c: modelData || []
-                        readonly property var hue: keepUsing ? null : Look.hue(c[0])
-                        readonly property real wanted: col.implicitHeight + 26 + (bottomPart.visible ? bottomPart.height + 10 : 0)
-                        width: tileRow.cell
-                        height: tileRow.tall
-                        dashed: keepUsing
-                        Column {
-                            id: col
-                            x: 14; y: 13
-                            width: parent.width - 28
-                            spacing: 6
-                            Item {
-                                width: parent.width; height: 36
-                                IconBox {
-                                    visible: !tile.keepUsing
-                                    path: tile.c[1] || ""
-                                    color: Look.mono ? Look.paper : Look.dk ? Look.alpha(tile.c[0] || "#000", 0.2) : (tile.hue ? tile.hue.soft : "transparent")
-                                    ink: tile.hue ? tile.hue.ink : Look.ink
-                                }
-                                StickPic { visible: tile.keepUsing; size: 34; chips: false }
-                                Pill {
-                                    visible: !tile.keepUsing
-                                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -1
-                                    kind: tile.c[4] || "none"
-                                    text: tile.c[5] || ""
-                                }
-                            }
-                            Text {
-                                // From the stick's first-start screen there's no desktop to use while it
-                                // copies (Install or Try, 17 Dec 2026): the stick's part afterwards instead
-                                text: tile.keepUsing ? (page.host && page.host.stickMode ? qsTr("The stick stays as it is") : qsTr("You can keep using it")) : tile.c[2]
-                                color: page.k.text
-                                font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
-                            }
-                            Text {
-                                width: parent.width
-                                wrapMode: Text.Wrap
-                                lineHeight: 1.2
-                                text: tile.keepUsing ? (page.host && page.host.stickMode ? qsTr("Nothing on it changes. Keep it afterwards: it can repair Zirah on this computer.")
-                                                                                      : qsTr("Zirah on the stick keeps running while it installs. Browse, write or read while you wait.")) : tile.c[3]
-                                color: page.k.muted
-                                font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
-                            }
-                        }
-                        // A meter, or an aside under a dashed line, at the foot
-                        Item {
-                            id: bottomPart
-                            visible: !tile.keepUsing && (tile.c[6] >= 0 || tile.c[9] !== "")
-                            x: 14; width: parent.width - 28
-                            anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-                            height: tile.c[6] >= 0 ? 22 : aside.implicitHeight + 8
-                            Column {
-                                visible: tile.c[6] >= 0
-                                width: parent.width
-                                spacing: 4
-                                Rectangle {
-                                    width: parent.width; height: 6
-                                    radius: Look.square ? 0 : 3
-                                    color: page.k.track
-                                    border.width: Look.mono ? 1 : 0; border.color: Look.ink
-                                    clip: true
-                                    Rectangle {
-                                        height: parent.height
-                                        width: parent.width * Math.max(0, Math.min(1, tile.c[6] || 0))
-                                        radius: parent.radius
-                                        color: tile.c[7] || "transparent"
-                                    }
-                                }
-                                Text { text: tile.c[8] || ""; color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
-                            }
-                            Item {
-                                visible: tile.c[9] !== "" && tile.c[9] !== undefined
-                                anchors.fill: parent
+                    Flow {
+                        width: parent.width
+                        spacing: 6
+                        Repeater {
+                            model: [["M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", qsTr("About 6 minutes")],
+                                    ["M4 7h10v10H4z M10 4h10v10", qsTr("Two copies, for safe updates")],
+                                    ["M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v10H5z", qsTr("Encrypted at the first start")]]
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property var h: Look.hero(Look.installHue)
+                                width: chipRow.implicitWidth + 20; height: 24
+                                radius: page.k.chipR
+                                color: h.chip
+                                border.width: 1; border.color: h.chipBorder
                                 Row {
-                                    width: parent.width
-                                    spacing: 3
-                                    Repeater {
-                                        model: Math.max(0, Math.floor(parent.width / 6))
-                                        delegate: Rectangle { width: 3; height: 1; color: page.k.line }
+                                    id: chipRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2.2; path: parent.parent.modelData[0]; color: parent.parent.h.ink }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: parent.parent.modelData[1]
+                                        color: parent.parent.h.ink
+                                        font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
                                     }
                                 }
-                                Text {
-                                    id: aside
-                                    y: 7
-                                    width: parent.width
-                                    wrapMode: Text.Wrap
-                                    text: tile.c[9] || ""
-                                    color: page.k.muted
-                                    font.family: Theme.t.font; font.pixelSize: Theme.fs(11)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // What was found, under its heading
+            Column {
+                width: parent.width
+                spacing: 8
+                Row {
+                    spacing: 10
+                    Text { text: qsTr("This computer"); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
+                    Text {
+                        anchors.baseline: parent.children[0].baseline
+                        text: Setup.loading ? qsTr("Looking at it now. Nothing changes on it.") : qsTr("Checked just now. Nothing has changed on it yet.")
+                        color: page.k.muted
+                        font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                    }
+                }
+
+                // Two rows of three tiles; each row as tall as its tallest
+                Repeater {
+                    model: 2
+                    delegate: Row {
+                        id: tileRow
+                        required property int index
+                        readonly property var items: index === 0 ? page.checks.slice(0, 3)
+                                                     : page.checks.length > 5 ? page.checks.slice(3, 6) : page.checks.slice(3, 5).concat([null])
+                        readonly property real cell: (page.width - 20) / 3
+                        readonly property real tall: {
+                            let h = 138
+                            for (let i = 0; i < children.length; ++i) if (children[i].wanted) h = Math.max(h, children[i].wanted)
+                            return h
+                        }
+                        spacing: 10
+                        Repeater {
+                            model: tileRow.items
+                            delegate: Tile {
+                                id: tile
+                                required property var modelData
+                                readonly property bool keepUsing: modelData === null
+                                readonly property var c: modelData || []
+                                readonly property var hue: keepUsing ? null : Look.hue(c[0])
+                                readonly property real wanted: col.implicitHeight + 24 + (bottomPart.visible ? bottomPart.height + 6 : 0)
+                                width: tileRow.cell
+                                height: tileRow.tall
+                                dashed: keepUsing
+                                Column {
+                                    id: col
+                                    x: 14; y: 12
+                                    width: parent.width - 28
+                                    spacing: 6
+                                    Item {
+                                        width: parent.width; height: 36
+                                        IconBox {
+                                            visible: !tile.keepUsing
+                                            path: tile.c[1] || ""
+                                            color: Look.mono ? Look.paper : Look.dk ? Look.alpha(tile.c[0] || "#000", 0.2) : (tile.hue ? tile.hue.soft : "transparent")
+                                            ink: tile.hue ? tile.hue.ink : Look.ink
+                                        }
+                                        StickPic { visible: tile.keepUsing; size: 34; chips: false }
+                                        Pill {
+                                            visible: !tile.keepUsing
+                                            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -1
+                                            kind: tile.c[4] || "none"
+                                            text: tile.c[5] || ""
+                                        }
+                                    }
+                                    Text {
+                                        // From the stick's first-start screen there's no desktop to use while it
+                                        // copies (Install or Try, 17 Dec 2026): the stick's part afterwards instead
+                                        text: tile.keepUsing ? (page.host && page.host.stickMode ? qsTr("The stick stays as it is") : qsTr("You can keep using it")) : tile.c[2]
+                                        color: page.k.text
+                                        font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        wrapMode: Text.Wrap
+                                        lineHeight: 1.2
+                                        text: tile.keepUsing ? (page.host && page.host.stickMode ? qsTr("Nothing on it changes. Keep it afterwards: it can repair Zirah on this computer.")
+                                                                                              : qsTr("Zirah on the stick keeps running while it installs. Browse, write or read while you wait.")) : tile.c[3]
+                                        color: page.k.muted
+                                        font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                                    }
+                                }
+                                // A meter, or an aside under a dashed line, at the foot
+                                Item {
+                                    id: bottomPart
+                                    visible: !tile.keepUsing && (tile.c[6] >= 0 || tile.c[9] !== "")
+                                    x: 14; width: parent.width - 28
+                                    anchors.bottom: parent.bottom; anchors.bottomMargin: 12
+                                    height: tile.c[6] >= 0 ? 22 : aside.implicitHeight + 8
+                                    Column {
+                                        visible: tile.c[6] >= 0
+                                        width: parent.width
+                                        spacing: 4
+                                        Rectangle {
+                                            width: parent.width; height: 6
+                                            radius: Look.square ? 0 : 3
+                                            color: page.k.track
+                                            border.width: Look.mono ? 1 : 0; border.color: Look.ink
+                                            clip: true
+                                            Rectangle {
+                                                height: parent.height
+                                                width: parent.width * Math.max(0, Math.min(1, tile.c[6] || 0))
+                                                radius: parent.radius
+                                                color: tile.c[7] || "transparent"
+                                            }
+                                        }
+                                        Text { text: tile.c[8] || ""; color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
+                                    }
+                                    Item {
+                                        visible: tile.c[9] !== "" && tile.c[9] !== undefined
+                                        anchors.fill: parent
+                                        Row {
+                                            width: parent.width
+                                            spacing: 3
+                                            Repeater {
+                                                model: Math.max(0, Math.floor(parent.width / 6))
+                                                delegate: Rectangle { width: 3; height: 1; color: page.k.line }
+                                            }
+                                        }
+                                        Text {
+                                            id: aside
+                                            y: 7
+                                            width: parent.width
+                                            wrapMode: Text.Wrap
+                                            text: tile.c[9] || ""
+                                            color: page.k.muted
+                                            font.family: Theme.t.font; font.pixelSize: Theme.fs(11)
+                                        }
+                                    }
                                 }
                             }
                         }
