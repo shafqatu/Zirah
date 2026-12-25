@@ -1,6 +1,8 @@
 import QtQuick
+import QtQuick.Window
 import Zirah.Ui
 import Zirah.App
+import Zirah.Ask
 
 // An answer's words, laid out as the boards show them: paragraphs, numbered
 // steps in small purple circles, bullets, tables (board AIWindow "An answer")
@@ -25,17 +27,17 @@ Column {
         // A model's thinking, when it shows it, isn't part of the answer
         const clean = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^\s+/, "")
         const out = []
-        let para = [], code = null, table = null
+        let para = [], code = null, table = null, codeLang = ""
         const flush = () => { if (para.length) { out.push({ kind: "p", text: para.join("<br>") }); para = [] } }
         const endTable = () => { if (table && table.rows.length) out.push(table); table = null }
         const cells = (line) => line.replace(/^\|/, "").replace(/\|\s*$/, "").split("|").map(c => inline(c.trim()))
         for (const raw of clean.split("\n")) {
             if (code !== null) {
-                if (/^\s*```/.test(raw)) { out.push({ kind: "code", text: code.join("\n") }); code = null }
+                if (/^\s*```/.test(raw)) { out.push({ kind: "code", text: code.join("\n"), lang: codeLang }); code = null }
                 else code.push(raw)
                 continue
             }
-            if (/^\s*```/.test(raw)) { flush(); endTable(); code = []; continue }
+            if (/^\s*```/.test(raw)) { flush(); endTable(); code = []; codeLang = (raw.match(/^\s*```\s*([A-Za-z0-9_+#.-]*)/) || ["", ""])[1]; continue }
             const line = raw.trim()
             // | a | b |: a table; its |---| line only says where the head ends
             if (/^\|.*\|$/.test(line)) {
@@ -55,7 +57,7 @@ Column {
             if (m) { flush(); out.push({ kind: "head", text: inline(m[1]) }); continue }
             para.push(inline(line))
         }
-        if (code !== null) out.push({ kind: "code", text: code.join("\n") })
+        if (code !== null) out.push({ kind: "code", text: code.join("\n"), lang: codeLang })
         endTable()
         flush()
         // After the last step, a closing line is quieter
@@ -224,15 +226,69 @@ Column {
             color: Look.quote
             border.width: 1
             border.color: Look.line
-            Text {
+            // Selectable, in the colours of its language (0.9.8; the user, 25 Dec: the
+            // professor's code couldn't be selected; "support syntax highlights").
+            // The text stays plain, so what's copied is the code exactly
+            TextEdit {
                 id: codeText
+                objectName: "answerCode"
                 x: 10; y: 8
                 width: parent.width - 20
                 text: codeBox.block.text || ""
-                textFormat: Text.PlainText
-                wrapMode: Text.WrapAnywhere
+                textFormat: TextEdit.PlainText
+                wrapMode: TextEdit.WrapAnywhere
+                readOnly: true
+                selectByMouse: true
+                selectByKeyboard: true
+                persistentSelection: true
                 color: Look.ink
+                selectionColor: Look.mono ? Look.ink : Look.rgba(Look.ai, Look.dark ? 0.45 : 0.28)
+                selectedTextColor: Look.mono ? Look.paper : Look.ink
                 font.family: Theme.t.monoFont; font.pixelSize: Theme.fs(12)
+                Accessible.role: Accessible.EditableText
+                Accessible.name: qsTr("Code in the answer")
+                CodeColours { document: codeText.textDocument; language: codeBox.block.lang || ""; palette: Look.code }
+                // Right click: Copy and Select all, in the window's menu
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: (point) => {
+                        codeText.openMenu(point.position.x, point.position.y)
+                    }
+                }
+                function openMenu(x, y) {
+                    const p = codeText.mapToItem(null, x, y)
+                    codeMenu.active = true
+                    codeMenu.item.openAt(p.x, p.y, [
+                        { id: "copy", label: qsTr("Copy"), shortcut: "Ctrl+C", enabled: codeText.selectedText.length > 0 },
+                        { id: "all", label: qsTr("Select All"), shortcut: "Ctrl+A" }])
+                }
+                // Pictures (--demo codemenu): the shell lines' first words selected, and the menu
+                Timer {
+                    running: Ask.demo === "codemenu" && codeBox.block.lang === "bash"
+                    interval: 1500
+                    onTriggered: { codeText.forceActiveFocus(); codeText.select(0, 28); codeText.openMenu(150, 12) }
+                }
+                // Kept while its menu is open; gone when something else is clicked
+                onActiveFocusChanged: if (!activeFocus && !(codeMenu.item && codeMenu.item.visible)) codeText.deselect()
+                Keys.onPressed: (e) => {
+                    if (e.matches(StandardKey.Copy)) { codeText.copy(); e.accepted = true }
+                    else if (e.matches(StandardKey.SelectAll)) { codeText.selectAll(); e.accepted = true }
+                }
+            }
+            // Made on the first right click (answers are laid out again as they stream)
+            Loader {
+                id: codeMenu
+                active: false
+                sourceComponent: ContextMenu {
+                    parent: codeBox.Window.window ? codeBox.Window.window.contentItem : codeBox
+                    // The menu held the keyboard while it was open: the code takes it back,
+                    // so its selection goes when something else is clicked
+                    onClosed: codeText.forceActiveFocus()
+                    onChosen: (id) => {
+                        if (id === "copy") codeText.copy()
+                        else if (id === "all") { codeText.forceActiveFocus(); codeText.selectAll() }
+                    }
+                }
             }
             Row {
                 anchors.right: parent.right; anchors.rightMargin: 8

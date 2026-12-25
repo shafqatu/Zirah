@@ -57,6 +57,8 @@ qt_add_qml_module(zirah-ask
         askapp.cpp askapp.h
         # Files read by Zirah's walled readers, and fitted to what the model reads at once
         filereader.cpp filereader.h fitting.h
+        # The colours of the professor's code (0.9.8)
+        codecolours.cpp codecolours.h codetokens.h
         ${CMAKE_SOURCE_DIR}/search/service/kinds.h
         # Whole chats from the history's entries
         ${CMAKE_SOURCE_DIR}/common/aichats.h

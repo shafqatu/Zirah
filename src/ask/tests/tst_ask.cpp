@@ -1,6 +1,7 @@
 // The chat window's pure parts: fitting files to what the model reads at once
 // (fitting.h) and whole chats from the history's entries (aichats.h)
 #include "aichats.h"
+#include "codetokens.h"
 #include "fitting.h"
 
 #include <QTest>
@@ -9,6 +10,65 @@ class AskTests : public QObject
 {
     Q_OBJECT
 private slots:
+    // The colours of the professor's code (codetokens.h, 0.9.8)
+    void codeLanguages()
+    {
+        QCOMPARE(codetokens::lang(QStringLiteral("Python")).name, QStringLiteral("python"));
+        QCOMPARE(codetokens::lang(QStringLiteral("ts")).name, QStringLiteral("c"));
+        QCOMPARE(codetokens::lang(QString(), QStringLiteral("sudo apt install curl")).name, QStringLiteral("shell"));
+        QCOMPARE(codetokens::lang(QString(), QStringLiteral("$ ls -la")).name, QStringLiteral("shell"));
+        QCOMPARE(codetokens::lang(QString(), QStringLiteral("{\n  \"a\": 1\n}")).name, QStringLiteral("json"));
+        QCOMPARE(codetokens::lang(QString(), QStringLiteral("Dear landlord,")).name, QStringLiteral("plain"));
+        QCOMPARE(codetokens::lang(QStringLiteral("cobol")).name, QStringLiteral("plain"));
+    }
+    void codeColours()
+    {
+        using namespace codetokens;
+        auto kinds = [](const Lang &l, const QString &line, int in = Normal, int *outState = nullptr) {
+            int out = 0;
+            QStringList r;
+            for (const Span &s : colour(l, line, in, &out)) r << QStringLiteral("%1:%2").arg(line.mid(s.start, s.length)).arg(int(s.kind));
+            if (outState) *outState = out;
+            return r.join(u'|');
+        };
+        const Lang py = lang(QStringLiteral("python"));
+        QCOMPARE(kinds(py, QStringLiteral("def greet(name):  # hi")),
+                 QStringLiteral("def:%1|greet:%2|# hi:%3").arg(Keyword).arg(Func).arg(Comment));
+        QCOMPARE(kinds(py, QStringLiteral("x = \"it's\" + 'a' * 2")),
+                 QStringLiteral("\"it's\":%1|'a':%1|2:%2").arg(String).arg(Number));
+        int st = 0;
+        kinds(py, QStringLiteral("s = \"\"\"one"), Normal, &st);
+        QCOMPARE(st, int(InTripleDouble));
+        QCOMPARE(kinds(py, QStringLiteral("two\"\"\" + 1"), st), QStringLiteral("two\"\"\":%1|1:%2").arg(String).arg(Number));
+
+        const Lang sh = lang(QStringLiteral("bash"));
+        QCOMPARE(kinds(sh, QStringLiteral("sudo apt install -y curl  # get it")),
+                 QStringLiteral("sudo:%1|apt:%1|# get it:%2").arg(Func).arg(Comment));
+        QCOMPARE(kinds(sh, QStringLiteral("for f in *.txt; do echo \"$f\"; done")),
+                 QStringLiteral("for:%1|in:%1|do:%1|echo:%2|\"$f\":%3|done:%1").arg(Keyword).arg(Func).arg(String));
+        QCOMPARE(kinds(sh, QStringLiteral("echo $HOME ${USER} $?")),
+                 QStringLiteral("echo:%1|$HOME:%2|${USER}:%2|$?:%2").arg(Func).arg(Type));
+        QCOMPARE(kinds(sh, QStringLiteral("echo it's")), QStringLiteral("echo:%1").arg(Func));   // an apostrophe isn't a string
+
+        const Lang c = lang(QStringLiteral("cpp"));
+        QCOMPARE(kinds(c, QStringLiteral("#include <cstdio>")), QStringLiteral("#include:%1").arg(Keyword));
+        kinds(c, QStringLiteral("int x = 0x1F; /* a"), Normal, &st);
+        QCOMPARE(st, int(InBlockComment));
+        QCOMPARE(kinds(c, QStringLiteral("b */ return Thing(x);"), st),
+                 QStringLiteral("b */:%1|return:%2|Thing:%3").arg(Comment).arg(Keyword).arg(Func));
+        QCOMPARE(kinds(c, QStringLiteral("std::string s; // done")), QStringLiteral("// done:%1").arg(Comment));
+
+        const Lang json = lang(QStringLiteral("json"));
+        QCOMPARE(kinds(json, QStringLiteral("  \"on\": true, \"n\": 5, \"s\": \"x\"")),
+                 QStringLiteral("\"on\":%1|true:%2|\"n\":%1|5:%3|\"s\":%1|\"x\":%4").arg(Type).arg(Keyword).arg(Number).arg(String));
+
+        const Lang diff = lang(QStringLiteral("diff"));
+        QCOMPARE(kinds(diff, QStringLiteral("+added")), QStringLiteral("+added:%1").arg(String));
+        QCOMPARE(kinds(diff, QStringLiteral("--- a/x")), QStringLiteral("--- a/x:%1").arg(Comment));
+
+        const Lang plain = lang(QString(), QStringLiteral("Dear landlord,"));
+        QCOMPARE(kinds(plain, QStringLiteral("I don't think \"so\" in 2026")), QStringLiteral("\"so\":%1|2026:%2").arg(String).arg(Number));
+    }
     void wordsLeaveOutSmallOnes()
     {
         const QSet<QString> w = fitting::words(QStringLiteral("When should I plant the peas and carrots?"));
