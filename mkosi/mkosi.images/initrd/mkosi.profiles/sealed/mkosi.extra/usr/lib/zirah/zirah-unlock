@@ -15,8 +15,24 @@
 # recovery key" over the recovery key's boxes (plymouth status
 # zirah-lockout, zirah.script). Wrong PINs at this start are
 # zirah-unlock-watch's.
+#
+# The chip and the empty key are tried only where they can be (0.9.9):
+#   - the chip only on a disk sealed to it (a systemd-tpm2 token): without
+#     one, tpm2-device=auto only logged "No valid TPM2 token data found." at
+#     every start;
+#   - the empty key only on a disk without a chip slot, and only in key slot
+#     0, while no token holds that slot: that's where systemd-repart puts it
+#     at the first start (zirah-data-partition), and where it stays until
+#     Welcome's start-up password replaces it. Tried in every slot (as
+#     try-empty-password does), each with its own slow key check (argon2,
+#     about 2 s a slot), it held the password question back by 5 s at every
+#     start after Welcome. Slot 0 is gone after Welcome, so the question comes
+#     at once; a start-up password changed later may take slot 0 again
+#     (every second change), and then the empty key's try costs that one
+#     slot's check (4.4 s in the arm64 test machine).
 set -u
-OPTS=tpm2-measure-pcr=yes,try-empty-password=yes,tries=0
+DEV=/dev/gpt-auto-root-luks
+OPTS=tpm2-measure-pcr=yes,tries=0
 
 locked_out() {
     [ -c /dev/tpmrm0 ] || return 1
@@ -40,14 +56,29 @@ tell() {
       done ) &
 }
 
+# The LUKS2 header's metadata (JSON, after its first 4 KiB, padded with
+# zeros; the second copy comes after it): the flat objects in it, one a line.
+# Tokens are the ones with "keyslots" and no "digest"; the digest lists every
+# key slot there is.
+meta=$(dd if="$DEV" bs=4096 skip=1 count=8 2>/dev/null | tr '\000' '\n' 2>/dev/null | grep -a -m 1 '^{' | grep -o '{[^{}]*}')
 # A disk sealed to a chip (a systemd-tpm2 token in its LUKS2 header): if
 # systemd-cryptsetup asks for a passphrase, it's the recovery key. Its
 # question says "passphrase or recovery key", because the management key's
 # slot (see zirah-data-partition) counts as a passphrase; the start-up
 # screen would otherwise show the question of a computer without a chip.
-if dd if=/dev/gpt-auto-root-luks bs=4096 skip=1 count=8 2>/dev/null | grep -a -q '"systemd-tpm2"'; then
+# (Looked for in the whole header, as before 0.9.9, not only in its flat
+# objects.)
+chipdisk=no
+dd if="$DEV" bs=4096 skip=1 count=8 2>/dev/null | grep -a -q '"systemd-tpm2"' && chipdisk=yes
+if [ "$chipdisk" = yes ]; then
     tell zirah-unlock-chip
 fi
+# Key slot 0 is there, and no token holds it (not the chip's, the management
+# key's, the recovery key's or a firmware pass's)
+slot0_free_of_tokens() {
+    printf '%s\n' "$meta" | grep '"digest":' | grep -q '"keyslots":\[[^]]*"0"' || return 1
+    ! printf '%s\n' "$meta" | grep '"keyslots":' | grep -v '"digest":' | grep -q '"keyslots":\[[^]]*"0"'
+}
 
 # A firmware pass first (made before a firmware update's restart, which
 # changes PCR 7 and so locks the main chip slot out once; see zirah-pass-end):
@@ -69,8 +100,8 @@ wipe_pass_key() {
 }
 if [ -x "$PASS_TOOL" ]; then
     wipe_pass_key
-    if slot=$("$PASS_TOOL" unlock /dev/gpt-auto-root-luks "$PASS_KEY") && [ -n "$slot" ]; then
-        /usr/bin/systemd-cryptsetup attach root /dev/gpt-auto-root-luks "$PASS_KEY" \
+    if slot=$("$PASS_TOOL" unlock "$DEV" "$PASS_KEY") && [ -n "$slot" ]; then
+        /usr/bin/systemd-cryptsetup attach root "$DEV" "$PASS_KEY" \
             "tpm2-measure-pcr=yes,key-slot=$slot,keyfile-erase=yes,tries=1"
         rc=$?
         wipe_pass_key
@@ -84,9 +115,23 @@ if [ -x "$PASS_TOOL" ]; then
     wipe_pass_key
 fi
 
-if locked_out; then
-    echo "zirah-unlock: the security chip is locked out after too many wrong PINs; asking for the recovery key"
-    tell zirah-lockout
-    exec /usr/bin/systemd-cryptsetup attach root /dev/gpt-auto-root-luks - "tpm2-device=/dev/null,$OPTS"
+if [ "$chipdisk" = yes ]; then
+    if locked_out; then
+        echo "zirah-unlock: the security chip is locked out after too many wrong PINs; asking for the recovery key"
+        tell zirah-lockout
+        exec /usr/bin/systemd-cryptsetup attach root "$DEV" - "tpm2-device=/dev/null,$OPTS"
+    fi
+    exec /usr/bin/systemd-cryptsetup attach root "$DEV" - "tpm2-device=auto,$OPTS"
 fi
-exec /usr/bin/systemd-cryptsetup attach root /dev/gpt-auto-root-luks - "tpm2-device=auto,$OPTS"
+
+# Without the chip: the empty key in slot 0 first, without asking anything
+# (headless); its own words only if it opens (a wrong key is the usual case
+# once Welcome is done, and the question follows at once)
+if slot0_free_of_tokens; then
+    if SYSTEMD_LOG_LEVEL=crit /usr/bin/systemd-cryptsetup attach root "$DEV" - \
+            "tpm2-measure-pcr=yes,key-slot=0,try-empty-password=yes,headless=yes,tries=1"; then
+        echo "zirah-unlock: opened with the empty key (no start-up password yet)"
+        exit 0
+    fi
+fi
+exec /usr/bin/systemd-cryptsetup attach root "$DEV" - "$OPTS"
