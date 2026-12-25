@@ -971,7 +971,8 @@ Column {
                     width: parent.width
                     spacing: 10
                     Text { text: qsTr("On · %1").arg(page.inUse ? page.inUse.name : ""); color: readyHero.d.text; font.family: page.t.font; font.pixelSize: Theme.fs(18); font.weight: Font.Bold }
-                    Text { height: Theme.fs(18) * 1.3; verticalAlignment: Text.AlignBottom; bottomPadding: 1; text: page.stateWords(); color: readyHero.d.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
+                    // A long "Stopped: …" wraps before the day's chart (0.9.8)
+                    Text { width: Math.min(implicitWidth, parent.width); wrapMode: Text.Wrap; height: lineCount > 1 ? implicitHeight : Theme.fs(18) * 1.3; verticalAlignment: Text.AlignBottom; bottomPadding: 1; text: page.stateWords(); color: readyHero.d.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
                 }
                 Flow {
                     width: parent.width
@@ -1100,7 +1101,8 @@ Column {
                                 Text { id: inUseText; anchors.centerIn: parent; text: qsTr("In use"); color: page.ai.ink; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
                             }
                             AiButton { visible: !mrow.modelData.inUse; implicitHeight: 26; fontSize: 12; padding: 10; text: qsTr("Use"); enabled: Ai.busy === ""; onClicked: Ai.use(mrow.modelData.id) }
-                            AiButton { visible: !mrow.modelData.inUse; implicitHeight: 26; fontSize: 12; padding: 10; text: qsTr("Remove"); enabled: Ai.busy === ""; onClicked: page.askRemove(mrow.modelData.id) }
+                            // The one in use too when it's the only one (0.9.8: a helper added on 0.9.7 couldn't be removed)
+                            AiButton { visible: !mrow.modelData.inUse || page.here.length === 1; implicitHeight: 26; fontSize: 12; padding: 10; text: qsTr("Remove"); enabled: Ai.busy === ""; onClicked: page.askRemove(mrow.modelData.id) }
                         }
                     }
                 }
@@ -1548,7 +1550,7 @@ Column {
     property var removing: null
     function askRemove(id) {
         const m = model(id)
-        if (!m || m.inUse) return
+        if (!m || (m.inUse && page.here.length > 1)) return   // the service: switch to another first
         removing = m
         removeSheet.open = true
     }
@@ -1578,9 +1580,11 @@ Column {
             spacing: 10
             Repeater {
                 model: [
-                    { d: page.ic.check, ok: true, text: page.inUse ? qsTr("%1 stays in use, so nothing else changes.").arg(page.inUse.name) : qsTr("Nothing else changes.") },
+                    { d: page.ic.check, ok: true, text: page.removing && page.removing.inUse ? qsTr("The professor has no model until you choose one.")
+                                                       : page.inUse ? qsTr("%1 stays in use, so nothing else changes.").arg(page.inUse.name) : qsTr("Nothing else changes.") },
                     { d: page.ic.history, ok: false, text: qsTr("Past answers stay in each person’s history.") },
-                    { d: page.ic.down, ok: false, text: qsTr("You can download it again from the list; Zirah checks it again.") }]
+                    { d: page.ic.down, ok: false, text: page.removing && page.removing.own === true ? qsTr("You can add it again from its file or page; Zirah checks it again.")
+                                                                                                    : qsTr("You can download it again from the list; Zirah checks it again.") }]
                 delegate: Row {
                     required property var modelData
                     spacing: 10

@@ -14,6 +14,7 @@
 
 #include <QHash>
 #include <QIODevice>
+#include <QRegularExpression>
 #include <QString>
 #include <QtEndian>
 
@@ -179,10 +180,22 @@ inline Info read(QIODevice &dev, qint64 size)
     return info;
 }
 
+// A helper that makes another model answer quicker (a draft for speculative
+// decoding), by its name or its file's: 0.9.8, the user, 25 Dec, added
+// "Muse Glimmer 1.5 30B DFlash2 drafter" on 0.9.7, which has its model's chat
+// format and shape, so nothing else in the header tells it apart
+inline bool helperName(const QString &s)
+{
+    static const QRegularExpression word(QStringLiteral("(^|[^a-z0-9])(dflash[0-9]*|drafter|draft)([^a-z0-9]|$)"), QRegularExpression::CaseInsensitiveOption);
+    return word.match(s).hasMatch();
+}
+inline const QString kHelper = QStringLiteral("This is a helper that makes another model quicker, not a model of its own. Add the model it belongs to.");
+
 // Can it hold a conversation here? "" when it can, else why not (for the person)
 inline QString refusal(const Info &i)
 {
     if (!i.ok) return i.why;
+    if (helperName(i.name) || helperName(i.basename)) return kHelper;
     if (i.splitCount > 1)
         return QStringLiteral("This model comes in %1 files. Choose one that comes in a single file.").arg(i.splitCount);
     if (i.type == u"adapter")
