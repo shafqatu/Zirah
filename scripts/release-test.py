@@ -123,13 +123,14 @@ class Machine:
         vars_ = os.path.join(self.m, 'vars.fd')
         if not os.path.exists(vars_):
             shutil.copy(fw + ('/edk2-arm-vars.fd' if self.arch == 'arm64' else '/edk2-i386-vars.fd'), vars_)
-        fmt = 'qcow2' if disk.endswith('.qcow2') else 'raw'
+        fmt = lambda f: 'qcow2' if f.endswith('.qcow2') else 'raw'
+        # detect-zeroes: blocks of zeros the computer writes (a copied ESP's free room) take no room on the Mac
         common = ['-smp', '4', '-m', '4G', '-device', 'qemu-xhci,id=xhci',
-                  '-drive', 'if=none,id=disk,format=%s,file=%s' % (fmt, disk),
+                  '-drive', 'if=none,id=disk,format=%s,file=%s,detect-zeroes=on' % (fmt(disk), disk),
                   '-device', 'virtio-blk-pci,drive=disk,bootindex=%d' % (1 if stick else 0)]
         if stick:
             # a USB stick (Install-or-Try comes only from a removable disk); -no-reboot: QEMU quits = the stick is out
-            common += ['-drive', 'if=none,id=stick,format=raw,file=' + stick,
+            common += ['-drive', 'if=none,id=stick,format=%s,file=%s' % (fmt(stick), stick),
                        '-device', 'usb-storage,bus=xhci.0,drive=stick,bootindex=0,removable=on', '-no-reboot']
         common += ['-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,romfile=',
                    '-device', 'usb-kbd,bus=xhci.0', '-device', 'usb-tablet,bus=xhci.0',
@@ -364,7 +365,8 @@ class Machine:
 # Where the Welcome's and Install Zirah's buttons are (1440x900; the 0.9.7 and 0.9.8 pictures)
 CONTINUE = (1164, 778)
 WELCOME = dict(get_started=(1157, 778), name=(972, 259), password=(847, 428), again=(1097, 428),
-               startup_password=(1012, 540), startup_again=(1142, 540), recovery_tick=(490, 598), start_using=(1109, 778))
+               startup_password=(1012, 540), startup_again=(1142, 540), recovery_tick=(490, 598), recovery_card=(1200, 590),
+               start_using=(1109, 778))
 INSTALL = dict(install=(555, 692), language=(1164, 778), where_next=(1182, 778), before=(1164, 778), erase=(1147, 778))
 
 
@@ -389,6 +391,32 @@ def page(m, R, name, xy, wait=20, settle=True):
     return changed
 
 
+def pixel(f, x, y):
+    """(r, g, b) at x, y of a frame from Machine.frame()."""
+    if f is None or y >= len(f) or 3 * x + 3 > len(f[y]):
+        return (0, 0, 0)
+    return tuple(f[y][3 * x:3 * x + 3])
+
+
+def wait_for(m, test, timeout):
+    """The first frame that passes test, or None after timeout seconds."""
+    end = time.time() + timeout
+    while True:
+        f = m.frame()
+        if test(f):
+            return f
+        if time.time() >= end:
+            return None
+        time.sleep(1)
+
+
+# Continue's own blue (64,118,237) once it can be clicked; greyed out it's (155,182,245)
+lit = lambda px: px[0] < 110 and px[2] > 200
+# the recovery key's card: white (254,254,254) until it's ticked, then the soft "ok" green;
+# pink (246,232,232) after Continue without the tick
+ticked = lambda px: min(px) <= 235 and px[0] - px[1] <= 8
+
+
 def field(m, xy, text=None, secret=False):
     m.click(*xy); time.sleep(0.6 * m.slow)
     if secret:
@@ -401,27 +429,52 @@ def field(m, xy, text=None, secret=False):
 def welcome(m, R, language_page):
     """The Welcome as a new person: Sam Lee, the test password, Standard,
     the start-up password on a computer without a security chip, the
-    recovery key ticked, the rest as offered."""
+    recovery key ticked, the rest as offered. None (and a FAIL) when a page
+    doesn't move on: the rest would only click at the wrong page."""
     m.settle(30 * m.slow)
     m.shot('welcome')
-    page(m, R, 'after-get-started', WELCOME['get_started'])
-    if language_page:
-        page(m, R, 'your-account', CONTINUE)
+    def step(name, xy, wait=20):
+        if page(m, R, name, xy, wait):
+            return True
+        R.add('FAIL', 'Welcome', 'stuck on the page before "%s"' % name)
+        return False
+
+    if not step('after-get-started', WELCOME['get_started']):
+        return None
+    if language_page and not step('your-account', CONTINUE):
+        return None
     field(m, WELCOME['name'], 'Sam Lee')
     field(m, WELCOME['password'], secret=True)
     field(m, WELCOME['again'], secret=True)
     m.shot('account-filled')
-    page(m, R, 'security', CONTINUE, wait=30)
+    if not step('security', CONTINUE, wait=30):
+        return None
     if m.arch == 'arm64':
         # no security chip: a start-up password
         field(m, WELCOME['startup_password'], secret=True)
         field(m, WELCOME['startup_again'], secret=True)
         m.shot('security-filled')
-    page(m, R, 'recovery-key-INTERNAL', CONTINUE, wait=40)
-    m.click(*WELCOME['recovery_tick']); time.sleep(1 * m.slow)
+    if not step('recovery-key-INTERNAL', CONTINUE, wait=40):
+        return None
+    # "Making your key..." can take a minute (25 Dec, arm64 under hvf): the box to tick
+    # comes with the key, and Continue lights up then
+    if not wait_for(m, lambda f: lit(pixel(f, CONTINUE[0] - 44, CONTINUE[1] - 8)), 300 * m.slow):
+        m.shot('no-recovery-key')
+        R.add('FAIL', 'Welcome', 'the recovery key was not shown within %d s' % (300 * m.slow)); return None
+    m.settle(10 * m.slow)
+    m.shot('recovery-key-shown-INTERNAL')
+    for attempt in (1, 2):
+        m.click(*WELCOME['recovery_tick'])
+        if wait_for(m, lambda f: ticked(pixel(f, *WELCOME['recovery_card'])), 6 * m.slow):
+            break
+    else:
+        m.shot('recovery-key-not-ticked-INTERNAL')
+        R.add('FAIL', 'Welcome', "the recovery key's box did not tick"); return None
+    time.sleep(1 * m.slow)
     m.shot('recovery-key-ticked-INTERNAL')
     for name in ('look', 'browser', 'privacy', 'updates', 'professor', 'done'):
-        page(m, R, name, CONTINUE)
+        if not step(name, CONTINUE):
+            return None
     at = m.mark()
     m.click(*WELCOME['start_using'])
     time.sleep(40 * m.slow)
@@ -467,8 +520,11 @@ def screen_sign_in(m):
 
 
 def serial_shell(m, R):
-    """A root shell on the serial line: sam's login, then pkexec (release
-    images); root's automatic login (development images)."""
+    """A root shell on the serial line: sam's login, then sudo -i (release
+    images); root's automatic login (development images). sudo is run0 on
+    Zirah: polkit asks on the shell's administrator card, on screen (the
+    person is signed in there), so the password is typed on screen, as in
+    the 0.9.8 tests; a password asked on the serial line is answered there."""
     time.sleep(2)
     if not m.dev:
         at = m.mark()
@@ -479,14 +535,22 @@ def serial_shell(m, R):
         time.sleep(3 * m.slow)
         if m.run('true', 30 * m.slow) is None:
             R.add('FAIL', 'serial sign-in', 'no shell for sam: ' + m.text_since(at)[-200:].replace('\n', ' | ')); return False
-        m.send('pkexec /bin/bash\n')
-        if not m.send_secret(60 * m.slow):
-            R.add('FAIL', 'root shell', 'pkexec asked for no password'); return False
-        time.sleep(3)
+        at = m.mark()
+        m.send('sudo -i\n')
+        if m.wait_serial(r'assword: ?$', at, 6 * m.slow):
+            m.send_secret(5)
+        else:
+            time.sleep(3 * m.slow)
+            m.settle(20 * m.slow)
+            m.shot('administrator-card')
+            m.type_secret(); m.key('ret')
+        time.sleep(4 * m.slow)
     else:
         m.send('\n'); time.sleep(1.5)
     uid = m.run('id -u', 60 * m.slow)
     if uid is None or uid.strip().splitlines()[-1:] != ['0']:
+        if not m.dev:
+            m.shot('no-root-shell')
         R.add('FAIL', 'root shell', 'id -u gave %r' % uid); return False
     m.run('export TERM=dumb SYSTEMD_PAGER= SYSTEMD_COLORS=0 PAGER=cat COLUMNS=250; unset PROMPT_COMMAND', 30)
     return True
@@ -709,8 +773,8 @@ def cmd_prepare(arch, old, d, dev, addon, baseurl):
     if not wait_login(m, R, at, 600 * m.slow):
         R.add('FAIL', 'first start', 'no login on the serial line'); m.stop(); R.end()
     R.add('PASS', 'first start', 'up')
-    if not dev:
-        welcome(m, R, language_page=True)
+    if not dev and welcome(m, R, language_page=True) is None:
+        m.stop(); R.end()
     if not serial_shell(m, R):
         m.shot('no-shell'); m.stop(); R.end()
     h = '/home/' + person(m)
@@ -825,13 +889,19 @@ def cmd_fresh(arch, image, d, version, dev, known):
     os.makedirs(d, exist_ok=True)
     R = Results(d)
     m = Machine(arch, d, dev)
-    stick, target = os.path.join(m.m, 'stick.raw'), os.path.join(m.m, 'target.qcow2')
-    for f in (target, os.path.join(m.m, 'vars.fd')):
+    # IMAGE may be a .qcow2 (a compressed copy of the image, to save room): the stick is then a qcow2 over it
+    sq = image.endswith('.qcow2')
+    stick, target = os.path.join(m.m, 'stick.qcow2' if sq else 'stick.raw'), os.path.join(m.m, 'target.qcow2')
+    for f in (target, stick, os.path.join(m.m, 'vars.fd')):
         if os.path.exists(f): os.remove(f)
     shutil.rmtree(os.path.join(m.m, 'tpm'), ignore_errors=True)
-    clone(image, stick)
     # a stick of 16 GB: under ~8.6 GB the stick's first start can't make its parts (repart) and hangs
-    os.truncate(stick, 16 * 1024 ** 3)
+    if sq:
+        subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-b', os.path.abspath(image), '-F', 'qcow2',
+                        stick, '16G'], check=True)
+    else:
+        clone(image, stick)
+        os.truncate(stick, 16 * 1024 ** 3)
     subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', target, '40G'], check=True)
     m.start(target, stick=stick)
     at = m.mark()
@@ -867,8 +937,8 @@ def cmd_fresh(arch, image, d, version, dev, known):
     if not wait_login(m, R, at, 1200 * m.slow):
         R.add('FAIL', 'first start from the disk', 'no login on the serial line'); m.stop(); R.end()
     R.add('PASS', 'first start from the disk', 'up')
-    if not dev:
-        welcome(m, R, language_page=False)
+    if not dev and welcome(m, R, language_page=False) is None:
+        m.stop(); R.end()
     if not serial_shell(m, R):
         m.stop(); R.end()
     checks(m, R, version, known)
