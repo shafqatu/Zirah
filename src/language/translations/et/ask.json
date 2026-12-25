@@ -395,6 +395,8 @@
  "The dock sits at the bottom, left or right.": "Dokk asub all, vasakul või paremal.",
  "The language I write in": "Keel, milles ma kirjutan",
  "The model is loading into memory, so the first answer takes a few seconds.": "Mudelit laaditakse mällu, seega esimene vastus võtab mõne sekundi.",
+ "The model itself needs about %1 GB of memory; this computer can give a model about %2 GB.": "Mudel ise vajab umbes %1 GB mälu; see arvuti saab mudelile anda umbes %2 GB.",
+ "The model itself needs about %1–%2 GB of memory; this computer can give a model about %3 GB.": "Mudel ise vajab umbes %1–%2 GB mälu; see arvuti saab mudelile anda umbes %3 GB.",
  "The model, behind walls": "Mudel, müüride taga",
  "The picture-reading part of another model": "Teise mudeli piltide lugemise osa",
  "The professor answers here, on this computer. Nothing you ask leaves it.": "Professor vastab siin, selles arvutis. Miski, mida küsite, ei lahku sellest.",

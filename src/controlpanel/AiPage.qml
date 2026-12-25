@@ -35,7 +35,15 @@ Column {
     readonly property var gpu: hw.gpu || ({})
     readonly property var models: s.models || []
     readonly property var dl: s.download || ({})
-    readonly property bool dlActive: !!dl.id && !!dl.state
+    // An own model that didn't come and is gone from the list (0.9.9): not a
+    // download any more, only why, above the page till OK or the next one
+    readonly property bool dlDropped: dl.state === "failed" && dl.dropped === true
+    readonly property bool dlActive: !!dl.id && !!dl.state && !dlDropped
+    function notAddedWords(d) {
+        const why = d.whyKey === "helper" ? qsTr("This is a helper that makes another model quicker, not a model of its own. Add the model it belongs to.") : (d.error || "")
+        const t = qsTr("Couldn’t add %1: %2").arg(d.name || d.id || "").arg(why)
+        return d.deleted ? t + " " + qsTr("The file was deleted.") : t
+    }
     readonly property var inUse: models.find((m) => m.inUse) || null
     readonly property var here: models.filter((m) => m.installed).sort((a, b) => (b.inUse ? 1 : 0) - (a.inUse ? 1 : 0))
     readonly property var rec: models.find((m) => m.id === s.recommended) || null
@@ -187,11 +195,21 @@ Column {
     // ---- small pieces --------------------------------------------------------------------
     component Small: Text { color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); wrapMode: Text.Wrap }
     component Heading: Row {
+        id: heading
         property string title
         property string sub
+        // The width it has (0: as wide as its words): the words after the title
+        // end in "…" rather than run into what's beside it (0.9.9: the two
+        // cards' headings met at Larger text)
+        property real room: 0
         spacing: 8
         Text { id: headTitle; text: parent.title; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading; Accessible.name: text }
-        Text { anchors.baseline: headTitle.baseline; visible: text !== ""; text: parent.sub; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+        Text {
+            anchors.baseline: headTitle.baseline; visible: text !== "" && (heading.room <= 0 || width > 24)
+            width: heading.room > 0 ? Math.max(0, Math.min(implicitWidth, heading.room - headTitle.implicitWidth - heading.spacing)) : implicitWidth
+            elide: Text.ElideRight
+            text: parent.sub; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
+        }
     }
     component Dots: Row {
         property int n: 0
@@ -284,6 +302,34 @@ Column {
             color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
         }
         Link { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: "✕"; Accessible.name: qsTr("Dismiss"); onActivated: Ai.clearError() }
+    }
+    // Why a model you added isn't here (the Models menu says the same)
+    Rectangle {
+        objectName: "aiNotAdded"
+        visible: page.dlDropped && page.mode !== "history"
+        width: parent.width
+        height: Math.max(notAddedText.implicitHeight, notAddedOk.height) + 18
+        radius: page.c.square ? 0 : 8
+        color: page.tone.bad.soft
+        border.width: 1; border.color: page.tone.bad.line
+        PathIcon { x: 12; y: 10; size: 15; lineWidth: 2.2; path: page.ic.warn; color: page.tone.bad.ink }
+        Text {
+            id: notAddedText
+            x: 36; anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - x - notAddedOk.width - 28
+            wrapMode: Text.Wrap
+            text: page.dlDropped ? page.notAddedWords(page.dl) : ""
+            color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
+        }
+        AiButton {
+            id: notAddedOk
+            objectName: "aiNotAddedOk"
+            anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(64, implicitWidth)
+            text: qsTr("OK")
+            enabled: Ai.busy === ""
+            onClicked: Ai.cancelDownload()
+        }
     }
     Row {
         visible: Ai.busy !== "" && page.mode !== "history"
@@ -1063,7 +1109,7 @@ Column {
             Column {
                 id: modelsCol
                 width: parent.width
-                Item { width: parent.width; height: 38; Heading { x: 14; anchors.verticalCenter: parent.verticalCenter; title: qsTr("Models on this computer"); sub: qsTr("for everyone who uses it") } }
+                Item { width: parent.width; height: 38; Heading { x: 14; room: parent.width - 28; anchors.verticalCenter: parent.verticalCenter; title: qsTr("Models on this computer"); sub: qsTr("for everyone who uses it") } }
                 Repeater {
                     model: page.here
                     delegate: Item {
@@ -1166,7 +1212,7 @@ Column {
             Column {
                 id: seesCol
                 width: parent.width
-                Item { width: parent.width; height: 38; Heading { x: 14; anchors.verticalCenter: parent.verticalCenter; title: qsTr("What you can hand it"); sub: qsTr("it never takes anything itself") } }
+                Item { width: parent.width; height: 38; Heading { x: 14; room: parent.width - 28; anchors.verticalCenter: parent.verticalCenter; title: qsTr("What you can hand it"); sub: qsTr("it never takes anything itself") } }
                 Repeater {
                     model: [
                         { key: "selection", d: page.ic.text, title: qsTr("Text you select"), sub: qsTr("Select text anywhere, then press Super+Shift+Space") },
@@ -1388,7 +1434,7 @@ Column {
                 anchors.right: picActions.left; anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
-                Heading { title: qsTr("Pictures"); sub: qsTr("· the professor paints what you ask for") }
+                Heading { room: parent.width; title: qsTr("Pictures"); sub: qsTr("· the professor paints what you ask for") }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: picCard.cant ? picCard.ps.cant

@@ -395,6 +395,8 @@
  "The dock sits at the bottom, left or right.": "Dock ligger längst ned, till vänster eller till höger.",
  "The language I write in": "Språket jag skriver på",
  "The model is loading into memory, so the first answer takes a few seconds.": "Modellen läses in i minnet, så det första svaret tar några sekunder.",
+ "The model itself needs about %1 GB of memory; this computer can give a model about %2 GB.": "Själva modellen behöver ungefär %1 GB minne; den här datorn kan ge en modell ungefär %2 GB.",
+ "The model itself needs about %1–%2 GB of memory; this computer can give a model about %3 GB.": "Själva modellen behöver ungefär %1–%2 GB minne; den här datorn kan ge en modell ungefär %3 GB.",
  "The model, behind walls": "Modellen, bakom murar",
  "The picture-reading part of another model": "Den del av en annan modell som läser bilder",
  "The professor answers here, on this computer. Nothing you ask leaves it.": "Professorn svarar här, på den här datorn. Inget du frågar lämnar den.",

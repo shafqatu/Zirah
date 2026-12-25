@@ -385,6 +385,8 @@
  "The dock sits at the bottom, left or right.": "Dock berada di bawah, kiri atau kanan.",
  "The language I write in": "Bahasa yang saya gunakan untuk menulis",
  "The model is loading into memory, so the first answer takes a few seconds.": "Model sedang dimuatkan ke dalam memori, jadi jawapan pertama mengambil masa beberapa saat.",
+ "The model itself needs about %1 GB of memory; this computer can give a model about %2 GB.": "Model itu sendiri memerlukan kira-kira %1 GB memori; komputer ini boleh memberi model kira-kira %2 GB.",
+ "The model itself needs about %1–%2 GB of memory; this computer can give a model about %3 GB.": "Model itu sendiri memerlukan kira-kira %1–%2 GB memori; komputer ini boleh memberi model kira-kira %3 GB.",
  "The model, behind walls": "Model, di sebalik dinding",
  "The picture-reading part of another model": "Bahagian membaca gambar bagi model lain",
  "The professor answers here, on this computer. Nothing you ask leaves it.": "Profesor menjawab di sini, pada komputer ini. Tiada apa yang anda tanya keluar daripadanya.",
