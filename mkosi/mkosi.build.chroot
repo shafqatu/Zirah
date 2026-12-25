@@ -54,8 +54,8 @@ JOBS=$(awk '/MemAvailable/ { j = int($2 / 2000000); print (j < 1 ? 1 : j) }' /pr
 cmake --build "$BUILD" --parallel "$JOBS"
 # An x86-64 image on the arm64 build VM: mkosi.build swapped in the VM's own
 # compiler, assembler, linker and strip. Some of what they made is made again
-# with the image's own, emulated, ones and must come out the same
-# (docs/design.md, "x86-64 compiled natively"; src/native-tools/check.py)
+# with the image's own, emulated, ones and must come out the same (an object
+# may differ inside its sections: other registers; docs/design.md, "x86-64 compiled natively"; src/native-tools/check.py)
 if [ -e /usr/lib/zirah-native/started ]; then
     python3 "$SRCDIR/zirah/native-tools/check.py" build "$BUILD" "$JOBS"
 fi

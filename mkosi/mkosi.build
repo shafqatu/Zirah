@@ -12,9 +12,11 @@
 # compiler, g++-14-x86-64-linux-gnu). Everything else stays the image's own,
 # under emulation as before: the gcc and g++ drivers with their search paths,
 # start files and libraries, cmake, ninja, Qt's tools, the build folder and
-# every command line. So ninja sees nothing new, and the objects, programs
-# and stripped files come out byte for byte as the emulated tools make them.
-# src/native-tools/check.py checks that here and after the build.
+# every command line. So ninja sees nothing new, and programs and stripped
+# files come out byte for byte as the emulated tools make them; objects too,
+# but for about 4 %, where the compiler built for arm64 picks other registers
+# than the one built for x86-64, from the same preprocessed text.
+# src/native-tools/check.py checks all of that here and after the build.
 #
 # --environment=ZIRAH_NATIVE_TOOLS=0 builds the old way, all emulated.
 set -eu
