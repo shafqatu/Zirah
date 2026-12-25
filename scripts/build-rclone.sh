@@ -21,8 +21,8 @@
 # lock); ZIRAH_BUILD_LOCK_HELD=1 when scripts/build.sh calls it.
 set -euo pipefail
 
-VERSION=1.76.0
-SHA256=8cb7e5d576fe9a3aef8b1a0785e2ffc6c1953f8ed109f42000b0b86718f6628b
+VERSION=1.76.1
+SHA256=5fc4291ed3323bf39ea073b030b02afecf0b016d9e465b66d59f03781877cdaf
 URL="https://github.com/rclone/rclone/archive/refs/tags/v$VERSION.tar.gz"
 VM=ferrix-build
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

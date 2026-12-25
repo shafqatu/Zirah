@@ -78,7 +78,7 @@ before downloading.
 | What | Version and where | Why not Debian's | Watched |
 |---|---|---|---|
 | Wine | 11.16, `mkosi/wine/sources.sh` (`WINE_VERSION`, `WINE_SHA256`); package `11.16-0zirah7` | One Wine 11 for both chips with one set of patches (WoW64: no 32-bit Linux libraries), hidden in `/usr/lib/zirah/windows` (docs/design.md, Windows apps) | yes |
-| rclone | 1.76.0, `scripts/build-rclone.sh` | Debian 13 has 1.60.1; 1.76 needs Go ≥ 1.26 (`golang-1.27-go` from trixie-backports) | yes |
+| rclone | 1.76.1, `scripts/build-rclone.sh` | Debian 13 has 1.60.1; 1.76 needs Go ≥ 1.26 (`golang-1.27-go` from trixie-backports) | yes |
 | Rosenpass | 0.2.3, `scripts/build-rosenpass.sh` | No Debian package; needs Rust 1.88 (rustc and cargo from trixie-backports) | yes |
 | xwayland-satellite | 0.8.3, commit `b83eab90…`, `scripts/build-xwayland-satellite.sh` | No Debian package | yes |
 | Tailscale | 1.106.6, `mkosi/addons/tailscale/addon.conf` and `…/sealed/…/addons/tailscale.conf` (`Driver=`) | Can't be built with Debian 13's Go; Tailscale's own repository | yes |
