@@ -335,6 +335,14 @@ void Runner::startGateway()
     for (const int s : pair) { ::setsockopt(s, SOL_SOCKET, SO_SNDBUF, &big, sizeof big); ::setsockopt(s, SOL_SOCKET, SO_RCVBUF, &big, sizeof big); }
     m_sock = pair[0];
     const passwd *pw = ::getpwnam(kUser.toLatin1().constData());
+    if (!pw) {
+        // (0.9.8) Its user gone since start() looked: never run it as anyone else
+        ::close(pair[0]);
+        ::close(pair[1]);
+        m_sock = -1;
+        fail(tr("Couldn’t start the VPN."));
+        return;
+    }
     watchUplink();
     const uid_t uid = pw->pw_uid;
     const gid_t gid = pw->pw_gid;

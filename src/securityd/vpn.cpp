@@ -285,7 +285,8 @@ void Vpns::start()
 {
     QDir().mkpath(kFiles);
     QDir().mkpath(kKeys);
-    ::chown(QFile::encodeName(kKeys).constData(), 0, networkGroup());
+    if (::chown(QFile::encodeName(kKeys).constData(), 0, networkGroup()) != 0)
+        qWarning("zirah-securityd: the VPN keys' folder couldn't be given to the network service: %s", strerror(errno));
     QFile::setPermissions(kKeys, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner | QFileDevice::ReadGroup | QFileDevice::ExeGroup);
     // The computer started (not only this service, after an update or a fault):
     // the VPN that always starts with it, and none that stays off then

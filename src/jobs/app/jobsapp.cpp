@@ -115,8 +115,9 @@ QHash<QString, TimerInfo> listTimers(bool user)
 bool inJournalGroup()
 {
     if (getuid() == 0) return true;
-    QList<gid_t> groups(getgroups(0, nullptr));
-    getgroups(int(groups.size()), groups.data());
+    QList<gid_t> groups(std::max(0, getgroups(0, nullptr)));
+    // Only the groups it really gave (a failed call leaves zeros: root's group)
+    groups.resize(std::max(0, getgroups(int(groups.size()), groups.data())));
     for (const char *name : {"systemd-journal", "adm"})
         if (const group *g = getgrnam(name); g && (groups.contains(g->gr_gid) || getgid() == g->gr_gid)) return true;
     return false;

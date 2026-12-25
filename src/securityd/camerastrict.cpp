@@ -167,7 +167,8 @@ bool apply(bool strict)
         const QDir dev(QStringLiteral("/dev"));
         const group *video = ::getgrnam("video");
         for (const QString &n : dev.entryList({QStringLiteral("video*"), QStringLiteral("media*"), QStringLiteral("v4l-subdev*")}, QDir::System))
-            if (video) ::chown(dev.filePath(n).toLocal8Bit().constData(), 0, video->gr_gid);
+            if (video && ::chown(dev.filePath(n).toLocal8Bit().constData(), 0, video->gr_gid) != 0)
+                qWarning("zirah-securityd: /dev/%s stays the strict cameras' group: %s", qPrintable(n), strerror(errno));
     }
     return true;
 }

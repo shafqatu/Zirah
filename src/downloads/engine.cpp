@@ -498,7 +498,10 @@ void Engine::onHeaders(Download *d, Worker *w)
                 fail(d, tr("There isn't room for %1 in %2 (%3 free).").arg(dl::size(d->size), QFileInfo(d->folder).fileName(), dl::size(disk.bytesAvailable())));
                 return;
             }
-            if (d->ranges) ::ftruncate(d->fd, d->size);
+            // Its full size at once (0.9.8: the result looked at); if the disk
+            // won't, each piece still lands in its place and the file grows
+            if (d->ranges && ::ftruncate(d->fd, d->size) != 0)
+                qWarning("zirah-downloads: couldn't make %s its full size first", qPrintable(d->name));
         }
         d->probe = nullptr;
         d->probed = true;

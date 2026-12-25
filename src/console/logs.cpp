@@ -24,8 +24,9 @@ JournalView::JournalView(QObject *parent)
     // The whole system's log needs the systemd-journal (or adm) group; without
     // it journalctl shows only this person's own messages.
     if (getuid() == 0) m_systemAccess = true;
-    QList<gid_t> groups(getgroups(0, nullptr));
-    getgroups(int(groups.size()), groups.data());
+    QList<gid_t> groups(std::max(0, getgroups(0, nullptr)));
+    // Only the groups it really gave (a failed call leaves zeros: root's group)
+    groups.resize(std::max(0, getgroups(int(groups.size()), groups.data())));
     for (const char *name : {"systemd-journal", "adm", "wheel"}) {
         if (const group *g = getgrnam(name)) m_systemAccess = m_systemAccess || groups.contains(g->gr_gid) || getgid() == g->gr_gid;
     }

@@ -232,10 +232,12 @@ void firstSettings(const QString &home, uint uid, uint gid, const QString &owner
     const QString config = home + QStringLiteral("/.config/zirah");
     for (const QString &d : {home + QStringLiteral("/.config"), config}) {
         ::mkdir(QFile::encodeName(d).constData(), 0700);
-        ::chown(QFile::encodeName(d).constData(), uid, gid);
+        if (::chown(QFile::encodeName(d).constData(), uid, gid) != 0)
+            qWarning("zirah-lendd: %s stays root's: %s", qPrintable(d), strerror(errno));
     }
     const auto put = [uid, gid](const QString &path, const QJsonObject &o) {
-        if (saveJson(path, o, 0600)) ::chown(QFile::encodeName(path).constData(), uid, gid);
+        if (saveJson(path, o, 0600) && ::chown(QFile::encodeName(path).constData(), uid, gid) != 0)
+            qWarning("zirah-lendd: %s stays root's: %s", qPrintable(path), strerror(errno));
     };
     put(config + QStringLiteral("/shell.json"), QJsonObject{{"prefs", prefs}});
     if (!options.isEmpty()) put(config + QStringLiteral("/session.json"), QJsonObject{{"options", options}});
@@ -247,7 +249,8 @@ void firstSettings(const QString &home, uint uid, uint gid, const QString &owner
         if (env.open(QIODevice::WriteOnly)) {
             env.write("LANG=" + lang.toLatin1() + ".UTF-8\nLANGUAGE=" + lang.toLatin1() + ':' + lang.section(u'_', 0, 0).toLatin1() + '\n');
             env.close();
-            ::chown(QFile::encodeName(env.fileName()).constData(), uid, gid);
+            if (::chown(QFile::encodeName(env.fileName()).constData(), uid, gid) != 0)
+                qWarning("zirah-lendd: %s stays root's: %s", qPrintable(env.fileName()), strerror(errno));
             ::chmod(QFile::encodeName(env.fileName()).constData(), 0600);
         }
     }

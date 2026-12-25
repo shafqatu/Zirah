@@ -6,6 +6,8 @@
 #include <QRegularExpression>
 #include <QTimer>
 
+#include <algorithm>
+
 namespace {
 constexpr int kShortMs = 10 * 1000;
 // A finished job's reply carries the picture (about 600 KB of base64)
@@ -28,20 +30,26 @@ QByteArray bodyOf(const QByteArray &raw, int *status)
     }
     QByteArray body = raw.mid(end + 4);
     if (chunked) {
+        // (0.9.8, found by clang-tidy: a chunk size past what came, fffffff4
+        // say, wrapped the int position back to the same line, and the loop
+        // added the rest again and again until memory ran out. A chunk can't
+        // be longer than the reply: one that says so ends it, like
+        // embedclient.cpp's.)
         QByteArray out;
-        int at = 0;
+        qsizetype at = 0;
         while (at < body.size()) {
-            const int eol = body.indexOf("\r\n", at);
+            const qsizetype eol = body.indexOf("\r\n", at);
             if (eol < 0) break;
             bool ok = false;
             const qint64 n = body.mid(at, eol - at).split(';').value(0).trimmed().toLongLong(&ok, 16);
-            if (!ok || n == 0) break;
-            out += body.mid(eol + 2, n);
-            at = int(eol + 2 + n + 2);
+            if (!ok || n <= 0) break;
+            out += body.mid(eol + 2, qsizetype(std::min<qint64>(n, body.size())));
+            if (n > body.size() - (eol + 2)) break;
+            at = eol + 2 + qsizetype(n) + 2;
         }
         return out;
     }
-    if (length >= 0) body.truncate(int(length));
+    if (length >= 0 && length < body.size()) body.truncate(qsizetype(length));
     return body;
 }
 }   // namespace

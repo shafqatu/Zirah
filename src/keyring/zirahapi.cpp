@@ -49,7 +49,8 @@ QByteArray readFd(int fd, qint64 limit)
 bool writeFd(int fd, const QByteArray &data)
 {
     qsizetype done = 0;
-    ::ftruncate(fd, 0);
+    // Emptied first, or a shorter text would leave the old one's end behind
+    if (::ftruncate(fd, 0) != 0) return false;
     ::lseek(fd, 0, SEEK_SET);
     while (done < data.size()) {
         const ssize_t n = ::write(fd, data.constData() + done, size_t(data.size() - done));
