@@ -195,6 +195,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 |---|---|---|
 | `zirah-seal` walls (namespaces), because AppArmor's unix-socket and D-Bus rules aren't enforced on 6.12 (socket paths came upstream in 6.17). Named in the profiles' comments too | `src/seal/`, `src/common/seal.h`, `mkosi/mkosi.extra/etc/apparmor.d/` | a shipped kernel that enforces unix and D-Bus mediation (`apparmor_parser` no longer says "dbus rules not enforced"); test profile `mkosi/mkosi.profiles/kernel-backports/`; docs/roadmap.md "Waiting on others". Then move the profiles over to the full rules |
 | `fbcon=map:9` and `zirah-console-on` | `mkosi/mkosi.profiles/sealed/mkosi.conf`, `…/hardware/mkosi.conf.d/x86-64.conf`, `mkosi/mkosi.branding/usr/libexec/zirah/zirah-console-on` | Debian's kernel with deferred console take-over (`FRAMEBUFFER_CONSOLE_DEFERRED_TAKEOVER`) |
+| AppArmor's profiles load after `systemd-tmpfiles-setup.service` (0.9.9) | `…/sealed/mkosi.extra/usr/lib/systemd/system/apparmor.service.d/zirah.conf` | Debian's `apparmor.service` isn't ordered after the folders `/var` needs: on a new, empty data partition it sometimes came first ("Can't create cache location '/var/cache/apparmor'"). Goes if Debian orders it so |
 
 ### Plymouth 24
 
