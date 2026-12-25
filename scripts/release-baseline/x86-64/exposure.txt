@@ -87,3 +87,15 @@ user/zirah-travel-engine.service 7.6
 user/zirah-travel-signin.service 9.4
 user/zirah-vm@.service 9.4
 user/zirah-weekly.service 5.9
+
+# New in 0.9.8, looked at 25 Dec: the Calculator for AI tools door, read aloud's
+# engine, voice download and voice removal (as user zirah-read, after an
+# administrator's password; it only removes that voice's files), voice
+# typing's engine, and the initrd-only, VM-only virtual GPU loader
+# (modprobe virtio_gpu before the start-up screen: root by nature)
+system/zirah-ai-calculator@.service 0.5
+system/zirah-read-engine@.service 0.5
+system/zirah-read-fetch@.service 1.4
+system/zirah-read-remove@.service 5.6
+system/zirah-vm-gpu.service 9.4
+system/zirah-voice-engine@.service 0.5

@@ -176,3 +176,6 @@ zirah.site.youtube enforce
 zirah.site.zoom enforce
 zirah.virus-engine enforce
 zirah.virus-list enforce
+
+# New in 0.9.8, looked at 25 Dec: read aloud's speech engine, enforced
+zirah.read-engine enforce
