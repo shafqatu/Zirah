@@ -44,19 +44,34 @@ fi
 SIZE=$(wc -c < "$IMG" | tr -d ' ')
 IMG_SHA=$(sha < "$IMG")
 echo "Image: $IMG ($SIZE bytes, SHA-256 $IMG_SHA)"
-"$BIN" inspect "$IMG" >/dev/null || { echo "The image is incomplete or unreadable; build it again first." >&2; exit 1; }
+INFO=$("$BIN" inspect "$IMG") || { echo "The image is incomplete or unreadable; build it again first." >&2; exit 1; }
+# The least a stick must hold: the image, and for a sealed Zirah the data
+# partition its first start makes too.
+NEED=$(printf '%s\n' "$INFO" | sed -n 's/^  "stickNeed": \([0-9]*\).*/\1/p')
+echo "A stick needs $NEED bytes for it."
 
 echo "== 2. Command line, to a test file"
 TARGET="$WORK/stick.img"
-# A sparse 'stick' 1 GiB bigger than the image, so the old-backup-GPT clearing runs too.
-dd if=/dev/zero of="$TARGET" bs=1 count=0 seek=$((SIZE + (1 << 30))) 2>/dev/null
+# A sparse 'stick' 1 GiB bigger than a stick needs, so the old-backup-GPT clearing runs too.
+dd if=/dev/zero of="$TARGET" bs=1 count=0 seek=$((NEED + (1 << 30))) 2>/dev/null
 ZIRAH_USB_TEST_TARGET="$TARGET" "$BIN" write "$IMG" test
 same "$IMG" "$TARGET" && echo "Checked separately: the test file holds the image."
+if [ "$NEED" -gt "$SIZE" ]; then
+  # A sealed Zirah: a stick that holds the image but not its data is refused.
+  SMALL="$WORK/small.img"
+  dd if=/dev/zero of="$SMALL" bs=1 count=0 seek=$((NEED - (1 << 20))) 2>/dev/null
+  if ZIRAH_USB_TEST_TARGET="$SMALL" "$BIN" write "$IMG" test 2> "$WORK/small.txt"; then
+    echo "A stick too small for Zirah was written to." >&2; exit 1
+  fi
+  grep -q "too small for Zirah" "$WORK/small.txt" || { cat "$WORK/small.txt" >&2; exit 1; }
+  echo "Refused a stick 1 MiB short: $(head -1 "$WORK/small.txt")"
+  rm -f "$SMALL"
+fi
 
 if [ "$(uname -s)" = Darwin ]; then
   echo "== 3. Command line, to a disk image attached as a device"
   DISKIMG="$WORK/device.img"
-  dd if=/dev/zero of="$DISKIMG" bs=1 count=0 seek=$((SIZE + (64 << 20))) 2>/dev/null
+  dd if=/dev/zero of="$DISKIMG" bs=1 count=0 seek=$((NEED + (64 << 20))) 2>/dev/null
   DEV=$(hdiutil attach -nomount -imagekey diskimage-class=CRawDiskImage "$DISKIMG" 2>/dev/null | awk 'NR==1{sub("/dev/","",$1); print $1}')
   OWNER=$(stat -f %Su "/dev/r$DEV")
   echo "Attached as /dev/$DEV (owner: $OWNER)"
@@ -73,7 +88,7 @@ if [ "$(uname -s)" = Darwin ]; then
 fi
 
 echo "== 4. The window, by itself"
-rm -f "$TARGET"; dd if=/dev/zero of="$TARGET" bs=1 count=0 seek=$((SIZE + (1 << 30))) 2>/dev/null
+rm -f "$TARGET"; dd if=/dev/zero of="$TARGET" bs=1 count=0 seek=$((NEED + (1 << 30))) 2>/dev/null
 ZIRAH_USB_TEST_TARGET="$TARGET" ZIRAH_USB_AUTOTEST_IMAGE="$IMG" "${APP_BIN:-$BIN}"
 same "$IMG" "$TARGET" && echo "Checked separately: the window wrote the image to the test file."
 echo "== 5. A .zst split into parts, as a release carries it"

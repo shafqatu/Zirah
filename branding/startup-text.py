@@ -11,6 +11,7 @@
 #   and "Too many tries. Use your recovery key" (the chip's lockout)
 #   "Getting the firmware update ready" (restarting for a firmware update)
 #   "Shutting down…", "Restarting…"
+#   "This USB stick is too small for Zirah" (no room for its data partition)
 #   what is starting, under the progress bar ("Checking the disk…"), and its
 #   percentage (digits and "%")
 # Versions are drawn from single characters (digits and the dot). Every piece
@@ -36,7 +37,9 @@ PIECES = {
             "toomany": "Too many tries. Use your recovery key",
             # Restarting for a firmware update (zirah-firmware-helper)
             "firmware": "Getting the firmware update ready",
-            "shutdown": "Shutting down…", "restart": "Restarting…"},
+            "shutdown": "Shutting down…", "restart": "Restarting…",
+            # A stick with no room for the data partition (zirah-data-partition)
+            "small": "This USB stick is too small for Zirah"},
     "gold": {"dot": "·", "try": "try", "of": "of", "recovery": "Enter your recovery key"},
     "small": {"ifnot": "If it doesn’t start, this computer goes back to", "byitself": "by itself.",
               "nothing": "Nothing of yours is changed. Zirah tells you more once it’s running.",
@@ -48,7 +51,10 @@ PIECES = {
               "lockout": "After too many wrong PINs the security chip waits a while before it takes one again.",
               "lockoutpin": "Type any digits and press Enter until Zirah asks for your recovery key.",
               "enter": "Then press Enter.",
-              "dontoff": "Don’t turn off your computer. It may restart a few times."},
+              "dontoff": "Don’t turn off your computer. It may restart a few times.",
+              "needs": "Zirah needs a USB stick of 8 GB or more.",
+              "turnoff": "Hold the power button until this computer turns off.",
+              "bigger": "Then write Zirah to a bigger stick with Zirah USB Maker."},
     "warn": {"wrong": "That wasn’t right. Try again."},
 }
 # What the computer is doing, under the progress bar (the theme picks them by

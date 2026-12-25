@@ -16,7 +16,21 @@
 #   start took, for next time's progress bar) and the text console comes back,
 #   for Ctrl+Alt+F2 to F6 (put on the screen for the first time here when the
 #   start kept it off for the boot file's picture: zirah-console-on).
+#
+# Once Plymouth has stepped aside it is ended with a plain "plymouth quit",
+# not "--retain-splash" (as GDM does): plymouthd then stops at once, from the
+# quit request itself. With --retain-splash it first lets its theme go idle
+# and frees the theme inside its still-running loop (leaving the theme's
+# frame timer behind, which a slow machine can run in that same turn). Debian's
+# plymouthd 24.004.60 aborted (SIGABRT) while quitting that way on the first
+# start of 0.9.8 in an emulated x86-64 machine, which left
+# plymouth-start.service failed. Both end the same way on the screen: nothing,
+# since a deactivated Plymouth draws no more and the wait screen is up. The
+# text console comes back only once plymouthd is gone: "plymouth quit"
+# returns while plymouthd is still tearing down.
 HELD=/run/zirah-console-held
+ASIDE=/run/zirah-plymouth-aside
+PID=/run/plymouth/pid
 
 text_console() {
     for c in /sys/class/vtconsole/vtcon*; do
@@ -30,12 +44,14 @@ if [ "$1" = --step-aside ]; then
     if [ -n "$c" ] && [ "$(cat "$c/bind")" = 1 ] && echo 0 >"$c/bind"; then
         echo "$c" >"$HELD"
     fi
-    exec /usr/bin/plymouth deactivate
+    /usr/bin/plymouth deactivate || exit
+    : >"$ASIDE"
+    exit 0
 fi
 
 give_back() {
     [ -s "$HELD" ] && echo 1 >"$(cat "$HELD")/bind"
-    rm -f "$HELD"
+    rm -f "$HELD" "$ASIDE"
     # Started with fbcon=map:9, the console was never on the screen (it would
     # have cleared the boot file's picture): map it now (zirah-console-on)
     /usr/libexec/zirah/zirah-console-on
@@ -52,5 +68,19 @@ while [ "$i" -lt 900 ]; do
     sleep 0.1
     i=$((i + 1))
 done
-/usr/bin/plymouth --ping && /usr/bin/plymouth quit --retain-splash
+/usr/bin/plymouth --ping || exit 0
+pid=$(cat "$PID" 2>/dev/null)
+if [ -e "$ASIDE" ]; then
+    /usr/bin/plymouth quit
+else
+    # (not stepped aside: a plain quit would hide the picture first)
+    /usr/bin/plymouth quit --retain-splash
+fi
+# Wait for plymouthd to be gone, at most 5 s
+i=0
+while [ -n "$pid" ] && [ "$i" -lt 50 ] &&
+    [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = plymouthd ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
 exit 0

@@ -320,7 +320,7 @@ fun refresh_callback () {
   if (global.stage_shown >= 0 && want < stage_floor[global.stage_shown]) want = stage_floor[global.stage_shown];
   if (want > global.want_pct) global.want_pct = want;
   if (global.shown_pct < global.want_pct && global.frame % 2 == 0) global.shown_pct = global.shown_pct + 1;
-  if (global.asking) {
+  if (global.asking || global.stuck) {
     if (global.bar_opacity != 0) bar_show(0);
   } else if (global.bar_opacity != opacity || global.frame % 2 == 0) bar_show(opacity);
 }
@@ -563,6 +563,9 @@ Plymouth.SetMessageFunction(message_callback);
 #   zirah-lockout-over                           it takes PINs again
 #   zirah-unlock-chip                            the disk is sealed to the chip (zirah-unlock): a
 #                                                 passphrase asked for is the recovery key
+#   zirah-stick-small                            the stick is too small for Zirah (no room for
+#                                                 its data partition, zirah-data-partition): the
+#                                                 start stops there, so no bar, only the words
 # Other statuses (systemd sends unit names) are ignored. The words are
 # pictures (text-*.png, made by branding/startup-text.py), versions are put
 # together from pictures of single characters.
@@ -719,6 +722,29 @@ fun show_disk (chip) {
   line_place(msg_y);
 }
 
+# A stick too small for Zirah: nothing more starts, so the bar goes and the
+# words take its place, until the computer is turned off. Told every 2 s (the
+# screen may come up later), drawn once. "Hold the power button": at this
+# point (the initrd) nothing answers a short press.
+stuck = 0;
+fun show_stick_small () {
+  if (global.stuck) return;
+  global.stuck = 1;
+  msg_clear();
+  line_start();
+  line_text("big-small", 0);
+  line_place(status_y);
+  line_start();
+  line_text("small-needs", 0);
+  line_place(status_y + 40);
+  line_start();
+  line_text("small-turnoff", 0);
+  line_place(status_y + 62);
+  line_start();
+  line_text("small-bigger", 0);
+  line_place(status_y + 84);
+}
+
 fun status_callback (status) {
   kind = field(status, 0);
   st = stage_of(status);
@@ -729,6 +755,7 @@ fun status_callback (status) {
   else if (kind == "zirah-firmware") show_firmware();
   else if (kind == "zirah-disk") show_disk(field(status, 1));
   else if (kind == "zirah-disk-done") msg_clear();
+  else if (kind == "zirah-stick-small") show_stick_small();
   else if (kind == "zirah-unlock-chip") {
     # The question may be on the screen already: laid out again for the chip
     global.chipdisk = 1;

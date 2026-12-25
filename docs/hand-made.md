@@ -188,6 +188,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 | systemd-pull's messages and run0's options read as words | `src/updated/updated.cpp`, `src/shell/polkitagent.cpp` | recheck on each systemd move |
 | The CJK fonts' `/etc` link | `/etc/fonts/conf.d/70-zirah-noto-cjk.conf` | sysext brings only `/usr` |
 | modprobe softdep for NVIDIA | `mkosi/addons/nvidia*/extra/usr/lib/modprobe.d/zirah-nvidia.conf` | modules-load.d may run before the add-on joins |
+| `systemd-ssh-generator` masked in the running system too (0.9.9; the initrd's was already) | `…/sealed/mkosi.extra/etc/systemd/system-generators/systemd-ssh-generator` (a link to `/dev/null`) | 257 takes a vsock module with no host side ("Failed to query local AF_VSOCK CID: Cannot assign requested address") for an error and fails at every start. Kept masked even then: where there is a vsock (Zirah for Mac) it put sshd on it, a login the Sharing switch didn't control. Remote login (Control Panel › Sharing) is `ssh.service`, which this doesn't touch |
 
 ### Debian's kernel 6.12 and AppArmor
 
@@ -196,6 +197,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 | `zirah-seal` walls (namespaces), because AppArmor's unix-socket and D-Bus rules aren't enforced on 6.12 (socket paths came upstream in 6.17). Named in the profiles' comments too | `src/seal/`, `src/common/seal.h`, `mkosi/mkosi.extra/etc/apparmor.d/` | a shipped kernel that enforces unix and D-Bus mediation (`apparmor_parser` no longer says "dbus rules not enforced"); test profile `mkosi/mkosi.profiles/kernel-backports/`; docs/roadmap.md "Waiting on others". Then move the profiles over to the full rules |
 | strongSwan's `charon-systemd` profile enforced (Debian ships it in complain mode, which only logs), with Zirah's lines for its own VPN folders in `local/usr.sbin.charon-systemd` (0.9.9). Debian's line for the shell, `/{,usr/}bin/dash rmPUx`, made `rmix`: the updown script runs inside the profile, as the way out (PUx) is refused under the VPN runner's `NoNewPrivileges=` | `mkosi/mkosi.postinst.chroot` (the `sed` on `flags=` and on the shell's line), `mkosi/mkosi.extra/etc/apparmor.d/local/usr.sbin.charon-systemd` | Debian's strongswan shipping the profile enforced; then drop the `sed` on `flags=` (the shell's line stays while the runner has `NoNewPrivileges=`). A Debian profile that still says complain, or whose shell line didn't change, stops the image build |
 | `fbcon=map:9` and `zirah-console-on` | `mkosi/mkosi.profiles/sealed/mkosi.conf`, `…/hardware/mkosi.conf.d/x86-64.conf`, `mkosi/mkosi.branding/usr/libexec/zirah/zirah-console-on` | Debian's kernel with deferred console take-over (`FRAMEBUFFER_CONSOLE_DEFERRED_TAKEOVER`) |
+| AppArmor's profiles load after `systemd-tmpfiles-setup.service` (0.9.9) | `…/sealed/mkosi.extra/usr/lib/systemd/system/apparmor.service.d/zirah.conf` | Debian's `apparmor.service` isn't ordered after the folders `/var` needs: on a new, empty data partition it sometimes came first ("Can't create cache location '/var/cache/apparmor'"). Goes if Debian orders it so |
 
 ### Plymouth 24
 
@@ -203,6 +205,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 |---|---|---|
 | plymouth deactivate instead of quit | `plymouth-quit.service.d/zirah-deactivate.conf`, `plymouth-quit-wait.service.d/…`, `zirah-plymouth-done` | `plymouth quit --retain-splash` blanked the screen |
 | `DeviceTimeout=1` | `mkosi/mkosi.branding/etc/plymouth/plymouthd.conf` | 0 makes plymouthd 24 abort |
+| After `plymouth deactivate`, a plain `plymouth quit` (not `--retain-splash`), and the text console back only once plymouthd is gone (0.9.9) | `zirah-plymouth-done` | with `--retain-splash` after a deactivate, plymouthd 24.004.60 frees its theme inside its running loop and leaves the 60-a-second frame timer behind (`ply_boot_splash_free`, the same in 26.134.222); quitting that way aborted (SIGABRT) once, on the first start of 0.9.8 in an emulated x86-64 machine. Goes when Debian's Plymouth frees its theme safely |
 | A VM's `virtio_gpu` loaded before plymouthd starts (24 Dec 2026) | `mkosi/mkosi.branding/usr/lib/systemd/system/zirah-vm-gpu.service` | under emulation udev loaded it after the timeout, and Plymouth kept its text dots for the whole start, also once the GPU was there |
 | No `Image.Text` (the label plugin is left out of the initrd) | `zirah.script` | a choice for size: stays unless the initrd gets the label plugin |
 
@@ -250,5 +253,3 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
   "Your files" growing when Disks' own file-system step fails ("Restart: it
   grows the rest at start-up"), so it stays. The unit doesn't fail. (0.9.7's
   x86-64 test, 24 Dec 2026.)
-- `systemd-ssh-generator` fails "to query local AF_VSOCK CID" in a VM without
-  vsock. That is systemd's, and it is harmless.
