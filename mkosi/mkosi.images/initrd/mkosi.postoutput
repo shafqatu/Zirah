@@ -1,0 +1,18 @@
+#!/bin/sh
+# Zirah's initrd, once mkosi has packed it: zeros up to a whole 4 KiB, so
+# whatever comes after it in the start file starts on a 4 KiB piece too
+# (docs/design.md, "Smaller updates"). ukify joins the initrds into one
+# .initrd part, this one first and mkosi's kernel modules after it, padded
+# only to 4 bytes: when this one grew by a few bytes, the unchanged modules
+# (9.9 MB on arm64, 13.2 MB on x86-64) moved off the pieces a computer looks
+# for and came down whole. Linux skips zeros between the archives of an
+# initrd (Documentation/driver-api/early-userspace/buffer-format.rst), as it
+# already does after ukify's padding.
+set -eu
+[ -n "${OUTPUTDIR:-}" ] || exit 0
+for f in "$OUTPUTDIR"/initrd*.cpio*; do
+    [ -f "$f" ] && [ ! -L "$f" ] || continue
+    before=$(stat -c %s "$f")
+    truncate -s %4096 "$f"
+    echo "mkosi.postoutput (initrd): $(basename "$f") padded to 4 KiB ($before -> $(stat -c %s "$f") bytes)"
+done
