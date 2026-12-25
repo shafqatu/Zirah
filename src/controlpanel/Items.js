@@ -129,13 +129,56 @@ function words(text) {
             .filter(function (w) { return w.length > 0 })
 }
 function begins(h, w) { return h.indexOf(w) === 0 || (/[\u3400-\u9fff]/.test(w) && h.indexOf(w) > 0) }
+// Searching finds a page by every word of its own (names, the words it's
+// searched by, its lines and plans, the sentence under it), except that:
+// - a page's whole name typed lists the pages whose names or search words
+//   have each word of it, and the pages inside them; not the ones that only
+//   mention it in their lines ("Network": Network Monitor too);
+// - a word of a page's name doesn't find other pages by their sentences.
+// "About" found The professor's weekly report by "A short note about last
+// week", and so did "Sobre", "关于", "Om" and others in their languages;
+// Slovenian "O" found 42 pages (25 Dec 2026).
+function nameWords(it) { return [words(it.label), words((it.en || {}).label || "")] }
+var allNameWords = null
+function naming(w) {
+    if (!allNameWords) {
+        allNameWords = []
+        items.concat(parts).forEach(function (it) { nameWords(it).forEach(function (n) { allNameWords = allNameWords.concat(n) }) })
+    }
+    return allNameWords.indexOf(w) >= 0
+}
+// The page whose whole name this is, or null (the last one asked is kept:
+// every item asks it of the same words)
+var namedFor = null, namedPage = null
+function named(want) {
+    var typed = want.join(" ")
+    if (typed === namedFor) return namedPage
+    var all = items.concat(parts), page = null
+    for (var i = 0; i < all.length && !page; ++i)
+        if (nameWords(all[i]).some(function (n) { return n.join(" ") === typed })) page = all[i]
+    namedFor = typed
+    namedPage = page
+    return page
+}
+// (A short word, of three letters or fewer, only as a whole word: Slovenian
+// "O", Afrikaans "Oor" in "oorfone", Latvian "Par" in "parole")
+function byName(it, want, page) {
+    if (it.id.indexOf(page.id + "/") === 0) return true
+    var have = words(it.label + " " + (keywords[it.id] || it.words || "") + " " + (it.en || {}).label + " " + (keywordsEn[it.id] || (it.en || {}).words || ""))
+    return want.every(function (w) { return have.some(function (h) { return w.length < 4 && !/[\u3400-\u9fff]/.test(w) ? h === w : begins(h, w) }) })
+}
 function matches(it, query) {
     var want = words(query)
     if (!want.length) return true
+    var page = named(want)
+    if (page) return byName(it, want, page)
     var e = it.en || {}
-    var have = words(it.label + " " + it.desc + " " + (it.long || "") + " " + (it.plan || []).join(" ") + " " + (keywords[it.id] || it.words || "") + " "
-                     + (e.label || "") + " " + (e.desc || "") + " " + (e.long || "") + " " + (e.plan || []).join(" ") + " " + (keywordsEn[it.id] || e.words || ""))
-    return want.every(function (w) { return have.some(function (h) { return begins(h, w) }) })
+    var near = words(it.label + " " + it.desc + " " + (it.plan || []).join(" ") + " " + (keywords[it.id] || it.words || "") + " "
+                     + (e.label || "") + " " + (e.desc || "") + " " + (e.plan || []).join(" ") + " " + (keywordsEn[it.id] || e.words || ""))
+    var far = words((it.long || "") + " " + (e.long || ""))
+    return want.every(function (w) {
+        return near.some(function (h) { return begins(h, w) }) || (!naming(w) && far.some(function (h) { return begins(h, w) }))
+    })
 }
 function grouped(query) {
     var out = []
@@ -147,8 +190,11 @@ function grouped(query) {
     return out
 }
 
-// What Enter opens: the first that was found, or the page inside it that was found too
-function exact(found) {
+// What Enter opens: the page whose whole name was typed, else the first that
+// was found, or the page inside it that was found too
+function exact(found, query) {
+    var page = named(words(query || ""))
+    if (page && found.some(function (g) { return g.items.indexOf(page) >= 0 })) return page
     var first = found[0].items[0]
     return found[0].items.filter(function (it) { return it.id.indexOf(first.id + "/") === 0 })[0] || first
 }
