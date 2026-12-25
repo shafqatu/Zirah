@@ -556,13 +556,14 @@ add|withdraw)
         done
         python3 -I "$ROOT/scripts/pieces.py" carry "$NEW" "$V" "$STONE" 20000000
         python3 -I "$ROOT/scripts/pieces.py" keep "$NEW" 2 "$STONE"
-        # (the inputs lists of add-ons that left with an old version go too;
-        # they stay beside the channel, never published)
-        python3 -I "$ROOT/scripts/addon-inputs.py" tidy "$NEW"
     elif [ -n "$STONE" ] && [ "$V" = "$STONE" ]; then
         rm -rf "$NEW"
         fx_die "$V is the stepping stone (scripts/release.conf): computers on 0.9.2 and older update through it, so it stays"
     fi
+    # The inputs lists (scripts/build-addon.sh) of add-ons whose .json left
+    # with a withdrawn version go too; the others stay beside their .json,
+    # never published (SHA256SUMS doesn't name them)
+    python3 -I "$ROOT/scripts/addon-inputs.py" tidy "$NEW"
     # Sign with the release keys (in the VM's memory for this, then gone),
     # then check everything in it
     VMKEYS=$(fx_vm_load "$KEYDIR")

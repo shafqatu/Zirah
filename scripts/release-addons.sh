@@ -17,6 +17,8 @@
 #   --all         build every add-on, whatever its inputs (a full build)
 #   --no-publish  build only
 #   --only=NAME,… only these add-ons (tests; then nothing is published)
+#   ZIRAH_ADDON_REUSE=<folder>  compare with the last release in that folder
+#                 instead of CHANNEL's (it is still published to CHANNEL)
 #
 # Each add-on's log is out/release-addons/TARGET-VERSION/NAME.log, and
 # summary.txt there says what each did and how long it took. Add-ons already
@@ -24,7 +26,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-usage() { sed -n '2,23p' "$0" >&2; exit 1; }
+usage() { sed -n '2,25p' "$0" >&2; exit 1; }
 TARGET="" VERSION="" CHANNEL=beta ALL=no PUBLISH=yes ONLY=""
 for a in "$@"; do
     case "$a" in
@@ -54,7 +56,8 @@ esac
 if [ "$ALL" = yes ]; then
     export ZIRAH_ADDON_REUSE=0
 else
-    export ZIRAH_ADDON_REUSE="$ROOT/$CH"
+    # (ZIRAH_ADDON_REUSE=<folder>: the last release is in another folder)
+    export ZIRAH_ADDON_REUSE="${ZIRAH_ADDON_REUSE:-$ROOT/$CH}"
 fi
 L="out/release-addons/$TARGET-$VERSION"
 mkdir -p "$L"
@@ -75,7 +78,7 @@ for d in mkosi/addons/lang-*/addon.conf mkosi/addons/dict-*/addon.conf; do
 done
 names+=("$LAST")
 
-echo "Add-ons for $TARGET $VERSION, $(date '+%Y-%m-%d %H:%M'): $([ "$ALL" = yes ] && echo "all built (--all)" || echo "built when their inputs changed since the last release in $CH")" | tee "$S"
+echo "Add-ons for $TARGET $VERSION, $(date '+%Y-%m-%d %H:%M'): $([ "$ALL" = yes ] && echo "all built (--all)" || echo "built when their inputs changed since the last release in ${ZIRAH_ADDON_REUSE#"$ROOT"/}")" | tee "$S"
 built=0 carried=0 failed=0 kept=0 start=$(date +%s)
 for n in "${names[@]}"; do
     [ -f "mkosi/addons/$n/addon.conf" ] || continue
@@ -95,7 +98,9 @@ for n in "${names[@]}"; do
         r=FAILED; failed=$((failed + 1))
     fi
     t=$(( $(date +%s) - s ))
-    printf '%s: %s in %dm%02ds %s\n' "$n" "$r" $((t / 60)) $((t % 60)) "$(grep -m1 '^Inputs of .* changed since' "$L/$n.log" 2> /dev/null | sed 's/^Inputs of [^ ]* //; s/:$//')" | tee -a "$S"
+    # (a time that includes waiting for another session's build says so)
+    w=""; grep -q '^Waiting for the' "$L/$n.log" 2> /dev/null && w="(with a wait for another build) "
+    printf '%s: %s in %dm%02ds %s%s\n' "$n" "$r" $((t / 60)) $((t % 60)) "$w" "$(grep -m1 '^Inputs of .* changed since' "$L/$n.log" 2> /dev/null | sed 's/^Inputs of [^ ]* //; s/:$//')" | tee -a "$S"
 done
 t=$(( $(date +%s) - start ))
 echo "$built built, $carried carried over, $failed failed, $kept already there, in $((t / 60)) min" | tee -a "$S"
