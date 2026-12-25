@@ -79,7 +79,26 @@ pub fn check(job: &Job) -> Result<ImageInfo, Failure> {
         )
         .detail(format!("{} {} but the image holds {}", if info.iso.is_some() { "the ISO says it holds" } else { "its partition table describes" }, human_size(table), human_size(info.size))));
     }
-    if info.size > job.disk.size {
+    let need = info.stick_need.max(info.size);
+    if need > job.disk.size {
+        // A sealed Zirah also needs room for the data partition its first
+        // start makes, or it stops there with "too small" on the screen.
+        if need > info.size {
+            // In MB where the two would read the same in GB.
+            let (has, needs) = match (human_size(job.disk.size), human_size(need)) {
+                (a, b) if a == b => (format!("{} MB", job.disk.size / 1_000_000), format!("{} MB", need.div_ceil(1_000_000))),
+                ab => ab,
+            };
+            return Err(Failure::new(
+                FailCode::TooSmall,
+                format!("“{}” is too small for Zirah, which needs {needs} on the stick. Use a stick of {} or more.", job.disk.name, stick_size_for(need)),
+            )
+            .detail(format!(
+                "The stick holds {has}. Zirah itself is {}, and the first time it starts from the stick it makes a place of at least {} there for your files and settings.",
+                human_size(info.size),
+                human_size(image::ZIRAH_DATA_MIN)
+            )));
+        }
         return Err(Failure::new(
             FailCode::TooSmall,
             format!("“{}” is too small: the image needs {}.", job.disk.name, human_size(info.size)),
@@ -92,6 +111,16 @@ pub fn check(job: &Job) -> Result<ImageInfo, Failure> {
         ));
     }
     Ok(info)
+}
+
+/// The smallest usual stick size that holds `bytes` (sticks hold a bit less
+/// than their label says), as the window's `stickFor` says it.
+fn stick_size_for(bytes: u64) -> String {
+    [1u64, 2, 4, 8, 16, 32, 64, 128, 256]
+        .iter()
+        .find(|&&n| n as f64 * 0.93e9 >= bytes as f64)
+        .map(|n| format!("{n} GB"))
+        .unwrap_or_else(|| human_size(bytes))
 }
 
 /// Opens the stick for writing: the platform's way for real disks (asking for
@@ -419,6 +448,23 @@ mod tests {
         let mut small = disk.clone();
         small.size = 1 << 20;
         assert_eq!(check(&job(img.clone(), small)).unwrap_err().code, FailCode::TooSmall);
+
+        // A sealed Zirah also needs room for the data partition its first
+        // start makes: a stick that holds the image but not that is refused,
+        // in Zirah's own words, and one of just the right size is fine.
+        let sealed = dir.join("zirah_0.9.9.raw");
+        std::fs::write(&sealed, crate::image::tests_support::tiny_sealed_image(9 * 2048 + 3)).unwrap();
+        let need = image::inspect(&sealed).unwrap().stick_need;
+        let mut held = disk.clone();
+        held.size = need - 4096;
+        let e = check(&job(sealed.clone(), held.clone())).unwrap_err();
+        assert_eq!(e.code, FailCode::TooSmall);
+        assert!(e.message.contains("too small for Zirah") && e.message.contains("stick of 2 GB or more"), "{}", e.message);
+        assert!(e.detail.as_deref().unwrap_or("").contains("1.1 GB there for your files"));
+        held.size = need;
+        assert!(check(&job(sealed, held)).is_ok());
+        assert_eq!(stick_size_for(7_440_000_000), "8 GB");
+        assert_eq!(stick_size_for(7_440_000_001), "16 GB");
 
         // Too large unless allowed.
         let mut big = disk.clone();

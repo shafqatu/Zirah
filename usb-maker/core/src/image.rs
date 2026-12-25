@@ -55,6 +55,11 @@ pub struct ImageInfo {
     /// How the image is read through before anything is erased.
     #[serde(default)]
     pub precheck: Precheck,
+    /// The least a stick must hold for this image to start from it: the
+    /// image itself, and for a sealed Zirah also the data partition its first
+    /// start makes beside it ([`stick_need`]).
+    #[serde(default)]
+    pub stick_need: u64,
 }
 
 /// The check before anything is erased ([`crate::precheck`]).
@@ -124,7 +129,35 @@ pub struct NewerBuild {
     pub built: u64,
 }
 
+/// The least room a sealed Zirah's first start needs for its data partition
+/// (/, /var, /home), beside the image's own partitions: the stick's
+/// `SizeMinBytes=` in mkosi/mkosi.profiles/sealed/mkosi.extra/usr/lib/repart.d/
+/// 50-root.conf, which a test below checks this against. (The second system
+/// copy is made only where there's room for it too, so it isn't counted.)
+pub const ZIRAH_DATA_MIN: u64 = 1 << 30;
+
 const ESP: &str = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B";
+/// Discoverable Partitions Specification: /usr per architecture (a sealed
+/// Zirah's system, labelled zirah_<version>).
+const USR_TYPES: &[&str] = &["8484680C-9521-48C6-9C11-B0720656F69E", "B0E01050-EE5F-4390-949A-9101B17104E9"];
+
+/// The bytes a stick needs for this image to start from it. Any image needs
+/// its own size. A sealed Zirah (a /usr partition labelled zirah_<version>)
+/// makes its data partition at its first start, after its last partition:
+/// from where that ends (rounded up to 4 KiB, as systemd-repart puts it),
+/// [`ZIRAH_DATA_MIN`], and 1 MiB for the partition table's copy at the end
+/// and rounding. Taken from the image's own partition table, so a Zirah
+/// whose partitions grow needs more by itself.
+pub fn stick_need(gpt: Option<&Gpt>, size: u64) -> u64 {
+    let Some(g) = gpt else { return size };
+    let sealed = g.partitions.iter().any(|p| USR_TYPES.contains(&p.type_guid.as_str()) && p.name.starts_with("zirah_"));
+    if !sealed {
+        return size;
+    }
+    let end = g.partitions.iter().map(|p| (p.last_lba + 1) * g.sector_size as u64).max().unwrap_or(0);
+    (end.div_ceil(4096) * 4096 + ZIRAH_DATA_MIN + (1 << 20)).max(size)
+}
+
 /// Discoverable Partitions Specification: root and /usr per architecture.
 const ARCH_TYPES: &[(&str, &str)] = &[
     ("4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709", "x86_64"), // root x86-64
@@ -258,6 +291,7 @@ pub fn inspect_with(path: &Path, keys: &Keys) -> Result<ImageInfo, Failure> {
         _ => file_name,
     };
 
+    let stick_need = stick_need(gpt.as_ref(), size);
     Ok(ImageInfo {
         path: path.display().to_string(),
         file_name,
@@ -274,6 +308,7 @@ pub fn inspect_with(path: &Path, keys: &Keys) -> Result<ImageInfo, Failure> {
         parts: part_files,
         listed,
         precheck,
+        stick_need,
     })
 }
 
@@ -615,6 +650,20 @@ pub(crate) mod tests_support {
         d
     }
 
+    /// [`tiny_gpt_image`] as a sealed Zirah: its second partition is /usr
+    /// x86-64, labelled zirah_0.9.9, as `mkosi` makes it.
+    pub fn tiny_sealed_image(sectors: u64) -> Vec<u8> {
+        let mut d = tiny_gpt_image(sectors);
+        let at = 1024 + 128;
+        let usr = [0x0C, 0x68, 0x84, 0x84, 0x21, 0x95, 0xC6, 0x48, 0x9C, 0x11, 0xB0, 0x72, 0x06, 0x56, 0xF6, 0x9E];
+        d[at..at + 16].copy_from_slice(&usr);
+        d[at + 56..at + 128].fill(0);
+        for (k, c) in "zirah_0.9.9".encode_utf16().enumerate() {
+            d[at + 56 + 2 * k..at + 58 + 2 * k].copy_from_slice(&c.to_le_bytes());
+        }
+        d
+    }
+
     /// A minimal ISO 9660 image that says it holds `blocks` 2048-byte blocks,
     /// in a file of `file_blocks`. `hybrid`: with an MBR (the ISO, and an EFI
     /// partition) as USB-ready ISOs have. Made 1 Dec 2026 09:30 at UTC+1.
@@ -701,6 +750,50 @@ mod tests {
         assert_eq!(g.partitions[0].type_guid, ESP);
         assert_eq!(g.partitions[1].name, "root-x86-64");
         assert_eq!(g.disk_bytes, 128 * 512);
+    }
+
+    #[test]
+    fn a_sealed_zirah_needs_room_for_its_data() {
+        let dir = std::env::temp_dir().join(format!("fxusb-need-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("zirah_0.9.9.raw");
+        // 2 MiB + 3 sectors: the last partition ends 34 sectors before the
+        // end, as GPT leaves room for its copy there.
+        let sectors = 4096 + 3;
+        std::fs::write(&p, tests_support::tiny_sealed_image(sectors)).unwrap();
+        let info = inspect(&p).unwrap();
+        assert!(info.zirah);
+        assert_eq!(info.arch.as_deref(), Some("x86_64"));
+        let end = (sectors - 33) * 512;
+        assert_eq!(info.stick_need, end.div_ceil(4096) * 4096 + ZIRAH_DATA_MIN + (1 << 20));
+        assert!(info.stick_need > info.size + ZIRAH_DATA_MIN);
+
+        // Any other image needs only its own size: a GPT without Zirah's
+        // /usr, a /usr not labelled zirah_, and no partition table at all.
+        std::fs::write(&p, tests_support::tiny_gpt_image(sectors)).unwrap();
+        let info = inspect(&p).unwrap();
+        assert_eq!(info.stick_need, info.size);
+        let mut other = tests_support::tiny_sealed_image(sectors);
+        other[1024 + 128 + 56] = b'x';
+        std::fs::write(&p, other).unwrap();
+        assert_eq!(inspect(&p).unwrap().stick_need, sectors * 512);
+        std::fs::write(&p, b"hello, this is not a disk").unwrap();
+        assert_eq!(inspect(&p).unwrap().stick_need, 25);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // ZIRAH_DATA_MIN is the stick's own minimum for its data partition, in
+    // the image's partition definitions (when this runs in Zirah's tree).
+    #[test]
+    fn data_min_matches_the_sticks_definition() {
+        let conf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mkosi/mkosi.profiles/sealed/mkosi.extra/usr/lib/repart.d/50-root.conf");
+        let Ok(text) = std::fs::read_to_string(&conf) else { return };
+        let min = text.lines().find_map(|l| l.strip_prefix("SizeMinBytes=")).expect("SizeMinBytes= in 50-root.conf");
+        let bytes = match min.trim().strip_suffix('G') {
+            Some(g) => g.parse::<u64>().unwrap() << 30,
+            None => min.trim().strip_suffix('M').expect("a size in G or M").parse::<u64>().unwrap() << 20,
+        };
+        assert_eq!(bytes, ZIRAH_DATA_MIN, "{} says {min}", conf.display());
     }
 
     #[test]

@@ -401,9 +401,14 @@ function nowOnIt(d) {
   const first = volumeLine(d.volumes[0]);
   return d.volumes.length > 1 ? `${first} + ${d.volumes.length - 1} more` : first;
 }
+// The least a stick must hold: the image, and for a sealed Zirah also the
+// data partition its first start makes on the stick (core's stick_need).
+const stickNeed = (img) => (img ? Math.max(img.stickNeed || 0, img.size) : 0);
 function assess(d) {
-  const need = S.image ? S.image.size : 0;
-  if (need && d.size < need) return { ok: false, why: `Too small: the image needs ${fmtSize(need)}` };
+  const need = stickNeed(S.image);
+  if (need && d.size < need) {
+    return { ok: false, why: need > S.image.size ? `Too small: Zirah needs ${fmtSize(need)} on the stick` : `Too small: the image needs ${fmtSize(need)}` };
+  }
   if (d.size > LARGE && !S.allowLarge) return { ok: false, why: 'Over 300 GB, so probably not a USB stick' };
   if (d.size > LARGE) return { ok: true, why: 'Large disk: make sure it’s the one you mean' };
   return { ok: true, why: nowOnIt(d) };
@@ -648,7 +653,7 @@ function screenNoStick(k) {
     <div style="flex-grow:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;">
       <span style="height:150px;display:flex;align-items:flex-end;">${stickArt(k, 132, true)}</span>
       <h2 style="font-size:22px;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.012em'};margin-top:6px;">Plug in a USB stick</h2>
-      <span style="max-width:400px;line-height:1.5;color:${c.muted};">${S.image ? stickFor(S.image.size) : '8 GB'} or more. Everything on it is erased, so use one without files you need.</span>
+      <span style="max-width:400px;line-height:1.5;color:${c.muted};">${S.image ? stickFor(stickNeed(S.image)) : '8 GB'} or more. Everything on it is erased, so use one without files you need.</span>
       <span style="display:flex;align-items:center;gap:8px;font-size:12px;color:${c.muted};margin-top:4px;">${spinner(14, c.accent)} It shows up here as soon as it’s plugged in</span>
     </div>`;
 }

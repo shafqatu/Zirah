@@ -34,7 +34,7 @@
   ].map((d, i) => ({ ...d, id: ids[i][0], shortName: ids[i][1], displayId: ids[i][2], fingerprint: 'mock' + i, test: false }));
   const image = {
     path: '/Users/alex/zirah/out/x86-64-hardware/zirah_0.0.1.raw', fileName: 'zirah_0.0.1.raw', compression: 'none',
-    fileSize: 5097881600, size: 5097881600, built: now - 7200, zirah: true, arch: 'x86_64', incomplete: !!q.get('incomplete'),
+    fileSize: 5097881600, size: 5097881600, stickNeed: 6172672000, built: now - 7200, zirah: true, arch: 'x86_64', incomplete: !!q.get('incomplete'),
     gpt: { sectorSize: 512, diskBytes: q.get('incomplete') ? 5097881600 * 2 : 5097881600, partitions: [] },
     newerBuild: q.get('older') ? { path: '/Users/alex/zirah/out/x86-64/zirah_0.0.1.raw', built: now - 600 } : null
   };
@@ -43,7 +43,7 @@
     const size = 3_976_200_192;
     Object.assign(image, {
       path: '/Users/alex/Downloads/example-linux-24.04-desktop-amd64.iso', fileName: 'example-linux-24.04-desktop-amd64.iso',
-      fileSize: isoArg === 'short' ? 2_147_483_648 : size, size: isoArg === 'short' ? 2_147_483_648 : size, built: now - 86400 * 40,
+      fileSize: isoArg === 'short' ? 2_147_483_648 : size, size: isoArg === 'short' ? 2_147_483_648 : size, stickNeed: 0, built: now - 86400 * 40,
       zirah: false, arch: null, incomplete: isoArg === 'short', newerBuild: null,
       gpt: isoArg === 'bios' ? null : { sectorSize: 512, diskBytes: size, partitions: [] },
       iso: { label: 'Example Linux 24.04 amd64', volumeBytes: size, usbReady: true, uefi: isoArg !== 'bios' }
@@ -64,7 +64,7 @@
     const signed = !!q.get('signed');
     Object.assign(image, {
       path: parts[0].path, fileName: `zirah_${V}_x86-64.raw.zst`, compression: 'zstd',
-      fileSize: zst, size: 9_663_676_416, built: now - 86400, parts,
+      fileSize: zst, size: 9_663_676_416, stickNeed: 10_738_466_816, built: now - 86400, parts,
       listed: signed || q.get('beta') ? { version: BETA ? '0.9.0' : '0.22.0', name: BETA ? 'Zirah 0.9 Beta' : 'Zirah 0.22', stage: BETA ? 'beta' : null, arch: 'x86-64', built: now - 86400, signed, rawSize: 9_663_676_416, rawSha256: 'a'.repeat(64), files: parts } : null,
       precheck: signed || BETA ? 'hashes' : 'unpack',
       gpt: { sectorSize: 512, diskBytes: 9_663_676_416, partitions: [] }
