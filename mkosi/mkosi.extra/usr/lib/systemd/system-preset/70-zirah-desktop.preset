@@ -40,6 +40,10 @@ disable cups-browsed.service
 disable avahi-daemon.service
 disable avahi-daemon.socket
 disable saned.socket
+# ... and its service, a template: Debian's 90-systemd.preset enables what no
+# preset names, and saned@.service's Also=saned.socket then turned the socket
+# on again, listening on port 6566 for anyone (in 0.9.7; scripts/release-ports.sh)
+disable saned@.service
 # Start in recovery mode once, when Control Panel › Updates & Recovery asked
 enable zirah-recovery.service
 # Zirah Store: Flathub (checked publishers) for every account, set up at
