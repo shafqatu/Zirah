@@ -7,6 +7,7 @@
 #include "../common/devboard.h"
 #include "../common/passwordwait.h"
 #include "../common/protectedcaller.h"
+#include "../capture/trust.hpp"
 
 #include <QRegularExpression>
 #include <QCoreApplication>
@@ -2124,11 +2125,44 @@ bool Service::letInOnlyKeyboard(uint id, const QString &where, const QString &th
     return true;
 }
 
+// The session in front is locked by Zirah's own lock screen: a zirah-lock
+// that the kernel vouches for (setgid zirah-lock, run by the person in front,
+// trust.hpp; a copy started against someone else's compositor gives the group
+// up) and that belongs to that very session (its audit session, which logind
+// names the session by: pam_loginuid in /etc/pam.d/greetd). The shell's own
+// "locked" only looks at process names, which any program of the person's
+// can take, so the service doesn't go by the shell's word for it.
+static bool lockedInFront()
+{
+    QByteArray session, uid;
+    for (const QByteArray &line : tools::readFile(QStringLiteral("/run/systemd/seats/seat0"), 4096).split('\n')) {
+        if (line.startsWith("ACTIVE=")) session = line.mid(7).trimmed();
+        else if (line.startsWith("ACTIVE_UID=")) uid = line.mid(11).trimmed();
+    }
+    bool okSession = false, okUid = false;
+    session.toUInt(&okSession);
+    const uint who = uid.toUInt(&okUid);
+    if (!okSession || !okUid || who == 0) return false;
+    for (const QString &p : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        bool num = false;
+        const uint pid = p.toUInt(&num);
+        if (!num || pid < 2) continue;
+        if (tools::readFile(QStringLiteral("/proc/") + p + QStringLiteral("/comm"), 64).trimmed() != "zirah-lock") continue;
+        if (tools::readFile(QStringLiteral("/proc/") + p + QStringLiteral("/sessionid"), 64).trimmed() != session) continue;
+        if (zirah_trust::is_protected(pid_t(pid), -1, zirah_trust::protected_program::lock, uid_t(who))) return true;
+    }
+    return false;
+}
+
 bool Service::UsbOnlyKeyboard(uint device)
 {
     if (!fromShell()) return false;
     if (!callerAtSeat()) {
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the person at the computer can answer this."));
+        return false;
+    }
+    if (!lockedInFront()) {
+        log(QStringLiteral("blocked"), QStringLiteral("A USB keyboard stays blocked: the desktop said the screen was locked, but Zirah's lock screen isn't up in the session in front"));
         return false;
     }
     return letInOnlyKeyboard(device, QStringLiteral("while the screen was locked"), QStringLiteral("after unlocking"));

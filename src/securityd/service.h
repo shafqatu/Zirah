@@ -86,7 +86,9 @@ public slots:
     // blocked, waits for its unlocking: if it's nothing but a keyboard and no
     // other keyboard is there, it's let in for now, so the password can be
     // typed with it; its card still asks after unlocking (onlykeyboard.h).
-    // True when it was let in. The shell at the seat only.
+    // True when it was let in. The protected shell at the seat only, and only
+    // while the protected lock screen is up in the session in front (the
+    // service checks that itself: lockedInFront in service.cpp).
     bool UsbOnlyKeyboard(uint device);
     // The camera's card at Strict (camerastrict.h): the shell's answer for a camera stream
     // (WirePlumber's question ask.<node>), written into the caller's PipeWire as root,
