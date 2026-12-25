@@ -32,15 +32,24 @@ if(ZIRAH_HARDEN AND CMAKE_CXX_FLAGS MATCHES "-fsanitize=")
     # fortified calls would go round ASan's own checks, which see more
     set(ZIRAH_HARDEN OFF)
 endif()
+# ZIRAH_HARDEN_C_FLAGS / ZIRAH_HARDEN_LINK_FLAGS: the same flags as one string,
+# for what is built as a project of its own (ExternalProject: llama.cpp in
+# src/ai, whisper.cpp in src/captions), which add_compile_options doesn't reach;
+# empty when hardening is off
+set(ZIRAH_HARDEN_C_FLAGS "")
+set(ZIRAH_HARDEN_LINK_FLAGS "")
 if(ZIRAH_HARDEN)
-    add_compile_options(-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fstack-clash-protection
-                        -Wformat -Werror=format-security)
+    set(ZIRAH_HARDEN_C_FLAGS "-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security")
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
-        add_compile_options(-mbranch-protection=standard)
+        string(APPEND ZIRAH_HARDEN_C_FLAGS " -mbranch-protection=standard")
     elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
-        add_compile_options(-fcf-protection=full)
+        string(APPEND ZIRAH_HARDEN_C_FLAGS " -fcf-protection=full")
     endif()
-    add_link_options(-Wl,-z,relro -Wl,-z,now)
+    set(ZIRAH_HARDEN_LINK_FLAGS "-Wl,-z,relro -Wl,-z,now")
+    separate_arguments(_harden_c UNIX_COMMAND "${ZIRAH_HARDEN_C_FLAGS}")
+    separate_arguments(_harden_link UNIX_COMMAND "${ZIRAH_HARDEN_LINK_FLAGS}")
+    add_compile_options(${_harden_c})
+    add_link_options(${_harden_link})
 endif()
 
 # ZIRAH_ONLY=<folder>[;<folder>…] builds the shared QML and those programs
