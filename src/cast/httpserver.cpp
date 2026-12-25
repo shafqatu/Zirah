@@ -324,7 +324,11 @@ void MediaServer::serveFile(QTcpSocket *socket, const Item &item, const QByteArr
             bool okA = true, okB = true;
             if (a.isEmpty()) {
                 const qint64 n = b.toLongLong(&okB);
-                from = qMax<qint64>(0, size - n);
+                // A last-n-bytes count is never below 0 (they got "Not
+                // satisfiable" anyway): "bytes=--9223372036854775808" made
+                // size - n overflow (fuzz-cast-media, 25 Dec 2026)
+                if (n < 0) okB = false;
+                from = okB ? qMax<qint64>(0, size - n) : 0;
             } else {
                 from = a.toLongLong(&okA);
                 if (!b.isEmpty()) to = qMin(size - 1, b.toLongLong(&okB));

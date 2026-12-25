@@ -4,6 +4,8 @@
 
 #include <algorithm>
 
+#include <pthread.h>
+
 namespace calclang {
 
 struct Interpreter::State {
@@ -35,6 +37,25 @@ static QVector<Variable> variables(const Machine &m)
     return out;
 }
 
+// The lowest a run's stack may go (Eval::checkStack): kStackMargin short of the
+// end of this thread's stack (the Program tab's thread, --mcp's, a test's), or
+// kMaxStack below here when the thread can't say where that is (25 Dec 2026)
+static quintptr stackFloor()
+{
+    const quintptr here = quintptr(__builtin_frame_address(0));
+    pthread_attr_t attr;
+    if (pthread_getattr_np(pthread_self(), &attr) == 0) {
+        void *low = nullptr;
+        size_t size = 0;
+        const bool known = pthread_attr_getstack(&attr, &low, &size) == 0;
+        pthread_attr_destroy(&attr);
+        const quintptr bottom = quintptr(low), margin = std::min<quintptr>(kStackMargin, size / 4);
+        if (known && here > bottom + margin && here - bottom <= size)
+            return bottom + margin;
+    }
+    return here > quintptr(kMaxStack) ? here - quintptr(kMaxStack) : 0;
+}
+
 static QString seconds(int ms)
 {
     return plainNumber(std::round(ms / 100.0) / 10.0);
@@ -51,6 +72,7 @@ static Result execute(Machine &m, const QString &text, bool isCommand, const std
     m.limitMs = std::max(timeLimitMs, 0);
     m.ticks = 0;
     m.timer.start();
+    m.stackFloor = stackFloor();
 
     Result r;
     Eval ev(m);

@@ -22,6 +22,12 @@ constexpr int kMaxLines = 5000;
 constexpr int kMaxFigures = 20;
 constexpr int kMaxSeries = 20;
 constexpr int kMaxDepth = 200;
+// Brackets, signs and blocks inside one another (the parser goes one level down
+// for each); the stack a run leaves free at the end of its thread's, and what it
+// may use when the thread can't say how much it has (25 Dec 2026)
+constexpr int kMaxNesting = 200;
+constexpr qint64 kStackMargin = 1024 * 1024;
+constexpr qint64 kMaxStack = 2 * 1024 * 1024;
 
 // ---- errors ----------------------------------------------------------------
 
@@ -133,6 +139,7 @@ struct Node {
     const QString *src = nullptr;
     std::vector<NodeP> kids;           // Bin 2; Un, Post 1; Range 2-3; Index: what, then the places
     std::vector<std::vector<NodeP>> rows;   // Matrix
+    ~Node();                           // without going down the tree (parse.cpp)
 };
 QString snippet(const Node *n);        // its source, short
 
@@ -211,6 +218,7 @@ struct Machine {
     QElapsedTimer timer;
     qint64 limitMs = 0;
     unsigned ticks = 0;
+    quintptr stackFloor = 0;           // the lowest the run's stack may go (Eval::checkStack)
 
     Machine();
     void reset();
@@ -253,6 +261,7 @@ class Eval {
     Outs call(int id, Args &args, int nargout);
     void tick();
     void at(const Node *n) { line = n->line, col = n->col; }
+    void checkStack();                 // fails when the run nests deeper than its stack holds
     const QString &name(int id) const { return m.names.list.at(id); }
 
     // output

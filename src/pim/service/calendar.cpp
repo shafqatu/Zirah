@@ -260,7 +260,7 @@ void PimService::saveEvent(const QJsonObject &req, Reply reply)
     QJsonObject fields = req.value("fields").toObject();
     const QString uid = req.value("uid").toString();
     const QString scope = req.value("scope").toString("all");
-    const qint64 rid = qint64(req.value("recurrenceId").toDouble());
+    const qint64 rid = pim::ical::seconds(req.value("recurrenceId"));
     // Organizer for new events with people: the calendar's own address
     if (fields.contains("attendees") && !fields.value("attendees").toArray().isEmpty() && !fields.contains("organizer")) {
         const QString me = emailForCalendar(calendar);
@@ -315,7 +315,7 @@ void PimService::deleteEvent(const QJsonObject &req, Reply reply)
     const QString scope = req.value("scope").toString("all");
     bool gone = scope == "all";
     QByteArray text;
-    if (!gone) text = pim::ical::removeTimes(e->ics, scope, qint64(req.value("recurrenceId").toDouble()), &gone);
+    if (!gone) text = pim::ical::removeTimes(e->ics, scope, pim::ical::seconds(req.value("recurrenceId")), &gone);
     if (gone) {
         if (c->source == "local" || e->href.isEmpty()) m_store.removeEvent(c->id, uid);
         else {
@@ -488,7 +488,7 @@ QJsonObject PimService::today() const
     for (const QJsonValue &v : occurrences(first.startOfDay().toSecsSinceEpoch(), first.addMonths(2).startOfDay().toSecsSinceEpoch(), {})) {
         const QJsonObject o = v.toObject();
         if (o.value("kind").toString() == "holiday") continue;
-        days.insert(QDateTime::fromSecsSinceEpoch(qint64(o.value("start").toDouble())).date().toString(Qt::ISODate));
+        days.insert(QDateTime::fromSecsSinceEpoch(pim::ical::seconds(o.value("start"))).date().toString(Qt::ISODate));
     }
     for (const QString &s : days) busy << s;
     return {{"date", d.toString(Qt::ISODate)}, {"events", todays}, {"next", next}, {"tomorrow", tomorrow}, {"busy", busy},

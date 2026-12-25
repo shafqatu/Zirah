@@ -172,7 +172,19 @@ LanProvider::LanProvider(const Identity *me, QObject *parent) : QObject(parent),
     connect(&m_udp, &QUdpSocket::readyRead, this, &LanProvider::udpReady);
 }
 
-LanProvider::~LanProvider() { stop(); }
+LanProvider::~LanProvider()
+{
+    stop();
+    // Phones still in their handshake go first, while this object is whole:
+    // a connected socket that is deleted says "disconnected", and the
+    // handshake's handlers (give) count and unmark in this object's members,
+    // which were already gone when QObject deleted the children (the engine
+    // stopping while a phone connected; fuzz-phone-link, 25 Dec 2026)
+    for (QSslSocket *s : findChildren<QSslSocket *>(Qt::FindDirectChildrenOnly)) {
+        s->disconnect();
+        delete s;
+    }
+}
 
 bool LanProvider::start()
 {

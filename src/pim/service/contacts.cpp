@@ -636,7 +636,7 @@ QJsonArray PimService::complete(const QString &typed, int limit) const
         const QString e = w.value("email").toString();
         if (emails.contains(e)) continue;
         emails.insert(e);
-        const qint64 last = qint64(w.value("last").toDouble());
+        const qint64 last = pim::ical::seconds(w.value("last"));
         out << QJsonObject{{"name", w.value("name").toString()}, {"email", e}, {"source", "written"},
                            {"last", double(last)}, {"encrypted", certs.contains(e)},
                            {"initials", w.value("name").toString().isEmpty() ? e.left(1).toUpper() : w.value("name").toString().left(1).toUpper()},

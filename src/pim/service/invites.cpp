@@ -174,7 +174,7 @@ void PimService::invitation(const QJsonObject &req, Reply reply)
                              : QString();
 
     // My day around it, and what it clashes with
-    const qint64 start = qint64(inv.value("start").toDouble()), end = qint64(inv.value("end").toDouble());
+    const qint64 start = pim::ical::seconds(inv.value("start")), end = pim::ical::seconds(inv.value("end"));
     if (start > 0) {
         const QDate day = QDateTime::fromSecsSinceEpoch(start).date();
         const qint64 a = day.startOfDay().toSecsSinceEpoch(), b = day.addDays(1).startOfDay().toSecsSinceEpoch();

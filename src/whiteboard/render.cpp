@@ -374,7 +374,10 @@ const Renderer::Paths &Renderer::paths(const Element &e)
                 QList<QPointF> dense;
                 for (int i = 1; i < pts.size(); ++i) {
                     const qreal l = dist(pts[i - 1], pts[i]);
-                    const int n = std::max(1, int(l / 4));
+                    // A wire with an end far off (a file can put one anywhere) cut
+                    // into 4-point steps asked for gigabytes; the steps all lie on
+                    // the straight run, so at most 4096 a run draw the same (25 Dec 2026)
+                    const int n = int(std::clamp(l / 4, 1.0, 4096.0));
                     for (int k = i == 1 ? 0 : 1; k <= n; ++k) dense << pts[i - 1] + (pts[i] - pts[i - 1]) * (qreal(k) / n);
                 }
                 const QList<QPointF> hopped = hoppedPath(dense, e.hops, hopRadius(e));

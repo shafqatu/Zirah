@@ -89,6 +89,10 @@ bool PieceJob::load(const QString &sha256Hex)
     m_size = qint64(le64(m_list.constData() + 16));
     m_total = format == 2 ? qint64(le64(m_list.constData() + 24)) : m_size;
     m_sha = m_list.mid(m_head - 32, 32);
+    // (a size within a piece of the largest number overflowed m_size + kPiece,
+    // undefined, found by fuzz-updated-pieces-list on 25 Dec 2026: no more
+    // than the pieces the list has room for, checked first)
+    if (m_size <= 0 || m_size > (m_list.size() - m_head) / 16 * kPiece) return false;
     m_pieces = (m_size + kPiece - 1) / kPiece;
     if (m_size <= 0 || m_total < m_size || m_list.size() != m_head + m_pieces * 16) return false;
     if (QString::fromLatin1(m_sha.toHex()) != sha256Hex.toLower()) return false;
@@ -396,6 +400,14 @@ void PieceJob::readReply(Request *r, bool last)
         ++r->next;
     }
     r->buf.remove(0, used);
+    if (r->next >= end && !r->buf.isEmpty()) {
+        // More than was asked for (0.9.8): a server that answers a range with
+        // the whole file, or never stops. What's past the run is no piece of
+        // it and isn't kept, so the server can't fill root's memory; the
+        // reply is stopped once this handler is done with it.
+        r->buf.clear();
+        if (!last) QMetaObject::invokeMethod(reply, &QNetworkReply::abort, Qt::QueuedConnection);
+    }
     if (!last && !got.isEmpty()) emit changed();
 }
 

@@ -743,14 +743,14 @@ void setTimes(icalcomponent *cal, icalcomponent *ev, const QJsonObject &f)
     if (f.value("allDay").toBool()) {
         QDate a = QDate::fromString(f.value("startDate").toString(), Qt::ISODate);
         QDate b = QDate::fromString(f.value("endDate").toString(), Qt::ISODate);
-        if (!a.isValid()) a = QDateTime::fromSecsSinceEpoch(qint64(f.value("start").toDouble())).date();
+        if (!a.isValid()) a = QDateTime::fromSecsSinceEpoch(seconds(f.value("start"))).date();
         if (!b.isValid() || b <= a) b = a.addDays(1);
         addTime(cal, ev, ICAL_DTSTART_PROPERTY, dateValue(a), {});
         addTime(cal, ev, ICAL_DTEND_PROPERTY, dateValue(b), {});
         return;
     }
-    const qint64 start = qint64(f.value("start").toDouble());
-    qint64 end = qint64(f.value("end").toDouble());
+    const qint64 start = seconds(f.value("start"));
+    qint64 end = seconds(f.value("end"));
     if (end < start) end = start;
     QString zone = f.value("tz").toString();
     if (zone.isEmpty()) zone = localZoneName();
@@ -793,7 +793,7 @@ void setFields(icalcomponent *cal, icalcomponent *ev, const QJsonObject &f, bool
         // Times left out of the series (the holiday check's "Skip that one")
         const Span s = spanOf(ev);
         for (const QJsonValue &v : f.value("skip").toArray()) {
-            const qint64 e = qint64(v.toDouble());
+            const qint64 e = seconds(v);
             if (e > 0) addTimeLike(cal, ev, ICAL_EXDATE_PROPERTY, e, s.dtstart, s.dtstartProp);
         }
     }
@@ -1215,8 +1215,8 @@ QByteArray applyEdit(const QByteArray &ics, const QJsonObject &fields, const QSt
     if (series && recurrenceId && timeFields(f) && !f.value("allDay").toBool() && !spanOf(ev).allDay) {
         // Moving one time of the series with "all": the whole series moves by as much
         const Span ms = spanOf(ev);
-        const qint64 delta = qint64(f.value("start").toDouble()) - recurrenceId;
-        const qint64 length = qint64(f.value("end").toDouble()) - qint64(f.value("start").toDouble());
+        const qint64 delta = seconds(f.value("start")) - recurrenceId;
+        const qint64 length = seconds(f.value("end")) - seconds(f.value("start"));
         f["start"] = double(ms.start + delta);
         f["end"] = double(ms.start + delta + length);
         if (delta != 0) {

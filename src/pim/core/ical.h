@@ -19,12 +19,24 @@
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QJsonValue>
 #include <QList>
 #include <QString>
 #include <QStringList>
 
+#include <cmath>
+
 namespace pim::ical
 {
+/** A time in seconds (or a recurrence id) from a request's JSON number:
+ *  a number past any date, or none, is 0, never a whole number the
+ *  conversion can't hold (undefined; seen by fuzz-pim-wire, 0.9.8). */
+inline qint64 seconds(const QJsonValue &v)
+{
+    const double d = v.toDouble();
+    return std::isfinite(d) && std::fabs(d) < 1e15 ? qint64(d) : 0;
+}
+
 /** Once, before anything else (libical's errors are fatal otherwise). */
 void init();
 

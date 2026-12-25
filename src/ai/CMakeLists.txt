@@ -62,7 +62,7 @@ install(CODE "
 
 # ---- the service and the wall check
 add_executable(zirah-aid aid/main.cpp aid/aid.cpp aid/aid.h aid/engine.cpp aid/engine.h aid/painter.cpp aid/painter.h
-               aid/wishes.h aid/gguf.h
+               aid/wishes.h aid/gguf.h aid/hfpage.h
                # Ask Professor's sums, worked out by the Calculator (zirah-ai-calculator@.service)
                aid/calculator.cpp aid/calculator.h
                # Search by meaning's model and engine (src/meaning)

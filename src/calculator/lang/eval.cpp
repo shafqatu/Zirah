@@ -305,6 +305,16 @@ void indexDelete(Value &dst, std::vector<Idx> &idx, const Node *where, const QSt
 
 // ---- Eval ------------------------------------------------------------------
 
+// Every sum, sign, bracket, block and call inside another goes one level down the
+// stack: a long chain written out (1+1+1+… is a tree as deep as it is long) or a
+// call at the bottom of a deep one, repeated by recursion, ran the thread out of
+// stack and the Calculator crashed. Near the stack's end the run stops instead (25 Dec 2026)
+void Eval::checkStack()
+{
+    if (m.stackFloor && quintptr(__builtin_frame_address(0)) < m.stackFloor)
+        fail(QCoreApplication::translate("Program", "This goes too many levels deep (sums, brackets or calls inside one another), so it was stopped."));
+}
+
 void Eval::tick()
 {
     if (m.stop && m.stop->load(std::memory_order_relaxed))
@@ -418,6 +428,7 @@ Flow Eval::execOne(const Stmt &s)
     line = s.line;
     col = s.col;
     try {
+        checkStack();
         switch (s.k) {
         case S::Expr: {
             const Node *e = s.expr.get();
@@ -739,6 +750,7 @@ Outs Eval::evalMulti(const Node *n, int nargout)
 
 Value Eval::eval(const Node *n)
 {
+    checkStack();
     switch (n->k) {
     case N::Num:
     case N::Str:

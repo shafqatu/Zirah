@@ -32,7 +32,7 @@ void PimService::checkReminders()
         const QJsonObject o = v.toObject();
         if (o.value("kind").toString() != "event") continue;
         if (o.value("myStatus").toString() == "DECLINED" || o.value("status").toString() == "CANCELLED") continue;
-        const qint64 start = qint64(o.value("start").toDouble()), end = qint64(o.value("end").toDouble());
+        const qint64 start = pim::ical::seconds(o.value("start")), end = pim::ical::seconds(o.value("end"));
         for (const QJsonValue &m : o.value("alarms").toArray()) {
             const int minutes = m.toInt();
             const qint64 at = start - qint64(minutes) * 60;
@@ -81,8 +81,8 @@ void PimService::deliverPending()
         if (m_pending[i].at > now) { ++i; continue; }
         QJsonObject note = m_pending[i].note;
         // Snoozed while it began: "started 5 minutes ago"
-        if (qint64(note.value("start").toDouble()) < now - 60) note["started"] = true;
-        if (qint64(note.value("end").toDouble()) <= now) { m_pending.removeAt(i); continue; }
+        if (pim::ical::seconds(note.value("start")) < now - 60) note["started"] = true;
+        if (pim::ical::seconds(note.value("end")) <= now) { m_pending.removeAt(i); continue; }
         push(QJsonObject{{"push", "reminder"}, {"note", note}});
         m_pending.removeAt(i);
     }

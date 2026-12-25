@@ -181,7 +181,7 @@ void PimService::onFrame(Client *c, const QJsonObject &req)
 void PimService::handle(const QJsonObject &req, Reply reply)
 {
     const QString op = req.value("op").toString();
-    auto num = [&req](const char *k) { return qint64(req.value(k).toDouble()); };
+    auto num = [&req](const char *k) { return pim::ical::seconds(req.value(k)); };
     auto str = [&req](const char *k) { return req.value(k).toString(); };
 
     // ---- overall ----

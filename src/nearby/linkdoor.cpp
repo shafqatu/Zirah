@@ -42,7 +42,14 @@ LinkDoor::LinkDoor(QObject *parent) : QObject(parent)
     connect(&m_expire, &QTimer::timeout, this, &LinkDoor::close);
 }
 
-LinkDoor::~LinkDoor() { close(); }
+// Quietly: a "changed" from here reached the engine while it was being
+// destroyed (this door is its member), and its handler used the engine's
+// timers, already gone (fuzz-nearby-engine, 25 Dec 2026)
+LinkDoor::~LinkDoor()
+{
+    blockSignals(true);
+    close();
+}
 
 QString LinkDoor::open(const QHostAddress &address, const QStringList &paths, const QString &computerName, int seconds)
 {

@@ -5,6 +5,7 @@
 #include "calculator.h"
 #include "engine.h"
 #include "gguf.h"
+#include "hfpage.h"
 #include "painter.h"
 #include "wishes.h"
 
@@ -3387,12 +3388,8 @@ QString nameFromFile(QString f)
     f.replace(QRegularExpression(QStringLiteral("[-_]+")), QStringLiteral(" "));
     return f.simplified().left(60);
 }
-// How a file is packed ("Q4_K_M"), for telling a page's files apart
-QString quantOf(const QString &f)
-{
-    const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("[-_.]((?:i?q\\d[\\w]*)|f16|bf16|f32)\\.gguf$"), QRegularExpression::CaseInsensitiveOption).match(f);
-    return m.hasMatch() ? m.captured(1).toUpper() : QString();
-}
+// How a file is packed ("Q4_K_M"), for telling a page's files apart (hfpage.h)
+using hf::quantOf;
 // A Hugging Face link or "owner/name" → {repo, revision, file}; repo "" when it isn't one
 struct Link { QString repo, revision, file; };
 Link parseLink(QString s)
@@ -3564,52 +3561,10 @@ void AiService::lookUp(const QString &caller, const QString &token, const QStrin
             answer({{"ok", false}, {"why", QStringLiteral("Hugging Face’s answer wasn’t what Zirah expected. Try again later.")}});
             return;
         }
+        // The page's .gguf files (hfpage.h)
         const QJsonObject hw = hardware();
-        QJsonArray files, kept;
-        static const QRegularExpression splitPart(QStringLiteral("-(\\d{5})-of-(\\d{5})\\.gguf$"), QRegularExpression::CaseInsensitiveOption);
-        for (const QJsonValue &v : info.value(QLatin1String("siblings")).toArray()) {
-            const QJsonObject s = v.toObject();
-            const QString path = s.value(QLatin1String("rfilename")).toString();
-            if (!path.endsWith(QLatin1String(".gguf"), Qt::CaseInsensitive) || path.contains(QLatin1String("..")) || path.size() > 300) continue;
-            const QJsonObject lfs = s.value(QLatin1String("lfs")).toObject();
-            const QString sha = lfs.value(QLatin1String("sha256")).toString(lfs.value(QLatin1String("oid")).toString());
-            const qint64 bytes = qint64(lfs.value(QLatin1String("size")).toDouble(s.value(QLatin1String("size")).toDouble()));
-            if (bytes <= 0) continue;
-            const QString base = path.section(QLatin1Char('/'), -1);
-            QJsonObject f{{"path", path}, {"bytes", bytes}, {"quant", quantOf(base)}};
-            const QRegularExpressionMatch split = splitPart.match(base);
-            // (whyKey: what it is in a word, for the window's own words; why: the same in English)
-            static const QRegularExpression helper(QStringLiteral("^dflash[-_.]|(^|[-_.])draft([-_.]|$)"), QRegularExpression::CaseInsensitiveOption);
-            static const QRegularExpression imatrix(QStringLiteral("(^|[-_.])imatrix([-_.]|$)"), QRegularExpression::CaseInsensitiveOption);
-            if (base.contains(QLatin1String("mmproj"), Qt::CaseInsensitive)) {
-                f.insert(QStringLiteral("why"), QStringLiteral("The picture-reading part of another model"));
-                f.insert(QStringLiteral("whyKey"), QStringLiteral("picture"));
-            } else if (helper.match(base).hasMatch()) {
-                // A draft that makes another model answer quicker (0.9.8: Muse-Glimmer's
-                // page has a dflash- one beside the model), not a model to talk to
-                f.insert(QStringLiteral("why"), QStringLiteral("A helper that makes another model quicker, not a model of its own"));
-                f.insert(QStringLiteral("whyKey"), QStringLiteral("helper"));
-            } else if (imatrix.match(base).hasMatch()) {
-                // The notes llama.cpp's quantizer made the smaller files from (bartowski's pages)
-                f.insert(QStringLiteral("why"), QStringLiteral("Notes used to make the smaller files, not a model"));
-                f.insert(QStringLiteral("whyKey"), QStringLiteral("imatrix"));
-            } else if (split.hasMatch()) {
-                if (split.captured(1).toInt() != 1) continue;   // one line for a model in parts
-                f.insert(QStringLiteral("parts"), split.captured(2).toInt());
-                f.insert(QStringLiteral("why"), QStringLiteral("Comes in %1 files: Zirah takes models in one file").arg(split.captured(2).toInt()));
-                f.insert(QStringLiteral("whyKey"), QStringLiteral("parts"));
-            } else if (!QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(sha).hasMatch()) {
-                f.insert(QStringLiteral("why"), QStringLiteral("Hugging Face gives no fingerprint to check it by"));
-                f.insert(QStringLiteral("whyKey"), QStringLiteral("nosha"));
-            }
-            const double need = gguf::needGB(bytes);
-            f.insert(QStringLiteral("needGB"), need);
-            f.insert(QStringLiteral("memText"), QStringLiteral("%1 GB").arg(gguf::memoryFor(need)));
-            f.insert(QStringLiteral("fits"), fits(QJsonObject{{"needGB", need}}, hw));
-            files.append(f);
-            if (!f.contains(QLatin1String("why"))) kept.append(QJsonObject{{"path", path}, {"bytes", bytes}, {"sha256", sha}});
-            if (files.size() >= 200) break;
-        }
+        const hf::Files page = hf::pageFiles(info, [this, &hw](double need) { return fits(QJsonObject{{"needGB", need}}, hw); });
+        const QJsonArray &files = page.files, &kept = page.kept;
         m_looked.insert(l.repo + QLatin1Char('@') + revision, QJsonObject{{"files", kept}, {"by", l.repo.section(QLatin1Char('/'), 0, 0)}});
         if (files.isEmpty()) {
             // Most likely the model as its makers trained it: its .gguf copies, to pick from
@@ -3634,8 +3589,7 @@ void AiService::lookUp(const QString &caller, const QString &token, const QStrin
 // Only names: each is looked up, and checked, like any page.
 void AiService::copiesOf(const QString &repo, const std::function<void(const QJsonArray &)> &then)
 {
-    static const QRegularExpression name(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"));
-    if (!name.match(repo).hasMatch()) { then({}); return; }
+    if (!hf::isRepo(repo)) { then({}); return; }
     QUrl url(QStringLiteral("https://huggingface.co/api/models"));
     QUrlQuery q;
     q.addQueryItem(QStringLiteral("filter"), QStringLiteral("gguf"));
@@ -3652,18 +3606,8 @@ void AiService::copiesOf(const QString &repo, const std::function<void(const QJs
     connect(r, &QNetworkReply::finished, this, [r, repo, then] {
         r->deleteLater();
         if (r->error() != QNetworkReply::NoError) { then({}); return; }
-        const QString owner = repo.section(QLatin1Char('/'), 0, 0);
-        QJsonArray makers, others;
-        for (const QJsonValue &v : QJsonDocument::fromJson(r->read(4 << 20)).array()) {
-            const QJsonObject m = v.toObject();
-            const QString id = m.value(QLatin1String("id")).toString();
-            if (!name.match(id).hasMatch() || id == repo || m.value(QLatin1String("private")).toBool()) continue;
-            const bool own = id.section(QLatin1Char('/'), 0, 0).compare(owner, Qt::CaseInsensitive) == 0;
-            (own ? makers : others).append(QJsonObject{{"repo", id}, {"downloads", m.value(QLatin1String("downloads")).toDouble()}, {"makers", own}});
-        }
-        QJsonArray copies;
-        for (const QJsonValue &v : makers) if (copies.size() < 6) copies.append(v);
-        for (const QJsonValue &v : others) if (copies.size() < 6) copies.append(v);
+        // (what the answer says: hfpage.h)
+        const QJsonArray copies = hf::copies(r->read(4 << 20), repo);
         then(copies);
     });
 }

@@ -367,6 +367,7 @@ class Parser {
     std::shared_ptr<const QString> source;
     std::vector<std::shared_ptr<Function>> functions;
     int blockDepth = 0, loopDepth = 0, indexDepth = 0;
+    int nesting = 0;
     bool inFunction = false;
     struct Open {
         QString word;
@@ -389,6 +390,21 @@ class Parser {
 
     [[noreturn]] void failHere(const QString &message) { failAt(message, cur().line, cur().col); }
     [[noreturn]] void failTok(const QString &message, const Token &t) { failAt(message, t.line, t.col); }
+
+    // One level down for each bracket, sign or block inside another: a file of
+    // ((((… or if … if … (a .calc may be 1 MB) went down until the stack ran out
+    // and the Calculator crashed; past kMaxNesting it's a mistake (25 Dec 2026)
+    struct Deeper {
+        Parser &ps;
+        explicit Deeper(Parser &parser) : ps(parser)
+        {
+            if (++ps.nesting > kMaxNesting) {
+                --ps.nesting;
+                ps.failHere(QCoreApplication::translate("Program", "Brackets, signs or blocks go more than %1 deep here.").arg(kMaxNesting));
+            }
+        }
+        ~Deeper() { --ps.nesting; }
+    };
 
     // something that can't go where it is
     [[noreturn]] void unexpected()
@@ -440,6 +456,7 @@ class Parser {
 
     Block block()
     {
+        const Deeper deeper(*this);
         Block out;
         for (;;) {
             skipSeparators();
@@ -895,7 +912,11 @@ class Parser {
         return n;
     }
 
-    NodeP expr() { return orOr(); }
+    NodeP expr()
+    {
+        const Deeper deeper(*this);
+        return orOr();
+    }
 
     NodeP orOr()
     {
@@ -1022,6 +1043,7 @@ class Parser {
     }
     NodeP prefix(NodeP (Parser::*operand)())
     {
+        const Deeper deeper(*this);
         const Token t = cur();
         int op = isOp("-") ? ONeg : isOp("+") ? OPlus : ONot;
         ++p;
@@ -1214,6 +1236,30 @@ class Parser {
 };
 
 } // namespace
+
+// A chain written out (1+1+1+…, x''''…) is made by the parser's loops into a
+// tree as deep as it is long; letting go of it node by node went one level down
+// the stack per node and crashed. Its nodes are let go of one after another
+// instead (25 Dec 2026)
+Node::~Node()
+{
+    std::vector<NodeP> rest;
+    const auto takeKids = [&rest](Node &n) {
+        for (NodeP &k : n.kids)
+            if (k)
+                rest.push_back(std::move(k));
+        for (auto &row : n.rows)
+            for (NodeP &k : row)
+                if (k)
+                    rest.push_back(std::move(k));
+    };
+    takeKids(*this);
+    while (!rest.empty()) {
+        NodeP n = std::move(rest.back());
+        rest.pop_back();
+        takeKids(*n);
+    }   // (each goes with no kids left, so without going down)
+}
 
 Program parse(const QString &text, Names &names)
 {

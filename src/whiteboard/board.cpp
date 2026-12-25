@@ -371,6 +371,28 @@ void Board::refresh()
             fitBoxToPoints(e);
         }
     }
+    // A file, a paste or someone sharing the board can join ideas in a loop (a's
+    // parent b, b's parent a): laying the mind map out went round it until the
+    // stack ran out and Whiteboard crashed (subtreeHeight). The link that closes
+    // a loop comes loose, as one to an idea that's gone does (25 Dec 2026)
+    // (ids are one each: fromJson drops a second, a change replaces in place)
+    QList<char> upward(m_elements.size(), 0);   // 1: on the way up being walked; 2: its way up ends
+    QList<int> path;
+    for (int i = 0; i < m_elements.size(); ++i) {
+        path.clear();
+        for (int at = i; at >= 0 && !upward[at];) {
+            upward[at] = 1;
+            path << at;
+            const int up = m_elements[at].parent ? m_index.value(m_elements[at].parent, -1) : -1;
+            if (up >= 0 && upward[up] == 1) {
+                m_elements[at].parent = 0;
+                m_elements[at].rev = ++m_rev;
+                break;
+            }
+            at = up;
+        }
+        for (int k : std::as_const(path)) upward[k] = 2;
+    }
     refreshJumps();
 }
 

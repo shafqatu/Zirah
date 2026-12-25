@@ -65,7 +65,10 @@ void ellipsePass(QPainterPath &out, const QRectF &r, qreal amp, Rng &rng, bool s
     const qreal rx = r.width() / 2, ry = r.height() / 2;
     const QPointF c = r.center();
     const qreal perimeter = 2 * M_PI * std::sqrt((rx * rx + ry * ry) / 2);
-    const int steps = int(std::ceil(std::max(9.0, 9 / std::sqrt(200.0) * std::sqrt(perimeter))));
+    // (at most 2,000 points: a shape far past any board's size, from a file,
+    // asked for millions, or a number no int holds; 0.9.8)
+    const qreal want = 9 / std::sqrt(200.0) * std::sqrt(perimeter);
+    const int steps = std::isfinite(want) ? int(std::ceil(std::clamp<qreal>(want, 9.0, 2000.0))) : 9;
     const qreal inc = 2 * M_PI / steps;
     const qreal fit = 1 - std::clamp(amp / std::max<qreal>(1, std::min(rx, ry)) * 0.5, 0.0, 0.2);
     const qreal erx = rx * (1 + rng.jitter(1 - fit) * 0.5), ery = ry * (1 + rng.jitter(1 - fit) * 0.5);

@@ -100,7 +100,13 @@ inline std::pair<QString, int> conflictOf(const QString &name)
     const int at = name.indexOf(QLatin1String(".conflict"));
     if (at <= 0) return {QString(), 0};
     int i = at + 9, n = 0;
-    while (i < name.size() && name.at(i).isDigit()) n = n * 10 + name.at(i++).digitValue();
+    // A name with more digits than an int holds (".conflict99999999999") counted
+    // past the int's end; bisync's own numbers stay small, so such a name is
+    // just a name (25 Dec 2026)
+    while (i < name.size() && name.at(i).isDigit()) {
+        if (n > 99999999) return {QString(), 0};
+        n = n * 10 + name.at(i++).digitValue();
+    }
     if (n == 0 || (i < name.size() && name.at(i) != u'.')) return {QString(), 0};
     return {name.left(at) + name.mid(i), n};
 }

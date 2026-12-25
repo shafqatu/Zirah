@@ -328,11 +328,11 @@ QJsonObject Graph::fieldsToEvent(const QJsonObject &f)
         e["end"] = QJsonObject{{"dateTime", f.value("endDate").toString() + "T00:00:00"}, {"timeZone", "UTC"}};
     } else if (f.contains("start")) {
         e["isAllDay"] = false;
-        e["start"] = QJsonObject{{"dateTime", utcText(qint64(f.value("start").toDouble()))}, {"timeZone", "UTC"}};
-        e["end"] = QJsonObject{{"dateTime", utcText(qint64(f.value("end").toDouble()))}, {"timeZone", "UTC"}};
+        e["start"] = QJsonObject{{"dateTime", utcText(pim::ical::seconds(f.value("start")))}, {"timeZone", "UTC"}};
+        e["end"] = QJsonObject{{"dateTime", utcText(pim::ical::seconds(f.value("end")))}, {"timeZone", "UTC"}};
     }
     if (f.contains("repeat")) {
-        const QJsonObject r = recurrenceOf(f.value("repeat").toObject(), qint64(f.value("start").toDouble()));
+        const QJsonObject r = recurrenceOf(f.value("repeat").toObject(), pim::ical::seconds(f.value("start")));
         e["recurrence"] = r.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(r);
     }
     if (f.contains("alarms")) {
