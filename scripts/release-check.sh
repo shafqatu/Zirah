@@ -145,6 +145,26 @@ if [ "$n" -lt 2 ]; then bad "no translations in /usr/share/zirah/translations"
 elif [ -n "$missing" ]; then bad "translated, but can't be chosen:$missing (mkosi/mkosi.extra/usr/share/zirah/SUPPORTED)"
 else ok "all $n languages Zirah speaks can be chosen"; fi
 
+# --- Zirah's own programs hardened, and nothing more exposed than in the last
+# release (scripts/release-audit, Rust, the standard library only): every
+# program and library in usr/share/zirah/own-files.txt PIE, full RELRO, no
+# text relocations, no writable and executable segment, no executable stack;
+# the setuid/setgid programs, AppArmor modes and services' systemd-analyze
+# scores compared with the last release's lists in scripts/release-baseline/
+# ARCH (a new line, or a score more than 0.1 worse, fails). Built offline
+# (cargo does nothing when it's up to date) as the VM user sudo came from, so
+# their own builds can go on using the same folders (the checkout can't tell:
+# root sees its files as root's through virtiofs).
+HERE=$(cd "$(dirname "$0")" && pwd)
+AUDIT=/var/tmp/zirah-release-audit-target/release/release-audit
+if (cd / && runuser -u "${SUDO_USER:-root}" -- env CARGO_HOME=/var/tmp/zirah-cargo-home \
+    cargo build --release --offline --quiet --manifest-path "$HERE/release-audit/Cargo.toml" \
+    --target-dir /var/tmp/zirah-release-audit-target); then
+    "$AUDIT" check "$U" --baseline "$HERE/release-baseline/$ARCH" || fail=1
+else
+    bad "scripts/release-audit doesn't build"
+fi
+
 # --- The ESP
 LOOP=$(losetup -r -P --show -f "$IMG")
 udevadm settle 2> /dev/null || true
@@ -173,7 +193,7 @@ for k in secureboot.key pcr-initrd.key mldsa.key; do
     openssl pkey -in "$KEYS/$k" -outform DER 2> /dev/null | head -c 600 | tail -c 48 > "$T/der.$n"
     n=$((n + 1))
 done
-python3 -I - "$T" "$U" "$T/esp" "$T/initrd.cpio" "$UKI" <<'PY' || bad "a private key's bytes are in the image"
+python3 -I - "$T" "$U" "$T/esp" "$T/initrd.cpio" "$UKI" <<'PY' || { bad "a private key's bytes are in the image"; keys_found=1; }
 import glob, os, sys
 needles = [open(f, "rb").read() for f in sorted(glob.glob(sys.argv[1] + "/der.*"))]
 needles = [n for n in needles if len(n) >= 32]
@@ -200,7 +220,7 @@ for top in sys.argv[2:]:
         except OSError:
             pass
 PY
-[ $fail = 0 ] && ok "no private key bytes either"
+[ "${keys_found:-0}" = 0 ] && ok "no private key bytes either"
 
 if [ $fail != 0 ]; then
     echo "Release check of $V FAILED: nothing is copied out." >&2

@@ -1,0 +1,10 @@
+# Zirah's release-time security audit of a /usr tree (scripts/release-check.sh
+# runs it). The standard library only: no crates, nothing to download.
+[package]
+name = "release-audit"
+version = "0.9.8"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
