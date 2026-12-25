@@ -188,6 +188,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 | systemd-pull's messages and run0's options read as words | `src/updated/updated.cpp`, `src/shell/polkitagent.cpp` | recheck on each systemd move |
 | The CJK fonts' `/etc` link | `/etc/fonts/conf.d/70-zirah-noto-cjk.conf` | sysext brings only `/usr` |
 | modprobe softdep for NVIDIA | `mkosi/addons/nvidia*/extra/usr/lib/modprobe.d/zirah-nvidia.conf` | modules-load.d may run before the add-on joins |
+| `systemd-ssh-generator` masked in the running system too (0.9.9; the initrd's was already) | `…/sealed/mkosi.extra/etc/systemd/system-generators/systemd-ssh-generator` (a link to `/dev/null`) | 257 takes a vsock module with no host side ("Failed to query local AF_VSOCK CID: Cannot assign requested address") for an error and fails at every start. Kept masked even then: where there is a vsock (Zirah for Mac) it put sshd on it, a login the Sharing switch didn't control. Remote login (Control Panel › Sharing) is `ssh.service`, which this doesn't touch |
 
 ### Debian's kernel 6.12 and AppArmor
 
@@ -249,5 +250,3 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
   "Your files" growing when Disks' own file-system step fails ("Restart: it
   grows the rest at start-up"), so it stays. The unit doesn't fail. (0.9.7's
   x86-64 test, 24 Dec 2026.)
-- `systemd-ssh-generator` fails "to query local AF_VSOCK CID" in a VM without
-  vsock. That is systemd's, and it is harmless.
