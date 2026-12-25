@@ -823,7 +823,16 @@ image)
         done
         [ "$(fx_fpr "$LINE" REPO)" = "$REPO" ] || fx_die "images/v$V goes to $(fx_fpr "$LINE" REPO), this build's updates to ${REPO:-another host}"
         [ "$(fx_fpr "$LINE" NAME)" = "$NAME" ] || fx_die "images/v$V is $(fx_fpr "$LINE" NAME), this build $NAME: one release, one name (scripts/release.conf)"
-        [ "$MODE" = test ] || [ "$(fx_fpr "$LINE" COMMIT)" = "$COMMIT" ] || fx_die "images/v$V was built from commit $(fx_fpr "$LINE" COMMIT), this one from $COMMIT: one release, one source"
+        # One source: the same commit, or two commits that differ only in
+        # this script, which no image contains (0.9.8: arm64 was built
+        # before the fix 569d72da to this script, x86-64 after it)
+        OTHER=$(fx_fpr "$LINE" COMMIT)
+        if [ "$MODE" != test ] && [ "$OTHER" != "$COMMIT" ]; then
+            diff=$(git -C "$ROOT" diff --name-only "$OTHER" "$COMMIT" 2> /dev/null) || diff="?"
+            [ "$diff" = scripts/publish.sh ] && { git -C "$ROOT" merge-base --is-ancestor "$OTHER" "$COMMIT" || git -C "$ROOT" merge-base --is-ancestor "$COMMIT" "$OTHER"; } \
+                || fx_die "images/v$V was built from commit $OTHER, this one from $COMMIT: one release, one source"
+            echo "images/v$V: the other architecture was built from ${OTHER:0:8}, this one from ${COMMIT:0:8}; they differ only in scripts/publish.sh, which no image contains"
+        fi
     fi
     rm -rf "$NEW"; mkdir -p "$NEW"
     # The other architecture's files as they are (APFS clones), then this one's
