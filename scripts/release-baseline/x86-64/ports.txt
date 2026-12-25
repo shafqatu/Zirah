@@ -1,0 +1,11 @@
+# Listening sockets of a running test machine (proto address:port program), from
+# scripts/release-ports.sh.
+# From Zirah 0.9.7 Beta's test computers, by release-audit --write-baseline, read through.
+# From the 0.9.7 test computers (25 Dec), without saned's port 6566 and
+# LLMNR's 5355, which 0.9.8 turned off: they mustn't come back.
+# A line that isn't here fails the release check.
+tcp 127.0.0.53%lo:53 systemd-resolve
+tcp 127.0.0.54:53 systemd-resolve
+udp 127.0.0.53%lo:53 systemd-resolve
+udp 127.0.0.54:53 systemd-resolve
+udp host4%if:68 systemd-network
