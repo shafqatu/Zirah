@@ -145,7 +145,7 @@ void Board::applyTemplate(const QString &name, const Element &style)
         area.dash = Dash::Dashed;
         area.stroke = kSlate;
         add(area);
-        words({0, 440}, tr("Actions"), 36, QColor(), true);
+        words({0, 440}, tr("Actions", "meeting notes: the to-dos agreed on"), 36, QColor(), true);
         for (int i = 0; i < 3; ++i) {
             Element box = shape(Type::Rect, {6, 496.0 + i * 46, 22, 22}, QString());
             box.width = 1.5;

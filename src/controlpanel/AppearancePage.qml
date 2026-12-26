@@ -305,7 +305,7 @@ Column {
                     Accessible.role: Accessible.Grouping
                     Accessible.name: qsTr("Light or dark")
                     Repeater {
-                        model: [{ dark: false, label: qsTr("Light") }, { dark: true, label: qsTr("Dark") }]
+                        model: [{ dark: false, label: qsTr("Light", "colour schemes: light, not dark") }, { dark: true, label: qsTr("Dark") }]
                         delegate: Choice {
                             id: shade
                             required property var modelData

@@ -354,7 +354,7 @@ void SecurityStatus::refresh()
         if (chip && pin && !chipFailed && sealWait.isEmpty()) actions << QVariantMap{{"id", "pin"}, {"text", tr("Change PIN…")}};
         if (!chip && password) actions << QVariantMap{{"id", "password"}, {"text", tr("Change password…")}};
         items << QVariantMap{{"key", key}, {"title", tr("Disk encryption")}, {"detail", how + QLatin1Char(' ') + keyText},
-                             {"value", sbOffWait ? tr("Waiting") : chipFailed || pinWait ? tr("Set up") : unchecked ? tr("Not checked") : open ? tr("Open") : keyMade ? tr("On") : tr("No key")}, {"kind", kind},
+                             {"value", sbOffWait ? tr("Waiting") : chipFailed || pinWait ? tr("Set up") : unchecked ? tr("Not checked") : open ? tr("Open", "disk encryption: it opens without a password or chip") : keyMade ? tr("On") : tr("No key")}, {"kind", kind},
                              {"actions", actions.mid(0, 2)},
                              {"unlocks", chip ? (pin ? "chip+pin" : "chip") : password ? "password" : "none"}, {"keyMade", keyMade}};
         if (kind == QLatin1String("warn")) ++warns;

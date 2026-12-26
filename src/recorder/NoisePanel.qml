@@ -43,7 +43,7 @@ SidePanel {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             spacing: 6
             Repeater {
-                model: [{ id: "light", label: qsTr("Light") }, { id: "medium", label: qsTr("Medium") }, { id: "strong", label: qsTr("Strong") }]
+                model: [{ id: "light", label: qsTr("Light", "noise removal: a little") }, { id: "medium", label: qsTr("Medium") }, { id: "strong", label: qsTr("Strong") }]
                 Chip {
                     required property var modelData
                     text: modelData.label

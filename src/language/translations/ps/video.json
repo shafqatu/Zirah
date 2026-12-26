@@ -59,6 +59,7 @@
  "Even out loud and quiet": "اوچت او ورو آواز برابر کړئ",
  "FFmpeg isn't on this computer.": "FFmpeg په دې کمپيوټر کښې نشته.",
  "Files play with network protocols off, so a playlist hidden inside one can't reach the internet": "فائلونه د نېټ ورک پروټوکولونو بغېر چلېږي، نو په يو فائل کښې پټ پلې لسټ انټرنېټ ته نۀ شي رسېدے",
+ "Fill@@a video: covers the whole window, its edges cut off": "ډکول",
  "Finds bars filmed into the picture and cuts them off": "هغه پټۍ مومي چې په تصوير کښې فلم شوې وي، او پرې ئې کوي",
  "Folder %1": "فولډر %1",
  "For learning a language, or for two people": "د ژبې زده کولو دپاره، يا د دوو کسانو دپاره",

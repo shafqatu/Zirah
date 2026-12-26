@@ -9,6 +9,7 @@ namespace wf
 namespace
 {
 QString tr(const char *text) { return QCoreApplication::translate("workflows", text); }
+QString tr(const char *text, const char *meaning) { return QCoreApplication::translate("workflows", text, meaning); }
 
 QVariantMap opt(const QString &value, const QString &label) { return {{"value", value}, {"label", label}}; }
 
@@ -234,7 +235,7 @@ QList<Action> build()
         a.append(act("computer.dnd", "computer", tr("Do Not Disturb"), "", "same", tr("Notifications wait quietly."), {choice("to", tr("Turn"), "on", onOff)}));
         a.append(act("computer.night", "computer", tr("Night light"), "", "same", tr("Warmer colours for the evening."), {choice("to", tr("Turn"), "on", onOff)}));
         a.append(act("computer.dark", "computer", tr("Dark or light"), "", "same", tr("The look turns dark or light."),
-                     {choice("to", tr("Make it"), "on", {opt("on", tr("Dark")), opt("off", tr("Light"))})}));
+                     {choice("to", tr("Make it"), "on", {opt("on", tr("Dark")), opt("off", tr("Light", "colour schemes: light, not dark"))})}));
         a.append(act("computer.volume", "computer", tr("Volume"), "", "same", tr("The sound’s volume, or silent."),
                      {choice("to", tr("Set"), "level", {opt("level", tr("To a level")), opt("mute", tr("Silent")), opt("unmute", tr("Sound back"))}),
                       number("percent", tr("Level"), 30, 0, 100, "%", {}, "to=level")}));

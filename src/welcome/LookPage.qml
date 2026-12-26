@@ -105,7 +105,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 itemHeight: 28
                 fontSize: 12.5
-                options: [{ label: "☀  " + qsTr("Light"), value: false }, { label: "☾  " + qsTr("Dark"), value: true }]
+                options: [{ label: "☀  " + qsTr("Light", "colour schemes: light, not dark"), value: false }, { label: "☾  " + qsTr("Dark"), value: true }]
                 current: page.h.dark === true
                 onPicked: (v) => page.host.dark = v
             }

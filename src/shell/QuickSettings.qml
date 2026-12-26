@@ -731,7 +731,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         readonly property var n: parent.net
                         text: !n ? "" : Network.joining === n.path ? qsTr("Joining…") : n.connected ? qsTr("Connected")
-                            : n.known ? qsTr("Saved") : n.type === "open" ? qsTr("Open") : ""
+                            : n.known ? qsTr("Saved") : n.type === "open" ? qsTr("Open", "a Wi-Fi network: anyone may join, no password") : ""
                         color: n && n.type === "open" && !n.connected && !n.known ? panel.t.danger : panel.t.muted
                         font.family: panel.t.font; font.pixelSize: Theme.fs(11.5)
                     }

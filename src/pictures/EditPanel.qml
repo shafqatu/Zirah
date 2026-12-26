@@ -145,7 +145,7 @@ Item {
                     font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.acc
                 }
                 Histogram { width: parent.width; height: 54; showLabels: false; values: panel.ed.histogram }
-                Group { text: qsTr("Light") }
+                Group { text: qsTr("Light", "photo settings: exposure, contrast, highlights") }
                 Slide { key: "exposure"; label: qsTr("Exposure"); from: -2; to: 2; step: 0.05; decimals: 2 }
                 Slide { key: "contrast"; label: qsTr("Contrast") }
                 Slide { key: "highlights"; label: qsTr("Highlights") }

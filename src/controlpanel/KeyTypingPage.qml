@@ -260,7 +260,7 @@ Column {
                             border.width: sel ? 2 : 1; border.color: sel ? (page.c.mono ? page.c.text : page.c.accent) : Qt.rgba(0, 0, 0, 0.15)
                             MouseArea { anchors.fill: parent; anchors.margins: -2; cursorShape: Qt.PointingHandCursor; onClicked: page.set("emoji.tone", parent.index) }
                             Accessible.role: Accessible.RadioButton
-                            Accessible.name: [qsTr("No skin tone"), qsTr("Light"), qsTr("Medium-light"), qsTr("Medium"), qsTr("Medium-dark"), qsTr("Dark")][index]
+                            Accessible.name: [qsTr("No skin tone"), qsTr("Light", "skin tone"), qsTr("Medium-light"), qsTr("Medium"), qsTr("Medium-dark"), qsTr("Dark", "skin tone")][index]
                             Accessible.checked: sel
                         }
                     }

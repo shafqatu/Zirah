@@ -46,7 +46,7 @@ Item {
     readonly property string file: "~/.config/zirah/terminal.conf"
 
     readonly property var pages: [
-        { id: "looks", label: qsTr("Looks"), icon: "M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-0.8 1.8-1.7c0-1.3-1-1.6-1-2.6c0-0.9 0.7-1.5 1.6-1.5H17a3.5 3.5 0 0 0 3.5-3.5c0-4.3-3.8-7.7-8.5-7.7z M8.8 11a1 1 0 1 1-2 0a1 1 0 1 1 2 0 M11.5 7.5a1 1 0 1 1-2 0a1 1 0 1 1 2 0 M16 7.8a1 1 0 1 1-2 0a1 1 0 1 1 2 0" },
+        { id: "looks", label: qsTr("Looks", "the terminal's colours, background and font"), icon: "M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-0.8 1.8-1.7c0-1.3-1-1.6-1-2.6c0-0.9 0.7-1.5 1.6-1.5H17a3.5 3.5 0 0 0 3.5-3.5c0-4.3-3.8-7.7-8.5-7.7z M8.8 11a1 1 0 1 1-2 0a1 1 0 1 1 2 0 M11.5 7.5a1 1 0 1 1-2 0a1 1 0 1 1 2 0 M16 7.8a1 1 0 1 1-2 0a1 1 0 1 1 2 0" },
         { id: "type", label: qsTr("Type", "lettering: font, size, spacing, cursor"), icon: "M5 6V4h14v2 M12 4v16 M9 20h6" },
         { id: "profiles", label: qsTr("Profiles"), icon: "M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8z M4.5 20c1.2-3.6 4-5 7.5-5s6.3 1.4 7.5 5" },
         { id: "behaviour", label: qsTr("Behaviour"), icon: "M4 7h10 M18 7h2 M4 17h4 M12 17h8 M18 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M12 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0" },
@@ -673,13 +673,15 @@ Item {
         property var keys: []
         property bool first: false
         width: parent ? parent.width : 0
-        height: sub !== "" ? 48 : 40
+        // (as tall as its lines are: Urdu's Nastaliq needs more than Latin letters)
+        height: Math.max(sub !== "" ? 48 : 40, irWords.implicitHeight + 10)
         Accessible.role: Accessible.StaticText
         Accessible.name: title + (sub !== "" ? ", " + sub : "")
         Rectangle { visible: !ir.first; width: parent.width; height: 1; color: dialog.t.divider }
         Tile { visible: ir.letter === ""; x: 12; anchors.verticalCenter: parent.verticalCenter; path: ir.icon; hue: ir.hue }
         BoxTile { visible: ir.letter !== ""; x: 12; anchors.verticalCenter: parent.verticalCenter; size: 26; letter: ir.letter || "?"; hue: ir.boxHue || "#475569" }
         Column {
+            id: irWords
             x: 50
             anchors.verticalCenter: parent.verticalCenter
             width: ir.width - x - irCaps.width - 24
@@ -882,7 +884,7 @@ Item {
     Component {
         id: looksPage
         Scroller {
-            PageTitle { text: qsTr("Looks") }
+            PageTitle { text: qsTr("Looks", "the terminal's colours, background and font") }
             ColoursPane {
                 width: parent.width
                 themeName: dialog.themeName
@@ -1081,9 +1083,9 @@ Item {
                     keys: pp.newTab ? dialog.caps(dialog.keysFor(pp.newTab)[0]) : []
                 }
                 Item {
-                    width: parent.width; height: 28
+                    width: parent.width; height: Math.max(28, boxesHead.implicitHeight + 3)
                     Rectangle { width: parent.width; height: 1; color: dialog.t.divider }
-                    SectionHead { x: 12; width: parent.width - 24; topPadding: 9; text: qsTr("Boxes, from Lockers") }
+                    SectionHead { id: boxesHead; x: 12; width: parent.width - 24; topPadding: 9; text: qsTr("Boxes, from Lockers") }
                 }
                 Repeater {
                     model: BoxFolders.boxes
@@ -1102,9 +1104,9 @@ Item {
                     sub: qsTr("Lockers makes them: Ubuntu, Fedora, Arch and more")
                 }
                 Item {
-                    width: parent.width; height: 28
+                    width: parent.width; height: Math.max(28, serversHead.implicitHeight + 3)
                     Rectangle { width: parent.width; height: 1; color: dialog.t.divider }
-                    SectionHead { x: 12; width: parent.width - 24; topPadding: 9; text: qsTr("Servers, from ~/.ssh/config") }
+                    SectionHead { id: serversHead; x: 12; width: parent.width - 24; topPadding: 9; text: qsTr("Servers, from ~/.ssh/config") }
                 }
                 Repeater {
                     model: pp.hosts
@@ -1308,7 +1310,7 @@ Item {
                         readonly property var scheme: Looks.scheme(modelData.scheme || "", TerminalApp.ownSchemes)
                         readonly property var colours: scheme ? scheme : (dialog.look || { bg: "#0F172A", fg: "#E2E8F0", palette: ["", "", "#4ADE80"] })
                         width: parent.width
-                        height: 48
+                        height: Math.max(48, ownWords.implicitHeight + 10)
                         activeFocusOnTab: true
                         onActiveFocusChanged: if (activeFocus) dialog.reveal(own)
                         Keys.onReturnPressed: pp.edit(modelData)
@@ -1344,6 +1346,7 @@ Item {
                             }
                         }
                         Column {
+                            id: ownWords
                             x: 50
                             anchors.verticalCenter: parent.verticalCenter
                             width: own.width - x - ownButtons.width - 20

@@ -110,7 +110,7 @@ Column {
         for (const f of x.files || []) { marks.push({ from: f.first }); if (f.last - f.first > 600) marks.push({ from: f.last }) }
         const asked = (x.passwords || []).length
         return [
-            { label: qsTr("Open"), k: kind("open"), marks: (x.open || []).map((s) => ({ from: s[0], to: s[1] })), sum: x.minutes > 0 ? Look.minutes(x.minutes) : qsTr("not opened") },
+            { label: qsTr("Open", "a diary row: the times the app was open"), k: kind("open"), marks: (x.open || []).map((s) => ({ from: s[0], to: s[1] })), sum: x.minutes > 0 ? Look.minutes(x.minutes) : qsTr("not opened") },
             { label: qsTr("Your files"), k: kind("file"), marks: marks.slice(0, 400), sum: files > 0 ? Look.files(files) : qsTr("none") },
             { label: qsTr("The internet"), k: kind("net"), marks: dots.slice(0, 400),
               sum: own.length === 0 && no.length === 0 ? qsTr("none") : no.length === 0 ? Look.sites(own.length) : own.length === 0 ? qsTr("%1 stopped").arg(no.length) : qsTr("%1, %2 stopped").arg(Look.sites(own.length)).arg(no.length) },

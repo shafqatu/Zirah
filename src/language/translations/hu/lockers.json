@@ -946,6 +946,7 @@
  "Search Docker Hub and Quay, or type a full name": "Keresés a Docker Hubon és a Quayen, vagy írjon be egy teljes nevet",
  "Search Everything": "Keresés mindenben",
  "Search in these": "Keresés ezek között",
+ "Search@@Lockers: a column heading, the app shows in search": "Keresés",
  "Secret": "Titok",
  "See them": "Megtekintés",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Belül meghajtóként látható (virtio-fs). A saját mappa többi része elérhetetlen marad.",

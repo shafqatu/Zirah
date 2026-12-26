@@ -959,6 +959,7 @@
  "Search Docker Hub and Quay, or type a full name": "Søk i Docker Hub og Quay, eller skriv et fullt navn",
  "Search Everything": "Søk i alt",
  "Search in these": "Søk i disse",
+ "Search@@Lockers: a column heading, the app shows in search": "Søk",
  "Secret": "Hemmelighet",
  "See them": "Se dem",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Sett som en stasjon inni (virtio-fs). Resten av hjemmemappen din er utilgjengelig.",

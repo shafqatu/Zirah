@@ -979,6 +979,7 @@
  "Search Docker Hub and Quay, or type a full name": "Hledejte na Docker Hub a Quay nebo zadejte celý název",
  "Search Everything": "Hledat všude",
  "Search in these": "Hledat v těchto",
+ "Search@@Lockers: a column heading, the app shows in search": "Hledání",
  "Secret": "Tajný údaj",
  "See them": "Zobrazit je",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Uvnitř se zobrazí jako jednotka (virtio-fs). Zbytek vaší domovské složky zůstane mimo dosah.",
