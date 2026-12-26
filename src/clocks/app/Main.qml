@@ -165,6 +165,7 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
+    function tipOf(id) { return commands.tipOf(id) }        // the buttons' tips (HoverTip): a command's name and key
     function run(id) {
         const [what, n] = id.split(":")
         const i = Number(n)

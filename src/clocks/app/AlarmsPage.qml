@@ -49,7 +49,7 @@ Item {
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                     }
                 }
-                IconBtn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; primary: true; icon: "plus"; text: qsTr("New alarm"); onClicked: page.newAlarm() }
+                IconBtn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; primary: true; icon: "plus"; text: qsTr("New alarm"); command: "newAlarm"; keyTip: true; onClicked: page.newAlarm() }
             }
 
             // ---- the next alarm
@@ -124,7 +124,7 @@ Item {
                     }
                     IconBtn {
                         visible: !hero.at
-                        icon: "plus"; text: qsTr("New alarm"); onClicked: page.newAlarm()
+                        icon: "plus"; text: qsTr("New alarm"); command: "newAlarm"; keyTip: true; onClicked: page.newAlarm()
                     }
                 }
                 Dial24 {

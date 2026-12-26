@@ -32,14 +32,18 @@ Row {
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(dots.size > 24 ? 13 : 9.5); font.weight: Font.Bold
             }
             MouseArea {
+                id: dotMouse
                 anchors.fill: parent
                 enabled: dots.editable
+                hoverEnabled: true
                 cursorShape: dots.editable ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onClicked: dots.toggled(dot.index + 1)
             }
             Accessible.role: dots.editable ? Accessible.CheckBox : Accessible.StaticText
             Accessible.name: Look.dayNames[(dot.index + 1) % 7]
             Accessible.checked: dot.on
+            // The day's whole name (the dot shows its first letter)
+            HoverTip { target: dot; hovered: dotMouse.containsMouse; text: dot.Accessible.name }
         }
     }
 }

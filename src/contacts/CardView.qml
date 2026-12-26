@@ -145,6 +145,7 @@ Item {
                             font.family: view.t.font; font.pixelSize: Theme.fs(21); font.weight: Font.DemiBold
                         }
                         Item {
+                            id: star
                             width: 20; height: 20
                             anchors.verticalCenter: nameText.verticalCenter
                             Canvas {
@@ -168,10 +169,11 @@ Item {
                                     ctx.stroke()
                                 }
                             }
-                            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: view.command("favourite") }
+                            MouseArea { id: starMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: view.command("favourite") }
                             Accessible.role: Accessible.CheckBox
                             Accessible.name: qsTr("Favourite")
                             Accessible.checked: starCanvas.on
+                            HoverTip { target: star; hovered: starMouse.containsMouse; text: starCanvas.on ? qsTr("Remove from favourites") : qsTr("Add to favourites") }
                         }
                     }
                     Text {

@@ -60,7 +60,7 @@ Item {
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                     }
                 }
-                IconBtn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; primary: true; icon: "plus"; text: qsTr("Add a city"); onClicked: page.addCity() }
+                IconBtn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; primary: true; icon: "plus"; text: qsTr("Add a city"); command: "addCity"; keyTip: true; onClicked: page.addCity() }
             }
 
             WorldMap {
@@ -132,6 +132,7 @@ Item {
                             anchors.right: parent.right; anchors.rightMargin: 6; anchors.bottom: parent.bottom; anchors.bottomMargin: 6
                             spacing: 2
                             Rectangle {
+                                id: pinButton
                                 width: 22; height: 22; radius: Look.square ? 0 : 5
                                 readonly property bool on: card.modelData.panel !== false
                                 color: on ? Look.accentSoft : (pinMouse.containsMouse ? Theme.c.hover : "transparent")
@@ -140,14 +141,17 @@ Item {
                                 Accessible.role: Accessible.CheckBox
                                 Accessible.name: qsTr("Show in the clock panel")
                                 Accessible.checked: on
+                                HoverTip { target: pinButton; hovered: pinMouse.containsMouse; text: pinButton.on ? qsTr("Hide from the clock panel") : qsTr("Show in the clock panel") }
                             }
                             Rectangle {
+                                id: removeButton
                                 width: 22; height: 22; radius: Look.square ? 0 : 5
                                 color: xMouse.containsMouse ? Theme.c.hover : "transparent"
                                 PathIcon { anchors.centerIn: parent; path: Look.icons.x; size: 11; lineWidth: 2; color: Theme.c.muted }
                                 MouseArea { id: xMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.remove(card.index - 1) }
                                 Accessible.role: Accessible.Button
                                 Accessible.name: qsTr("Remove %1").arg(card.modelData.name)
+                                HoverTip { target: removeButton; hovered: xMouse.containsMouse; text: qsTr("Remove") }
                             }
                         }
                     }
