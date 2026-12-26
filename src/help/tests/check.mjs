@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url"
 
 const src = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const pagesDir = path.join(src, "help/pages")
-const files = { Start: 15, Files: 22, Apps: 17, Net: 21, Look: 19, Media: 13, Safe: 26, Fix: 13 }
+const files = { Start: 20, Files: 23, Apps: 24, Net: 22, Look: 22, Media: 13, Safe: 31, Fix: 16 }
 const read = f => fs.readFileSync(f, "utf8")
 // A QML library read as plain JavaScript: .import lines become arguments
 function lib(file, give = {}, out = "pages") {
@@ -21,7 +21,7 @@ function lib(file, give = {}, out = "pages") {
 globalThis.qsTranslate = (context, text) => text
 const topicLibs = {}
 for (const k of Object.keys(files)) topicLibs[k] = lib(path.join(pagesDir, `Pages${k}.js`))
-const Pages = lib(path.join(pagesDir, "Pages.js"), topicLibs, "topics, starters, list, byId, topic, about, shown, find")
+const Pages = lib(path.join(pagesDir, "Pages.js"), topicLibs, "topics, starters, firstDay, list, byId, topic, about, shown, find")
 const Items = lib(path.join(src, "controlpanel/Items.js"), {}, "items")
 
 const args = process.argv.slice(2)
@@ -128,6 +128,7 @@ for (const k of only) {
 if (!args.length) {
     for (const p of Pages.list) for (const a of p.also || []) if (!Pages.byId(a) || a === p.id) say(p, `also: no page ${a}`)
     for (const s of Pages.starters) if (!Pages.byId(s)) { ++bad; console.log(`starter ${s} has no page`) }
+    for (const s of Pages.firstDay.pages) if (!Pages.byId(s)) { ++bad; console.log(`first day: ${s} has no page`) }
     // F1 and the question marks lead somewhere for everything
     const quietApps = ["org.zirah.Help", "org.zirah.FilePicker", "org.zirah.Shell", "org.zirah.InstallZirah", "org.zirah.Installer", "org.zirah.Office.Viewer", "org.zirah.ControlPanel"]
     for (const a of apps) if (!quietApps.includes(a) && !Pages.about(a).length) { ++bad; console.log(`nothing is about ${a}`) }
