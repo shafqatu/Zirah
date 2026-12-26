@@ -602,6 +602,24 @@ def checks(m, R, version, known_failed, after_update=False, addon=None):
     R.check(out is not None and not out.strip(), 'unit files', 'none bad', (out or 'no answer').strip().replace('\n', ' '))
     out = m.run('coredumpctl list --no-pager --no-legend 2>/dev/null', 60) or ''
     crashes = [l for l in out.splitlines() if l.strip()]
+    if after_update:
+        # Only this start's count: the old version's own crashes from before
+        # the update are kept on the disk too (0.9.8's zirah-downloads in the
+        # login screen's account, fixed in 0.9.9: 26 Dec). They're noted. If
+        # anything doesn't add up, every crash counts.
+        up = m.run("echo $(( $(date +%s) - $(cut -d. -f1 /proc/uptime) ))", 30) or ''
+        js = m.run('coredumpctl list --json=short --no-pager 2>/dev/null', 60)
+        try:
+            boot = int(up.strip().splitlines()[-1])
+            dumps = json.loads(js.strip() or '[]') if js is not None else None
+        except (ValueError, IndexError):
+            boot, dumps = None, None
+        if boot and isinstance(dumps, list) and len(dumps) == len(crashes) \
+                and all(isinstance(d, dict) and isinstance(d.get('time'), int) for d in dumps):
+            old = [c for c, d in zip(crashes, dumps) if d['time'] // 1000000 < boot - 5]
+            crashes = [c for c, d in zip(crashes, dumps) if d['time'] // 1000000 >= boot - 5]
+            if old:
+                R.add('NOTE', 'crashes before the update', ' | '.join(' '.join(l.split()[:3] + l.split()[-3:]) for l in old))
     R.check(not crashes, 'crashes', 'none', ' | '.join(' '.join(l.split()[-3:]) for l in crashes))
     out = m.run("ss -Htulpn | awk '{print $1, $5}'", 60) or ''
     ports = sorted(set(l for l in out.splitlines() if l.strip()))
