@@ -38,4 +38,6 @@ Item {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         onClicked: link.clicked()
     }
+    // Its tip, when it has one (src/ui/HoverTip.qml)
+    HoverTip { target: link; hovered: mouse.containsMouse; text: link.tip }
 }

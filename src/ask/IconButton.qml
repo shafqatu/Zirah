@@ -55,4 +55,6 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: button.clicked()
     }
+    // Its words after a short hover (src/ui/HoverTip.qml)
+    HoverTip { target: button; hovered: mouse.containsMouse; text: button.tip }
 }

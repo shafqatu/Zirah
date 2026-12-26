@@ -170,15 +170,17 @@ Item {
                         Repeater {
                             model: Look.hues
                             delegate: Rectangle {
+                                id: swatch
                                 required property var modelData
                                 width: 22; height: 22; radius: Look.square ? 0 : 11
                                 color: modelData
                                 border.width: page.newHue === modelData ? 3 : 0
                                 border.color: Look.mono ? Look.ink : Look.dark ? "#FFFFFF" : "#0F172A"
                                 Accessible.role: Accessible.RadioButton
-                                Accessible.name: qsTr("Colour %1").arg(modelData)
+                                Accessible.name: qsTr("Colour %1").arg(Look.hueName(modelData))
                                 Accessible.checked: page.newHue === modelData
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.newHue = parent.modelData }
+                                MouseArea { id: swatchMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.newHue = parent.modelData }
+                                HoverTip { target: swatch; hovered: swatchMouse.containsMouse; text: Look.hueName(swatch.modelData) }
                             }
                         }
                     }

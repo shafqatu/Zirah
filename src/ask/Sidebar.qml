@@ -48,6 +48,10 @@ Item {
         for (const p of AiHistory.projects) if (p.id === projectId) return p.hue || Look.hues[0]
         return ""
     }
+    function nameOf(projectId) {
+        for (const p of AiHistory.projects) if (p.id === projectId) return p.name || ""
+        return ""
+    }
     // The searched words, marked in a line
     function marked(line, words) {
         const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -233,12 +237,14 @@ Item {
                                 font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: row.sel ? Font.DemiBold : Font.Normal
                             }
                             PathIcon {
+                                id: rowStar
                                 visible: row.modelData.starred
                                 anchors.right: parent.right; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter
                                 size: 12; lineWidth: 1.6; color: Look.mono || row.sel ? (row.sel ? Look.sideSelText : Look.ink) : "#D97706"
                                 path: Look.icons.star
                             }
                             Rectangle {
+                                id: rowDot
                                 visible: !row.modelData.starred && row.hue !== ""
                                 anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter
                                 width: 7; height: 7; radius: Look.square ? 0 : 3.5
@@ -253,6 +259,12 @@ Item {
                                     if (m.button === Qt.RightButton) { const p = rowMouse.mapToItem(null, m.x, m.y); side.host.rowMenu(row.modelData.id, p.x, p.y) }
                                     else side.host.openChat(row.modelData.id)
                                 }
+                            }
+                            // The star or the project's colour at the end: what it means, with the pointer on it
+                            HoverTip {
+                                target: row.modelData.starred ? rowStar : rowDot
+                                hovered: rowMouse.containsMouse && rowMouse.mouseX >= row.width - 26 && (row.modelData.starred || row.hue !== "")
+                                text: row.modelData.starred ? qsTr("Starred") : side.nameOf(row.modelData.project)
                             }
                         }
                     }
@@ -303,11 +315,16 @@ Item {
             Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Only on this computer"); color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
         }
         MouseArea {
+            id: modelMouse
             objectName: "sidebarModel"
             anchors.fill: parent; anchors.rightMargin: 40
+            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Choose the model")
             onClicked: side.host.openModels(modelCard)
         }
+        HoverTip { target: modelMouse; hovered: modelMouse.containsMouse; text: qsTr("Choose the model") }
         IconButton {
             objectName: "openSettings"
             anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
