@@ -2751,6 +2751,7 @@
  "None plugged in now": "Trenutno ni priključen noben",
  "None remembered right now": "Zdaj ni nič zapomnjenega",
  "None this week": "Nobeno ta teden",
+ "None waiting or kept on this computer. A report leaves this list once it’s deleted.": "Na tem računalniku nobeno poročilo ne čaka in nobeno ni shranjeno. Poročilo izgine s tega seznama, takoj ko je izbrisano.",
  "None yet · Office and Firefox will use them too": "Še nobene · uporabljala jih bosta tudi Pisarna in Firefox",
  "None yet, at most %1": "Še nobene, največ %1",
  "None yet. Create one, or import the .p12 file your organization gave you.": "Še ni nobenega. Ustvarite ga ali uvozite datoteko .p12, ki vam jo je dala organizacija.",

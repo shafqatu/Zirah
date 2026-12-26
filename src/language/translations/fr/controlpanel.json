@@ -2699,6 +2699,7 @@
  "None plugged in now": "Aucun branché pour l’instant",
  "None remembered right now": "Aucun mémorisé pour le moment",
  "None this week": "Aucune cette semaine",
+ "None waiting or kept on this computer. A report leaves this list once it’s deleted.": "Aucun rapport en attente ni conservé sur cet ordinateur. Un rapport disparaît de cette liste dès qu’il est supprimé.",
  "None yet · Office and Firefox will use them too": "Aucun pour l’instant · Office et Firefox les utiliseront aussi",
  "None yet, at most %1": "Aucun pour l’instant, %1 au plus",
  "None yet. Create one, or import the .p12 file your organization gave you.": "Aucun pour l’instant. Créez-en un, ou importez le fichier .p12 que votre organisation vous a remis.",

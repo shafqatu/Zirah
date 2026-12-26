@@ -2699,6 +2699,7 @@
  "None plugged in now": "Mitään ei ole nyt liitettynä",
  "None remembered right now": "Ei mitään muistettuna juuri nyt",
  "None this week": "Ei yhtään tällä viikolla",
+ "None waiting or kept on this computer. A report leaves this list once it’s deleted.": "Tällä tietokoneella ei ole odottavia eikä säilytettyjä raportteja. Raportti poistuu tästä luettelosta, kun se on poistettu.",
  "None yet · Office and Firefox will use them too": "Ei vielä yhtään · Office ja Firefox käyttävät niitä myös",
  "None yet, at most %1": "Ei vielä yhtään, enintään %1",
  "None yet. Create one, or import the .p12 file your organization gave you.": "Ei vielä yhtään. Luo varmenne tai tuo organisaatiosi antama .p12-tiedosto.",

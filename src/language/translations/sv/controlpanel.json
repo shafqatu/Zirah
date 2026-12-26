@@ -2701,6 +2701,7 @@
  "None plugged in now": "Ingen ansluten nu",
  "None remembered right now": "Inga ihågkomna just nu",
  "None this week": "Inga den här veckan",
+ "None waiting or kept on this computer. A report leaves this list once it’s deleted.": "Inga rapporter väntar eller sparas på den här datorn. En rapport försvinner från den här listan när den har raderats.",
  "None yet · Office and Firefox will use them too": "Inga än · Office och Firefox använder dem också",
  "None yet, at most %1": "Inga än, högst %1",
  "None yet. Create one, or import the .p12 file your organization gave you.": "Inga än. Skapa ett eller importera den .p12-fil som din organisation gav dig.",

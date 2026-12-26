@@ -2699,6 +2699,7 @@
  "None plugged in now": "Ühtegi pole praegu ühendatud",
  "None remembered right now": "Praegu pole midagi meeles",
  "None this week": "Sel nädalal mitte ühtegi",
+ "None waiting or kept on this computer. A report leaves this list once it’s deleted.": "Selles arvutis pole ühtegi ootel ega hoitavat aruannet. Aruanne kaob sellest loendist, kui see on kustutatud.",
  "None yet · Office and Firefox will use them too": "Veel pole · Office ja Firefox kasutavad neid samuti",
  "None yet, at most %1": "Veel pole, kuni %1",
  "None yet. Create one, or import the .p12 file your organization gave you.": "Pole veel ühtegi. Looge üks või importige .p12-fail, mille teie organisatsioon teile andis.",

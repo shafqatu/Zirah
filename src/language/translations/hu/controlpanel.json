@@ -2673,6 +2673,7 @@
  "None plugged in now": "Most egy sincs csatlakoztatva",
  "None remembered right now": "Most nincs megjegyezve semmi",
  "None this week": "Egy sem ezen a héten",
+ "None waiting or kept on this computer. A report leaves this list once it’s deleted.": "Ezen a számítógépen nincs várakozó vagy megőrzött jelentés. A jelentés eltűnik erről a listáról, amint törlik.",
  "None yet · Office and Firefox will use them too": "Még nincs · az Office és a Firefox is használni fogja őket",
  "None yet, at most %1": "Még semmi, legfeljebb %1",
  "None yet. Create one, or import the .p12 file your organization gave you.": "Még nincs. Hozzon létre egyet, vagy importálja a szervezetétől kapott .p12 fájlt.",
