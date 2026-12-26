@@ -105,7 +105,16 @@ class ZirahApi : public QObject, protected QDBusContext
         void reply(const QVariantList &args) const { bus.send(message.createReply(args)); }
         void error(const QString &name, const QString &text) const { bus.send(message.createErrorReply(name, text)); }
     };
+    /** The reply to the call being handled, sent later; its caller is watched (watchCaller). */
     Later later();
+    /**
+     * Watch the caller of the call being handled: when it leaves the bus
+     * (closed, killed, crashed), its questions on screen go and count as
+     * refused (callerLeft). A caller already gone counts the same.
+     */
+    void watchCaller();
+    /** A caller left the bus: forget it, drop its sessions, cancel its questions. */
+    void callerLeft(const QString &name);
     Caller who();
     std::shared_ptr<zirah::keyring::BusSession> session(const QDBusObjectPath &path);
     bool unseal(const QDBusObjectPath &path, const QByteArray &sealed, const QString &method, QJsonObject *out);
