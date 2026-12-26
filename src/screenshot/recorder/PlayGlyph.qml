@@ -6,6 +6,8 @@ import QtQuick.Shapes
 Shape {
     preferredRendererType: Shape.CurveRenderer
     id: glyph
+    // (play points the way time runs, to the right, in every language: src/language)
+    property bool upright: true
     property color color: "#FFFFFF"
     property int size: 16
     implicitWidth: size

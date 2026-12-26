@@ -43,34 +43,30 @@ Window {
     flags: Qt.FramelessWindowHint
     visible: false
     title: qsTr("Pinned picture")
+    // (a picture on the screen, as Video's picture in picture is: never turned round for
+    // Urdu, Pashto or Arabic, src/language. Turned, the picture was drawn at the far end
+    // of the window, which reaches past the screen's edge to leave room for zooming, and
+    // a drag went the other way.)
+    property bool upright: true
 
     Component.onCompleted: {
         Layer.setup(win, Layer.Top, Layer.AnchorTop | Layer.AnchorLeft, -1, Layer.KeyboardOnDemand, "zirah-pin", mt, 0, 0, ml)
-        appliedMl = ml
-        appliedMt = mt
         updateInput()
         visible = true
         ScreenshotApp.paintWhole(win)
         hintTimer.start()
     }
     function updateInput() {
-        // (the bar where it is on the surface: at the picture's other corner in a window
-        // turned round for Urdu, Pashto or Arabic, src/language)
-        const bx = pic.x + bar.x
-        if (clickThrough) Layer.setInputRects(win, [Qt.rect(Say.rightToLeft ? win.width - bx - bar.width : bx, pic.y + bar.y, bar.width, bar.height)])
+        if (clickThrough) Layer.setInputRects(win, [Qt.rect(pic.x + bar.x, pic.y + bar.y, bar.width, bar.height)])
         else Layer.setInputRects(win, [Qt.rect(pic.x, pic.y, pic.width, pic.height)])
     }
     function moveTo(left, top) {
         ml = Math.round(Math.max(-pic.width / 2 - pad, Math.min(scrW - pad - 40, left)))
         mt = Math.round(Math.max(-pad, Math.min(scrH - pad - 40, top)))
         Layer.setMargins(win, mt, 0, 0, ml)
-        win.requestUpdate()     // the new place applies with the next frame
+        win.update()            // the new place applies with the next frame (requestUpdate() sends none)
     }
     onClickThroughChanged: updateInput()
-    // Where the compositor has the surface now: the margins sent with the last frame
-    property int appliedMl: 0
-    property int appliedMt: 0
-    onFrameSwapped: { appliedMl = ml; appliedMt = mt }
     Repainter { id: repaint }
 
     property bool hovering: picHover.hovered || barHover.hovered
@@ -127,20 +123,18 @@ Window {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-            // The surface moves under the pointer, so pointer positions are
-            // turned into screen positions with the place the compositor has
-            // actually applied (it changes with the frame after setMargins)
-            property point startMargin
-            property point startAt
+            // The picture goes where it is dropped. Wayfire lets go of a press when a
+            // layer surface it holds moves (the app is told the button is up, after the
+            // first step), so the surface stays put until the button is, and every
+            // pointer position is measured on it in the same place.
+            property point grab
             onPressed: (m) => {
-                startMargin = Qt.point(win.ml, win.mt)
-                startAt = Qt.point(win.appliedMl + pic.x + m.x, win.appliedMt + pic.y + m.y)
+                grab = Qt.point(m.x, m.y)
                 keys.forceActiveFocus()
             }
-            onPositionChanged: (m) => {
-                if (!pressed) return
-                win.moveTo(startMargin.x + win.appliedMl + pic.x + m.x - startAt.x,
-                           startMargin.y + win.appliedMt + pic.y + m.y - startAt.y)
+            onReleased: (m) => {
+                // (a click isn't a move: moved, it would lose a double click's second press)
+                if (Math.abs(m.x - grab.x) + Math.abs(m.y - grab.y) > 2) win.moveTo(win.ml + m.x - grab.x, win.mt + m.y - grab.y)
             }
             onWheel: (w) => {
                 const steps = w.angleDelta.y / 120

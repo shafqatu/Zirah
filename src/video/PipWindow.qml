@@ -34,11 +34,22 @@ Window {
     Component.onCompleted: {
         if (!demoMode) Layer.setup(pip, Layer.Top, Layer.AnchorBottom | Layer.AnchorRight, -1, Layer.KeyboardOnDemand, "zirah-video-pip", 0, marginRight, marginBottom, 0)
     }
-    function moveBy(dx, dy) {
-        marginRight = Math.max(0, marginRight - dx)
-        marginBottom = Math.max(0, marginBottom - dy)
-        if (!demoMode) Layer.setMargins(pip, 0, marginRight, marginBottom, 0)
+    function place(right, bottom) {
+        marginRight = Math.max(0, Math.round(right))
+        marginBottom = Math.max(0, Math.round(bottom))
+        if (demoMode) return
+        Layer.setMargins(pip, 0, marginRight, marginBottom, 0)
+        // (what's asked applies with the next frame, which a paused or still video
+        // never draws: one now; update(), as requestUpdate() alone sends no new frame)
+        pip.update()
     }
+    // A drag moves or resizes it where the button is let go. Wayfire lets go of a press
+    // when a layer surface it holds moves or changes size (the app is told the button
+    // is up, after the first step), so the surface stays put until then, and every
+    // pointer position is measured on it in the same place. (Moved along the way, a drag
+    // stopped after the first step; adding up steps measured on a surface that had not
+    // moved yet overshot, and a resize fed on itself.)
+    property real resizeTo: 0          // the size a resize will give it, while one is dragged
 
     // A soft shadow (the compositor draws none for layer surfaces); the classic themes' hard one
     Repeater {
@@ -74,9 +85,13 @@ Window {
             id: hover
             anchors.fill: parent
             hoverEnabled: true
-            property point pressAt
-            onPressed: (e) => pressAt = Qt.point(e.x, e.y)
-            onPositionChanged: (e) => { if (pressed) pip.moveBy(e.x - pressAt.x, e.y - pressAt.y) }
+            property point grab
+            onPressed: (e) => grab = Qt.point(e.x, e.y)
+            onReleased: (e) => {
+                // (a click isn't a move: moved, it would lose a double click's second press)
+                if (Math.abs(e.x - grab.x) + Math.abs(e.y - grab.y) > 2)
+                    pip.place(pip.marginRight - (e.x - grab.x), pip.marginBottom - (e.y - grab.y))
+            }
             onDoubleClicked: VideoApp.setPip(false)
         }
         // The controls, while the pointer is over it
@@ -133,11 +148,43 @@ Window {
                     id: gripMouse
                     anchors.fill: parent
                     cursorShape: Qt.SizeFDiagCursor
-                    property real startX
-                    property real startW
-                    onPressed: (e) => { startX = mapToItem(null, e.x, e.y).x; startW = pip.videoW }
-                    onPositionChanged: (e) => { if (pressed) pip.videoW = Math.max(260, Math.min(960, startW + mapToItem(null, e.x, e.y).x - startX)) }
+                    property point from
+                    // The corner goes where it is let go and the top-left corner stays:
+                    // the window grows into its margins, and the other way where those run
+                    // out (at the screen's edge). It follows the way the pointer went further.
+                    function sizeAt(e) {
+                        const p = mapToItem(null, e.x, e.y)
+                        const across = p.x - from.x, down = (p.y - from.y) * 16 / 9
+                        return Math.round(Math.max(260, Math.min(960, pip.videoW + (Math.abs(across) >= Math.abs(down) ? across : down))))
+                    }
+                    onPressed: (e) => { from = mapToItem(null, e.x, e.y); pip.resizeTo = pip.videoW }
+                    onPositionChanged: (e) => { if (pressed) pip.resizeTo = sizeAt(e) }
+                    onReleased: (e) => {
+                        const w = sizeAt(e)
+                        const grown = Qt.point(w - pip.videoW, Math.round(w * 9 / 16) - pip.videoH)
+                        pip.resizeTo = 0
+                        if (w === pip.videoW) return
+                        pip.videoW = w
+                        pip.place(pip.marginRight - grown.x, pip.marginBottom - grown.y)
+                    }
+                    onCanceled: pip.resizeTo = 0
                 }
+            }
+        }
+        // The size a resize will give it, while the corner is dragged
+        Rectangle {
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: -40
+            visible: pip.resizeTo > 0
+            width: sizeText.implicitWidth + 20; height: sizeText.implicitHeight + 8
+            radius: height / 2
+            color: Qt.rgba(0, 0, 0, 0.6)
+            Text {
+                id: sizeText
+                anchors.centerIn: parent
+                text: pip.resizeTo + " × " + Math.round(pip.resizeTo * 9 / 16)
+                color: "#FFFFFF"
+                font.family: pip.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.features: { "tnum": 1 }
             }
         }
         // How far it's got, along the bottom edge

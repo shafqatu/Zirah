@@ -89,7 +89,7 @@ Window {
             if (hasSel) {
                 rects = [Qt.rect(0, 0, width, sel.y), Qt.rect(0, sel.y + sel.height, width, height - sel.y - sel.height),
                          Qt.rect(0, sel.y, sel.x, sel.height), Qt.rect(sel.x + sel.width, sel.y, width - sel.x - sel.width, sel.height)]
-                if (scrollPanel.visible) rects.push(Qt.rect(scrollPanel.x, scrollPanel.y, scrollPanel.width, scrollPanel.height))
+                if (scrollPanel.visible) rects.push(Qt.rect(scrollPanel.screenX, scrollPanel.y, scrollPanel.width, scrollPanel.height))
             } else {
                 rects = [Qt.rect(0, 0, width, height)]
             }
@@ -136,226 +136,241 @@ Window {
         anchors.fill: parent
         opacity: win.on ? 1 : 0
 
-        // The screen as it was
-        Image {
-            id: frozen
-            anchors.fill: parent
-            visible: win.picking
-            source: win.picking ? "image://shot/frozen/" + win.output + "?" + ScreenshotApp.generation : ""
-            cache: false
-            asynchronous: false
-            smooth: true
-            fillMode: Image.Stretch
-        }
-
-        // Dimmed around what will be taken
-        Shade {
-            anchors.fill: parent
-            visible: (win.picking && win.what !== "colour") || win.phase === "scrolling"
-            hole: {
-                if (win.phase === "scrolling" || (win.picking && win.areaLike)) return win.sel
-                if (win.what === "window" && win.hoverHere) return win.hoverRect
-                if (win.what === "screen" && ScreenshotApp.hoverOutput === win.output) return Qt.rect(0, 0, win.width, win.height)
-                return Qt.rect(0, 0, 0, 0)
-            }
-        }
-
-        // The selection: a white line just outside it (so it covers nothing
-        // that will be taken), handles, and its size
+        // The picture of the screen and what is drawn on it, in the screen's own
+        // terms: never turned round for Urdu, Pashto or Arabic (src/language), so a
+        // place here is the place on the screen that is taken, magnified, read out
+        // and picked. (The bar, the cards and the hint are turned as usual.)
         Item {
-            id: selection
-            visible: win.hasSel && win.areaLike && (win.picking || win.phase === "countdown" || win.phase === "scrolling")
-            x: win.sel.x; y: win.sel.y
-            width: win.sel.width; height: win.sel.height
-            Rectangle {
+            id: onScreen
+            anchors.fill: parent
+            property bool upright: true
+
+            // The screen as it was
+            Image {
+                id: frozen
                 anchors.fill: parent
-                anchors.margins: -(2 + Look.selRingWidth)
-                color: "transparent"
-                border.width: Look.selRingWidth
-                border.color: Look.selRing
+                visible: win.picking
+                source: win.picking ? "image://shot/frozen/" + win.output + "?" + ScreenshotApp.generation : ""
+                cache: false
+                asynchronous: false
+                smooth: true
+                fillMode: Image.Stretch
             }
-            Rectangle {
+
+            // Dimmed around what will be taken
+            Shade {
                 anchors.fill: parent
-                anchors.margins: -2
-                color: "transparent"
-                border.width: 2
-                border.color: Look.selInk
-            }
-            Repeater {
-                model: win.picking ? [[0, 0], [0.5, 0], [1, 0], [0, 0.5], [1, 0.5], [0, 1], [0.5, 1], [1, 1]] : []
-                delegate: Rectangle {
-                    required property var modelData
-                    x: Math.round(modelData[0] * selection.width - 5.5 + (modelData[0] - 0.5) * 2)
-                    y: Math.round(modelData[1] * selection.height - 5.5 + (modelData[1] - 0.5) * 2)
-                    width: 11; height: 11
-                    radius: Look.roundHandles ? 5.5 : 0
-                    color: "#FFFFFF"
-                    border.width: 2
-                    border.color: Look.handleBorder
+                visible: (win.picking && win.what !== "colour") || win.phase === "scrolling"
+                hole: {
+                    if (win.phase === "scrolling" || (win.picking && win.areaLike)) return win.sel
+                    if (win.what === "window" && win.hoverHere) return win.hoverRect
+                    if (win.what === "screen" && ScreenshotApp.hoverOutput === win.output) return Qt.rect(0, 0, win.width, win.height)
+                    return Qt.rect(0, 0, 0, 0)
                 }
             }
-        }
-        Pill {
-            visible: selection.visible && win.picking
-            x: Math.max(0, Math.min(win.sel.x, win.width - width))
-            y: win.sel.y >= 32 ? win.sel.y - 30 : win.sel.y + 8
-            bold: true
-            text: win.sel.width + " × " + win.sel.height
-        }
 
-        // Window: the window under the pointer, outlined and named
-        Rectangle {
-            visible: Look.mono && win.picking && win.what === "window" && win.hoverHere
-            x: win.hoverRect.x - 5; y: win.hoverRect.y - 5
-            width: win.hoverRect.width + 10; height: win.hoverRect.height + 10
-            color: "transparent"
-            border.width: 6
-            border.color: Look.hiRing
-        }
-        Rectangle {
-            visible: win.picking && win.what === "window" && win.hoverHere
-            x: win.hoverRect.x - 4; y: win.hoverRect.y - 4
-            width: win.hoverRect.width + 8; height: win.hoverRect.height + 8
-            radius: Look.hiR
-            color: "transparent"
-            border.width: 4
-            border.color: Look.hi
-        }
-        Pill {
-            visible: win.picking && win.what === "window" && win.hoverHere
-            x: Math.max(4, Math.min(win.hoverRect.x + win.hoverRect.width / 2 - width / 2, win.width - width - 4))
-            y: win.hoverRect.y - 29 >= 4 ? win.hoverRect.y - 29 : Math.max(4, win.hoverRect.y + 8)
-            padding: 10
-            bold: true
-            text: win.hovered ? win.hovered.name + " · " + win.hovered.w + " × " + win.hovered.h : ""
-        }
-
-        // Screen: the whole screen outlined
-        Rectangle {
-            visible: Look.mono && win.picking && win.what === "screen" && ScreenshotApp.hoverOutput === win.output
-            anchors.fill: parent
-            color: "transparent"
-            border.width: 5
-            border.color: Look.hiRing
-        }
-        Rectangle {
-            visible: win.picking && win.what === "screen" && ScreenshotApp.hoverOutput === win.output
-            anchors.fill: parent
-            color: "transparent"
-            border.width: 4
-            border.color: Look.hi
-        }
-        Pill {
-            visible: win.picking && win.what === "screen" && ScreenshotApp.hoverOutput === win.output
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 48
-            padding: 10
-            bold: true
-            text: (win.modelData.model ? win.modelData.model : qsTr("This screen")) + " · " + win.width + " × " + win.height
-        }
-
-        // The magnifier at the pointer (Colour: at the aim, which arrow keys move)
-        Item {
-            id: aimLayer
-            readonly property bool colour: win.what === "colour"
-            readonly property bool shown: win.picking && (colour ? ScreenshotApp.aimOutput === win.output && (win.pointerHere || keys.aimedByKey)
-                                                                 : win.areaLike && win.pointerHere)
-            readonly property real ax: colour ? (ScreenshotApp.aim.x + 0.5) / win.dpr : win.mx
-            readonly property real ay: colour ? (ScreenshotApp.aim.y + 0.5) / win.dpr : win.my
-            visible: shown
-            anchors.fill: parent
-
-            Shape {
-                x: Math.round(aimLayer.ax) - 14; y: Math.round(aimLayer.ay) - 14
-                width: 28; height: 28
-                ShapePath {
-                    strokeColor: "#FFFFFF"; strokeWidth: 3.5; fillColor: "transparent"
-                    PathSvg { path: "M14 2v9 M14 17v9 M2 14h9 M17 14h9" }
-                }
-                ShapePath {
-                    strokeColor: "#0F172A"; strokeWidth: 1.5; fillColor: "transparent"
-                    PathSvg { path: "M14 2v9 M14 17v9 M2 14h9 M17 14h9" }
-                }
-            }
+            // The selection: a white line just outside it (so it covers nothing
+            // that will be taken), handles, and its size
             Item {
-                id: loupeBox
-                readonly property int side: aimLayer.colour ? 154 : 117
-                readonly property int offX: aimLayer.colour ? 17 : 14
-                readonly property int offY: aimLayer.colour ? 19 : 14
-                readonly property int below: 12 + 24
-                // Beside and below the pointer, or the other side near an edge
-                x: aimLayer.ax + offX + side > win.width - 4 ? aimLayer.ax - offX - side : aimLayer.ax + offX
-                y: aimLayer.ay + offY + side + below > win.height - 4 ? aimLayer.ay - offY - side - below : aimLayer.ay + offY
-                width: side; height: side
-                // Shadow and the dark hairline around the white rim
+                id: selection
+                visible: win.hasSel && win.areaLike && (win.picking || win.phase === "countdown" || win.phase === "scrolling")
+                x: win.sel.x; y: win.sel.y
+                width: win.sel.width; height: win.sel.height
                 Rectangle {
-                    anchors.fill: parent; anchors.margins: -4
-                    anchors.topMargin: -1; anchors.bottomMargin: -9
-                    radius: Look.roundLoupe ? width / 2 : 0
-                    color: Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.18)
-                    visible: !Look.square
-                }
-                Rectangle {
-                    anchors.fill: parent; anchors.margins: -1
-                    radius: Look.roundLoupe ? width / 2 : 0
-                    color: Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.5)
+                    anchors.fill: parent
+                    anchors.margins: -(2 + Look.selRingWidth)
+                    color: "transparent"
+                    border.width: Look.selRingWidth
+                    border.color: Look.selRing
                 }
                 Rectangle {
                     anchors.fill: parent
-                    radius: Look.roundLoupe ? width / 2 : 0
-                    color: "#FFFFFF"
+                    anchors.margins: -2
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Look.selInk
                 }
-                Loupe {
-                    id: loupe
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    source: "frozen/" + win.output
-                    generation: ScreenshotApp.generation
-                    cells: aimLayer.colour ? 11 : 9
-                    round: Look.roundLoupe
-                    ring: Look.loupeRing
-                    pixel: Qt.point(Math.floor(aimLayer.ax * win.dpr), Math.floor(aimLayer.ay * win.dpr))
-                    dimColor: Look.shade
-                    dimRect: !aimLayer.colour && win.hasSel
-                             ? Qt.rect(Math.round(win.sel.x * win.dpr), Math.round(win.sel.y * win.dpr),
-                                       Math.round(win.sel.width * win.dpr), Math.round(win.sel.height * win.dpr))
-                             : Qt.rect(0, 0, 0, 0)
+                Repeater {
+                    model: win.picking ? [[0, 0], [0.5, 0], [1, 0], [0, 0.5], [1, 0.5], [0, 1], [0.5, 1], [1, 1]] : []
+                    delegate: Rectangle {
+                        required property var modelData
+                        x: Math.round(modelData[0] * selection.width - 5.5 + (modelData[0] - 0.5) * 2)
+                        y: Math.round(modelData[1] * selection.height - 5.5 + (modelData[1] - 0.5) * 2)
+                        width: 11; height: 11
+                        radius: Look.roundHandles ? 5.5 : 0
+                        color: "#FFFFFF"
+                        border.width: 2
+                        border.color: Look.handleBorder
+                    }
                 }
-                Pill {
-                    x: 0
-                    y: parent.height + 12
-                    height: aimLayer.colour ? 24 : 22
-                    code: aimLayer.colour
-                    showSwatch: aimLayer.colour
-                    swatch: loupe.colour
-                    padding: 8
-                    text: aimLayer.colour ? loupe.hex : "x " + Math.round(aimLayer.ax) + " · y " + Math.round(aimLayer.ay)
+            }
+            Pill {
+                visible: selection.visible && win.picking
+                x: Math.max(0, Math.min(win.sel.x, win.width - width))
+                y: win.sel.y >= 32 ? win.sel.y - 30 : win.sel.y + 8
+                bold: true
+                text: win.sel.width + " × " + win.sel.height
+            }
+
+            // Window: the window under the pointer, outlined and named
+            Rectangle {
+                visible: Look.mono && win.picking && win.what === "window" && win.hoverHere
+                x: win.hoverRect.x - 5; y: win.hoverRect.y - 5
+                width: win.hoverRect.width + 10; height: win.hoverRect.height + 10
+                color: "transparent"
+                border.width: 6
+                border.color: Look.hiRing
+            }
+            Rectangle {
+                visible: win.picking && win.what === "window" && win.hoverHere
+                x: win.hoverRect.x - 4; y: win.hoverRect.y - 4
+                width: win.hoverRect.width + 8; height: win.hoverRect.height + 8
+                radius: Look.hiR
+                color: "transparent"
+                border.width: 4
+                border.color: Look.hi
+            }
+            Pill {
+                visible: win.picking && win.what === "window" && win.hoverHere
+                x: Math.max(4, Math.min(win.hoverRect.x + win.hoverRect.width / 2 - width / 2, win.width - width - 4))
+                y: win.hoverRect.y - 29 >= 4 ? win.hoverRect.y - 29 : Math.max(4, win.hoverRect.y + 8)
+                padding: 10
+                bold: true
+                text: win.hovered ? win.hovered.name + " · " + win.hovered.w + " × " + win.hovered.h : ""
+            }
+
+            // Screen: the whole screen outlined
+            Rectangle {
+                visible: Look.mono && win.picking && win.what === "screen" && ScreenshotApp.hoverOutput === win.output
+                anchors.fill: parent
+                color: "transparent"
+                border.width: 5
+                border.color: Look.hiRing
+            }
+            Rectangle {
+                visible: win.picking && win.what === "screen" && ScreenshotApp.hoverOutput === win.output
+                anchors.fill: parent
+                color: "transparent"
+                border.width: 4
+                border.color: Look.hi
+            }
+            Pill {
+                visible: win.picking && win.what === "screen" && ScreenshotApp.hoverOutput === win.output
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 48
+                padding: 10
+                bold: true
+                text: (win.modelData.model ? win.modelData.model : qsTr("This screen")) + " · " + win.width + " × " + win.height
+            }
+
+            // The magnifier at the pointer (Colour: at the aim, which arrow keys move)
+            Item {
+                id: aimLayer
+                readonly property bool colour: win.what === "colour"
+                readonly property bool shown: win.picking && (colour ? ScreenshotApp.aimOutput === win.output && (win.pointerHere || keys.aimedByKey)
+                                                                     : win.areaLike && win.pointerHere)
+                readonly property real ax: colour ? (ScreenshotApp.aim.x + 0.5) / win.dpr : win.mx
+                readonly property real ay: colour ? (ScreenshotApp.aim.y + 0.5) / win.dpr : win.my
+                visible: shown
+                anchors.fill: parent
+
+                Shape {
+                    x: Math.round(aimLayer.ax) - 14; y: Math.round(aimLayer.ay) - 14
+                    width: 28; height: 28
+                    ShapePath {
+                        strokeColor: "#FFFFFF"; strokeWidth: 3.5; fillColor: "transparent"
+                        PathSvg { path: "M14 2v9 M14 17v9 M2 14h9 M17 14h9" }
+                    }
+                    ShapePath {
+                        strokeColor: "#0F172A"; strokeWidth: 1.5; fillColor: "transparent"
+                        PathSvg { path: "M14 2v9 M14 17v9 M2 14h9 M17 14h9" }
+                    }
                 }
+                Item {
+                    id: loupeBox
+                    readonly property int side: aimLayer.colour ? 154 : 117
+                    readonly property int offX: aimLayer.colour ? 17 : 14
+                    readonly property int offY: aimLayer.colour ? 19 : 14
+                    readonly property int below: 12 + 24
+                    // Beside and below the pointer, or the other side near an edge
+                    x: aimLayer.ax + offX + side > win.width - 4 ? aimLayer.ax - offX - side : aimLayer.ax + offX
+                    y: aimLayer.ay + offY + side + below > win.height - 4 ? aimLayer.ay - offY - side - below : aimLayer.ay + offY
+                    width: side; height: side
+                    // Shadow and the dark hairline around the white rim
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4
+                        anchors.topMargin: -1; anchors.bottomMargin: -9
+                        radius: Look.roundLoupe ? width / 2 : 0
+                        color: Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.18)
+                        visible: !Look.square
+                    }
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -1
+                        radius: Look.roundLoupe ? width / 2 : 0
+                        color: Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.5)
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Look.roundLoupe ? width / 2 : 0
+                        color: "#FFFFFF"
+                    }
+                    Loupe {
+                        id: loupe
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        source: "frozen/" + win.output
+                        generation: ScreenshotApp.generation
+                        cells: aimLayer.colour ? 11 : 9
+                        round: Look.roundLoupe
+                        ring: Look.loupeRing
+                        pixel: Qt.point(Math.floor(aimLayer.ax * win.dpr), Math.floor(aimLayer.ay * win.dpr))
+                        dimColor: Look.shade
+                        dimRect: !aimLayer.colour && win.hasSel
+                                 ? Qt.rect(Math.round(win.sel.x * win.dpr), Math.round(win.sel.y * win.dpr),
+                                           Math.round(win.sel.width * win.dpr), Math.round(win.sel.height * win.dpr))
+                                 : Qt.rect(0, 0, 0, 0)
+                    }
+                    Pill {
+                        x: 0
+                        y: parent.height + 12
+                        height: aimLayer.colour ? 24 : 22
+                        code: aimLayer.colour
+                        showSwatch: aimLayer.colour
+                        swatch: loupe.colour
+                        padding: 8
+                        text: aimLayer.colour ? loupe.hex : "x " + Math.round(aimLayer.ax) + " · y " + Math.round(aimLayer.ay)
+                    }
+                }
+            }
+
+            // Scrolling: the hint inside the area
+            Pill {
+                id: scrollHint
+                visible: win.phase === "scrolling" && win.hasSel
+                x: win.sel.x + win.sel.width / 2 - width / 2
+                y: win.sel.y + win.sel.height - 48
+                height: 28
+                radius: Look.pillR
+                padding: 14
+                fontSize: 12.5
+                text: ScreenshotApp.message !== "" ? ScreenshotApp.message : qsTr("Scroll with the wheel, or press Space · Enter when you’re done")
             }
         }
 
-        // Scrolling: the hint inside the area, and the panel beside it
-        Pill {
-            id: scrollHint
-            visible: win.phase === "scrolling" && win.hasSel
-            x: win.sel.x + win.sel.width / 2 - width / 2
-            y: win.sel.y + win.sel.height - 48
-            height: 28
-            radius: Look.pillR
-            padding: 14
-            fontSize: 12.5
-            text: ScreenshotApp.message !== "" ? ScreenshotApp.message : qsTr("Scroll with the wheel, or press Space · Enter when you’re done")
-        }
+        // Scrolling: the panel beside the area
         ScrollPanel {
             id: scrollPanel
             visible: win.phase === "scrolling" && win.hasSel
             height: Math.min(660, win.height - 120)
             y: Math.max(46, Math.min(60, win.height - height - 20))
-            x: {
+            // Beside it on the screen (the area is in the screen's terms, this panel in
+            // the turned ones for Urdu, Pashto or Arabic)
+            readonly property real screenX: {
                 if (win.sel.x + win.sel.width + 30 + width <= win.width - 10) return win.sel.x + win.sel.width + 30
                 if (win.sel.x - 30 - width >= 10) return win.sel.x - 30 - width
                 return win.width - width - 20
             }
+            x: Say.rightToLeft ? win.width - screenX - width : screenX
             HoverHandler { id: panelHover }
             onXChanged: win.updateInput()
             onYChanged: win.updateInput()
@@ -439,6 +454,8 @@ Window {
         id: pointer
         anchors.fill: parent
         z: -1
+        // (in the screen's terms, as what it draws is: onScreen)
+        property bool upright: true
         enabled: win.picking
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton
@@ -540,6 +557,8 @@ Window {
     Item {
         id: keys
         focus: true
+        // (the arrow keys move the area and the aim the way they point, in every language)
+        property bool upright: true
         property bool aimedByKey: false
         Keys.onReleased: (e) => { if (e.key === Qt.Key_Control) win.ctrlDown = false }
         Keys.onPressed: (e) => {

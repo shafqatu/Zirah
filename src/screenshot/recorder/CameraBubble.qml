@@ -141,16 +141,22 @@ Window {
         MouseArea {
             anchors.fill: parent
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-            property point from
-            // The surface moves under the pointer, so each move is measured
-            // from where the press was in the surface: that is the step.
-            onPressed: (e) => from = Qt.point(e.x, e.y)
-            onPositionChanged: (e) => {
-                if (!pressed) return
-                win.posX += Math.round(e.x - from.x)
-                win.posY += Math.round(e.y - from.y)
+            // The bubble goes where it is dropped. Wayfire can let go of a press when a
+            // layer surface it holds moves (the app is told the button is up, after the
+            // first step: always for the pin and Video's picture in picture), so the
+            // surface stays put until the button is, and every pointer position is
+            // measured on it in the same place. (Moved along the way, a drag could stop
+            // after the first step; adding up the steps measured on a surface that had
+            // not moved yet overshot.)
+            property point grab
+            onPressed: (e) => grab = Qt.point(e.x, e.y)
+            onReleased: (e) => {
+                if (Math.abs(e.x - grab.x) + Math.abs(e.y - grab.y) <= 2) return   // (a click)
+                win.posX = Math.round(win.posX + e.x - grab.x)
+                win.posY = Math.round(win.posY + e.y - grab.y)
                 win.clamp()
                 RecorderLayer.moveTo(win, win.posX, win.posY)
+                win.update()            // (the new place goes with the next frame: one now)
                 win.ui.cameraAt = Qt.point(win.posX, win.posY)
             }
         }
