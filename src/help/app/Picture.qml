@@ -33,8 +33,15 @@ Rectangle {
 
     function tag(item) { marked = item; settle.restart() }
     // The words on the real thing, as the program shows them: its own
-    // translation of them (the pages keep them in English, as the guide finds them)
-    function shown(words) { return words ? qsTranslate("help", words) : "" }
+    // translation of them (the pages keep them in English, as the guide finds them).
+    // "Type@@lettering: font, size, spacing, cursor" is a word the program
+    // shows with that note (Terminal's Type tab, a noun), so it has its own
+    // translation: the note goes with it, as in the translations' own keys
+    function shown(words) {
+        if (!words) return ""
+        const i = words.indexOf("@@")
+        return i < 0 ? qsTranslate("help", words) : qsTranslate("help", words.slice(0, i), words.slice(i + 2))
+    }
     function find() {
         if (!marked || !desk.item) { spot = Qt.rect(0, 0, 0, 0); return }
         const p = marked.mapToItem(desk, 0, 0)
