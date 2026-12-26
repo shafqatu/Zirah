@@ -822,6 +822,7 @@ void AiService::startDownload(const QString &id)
     m_dlId = id;
     m_dlName = m.value(QLatin1String("name")).toString();
     m_dlTotal = total;
+    m_dlLookAt = isOwn(id) ? qint64(1) << 20 : 0;
     m_dlError.clear();
     m_state.remove(QStringLiteral("notAdded"));
     m_state.insert(QStringLiteral("downloading"), id);
@@ -895,6 +896,29 @@ void AiService::readDownload()
     m_dlFile.write(data);
     m_dlHash->addData(data);
     m_dlDone += data.size();
+    // A model from a Hugging Face page (0.9.10): its header is looked at as it
+    // comes, when 1, 4, 16 and 64 MB are here, and one that can't be a model
+    // here (a helper, a picture part, no chat format…) is stopped there, not
+    // after many GB (0.9.9: DeepSeek V4 Flash's 3.8 GB helper for 11 minutes).
+    // Only a header whose keys are all here decides; the look after the
+    // download stays (ownChecked)
+    if (m_dlLookAt > 0 && m_dlDone >= m_dlLookAt) {
+        m_dlFile.flush();
+        QFile part(m_dlFile.fileName());
+        gguf::Info info;
+        if (part.open(QIODevice::ReadOnly)) info = gguf::read(part, m_dlDone);
+        // (decided, or a model with MTP layers whose list of layers may not all be here yet)
+        m_dlLookAt = (info.ok && info.nextn <= 0) || m_dlLookAt >= (qint64(64) << 20) ? 0 : m_dlLookAt * 4;
+        if (const QString why = info.ok ? gguf::refusal(info) : QString(); !why.isEmpty()) {
+            m_dlFile.close();
+            QFile::remove(m_dlFile.fileName());
+            const QString id = m_dlId;
+            keepNotAdded(id, why, true);
+            dropOwn(id);
+            failDownload(why);
+            return;
+        }
+    }
     if (m_dlClock.elapsed() >= 1000) {
         m_dlRate = (m_dlDone - m_dlLastBytes) * 1000 / m_dlClock.elapsed();
         m_dlLastBytes = m_dlDone;
@@ -1098,12 +1122,17 @@ void AiService::pollStart()
     if (st == QLatin1String("failed") || (st == QLatin1String("inactive") && m_startClock.elapsed() > 3000)) {
         const QString result = unitProperty(m_engineUnit, QStringLiteral("org.freedesktop.systemd1.Service"), QStringLiteral("Result")).toString();
         // One the person added: most likely its file, or a kind of model this engine
-        // doesn't know yet; or a helper added before 0.9.8 refused them
+        // doesn't know yet; or a helper added before 0.9.10 refused them by what
+        // their file is (its header says, as AddFile and the download look)
         const QString inUse = m_state.value(QLatin1String("model")).toString();
         const QJsonObject used = model(inUse);
+        auto helperFile = [&] {
+            QFile f(kModels + QLatin1Char('/') + used.value(QLatin1String("file")).toString());
+            return f.open(QIODevice::ReadOnly) && gguf::isHelper(gguf::read(f, f.size()));
+        };
         startEnded(false, result == QLatin1String("oom-kill")
                               ? kOutOfMemory
-                          : isOwn(inUse) && (gguf::helperName(used.value(QLatin1String("name")).toString()) || gguf::helperName(used.value(QLatin1String("from")).toString()))
+                          : isOwn(inUse) && helperFile()
                               ? QStringLiteral("%1 is a helper that makes another model quicker, not a model of its own. Remove it in Control Panel › Professor, and add the model it belongs to or choose another.")
                                     .arg(used.value(QLatin1String("name")).toString())
                           : isOwn(inUse)
@@ -3719,8 +3748,8 @@ void AiService::AddFile(const QDBusUnixFileDescriptor &file, const QString &name
         probe.seek(0);
         const gguf::Info info = gguf::read(probe, bytes);
         probe.close();
+        // (a helper by what the file is, not its name, 0.9.10)
         if (const QString why = gguf::refusal(info); !why.isEmpty()) return why;
-        if (gguf::helperName(QFileInfo(name).fileName())) return gguf::kHelper;
         const double need = gguf::needGB(bytes);
         if (!fits(QJsonObject{{"needGB", need}}, hardware()))
             return QStringLiteral("It needs about %1 GB of memory, more than this computer can give a model.").arg(need);
