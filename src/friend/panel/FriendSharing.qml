@@ -108,7 +108,7 @@ Card {
         Line {
             visible: FriendVisits.apart
             label: qsTr("Meeting point"); value: FriendVisits.meeting
-            hint: FriendVisits.ownMeeting ? qsTr("Both of you need the same one.") : qsTr("The public one of Magic Wormhole, a free program for sending files. Both of you need the same one.")
+            hint: qsTr("Both of you need the same one.")
             onAct: card.change("meeting", FriendVisits.meeting)
         }
         Line {

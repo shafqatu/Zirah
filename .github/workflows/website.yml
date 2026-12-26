@@ -82,8 +82,10 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v6
 
+      # --help-page: help.html too, the page for a friend without Zirah, which
+      # meets Zirah computers at wss://meet.zirah.org/v1 (src/friend/meeting)
       - name: Build
-        run: python3 website/build.py --out _site --base-url "$BASE_URL/"
+        run: python3 website/build.py --out _site --base-url "$BASE_URL/" --help-page
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
           GITHUB_TOKEN: ${{ github.token }}
