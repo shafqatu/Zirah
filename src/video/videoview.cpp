@@ -142,6 +142,7 @@ void VideoViewGL::setPlayer(Player *p)
 void VideoViewGL::setActive(bool on)
 {
     if (m_active == on) return;
+    if (!on && owns()) m_player->letGoOfVideo();   // (before its render context goes)
     m_active = on;
     claim();
     emit activeChanged();
@@ -189,6 +190,7 @@ void VideoViewSW::setPlayer(Player *p)
 void VideoViewSW::setActive(bool on)
 {
     if (m_active == on) return;
+    if (!on && owns()) m_player->letGoOfVideo();   // (before its render context goes)
     m_active = on;
     if (!on) freeContext();
     claim();

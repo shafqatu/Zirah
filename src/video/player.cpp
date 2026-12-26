@@ -17,6 +17,7 @@
 #include <QUrl>
 #include <clocale>
 #include <cmath>
+#include <utility>
 
 namespace Video
 {
@@ -171,16 +172,32 @@ Player::~Player()
 void Player::setDrawer(QObject *view)
 {
     if (m_drawer == view) return;
+    if (m_drawer) letGoOfVideo();   // (the view that drew frees its render context next)
     m_drawer = view;
     emit drawerChanged();
+}
+
+void Player::letGoOfVideo()
+{
+    // Losing its picture with the video track on counts for mpv as the video
+    // failing, and a file with no sound then has nothing left to play: it stops
+    // (picture in picture stayed black at 0:00 / 0:00, and back in the window there
+    // was the no-picture sign). With the track off first, mpv waits for a picture.
+    if (!m_mpv || !m_loaded) return;
+    int64_t id = 0;
+    if (mpv_get_property(m_mpv, "vid", MPV_FORMAT_INT64, &id) < 0 || id <= 0) return;
+    m_heldVideo = int(id);
+    setString("vid", QStringLiteral("no"));
 }
 
 void Player::ensureVideo()
 {
     if (!m_mpv || !m_loaded) return;
-    // The video track that should show: the selected one, or the first
-    int id = 0;
-    for (const QVariant &v : get("track-list").toList()) {
+    // The video track that should show: the one switched off for the hand-over,
+    // the selected one, or the first
+    int id = std::exchange(m_heldVideo, 0);
+    const QVariantList tracks = id ? QVariantList() : get("track-list").toList();
+    for (const QVariant &v : tracks) {
         const QVariantMap m = v.toMap();
         if (m.value("type") != QLatin1String("video") || m.value("albumart").toBool()) continue;
         if (m.value("selected").toBool()) { id = m.value("id").toInt(); break; }
@@ -285,6 +302,7 @@ void Player::handle(mpv_event *event)
 {
     switch (event->event_id) {
     case MPV_EVENT_START_FILE:
+        m_heldVideo = 0;
         if (m_loaded) { m_loaded = false; emit loadedChanged(); }
         break;
     case MPV_EVENT_FILE_LOADED:
