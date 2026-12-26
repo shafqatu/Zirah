@@ -20,8 +20,17 @@
 <body>
 {{nav}}
 
-<!-- Before problem reports are switched on, fill in the two blanks (class="blank"):
-     who stores them for us, and in which country. -->
+<!-- Problem reports (draft 26 Dec 2026, for the receiver on Cloudflare): check before
+     reports are switched on, then update this page's date under "Changes":
+     1. Cloudflare is still on the Data Privacy Framework list (dataprivacyframework.gov),
+        and the framework itself still stands.
+     2. Cloudflare's data processing addendum (cloudflare.com/cloudflare-customer-dpa)
+        covers this self-serve account, with the EU's standard contractual clauses.
+     3. Whether an EU representative (GDPR article 27) is needed; usually not for
+        occasional, low-risk processing like this.
+     4. The Durable Object really is in the EU (JURISDICTION = "eu" in wrangler.toml),
+        and its history really is 30 days.
+     5. The sentence "Reports stay switched off…" goes once reports are on. -->
 <main id="main">
 <section class="page-top" aria-labelledby="pv-h">
   <div class="wrap">
@@ -137,10 +146,12 @@
           <dt>What's in them</dt><dd>One you send: your words, where it failed, the app's last lines, and Zirah's version, chip, graphics, memory and language. One sent by itself: the same, without your words and the lines. Always taken out: names and addresses. Never in a report: memory, core dumps, pictures of the screen, and apps from the Store, boxes or Windows.</dd>
           <dt>What for</dt><dd>Only to find and fix faults in Zirah. Nothing else, and never put together into a picture of a person.</dd>
           <dt>Why we may</dt><dd>Your yes (GDPR article 6(1)(a)). The one-hour code of your address that stops floods rests on our legitimate interest (article 6(1)(f)).</dd>
-          <dt>Who else</dt><dd>No one. <span class="blank">[HOST]</span> only stores them for us, in <span class="blank">[COUNTRY]</span>.</dd>
-          <dt>How long</dt><dd>90 days, then they're deleted. Your internet address is never kept: a scrambled code of it lives one hour. Reports waiting on your computer stay until they're sent or deleted.</dd>
+          <dt>Who else</dt><dd>No one else reads them. Cloudflare, Inc. stores them for us, as our processor, in the EU. A report first reaches the Cloudflare data centre nearest to you, which may be outside the EU, and is stored in the EU from there.</dd>
+          <dt>Outside the EU</dt><dd>Cloudflare is an American company. It is certified under the EU-U.S. Data Privacy Framework, with its UK and Swiss extensions; should that end, the EU's standard contractual clauses in <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">Cloudflare's data processing addendum</a> apply.</dd>
+          <dt>Your internet address</dt><dd>Our receiver never writes it down. To stop floods it keeps a scrambled code of it for at most one hour, and Cloudflare's rate limit is told only that code. Cloudflare itself sees the address of every request, as it does for any site it serves, and keeps what it needs to run and protect its network under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</dd>
+          <dt>How long</dt><dd>90 days, then they're deleted. Cloudflare's storage keeps 30 days of history, so a deleted report is gone for good 30 days later; the same holds when you ask for one to be deleted. Reports waiting on your computer stay until they're sent or deleted.</dd>
           <dt>Under 16</dt><dd>Ask a parent or guardian before turning on reports sent by themselves.</dd>
-          <dt>Kept safe</dt><dd>HTTPS only. Reading them needs a password and a second step. After a breach, the data authority hears within 72 hours.</dd>
+          <dt>Kept safe</dt><dd>HTTPS only. Only the person who keeps them can open the reading page: it sits behind Cloudflare Access, which asks for a one-time code sent to a mailbox that has its own second step. After a breach, the data authority hears within 72 hours.</dd>
         </dl>
       </div>
     </section>
