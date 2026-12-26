@@ -730,6 +730,19 @@ await test("where: the meeting point and whether a page can reach it", () => {
   assert.ok(FINDER === "" || /^[a-z0-9.-]+:\d+$/.test(FINDER));
 });
 
+await test("where: the desktop's meeting point, and a published page that our own lets in", () => {
+  const settings = readFileSync(new URL("../settings.h", import.meta.url), "utf8"), wrangler = readFileSync(new URL("../meeting/wrangler.toml", import.meta.url), "utf8");
+  assert.equal(settings.match(/^inline const QString kMeeting = QStringLiteral\("([^"]+)"\);$/m)?.[1], MEETING, "kMeeting");
+  const page = settings.match(/^inline const QString kPage = (?:QString\(\)|QStringLiteral\("([^"]+)"\));$/m);
+  assert.ok(page, "kPage");
+  const pages = wrangler.match(/^PAGES = "([^"]*)"$/m)[1].split(" "), domain = wrangler.match(/^routes = \[\{ pattern = "([a-z0-9.-]+)", custom_domain = true \}\]$/m)?.[1];
+  assert.ok(pages.every((p) => new URL(p).origin === p && p.startsWith("https://")), "PAGES");
+  if (!page[1]) return;   // (not published: nothing speaks of it)
+  assert.match(page[1], /^https:\/\/[a-z0-9.-]+\/help\.html$/);
+  assert.ok(reachable(MEETING, "https:"), "a page with a lock can reach MEETING");
+  if (new URL(MEETING).host === domain) assert.ok(pages.includes(new URL(page[1]).origin), "PAGES lets kPage in");
+});
+
 await test("the page: a strict policy, nothing inline, nothing from elsewhere, nothing kept", () => {
   const html = text("help.html"), policy = html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)[1];
   for (const part of ["default-src 'none'", "script-src 'self';", "style-src 'self'", "connect-src 'self' {{meeting_point}}", "base-uri 'none'", "form-action 'none'"]) assert.ok(policy.includes(part), part);
