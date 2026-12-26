@@ -5274,7 +5274,7 @@
  "Zirah’s own@@how see-through windows are": "Zirahin oma",
  "Zirah’s pictures for %1": "Zirahin kuvat teemalle %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Zirahin rekisteröinti Microsoftille tarvitsee oikeuden Files.ReadWrite.All ja julkaisijan vahvistuksen.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Zirahin raporttipalvelin poistaa sen heti, ja se poistuu tästä luettelosta. Tätä ei voi kumota.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Zirahin raporttipalvelin poistaa sen heti, ja se poistuu tästä luettelosta. Cloudflaren varmuuskopioista se poistuu 30 päivää myöhemmin. Tätä ei voi kumota.",
  "Zirah’s security service counts it, and it isn’t answering.": "Zirahin tietoturvapalvelu laskee sen, eikä se vastaa.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Zirahin tietoturvapalvelu ei vastaa, joten VPN-yhteyksiä ei voi näyttää.",
  "Zirah’s security service isn’t answering.": "Zirahin tietoturvapalvelu ei vastaa.",

@@ -5274,7 +5274,7 @@
  "Zirah’s own@@how see-through windows are": "El de Zirah",
  "Zirah’s pictures for %1": "Imatges de Zirah per a %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "El registre de Zirah a Microsoft necessita Files.ReadWrite.All i la verificació de l’editor.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "El servidor d’informes de Zirah el suprimeix a l’instant i desapareix d’aquesta llista. Aquesta acció no es pot desfer.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "El servidor d’informes de Zirah el suprimeix a l’instant i desapareix d’aquesta llista. De les còpies de seguretat de Cloudflare desapareix 30 dies després. Aquesta acció no es pot desfer.",
  "Zirah’s security service counts it, and it isn’t answering.": "Les compta el servei de seguretat de Zirah, i no respon.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "El servei de seguretat de Zirah no respon, de manera que no es poden mostrar les VPN.",
  "Zirah’s security service isn’t answering.": "El servei de seguretat de Zirah no respon.",

@@ -5303,7 +5303,7 @@
  "Zirah’s own@@how see-through windows are": "Cel al Zirah",
  "Zirah’s pictures for %1": "Imaginile Zirah pentru %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Înregistrarea Zirah la Microsoft necesită Files.ReadWrite.All și verificarea editorului.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Serverul de rapoarte Zirah îl șterge imediat, iar raportul dispare din această listă. Acțiunea nu poate fi anulată.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Serverul de rapoarte Zirah îl șterge imediat, iar raportul dispare din această listă. Din copiile de rezervă ale Cloudflare dispare 30 de zile mai târziu. Acțiunea nu poate fi anulată.",
  "Zirah’s security service counts it, and it isn’t answering.": "Serviciul de securitate Zirah le numără și nu răspunde.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Serviciul de securitate Zirah nu răspunde, deci VPN-urile nu pot fi afișate.",
  "Zirah’s security service isn’t answering.": "Serviciul de securitate Zirah nu răspunde.",

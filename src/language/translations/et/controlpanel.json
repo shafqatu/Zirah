@@ -5273,7 +5273,7 @@
  "Zirah’s own@@how see-through windows are": "Zirahi oma",
  "Zirah’s pictures for %1": "Zirahi pildid teemale %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Zirahi registreerimine Microsoftiga vajab Files.ReadWrite.All-i ja avaldaja kinnitust.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Zirahi aruandeserver kustutab selle kohe ja see kaob sellest loendist. Seda ei saa tagasi võtta.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Zirahi aruandeserver kustutab selle kohe ja see kaob sellest loendist. Cloudflare’i varukoopiatest kaob see 30 päeva hiljem. Seda ei saa tagasi võtta.",
  "Zirah’s security service counts it, and it isn’t answering.": "Zirahi turvateenus loeb seda ja see ei vasta.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Zirahi turvateenus ei vasta, seega VPN-e ei saa näidata.",
  "Zirah’s security service isn’t answering.": "Zirahi turvateenus ei vasta.",

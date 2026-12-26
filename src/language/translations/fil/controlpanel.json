@@ -5271,7 +5271,7 @@
  "Zirah’s own@@how see-through windows are": "Sariling setting ng Zirah",
  "Zirah’s pictures for %1": "Mga larawan ng Zirah para sa %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Kailangan ng rehistrasyon ng Zirah sa Microsoft ang Files.ReadWrite.All at publisher verification.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Agad itong dine-delete ng report server ng Zirah, at mawawala ito sa listahang ito. Hindi na ito maibabalik.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Agad itong dine-delete ng report server ng Zirah, at mawawala ito sa listahang ito. Mawawala ito sa mga backup ng Cloudflare pagkalipas ng 30 araw. Hindi na ito maibabalik.",
  "Zirah’s security service counts it, and it isn’t answering.": "Binibilang ito ng security service ng Zirah, at hindi ito sumasagot.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Hindi sumasagot ang security service ng Zirah, kaya hindi maipakita ang mga VPN.",
  "Zirah’s security service isn’t answering.": "Hindi sumasagot ang security service ng Zirah.",

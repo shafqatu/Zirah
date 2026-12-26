@@ -5241,7 +5241,7 @@
  "Zirah’s own@@how see-through windows are": "Zirah’ın ayarı",
  "Zirah’s pictures for %1": "%1 için Zirah’ın resimleri",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Zirah’ın Microsoft kaydı Files.ReadWrite.All ve yayıncı doğrulaması gerektirir.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Zirah’ın rapor sunucusu raporu hemen siler ve bu listeden kalkar. Bu geri alınamaz.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Zirah’ın rapor sunucusu raporu hemen siler ve bu listeden kalkar. Cloudflare’in yedeklerinden 30 gün sonra silinir. Bu geri alınamaz.",
  "Zirah’s security service counts it, and it isn’t answering.": "Zirah’ın güvenlik hizmeti sayıyor ve yanıt vermiyor.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Zirah’ın güvenlik hizmeti yanıt vermiyor, bu yüzden VPN’ler gösterilemiyor.",
  "Zirah’s security service isn’t answering.": "Zirah’ın güvenlik hizmeti yanıt vermiyor.",

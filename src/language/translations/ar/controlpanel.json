@@ -5394,7 +5394,7 @@
  "Zirah’s own@@how see-through windows are": "إعداد زره",
  "Zirah’s pictures for %1": "صور زره لسمة %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "يحتاج تسجيل زره لدى Microsoft إلى Files.ReadWrite.All والتحقق من الناشر.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "يحذفه خادم التقارير الخاص بزره فورا ويُزال من هذه القائمة. لا يمكن التراجع عن ذلك.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "يحذفه خادم التقارير الخاص بزره فورا ويُزال من هذه القائمة. ويختفي من النسخ الاحتياطية لدى Cloudflare بعد 30 يوما. لا يمكن التراجع عن ذلك.",
  "Zirah’s security service counts it, and it isn’t answering.": "تحسبها خدمة الأمان في زره، وهي لا تستجيب.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "خدمة الأمان في زره لا تستجيب، لذا لا يمكن عرض شبكات VPN.",
  "Zirah’s security service isn’t answering.": "خدمة الأمان في زره لا تستجيب.",
