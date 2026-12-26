@@ -18,5 +18,12 @@ Column {
         font.family: Tokens.font; font.pixelSize: Theme.fs(13); color: Tokens.stageMuted
     }
     PushButton { property string command: "openPicturesFolder"; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Show my Pictures folder"); primary: true; onClicked: empty.openPictures() }
-    PushButton { property string command: "find"; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Find by what’s in it"); onClicked: empty.findPictures() }
+    PushButton {
+        id: findButton
+        property string command: "find"
+        anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Find by what’s in it"); onClicked: empty.findPictures()
+        // (Ctrl+F: the window's tipOf)
+        HoverHandler { id: findHover }
+        HoverTip { target: findButton; hovered: findHover.hovered; command: findButton.command; text: findButton.text }
+    }
 }
