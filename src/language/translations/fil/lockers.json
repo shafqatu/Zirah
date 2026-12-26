@@ -1314,6 +1314,7 @@
  "resume suspend": "ituloy suspend",
  "running": "tumatakbo",
  "running for %1": "tumatakbo nang %1",
+ "runs as you · %1 used · %2 free on your disk": "tumatakbo bilang ikaw · %1 ang ginamit · %2 ang libre sa disk mo",
  "runs as you · %1 used · %2 free on your encrypted disk": "tumatakbo bilang ikaw · %1 ang ginamit · %2 ang libre sa naka-encrypt mong disk",
  "runs as you, not as admin": "tumatakbo bilang ikaw, hindi bilang admin",
  "save state": "i-save estado state",

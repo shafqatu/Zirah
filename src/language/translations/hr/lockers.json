@@ -1317,6 +1317,7 @@
  "restore backup": "vrati obnovi sigurnosna kopija",
  "resume suspend": "nastavi obustavi",
  "running for %1": "radi već %1",
+ "runs as you · %1 used · %2 free on your disk": "radi kao vi · zauzeto: %1 · slobodno na vašem disku: %2",
  "runs as you · %1 used · %2 free on your encrypted disk": "radi kao vi · zauzeto: %1 · slobodno na vašem šifriranom disku: %2",
  "runs as you, not as admin": "radi kao vi, ne kao administrator",
  "save state": "spremi stanje",

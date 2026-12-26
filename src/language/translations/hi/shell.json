@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 अभी बंद नहीं हो सकता।",
  "%1 changed since you allowed it": "आपकी अनुमति के बाद %1 बदल गया है",
  "%1 copied": "%1 कॉपी हुआ",
- "%1 copies · on this computer · %2": "%1 कॉपी · इसी कंप्यूटर पर · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 यह साबित नहीं कर सका कि वह असली Google Cast डिवाइस है।",
  "%1 couldn’t print it": "%1 इसे प्रिंट नहीं कर सका",
  "%1 didn’t answer": "%1 ने जवाब नहीं दिया",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "%1 आइटम · %2।",
  "%1 items · Downloads › Nearby": "%1 आइटम · डाउनलोड › आस-पास",
  "%1 joined your hotspot": "%1 आपके हॉटस्पॉट से जुड़ा",
- "%1 looked at %2 files in the folder you shared": "%1 ने आपके शेयर किए फ़ोल्डर में %2 फ़ाइलें देखीं",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 ने आपके शेयर किए फ़ोल्डर में %n फ़ाइल देखी",
+  "%1 ने आपके शेयर किए फ़ोल्डर में %n फ़ाइलें देखीं"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 ने आपके शेयर किए फ़ोल्डर में 1 फ़ाइल देखी",
  "%1 matches": "%1 मेल खाते हैं",
  "%1 may be what you’re looking for.": "%1 वही हो सकता है जो आप ढूँढ रहे हैं।",
  "%1 may no longer notify you.": "%1 अब आपको सूचनाएँ नहीं भेज सकेगा।",
@@ -166,6 +169,10 @@
   "%n वर्ण। इसे कहीं भी चिपकाएँ; यह यहाँ नहीं दिखाया जाता।",
   "%n वर्ण। इसे कहीं भी चिपकाएँ; यह यहाँ नहीं दिखाया जाता।"
  ],
+ "%n copies · on this computer · %1": [
+  "%n कॉपी · इसी कंप्यूटर पर · %1",
+  "%n कॉपी · इसी कंप्यूटर पर · %1"
+ ],
  "%n files": [
   "%n फ़ाइल",
   "%n फ़ाइलें"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(घड़ी के पैनल के लिए क्लिक करें)",
  "+5 min": "+5 मिनट",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 कॉपी · इसी कंप्यूटर पर · %1",
  "1 file · %1": "1 फ़ाइल · %1",
  "1 file · from words in your own files": "1 फ़ाइल · आपकी अपनी फ़ाइलों के शब्दों से",
  "1 item · %1": "1 आइटम · %1",

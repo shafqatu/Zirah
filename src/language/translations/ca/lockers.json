@@ -1304,6 +1304,7 @@
  "restore backup": "restaurar còpia seguretat",
  "resume suspend": "reprendre suspendre",
  "running for %1": "en execució des de fa %1",
+ "runs as you · %1 used · %2 free on your disk": "s’executa com a vós · %1 utilitzats · %2 lliures al disc",
  "runs as you · %1 used · %2 free on your encrypted disk": "s’executa com a vós · %1 utilitzats · %2 lliures al disc xifrat",
  "runs as you, not as admin": "s’executa com a vós, no com a administrador",
  "save state": "desar estat",

@@ -1291,6 +1291,7 @@
  "restore backup": "visszaállítás biztonsági mentés",
  "resume suspend": "folytatás felfüggesztés",
  "running for %1": "fut: %1",
+ "runs as you · %1 used · %2 free on your disk": "az Ön nevében fut · %1 használt · %2 szabad a lemezen",
  "runs as you · %1 used · %2 free on your encrypted disk": "az Ön nevében fut · %1 használt · %2 szabad a titkosított lemezen",
  "runs as you, not as admin": "az Ön nevében fut, nem rendszergazdaként",
  "save state": "mentés állapot",

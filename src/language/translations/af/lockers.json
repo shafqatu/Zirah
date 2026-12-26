@@ -1314,6 +1314,7 @@
  "resume suspend": "hervat opskort",
  "running": "loop",
  "running for %1": "loop al %1",
+ "runs as you · %1 used · %2 free on your disk": "loop as jy · %1 gebruik · %2 vry op jou skyf",
  "runs as you · %1 used · %2 free on your encrypted disk": "loop as jy · %1 gebruik · %2 vry op jou geënkripteerde skyf",
  "runs as you, not as admin": "loop as jy, nie as admin nie",
  "save state": "stoor toestand",

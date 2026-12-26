@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 ne peut pas encore être fermé.",
  "%1 changed since you allowed it": "%1 a changé depuis que vous l’avez autorisé",
  "%1 copied": "Copiés : %1",
- "%1 copies · on this computer · %2": "%1 copies · sur cet ordinateur · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 n’a pas pu prouver qu’il est un véritable appareil Google Cast.",
  "%1 couldn’t print it": "%1 n’a pas pu l’imprimer",
  "%1 didn’t answer": "%1 n’a pas répondu",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "%1 éléments · %2.",
  "%1 items · Downloads › Nearby": "%1 éléments · Téléchargements › Nearby",
  "%1 joined your hotspot": "%1 a rejoint votre point d’accès",
- "%1 looked at %2 files in the folder you shared": "%1 a consulté %2 fichiers dans le dossier que vous avez partagé",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 a consulté %n fichier dans le dossier que vous avez partagé",
+  "%1 a consulté %n fichiers dans le dossier que vous avez partagé"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 a consulté 1 fichier dans le dossier que vous avez partagé",
  "%1 matches": "%1 correspondances",
  "%1 may be what you’re looking for.": "%1 est peut-être ce que vous cherchez.",
  "%1 may no longer notify you.": "%1 ne peut plus vous envoyer de notifications.",
@@ -166,6 +169,10 @@
   "%n caractère. Collez-le où vous voulez ; il n’est pas affiché ici.",
   "%n caractères. Collez-les où vous voulez ; ils ne sont pas affichés ici."
  ],
+ "%n copies · on this computer · %1": [
+  "%n copie · sur cet ordinateur · %1",
+  "%n copies · sur cet ordinateur · %1"
+ ],
  "%n files": [
   "%n fichier",
   "%n fichiers"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(cliquez pour le panneau de l’horloge)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 copie · sur cet ordinateur · %1",
  "1 file · %1": "1 fichier · %1",
  "1 file · from words in your own files": "1 fichier · d’après les mots de vos propres fichiers",
  "1 item · %1": "1 élément · %1",

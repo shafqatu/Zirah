@@ -1301,6 +1301,7 @@
  "resume suspend": "lanjutkan tangguhkan",
  "running": "berjalan",
  "running for %1": "berjalan selama %1",
+ "runs as you · %1 used · %2 free on your disk": "berjalan sebagai Anda · %1 terpakai · %2 kosong di disk Anda",
  "runs as you · %1 used · %2 free on your encrypted disk": "berjalan sebagai Anda · %1 terpakai · %2 kosong di disk terenkripsi Anda",
  "runs as you, not as admin": "berjalan sebagai Anda, bukan sebagai admin",
  "save state": "simpan keadaan",

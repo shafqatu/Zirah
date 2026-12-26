@@ -1304,6 +1304,7 @@
  "restore backup": "gendan sikkerhedskopi backup",
  "resume suspend": "genoptag suspender",
  "running for %1": "har kørt i %1",
+ "runs as you · %1 used · %2 free on your disk": "kører som dig · %1 brugt · %2 ledig på din disk",
  "runs as you · %1 used · %2 free on your encrypted disk": "kører som dig · %1 brugt · %2 ledig på din krypterede disk",
  "runs as you, not as admin": "kører som dig, ikke som administrator",
  "save state": "gem tilstand",

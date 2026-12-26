@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 kan inte stängas än.",
  "%1 changed since you allowed it": "%1 har ändrats sedan du tillät den",
  "%1 copied": "%1 kopierat",
- "%1 copies · on this computer · %2": "%1 kopior · på den här datorn · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 kunde inte bevisa att den är en äkta Google Cast-enhet.",
  "%1 couldn’t print it": "%1 kunde inte skriva ut det",
  "%1 didn’t answer": "%1 svarade inte",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "%1 objekt · %2.",
  "%1 items · Downloads › Nearby": "%1 objekt · Hämtningar › Nearby",
  "%1 joined your hotspot": "%1 anslöt till din surfzon",
- "%1 looked at %2 files in the folder you shared": "%1 tittade på %2 filer i mappen du delade",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 tittade på %n fil i mappen du delade",
+  "%1 tittade på %n filer i mappen du delade"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 tittade på 1 fil i mappen du delade",
  "%1 matches": "%1 träffar",
  "%1 may be what you’re looking for.": "%1 kan vara det du letar efter.",
  "%1 may no longer notify you.": "%1 får inte längre skicka notiser till dig.",
@@ -166,6 +169,10 @@
   "%n tecken. Klistra in det var som helst; det visas inte här.",
   "%n tecken. Klistra in det var som helst; det visas inte här."
  ],
+ "%n copies · on this computer · %1": [
+  "%n kopia · på den här datorn · %1",
+  "%n kopior · på den här datorn · %1"
+ ],
  "%n files": [
   "%n fil",
   "%n filer"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(klicka för klockans panel)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF-fil",
+ "1 copy · on this computer · %1": "1 kopia · på den här datorn · %1",
  "1 file · %1": "1 fil · %1",
  "1 file · from words in your own files": "1 fil · från ord i dina egna filer",
  "1 item · %1": "1 objekt · %1",

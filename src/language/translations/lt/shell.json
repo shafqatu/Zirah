@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 dar negalima uždaryti.",
  "%1 changed since you allowed it": "%1 pasikeitė nuo tada, kai jį leidote",
  "%1 copied": "Nukopijuota: %1",
- "%1 copies · on this computer · %2": "Kopijų: %1 · šiame kompiuteryje · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 neįrodė, kad yra tikras Google Cast įrenginys.",
  "%1 couldn’t print it": "%1 negalėjo to išspausdinti",
  "%1 didn’t answer": "%1 neatsiliepė",
@@ -80,7 +79,12 @@
  "%1 items · %2.": "Elementų: %1 · %2.",
  "%1 items · Downloads › Nearby": "Elementų: %1 · Atsisiuntimai › Netoliese",
  "%1 joined your hotspot": "%1 prisijungė prie jūsų interneto prieigos taško",
- "%1 looked at %2 files in the folder you shared": "%1 peržiūrėjo failų jūsų bendrinamame aplanke: %2",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 peržiūrėjo %n failą jūsų bendrinamame aplanke",
+  "%1 peržiūrėjo %n failus jūsų bendrinamame aplanke",
+  "%1 peržiūrėjo %n failų jūsų bendrinamame aplanke"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 peržiūrėjo 1 failą jūsų bendrinamame aplanke",
  "%1 matches": "Atitikmenų: %1",
  "%1 may be what you’re looking for.": "Galbūt ieškote: %1.",
  "%1 may no longer notify you.": "%1 daugiau negali jums siųsti pranešimų.",
@@ -172,6 +176,11 @@
   "%n simboliai. Įklijuokite bet kur; čia nerodoma.",
   "%n simbolių. Įklijuokite bet kur; čia nerodoma."
  ],
+ "%n copies · on this computer · %1": [
+  "%n kopija · šiame kompiuteryje · %1",
+  "%n kopijos · šiame kompiuteryje · %1",
+  "%n kopijų · šiame kompiuteryje · %1"
+ ],
  "%n files": [
   "%n failas",
   "%n failai",
@@ -230,6 +239,7 @@
  "(click for the clock’s panel)": "(spustelėkite, kad atidarytumėte laikrodžio skydelį)",
  "+5 min": "+5 min.",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 kopija · šiame kompiuteryje · %1",
  "1 file · %1": "1 failas · %1",
  "1 file · from words in your own files": "1 failas · iš žodžių jūsų pačių failuose",
  "1 item · %1": "1 elementas · %1",

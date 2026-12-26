@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 kann noch nicht geschlossen werden.",
  "%1 changed since you allowed it": "%1 hat sich geändert, seit du es erlaubt hast",
  "%1 copied": "%1 kopiert",
- "%1 copies · on this computer · %2": "%1 Kopien · auf diesem Computer · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 konnte nicht beweisen, dass es ein echtes Google-Cast-Gerät ist.",
  "%1 couldn’t print it": "%1 konnte es nicht drucken",
  "%1 didn’t answer": "%1 hat nicht geantwortet",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "%1 Objekte · %2.",
  "%1 items · Downloads › Nearby": "%1 Objekte · Downloads › Nearby",
  "%1 joined your hotspot": "%1 ist deinem Hotspot beigetreten",
- "%1 looked at %2 files in the folder you shared": "%1 hat %2 Dateien im geteilten Ordner angesehen",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 hat %n Datei im geteilten Ordner angesehen",
+  "%1 hat %n Dateien im geteilten Ordner angesehen"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 hat 1 Datei im geteilten Ordner angesehen",
  "%1 matches": "%1 Treffer",
  "%1 may be what you’re looking for.": "%1 ist vielleicht, was du suchst.",
  "%1 may no longer notify you.": "%1 darf dir keine Mitteilungen mehr senden.",
@@ -166,6 +169,10 @@
   "%n Zeichen. Füge es überall ein; hier wird es nicht angezeigt.",
   "%n Zeichen. Füge es überall ein; hier wird es nicht angezeigt."
  ],
+ "%n copies · on this computer · %1": [
+  "%n Kopie · auf diesem Computer · %1",
+  "%n Kopien · auf diesem Computer · %1"
+ ],
  "%n files": [
   "%n Datei",
   "%n Dateien"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(klicke für den Bereich der Uhr)",
  "+5 min": "+5 Min.",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 Kopie · auf diesem Computer · %1",
  "1 file · %1": "1 Datei · %1",
  "1 file · from words in your own files": "1 Datei · aus Wörtern in deinen eigenen Dateien",
  "1 item · %1": "1 Objekt · %1",

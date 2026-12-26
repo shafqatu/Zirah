@@ -1340,6 +1340,7 @@
  "resume suspend": "nadaljuj zaustavi premor",
  "running": "se izvaja",
  "running for %1": "deluje že %1",
+ "runs as you · %1 used · %2 free on your disk": "teče kot vi · porabljeno: %1 · prosto na vašem disku: %2",
  "runs as you · %1 used · %2 free on your encrypted disk": "teče kot vi · porabljeno: %1 · prosto na vašem šifriranem disku: %2",
  "runs as you, not as admin": "teče kot vi, ne kot skrbnik",
  "save state": "shrani stanje",

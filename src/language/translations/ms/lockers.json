@@ -1301,6 +1301,7 @@
  "resume suspend": "sambung gantung",
  "running": "sedang berjalan",
  "running for %1": "berjalan selama %1",
+ "runs as you · %1 used · %2 free on your disk": "berjalan sebagai anda · %1 digunakan · %2 kosong pada cakera anda",
  "runs as you · %1 used · %2 free on your encrypted disk": "berjalan sebagai anda · %1 digunakan · %2 kosong pada cakera tersulit anda",
  "runs as you, not as admin": "berjalan sebagai anda, bukan pentadbir",
  "save state": "simpan keadaan",

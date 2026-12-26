@@ -30,7 +30,6 @@
  "%1 changed since you allowed it": "%1 ستاسو د اجازت ورکولو نه پس بدل شوے",
  "%1 characters": "%1 حروف",
  "%1 copied": "%1 کاپي شول",
- "%1 copies · on this computer · %2": "%1 کاپيانې · په دې کمپيوټر · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 دا ثابت نۀ کړے شو چې اصلي Google Cast ډيوائس دے.",
  "%1 couldn’t print it": "%1 ئې پرنټ نۀ کړے شو",
  "%1 devices": "%1 ډيوائسونه",
@@ -88,7 +87,11 @@
  "%1 items · Downloads › Nearby": "%1 څيزونه · ډاونلوډونه › Nearby",
  "%1 joined your hotspot": "%1 ستاسو هاټ سپاټ سره کنېکټ شو",
  "%1 leaves your apps and the dock, with its C: drive: its own settings and anything it saved in there.": "%1 به د خپل C: ډرائيو سره ستاسو د ايپونو او ډاک نه ووځي: خپل سېټنګز او هر هغه څۀ چې ئې هلته محفوظ کړي وي.",
- "%1 looked at %2 files in the folder you shared": "%1 په هغه فولډر کښې چې تاسو شېئر کړے وو، %2 فائلونه وکتل",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 په هغه فولډر کښې چې تاسو شېئر کړے وو، %n فائل وکوت",
+  "%1 په هغه فولډر کښې چې تاسو شېئر کړے وو، %n فائلونه وکتل"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 په هغه فولډر کښې چې تاسو شېئر کړے وو، 1 فائل وکوت",
  "%1 matches": "%1 نتيجې",
  "%1 may be what you’re looking for.": "کېدے شي %1 هغه څۀ وي چې تاسو ئې لټوئ.",
  "%1 may no longer notify you.": "%1 به نور تاسو ته نوټيفېکېشن نۀ لېږي.",
@@ -187,6 +190,10 @@
   "%n حرف. هر چرته ئې پېسټ کړئ؛ دلته نۀ ښکاري.",
   "%n حروف. هر چرته ئې پېسټ کړئ؛ دلته نۀ ښکاري."
  ],
+ "%n copies · on this computer · %1": [
+  "%n کاپي · په دې کمپيوټر · %1",
+  "%n کاپيانې · په دې کمپيوټر · %1"
+ ],
  "%n files": [
   "%n فائل",
   "%n فائلونه"
@@ -237,6 +244,7 @@
  "1 PDF": "يو PDF",
  "1 answer": "يو ځواب",
  "1 character": "يو حرف",
+ "1 copy · on this computer · %1": "1 کاپي · په دې کمپيوټر · %1",
  "1 device": "يو ډيوائس",
  "1 file · %1": "1 فائل · %1",
  "1 file · from words in your own files": "يو فائل · ستاسو د خپلو فائلونو د ټکو نه",

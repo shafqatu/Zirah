@@ -1317,6 +1317,7 @@
  "restore backup": "restaurează backup",
  "resume suspend": "reia suspendă",
  "running for %1": "rulează de %1",
+ "runs as you · %1 used · %2 free on your disk": "rulează ca dvs. · %1 folosiți · %2 liberi pe discul dvs.",
  "runs as you · %1 used · %2 free on your encrypted disk": "rulează ca dvs. · %1 folosiți · %2 liberi pe discul dvs. criptat",
  "runs as you, not as admin": "rulează ca dvs., nu ca administrator",
  "save state": "salvează stare",

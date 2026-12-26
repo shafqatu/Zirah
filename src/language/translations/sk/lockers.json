@@ -1317,6 +1317,7 @@
  "restore backup": "obnoviť záloha",
  "resume suspend": "pokračovať uspať pozastaviť",
  "running for %1": "beží %1",
+ "runs as you · %1 used · %2 free on your disk": "beží pod vaším účtom · použité %1 · voľných %2 na vašom disku",
  "runs as you · %1 used · %2 free on your encrypted disk": "beží pod vaším účtom · použité %1 · voľných %2 na vašom šifrovanom disku",
  "runs as you, not as admin": "beží pod vaším účtom, nie ako správca",
  "save state": "uložiť stav",

@@ -324,5 +324,14 @@ int main(int argc, char *argv[])
     });
     QObject::connect(&app, &QGuiApplication::primaryScreenChanged, &app, [&](QScreen *) { settle(); });
 
-    return app.exec();
+    const int code = app.exec();
+    // On the way out (the session already given back, or the lock ended): the
+    // lock windows go while Qt's Wayland connection is still there, so each
+    // takes its last frame's callback with it. Left to the connection's end,
+    // that callback was still on Qt's frame queue when Qt destroyed the queue,
+    // and libwayland said "queue destroyed while proxies still attached" at
+    // every unlock. When and how the session is unlocked doesn't change.
+    qDeleteAll(std::as_const(windows));
+    windows.clear();
+    return code;
 }

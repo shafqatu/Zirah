@@ -1314,6 +1314,7 @@
  "resume suspend": "endeleza sitisha",
  "running": "inaendeshwa",
  "running for %1": "inaendeshwa kwa %1",
+ "runs as you · %1 used · %2 free on your disk": "inaendeshwa kama wewe · %1 zimetumika · %2 bure kwenye diski yako",
  "runs as you · %1 used · %2 free on your encrypted disk": "inaendeshwa kama wewe · %1 zimetumika · %2 bure kwenye diski yako iliyosimbwa fiche",
  "runs as you, not as admin": "inaendeshwa kama wewe, si kama msimamizi",
  "save state": "hifadhi hali",

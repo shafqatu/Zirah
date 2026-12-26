@@ -184,7 +184,8 @@ Item {
             }
             Text {
                 width: parent.width; wrapMode: Text.Wrap
-                text: qsTr("runs as you · %1 used · %2 free on your encrypted disk").arg(Lockers.niceSize(side.diskTotal)).arg(Lockers.niceSize(Lockers.disk.free || Machines.freeDisk))
+                text: (Lockers.diskEncrypted ? qsTr("runs as you · %1 used · %2 free on your encrypted disk") : qsTr("runs as you · %1 used · %2 free on your disk"))
+                      .arg(Lockers.niceSize(side.diskTotal)).arg(Lockers.niceSize(Lockers.disk.free || Machines.freeDisk))
                 color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11)
             }
         }

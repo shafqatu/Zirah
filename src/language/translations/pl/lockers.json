@@ -1317,6 +1317,7 @@
  "restore backup": "przywróć kopia zapasowa",
  "resume suspend": "wznów uśpij wstrzymaj",
  "running for %1": "działa od %1",
+ "runs as you · %1 used · %2 free on your disk": "działa jako ty · użyte: %1 · wolne na dysku: %2",
  "runs as you · %1 used · %2 free on your encrypted disk": "działa jako ty · użyte: %1 · wolne na zaszyfrowanym dysku: %2",
  "runs as you, not as admin": "działa jako ty, nie jako administrator",
  "save state": "zapisz stan",

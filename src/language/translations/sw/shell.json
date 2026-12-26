@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 haiwezi kufungwa bado.",
  "%1 changed since you allowed it": "%1 imebadilika tangu uliporuhusu",
  "%1 copied": "%1 imenakiliwa",
- "%1 copies · on this computer · %2": "Nakala %1 · kwenye kompyuta hii · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 haikuweza kuthibitisha kuwa ni kifaa halisi cha Google Cast.",
  "%1 couldn’t print it": "%1 haikuweza kuichapisha",
  "%1 didn’t answer": "%1 hakikujibu",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "Vipengee %1 · %2.",
  "%1 items · Downloads › Nearby": "Vipengee %1 · Vipakuliwa › Karibu",
  "%1 joined your hotspot": "%1 imejiunga na mtandao-hewa wako",
- "%1 looked at %2 files in the folder you shared": "%1 aliangalia faili %2 kwenye folda uliyoshiriki",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 aliangalia faili %n kwenye folda uliyoshiriki",
+  "%1 aliangalia faili %n kwenye folda uliyoshiriki"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 aliangalia faili 1 kwenye folda uliyoshiriki",
  "%1 matches": "%1 zinalingana",
  "%1 may be what you’re looking for.": "%1 inaweza kuwa unachotafuta.",
  "%1 may no longer notify you.": "%1 haiwezi tena kukuarifu.",
@@ -166,6 +169,10 @@
   "herufi %n. Ibandike popote; haionyeshwi hapa.",
   "herufi %n. Ibandike popote; haionyeshwi hapa."
  ],
+ "%n copies · on this computer · %1": [
+  "Nakala %n · kwenye kompyuta hii · %1",
+  "Nakala %n · kwenye kompyuta hii · %1"
+ ],
  "%n files": [
   "faili %n",
   "faili %n"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(bofya kwa paneli ya saa)",
  "+5 min": "+dak 5",
  "1 PDF": "PDF 1",
+ "1 copy · on this computer · %1": "Nakala 1 · kwenye kompyuta hii · %1",
  "1 file · %1": "Faili 1 · %1",
  "1 file · from words in your own files": "Faili 1 · kutoka maneno ya faili zako mwenyewe",
  "1 item · %1": "Kipengee 1 · %1",

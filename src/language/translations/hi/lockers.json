@@ -1304,6 +1304,7 @@
  "restore backup": "वापस लाएँ बैकअप",
  "resume suspend": "फिर शुरू सस्पेंड",
  "running for %1": "%1 से चल रहा है",
+ "runs as you · %1 used · %2 free on your disk": "आपके रूप में चलता है · %1 इस्तेमाल हुआ · आपकी डिस्क पर %2 खाली",
  "runs as you · %1 used · %2 free on your encrypted disk": "आपके रूप में चलता है · %1 इस्तेमाल हुआ · आपकी एन्क्रिप्टेड डिस्क पर %2 खाली",
  "runs as you, not as admin": "आपके रूप में चलता है, एडमिन के रूप में नहीं",
  "save state": "सहेजें स्थिति",

@@ -30,7 +30,6 @@
  "%1 changed since you allowed it": "اجازت کے بعد %1 میں تبدیلی ہوئی ہے",
  "%1 characters": "%1 حروف",
  "%1 copied": "%1 کاپی ہو گئیں",
- "%1 copies · on this computer · %2": "%1 کاپیاں · اسی کمپیوٹر پر · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 یہ ثابت نہیں کر سکا کہ یہ اصلی Google Cast ڈیوائس ہے۔",
  "%1 couldn’t print it": "%1 اسے پرنٹ نہیں کر سکا",
  "%1 devices": "%1 ڈیوائسز",
@@ -88,7 +87,11 @@
  "%1 items · Downloads › Nearby": "%1 چیزیں · ڈاؤن لوڈز › Nearby",
  "%1 joined your hotspot": "آپ کے ہاٹ اسپاٹ پر نئی ڈیوائس: %1",
  "%1 leaves your apps and the dock, with its C: drive: its own settings and anything it saved in there.": "%1 آپ کی ایپس اور ڈاک سے ہٹ جائے گی، اپنی C: ڈرائیو سمیت: یعنی اس کی اپنی ترتیبات اور جو کچھ اس نے وہاں محفوظ کیا۔",
- "%1 looked at %2 files in the folder you shared": "%1 نے آپ کے شیئر کیے ہوئے فولڈر میں %2 فائلیں دیکھیں",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 نے آپ کے شیئر کیے ہوئے فولڈر میں %n فائل دیکھی",
+  "%1 نے آپ کے شیئر کیے ہوئے فولڈر میں %n فائلیں دیکھیں"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 نے آپ کے شیئر کیے ہوئے فولڈر میں 1 فائل دیکھی",
  "%1 may be what you’re looking for.": "شاید آپ کو %1 کی تلاش ہے۔",
  "%1 may no longer notify you.": "%1 اب آپ کو اطلاع نہیں دے سکے گی۔",
  "%1 may notify you with": "%1 آپ کو اس طرح اطلاع دے سکتی ہے",
@@ -186,6 +189,10 @@
   "%n حرف۔ اسے کہیں بھی پیسٹ کریں؛ یہاں دکھایا نہیں جاتا۔",
   "%n حروف۔ اسے کہیں بھی پیسٹ کریں؛ یہاں دکھایا نہیں جاتا۔"
  ],
+ "%n copies · on this computer · %1": [
+  "%n کاپی · اسی کمپیوٹر پر · %1",
+  "%n کاپیاں · اسی کمپیوٹر پر · %1"
+ ],
  "%n files": [
   "%n فائل",
   "%n فائلیں"
@@ -236,6 +243,7 @@
  "1 PDF": "1 PDF فائل",
  "1 answer": "1 جواب",
  "1 character": "1 حرف",
+ "1 copy · on this computer · %1": "1 کاپی · اسی کمپیوٹر پر · %1",
  "1 device": "1 ڈیوائس",
  "1 file · %1": "1 فائل · %1",
  "1 file · from words in your own files": "1 فائل · آپ کی اپنی فائلوں کے الفاظ سے",

@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 ei voi vielä sulkea.",
  "%1 changed since you allowed it": "%1 on muuttunut sen jälkeen, kun sallit sen",
  "%1 copied": "%1 kopioitu",
- "%1 copies · on this computer · %2": "%1 kopiota · tällä tietokoneella · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 ei voinut todistaa olevansa aito Google Cast -laite.",
  "%1 couldn’t print it": "%1 ei voinut tulostaa sitä",
  "%1 didn’t answer": "%1 ei vastannut",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "%1 kohdetta · %2.",
  "%1 items · Downloads › Nearby": "%1 kohdetta · Lataukset › Lähellä",
  "%1 joined your hotspot": "%1 liittyi yhteyspisteeseesi",
- "%1 looked at %2 files in the folder you shared": "%1 katsoi %2 tiedostoa jakamassasi kansiossa",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 katsoi %n tiedostoa jakamassasi kansiossa",
+  "%1 katsoi %n tiedostoa jakamassasi kansiossa"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 katsoi 1 tiedostoa jakamassasi kansiossa",
  "%1 matches": "%1 osumaa",
  "%1 may be what you’re looking for.": "%1 voi olla se, mitä etsit.",
  "%1 may no longer notify you.": "%1 ei enää saa ilmoittaa sinulle.",
@@ -166,6 +169,10 @@
   "%n merkki. Liitä se mihin tahansa; sitä ei näytetä täällä.",
   "%n merkkiä. Liitä se mihin tahansa; sitä ei näytetä täällä."
  ],
+ "%n copies · on this computer · %1": [
+  "%n kopio · tällä tietokoneella · %1",
+  "%n kopiota · tällä tietokoneella · %1"
+ ],
  "%n files": [
   "%n tiedosto",
   "%n tiedostoa"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(napsauta kellon paneelia varten)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF-tiedosto",
+ "1 copy · on this computer · %1": "1 kopio · tällä tietokoneella · %1",
  "1 file · %1": "1 tiedosto · %1",
  "1 file · from words in your own files": "1 tiedosto · omien tiedostojesi sanoista",
  "1 item · %1": "1 kohde · %1",
