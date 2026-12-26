@@ -2085,7 +2085,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "Sy afdruk verlaat hierdie rekenaar. Vra jou wagwoord, nooit ’n vinger nie.",
  "Its programs": "Sy programme",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Sy reëls is nie gelaai nie, so verbindings van buite af word nie geblokkeer nie.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Sy diens het glad geen netwerk nie (systemd: IPAddressDeny, net AF_UNIX), en lees lêers net deur verseëlde lesers.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Sy diens het glad geen netwerk nie (systemd: net AF_UNIX), en lees lêers net deur verseëlde lesers.",
  "Its service isn’t answering.": "Sy diens antwoord nie.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Sy diens loop as jy, met die laagste prioriteit vir die verwerker en die skyf.",
  "Its signature doesn’t match": "Sy handtekening stem nie ooreen nie",

@@ -2105,7 +2105,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "Jego odcisk opuszcza ten komputer. Pyta o hasło, nigdy o palec.",
  "Its programs": "Jej programy",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Jej reguły nie są załadowane, więc połączenia z zewnątrz nie są blokowane.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Jego usługa w ogóle nie ma dostępu do sieci (systemd: IPAddressDeny, tylko AF_UNIX) i czyta pliki wyłącznie przez zamknięte czytniki.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Jego usługa w ogóle nie ma dostępu do sieci (systemd: tylko AF_UNIX) i czyta pliki wyłącznie przez zamknięte czytniki.",
  "Its service isn’t answering.": "Jego usługa nie odpowiada.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Jego usługa działa jako ty, z najniższym priorytetem dla procesora i dysku.",
  "Its signature doesn’t match": "Jej podpis się nie zgadza",

@@ -2085,7 +2085,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "Dens aftryk forlader denne computer. Spørger om din adgangskode, aldrig en finger.",
  "Its programs": "Dets programmer",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Dens regler er ikke indlæst, så forbindelser udefra er ikke blokeret.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Dens tjeneste har slet ikke noget netværk (systemd: IPAddressDeny, kun AF_UNIX) og læser kun filer gennem forseglede læsere.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Dens tjeneste har slet ikke noget netværk (systemd: kun AF_UNIX) og læser kun filer gennem forseglede læsere.",
  "Its service isn’t answering.": "Dens tjeneste svarer ikke.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Dens tjeneste kører som dig, med laveste prioritet for processoren og disken.",
  "Its signature doesn’t match": "Dets signatur stemmer ikke",

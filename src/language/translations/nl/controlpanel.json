@@ -2083,7 +2083,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "De afdruk verlaat deze computer. Vraagt om je wachtwoord, nooit om een vinger.",
  "Its programs": "Zijn programma’s",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "De regels zijn niet geladen, dus verbindingen van buitenaf worden niet geblokkeerd.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "De service heeft helemaal geen netwerk (systemd: IPAddressDeny, alleen AF_UNIX) en leest bestanden alleen via verzegelde lezers.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "De service heeft helemaal geen netwerk (systemd: alleen AF_UNIX) en leest bestanden alleen via verzegelde lezers.",
  "Its service isn’t answering.": "De service antwoordt niet.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "De service draait als jijzelf, met de laagste prioriteit voor de processor en de schijf.",
  "Its signature doesn’t match": "De handtekening komt niet overeen",

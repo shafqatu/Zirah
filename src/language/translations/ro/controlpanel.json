@@ -2105,7 +2105,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "Amprenta lui părăsește acest computer. Cere parola dvs., niciodată un deget.",
  "Its programs": "Programele lui",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Regulile lui nu sunt încărcate, deci conexiunile din exterior nu sunt blocate.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Serviciul ei nu are deloc rețea (systemd: IPAddressDeny, doar AF_UNIX) și citește fișierele doar prin cititoare sigilate.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Serviciul ei nu are deloc rețea (systemd: doar AF_UNIX) și citește fișierele doar prin cititoare sigilate.",
  "Its service isn’t answering.": "Serviciul lui nu răspunde.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Serviciul ei rulează ca dvs., cu cea mai mică prioritate pentru procesor și disc.",
  "Its signature doesn’t match": "Semnătura lui nu se potrivește",

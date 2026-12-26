@@ -2105,7 +2105,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "Jeho otisk opouští tento počítač. Ptá se na heslo, nikdy na prst.",
  "Its programs": "Její programy",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Jeho pravidla nejsou načtena, takže připojení zvenčí nejsou blokována.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Jeho služba nemá vůbec žádnou síť (systemd: IPAddressDeny, jen AF_UNIX) a soubory čte jen přes zapečetěné čtečky.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Jeho služba nemá vůbec žádnou síť (systemd: jen AF_UNIX) a soubory čte jen přes zapečetěné čtečky.",
  "Its service isn’t answering.": "Jeho služba neodpovídá.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Jeho služba běží pod vaším účtem, s nejnižší prioritou procesoru a disku.",
  "Its signature doesn’t match": "Její podpis nesouhlasí",

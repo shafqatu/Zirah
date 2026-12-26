@@ -2090,7 +2090,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "نښه ئې د دې کمپيوټر نه ځي. ستاسو پاس ورډ غواړي، ګوته هيڅکله نه.",
  "Its programs": "د دۀ پروګرامونه",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "قواعد ئې نۀ دي لوډ شوي، نو د بهر نه کنېکشنونه نۀ بلاک کېږي.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "د هغۀ سروس بالکل نېټ ورک نۀ لري (systemd: IPAddressDeny، صرف AF_UNIX)، او فائلونه صرف د سيل شوو ريډرونو له لارې لولي.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "د هغۀ سروس بالکل نېټ ورک نۀ لري (systemd: صرف AF_UNIX)، او فائلونه صرف د سيل شوو ريډرونو له لارې لولي.",
  "Its service isn’t answering.": "د دې سروس جواب نۀ ورکوي.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "د هغۀ سروس ستاسو په توګه چلېږي، د پروسېسر او ډسک په ټولو نه ټيټ ترجيح.",
  "Its signature doesn’t match": "د دۀ سائن برابر نۀ دے",

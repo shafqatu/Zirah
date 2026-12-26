@@ -2081,7 +2081,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "इसका प्रिंट इस कंप्यूटर से बाहर जाता है। आपका पासवर्ड पूछता है, उँगली कभी नहीं।",
  "Its programs": "इसके प्रोग्राम",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "इसके नियम लोड नहीं हैं, इसलिए बाहर से आने वाले कनेक्शन रोके नहीं जाते।",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "इसकी सेवा के पास नेटवर्क बिल्कुल नहीं है (systemd: IPAddressDeny, सिर्फ़ AF_UNIX), और यह फ़ाइलें सिर्फ़ सील किए हुए रीडर से पढ़ती है।",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "इसकी सेवा के पास नेटवर्क बिल्कुल नहीं है (systemd: सिर्फ़ AF_UNIX), और यह फ़ाइलें सिर्फ़ सील किए हुए रीडर से पढ़ती है।",
  "Its service isn’t answering.": "इसकी सेवा जवाब नहीं दे रही।",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "इसकी सेवा आपके ही रूप में चलती है, प्रोसेसर और डिस्क के लिए सबसे कम प्राथमिकता पर।",
  "Its signature doesn’t match": "इसका हस्ताक्षर मेल नहीं खाता",

@@ -2127,7 +2127,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "Njegov odtis zapusti ta računalnik. Vpraša za vaše geslo, nikoli za prst.",
  "Its programs": "Njegovi programi",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Njegova pravila niso naložena, zato povezave od zunaj niso blokirane.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Njegova storitev sploh nima omrežja (systemd: IPAddressDeny, samo AF_UNIX) in datoteke bere samo prek zaprtih bralnikov.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Njegova storitev sploh nima omrežja (systemd: samo AF_UNIX) in datoteke bere samo prek zaprtih bralnikov.",
  "Its service isn’t answering.": "Njegova storitev ne odgovarja.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Njegova storitev teče kot vi, z najnižjo prednostjo za procesor in disk.",
  "Its signature doesn’t match": "Njegov podpis se ne ujema",

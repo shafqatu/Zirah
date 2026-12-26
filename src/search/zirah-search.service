@@ -20,9 +20,12 @@ CPUSchedulingPolicy=idle
 IOSchedulingClass=idle
 MemoryHigh=400M
 MemoryMax=900M
-# No network at all: local sockets only (the session bus), and no IP traffic
+# No network at all: it can open local sockets only (the session bus,
+# Pictures' door), never an internet one (seccomp; with NoNewPrivileges=, so
+# a person's own service manager may set it up). Not IPAddressDeny=: that is
+# a firewall on the unit's cgroup, which only root's service manager can put
+# in place, so a user unit's was never more than a note in the journal
 RestrictAddressFamilies=AF_UNIX
-IPAddressDeny=any
 NoNewPrivileges=yes
 LockPersonality=yes
 RestrictRealtime=yes

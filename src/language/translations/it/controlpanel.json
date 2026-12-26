@@ -2083,7 +2083,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "La sua impronta lascia questo computer. Chiede la password, mai un dito.",
  "Its programs": "I suoi programmi",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Le sue regole non sono caricate, quindi le connessioni dall’esterno non sono bloccate.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Il suo servizio non ha alcuna rete (systemd: IPAddressDeny, solo AF_UNIX) e legge i file solo tramite lettori sigillati.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Il suo servizio non ha alcuna rete (systemd: solo AF_UNIX) e legge i file solo tramite lettori sigillati.",
  "Its service isn’t answering.": "Il suo servizio non risponde.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Il suo servizio gira con il tuo utente, alla priorità più bassa per processore e disco.",
  "Its signature doesn’t match": "La sua firma non corrisponde",
