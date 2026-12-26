@@ -26,13 +26,26 @@ zirah-software-cursor && export WLR_NO_HARDWARE_CURSORS=1
 # This person's languages, formats, digits, letters (Urdu's Nastaliq or Naskh)
 # and pointer size (Control Panel › Language & Region, › Accessibility), which
 # the shell keeps in this file. Only plain
-# KEY=VALUE lines for these variables are taken.
+# KEY=VALUE lines for these variables are taken, and a locale only if this
+# computer has it (as "locale -a" lists it: "de_DE.utf8"): LANG=en.UTF-8,
+# which 0.9.10 Beta and before wrote for English alone, put every program in
+# plain ASCII. The shell writes the file again as it starts.
 SESSION_ENV="${XDG_CONFIG_HOME:-$HOME/.config}/zirah/session.env"
 if [ -r "$SESSION_ENV" ]; then
+    HAVE=$(locale -a 2>/dev/null)
+    NL='
+'
+    here() {
+        case "$1" in C.UTF-8) return 0 ;; *.UTF-8*) n="${1%%.UTF-8*}.utf8${1#*.UTF-8}" ;; *) n=$1 ;; esac
+        case "$NL$HAVE$NL" in *"$NL$n$NL"*) return 0 ;; esac
+        return 1
+    }
     while IFS='=' read -r key value; do
         case "$key" in
             LANG|LANGUAGE|LC_TIME|LC_NUMERIC|LC_MONETARY|LC_PAPER|LC_MEASUREMENT|LC_ADDRESS|LC_TELEPHONE|LC_NAME|XCURSOR_SIZE|ZIRAH_LETTERS)
-                case "$value" in *[!A-Za-z0-9_.:@-]*|'') ;; *) export "$key=$value" ;; esac ;;
+                case "$value" in *[!A-Za-z0-9_.:@-]*|'') continue ;; esac
+                case "$key" in LANG|LC_*) here "$value" || continue ;; esac
+                export "$key=$value" ;;
         esac
     done < "$SESSION_ENV"
 fi

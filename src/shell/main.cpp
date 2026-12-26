@@ -163,7 +163,7 @@ public slots:
     QString FocusedApp() { return m_c->focused().value(QStringLiteral("name")).toString(); }
     void Lock() { m_c->lock(); }
     // Log out, Restart, Shut down, asked as the power menu asks (Control Panel ›
-    // Language & Region: "Sign out now", for a new language)
+    // Language & Region: "Log out now", for a new language)
     void AskPower(const QString &what) { m_c->askPower(what); }
     void Dump() { m_c->dump(); }
     void Repaint() { m_c->requestRepaint(); }

@@ -123,7 +123,7 @@
  "Photos 2 MP": "Fotografii 2 MP",
  "Photos, as JPEG": "Fotografii, ca JPEG",
  "Pictures › Camera": "Imagini › Cameră",
- "PipeWire isn't running, so no camera can be reached. Signing out and in again starts it.": "PipeWire nu rulează, așa că nicio cameră nu poate fi accesată. Deconectarea și reconectarea îl pornesc.",
+ "PipeWire isn't running, so no camera can be reached. Logging out and in again starts it.": "PipeWire nu rulează, așa că nicio cameră nu poate fi accesată. Închiderea sesiunii și redeschiderea ei îl pornesc.",
  "Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.": "Conectați o cameră USB și apare aici de la sine. La nivelul Strict, camerele ajung la aplicații doar prin Zirah.",
  "Plugged in at 10:12 · on the monitor": "Conectată la 10:12 · pe monitor",
  "Point the camera at a code first": "Îndreptați mai întâi camera spre un cod",

@@ -121,7 +121,7 @@
  "Photos 2 MP": "Picha MP 2",
  "Photos, as JPEG": "Picha, kama JPEG",
  "Pictures › Camera": "Picha › Kamera",
- "PipeWire isn't running, so no camera can be reached. Signing out and in again starts it.": "PipeWire haifanyi kazi, kwa hivyo hakuna kamera inayoweza kufikiwa. Kuondoka na kuingia tena huianzisha.",
+ "PipeWire isn't running, so no camera can be reached. Logging out and in again starts it.": "PipeWire haifanyi kazi, kwa hivyo hakuna kamera inayoweza kufikiwa. Kuondoka na kuingia tena huianzisha.",
  "Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.": "Chomeka kamera ya USB nayo huonekana hapa yenyewe. Katika kiwango cha Kali, kamera hufikia programu kupitia Zirah tu.",
  "Plugged in at 10:12 · on the monitor": "Imechomekwa saa 10:12 · kwenye kifuatiliaji",
  "Point the camera at a code first": "Elekeza kamera kwenye msimbo kwanza",

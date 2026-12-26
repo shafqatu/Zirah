@@ -121,7 +121,7 @@
  "Photos 2 MP": "Fotod 2 MP",
  "Photos, as JPEG": "Fotod JPEG-ina",
  "Pictures › Camera": "Pildid › Kaamera",
- "PipeWire isn't running, so no camera can be reached. Signing out and in again starts it.": "PipeWire ei tööta, seega ei saa ühtegi kaamerat kätte. Välja- ja uuesti sisselogimine käivitab selle.",
+ "PipeWire isn't running, so no camera can be reached. Logging out and in again starts it.": "PipeWire ei tööta, seega ei saa ühtegi kaamerat kätte. Välja- ja uuesti sisselogimine käivitab selle.",
  "Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.": "Ühendage USB-kaamera ja see ilmub siia ise. Tasemel Range pääsevad rakendused kaameratele ainult Zirahi kaudu.",
  "Plugged in at 10:12 · on the monitor": "Ühendatud kell 10:12 · monitoril",
  "Point the camera at a code first": "Suunake kaamera esmalt koodile",

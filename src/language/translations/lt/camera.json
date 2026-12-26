@@ -123,7 +123,7 @@
  "Photos 2 MP": "Nuotraukos 2 MP",
  "Photos, as JPEG": "Nuotraukos, JPEG formatu",
  "Pictures › Camera": "Paveikslėliai › Kamera",
- "PipeWire isn't running, so no camera can be reached. Signing out and in again starts it.": "PipeWire neveikia, todėl kameros pasiekti nepavyksta. Atsijungus ir vėl prisijungus jis paleidžiamas.",
+ "PipeWire isn't running, so no camera can be reached. Logging out and in again starts it.": "PipeWire neveikia, todėl kameros pasiekti nepavyksta. Atsijungus ir vėl prisijungus jis paleidžiamas.",
  "Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.": "Prijunkite USB kamerą ir ji čia atsiras savaime. Griežtu lygiu kameros programas pasiekia tik per Zirah.",
  "Plugged in at 10:12 · on the monitor": "Prijungta 10:12 · prie monitoriaus",
  "Point the camera at a code first": "Pirma nukreipkite kamerą į kodą",

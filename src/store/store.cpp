@@ -10,6 +10,7 @@
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDBusVariant>
+#include <QDeadlineTimer>
 #include <QDate>
 #include <QDateTime>
 #include <QDir>
@@ -98,12 +99,9 @@ Store::Store(QObject *parent) : QObject(parent)
     QSettings settings;
     m_showReviews = settings.value(QStringLiteral("showReviews"), true).toBool();
     m_net = new QNetworkAccessManager(this);
-    // Quitting: the helpers still at work stop (runHelper), at once rather
-    // than when the QProcess goes, which waits for them for 30 s first
-    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
-        for (QProcess *p : findChildren<QProcess *>(Qt::FindDirectChildrenOnly))
-            if (p->property("zirahStoreHelper").toBool() && p->state() != QProcess::NotRunning) p->closeWriteChannel();
-    });
+    // Quitting: the helpers still at work are told to stop and waited for
+    // (stopHelpers), so none is left to QProcess's destructor
+    connect(qApp, &QCoreApplication::aboutToQuit, this, &Store::stopHelpers);
 
     m_reload.setSingleShot(true);
     m_reload.setInterval(600);
@@ -1045,6 +1043,42 @@ void Store::runHelper(const QString &id, const QString &kind, bool admin, const 
         m_reload.start();
     });
     p->start();
+}
+
+// The helpers still at work when the Store quits. Closing their standard
+// input stops them (--watch-stdin: Flatpak's steps undone or finished,
+// helper.cpp), usually within half a second; they're waited for, briefly, so
+// the QProcess isn't destroyed while one runs ("Destroyed while process
+// ("/usr/bin/pkexec") is still running", then a kill a root helper doesn't
+// get and a 30-s wait). One still asking for the password is pkexec itself,
+// the person's own: SIGTERM ends it. One that doesn't stop in time (a Flatpak
+// step that doesn't hear the stop) is let go: its input and output close as
+// the Store goes, its parent's death sends it SIGTERM, and it ends itself
+// 30 s after the stop at the latest.
+void Store::stopHelpers()
+{
+    QList<QProcess *> running;
+    for (QProcess *p : findChildren<QProcess *>(Qt::FindDirectChildrenOnly)) {
+        if (!p->property("zirahStoreHelper").toBool() || p->state() == QProcess::NotRunning) continue;
+        disconnect(p, nullptr, this, nullptr);   // its answers go nowhere now: nothing of the pages reacts
+        p->closeWriteChannel();
+        running << p;
+    }
+    if (running.isEmpty()) return;
+    QDeadlineTimer deadline(2500);
+    for (QProcess *p : std::as_const(running))
+        p->waitForFinished(int(qMax<qint64>(1, deadline.remainingTime())));
+    deadline.setRemainingTime(1000);
+    for (QProcess *p : std::as_const(running)) {
+        if (p->state() == QProcess::NotRunning) continue;
+        p->terminate();   // (refused, EPERM, once pkexec has become the root helper)
+        p->waitForFinished(int(qMax<qint64>(1, deadline.remainingTime())));
+    }
+    for (QProcess *p : std::as_const(running)) {
+        if (p->state() == QProcess::NotRunning) continue;
+        qInfo("zirah-store: a helper (pid %lld) is still stopping; it ends by itself", qint64(p->processId()));
+        p->setParent(nullptr);   // kept, never destroyed: the Store is quitting
+    }
 }
 
 void Store::fakeJob(const QString &id, const QString &kind)

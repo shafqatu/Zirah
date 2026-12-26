@@ -6,5 +6,5 @@
 
 std::string translated(const char *english);
 
-/** Shows the strip until a button is pressed: 10 try again, 11 sign out, 12 restart; 1 when it couldn't be shown. */
+/** Shows the strip until a button is pressed: 10 try again, 11 log out, 12 restart; 1 when it couldn't be shown. */
 int stoppedStrip();

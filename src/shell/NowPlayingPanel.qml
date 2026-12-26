@@ -92,7 +92,7 @@ Item {
                     visible: cover.status !== Image.Ready
                     anchors.centerIn: parent
                     size: 34; color: panel.t.muted
-                    path: "M9 18V6l10-2v12 M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0z M19 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z"
+                    path: panel.now.video === true ? "M4 5h16v14H4z M8 5v14 M16 5v14 M4 9h4 M4 15h4 M16 9h4 M16 15h4" : "M9 18V6l10-2v12 M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0z M19 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z"
                 }
                 MouseArea { id: coverMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: panel.has && panel.now.canRaise
                             onClicked: { Media.raise(); Shell.closePanels() } }

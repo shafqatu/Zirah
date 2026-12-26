@@ -11,6 +11,7 @@
 #include <QDBusVariant>
 #include <QDateTime>
 #include <QFileInfo>
+#include <QMimeDatabase>
 #include <QUrl>
 
 namespace
@@ -202,6 +203,24 @@ void MediaAgent::pickCurrent()
     }
 }
 
+// A video, not music: the top bar's capsule and the card show a film sign then.
+// By the file's kind where its name says it ("song.mp3" in Zirah Video is
+// music), else by the player: Zirah Video and the video players people install
+// (a browser can't be told apart: music)
+static bool isVideo(const QString &url, const QString &desktopEntry)
+{
+    const QUrl u(url);
+    if (!u.path().isEmpty()) {
+        const QString kind = QMimeDatabase().mimeTypeForFile(u.path(), QMimeDatabase::MatchExtension).name();
+        if (kind.startsWith(QLatin1String("video/"))) return true;
+        if (kind.startsWith(QLatin1String("audio/"))) return false;
+    }
+    static const QStringList players{QStringLiteral("org.zirah.video"), QStringLiteral("mpv"), QStringLiteral("vlc"), QStringLiteral("org.videolan.vlc"),
+                                     QStringLiteral("org.gnome.totem"), QStringLiteral("totem"), QStringLiteral("io.github.celluloid_player.celluloid"),
+                                     QStringLiteral("org.kde.haruna"), QStringLiteral("smplayer"), QStringLiteral("kodi"), QStringLiteral("org.gnome.showtime")};
+    return players.contains(desktopEntry.toLower());
+}
+
 QVariantMap MediaAgent::describe(const Player &p)
 {
     const QVariantMap md = toMap(p.player.value(QStringLiteral("Metadata")));
@@ -219,6 +238,7 @@ QVariantMap MediaAgent::describe(const Player &p)
         {"service", p.service},
         {"name", name},
         {"desktopEntry", p.root.value(QStringLiteral("DesktopEntry")).toString()},
+        {"video", isVideo(md.value(QStringLiteral("xesam:url")).toString(), p.root.value(QStringLiteral("DesktopEntry")).toString())},
         {"status", p.player.value(QStringLiteral("PlaybackStatus")).toString()},
         {"title", title},
         {"artist", shortText(toStrings(md.value(QStringLiteral("xesam:artist"))).join(QStringLiteral(", ")))},

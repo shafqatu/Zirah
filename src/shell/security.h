@@ -46,6 +46,9 @@ public:
     QVariantList questions() const { return m_questions; }
     QVariantMap status() const { return m_status; }
     bool offline() const { return m_status.value(QStringLiteral("offline")).toBool(); }
+    /** The service has answered Status() once (or said it isn't there): until then
+     *  status() says nothing yet, and the top bar counts nothing (shell.cpp) */
+    bool answered() const { return m_answered; }
 
     // answer: {verdict: allow|deny, scope: site|any, duration: once|quit|always, network: this|any, remember: bool}
     Q_INVOKABLE void answer(const QString &id, const QVariantMap &answer);
@@ -106,4 +109,5 @@ private:
     QTimer m_unlockPoll;
     QString m_level;
     bool m_soon = false;                // travelling: the screen locks after two minutes (src/travel)
+    bool m_answered = false;            // Status() has answered once
 };

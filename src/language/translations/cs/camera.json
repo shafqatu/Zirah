@@ -123,7 +123,7 @@
  "Photos 2 MP": "Fotky 2 Mpx",
  "Photos, as JPEG": "Fotky ve formátu JPEG",
  "Pictures › Camera": "Obrázky › Kamera",
- "PipeWire isn't running, so no camera can be reached. Signing out and in again starts it.": "PipeWire neběží, takže se ke kameře nelze dostat. Odhlášení a opětovné přihlášení ho spustí.",
+ "PipeWire isn't running, so no camera can be reached. Logging out and in again starts it.": "PipeWire neběží, takže se ke kameře nelze dostat. Odhlášení a opětovné přihlášení ho spustí.",
  "Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.": "Připojte kameru USB a objeví se tu sama. Na úrovni Přísné se k kamerám aplikace dostanou jen přes Zirah.",
  "Plugged in at 10:12 · on the monitor": "Připojeno v 10:12 · na monitoru",
  "Point the camera at a code first": "Nejdřív namiřte kameru na kód",

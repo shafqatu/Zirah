@@ -513,13 +513,16 @@ QtObject {
                   "Gray Classic": "Gray Classic Charcoal", "Mono": "Mono Inverted" })[themeName] || themeName
     }
 
+    // The themes' names stay as they are in every language; what they look
+    // like is said in the person's (a program's language is set before its
+    // first window, so these are read once, translated)
     readonly property var themeList: [
-        { name: "Frosted", desc: "Light frosted glass. The default." },
-        { name: "Glass", desc: "Clear, glossy glass with a dark tint." },
-        { name: "Gel", desc: "Glossy, bubbly buttons. Early-2000s feel." },
-        { name: "Unix Classic", desc: "Beveled panels in the spirit of Motif." },
-        { name: "Gray Classic", desc: "Crisp beveled gray. Late-90s feel." },
-        { name: "Mono", desc: "One-bit black and white. Early-90s feel." }
+        { name: "Frosted", desc: qsTr("Light frosted glass. The default.") },
+        { name: "Glass", desc: qsTr("Clear, glossy glass with a dark tint.") },
+        { name: "Gel", desc: qsTr("Glossy, bubbly buttons. Early-2000s feel.") },
+        { name: "Unix Classic", desc: qsTr("Beveled panels in the spirit of Motif.") },
+        { name: "Gray Classic", desc: qsTr("Crisp beveled gray. Late-90s feel.") },
+        { name: "Mono", desc: qsTr("One-bit black and white. Early-90s feel.") }
     ]
     readonly property var accents: ["#2563EB", "#7C3AED", "#DB2777", "#DC2626", "#EA580C", "#16A34A", "#0D9488", "#475569"]
 }

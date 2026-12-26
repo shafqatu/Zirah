@@ -219,7 +219,7 @@ Column {
                     : page.spellingOne
                     ? qsTr("%1 is for spelling only: Zirah’s menus stay in %2. Its list isn’t here yet; Spelling below says why.").arg(page.spellingOne.name).arg(page.menusIn || qsTr("English"))
                     : qsTr("An app that isn’t translated yet stays whole in English, never half in one language and half in another.") }
-        PushButton { visible: page.newFirst && !Region.busy; text: qsTr("Sign out now"); onClicked: Region.signOut() }
+        PushButton { visible: page.newFirst && !Region.busy; text: qsTr("Log out now"); onClicked: Region.signOut() }
     }
     AddLanguageSheet {
         id: addLanguage
