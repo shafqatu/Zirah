@@ -36,8 +36,9 @@ Window {
     function guideRect(what) {
         const item = guideItem(what)
         if (!item) return null
-        const p = item.mapToItem(null, 0, 0), at = win.screenPoint(p.x, p.y)
-        return Qt.rect(Math.round(at.x), Math.round(at.y), Math.round(item.width), Math.round(item.height))
+        // (all of it: a dock along the bottom is turned round in Urdu or Pashto, its corner 0,0 at the right)
+        const p = item.mapToItem(null, 0, 0, item.width, item.height), at = win.screenPoint(p.x, p.y)
+        return Qt.rect(Math.round(at.x), Math.round(at.y), Math.round(p.width), Math.round(p.height))
     }
     property bool dropping: false       // an app is being dragged over the Trash
     // Control Panel › Desktop & Dock: the tiles' size (46 at the middle of the
