@@ -34,7 +34,7 @@ QVariantMap ProblemsClient::blanks() const
 {
     const QJsonObject o = problems::readJson(QStringLiteral("/usr/share/zirah/problems/privacy.json"));
     QVariantMap m;
-    for (const char *k : {"keeper", "contact", "host", "country", "transfers"}) m[QLatin1String(k)] = o.value(QLatin1String(k)).toString().left(300);
+    for (const char *k : {"keeper", "contact"}) m[QLatin1String(k)] = o.value(QLatin1String(k)).toString().left(300);
     return m;
 }
 

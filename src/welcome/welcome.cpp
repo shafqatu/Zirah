@@ -471,7 +471,7 @@ QVariantMap Welcome::problemReports() const
     QFile p(QStringLiteral("/usr/share/zirah/problems/privacy.json"));
     if (on && p.open(QIODevice::ReadOnly)) {
         const QJsonObject o = QJsonDocument::fromJson(p.read(64 * 1024)).object();
-        for (const char *k : {"keeper", "contact", "host", "country", "transfers"}) blanks[QLatin1String(k)] = o.value(QLatin1String(k)).toString().left(300);
+        for (const char *k : {"keeper", "contact"}) blanks[QLatin1String(k)] = o.value(QLatin1String(k)).toString().left(300);
     }
     return {{"on", on}, {"host", on ? QUrl(line).host() : QString()}, {"blanks", blanks}};
 }

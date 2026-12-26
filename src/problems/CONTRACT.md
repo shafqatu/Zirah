@@ -100,9 +100,16 @@ at most 5 a day, and the same crash (app, signal, first 3 steps) once a day.
 
 `/usr/share/zirah/problems/receiver` holds one line: the receiver's address,
 `https://…` (plain `http://` only to 127.x, 10.x, 192.168.x or localhost, for
-tests). `/usr/share/zirah/problems/privacy.json` fills the privacy page's blanks:
+tests). `/usr/share/zirah/problems/privacy.json` fills the privacy page's two
+blanks, who keeps the reports and how to write to them:
 
-    {"keeper": "…", "contact": "…", "host": "…", "country": "…", "transfers": "…"}
+    {"keeper": "Shafqat Ullah", "contact": "oszirah@gmail.com"}
+
+Where they're kept (Cloudflare, Inc., in the EU) and why an American company may
+keep them (the EU-U.S. Data Privacy Framework) are in the page's sentences themselves, so
+they're translated with them; a move to another host means new sentences in all
+34 languages. Reports stay off while the receiver file is empty, however
+`privacy.json` is filled.
 
 The sealed sender reads one JSON request on stdin and answers one line:
 
@@ -133,8 +140,9 @@ is `receiver/` (Node, no packages); see its README to run it.
 ## Switching it on
 
 1. Run the receiver (`receiver/README.md`), at `https://reports.zirah.org`.
-2. Fill `mkosi/mkosi.extra/usr/share/zirah/problems/privacy.json` with the keeper's
-   details, and have the privacy page's text checked.
+2. Check that `mkosi/mkosi.extra/usr/share/zirah/problems/privacy.json` still names
+   the keeper, and have the privacy page's text checked (`receiver/README.md`,
+   "What the privacy page says").
 3. Put the address in `mkosi/mkosi.extra/usr/share/zirah/problems/receiver`.
 
 OpenSnitch lets only `zirah-problems-send` reach `reports.zirah.org` (rules 045 and

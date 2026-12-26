@@ -3,9 +3,10 @@ import Zirah.Ui
 
 // Problem reports: what we keep, and why (the board "Privacy page"): twelve
 // short answers. Shared: zirah-problems --privacy, Control Panel › Privacy and
-// Welcome's Privacy step. The parts only the receiver's keeper can fill in
-// (blanks: keeper, contact, host, country, transfers, from
-// /usr/share/zirah/problems/privacy.json) show as a marked blank while empty.
+// Welcome's Privacy step. Who keeps them is filled in from
+// /usr/share/zirah/problems/privacy.json (blanks: keeper, contact), and shows as
+// a marked blank while empty. Where they're kept (Cloudflare, in the EU) is in
+// the sentences themselves, so it's translated with them.
 //   ReportsPrivacy { width: 700; blanks: ProblemReports.blanks; columns: 2 }
 Grid {
     id: list
@@ -31,9 +32,9 @@ Grid {
         { t: qsTr("Why we may"), i: "M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3", h: "#D97706",
           s: esc(qsTr("Your yes (GDPR art. 6(1)(a)). The one-hour address code that stops floods rests on our legitimate interest (art. 6(1)(f)).")) },
         { t: qsTr("Who else"), i: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M3 12h18 M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9 M12 3c-2.5 2.5-3.5 5.5-3.5 9s1 6.5 3.5 9", h: "#DB2777",
-          s: esc(qsTr("No one. %1 only stores them for us, in %2. %3")).arg(fill("host", "[HOST]")).arg(fill("country", "[COUNTRY]")).arg(fill("transfers", "[TRANSFERS]")) },
+          s: esc(qsTr("No one else reads them. Cloudflare, Inc. stores them for us, in the EU. Cloudflare is an American company, certified under the EU-U.S. Data Privacy Framework.")) },
         { t: qsTr("How long"), i: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3.5 2", h: "#0891B2",
-          s: esc(qsTr("90 days, long enough to find and fix the fault. Your address is never kept: a scrambled code of it lives one hour. Reports waiting on your computer: until sent or deleted.")) },
+          s: esc(qsTr("90 days, long enough to find and fix the fault, then 30 more days in Cloudflare’s backups. We never keep your address: a scrambled code of it lives one hour. Reports waiting on your computer: until sent or deleted.")) },
         { t: qsTr("Your rights"), i: "M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3", h: "#16A34A",
           s: esc(qsTr("See a report, delete it (Control Panel › Privacy › Ask to delete), take back your yes, complain to your data authority. Without its key we can’t tell which report is yours: if the key is lost, write with the number.")) },
         { t: qsTr("Your choice"), i: "M8 13V5.5a1.5 1.5 0 0 1 3 0V11 M11 11V4.5a1.5 1.5 0 0 1 3 0V11 M14 11V6a1.5 1.5 0 0 1 3 0v8c0 4-3 7-6.5 7S5 18 4.5 15l-1.5-4a1.5 1.5 0 0 1 2.8-1L8 13", h: "#64748B",
@@ -43,9 +44,9 @@ Grid {
         { t: qsTr("Under 16"), i: "M12 7a2.5 2.5 0 1 0 0-5a2.5 2.5 0 1 0 0 5z M7 22l1-7-3-2 3.5-4h7L19 13l-3 2 1 7", h: "#EA580C",
           s: esc(qsTr("Ask a parent or guardian before turning on reports sent by themselves.")) },
         { t: qsTr("Kept safe"), i: "M12 3l7.5 3v5.5c0 4.5-3 7.9-7.5 9.5c-4.5-1.6-7.5-5-7.5-9.5V6z M8.5 12l2.5 2.5 4.5-4.8", h: "#15803D",
-          s: esc(qsTr("HTTPS only. The reading page needs a password and a second step. After a breach, the authority hears within 72 hours.")) },
+          s: esc(qsTr("HTTPS only. Only the keeper can open the reading page, with a one-time code sent to a mailbox with its own second step. After a breach, the authority hears within 72 hours.")) },
         { t: qsTr("Changes"), i: "M4.5 19.5l4-1 10.5-10.5-3-3L5.5 15.5z", h: "#475569",
-          s: esc(qsTr("This page is from %1. Changes are told in the release notes.")).arg(Qt.locale().toString(new Date(2026, 11, 21), "d MMMM yyyy")) }]
+          s: esc(qsTr("This page is from %1. Changes are told in the release notes.")).arg(Qt.locale().toString(new Date(2026, 11, 26), "d MMMM yyyy")) }]
 
     Repeater {
         model: list.sections

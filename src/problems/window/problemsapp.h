@@ -26,7 +26,7 @@ class ProblemsApp : public QObject
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(bool available READ available CONSTANT)
     Q_PROPERTY(QString host READ host CONSTANT)                 // "reports.zirah.org"
-    Q_PROPERTY(QVariantMap blanks READ blanks CONSTANT)         // the privacy page's: keeper, contact, host, country, transfers ("" = not filled in yet)
+    Q_PROPERTY(QVariantMap blanks READ blanks CONSTANT)         // the privacy page's: keeper, contact ("" = not filled in yet)
     Q_PROPERTY(QString chosen READ chosen NOTIFY changed)       // ask, itself, never
     Q_PROPERTY(QString since READ since NOTIFY changed)         // when "by themselves" was chosen, as people read it
     // The report being made
