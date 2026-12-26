@@ -100,8 +100,8 @@ struct Event {
     enum Kind {
         Ready,             // answered; saved settings can go out
         HeldForAsk,        // held, where holding means Ask Zirah
-        TalkStarted,       // Conversation Awareness: the wearer speaks
-        TalkEnded,
+        TalkStarted,       // Conversation Awareness: the wearer speaks (said again with each report while they do)
+        TalkEnded,         // … stopped: the music comes back
         MicRunning,        // the stereo microphone's stream started / stopped
         MicStopped,
         Source,            // whose sound plays now: text is its address, value 0 nobody's, 1 a call, 2 sound
@@ -131,6 +131,8 @@ class Talk
     /** A sound in the buds, to find them (never while worn). */
     virtual bool beep(bool) { return false; }
     virtual void mic(bool) {}
+    /** The time it asked for with later() has passed (what: its own number for why) */
+    virtual void woken(int) {}
 
     const State &state() const { return m_state; }
 
@@ -138,11 +140,14 @@ class Talk
     std::function<void()> changed;
     std::function<void(const Event &)> event;
     std::function<void(View)> audio;       // one piece of the microphone's AAC-ELD stream
+    /** Wake it (woken(what)) after this many milliseconds: core/ has no clock of its own */
+    std::function<void(int ms, int what)> wake;
 
   protected:
     void out(Bytes b) { if (send) send(std::move(b)); }
     void tell() { if (changed) changed(); }
     void say(Event::Kind k, Side s = Side::Both, std::string text = {}, int v = 0) { if (event) event(Event{k, s, std::move(text), v}); }
+    void later(int ms, int what) { if (wake) wake(ms, what); }
     State m_state;
 };
 

@@ -84,6 +84,7 @@ struct Line {
 
 static Line pods, buds;
 static bool podsAnswer = true;
+static bool podsNoAdaptive = false;           // as AirPods that don't take Adaptive: they answer with the mode they stay in
 static const Bytes kMicStart = hex("04000400580000000900000182000000049600"), kMicStop = hex("040004005800000002000301");
 
 static int openPods(const QString &)
@@ -93,6 +94,8 @@ static int openPods(const QString &)
     pods.react = [](const Bytes &b) {
         if (b.size() == 16 && b[0] == 0) pods.say(hex("01000400000001000200000000000000"));
         else if (b[4] == 0x4d) { pods.say(hex("040004002b00d700")); for (const char *r : {"040004000900 0d 02000000", "040004000900 28 01000000", "040004000900 39 00000000"}) pods.say(hex(r)); }
+        // A new mode: they say the one they're in now, as real ones do
+        else if (b.size() == 11 && b[4] == 0x09 && b[6] == 0x0d) { Bytes r = b; if (podsNoAdaptive && b[7] == 4) r[7] = 2; pods.say(r); }
     };
     return fd;
 }
@@ -281,6 +284,7 @@ X
                           "cat > $T/micdata\nkill $! 2>/dev/null\n");
     qputenv("ZIRAH_EARBUDS_TEST_MIC", (dir + "/mic").toLocal8Bit());
     qputenv("ZIRAH_EARBUDS_TEST_AAC", "0");          // as without the "aac" add-on, at first
+    qputenv("ZIRAH_EARBUDS_TEST_TALK_MS", "1500");   // the music comes back after this long without a word
 
     QCoreApplication app(argc, argv);
     qDBusRegisterMetaType<Interfaces>();
@@ -375,11 +379,47 @@ X
     CHECK(until([&] { return fileText(log).contains("volume 0.21"); }));
     pods.say(hex("040004004b0002000108"));
     CHECK(until([&] { return fileText(log).contains("volume 0.60"); }));
+    // "Stopped speaking" (3) brings it back too
+    write(log, {});
+    pods.say(hex("040004004b0002000102"));
+    CHECK(until([&] { return fileText(log).contains("volume 0.21"); }));
+    pods.say(hex("040004004b0002000103"));
+    CHECK(until([&] { return fileText(log).contains("volume 0.60"); }));
+    // No word after speaking (a longer report, as newer firmware may send): back by itself
+    write(log, {});
+    pods.say(hex("040004004b000200010100"));
+    CHECK(until([&] { return fileText(log).contains("volume 0.21"); }));
+    spin(600);
+    CHECK(!fileText(log).contains("volume 0.60"));
+    CHECK(until([&] { return fileText(log).contains("volume 0.60"); }, 3000));
+    // "Back to normal" before the quieter was done: it stays as loud as it was
+    write(log, {});
+    pods.say(hex("040004004b0002000101"));
+    pods.say(hex("040004004b0002000109"));
+    spin(700);
+    CHECK(!fileText(log).contains("volume ") && fileText(dir + "/volume").trimmed() == "0.60");
+    // The person turns it up while it's quieter: theirs stays
+    pods.say(hex("040004004b0002000101"));
+    CHECK(until([&] { return fileText(log).contains("volume 0.21"); }));
+    write(dir + "/volume", "0.45");
+    pods.say(hex("040004004b0002000103"));
+    spin(500);
+    CHECK(fileText(dir + "/volume").trimmed() == "0.45");
+    write(dir + "/volume", "0.60");
 
     // ---- Settings and presses
     QString error;
     ask("Set", {podsAt, "noise", 3}, &error);
     CHECK(error.isEmpty() && until([&] { return pods.has(hex("0400040009000d04000000")); }));
+    CHECK(until([&] { return pairOf(podsAt).value("set").toObject().value("noise").toInt() == 3; }));
+    // They don't take Adaptive: the page shows the mode they stayed in
+    podsNoAdaptive = true;
+    ask("Set", {podsAt, "noise", 1}, &error);
+    CHECK(until([&] { return pairOf(podsAt).value("set").toObject().value("noise").toInt() == 1; }));
+    ask("Set", {podsAt, "noise", 3}, &error);
+    spin(200);
+    CHECK(error.isEmpty() && until([&] { return pairOf(podsAt).value("set").toObject().value("noise").toInt() == 1; }));
+    podsNoAdaptive = false;
     ask("Set", {podsAt, "noise", 9}, &error);
     CHECK(!error.isEmpty());
     ask("Set", {podsAt, "cycle", 6}, &error);

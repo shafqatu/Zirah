@@ -34,9 +34,11 @@ template<class T> struct Seen {
     std::vector<Bytes> sent;
     std::vector<Event> events;
     std::vector<Bytes> sound;
+    std::vector<int> wakes;          // what it asked to be woken for
     explicit Seen(const Model &m) : talk(m)
     {
         talk.send = [this](Bytes b) { sent.push_back(std::move(b)); };
+        talk.wake = [this](int, int what) { wakes.push_back(what); };
         talk.event = [this](const Event &e) { events.push_back(e); };
         talk.audio = [this](View v) { sound.emplace_back(v.begin(), v.end()); };
     }
@@ -57,6 +59,10 @@ static void models()
     CHECK(p && p->name == "AirPods Pro 2 (USB-C)" && p->can.adaptive && p->can.stereoMic == 2 && p->can.ask);
     const auto one = recognise("bluetooth:v004Cp2002d0000", {}, "x");
     CHECK(one && !one->can.noise && one->can.ears && one->can.caseBattery && !one->can.hold);
+    // AirPods 4 with noise cancellation: everything but a swipe for the volume (their stems are pressed)
+    const auto four = recognise("bluetooth:v004Cp201Bd0000", {}, "x");
+    CHECK(four && four->can.adaptive && four->can.conversation && four->can.level && four->can.personal && !four->can.swipe && four->can.hold);
+    CHECK(p->can.swipe && airpodsByNumber("A3056") && !airpodsByNumber("A3056")->can.swipe);
     const auto max = recognise("bluetooth:v004Cp200Ad0000", {}, "x");
     CHECK(max && max->can.headset && max->can.noise && !max->can.adaptive && !max->can.caseBattery);
     CHECK(!recognise("bluetooth:v004Cp2006d0000", {}, "Beats Solo"));
@@ -120,6 +126,101 @@ static void appleHello()
     // now the left one is first, so the ears swap
     CHECK(t.atLeft == Place::Ear && t.atRight == Place::Case);
     CHECK(s.count(Event::Ready) == 1);
+    // A late wake-up changes nothing once they answered
+    const size_t n = s.sent.size();
+    s.talk.woken(1);
+    CHECK(s.sent.size() == n);
+
+    // AirPods that don't answer the features (0x2b): asked for their reports anyway
+    Seen<AppleTalk> quiet(*airpods(0x201B));
+    quiet.talk.start();
+    quiet.talk.feed(hex("01 00 04 00 00 00 01 00 02 00 00 00 00 00 00 00"));
+    CHECK(quiet.last() == hex("04 00 04 00 4d 00 d7 00 00 00 00 00 00 00") && quiet.wakes.size() == 1);
+    quiet.talk.woken(quiet.wakes.back());
+    CHECK(quiet.last() == hex("04 00 04 00 0f 00 ff ff ff ff ff") && quiet.sent.size() == 3);
+    quiet.talk.woken(quiet.wakes.back());
+    CHECK(quiet.sent.size() == 3);
+    quiet.talk.feed(hex("04 00 04 00 04 00 02 02 01 40 02 01 04 01 40 01 01"));
+    CHECK(quiet.talk.state().ready);
+}
+
+static void appleNoiseAnswer()
+{
+    Seen<AppleTalk> s(*airpods(0x201B));
+    const Set &t = s.talk.state().set;
+    s.talk.feed(hex("04 00 04 00 09 00 0d 02 00 00 00"));
+    CHECK(t.noise == Noise::Cancel);
+    // Asked, and no answer: it was the mode before
+    CHECK(s.talk.set("noise", int(Noise::Adaptive)) && t.noise == Noise::Adaptive && s.wakes.size() == 1);
+    s.talk.woken(s.wakes.back());
+    CHECK(t.noise == Noise::Cancel);
+    // They answer with it: it stays
+    CHECK(s.talk.set("noise", int(Noise::Adaptive)));
+    s.talk.feed(hex("04 00 04 00 09 00 0d 04 00 00 00"));
+    s.talk.woken(s.wakes.back());
+    CHECK(t.noise == Noise::Adaptive);
+    // They answer with another one (a mode they don't take): theirs is shown at once
+    CHECK(s.talk.set("noise", int(Noise::Open)) && t.noise == Noise::Open);
+    s.talk.feed(hex("04 00 04 00 09 00 0d 04 00 00 00"));
+    CHECK(t.noise == Noise::Adaptive);
+    s.talk.woken(s.wakes.back());
+    CHECK(t.noise == Noise::Adaptive);
+    // Two quick asks: the later one's wait counts
+    CHECK(s.talk.set("noise", int(Noise::Open)) && s.talk.set("noise", int(Noise::Cancel)));
+    s.talk.woken(2);
+    CHECK(t.noise == Noise::Cancel);
+    s.talk.woken(2);
+    CHECK(t.noise == Noise::Adaptive);
+    // A mode number nobody knows changes nothing
+    s.talk.feed(hex("04 00 04 00 09 00 0d 07 00 00 00"));
+    CHECK(t.noise == Noise::Adaptive);
+    s.talk.woken(2);                                         // (no ask waiting)
+    CHECK(t.noise == Noise::Adaptive);
+}
+
+static void appleTalking()
+{
+    Seen<AppleTalk> s(*airpods(0x201B));
+    const auto talk = [&](const char *level) { s.talk.feed(hex((std::string("04 00 04 00 4b 00 02 00 01 ") + level).c_str())); };
+    // Each report of speaking counts; 8, 9 bring it back
+    talk("01"); talk("02");
+    CHECK(s.count(Event::TalkStarted) == 2 && s.events.back().value == 2);
+    talk("08"); talk("09");
+    CHECK(s.count(Event::TalkEnded) == 1 && s.events.back().value == 8);
+    // 3, stopped speaking: back as well; 4 to 7 too, if 3 never came
+    talk("01"); talk("03");
+    CHECK(s.count(Event::TalkEnded) == 2 && s.events.back().value == 3);
+    talk("08");
+    CHECK(s.count(Event::TalkEnded) == 2);
+    talk("02"); talk("06");
+    CHECK(s.count(Event::TalkEnded) == 3);
+    // Not speaking, then a "stopped": nothing; levels nobody knows: nothing
+    talk("03"); talk("7f"); talk("00");
+    CHECK(s.count(Event::TalkEnded) == 3 && s.count(Event::TalkStarted) == 4);
+    // A longer report (newer firmware) still counts; a shorter one doesn't
+    s.talk.feed(hex("04 00 04 00 4b 00 02 00 01 01 00 00"));
+    CHECK(s.count(Event::TalkStarted) == 5);
+    s.talk.feed(hex("04 00 04 00 4b 00 02 00 01"));
+    s.talk.feed(hex("04 00 04 00 4b 00 03 00 01 01"));
+    CHECK(s.count(Event::TalkStarted) == 5 && s.count(Event::TalkEnded) == 3);
+}
+
+static void appleShown()
+{
+    // The log shows settings and reports, never what names anyone or a key
+    CHECK(AppleTalk::shown(hex("04 00 04 00 09 00 0d 04 00 00 00")) == "04 00 04 00 09 00 0d 04 00 00 00");
+    CHECK(AppleTalk::shown(hex("04 00 04 00 4b 00 02 00 01 02")) == "04 00 04 00 4b 00 02 00 01 02");
+    CHECK(AppleTalk::shown(hex("00 00 04 00 01 00 02 00 00 00 00 00 00 00 00 00")) == "00 00 04 00 01 00 02 00 00 00 00 00 00 00 00 00");
+    Bytes keys = hex("04 00 04 00 31 00 02 01 00 10 00");
+    for (int i = 0; i < 16; ++i) keys.push_back(uint8_t(0xa0 + i));
+    CHECK(AppleTalk::shown(keys) == "04 00 04 00 31 00 (27 bytes, left out)");
+    const std::string named = AppleTalk::shown(info({"Anna's AirPods", "A3056", "Apple Inc.", "SERIALCASE"}));
+    CHECK(named.find("left out") != std::string::npos && named.find("41") == std::string::npos);
+    CHECK(AppleTalk::shown(hex("04 00 04 00 2b 00 d7 00 aa bb cc dd ee ff")) == "04 00 04 00 2b 00 d7 00 (14 bytes)");
+    CHECK(AppleTalk::shown(hex("04 00")) == "04 00");
+    Bytes battery = hex("04 00 04 00 04 00 08");
+    battery.resize(60, 0x01);
+    CHECK(AppleTalk::shown(battery).size() == 32 * 3 - 1 + 4);
 }
 
 static void appleSettings()
@@ -180,12 +281,6 @@ static void appleInfo()
     CHECK(s.count(Event::Keys) == 1 && s.talk.identityKey().size() == 16 && s.talk.advertKey().size() == 16 && s.talk.advertKey()[0] == 0x80);
     CHECK(s.talk.rename("Maya") && s.last() == hex("04 00 04 00 1a 00 01 04 00 4d 61 79 61"));
     CHECK(!s.talk.rename("") && !s.talk.rename("a\nb") && !s.talk.rename(std::string(300, 'a')));
-    s.talk.feed(hex("04 00 04 00 4b 00 02 00 01 01"));
-    s.talk.feed(hex("04 00 04 00 4b 00 02 00 01 02"));
-    CHECK(s.count(Event::TalkStarted) == 1);
-    s.talk.feed(hex("04 00 04 00 4b 00 02 00 01 08"));
-    s.talk.feed(hex("04 00 04 00 4b 00 02 00 01 09"));
-    CHECK(s.count(Event::TalkEnded) == 1);
 }
 
 static void appleMic()
@@ -457,7 +552,7 @@ static void noiseOnTheLine()
 
 int main()
 {
-    models(); anyMake(); appleHello(); appleSettings(); appleInfo(); appleMic(); appleOthers(); galaxyFrames(); galaxyTalk(); galaxyOthers(); adverts(); wearing(); otherRules(); noiseOnTheLine();
+    models(); anyMake(); appleHello(); appleSettings(); appleNoiseAnswer(); appleTalking(); appleShown(); appleInfo(); appleMic(); appleOthers(); galaxyFrames(); galaxyTalk(); galaxyOthers(); adverts(); wearing(); otherRules(); noiseOnTheLine();
     std::printf("%d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

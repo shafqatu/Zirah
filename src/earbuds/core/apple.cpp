@@ -12,6 +12,8 @@ const Bytes kTellMe{0x04, 0x00, 0x04, 0x00, 0x0f, 0x00, 0xff, 0xff, 0xff, 0xff, 
 const Bytes kAskKeys{0x04, 0x00, 0x04, 0x00, 0x30, 0x00, 0x05, 0x00};
 const Bytes kMicStart{0x04, 0x00, 0x04, 0x00, 0x58, 0x00, 0x00, 0x00, 0x09, 0x00, 0x00, 0x01, 0x82, 0x00, 0x00, 0x00, 0x04, 0x96, 0x00};
 const Bytes kMicStop{0x04, 0x00, 0x04, 0x00, 0x58, 0x00, 0x00, 0x00, 0x02, 0x00, 0x03, 0x01};
+// How long an answer may take, in milliseconds
+constexpr int kWaitAnswer = 1500;
 
 // The settings' numbers
 enum Id : uint8_t {
@@ -71,8 +73,10 @@ void AppleTalk::control(uint8_t id, uint8_t a, uint8_t b) { out({0x04, 0x00, 0x0
 
 void AppleTalk::feed(View p)
 {
-    // Each of our first three packets goes out when the one before was answered
-    if (m_step == Hello && begins(p, {0x01, 0x00, 0x04, 0x00})) { m_step = Features; out(kFeatures); return; }
+    // Each of our first three packets goes out when the one before was answered. The
+    // answer to the second (0x2b) is known from AirPods Pro 2 only: the third goes out
+    // anyway if it doesn't come (woken), or nothing would ever report
+    if (m_step == Hello && begins(p, {0x01, 0x00, 0x04, 0x00})) { m_step = Features; out(kFeatures); later(kWaitAnswer, TellMe); return; }
     if (!begins(p, {0x04, 0x00, 0x04, 0x00}) || p.size() < 6) return;
     const int op = p[4] | p[5] << 8;
     const View body = p.subspan(6);
@@ -86,11 +90,14 @@ void AppleTalk::feed(View p)
     case 0x19: onStem(body); break;
     case 0x58: onMic(body); break;
     case 0x4b:
-        // 02 00 01 and a level: 1, 2 the wearer speaks; 8, 9 back to normal
-        if (begins(body, {0x02, 0x00, 0x01}) && body.size() == 4) {
+        // 02 00 01 and a level, as LibrePods wrote it down: 1, 2 the wearer speaks; 3 they
+        // stopped, so the music comes back; 4 to 7 on its way; 8, 9 as before. Each report of
+        // speaking is passed on (the service keeps the music quiet while they come); bytes after
+        // the level, as newer firmware may add, don't matter
+        if (begins(body, {0x02, 0x00, 0x01}) && body.size() >= 4) {
             const int v = body[3];
-            if ((v == 1 || v == 2) && !m_talking) { m_talking = true; say(Event::TalkStarted); }
-            else if ((v == 8 || v == 9) && m_talking) { m_talking = false; say(Event::TalkEnded); }
+            if (v == 1 || v == 2) { m_talking = true; say(Event::TalkStarted, Side::Both, {}, v); }
+            else if (v >= 3 && v <= 9 && m_talking) { m_talking = false; say(Event::TalkEnded, Side::Both, {}, v); }
         }
         break;
     case 0x0e:
@@ -170,7 +177,12 @@ void AppleTalk::onControl(View b)
     Set &s = m_state.set;
     const uint8_t v = b[1], w = b.size() > 2 ? b[2] : 0;
     switch (b[0]) {
-    case NoiseMode: s.noise = v == 1 ? Noise::Off : v == 2 ? Noise::Cancel : v == 3 ? Noise::Open : v == 4 ? Noise::Adaptive : s.noise; break;
+    case NoiseMode:
+        if (v < 1 || v > 4) return;
+        // Their word, also when it isn't what was asked for (a mode they don't take)
+        s.noise = m_noiseHeard = Noise(v - 1);
+        m_noiseAsked = false;
+        break;
     case NoiseLevel: if (v <= 100) s.level = v; break;
     case Conversation: s.conversation = onOff(v); break;
     case PersonalVolume: s.personal = onOff(v); break;
@@ -273,6 +285,42 @@ void AppleTalk::onMic(View b)
 
 void AppleTalk::mic(bool on) { out(on ? kMicStart : kMicStop); }
 
+void AppleTalk::woken(int what)
+{
+    if (what == TellMe && m_step == Features) { m_step = Done; out(kTellMe); return; }
+    // (the last of several asks counts: each one waits as long)
+    if (what != NoiseSure || m_noiseWaits == 0 || --m_noiseWaits > 0 || !m_noiseAsked) return;
+    m_noiseAsked = false;
+    if (m_state.set.noise == m_noiseHeard) return;
+    m_state.set.noise = m_noiseHeard;
+    tell();
+}
+
+std::string AppleTalk::shown(View p)
+{
+    static const char *d = "0123456789abcdef";
+    const auto bytes = [](View b) {
+        std::string s;
+        for (size_t i = 0; i < b.size() && i < 32; ++i) {
+            if (i) s += ' ';
+            s += d[b[i] >> 4];
+            s += d[b[i] & 15];
+        }
+        if (b.size() > 32) s += " …";
+        return s;
+    };
+    if (!begins(p, {0x04, 0x00, 0x04, 0x00}) || p.size() < 6) return bytes(p.first(std::min<size_t>(p.size(), 16)));
+    const int op = p[4] | p[5] << 8;
+    switch (op) {
+    // Settings, reports and ours: nothing in them names anyone
+    case 0x04: case 0x06: case 0x09: case 0x0f: case 0x19: case 0x4b: case 0x4d: case 0x55: return bytes(p);
+    // (said to be about paired devices: its first bytes only)
+    case 0x2b: return bytes(p.first(std::min<size_t>(p.size(), 8))) + " (" + std::to_string(p.size()) + " bytes)";
+    // Names, serial numbers, keys, addresses, the microphone's sound: left out
+    default: return bytes(p.first(6)) + " (" + std::to_string(p.size()) + " bytes, left out)";
+    }
+}
+
 void AppleTalk::onOthers(View b)
 {
     if (b.size() < 3) return;
@@ -312,7 +360,12 @@ bool AppleTalk::set(std::string_view key, int v)
         // Newer firmware leaves Off out until it's allowed
         if (v == int(Noise::Off) && s.allowOff == 0) { control(AllowOff, 1); s.allowOff = 1; }
         control(NoiseMode, uint8_t(v + 1));
+        // Shown at once; they answer with the mode they're in, and without an answer it was
+        // the one before (woken)
         s.noise = Noise(v);
+        m_noiseAsked = true;
+        ++m_noiseWaits;
+        later(kWaitAnswer * 2, NoiseSure);
         ok = true;
     } else if (key == "level") ok = number(c.level, NoiseLevel, s.level, 100);
     else if (key == "conversation") ok = flag(c.conversation, Conversation, s.conversation);

@@ -22,8 +22,13 @@ class Sound : public QObject
     void comeBack(const QString &address);
     /** Choose them, whatever was chosen before */
     void choose(const QString &address);
+    /** Quieter while the wearer talks (Conversation Awareness) … */
     void quieter(const QString &address);
+    /** … and as loud as before: at once if sound goes to them, else when it does again (ask
+     *  again then), unless the person changed the volume meanwhile */
     void normal(const QString &address);
+    /** What it does to the volume goes to the log too (ZIRAH_EARBUDS_DEBUG) */
+    bool debug = false;
     /** Music in stereo over AAC and friends again, after the microphone's stream ran */
     void reopen(const QString &address);
 
@@ -36,6 +41,10 @@ class Sound : public QObject
     void dump(std::function<void(const QList<Output> &, const QString &)> done);
     static bool isFrom(const QString &node, const QString &address);
     QString m_movedTo;          // where leave() put it
+    // Quieter: how loud it was and is, for whom, and whether it still should be (the
+    // programs answer later: a "back to normal" may come before the quieter is done)
     double m_loud = -1, m_quiet = -1;
+    QString m_for;
+    bool m_wantQuiet = false;
 };
 }

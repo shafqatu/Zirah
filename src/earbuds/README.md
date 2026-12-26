@@ -55,5 +55,29 @@ bus. QEMU has no Bluetooth, so real ones are tried on a real computer.
 `ZIRAH_EARBUDS_SAMPLE=FILE` ({"status": …, "cards": […]}) shows made-up
 earbuds in Control Panel and the desktop, for pictures.
 
+## Conversation Awareness
+
+The AirPods only say that the wearer speaks (1, 2), stopped (3), is on the way
+back (4 to 7) and is back to normal (8, 9); the computer turns the music down
+itself, to about a third, and back when they stop. If they say nothing more
+for 30 seconds after speaking, it comes back anyway. A volume the person
+changed meanwhile stays as they set it.
+
+## Finding faults with real ones
+
+The service writes to its log what the AirPods say and are told, and what it
+does to the volume, when started with `ZIRAH_EARBUDS_DEBUG=1`. Their names,
+serial numbers, keys and the addresses of other devices are never written:
+only those packets' numbers and sizes (`AppleTalk::shown`).
+
+```sh
+mkdir -p ~/.config/systemd/user/zirah-earbuds.service.d
+printf '[Service]\nEnvironment=ZIRAH_EARBUDS_DEBUG=1\n' > ~/.config/systemd/user/zirah-earbuds.service.d/debug.conf
+systemctl --user daemon-reload && systemctl --user restart zirah-earbuds
+journalctl --user -u zirah-earbuds -f
+```
+
+Delete `debug.conf` (and reload) to stop it.
+
 The protocols were learnt from librepods, GalaxyBudsClient, auris and pods
 (`CREDITS.md`); the code is Zirah's own.
