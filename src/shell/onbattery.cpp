@@ -52,6 +52,7 @@ void OnBattery::read(const QVariantMap &battery)
         else m_settle.start(m_want ? 3000 : 1000);
     }
     if (m_present) checkMode(battery.value(QStringLiteral("percent")).toInt());
+    checkFullScreen();
 }
 
 void OnBattery::settle()
@@ -59,7 +60,35 @@ void OnBattery::settle()
     const bool was = m_on;
     m_on = m_want;
     if (m_present) dim(m_on && m_session->power(QStringLiteral("batteryDim")) == 1);
+    checkFullScreen();
     if (was != m_on) emit changed();
+}
+
+void OnBattery::setFullScreen(bool any)
+{
+    if (any == m_fullScreen) return;
+    m_fullScreen = any;
+    checkFullScreen();
+}
+
+// What the helper keeps against what is so: on battery with a window full
+// screen. Asked at once when that changes; if it stays wrong (another person
+// at the computer, no helper), again at each battery reading, less and less often.
+// Also at the desktop's start, which puts right what a desktop that's gone left.
+void OnBattery::checkFullScreen()
+{
+    if (!m_known) return;
+    const bool want = m_present && m_on && m_fullScreen;
+    if (want == QFileInfo::exists(QStringLiteral("/run/zirah/power-full-screen"))) { m_fullAsks = 0; return; }
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    if (want != m_fullAskedFor) m_fullAsks = 0;
+    else if (m_fullAsks && now - m_fullAskedAt < qint64(10) << qMin(m_fullAsks - 1, 6)) return;
+    m_fullAskedFor = want;
+    m_fullAskedAt = now;
+    ++m_fullAsks;
+    powerHelper({QStringLiteral("on-battery"), QStringLiteral("full-screen"), want ? QStringLiteral("on") : QStringLiteral("off")});
+    // A window out of full screen again before the helper was done: looked at once more
+    QTimer::singleShot(3000, this, &OnBattery::checkFullScreen);
 }
 
 void OnBattery::choiceChanged(const QString &key)

@@ -347,13 +347,47 @@ class TestPower : public QObject
         QCOMPARE(get(amd), "2");
         amdTable(2);
 
-        // Plugged in: all as it was
+        // A window goes full screen (a game, a film): the cap steps aside;
+        // none is any more: back. The AI stopping meanwhile doesn't bring it back
+        QCOMPARE(helper({"on-battery", "full-screen", "on"}), 0);
+        QVERIFY(QFile::exists(at("/run/zirah/power-full-screen")));
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1150");
+        QCOMPARE(get(xe), "2050");
+        QCOMPARE(get(amd), "0");
+        amdTable(0);
+        put("/run/zirah/test-ai-on-graphics", "");
+        QCOMPARE(helper({"graphics"}), 0);
+        QFile::remove(at("/run/zirah/test-ai-on-graphics"));
+        QCOMPARE(helper({"graphics"}), 0);
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1150");
+        QCOMPARE(helper({"on-battery", "refresh"}), 0);
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1150");
+        QCOMPARE(helper({"on-battery", "full-screen", "off"}), 0);
+        QVERIFY(!QFile::exists(at("/run/zirah/power-full-screen")));
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1000");
+        QCOMPARE(get(amd), "2");
+        amdTable(2);
+        QCOMPARE(helper({"on-battery", "full-screen", "sideways"}), 2);   // (only on and off)
+
+        // Plugged in: all as it was, and a full screen said before is forgotten
+        QCOMPARE(helper({"on-battery", "full-screen", "on"}), 0);
+        amdTable(0);
         battery(80, true);
         QCOMPARE(helper({"apply"}), 0);
+        QVERIFY(!QFile::exists(at("/run/zirah/power-full-screen")));
         QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1150");
         QCOMPARE(get(xe), "2050");
         QCOMPARE(get(amd), "0");
         QVERIFY(!QFile::exists(at("/run/zirah/power-deep")));
+        // Said while plugged in: nothing is kept
+        QCOMPARE(helper({"on-battery", "full-screen", "on"}), 0);
+        QVERIFY(!QFile::exists(at("/run/zirah/power-full-screen")));
+        // Unplugged again with nothing full screen: in Power saver capped as before
+        battery(80, false);
+        QCOMPARE(helper({"apply"}), 0);
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1150");          // (Balanced again)
+        QCOMPARE(helper({"on-battery", "saver-now"}), 0);
+        QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1000");
     }
 };
 

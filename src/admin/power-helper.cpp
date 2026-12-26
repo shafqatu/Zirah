@@ -10,6 +10,7 @@
 //   zirah-power-helper on-battery background wait|go
 //   zirah-power-helper on-battery deep on|off
 //   zirah-power-helper on-battery refresh
+//   zirah-power-helper on-battery full-screen on|off
 //   zirah-power-helper charge-limit on|off
 //   zirah-power-helper buttons sleep|lock|nothing menu|sleep|shutdown
 //   zirah-power-helper apply
@@ -49,7 +50,12 @@
 // units starts and after it stops (also after a crash), and the helper asks
 // systemd what is up now. "graphics" takes nothing else: no words, no
 // environment (as root the test root is never read), and only these sysfs
-// files are written. One at a time: /run/zirah/power.lock.
+// files are written. Nor while a window is full screen (a game, a film, a
+// box's screen; 0.9.10): the desktop says "full-screen on" when one goes full
+// screen on battery and "off" when none is any more, kept in
+// /run/zirah/power-full-screen until then or the charger. A window that's
+// full screen and still costs nothing: an idle chip sleeps whatever its top
+// clock. One at a time: /run/zirah/power.lock.
 // The lid and the power button are logind's
 // (/etc/systemd/logind.conf.d/60-zirah-power.conf); "menu" leaves the power
 // button to the desktop, which shows its power menu.
@@ -73,6 +79,7 @@ const char *kNow = "/run/zirah/power";                        // what's in force
 const char *kPicked = "/run/zirah/power-picked";              // a mode picked by hand for this time on battery
 const char *kStoreWaits = "/run/zirah/store-waits-for-power"; // app updates put off until there's power (src/store/helper)
 const char *kDeep = "/run/zirah/power-deep";                  // what deeper saving changed, and what it was
+const char *kFullScreen = "/run/zirah/power-full-screen";     // a window is full screen on battery (the desktop says so)
 // TESTS ONLY (src/admin/tests; pkexec drops it): a folder with a made-up
 // /sys, /var and /run. Nothing is run then
 std::string g_root;
@@ -217,6 +224,9 @@ bool aiOnGraphics()
     return false;
 }
 
+// A window full screen on battery, as the desktop last said
+bool fullScreen() { return access((g_root + kFullScreen).c_str(), F_OK) == 0; }
+
 // Power saver's graphics chip (option 15): no boost, as for the processor
 void graphicsWants(std::map<std::string, std::string> &want)
 {
@@ -280,8 +290,8 @@ std::map<std::string, std::string> deepWants(const std::string &mode)
         const std::string boost = g_root + "/sys/devices/system/cpu/cpufreq/boost";
         if (access(intel.c_str(), F_OK) == 0) want[intel] = "1";
         else if (access(boost.c_str(), F_OK) == 0) want[boost] = "0";
-        // and the graphics chip, unless the AI is on it
-        if (!aiOnGraphics()) graphicsWants(want);
+        // and the graphics chip, unless a window is full screen or the AI is on it
+        if (!fullScreen() && !aiOnGraphics()) graphicsWants(want);
     }
     return want;
 }
@@ -403,6 +413,7 @@ int refresh()
         else if (low && mode != "power-saver") { mode = "power-saver"; why = "low"; }
     } else {
         unlink((g_root + kPicked).c_str());
+        unlink((g_root + kFullScreen).c_str());     // (the desktop says it again on battery)
     }
     mkdir((g_root + "/run/zirah").c_str(), 0755);
     writeFile(g_root + kNow, "mode=" + mode + "\nwhy=" + why + "\non-battery=" + (now.onBattery ? "1" : "0") + "\nlow=" + (low ? "1" : "0")
@@ -502,6 +513,21 @@ int main(int argc, char **argv)
         if (a.size() == 3 && a[1] == "background" && (a[2] == "wait" || a[2] == "go")) {
             s["background"] = a[2];
             return saveState(s) ? 0 : 4;
+        }
+        // The desktop, as a window goes full screen on battery and when none is
+        // any more: a game or a film keeps the whole graphics chip in Power saver
+        if (a.size() == 3 && a[1] == "full-screen" && (a[2] == "on" || a[2] == "off")) {
+            if (a[2] == "on" && supply().onBattery) {
+                mkdir((g_root + "/run/zirah").c_str(), 0755);
+                // Who said so (pkexec's own word, digits only), for anyone reading it
+                std::string uid = std::getenv("PKEXEC_UID") ? std::getenv("PKEXEC_UID") : "";
+                if (uid.empty() || uid.size() > 10 || !std::all_of(uid.begin(), uid.end(), [](char c) { return c >= '0' && c <= '9'; })) uid = "?";
+                if (!writeFile(g_root + kFullScreen, "uid=" + uid + "\n", 0644)) return 4;
+            } else {
+                unlink((g_root + kFullScreen).c_str());
+            }
+            refresh();
+            return 0;
         }
         if (a.size() == 3 && a[1] == "deep" && (a[2] == "on" || a[2] == "off")) {
             s["deep"] = a[2];
