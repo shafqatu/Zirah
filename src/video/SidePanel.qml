@@ -12,19 +12,27 @@ Item {
     property string note: ""
     default property alias content: column.data
     signal closeClicked()
+    // The title and the note beside it share the row up to the close button:
+    // the title keeps its words unless the note would get less than a third
+    readonly property real headRoom: width - 60
+    readonly property real noteNeed: note !== "" ? noteText.implicitWidth + 8 : 0
 
     Text {
         id: heading
         x: 16; y: 14
-        width: parent.width - 60
+        width: Math.min(implicitWidth, sp.headRoom - Math.min(sp.noteNeed, sp.headRoom / 3))
         elide: Text.ElideRight
         text: sp.title
         color: Tokens.sideText
         font.family: Theme.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.Bold
     }
     Text {
+        id: noteText
         anchors.right: closeButton.left; anchors.rightMargin: 4
         anchors.verticalCenter: heading.verticalCenter
+        width: Math.min(implicitWidth, sp.headRoom - heading.width - 8)
+        elide: Text.ElideRight
+        horizontalAlignment: Text.AlignRight
         visible: sp.note !== ""
         text: sp.note
         color: Tokens.sideMuted

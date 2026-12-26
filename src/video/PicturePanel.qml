@@ -14,36 +14,33 @@ SidePanel {
     readonly property var vid: player.video
     property string barsNote: ""
 
-    Item {
-        width: parent.width; height: 28
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Turn"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
-        ChoiceRow {
-            x: 64; width: parent.width - 64
-            options: [{ label: "0°", value: 0 }, { label: "90°", value: 90 }, { label: "180°", value: 180 }, { label: "270°", value: 270 }]
-            current: panel.pic.rotate
-            onPicked: (v) => panel.player.setPicture("rotate", v)
-        }
+    // Turn, Flip and Shape: their words in one column, or all three above their choices
+    readonly property real labelColumn: Math.max(64, turnLine.labelNeed, flipLine.labelNeed, shapeLine.labelNeed)
+    readonly property bool stackLines: [turnLine, flipLine, shapeLine].some((l) => l.choicesNeed > l.width - labelColumn)
+    ChoiceLine {
+        id: turnLine
+        label: qsTr("Turn")
+        labelWidth: panel.labelColumn; stacked: panel.stackLines
+        options: [{ label: "0°", value: 0 }, { label: "90°", value: 90 }, { label: "180°", value: 180 }, { label: "270°", value: 270 }]
+        current: panel.pic.rotate
+        onPicked: (v) => panel.player.setPicture("rotate", v)
     }
-    Item {
-        width: parent.width; height: 28
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Flip"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
-        ChoiceRow {
-            x: 64; width: parent.width - 64
-            multi: true
-            options: [{ label: qsTr("Left-right"), value: "flipH" }, { label: qsTr("Upside down"), value: "flipV" }]
-            current: [panel.pic.flipH ? "flipH" : "", panel.pic.flipV ? "flipV" : ""]
-            onPicked: (v) => panel.player.setPicture(v, !panel.pic[v])
-        }
+    ChoiceLine {
+        id: flipLine
+        label: qsTr("Flip")
+        labelWidth: panel.labelColumn; stacked: panel.stackLines
+        multi: true
+        options: [{ label: qsTr("Left-right"), value: "flipH" }, { label: qsTr("Upside down"), value: "flipV" }]
+        current: [panel.pic.flipH ? "flipH" : "", panel.pic.flipV ? "flipV" : ""]
+        onPicked: (v) => panel.player.setPicture(v, !panel.pic[v])
     }
-    Item {
-        width: parent.width; height: 28
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Shape"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
-        ChoiceRow {
-            x: 64; width: parent.width - 64
-            options: [{ label: qsTr("Auto"), value: "auto" }, { label: "16:9", value: "16:9" }, { label: "4:3", value: "4:3" }, { label: "21:9", value: "2.35:1" }, { label: qsTr("Fill", "a video: covers the whole window, its edges cut off"), value: "fill" }]
-            current: panel.pic.aspect
-            onPicked: (v) => panel.player.setPicture("aspect", v)
-        }
+    ChoiceLine {
+        id: shapeLine
+        label: qsTr("Shape")
+        labelWidth: panel.labelColumn; stacked: panel.stackLines
+        options: [{ label: qsTr("Auto"), value: "auto" }, { label: "16:9", value: "16:9" }, { label: "4:3", value: "4:3" }, { label: "21:9", value: "2.35:1" }, { label: qsTr("Fill", "a video: covers the whole window, its edges cut off"), value: "fill" }]
+        current: panel.pic.aspect
+        onPicked: (v) => panel.player.setPicture("aspect", v)
     }
     PanelSwitch {
         label: qsTr("Crop black bars")
