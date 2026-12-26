@@ -120,6 +120,7 @@ class Store : public QObject
     void fetchRatings();
     void runHelper(const QString &id, const QString &kind, bool admin, const QStringList &args);
     void fakeJob(const QString &id, const QString &kind);
+    void stopHelpers();   // when the Store quits
     QVariantMap card(const App &a) const;
     const App *find(const QString &id) const;
     const InstalledInfo *installedInfo(const QString &id) const;

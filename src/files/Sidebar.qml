@@ -22,6 +22,12 @@ Item {
 
     component SectionLabel: Text {
         leftPadding: 10; topPadding: 14; bottomPadding: 5
+        // No taller than a line of Latin letters: Nastaliq's tall lines (Urdu)
+        // made each heading higher, and at the window's first size Computer
+        // ended up half under the disk card (27 Dec 2026). The letters keep
+        // their size; only the empty room above them goes.
+        height: Math.min(implicitHeight, Math.round(Theme.fs(11.5) * 1.25) + topPadding + bottomPadding)
+        verticalAlignment: Text.AlignBottom
         color: side.t.sideMuted
         font.family: side.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
         font.letterSpacing: 0.2
@@ -32,13 +38,15 @@ Item {
         id: target
         readonly property bool empty: FileOps.pins.length === 0
         width: parent ? parent.width : 0
-        height: empty ? 46 : 28
+        // (its words on two lines in Urdu touched the border: it grows to fit them)
+        height: empty ? Math.max(46, pinWords.implicitHeight + 10) : 28
         radius: side.square ? 0 : 8
         color: pinDrop.ok ? (side.mono ? side.t.sideHover : Qt.rgba(Qt.color(side.t.accent).r, Qt.color(side.t.accent).g, Qt.color(side.t.accent).b, 0.14)) : "transparent"
         border.width: 1
         border.color: pinDrop.ok ? side.ring : (side.mono ? side.t.sideText : Qt.rgba(Qt.color(side.t.sideMuted).r, Qt.color(side.t.sideMuted).g, Qt.color(side.t.sideMuted).b, 0.35))
         opacity: pinDrop.ok || empty ? 1 : 0.75
         Text {
+            id: pinWords
             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter

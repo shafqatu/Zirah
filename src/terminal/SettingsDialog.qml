@@ -870,7 +870,10 @@ Item {
                 width: parent.width - x - showIt.width - 30
                 anchors.verticalCenter: parent.verticalCenter
                 wrapMode: Text.Wrap
-                maximumLineCount: 2
+                // (two lines cut French off at "un autre ord…", 27 Dec 2026: the
+                // footer grows instead; four only so a very narrow window can't
+                // take the pages' room)
+                maximumLineCount: 4
                 elide: Text.ElideRight
                 text: qsTr("Your settings are in one plain file, %1, so you can copy them to another computer.").arg(dialog.ltr(dialog.file))
                 color: dialog.t.muted
