@@ -2,11 +2,16 @@
 name = "zirah-meeting"
 main = "worker.js"
 compatibility_date = "2026-12-01"
-workers_dev = true
+# Its one address, wss://meet.zirah.org/v1: zirah.org is in the same Cloudflare account, which
+# makes the name and its certificate. No second door on workers.dev, nor for each version
+routes = [{ pattern = "meet.zirah.org", custom_domain = true }]
+workers_dev = false
+preview_urls = false
 
 [vars]
-# The pages that may ask, with spaces between them
-PAGES = "https://shafqatu.github.io"
+# The pages that may ask, with spaces between them: the help page is https://zirah.org/help.html
+# (shafqatu.github.io/Zirah and www.zirah.org only forward to it)
+PAGES = "https://zirah.org"
 # Words here close it: every visitor is told that it isn't available
 CLOSED = ""
 
