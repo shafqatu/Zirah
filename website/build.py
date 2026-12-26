@@ -24,9 +24,9 @@ it already lives in the repository, so nothing is kept twice:
     otherwise as they are);
   - the release key fingerprints from keys/release/FINGERPRINTS;
   - with --help-page only: help.html and help/, the page for a friend
-    without Zirah ("Get help from a friend", src/friend/CONTRACT.md). It's
-    finished but isn't public yet: no other page links to it, and the
-    published site is built without it;
+    without Zirah ("Get help from a friend", src/friend/CONTRACT.md). No
+    other page links to it; the published site has it (website.yml) since
+    Zirah computers meet at Zirah's own meeting point, as the page does;
   - the newest published Zirah release, read from GitHub's API: its
     images (zirah_VERSION_ARCH.json, .raw.zst or its parts) and the signed
     checksums; and USB Maker's builds and Zirah for Mac's zip from their
@@ -394,7 +394,7 @@ def main():
     ap.add_argument("--base-url", default="https://zirah.org/", help="where the site is served (default https://zirah.org/)")
     # Off, so that nothing publishes the help page by chance: the meeting point has to
     # have a wss:// address first, and the user has to say so
-    ap.add_argument("--help-page", action="store_true", help="the page for a friend without Zirah too (not public yet)")
+    ap.add_argument("--help-page", action="store_true", help="the page for a friend without Zirah too (website.yml publishes it)")
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--offline", action="store_true", help="no release (nothing is fetched)")
     g.add_argument("--releases", help="GitHub's list of releases, as JSON, instead of asking the API")

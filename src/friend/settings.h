@@ -7,15 +7,16 @@
 
 namespace friendhelp
 {
-// Magic Wormhole's public mailbox server, as Debian's magic-wormhole 0.18.0 has
-// it (there is no wss address; what passes through is sealed by itself)
-inline const QString kMeeting = QStringLiteral("ws://relay.magic-wormhole.io:4000/v1");
+// Zirah's own meeting point (meeting/), on Cloudflare's Workers. Zirah 0.9.9 and older use
+// Magic Wormhole's public mailbox server, ws://relay.magic-wormhole.io:4000/v1: a computer with
+// one and a computer with the other find each other on the same network only
+inline const QString kMeeting = QStringLiteral("wss://meet.zirah.org/v1");
 // Tells a computer its own internet address (STUN)
 inline const QString kFinder = QStringLiteral("stun.cloudflare.com:3478");
-// The page with which somebody without Zirah helps in a browser (website/help.html). Empty as
-// long as it isn't published with a meeting point it can reach: then nothing speaks of it. It has
-// to use the same meeting point as kMeeting
-inline const QString kPage = QString();
+// The page with which somebody without Zirah helps in a browser (website/help.html, published
+// with --help-page). Empty as long as it isn't published with a meeting point it can reach: then
+// nothing speaks of it. It has to use the same meeting point as kMeeting (website/help/where.js)
+inline const QString kPage = QStringLiteral("https://zirah.org/help.html");
 // The door for the same network, TCP and UDP (src/securityd knows it too)
 constexpr int kPort = 53319;
 

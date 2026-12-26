@@ -74,13 +74,14 @@ person, once, like the read-out one. "Help a friend" takes a pasted link too.
 
 ## The meeting point
 
-Magic Wormhole's mailbox server. Address: `friend.json`, "meeting"; default
-`ws://relay.magic-wormhole.io:4000/v1` (from Debian's `magic-wormhole`
-0.18.0; it has no `wss` address). Application id:
-`shafqatu.github.io/Zirah/help-v1`.
+A mailbox server as Magic Wormhole has it. Address: `friend.json`, "meeting";
+default `wss://meet.zirah.org/v1`, Zirah's own (`meeting/`, on Cloudflare's
+Workers). Zirah 0.9.9 and older have Magic Wormhole's public one,
+`ws://relay.magic-wormhole.io:4000/v1` (from Debian's `magic-wormhole` 0.18.0;
+it has no `wss` address). Application id: `shafqatu.github.io/Zirah/help-v1`.
 
-Good manners (promised to the people who run it, each with a test in
-`go/mailbox` or `go/visit`):
+Good manners (promised to the people who run the public one, and kept with
+every one, each with a test in `go/mailbox` or `go/visit`):
 
 1. Our own application id.
 2. One mailbox per call for help, opened when a code is made, and only with
@@ -100,7 +101,7 @@ Good manners (promised to the people who run it, each with a test in
 It can know: the two internet addresses, when, and the number. Not the
 pictures, the names, or anything on the screen.
 
-**One of our own** (`meeting/`) speaks the same protocol, and more:
+**Our own** (`meeting/`) speaks the same protocol, and more:
 
 - It has a certificate (`wss://`), without which a page with a lock can't reach it.
 - It says "nobody" at once when nobody has that number; the public one says nothing,
@@ -109,7 +110,11 @@ pictures, the names, or anything on the screen.
   begins with `wss://` is asked with `?n=NUMBER`. `ws://` ones are asked as before.
 
 Both sides have to use the same one, so `kMeeting`, the page's `MEETING` and `kPage`
-change together, and only in a release.
+change together, and only in a release. A computer with ours and one with the public
+one (0.9.9 and older) find each other on the same network only. Between two homes the
+friend hears "nobody": at once from ours, after 35 seconds from the public one (where
+a stranger's code with the same number may be used up instead), unless one of the two
+sets the other's address by hand.
 
 On a `wss://` line each side makes a sign of life every 40 seconds, and takes a line
 that doesn't answer in 15 for dead: a home's router forgets a quiet one.

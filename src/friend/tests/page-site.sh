@@ -15,7 +15,7 @@ python3 "$here/../../../website/build.py" --offline --help-page --out "$out"
 public=$(sed -n 's/^export const MEETING = "\(.*\)";$/\1/p' "$out/help/where.js")
 perl -pi -e "s{^export const MEETING = .*}{export const MEETING = \"$meeting\";}; s{^export const FINDER = .*}{export const FINDER = \"\";}" "$out/help/where.js"
 perl -pi -e "s{\Q$public\E}{$meeting}g" "$out/help.html"
-if grep -rn "magic-wormhole.io:\|cloudflare" "$out/help.html" "$out/help/where.js"; then
+if grep -rn -F -e "magic-wormhole.io:" -e cloudflare -e "$public" "$out/help.html" "$out/help/where.js"; then
     echo "page-site.sh: the copy still names a public server" >&2
     exit 1
 fi
