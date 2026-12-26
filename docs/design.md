@@ -182,7 +182,7 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
   `/run/zirah-repart/` with Format= and, the first time, SizeMinBytes and PaddingMinBytes (so systemd-repart picks
   the piece the installer left and leaves the chosen space empty after it); every later start keeps SizeMaxBytes,
   so Your files never grows into that space by itself. Disks grows it when asked (`grow-files`: resize2fs for ext4,
-  systemd-growfs for btrfs and XFS) and shows its kind ("Encrypted · btrfs").
+  `zirah-growfs` for btrfs and XFS, since 0.9.10; systemd-growfs before) and shows its kind ("Encrypted · btrfs").
 - **Growing at start-up** (0.9.10): `systemd-growfs-root.service` runs `zirah-growfs /` in place of systemd-growfs
   (`src/admin/growfs.cpp`, a drop-in). It grows the file system of Your files to its device, with the kernel's own
   calls for ext4, btrfs and XFS, only when the file system is smaller (after Disks grew the part but its file-system

@@ -40,7 +40,7 @@
 //       after it, while Zirah runs: the spare partition table goes to the
 //       disk's end, then the partition, its encryption (with the management
 //       key) and its file system (ext4 with resize2fs; btrfs and XFS, which
-//       Install Zirah's "Choose my own" can make, with systemd-growfs), in
+//       Install Zirah's "Choose my own" can make, with zirah-growfs), in
 //       that order. Zirah's start-up would grow it too (systemd-repart),
 //       unless Install Zirah gave it a size of its own; this does it now.
 //   restart-to-stick DISK
@@ -1734,8 +1734,11 @@ int growFiles()
     progress("fs", 65, "Growing its file system");
     const std::string kind = rootFs();
     if (kind == "btrfs" || kind == "xfs") {
-        const char *growfs = "/usr/lib/systemd/systemd-growfs";
-        if (access(growfs, X_OK) != 0) fail("systemd-growfs isn’t on this system. Restart: it grows the rest at start-up.");
+        // The file-system step alone (growfs.cpp): systemd-growfs would first resize the encryption
+        // again, which luksGrow just did, and libcryptsetup refuses it there ("crypt_resize() of
+        // /dev/vda9 failed: Operation not permitted" in the journal)
+        const char *growfs = "/usr/libexec/zirah/zirah-growfs";
+        if (access(growfs, X_OK) != 0) fail("zirah-growfs isn’t on this system. Restart: it grows the rest at start-up.");
         r = run({growfs, "/"});
     } else {
         r = run({need("resize2fs", "e2fsprogs"), dev});
