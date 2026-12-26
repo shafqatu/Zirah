@@ -155,6 +155,7 @@ Rectangle {
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("More for %1").arg(card.a.email || card.a.label || "")
                     MouseArea { id: moreMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.menuClicked(moreButton) }
+                    HoverTip { target: moreButton; hovered: moreMouse.containsMouse; text: qsTr("More") }
                 }
                 Text {
                     visible: card.adding

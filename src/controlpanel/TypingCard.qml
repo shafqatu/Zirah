@@ -151,7 +151,9 @@ PageHero {
                     visible: TypingSettings.methods.length > 1
                     text: "⋯"; color: card.c.muted; font.pixelSize: 18
                     MouseArea {
+                        id: wayMore
                         anchors.fill: parent; anchors.margins: -8
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("More for %1").arg(way.modelData.name)
@@ -166,6 +168,7 @@ PageHero {
                             card.host.menu.openAt(p.x, p.y, items)
                         }
                     }
+                    HoverTip { target: wayMore; hovered: wayMore.containsMouse; text: qsTr("More") }
                 }
             }
         }

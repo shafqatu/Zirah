@@ -2231,6 +2231,7 @@ Column {
             }
             // Put this card away (it stays in the history)
             Rectangle {
+                id: wentBackClose
                 anchors.right: parent.right; anchors.rightMargin: -8
                 y: -8
                 width: 22; height: 22
@@ -2241,6 +2242,7 @@ Column {
                 Accessible.onPressAction: UpdatesInfo.dismissWentBack(page.wentBack)
                 PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.2; color: backHero.muted; path: "M6 6l12 12 M18 6L6 18" }
                 MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: UpdatesInfo.dismissWentBack(page.wentBack) }
+                HoverTip { target: wentBackClose; hovered: closeMouse.containsMouse; text: qsTr("Dismiss") }
             }
         }
     }

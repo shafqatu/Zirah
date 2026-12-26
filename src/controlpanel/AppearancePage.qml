@@ -27,6 +27,9 @@ Column {
         return v.startsWith("/") ? "file://" + v : "file:///usr/share/zirah/wallpapers/" + v + ".webp"
     }
     readonly property var themeInfo: Theme.themeList.find((x) => x.name === Appearance.theme) || ({ name: Appearance.theme, desc: "" })
+    // The accents' names (Theme.accents), for their tips and the screen reader
+    readonly property var accentNames: ({ "#2563EB": qsTr("Blue"), "#7C3AED": qsTr("Purple"), "#DB2777": qsTr("Pink"), "#DC2626": qsTr("Red"),
+                                          "#EA580C": qsTr("Orange"), "#16A34A": qsTr("Green"), "#0D9488": qsTr("Teal"), "#475569": qsTr("Grey", "colour") })
     // "appearance/topbar" (the top bar's » menu) opens the page at the Top bar card,
     // "appearance/windows" at See-through windows
     onHostChanged: if (host && (host.subPage === "topbar" || host.subPage === "windows")) scrollLater.start()
@@ -360,14 +363,17 @@ Column {
                                 }
                                 Text { anchors.centerIn: parent; visible: swatch.on; text: "✓"; color: page.c.mono ? page.c.text : "#FFFFFF"; font.pixelSize: 12; font.bold: true }
                                 Accessible.role: Accessible.RadioButton
-                                Accessible.name: modelData
+                                Accessible.name: page.accentNames[modelData.toUpperCase()] || modelData
                                 Accessible.checked: on
                                 MouseArea {
+                                    id: swatchMouse
                                     anchors.fill: parent
                                     enabled: Appearance.theme === "Frosted"
+                                    hoverEnabled: true
                                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                     onClicked: ControlPanel.setAccent(swatch.modelData === "#2563EB" ? "" : swatch.modelData)
                                 }
+                                HoverTip { target: swatch; hovered: swatchMouse.containsMouse; text: page.accentNames[swatch.modelData.toUpperCase()] || swatch.modelData }
                             }
                         }
                     }

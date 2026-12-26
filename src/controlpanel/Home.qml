@@ -272,6 +272,8 @@ Item {
                                         hoverEnabled: true
                                         onClicked: home.opened(cell.modelData.id)
                                     }
+                                    // The tools with a window of their own say so (the small arrow's meaning)
+                                    HoverTip { target: cell; hovered: mouse.containsMouse && !!cell.modelData.app; text: qsTr("Opens in its own window") }
                                 }
                             }
                         }

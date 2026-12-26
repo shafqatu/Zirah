@@ -23,6 +23,7 @@ NetSheet {
     property string error: ""
     signal done(string words)
     readonly property var swatches: ["#2563EB", "#7C3AED", "#16A34A", "#DB2777", "#0891B2", "#D97706", "#DC2626", "#0F766E"]
+    readonly property var swatchNames: [qsTr("Blue"), qsTr("Purple"), qsTr("Green"), qsTr("Pink"), qsTr("Cyan"), qsTr("Orange"), qsTr("Red"), qsTr("Teal")]
     readonly property var hueInfo: ({ webcal: ["#E11D48", P.icon.calendar], local: ["#0F766E", P.icon.computer],
                                       holidays: ["#D97706", P.icon.star], password: ["#6366F1", P.icon.key] })[mode] || ["#64748B", P.icon.key]
     component Label: Text { color: sheet.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; topPadding: 2 }
@@ -131,15 +132,19 @@ NetSheet {
             Repeater {
                 model: sheet.swatches
                 delegate: Rectangle {
+                    id: swatch
                     required property var modelData
+                    required property int index
                     width: 24; height: 24
                     radius: sheet.c.square ? 0 : 12
                     color: sheet.c.mono ? sheet.c.bg : modelData
                     border.width: sheet.color === modelData ? 3 : (sheet.c.mono ? 1 : 0)
                     border.color: sheet.color === modelData ? sheet.c.text : sheet.c.text
                     Accessible.role: Accessible.RadioButton
-                    Accessible.name: modelData
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sheet.color = modelData }
+                    Accessible.name: sheet.swatchNames[index] || modelData
+                    Accessible.checked: sheet.color === modelData
+                    MouseArea { id: swatchMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.color = swatch.modelData }
+                    HoverTip { target: swatch; hovered: swatchMouse.containsMouse; text: sheet.swatchNames[swatch.index] || swatch.modelData }
                 }
             }
         }

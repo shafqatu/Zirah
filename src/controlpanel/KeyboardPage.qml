@@ -141,6 +141,7 @@ Column {
         id: choice
         property bool on
         property string name
+        property string tip: ""      // when it shows only a picture (the pointers): what it is
         signal picked()
         radius: page.c.itemRadius
         color: on ? (page.c.mono ? page.c.bg : Paint.alpha(page.c.accent, page.t.dark ? 0.16 : 0.07))
@@ -151,6 +152,7 @@ Column {
         Keys.onReturnPressed: picked()
         Keys.onSpacePressed: picked()
         MouseArea { id: choiceMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: choice.picked() }
+        HoverTip { target: choice; hovered: choiceMouse.containsMouse; text: choice.tip }
         Accessible.role: Accessible.RadioButton
         Accessible.name: name
         Accessible.checked: on
@@ -330,7 +332,8 @@ Column {
                                        text: "×"; color: page.c.muted
                                        font.pixelSize: Theme.fs(15)
                                        Accessible.role: Accessible.Button; Accessible.name: qsTr("Remove %1").arg(chip.modelData.name)
-                                       MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Input.removeLayout(chip.modelData.code) } }
+                                       MouseArea { id: layoutRemove; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Input.removeLayout(chip.modelData.code) }
+                                       HoverTip { target: layoutRemove; hovered: layoutRemove.containsMouse; text: qsTr("Remove") } }
                             }
                         }
                         LinkText {
@@ -546,6 +549,7 @@ Column {
                                 width: 46; height: 46
                                 on: Input.cursorSize === modelData.value
                                 name: modelData.label
+                                tip: qsTr("%1 pointer").arg(modelData.label)
                                 onPicked: Input.set("cursorSize", modelData.value)
                                 Shape {
                                     id: arrow

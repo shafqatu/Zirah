@@ -867,6 +867,7 @@ Column {
                                         onClicked: SearchCenter.takeBack(modelData)
                                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Search %1 again").arg(modelData)
                                     }
+                                    HoverTip { target: removeX; hovered: xMouse.containsMouse; text: qsTr("Remove") }
                                 }
                             }
                         }

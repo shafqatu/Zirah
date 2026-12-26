@@ -231,6 +231,7 @@ Column {
                                     color: offMouse.containsMouse ? view.c.text : view.c.muted
                                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Write %1 down again").arg(chip.modelData.name)
                                     MouseArea { id: offMouse; anchors.fill: parent; anchors.margins: -7; hoverEnabled: true; enabled: !Diary.busy; cursorShape: Qt.PointingHandCursor; onClicked: view.change({ leftOut: view.leftOut.map((a) => a.key).filter((k) => k !== chip.modelData.key) }) }
+                                    HoverTip { target: offMouse; hovered: offMouse.containsMouse; text: qsTr("Remove") }
                                 }
                             }
                         }

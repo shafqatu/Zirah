@@ -149,6 +149,7 @@ Column {
                     }
                     // For spelling only: the wave, as under a word
                     Rectangle {
+                        id: waveBadge
                         visible: !!lang.modelData.spelling
                         anchors.right: parent.right; anchors.rightMargin: 34; anchors.verticalCenter: parent.verticalCenter
                         width: 24; height: 20
@@ -158,6 +159,8 @@ Column {
                         PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.2; path: "M1 14 q2.5 -4 5 0 t5 0 t5 0 t5 0"; color: page.c.bad }
                         Accessible.role: Accessible.Graphic
                         Accessible.name: qsTr("Spelling only")
+                        HoverHandler { id: waveHover }
+                        HoverTip { target: waveBadge; hovered: waveHover.hovered; text: qsTr("Spelling only") }
                     }
                     // Order and removal: a small menu
                     Text {
@@ -165,7 +168,9 @@ Column {
                         visible: page.langs.length > 1
                         text: "⋯"; color: page.c.muted; font.pixelSize: 18
                         MouseArea {
+                            id: langMore
                             anchors.fill: parent; anchors.margins: -8
+                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             Accessible.role: Accessible.Button
                             Accessible.name: qsTr("More for %1").arg(lang.modelData.name)
@@ -180,6 +185,7 @@ Column {
                                 page.host.menu.openAt(p.x, p.y, items)
                             }
                         }
+                        HoverTip { target: langMore; hovered: langMore.containsMouse; text: qsTr("More") }
                     }
                 }
             }

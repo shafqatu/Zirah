@@ -203,8 +203,10 @@ Column {
                             color: hot ? view.tone.warn.soft : view.c.mono ? "transparent" : any ? (cellMouse.containsMouse ? Paint.alpha(view.c.accent, 0.16) : view.tone.none.soft) : "transparent"
                             border.width: hot ? (view.c.mono ? 2 : 1.5) : view.c.mono && any ? 1 : 0
                             border.color: hot ? view.tone.warn.line : view.c.text
+                            // Its day and what happened: the screen reader's words and the tip
+                            readonly property string words: Say.date(Look.dateOf(modelData.day), "ddd d") + ": " + (signs.length > 0 ? signs.map(view.signWords).join(", ") : any ? qsTr("opened") : qsTr("not used"))
                             Accessible.role: Accessible.Button
-                            Accessible.name: Say.date(Look.dateOf(modelData.day), "ddd d") + ": " + (signs.length > 0 ? signs.map(view.signWords).join(", ") : any ? qsTr("opened") : qsTr("not used"))
+                            Accessible.name: words
                             Grid {
                                 anchors.centerIn: parent
                                 columns: cell.signs.length <= 2 ? 2 : cell.signs.length === 3 && cell.width >= 50 ? 3 : 2
@@ -218,6 +220,7 @@ Column {
                             // Open that day, and nothing more
                             Rectangle { visible: cell.any && cell.signs.length === 0; anchors.centerIn: parent; width: 5; height: 5; radius: view.c.square ? 0 : 2.5; color: view.c.muted }
                             MouseArea { id: cellMouse; anchors.fill: parent; enabled: cell.any; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: view.owner.open(row.modelData.key, cell.modelData.day === view.week.today ? "" : cell.modelData.day) }
+                            HoverTip { target: cell; hovered: cellMouse.containsMouse; text: cell.words }
                         }
                     }
                 }

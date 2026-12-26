@@ -256,6 +256,7 @@ Column {
             }
         }
         MouseArea { id: moreMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: more.clicked() }
+        HoverTip { target: more; hovered: moreMouse.containsMouse; text: qsTr("More") }
     }
 
     // ================= One printer =================
@@ -684,6 +685,7 @@ Column {
                         PathIcon { anchors.centerIn: parent; size: 11; lineWidth: 3; color: page.c.mono ? page.c.text : page.c.bad; path: "M6 6l12 12 M18 6L6 18" }
                         MouseArea { id: cancelMouse; anchors.fill: parent; hoverEnabled: true; enabled: Printing.working === ""; cursorShape: Qt.PointingHandCursor
                                     onClicked: Printing.cancelJob(job.modelData.id, job.modelData.printer) }
+                        HoverTip { target: cancelButton; hovered: cancelMouse.containsMouse; text: qsTr("Cancel printing %1").arg(job.modelData.title) }
                     }
                 }
             }

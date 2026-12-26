@@ -104,6 +104,9 @@ Item {
             }
             Accessible.role: hands.pickable ? Accessible.Button : Accessible.Graphic
             Accessible.name: Fingers.fingerLabel(modelData.id) + (mark.st === "have" ? qsTr(", set up") : "")
+            // Which finger (and whether it's set up), also when there's nothing to pick
+            HoverHandler { id: markHover }
+            HoverTip { target: mark; hovered: markHover.hovered; text: Fingers.fingerLabel(mark.modelData.id) + (mark.st === "have" ? qsTr(", set up") : "") }
         }
     }
 }
