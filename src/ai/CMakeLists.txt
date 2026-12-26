@@ -8,6 +8,7 @@ find_package(Qt6 REQUIRED COMPONENTS Network)
 find_program(PATCH_EXE patch REQUIRED)   # used by llama.cpp/apply-debian.sh
 
 # ---- the engine: Debian's llama.cpp 1.1.0, against Debian's ggml 1.1.1 (trixie-backports)
+set(LLAMA_VERSION 1.1.0)
 set(LLAMA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp)
 set(LLAMA_LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR}/llama)
 # Its own compile runs beside the rest: one job per 2 GB of free memory, as
@@ -18,11 +19,11 @@ if(LLAMA_JOBS LESS 1)
     set(LLAMA_JOBS 1)
 endif()
 ExternalProject_Add(llama-cpp
-    URL ${LLAMA_DIR}/llama.cpp_1.1.0+dfsg.orig.tar.xz
+    URL ${LLAMA_DIR}/llama.cpp_${LLAMA_VERSION}+dfsg.orig.tar.xz
     URL_HASH SHA256=87cb77fd756841d039532370ff466dba10261c6968fccc00f2a8f037ee42c90e
     DOWNLOAD_EXTRACT_TIMESTAMP OFF
     # Debian's packaging and its patches, in its order
-    PATCH_COMMAND ${CMAKE_COMMAND} -E env CMAKE=${CMAKE_COMMAND} sh ${LLAMA_DIR}/apply-debian.sh ${LLAMA_DIR}/llama.cpp_1.1.0+dfsg-2.debian.tar.xz
+    PATCH_COMMAND ${CMAKE_COMMAND} -E env CMAKE=${CMAKE_COMMAND} sh ${LLAMA_DIR}/apply-debian.sh ${LLAMA_DIR}/llama.cpp_${LLAMA_VERSION}+dfsg-2.debian.tar.xz
     CMAKE_ARGS
         -DCMAKE_BUILD_TYPE=Release
         -DCMAKE_INSTALL_PREFIX=/usr
@@ -55,8 +56,17 @@ ExternalProject_Add(llama-cpp
     BUILD_BYPRODUCTS <BINARY_DIR>/bin/llama-server)
 ExternalProject_Get_Property(llama-cpp BINARY_DIR)
 install(PROGRAMS ${BINARY_DIR}/bin/llama-server DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/zirah)
+# This version's libraries and their SONAME links, by name (as whisper.cpp's in
+# src/captions: the kept build folder still holds an older version's after a
+# version move, and "lib*.so*" shipped libllama.so.1.0.0 and the others beside
+# 1.1.0); llama-server needs the server part, which has no version
+string(REGEX MATCH "^[0-9]+" LLAMA_SOVERSION ${LLAMA_VERSION})
+set(_llama_libs PATTERN "libllama-server-impl.so")
+foreach(_lib llama llama-common mtmd)
+    list(APPEND _llama_libs PATTERN "lib${_lib}.so.${LLAMA_SOVERSION}" PATTERN "lib${_lib}.so.${LLAMA_VERSION}")
+endforeach()
 install(DIRECTORY ${BINARY_DIR}/bin/ DESTINATION ${CMAKE_INSTALL_LIBDIR}/llama USE_SOURCE_PERMISSIONS
-        FILES_MATCHING PATTERN "lib*.so*")
+        FILES_MATCHING ${_llama_libs})
 # Without their debugging information (the libraries are ~250 MB with it)
 install(CODE "
     file(GLOB _llama \"\$ENV{DESTDIR}${LLAMA_LIBDIR}/lib*.so*\")
