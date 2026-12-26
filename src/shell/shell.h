@@ -370,6 +370,7 @@ private:
     void applyPrefs(const QStringList &keys);
     void applyPrefsToCompositor();
     void applyRegion();
+    QList<QPair<QByteArray, QString>> regionEnv() const;
     void writeSessionEnv();
     int pointerSize() const;
     void runDetached(const QStringList &argv);

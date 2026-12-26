@@ -31,6 +31,21 @@ private slots:
         QVERIFY(twentyFour(QStringLiteral("24"), QLocale(locale)));
         QVERIFY(!twentyFour(QStringLiteral("12"), QLocale(locale)));
     }
+    void sessionLanguage()
+    {
+        // Formats chosen in Control Panel come first
+        QVERIFY(twelveHourLanguage(timeLocale(QStringLiteral("en_US.UTF-8"))));
+        QVERIFY(!twelveHourLanguage(timeLocale(QStringLiteral("de_DE.UTF-8"))));
+        // Else the session's LANG: English put back after Urdu is C.UTF-8
+        // (sessionlocale.h), the 24-hour clock of a computer nobody changed,
+        // even in a program that started in Urdu (the combined check of 0.9.10 Beta)
+        qunsetenv("LC_ALL");
+        qunsetenv("LC_TIME");
+        qputenv("LANG", "C.UTF-8");
+        QVERIFY(!twelveHourLanguage(timeLocale(QString())));
+        qputenv("LANG", "ur_PK.UTF-8");
+        QVERIFY(twelveHourLanguage(timeLocale(QString())));
+    }
     void choice()
     {
         // 0.9.9's own
