@@ -1,36 +1,75 @@
 # Zirah report receiver
 
-This small web server takes in Zirah's bug and crash reports, at
-`https://reports.zirah.org`. A Zirah computer sends a report only after the
-person says yes, and it cleans the report before sending. The project owner
-reads the reports on a private page, after a password and a 6-digit code.
+This takes in Zirah's bug and crash reports, at `https://reports.zirah.org`. A
+Zirah computer sends a report only after the person says yes, and it cleans the
+report before sending. The project owner reads the reports on a private page.
 
-It is one file, `receiver.mjs`. It needs Node 20 or newer and nothing else:
-no packages and no build step.
+It runs two ways, from the same rules, and Zirah computers can't tell them apart:
+on any computer with Node 20 or newer, or on Cloudflare's Workers (free). No
+packages and no build step.
+
+| File | What it is |
+|---|---|
+| `rules.mjs` | The rules, with no server around them: what a report may hold, the limits, groups, states, numbers, delete keys, the 90-day rule, flood counting by hourly HMAC |
+| `pages.mjs` | The reading page's HTML, escaped throughout |
+| `receiver.mjs` | The coat for any computer with Node: one JSON file per report, sign-in with a password and a 6-digit code |
+| `worker.js`, `wrangler.toml` | The coat for Cloudflare's Workers: a Durable Object with SQLite, the reading page behind Cloudflare Access |
+| `access.mjs` | On Cloudflare: checks Access's signed token itself |
+| `try.mjs` | Tries a receiver the way a Zirah computer uses it |
+| `*.test.mjs`, `stand-ins.mjs` | The tests, and stand-ins for Cloudflare's parts |
 
 ## What is kept, and for how long
 
-- **Reports:** each report is one JSON file in `data/reports/`. It holds the
-  fields the computer sent, the time it arrived (to the minute), its group and
-  its state (sent, read, fixed). A report is deleted **90 days** after it
-  arrived. It goes sooner if the person deletes it from their computer, or if
-  the owner deletes it.
+- **Reports:** each report holds the fields the computer sent, the time it
+  arrived (to the minute), its group and its state (sent, read, fixed). A report
+  is deleted **90 days** after it arrived. It goes sooner if the person deletes
+  it from their computer, or if the owner deletes it. At most 10,000 are kept;
+  past that, new ones are refused with 503 until some go.
 - **Delete keys:** only a SHA-256 hash of each key is kept, never the key.
 - **IP addresses:** never written to disk or to the log. To stop floods, the
-  server keeps a count per address in memory, as an HMAC of the address with a
+  receiver keeps a count per address in memory, as an HMAC of the address with a
   random salt. Both the salt and the counts are thrown away every hour.
-- **Sign-ins:** sessions live in memory only and end after 12 hours, on sign-out,
-  or when the server restarts.
-- **Logs:** the server keeps no access log. It prints only when it starts, how
+- **Logs:** the receiver keeps no access log. It prints only when it starts, how
   many old reports it removed, and the kind of any internal error (no addresses,
   no report text).
 
 **The host's own logs:** your hosting service or proxy may log every request,
 with the visitor's IP address. Turn those access logs off. If you can't, find
 out how long they are kept. **The privacy page must say which it is**, for
-example: "The host keeps request logs with IP addresses for 7 days."
+example: "The host keeps request logs with IP addresses for 7 days." On
+Cloudflare, see "What the privacy page must say" below.
 
-## Set up
+## For Zirah computers (API)
+
+All JSON. No cookies, no CORS. Both coats answer exactly this.
+
+- `POST /v1/reports`: one report, at most 64 KB. Answers
+  `201 {"number":"R-7K3F2","key":"…"}`. Bad fields get 400, too big gets 413,
+  too many from one address in an hour gets 429, a full receiver 503.
+- `POST /v1/status` with `{"numbers":[…]}` (at most 50): answers each number's
+  state, or `gone`. More than 120 questions from one address in an hour get 429.
+- `DELETE /v1/reports/R-7K3F2` with `Authorization: Key <key>`: answers 204.
+  A wrong key and an unknown number get the same 404.
+
+Zirah treats 429 and 5xx as "busy" and tries again later; any other 4xx marks
+the report as refused for good.
+
+## Try it
+
+After putting a receiver up, from any computer with Node:
+
+```sh
+node src/problems/receiver/try.mjs https://reports.zirah.org
+```
+
+It sends a test report, asks its state, deletes it with its key and asks
+again. Then it opens the reading page without signing in, where Cloudflare
+Access must ask for a sign-in. Every line should start with `ok`. For a receiver
+on your own machine: `node try.mjs http://127.0.0.1:8080`.
+
+## On a computer of your own (receiver.mjs)
+
+### Set up
 
 ```sh
 cd src/problems/receiver
@@ -43,9 +82,9 @@ the secret for the 6-digit codes and prints an `otpauth://` link. Turn the link
 into a QR code for your authenticator app, or type the secret in by hand.
 Everything goes into `config.json` next to `receiver.mjs`, readable only by you.
 Never commit `config.json`, because it holds the code secret (`.gitignore` here
-leaves it and `data/` out).
+leaves it and `data/` out). Reports are files in `data/reports/`.
 
-## Settings
+### Settings
 
 `config.json` holds these. An environment variable, when set, wins over the
 file. This is handy on hosts where you can't keep files.
@@ -59,13 +98,11 @@ file. This is handy on hosts where you can't keep files.
 | `publicUrl`          | `REPORTS_PUBLIC_URL`    | `https://reports.zirah.org` |
 | `trustProxy`         | `REPORTS_TRUST_PROXY`   | `false`                     |
 
-## Run it
+### Run it
 
 ```sh
 node receiver.mjs
 ```
-
-### Behind HTTPS
 
 The server itself speaks plain HTTP. Put it behind something that does HTTPS:
 your host's built-in HTTPS, or a reverse proxy such as Caddy or nginx with a
@@ -86,12 +123,13 @@ certificate for `reports.zirah.org`.
 - The server answers `/` (the reading page) and `/v1/…` (for Zirah
   computers). Send both to it.
 
-## The private page
+### The private page
 
 Open `https://reports.zirah.org/`. Sign in with the password, then the 6-digit
 code. After 10 wrong tries in 15 minutes from one address, that address waits;
-after 50 from everywhere together, everyone waits.
-Each code works once.
+after 50 from everywhere together, everyone waits. Each code works once.
+Sessions live in memory only and end after 12 hours, on sign-out, or when the
+server restarts.
 
 The page lists groups of reports: the same app, signal and first three frames
 for crashes, or the same app and kind of problem. You can filter by app and
@@ -99,20 +137,209 @@ state. Open a group or one report to mark it read, mark it fixed in a version
 such as `0.9.7`, or delete it. Zirah computers ask for these states and show
 them to the person.
 
-## For Zirah computers (API)
+## On Cloudflare (worker.js)
 
-All JSON. No cookies, no CORS.
+The same receiver, with nothing to look after, on Cloudflare's free plan. What
+is different:
 
-- `POST /v1/reports`: one report, at most 64 KB. Answers
-  `201 {"number":"R-7K3F2","key":"…"}`. Bad fields get 400, too big gets 413,
-  too many from one address in an hour gets 429.
-- `POST /v1/status` with `{"numbers":[…]}` (at most 50): answers each number's
-  state, or `gone`. More than 120 questions from one address in an hour get 429.
-- `DELETE /v1/reports/R-7K3F2` with `Authorization: Key <key>`: answers 204.
-  A wrong key and an unknown number get the same 404.
+- **The reading page is at `https://reports.zirah.org/read/`, behind
+  Cloudflare Access.** The Worker has no password and no code of its own. On
+  every request under `/read`, it checks Access's token (`Cf-Access-Jwt-Assertion`)
+  itself: signed with RS256 by the team's key, for this application's AUD tag,
+  not expired, and for an email on its own `READERS` list. Without all of that it
+  shows nothing (403). It shows the page only at `reports.zirah.org` and only over
+  HTTPS. It has no `workers.dev` address and no preview addresses, because
+  Access stands in front of nothing else. `/v1/…` is not behind Access.
+- **Reports live in one Durable Object with SQLite** (`Reports`). Its alarm
+  deletes each one 90 days (and a minute) after it came. It also clears out
+  anything too old whenever the object starts. 10,000 reports of at most 64 KB
+  are at most about 640 MB, well under the free plan's storage.
+- **Floods** are counted in the object's memory exactly as in `receiver.mjs`
+  (20 reports and 120 questions per address an hour), by HMAC with a salt that
+  lives only in memory and is replaced every hour. There is also a door in front:
+  Cloudflare's rate limiter (`wrangler.toml`) lets one home send at most 10
+  reports and 30 questions or deletions a minute. It is told only
+  HMAC(salt of this hour, address), never the address. An IPv6 home counts as
+  its whole /64, so it can't step around the limit by changing addresses. One
+  difference: Cloudflare lets an idle object sleep after a minute or two without
+  requests, and its memory, the hourly counts with it, goes. The door, the
+  10,000 limit and the 90 days still hold.
+- **Nothing about the senders is logged:** `[observability] enabled = false`.
+
+### Why no 6-digit code on Cloudflare
+
+The Node coat needs its password and code because nothing stands in front of
+it. On Cloudflare, Access does the sign-in, and a code of the Worker's own would
+add little:
+
+- Access already asks for two steps if you set it up as below. The Cloudflare
+  account has its own second factor. Signing in to the reading page takes the
+  one-time PIN that Access sends to your mailbox, and the mailbox has its own
+  password and second factor. Or you sign in with GitHub, with GitHub's second
+  factor. A code behind that would only stop someone who already controls your
+  mailbox or GitHub account. That person would also have to pass the Worker's
+  own check of the token and be on `READERS`.
+- The code's secret would have to be a Worker secret in the same Cloudflare
+  account. Whoever takes over that account can read the reports anyway, by
+  deploying code that reads the object. A code doesn't stop them; the account's
+  second factor does.
+- It would need sessions and a record of used codes in the object. Memory is
+  lost each time the object sleeps, so you would type codes over and over.
+  Storage keeps a history (see the privacy points below).
+- A mistake in the Access policy, such as letting "everyone with an email" in,
+  is caught by the Worker's `READERS` list, which a code wouldn't add to.
+
+So: Access, plus the Worker's own check of Access's token, plus `READERS`.
+
+### Putting it up
+
+You do this once, in the dashboard and on the Mac. Nothing here needs a
+password or token in the repo.
+
+1. **A second factor on the Cloudflare account.** In the dashboard
+   (dash.cloudflare.com), go to your profile › Authentication › Two-Factor
+   Authentication. Add a security key or an authenticator app. Keep the backup
+   codes offline.
+2. **Zero Trust and its team name.** In the dashboard, open Zero Trust. Choose a
+   team name: it becomes `TEAM.cloudflareaccess.com` and shows on the sign-in
+   page, so nothing personal (for example `zirah`). Choose the **Free** plan.
+3. **How you sign in.** Zero Trust › Settings › Authentication › Login methods.
+   One-time PIN is there from the start: Access emails you a code. Keep it only
+   if your mailbox has its own second factor. For more, add GitHub as a login
+   method, with a second factor on your GitHub account, and require it in step 4.
+4. **An Access application for the reading page only.** Zero Trust › Access ›
+   Applications › Add an application › Self-hosted.
+   - Name: `Zirah reports`. Session duration: 12 hours.
+   - Domain: subdomain `reports`, domain `zirah.org`, path `read`. Only that:
+     never the whole of `reports.zirah.org`, because Zirah computers must reach
+     `/v1/` without a sign-in.
+   - Policy: name `Only the keeper`, action **Allow**, Include › **Emails** ›
+     type your own email address. Nothing else: not "Everyone", not "Emails
+     ending in". With GitHub from step 3, also add Require › Login Methods ›
+     GitHub.
+   - Save. The email lives only in the dashboard: never write it into the repo.
+5. **Copy the AUD tag.** Open the application again (Configure). Under
+   Overview / Basic information, copy the **Application Audience (AUD) Tag**.
+6. **Put the team name and the tag into `wrangler.toml`.** Set `ACCESS_TEAM` to
+   the team name alone (`zirah`, not the whole address), and `ACCESS_AUD` to the
+   tag. Neither is a secret: the team name is in the sign-in address, the tag in
+   every token Access hands out. They may be committed.
+   **`JURISDICTION = "eu"`** keeps the object, and so every report, in the EU.
+   Decide this now, before the first deploy, and never change it afterwards:
+   another value makes another, empty object, and the reports in the old one
+   would be left behind.
+7. **Free the name.** In zirah.org's DNS, delete any record named `reports`. The
+   Worker makes its own when it is deployed.
+8. **Let Zirah computers through.** In zirah.org › Security › Bots, turn **Bot
+   Fight Mode** off. It challenges programs that aren't browsers, a challenge
+   comes back as a 403, and Zirah would mark that report as refused for good.
+   On the free plan it can't be turned off for one address only. Keep the
+   security level below "I'm Under Attack" for the same reason.
+9. **Deploy**, on the Mac:
+
+   ```sh
+   cd src/problems/receiver
+   npx wrangler@4 login
+   npx wrangler@4 deploy
+   npx wrangler@4 secret put READERS
+   ```
+
+   `login` opens the browser to let wrangler at your account. `deploy` puts the
+   Worker up at `reports.zirah.org` and makes the object. `secret put READERS`
+   asks for the reader's email: type the same one as in step 4 (several,
+   separated by commas). Cloudflare keeps it encrypted; it is never in the
+   repo. Until it is set, the reading page lets nobody in.
+10. **Try it**: `node try.mjs` (in the same folder). It should print six `ok`
+    lines. If a reading-page line says Access doesn't ask for a sign-in, look at
+    step 4. If only the second one says so (`/read/group/…`), add a second
+    destination to the application with the path `read/*`. If sending says
+    Access is in front of `/v1/`, the application covers too much.
+11. **Read**: open `https://reports.zirah.org/read/`, sign in through Access,
+    and the reports are there. "Sign out" signs you out of Access.
+12. **Request logs off, and check that they are.**
+    - Workers & Pages › `zirah-reports` › Settings › Observability: Workers Logs
+      and traces off (this is what `[observability] enabled = false` sets), no
+      Logpush, no Tail Worker.
+    - `npx wrangler@4 tail` shows requests live while it runs, and stores
+      nothing. Don't leave it running. The Worker prints no address anyway.
+    - zirah.org › Analytics & Logs: no Logpush jobs.
+    - Security › Events lists requests that a security feature acted on, with
+      their address. With Bot Fight Mode off and no rules for
+      `reports.zirah.org`, Zirah computers' requests shouldn't land there.
+    - Zero Trust › Logs › Access: your own sign-ins (your email and address),
+      not the senders'.
+
+Then switch Zirah over only as `../CONTRACT.md` says ("Switching it on"), and
+only after the privacy page has passed its legal check. Zirah's address for the
+receiver stays `https://reports.zirah.org`.
+
+**Stop it** at once, without losing the reports: Workers & Pages ›
+`zirah-reports` › Settings › Domains & Routes › remove `reports.zirah.org`.
+Zirah computers then can't reach it and wait. `npx wrangler@4 delete` removes the
+Worker itself; it may take the object, and the reports, with it.
+
+### What the free plan allows
+
+As far as known when this was written (not checked online, so check the
+current prices before relying on any of it): 100,000 requests a day, 10 ms of
+computing per request, and Durable Objects with SQLite only, 5 GB of storage per
+account, 100,000 rows written and 5 million read a day. Rate limiting is
+included.
+
+A report costs one request and about five rows written (the row, its three
+indexes, the count). A status question costs one request and one row read per
+number. Each Zirah computer that has sent something asks once a day. The reading
+page lets SQLite do the counting. It shows at most the newest 500 groups, or 500
+reports of a group, and says when there are more. When a day's allowance is used
+up, Cloudflare refuses until midnight UTC, nothing is billed, and Zirah computers
+wait and send later. What Cloudflare answers then is to check with `try.mjs`
+on a day the limit is reached: if it is a 4xx other than 429, Zirah would mark
+those reports refused for good instead of waiting.
+
+### What the privacy page must say (for the legal check)
+
+The privacy page (`src/problems/shared/ReportsPrivacy.qml`, blanks in
+`privacy.json`) was written for a receiver of our own. On Cloudflare, these
+points must be on it, worded by whoever does the legal check:
+
+- **Cloudflare sees every sender's internet address.** Every report, status
+  question and deletion goes through Cloudflare's network. HTTPS ends there, so
+  Cloudflare sees the address, the time and the request itself. Zirah's own code
+  keeps no address (see above), but **Cloudflare may keep request data in its
+  own logs.** How long, and what for (security, abuse), I could not check
+  offline. It has to be read in Cloudflare's privacy policy and its Data
+  Processing Addendum, and the page must give the answer, or link to it if it
+  may change.
+- **Who and where.** `host`: Cloudflare, Inc. (USA), as processor. `country`:
+  the EU when `JURISDICTION = "eu"` (if Cloudflare allows it on this plan: to
+  check). Requests are first handled at the Cloudflare data centre nearest the
+  sender, which may be outside the EU. `transfers`: a US company, so the
+  transfer basis (for example the EU-US Data Privacy Framework, or the standard
+  clauses in Cloudflare's DPA) has to be checked and named.
+- **Deleted, and gone for good.** SQLite in a Durable Object keeps a history for
+  point-in-time recovery (30 days, as I remember it: to check). So a deleted
+  report, or one past its 90 days, could be brought back from Cloudflare's
+  storage for that long. Say "deleted from the receiver at once, and from
+  Cloudflare's backups within 30 days", or what the check finds.
+- **The address code.** "A scrambled code of it lives one hour" stays true: in
+  the object's memory at most an hour, and in Cloudflare's rate limiter for its
+  one-minute window. How long Cloudflare's rate limiter keeps its keys I could
+  not check.
+- **"Kept safe".** "The reading page needs a password and a second step" becomes
+  "The reading page is behind Cloudflare Access: only the keeper can sign in, with
+  a second step". This is true only with step 3 as written (mailbox or GitHub with
+  a second factor).
+- The keeper's own sign-ins are logged by Cloudflare Zero Trust (their email and
+  address). This is about the keeper, not the senders, but the keeper should know.
 
 ## Tests
 
 ```sh
 node --test src/problems/receiver/
 ```
+
+Plain Node (22.15 or newer for the Cloudflare tests: they use Node's own SQLite
+as a stand-in for the object's). Nothing to download, and no network: the
+Cloudflare parts are played by `stand-ins.mjs`, with a key pair for Access
+made in the test. What they can't show is Cloudflare itself. That is what
+`try.mjs` is for, once it is up.

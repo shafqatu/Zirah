@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The reading page's HTML, for both coats. Every value put into a page is escaped unless it
+// is itself an html`` piece, so nothing a report holds can become markup.
+//
+// Options every page takes:
+//   base        where the reading page lives: "" (the Node coat, at /) or "/read" (Cloudflare)
+//   csrf        the form token for the reader
+//   signOutUrl  a link to sign out with (Cloudflare Access); without it, the Node coat's form
+
+import { LIMITS, STATES } from './rules.mjs'
+
+export const SECURITY_HEADERS = Object.freeze({
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store',
+})
+
+// ---------- HTML with escaping by default ----------
+
+class Html { constructor(s) { this.s = s } toString() { return this.s } }
+export const raw = s => new Html(s)
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+const show = v => v instanceof Html ? v.s : Array.isArray(v) ? v.map(show).join('')
+  : v == null || v === false ? '' : String(v).replace(/[&<>"']/g, c => ESCAPES[c])
+export const html = (strings, ...values) => raw(strings.reduce((out, s, i) => out + show(values[i - 1]) + s))
+
+const CSS = `
+:root{--ink:#1d2733;--soft:#5d6c7c;--line:#dde3ea;--steel:#36597d;--bg:#f3f5f8}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 24px;background:#fff;border-bottom:1px solid var(--line)}
+header a{font-weight:650;color:var(--ink);text-decoration:none}
+header form{margin:0}
+main{max-width:1100px;margin:24px auto;padding:0 24px}
+h1{font-size:22px;margin:0 0 6px}
+a{color:var(--steel)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:0 0 16px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:16px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;font-weight:600;color:var(--soft);background:#f8fafc}
+.fields th{width:160px}
+.fields ol{margin:0;padding-left:22px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#141c26;color:#e7edf3;padding:16px;border-radius:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+code{font:13px ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--soft);font-size:13px}
+.error{color:#a3352f;font-weight:600}
+.badge{display:inline-block;margin:0 4px 2px 0;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.sent{background:#fbe8c4;color:#77480a}.read{background:#dce6f2;color:#24466a}.fixed{background:#d5efdb;color:#1c5c2b}
+.actions{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.actions form,.filters{display:flex;gap:6px;align-items:center;margin:0}
+.filters{margin-bottom:16px}
+input,select,button{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+button{background:var(--steel);border-color:var(--steel);color:#fff;cursor:pointer}
+button.plain{background:#fff;color:var(--ink);border-color:var(--line)}
+button.danger{background:#a3352f;border-color:#a3352f}
+.signin{max-width:380px;margin:10vh auto}
+.signin label{display:block;margin:12px 0}
+.signin input{display:block;width:100%;margin-top:4px}
+`
+
+export const csrfField = csrf => html`<input type="hidden" name="csrf" value="${csrf}">`
+
+function signOut({ csrf, signOutUrl }) {
+  if (signOutUrl) return html`<a href="${signOutUrl}">Sign out</a>`
+  return csrf ? html`<form method="post" action="/sign-out">${csrfField(csrf)}<button class="plain">Sign out</button></form>` : ''
+}
+
+export function layout(title, body, opts = {}) {
+  return html`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>${title} · Zirah reports</title><style>${raw(CSS)}</style></head>
+<body><header><a href="${opts.base ?? ''}/">Zirah reports</a>${signOut(opts)}</header>
+<main>${body}</main></body></html>`
+}
+
+// A page that says what went wrong, with the way back.
+export const problemPage = (message, opts = {}) =>
+  layout('Problem', html`<div class="card"><p>${message}</p><p><a href="${opts.base ?? ''}/">Back</a></p></div>`, { base: opts.base })
+
+export const PROBLEM_LABELS = { 'doesnt-work': 'Doesn’t work', 'looks-wrong': 'Looks wrong', 'too-slow': 'Too slow', 'closed-or-froze': 'Closed or froze', idea: 'Idea' }
+const whatOf = r => r.kind === 'crash' ? (r.signal ?? 'Crash') : PROBLEM_LABELS[r.problemKind]
+const when = iso => String(iso).replace('T', ' ').replace('Z', ' UTC')
+const badge = (state, fixedIn) => html`<span class="badge ${state}">${state === 'fixed' && fixedIn ? `fixed in ${fixedIn}` : state}</span>`
+const stateCounts = counts => STATES.filter(s => counts[s]).map(s => html`<span class="badge ${s}">${counts[s]} ${s}</span>`)
+
+// ---------- The Node coat's sign-in ----------
+
+export function signInPage(csrf, step, message = '') {
+  const code = step === 'code'
+  return layout('Sign in', html`<div class="card signin"><h1>Zirah reports</h1>
+<p class="muted">Step ${code ? 2 : 1} of 2</p>${message ? html`<p class="error">${message}</p>` : ''}
+<form method="post" action="${code ? '/sign-in/code' : '/sign-in'}">${csrfField(csrf)}
+${code
+    ? html`<label>6-digit code from your authenticator app<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus></label>`
+    : html`<label>Password<input type="password" name="password" autocomplete="current-password" required autofocus></label>`}
+<button>${code ? 'Sign in' : 'Next'}</button></form></div>`)
+}
+export const tooManyTries = minutes => `Too many wrong tries. Wait ${minutes} minute${minutes === 1 ? '' : 's'}, then try again.`
+
+// ---------- The reading page ----------
+
+// view: what groupsView() gives (apps, shown, hidden), plus the totals and the filters.
+export function groupsPage({ apps, shown, hidden = 0, totalReports, totalGroups, app = '', state = '' }, opts = {}) {
+  const base = opts.base ?? ''
+  const option = (value, label, current) => html`<option value="${value}"${value === current ? raw(' selected') : ''}>${label}</option>`
+  const rows = shown.map(g => html`<tr>
+<td><a href="${base}/group/${g.id}">${g.sample.app.name}</a><div class="muted">${g.sample.app.id}</div></td>
+<td>${whatOf(g.sample)}</td><td>${g.count}</td><td>${when(g.newest)}</td><td>${stateCounts(g.counts)}</td></tr>`)
+  return layout('Reports', html`<h1>Reports</h1>
+<p class="muted">${totalReports} reports in ${totalGroups} groups. Each report is deleted ${LIMITS.keepDays} days after it arrived.</p>
+<form class="filters" method="get" action="${base}/">
+<select name="app" aria-label="App">${option('', 'All apps', app)}${apps.map(([id, name]) => option(id, `${name} (${id})`, app))}</select>
+<select name="state" aria-label="State">${option('', 'Any state', state)}${STATES.map(s => option(s, s, state))}</select>
+<button class="plain">Show</button></form>
+${shown.length
+    ? html`<table><tr><th>App</th><th>Signal or problem</th><th>Reports</th><th>Newest</th><th>States</th></tr>${rows}</table>`
+    : html`<p class="card">${app || state ? 'No groups match.' : 'No reports yet.'}</p>`}${hidden
+    ? html`\n<p class="muted">And ${hidden} older group${hidden === 1 ? '' : 's'}: pick an app or a state to see them.</p>` : ''}`, opts)
+}
+
+// The three actions, for one report or a whole group.
+function actionForms(target, csrf, what) {
+  return html`<div class="card actions">
+<form method="post" action="${target}">${csrfField(csrf)}<input type="hidden" name="do" value="read"><button class="plain">Mark read</button></form>
+<form method="post" action="${target}">${csrfField(csrf)}<input type="hidden" name="do" value="fixed">
+<label for="version">Fixed in</label><input id="version" name="version" placeholder="0.9.7" size="8" required><button>Mark fixed</button></form>
+<form method="post" action="${target}">${csrfField(csrf)}<input type="hidden" name="do" value="delete">
+<label><input type="checkbox" name="sure" value="yes" required> Yes, delete ${what}</label><button class="danger">Delete</button></form></div>`
+}
+
+// One group: its newest report (sample), the counts by state, and its reports newest first
+// (perhaps only the newest of them: total says how many there are).
+export function groupPage({ id, sample, counts, reports, total = reports.length }, opts = {}) {
+  const base = opts.base ?? ''
+  const frames = (sample.frames ?? []).slice(0, 3)
+  return layout(sample.app.name, html`<p><a href="${base}/">← All groups</a></p>
+<h1>${sample.app.name} · ${whatOf(sample)}</h1>
+<p class="muted">${sample.app.id} · ${sample.kind} · ${total} report${total === 1 ? '' : 's'} ${stateCounts(counts)}</p>
+${frames.length ? html`<div class="card"><div class="muted">First frames</div>${frames.map(f => html`<div><code>${f}</code></div>`)}</div>` : ''}
+${actionForms(`${base}/group/${id}`, opts.csrf, 'all of them')}
+<table><tr><th>Number</th><th>Received</th><th>App version</th><th>Zirah</th><th>Arch</th><th>Sent by</th><th>State</th></tr>
+${reports.map(r => html`<tr><td><a href="${base}/report/${r.number}">${r.number}</a></td><td>${when(r.received)}</td><td>${r.app.version}</td>
+<td>${r.zirah}</td><td>${r.arch}</td><td>${r.sentBy}</td><td>${badge(r.state, r.fixedIn)}</td></tr>`)}</table>${total > reports.length
+    ? html`\n<p class="muted">The newest ${reports.length} of ${total}.</p>` : ''}`, opts)
+}
+
+export function reportPage(r, opts = {}) {
+  const base = opts.base ?? ''
+  const row = (label, value) => html`<tr><th>${label}</th><td>${value}</td></tr>`
+  return layout(r.number, html`<p><a href="${base}/group/${r.group}">← This report’s group</a></p>
+<h1>${r.number} ${badge(r.state, r.fixedIn)}</h1>
+${actionForms(`${base}/report/${r.number}`, opts.csrf, 'this report')}
+<table class="fields">
+${row('Received', when(r.received))}${row('Kind', r.kind)}
+${row('App', html`${r.app.name} <span class="muted">${r.app.id}</span>`)}${row('App version', r.app.version)}
+${r.kind === 'crash' ? row('Signal', r.signal ?? '—') : row('Problem', PROBLEM_LABELS[r.problemKind])}
+${row('Sent by', r.sentBy)}
+${r.consent ? row('Consent', html`since ${r.consent.since} · words: ${r.consent.words}`) : ''}
+${row('Zirah', r.zirah)}${row('Arch', r.arch)}${row('Format', r.format)}
+${row('State', r.state === 'fixed' ? `fixed in ${r.fixedIn}` : r.state)}
+${r.frames?.length ? row('Frames', html`<ol>${r.frames.map(f => html`<li><code>${f}</code></li>`)}</ol>`) : ''}
+</table>
+<h2>Report text</h2><pre>${r.text}</pre>`, opts)
+}

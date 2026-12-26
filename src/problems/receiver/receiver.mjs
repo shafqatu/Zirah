@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Zirah problem-report receiver (https://reports.zirah.org).
+// Zirah problem-report receiver (https://reports.zirah.org), the coat for any computer with Node.
 //
 // Zirah computers send cleaned bug and crash reports here, only after the person
 // said yes. Each report is kept as one JSON file for 90 days. The sender can ask
 // for a report's state and delete it with its key. The project owner reads the
 // reports on a private page behind a password and a 6-digit code.
 // No IP addresses are kept, nothing is logged per request. Built-in modules only.
+// The rules are in rules.mjs and the pages in pages.mjs, which worker.js (the coat for
+// Cloudflare's Workers) uses too.
 //
 //   node receiver.mjs          run the server
 //   node receiver.mjs setup    make config.json (password + sign-in code secret)
@@ -15,30 +17,18 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  LIMITS, MINUTE, HOUR, HttpError, NUMBER_RE, checkReport, groupOf, newNumber, newKey, hashKey,
+  keyFromHeader, keyMatches, makeRecord, checkStatusAsk, statusOf, isExpired, planAction, changeFor, applyChange,
+  newestFirst, buildGroups, groupsView, makeFloodCounter, isJsonType, isFormType, wrongType, tooLarge, utf8, parseJson,
+} from './rules.mjs'
+import {
+  SECURITY_HEADERS, problemPage, signInPage, tooManyTries, groupsPage, groupPage, reportPage,
+} from './pages.mjs'
+
+export { checkReport }
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
-
-// The rules, in one place.
-const LIMITS = {
-  reportBytes: 64 * 1024,  // a report body; larger gets 413
-  smallBytes: 8 * 1024,    // a status request or a form on the reading page
-  textChars: 60_000,
-  frames: 32,
-  frameChars: 200,
-  statusNumbers: 50,
-  reportsPerHour: 20,      // per hashed address
-  statusPerHour: 120,      // status questions, per hashed address
-  keepDays: 90,
-  maxReports: 10_000,      // refuse new reports before the disk fills up
-  failedSignIns: 10,       // from one address, within failWindow
-  failedSignInsAll: 50,    // from everywhere together, within failWindow
-  failWindow: 15 * MINUTE,
-  session: 12 * HOUR,
-  codeStep: 5 * MINUTE,    // time to type the 6-digit code after the password
-}
 
 // ---------- Settings ----------
 
@@ -75,15 +65,8 @@ export function loadConfig(file = path.join(HERE, 'config.json'), env = process.
 
 // ---------- Small helpers ----------
 
-class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status }
-}
 const randomId = () => crypto.randomBytes(32).toString('base64url') // 43 characters
-const sha256 = text => crypto.createHash('sha256').update(text).digest('hex')
 const hmac = (key, text) => crypto.createHmac('sha256', key).update(text).digest('base64url')
-const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v)
-const unknownKey = (obj, allowed) => Object.keys(obj).find(k => !allowed.includes(k))
-const toMinute = ms => new Date(ms).toISOString().slice(0, 16) + 'Z' // "2026-12-21T14:05Z"
 
 // Compares two secrets without showing, by timing, how much of them matched.
 function safeEqual(a, b) {
@@ -161,67 +144,6 @@ export function otpauthUri(secret, publicUrl) {
   return `otpauth://totp/${label}?secret=${secret}&issuer=Zirah%20reports&algorithm=SHA1&digits=6&period=30`
 }
 
-// ---------- Checking a report ----------
-
-const FIELDS = ['format', 'kind', 'sentBy', 'consent', 'app', 'problemKind', 'signal', 'frames', 'zirah', 'arch', 'text']
-const PROBLEM_KINDS = ['doesnt-work', 'looks-wrong', 'too-slow', 'closed-or-froze', 'idea']
-const SIGNALS = ['SIGQUIT', 'SIGILL', 'SIGTRAP', 'SIGABRT', 'SIGBUS', 'SIGFPE', 'SIGKILL', 'SIGSEGV', 'SIGXCPU', 'SIGXFSZ', 'SIGSYS']
-const OTHER_SIGNAL = /^signal ([1-9]|[1-5][0-9]|6[0-4])$/ // what Zirah sends for a signal it has no name for
-const NUMBER_RE = /^R-[0-9A-HJKMNP-TV-Z]{5}$/ // Crockford base32 without I L O U
-const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.+~:_-]{0,63}$/
-const APP_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}$/ // org.zirah.Paint, or a program's file name
-const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})?$/
-const CONTROL = /[\u0000-\u001f\u007f]/
-
-// A one-line text: right length, proper Unicode, no control characters.
-const oneLine = (v, min, max) =>
-  typeof v === 'string' && v.length >= min && v.length <= max && v.isWellFormed() && !CONTROL.test(v)
-
-// Returns what is wrong with a report body, or null when it is fine.
-export function checkReport(b) {
-  if (!isObject(b)) return 'the body must be a JSON object'
-  const extra = unknownKey(b, FIELDS)
-  if (extra !== undefined) return `unknown field "${extra.slice(0, 40)}"`
-  if (b.format !== 1) return 'format must be 1'
-  if (!['crash', 'problem'].includes(b.kind)) return 'kind must be "crash" or "problem"'
-  if (!['person', 'itself'].includes(b.sentBy)) return 'sentBy must be "person" or "itself"'
-  if (b.sentBy === 'itself' || b.consent !== undefined) {
-    const c = b.consent
-    if (!isObject(c)) return 'consent is needed when sentBy is "itself"'
-    if (unknownKey(c, ['since', 'words']) !== undefined) return 'unknown field in consent'
-    if (typeof c.since !== 'string' || !DATE_TIME_RE.test(c.since) || Number.isNaN(Date.parse(c.since))) return 'consent.since must be an ISO date-time'
-    if (!Number.isSafeInteger(c.words) || c.words < 1) return 'consent.words must be a whole number, at least 1'
-  }
-  const a = b.app
-  if (!isObject(a)) return 'app must be an object'
-  if (unknownKey(a, ['id', 'name', 'version']) !== undefined) return 'unknown field in app'
-  if (!oneLine(a.id, 1, 200) || !APP_ID_RE.test(a.id)) return 'app.id must look like org.zirah.Paint'
-  if (!oneLine(a.name, 1, 100)) return 'app.name must be 1 to 100 characters'
-  if (a.version !== '' && (typeof a.version !== 'string' || !VERSION_RE.test(a.version))) return 'app.version must be a version, or "" when unknown'
-  if (b.kind === 'problem') {
-    if (!PROBLEM_KINDS.includes(b.problemKind)) return `problemKind must be one of ${PROBLEM_KINDS.join(', ')}`
-    if (b.signal !== undefined) return 'signal is only for crashes'
-  } else {
-    if (b.problemKind !== undefined) return 'problemKind is only for problems'
-    if (b.signal !== undefined && !SIGNALS.includes(b.signal) && !OTHER_SIGNAL.test(b.signal)) return 'signal is not a crash signal'
-  }
-  if (b.frames !== undefined && (!Array.isArray(b.frames) || b.frames.length > LIMITS.frames ||
-      !b.frames.every(f => oneLine(f, 0, LIMITS.frameChars)))) return 'frames must be at most 32 one-line strings of up to 200 characters'
-  if (typeof b.zirah !== 'string' || !VERSION_RE.test(b.zirah)) return 'zirah must be a version like 0.9.6'
-  if (!['arm64', 'x86-64'].includes(b.arch)) return 'arch must be "arm64" or "x86-64"'
-  if (typeof b.text !== 'string' || b.text.length < 1 || b.text.length > LIMITS.textChars ||
-      !b.text.isWellFormed() || b.text.includes('\u0000')) return 'text must be 1 to 60000 characters'
-  return null
-}
-
-// Same app + signal + first 3 frames (crashes) or same app + problem kind → same group.
-function groupOf(r) {
-  const parts = r.kind === 'crash'
-    ? ['crash', r.app.id, r.signal ?? '', ...(r.frames ?? []).slice(0, 3)]
-    : ['problem', r.app.id, r.problemKind]
-  return sha256(JSON.stringify(parts)).slice(0, 16)
-}
-
 // ---------- Report files ----------
 
 // One JSON file per report in dataDir/reports. An index in memory holds every
@@ -260,43 +182,19 @@ function writeAtomic(file, data) {
   } catch (err) { fs.rmSync(tmp, { force: true }); throw err }
 }
 
-const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-function newNumber(taken) {
-  for (;;) {
-    let number = 'R-'
-    for (let i = 0; i < 5; i++) number += CROCKFORD[crypto.randomInt(32)]
-    if (!taken.has(number)) return number
-  }
-}
-
 // Deletes reports received more than 90 days ago (or with an unreadable date).
 function purgeOld(store, now) {
-  const cutoff = now() - LIMITS.keepDays * DAY
   let removed = 0
   for (const [number, r] of store.index) {
-    if (!(Date.parse(r.received) >= cutoff)) { store.remove(number); removed++ }
+    if (isExpired(r.received, now())) { store.remove(number); removed++ }
   }
   if (removed) console.log(`receiver: removed ${removed} report(s) older than ${LIMITS.keepDays} days`)
   return removed
 }
 
 // ---------- Flood limit without keeping addresses ----------
-// An address becomes HMAC(salt, address). The salt lives only in memory and is
-// replaced every hour, which also drops every count.
-function makeRateLimiter(now, most) {
-  let salt, since, counts
-  const rotate = () => { salt = crypto.randomBytes(32); since = now(); counts = new Map() }
-  rotate()
-  function take(address) {
-    if (now() - since >= HOUR) rotate()
-    const code = hmac(salt, address)
-    const used = counts.get(code) ?? 0
-    if (used >= most) return false
-    counts.set(code, used + 1)
-    return true
-  }
-  return { take, rotate }
-}
+// rules.mjs's flood counter: an address becomes HMAC(salt, address). The salt lives only
+// in memory and is replaced every hour, which also drops every count.
 
 function clientAddress(cfg, req) {
   const forwarded = cfg.trustProxy ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() : ''
@@ -363,13 +261,6 @@ function makeSessions(now) {
 
 // ---------- HTTP plumbing ----------
 
-const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-  'Cache-Control': 'no-store',
-}
-
 function send(res, status, type, body, headers = {}) {
   res.writeHead(status, { ...SECURITY_HEADERS, 'Content-Type': type, 'Content-Length': Buffer.byteLength(body), ...headers })
   res.end(body)
@@ -385,14 +276,14 @@ function redirect(res, to, headers = {}) {
 // can, and stops collecting as soon as a streamed body goes over.
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
-    if (Number(req.headers['content-length']) > limit) return reject(new HttpError(413, 'the body is too large'))
+    if (Number(req.headers['content-length']) > limit) return reject(tooLarge())
     const chunks = []
     let size = 0
     const onData = chunk => {
       size += chunk.length
       if (size <= limit) return chunks.push(chunk)
       req.off('data', onData)
-      reject(new HttpError(413, 'the body is too large'))
+      reject(tooLarge())
     }
     req.on('data', onData)
     req.on('end', () => resolve(Buffer.concat(chunks)))
@@ -401,10 +292,8 @@ function readBody(req, limit) {
 }
 
 async function readJson(req, limit) {
-  if (!/^application\/json\s*(;|$)/i.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'send application/json')
-  const bytes = await readBody(req, limit)
-  try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) }
-  catch { throw new HttpError(400, 'the body is not valid JSON') }
+  if (!isJsonType(req.headers['content-type'])) throw wrongType()
+  return parseJson(utf8(await readBody(req, limit)))
 }
 
 // Answers an error. Logs only unexpected ones, and then only the error's kind:
@@ -416,209 +305,46 @@ function fail(req, res, err) {
   const message = status === 500 ? 'something went wrong on the receiver' : err.message
   const headers = status === 413 ? { Connection: 'close' } : {}
   if (req.url.startsWith('/v1/')) return sendJson(res, status, { error: message }, headers)
-  sendHtml(res, status, layout('Problem', html`<div class="card"><p>${message}</p><p><a href="/">Back</a></p></div>`), headers)
+  sendHtml(res, status, problemPage(message), headers)
 }
 
 // ---------- The API Zirah computers use ----------
 
 async function postReport(ctx, req, res) {
-  if (!ctx.limiter.take(clientAddress(ctx.cfg, req))) {
+  if (!await ctx.limiter.take(clientAddress(ctx.cfg, req))) {
     return sendJson(res, 429, { error: 'too many reports from here; try again in an hour' }, { 'Retry-After': '3600' })
   }
   const body = await readJson(req, LIMITS.reportBytes)
   const problem = checkReport(body)
   if (problem) return sendJson(res, 400, { error: problem })
+  const key = newKey()
+  const [keyHash, group] = await Promise.all([hashKey(key), groupOf(body)])
   if (ctx.store.index.size >= LIMITS.maxReports) return sendJson(res, 503, { error: 'the receiver is full; try again later' })
-  const number = newNumber(ctx.store.index)
-  const key = crypto.randomBytes(32).toString('base64url')
-  ctx.store.write({
-    number, received: toMinute(ctx.now()), ...body,
-    keyHash: sha256(key), group: groupOf(body), state: 'sent', fixedIn: null,
-  })
+  const number = newNumber(n => ctx.store.index.has(n))
+  ctx.store.write(makeRecord(number, ctx.now(), body, keyHash, group))
   sendJson(res, 201, { number, key })
 }
 
 async function postStatus(ctx, req, res) {
-  if (!ctx.statusLimiter.take(clientAddress(ctx.cfg, req))) {
+  if (!await ctx.statusLimiter.take(clientAddress(ctx.cfg, req))) {
     return sendJson(res, 429, { error: 'too many questions from here; try again in an hour' }, { 'Retry-After': '3600' })
   }
   const body = await readJson(req, LIMITS.smallBytes)
-  if (!isObject(body) || unknownKey(body, ['numbers']) !== undefined || !Array.isArray(body.numbers)) {
-    return sendJson(res, 400, { error: 'send {"numbers":[…]}' })
-  }
-  if (body.numbers.length > LIMITS.statusNumbers) return sendJson(res, 400, { error: 'at most 50 numbers at a time' })
-  if (!body.numbers.every(n => typeof n === 'string' && NUMBER_RE.test(n))) return sendJson(res, 400, { error: 'numbers look like R-7K3F2' })
+  const problem = checkStatusAsk(body)
+  if (problem) return sendJson(res, 400, { error: problem })
   const statuses = {}
-  for (const number of body.numbers) {
-    const r = ctx.store.index.get(number)
-    statuses[number] = r ? { state: r.state, fixedIn: r.fixedIn } : { state: 'gone' }
-  }
+  for (const number of body.numbers) statuses[number] = statusOf(ctx.store.index.get(number))
   sendJson(res, 200, { statuses })
 }
 
-const NO_REPORT = sha256('no report') // compared against when the number is unknown, to take the same time
-
-function deleteReport(ctx, req, res, number) {
-  const given = /^Key ([A-Za-z0-9_-]{1,100})$/.exec(req.headers.authorization ?? '')?.[1] ?? ''
+async function deleteReport(ctx, req, res, number) {
+  const given = keyFromHeader(req.headers.authorization)
   const r = NUMBER_RE.test(number) ? ctx.store.index.get(number) : undefined
-  const match = crypto.timingSafeEqual(Buffer.from(sha256(given), 'hex'), Buffer.from(r?.keyHash ?? NO_REPORT, 'hex'))
-  if (!match || !r || !given) return sendJson(res, 404, { error: 'not found' }) // same answer for wrong key and unknown number
+  // the same answer for a wrong key and an unknown number
+  if (!await keyMatches(given, r?.keyHash) || !r) return sendJson(res, 404, { error: 'not found' })
   ctx.store.remove(number)
   res.writeHead(204, SECURITY_HEADERS)
   res.end()
-}
-
-// ---------- HTML with escaping by default ----------
-
-class Html { constructor(s) { this.s = s } toString() { return this.s } }
-const raw = s => new Html(s)
-const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
-const show = v => v instanceof Html ? v.s : Array.isArray(v) ? v.map(show).join('')
-  : v == null || v === false ? '' : String(v).replace(/[&<>"']/g, c => ESCAPES[c])
-// Every value put into a template is escaped, unless it is itself an html`` piece.
-const html = (strings, ...values) => raw(strings.reduce((out, s, i) => out + show(values[i - 1]) + s))
-
-const CSS = `
-:root{--ink:#1d2733;--soft:#5d6c7c;--line:#dde3ea;--steel:#36597d;--bg:#f3f5f8}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
-header{display:flex;justify-content:space-between;align-items:center;padding:10px 24px;background:#fff;border-bottom:1px solid var(--line)}
-header a{font-weight:650;color:var(--ink);text-decoration:none}
-header form{margin:0}
-main{max-width:1100px;margin:24px auto;padding:0 24px}
-h1{font-size:22px;margin:0 0 6px}
-a{color:var(--steel)}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:0 0 16px}
-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:16px}
-th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;font-weight:600;color:var(--soft);background:#f8fafc}
-.fields th{width:160px}
-.fields ol{margin:0;padding-left:22px}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#141c26;color:#e7edf3;padding:16px;border-radius:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
-code{font:13px ui-monospace,Menlo,Consolas,monospace}
-.muted{color:var(--soft);font-size:13px}
-.error{color:#a3352f;font-weight:600}
-.badge{display:inline-block;margin:0 4px 2px 0;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
-.sent{background:#fbe8c4;color:#77480a}.read{background:#dce6f2;color:#24466a}.fixed{background:#d5efdb;color:#1c5c2b}
-.actions{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
-.actions form,.filters{display:flex;gap:6px;align-items:center;margin:0}
-.filters{margin-bottom:16px}
-input,select,button{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
-button{background:var(--steel);border-color:var(--steel);color:#fff;cursor:pointer}
-button.plain{background:#fff;color:var(--ink);border-color:var(--line)}
-button.danger{background:#a3352f;border-color:#a3352f}
-.signin{max-width:380px;margin:10vh auto}
-.signin label{display:block;margin:12px 0}
-.signin input{display:block;width:100%;margin-top:4px}
-`
-
-function layout(title, body, csrf) {
-  return html`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>${title} · Zirah reports</title><style>${raw(CSS)}</style></head>
-<body><header><a href="/">Zirah reports</a>${csrf ? html`<form method="post" action="/sign-out">${csrfField(csrf)}<button class="plain">Sign out</button></form>` : ''}</header>
-<main>${body}</main></body></html>`
-}
-
-const csrfField = csrf => html`<input type="hidden" name="csrf" value="${csrf}">`
-const STATES = ['sent', 'read', 'fixed']
-const PROBLEM_LABELS = { 'doesnt-work': 'Doesn’t work', 'looks-wrong': 'Looks wrong', 'too-slow': 'Too slow', 'closed-or-froze': 'Closed or froze', idea: 'Idea' }
-const whatOf = r => r.kind === 'crash' ? (r.signal ?? 'Crash') : PROBLEM_LABELS[r.problemKind]
-const when = iso => String(iso).replace('T', ' ').replace('Z', ' UTC')
-const badge = (state, fixedIn) => html`<span class="badge ${state}">${state === 'fixed' && fixedIn ? `fixed in ${fixedIn}` : state}</span>`
-const newestFirst = (a, b) => b.received.localeCompare(a.received) || a.number.localeCompare(b.number)
-
-function signInPage(csrf, step, message = '') {
-  const code = step === 'code'
-  return layout('Sign in', html`<div class="card signin"><h1>Zirah reports</h1>
-<p class="muted">Step ${code ? 2 : 1} of 2</p>${message ? html`<p class="error">${message}</p>` : ''}
-<form method="post" action="${code ? '/sign-in/code' : '/sign-in'}">${csrfField(csrf)}
-${code
-    ? html`<label>6-digit code from your authenticator app<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus></label>`
-    : html`<label>Password<input type="password" name="password" autocomplete="current-password" required autofocus></label>`}
-<button>${code ? 'Sign in' : 'Next'}</button></form></div>`)
-}
-const tooManyTries = minutes => `Too many wrong tries. Wait ${minutes} minute${minutes === 1 ? '' : 's'}, then try again.`
-
-// All reports in groups, newest group first. A group shows its newest report's app.
-function buildGroups(reports) {
-  const groups = new Map()
-  for (const r of reports) {
-    let g = groups.get(r.group)
-    if (!g) groups.set(r.group, g = { id: r.group, reports: [], counts: { sent: 0, read: 0, fixed: 0 }, newest: '', sample: r })
-    g.reports.push(r)
-    g.counts[r.state]++
-    if (r.received > g.newest) { g.newest = r.received; g.sample = r }
-  }
-  return [...groups.values()].sort((a, b) => b.newest.localeCompare(a.newest))
-}
-
-const stateCounts = counts => STATES.filter(s => counts[s]).map(s => html`<span class="badge ${s}">${counts[s]} ${s}</span>`)
-
-function groupsPage(ctx, url, csrf) {
-  const app = url.searchParams.get('app') ?? ''
-  const state = url.searchParams.get('state') ?? ''
-  const groups = buildGroups(ctx.store.index.values())
-  const apps = new Map()
-  for (const g of groups) if (!apps.has(g.sample.app.id)) apps.set(g.sample.app.id, g.sample.app.name)
-  const shown = groups.filter(g => (!app || g.sample.app.id === app) && (!STATES.includes(state) || g.counts[state] > 0))
-  const option = (value, label, current) => html`<option value="${value}"${value === current ? raw(' selected') : ''}>${label}</option>`
-  const rows = shown.map(g => html`<tr>
-<td><a href="/group/${g.id}">${g.sample.app.name}</a><div class="muted">${g.sample.app.id}</div></td>
-<td>${whatOf(g.sample)}</td><td>${g.reports.length}</td><td>${when(g.newest)}</td><td>${stateCounts(g.counts)}</td></tr>`)
-  return layout('Reports', html`<h1>Reports</h1>
-<p class="muted">${ctx.store.index.size} reports in ${groups.length} groups. Each report is deleted ${LIMITS.keepDays} days after it arrived.</p>
-<form class="filters" method="get" action="/">
-<select name="app" aria-label="App">${option('', 'All apps', app)}${[...apps].map(([id, name]) => option(id, `${name} (${id})`, app))}</select>
-<select name="state" aria-label="State">${option('', 'Any state', state)}${STATES.map(s => option(s, s, state))}</select>
-<button class="plain">Show</button></form>
-${shown.length
-    ? html`<table><tr><th>App</th><th>Signal or problem</th><th>Reports</th><th>Newest</th><th>States</th></tr>${rows}</table>`
-    : html`<p class="card">${app || state ? 'No groups match.' : 'No reports yet.'}</p>`}`, csrf)
-}
-
-// The three actions, for one report or a whole group.
-function actionForms(target, csrf, what) {
-  return html`<div class="card actions">
-<form method="post" action="${target}">${csrfField(csrf)}<input type="hidden" name="do" value="read"><button class="plain">Mark read</button></form>
-<form method="post" action="${target}">${csrfField(csrf)}<input type="hidden" name="do" value="fixed">
-<label for="version">Fixed in</label><input id="version" name="version" placeholder="0.9.7" size="8" required><button>Mark fixed</button></form>
-<form method="post" action="${target}">${csrfField(csrf)}<input type="hidden" name="do" value="delete">
-<label><input type="checkbox" name="sure" value="yes" required> Yes, delete ${what}</label><button class="danger">Delete</button></form></div>`
-}
-
-function groupPage(ctx, groupId, csrf) {
-  const reports = [...ctx.store.index.values()].filter(r => r.group === groupId).sort(newestFirst)
-  if (!reports.length) return null
-  const g = buildGroups(reports)[0]
-  const frames = (g.sample.frames ?? []).slice(0, 3)
-  return layout(g.sample.app.name, html`<p><a href="/">← All groups</a></p>
-<h1>${g.sample.app.name} · ${whatOf(g.sample)}</h1>
-<p class="muted">${g.sample.app.id} · ${g.sample.kind} · ${reports.length} report${reports.length === 1 ? '' : 's'} ${stateCounts(g.counts)}</p>
-${frames.length ? html`<div class="card"><div class="muted">First frames</div>${frames.map(f => html`<div><code>${f}</code></div>`)}</div>` : ''}
-${actionForms(`/group/${groupId}`, csrf, 'all of them')}
-<table><tr><th>Number</th><th>Received</th><th>App version</th><th>Zirah</th><th>Arch</th><th>Sent by</th><th>State</th></tr>
-${reports.map(r => html`<tr><td><a href="/report/${r.number}">${r.number}</a></td><td>${when(r.received)}</td><td>${r.app.version}</td>
-<td>${r.zirah}</td><td>${r.arch}</td><td>${r.sentBy}</td><td>${badge(r.state, r.fixedIn)}</td></tr>`)}</table>`, csrf)
-}
-
-function reportPage(ctx, number, csrf) {
-  const r = ctx.store.read(number)
-  const row = (label, value) => html`<tr><th>${label}</th><td>${value}</td></tr>`
-  return layout(r.number, html`<p><a href="/group/${r.group}">← This report’s group</a></p>
-<h1>${r.number} ${badge(r.state, r.fixedIn)}</h1>
-${actionForms(`/report/${r.number}`, csrf, 'this report')}
-<table class="fields">
-${row('Received', when(r.received))}${row('Kind', r.kind)}
-${row('App', html`${r.app.name} <span class="muted">${r.app.id}</span>`)}${row('App version', r.app.version)}
-${r.kind === 'crash' ? row('Signal', r.signal ?? '—') : row('Problem', PROBLEM_LABELS[r.problemKind])}
-${row('Sent by', r.sentBy)}
-${r.consent ? row('Consent', html`since ${r.consent.since} · words: ${r.consent.words}`) : ''}
-${row('Zirah', r.zirah)}${row('Arch', r.arch)}${row('Format', r.format)}
-${row('State', r.state === 'fixed' ? `fixed in ${r.fixedIn}` : r.state)}
-${r.frames?.length ? row('Frames', html`<ol>${r.frames.map(f => html`<li><code>${f}</code></li>`)}</ol>`) : ''}
-</table>
-<h2>Report text</h2><pre>${r.text}</pre>`, csrf)
 }
 
 // ---------- The reading page: sign-in, pages, actions ----------
@@ -638,7 +364,7 @@ const csrfFor = (ctx, id) => ctx.sessions.csrf(id) ?? hmac(ctx.formSecret, id)
 
 // Reads a posted form and checks its CSRF token against the visitor's cookie.
 async function readForm(ctx, req) {
-  if (!/^application\/x-www-form-urlencoded\s*(;|$)/i.test(req.headers['content-type'] ?? '')) throw new HttpError(400, 'Send the form from the page.')
+  if (!isFormType(req.headers['content-type'])) throw new HttpError(400, 'Send the form from the page.')
   const form = new URLSearchParams((await readBody(req, LIMITS.smallBytes)).toString('utf8'))
   const id = cookieId(ctx, req)
   if (!id || !safeEqual(form.get('csrf') ?? '', csrfFor(ctx, id))) throw new HttpError(403, 'This form has expired. Open the page again and retry.')
@@ -647,7 +373,12 @@ async function readForm(ctx, req) {
 
 function home(ctx, req, res, url) {
   const id = cookieId(ctx, req)
-  if (ctx.sessions.get(id, 'in')) return sendHtml(res, 200, groupsPage(ctx, url, csrfFor(ctx, id)))
+  if (ctx.sessions.get(id, 'in')) {
+    const groups = buildGroups(ctx.store.index.values())
+    const app = url.searchParams.get('app') ?? '', state = url.searchParams.get('state') ?? ''
+    const view = { ...groupsView(groups, { app, state }), totalReports: ctx.store.index.size, totalGroups: groups.length, app, state }
+    return sendHtml(res, 200, groupsPage(view, { csrf: csrfFor(ctx, id) }))
+  }
   if (ctx.sessions.get(id, 'code')) return sendHtml(res, 200, signInPage(csrfFor(ctx, id), 'code'))
   const visitor = id ?? randomId()
   sendHtml(res, 200, signInPage(csrfFor(ctx, visitor), 'password'), id ? {} : { 'Set-Cookie': cookie(ctx, visitor) })
@@ -694,22 +425,17 @@ async function signOut(ctx, req, res) {
   redirect(res, '/', { 'Set-Cookie': cookie(ctx, '', 0) })
 }
 
-// Mark read / Mark fixed in <version> / Delete, for the given report numbers.
-// "Mark read" on a whole group leaves fixed reports alone; on one report it also undoes "fixed".
+// Mark read / Mark fixed in <version> / Delete, for the given report numbers (rules.mjs says
+// what each one does).
 function applyAction(ctx, numbers, form, single) {
-  const what = form.get('do')
-  const change = fn => { for (const n of numbers) { const r = ctx.store.read(n); fn(r); ctx.store.write(r) } }
-  if (what === 'delete') {
-    if (form.get('sure') !== 'yes') throw new HttpError(400, 'Tick “Yes, delete” first.')
-    for (const n of numbers) ctx.store.remove(n)
-  } else if (what === 'fixed') {
-    const version = (form.get('version') ?? '').trim()
-    if (!VERSION_RE.test(version)) throw new HttpError(400, 'Write the version it is fixed in, like 0.9.7.')
-    change(r => { r.state = 'fixed'; r.fixedIn = version })
-  } else if (what === 'read') {
-    change(r => { if (single || r.state === 'sent') { r.state = 'read'; r.fixedIn = null } })
-  } else throw new HttpError(400, 'Unknown action.')
-  return what
+  const plan = planAction(form)
+  const change = changeFor(plan, single)
+  for (const n of numbers) {
+    if (change.remove) { ctx.store.remove(n); continue }
+    const r = ctx.store.read(n)
+    if (applyChange(r, change)) ctx.store.write(r)
+  }
+  return plan.what
 }
 
 async function reportAction(ctx, req, res, number) {
@@ -728,6 +454,13 @@ async function groupAction(ctx, req, res, groupId) {
   const numbers = [...ctx.store.index.values()].filter(r => r.group === groupId).map(r => r.number)
   if (!numbers.length) throw new HttpError(404, 'That group is gone.')
   redirect(res, applyAction(ctx, numbers, form, false) === 'delete' ? '/' : `/group/${groupId}`)
+}
+
+function groupView(ctx, groupId, csrf) {
+  const reports = [...ctx.store.index.values()].filter(r => r.group === groupId).sort(newestFirst)
+  if (!reports.length) return null
+  const g = buildGroups(reports)[0]
+  return groupPage({ id: groupId, sample: g.sample, counts: g.counts, reports }, { csrf })
 }
 
 // A signed-in page, or the way back to sign-in.
@@ -755,11 +488,11 @@ async function route(ctx, req, res) {
   if (p === '/sign-in/code' && m === 'POST') return signInCode(ctx, req, res)
   if (p === '/sign-out' && m === 'POST') return signOut(ctx, req, res)
   if ((hit = /^\/group\/([0-9a-f]{16})$/.exec(p))) {
-    if (m === 'GET') return readerPage(ctx, req, res, csrf => groupPage(ctx, hit[1], csrf))
+    if (m === 'GET') return readerPage(ctx, req, res, csrf => groupView(ctx, hit[1], csrf))
     if (m === 'POST') return groupAction(ctx, req, res, hit[1])
   }
   if ((hit = /^\/report\/(R-[0-9A-Z]{5})$/.exec(p)) && NUMBER_RE.test(hit[1])) {
-    if (m === 'GET') return readerPage(ctx, req, res, csrf => ctx.store.index.has(hit[1]) && reportPage(ctx, hit[1], csrf))
+    if (m === 'GET') return readerPage(ctx, req, res, csrf => ctx.store.index.has(hit[1]) && reportPage(ctx.store.read(hit[1]), { csrf }))
     if (m === 'POST') return reportAction(ctx, req, res, hit[1])
   }
   throw new HttpError(404, 'Nothing here.')
@@ -781,8 +514,8 @@ export async function startReceiver(options = {}) {
     cfg, now, secure,
     cookieName: secure ? '__Host-session' : 'session',
     store: openStore(path.resolve(HERE, cfg.dataDir)),
-    limiter: makeRateLimiter(now, LIMITS.reportsPerHour),
-    statusLimiter: makeRateLimiter(now, LIMITS.statusPerHour),
+    limiter: makeFloodCounter(now, LIMITS.reportsPerHour),
+    statusLimiter: makeFloodCounter(now, LIMITS.statusPerHour),
     guard: makeSignInGuard(now),
     sessions: makeSessions(now),
     formSecret: crypto.randomBytes(32), // signs the sign-in form's token; memory only
