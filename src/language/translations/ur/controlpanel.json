@@ -2090,7 +2090,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "اس کا فنگر پرنٹ اس کمپیوٹر سے مٹ جائے گا۔ اس کے لیے آپ کا پاس ورڈ مانگا جاتا ہے، انگلی کبھی نہیں۔",
  "Its programs": "اس کے پروگرام",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "اس کے اصول لوڈ نہیں ہوئے، اس لیے باہر سے آنے والے کنکشن نہیں روکے جا رہے۔",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "اس کی سروس کو نیٹ ورک بالکل نہیں ملتا (systemd: IPAddressDeny، صرف AF_UNIX)، اور یہ فائلیں صرف سیل بند ریڈرز کے ذریعے پڑھتی ہے۔",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "اس کی سروس کو نیٹ ورک بالکل نہیں ملتا (systemd: صرف AF_UNIX)، اور یہ فائلیں صرف سیل بند ریڈرز کے ذریعے پڑھتی ہے۔",
  "Its service isn’t answering.": "اس کی سروس جواب نہیں دے رہی۔",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "اس کی سروس آپ کے اکاؤنٹ سے چلتی ہے، پروسیسر اور ڈسک کی سب سے کم ترجیح پر۔",
  "Its signature doesn’t match": "اس کے دستخط نہیں ملتے",

@@ -29,6 +29,8 @@
 //                           standard input that closes (zirah-browser's Stop)
 //                           stops the download.
 //     auto                  the timer's run (root only, never through pkexec)
+//   --watch-stdin (before the command; Zirah Store's): stop when standard
+//   input closes, which the caller holds open while it wants the work done
 //   zirah-store-admin (org.zirah.store.admin: the administrator's password, every time)
 //     install REF [REMOTE]  any app from flathub or flathub-community
 //     remove APPID          gone for every account, with runtimes nothing needs any more
@@ -48,15 +50,29 @@
 //   {"progress":N,"step":i,"steps":n,"ref":"…","status":"…"}   while working
 //   (with "total": the bytes to download, once known, and "done": the bytes so far)
 //   {"done":true}  or  {"error":"…","code":"…"}                at the end
-// Exit codes: 0 done, 1 failed, 2 refused (the rule), 3 wrong use, 4 stopped (browser).
+// Exit codes: 0 done, 1 failed, 2 refused (the rule), 3 wrong use, 4 stopped.
 // State in /var/lib/zirah-store (readable by all): settings.json, history.json,
 // held.json, status.json. One run at a time (/run/zirah-store.lock).
+//
+// Stopping: SIGTERM, SIGINT or SIGHUP; the caller going away (its death, as
+// SIGTERM from the kernel for a run through pkexec or --user; nobody reading
+// standard output any more; with --watch-stdin, standard input closing; for
+// browser, a pipe on standard input closing). Run through pkexec it is root,
+// so none of the caller's signals reach it, nor its unit's stop (which waited
+// 90 s for it, "remains running after unit stopped"). What it does is then
+// cancelled: Flatpak leaves the installation whole (a pull only adds
+// objects, each step goes in by a rename) and the state files are written
+// only for steps that finished. A step that doesn't hear the cancel ends
+// with the helper 30 s later.
 
 #include <flatpak.h>
 #include <gio/gio.h>
 
 #include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
 #include <sys/file.h>
+#include <sys/prctl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -74,6 +90,8 @@
 
 #include "powerstate.h"   // after GLib, which has a field called "signals"
 
+#include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -101,12 +119,71 @@ template <typename T> struct GFree
 };
 template <typename T> using GPtr = std::unique_ptr<T, GFree<T>>;
 
+// ---- stopping (see the top) -------------------------------------------------
+
+GCancellable *g_stop = nullptr;    // cancelled to stop: passed to everything of Flatpak's that takes one
+std::atomic<bool> g_stopping{false};
+int g_wake[2] = {-1, -1};          // the signal handler's note to the watching thread
+
+bool stopped() { return g_stop && g_cancellable_is_cancelled(g_stop); }
+
+void stopNow()   // (any thread)
+{
+    if (g_stopping.exchange(true)) return;
+    g_cancellable_cancel(g_stop);
+    std::thread([] {
+        std::this_thread::sleep_for(std::chrono::seconds(30));
+        std::_Exit(4);
+    }).detach();
+}
+
+void onStopSignal(int)
+{
+    const int saved = errno;
+    const char c = 's';
+    if (g_wake[1] >= 0) (void)!::write(g_wake[1], &c, 1);
+    errno = saved;
+}
+
+// (a handler, not SIG_IGN, which Flatpak's own child processes would inherit)
+void onPipeSignal(int) {}
+
+void watchForStop(bool watchStdin)
+{
+    if (::pipe2(g_wake, O_CLOEXEC) != 0) g_wake[0] = g_wake[1] = -1;
+    struct sigaction sa{};
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_RESTART;
+    sa.sa_handler = onStopSignal;
+    for (int sig : {SIGTERM, SIGINT, SIGHUP}) ::sigaction(sig, &sa, nullptr);
+    sa.sa_handler = onPipeSignal;
+    ::sigaction(SIGPIPE, &sa, nullptr);
+    std::thread([watchStdin] {
+        for (;;) {
+            pollfd fds[2] = {{g_wake[0], POLLIN, 0}, {watchStdin ? 0 : -1, POLLIN, 0}};
+            if (::poll(fds, 2, -1) < 0) {
+                if (errno == EINTR) continue;
+                return;
+            }
+            if (fds[0].revents) break;
+            if (fds[1].revents) {
+                char buf[256];
+                const ssize_t n = ::read(0, buf, sizeof buf);
+                if (n > 0 || (n < 0 && errno == EINTR)) continue;   // (what's written is ignored)
+                break;                                              // closed
+            }
+        }
+        stopNow();
+    }).detach();
+}
+
 void say(const QJsonObject &o)
 {
     const QByteArray line = QJsonDocument(o).toJson(QJsonDocument::Compact);
     std::fwrite(line.constData(), 1, size_t(line.size()), stdout);
     std::fputc('\n', stdout);
-    std::fflush(stdout);
+    // Nobody reads it any more: the caller went away
+    if (std::fflush(stdout) != 0 && errno == EPIPE) stopNow();
 }
 
 int fail(const QString &why, const QString &code = QStringLiteral("failed"), int exit = 1)
@@ -114,6 +191,8 @@ int fail(const QString &why, const QString &code = QStringLiteral("failed"), int
     say({{"error", why}, {"code", code}});
     return exit;
 }
+
+int failStopped() { return fail(QStringLiteral("Stopped"), QStringLiteral("stopped"), 4); }
 
 QString errText(GError *e) { return e ? QString::fromUtf8(e->message) : QStringLiteral("unknown error"); }
 
@@ -268,13 +347,13 @@ FlatpakTransaction *newTransaction(FlatpakInstallation *inst, Run &run, GError *
     return t;
 }
 
-int runTransaction(FlatpakTransaction *t, Run &run, GCancellable *cancel = nullptr)
+int runTransaction(FlatpakTransaction *t, Run &run)
 {
     g_autoptr(GError) err = nullptr;
     if (flatpak_transaction_is_empty(t)) { say({{"done", true}, {"nothing", true}}); return 0; }
-    const gboolean ok = flatpak_transaction_run(t, cancel, &err);
+    const gboolean ok = flatpak_transaction_run(t, g_stop, &err);
     if (!run.refusal.isEmpty()) return fail(run.refusal, QStringLiteral("refused"), 2);
-    if (!ok && cancel && g_cancellable_is_cancelled(cancel)) return fail(QStringLiteral("Stopped"), QStringLiteral("stopped"), 4);
+    if (!ok && stopped()) return failStopped();
     if (!ok) {
         if (g_error_matches(err, FLATPAK_ERROR, FLATPAK_ERROR_ABORTED) && !run.error.isEmpty()) return fail(run.error);
         if (g_error_matches(err, FLATPAK_ERROR, FLATPAK_ERROR_ALREADY_INSTALLED)) { say({{"done", true}}); return 0; }
@@ -362,10 +441,11 @@ int cmdRefresh(FlatpakInstallation *inst)
         say({{"progress", i * 100 / int(remotes.size())}, {"status", QStringLiteral("refreshing %1").arg(r)}});
         g_autoptr(GError) err = nullptr;
         gboolean changed = FALSE;
-        if (!flatpak_installation_update_appstream_full_sync(inst, r.toUtf8().constData(), nullptr, nullptr, nullptr, &changed, nullptr, &err))
-            return fail(QStringLiteral("%1: %2").arg(r, errText(err)), QStringLiteral("network"));
+        if (!flatpak_installation_update_appstream_full_sync(inst, r.toUtf8().constData(), nullptr, nullptr, nullptr, &changed, g_stop, &err))
+            return stopped() ? failStopped() : fail(QStringLiteral("%1: %2").arg(r, errText(err)), QStringLiteral("network"));
         g_clear_error(&err);
-        flatpak_installation_update_remote_sync(inst, r.toUtf8().constData(), nullptr, &err);   // the remote's own settings, best effort
+        flatpak_installation_update_remote_sync(inst, r.toUtf8().constData(), g_stop, &err);   // the remote's own settings, best effort
+        if (stopped()) return failStopped();   // (not counted as refreshed)
         ++i;
     }
     QJsonObject status = readJson(QStringLiteral("status.json"));
@@ -390,8 +470,9 @@ int cmdInstall(FlatpakInstallation *inst, const QString &ref, QString remote)
         g_autoptr(GError) err = nullptr;
         const QStringList parts = ref.split(QLatin1Char('/'));
         GPtr<FlatpakRemoteRef> found(flatpak_installation_fetch_remote_ref_sync(inst, kChecked, FLATPAK_REF_KIND_APP, parts.value(1).toUtf8().constData(),
-                                                                                parts.value(2).toUtf8().constData(), parts.value(3).toUtf8().constData(), nullptr, &err));
+                                                                                parts.value(2).toUtf8().constData(), parts.value(3).toUtf8().constData(), g_stop, &err));
         if (!found) {
+            if (stopped()) return failStopped();
             if (g_error_matches(err, FLATPAK_ERROR, FLATPAK_ERROR_REF_NOT_FOUND))
                 return fail(QStringLiteral("%1 isn’t from a checked publisher; community apps need the administrator").arg(parts.value(1)), QStringLiteral("refused"), 2);
             return fail(errText(err), QStringLiteral("network"));
@@ -475,29 +556,16 @@ int cmdBrowser(FlatpakInstallation *inst, const QString &id)
     {
         g_autoptr(GError) err = nullptr;
         GPtr<FlatpakRemoteRef> found(flatpak_installation_fetch_remote_ref_sync(inst, kChecked, FLATPAK_REF_KIND_APP, id.toUtf8().constData(),
-                                                                                arch().toUtf8().constData(), "stable", nullptr, &err));
+                                                                                arch().toUtf8().constData(), "stable", g_stop, &err));
         if (!found) {
+            if (stopped()) return failStopped();
             if (!g_error_matches(err, FLATPAK_ERROR, FLATPAK_ERROR_REF_NOT_FOUND)) return fail(errText(err), QStringLiteral("network"));
             const QString e = communityForBrowsers(inst);
             if (!e.isEmpty()) return fail(e);
             remote = QString::fromLatin1(kCommunity);
         }
     }
-    // Stop: zirah-browser closes the pipe on standard input
-    g_autoptr(GCancellable) cancel = g_cancellable_new();
-    struct stat st{};
-    if (::fstat(0, &st) == 0 && S_ISFIFO(st.st_mode)) {
-        GCancellable *c = G_CANCELLABLE(g_object_ref(cancel));
-        std::thread([c] {
-            char buf[64];
-            while (true) {
-                const ssize_t n = ::read(0, buf, sizeof buf);
-                if (n == 0 || (n < 0 && errno != EINTR)) break;
-            }
-            g_cancellable_cancel(c);
-            g_object_unref(c);
-        }).detach();
-    }
+    // (Stop: zirah-browser closes the pipe on standard input, see main)
     Run run;
     run.allowedRemotes = {QString::fromLatin1(kChecked), QString::fromLatin1(kCommunity)};
     g_autoptr(GError) err = nullptr;
@@ -509,7 +577,7 @@ int cmdBrowser(FlatpakInstallation *inst, const QString &id)
             return fail(QStringLiteral("%1 isn’t made for this computer’s kind of chip (%2)").arg(id, arch()), QStringLiteral("notforchip"));
         return fail(errText(err));
     }
-    const int rc = runTransaction(t.get(), run, cancel);
+    const int rc = runTransaction(t.get(), run);
     if (rc != 0) return rc;
     QJsonObject history = readJson(QStringLiteral("history.json"));
     GPtr<FlatpakInstalledRef> now(installedApp(inst, id));
@@ -533,8 +601,8 @@ int cmdUpdate(FlatpakInstallation *inst, const QStringList &named, const QString
     const QJsonObject keep = held();
     g_autoptr(GError) err = nullptr;
     say({{"progress", 0}, {"status", QStringLiteral("checking")}});
-    g_autoptr(GPtrArray) refs = flatpak_installation_list_installed_refs_for_update(inst, nullptr, &err);
-    if (!refs) return fail(errText(err), QStringLiteral("network"));
+    g_autoptr(GPtrArray) refs = flatpak_installation_list_installed_refs_for_update(inst, g_stop, &err);
+    if (!refs) return stopped() ? failStopped() : fail(errText(err), QStringLiteral("network"));
     Run run;
     // Updates come from wherever each app came from; the checked-only rule is
     // about new apps. Nothing may come from a remote the store doesn't know.
@@ -721,7 +789,7 @@ int cmdCommunity(FlatpakInstallation *inst, bool on)
         flatpak_installation_drop_caches(inst, nullptr, nullptr);
         g_autoptr(GError) err = nullptr;
         say({{"progress", 50}, {"status", QStringLiteral("refreshing %1").arg(QLatin1String(kCommunity))}});
-        if (!flatpak_installation_update_appstream_full_sync(inst, kCommunity, nullptr, nullptr, nullptr, nullptr, nullptr, &err))
+        if (!flatpak_installation_update_appstream_full_sync(inst, kCommunity, nullptr, nullptr, nullptr, nullptr, g_stop, &err))
             say({{"warning", errText(err)}});
     } else if (remote) {
         // Community apps already here keep their updates; nothing new is listed
@@ -771,13 +839,14 @@ int cmdAuto(FlatpakInstallation *inst)
     }
     status.insert(QStringLiteral("lastCheck"), double(QDateTime::currentSecsSinceEpoch()));
     writeJson(QStringLiteral("status.json"), status);
-    cmdRefresh(inst);
+    if (cmdRefresh(inst) == 4) return 4;
     const bool autoUpdate = readJson(QStringLiteral("settings.json")).value(QStringLiteral("autoUpdate")).toBool(true);
     QString network;
     const bool metered = meteredNow(&network);
     if (!autoUpdate || metered) {
         // Count what waits (the list is small; nothing is downloaded)
-        g_autoptr(GPtrArray) refs = flatpak_installation_list_installed_refs_for_update(inst, nullptr, nullptr);
+        g_autoptr(GPtrArray) refs = flatpak_installation_list_installed_refs_for_update(inst, g_stop, nullptr);
+        if (stopped()) return failStopped();
         const QJsonObject keep = held();
         int count = 0;
         double bytes = 0;
@@ -789,7 +858,7 @@ int cmdAuto(FlatpakInstallation *inst)
             g_autofree char *full = flatpak_ref_format_ref(FLATPAK_REF(r));
             GPtr<FlatpakRemoteRef> rr(flatpak_installation_fetch_remote_ref_sync_full(inst, flatpak_installed_ref_get_origin(r), flatpak_ref_get_kind(FLATPAK_REF(r)),
                                                                                        flatpak_ref_get_name(FLATPAK_REF(r)), flatpak_ref_get_arch(FLATPAK_REF(r)),
-                                                                                       flatpak_ref_get_branch(FLATPAK_REF(r)), FLATPAK_QUERY_FLAGS_ONLY_CACHED, nullptr, nullptr));
+                                                                                       flatpak_ref_get_branch(FLATPAK_REF(r)), FLATPAK_QUERY_FLAGS_ONLY_CACHED, g_stop, nullptr));
             if (rr) dl = flatpak_remote_ref_get_download_size(rr.get());
             bytes += double(dl);
         }
@@ -801,6 +870,7 @@ int cmdAuto(FlatpakInstallation *inst)
         return 0;
     }
     const int rc = cmdUpdate(inst, {});
+    if (rc == 4) return rc;   // stopped: what waits is counted next time
     status = readJson(QStringLiteral("status.json"));
     status.remove(QStringLiteral("waiting"));
     writeJson(QStringLiteral("status.json"), status);
@@ -858,20 +928,40 @@ int userFlathub()
 
 int main(int argc, char *argv[])
 {
+    g_stop = g_cancellable_new();
     QCoreApplication app(argc, argv);
     QStringList args = app.arguments().mid(1);
-    // The person's own installation: as themselves, never as root
-    if (args.value(0) == QLatin1String("--user")) {
-        if (kAdmin) return fail(QStringLiteral("--user is zirah-store-helper’s"), QStringLiteral("usage"), 3);
-        if (geteuid() == 0 || qEnvironmentVariableIsSet("PKEXEC_UID")) return fail(QStringLiteral("--user is for the person’s own apps, not root"), QStringLiteral("usage"), 3);
-        g_user = true;
-        args.removeFirst();
+    bool watchStdin = false;
+    while (!args.isEmpty() && args.first().startsWith(QLatin1String("--"))) {
+        const QString option = args.takeFirst();
+        if (option == QLatin1String("--watch-stdin")) {
+            watchStdin = true;
+        } else if (option == QLatin1String("--user")) {
+            // The person's own installation: as themselves, never as root
+            if (kAdmin) return fail(QStringLiteral("--user is zirah-store-helper’s"), QStringLiteral("usage"), 3);
+            if (geteuid() == 0 || qEnvironmentVariableIsSet("PKEXEC_UID")) return fail(QStringLiteral("--user is for the person’s own apps, not root"), QStringLiteral("usage"), 3);
+            g_user = true;
+        } else {
+            return fail(QStringLiteral("unknown option: %1").arg(option), QStringLiteral("usage"), 3);
+        }
     }
     if (!g_user && geteuid() != 0) return fail(QStringLiteral("run through pkexec"), QStringLiteral("usage"), 3);
     const bool viaPkexec = qEnvironmentVariableIsSet("PKEXEC_UID");
     if (args.isEmpty()) return fail(QStringLiteral("no command"), QStringLiteral("usage"), 3);
     const QString cmd = args.first();
     if (cmd == QLatin1String("auto") && viaPkexec) return fail(QStringLiteral("auto is the timer's"), QStringLiteral("usage"), 3);
+
+    // Told to stop (see the top). zirah-browser's Stop closes a pipe on standard input.
+    struct stat in{};
+    if (cmd == QLatin1String("browser") && ::fstat(0, &in) == 0 && S_ISFIFO(in.st_mode)) watchStdin = true;
+    watchForStop(watchStdin);
+    // The caller's death, from the kernel (pkexec's exec cleared any such
+    // wish; the timer's caller is PID 1, which doesn't go away)
+    if (viaPkexec || g_user) {
+        const pid_t parent = ::getppid();
+        ::prctl(PR_SET_PDEATHSIG, SIGTERM);
+        if (::getppid() != parent || parent == 1) stopNow();   // gone already
+    }
 
     // Flatpak's own child processes (bwrap for triggers, ldconfig) get a plain environment
     ::umask(022);
@@ -894,8 +984,13 @@ int main(int argc, char *argv[])
     const int lock = ::open(lockPath.constData(), O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
     if (lock >= 0 && ::flock(lock, LOCK_EX | LOCK_NB) != 0) {
         say({{"status", QStringLiteral("waiting")}, {"progress", 0}});
-        ::flock(lock, LOCK_EX);
+        // (and stops while it waits, too)
+        while (::flock(lock, LOCK_EX | LOCK_NB) != 0 && (errno == EWOULDBLOCK || errno == EINTR)) {
+            if (stopped()) return failStopped();
+            ::usleep(200 * 1000);
+        }
     }
+    if (stopped()) return failStopped();
 
     g_autoptr(GError) err = nullptr;
     if (g_user && cmd == QLatin1String("install")) {

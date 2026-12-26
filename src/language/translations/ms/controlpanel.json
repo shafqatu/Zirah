@@ -2061,7 +2061,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "Cap jarinya keluar dari komputer ini. Meminta kata laluan anda, tidak pernah jari.",
  "Its programs": "Programnya",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Peraturannya tidak dimuatkan, jadi sambungan dari luar tidak disekat.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Perkhidmatannya langsung tiada rangkaian (systemd: IPAddressDeny, AF_UNIX sahaja), dan membaca fail hanya melalui pembaca termeterai.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Perkhidmatannya langsung tiada rangkaian (systemd: AF_UNIX sahaja), dan membaca fail hanya melalui pembaca termeterai.",
  "Its service isn’t answering.": "Perkhidmatannya tidak menjawab.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Perkhidmatannya berjalan sebagai anda, pada keutamaan terendah untuk pemproses dan cakera.",
  "Its signature doesn’t match": "Tandatangannya tidak sepadan",

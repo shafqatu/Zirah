@@ -11,6 +11,7 @@ find_package(Threads REQUIRED)
 find_program(PATCH_EXE patch REQUIRED)   # used by whisper.cpp/apply-debian.sh
 
 # ---- whisper.cpp 1.9.6 (Debian forky), against Debian's ggml 1.1.1 (trixie-backports)
+set(WHISPER_VERSION 1.9.6)
 set(WHISPER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/whisper.cpp)
 set(WHISPER_LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR}/whisper)
 # One job per 2 GB of free memory, as the AI's llama.cpp
@@ -22,11 +23,11 @@ elseif(WHISPER_JOBS GREATER 2)
     set(WHISPER_JOBS 2)
 endif()
 ExternalProject_Add(whisper-cpp
-    URL ${WHISPER_DIR}/whisper.cpp_1.9.6+dfsg.orig.tar.xz
+    URL ${WHISPER_DIR}/whisper.cpp_${WHISPER_VERSION}+dfsg.orig.tar.xz
     URL_HASH SHA256=ac1da4664676a9c600f25bd3b329dec2cfb621c949326509d761f808ead4250f
     DOWNLOAD_EXTRACT_TIMESTAMP OFF
     # Debian's packaging and its patches, in its order
-    PATCH_COMMAND ${CMAKE_COMMAND} -E env CMAKE=${CMAKE_COMMAND} sh ${WHISPER_DIR}/apply-debian.sh ${WHISPER_DIR}/whisper.cpp_1.9.6+dfsg-2.debian.tar.xz
+    PATCH_COMMAND ${CMAKE_COMMAND} -E env CMAKE=${CMAKE_COMMAND} sh ${WHISPER_DIR}/apply-debian.sh ${WHISPER_DIR}/whisper.cpp_${WHISPER_VERSION}+dfsg-2.debian.tar.xz
     CMAKE_ARGS
         -DCMAKE_BUILD_TYPE=Release
         -DCMAKE_INSTALL_PREFIX=/usr
@@ -51,8 +52,13 @@ ExternalProject_Add(whisper-cpp
     INSTALL_COMMAND ""
     BUILD_BYPRODUCTS <BINARY_DIR>/bin/libwhisper.so)
 ExternalProject_Get_Property(whisper-cpp SOURCE_DIR BINARY_DIR)
+# This version's library and its SONAME link, by name: the build folder is
+# kept from one image build to the next (mkosi.builddir), so after a version
+# move the older version's library still lies in bin/, and a "libwhisper.so*"
+# pattern shipped it too (libwhisper.so.1.9.5 beside 1.9.6 in 0.9.10)
+string(REGEX MATCH "^[0-9]+" WHISPER_SOVERSION ${WHISPER_VERSION})
 install(DIRECTORY ${BINARY_DIR}/bin/ DESTINATION ${CMAKE_INSTALL_LIBDIR}/whisper USE_SOURCE_PERMISSIONS
-        FILES_MATCHING PATTERN "libwhisper.so*")
+        FILES_MATCHING PATTERN "libwhisper.so.${WHISPER_SOVERSION}" PATTERN "libwhisper.so.${WHISPER_VERSION}")
 
 # ---- the engine (inside the walls; no Qt)
 add_executable(zirah-captions-engine engine.cpp dictate.cpp)

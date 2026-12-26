@@ -7,7 +7,10 @@
 #include "sessioncrypto.h"
 #include "totp.h"
 
+#include <QDBusConnectionInterface>
 #include <QDBusMetaType>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -85,15 +88,7 @@ ZirahApi::ZirahApi(Broker &broker, const QDBusConnection &bus, QObject *parent)
     qDBusRegisterMetaType<QList<QVariantMap>>();
     m_watcher.setConnection(m_bus);
     m_watcher.setWatchMode(QDBusServiceWatcher::WatchForUnregistration);
-    connect(&m_watcher, &QDBusServiceWatcher::serviceUnregistered, this, [this](const QString &name) {
-        m_watcher.removeWatchedService(name);
-        m_broker.callers().forget(name);
-        for (auto it = m_sessions.begin(); it != m_sessions.end();) {
-            if (it->owner == name) it = m_sessions.erase(it);
-            else ++it;
-        }
-        m_broker.cancelFor(name);
-    });
+    connect(&m_watcher, &QDBusServiceWatcher::serviceUnregistered, this, [this](const QString &name) { callerLeft(name); });
     auto items = [this](const QString &cid) {
         if (cid == Keyring::kPasswords) emit ItemsChanged();
         if (Keyring::isBoxCollection(cid))
@@ -117,8 +112,47 @@ bool ZirahApi::registerObject()
 // ---- helpers ------------------------------------------------------------------------------------------------
 ZirahApi::Later ZirahApi::later()
 {
+    // Every question on screen is for a call answered later: a caller that
+    // goes away meanwhile must not leave its card behind (with nobody to
+    // answer it, holding up everyone else's for minutes)
+    watchCaller();
     setDelayedReply(true);
     return {connection(), message()};
+}
+
+void ZirahApi::watchCaller()
+{
+    const QString name = message().service();
+    // (only callers on the session bus, where this object is: a name is that bus's)
+    if (name.isEmpty() || connection().name() != m_bus.name() || m_watcher.watchedServices().contains(name)) return;
+    m_watcher.addWatchedService(name);
+    // A caller that left before the watch began is never reported: ask the
+    // bus once, after the watch is set up (it answers in order), whether the
+    // name still has its owner. Unique names are never given out again.
+    auto *w = new QDBusPendingCallWatcher(m_bus.interface()->asyncCall(QStringLiteral("NameHasOwner"), name), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, name](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusPendingReply<bool> r = *w;
+        if (r.isError()) {
+            // No answer: its questions are refused (never granted), its sessions kept
+            qWarning("zirah-keyring: couldn't ask the bus about %s: %s", qPrintable(name), qPrintable(r.error().message()));
+            m_broker.cancelFor(name);
+        } else if (!r.value()) {
+            callerLeft(name);
+        }
+    });
+}
+
+void ZirahApi::callerLeft(const QString &name)
+{
+    m_watcher.removeWatchedService(name);
+    m_broker.callers().forget(name);
+    for (auto it = m_sessions.begin(); it != m_sessions.end();) {
+        if (it->owner == name) it = m_sessions.erase(it);
+        else ++it;
+    }
+    // Its cards close and its waits end refused (Broker::cancelFor)
+    m_broker.cancelFor(name);
 }
 
 Caller ZirahApi::who() { return m_broker.callers().resolve(message().service()); }
@@ -278,7 +312,7 @@ QDBusObjectPath ZirahApi::OpenSession(const QByteArray &clientKey, QByteArray &s
     s->path = QStringLiteral("/org/zirah/Keyring/session/%1").arg(m_next++);
     const QString owner = message().service();
     m_sessions.insert(s->path, {owner, s});
-    if (!m_watcher.watchedServices().contains(owner)) m_watcher.addWatchedService(owner);
+    watchCaller();
     return QDBusObjectPath(s->path);
 }
 
@@ -300,7 +334,7 @@ void ZirahApi::SpeakFor(const QDBusUnixFileDescriptor &socket)
     QString why;
     const bool ok = m_broker.callers().speakFor(owner, socket.fileDescriptor(), &why);
     // Forgotten when the bridge leaves the bus (also after a refusal, which names it "an unknown program")
-    if (!m_watcher.watchedServices().contains(owner)) m_watcher.addWatchedService(owner);
+    watchCaller();
     if (!ok) fail("AccessDenied", why);
 }
 
