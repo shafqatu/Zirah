@@ -1722,12 +1722,18 @@ void ShellController::refreshFacts()
     int checks = sec.value("x11").toBool() ? 1 : 0;
     for (const char *k : {"verifiedBoot", "firewall", "appFirewall", "usbGuard"}) if (!sec.value(k).toBool()) ++checks;
     if ((!diskEncrypted || diskOpen) && !sec.value("fileVault").toBool()) ++checks;
-    sec["checks"] = checks;
+    // The security service may take a moment to answer after signing in:
+    // until it has (at most a minute), the firewall, the app firewall and USB
+    // control aren't known, so no count is shown (it said 5 for about 3 s, then
+    // 2: the combined check of 0.9.10 Beta); the bar draws the plain shield
+    static const QElapsedTimer up = [] { QElapsedTimer t; t.start(); return t; }();
+    // (the agent is the bar's QML singleton: it isn't there before the bar is)
+    const bool checking = !(SecurityAgent::instance() && SecurityAgent::instance()->answered()) && !up.hasExpired(60000);
+    sec["checking"] = checking;
+    sec["checks"] = checking ? 0 : checks;
     // Urgent: a protection that should be running isn't, or the encrypted disk
     // opens for anyone. The rest (no encryption, no sealed system) is worth a
-    // look but is as it was installed: the top bar says it without orange. The
-    // security service may take a moment to answer after signing in.
-    static const QElapsedTimer up = [] { QElapsedTimer t; t.start(); return t; }();
+    // look but is as it was installed: the top bar says it without orange.
     sec["urgent"] = diskOpen || (guard.isEmpty() ? up.hasExpired(60000)
                                                  : !sec.value("firewall").toBool() || !sec.value("appFirewall").toBool() || !sec.value("usbGuard").toBool());
 

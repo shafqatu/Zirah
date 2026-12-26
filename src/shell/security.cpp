@@ -201,9 +201,15 @@ void SecurityAgent::refreshStatus()
         if (!level.isEmpty()) m_level = level;
         // Remote desktop's door opens and closes with the service's switch
         if (RemoteDesktop *rd = RemoteDesktop::instance()) rd->apply(status.value(QStringLiteral("remote")).toMap());
-        if (status != m_status) {
+        // (the first answer is news even when it's empty: the service isn't there)
+        if (status != m_status || !m_answered) {
+            const bool first = !m_answered;
             m_status = status;
+            m_answered = true;
             emit statusChanged();
+            // The top bar counts from now on (it shows no count before)
+            if (first)
+                if (ShellController *s = ShellController::instance()) s->securityMayHaveChanged();
         }
     });
 }
