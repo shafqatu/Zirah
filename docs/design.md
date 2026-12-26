@@ -183,6 +183,14 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
   the piece the installer left and leaves the chosen space empty after it); every later start keeps SizeMaxBytes,
   so Your files never grows into that space by itself. Disks grows it when asked (`grow-files`: resize2fs for ext4,
   systemd-growfs for btrfs and XFS) and shows its kind ("Encrypted · btrfs").
+- **Growing at start-up** (0.9.10): `systemd-growfs-root.service` runs `zirah-growfs /` in place of systemd-growfs
+  (`src/admin/growfs.cpp`, a drop-in). It grows the file system of Your files to its device, with the kernel's own
+  calls for ext4, btrfs and XFS, only when the file system is smaller (after Disks grew the part but its file-system
+  step failed: "Restart: it grows the rest at start-up"). systemd 257's growfs resized the encryption first, which
+  libcryptsetup refuses while LUKS2's volume key is in the kernel's keyring (its caller would need the key again),
+  so it logged "crypt_resize() of /dev/vda9 failed: Operation not permitted" at every start. That step is never
+  needed at start-up: the data partition's LUKS2 segment is dynamic, so systemd-cryptsetup opens it at its
+  partition's full size.
 - **Swap** (the user's decisions, 22 December 2026; it was "none" until then): **zram first, then an encrypted
   swap part.**
   - **zram:** `systemd-zram-generator` (Debian 1.2.1, 741 KB, OK'd) with `/usr/lib/systemd/zram-generator.conf.d/50-zirah.conf`:

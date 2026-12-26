@@ -190,6 +190,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 | The CJK fonts' `/etc` link | `/etc/fonts/conf.d/70-zirah-noto-cjk.conf` | sysext brings only `/usr` |
 | modprobe softdep for NVIDIA | `mkosi/addons/nvidia*/extra/usr/lib/modprobe.d/zirah-nvidia.conf` | modules-load.d may run before the add-on joins |
 | `systemd-ssh-generator` masked in the running system too (0.9.9; the initrd's was already) | `…/sealed/mkosi.extra/etc/systemd/system-generators/systemd-ssh-generator` (a link to `/dev/null`) | 257 takes a vsock module with no host side ("Failed to query local AF_VSOCK CID: Cannot assign requested address") for an error and fails at every start. Kept masked even then: where there is a vsock (Zirah for Mac) it put sshd on it, a login the Sharing switch didn't control. Remote login (Control Panel › Sharing) is `ssh.service`, which this doesn't touch |
+| `systemd-growfs-root.service` runs `zirah-growfs /`, the file-system step alone (0.9.10) | `src/admin/systemd-growfs-root.service.d/zirah.conf`, `src/admin/growfs.cpp` | 257's growfs first resizes the encryption with `crypt_resize()`, which libcryptsetup refuses while the volume key is in the kernel's keyring and the caller didn't put it there: "crypt_resize() of /dev/vda9 failed: Operation not permitted" at every start on an encrypted disk (seen since 0.9.7). Not needed at start-up: the LUKS2 segment is dynamic, so it opens at its partition's full size. `zirah-growfs` grows ext4, btrfs and XFS with the kernel's own calls, as growfs does, and only when the file system is smaller than its device (after Disks' "Restart: it grows the rest at start-up"). Goes with a systemd that skips a device already at its size (upstream issue 30270; not in 257–259) |
 
 ### Debian's kernel 6.12 and AppArmor
 
@@ -250,10 +251,5 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 
 ## 6. Looked at and left as they are
 
-- `systemd-growfs` logs "crypt_resize() of /dev/vda9 failed: Operation not
-  permitted" at every start on an encrypted install. The partition was made in
-  all the room already. growfs can't resize inside the encryption (the volume
-  key isn't its), but it goes on to the file system. That is what finishes
-  "Your files" growing when Disks' own file-system step fails ("Restart: it
-  grows the rest at start-up"), so it stays. The unit doesn't fail. (0.9.7's
-  x86-64 test, 24 Dec 2026.)
+Nothing now: its one entry, systemd-growfs's "crypt_resize() … failed" line at every start, is
+worked around since 0.9.10 (section 4, systemd 257).
