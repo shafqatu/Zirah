@@ -19,6 +19,18 @@ Row {
     opacity: enabled ? 1 : 0.45
     Accessible.role: Accessible.RadioButton
     Accessible.name: qsTr("Colour")
+    // The colours' names, for tips and the screen reader
+    function nameOf(name) {
+        const names = {
+            Red: qsTr("Red"), Orange: qsTr("Orange"), Yellow: qsTr("Yellow"), Green: qsTr("Green"),
+            Blue: qsTr("Blue"), Black: qsTr("Black"), White: qsTr("White"), Pink: qsTr("Pink"),
+            // (Whiteboard's inks and fills, src/whiteboard/WbIcons.js)
+            Ink: qsTr("Ink"), Amber: qsTr("Amber"), Violet: qsTr("Violet"),
+            "Light blue": qsTr("Light blue"), "Light red": qsTr("Light red"), "Light green": qsTr("Light green"),
+            "Light amber": qsTr("Light amber"), "Light violet": qsTr("Light violet"), "Light grey": qsTr("Light grey")
+        }
+        return names[name] || name
+    }
 
     Repeater {
         model: row.colours
@@ -28,7 +40,7 @@ Row {
             readonly property bool on: Qt.colorEqual(row.current, modelData.hex)
             width: 24; height: 24
             Accessible.role: Accessible.RadioButton
-            Accessible.name: modelData.name
+            Accessible.name: row.nameOf(modelData.name)
             Accessible.checked: on
             // The ring: a gap in the page colour, then the accent
             Rectangle {
@@ -53,11 +65,14 @@ Row {
                             : (row.darkPage ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.25))
             }
             MouseArea {
+                id: swMouse
                 anchors.fill: parent
                 anchors.margins: -2
+                hoverEnabled: true
                 enabled: row.enabled
                 onClicked: row.picked(sw.modelData.hex)
             }
+            HoverTip { target: sw; hovered: swMouse.containsMouse; text: row.nameOf(sw.modelData.name) }
         }
     }
 }
