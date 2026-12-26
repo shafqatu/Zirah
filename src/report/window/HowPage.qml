@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Zirah.Ui
 
-// How the report is made: from five records Zirah keeps anyway, added up by
+// How the report is made: from six records Zirah keeps anyway, added up by
 // fixed rules, into one page in the home folder.
 PageBody {
     id: page
@@ -24,13 +24,23 @@ PageBody {
     Item {
         id: scene
         Layout.fillWidth: true; Layout.fillHeight: true
-        Layout.minimumHeight: 400; Layout.maximumHeight: 470
+        // As drawn, or as tall as the records' words need (Urdu's Nastaliq, larger text): the page scrolls then
+        Layout.minimumHeight: Math.max(400, count * need + (count - 1) * gap)
+        Layout.maximumHeight: Math.max(470, Layout.minimumHeight)
+        readonly property int count: page.records.length
         readonly property real gap: 11
-        readonly property real rowH: (height - 4 * gap) / 5
+        readonly property real rowH: (height - (count - 1) * gap) / count
+        // The tallest record's words, with a little room (its card measures them)
+        property real need: 0
+        function measure() {
+            let most = 0
+            for (let i = 0; i < rows.count; ++i) most = Math.max(most, rows.itemAt(i) ? rows.itemAt(i).need : 0)
+            need = most
+        }
         readonly property real leftW: Math.round(width * 0.296)
         readonly property real deskX: Math.round(width * 0.412)
         readonly property real deskW: Math.round(width * 0.262)
-        readonly property real pictureH: Math.round(height * 0.455)
+        readonly property real pictureH: Math.round(Math.min(height, 470) * 0.455)
         Canvas {
             anchors.fill: parent
             property bool upright: false       // (turned with the window, for languages read from the right)
@@ -47,16 +57,21 @@ PageBody {
             }
         }
         Repeater {
+            id: rows
             model: page.records
+            onItemAdded: scene.measure()
             delegate: PlainCard {
                 id: record
                 required property var modelData
                 required property int index
+                readonly property real need: Math.max(box.size, recordWords.implicitHeight) + 12
+                onNeedChanged: scene.measure()
                 y: (scene.rowH + scene.gap) * index; width: scene.leftW; height: scene.rowH
                 clip: true
                 Rectangle { x: 0; width: 7; height: parent.height; topLeftRadius: record.radius; bottomLeftRadius: record.radius; color: WeekLook.mono ? WeekLook.ink : WeekLook.hue(record.modelData.hue).mid }
                 IconBox { id: box; x: 22; anchors.verticalCenter: parent.verticalCenter; size: 32; path: WeekLook.icons[record.modelData.icon]; hue: record.modelData.hue }
                 Column {
+                    id: recordWords
                     anchors { left: box.right; leftMargin: 11; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     Text { width: parent.width; elide: Text.ElideRight; text: record.modelData.title; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                     Text { width: parent.width; elide: Text.ElideRight; text: record.modelData.text; color: Theme.c.text; opacity: 0.8; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
