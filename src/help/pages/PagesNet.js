@@ -180,7 +180,7 @@ var pages = [
       words: "receive share airdrop localsend photo photos phone iphone android transfer take accept friend wireless", sure: "receive airdrop localsend",
       steps: [{ t: "Open the start menu, type “nearby” and pick Nearby Share.", at: { start: "nearby", hit: "Nearby Share", icon: "org.zirah.Nearby" } },
               { t: "Click Who can send, then Everyone here, 10 minutes.",
-                at: { app: "org.zirah.Nearby", tools: ["Send", "Received", "Devices you know", "Who can send"], n: 3, find: ["Who can send"], body: "list" } },
+                at: { app: "org.zirah.Nearby", tools: ["Send", "Received@@Nearby Share: the list of what others sent to this computer", "Devices you know", "Who can send"], n: 3, find: ["Who can send"], body: "list" } },
               { t: "Tell them the code it shows." }],
       note: "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.",
       say: "Open Nearby Share and let everyone here send for 10 minutes. They use the LocalSend app.", label: "Open Nearby Share", open: { app: "org.zirah.Nearby" },

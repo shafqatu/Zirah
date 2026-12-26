@@ -115,6 +115,12 @@ for (const k of only) {
                 if ((at.tools || []).length > 5) say(p, "tools: up to five")
                 if (at.find) for (const f of at.find) if (!has(dirs, f)) say(p, `“${f}” isn't in ${dirs.join(" or ")}`)
                 if (kind === "page" && !(at.find && at.find.length)) say(p, "a page without find")
+                // A drawn word with its note ("Type@@lettering: …") is one the app shows as qsTr("Type", "lettering: …")
+                for (const w of [...(at.tools || []), ...(at.rows || []).flat()]) {
+                    const i = typeof w === "string" ? w.indexOf("@@") : -1
+                    if (i >= 0 && !has(dirs, `${w.slice(0, i)}", "${w.slice(i + 2)}"`)) say(p, `“${w}”: ${dirs.join(" or ")} has no qsTr with that note`)
+                }
+                if (at.find) for (const f of at.find) if (f.includes("@@")) say(p, `find: “${f}” (the guide finds words without a note)`)
             }
             if (kind === "files") {
                 if (!["menu", "item", "trash", "side", "tool"].includes(at.files)) say(p, `files: ${at.files}`)
