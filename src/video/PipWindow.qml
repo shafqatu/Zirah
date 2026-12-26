@@ -24,6 +24,10 @@ Window {
     color: "transparent"
     flags: demoMode ? (Qt.Window | Qt.FramelessWindowHint) : Qt.FramelessWindowHint
     title: qsTr("Zirah Video, picture in picture")
+    // (a player runs left to right in every language, as the window's own controls do;
+    // and its drag and its corner go where the pointer goes: never turned round for
+    // Urdu, Pashto or Arabic, src/language)
+    property bool upright: true
     visible: false
     readonly property var t: Theme.t
 

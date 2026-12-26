@@ -54,7 +54,10 @@ Window {
         hintTimer.start()
     }
     function updateInput() {
-        if (clickThrough) Layer.setInputRects(win, [Qt.rect(pic.x + bar.x, pic.y + bar.y, bar.width, bar.height)])
+        // (the bar where it is on the surface: at the picture's other corner in a window
+        // turned round for Urdu, Pashto or Arabic, src/language)
+        const bx = pic.x + bar.x
+        if (clickThrough) Layer.setInputRects(win, [Qt.rect(Say.rightToLeft ? win.width - bx - bar.width : bx, pic.y + bar.y, bar.width, bar.height)])
         else Layer.setInputRects(win, [Qt.rect(pic.x, pic.y, pic.width, pic.height)])
     }
     function moveTo(left, top) {

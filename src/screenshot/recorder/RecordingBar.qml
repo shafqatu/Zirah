@@ -56,7 +56,11 @@ Window {
     function updateInput() {
         let x0 = bar.x, x1 = bar.x + bar.width, y1 = bar.y + bar.height
         if (paletteOpen) {
-            x0 = Math.min(x0, palette.x); x1 = Math.max(x1, palette.x + palette.width)
+            // (where it is on the surface: under the pen, so across from its own x in a
+            // window turned round for Urdu, Pashto or Arabic, src/language; the bar is
+            // in the middle either way)
+            const px = Say.rightToLeft ? win.width - palette.x - palette.width : palette.x
+            x0 = Math.min(x0, px); x1 = Math.max(x1, px + palette.width)
             y1 = palette.y + palette.height
         }
         RecorderLayer.setInputRect(win, Math.floor(x0), Math.floor(bar.y), Math.ceil(x1 - x0), Math.ceil(y1 - bar.y))

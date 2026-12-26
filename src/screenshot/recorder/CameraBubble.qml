@@ -21,6 +21,9 @@ Window {
     transientParent: null
     visible: false
     title: "Camera"     // for tests; Wayfire knows layer surfaces by their namespace
+    // (a picture placed on the screen, never turned round for Urdu, Pashto or Arabic
+    // (src/language): its input region, its drag and its corner are the screen's)
+    property bool upright: true
 
     readonly property var t: Theme.t
     readonly property bool square: t.winRadius === 0
@@ -55,8 +58,12 @@ Window {
         RecorderLayer.setInputRect(win, Math.floor(Math.min(bubble.x, picker.x)), Math.floor(top),
                                    Math.ceil(Math.max(bubble.width, picker.width)), Math.ceil(bubble.y + bubble.height - top))
     }
-    onShowPickerChanged: updateInput()
-    onSideChanged: updateInput()
+    // (once the places have settled: the compositor sizes the surface again after it
+    // shows, through 1 × 1, and the bubble's and the picker's places follow one by one)
+    onShowPickerChanged: Qt.callLater(updateInput)
+    onSideChanged: Qt.callLater(updateInput)
+    onWidthChanged: Qt.callLater(updateInput)
+    onHeightChanged: Qt.callLater(updateInput)
 
     MediaDevices { id: devices }
     CaptureSession {
@@ -87,7 +94,8 @@ Window {
         width: win.side; height: win.side
         x: win.width - win.pad - width
         y: win.height - win.pad - height
-        onXChanged: win.updateInput()
+        onXChanged: Qt.callLater(win.updateInput)
+        onYChanged: Qt.callLater(win.updateInput)
 
         // Until the first picture: the board's silhouette (head and
         // shoulders, the shoulders cut by the circle's own edge)

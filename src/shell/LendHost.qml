@@ -31,10 +31,10 @@ Window {
     function updateInput() {
         if (face === "") Layer.setInputRect(win, 0, 0, 1, 1)
         else if (face === "note" && card) {
-            // (where the note is on the screen: its own x and y are inside its loader)
-            // (the whole card: its own 0, 0 is its right end in a window turned round for Urdu)
-            const p = card.mapToItem(null, 0, 0, card.width, card.height)
-            Layer.setInputRect(win, Math.floor(p.x), Math.floor(p.y), Math.ceil(p.width) + 1, Math.ceil(p.height) + 1)
+            // (where the note is in this window: its own x and y are inside its loader. In
+            // the window's own terms, as layer.cpp turns an input rect round for Urdu itself)
+            const p = card.mapToItem(win.contentItem, 0, 0)
+            Layer.setInputRect(win, Math.floor(p.x), Math.floor(p.y), Math.ceil(card.width) + 1, Math.ceil(card.height) + 1)
         }
         else Layer.setInputRect(win, 0, 0, width, height)
         Layer.setKeyboard(win, modal ? Layer.KeyboardExclusive

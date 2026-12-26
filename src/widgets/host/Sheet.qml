@@ -192,7 +192,9 @@ Window {
                             onPressed: (e) => pressAt = Qt.point(e.x, e.y)
                             onPositionChanged: (e) => {
                                 if (!pressed) return
-                                const p = mapToItem(null, e.x, e.y)
+                                // (the sheet's own point, where the picture below is drawn: in a window
+                                // turned round for Urdu, Pashto or Arabic it isn't the screen's, src/language)
+                                const p = mapToItem(sheet.contentItem, e.x, e.y)
                                 if (sheet.dragging === null && Math.hypot(e.x - pressAt.x, e.y - pressAt.y) > 8) {
                                     sheet.dragging = tile.modelData
                                     sheet.grab = Qt.point(Math.min(pressAt.x, 40), Math.min(pressAt.y, 30))
@@ -201,12 +203,16 @@ Window {
                             }
                             onReleased: (e) => {
                                 if (sheet.dragging === null) return
-                                const p = mapToItem(null, e.x, e.y)
+                                const p = mapToItem(sheet.contentItem, e.x, e.y)
                                 const w = sheet.dragging
+                                sheet.at = p
+                                // Where the picture is on the screen; the widget keeps the side it was held
+                                // by (its right one in a window turned round for Urdu, Pashto or Arabic)
+                                const g = ghost.mapToItem(null, 0, 0, ghost.width, ghost.height)
                                 sheet.dragging = null
                                 // Dropped on the sheet itself: nothing
                                 if (p.x >= card.x && p.x <= card.x + card.width && p.y >= card.y && p.y <= card.y + card.height) return
-                                Host.placeAt(w.widget, sheet.screen.name, Math.max(0, Math.round(p.x - sheet.grab.x)), Math.max(0, Math.round(p.y - sheet.grab.y)))
+                                Host.placeAt(w.widget, sheet.screen.name, Math.max(0, Math.round(Say.rightToLeft ? g.x + g.width - w.w : g.x)), Math.max(0, Math.round(g.y)))
                             }
                             onClicked: if (sheet.dragging === null) Host.place(tile.modelData.widget)
                         }
@@ -262,6 +268,7 @@ Window {
 
     // What is being dragged: the tile's picture under the pointer
     Rectangle {
+        id: ghost
         visible: sheet.dragging !== null
         x: sheet.at.x - sheet.grab.x
         y: sheet.at.y - sheet.grab.y
