@@ -47,7 +47,7 @@ Item {
     }
 
     Column {
-        x: 10; y: head.y + 40 + 18
+        x: 10; y: head.y + Math.max(40 + 18, head.height + 4)   // (below the mark's words, however tall)
         width: parent.width - 20
         spacing: 2
         Repeater {
@@ -59,7 +59,17 @@ Item {
                 readonly property bool done: side.reached > modelData.n && !now
                 readonly property bool openable: side.canOpen(modelData.n) && !now
                 width: parent.width
-                height: 47
+                // From where the letters really reach, as Welcome's steps
+                // (Sidebar.qml): Nastaliq's tall letters go far above the
+                // line its font gives; never closer than the Latin layout
+                FontMetrics { id: nameFont; font: nameText.font }
+                FontMetrics { id: subFont; font: subText.font }
+                TextMetrics { id: nameInk; font: nameText.font; text: row.modelData.label }
+                TextMetrics { id: subInk; font: subText.font; text: row.modelData.sub }
+                readonly property real nameBase: Math.max(8 + nameFont.ascent, 3 - nameInk.tightBoundingRect.top)
+                readonly property real subBase: nameBase + Math.max(Math.ceil(nameFont.height) - nameFont.ascent + 1 + subFont.ascent,
+                                                                    nameInk.tightBoundingRect.bottom + 2 - subInk.tightBoundingRect.top)
+                height: Math.max(47, Math.ceil(subBase + Math.max(subFont.descent + 4, subInk.tightBoundingRect.bottom + 3)))
                 radius: Look.k.rowR
                 color: now ? side.selBg : (mouse.containsMouse && openable ? Theme.t.sideHover : "transparent")
                 gradient: now && Look.gel && Theme.t.selGrad.length === 2 && !Look.dk ? selGradient : null
@@ -71,7 +81,7 @@ Item {
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.label + ", " + modelData.sub
                 Rectangle {
-                    x: 9; y: 9
+                    x: 9; y: Math.round(row.nameBase - nameFont.ascent + 1)
                     width: 22; height: 22
                     radius: Look.square ? 0 : 11
                     color: row.done ? Look.tone.ok.fill : row.now ? (Look.mono ? Look.paper : Look.k.accFill) : "transparent"
@@ -92,22 +102,21 @@ Item {
                         color: Look.mono ? Look.paper : "#FFFFFF"
                     }
                 }
-                Column {
-                    x: 42; y: 8
+                Text {
+                    id: nameText
+                    x: 42; y: Math.round(row.nameBase - baselineOffset)
+                    text: row.modelData.label
+                    color: row.now ? side.selFg : side.sideText
+                    font.family: side.t.font; font.pixelSize: Theme.fs(13); font.weight: row.now ? Font.DemiBold : Font.Medium
+                }
+                Text {
+                    id: subText
+                    x: 42; y: Math.round(row.subBase - baselineOffset)
                     width: parent.width - 50
-                    spacing: 1
-                    Text {
-                        text: row.modelData.label
-                        color: row.now ? side.selFg : side.sideText
-                        font.family: side.t.font; font.pixelSize: Theme.fs(13); font.weight: row.now ? Font.DemiBold : Font.Medium
-                    }
-                    Text {
-                        width: parent.width
-                        elide: Text.ElideRight
-                        text: row.modelData.sub
-                        color: row.now && side.solidSel ? side.selFg : side.sideMuted
-                        font.family: side.t.font; font.pixelSize: Theme.fs(11)
-                    }
+                    elide: Text.ElideRight
+                    text: row.modelData.sub
+                    color: row.now && side.solidSel ? side.selFg : side.sideMuted
+                    font.family: side.t.font; font.pixelSize: Theme.fs(11)
                 }
                 MouseArea {
                     id: mouse
