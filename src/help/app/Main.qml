@@ -105,6 +105,7 @@ Window {
         case "home": goHome(); break
         case "showMe": if (shownPage && pageView.item) showMe(shownPage.id, pageView.item.step); break
         case "tour": tour(); break
+        case "first": go({ view: "first", id: "first", name: Pages.firstDay.name }); break
         case "ask": ask(here.view === "home" ? home.query : ""); break
         }
     }
@@ -126,6 +127,7 @@ Window {
                 { id: "home", menu: "go", label: qsTr("All Topics"), words: qsTr("home start first page") },
                 { id: "steps", menu: "go", label: qsTr("Step"), enabled: steps.length > 0, reason: noPage, words: qsTr("next previous"),
                   submenu: steps.map((s, i) => ({ id: "step." + (i + 1), label: qsTr("Step %1").arg(i + 1), shortcut: i < 9 ? String(i + 1) : "", checked: i === at })) },
+                { id: "first", menu: "go", label: qsTr("Your First Day"), words: qsTr("new beginner set up start"), checked: win.here.view === "first" },
                 { separator: true, menu: "go" },
                 ...Pages.topics.map(tp => ({ id: "topic." + tp.id, menu: "go", label: tp.name, words: tp.line,
                                              checked: win.here.view === "topic" && win.here.id === tp.id })),
@@ -177,7 +179,7 @@ Window {
             }
             Loader {
                 anchors.fill: parent
-                active: win.here.view === "topic" || win.here.view === "about"
+                active: win.here.view === "topic" || win.here.view === "about" || win.here.view === "first"
                 sourceComponent: QuestionList { host: win; what: win.here }
             }
             Loader {

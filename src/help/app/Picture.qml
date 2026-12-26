@@ -135,8 +135,7 @@ Rectangle {
                 Cell { what: "start"; x: 6; width: 32; LauncherMark { anchors.centerIn: parent; size: 20 } }
                 Cell { what: "over"; x: 42; width: 32
                     PathIcon { anchors.centerIn: parent; size: 17; lineWidth: 1.7; color: pic.t.barText; path: "M3 4.5h11.3v8.3H3z M9.8 11.3H21v8.200H9.8z" } }
-                Cell { what: "app"; x: 78; width: appWord.implicitWidth + 20
-                    BarWords { id: appWord; x: 10; font.weight: Font.DemiBold; text: pic.windowed ? all.windowTitle : all.at.bar === "app" || all.at.snap ? qsTr("Notes") : qsTr("Zirah") } }
+                // Since 0.9.7 nothing of an app is on the top bar: its name and menus are in its own row
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 6
                     height: parent.height
@@ -168,7 +167,6 @@ Rectangle {
                 "Cast": "M4 8V5h16v14h-6 M4 12a7 7 0 0 1 7 7 M4 16a3 3 0 0 1 3 3 M4 19.500v.01",
                 "Block all network": "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18 M5.600 5.600l12.800 12.800"
             })
-            readonly property string windowTitle: all.at.cp !== undefined || all.at.page !== undefined ? qsTr("Control Panel") : all.at.files !== undefined ? qsTr("Files") : all.at.app ? Help.app(all.at.app).name : ""
 
             // ---- the dock ----
             Rectangle {
@@ -409,7 +407,7 @@ Rectangle {
     Component {
         id: appScene
         MockWindow {
-            title: Help.app(pic.at.app).name
+            title: pic.at.app === "org.zirah.Shell" ? "" : Help.app(pic.at.app).name   // the shell's own cards have no app name
             tools: (pic.at.tools || []).map(x => ({ text: pic.shown(x) }))
             marked: pic.at.tools && pic.at.n !== undefined ? pic.at.n : -1
             onMark: (item) => pic.tag(item)

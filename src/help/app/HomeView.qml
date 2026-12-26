@@ -119,6 +119,7 @@ Flickable {
                     model: Pages.starters.map(Pages.byId).filter(Boolean)
                     delegate: Choice { required property var modelData; text: modelData.q; onClicked: view.host.openPage(modelData.id) }
                 }
+                Choice { text: Pages.firstDay.name; property string command: "first"; onClicked: view.host.run("first") }
                 Choice { text: qsTr("Take the tour"); property string command: "tour"; onClicked: view.host.run("tour") }
             }
         }

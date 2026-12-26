@@ -35,7 +35,11 @@ Persian, Arabic or Afghan official words are not.
   Look them up in the source where "at" points and write a piece that fits.
 - Fixed words that already are in another language or are examples of a format
   (smb://nas.local/photos, sam@example.com) stay as they are.
-- Left and right mean the real left and right.
+- Left and right mean the real left and right. Zirah's desktop and apps are
+  turned round in Urdu, Pashto and Arabic, so the English "the right end of
+  the top bar" or "the shield in the top left corner" is the left end and the
+  top right corner on your screen (Help's own pictures show it so). What stays
+  where it is: the dock's chosen side, keyboards, hot corners, screen edges.
 - The same English word gets the same word of yours everywhere. The lists below come first.
 
 ## Letters
