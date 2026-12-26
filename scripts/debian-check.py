@@ -804,7 +804,7 @@ def holes_report(r, paint):
 def report(r, colour=False):
     def paint(code, s):
         return f"\033[{code}m{s}\033[0m" if colour else s
-    versions = sorted(set(r["versions"].values()))
+    versions = sorted(set(r["versions"].values()), key=functools.cmp_to_key(compare))   # 0.9.9 before 0.9.10
     out = [f"Zirah {' and '.join(versions)} ({' and '.join(r['versions'])}) against Debian 13, checked {date(r['checked'])}",
            f"Debian's security list is from {date(r['security_list'])}."]
     fixes = list(r["fixes"].values())
