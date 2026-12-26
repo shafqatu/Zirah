@@ -8,6 +8,7 @@ Rectangle {
     id: b
     property string text: ""
     property string icon: ""
+    property string tip: ""              // what an icon alone does (More): its tip and its name
     property bool primary: false
     property bool enabled: true
     signal clicked()
@@ -20,7 +21,7 @@ Rectangle {
     border.width: primary ? (Tokens.mono ? 2 : 0) : 1
     border.color: primary ? "#000000" : Tokens.secondaryBorder
     Accessible.role: Accessible.Button
-    Accessible.name: text
+    Accessible.name: text !== "" ? text : tip
     Row {
         id: row
         anchors.centerIn: parent
@@ -41,4 +42,5 @@ Rectangle {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (b.enabled) b.clicked() }
+    HoverTip { target: b; hovered: b.text === "" && mouse.containsMouse; text: b.tip }
 }

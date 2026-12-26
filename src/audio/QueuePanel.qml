@@ -101,13 +101,18 @@ Item {
             }
             // The handle: drag to move the song
             Item {
+                id: handle
                 visible: !row.current
                 anchors.right: parent.right; anchors.rightMargin: 4
                 width: 28; height: parent.height
                 PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.6; path: Icons.handle; color: Tokens.sideMuted }
                 Accessible.role: Accessible.Grip
                 Accessible.name: qsTr("Drag to move %1").arg(row.title)
+                // (a passive hover: the row keeps its own)
+                HoverHandler { id: handleHover }
+                HoverTip { target: handle; hovered: handleHover.hovered && !handleMouse.pressed; text: handle.Accessible.name }
                 MouseArea {
+                    id: handleMouse
                     anchors.fill: parent
                     cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                     preventStealing: true

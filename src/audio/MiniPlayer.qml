@@ -85,7 +85,7 @@ Window {
             anchors.right: parent.right; anchors.rightMargin: 8
             y: 22
             spacing: 2
-            IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.prev; command: "previousTrack"; size: 28; iconSize: 15; onClicked: AudioApp.previous() }
+            IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.prev; tip: qsTr("Previous"); command: "previousTrack"; size: 28; iconSize: 15; onClicked: AudioApp.previous() }
             Rectangle {
                 id: miniPlay
                 readonly property string command: "playPause"
@@ -98,7 +98,7 @@ Window {
                 MouseArea { id: miniPlayMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: AudioApp.togglePause() }
                 HoverTip { target: miniPlay; hovered: miniPlayMouse.containsMouse; command: miniPlay.command; text: miniPlay.Accessible.name }
             }
-            IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.next; command: "nextTrack"; size: 28; iconSize: 15; onClicked: AudioApp.next() }
+            IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.next; tip: qsTr("Next"); command: "nextTrack"; size: 28; iconSize: 15; onClicked: AudioApp.next() }
             IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.expand; size: 28; iconSize: 14; tip: qsTr("Back to the window"); onClicked: mini.expandClicked() }
         }
         Rectangle {
