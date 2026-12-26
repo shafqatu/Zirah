@@ -2,7 +2,8 @@ import QtQuick
 import Zirah.Ui
 
 // A choice tile in the Edit panel: a word (and a small picture or line under
-// it), ringed when chosen.
+// it), ringed when chosen. A tile with only a picture has a `tip` (and a
+// `command`: then the tip is the command's name and keys, the window's tipOf).
 Item {
     id: c
     property string text: ""
@@ -10,6 +11,8 @@ Item {
     property bool on: false
     property bool enabled: true
     property real fontSize: 12
+    property string tip: ""
+    property string command: ""
     default property alias extra: box.data
     signal clicked()
     implicitHeight: sub !== "" ? 42 : 30
@@ -51,4 +54,5 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: c.enabled; onClicked: c.clicked() }
+    HoverTip { target: c; hovered: mouse.containsMouse && (c.tip !== "" || c.command !== ""); command: c.command; text: c.tip }
 }

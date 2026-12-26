@@ -149,6 +149,7 @@
   "د 7 نه %Ln ورځې بېک اپ شوې."
  ],
  "Backed up every day.": "هره ورځ بېک اپ شو.",
+ "Backup failed": "بېک اپ ناکام شو",
  "Backup history": "د بېک اپ تاريخ",
  "Backups and older versions": "بېک اپونه او زړې نسخې",
  "Block That One Place": "هغه يو ځاے بلاک کړئ",
@@ -248,6 +249,7 @@
  "No app went online this week.": "په دې هفته کښې هيڅ ايپ آن لائن نۀ لاړو.",
  "No app went online.": "هيڅ ايپ آن لائن نۀ لاړو.",
  "No app went online@@a short title": "هيڅ ايپ آن لائن نۀ لاړو",
+ "No backup": "بېک اپ نشته",
  "No backup for %Ln days": [
   "د %Ln ورځې دپاره بېک اپ نشته",
   "د %Ln ورځو دپاره بېک اپ نشته"

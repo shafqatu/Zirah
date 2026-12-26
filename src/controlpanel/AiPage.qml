@@ -212,10 +212,13 @@ Column {
         }
     }
     component Dots: Row {
+        id: dots
         property int n: 0
         spacing: 3
         Accessible.role: Accessible.StaticText
         Accessible.name: qsTr("%1 of 5").arg(n)
+        HoverHandler { id: dotsHover }
+        HoverTip { target: dots; hovered: dotsHover.hovered; text: qsTr("%1 of 5").arg(dots.n) }
         Repeater {
             model: 5
             delegate: Rectangle {
@@ -266,6 +269,8 @@ Column {
         PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2; path: parent.path; color: parent.ink }
     }
     component Link: Text {
+        id: link
+        property string tip: ""      // for one with no words of its own (✕)
         signal activated()
         color: page.c.mono ? page.c.text : page.c.accent
         font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
@@ -274,6 +279,7 @@ Column {
         Accessible.name: text
         Accessible.onPressAction: activated()
         MouseArea { id: linkMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.activated() }
+        HoverTip { target: link; hovered: linkMouse.containsMouse; text: link.tip }
     }
 
     // + a model of your own
@@ -301,7 +307,7 @@ Column {
             text: Ai.error === "Not allowed." ? qsTr("Not done: the administrator’s password wasn’t given.") : Ai.error
             color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
         }
-        Link { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: "✕"; Accessible.name: qsTr("Dismiss"); onActivated: Ai.clearError() }
+        Link { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: "✕"; Accessible.name: qsTr("Dismiss"); tip: qsTr("Dismiss"); onActivated: Ai.clearError() }
     }
     // Why a model you added isn't here (the Models menu says the same)
     Rectangle {

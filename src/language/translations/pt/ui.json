@@ -133,10 +133,11 @@
  "Search Help…": "Pesquisar na Ajuda…",
  "Search Zirah Help for “%1”": "Pesquisar «%1» no Zirah Ajuda",
  "Secure": "Seguro",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Segurança: %n coisa a verificar",
   "Segurança: %n coisas a verificar"
  ],
+ "Security: 1 thing to check": "Segurança: 1 coisa a verificar",
  "Security: everything checks out": "Segurança: está tudo em ordem",
  "Someone is seeing your screen (remote desktop)": "Alguém está a ver o seu ecrã (secretária remota)",
  "Sound: %1%": "Som: %1%",

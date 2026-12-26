@@ -58,12 +58,15 @@ Item {
                     }
                 }
                 PushButton {
+                    id: chatsNew
                     objectName: "chatsNewChat"
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     primary: true
                     icon: Look.icons.plus
                     text: qsTr("New chat")
                     onClicked: page.host.newChat("")
+                    HoverHandler { id: chatsNewHover }
+                    HoverTip { target: chatsNew; hovered: chatsNewHover.hovered; text: qsTr("New chat (Ctrl+N)") }
                 }
             }
             Field {
@@ -170,7 +173,12 @@ Item {
                                 Row {
                                     width: parent.width
                                     spacing: 8
-                                    PathIcon { visible: row.modelData.starred; anchors.verticalCenter: parent.verticalCenter; size: 12; lineWidth: 1.6; color: Look.mono ? Look.ink : "#D97706"; path: Look.icons.star }
+                                    PathIcon {
+                                        id: rowStar
+                                        visible: row.modelData.starred; anchors.verticalCenter: parent.verticalCenter; size: 12; lineWidth: 1.6; color: Look.mono ? Look.ink : "#D97706"; path: Look.icons.star
+                                        HoverHandler { id: starHover }
+                                        HoverTip { target: rowStar; hovered: starHover.hovered; text: qsTr("Starred") }
+                                    }
                                     Text {
                                         width: Math.min(implicitWidth, parent.width - (chip.visible ? chip.width + 8 : 0) - 20)
                                         elide: Text.ElideRight

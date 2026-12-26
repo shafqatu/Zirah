@@ -252,15 +252,20 @@ Column {
                     Repeater {
                         model: ["#FFC83D", "#F7DECE", "#F3D2A2", "#D5AB88", "#AF7E57", "#7C533E"]
                         delegate: Rectangle {
+                            id: tone
                             required property string modelData
                             required property int index
                             readonly property bool sel: Number(page.pref("emoji.tone", 0)) === index
+                            // (the emoji picker's own words: a bare "Light" is the light of a lamp in many languages)
+                            readonly property string toneName: [qsTr("No skin tone"), qsTr("Light skin tone"), qsTr("Medium-light skin tone"), qsTr("Medium skin tone"),
+                                                                qsTr("Medium-dark skin tone"), qsTr("Dark skin tone")][index]
                             anchors.verticalCenter: parent.verticalCenter
                             width: 18; height: 18; radius: 9; color: modelData
                             border.width: sel ? 2 : 1; border.color: sel ? (page.c.mono ? page.c.text : page.c.accent) : Qt.rgba(0, 0, 0, 0.15)
-                            MouseArea { anchors.fill: parent; anchors.margins: -2; cursorShape: Qt.PointingHandCursor; onClicked: page.set("emoji.tone", parent.index) }
+                            MouseArea { id: toneMouse; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.set("emoji.tone", parent.index) }
+                            HoverTip { target: tone; hovered: toneMouse.containsMouse; text: tone.toneName }
                             Accessible.role: Accessible.RadioButton
-                            Accessible.name: [qsTr("No skin tone"), qsTr("Light"), qsTr("Medium-light"), qsTr("Medium"), qsTr("Medium-dark"), qsTr("Dark")][index]
+                            Accessible.name: toneName
                             Accessible.checked: sel
                         }
                     }

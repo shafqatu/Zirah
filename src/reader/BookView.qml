@@ -288,6 +288,10 @@ Item {
     readonly property var hlHex: ({ yellow: "#FACC15", green: "#4ADE80", blue: "#60A5FA", pink: "#F472B6", purple: "#A78BFA" })
     readonly property var colours: ["yellow", "green", "blue", "pink", "purple"]
     function hlColour(name) { return hlHex[name] || hlHex.yellow }
+    // A highlight colour's name, in words (its tip, the screen reader's)
+    function colourWord(name) {
+        return ({ yellow: qsTr("Yellow"), green: qsTr("Green"), blue: qsTr("Blue"), pink: qsTr("Pink"), purple: qsTr("Purple") })[name] || name
+    }
     property int marksRevision: 0
     Connections { target: book; function onMarksChanged() { view.marksRevision++ } }
     function highlightRects(ch, pg, words) {
@@ -443,6 +447,7 @@ Item {
                 Text { text: qsTr("Library"); color: view.c.accent; font.family: view.t.font; font.pixelSize: Theme.fs(12) }
             }
             MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; onClicked: view.win.showLibraryNow() }
+            HoverTip { target: backMouse; hovered: backMouse.containsMouse; command: "library"; text: qsTr("Library") }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Library")
         }
@@ -700,7 +705,8 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "×"
                     color: view.t.text; font.pixelSize: Theme.fs(15)
-                    MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: boxesBar.closed = true }
+                    MouseArea { id: boxesClose; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: boxesBar.closed = true }
+                    HoverTip { target: boxesClose; hovered: boxesClose.containsMouse; text: qsTr("Close") }
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Close")
                 }
@@ -781,12 +787,15 @@ Item {
                 border.width: 2; border.color: view.c.bg
             }
             MouseArea {
+                id: trackMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 onClicked: (m) => view.goTo(book.pageAt(Math.floor(m.x / track.width * book.totalPages)).chapter,
                                             book.pageAt(Math.floor(m.x / track.width * book.totalPages)).page, true)
                 Accessible.role: Accessible.Slider
                 Accessible.name: qsTr("Where you are in the book")
             }
+            HoverTip { target: track; hovered: trackMouse.containsMouse; text: qsTr("Where you are in the book") }
         }
     }
 
@@ -816,12 +825,15 @@ Item {
                 color: view.mono ? view.t.text : Qt.rgba(view.c.accent.r, view.c.accent.g, view.c.accent.b, 0.14)
                 Text { id: pillButton; anchors.centerIn: parent; color: view.mono ? view.t.popSolid : view.c.accent; font.family: view.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
                 MouseArea { anchors.fill: parent; onClicked: { backPill.visible = false; if (backPill.action) backPill.action() } }
+                Accessible.role: Accessible.Button
+                Accessible.name: pillButton.text
             }
         }
     }
 
     // ---- chosen words: five colours, a note, copy, find ---------------------------------------------
     component Swatch: Rectangle {
+        id: swatch
         property string colourName: "yellow"
         property bool current: false
         signal picked()
@@ -830,13 +842,16 @@ Item {
         border.width: current ? 2 : (view.mono ? 1 : 0)
         border.color: view.mono ? "#000000" : view.t.text
         Text { visible: view.mono; anchors.centerIn: parent; text: "Ab"; font.pixelSize: 9; font.underline: true; color: "#000000" }
-        MouseArea { anchors.fill: parent; onClicked: parent.picked() }
+        MouseArea { id: swatchMouse; anchors.fill: parent; hoverEnabled: true; onClicked: parent.picked() }
+        HoverTip { target: swatch; hovered: swatchMouse.containsMouse; text: view.colourWord(swatch.colourName) }
         Accessible.role: Accessible.Button
-        Accessible.name: colourName
+        Accessible.name: view.colourWord(colourName)
     }
     component BarButton: Rectangle {
+        id: barButton
         property string icon: ""
         property string label: ""
+        property string command: ""      // the window's command it is: its tip names the keys
         signal clicked()
         width: bbRow.width + 14; height: 28
         radius: view.c.itemRadius
@@ -849,6 +864,7 @@ Item {
             Text { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.label; color: view.t.text; font.family: view.t.font; font.pixelSize: Theme.fs(11.5) }
         }
         MouseArea { id: bbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: parent.clicked() }
+        HoverTip { target: barButton; hovered: bbMouse.containsMouse && barButton.command !== ""; command: barButton.command; text: barButton.label }
         Accessible.role: Accessible.Button
         Accessible.name: label
     }
@@ -873,7 +889,7 @@ Item {
             }
             Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: view.t.divider }
             BarButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.note; label: qsTr("Note"); onClicked: noteEditor.start("", view.selection ? view.selection.text : "") }
-            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.copy; label: qsTr("Copy"); onClicked: view.copy() }
+            BarButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.copy; label: qsTr("Copy"); command: "copy"; onClicked: view.copy() }
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter; icon: Icons.search; label: qsTr("Find")
                 onClicked: { const t = view.selection ? view.selection.text : ""; view.clearSelection(); view.side = "search"; findInput.text = t; view.runSearch(t) }

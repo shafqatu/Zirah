@@ -367,6 +367,7 @@ Item {
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Delete line %1").arg(row.index + 1)
                         MouseArea { id: removeMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: ws.remove(row.index) }
+                        HoverTip { target: removeMouse; hovered: removeMouse.containsMouse; text: qsTr("Delete line %1").arg(row.index + 1) }
                     }
                 }
             }

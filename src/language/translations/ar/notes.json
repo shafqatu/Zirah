@@ -16,6 +16,10 @@
   "%n كلمة للمراجعة · F7 · %1"
  ],
  "Check Spelling": "تدقيق الإملاء",
+ "Hide the contents": "إخفاء المحتويات",
+ "Hide the outline": "إخفاء المخطط التفصيلي",
  "Notes’ text": "نص الملاحظات",
- "Nothing to look at · %1": "لا شيء للمراجعة · %1"
+ "Nothing to look at · %1": "لا شيء للمراجعة · %1",
+ "Show the contents": "إظهار المحتويات",
+ "Show the outline": "إظهار المخطط التفصيلي"
 }

@@ -149,6 +149,7 @@ Rectangle {
             Accessible.name: qsTr("How %1 may notify you").arg(card.note.app || "")
             onClicked: card.menu(more)
         }
+        HoverTip { target: more; hovered: moreMouse.containsMouse; text: qsTr("How %1 may notify you").arg(card.note.app || "") }
     }
     // ×: dismiss
     Rectangle {
@@ -165,5 +166,6 @@ Rectangle {
             Accessible.name: qsTr("Dismiss")
             onClicked: card.warningId !== "" ? Warnings.dismiss(card.warningId) : card.banner ? Notifications.hideBanner(card.note.id) : Notifications.dismiss(card.note.id)
         }
+        HoverTip { target: close; hovered: closeMouse.containsMouse; text: qsTr("Dismiss") }
     }
 }

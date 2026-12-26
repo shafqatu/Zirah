@@ -140,6 +140,7 @@ Window {
                 width: parent.width
                 spacing: 10
                 Rectangle {
+                    id: snoozeBtn
                     width: parent.width - stopBtn.width - 10; height: 46
                     radius: win.square ? 0 : 10
                     color: snoozeMouse.containsMouse ? Qt.darker(win.t.accent, 1.08) : win.t.accent
@@ -150,6 +151,7 @@ Window {
                         Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Snooze %1 min").arg(win.ring.snoozeMin || 9); color: win.t.onAccent; font.family: win.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
                     }
                     MouseArea { id: snoozeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Clocks.snooze(win.ring.key) }
+                    HoverTip { target: snoozeBtn; hovered: snoozeMouse.containsMouse; text: qsTr("Snooze") + " (Space)" }
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Snooze")
                 }
@@ -165,6 +167,7 @@ Window {
                         Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Stop"); color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
                     }
                     MouseArea { id: stopMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Clocks.stop(win.ring.key) }
+                    HoverTip { target: stopBtn; hovered: stopMouse.containsMouse; text: qsTr("Stop") + " (Esc)" }
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Stop")
                 }

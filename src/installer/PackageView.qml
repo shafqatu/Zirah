@@ -59,6 +59,7 @@ FocusScope {
                         MouseArea {
                             id: grab
                             anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: Qt.OpenHandCursor
                             drag.target: ghost
                             drag.threshold: 4
@@ -71,6 +72,7 @@ FocusScope {
                             Accessible.role: Accessible.Button
                             Accessible.name: qsTr("Drag %1 to Applications").arg(view.name)
                         }
+                        HoverTip { target: grab; hovered: grab.containsMouse && !grab.drag.active; text: qsTr("Drag %1 to Applications").arg(view.name) }
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter

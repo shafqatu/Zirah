@@ -94,6 +94,7 @@ Item {
                 icon: "plus"
                 text: qsTr("New contact")
                 command: "newContact"
+                keyTip: true
                 fontSize: 12.5
                 onClicked: side.newContact()
             }
@@ -129,7 +130,10 @@ Item {
                     width: search.text === "" ? 0 : 22; height: parent.height
                     anchors.right: parent.right; anchors.rightMargin: 2
                     PathIcon { anchors.centerIn: parent; visible: search.text !== ""; size: 11; lineWidth: 2.4; path: Look.icons.x; color: Theme.c.muted }
-                    MouseArea { anchors.fill: parent; enabled: search.text !== ""; onClicked: search.text = "" }
+                    MouseArea { id: clearMouse; anchors.fill: parent; enabled: search.text !== ""; hoverEnabled: true; onClicked: search.text = "" }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Clear the search")
+                    HoverTip { target: clear; hovered: clearMouse.containsMouse; text: qsTr("Clear the search") }
                 }
                 Timer { id: searchDelay; interval: 180; onTriggered: side.searched(search.text) }
             }

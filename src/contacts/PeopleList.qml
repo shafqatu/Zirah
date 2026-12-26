@@ -174,6 +174,9 @@ Item {
                     path: kind ? Look.icons[kind] : ""
                     color: row.on && Look.mono ? Look.paper : (kind === "cake" ? Look.cake : Look.tone("ok").ink)
                     Accessible.name: kind === "cake" ? qsTr("Birthday today") : qsTr("Can get encrypted mail")
+                    // (the row takes the hover: the pointer over the mark)
+                    readonly property bool over: rm.containsMouse && rm.mouseX >= mark.x - 4 && rm.mouseX <= mark.x + mark.width + 4
+                    HoverTip { target: mark; hovered: mark.visible && mark.over; text: mark.Accessible.name }
                 }
                 MouseArea {
                     id: rm

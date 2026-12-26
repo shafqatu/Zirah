@@ -2,14 +2,16 @@ import QtQuick
 import Zirah.Ui
 
 // A button of the document toolbar: an icon over a short label (the
-// design's toolbar), or an icon alone (the tool rail, small actions). One
-// that runs a command of the window's list (`command`) names it and its keys
-// when it's only an icon (HoverTip, below it); others say `tip` beside them.
+// design's toolbar), or an icon alone (the tool rail, small actions). Its tip
+// (HoverTip, below it): one that runs a command of the window's list
+// (`command`) names it and its keys; others say `tip` (and `keys`). One with
+// its label shows a tip only for the command's keys.
 Item {
     id: button
     property string icon: ""
     property string text: ""
     property string tip: text
+    property string keys: ""               // its key, for one that runs no command ("Esc")
     property string command: ""
     property bool on: false
     property bool enabled: true
@@ -64,27 +66,25 @@ Item {
         enabled: button.enabled
         onClicked: button.clicked()
     }
-    // A name for icon-only buttons, after a moment: the command's, with its keys
-    HoverTip { target: button; hovered: !button.labelled && button.command !== "" && mouse.containsMouse; command: button.command; text: button.tip }
-    Glass {
-        kind: "menu"
-        visible: !button.labelled && button.command === "" && mouse.containsMouse && tipTimer.done && button.tip !== ""
-        z: 50
-        x: parent.width + 6; y: (parent.height - height) / 2
-        width: tipText.implicitWidth + 16; height: tipText.implicitHeight + 8
-        Text {
-            id: tipText
-            anchors.centerIn: parent
-            text: button.tip
-            color: button.t.text; font.family: button.t.font; font.pixelSize: Theme.fs(12)
+    // Its command's keys, if it has any (the window's list, as its menus show them)
+    readonly property var host: button.Window.window
+    function hasKey() {
+        const w = button.host
+        if (!w || typeof w.commandEntries !== "function") return false
+        for (const e of w.commandEntries()) {
+            if (!e) continue
+            if (e.id === command) return !!e.shortcut
+            for (const s of (e.submenu || [])) if (s && s.id === command) return !!s.shortcut
         }
+        return false
     }
-    Timer {
-        id: tipTimer
-        property bool done: false
-        interval: 700
-        running: mouse.containsMouse && !button.labelled && button.command === ""
-        onRunningChanged: if (!running) done = false
-        onTriggered: done = true
+    readonly property bool keyed: labelled && command !== "" && mouse.containsMouse && hasKey()
+    // A name for icon-only buttons, after a moment: the command's, with its keys; a
+    // labelled one's only when it has keys ("Save (Ctrl+S)")
+    HoverTip {
+        target: button
+        hovered: mouse.containsMouse && (!button.labelled || button.keyed)
+        command: button.command
+        text: button.keys !== "" ? button.tip + " (" + button.keys + ")" : button.tip
     }
 }

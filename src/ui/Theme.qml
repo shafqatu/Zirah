@@ -54,6 +54,15 @@ QtObject {
     // Set by registerAppTypes (src/common/zirahapp.cpp).
     property bool once: false
 
+    // Tips (HoverTip.qml): the first waits tipWait after the pointer rests;
+    // until tipWarmUntil (a moment after one went) the next comes at once.
+    // tipHush goes up when a click, a key or the wheel puts every tip away
+    // (src/common/tipwatch.h, only while tipsBusy, the tips waiting or shown).
+    readonly property int tipWait: 600
+    property double tipWarmUntil: 0
+    property int tipHush: 0
+    property int tipsBusy: 0
+
     // How long things move, the same few lengths in every app (none with
     // Reduce motion): durFast a press, a hover, a small thing fading; dur
     // something opening, closing or changing place; durSlow a page, a card or

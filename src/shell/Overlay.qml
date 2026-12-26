@@ -848,7 +848,6 @@ Window {
                 // The command, as run0 sent it: two lines, then "Show all"
                 Rectangle {
                     visible: adminCard.sudo && Admin.request.shell !== true && Admin.request.command !== ""
-                    z: cmdHover.containsMouse ? 5 : 0   // its tip over the fields below
                     width: parent.width
                     height: cmdText.height + 16 + (cmdMore.visible ? cmdMore.height + 4 : 0)
                     radius: win.t.style === "mono" || win.t.style === "unix" || win.t.style === "gray" ? 0 : Math.min(8, win.t.tileRadius)
@@ -868,8 +867,8 @@ Window {
                         color: win.t.text
                         font.family: win.t.monoFont || "DejaVu Sans Mono"
                         font.pixelSize: Theme.fs(13)
-                        // The whole command on hover, when it doesn't fit
-                        MouseArea { id: cmdHover; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                        // (The whole command shows after the pointer rests on it, when it
+                        // doesn't fit: the program's tip for words cut short, tipwatch.h)
                     }
                     Text {
                         id: cmdMore
@@ -880,28 +879,6 @@ Window {
                         Accessible.role: Accessible.Button
                         Accessible.name: text
                         MouseArea { id: moreMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: adminCard.showAll = !adminCard.showAll }
-                    }
-                    Rectangle {
-                        visible: cmdHover.containsMouse && cmdText.truncated
-                        z: 10
-                        x: 0; y: parent.height + 4
-                        width: parent.width
-                        height: cmdTip.implicitHeight + 16
-                        radius: parent.radius
-                        color: win.t.style === "mono" ? "#FFFFFF" : (win.t.dark ? "#2A2C31" : "#FBFBFC")
-                        border.width: 1
-                        border.color: win.t.style === "mono" ? "#000000" : Qt.alpha(win.t.text, 0.2)
-                        Text {
-                            id: cmdTip
-                            x: 10; y: 8
-                            width: parent.width - 20
-                            text: Admin.request.command || ""
-                            textFormat: Text.PlainText
-                            wrapMode: Text.WrapAnywhere
-                            color: win.t.text
-                            font.family: win.t.monoFont || "DejaVu Sans Mono"
-                            font.pixelSize: Theme.fs(13)
-                        }
                     }
                 }
                 // Fingerprint login: a finger answers this card too (at Standard;
@@ -1044,11 +1021,13 @@ Window {
                 }
             }
             Item {
+                id: noteClose
                 width: 14; height: 14
                 PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.2; path: "M6 6l12 12 M18 6L6 18"; color: win.t.muted }
-                MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: Uninstall.dismiss() }
+                MouseArea { id: noteCloseMouse; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: Uninstall.dismiss() }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Close")
+                HoverTip { target: noteClose; hovered: noteCloseMouse.containsMouse; text: qsTr("Close") }
             }
         }
     }

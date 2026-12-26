@@ -118,6 +118,8 @@ Rectangle {
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: key.pressed()
     }
+    // What a lit key does, in full (its key shows a word or, on a small screen, only a picture)
+    HoverTip { target: key; hovered: mouse.containsMouse && key.on; text: key.on ? key.lit.full || "" : "" }
     Accessible.role: on || turns ? Accessible.Button : Accessible.StaticText
     Accessible.ignored: !on && !turns
     Accessible.name: on ? (k.key === "KEY_SPACE" ? qsTr("Space") : k.cap) + ": " + lit.full : turns ? k.cap + (held ? ", " + qsTr("held") : more > 0 ? ", " + qsTr("%1 more").arg(more) : "") : ""

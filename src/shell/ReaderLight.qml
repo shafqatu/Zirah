@@ -74,4 +74,5 @@ Item {
         }
     }
     MouseArea { id: open; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Reader.openSettings() }
+    HoverTip { target: open; hovered: open.containsMouse; text: light.Accessible.name }
 }

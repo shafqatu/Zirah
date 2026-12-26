@@ -128,6 +128,7 @@ Glass {
             Keys.onSpacePressed: sheet.closeRequested()
             PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.6; path: "M6 6L18 18 M18 6L6 18"; color: sheet.t.text }
             MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.closeRequested() }
+            HoverTip { target: closeButton; hovered: closeMouse.containsMouse; text: qsTr("Close") + " (Esc)" }
             Rectangle {
                 visible: closeButton.activeFocus
                 anchors.fill: parent; anchors.margins: -2

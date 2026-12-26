@@ -140,10 +140,11 @@
  "Search Help…": "په مدد کښې ولټوئ…",
  "Search Zirah Help for “%1”": "په زره مدد کښې “%1” ولټوئ",
  "Secure": "خوندي",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "حفاظت: %n څيز کتل غواړي",
   "حفاظت: %n څيزونه کتل غواړي"
  ],
+ "Security: 1 thing to check": "حفاظت: 1 څيز کتل غواړي",
  "Security: everything checks out": "حفاظت: هر څۀ سم دي",
  "Someone is seeing your screen (remote desktop)": "يو څوک ستاسو سکرين ګوري (ريموټ ډېسک ټاپ)",
  "Sound: %1%": "آواز: %1%",

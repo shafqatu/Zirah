@@ -72,10 +72,14 @@ Rectangle {
                         id: oneDay
                         required property var modelData
                         readonly property int bad: modelData.crashes
+                        readonly property string says: name.text + ": " + (bad > 0 ? qsTr("closed by itself %n times", "", bad) : modelData.used ? qsTr("ran fine") : qsTr("not used"))
                         width: week.width / Math.max(1, (card.offer.days || []).length)
                         height: 68
                         Accessible.role: Accessible.StaticText
-                        Accessible.name: name.text + ": " + (bad > 0 ? qsTr("closed by itself %n times", "", bad) : modelData.used ? qsTr("ran fine") : qsTr("not used"))
+                        Accessible.name: says
+                        // The day's mark in words
+                        HoverHandler { id: dayHover }
+                        HoverTip { target: oneDay; hovered: dayHover.hovered; text: oneDay.says }
                         Column {
                             anchors.bottom: name.top; anchors.bottomMargin: 4
                             anchors.horizontalCenter: parent.horizontalCenter

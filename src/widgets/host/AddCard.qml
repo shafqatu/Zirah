@@ -254,8 +254,11 @@ Item {
             anchors.right: parent.right
             spacing: 8
             PushButton {
+                id: cancelButton
                 text: add.failed ? qsTr("Close") : qsTr("Cancel")
                 onClicked: Host.cancelAdd()
+                HoverHandler { id: cancelButtonHover }
+                HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; text: cancelButton.text + " (Esc)" }
             }
             PushButton {
                 visible: !add.failed && add.keys.length > 0

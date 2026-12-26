@@ -73,6 +73,7 @@ Item {
     }
     // Opened into its folders, or put together again
     Rectangle {
+        id: partButton
         visible: !!(tile.what.parts || tile.what.together) && !tile.held
         anchors { right: parent.right; top: parent.top; margins: 4 }
         width: 24; height: 24; radius: VirusLook.square ? 0 : 6
@@ -81,5 +82,6 @@ Item {
         Accessible.role: Accessible.Button
         Accessible.name: tile.what.together ? qsTr("As one folder again") : qsTr("Choose folders inside")
         MouseArea { id: part; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.parted() }
+        HoverTip { target: partButton; hovered: part.containsMouse; text: partButton.Accessible.name }
     }
 }

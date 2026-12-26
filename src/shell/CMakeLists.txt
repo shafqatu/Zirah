@@ -176,6 +176,7 @@ qt_add_qml_module(zirah-shell
         ClockApps.qml
         ProfessorButton.qml
         BarButton.qml
+        BarTip.qml
         LauncherMark.qml
         Dock.qml
         DockItem.qml

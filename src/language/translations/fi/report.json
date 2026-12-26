@@ -149,6 +149,7 @@
   "Varmuuskopioitu %Ln päivänä 7:stä."
  ],
  "Backed up every day.": "Varmuuskopioitu joka päivä.",
+ "Backup failed": "Varmuuskopiointi epäonnistui",
  "Backup history": "Varmuuskopiohistoria",
  "Backups and older versions": "Varmuuskopiot ja vanhemmat versiot",
  "Block That One Place": "Estä tuo yksi osoite",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Yksikään sovellus ei ottanut yhteyttä verkkoon tällä viikolla.",
  "No app went online.": "Yksikään sovellus ei ottanut yhteyttä verkkoon.",
  "No app went online@@a short title": "Yksikään sovellus ei ottanut yhteyttä verkkoon",
+ "No backup": "Ei varmuuskopiota",
  "No backup for %Ln days": [
   "Ei varmuuskopiota %Ln päivään",
   "Ei varmuuskopiota %Ln päivään"

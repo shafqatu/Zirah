@@ -13,8 +13,12 @@ Rectangle {
     color: tone === "none" || tone === "now" ? "transparent" : DoctorLook.mono ? DoctorLook.ink : tn.fill
     border.width: tone === "none" || tone === "now" ? Math.max(1.5, size / 12) : 0
     border.color: tone === "now" ? tn.fill : DoctorLook.tone("none").fill
+    // What the mark says, in words: for screen readers and as its tip
+    readonly property string words: ({ ok: qsTr("Fine", "result"), warn: qsTr("Worth a look"), bad: qsTr("Do it today"), info: qsTr("Worth knowing"), none: qsTr("Not looked at"), now: qsTr("Looking now") })[tone] || ""
     Accessible.role: Accessible.Graphic
-    Accessible.name: ({ ok: qsTr("Fine", "result"), warn: qsTr("Worth a look"), bad: qsTr("Do it today"), info: qsTr("Worth knowing"), none: qsTr("Not looked at"), now: qsTr("Looking now") })[tone] || ""
+    Accessible.name: words
+    HoverHandler { id: markHover }
+    HoverTip { target: mark; hovered: markHover.hovered; text: mark.words }
     PathIcon {
         visible: mark.tone !== "none" && mark.tone !== "now"
         anchors.centerIn: parent

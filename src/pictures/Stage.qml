@@ -100,6 +100,7 @@ Item {
         Accessible.name: label
         PathIcon { anchors.centerIn: parent; size: 18; lineWidth: 2.4; path: rb.path; color: Tokens.mono || Tokens.classic ? Tokens.ink : "#FFFFFF" }
         MouseArea { id: rbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: rb.clicked() }
+        HoverTip { target: rb; hovered: rbMouse.containsMouse; command: rb.command; text: rb.label }
     }
     RoundButton {
         visible: PicturesApp.folder.count > 1 && opacity > 0

@@ -219,6 +219,7 @@ Window {
                         visible: win.listening && win.state !== "finishing"
                         text: VoiceTyping.languageShort + " ▾"
                         accessibleName: qsTr("Language: %1").arg(VoiceTyping.languageName)
+                        tip: accessibleName
                         onClicked: win.picking = !win.picking
                     }
                     CardButton {
@@ -285,6 +286,7 @@ Window {
         id: b
         property string text
         property string accessibleName: text
+        property string tip: ""          // after a short hover, for one without words of its own
         signal clicked()
         width: label.implicitWidth + 20; height: 30
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
@@ -301,5 +303,6 @@ Window {
             color: Theme.c.text; font.family: win.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
         }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: b.clicked() }
+        HoverTip { target: b; hovered: area.containsMouse; text: b.tip }
     }
 }

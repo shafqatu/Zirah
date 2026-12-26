@@ -102,6 +102,8 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
+    // A command's menu name and key, for the tips of the buttons that run it (src/ui/HoverTip.qml)
+    function tipOf(id) { return commands.tipOf(id) }
     Shortcut { sequence: "F5"; onActivated: win.run("checkUp") }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
     Repeater {
@@ -120,6 +122,8 @@ Window {
         property string label: ""
         property string icon: ""
         property string count: ""
+        property string countWords: ""          // the count in words, the badge's tip
+        property string command: ""             // its page's command: the tip names its key
         property bool alert: false
         signal activated()
         readonly property var t: Theme.t
@@ -171,6 +175,9 @@ Window {
             }
         }
         MouseArea { id: navMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: navRow.activated() }
+        readonly property bool atBadge: badge.visible && navMouse.mouseX >= badge.x - 4
+        HoverTip { target: navRow; hovered: navMouse.containsMouse && !navRow.atBadge; command: navRow.command }
+        HoverTip { target: badge; hovered: navMouse.containsMouse && navRow.atBadge; text: navRow.countWords }
     }
 
     Item {
@@ -242,6 +249,8 @@ Window {
                         icon: modelData.icon
                         on: DoctorLook.rowOf(win.page) === modelData.id
                         count: modelData.id === "checkup" && Checkup.worthCount > 0 && !Checkup.running ? String(Checkup.worthCount) : ""
+                        countWords: Checkup.worthCount === 1 ? qsTr("1 thing is worth a look") : qsTr("%n things are worth a look", "", Checkup.worthCount)
+                        command: "page:" + modelData.id
                         alert: count !== ""
                         onActivated: Doctor.go(modelData.id)
                     }

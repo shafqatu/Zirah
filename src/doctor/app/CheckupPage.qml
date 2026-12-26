@@ -31,10 +31,13 @@ DocPage {
             onClicked: Doctor.shareWithFriend()
         },
         PushButton {
+            id: againButton
             visible: page.view === "results"
             text: qsTr("Check again")
             icon: DoctorLook.icons.refresh
             onClicked: Checkup.start()
+            HoverHandler { id: againHover }
+            HoverTip { target: againButton; hovered: againHover.hovered; text: qsTr("Check again") + " (F5)" }
         }
     ]
 
@@ -212,11 +215,14 @@ DocPage {
                 width: parent.width
                 spacing: 10
                 PushButton {
+                    id: startButton
                     primary: true
                     text: qsTr("Start the check-up")
                     icon: DoctorLook.icons.steth
                     property string command: "checkUp"
                     onClicked: Checkup.start()
+                    HoverHandler { id: startHover }
+                    HoverTip { target: startButton; hovered: startHover.hovered; text: qsTr("Start the check-up") + " (F5)" }
                 }
                 PushButton {
                     text: qsTr("Only look at space")

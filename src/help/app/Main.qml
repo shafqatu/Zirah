@@ -139,6 +139,8 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
+    // A button's tip: its command's name and keys (HoverTip asks the window)
+    function tipOf(id) { return commands.tipOf(id) }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
     Shortcut { sequences: ["Alt+Left", "Escape"]; onActivated: win.run("back") }

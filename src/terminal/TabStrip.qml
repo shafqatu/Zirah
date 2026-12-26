@@ -49,8 +49,9 @@ Item {
                 height: 26
                 Accessible.role: Accessible.PageTab
                 Accessible.name: root ? qsTr("%1, as root").arg(label) : label
-                Accessible.description: state === "run" ? qsTr("A command is running") : state === "bad" ? qsTr("The last command failed")
-                                      : state === "bell" ? qsTr("It rang") : ""
+                readonly property string stateWords: state === "run" ? qsTr("A command is running") : state === "bad" ? qsTr("The last command failed")
+                                                   : state === "bell" ? qsTr("It rang") : state === "ok" ? qsTr("The last command worked") : ""
+                Accessible.description: stateWords
                 Accessible.selected: current
 
                 Rectangle {
@@ -85,6 +86,8 @@ Item {
                         NumberAnimation { to: 0.35; duration: Theme.durBreath }
                         NumberAnimation { to: 1; duration: Theme.durBreath }
                     }
+                    HoverHandler { id: dotHover; margin: 5 }
+                    HoverTip { target: dotMark; hovered: dotHover.hovered; text: tab.stateWords }
                 }
                 // How far a program is (OSC 9;4), along the bottom
                 Rectangle {
@@ -126,6 +129,7 @@ Item {
                         color: closeMouse.containsMouse && strip.mono ? strip.pageText : tab.text
                     }
                     MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: strip.closeRequested(tab.index) }
+                    HoverTip { target: closeMouse; hovered: closeMouse.containsMouse; text: qsTr("Close Tab") }
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Close Tab")
                 }

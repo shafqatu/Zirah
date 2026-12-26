@@ -95,33 +95,6 @@ Item {
         enabled: button.enabled
         onClicked: button.clicked()
     }
-    Glass {
-        id: tipCard
-        kind: "menu"
-        readonly property bool showing: mouse.containsMouse && tipTimer.done
-        readonly property string words: {
-            if (!showing) return ""
-            const w = button.Window.window
-            const own = button.command !== "" && w && typeof w.tipOf === "function" ? w.tipOf(button.command) : ""
-            return own !== "" ? own : (button.labelled ? "" : button.tip)
-        }
-        visible: showing && words !== ""
-        z: 50
-        x: (parent.width - width) / 2; y: parent.height + 8
-        width: tipText.implicitWidth + 16; height: tipText.implicitHeight + 8
-        Text {
-            id: tipText
-            anchors.centerIn: parent
-            text: tipCard.words
-            color: button.t.text; font.family: button.t.font; font.pixelSize: Theme.fs(12)
-        }
-    }
-    Timer {
-        id: tipTimer
-        property bool done: false
-        interval: 600
-        running: mouse.containsMouse
-        onRunningChanged: if (!running) done = false
-        onTriggered: done = true
-    }
+    // An icon's words (a worded button's only when its command has keys)
+    HoverTip { target: button; hovered: mouse.containsMouse; command: button.command; text: button.labelled ? "" : button.tip }
 }

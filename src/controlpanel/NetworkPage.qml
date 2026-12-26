@@ -542,10 +542,12 @@ Column {
                         width: 36; height: 36; radius: page.c.square ? 0 : 18
                         color: page.c.mono ? page.c.bg : netRow.n.connected ? page.hue.soft : Paint.alpha(page.c.text, 0.05)
                         border.width: page.c.mono ? 1 : 0; border.color: page.c.text
-                        Fan { anchors.centerIn: parent; anchors.verticalCenterOffset: -1; size: 20; bars: netRow.n.bars
+                        Fan { id: rowFan; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; size: 20; bars: netRow.n.bars
                               lit: netRow.n.connected ? page.hue.ink : page.c.text
                               Accessible.role: Accessible.Indicator
-                              Accessible.name: qsTr("%1 of 4 bars").arg(netRow.n.bars) }
+                              Accessible.name: qsTr("%1 of 4 bars").arg(netRow.n.bars)
+                              HoverHandler { id: fanHover } }
+                        HoverTip { target: rowFan; hovered: fanHover.hovered; text: qsTr("%1 of 4 bars").arg(netRow.n.bars) }
                     }
                     Column {
                         x: 56; anchors.verticalCenter: parent.verticalCenter
@@ -563,7 +565,10 @@ Column {
                         anchors.right: act.left; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                         size: 14; color: page.c.muted
                         path: "M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3"
+                        Accessible.role: Accessible.Indicator
                         Accessible.name: qsTr("Needs a password")
+                        HoverHandler { id: lockHover }
+                        HoverTip { target: lock; hovered: lockHover.hovered; text: qsTr("Needs a password") }
                     }
                     LinkText {
                         id: act

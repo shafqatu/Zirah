@@ -44,13 +44,17 @@ Item {
             Repeater {
                 model: ["‹", "›"]
                 delegate: Rectangle {
+                    id: navButton
                     required property var modelData
                     required property int index
                     width: 26; height: 22; radius: 5
                     color: navMouse.containsMouse ? panel.t.hover : "transparent"
+                    Accessible.role: Accessible.Button
+                    Accessible.name: index === 0 ? qsTr("The month before") : qsTr("The next month")
                     // An arrow: it turns with the panel for Urdu and Pashto (src/language)
                     Text { property bool upright: false; anchors.centerIn: parent; text: modelData; color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(16) }
                     MouseArea { id: navMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { const d = new Date(panel.shown); d.setMonth(d.getMonth() + (index === 0 ? -1 : 1)); panel.shown = d } }
+                    HoverTip { target: navButton; hovered: navMouse.containsMouse; text: navButton.Accessible.name }
                 }
             }
         }

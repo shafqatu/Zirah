@@ -111,6 +111,7 @@ Row {
             hoverEnabled: true
             onClicked: b.clicked()
         }
+        HoverTip { target: mouse; hovered: mouse.containsMouse; text: b.label }
     }
 
     WinButton { kind: "close"; label: qsTr("Close"); onClicked: buttons.closeClicked() }

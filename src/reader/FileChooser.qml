@@ -176,6 +176,7 @@ Item {
                 Accessible.name: qsTr("Up")
                 PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.2; path: Icons.up; color: dialog.t.text }
                 MouseArea { id: um; anchors.fill: parent; hoverEnabled: true; enabled: dir.canGoUp; onClicked: { dir.up(); dialog.chosen = [] } }
+                HoverTip { target: upButton; hovered: um.containsMouse; text: qsTr("Up") + " (Backspace)" }
             }
             Text {
                 anchors.left: upButton.right; anchors.leftMargin: 8; anchors.right: parent.right

@@ -69,6 +69,7 @@ Row {
             }
         }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: light.act("timers") }
+        HoverTip { target: area; hovered: area.containsMouse; text: cap.Accessible.name }
         Row {
             id: inner
             x: 8

@@ -8,8 +8,9 @@ FocusScope {
     property string current: "now"
     property bool enabled: true
     signal picked(string value)
-    readonly property var options: [{ label: qsTr("Now"), value: "now" }, { label: qsTr("Today"), value: "today" },
-                                    { label: qsTr("This month"), value: "month" }]
+    // (each tip: its command's menu name and key, Ctrl+1 to 3)
+    readonly property var options: [{ label: qsTr("Now"), value: "now", command: "rangeNow" }, { label: qsTr("Today"), value: "today", command: "rangeToday" },
+                                    { label: qsTr("This month"), value: "month", command: "rangeMonth" }]
     implicitWidth: seg.implicitWidth
     implicitHeight: seg.implicitHeight
     activeFocusOnTab: enabled

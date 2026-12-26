@@ -162,16 +162,22 @@ Item {
             visible: empty.mode === "folder" || empty.mode === "search"
             spacing: 8
             PushButton {
+                id: newFolderButton
                 visible: empty.mode === "folder"
                 primary: true
                 text: qsTr("New Folder")
                 onClicked: empty.host.run("newFolder")
+                HoverHandler { id: newFolderHover }
+                HoverTip { target: newFolderButton; hovered: newFolderHover.hovered; command: "newFolder"; text: newFolderButton.text + " (Ctrl+Shift+N)" }
             }
             PushButton {
+                id: pasteButton
                 visible: empty.mode === "folder" && FileOps.canPaste
                 text: qsTr("Paste")
                 enabled: !FileOps.busy
                 onClicked: empty.host.run("paste")
+                HoverHandler { id: pasteHover }
+                HoverTip { target: pasteButton; hovered: pasteHover.hovered; command: "paste"; text: pasteButton.text + " (Ctrl+V)" }
             }
             PushButton {
                 visible: empty.mode === "search"

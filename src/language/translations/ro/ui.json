@@ -142,11 +142,12 @@
  "Search Help…": "Caută în Ajutor…",
  "Search Zirah Help for “%1”": "Caută „%1” în Ajutorul Zirah",
  "Secure": "Sigur",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Securitate: %n lucru de verificat",
   "Securitate: %n lucruri de verificat",
   "Securitate: %n de lucruri de verificat"
  ],
+ "Security: 1 thing to check": "Securitate: 1 lucru de verificat",
  "Security: everything checks out": "Securitate: totul este în ordine",
  "Someone is seeing your screen (remote desktop)": "Cineva vă vede ecranul (desktop la distanță)",
  "Sound: %1%": "Sunet: %1%",

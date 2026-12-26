@@ -68,7 +68,8 @@ Item {
             border.width: 1; border.color: Tokens.mono ? Tokens.ink : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.22)
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Second colour; swap the two (X)")
-            MouseArea { anchors.fill: parent; onClicked: rail.swapClicked() }
+            MouseArea { id: swapMouse; anchors.fill: parent; hoverEnabled: true; onClicked: rail.swapClicked() }
+            HoverTip { target: swapMouse; hovered: swapMouse.containsMouse; command: "swap"; text: qsTr("Second colour; swap the two (X)") }
         }
         Item {
             width: 24; height: 24
@@ -86,7 +87,8 @@ Item {
             }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Colour")
-            MouseArea { anchors.fill: parent; onClicked: rail.colourClicked() }
+            MouseArea { id: colourMouse; anchors.fill: parent; hoverEnabled: true; onClicked: rail.colourClicked() }
+            HoverTip { target: colourMouse; hovered: colourMouse.containsMouse; text: qsTr("Choose the colour") }
         }
     }
 }

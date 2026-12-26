@@ -28,6 +28,7 @@ Rectangle {
         Row {
             spacing: 6
             Rectangle {
+                id: backButton
                 width: 26; height: 24; radius: sheet.square ? 0 : 5
                 anchors.verticalCenter: parent.verticalCenter
                 color: backMouse.containsMouse ? sheet.t.hover : "transparent"
@@ -35,6 +36,7 @@ Rectangle {
                 Text { property bool upright: false; anchors.centerIn: parent; text: "‹"; color: sheet.t.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(18) }
                 MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             Accessible.role: Accessible.Button; Accessible.name: qsTr("Back to the notifications"); onClicked: sheet.back() }
+                HoverTip { target: backButton; hovered: backMouse.containsMouse; text: qsTr("Back to the notifications") }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter

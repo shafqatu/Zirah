@@ -283,6 +283,8 @@ Sheet {
                                 path: DoctorLook.icons.lock
                                 Accessible.role: Accessible.Graphic
                                 Accessible.name: qsTr("Asks for your password")
+                                HoverHandler { id: lockHover }
+                                HoverTip { target: lockMark; hovered: lockHover.hovered; text: qsTr("Asks for your password") }
                             }
                         }
                         Text {

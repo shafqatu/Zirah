@@ -230,7 +230,8 @@ Column {
                                     : (page.out.volume || 0) < 67 ? "M4 10v4h4l5 4V6L8 10z M16 9a4 4 0 0 1 0 6"
                                     : "M4 10v4h4l5 4V6L8 10z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12"
                             }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Audio.setMuted(page.out.id, !page.out.muted) }
+                            MouseArea { id: muteMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Audio.setMuted(page.out.id, !page.out.muted) }
+                            HoverTip { target: muteButton; hovered: muteMouse.containsMouse; text: page.out.muted ? qsTr("Unmute") : qsTr("Mute") }
                             Accessible.role: Accessible.Button
                             Accessible.name: page.out.muted ? qsTr("Unmute") : qsTr("Mute")
                         }

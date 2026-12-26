@@ -50,33 +50,5 @@ Item {
         onClicked: button.clicked()
     }
     // The tool's name and key, after a moment
-    Glass {
-        kind: "menu"
-        visible: mouse.containsMouse && tipTimer.done && button.tip !== ""
-        z: 50
-        x: parent.width + 8; y: (parent.height - height) / 2
-        width: tipRow.implicitWidth + 18; height: tipRow.implicitHeight + 10
-        Row {
-            id: tipRow
-            anchors.centerIn: parent
-            spacing: 10
-            Text {
-                text: button.tip
-                color: button.t.text; font.family: button.t.font; font.pixelSize: Theme.fs(12)
-            }
-            Text {
-                visible: button.key !== ""
-                text: button.key
-                color: button.t.muted; font.family: button.t.font; font.pixelSize: Theme.fs(12)
-            }
-        }
-    }
-    Timer {
-        id: tipTimer
-        property bool done: false
-        interval: 600
-        running: mouse.containsMouse
-        onRunningChanged: if (!running) done = false
-        onTriggered: done = true
-    }
+    HoverTip { target: button; hovered: mouse.containsMouse; text: button.tip + (button.key !== "" ? " (" + button.key + ")" : "") }
 }

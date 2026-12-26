@@ -69,22 +69,17 @@ Item {
             font.family: light.t.font; font.pixelSize: Theme.fs(light.sz.font - 3); font.weight: Font.Bold
         }
     }
-    // Its name and the key that switches, after a short hover, as a bar button's tip (BarButton.qml)
-    Rectangle {
-        visible: mouse.containsMouse && tipTimer.done && Shell.openPanel !== "typing"
-        anchors.top: parent.bottom; anchors.topMargin: 6
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: tipText.implicitWidth + 16; height: 22
-        radius: light.t.popRadius > 0 ? 5 : 0
-        color: light.t.popSolid; border.width: 1; border.color: light.t.popBorder
-        Text { id: tipText; anchors.centerIn: parent; text: qsTr("%1 · Ctrl+Space switches").arg(light.way ? light.way.name : light.label); color: light.t.text; font.family: light.t.font; font.pixelSize: Theme.fs(11) }
-    }
-    Timer { id: tipTimer; property bool done: false; interval: 700; running: mouse.containsMouse; onTriggered: done = true; onRunningChanged: if (!running) done = false }
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: light.open(light)
+    }
+    // Its name and the key that switches, after a short hover (in the strip under the bar, BarTip.qml)
+    HoverTip {
+        target: light
+        hovered: mouse.containsMouse && Shell.openPanel !== "typing"
+        text: qsTr("%1 · Ctrl+Space switches").arg(light.way ? light.way.name : light.label)
     }
 }

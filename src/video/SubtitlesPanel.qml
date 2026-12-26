@@ -135,7 +135,7 @@ SidePanel {
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 10
-                IconButton { text: "−0.1"; size: 30; ink: Tokens.sideText; hoverBg: Theme.t.sideHover; onClicked: panel.player.setSubDelay(panel.player.subDelay - 0.1) }
+                IconButton { text: "−0.1"; tip: qsTr("Earlier"); size: 30; ink: Tokens.sideText; hoverBg: Theme.t.sideHover; onClicked: panel.player.setSubDelay(panel.player.subDelay - 0.1) }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 70; horizontalAlignment: Text.AlignHCenter
@@ -143,7 +143,7 @@ SidePanel {
                     color: Tokens.sideText
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.Bold
                 }
-                IconButton { text: "+0.1"; size: 30; ink: Tokens.sideText; hoverBg: Theme.t.sideHover; onClicked: panel.player.setSubDelay(panel.player.subDelay + 0.1) }
+                IconButton { text: "+0.1"; tip: qsTr("Later"); size: 30; ink: Tokens.sideText; hoverBg: Theme.t.sideHover; onClicked: panel.player.setSubDelay(panel.player.subDelay + 0.1) }
             }
             Item {
                 width: parent.width; height: 26

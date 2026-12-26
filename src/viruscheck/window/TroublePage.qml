@@ -15,7 +15,12 @@ PageBody {
     }
     Item { Layout.fillHeight: true; Layout.fillWidth: true }
     buttons: [
-        PushButton { height: 32; text: qsTr("Close"); onClicked: Check.close() },
+        PushButton {
+            id: closeButton
+            height: 32; text: qsTr("Close"); onClicked: Check.close()
+            HoverHandler { id: closeButtonHover }
+            HoverTip { target: closeButton; hovered: closeButtonHover.hovered; text: qsTr("Close") + " (Esc)" }
+        },
         PushButton { height: 32; primary: true; text: qsTr("Try again"); property string command: "again"; onClicked: Check.again() }
     ]
 }

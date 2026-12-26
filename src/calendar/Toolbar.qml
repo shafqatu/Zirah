@@ -29,7 +29,7 @@ Item {
         spacing: 6
         IconBtn { icon: "left"; tip: qsTr("Back"); command: "back"; commands: bar.commands; width: 28; height: 28; onClicked: bar.step(-1) }
         IconBtn { icon: "right"; tip: qsTr("Forward"); command: "forward"; commands: bar.commands; width: 28; height: 28; onClicked: bar.step(1) }
-        IconBtn { text: qsTr("Today"); command: "today"; height: 28; fontSize: 12; onClicked: bar.today() }
+        IconBtn { text: qsTr("Today"); command: "today"; commands: bar.commands; keyTip: true; height: 28; fontSize: 12; onClicked: bar.today() }
         Column {
             anchors.verticalCenter: parent.verticalCenter
             leftPadding: 8

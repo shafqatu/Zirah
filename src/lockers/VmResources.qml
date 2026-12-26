@@ -31,14 +31,17 @@ Row {
         Item { id: inner; x: 12; y: 30; width: parent.width - 24; height: parent.height - 38 }
     }
     component Step: Rectangle {
+        id: step
         property string sign: "+"
+        property string name: sign === "+" ? qsTr("More") : qsTr("Less")   // what a click gives it ("More memory")
         signal pressed()
         width: 24; height: 24; radius: Look.square ? 0 : 6
         color: stepMouse.containsMouse ? Theme.c.hover : Look.iconBg
         border.width: Look.mono ? 1 : 0; border.color: Look.ink
         PathIcon { anchors.centerIn: parent; path: parent.sign === "+" ? Look.icons.plus : "M5 12h14"; size: 13; lineWidth: 2.4; color: Look.ink }
         MouseArea { id: stepMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.pressed() }
-        Accessible.role: Accessible.Button; Accessible.name: sign === "+" ? qsTr("More") : qsTr("Less")
+        HoverTip { target: step; hovered: stepMouse.containsMouse; text: step.name }
+        Accessible.role: Accessible.Button; Accessible.name: name
     }
 
     Box {
@@ -48,13 +51,15 @@ Row {
             Repeater {
                 model: Math.min(16, res.hostCores)
                 delegate: Rectangle {
+                    id: core
                     required property int index
                     readonly property bool on: index < res.cores
                     width: Math.min(20, (parent.parent.width - 4 * 15) / Math.min(16, res.hostCores)); height: 16
                     radius: Look.square ? 0 : 3
                     color: on ? Look.accentFill : Look.track
                     border.width: Look.mono ? 1 : 0; border.color: Look.ink
-                    MouseArea { anchors.fill: parent; anchors.margins: -2; cursorShape: Qt.PointingHandCursor; onClicked: res.coresPicked(index + 1) }
+                    MouseArea { id: coreMouse; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: res.coresPicked(index + 1) }
+                    HoverTip { target: core; hovered: coreMouse.containsMouse; text: core.Accessible.name }
                     Accessible.role: Accessible.Button; Accessible.name: ((index + 1) === 1 ? qsTr("1 core") : qsTr("%1 cores").arg(index + 1))
                 }
             }
@@ -82,8 +87,8 @@ Row {
         Row {
             anchors.right: parent.right; y: -4
             spacing: 4
-            Step { sign: "-"; onPressed: res.memoryPicked(Math.max(1, res.memoryGB - (res.memoryGB > 8 ? 2 : 1))) }
-            Step { sign: "+"; onPressed: res.memoryPicked(Math.min(Math.max(1, Math.floor(Machines.hostMemory / 1073741824 - 1.5)), res.memoryGB + (res.memoryGB >= 8 ? 2 : 1))) }
+            Step { sign: "-"; name: qsTr("Less memory"); onPressed: res.memoryPicked(Math.max(1, res.memoryGB - (res.memoryGB > 8 ? 2 : 1))) }
+            Step { sign: "+"; name: qsTr("More memory"); onPressed: res.memoryPicked(Math.min(Math.max(1, Math.floor(Machines.hostMemory / 1073741824 - 1.5)), res.memoryGB + (res.memoryGB >= 8 ? 2 : 1))) }
         }
         Text {
             y: 26; width: parent.width; elide: Text.ElideRight
@@ -98,8 +103,8 @@ Row {
         Row {
             anchors.right: parent.right; y: -4
             spacing: 4
-            Step { sign: "-"; onPressed: res.diskPicked(Math.max(8, res.diskGB - (res.diskGB > 64 ? 16 : 8))) }
-            Step { sign: "+"; onPressed: res.diskPicked(Math.min(2048, res.diskGB + (res.diskGB >= 64 ? 16 : 8))) }
+            Step { sign: "-"; name: qsTr("Less space"); onPressed: res.diskPicked(Math.max(8, res.diskGB - (res.diskGB > 64 ? 16 : 8))) }
+            Step { sign: "+"; name: qsTr("More space"); onPressed: res.diskPicked(Math.min(2048, res.diskGB + (res.diskGB >= 64 ? 16 : 8))) }
         }
         Text {
             y: 26; width: parent.width; elide: Text.ElideRight

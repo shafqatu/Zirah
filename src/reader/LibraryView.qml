@@ -101,9 +101,12 @@ Item {
                 }
             }
             Segmented {
+                id: viewChoice
                 visible: lib.booksFilter
                 anchors.verticalCenter: parent.verticalCenter
-                options: [{ label: "▦", value: false }, { label: "≣", value: true }]
+                // its two signs in words, as tips and for screen readers (View › Books as a List)
+                options: [{ label: "▦", value: false, name: qsTr("Books as Covers"), tip: qsTr("Books as Covers") },
+                          { label: "≣", value: true, name: qsTr("Books as a List"), tip: qsTr("Books as a List") }]
                 current: lib.listMode
                 onPicked: (v) => lib.win.libraryList = v
             }
@@ -502,7 +505,13 @@ Item {
             Item {
                 width: parent.width; height: 18
                 Text { text: qsTr("Adding to your library"); color: lib.t.text; font.family: lib.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                Text { anchors.right: parent.right; text: "×"; color: lib.t.muted; font.pixelSize: 16; MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: lib.addingItems = [] } }
+                Text {
+                    anchors.right: parent.right; text: "×"; color: lib.t.muted; font.pixelSize: 16
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Close")
+                    MouseArea { id: addingClose; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: lib.addingItems = [] }
+                    HoverTip { target: addingClose; hovered: addingClose.containsMouse; text: qsTr("Close") }
+                }
             }
             Repeater {
                 model: lib.addingItems

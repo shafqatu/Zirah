@@ -650,11 +650,14 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         size: 10; lineWidth: 2.4; path: Icons.close; color: compose.c.muted
                                         MouseArea {
+                                            id: removeFile
                                             anchors.fill: parent; anchors.margins: -5
+                                            hoverEnabled: true
                                             Accessible.role: Accessible.Button
                                             Accessible.name: qsTr("Remove %1").arg(file.modelData.name)
                                             onClicked: { const l = compose.attachments.slice(); l.splice(file.index, 1); compose.attachments = l; compose.dirty = true }
                                         }
+                                        HoverTip { target: removeFile; hovered: removeFile.containsMouse; text: qsTr("Remove") }
                                     }
                                 }
                             }

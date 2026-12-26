@@ -343,8 +343,9 @@ Column {
                         width: 20; height: 20
                         anchors.verticalCenter: parent.verticalCenter
                         PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.2; color: hp.deepInk.text; path: F.icons.copy }
-                        MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
+                        MouseArea { id: copyMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: { ControlPanel.copyText(hp.h.password || ""); hp.page.host.toast(qsTr("The password is copied.")) } }
+                        HoverTip { target: copyMouse; hovered: copyMouse.containsMouse; text: qsTr("Copy the password") }
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Copy the password")
                     }
@@ -526,7 +527,8 @@ Column {
                         anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
                         width: 24; height: 24
                         PathIcon { anchors.centerIn: parent; size: 16; color: hp.c.muted; path: hp.showPassword ? F.icons.eyeOff : F.icons.eye }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hp.showPassword = !hp.showPassword }
+                        MouseArea { id: eyeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hp.showPassword = !hp.showPassword }
+                        HoverTip { target: eyeMouse; hovered: eyeMouse.containsMouse; text: hp.showPassword ? qsTr("Hide the password") : qsTr("Show the password") }
                         Accessible.role: Accessible.Button
                         Accessible.name: hp.showPassword ? qsTr("Hide the password") : qsTr("Show the password")
                     }

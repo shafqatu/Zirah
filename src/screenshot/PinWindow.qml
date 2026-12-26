@@ -159,7 +159,9 @@ Window {
                 color: win.t.cMuted
             }
             MouseArea {
+                id: cornerMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.SizeFDiagCursor
                 property real startZoom
                 property point from
@@ -170,6 +172,9 @@ Window {
                     win.zoom = Math.max(0.2, Math.min(win.maxZoom, z))
                 }
             }
+            HoverTip { target: cornerMouse; hovered: cornerMouse.containsMouse && !cornerMouse.pressed; text: qsTr("Drag to make it bigger or smaller") }
+            Accessible.role: Accessible.Grip
+            Accessible.name: qsTr("Drag to make it bigger or smaller")
         }
 
         // The toolbar, on hover
@@ -216,6 +221,7 @@ Window {
                 }
                 // The opacity slider, white on the dark bar
                 Item {
+                    id: shadeSlider
                     visible: bar.width >= 270
                     anchors.verticalCenter: parent.verticalCenter
                     width: 70; height: 18
@@ -234,11 +240,14 @@ Window {
                         color: "#FFFFFF"
                     }
                     MouseArea {
+                        id: shadeMouse
                         anchors.fill: parent
+                        hoverEnabled: true
                         function set(x) { win.shade = 0.2 + 0.8 * Math.max(0, Math.min(1, (x - 7) / (width - 14))) }
                         onPressed: (m) => set(m.x)
                         onPositionChanged: (m) => { if (pressed) set(m.x) }
                     }
+                    HoverTip { target: shadeSlider; hovered: shadeMouse.containsMouse && !shadeMouse.pressed; text: qsTr("Opacity %1%").arg(Math.round(win.shade * 100)) }
                 }
                 Item {
                     anchors.verticalCenter: parent.verticalCenter
@@ -271,6 +280,7 @@ Window {
                     Rectangle { anchors.fill: parent; radius: Look.btnR; color: closeMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.3) : Qt.rgba(1, 1, 1, 0.18) }
                     PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 3; path: "M6 6l12 12 M18 6L6 18"; color: "#FFFFFF" }
                     MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: ScreenshotApp.closePin(win.pinId) }
+                    HoverTip { target: closeMouse; hovered: closeMouse.containsMouse; text: qsTr("Close the pinned picture") + " (Esc)" }
                 }
             }
         }

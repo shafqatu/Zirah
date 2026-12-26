@@ -280,6 +280,7 @@ Item {
                                     anchors.fill: parent; hoverEnabled: true
                                     onClicked: { const id = entry.modelData.id + ":" + swatch.modelData.key; menu.close(); menu.chosen(id) }
                                 }
+                                HoverTip { target: swatchMouse; hovered: swatchMouse.containsMouse; text: swatch.modelData.label || "" }
                                 Accessible.role: Accessible.CheckBox
                                 Accessible.name: modelData.label
                                 Accessible.checked: !!modelData.on

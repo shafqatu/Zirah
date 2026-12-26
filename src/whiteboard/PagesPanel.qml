@@ -189,6 +189,7 @@ Rectangle {
                             panel.menuAsked(entry.modelData.key, p.x, p.y)
                         }
                     }
+                    HoverTip { target: more; hovered: moreMouse.containsMouse; text: qsTr("More") }
                     Accessible.role: Accessible.ButtonMenu
                     Accessible.name: qsTr("More for %1").arg(entry.modelData.name)
                     Accessible.onPressAction: moreMouse.clicked(null)

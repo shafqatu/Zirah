@@ -331,6 +331,7 @@
  "The desktop’s (%1)": "Z plochy (%1)",
  "The folder to save in isn’t there any more.": "Priečinok na uloženie už neexistuje.",
  "The last command failed": "Posledný príkaz zlyhal",
+ "The last command worked": "Posledný príkaz uspel",
  "The lines to paste": "Riadky na vloženie",
  "The output of “%1”": "Výstup príkazu „%1“",
  "The scheme’s": "Zo schémy",

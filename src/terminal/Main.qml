@@ -648,21 +648,7 @@ Window {
         Accessible.checked: on
         PathIcon { anchors.centerIn: parent; size: 17; lineWidth: 1.9; path: tb.path; color: tb.ink }
         MouseArea { id: tbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: tb.clicked() }
-        Timer { id: tipWait; interval: 650; running: tbMouse.containsMouse && !tbMouse.pressed }
-        Glass {
-            kind: "menu"
-            visible: tbMouse.containsMouse && !tipWait.running && win.openTool === ""
-            x: tb.width - width
-            y: tb.height + 6
-            width: tipText.implicitWidth + 18; height: tipText.implicitHeight + 10
-            Text {
-                id: tipText
-                anchors.centerIn: parent
-                text: tb.keys !== "" ? tb.tip + "   " + tb.keys : tb.tip
-                color: win.t.text
-                font.family: win.t.font; font.pixelSize: Theme.fs(12)
-            }
-        }
+        HoverTip { target: tb; hovered: tbMouse.containsMouse && win.openTool === ""; text: tb.keys !== "" ? tb.tip + " (" + tb.keys + ")" : tb.tip }
     }
 
     // A button on the Find bar: a line icon, or a few letters without one
@@ -671,6 +657,7 @@ Window {
         property string path: ""
         property string letters: ""
         property string label: ""
+        property string keys: ""             // while typing in Find
         property bool on: false
         signal clicked()
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
@@ -685,6 +672,7 @@ Window {
             font.underline: fb.letters === "ab"
         }
         MouseArea { id: fbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: fb.clicked() }
+        HoverTip { target: fb; hovered: fbMouse.containsMouse; text: fb.keys !== "" ? fb.label + " (" + fb.keys + ")" : fb.label }
         Accessible.role: Accessible.Button
         Accessible.name: label
         Accessible.checked: on
@@ -727,6 +715,7 @@ Window {
                 focused: pane.focusedSide
                 zoomed: !!pane.tab && pane.tab.zoomed === pane
                 program: fgProgram.name
+                closeKeys: win.keysOf("close")
                 onClicked: term.forceActiveFocus()
                 onCloseClicked: { term.forceActiveFocus(); win.closeSide() }
             }
@@ -1041,20 +1030,7 @@ Window {
                         PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 11; lineWidth: 2.6; path: "M6 9.5l6 6l6-6"; color: boxButton.ink }
                     }
                     MouseArea { id: boxMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.toggleTool("box") }
-                    Timer { id: boxTip; interval: 650; running: boxMouse.containsMouse && !boxMouse.pressed }
-                    Glass {
-                        kind: "menu"
-                        visible: boxMouse.containsMouse && !boxTip.running && win.openTool === ""
-                        x: 0; y: boxButton.height + 6
-                        width: boxTipText.implicitWidth + 18; height: boxTipText.implicitHeight + 10
-                        Text {
-                            id: boxTipText
-                            anchors.centerIn: parent
-                            text: qsTr("The Linux box this folder uses")
-                            color: win.t.text
-                            font.family: win.t.font; font.pixelSize: Theme.fs(12)
-                        }
-                    }
+                    HoverTip { target: boxButton; hovered: boxMouse.containsMouse && win.openTool === ""; text: qsTr("The Linux box this folder uses") }
                 }
                 ToolButton {
                     tip: qsTr("Find"); keys: win.keysOf("find"); on: win.findOpen
@@ -1116,6 +1092,7 @@ Window {
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("New Tab")
                     }
+                    HoverTip { target: plusMouse; hovered: plusMouse.containsMouse && win.openTool === ""; commands: commands; command: "newTab"; text: qsTr("New Tab") }
                     MouseArea {
                         id: caretMouse
                         x: 27; width: parent.width - 27; height: parent.height
@@ -1124,6 +1101,7 @@ Window {
                         Accessible.role: Accessible.ButtonMenu
                         Accessible.name: qsTr("New tab with a profile")
                     }
+                    HoverTip { target: caretMouse; hovered: caretMouse.containsMouse && win.openTool === "" && !menu.visible; text: qsTr("New tab with a profile") }
                 }
             }
         }
@@ -1552,12 +1530,12 @@ Window {
                             color: findBar.v && findBar.v.findError ? Theme.c.bad : win.t.muted
                             font.family: win.t.font; font.pixelSize: Theme.fs(12)
                         }
-                        FindButton { label: qsTr("Previous (older)"); path: "M6 15l6-6l6 6"; onClicked: win.runFind(true) }
-                        FindButton { label: qsTr("Next (newer)"); path: "M6 9l6 6l6-6"; onClicked: win.runFind(false) }
+                        FindButton { label: qsTr("Previous (older)"); keys: "Enter"; path: "M6 15l6-6l6 6"; onClicked: win.runFind(true) }
+                        FindButton { label: qsTr("Next (newer)"); keys: "Shift+Enter"; path: "M6 9l6 6l6-6"; onClicked: win.runFind(false) }
                         FindButton { label: qsTr("Match case"); letters: "Aa"; on: win.findCase; onClicked: { win.findCase = !win.findCase; win.refind() } }
                         FindButton { label: qsTr("Whole words"); letters: "ab"; on: win.findWord; onClicked: { win.findWord = !win.findWord; win.refind() } }
                         FindButton { label: qsTr("A pattern (regular expression)"); letters: ".*"; on: win.findRegex; onClicked: { win.findRegex = !win.findRegex; win.refind() } }
-                        FindButton { label: qsTr("Close Find"); path: "M6 6L18 18 M18 6L6 18"; onClicked: win.closeFind() }
+                        FindButton { label: qsTr("Close Find"); keys: "Esc"; path: "M6 6L18 18 M18 6L6 18"; onClicked: win.closeFind() }
                     }
                     // Find in it: only in one command's output
                     Row {

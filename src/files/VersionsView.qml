@@ -126,6 +126,7 @@ FocusScope {
                     Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Back"); color: view.c.sText; font.family: view.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                 }
                 MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; onClicked: view.closed() }
+                HoverTip { target: back; hovered: backMouse.containsMouse; command: "versions:back"; text: qsTr("Back") + " (Alt+Left)" }
             }
             Text {
                 anchors.left: back.right; anchors.leftMargin: 12; anchors.right: legend.left; anchors.rightMargin: 12
@@ -344,7 +345,12 @@ FocusScope {
                 onVisibleChanged: if (visible) forceActiveFocus()
                 onClicked: { old.good(); professor.move = "calm"; view.forceActiveFocus() }
             }
-            PushButton { visible: view.done && old.canUndo; width: parent.width; height: 38; text: qsTr("Undo"); onClicked: { old.undo(); view.forceActiveFocus() } }
+            PushButton {
+                id: undoButton
+                visible: view.done && old.canUndo; width: parent.width; height: 38; text: qsTr("Undo"); onClicked: { old.undo(); view.forceActiveFocus() }
+                HoverHandler { id: undoHover }
+                HoverTip { target: undoButton; hovered: undoHover.hovered; command: "versions:undo"; text: qsTr("Undo") + " (Ctrl+Z)" }
+            }
             PushButton {
                 visible: !view.done && old.count > 0
                 width: parent.width; height: 38; primary: true

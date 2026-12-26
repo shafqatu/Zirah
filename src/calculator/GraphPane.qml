@@ -65,7 +65,7 @@ Item {
         }
         LcdButton {
             id: reset
-            property string command: "resetGraph"
+            command: "resetGraph"
             anchors.right: parent.right
             y: Math.round((26 - height) / 2)
             text: " " + qsTr("Reset view") + " "

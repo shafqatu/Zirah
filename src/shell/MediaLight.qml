@@ -55,6 +55,7 @@ Row {
             cursorShape: Qt.PointingHandCursor
             onClicked: light.act("media")
         }
+        HoverTip { target: open; hovered: open.containsMouse && !button.containsMouse; text: cap.Accessible.name }
         Row {
             id: inner
             x: 8
@@ -97,6 +98,7 @@ Row {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: Media.playPause()
                 }
+                HoverTip { target: button; hovered: button.containsMouse; text: playPause.Accessible.name }
             }
         }
     }

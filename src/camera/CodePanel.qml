@@ -152,11 +152,14 @@ Item {
                     }
                 }
                 Text {
+                    id: notNowLink
                     anchors.horizontalCenter: parent.horizontalCenter
                     topPadding: 4
                     text: qsTr("Not now"); color: Tokens.accent
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: CameraApp.dismissCode() }
+                    Accessible.role: Accessible.Button; Accessible.name: text
+                    MouseArea { id: notNowMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: CameraApp.dismissCode() }
+                    HoverTip { target: notNowLink; hovered: notNowMouse.containsMouse; text: qsTr("Not now") + " (Esc)" }
                 }
             }
         }

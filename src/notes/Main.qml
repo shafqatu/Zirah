@@ -756,6 +756,8 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
+    // A button's tip: its command's name and keys (HoverTip asks the window)
+    function tipOf(id) { return commands.tipOf(id) }
     function fileEntries() {
         const list = [
             { id: "new", label: qsTr("New"), shortcut: "Ctrl+N" },
@@ -938,11 +940,13 @@ Window {
             color: Theme.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
         }
     }
-    // A small button on the menu row and in the bars
+    // A small button on the menu row and in the bars; its tip is its command's
+    // name and keys when it runs one of the list's (`command`), else `tip`
     component BarButton: Rectangle {
         id: bb
         property string icon: ""
         property string tip: ""
+        property string command: ""
         property bool on: false
         property color ink: Theme.c.text        // (the title bar's, on it)
         signal clicked()
@@ -953,6 +957,7 @@ Window {
         Accessible.name: tip
         PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 1.9; path: bb.icon; color: bb.ink }
         MouseArea { id: bbm; anchors.fill: parent; hoverEnabled: true; onClicked: bb.clicked() }
+        HoverTip { target: bb; hovered: bbm.containsMouse; command: bb.command; text: bb.tip }
     }
 
     // Keyboard shortcuts (copy, paste, undo and select all are the editor's own)
@@ -1032,14 +1037,16 @@ Window {
                     height: titleBar.controlHeight
                     ink: titleBar.ink
                     icon: "M4 5h16 M4 5v14h16V5 M9 5v14 M5.5 9h2 M5.5 12h2"
-                    tip: win.bookMode ? qsTr("Contents") : qsTr("Outline")
+                    tip: win.bookMode ? (NotesApp.outline ? qsTr("Hide the contents") : qsTr("Show the contents"))
+                                      : (NotesApp.outline ? qsTr("Hide the outline") : qsTr("Show the outline"))
                     on: NotesApp.outline
                     onClicked: NotesApp.outline = !NotesApp.outline
                 }
                 Segmented {
                     anchors.verticalCenter: parent.verticalCenter
                     itemHeight: titleBar.controlHeight - 4
-                    options: [{ label: qsTr("Edit"), value: "edit" }, { label: qsTr("Both"), value: "both" }, { label: qsTr("View"), value: "view" }]
+                    options: [{ label: qsTr("Edit"), value: "edit", command: "modeEdit" }, { label: qsTr("Both"), value: "both", command: "modeBoth" },
+                              { label: qsTr("View"), value: "view", command: "modeView" }]
                     current: NotesApp.mdMode
                     onPicked: (v) => NotesApp.mdMode = v
                 }

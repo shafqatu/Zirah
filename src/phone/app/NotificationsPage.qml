@@ -88,11 +88,13 @@ Item {
                         }
                     }
                     PathIcon {
+                        id: clearNote
                         visible: card.n.clearable !== false
                         anchors.right: parent.right; anchors.rightMargin: 14; y: 14; size: 12; lineWidth: 2.4; path: G.x; color: page.c.muted
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Clear")
-                        MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Phone.dismiss(card.n.id) }
+                        MouseArea { id: clearMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Phone.dismiss(card.n.id) }
+                        HoverTip { target: clearNote; hovered: clearMouse.containsMouse; text: qsTr("Clear") }
                     }
                 }
             }

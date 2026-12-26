@@ -103,12 +103,14 @@ Column {
         id: choice
         property bool on
         property string name
+        property string tip: ""      // when it shows only a picture (the pointers): its name
         signal picked()
         radius: page.c.itemRadius
         color: on ? (page.c.mono ? page.c.bg : Paint.alpha(page.c.accent, 0.08)) : (page.c.mono ? page.c.bg : page.c.card)
         border.width: on ? 2 : 1
         border.color: on ? (page.c.mono ? page.c.text : page.c.accent) : page.c.cardBorder
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: choice.picked() }
+        MouseArea { id: choiceMouse; anchors.fill: parent; hoverEnabled: choice.tip !== ""; cursorShape: Qt.PointingHandCursor; onClicked: choice.picked() }
+        HoverTip { target: choice; hovered: choiceMouse.containsMouse; text: choice.tip }
         Accessible.role: Accessible.RadioButton
         Accessible.name: name
         Accessible.checked: on
@@ -530,6 +532,7 @@ Column {
                                         width: (parent.width - 16) / 3; height: 52
                                         on: page.pointerPx === modelData.v
                                         name: qsTr("%1 pointer").arg(modelData.label)
+                                        tip: name
                                         onPicked: Input.set("cursorSize", modelData.v)
                                         Pointer { anchors.centerIn: parent; px: modelData.px }
                                     }

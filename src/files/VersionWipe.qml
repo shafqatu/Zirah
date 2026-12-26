@@ -58,12 +58,16 @@ Item {
         Rectangle { x: -1; width: 1; height: parent.height; color: Qt.rgba(0, 0, 0, 0.5) }
         Rectangle { x: 3; width: 1; height: parent.height; color: Qt.rgba(0, 0, 0, 0.5) }
         Rectangle {
+            id: knob
             anchors.centerIn: parent
             width: 38; height: 38; radius: wipe.t.style === "mono" ? 0 : 19
             color: "#FFFFFF"
             border.width: wipe.activeFocus ? 3 : 1
             border.color: wipe.activeFocus ? (wipe.t.style === "mono" ? "#000000" : wipe.t.accent) : Qt.rgba(0, 0, 0, 0.5)
             PathIcon { anchors.centerIn: parent; size: 22; lineWidth: 2.3; color: "#111111"; path: "M9 7l-5 5l5 5 M15 7l5 5l-5 5" }
+            // (the line's knob: the drag's MouseArea above takes no hover)
+            HoverHandler { id: knobHover }
+            HoverTip { target: knob; hovered: knobHover.hovered; text: qsTr("Slide between the older picture and now") }
         }
     }
     component Tag: Rectangle {

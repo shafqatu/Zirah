@@ -35,6 +35,9 @@ PlainCard {
         width: 26; height: 26; radius: VirusLook.square ? 0 : 13
         color: mouse.containsMouse ? Theme.c.hover : "transparent"
         PathIcon { anchors.centerIn: parent; size: 13; lineWidth: 2.6; path: card.here ? VirusLook.icons.cross : TravelLook.icons.plus; color: mouse.containsMouse ? Theme.c.text : Theme.c.muted }
+        // (the card takes the hover: the pointer over the × or +)
+        readonly property bool over: mouse.containsMouse && mouse.mouseX >= move.x - 4
+        HoverTip { target: move; hovered: move.over; text: card.here ? qsTr("Leave it at home") : qsTr("Bring it along") }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.sent() }
 }

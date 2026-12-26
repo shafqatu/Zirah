@@ -113,8 +113,18 @@ Item {
         visible: pane.row !== null
         spacing: 8
         FButton { visible: !pane.like; text: qsTr("Find similar"); onClicked: pane.view.launcher.findSimilar(pane.r.path) }
-        FButton { text: qsTr("Show in Files"); onClicked: pane.view.activate(pane.row, true) }
-        FButton { primary: true; text: qsTr("Open"); onClicked: pane.view.activate(pane.row, false) }
+        FButton {
+            id: showBtn
+            text: qsTr("Show in Files"); onClicked: pane.view.activate(pane.row, true)
+            HoverHandler { id: showHover }
+            HoverTip { target: showBtn; hovered: showHover.hovered; text: showBtn.text + " (Ctrl+Enter)" }
+        }
+        FButton {
+            id: openBtn
+            primary: true; text: qsTr("Open"); onClicked: pane.view.activate(pane.row, false)
+            HoverHandler { id: openHover }
+            HoverTip { target: openBtn; hovered: openHover.hovered; text: openBtn.text + " (Enter)" }
+        }
     }
 
     // ---- a document ------------------------------------------------------------------------------

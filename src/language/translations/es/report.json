@@ -149,6 +149,7 @@
   "Copia hecha %Ln días de 7."
  ],
  "Backed up every day.": "Copia hecha todos los días.",
+ "Backup failed": "La copia falló",
  "Backup history": "Historial de copias de seguridad",
  "Backups and older versions": "Copias de seguridad y versiones anteriores",
  "Block That One Place": "Bloquear ese destino",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Ninguna app se conectó a internet esta semana.",
  "No app went online.": "Ninguna app se conectó a internet.",
  "No app went online@@a short title": "Ninguna app se conectó a internet",
+ "No backup": "Sin copia",
  "No backup for %Ln days": [
   "Sin copia de seguridad desde hace %Ln día",
   "Sin copia de seguridad desde hace %Ln días"

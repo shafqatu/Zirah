@@ -138,7 +138,7 @@ Item {
     IconButton {
         visible: !about.embedded
         anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8
-        icon: Icons.close; ink: Tokens.ink; hoverBg: Tokens.rowHover
+        icon: Icons.close; tip: qsTr("Close"); ink: Tokens.ink; hoverBg: Tokens.rowHover
         onClicked: about.closeClicked()
     }
 }

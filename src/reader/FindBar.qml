@@ -70,7 +70,7 @@ Rectangle {
     ToolButton {
         anchors.right: parent.right; anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
-        icon: Icons.close; iconSize: 14; tip: qsTr("Close")
+        icon: Icons.close; iconSize: 14; tip: qsTr("Close"); keys: "Esc"
         onClicked: bar.closeRequested()
     }
 }

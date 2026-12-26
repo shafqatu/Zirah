@@ -33,9 +33,12 @@ Item {
                  : page.kind === "containers" ? qsTr("Programs such as databases and web servers, each from its image.")
                  : qsTr("Containers and Linux boxes on this computer, live.")
             PushButton { text: qsTr("Open a project…"); visible: page.kind !== "boxes"; readonly property string command: "openProject"; onClicked: win.run(command) }
-            PushButton { text: page.kind === "boxes" ? qsTr("New Linux box") : qsTr("New container"); primary: true
+            PushButton { id: newButton; text: page.kind === "boxes" ? qsTr("New Linux box") : qsTr("New container"); primary: true
                          readonly property string command: page.kind === "boxes" ? "newBox" : "newContainer"
-                         onClicked: win.run(command) }
+                         onClicked: win.run(command)
+                         // (New Container has a key: its tip names it)
+                         HoverHandler { id: newHover }
+                         HoverTip { target: newButton; hovered: newHover.hovered && newButton.command === "newContainer"; commands: win.commandList; command: newButton.command; text: newButton.text } }
             PushButton { text: qsTr("New Linux box"); visible: page.kind === "all"; readonly property string command: "newBox"; onClicked: win.run(command) }
         }
 

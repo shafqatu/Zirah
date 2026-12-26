@@ -339,15 +339,19 @@ Window {
                     }
                     Text { x: parent.width - 15; anchors.verticalCenter: parent.verticalCenter; text: "×"; color: win.t.muted; font.pixelSize: Theme.fs(13) }
                     MouseArea {
+                        id: likeMouse
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        hoverEnabled: true
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Stop looking for what’s like %1").arg(win.like ? win.like.name : "")
                         onClicked: win.dropLike()
                     }
+                    HoverTip { target: likeChip; hovered: likeMouse.containsMouse; text: qsTr("Remove") }
                 }
                 // Filters picked or typed, as chips before the words
                 Repeater {
                     model: win.pickedChips
                     delegate: Rectangle {
+                        id: pickedChip
                         required property var modelData
                         anchors.verticalCenter: parent.verticalCenter
                         width: chipText.implicitWidth + 30; height: 26
@@ -356,7 +360,14 @@ Window {
                         border.width: 1; border.color: win.t.style === "mono" ? "#000000" : Qt.alpha(win.t.accent, 0.5)
                         Text { id: chipText; x: 10; anchors.verticalCenter: parent.verticalCenter; text: modelData.label; color: win.t.style === "mono" ? "#000000" : win.t.accent; font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                         Text { x: parent.width - 15; anchors.verticalCenter: parent.verticalCenter; text: "×"; color: win.t.muted; font.pixelSize: Theme.fs(13) }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.removeChip(modelData); search.forceActiveFocus() } }
+                        MouseArea {
+                            id: chipMouse
+                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            hoverEnabled: true
+                            Accessible.role: Accessible.Button; Accessible.name: pickedChip.modelData.label + ": " + qsTr("Remove")
+                            onClicked: { win.removeChip(pickedChip.modelData); search.forceActiveFocus() }
+                        }
+                        HoverTip { target: pickedChip; hovered: chipMouse.containsMouse; text: qsTr("Remove") }
                     }
                 }
                 TextInput {

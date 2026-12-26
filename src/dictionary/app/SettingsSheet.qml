@@ -60,7 +60,7 @@ Item {
                         FxIcon { iconId: "dictionary"; size: 40 }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Dictionary settings"); color: Theme.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
                     }
-                    IconBtn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; primary: true; text: qsTr("Done"); onClicked: sheet.close() }
+                    IconBtn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; primary: true; text: qsTr("Done"); tip: qsTr("Done") + " (Esc)"; onClicked: sheet.close() }
                 }
 
                 Section {

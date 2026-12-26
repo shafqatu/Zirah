@@ -103,6 +103,8 @@ Window {
         entries: () => win.commandEntries()
         onTriggered: (id) => win.run(id)
     }
+    // A button's tip: its command's name and keys (HoverTip asks the window)
+    function tipOf(id) { return commands.tipOf(id) }
     function commandEntries() {
         const inViewer = page === "viewer" && !!viewing
         const noFile = qsTr("Open a file in the viewer first")

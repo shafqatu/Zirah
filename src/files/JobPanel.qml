@@ -42,6 +42,7 @@ Glass {
             color: rb.danger && rbMouse.containsMouse && !panel.mono ? panel.t.danger : panel.t.text
         }
         MouseArea { id: rbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: rb.clicked() }
+        HoverTip { target: rb; hovered: rbMouse.containsMouse; text: rb.label }
         Accessible.role: Accessible.Button
         Accessible.name: label
     }

@@ -113,12 +113,14 @@ Rectangle {
             spacing: 12
             width: bar.tight ? 120 : bar.narrow ? 150 : 200
             Cover {
+                id: songCover
                 anchors.verticalCenter: parent.verticalCenter
                 width: 46; height: 46
                 radius: Tokens.square ? 0 : 4
                 source: bar.now.artUrl || ""
                 Accessible.role: Accessible.Button; Accessible.name: qsTr("Show what’s playing")
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: bar.songClicked() }
+                MouseArea { id: coverMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.songClicked() }
+                HoverTip { target: songCover; hovered: coverMouse.containsMouse; text: qsTr("Show what’s playing") + " (L)" }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter

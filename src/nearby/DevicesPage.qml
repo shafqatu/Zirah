@@ -120,6 +120,7 @@ Item {
                             x: 14; y: 120; height: 24; spacing: 10
                             Toggle {
                                 readonly property string command: "auto:" + dev.d.fingerprint
+                                name: qsTr("Accept without asking")
                                 anchors.verticalCenter: parent.verticalCenter; checked: !!dev.d.autoAccept
                                 onToggled: (on) => { if (on !== !!dev.d.autoAccept) win.run(command) }
                             }

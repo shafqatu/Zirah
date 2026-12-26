@@ -149,6 +149,7 @@
   "Back-up gemaakt op %Ln dagen van de 7."
  ],
  "Backed up every day.": "Elke dag een back-up gemaakt.",
+ "Backup failed": "Back-up mislukt",
  "Backup history": "Back-upgeschiedenis",
  "Backups and older versions": "Back-ups en oudere versies",
  "Block That One Place": "Alleen die plek blokkeren",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Deze week ging geen enkele app online.",
  "No app went online.": "Geen enkele app ging online.",
  "No app went online@@a short title": "Geen enkele app ging online",
+ "No backup": "Geen back-up",
  "No backup for %Ln days": [
   "Al %Ln dag geen back-up",
   "Al %Ln dagen geen back-up"

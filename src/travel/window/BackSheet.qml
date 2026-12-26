@@ -43,6 +43,7 @@ FocusScope {
                     Repeater {
                         model: [-1, 1]
                         Rectangle {
+                            id: monthButton
                             required property int modelData
                             width: 28; height: 28; radius: VirusLook.square ? 0 : 14
                             color: turn.containsMouse ? Theme.t.hover : "transparent"
@@ -50,6 +51,7 @@ FocusScope {
                             Accessible.role: Accessible.Button
                             Accessible.name: modelData < 0 ? qsTr("The month before") : qsTr("The next month")
                             MouseArea { id: turn; anchors.fill: parent; hoverEnabled: true; onClicked: sheet.month = new Date(sheet.month.getFullYear(), sheet.month.getMonth() + parent.modelData, 1, 12) }
+                            HoverTip { target: monthButton; hovered: turn.containsMouse; text: monthButton.Accessible.name }
                         }
                     }
                 }

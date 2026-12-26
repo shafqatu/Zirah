@@ -124,6 +124,7 @@
   "A 7 napból %Ln napon készült mentés."
  ],
  "Backed up every day.": "Minden nap készült mentés.",
+ "Backup failed": "A mentés nem sikerült",
  "Backup history": "Mentési előzmények",
  "Backups and older versions": "Mentések és régebbi verziók",
  "Block That One Place": "Tiltsa le ezt az egy helyet",
@@ -220,6 +221,7 @@
  "No app went online this week.": "Ezen a héten egy alkalmazás sem ment az internetre.",
  "No app went online.": "Egy alkalmazás sem ment az internetre.",
  "No app went online@@a short title": "Egy alkalmazás sem ment az internetre",
+ "No backup": "Nincs mentés",
  "No backup for %Ln days": [
   "%Ln napja nincs biztonsági mentés"
  ],

@@ -235,26 +235,6 @@ Item {
             onCanceled: lib.dragging = null
         }
         // Its name, after a moment
-        Glass {
-            kind: "menu"
-            visible: tileMouse.containsMouse && tipTimer.done && lib.dragging === null
-            z: 100
-            x: Math.round((parent.width - width) / 2); y: parent.height + 2
-            width: tipText.implicitWidth + 16; height: tipText.implicitHeight + 8
-            Text {
-                id: tipText
-                anchors.centerIn: parent
-                text: tile.label
-                color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
-            }
-        }
-        Timer {
-            id: tipTimer
-            property bool done: false
-            interval: 600
-            running: tileMouse.containsMouse
-            onRunningChanged: if (!running) done = false
-            onTriggered: done = true
-        }
+        HoverTip { target: tile; hovered: tileMouse.containsMouse && lib.dragging === null; text: tile.label }
     }
 }

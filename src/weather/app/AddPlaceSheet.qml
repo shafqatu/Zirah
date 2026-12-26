@@ -198,7 +198,7 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: 20
             anchors.bottom: parent.bottom; anchors.bottomMargin: 16
             spacing: 8
-            IconBtn { text: qsTr("Cancel"); onClicked: sheet.close() }
+            IconBtn { text: qsTr("Cancel"); tip: qsTr("Cancel") + " (Esc)"; onClicked: sheet.close() }
             IconBtn {
                 primary: true; icon: "plus"
                 enabled: sheet.chosen !== null && !sheet.chosen.added

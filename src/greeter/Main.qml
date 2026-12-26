@@ -661,6 +661,7 @@ Window {
         id: rb
         property string icon: ""
         property string label: ""
+        property string tip: label          // what a click does, after a short hover
         property bool on: false
         signal clicked()
         width: 40; height: 40; radius: 20
@@ -668,6 +669,7 @@ Window {
         border.width: 1; border.color: on ? win.accent : win.rule
         PathIcon { anchors.centerIn: parent; size: 18; lineWidth: 2; path: rb.icon; color: win.ink }
         MouseArea { id: rbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: rb.clicked() }
+        HoverTip { target: rb; hovered: rbMouse.containsMouse; text: rb.tip }
         Accessible.role: Accessible.Button
         Accessible.name: label
     }
@@ -682,6 +684,7 @@ Window {
         }
         RoundButton {
             label: qsTr("Shut down"); on: win.menu === "power"
+            tip: qsTr("Restart or shut down")
             icon: "M12 3v9 M6.3 7.3a8 8 0 1 0 11.4 0"
             onClicked: win.menu = win.menu === "power" ? "" : "power"
         }

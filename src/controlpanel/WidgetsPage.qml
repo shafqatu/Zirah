@@ -128,6 +128,7 @@ Column {
         }
         PathIcon { anchors.centerIn: parent; size: 15; lineWidth: 2; path: ib.icon; color: ibMouse.containsMouse ? page.c.text : page.c.muted }
         MouseArea { id: ibMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
+        HoverTip { target: ib; hovered: ibMouse.containsMouse; text: ib.label }
     }
 
     Item {

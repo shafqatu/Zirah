@@ -149,6 +149,7 @@
   "Varundati %Ln päeva 7-st."
  ],
  "Backed up every day.": "Varundatud iga päev.",
+ "Backup failed": "Varundus nurjus",
  "Backup history": "Varunduse ajalugu",
  "Backups and older versions": "Varukoopiad ja varasemad versioonid",
  "Block That One Place": "Blokeeri see üks koht",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Sel nädalal ei läinud ükski rakendus võrku.",
  "No app went online.": "Ükski rakendus ei läinud võrku.",
  "No app went online@@a short title": "Ükski rakendus ei läinud võrku",
+ "No backup": "Varundust pole",
  "No backup for %Ln days": [
   "Varundust ei tehtud %Ln päeva",
   "Varundust ei tehtud %Ln päeva"

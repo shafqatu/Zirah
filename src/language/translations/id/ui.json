@@ -124,9 +124,10 @@
  "Search Help…": "Cari di Bantuan…",
  "Search Zirah Help for “%1”": "Cari “%1” di Zirah Bantuan",
  "Secure": "Aman",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Keamanan: %n hal untuk diperiksa"
  ],
+ "Security: 1 thing to check": "Keamanan: 1 hal untuk diperiksa",
  "Security: everything checks out": "Keamanan: semuanya aman",
  "Someone is seeing your screen (remote desktop)": "Seseorang melihat layar Anda (desktop jarak jauh)",
  "Sound: %1%": "Suara: %1%",

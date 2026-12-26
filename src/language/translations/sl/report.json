@@ -199,6 +199,7 @@
   "Varnostno kopirano %Ln dni od 7."
  ],
  "Backed up every day.": "Varnostno kopirano vsak dan.",
+ "Backup failed": "Varnostno kopiranje ni uspelo",
  "Backup history": "Zgodovina varnostnih kopij",
  "Backups and older versions": "Varnostne kopije in starejše različice",
  "Block That One Place": "Blokiraj ta naslov",
@@ -304,6 +305,7 @@
  "No app went online this week.": "Ta teden nobena aplikacija ni bila na spletu.",
  "No app went online.": "Nobena aplikacija ni bila na spletu.",
  "No app went online@@a short title": "Nobena aplikacija na spletu",
+ "No backup": "Ni varnostne kopije",
  "No backup for %Ln days": [
   "Brez varnostne kopije %Ln dan",
   "Brez varnostne kopije %Ln dneva",

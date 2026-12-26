@@ -253,9 +253,13 @@ Sheet {
             PathIcon { visible: chip.icon !== ""; anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2.2; path: Look.icons[chip.icon] || ""; color: chip.warn ? chip.tn.ink : Theme.c.text }
             Text { anchors.verticalCenter: parent.verticalCenter; text: chip.label; color: chip.warn ? chip.tn.ink : Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: chip.on ? Font.DemiBold : Font.Normal }
             PathIcon {
+                id: chipClose
                 visible: chip.closable
                 anchors.verticalCenter: parent.verticalCenter; size: 10; lineWidth: 2.6; path: Look.icons.close; color: Theme.c.muted
-                MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: chip.closeClicked() }
+                MouseArea { id: chipCloseMouse; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.closeClicked() }
+                HoverTip { target: chipClose; hovered: chipCloseMouse.containsMouse; text: qsTr("Remove") }
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Remove")
             }
         }
         MouseArea { anchors.fill: parent; z: -1; cursorShape: Qt.PointingHandCursor; onClicked: chip.clicked() }
@@ -297,9 +301,14 @@ Sheet {
                 width: 16; height: 16; radius: Look.square ? 0 : 4
                 color: Look.dot(ed.cal.color || "#64748B")
                 MouseArea {
-                    anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
+                    id: calSquareMouse
+                    anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: ed.pickCalendar(calSquare)
                 }
+                // Which calendar it goes in (a click: another one)
+                HoverTip { target: calSquare; hovered: calSquareMouse.containsMouse; text: ed.cal.name || qsTr("Calendar") }
+                Accessible.role: Accessible.ButtonMenu
+                Accessible.name: ed.cal.name || qsTr("Calendar")
             }
             Field {
                 id: titleField
@@ -448,8 +457,12 @@ Sheet {
                             Face { name: pc.modelData.name || pc.modelData.email; key: pc.modelData.email; photo: pc.modelData.hasPhoto ? pc.modelData.card : ""; size: 20; status: pc.modelData.status || "" }
                             Text { anchors.verticalCenter: parent.verticalCenter; text: pc.modelData.name || pc.modelData.email; color: ed.c.text; font.family: ed.t.font; font.pixelSize: Theme.fs(12.5) }
                             PathIcon {
+                                id: personRemove
                                 anchors.verticalCenter: parent.verticalCenter; size: 10; lineWidth: 2.6; path: Look.icons.close; color: ed.c.muted
-                                MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: { const a = ed.people.slice(); a.splice(pc.index, 1); ed.people = a } }
+                                MouseArea { id: personRemoveMouse; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { const a = ed.people.slice(); a.splice(pc.index, 1); ed.people = a } }
+                                HoverTip { target: personRemove; hovered: personRemoveMouse.containsMouse; text: qsTr("Remove") }
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Remove")
                             }
                         }
                     }
@@ -682,8 +695,8 @@ Sheet {
                 Text { anchors.verticalCenter: parent.verticalCenter; x: 4; text: Cal.format(datePop.month, "MMMM yyyy"); color: ed.c.text; font.family: ed.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                 Row {
                     anchors.right: parent.right
-                    IconBtn { icon: "left"; width: 24; height: 22; onClicked: { const d = new Date(datePop.month * 1000); datePop.month = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime() / 1000 } }
-                    IconBtn { icon: "right"; width: 24; height: 22; onClicked: { const d = new Date(datePop.month * 1000); datePop.month = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() / 1000 } }
+                    IconBtn { icon: "left"; tip: qsTr("Last month"); width: 24; height: 22; onClicked: { const d = new Date(datePop.month * 1000); datePop.month = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime() / 1000 } }
+                    IconBtn { icon: "right"; tip: qsTr("Next month"); width: 24; height: 22; onClicked: { const d = new Date(datePop.month * 1000); datePop.month = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() / 1000 } }
                 }
             }
             Grid {

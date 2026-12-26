@@ -71,6 +71,14 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: button.enabled; cursorShape: Qt.PointingHandCursor; onClicked: button.clicked() }
-    // Only an icon: its name (and keys) on hover
-    HoverTip { target: button; hovered: button.text === "" && mouse.containsMouse; commands: button.commands; command: button.command; text: button.tip }
+    // An icon: its name (and keys) on hover; a worded button only when its
+    // command's name and keys say more than its words
+    function saysMore() {
+        if (tip !== text) return tip !== ""     // a tip of its own (its key)
+        const w = Window.window
+        const own = command === "" ? "" : commands && typeof commands.tipOf === "function" ? commands.tipOf(command)
+                  : w && typeof w.tipOf === "function" ? w.tipOf(command) : ""
+        return own !== "" && own.toLowerCase() !== text.toLowerCase()
+    }
+    HoverTip { target: button; hovered: mouse.containsMouse && (button.text === "" || button.saysMore()); commands: button.commands; command: button.command; text: button.tip }
 }

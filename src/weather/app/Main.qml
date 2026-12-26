@@ -102,6 +102,8 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
+    // A button's tip: its command's name and keys (HoverTip asks the window)
+    function tipOf(id) { return commands.tipOf(id) }
     function run(id) {
         const cur = Weather.current
         switch (id) {
@@ -177,7 +179,8 @@ Window {
                 visible: Weather.status.hasPlaces === true
                 Segmented {
                     anchors.verticalCenter: parent.verticalCenter
-                    options: [{ label: qsTr("Today"), value: "today" }, { label: qsTr("Week ahead"), value: "week" }, { label: qsTr("Rain and wind"), value: "rain" }]
+                    options: [{ label: qsTr("Today"), value: "today", command: "today" }, { label: qsTr("Week ahead"), value: "week", command: "week" },
+                              { label: qsTr("Rain and wind"), value: "rain", command: "rain" }]
                         .concat(Weather.warnings.length ? [{ label: qsTr("Warning"), value: "warning" }] : [])
                     current: win.page
                     fontSize: 12.5

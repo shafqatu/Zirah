@@ -111,6 +111,8 @@ Item {
                 text: look.kind === "folder" ? qsTr("Open Folder") : look.kind === "archive" ? qsTr("Unpack") : qsTr("Open")
                 primary: true
                 onClicked: look.openIt()
+                HoverHandler { id: openHover }
+                HoverTip { target: openButton; hovered: openHover.hovered; text: openButton.text + " (Enter)" }
             }
             Rectangle {
                 id: closeButton
@@ -119,6 +121,7 @@ Item {
                 color: closeMouse.containsMouse ? look.t.hover : "transparent"
                 PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.2; path: "M6.5 6.5l11 11 M17.5 6.5l-11 11"; color: look.t.text }
                 MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: look.close() }
+                HoverTip { target: closeButton; hovered: closeMouse.containsMouse; text: qsTr("Close") + " (Esc)" }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Close")
             }

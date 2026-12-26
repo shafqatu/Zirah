@@ -533,13 +533,21 @@ Window {
                     anchors.right: parent.right
                     y: 14
                     spacing: 8
-                    FButton { text: win.access && Ask.denyLabel !== "" ? Ask.denyLabel : qsTr("Don’t allow"); onClicked: win.deny() }
                     FButton {
+                        id: denyButton
+                        text: win.access && Ask.denyLabel !== "" ? Ask.denyLabel : qsTr("Don’t allow"); onClicked: win.deny()
+                        HoverHandler { id: denyButtonHover }
+                        HoverTip { target: denyButton; hovered: denyButtonHover.hovered; text: denyButton.text + " (Esc)" }
+                    }
+                    FButton {
+                        id: shareButton
                         primary: true
                         padding: 20
                         text: win.access ? (Ask.grantLabel !== "" ? Ask.grantLabel : qsTr("Allow")) : win.shot ? qsTr("Allow") : qsTr("Share")
                         enabled: win.canShare
                         onClicked: win.share()
+                        HoverHandler { id: shareButtonHover }
+                        HoverTip { target: shareButton; hovered: shareButtonHover.hovered; text: shareButton.text + " (Enter)" }
                     }
                 }
             }

@@ -424,11 +424,13 @@ Panel {
             visible: side.open && head.width >= 330
             anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            ToolButton { icon: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 10.5v5 M9.5 13h5"; label: qsTr("New Folder"); onClicked: { side.sides.now = side; side.newFolder() } }
-            ToolButton { icon: "M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6"; label: qsTr("Look again"); onClicked: side.refresh() }
+            // (their tips: the side's commands, with their keys, Main.qml's sideEntries)
+            ToolButton { icon: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 10.5v5 M9.5 13h5"; label: qsTr("New Folder"); command: "side:new"; onClicked: { side.sides.now = side; side.newFolder() } }
+            ToolButton { icon: "M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6"; label: qsTr("Look again"); command: "side:refresh"; onClicked: side.refresh() }
             ToolButton {
                 icon: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13z M15.5 15.5L20 20"
                 label: qsTr("Search")
+                command: side.searching ? "" : "side:search"
                 checkable: true; checked: side.searching
                 onClicked: { side.sides.now = side; if (side.searching) side.endSearch(); else side.search() }
             }
@@ -458,6 +460,7 @@ Panel {
             width: 28; height: 28; iconSize: 15; lineWidth: 2.2
             icon: "M12 19V5 M6 11l6-6l6 6"
             label: qsTr("Up")
+            command: "side:up"
             // (not above what's open of a server or a drive)
             enabled: model.canGoUp && side.path !== side.info.root
             onClicked: model.up()

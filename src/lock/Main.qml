@@ -1140,6 +1140,7 @@ Window {
         id: rb
         property string icon: ""
         property string label: ""
+        property string tip: label          // what a click does, after a short hover
         property bool on: false
         signal clicked()
         width: 40; height: 40; radius: 20
@@ -1147,6 +1148,7 @@ Window {
         border.width: 1; border.color: on ? win.accent : win.rule
         PathIcon { anchors.centerIn: parent; size: 18; lineWidth: 2; path: rb.icon; color: win.ink }
         MouseArea { id: rbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: rb.clicked() }
+        HoverTip { target: rb; hovered: rbMouse.containsMouse; text: rb.tip }
         Accessible.role: Accessible.Button
         Accessible.name: label
     }
@@ -1165,6 +1167,7 @@ Window {
             // (not on the borrower's time's-up face: nothing to type there)
             visible: Lock.keyboardButton && win.lendMode !== "timeup" && win.lendMode !== "switching"
             label: qsTr("On-screen keyboard"); on: win.keysShown
+            tip: win.keysShown ? qsTr("Hide the keyboard") : label
             icon: "M3 7h18v11H3z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M7 14h10"
             onClicked: { win.keysShown = !win.keysShown; win.typing.forceActiveFocus() }
         }
@@ -1211,12 +1214,14 @@ Window {
         RoundButton {
             visible: !Lend.borrower && win.lendMode !== "switching"
             label: qsTr("Restart"); on: win.menu === "restart"
+            tip: qsTr("Restart…")
             icon: "M4 12a8 8 0 1 0 2.4-5.7 M4 4v4h4"
             onClicked: win.menu = win.menu === "restart" ? "" : "restart"
         }
         RoundButton {
             visible: !Lend.borrower && win.lendMode !== "switching"
             label: qsTr("Shut down"); on: win.menu === "power"
+            tip: qsTr("Shut down…")
             icon: "M12 3v9 M6.3 7.3a8 8 0 1 0 11.4 0"
             onClicked: win.menu = win.menu === "power" ? "" : "power"
         }
@@ -1398,11 +1403,14 @@ Window {
                 font.pixelSize: Theme.fs(13); font.weight: Font.Bold
             }
             MouseArea {
+                id: signMouse
                 anchors.fill: parent
                 enabled: Lock.keyboardWays.length > 1
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: win.wayIndex = (win.wayIndex + 1) % Lock.keyboardWays.length
             }
+            HoverTip { target: lockSign; hovered: signMouse.containsMouse; text: qsTr("Next way to type: %1").arg(win.wayName) }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Next way to type: %1").arg(win.wayName)
         }

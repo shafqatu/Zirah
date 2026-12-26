@@ -383,6 +383,7 @@ Column {
         }
         // About this picture
         Rectangle {
+            id: infoButton
             visible: option.info !== null
             x: parent.width - width - 12; y: 12
             width: 24; height: 24; radius: page.c.square ? 0 : 12
@@ -391,12 +392,14 @@ Column {
             PathIcon { anchors.centerIn: parent; size: 13; lineWidth: 2.2; path: "M12 10.5v7 M12 6.6v.1"
                        color: page.c.mono || infoMouse.containsMouse ? page.c.text : "#FFFFFF" }
             MouseArea { id: infoMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.about(option.info) }
+            HoverTip { target: infoButton; hovered: infoMouse.containsMouse; text: qsTr("About this picture") }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("About %1").arg(option.name)
             Accessible.onPressAction: page.about(option.info)
         }
         // Remove one of yours (it goes to the Trash)
         Rectangle {
+            id: removeButton
             visible: option.removable && (mouse.containsMouse || removeMouse.containsMouse)
             x: parent.width - width - 12; y: 12
             width: 26; height: 26; radius: page.c.square ? 0 : 13
@@ -404,6 +407,7 @@ Column {
             border.width: 1; border.color: page.c.cardBorder
             PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.4; path: "M6 6l12 12 M18 6L6 18"; color: page.c.text }
             MouseArea { id: removeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: page.removeOwn(option.value, option.name) }
+            HoverTip { target: removeButton; hovered: removeMouse.containsMouse; text: qsTr("Remove") }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Remove %1").arg(option.name)
         }

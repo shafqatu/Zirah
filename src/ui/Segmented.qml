@@ -2,7 +2,9 @@ import QtQuick
 import Zirah.Ui
 
 // A row of choices where one is picked (effects, dock position, text size…).
-// options: strings, or { label, value }.
+// options: strings, or { label, value } (a picture's label also a { name } for
+// screen readers; a tip: { tip } words or the { command } it runs, whose menu
+// name and keys the window's tipOf gives).
 Rectangle {
     id: seg
     property var options: []
@@ -32,6 +34,8 @@ Rectangle {
                 readonly property string label: typeof modelData === "string" ? modelData : modelData.label
                 readonly property var value: typeof modelData === "string" ? modelData : modelData.value
                 readonly property bool on: value === seg.current
+                readonly property string tip: typeof modelData === "string" ? "" : modelData.tip || ""
+                readonly property string command: typeof modelData === "string" ? "" : modelData.command || ""
                 width: text.implicitWidth + 24
                 height: seg.itemHeight
                 radius: seg.c.segRadius
@@ -39,7 +43,7 @@ Rectangle {
                 border.width: on && Theme.t.bevel ? 1 : 0
                 border.color: seg.c.segBorder
                 Accessible.role: Accessible.RadioButton
-                Accessible.name: label
+                Accessible.name: typeof modelData !== "string" && modelData.name ? modelData.name : label
                 Accessible.checked: on
                 Text {
                     id: text
@@ -55,6 +59,7 @@ Rectangle {
                     enabled: seg.enabled
                     onClicked: if (!choice.on) seg.picked(choice.value)
                 }
+                HoverTip { target: choice; hovered: mouse.containsMouse; command: choice.command; text: choice.tip }
             }
         }
     }

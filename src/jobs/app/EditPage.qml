@@ -180,8 +180,12 @@ Item {
                 anchors.left: icon.right; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
                 Text {
+                    id: backLink
                     text: "‹ " + (page.system ? qsTr("System jobs") : qsTr("Your jobs")); color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("cancelEdit") }
+                    MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.run("cancelEdit") }
+                    HoverTip { target: backLink; hovered: backMouse.containsMouse; command: "back"; text: qsTr("Back") }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Back")
                 }
                 Text {
                     text: page.key ? page.name : (page.system ? qsTr("New system job") : qsTr("New job"))
@@ -191,7 +195,7 @@ Item {
             Row {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
-                IconBtn { text: qsTr("Cancel"); command: "cancelEdit"; onClicked: win.run(command) }
+                IconBtn { text: qsTr("Cancel"); command: "cancelEdit"; keyTip: true; onClicked: win.run(command) }
                 IconBtn { primary: true; icon: page.system ? "key" : "check"; text: page.system ? qsTr("Save…") : (page.key ? qsTr("Save") : qsTr("Save job")); enabled: !(Jobs.busy || []).length; command: "save"; onClicked: win.run(command) }
             }
         }
@@ -681,9 +685,13 @@ Item {
                                 Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: modelData.text; color: Theme.c.text; font.family: page.t.monoFont || "monospace"; font.pixelSize: Theme.fs(11.5) }
                             }
                             PathIcon {
+                                id: copyIcon
                                 anchors.verticalCenter: parent.verticalCenter
                                 path: Look.icons.copy; size: 12; lineWidth: 2; color: Theme.c.muted
-                                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: { Jobs.copy(modelData.text); win.toast(qsTr("Copied.")) } }
+                                MouseArea { id: copyMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Jobs.copy(modelData.text); win.toast(qsTr("Copied.")) } }
+                                HoverTip { target: copyIcon; hovered: copyMouse.containsMouse; text: qsTr("Copy") }
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Copy")
                             }
                         }
                     }

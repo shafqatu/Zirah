@@ -236,7 +236,7 @@ Window {
                 TitleTool {
                     ink: titleBar.ink
                     icon: "M15 6l-6 6l6 6"; lineWidth: 2.2
-                    label: qsTr("Back (Alt+Left)")
+                    label: qsTr("Back")      // the tip: the command's words and keys, "Back (Alt+Left)"
                     command: "back"; commands: commands
                     onClicked: win.run("back")
                 }
