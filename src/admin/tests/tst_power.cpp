@@ -369,15 +369,17 @@ class TestPower : public QObject
         amdTable(2);
         QCOMPARE(helper({"on-battery", "full-screen", "sideways"}), 2);   // (only on and off)
 
-        // Plugged in: all as it was, and a full screen said before is forgotten
+        // Plugged in: all as it was, and a full screen said before is forgotten.
+        // (Full screen put the chip back already, so the charger writes nothing to it)
         QCOMPARE(helper({"on-battery", "full-screen", "on"}), 0);
+        QCOMPARE(get(amd), "0");
         amdTable(0);
         battery(80, true);
         QCOMPARE(helper({"apply"}), 0);
         QVERIFY(!QFile::exists(at("/run/zirah/power-full-screen")));
         QCOMPARE(get("/sys/class/drm/card0/gt_max_freq_mhz"), "1150");
         QCOMPARE(get(xe), "2050");
-        QCOMPARE(get(amd), "0");
+        QCOMPARE(get(amd).left(19), "PROFILE_INDEX(NAME)");                    // (left as the kernel shows it)
         QVERIFY(!QFile::exists(at("/run/zirah/power-deep")));
         // Said while plugged in: nothing is kept
         QCOMPARE(helper({"on-battery", "full-screen", "on"}), 0);
