@@ -229,7 +229,8 @@ Item {
     function where(p) {
         if (!p) return ""
         const name = p.item || (p.find || [])[0] || p.quick || ""
-        return name ? qsTr("The circle is around %1.").arg(String(name).replace("…", "")) : ""
+        // ("Give it back@@the lent computer": the words without their translation note)
+        return name ? qsTr("The circle is around %1.").arg(String(name).replace(/@@.*/, "").replace("…", "")) : ""
     }
     function showPage(id, from) {
         const p = Pages.byId(id)

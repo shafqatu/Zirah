@@ -113,14 +113,13 @@ for (const k of only) {
                 } else if (kind === "page") say(p, "a page without rows")
                 else if (at.n !== undefined && !(at.n >= 0 && at.n < (at.tools || []).length)) say(p, "n isn't one of the tools")
                 if ((at.tools || []).length > 5) say(p, "tools: up to five")
-                if (at.find) for (const f of at.find) if (!has(dirs, f)) say(p, `“${f}” isn't in ${dirs.join(" or ")}`)
+                // A word with its note ("Give it back@@the lent computer") is one the app shows as qsTr("Give it back", "the lent computer")
+                const shows = w => { const i = w.indexOf("@@"); return i < 0 ? has(dirs, w) : has(dirs, `${w.slice(0, i)}", "${w.slice(i + 2)}"`) }
+                if (at.find) for (const f of at.find) if (!shows(f)) say(p, `“${f}” isn't in ${dirs.join(" or ")}${f.includes("@@") ? " with that note" : ""}`)
                 if (kind === "page" && !(at.find && at.find.length)) say(p, "a page without find")
-                // A drawn word with its note ("Type@@lettering: …") is one the app shows as qsTr("Type", "lettering: …")
-                for (const w of [...(at.tools || []), ...(at.rows || []).flat()]) {
-                    const i = typeof w === "string" ? w.indexOf("@@") : -1
-                    if (i >= 0 && !has(dirs, `${w.slice(0, i)}", "${w.slice(i + 2)}"`)) say(p, `“${w}”: ${dirs.join(" or ")} has no qsTr with that note`)
-                }
-                if (at.find) for (const f of at.find) if (f.includes("@@")) say(p, `find: “${f}” (the guide finds words without a note)`)
+                // (drawn words too: the picture shows them as the app does)
+                for (const w of [...(at.tools || []), ...(at.rows || []).flat()])
+                    if (typeof w === "string" && w.includes("@@") && !shows(w)) say(p, `“${w}”: ${dirs.join(" or ")} has no qsTr with that note`)
             }
             if (kind === "files") {
                 if (!["menu", "item", "trash", "side", "tool"].includes(at.files)) say(p, `files: ${at.files}`)
