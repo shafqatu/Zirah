@@ -44,6 +44,7 @@
 #include <QDBusServiceWatcher>
 #include <QColor>
 #include <QDateTime>
+#include <algorithm>
 #include <cmath>
 #include <QDir>
 #include <QFile>
@@ -64,12 +65,14 @@
 #include <QLocale>
 #include "language.h"
 #include "clockrule.h"
+#include "sessionlocale.h"
 #include <QRegularExpression>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QDebug>
 #include <grp.h>
+#include <locale.h>
 #include <malloc.h>
 #include <pwd.h>
 #include <unistd.h>
@@ -474,6 +477,9 @@ void ShellController::loadSettings()
         && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE"))
         QTimer::singleShot(0, this, [this] { saveSettings(); });
     applyRegion();
+    // A session.env written by an older Zirah ("LANG=en.UTF-8", a locale that
+    // isn't there) is put right for the next login
+    if (qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) writeSessionEnv();
     if (!m_prefs.value("privacy.mic").toBool()) QTimer::singleShot(3000, this, [this] { muteMicrophones(true, true); });
     const QJsonObject slide = o.value("slideshow").toObject();
     const QString interval = slide.value("interval").toString();
@@ -1716,12 +1722,18 @@ void ShellController::refreshFacts()
     int checks = sec.value("x11").toBool() ? 1 : 0;
     for (const char *k : {"verifiedBoot", "firewall", "appFirewall", "usbGuard"}) if (!sec.value(k).toBool()) ++checks;
     if ((!diskEncrypted || diskOpen) && !sec.value("fileVault").toBool()) ++checks;
-    sec["checks"] = checks;
+    // The security service may take a moment to answer after signing in:
+    // until it has (at most a minute), the firewall, the app firewall and USB
+    // control aren't known, so no count is shown (it said 5 for about 3 s, then
+    // 2: the combined check of 0.9.10 Beta); the bar draws the plain shield
+    static const QElapsedTimer up = [] { QElapsedTimer t; t.start(); return t; }();
+    // (the agent is the bar's QML singleton: it isn't there before the bar is)
+    const bool checking = !(SecurityAgent::instance() && SecurityAgent::instance()->answered()) && !up.hasExpired(60000);
+    sec["checking"] = checking;
+    sec["checks"] = checking ? 0 : checks;
     // Urgent: a protection that should be running isn't, or the encrypted disk
     // opens for anyone. The rest (no encryption, no sealed system) is worth a
-    // look but is as it was installed: the top bar says it without orange. The
-    // security service may take a moment to answer after signing in.
-    static const QElapsedTimer up = [] { QElapsedTimer t; t.start(); return t; }();
+    // look but is as it was installed: the top bar says it without orange.
     sec["urgent"] = diskOpen || (guard.isEmpty() ? up.hasExpired(60000)
                                                  : !sec.value("firewall").toBool() || !sec.value("appFirewall").toBool() || !sec.value("usbGuard").toBool());
 
@@ -2487,43 +2499,89 @@ static QString numbersLocale(const QString &digits, const QString &formats, cons
     return QLocale(base.section('.', 0, 0)).zeroDigit() == QLatin1String("0") ? QString() : QStringLiteral("ur_PK.UTF-8");
 }
 
+// The locales this computer has, as "locale -a" lists them ("ur_PK.utf8"),
+// asked afresh: Control Panel makes those it offers when they're picked (a
+// sealed Zirah has all of them already), and a running program's C library
+// reads its list of locales once (/usr/lib/locale/locale-archive), so
+// newlocale() here wouldn't see one made after the shell started
+static QSet<QString> localesHere()
+{
+    QSet<QString> out;
+    QProcess p;
+    p.start(QStringLiteral("locale"), {QStringLiteral("-a")});
+    if (!p.waitForFinished(3000)) { p.kill(); p.waitForFinished(500); return out; }
+    for (const QByteArray &line : p.readAllStandardOutput().split('\n'))
+        if (const QByteArray l = line.trimmed(); !l.isEmpty()) out << QString::fromLatin1(l);
+    return out;
+}
+
+// NAME ("ur_PK.UTF-8", "sr_RS.UTF-8@latin") is among them (as "ur_PK.utf8");
+// without the list (locale missing or stuck), as this program's C library sees it
+static bool localeIn(const QSet<QString> &here, const QString &name)
+{
+    if (name == QLatin1String("C.UTF-8")) return true;
+    if (here.isEmpty()) {
+        const locale_t l = newlocale(LC_ALL_MASK, name.toLatin1().constData(), locale_t(0));
+        if (!l) return false;
+        freelocale(l);
+        return true;
+    }
+    QString n = name;
+    return here.contains(n.replace(QLatin1String(".UTF-8"), QLatin1String(".utf8")));
+}
+
+// The language variables for the chosen languages, formats, digits and
+// letters (Control Panel › Language & Region), each naming a locale this
+// computer has (sessionlocale.h): LANG=en.UTF-8 for "English" alone left every
+// program in plain ASCII (the combined check of 0.9.10 Beta)
+QList<QPair<QByteArray, QString>> ShellController::regionEnv() const
+{
+    QList<QPair<QByteArray, QString>> out;
+    const QString langs = m_prefs.value("region.languages").toString();
+    QString formats = m_prefs.value("region.formats").toString();
+    const QSet<QString> here = langs.isEmpty() && formats.isEmpty() ? QSet<QString>() : localesHere();
+    const auto localeHere = [&here](const QString &name) { return localeIn(here, name); };
+    if (!formats.isEmpty() && !localeHere(formats)) formats.clear();
+    if (const QString lang = zirah::sessionlocale::lang(langs, formats, localeHere); !lang.isEmpty()) {
+        out << qMakePair(QByteArray("LANG"), lang);
+        out << qMakePair(QByteArray("LANGUAGE"), langs);
+    }
+    QString numbers = numbersLocale(m_prefs.value("region.digits").toString(), formats, langs);
+    if (!numbers.isEmpty() && !localeHere(numbers)) numbers.clear();
+    if (!formats.isEmpty())
+        for (const char *lc : {"LC_TIME", "LC_NUMERIC", "LC_MONETARY", "LC_PAPER", "LC_MEASUREMENT", "LC_ADDRESS", "LC_TELEPHONE", "LC_NAME"})
+            if (qstrcmp(lc, "LC_NUMERIC") != 0 || numbers.isEmpty()) out << qMakePair(QByteArray(lc), formats);
+    if (!numbers.isEmpty()) out << qMakePair(QByteArray("LC_NUMERIC"), numbers);
+    const QString letters = m_prefs.value("region.letters").toString();
+    if (letters == QLatin1String("nastaliq") || letters == QLatin1String("naskh")) out << qMakePair(QByteArray("ZIRAH_LETTERS"), letters);
+    return out;
+}
+
 // Apps started from here on: the chosen languages, formats and pointer size
 void ShellController::applyRegion()
 {
-    const QString langs = m_prefs.value("region.languages").toString();
-    const QString formats = m_prefs.value("region.formats").toString();
-    if (!langs.isEmpty()) {
-        qputenv("LANG", (langs.section(':', 0, 0) + ".UTF-8").toUtf8());
-        qputenv("LANGUAGE", langs.toUtf8());
-    }
-    if (!formats.isEmpty())
-        for (const char *lc : {"LC_TIME", "LC_NUMERIC", "LC_MONETARY", "LC_PAPER", "LC_MEASUREMENT", "LC_ADDRESS", "LC_TELEPHONE", "LC_NAME"})
-            qputenv(lc, formats.toUtf8());
-    if (const QString n = numbersLocale(m_prefs.value("region.digits").toString(), formats, langs); !n.isEmpty()) qputenv("LC_NUMERIC", n.toUtf8());
-    const QString letters = m_prefs.value("region.letters").toString();
-    if (letters == QLatin1String("nastaliq") || letters == QLatin1String("naskh")) qputenv("ZIRAH_LETTERS", letters.toUtf8());
-    else qunsetenv("ZIRAH_LETTERS");
+    // Formats, digits and letters that aren't chosen (any more) aren't set:
+    // digits put back to the language's own no longer leave LC_NUMERIC on
+    // Eastern ones. (LANG stays as it is until a language is chosen.)
+    const auto env = regionEnv();
+    for (const char *k : {"LC_TIME", "LC_NUMERIC", "LC_MONETARY", "LC_PAPER", "LC_MEASUREMENT", "LC_ADDRESS", "LC_TELEPHONE", "LC_NAME", "ZIRAH_LETTERS"})
+        if (std::none_of(env.cbegin(), env.cend(), [&](const auto &e) { return e.first == k; })) qunsetenv(k);
+    for (const auto &[key, value] : env) qputenv(key.constData(), value.toUtf8());
     // The pointer's size (Keyboard & Mouse, Accessibility: Wayfire's input/cursor_size)
     qputenv("XCURSOR_SIZE", QByteArray::number(pointerSize()));
 }
 
-// The same for the next login: zirah-session reads this file
+// The same for the next login: zirah-session reads this file (only when it changed)
 void ShellController::writeSessionEnv()
 {
     QString text = QStringLiteral("# Written by the Zirah shell (Control Panel › Language & Region, › Accessibility).\n"
                                   "# zirah-session reads it at login.\n");
     text += QStringLiteral("XCURSOR_SIZE=%1\n").arg(pointerSize());
-    const QString langs = m_prefs.value("region.languages").toString();
-    const QString formats = m_prefs.value("region.formats").toString();
-    if (!langs.isEmpty()) text += "LANG=" + langs.section(':', 0, 0) + ".UTF-8\nLANGUAGE=" + langs + "\n";
-    const QString numbers = numbersLocale(m_prefs.value("region.digits").toString(), formats, langs);
-    if (!formats.isEmpty())
-        for (const char *lc : {"LC_TIME", "LC_NUMERIC", "LC_MONETARY", "LC_PAPER", "LC_MEASUREMENT", "LC_ADDRESS", "LC_TELEPHONE", "LC_NAME"})
-            if (qstrcmp(lc, "LC_NUMERIC") != 0 || numbers.isEmpty()) text += QString::fromLatin1(lc) + "=" + formats + "\n";
-    if (!numbers.isEmpty()) text += "LC_NUMERIC=" + numbers + "\n";
-    const QString letters = m_prefs.value("region.letters").toString();
-    if (letters == QLatin1String("nastaliq") || letters == QLatin1String("naskh")) text += "ZIRAH_LETTERS=" + letters + "\n";
+    for (const auto &[key, value] : regionEnv()) text += QString::fromLatin1(key) + u'=' + value + u'\n';
     const QString path = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/zirah/session.env";
+    QFile old(path);
+    if (old.open(QIODevice::ReadOnly) && old.read(64 * 1024) == text.toUtf8()) return;
+    old.close();
     QDir().mkpath(QFileInfo(path).path());
     QSaveFile f(path);
     if (f.open(QIODevice::WriteOnly | QIODevice::Text)) { f.write(text.toUtf8()); f.commit(); }

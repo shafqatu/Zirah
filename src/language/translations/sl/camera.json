@@ -125,7 +125,7 @@
  "Photos 2 MP": "Fotografije 2 MP",
  "Photos, as JPEG": "Fotografije, kot JPEG",
  "Pictures › Camera": "Slike › Kamera",
- "PipeWire isn't running, so no camera can be reached. Signing out and in again starts it.": "PipeWire ne teče, zato do nobene kamere ni mogoče priti. Odjava in ponovna prijava ga zagoneta.",
+ "PipeWire isn't running, so no camera can be reached. Logging out and in again starts it.": "PipeWire ne teče, zato do nobene kamere ni mogoče priti. Odjava in ponovna prijava ga zagoneta.",
  "Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.": "Priključite kamero USB in tu se pokaže sama. Pri stopnji Strogo kamere dosežejo aplikacije samo prek Ziraha.",
  "Plugged in at 10:12 · on the monitor": "Priključeno ob 10:12 · na monitorju",
  "Point the camera at a code first": "Najprej usmerite kamero v kodo",

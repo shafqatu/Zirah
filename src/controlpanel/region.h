@@ -54,7 +54,7 @@ public:
     Q_INVOKABLE void setTimeZone(const QString &zone);
     Q_INVOKABLE void setNtp(bool on);
     Q_INVOKABLE void refresh();
-    /** Sign out, as the power menu asks it (apps with unsaved work ask first). */
+    /** Log out, as the power menu asks it (apps with unsaved work ask first). */
     Q_INVOKABLE void signOut();
     QString sessionLanguage() const;
 

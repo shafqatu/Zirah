@@ -105,9 +105,13 @@ function build(d) {
 
     var SHIELD = "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z";
     var checks = d.sec.checks || 0;
+    // Just after signing in, before the security service has answered: the
+    // plain shield, no count and no tick (d.sec.checking, shell.cpp)
+    var checking = d.sec.checking === true;
     // Orange only when a protection that should be running isn't (d.sec.urgent)
-    var secC = checks === 0 ? P.sec : d.sec.urgent ? P.warn : P.calm;
+    var secC = checking ? P.calm : checks === 0 ? P.sec : d.sec.urgent ? P.warn : P.calm;
     function shield() {
+        if (checking) return [tinted(SHIELD, secC)];
         return [tinted(SHIELD, secC), checks === 0 ? lit("M8.6 12.1l2.4 2.4 4.5-4.7", secC) : lit("M12 7.8v4.6 M12 15.9h.01", secC, { w: sw + 0.5 })];
     }
     var ARCS = ["M8.7 15.6a4.8 4.8 0 0 1 6.6 0", "M5.6 12.4a9.2 9.2 0 0 1 12.8 0", "M2.6 9.2a13.5 13.5 0 0 1 18.8 0"];
@@ -205,7 +209,7 @@ function build(d) {
     var sigWord = [qsTr("no signal"), qsTr("weak signal"), qsTr("good signal"), qsTr("strong signal")][signal] || "";
     var netName = d.net.ssid || (wired ? qsTr("Wired") : "Wi-Fi");
     var tips = {
-        sec: checks === 0 ? qsTr("Security: everything checks out") : (checks === 1 ? qsTr("Security: 1 thing to check") : qsTr("Security: %n things to check", "", checks)),
+        sec: checking ? qsTr("Checking…") : checks === 0 ? qsTr("Security: everything checks out") : (checks === 1 ? qsTr("Security: 1 thing to check") : qsTr("Security: %n things to check", "", checks)),
         net: blockedAll ? qsTr("All network blocked. Quick settings turns it back on") : !online ? qsTr("Network: offline")
            : (wired ? qsTr("Wired network") : qsTr("Wi-Fi: %1, %2").arg(netName).arg(sigWord)) + (d.net.vpn || vpnOn ? qsTr(", through a VPN") : "") + (metered ? qsTr(", metered") : ""),
         sound: muted ? qsTr("Sound: muted") : qsTr("Sound: %1%").arg(vol),
@@ -430,7 +434,7 @@ function build(d) {
     var hasBell = d.notesPresent === true;
     var item = {
         sec: { sym: function () { return cell(merge({ parts: shield(), action: "security", tip: tips.sec }, badge(checks, secC))); },
-               read: function () { return capsule(secC, [cell({ parts: shield(), text: checks === 0 ? qsTr("Protected") : qsTr("%1 to check").arg(checks), action: "security", tip: tips.sec })]); } },
+               read: function () { return capsule(secC, [cell({ parts: shield(), text: checking ? "" : checks === 0 ? qsTr("Protected") : qsTr("%1 to check").arg(checks), action: "security", tip: tips.sec })]); } },
         upd: { sym: function () { return cell(merge({ parts: updates(), action: "updates", tip: tips.upd }, badge(upd, P.upd))); },
                read: function () { return capsule(P.upd, [cell({ parts: updates(), text: qsTr("%n update(s)", "", upd), action: "updates", tip: tips.upd })]); } },
         net: { sym: function () { return cell({ parts: network(), action: "quick", tip: tips.net }); },
@@ -525,7 +529,7 @@ function build(d) {
             return;
         }
         if (k === "sec" && C) {
-            if (checks > 0 && !d.sec.urgent) put(island([cell({ parts: shield(), text: level < 2 ? qsTr("Check %1").arg(checks) : "", action: "security", tip: tips.sec })]));
+            if (checking || (checks > 0 && !d.sec.urgent)) put(island([cell({ parts: shield(), text: level < 2 && !checking ? qsTr("Check %1").arg(checks) : "", action: "security", tip: tips.sec })]));
             else put(solid(secC, [cell({ parts: white(shield(), onHue(secC)), text: level < 2 ? (checks === 0 ? qsTr("Secure") : qsTr("Check %1").arg(checks)) : "", fg: onHue(secC), bold: true, action: "security", tip: tips.sec })]));
             return;
         }

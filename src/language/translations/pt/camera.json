@@ -121,7 +121,7 @@
  "Photos 2 MP": "Fotografias de 2 MP",
  "Photos, as JPEG": "Fotografias, em JPEG",
  "Pictures › Camera": "Imagens › Câmara",
- "PipeWire isn't running, so no camera can be reached. Signing out and in again starts it.": "O PipeWire não está em execução, por isso não é possível aceder a nenhuma câmara. Terminar sessão e iniciá-la novamente arranca-o.",
+ "PipeWire isn't running, so no camera can be reached. Logging out and in again starts it.": "O PipeWire não está em execução, por isso não é possível aceder a nenhuma câmara. Terminar sessão e iniciá-la novamente arranca-o.",
  "Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.": "Ligue uma câmara USB e ela aparece aqui sozinha. No nível Rigoroso, as câmaras só chegam às aplicações através do Zirah.",
  "Plugged in at 10:12 · on the monitor": "Ligada às 10:12 · no monitor",
  "Point the camera at a code first": "Aponte primeiro a câmara para um código",

@@ -49,7 +49,10 @@ inline QLocale timeLocale(const QString &formats)
     if (s.isEmpty())
         for (const char *v : {"LC_ALL", "LC_TIME", "LANG"})
             if (s = qEnvironmentVariable(v).section(u'.', 0, 0); !s.isEmpty()) break;
-    return s.isEmpty() || s == QLatin1String("C") || s == QLatin1String("POSIX") ? QLocale() : QLocale(s);
+    // (C is plain English with a 24-hour clock: the computer's own, also for a
+    // program that started in another language before English was put back)
+    if (s == QLatin1String("C") || s == QLatin1String("POSIX")) return QLocale::c();
+    return s.isEmpty() ? QLocale() : QLocale(s);
 }
 
 /** Whether the clock is a 24-hour one, for this choice and these formats. */

@@ -305,6 +305,9 @@ public slots:
     void wifiMayHaveChanged() { m_wifiAt = 0; factsSoonOnBattery(); }
     void zoneMayHaveChanged();
     void bluetoothMayHaveChanged() { m_btAt = 0; factsSoonOnBattery(); }
+    // The security service answered for the first time (security.cpp): the
+    // top bar's count, at once (refreshFacts may not follow its signal yet)
+    void securityMayHaveChanged() { if (!m_factsSoon.isActive() || m_factsSoon.remainingTime() > 100) m_factsSoon.start(100); }
     // Super+Space, Super+S: the launcher opens straight into search, or closes
     // when it's already searching (Launcher.qml decides, on searchRequested)
     void openSearch() { emit searchRequested(); }
@@ -370,6 +373,7 @@ private:
     void applyPrefs(const QStringList &keys);
     void applyPrefsToCompositor();
     void applyRegion();
+    QList<QPair<QByteArray, QString>> regionEnv() const;
     void writeSessionEnv();
     int pointerSize() const;
     void runDetached(const QStringList &argv);

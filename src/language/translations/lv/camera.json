@@ -123,7 +123,7 @@
  "Photos 2 MP": "Foto 2 MP",
  "Photos, as JPEG": "Foto kā JPEG",
  "Pictures › Camera": "Attēli › Kamera",
- "PipeWire isn't running, so no camera can be reached. Signing out and in again starts it.": "PipeWire nedarbojas, tāpēc kameras nevar sasniegt. Izrakstoties un atkal pierakstoties, tas tiek startēts.",
+ "PipeWire isn't running, so no camera can be reached. Logging out and in again starts it.": "PipeWire nedarbojas, tāpēc kameras nevar sasniegt. Izrakstoties un atkal pierakstoties, tas tiek startēts.",
  "Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.": "Pievienojiet USB kameru, un tā šeit parādīsies pati. Stingrajā režīmā kameras lietotnēm ir pieejamas tikai caur Zirah.",
  "Plugged in at 10:12 · on the monitor": "Pievienota plkst. 10:12 · uz monitora",
  "Point the camera at a code first": "Vispirms pavērsiet kameru pret kodu",

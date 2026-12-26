@@ -3705,7 +3705,6 @@
  "Sign in with Firefox": "用 Firefox 登录",
  "Sign in…": "登录…",
  "Sign out": "退出登录",
- "Sign out now": "立即退出登录",
  "Sign out of Tailscale?": "要退出 Tailscale 登录吗？",
  "Sign-in uses PKCE: no secret is kept in Zirah.": "登录使用 PKCE：Zirah 中不保存任何密钥。",
  "Signal: %1 of 4": "信号：%1 / 4",

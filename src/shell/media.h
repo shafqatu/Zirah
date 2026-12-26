@@ -26,7 +26,7 @@ class MediaAgent : public QObject
     Q_OBJECT
     QML_NAMED_ELEMENT(Media)
     QML_SINGLETON
-    // [{service, name, desktopEntry, status: Playing|Paused|Stopped, title, artist, album, art (file:// or ""),
+    // [{service, name, desktopEntry, video (a film, not music), status: Playing|Paused|Stopped, title, artist, album, art (file:// or ""),
     //   length (seconds, 0 when unknown), canNext, canPrevious, canPause, canPlay, canSeek, canRaise}]
     Q_PROPERTY(QVariantList players READ players NOTIFY changed)
     // The one the top bar shows; {} when nothing plays or played

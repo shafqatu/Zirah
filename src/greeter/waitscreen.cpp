@@ -21,6 +21,15 @@
 //       a strip at the top of the desktop, not this picture: the desktop keeps
 //       stopping and isn't started again by itself any more (stopped.cpp;
 //       started by zirah-desktop-keeper, which reads what it ends with).
+//   zirah-wait-screen --hand-over
+//       as root, from the login service's account step after a good password
+//       (/etc/pam.d/greetd, pam_exec): the desktop's first picture on the
+//       kernel's own screen, and the text console off it, until the desktop's
+//       compositor has the screen. The login screen's compositor takes its
+//       pictures with it when it closes, and the kernel then shows its own
+//       screen, where the text console drew a black screen with a cursor (and
+//       on a development image the kernel's messages) for 0.4 s before
+//       "Getting your desktop ready" (the combined check of 0.9.10 Beta).
 //   zirah-wait-screen --warm-up
 //       during the start (zirah-gpu-warm-up.service), no window: loads the
 //       graphics driver and draws one picture off the screen with it, as the
@@ -37,6 +46,7 @@
 #include "waitwords.h"
 
 #include <cairo.h>
+#include <cctype>
 #include <dirent.h>
 #include <dlfcn.h>
 #include <pango/pangocairo.h>
@@ -60,7 +70,10 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <string>
+#include <linux/fb.h>
+#include <linux/kd.h>
 #include <sys/inotify.h>
+#include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -966,11 +979,125 @@ static int run()
 }
 } // namespace warm
 
+// ---------- after signing in: the kernel's own screen ----------------------------
+
+namespace handover
+{
+// The kernel's text console on the graphics' screen (fbcon), as
+// zirah-plymouth-done finds it: /sys/class/vtconsole/vtconN
+static std::string textConsole()
+{
+    DIR *d = opendir("/sys/class/vtconsole");
+    if (!d) return {};
+    std::string found;
+    while (dirent *e = readdir(d)) {
+        if (strncmp(e->d_name, "vtcon", 5)) continue;
+        const std::string c = std::string("/sys/class/vtconsole/") + e->d_name;
+        std::string name = readFile(c + "/name", 256);
+        std::transform(name.begin(), name.end(), name.begin(), [](unsigned char ch) { return char(std::tolower(ch)); });
+        if (name.find("frame buffer") != std::string::npos) { found = c; break; }
+    }
+    closedir(d);
+    return found;
+}
+
+static bool writeSmall(const std::string &path, const char *text)
+{
+    const int fd = open(path.c_str(), O_WRONLY | O_CLOEXEC);
+    if (fd < 0) return false;
+    const bool ok = write(fd, text, strlen(text)) == ssize_t(strlen(text));
+    close(fd);
+    return ok;
+}
+
+// The desktop wait screen's first picture (the start-up screen's, its bar
+// empty, no words yet) into the kernel's frame buffer, which is on the screen
+// once the login screen's compositor has closed. Only the usual 32-bit
+// pixels (XRGB, as Cairo's RGB24).
+static bool paint()
+{
+    const int fd = open("/dev/fb0", O_RDWR | O_CLOEXEC);
+    if (fd < 0) return false;
+    fb_var_screeninfo var{};
+    fb_fix_screeninfo fix{};
+    if (ioctl(fd, FBIOGET_VSCREENINFO, &var) < 0 || ioctl(fd, FBIOGET_FSCREENINFO, &fix) < 0 || var.bits_per_pixel != 32
+        || var.red.offset != 16 || var.green.offset != 8 || var.blue.offset != 0 || var.xres < 320 || var.yres < 240
+        || fix.line_length < var.xres * 4 || fix.line_length % 4) {
+        close(fd);
+        return false;
+    }
+    const int w = int(var.xres), h = int(var.yres), stride = int(fix.line_length);
+    std::vector<unsigned char> pixels(size_t(stride) * size_t(h));
+    cairo_surface_t *target = cairo_image_surface_create_for_data(pixels.data(), CAIRO_FORMAT_RGB24, w, h, stride);
+    cairo_t *cr = cairo_create(target);
+    Pictures pics{picture("background.png"), picture("splash.png"), picture("bar-trough.png"), picture("bar-block.png")};
+    // (as the login screen's wait: doubled on dense screens)
+    const double scale = h >= 1200 && int(var.height) > 0 && h / (var.height / 25.4) > 192 ? 2 : 1;
+    const Layout l = layoutFor(pics, w, h, scale);
+    paintBase(cr, pics, w, h, l);
+    paintBar(cr, pics, l, 0, std::string());
+    cairo_destroy(cr);
+    cairo_surface_flush(target);
+    cairo_surface_destroy(target);
+    for (cairo_surface_t *pic : {pics.background, pics.mark, pics.trough, pics.block})
+        if (pic) cairo_surface_destroy(pic);
+    // (written, not mapped: the kernel then sends it on to the graphics itself)
+    const off_t at = off_t(var.yoffset) * stride;
+    const bool ok = pwrite(fd, pixels.data(), pixels.size(), at) == ssize_t(pixels.size());
+    close(fd);
+    return ok;
+}
+
+// The foreground terminal's mode: KD_TEXT, or KD_GRAPHICS while a compositor has the screen
+static int screenMode()
+{
+    const int fd = open("/dev/tty0", O_RDONLY | O_NOCTTY | O_CLOEXEC);
+    if (fd < 0) return -1;
+    int mode = -1;
+    if (ioctl(fd, KDGETMODE, &mode) < 0) mode = -1;
+    close(fd);
+    return mode;
+}
+
+static int run()
+{
+    // Only for a person signing in, not for the login screen's own account
+    const char *type = getenv("PAM_TYPE"), *user = getenv("PAM_USER");
+    if (geteuid() != 0 || !type || strcmp(type, "account") || !user || !*user || !strcmp(user, "_greetd")) return 0;
+    // Only while a compositor has the screen (the login screen's), and when
+    // the picture went in: else the text console stays as it was
+    if (screenMode() != KD_GRAPHICS || !paint()) return 0;
+    const std::string console = textConsole();
+    const bool held = !console.empty() && readFile(console + "/bind", 16).compare(0, 1, "1") == 0 && writeSmall(console + "/bind", "0");
+    // The rest without holding up the login: the console comes back once the
+    // desktop's compositor has the screen (the login screen's closed, the
+    // screen went back to text, then to graphics), or after a minute
+    // whatever happened (a wrong account, a session that didn't start)
+    const pid_t child = fork();
+    if (child != 0) return 0;
+    setsid();
+    const double started = now();
+    bool text = false;
+    while (now() - started < 60) {
+        const int mode = screenMode();
+        if (mode == KD_TEXT) text = true;
+        else if (text && mode == KD_GRAPHICS) break;
+        usleep(20000);
+    }
+    if (held) writeSmall(console + "/bind", "1");
+    // (started with fbcon=map:9, it is put on the screen here the first time
+    // when the start-up's hand-over hasn't yet: zirah-console-on)
+    execl("/usr/libexec/zirah/zirah-console-on", "zirah-console-on", static_cast<char *>(nullptr));
+    _exit(0);
+}
+} // namespace handover
+
 int main(int argc, char **argv)
 {
     mainAt = now();
     execAt = processStart();
     if (argc >= 2 && !strcmp(argv[1], "--warm-up")) return warm::run();
+    if (argc >= 2 && !strcmp(argv[1], "--hand-over")) return handover::run();
     if (argc >= 2 && !strcmp(argv[1], "--stopped")) return stoppedStrip();
     if (argc >= 2 && !strcmp(argv[1], "--desktop")) return run(Mode::Desktop, -1, DESKTOP_READY, "wait-desktop");
     const bool welcome = argc >= 2 && !strcmp(argv[1], "--welcome");
@@ -1007,6 +1134,6 @@ int main(int argc, char **argv)
         perror(argv[3]);
         return 127;
     }
-    fprintf(stderr, "Usage: zirah-wait-screen --login|--welcome -- PROGRAM [ARG...] | --desktop | --stopped\n");
+    fprintf(stderr, "Usage: zirah-wait-screen --login|--welcome -- PROGRAM [ARG...] | --desktop | --stopped | --hand-over\n");
     return 2;
 }

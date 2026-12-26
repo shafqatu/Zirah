@@ -115,6 +115,22 @@ class TestFeeds : public QObject
                  QStringLiteral("Tomorrow, ") + zirah::language::date(QTime(10, 30), QStringLiteral("h:mm ap")));
     }
 
+    void clocks()
+    {
+        // A 12-hour clock: 1 to 12, with "am" or "pm" beside it (it said "22:13 pm")
+        const QString pm = zirah::language::date(QTime(22, 13), QStringLiteral("ap"));
+        QCOMPARE(Feeds::clockTime(QTime(22, 13), false), QStringLiteral("10:13"));
+        QCOMPARE(Feeds::clockAmPm(QTime(22, 13), false), pm);
+        QCOMPARE(Feeds::clockTime(QTime(0, 5), false), QStringLiteral("12:05"));
+        QCOMPARE(Feeds::clockTime(QTime(12, 0), false), QStringLiteral("12:00"));
+        QCOMPARE(Feeds::clockTime(QTime(9, 30), false), QStringLiteral("9:30"));
+        QVERIFY(Feeds::clockAmPm(QTime(9, 30), false) != pm);
+        // A 24-hour clock: as it is, nothing beside it
+        QCOMPARE(Feeds::clockTime(QTime(22, 13), true), QStringLiteral("22:13"));
+        QCOMPARE(Feeds::clockTime(QTime(9, 5), true), QStringLiteral("09:05"));
+        QCOMPARE(Feeds::clockAmPm(QTime(22, 13), true), QString());
+    }
+
     void notes()
     {
         QTemporaryDir dir;

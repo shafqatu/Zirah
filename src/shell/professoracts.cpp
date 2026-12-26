@@ -314,10 +314,10 @@ void ProfessorActs::run(const QVariantMap &a, const std::function<void(const QVa
     // Ends things or the session: the shell's own question asks once, with a minute's countdown
     if (what == QLatin1String("power")) {
         const QString id = a.value(QStringLiteral("id")).toString();
-        if (id != QLatin1String("restart") && id != QLatin1String("shutdown") && id != QLatin1String("logout")) { then(failed(tr("He can restart, shut down or sign out."))); return; }
+        if (id != QLatin1String("restart") && id != QLatin1String("shutdown") && id != QLatin1String("logout")) { then(failed(tr("He can restart, shut down or log out."))); return; }
         c->askPower(id);
         then(result(true, id == QLatin1String("restart") ? tr("Asking you before restarting") : id == QLatin1String("shutdown") ? tr("Asking you before shutting down")
-                                                                                                 : tr("Asking you before signing out"),
+                                                                                                 : tr("Asking you before logging out"),
                     tr("Nothing happens until you say so")));
         return;
     }

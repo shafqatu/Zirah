@@ -146,7 +146,7 @@ void CameraApp::startCamera()
         return;
     }
     if (!pw->connect()) {
-        setState(QStringLiteral("nopipewire"), tr("PipeWire isn't running, so no camera can be reached. Signing out and in again starts it."));
+        setState(QStringLiteral("nopipewire"), tr("PipeWire isn't running, so no camera can be reached. Logging out and in again starts it."));
         return;
     }
     setState(QStringLiteral("starting"));
