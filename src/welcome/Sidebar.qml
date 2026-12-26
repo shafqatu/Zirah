@@ -76,7 +76,19 @@ Item {
         property bool canOpen: false
         signal opened()
         width: parent ? parent.width : 0
-        height: 47
+        // From where the letters really reach (Urdu's, in rows of 47, ran
+        // into the next step's, 27 Dec 2026): Nastaliq's tall letters go far
+        // above the line its font gives (TextMetrics' tight box sees them).
+        // The name and the line under it stand on baselines that keep their
+        // letters apart, never closer than the Latin layout this list always had.
+        FontMetrics { id: nameFont; font: nameText.font }
+        FontMetrics { id: subFont; font: subText.font }
+        TextMetrics { id: nameInk; font: nameText.font; text: row.label }
+        TextMetrics { id: subInk; font: subText.font; text: row.sub }
+        readonly property real nameBase: Math.max(8 + nameFont.ascent, 3 - nameInk.tightBoundingRect.top)
+        readonly property real subBase: nameBase + Math.max(Math.ceil(nameFont.height) - nameFont.ascent + 1 + subFont.ascent,
+                                                            nameInk.tightBoundingRect.bottom + 2 - subInk.tightBoundingRect.top)
+        height: Math.max(47, Math.ceil(subBase + Math.max(subFont.descent + 4, subInk.tightBoundingRect.bottom + 3)))
         radius: Look.k.rowR
         color: now ? side.selBg : (mouse.containsMouse && canOpen ? Theme.t.sideHover : "transparent")
         gradient: now && Look.gel && Theme.t.selGrad.length === 2 && !Look.dk ? selGradient : null
@@ -88,7 +100,7 @@ Item {
         Accessible.role: Accessible.ListItem
         Accessible.name: label + ", " + sub
         Rectangle {
-            x: 9; y: 9
+            x: 9; y: Math.round(row.nameBase - nameFont.ascent + 1)   // (level with the name: 9 in Latin letters)
             width: 22; height: 22
             radius: Look.square ? 0 : 11
             color: row.done ? Look.tone.ok.fill : row.now ? (Look.mono ? Look.paper : Look.k.accFill) : "transparent"
@@ -109,42 +121,41 @@ Item {
                 color: Look.mono ? Look.paper : "#FFFFFF"
             }
         }
-        Column {
-            x: 42; y: 8
-            width: parent.width - 50
-            spacing: 1
-            Row {
-                spacing: 7
-                Text {
-                    // long one-word names in some languages: shrink a little to fit
-                    width: Math.min(implicitWidth, row.width - 50 - (row.isNew ? 50 : 0))
-                    elide: Text.ElideRight
-                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: Theme.fs(11)
-                    text: row.label
-                    color: row.now ? side.selFg : side.sideText
-                    font.family: side.t.font; font.pixelSize: Theme.fs(13); font.weight: row.now ? Font.DemiBold : Font.Medium
-                }
-                // A step new in this version
-                Rectangle {
-                    visible: row.isNew
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: newText.implicitWidth + 10; height: 15
-                    radius: Look.square ? 0 : 7.5
-                    readonly property var aiLook: AiPaint.ai(Theme.t, Theme.c)
-                    // On the chosen row's solid colour: white, so it still shows
-                    color: Look.mono ? Look.ink : row.now && side.solidSel ? "#FFFFFF" : aiLook.soft
-                    border.width: Look.mono ? (row.now ? 1 : 0) : 1
-                    border.color: Look.mono ? Look.paper : aiLook.line
-                    Text { id: newText; anchors.centerIn: parent; text: qsTr("NEW"); color: Look.mono ? Look.paper : parent.aiLook.ink; font.family: side.t.font; font.pixelSize: Theme.fs(9); font.weight: Font.Bold; font.letterSpacing: 0.4 }
-                }
-            }
+        Row {
+            x: 42; y: Math.round(row.nameBase - nameText.baselineOffset)
+            spacing: 7
             Text {
-                width: parent.width
+                id: nameText
+                // long one-word names in some languages: shrink a little to fit
+                width: Math.min(implicitWidth, row.width - 50 - (row.isNew ? 50 : 0))
                 elide: Text.ElideRight
-                text: row.sub
-                color: row.now && side.solidSel ? side.selFg : side.sideMuted
-                font.family: side.t.font; font.pixelSize: Theme.fs(11)
+                fontSizeMode: Text.HorizontalFit; minimumPixelSize: Theme.fs(11)
+                text: row.label
+                color: row.now ? side.selFg : side.sideText
+                font.family: side.t.font; font.pixelSize: Theme.fs(13); font.weight: row.now ? Font.DemiBold : Font.Medium
             }
+            // A step new in this version
+            Rectangle {
+                visible: row.isNew
+                anchors.verticalCenter: parent.verticalCenter
+                width: newText.implicitWidth + 10; height: 15
+                radius: Look.square ? 0 : 7.5
+                readonly property var aiLook: AiPaint.ai(Theme.t, Theme.c)
+                // On the chosen row's solid colour: white, so it still shows
+                color: Look.mono ? Look.ink : row.now && side.solidSel ? "#FFFFFF" : aiLook.soft
+                border.width: Look.mono ? (row.now ? 1 : 0) : 1
+                border.color: Look.mono ? Look.paper : aiLook.line
+                Text { id: newText; anchors.centerIn: parent; text: qsTr("NEW"); color: Look.mono ? Look.paper : parent.aiLook.ink; font.family: side.t.font; font.pixelSize: Theme.fs(9); font.weight: Font.Bold; font.letterSpacing: 0.4 }
+            }
+        }
+        Text {
+            id: subText
+            x: 42; y: Math.round(row.subBase - baselineOffset)
+            width: row.width - 50
+            elide: Text.ElideRight
+            text: row.sub
+            color: row.now && side.solidSel ? side.selFg : side.sideMuted
+            font.family: side.t.font; font.pixelSize: Theme.fs(11)
         }
         MouseArea {
             id: mouse
@@ -156,25 +167,76 @@ Item {
         }
     }
 
-    Column {
-        id: steps
-        x: 10; y: head.y + 40 + 18
-        width: parent.width - 20
-        spacing: 2
-        Repeater {
-            model: side.rows
-            delegate: StepRow {
-                required property var modelData
-                number: String(modelData.n)
-                label: modelData.label
-                sub: modelData.sub
-                isNew: modelData.isNew === true
-                now: side.at === modelData.n
-                done: (side.reached > modelData.n || modelData.carried === true) && side.at !== modelData.n
-                canOpen: side.host && side.host.canGoTo(modelData.step)
-                onOpened: side.host.go(modelData.step)
+    // The steps, between the mark and the disk card. When they don't all fit
+    // (Urdu's letters in the first-start window, Larger text) they scroll:
+    // only whole steps show, none cut at the foot, and the step you're on is
+    // kept in view
+    Flickable {
+        id: stepScroll
+        readonly property real room: Math.max(0, diskCard.y - 8 - y)
+        // (below the mark's words, which in Urdu with Larger text are taller than the mark)
+        y: head.y + Math.max(40 + 18, head.height + 4)
+        width: parent.width
+        height: {
+            if (contentHeight <= room) return room
+            let h = 0
+            for (let i = 0; i < stepRows.count; ++i) {
+                const r = stepRows.itemAt(i)
+                if (!r || r.y < contentY - 0.5) continue
+                const foot = r.y + r.height - contentY
+                if (foot > room) break
+                h = foot
+            }
+            return h > 0 ? h : room
+        }
+        clip: true
+        contentHeight: steps.height
+        interactive: contentHeight > room
+        boundsBehavior: Flickable.StopAtBounds
+        function showCurrent() {
+            const r = stepRows.itemAt(side.at - 1)
+            // (no room yet while the window is laid out: from the top)
+            if (!r || room <= 0 || contentHeight <= room) { contentY = 0; return }
+            if (r.y >= contentY - 0.5 && r.y + r.height <= contentY + room) return   // in view
+            // From the first whole step that leaves room for the one you're on
+            let y = r.y
+            for (let i = side.at - 2; i >= 0; --i) {
+                const q = stepRows.itemAt(i)
+                if (!q || r.y + r.height - q.y > room) break
+                y = q.y
+            }
+            contentY = y
+        }
+        onRoomChanged: Qt.callLater(showCurrent)
+        onContentHeightChanged: Qt.callLater(showCurrent)
+        Connections { target: side; function onAtChanged() { Qt.callLater(stepScroll.showCurrent) } }
+
+        Column {
+            id: steps
+            x: 10
+            width: stepScroll.width - 20
+            spacing: 2
+            Repeater {
+                id: stepRows
+                model: side.rows
+                delegate: StepRow {
+                    required property var modelData
+                    number: String(modelData.n)
+                    label: modelData.label
+                    sub: modelData.sub
+                    isNew: modelData.isNew === true
+                    now: side.at === modelData.n
+                    done: (side.reached > modelData.n || modelData.carried === true) && side.at !== modelData.n
+                    canOpen: side.host && side.host.canGoTo(modelData.step)
+                    onOpened: side.host.go(modelData.step)
+                }
             }
         }
+    }
+    ScrollBar {
+        flickable: stepScroll
+        anchors.right: parent.right; anchors.rightMargin: 1
+        y: stepScroll.y + 2; height: stepScroll.room - 4
     }
 
     // This computer's disk: what the PIN and the recovery key are for. In
