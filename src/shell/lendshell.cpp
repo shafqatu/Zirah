@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "lendshell.h"
+#include "lockscreen.h"
 
 #include "drivemounts.h"
 #include "foldername.h"
@@ -160,21 +161,6 @@ QString lockKeyring()
     return r.errorMessage().isEmpty() ? r.errorName() : r.errorMessage();
 }
 
-// Zirah's lock screen is up for this account (as clipboard.cpp and security.cpp look)
-bool screenLocked()
-{
-    const QDir proc(QStringLiteral("/proc"));
-    const uint me = ::getuid();
-    for (const QString &pid : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if (!pid.front().isDigit() || QFileInfo(proc.filePath(pid)).ownerId() != me) continue;
-        QFile comm(proc.filePath(pid) + QStringLiteral("/comm"));
-        if (!comm.open(QIODevice::ReadOnly)) continue;
-        const QByteArray name = comm.readAll().trimmed();
-        if (name == "zirah-lock" || name == "swaylock") return true;
-    }
-    return false;
-}
-
 QString userName()
 {
     if (const passwd *pw = ::getpwuid(::getuid())) return QString::fromLocal8Bit(pw->pw_name);
@@ -326,7 +312,7 @@ LendDesk::LendDesk(QObject *parent) : QObject(parent)
     });
     m_lockWatch.setInterval(250);
     connect(&m_lockWatch, &QTimer::timeout, this, [this] {
-        if (sampled() || screenLocked()) {
+        if (sampled() || zirahLockScreenUp()) {
             m_lockWatch.stop();
             lockedNow();
         } else if (++m_lockTicks > 80) {   // 20 s

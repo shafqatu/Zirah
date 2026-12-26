@@ -19,6 +19,7 @@ qt_add_executable(zirah-shell
     status.cpp status.h
     pwwatch.cpp pwwatch.h
     security.cpp security.h
+    lockscreen.cpp lockscreen.h
     remotedesktop.cpp remotedesktop.h
     capture.cpp capture.h
     wifiagent.cpp wifiagent.h

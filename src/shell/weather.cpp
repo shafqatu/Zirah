@@ -1,4 +1,5 @@
 #include "weather.h"
+#include "lockscreen.h"
 
 #include "opener.h"
 #include "notifications.h"
@@ -98,16 +99,7 @@ ShellWeather *ShellWeather::create(QQmlEngine *, QJSEngine *) { return instance(
 
 bool ShellWeather::screenLocked() const
 {
-    const QDir proc(QStringLiteral("/proc"));
-    const uint me = ::getuid();
-    for (const QString &pid : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if (!pid.front().isDigit() || QFileInfo(proc.filePath(pid)).ownerId() != me) continue;
-        QFile comm(proc.filePath(pid) + QStringLiteral("/comm"));
-        if (!comm.open(QIODevice::ReadOnly)) continue;
-        const QByteArray name = comm.readAll().trimmed();
-        if (name == "swaylock" || name == "zirah-lock") return true;
-    }
-    return false;
+    return zirahLockScreenUp();
 }
 
 void ShellWeather::runFetch(const QString &why)
