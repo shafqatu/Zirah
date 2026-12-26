@@ -95,7 +95,7 @@ QString ProblemsApp::since() const
 
 QVariantMap ProblemsApp::app() const
 {
-    const QDateTime t = m_draft.crash.when;
+    const QDateTime t = m_draft.about == QLatin1String("log") ? m_draft.picked.when : m_draft.crash.when;
     return {{"id", m_draft.appId}, {"name", m_draft.appName}, {"when", t.isValid() ? QLocale().toString(t.time(), QLocale::ShortFormat) : QString()}};
 }
 
@@ -128,10 +128,15 @@ QVariantList ProblemsApp::tags() const
 }
 
 QVariantMap ProblemsApp::parts() const { return {{"frames", m_draft.withFrames}, {"log", m_draft.withLog}, {"facts", m_draft.withFacts}}; }
-int ProblemsApp::logCount() const { return int((m_draft.kind == QLatin1String("crash") ? m_draft.crash.log : m_draft.log).size()); }
+int ProblemsApp::logCount() const
+{
+    if (m_draft.about == QLatin1String("log")) return int(m_draft.picked.before.size() + m_draft.picked.after.size());
+    return int((m_draft.kind == QLatin1String("crash") ? m_draft.crash.log : m_draft.log).size());
+}
 QString ProblemsApp::logPreview() const
 {
-    const QStringList lines = m_draft.kind == QLatin1String("crash") ? m_draft.crash.log : m_draft.log;
+    const QStringList lines = m_draft.about == QLatin1String("log") ? m_draft.picked.before + m_draft.picked.after
+                              : m_draft.kind == QLatin1String("crash") ? m_draft.crash.log : m_draft.log;
     return m_scrubber.clean(lines.mid(qMax(0, int(lines.size()) - 6)).join(u'\n'));
 }
 QString ProblemsApp::size() const { return kb(QJsonDocument(problems::body(m_draft, m_paper, m_scrubber)).toJson(QJsonDocument::Compact).size()); }
@@ -210,7 +215,9 @@ void ProblemsApp::send()
 {
     if (m_busy || !problems::available()) return;
     remake();
-    QString summary = m_draft.happened.trimmed().section(u'\n', 0, 0);
+    // (the list's line in Control Panel: what happened, or the line of the log reported)
+    QString summary = m_draft.about == QLatin1String("log") ? m_draft.picked.line.section(QStringLiteral("  "), 1).trimmed()
+                                                            : m_draft.happened.trimmed().section(u'\n', 0, 0);
     if (summary.size() > 60) summary = summary.left(59) + u'…';
     const QJsonObject b = problems::body(m_draft, m_paper, m_scrubber);
     QJsonObject r{{"id", problems::newId()}, {"made", QDateTime::currentDateTime().toString(Qt::ISODate)}, {"sentBy", "person"}, {"kind", m_draft.kind},
@@ -328,6 +335,60 @@ void ProblemsApp::loadCrash(qint64 pid, const QString &appId, const QString &app
              });
 }
 
+void ProblemsApp::loadOutOfMemory(qint64 pid, const QDateTime &when, const QString &appId, const QString &appName)
+{
+    // Console › Crash reports: a program Linux stopped for using all the memory. No stack;
+    // Linux's figures for it and its last lines. By hand only: it goes with this window's Send
+    m_draft = problems::Draft();
+    m_draft.kind = QStringLiteral("crash");
+    m_draft.about = QStringLiteral("oom");
+    m_draft.appId = appId;
+    m_draft.appName = appName.isEmpty() && !appId.isEmpty() ? appNameOf(appId) : appName;
+    m_busy = true;
+    go(QStringLiteral("loading"));
+    inThread(this, [pid, when]() { return std::make_tuple(problems::readOutOfMemory(pid, when), problems::Scrubber::here(), problems::facts()); },
+             [this](const std::tuple<problems::Crash, problems::Scrubber, problems::Facts> &got) {
+                 m_busy = false;
+                 m_draft.crash = std::get<0>(got);
+                 m_scrubber = std::get<1>(got);
+                 m_draft.facts = std::get<2>(got);
+                 if (!m_draft.crash.found) { go(QStringLiteral("gone")); return; }
+                 if (m_draft.appName.isEmpty()) m_draft.appName = m_draft.crash.exe;
+                 if (!m_draft.appId.isEmpty()) m_draft.appVersion = problems::appVersion({}, m_draft.appId);
+                 remake();
+                 go(QStringLiteral("crash"));
+             });
+}
+
+void ProblemsApp::loadLogLine(const QString &cursor)
+{
+    // Console › Log: an error or a warning the person picked, with the same process's lines
+    // around it. A problem (doesn't work) the receiver already takes; by hand only
+    m_draft = problems::Draft();
+    m_draft.kind = QStringLiteral("problem");
+    m_draft.about = QStringLiteral("log");
+    m_draft.problemKind = QStringLiteral("doesnt-work");
+    m_busy = true;
+    go(QStringLiteral("loading"));
+    inThread(this, [cursor]() {
+                 const problems::Picked p = problems::readLogLine(cursor);
+                 return std::make_tuple(p, problems::Scrubber::here(), problems::facts(), p.found ? problems::appVersion(p.exe, {}) : QString());
+             },
+             [this](const std::tuple<problems::Picked, problems::Scrubber, problems::Facts, QString> &got) {
+                 m_busy = false;
+                 m_draft.picked = std::get<0>(got);
+                 m_scrubber = std::get<1>(got);
+                 m_draft.facts = std::get<2>(got);
+                 m_draft.appVersion = std::get<3>(got);
+                 if (!m_draft.picked.found) { go(QStringLiteral("gone")); return; }
+                 const QString who = m_draft.picked.program.isEmpty() ? m_draft.picked.unit : m_draft.picked.program;
+                 m_draft.appId = problems::receiverAppId(who);
+                 m_draft.appName = who.isEmpty() ? QStringLiteral("unknown") : who;
+                 remake();
+                 go(QStringLiteral("crash"));
+             });
+}
+
 void ProblemsApp::loadProblem(const QString &appId, qint64 pid)
 {
     m_draft = problems::Draft();
@@ -369,8 +430,8 @@ void ProblemsApp::start(const QStringList &args)
 {
     if (!problems::available()) { go(QStringLiteral("off")); return; }
     problems::makeFolders();     // only the person's, an older one's mode put right
-    qint64 pid = 0;
-    QString appId, name, crash, seeId;
+    qint64 pid = 0, oom = 0, at = 0;
+    QString appId, name, crash, seeId, logLine;
     QString page;
     for (qsizetype i = 0; i < args.size(); ++i) {
         const QString &a = args.at(i);
@@ -380,6 +441,9 @@ void ProblemsApp::start(const QStringList &args)
         else if (a == QLatin1String("--app")) { appId = next; ++i; }
         else if (a == QLatin1String("--name")) { name = next; ++i; }
         else if (a == QLatin1String("--see")) { seeId = next; ++i; }
+        else if (a == QLatin1String("--oom")) { oom = next.toLongLong(); ++i; }
+        else if (a == QLatin1String("--at")) { at = next.toLongLong(); ++i; }
+        else if (a == QLatin1String("--log")) { logLine = next; ++i; }
         else if (a == QLatin1String("--privacy")) page = QStringLiteral("privacy");
         else if (a == QLatin1String("--how")) page = QStringLiteral("how");
         else if (a == QLatin1String("--waiting")) page = QStringLiteral("waiting");
@@ -389,6 +453,8 @@ void ProblemsApp::start(const QStringList &args)
     else if (!seeId.isEmpty()) see(seeId);
     else if (crash == QLatin1String("desktop")) loadCrash(-1, QStringLiteral("org.zirah.Desktop"), name.isEmpty() ? tr("Zirah’s desktop") : name);
     else if (!crash.isEmpty()) loadCrash(crash.toLongLong(), appId, name);
+    else if (oom > 0) loadOutOfMemory(oom, QDateTime::fromMSecsSinceEpoch(at), appId, name);
+    else if (!logLine.isEmpty()) loadLogLine(logLine);
     else loadProblem(appId, pid);
 }
 

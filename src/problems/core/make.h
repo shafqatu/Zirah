@@ -38,11 +38,38 @@ struct Crash {
     QString exe;              // "/usr/bin/zirah-paint"
     QList<Frame> frames;      // the crashing thread, at most 16
     QStringList log;          // "14:31:40  message", its last lines before it stopped
+    // Stopped by Linux for using all the memory (signal 9, no core dump, no stack):
+    // the figures the kernel wrote in its "Out of memory: Killed process" line
+    bool outOfMemory = false;
+    QString memory;           // "anon-rss 3712345 kB · file-rss 1024 kB · … · oom_score_adj 0"
+    qint64 heldKb = 0;        // what it held: anon-rss + file-rss + shmem-rss
+    qint64 ramKb = 0;         // this computer's memory
 };
 /** The newest crash of this process of the person's (coredumpctl, journalctl) */
 Crash readCrash(qint64 pid);
 /** The desktop's own: the newest crash of the shell or Wayfire in the last five minutes */
 Crash readDesktopCrash();
+/** A program Linux stopped for using all the memory (Console's "oom"): the kernel's line
+ *  about that process within two minutes of when, and what it wrote before. By hand only. */
+Crash readOutOfMemory(qint64 pid, const QDateTime &when);
+/** The kernel's "Out of memory: Killed process 1234 (name) total-vm:…kB, anon-rss:…" line,
+ *  read into the crash (pid, program, figures; never the UID). False if it isn't one. */
+bool parseOutOfMemory(const QString &message, Crash *into);
+
+/** A line of the computer's log the person picked (Console › Log), and the same process's
+ *  lines around it, in this boot. By hand only. */
+struct Picked {
+    bool found = false;
+    QDateTime when;
+    QString level;               // error, warning, notice, info
+    QString program, unit, exe;  // "NetworkManager", "NetworkManager.service", "/usr/sbin/NetworkManager"
+    QString line;                // "22:41:03  message"
+    QStringList before, after;   // up to `around` each, oldest first
+};
+Picked readLogLine(const QString &cursor, int around = 5);
+/** A cursor as journalctl writes them: "s=…;i=…;b=…;m=…;t=…;x=…" (nothing else reaches journalctl) */
+bool cursorLooksRight(const QString &cursor);
+
 /** What a running app wrote in the last minutes ("14:31:40  message") */
 QStringList readLog(qint64 pid, int minutes, int maxLines);
 /** systemd-coredump's "Stack trace of thread" block, as frames (for the tests too) */
@@ -64,7 +91,10 @@ struct Draft {
     QString sentBy = QStringLiteral("person");  // person | itself
     QString appId, appName, appVersion;
     QString problemKind;                         // doesnt-work | looks-wrong | too-slow | closed-or-froze | idea
+    QString about;                               // "": as kind says; "oom": Linux stopped it for its memory (a crash);
+                                                 // "log": a line of the log the person picked (a problem)
     Crash crash;                                 // for a crash
+    Picked picked;                               // for a line of the log
     QStringList log;                             // for a problem: what the app wrote lately
     int logMinutes = 10;
     QString words;                               // a crash: what they were doing
@@ -79,6 +109,9 @@ struct Draft {
 QString signature(const Draft &d);
 /** The whole report as it goes, cleaned; counts says what was taken out (tag → times). */
 QString text(const Draft &d, const Scrubber &scrubber, QMap<QString, int> *counts = nullptr);
+/** An app's id as the receiver takes it (org.zirah.Paint, or a program's name): other
+ *  characters become "-" ("Web Content" → "Web-Content", "user@1000.service" → "user-1000.service") */
+QString receiverAppId(const QString &id);
 /** What goes to the receiver: the receiver's format 1 (receiver/README.md) */
 QJsonObject body(const Draft &d, const QString &text, const Scrubber &scrubber);
 }

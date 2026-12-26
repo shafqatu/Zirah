@@ -52,6 +52,11 @@ to go by itself. Welcome writes the file for the new account (`problems=` in
     zirah-problems --app ID [--pid N]        report a problem with that app
     zirah-problems --crash PID|desktop [--app ID] [--name NAME]
                                              look at the report about that crash
+    zirah-problems --oom PID --at MS [--app ID] [--name NAME]
+                                             about an app Linux stopped for using all
+                                             the memory (Console's Crash reports)
+    zirah-problems --log CURSOR              about one error or warning in the log
+                                             (Console's Log: Report this…)
     zirah-problems --see REPORT-ID           one report sent or waiting
     zirah-problems --waiting                 what waits to go
     zirah-problems --privacy                 who keeps reports, and why
@@ -97,6 +102,18 @@ can switch parts off or take out any word ("Take it out").
 | What the app wrote (its journal: the lines before a crash, or 10 minutes, at most 40 lines) | on | on | **never** |
 | Zirah's version, chip, memory, graphics, language | on | on | yes |
 | When they said yes, to which words | – | – | yes |
+
+Two more come only by hand, from Console, and never go by themselves whatever the
+choice (user, 26 Dec 2026: "Yes, add both"); both fit what the receiver already takes:
+
+| Report | Goes as | What it holds |
+| --- | --- | --- |
+| An out-of-memory stop (`--oom`) | `kind` crash, `signal` SIGKILL, no `frames` | the app, when, "stopped by Linux for using all the memory", how much it held of the computer's memory and the figures from the kernel's "Out of memory: Killed process" line (total-vm, anon-rss, file-rss, shmem-rss, pgtables, oom_score_adj), the app's last 10 lines, their words |
+| A line of the log (`--log`) | `kind` problem, `problemKind` doesnt-work, `app.id` the program's name made safe (letters, digits, `._+-`) | the line, when, its level, the program and unit, up to 5 lines before and after it from the same program (same `_PID`, or the kernel's, in the same boot, within 10 minutes), their words |
+
+The cursor is the journal's own `__CURSOR`, checked for its shape before
+`journalctl --cursor=` is asked; a line the journal no longer has shows "This line
+can't be found in the log any more."
 
 Taken out on this computer, before anyone sees it, and marked ‹…›: the home
 folder (‹home›), names of the person's files and folders (‹file›; standard folders
