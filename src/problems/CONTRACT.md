@@ -13,7 +13,9 @@ empty or missing (a build without a receiver, as up to 0.9.9), every part of thi
 hidden: no strip on the "stopped" card, no Control Panel card, no Welcome choice, no
 Help entry, and the timer doesn't run. Switching it on sends nothing by itself: the
 choice stays "Ask me each time" until the person picks another, and every report
-goes only after the person presses Send (user, 26 Dec 2026).
+goes only after the person presses Send (user, 26 Dec 2026). That Send is always
+the report window's, under the report itself: the "stopped" card has none of its
+own, its "Look and send…" opens the window (user, 26 Dec 2026: "Show report first").
 
 Words: "problem report", "by themselves", "Ask me each time", "Don't ask",
 "Taken out on this computer", "Ask to delete". Never "telemetry", "diagnostics" or
@@ -23,7 +25,7 @@ Words: "problem report", "by themselves", "Ask me each time", "Don't ask",
 
 | Choice | What happens |
 | --- | --- |
-| Ask me each time (the start) | The "stopped" card asks. Nothing goes without a yes. |
+| Ask me each time (the start) | The "stopped" card asks: Look and send… opens the report in its window, Don't send drops it. Nothing goes without the window's Send. |
 | Send them by themselves | Only for Zirah and Zirah's own apps: a crash report goes without asking, with no words and no log. Store, box and Windows apps still ask. |
 | Don't ask | Nothing is sent. Console still keeps what happened. |
 
@@ -35,14 +37,15 @@ the person saw (`words`, now 1): `~/.config/zirah/problems.json`
 Without `since` or `words`, it counts as "ask". Turning it off drops what was waiting
 to go by itself. Welcome writes the file for the new account (`problems=` in
 `zirah-welcome-helper finish`), Control Panel › Privacy changes it, and the card's
-"Send these by themselves from now on" box sets it when the person presses Send.
+"Send these by themselves from now on" box sets it when the person presses Look and send…
+(the crash in front of them still goes only with the window's Send).
 
 ## The programs
 
 | Program | Runs as | What it does |
 | --- | --- | --- |
 | `/usr/bin/zirah-problems` | you | the window (app id `org.zirah.Problems`, not in the app list) |
-| `/usr/libexec/zirah/zirah-problems-agent` | you | makes the reports the desktop asked for, sends what waits, asks for news, tidies |
+| `/usr/libexec/zirah/zirah-problems-agent` | you | makes the reports that go by themselves, sends what waits, asks for news, tidies |
 | `/usr/libexec/zirah-problems-send` | you, sealed | the only part that goes online: one request, then ends |
 
     zirah-problems                           report a problem (pick the app)
@@ -70,7 +73,7 @@ AppArmor change of profile.
 | Path | What |
 | --- | --- |
 | `reports/<id>.json` | one report: `id`, `made`, `state` waiting/sent, `sentBy`, the body, and once sent its `number`, `key` and `status` |
-| `asks/<id>.json` | the desktop's asks: `pid`, `appId`, `appName`, `sentBy` person/itself, `desktop` |
+| `asks/<id>.json` | the desktop's asks, only for reports that go by themselves: `pid`, `appId`, `appName`, `sentBy` itself, `desktop` (the agent ignores any other) |
 | `state.json` | `sentEver`, today's reports by themselves (`count`, `signatures`), the day of the last status question |
 
 The window, the agent, Control Panel and the shell's card all make these folders

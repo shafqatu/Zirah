@@ -236,10 +236,12 @@ class TestProblems : public QObject
 
     void asks()
     {
-        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint"), QStringLiteral("person")));
+        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint")));
         const QList<QJsonObject> got = takeAsks();
         QCOMPARE(got.size(), 1);
         QCOMPARE(got.first().value("pid").toInteger(), 4242);
+        // Only reports that go by themselves are asked for: the person's go from the report window
+        QCOMPARE(got.first().value("sentBy").toString(), QStringLiteral("itself"));
         QVERIFY(takeAsks().isEmpty());
         QCOMPARE(sentEver(), 0);
         countSent();
@@ -262,7 +264,7 @@ class TestProblems : public QObject
         // Made by whatever writes first (a report, a crash the desktop noticed, the state): 0700 too
         QDir(m_home.path()).removeRecursively();
         QVERIFY(save(QJsonObject{{"id", "20261226-120000-ee"}, {"made", "2026-12-26T12:00:00"}, {"state", "waiting"}}));
-        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint"), QStringLiteral("person")));
+        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint")));
         countSent();
         for (const QString &d : dirs) QVERIFY2(!(QFile::permissions(d) & others), qPrintable(d));
         QVERIFY(!(QFile::permissions(m_home.path() + QStringLiteral("/state.json")) & others));
