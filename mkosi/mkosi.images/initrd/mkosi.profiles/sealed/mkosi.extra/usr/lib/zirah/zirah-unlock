@@ -27,9 +27,11 @@
 #     try-empty-password does), each with its own slow key check (argon2,
 #     about 2 s a slot), it held the password question back by 5 s at every
 #     start after Welcome. Slot 0 is gone after Welcome, so the question comes
-#     at once; a start-up password changed later may take slot 0 again
-#     (every second change), and then the empty key's try costs that one
-#     slot's check (4.4 s in the arm64 test machine).
+#     at once. A start-up password changed later took slot 0 again at every
+#     second change (systemd-cryptenroll takes the lowest free slot), and the
+#     empty key's try then cost that one slot's check (4.4 s in the arm64
+#     test machine); since 0.9.10 zirah-disk-helper keeps it out of slot 0
+#     (one already there moves at its next change).
 set -u
 DEV=/dev/gpt-auto-root-luks
 OPTS=tpm2-measure-pcr=yes,tries=0
