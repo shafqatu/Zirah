@@ -166,7 +166,7 @@ Card {
                                 const id = row.modelData.id
                                 if (row.modelData.state !== "sent" || !card.host || !card.host.confirm) { ProblemReports.askDelete(id); return }
                                 card.host.confirm.ask(qsTr("Ask to delete report %1?").arg(row.modelData.number),
-                                                      qsTr("Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone."),
+                                                      qsTr("Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone."),
                                                       qsTr("Ask to delete"), () => ProblemReports.askDelete(id))
                             }
                         }

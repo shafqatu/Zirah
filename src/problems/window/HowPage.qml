@@ -37,7 +37,7 @@ PageBody {
         Station { station: page.stations[0] }
         Arrow { words: qsTr("HTTPS, only to %1").arg(Problems.host) }
         Station { station: page.stations[1] }
-        Arrow { words: qsTr("A private page: password and a second step") }
+        Arrow { words: qsTr("Only the keeper opens the reading page, with a one-time code to a mailbox with its own second step") }
         Station { station: page.stations[2] }
     }
     Text {
@@ -92,6 +92,8 @@ PageBody {
         property string words: ""
         Layout.preferredWidth: 96
         Layout.fillHeight: true
+        // Tall enough for its words, so the row makes room for them in every language
+        implicitHeight: label.y + label.implicitHeight + 14
         Accessible.role: Accessible.StaticText
         Accessible.name: words
         PathIcon {
@@ -104,6 +106,7 @@ PageBody {
             transform: Scale { origin.x: 15; xScale: arrow.LayoutMirroring.enabled ? -1 : 1 }
         }
         Text {
+            id: label
             anchors.top: shaft.bottom; anchors.topMargin: 6
             x: 6; width: parent.width - 12
             horizontalAlignment: Text.AlignHCenter
@@ -118,7 +121,7 @@ PageBody {
         spacing: 10
         Repeater {
             model: [{ i: Look.more.hand, h: Look.green, t: qsTr("Nothing goes without your yes"), s: qsTr("Each time, or once for all") },
-                    { i: Look.icons.globe, h: Look.blue, t: qsTr("One place only"), s: qsTr("No GitHub, no other company") },
+                    { i: Look.icons.globe, h: Look.blue, t: qsTr("One place only"), s: qsTr("Never to GitHub. Cloudflare stores them for us, in the EU") },
                     { i: Look.more.trash, h: Look.brown, t: qsTr("Gone after 90 days"), s: qsTr("or sooner, if you ask") }]
             delegate: PlainCard {
                 required property var modelData
