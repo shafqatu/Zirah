@@ -9,7 +9,7 @@
 //   ‹address›   internet, mail and hardware addresses, and links
 //   ‹taken out› what the person took out themselves
 //
-// Never in a report anyway: memory, core dumps, pictures of the screen.
+// Never in a report anyway: the contents of memory, core dumps, pictures of the screen.
 #include <QMap>
 #include <QString>
 #include <QStringList>
