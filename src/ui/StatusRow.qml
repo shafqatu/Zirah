@@ -302,5 +302,8 @@ Row {
             cursorShape: Qt.PointingHandCursor
             onClicked: area.act(cell.c.action)
         }
+        // Its words (the same as a screen reader's) after a short hover: on the
+        // shell's bar in the strip under it (BarTip.qml), else below it
+        HoverTip { target: cell; hovered: mouse.containsMouse; text: cell.c.tip }
     }
 }

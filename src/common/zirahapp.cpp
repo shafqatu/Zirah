@@ -4,6 +4,7 @@
 #include "helpmark.h"
 #include "passwordboxes.h"
 #include "themeicon.h"
+#include "tipwatch.h"
 #include <algorithm>
 #include <QDir>
 #include <QFile>
@@ -61,6 +62,8 @@ void prepareRendering()
 }
 // Every app's text carets rest 10 s after the last key or click (caretrest.h)
 Q_COREAPP_STARTUP_FUNCTION(restCaretsSoon)
+// Every app's tips go away on a click or a key, and words cut short show in full (tipwatch.h)
+Q_COREAPP_STARTUP_FUNCTION(watchTipsSoon)
 
 Appearance::Appearance(QObject *parent) : QObject(parent)
 {
@@ -186,7 +189,32 @@ void snapshotIfAsked()
     const QString path = qEnvironmentVariable("ZIRAH_SNAPSHOT");
     if (path.isEmpty()) return;
     const int delay = qEnvironmentVariableIntValue("ZIRAH_SNAPSHOT_DELAY");
-    QTimer::singleShot(delay > 0 ? delay : 2500, [path] {
+    // ZIRAH_SNAPSHOT_HOVER=X,Y (in the window) or an item's objectName: the
+    // pointer rests there first, and the picture shows its tip
+    const QString hover = qEnvironmentVariable("ZIRAH_SNAPSHOT_HOVER");
+    if (!hover.isEmpty()) {
+        QTimer::singleShot(delay > 0 ? delay : 2500, [hover] {
+            for (QWindow *w : QGuiApplication::topLevelWindows()) {
+                auto *qw = qobject_cast<QQuickWindow *>(w);
+                if (!qw || !qw->isVisible()) continue;
+                QPointF at;
+                const QStringList xy = hover.split(QLatin1Char(','));
+                if (xy.size() == 2) {
+                    at = QPointF(xy[0].toDouble(), xy[1].toDouble());
+                } else if (auto *item = qw->contentItem()->findChild<QQuickItem *>(hover)) {
+                    at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+                } else {
+                    continue;
+                }
+                QEnterEvent enter(at, at, qw->mapToGlobal(at));
+                QCoreApplication::sendEvent(qw, &enter);
+                QMouseEvent move(QEvent::MouseMove, at, at, qw->mapToGlobal(at), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+                QCoreApplication::sendEvent(qw, &move);
+                break;
+            }
+        });
+    }
+    QTimer::singleShot((delay > 0 ? delay : 2500) + (hover.isEmpty() ? 0 : 1500), [path] {
         // The app's own window first: the one with a command list (CommandList.qml), not a
         // thumbnail or an overlay that came up before it (Screenshot); else the first one shown
         QQuickWindow *pick = nullptr;

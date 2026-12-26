@@ -3054,6 +3054,17 @@ Commands that apps lack (for example Open… in Office, Pictures and Audio, and 
 
 **Tested** on 22 December in an arm64 test machine with AppArmor and the seals on, with release-0.9.6's top bar, spell check and problem reports merged in: the menu button in Notes, Reader, Console and Report a problem; the top bar's card in Notes, Report a problem and Audio (confined), with search and commands run from it; the top bar's menus put on the bar, each title's menu under it, Left and Right; the spelling entries in Notes, and F7 from the menu; Notes in Urdu from right to left; a fake app on Notes' socket got only the Window part and was never asked. Not tested: x86-64, Install Zirah on a stick, the other 34 apps by hand (only by `make check-commands`).
 
+### Tips (0.9.10, 26 December 2026)
+
+The user: "lots of functions and features don't have tooltips". Every app and the shell use one tip, src/ui/HoverTip.qml; nothing draws its own.
+- **What has one**: every control without words of its own (icon buttons, ×, ⋯, swatches, status icons and badges, the window buttons), and every control whose action has a key ("Save (Ctrl+S)", from the window's CommandList when the button runs a command). A control's tip is also its screen reader name. Worded buttons without a key have none.
+- **Words**: short, plain, sentence case, what it does ("Add a person"); the same action has the same words in every app (Close, Back, More, Search, Settings, Delete, Remove…). Keys as the menus name them; on a Mac keyboard the menus and tips both still say Ctrl (apps can't tell the keyboard; only the shell's key sheet shows ⌘).
+- **When**: after 600 ms at rest (Theme.tipWait); the next one along a row at once for a second (Theme.tipWarmUntil). A click, a key, a touch or the wheel puts every tip away until the pointer leaves the control (src/common/tipwatch.h, started in every program with the caret rest).
+- **Where**: below the control, above it near the window's foot, kept inside the window; on the window's top layer over menus. Up to 320 wide, then it wraps. The in-app menus' frame (Glass "menu"), so it has an edge and a shadow in every look (before, Frosted's was white on a white page).
+- **Words cut short** ("…", a `truncated` Text) show in full in the same tip after the same rest, in every program, without each label asking (tipwatch.h; it stops at a card or a picture drawn over them, and gives way to a control's own tip).
+- **The top bar**: its window is only as tall as the bar, so the tips drawn under its buttons were cut off (0.9.9 and before). They go to a see-through strip under the bar instead (src/shell/BarTip.qml, TopBar's `tipHost`), on the screen only while a tip shows. The status icons' words for screen readers (network, sound, battery, VPN, security, updates, privacy lights…) and the lights' (recording, casting, now playing…) are their tips.
+- Touch (not tried on a touch screen yet): a finger held on a control should show its tip, as the pointer does; a tap is too short to.
+
 ### Problem reports (designed and built 21 December 2026, 0.9.6)
 
 Canvas: ReportProblem, ReportsAround. The user's choices: "Option B only", then "Receiver only", then "Build it as drawn" (21 December). Code: `src/problems`; how the parts talk to each other, and how to switch it on, is in `src/problems/CONTRACT.md`. The receiver is `src/problems/receiver/` (Node, no packages).
