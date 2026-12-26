@@ -1,6 +1,6 @@
 {
- "%1’s PIN": "%1s pinkode",
- "%1’s desktop couldn’t come back.": "%1s skrivebord kunne ikke komme tilbage.",
+ "%1’s PIN": "Pinkode for %1",
+ "%1’s desktop couldn’t come back.": "Skrivebordet for %1 kunne ikke komme tilbage.",
  "A timer is ringing": "En timer ringer",
  "After a restart while it’s lent": "Efter en genstart, mens den er lånt ud",
  "Alarm %1": "Alarm %1",

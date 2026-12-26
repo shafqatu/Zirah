@@ -1,6 +1,6 @@
 {
- "%1’s PIN": "%1s pinkod",
- "%1’s desktop couldn’t come back.": "%1s skrivbord kunde inte komma tillbaka.",
+ "%1’s PIN": "Pinkod för %1",
+ "%1’s desktop couldn’t come back.": "Skrivbordet för %1 kunde inte komma tillbaka.",
  "A timer is ringing": "En timer ringer",
  "After a restart while it’s lent": "Efter en omstart medan den är utlånad",
  "Alarm %1": "Alarm %1",
