@@ -656,6 +656,7 @@
  "It was given: %1": "S’ha donat: %1",
  "It was given: %1 you selected%2": "S’ha donat: %1 que heu seleccionat%2",
  "It was given: %1, %2": "S’ha donat: %1, %2",
+ "It was kept blocked while the screen was locked": "Es va mantenir blocat mentre la pantalla era bloquejada",
  "It was kept blocked while you were away": "Es va mantenir blocat mentre éreu fora",
  "It was let in so you could type: it was the only keyboard": "S’ha permès perquè poguéssiu escriure: era l’únic teclat",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Es va posar a la vostra caixa %1 a mà, no amb el gestor de programari de la caixa, així que Zirah no la hi pot desinstal·lar.",

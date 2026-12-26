@@ -638,6 +638,7 @@
  "It was given: %1": "Verilen: %1",
  "It was given: %1 you selected%2": "Verilen: seçtiğiniz %1%2",
  "It was given: %1, %2": "Verilen: %1, %2",
+ "It was kept blocked while the screen was locked": "Ekran kilitliyken engelli tutuldu",
  "It was kept blocked while you were away": "Siz yokken engelli tutuldu",
  "It was let in so you could type: it was the only keyboard": "Yazabilmeniz için izin verildi: tek klavye buydu",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "%1 kutunuza kutunun yazılım yöneticisiyle değil, elle konmuş; bu yüzden Zirah onu orada kaldıramaz.",

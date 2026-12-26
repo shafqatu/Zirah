@@ -638,6 +638,7 @@
  "It was given: %1": "Nó được cung cấp: %1",
  "It was given: %1 you selected%2": "Nó được cung cấp: %1 bạn đã chọn%2",
  "It was given: %1, %2": "Nó được cung cấp: %1, %2",
+ "It was kept blocked while the screen was locked": "Nó đã bị giữ chặn khi màn hình đang khóa",
  "It was kept blocked while you were away": "Nó đã bị giữ chặn khi bạn vắng mặt",
  "It was let in so you could type: it was the only keyboard": "Nó được cho phép để bạn có thể gõ: đó là bàn phím duy nhất",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Nó được đưa vào hộp %1 của bạn bằng tay, không qua trình quản lý phần mềm của hộp, nên Zirah không thể gỡ cài đặt nó ở đó.",

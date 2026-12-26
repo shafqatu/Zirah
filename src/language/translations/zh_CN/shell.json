@@ -638,6 +638,7 @@
  "It was given: %1": "它获得了：%1",
  "It was given: %1 you selected%2": "它获得了：你选中的 %1%2",
  "It was given: %1, %2": "它获得了：%1，%2",
+ "It was kept blocked while the screen was locked": "屏幕锁定期间它一直被阻止",
  "It was kept blocked while you were away": "你离开期间它一直被阻止",
  "It was let in so you could type: it was the only keyboard": "已让它先用着，好让你能输入：它是唯一的键盘",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "它是手动放进你的盒子 %1 的，不是由盒子的软件管理器安装的，所以 Zirah 无法在那里卸载它。",

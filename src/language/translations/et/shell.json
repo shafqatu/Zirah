@@ -658,6 +658,7 @@
  "It was given: %1": "Sellele anti: %1",
  "It was given: %1 you selected%2": "Sellele anti: %1 teie valitud%2",
  "It was given: %1, %2": "Sellele anti: %1, %2",
+ "It was kept blocked while the screen was locked": "See hoiti blokeerituna, kui ekraan oli lukus",
  "It was kept blocked while you were away": "See hoiti blokeerituna, kui te eemal olite",
  "It was let in so you could type: it was the only keyboard": "See lubati, et saaksite tippida: see oli ainus klaviatuur",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "See pandi teie kasti %1 käsitsi, mitte kasti tarkvarahalduriga, seega ei saa Zirah seda seal desinstallida.",

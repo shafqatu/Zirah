@@ -698,6 +698,7 @@
  "It was given: %1": "Dobil je: %1",
  "It was given: %1 you selected%2": "Dobil je izbor (%1)%2",
  "It was given: %1, %2": "Dobil je: %1, %2",
+ "It was kept blocked while the screen was locked": "Medtem ko je bil zaslon zaklenjen, je ostal blokiran",
  "It was kept blocked while you were away": "Medtem ko vas ni bilo, je ostal blokiran",
  "It was let in so you could type: it was the only keyboard": "Spuščena je bila, da bi lahko tipkali: bila je edina tipkovnica",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "V vašo škatlo %1 je bila dana ročno, ne z upravljalnikom programov škatle, zato je Zirah tam ne more odstraniti.",

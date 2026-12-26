@@ -656,6 +656,7 @@
  "It was given: %1": "Er hat bekommen: %1",
  "It was given: %1 you selected%2": "Er hat bekommen: %1, die du ausgewählt hast%2",
  "It was given: %1, %2": "Er hat bekommen: %1, %2",
+ "It was kept blocked while the screen was locked": "Es blieb blockiert, während der Bildschirm gesperrt war",
  "It was kept blocked while you were away": "Es blieb blockiert, während du weg warst",
  "It was let in so you could type: it was the only keyboard": "Es wurde zugelassen, damit du tippen kannst: Es war die einzige Tastatur",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Sie kam von Hand in deine Box %1, nicht über die Softwareverwaltung der Box, deshalb kann Zirah sie dort nicht deinstallieren.",

@@ -656,6 +656,7 @@
  "It was given: %1": "Het kreeg: %1",
  "It was given: %1 you selected%2": "Het kreeg: %1 door jou geselecteerd%2",
  "It was given: %1, %2": "Het kreeg: %1, %2",
+ "It was kept blocked while the screen was locked": "Het bleef geblokkeerd terwijl het scherm was vergrendeld",
  "It was kept blocked while you were away": "Het bleef geblokkeerd terwijl je weg was",
  "It was let in so you could type: it was the only keyboard": "Het werd toegelaten zodat je kon typen: het was het enige toetsenbord",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "De app is met de hand in je box %1 gezet, niet door het softwarebeheer van de box, dus Zirah kan hem daar niet verwijderen.",

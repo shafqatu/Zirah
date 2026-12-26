@@ -53,12 +53,25 @@ if [ "$WHAT" = apps ] || [ "$WHAT" = all ]; then
         local bin=$1 n home r
         n=$(basename "$bin"); home=$(mktemp -d)
         # No network for any of them (a new network namespace with only "lo"),
-        # as this user, not root
-        (cd "$home" && sudo -n unshare -n setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups -- \
-            env HOME="$home" XDG_RUNTIME_DIR="$home" QT_QPA_PLATFORM=offscreen ZIRAH_QUIT_AFTER_MS=4000 \
-                LD_PRELOAD="$asan:$quit" ASAN_OPTIONS="$ASAN_OPTIONS:log_path=$out/$n.asan" \
-                UBSAN_OPTIONS="$UBSAN_OPTIONS:log_path=$out/$n.ubsan" \
-                timeout -s KILL 30 dbus-run-session -- "$bin") > "$out/$n.log" 2>&1 < /dev/null
+        # as this user, not root. And a process namespace of its own: what it
+        # leaves running is named (exit 126) and then goes with it (sh is
+        # the namespace's first process), never kept running for hours in
+        # the VM (zirah-desktop-keeper's child, 26 Dec 2026). What is ending
+        # anyway gets 3 s first (dbus-run-session only asks its bus to go)
+        # (the memory checker and the quit helper go into the program only,
+        # not into sh, timeout or dbus-run-session: the helper asks one
+        # without Qt to quit with SIGTERM)
+        (cd "$home" && sudo -n unshare -n -p -f --kill-child --mount-proc setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups -- \
+            env HOME="$home" XDG_RUNTIME_DIR="$home" QT_QPA_PLATFORM=offscreen \
+                sh -c 'timeout -s KILL 30 dbus-run-session -- env ZIRAH_QUIT_AFTER_MS=4000 LD_PRELOAD="$1" \
+                        ASAN_OPTIONS="$2" UBSAN_OPTIONS="$3" "$0"; r=$?
+                    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do left=
+                        for p in /proc/[0-9]*; do [ "${p#/proc/}" = 1 ] && continue; c= s=
+                            { while read -r k v; do case $k in Name:) c=$v;; State:) s=$v; break;; esac; done < "$p/status"; } 2>/dev/null
+                            case $s in Z*|"") ;; *) left="$left $c";; esac; done
+                        [ -z "$left" ] && break; sleep 0.2; done
+                    [ -z "$left" ] || { echo "== left running:$left" >&2; r=126; }; exit $r' \
+                "$bin" "$asan:$quit" "$ASAN_OPTIONS:log_path=$out/$n.asan" "$UBSAN_OPTIONS:log_path=$out/$n.ubsan") > "$out/$n.log" 2>&1 < /dev/null
         r=$?
         echo "$r" > "$out/$n.exit"
         rm -rf "$home"
@@ -76,6 +89,8 @@ if [ "$WHAT" = apps ] || [ "$WHAT" = all ]; then
             echo "   FAULT  $n: $(cat "$out/$n".asan* "$out/$n".ubsan* 2>/dev/null | grep -m1 -e 'ERROR: AddressSanitizer' -e 'runtime error' | cut -c1-150)"
         elif [ "$(cat "$out/$n.exit")" = 125 ]; then
             echo "   slow   $n: still there 15 s after it was asked to quit"
+        elif [ "$(cat "$out/$n.exit")" = 126 ]; then
+            echo "   left   $n: left$(sed -n 's/^== left running://p' "$out/$n.log" | tail -1) running after it ended"
         fi
     done
     echo "   $bad of ${#progs[@]} programs hit a memory fault; logs in $out"

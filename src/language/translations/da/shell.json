@@ -656,6 +656,7 @@
  "It was given: %1": "Den fik: %1",
  "It was given: %1 you selected%2": "Den fik: %1, du markerede%2",
  "It was given: %1, %2": "Den fik: %1, %2",
+ "It was kept blocked while the screen was locked": "Den blev holdt blokeret, mens skærmen var låst",
  "It was kept blocked while you were away": "Den blev holdt blokeret, mens du var væk",
  "It was let in so you could type: it was the only keyboard": "Den blev lukket ind, så du kunne skrive: det var det eneste tastatur",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Den blev lagt i din boks %1 med håndkraft, ikke af boksens softwarestyring, så Zirah kan ikke afinstallere den der.",
