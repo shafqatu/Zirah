@@ -122,7 +122,7 @@ var pages = [
       sure: "telemetry",
       steps: [{ t: "Open Control Panel, then Privacy.", at: { cp: "privacy" } },
               { t: "Under Problem reports, pick Ask me each time, By themselves or Don’t ask.",
-                at: { page: "privacy", rows: [["Problem reports", "When an app stops by mistake, or you report something.", ""], ["Ask me each time", "", ""], ["By themselves", "", ""], ["Don’t ask", "", ""]], n: 1,
+                at: { page: "privacy", rows: [["Problem reports", "When an app stops by mistake, or you report something.", ""], ["Ask me each time", "", ""], ["By themselves@@problem reports: sent without asking", "", ""], ["Don’t ask", "", ""]], n: 1,
                       find: ["Problem reports", "Ask me each time"] } },
               { t: "By themselves first shows what would go. Press Send them by themselves to agree.",
                 at: { page: "privacy", rows: [["What’s sent by itself", "Only when Zirah, or one of Zirah’s own apps, stops by mistake.", "Send them by themselves"]], n: 0, find: ["Send them by themselves"] } }],

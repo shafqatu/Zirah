@@ -40,7 +40,7 @@ SidePanel {
         Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Shape"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
         ChoiceRow {
             x: 64; width: parent.width - 64
-            options: [{ label: qsTr("Auto"), value: "auto" }, { label: "16:9", value: "16:9" }, { label: "4:3", value: "4:3" }, { label: "21:9", value: "2.35:1" }, { label: qsTr("Fill"), value: "fill" }]
+            options: [{ label: qsTr("Auto"), value: "auto" }, { label: "16:9", value: "16:9" }, { label: "4:3", value: "4:3" }, { label: "21:9", value: "2.35:1" }, { label: qsTr("Fill", "a video: covers the whole window, its edges cut off"), value: "fill" }]
             current: panel.pic.aspect
             onPicked: (v) => panel.player.setPicture("aspect", v)
         }

@@ -1063,7 +1063,7 @@ Window {
                     }
                 }
                 ToolButton {
-                    tip: qsTr("Looks"); on: win.openTool === "looks"
+                    tip: qsTr("Looks", "the terminal's colours, background and font"); on: win.openTool === "looks"
                     path: "M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-0.8 1.8-1.7c0-1.3-1-1.6-1-2.6c0-0.9 0.7-1.5 1.6-1.5H17a3.5 3.5 0 0 0 3.5-3.5c0-4.3-3.8-7.7-8.5-7.7z M8.8 11a1 1 0 1 1-2 0a1 1 0 1 1 2 0 M11.5 7.5a1 1 0 1 1-2 0a1 1 0 1 1 2 0 M16 7.8a1 1 0 1 1-2 0a1 1 0 1 1 2 0"
                     onClicked: win.toggleTool("looks")
                 }

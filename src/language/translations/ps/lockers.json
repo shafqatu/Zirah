@@ -969,6 +969,7 @@
  "Search Docker Hub and Quay, or type a full name": "Docker Hub او Quay ولټوئ، يا پوره نوم ټائپ کړئ",
  "Search Everything": "په هر څۀ کښې ولټوئ",
  "Search in these": "په دې کښې ولټوئ",
+ "Search@@Lockers: a column heading, the app shows in search": "لټون",
  "Secret": "خفيه",
  "See them": "وئې ګورئ",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "دننه د يو ډرائيو په شکل ښکاري (virtio-fs). ستاسو د کور پاتې برخې ته لاس نۀ رسي.",

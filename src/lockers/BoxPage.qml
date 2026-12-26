@@ -325,11 +325,15 @@ Item {
                 Column {
                     id: appsCol
                     width: parent.width
+                    // The Dock and Search columns: as wide as their headings' words (Polish, Filipino…)
+                    readonly property real colW: Math.max(50, dockHead.implicitWidth + 8, searchHead.implicitWidth + 8)
+                    readonly property real dockX: width - 12 - 2 * colW
+                    readonly property real searchX: width - 10 - colW
                     Item {
                         width: parent.width; height: 34
-                        Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: Boxes.scanning ? qsTr("Looking for its apps…") : qsTr("Apps in this box"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
-                        Text { x: parent.width - 112; width: 50; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Dock"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
-                        Text { x: parent.width - 60; width: 50; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Search"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
+                        Text { x: 14; width: appsCol.dockX - 22; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: Boxes.scanning ? qsTr("Looking for its apps…") : qsTr("Apps in this box"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
+                        Text { id: dockHead; x: appsCol.dockX; width: appsCol.colW; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Dock"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
+                        Text { id: searchHead; x: appsCol.searchX; width: appsCol.colW; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Search", "Lockers: a column heading, the app shows in search"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Look.line }
                     }
                     Repeater {
@@ -356,12 +360,12 @@ Item {
                             }
                             Column {
                                 x: 58; anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 58 - 120
+                                width: parent.width - 58 - (2 * appsCol.colW + 20)
                                 Text { width: parent.width; elide: Text.ElideRight; text: app.name; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                                 Text { width: parent.width; elide: Text.ElideRight; text: app.comment; color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                             }
-                            Toggle { x: parent.width - 112 + 6; anchors.verticalCenter: parent.verticalCenter; name: qsTr("Dock"); checked: app.dock; onToggled: (on) => Boxes.setApp(app.key, on, on || app.search) }
-                            Toggle { x: parent.width - 60 + 6; anchors.verticalCenter: parent.verticalCenter; name: qsTr("Search"); checked: app.search; onToggled: (on) => Boxes.setApp(app.key, app.dock && on, on) }
+                            Toggle { x: appsCol.dockX + (appsCol.colW - width) / 2; anchors.verticalCenter: parent.verticalCenter; name: qsTr("Dock"); checked: app.dock; onToggled: (on) => Boxes.setApp(app.key, on, on || app.search) }
+                            Toggle { x: appsCol.searchX + (appsCol.colW - width) / 2; anchors.verticalCenter: parent.verticalCenter; name: qsTr("Search", "Lockers: a column heading, the app shows in search"); checked: app.search; onToggled: (on) => Boxes.setApp(app.key, app.dock && on, on) }
                         }
                     }
                     Text {
