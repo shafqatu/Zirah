@@ -123,7 +123,7 @@ var pages = [
               { t: "Click Brush at the left, then draw.",
                 at: { app: "org.zirah.Paint", tools: ["Brush", "Pencil", "Eraser", "Fill", "Shapes"], n: 0, find: ["Brush"], body: "blank" } },
               { t: "Click the Save sign at the top right and give it a name.",
-                at: { app: "org.zirah.Paint", tools: ["New", "Open", "Save", "Undo", "Redo"], n: 2, find: ["Save (Ctrl+S)"], body: "picture" } }],
+                at: { app: "org.zirah.Paint", tools: ["New", "Open", "Save", "Undo", "Redo"], n: 2, find: ["Save"], body: "picture" } }],
       note: "For diagrams and plans, open Whiteboard. It saves by itself.",
       say: "Open Paint, click Brush at the left and draw.", label: "Open Paint", open: { app: "org.zirah.Paint" },
       about: ["org.zirah.Paint", "org.zirah.Whiteboard"], also: ["crop", "screenshot"] }
