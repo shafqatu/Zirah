@@ -73,6 +73,10 @@ AppArmor change of profile.
 | `asks/<id>.json` | the desktop's asks: `pid`, `appId`, `appName`, `sentBy` person/itself, `desktop` |
 | `state.json` | `sentEver`, today's reports by themselves (`count`, `signatures`), the day of the last status question |
 
+The window, the agent, Control Panel and the shell's card all make these folders
+through `makeFolders()`, 0700 from the start, and close one that's open to others
+(before 0.9.10 the first to make it gave it 0775).
+
 Waiting reports are deleted after 30 days, sent ones after 90 (the receiver deletes
 its copy after 90 days too). Asks nobody took are dropped after a day.
 

@@ -9,6 +9,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTemporaryDir>
@@ -245,6 +246,28 @@ class TestProblems : public QObject
         QCOMPARE(sentEver(), 1);
     }
 
+    void foldersOnlyTheirs()
+    {
+        const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
+                                              | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+        const QStringList dirs{m_home.path(), m_home.path() + QStringLiteral("/reports"), m_home.path() + QStringLiteral("/asks")};
+        // An older folder, open to others as the window made it before 0.9.10, is closed on start
+        QVERIFY(QFile::setPermissions(m_home.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner
+                                                     | QFileDevice::ReadGroup | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::ExeOther));
+        QVERIFY(makeFolders());
+        for (const QString &d : dirs) {
+            QVERIFY2(QFileInfo(d).isDir(), qPrintable(d));
+            QVERIFY2(!(QFile::permissions(d) & others), qPrintable(d));
+        }
+        // Made by whatever writes first (a report, a crash the desktop noticed, the state): 0700 too
+        QDir(m_home.path()).removeRecursively();
+        QVERIFY(save(QJsonObject{{"id", "20261226-120000-ee"}, {"made", "2026-12-26T12:00:00"}, {"state", "waiting"}}));
+        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint"), QStringLiteral("person")));
+        countSent();
+        for (const QString &d : dirs) QVERIFY2(!(QFile::permissions(d) & others), qPrintable(d));
+        QVERIFY(!(QFile::permissions(m_home.path() + QStringLiteral("/state.json")) & others));
+    }
+
     void receiverFile()
     {
         const QString path = m_home.path() + QStringLiteral("/receiver");
@@ -252,7 +275,7 @@ class TestProblems : public QObject
         auto write = [&](const QByteArray &line) { QFile f(path); QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate)); f.write(line); };
         QVERIFY(!available());                                       // no file
         write("");
-        QVERIFY(!available());                                       // empty: off, as the image ships
+        QVERIFY(!available());                                       // empty: off, as images up to 0.9.9 shipped
         write("https://reports.zirah.org\n");
         QCOMPARE(receiver(), QStringLiteral("https://reports.zirah.org"));
         write("http://reports.zirah.org\n");
