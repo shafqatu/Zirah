@@ -108,6 +108,7 @@ Item {
                         }
                         PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2; path: "M9 9h11v11H9z M5 15H4V4h11v1"; color: card.t.text }
                         MouseArea { id: copyMouse; anchors.fill: parent; hoverEnabled: true; onClicked: card.copy(fmt.modelData.k, fmt.modelData.v) }
+                        HoverTip { target: copyMouse; hovered: copyMouse.containsMouse; text: qsTr("Copy as %1").arg(fmt.modelData.k) }
                     }
                 }
             }
@@ -128,6 +129,7 @@ Item {
                 Repeater {
                     model: ShotSettings.recentColours.slice(0, 8)
                     delegate: Rectangle {
+                        id: recent
                         required property string modelData
                         width: 30; height: 30
                         radius: Look.chipR
@@ -136,7 +138,8 @@ Item {
                         border.color: Look.swBorder
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData
-                        MouseArea { anchors.fill: parent; onClicked: ScreenshotApp.showColour(parent.modelData) }
+                        MouseArea { id: recentMouse; anchors.fill: parent; hoverEnabled: true; onClicked: ScreenshotApp.showColour(parent.modelData) }
+                        HoverTip { target: recent; hovered: recentMouse.containsMouse; text: recent.modelData }
                     }
                 }
             }

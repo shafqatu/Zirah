@@ -168,15 +168,17 @@ Window {
             Repeater {
                 model: ["S", "M", "L"]
                 delegate: Rectangle {
+                    id: sizeCell
                     required property string modelData
                     readonly property bool on: win.ui.cameraSize === modelData
+                    readonly property string name: modelData === "S" ? qsTr("Small") : (modelData === "M" ? qsTr("Medium") : qsTr("Large"))
                     readonly property color paper: win.mono && Theme.dark ? "#000000" : "#FFFFFF"
                     readonly property color inkColor: win.mono && Theme.dark ? "#FFFFFF" : "#0F172A"
                     width: 26; height: 22
                     radius: win.square ? 0 : 6
                     color: on ? paper : "transparent"
                     Accessible.role: Accessible.RadioButton
-                    Accessible.name: modelData === "S" ? qsTr("Small") : (modelData === "M" ? qsTr("Medium") : qsTr("Large"))
+                    Accessible.name: name
                     Accessible.checked: on
                     Text {
                         anchors.centerIn: parent
@@ -184,7 +186,8 @@ Window {
                         color: parent.on ? parent.inkColor : parent.paper
                         font.family: win.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
                     }
-                    MouseArea { anchors.fill: parent; onClicked: win.ui.cameraSize = parent.modelData }
+                    MouseArea { id: sizeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.ui.cameraSize = parent.modelData }
+                    HoverTip { target: sizeCell; hovered: sizeMouse.containsMouse; text: sizeCell.name }
                 }
             }
         }
