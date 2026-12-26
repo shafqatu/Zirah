@@ -40,7 +40,8 @@
 //                                          chip that was reset or replaced, with the recovery key)
 //   zirah-disk-helper set-password        standard input: the new start-up password (8 or more
 //                                          characters), then the one now (none while the empty key is
-//                                          there, which it replaces). Only on a disk without the chip
+//                                          there, which it replaces). Only on a disk without the chip.
+//                                          Never in key slot 0 (the empty key's: see setPassword)
 //   zirah-disk-helper make-recovery-key   prints a new recovery key once, in systemd's format (8
 //                                          groups of 8 letters from c b d e f g h i j k l n r t u v,
 //                                          joined by "-"), replacing any earlier one. Standard input:
@@ -1244,6 +1245,29 @@ int setPassword()
     std::map<std::string, std::string> creds = u.credentials;
     creds["cryptenroll.new-passphrase"] = password;
     const Run r = runWithCredentials(args, creds);
+    // Key slot 0 is the empty key's (systemd-repart puts it there at the first start), and the
+    // initrd tries the empty key there while no token holds the slot (zirah-unlock): one slow key
+    // check before the question (4.4 s in the arm64 test machine). systemd-cryptenroll puts a new
+    // key in the lowest free slot, so once the first password has replaced the empty key, every
+    // second change landed in slot 0 and brought that wait back. A password that lands there (only
+    // when slot 0 was free before) is added once more, now in the lowest free slot above 0, and
+    // slot 0 goes. If that fails, the password stays in slot 0: it works, only the start waits.
+    if (r.status == 0 && std::find(d.passwordSlots.begin(), d.passwordSlots.end(), 0) == d.passwordSlots.end()) {
+        const Disk landed = look(false);
+        if (std::find(landed.passwordSlots.begin(), landed.passwordSlots.end(), 0) != landed.passwordSlots.end()) {
+            // The management key (still there) or else the new password (the old ones are gone) opens it
+            std::vector<std::string> again{kCryptenroll, "--password", "--wipe-slot=0"};
+            std::map<std::string, std::string> againCreds{{"cryptenroll.new-passphrase", password}};
+            if (d.managed) again.push_back(std::string("--unlock-key-file=") + kManagementKey);
+            else againCreds["cryptenroll.passphrase"] = password;
+            again.push_back(d.device);
+            const Run m = runWithCredentials(again, againCreds);
+            for (auto &[name, value] : againCreds) std::fill(value.begin(), value.end(), '\0');
+            if (m.status != 0)
+                std::fprintf(stderr, "The start-up password stays in key slot 0 (moving it: %s)\n", lastWords(m).c_str());
+        }
+    }
+    for (auto &[name, value] : creds) std::fill(value.begin(), value.end(), '\0');
     std::fill(password.begin(), password.end(), '\0');
     std::fill(current.begin(), current.end(), '\0');
     const Disk after = look();

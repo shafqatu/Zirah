@@ -95,3 +95,9 @@ install(FILES zirah-places.service zirah-swap.service DESTINATION lib/systemd/sy
 # Walled in (0.9.9, docs/design.md "Services walled in")
 install(FILES zirah-places.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-places.service.d)
 install(FILES zirah-swap.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-swap.service.d)
+# Your files grow at start-up with only the file-system step, in place of
+# systemd-growfs (whose encryption step libcryptsetup refuses at every start:
+# growfs.cpp says why). Tests on loop devices: tests/growfs-test.sh.
+add_executable(zirah-growfs growfs.cpp)
+install(TARGETS zirah-growfs RUNTIME DESTINATION libexec/zirah)
+install(FILES systemd-growfs-root.service.d/zirah.conf DESTINATION lib/systemd/system/systemd-growfs-root.service.d)
