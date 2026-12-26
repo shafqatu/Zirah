@@ -42,12 +42,13 @@ Window {
     function guideRect(what) {
         if (what === "signs") what = "quick"
         const id = ({ start: "start", over: "over", face: "professor" })[what]
-        if (id) {
-            const r = zones.rectOf(id)
-            return r ? Qt.rect(Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)) : null
+        // On the screen: in Urdu or Pashto the bar is turned round (src/language), its own places aren't
+        const on = (from, r) => {
+            if (!r) return null
+            const s = from.mapToItem(null, r.x, r.y, r.width, r.height)
+            return Qt.rect(Math.round(s.x), Math.round(s.y), Math.round(s.width), Math.round(s.height))
         }
-        const r = statusRect(what)
-        return r ? Qt.rect(Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)) : null
+        return id ? on(zones, zones.rectOf(id)) : on(bar, statusRect(what))
     }
     // The status items that open `action`, as one box (StatusRow.cellRect), wherever they are
     function statusRect(action) {

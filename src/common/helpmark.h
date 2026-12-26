@@ -40,6 +40,7 @@
 #include <QQuickWindow>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QUrl>
 #ifdef QT_DBUS_LIB
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -350,7 +351,10 @@ class HelpMark : public QObject
         connect(&m_soon, &QTimer::timeout, this, [this] { place(); });
         if (!m_mark) {
             QQmlComponent c(m_engine);
-            c.loadFromModule("Zirah.Ui", "InkMark");
+            // (upright: false: in a language read from the right it turns round with
+            // the window, as the window's own coordinates do (src/language/turner.cpp);
+            // as a drawing it would be turned back)
+            c.setData("import Zirah.Ui\nInkMark { property bool upright: false }", QUrl());
             m_mark = qobject_cast<QQuickItem *>(c.create());
             if (!m_mark) { qWarning("helpmark: %s", qPrintable(c.errorString())); stop(); return; }
             QQmlEngine::setObjectOwnership(m_mark, QQmlEngine::CppOwnership);
@@ -375,8 +379,10 @@ class HelpMark : public QObject
             }
         }
         if (r == m_rect) return;
-        m_rect = r;
-        m_mark->setProperty("target", r);
+        m_rect = r;   // (where it is on the screen, for the shell)
+        // In the window's own coordinates, turned round in a language read from the right
+        const QQuickItem *room = m_mark->parentItem();
+        m_mark->setProperty("target", r.isEmpty() || !room ? QRectF() : room->mapRectFromScene(r));
         if (m_fresh) { m_fresh = false; QMetaObject::invokeMethod(m_mark, "draw"); }
     }
 

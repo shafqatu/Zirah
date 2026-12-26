@@ -297,8 +297,9 @@ Item {
     function ring(rect, kind) { return rect && rect.width > 0 ? { rect: rect, kind: kind || "ring" } : null }
     function itemIn(window, x, y, item) {
         if (!item) return null
-        const p = item.mapToItem(null, 0, 0)
-        return Qt.rect(Math.round(x + p.x), Math.round(y + p.y), Math.round(item.width), Math.round(item.height))
+        // (all of it: in a window turned round for Urdu or Pashto its corner 0,0 is at the right)
+        const p = item.mapToItem(null, 0, 0, item.width, item.height)
+        return Qt.rect(Math.round(x + p.x), Math.round(y + p.y), Math.round(p.width), Math.round(p.height))
     }
     readonly property real launcherX: launcher ? Math.round((screenSize.width - launcher.width) / 2) : 0
     readonly property real launcherY: Shell.barHeight + 28
