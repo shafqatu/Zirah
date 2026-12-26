@@ -50,7 +50,7 @@ Item {
         { id: "type", label: qsTr("Type", "lettering: font, size, spacing, cursor"), icon: "M5 6V4h14v2 M12 4v16 M9 20h6" },
         { id: "profiles", label: qsTr("Profiles"), icon: "M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8z M4.5 20c1.2-3.6 4-5 7.5-5s6.3 1.4 7.5 5" },
         { id: "behaviour", label: qsTr("Behaviour"), icon: "M4 7h10 M18 7h2 M4 17h4 M12 17h8 M18 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M12 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0" },
-        { id: "keys", label: qsTr("Keys"), icon: "M3 7h18v10H3z M6.5 10h1 M10 10h1 M13.5 10h1 M17 10h1 M7 14h10" }
+        { id: "keys", label: qsTr("Keys", "keyboard: shortcuts"), icon: "M3 7h18v10H3z M6.5 10h1 M10 10h1 M13.5 10h1 M17 10h1 M7 14h10" }
     ]
     readonly property var icons: ({
         shell: "M5 7l4 4-4 4 M11 17h8 M14 7h5",
@@ -1407,7 +1407,7 @@ Item {
             }
 
             PageTitle {
-                text: qsTr("Keys")
+                text: qsTr("Keys", "keyboard: shortcuts")
                 Field {
                     width: dialog.narrow ? 130 : 170; height: 28
                     name: qsTr("Find a key")
