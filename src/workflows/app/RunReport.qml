@@ -42,7 +42,12 @@ Item {
             id: head
             width: parent.width
             spacing: 8
-            PushButton { visible: rep.looking !== ""; fontSize: 12; text: "‹"; property string command: "boxByBox"; onClicked: rep.looking = ""; Accessible.name: qsTr("Back to box by box") }
+            PushButton {
+                id: backButton
+                visible: rep.looking !== ""; fontSize: 12; text: "‹"; property string command: "boxByBox"; onClicked: rep.looking = ""; Accessible.name: qsTr("Back to box by box")
+                HoverHandler { id: backHover }
+                HoverTip { target: backButton; hovered: backHover.hovered; commands: rep.app.commandList; command: backButton.command; text: qsTr("Back to box by box") }
+            }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: rep.looking === "" ? qsTr("This run, box by box") : qsTr("Inside “%1”").arg(rep.lookBox.title || "")
@@ -52,9 +57,21 @@ Item {
         Row {
             anchors.right: parent.right; anchors.verticalCenter: head.verticalCenter
             spacing: 4
-            PushButton { fontSize: 12; text: "‹"; enabled: rep.runIndex >= 0 && rep.runIndex < rep.editor.runs.length - 1; property string command: "olderRun"; onClicked: rep.app.showRun(rep.editor.runs[rep.runIndex + 1]) }
+            PushButton {
+                id: olderButton
+                fontSize: 12; text: "‹"; enabled: rep.runIndex >= 0 && rep.runIndex < rep.editor.runs.length - 1; property string command: "olderRun"; onClicked: rep.app.showRun(rep.editor.runs[rep.runIndex + 1])
+                Accessible.name: qsTr("Older Run")
+                HoverHandler { id: olderHover }
+                HoverTip { target: olderButton; hovered: olderHover.hovered; commands: rep.app.commandList; command: olderButton.command; text: qsTr("Older Run") }
+            }
             Text { anchors.verticalCenter: parent.verticalCenter; text: rep.run.when || ""; color: rep.c.text; font.pixelSize: Theme.fs(12); font.family: rep.t.font }
-            PushButton { fontSize: 12; text: "›"; enabled: rep.runIndex > 0; property string command: "newerRun"; onClicked: rep.app.showRun(rep.editor.runs[rep.runIndex - 1]) }
+            PushButton {
+                id: newerButton
+                fontSize: 12; text: "›"; enabled: rep.runIndex > 0; property string command: "newerRun"; onClicked: rep.app.showRun(rep.editor.runs[rep.runIndex - 1])
+                Accessible.name: qsTr("Newer Run")
+                HoverHandler { id: newerHover }
+                HoverTip { target: newerButton; hovered: newerHover.hovered; commands: rep.app.commandList; command: newerButton.command; text: qsTr("Newer Run") }
+            }
             PushButton { fontSize: 12; text: qsTr("All runs"); property string command: "allRuns"; onClicked: rep.app.showRun(null) }
         }
         LookInside {

@@ -43,7 +43,8 @@ Rectangle {
         anchors.right: parent.right; anchors.rightMargin: 6; y: 5
         width: 20; height: 20
         PathIcon { anchors.centerIn: parent; path: Icons.cross; size: 11; color: Tokens.noteInk; lineWidth: 2.4 }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Workflows.editor.removeNote(note.modelData.id); Accessible.name: qsTr("Take the note away"); Accessible.role: Accessible.Button }
+        MouseArea { id: removeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Workflows.editor.removeNote(note.modelData.id); Accessible.name: qsTr("Take the note away"); Accessible.role: Accessible.Button }
+        HoverTip { target: removeMouse; hovered: removeMouse.containsMouse; text: qsTr("Take the note away") }
     }
     TextEdit {
         id: text
