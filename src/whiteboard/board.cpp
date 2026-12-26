@@ -1,6 +1,7 @@
 #include "board.h"
 #include "parts.h"
 #include "mermaidboard.h"
+#include "oldnames.h"
 
 #include <QBuffer>
 #include <QCryptographicHash>
@@ -53,6 +54,11 @@ Board::Board(QObject *parent) : QObject(parent)
 Board::~Board()
 {
     if (m_autoSave && m_dirty) save();
+}
+
+bool Board::isBoardFormat(const QString &format)
+{
+    return format == pngKey() || format == QLatin1String(OldNames::kBoardFormat);
 }
 
 QString Board::boardsFolder()
@@ -1540,7 +1546,7 @@ bool Board::fromJson(const QByteArray &json, QString *error)
         return false;
     }
     const QJsonObject root = doc.object();
-    if (root.value("format").toString() != QLatin1String("zirah-board")) {
+    if (!isBoardFormat(root.value("format").toString())) {
         if (error) *error = tr("This isn't a Zirah board.");
         return false;
     }
@@ -1604,7 +1610,7 @@ QList<int> Board::paste(const QByteArray &json, QPointF offset, QPointF *centreO
 {
     const QJsonDocument doc = QJsonDocument::fromJson(json);
     const QJsonObject root = doc.object();
-    if (root.value("format").toString() != QLatin1String("zirah-board")) return {};
+    if (!isBoardFormat(root.value("format").toString())) return {};
     QHash<QString, QString> pictureIds;
     const QJsonObject pics = root.value("pictures").toObject();
     for (auto it = pics.begin(); it != pics.end(); ++it) {
@@ -1676,7 +1682,8 @@ QByteArray Board::boardInPng(const QString &path)
     const QByteArray data = f.readAll();
     static const QByteArray signature("\x89PNG\r\n\x1a\n", 8);
     if (!data.startsWith(signature)) return {};
-    const QByteArray keyword = pngKey().toLatin1() + '\0';
+    // Saved by Whiteboard before Ferrix became Zirah, the board is under the old name
+    const QList<QByteArray> keywords{pngKey().toLatin1() + '\0', QByteArray(OldNames::kBoardFormat) + '\0'};
     qsizetype at = 8;
     while (at + 12 <= data.size()) {
         const quint32 length = qFromBigEndian<quint32>(data.constData() + at);
@@ -1684,8 +1691,9 @@ QByteArray Board::boardInPng(const QString &path)
         if (qsizetype(length) > data.size() - at - 12) break;
         if (type == "tEXt") {
             const QByteArray body = data.mid(at + 8, length);
-            if (body.startsWith(keyword)) {
-                const QByteArray packed = QByteArray::fromBase64(body.mid(keyword.size()));
+            const auto keyword = std::find_if(keywords.begin(), keywords.end(), [&](const QByteArray &k) { return body.startsWith(k); });
+            if (keyword != keywords.end()) {
+                const QByteArray packed = QByteArray::fromBase64(body.mid(keyword->size()));
                 // qUncompress makes room for the size its first four bytes state, and those come
                 // from the file: a board can't be bigger than a board file may be
                 if (packed.size() <= 4 || qFromBigEndian<quint32>(packed.constData()) > kMaxBoardFile) return {};

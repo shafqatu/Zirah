@@ -69,6 +69,8 @@ class Board : public QObject
     static QString boardsFolder();          // ~/Documents/Boards
     static QString extension() { return QStringLiteral("fxboard"); }
     static QString pngKey() { return QStringLiteral("zirah-board"); }
+    // What a board file's "format" says: zirah-board, or ferrix-board from before Ferrix became Zirah
+    static bool isBoardFormat(const QString &format);
 
     QString name() const { return m_name; }
     QString path() const { return m_path; }

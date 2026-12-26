@@ -19,7 +19,9 @@
 #include <QImage>
 #include <QtQml>
 #include <cmath>
+#if __has_include(<malloc.h>)   // glibc's; not on the Mac (the Mac Whiteboard builds this file too)
 #include <malloc.h>
+#endif
 // (only in programs that have the bus: the keyring's prompt, for one, keeps away from it)
 #if __has_include(<QDBusConnection>)
 #include <QDBusConnection>
@@ -57,7 +59,9 @@ void prepareRendering()
     // pools, and Files, Control Panel and Notes were 3 to 18 MB bigger in
     // their first minute (measured 25 Dec 2026; docs/design.md, "Less power and
     // less memory"). Before the application object: no other thread yet.
+#ifdef M_ARENA_MAX
     mallopt(M_ARENA_MAX, 2);
+#endif
 }
 // Every app's text carets rest 10 s after the last key or click (caretrest.h)
 Q_COREAPP_STARTUP_FUNCTION(restCaretsSoon)

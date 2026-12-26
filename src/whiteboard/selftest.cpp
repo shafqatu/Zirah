@@ -12,6 +12,7 @@
 #include "identity.h"
 #include "testcerts.h"
 #include "policy.h"
+#include "oldnames.h"
 #include "mermaidboard.h"
 #include "parts.h"
 #include "chiptemplates.h"
@@ -33,6 +34,7 @@
 #include <QUrlQuery>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QtEndian>
 #include <QGuiApplication>
 #include <QImage>
 #include <QJsonArray>
@@ -332,6 +334,81 @@ void testSpots(const QString &dir)
           "pressed inside a shape, the end leaves it towards the other end");
     check(outlineDepth(*box3, box3->box.center()) > 25 && outlineDepth(*box3, box3->box.topLeft() - QPointF(5, 0)) < 0,
           "…inside and outside told apart");
+}
+
+// Saved before Ferrix became Zirah (oldnames.h): boards, boards in PNGs,
+// settings and the organization's settings still count
+void testOldNames(const QString &dir)
+{
+    const QByteArray json = R"({"format":"ferrix-board","version":1,"app":"Ferrix Whiteboard","name":"From Ferrix","elements":[
+        {"id":1,"type":"rect","x":0,"y":0,"w":160,"h":80,"seed":5},{"id":2,"type":"text","x":0,"y":120,"w":200,"h":40,"text":"Still here"}]})";
+    Board b;
+    QString error;
+    check(b.fromJson(json, &error) && error.isEmpty() && b.count() == 2 && b.name() == QLatin1String("From Ferrix"),
+          "a board saved before Ferrix became Zirah (format ferrix-board) opens, all of it");
+    check(!b.fromJson(R"({"format":"someone-elses","elements":[]})", &error), "…one that isn't a board still doesn't");
+    check(b.paste(json, QPointF(10, 10)).size() == 2, "…and its copied shapes paste");
+    check(b.toJson().contains("\"format\":\"zirah-board\""), "…saved again, it says zirah-board");
+
+    // A PNG that carries a board, from before: its tEXt chunk says ferrix-board
+    QByteArray png("\x89PNG\r\n\x1a\n", 8);
+    auto chunk = [&png](const QByteArray &type, const QByteArray &body) {
+        QByteArray length(4, 0);
+        qToBigEndian<quint32>(quint32(body.size()), length.data());
+        png += length + type + body + QByteArray(4, 0);   // (the reader doesn't check the CRC)
+    };
+    chunk("tEXt", QByteArray("ferrix-board") + '\0' + qCompress(json, 9).toBase64());
+    chunk("IEND", {});
+    const QString pngPath = dir + "/old-board.png";
+    QFile f(pngPath);
+    check(f.open(QIODevice::WriteOnly) && f.write(png) == png.size(), "a PNG carrying a board the old way is written");
+    f.close();
+    check(Board::boardInPng(pngPath) == json, "…and the board in it is found");
+    QFile::remove(pngPath);
+
+    // Settings in ferrix/: copied once to zirah/, private stays private, and
+    // Zirah's own copy is never replaced. Only in a test's own home
+    QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    const QString temp = QFileInfo(QDir::tempPath()).canonicalFilePath();
+    QDir().mkpath(base);
+    if (QFileInfo(base).canonicalFilePath().startsWith(temp)) {
+        const QString name = QStringLiteral("whiteboard-selftest-carry.pem");
+        QDir().mkpath(base + "/ferrix");
+        QFile old(base + "/ferrix/" + name);
+        old.open(QIODevice::WriteOnly);
+        old.write("old secret");
+        old.close();
+        old.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+        QFile::remove(base + "/zirah/" + name);
+        const QString path = OldNames::configFile(name);
+        QFile copied(path);
+        check(path == base + "/zirah/" + name && copied.open(QIODevice::ReadOnly) && copied.readAll() == "old secret",
+              "a settings file from before (ferrix/) is copied to zirah/ the first time it's asked for");
+        check(QFile::permissions(path) == (QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser)
+                  || QFile::permissions(path) == (QFile::ReadOwner | QFile::WriteOwner),
+              "…a private one (this computer's key) stays readable by this account alone");
+        check(QFile::exists(old.fileName()), "…and the old one stays, for an older Whiteboard");
+        QFile mine(path);
+        mine.open(QIODevice::WriteOnly);
+        mine.write("new");
+        mine.close();
+        OldNames::configFile(name);
+        mine.open(QIODevice::ReadOnly);
+        check(mine.readAll() == "new", "…once there, Zirah's own copy is never replaced by the old");
+        QFile::remove(path);
+        QFile::remove(old.fileName());
+    } else {
+        check(false, "the self-test's settings folder is in a home of its own (" + base + ")");
+    }
+
+    // The organization's settings: the old name's stay in force, the new name's win
+    const auto [both, from] = Policy::withOld({{"AllowAI", "false"}}, "new", {{"AllowAI", "true"}, {"RequireVerifiedGuests", "true"}}, "old");
+    check(both.value("AllowAI") == QLatin1String("false") && both.value("RequireVerifiedGuests") == QLatin1String("true") && from == "new and old",
+          "an organization's settings under Ferrix's name stay in force; where Zirah's name gives one too, it wins");
+    const auto [onlyOld, oldFrom] = Policy::withOld({}, "new", {{"MaxGuests", "4"}}, "old");
+    check(onlyOld.value("MaxGuests") == QLatin1String("4") && oldFrom == "old", "…with only the old ones, they're all in force, said to come from there");
+    const auto [onlyNew, newFrom] = Policy::withOld({{"MaxGuests", "4"}}, "new", {}, "old");
+    check(onlyNew.size() == 1 && newFrom == "new", "…with only the new ones, nothing changes");
 }
 
 // Boards saved before spots were kept: they open, and keep what they had
@@ -2507,6 +2584,7 @@ int runSelfTest(const QString &folder)
     testFile(folder);
     testSpots(folder);
     testOldBoards(folder);
+    testOldNames(folder);
     testJumps(folder);
     testTemplates(folder);
     testSharing();

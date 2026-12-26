@@ -1,4 +1,5 @@
 #include "share.h"
+#include "oldnames.h"
 
 #include <QClipboard>
 #include <QDate>
@@ -729,9 +730,7 @@ QString guestsFile()
 {
     const QString given = qEnvironmentVariable("WB_GUESTS_FILE");
     if (!given.isEmpty()) return given;
-    QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    if (base.isEmpty()) base = QDir::homePath() + QStringLiteral("/.config");
-    return base + QStringLiteral("/zirah/whiteboard-guests.json");
+    return OldNames::configFile(QStringLiteral("whiteboard-guests.json"));
 }
 }
 

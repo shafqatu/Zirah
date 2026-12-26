@@ -1,6 +1,7 @@
 // The canvas's editing commands: style, order, group, lock, align, the
 // clipboard, words, mind maps, pictures, library shapes and frames.
 #include "canvas.h"
+#include "oldnames.h"
 #include "clippicture.h"
 
 #include "mermaidboard.h"
@@ -364,10 +365,12 @@ void Canvas::paste()
                            [p](const Element &e) { return isBoxType(e.type) && QLineF(e.box.center(), p).length() < 2; });
     };
     for (int i = 0; i < 40 && taken(at); ++i) at += QPointF(24, 24) / std::min(1.0, m_zoom);
-    if (mime->hasFormat(kMime)) {
+    // (Copied in a Whiteboard from before Ferrix became Zirah: the old name)
+    const char *format = mime->hasFormat(kMime) ? kMime : mime->hasFormat(OldNames::kMime) ? OldNames::kMime : nullptr;
+    if (format) {
         m_board->begin();
         QPointF c;
-        const QList<int> ids = m_board->paste(mime->data(kMime), QPointF(), &c);
+        const QList<int> ids = m_board->paste(mime->data(format), QPointF(), &c);
         // Centred where the pointer is
         const QPointF d = at - c;
         for (int id : ids) {

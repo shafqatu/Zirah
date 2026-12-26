@@ -1,4 +1,5 @@
 #pragma once
+#include <utility>
 // What an organization sets for Whiteboard, which people can't change: its IT
 // department's rules for sharing boards (share.h).
 //
@@ -102,6 +103,9 @@ class Policy : public QObject
     void setForTest(const QVariantMap &values);
     // Zirah's file: Key=Value lines
     static QVariantMap readConf(const QByteArray &text);
+    // The settings under Zirah's name, with each one under Ferrix's old name
+    // that they don't give (oldnames.h); and where they came from
+    static std::pair<QVariantMap, QString> withOld(QVariantMap now, const QString &nowFrom, const QVariantMap &old, const QString &oldFrom);
 
   signals:
     void changed();
