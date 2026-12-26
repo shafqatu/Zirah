@@ -33,13 +33,19 @@ SidePanel {
             font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
         }
     }
+    // "Plays on" and the speakers' box: side by side, or the words above the
+    // box when they'd leave it too narrow to read
     Item {
-        width: parent.width; height: 30
+        id: deviceRow
+        readonly property real boxX: Math.max(70, playsOn.implicitWidth + 10)
+        readonly property bool stacked: width - boxX < 150
+        width: parent.width; height: stacked ? playsOn.implicitHeight + 4 + 30 : 30
         visible: panel.player.audioDevices.length > 2
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Plays on", "over the speakers and headphones the sound can come out of"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
+        Text { id: playsOn; y: deviceRow.stacked ? 0 : (30 - height) / 2; text: qsTr("Plays on", "over the speakers and headphones the sound can come out of"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
         Rectangle {
             id: deviceBox
-            x: 70; width: parent.width - 70; height: 30
+            x: deviceRow.stacked ? 0 : deviceRow.boxX; y: deviceRow.stacked ? playsOn.implicitHeight + 4 : 0
+            width: parent.width - x; height: 30
             radius: Tokens.smallR
             color: Theme.c.fieldBg
             border.width: 1; border.color: Theme.c.fieldBorder

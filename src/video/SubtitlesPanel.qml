@@ -78,12 +78,16 @@ SidePanel {
                     Rectangle {
                         visible: lookItem.modelData.id === "box"
                         anchors.centerIn: parent
-                        width: sample.implicitWidth + 10; height: sample.implicitHeight + 2
+                        width: sample.contentWidth + 10; height: sample.contentHeight + 2
                         color: Qt.rgba(0.06, 0.06, 0.08, 0.85)
                     }
+                    // the sample word inside its box, a little smaller when it's long (Pozdravljeni)
                     Text {
                         id: sample
                         anchors.centerIn: parent
+                        width: parent.width - (lookItem.modelData.id === "box" ? 14 : 8)
+                        horizontalAlignment: Text.AlignHCenter
+                        fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.floor(Theme.fs(13) * 0.6)
                         text: qsTr("Hello")
                         color: lookItem.modelData.id === "yellow" ? "#FFE14D" : "#FFFFFF"
                         style: lookItem.modelData.id === "box" ? Text.Normal : Text.Outline
@@ -95,12 +99,21 @@ SidePanel {
                     Accessible.onPressAction: panel.player.setSubLook(lookItem.modelData.id)
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: panel.player.setSubLook(lookItem.modelData.id) }
                 }
+                // Its name under it, on two lines if it has two words (Kasten
+                // dahinter), a little smaller if one word is wider than the sample
+                TextMetrics {
+                    id: longestWord
+                    text: lookItem.modelData.name.split(/\s+/).reduce((a, b) => b.length > a.length ? b : a, "")
+                    font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold
+                }
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
                     text: lookItem.modelData.name
                     color: lookItem.on ? Tokens.sideAccent : Tokens.sideMuted
-                    font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: lookItem.on ? Font.DemiBold : Font.Normal
+                    font.family: Theme.t.font; font.weight: lookItem.on ? Font.DemiBold : Font.Normal
+                    font.pixelSize: Math.max(Math.floor(Theme.fs(10.5) * 0.8), Math.min(Theme.fs(10.5), Theme.fs(10.5) * (width - 2) / Math.max(1, longestWord.advanceWidth)))
                 }
             }
         }
@@ -111,15 +124,11 @@ SidePanel {
         value: panel.player.subScale * 100; from: 50; to: 200; step: 5
         onMoved: (v) => panel.player.setSubScale(v / 100)
     }
-    Item {
-        width: parent.width; height: 28
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Place"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
-        ChoiceRow {
-            x: 64; width: parent.width - 64
-            options: [{ label: qsTr("Bottom"), value: "bottom" }, { label: qsTr("Higher", "position"), value: "higher" }, { label: qsTr("Top"), value: "top" }]
-            current: panel.player.subPlace
-            onPicked: (v) => panel.player.setSubPlace(v)
-        }
+    ChoiceLine {
+        label: qsTr("Place")
+        options: [{ label: qsTr("Bottom"), value: "bottom" }, { label: qsTr("Higher", "position"), value: "higher" }, { label: qsTr("Top"), value: "top" }]
+        current: panel.player.subPlace
+        onPicked: (v) => panel.player.setSubPlace(v)
     }
 
     PanelTitle { text: qsTr("Timing"); hint: panel.player.subDelay === 0 ? qsTr("on time") : (panel.player.subDelay > 0 ? qsTr("later by %1 s") : qsTr("earlier by %1 s")).arg(Math.abs(panel.player.subDelay).toFixed(1)) }
@@ -145,19 +154,28 @@ SidePanel {
                 }
                 IconButton { text: "+0.1"; tip: qsTr("Later"); size: 30; ink: Tokens.sideText; hoverBg: Theme.t.sideHover; onClicked: panel.player.setSubDelay(panel.player.subDelay + 0.1) }
             }
+            // "The words came" early · late: side by side, or the words above
+            // when the two choices need most of the row (Finnish, Indonesian…)
             Item {
-                width: parent.width; height: 26
+                id: cameRow
+                readonly property real choicesWidth: Math.max(116, cameChoices.allNeed + 5)
+                readonly property bool stacked: choicesWidth > width - 90
+                width: parent.width
+                height: stacked ? cameWords.implicitHeight + 4 + cameChoices.itemHeight : Math.max(26, cameWords.implicitHeight)
                 Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 120
+                    id: cameWords
+                    y: cameRow.stacked ? 0 : (parent.height - height) / 2
+                    width: cameRow.stacked ? parent.width : parent.width - cameRow.choicesWidth - 8
                     wrapMode: Text.WordWrap
                     text: qsTr("The words came")
                     color: Tokens.sideMuted
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                 }
                 ChoiceRow {
-                    anchors.right: parent.right
-                    width: 116; itemHeight: 24
+                    id: cameChoices
+                    x: parent.width - width
+                    y: cameRow.stacked ? cameWords.implicitHeight + 4 : (parent.height - height) / 2
+                    width: cameRow.stacked ? parent.width : cameRow.choicesWidth; itemHeight: 24
                     options: [{ label: qsTr("early"), value: 0.25 }, { label: qsTr("late"), value: -0.25 }]
                     current: null
                     onPicked: (v) => panel.player.setSubDelay(panel.player.subDelay + v)

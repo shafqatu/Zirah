@@ -23,15 +23,23 @@ SidePanel {
         border.width: 1; border.color: Tokens.sideCardBorder
         Column { id: col; x: 11; y: 11; width: parent.width - 22; spacing: 8 }
     }
+    // A card's icon and title (and a hint after it); a long title goes on to a
+    // second line instead of running under what's beside it
     component CardHead: Row {
+        id: head
         property string icon: ""
         property string text: ""
         property string hint: ""
         spacing: 7
         width: parent ? parent.width : 100
-        PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 2.2; path: parent.icon; color: Tokens.sideAccent }
-        Text { anchors.verticalCenter: parent.verticalCenter; text: parent.text; color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Bold }
-        Text { anchors.verticalCenter: parent.verticalCenter; text: parent.hint; color: Tokens.sideMuted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
+        PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 2.2; path: head.icon; color: Tokens.sideAccent }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, head.width - 15 - head.spacing - (head.hint !== "" ? hintText.implicitWidth + head.spacing : 0))
+            wrapMode: Text.WordWrap
+            text: head.text; color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Bold
+        }
+        Text { id: hintText; anchors.verticalCenter: parent.verticalCenter; text: head.hint; color: Tokens.sideMuted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
     }
 
     // A–B
@@ -74,18 +82,23 @@ SidePanel {
                 color: Tokens.sideMuted
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
             }
+            // Forever · 3 times · Once, and Clear beside them, or under them
+            // when the three need the whole row (Finnish, Lithuanian…)
             Item {
+                id: timesRow
                 visible: panel.looping
-                width: parent.width; height: 26
+                readonly property bool stacked: timesChoices.allNeed + 10 > width - clearText.implicitWidth - 12
+                width: parent.width; height: stacked ? 26 + 6 + clearText.implicitHeight : 26
                 ChoiceRow {
-                    width: parent.width - clearText.width - 12; itemHeight: 26; fontSize: 11
+                    id: timesChoices
+                    width: timesRow.stacked ? parent.width : parent.width - clearText.width - 12; itemHeight: 26; fontSize: 11
                     options: [{ label: qsTr("Forever"), value: 0 }, { label: qsTr("3 times"), value: 3 }, { label: qsTr("Once"), value: 1 }]
                     current: panel.player.loopTimes
                     onPicked: (v) => panel.player.setLoopTimes(v)
                 }
                 Text {
                     id: clearText
-                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    anchors.right: parent.right; y: timesRow.stacked ? 26 + 6 : (26 - height) / 2
                     text: qsTr("Clear (L)")
                     color: Tokens.sideAccent
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
@@ -186,9 +199,10 @@ SidePanel {
     Card {
         opacity: panel.looping && !panel.player.isWeb ? 1 : 0.6
         Item {
-            width: parent.width; height: 20
-            CardHead { icon: Icons.scissors; text: qsTr("Keep A to B as a clip") }
+            width: parent.width; height: Math.max(20, clipHead.implicitHeight)
+            CardHead { id: clipHead; width: parent.width - saveText.implicitWidth - 10; anchors.verticalCenter: parent.verticalCenter; icon: Icons.scissors; text: qsTr("Keep A to B as a clip") }
             Text {
+                id: saveText
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Save…")
                 color: Tokens.sideAccent
