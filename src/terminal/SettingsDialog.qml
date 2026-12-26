@@ -47,7 +47,7 @@ Item {
 
     readonly property var pages: [
         { id: "looks", label: qsTr("Looks"), icon: "M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-0.8 1.8-1.7c0-1.3-1-1.6-1-2.6c0-0.9 0.7-1.5 1.6-1.5H17a3.5 3.5 0 0 0 3.5-3.5c0-4.3-3.8-7.7-8.5-7.7z M8.8 11a1 1 0 1 1-2 0a1 1 0 1 1 2 0 M11.5 7.5a1 1 0 1 1-2 0a1 1 0 1 1 2 0 M16 7.8a1 1 0 1 1-2 0a1 1 0 1 1 2 0" },
-        { id: "type", label: qsTr("Type"), icon: "M5 6V4h14v2 M12 4v16 M9 20h6" },
+        { id: "type", label: qsTr("Type", "lettering: font, size, spacing, cursor"), icon: "M5 6V4h14v2 M12 4v16 M9 20h6" },
         { id: "profiles", label: qsTr("Profiles"), icon: "M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8z M4.5 20c1.2-3.6 4-5 7.5-5s6.3 1.4 7.5 5" },
         { id: "behaviour", label: qsTr("Behaviour"), icon: "M4 7h10 M18 7h2 M4 17h4 M12 17h8 M18 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M12 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0" },
         { id: "keys", label: qsTr("Keys"), icon: "M3 7h18v10H3z M6.5 10h1 M10 10h1 M13.5 10h1 M17 10h1 M7 14h10" }
@@ -903,7 +903,7 @@ Item {
     Component {
         id: typePage
         Scroller {
-            PageTitle { text: qsTr("Type") }
+            PageTitle { text: qsTr("Type", "lettering: font, size, spacing, cursor") }
             TypePane {
                 width: parent.width
                 themeFont: dialog.themeFont !== "" ? dialog.themeFont : dialog.t.monoFont

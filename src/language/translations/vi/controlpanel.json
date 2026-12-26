@@ -2061,7 +2061,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "Vân tay của nó rời khỏi máy tính này. Hỏi mật khẩu của bạn, không bao giờ hỏi ngón tay.",
  "Its programs": "Các chương trình của nó",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Quy tắc của nó chưa được nạp, nên kết nối từ bên ngoài không bị chặn.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Dịch vụ của nó hoàn toàn không có mạng (systemd: IPAddressDeny, chỉ AF_UNIX), và chỉ đọc tệp qua các trình đọc được niêm phong.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Dịch vụ của nó hoàn toàn không có mạng (systemd: chỉ AF_UNIX), và chỉ đọc tệp qua các trình đọc được niêm phong.",
  "Its service isn’t answering.": "Dịch vụ của nó không phản hồi.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Dịch vụ của nó chạy dưới quyền của bạn, với mức ưu tiên thấp nhất cho bộ xử lý và đĩa.",
  "Its signature doesn’t match": "Chữ ký của nó không khớp",

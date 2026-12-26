@@ -98,6 +98,12 @@ Store::Store(QObject *parent) : QObject(parent)
     QSettings settings;
     m_showReviews = settings.value(QStringLiteral("showReviews"), true).toBool();
     m_net = new QNetworkAccessManager(this);
+    // Quitting: the helpers still at work stop (runHelper), at once rather
+    // than when the QProcess goes, which waits for them for 30 s first
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
+        for (QProcess *p : findChildren<QProcess *>(Qt::FindDirectChildrenOnly))
+            if (p->property("zirahStoreHelper").toBool() && p->state() != QProcess::NotRunning) p->closeWriteChannel();
+    });
 
     m_reload.setSingleShot(true);
     m_reload.setInterval(600);
@@ -980,14 +986,19 @@ void Store::runHelper(const QString &id, const QString &kind, bool admin, const 
     emit jobsChanged();
     if (m_sample) { fakeJob(id, kind); return; }
     auto *p = new QProcess(this);
+    // --watch-stdin: the helper stops (Flatpak's steps undone or finished,
+    // helper.cpp) when this end of its standard input closes: when the store
+    // quits, or its unit is stopped, or it crashes. Through pkexec it is
+    // root, and no signal of ours (nor of the unit's stop) reaches it
     if (lent()) {
         // A borrower's own installation: as themselves, no root, no polkit
         p->setProgram(QString::fromLatin1(kHelper));
-        p->setArguments(QStringList{QStringLiteral("--user")} + args);
+        p->setArguments(QStringList{QStringLiteral("--user"), QStringLiteral("--watch-stdin")} + args);
     } else {
         p->setProgram(QStringLiteral("/usr/bin/pkexec"));
-        p->setArguments(QStringList{QString::fromLatin1(admin ? kAdmin : kHelper)} + args);
+        p->setArguments(QStringList{QString::fromLatin1(admin ? kAdmin : kHelper), QStringLiteral("--watch-stdin")} + args);
     }
+    p->setProperty("zirahStoreHelper", true);
     p->setProcessChannelMode(QProcess::SeparateChannels);
     auto lastError = std::make_shared<QString>();
     connect(p, &QProcess::readyReadStandardOutput, this, [this, p, id, lastError] {

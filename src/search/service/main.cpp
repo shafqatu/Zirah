@@ -4,7 +4,7 @@
 // (zirah-search-read) and keeps them in an SQLite FTS5 index in their own
 // home on the encrypted disk; the launcher asks it while they type (Super,
 // Super+Space, Super+S) and Control Panel › Search sets it up. It has no
-// network at all (zirah-search.service: IPAddressDeny=any, AF_UNIX only),
+// network at all (zirah-search.service: local sockets only, AF_UNIX),
 // runs at the lowest processor and disk priority, and never reads Mail's
 // messages, Zirah Passwords' or the keyring's files, hidden folders or
 // anything the person left out.

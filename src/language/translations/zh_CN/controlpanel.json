@@ -2063,7 +2063,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "它的指纹会离开这台电脑。会询问你的密码，绝不是手指。",
  "Its programs": "它的程序",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "它的规则未加载，所以来自外部的连接不会被阻止。",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "它的服务完全没有网络（systemd：IPAddressDeny，仅 AF_UNIX），并且只通过密封读取器读取文件。",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "它的服务完全没有网络（systemd：仅 AF_UNIX），并且只通过密封读取器读取文件。",
  "Its service isn’t answering.": "它的服务没有响应。",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "它的服务以你的身份运行，处理器和磁盘优先级最低。",
  "Its signature doesn’t match": "它的签名不匹配",

@@ -1,4 +1,5 @@
 #include "identity.h"
+#include "oldnames.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -29,9 +30,7 @@ const QByteArray kP256Spki = QByteArray::fromHex("3059301306072a8648ce3d02010608
 {
     const QString given = qEnvironmentVariable("WB_DEVICE_KEY_FILE");
     if (!given.isEmpty()) return given;
-    QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    if (base.isEmpty()) base = QDir::homePath() + QStringLiteral("/.config");
-    return base + QStringLiteral("/zirah/whiteboard-device.pem");
+    return OldNames::configFile(QStringLiteral("whiteboard-device.pem"));
 }
 
 QList<QString> identityFiles()
@@ -41,9 +40,7 @@ QList<QString> identityFiles()
 #ifdef Q_OS_MACOS
     return {};
 #else
-    QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    if (base.isEmpty()) base = QDir::homePath() + QStringLiteral("/.config");
-    return {base + QStringLiteral("/zirah/whiteboard-identity.p12"), base + QStringLiteral("/zirah/whiteboard-identity.pem")};
+    return {OldNames::configFile(QStringLiteral("whiteboard-identity.p12")), OldNames::configFile(QStringLiteral("whiteboard-identity.pem"))};
 #endif
 }
 
@@ -173,11 +170,13 @@ SecKeyRef deviceKey(QString *error)
         return k;
     }
     Cf<CFDataRef> tag(CFDataCreate(nullptr, reinterpret_cast<const UInt8 *>(kTag), sizeof kTag - 1));
+    // Made before Ferrix became Zirah, the key has the old tag: still this computer's
+    Cf<CFDataRef> oldTag(CFDataCreate(nullptr, reinterpret_cast<const UInt8 *>(OldNames::kDeviceKeyTag), sizeof OldNames::kDeviceKeyTag - 1));
     Cf<SecKeychainRef> keychain(testKeychain());
-    {
+    for (CFDataRef t : {tag.ref, oldTag.ref}) {
         Cf<CFMutableDictionaryRef> q(dict());
         CFDictionarySetValue(q, kSecClass, kSecClassKey);
-        CFDictionarySetValue(q, kSecAttrApplicationTag, tag);
+        CFDictionarySetValue(q, kSecAttrApplicationTag, t);
         CFDictionarySetValue(q, kSecAttrKeyClass, kSecAttrKeyClassPrivate);
         CFDictionarySetValue(q, kSecReturnRef, kCFBooleanTrue);
         if (keychain) {

@@ -625,7 +625,7 @@ void Warnings::offerReport(Card &c, qint64 pid, const QString &appId, const QStr
     c.data["reportDesktop"] = desktop;
     // By themselves: only Zirah's own; the agent keeps to five a day, the same crash once
     if (choice.mode == QLatin1String("itself") && own) {
-        if (problems::ask(pid, appId, name, QStringLiteral("itself"), desktop)) {
+        if (problems::ask(pid, appId, name, desktop)) {
             startReportAgent();
             c.view["report"] = QVariantMap{{"mode", "sent"}, {"line", tr("A crash report about %1 was sent. See it or delete it in Control Panel › Privacy.").arg(name)}};
         }
@@ -647,21 +647,16 @@ void Warnings::reportPressed(Card &c, const QString &key)
     } else if (key == QLatin1String("report-privacy")) {
         QProcess::startDetached(QStringLiteral("zirah-problems"), {QStringLiteral("--privacy")});
     } else if (key == QLatin1String("report-look")) {
+        // Look and send…: the report window shows the report, cleaned, as it will arrive, and
+        // it goes only with that window's Send. Nothing is sent from the card itself.
+        // The box: from now on Zirah's own go by themselves (the words of version 1, as in Welcome)
+        if (report.value("itself").toBool() && report.value("own").toBool()) problems::setChoice(QStringLiteral("itself"));
         QStringList args{QStringLiteral("--crash"), QString::number(pid), QStringLiteral("--app"), appId, QStringLiteral("--name"), name};
         if (desktop) args = QStringList{QStringLiteral("--crash"), QStringLiteral("desktop"), QStringLiteral("--app"), appId, QStringLiteral("--name"), name};
         QProcess::startDetached(QStringLiteral("zirah-problems"), args);
         c.view.remove(QStringLiteral("report"));
     } else if (key == QLatin1String("report-no")) {
         c.view.remove(QStringLiteral("report"));
-    } else if (key == QLatin1String("report-send")) {
-        // The box: from now on Zirah's own go by themselves (the words of version 1, as in Welcome)
-        if (report.value("itself").toBool()) problems::setChoice(QStringLiteral("itself"));
-        if (problems::ask(pid, appId, name, QStringLiteral("person"), desktop)) {
-            startReportAgent();
-            c.view["report"] = QVariantMap{{"mode", "sent"}, {"line", tr("A crash report about %1 was sent. See it or delete it in Control Panel › Privacy.").arg(name)}};
-        } else {
-            c.view.remove(QStringLiteral("report"));
-        }
     }
 }
 

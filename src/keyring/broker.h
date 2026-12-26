@@ -97,6 +97,7 @@ class Broker : public QObject
     /** A desktop is there to show prompts on. */
     bool canPrompt() { return m_prompter.available(); }
 
+    /** The program on that bus name left: its cards close, its waits end refused, its one-time reads go. */
     void cancelFor(const QString &busName);
 
     // ---- for the passkey sheets (passkeys.cpp), which ask the login password in cards of their own

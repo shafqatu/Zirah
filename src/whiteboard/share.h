@@ -166,7 +166,9 @@ class Share : public QObject
     // what they changed would lose its page, so the two don't share.
     // 3: guests prove which computer they're on (and their certificate), the
     // host names them, and the watermark; a guest on 2 couldn't
-    static constexpr int kProtocol = 3;
+    // 4: what a guest signs says Zirah, not Ferrix (identity.cpp, challenge):
+    // a 3 would be refused as unproven, not told to update
+    static constexpr int kProtocol = 4;
     static constexpr int kIdBlock = 1 << 16;   // new ids per person while sharing
 
     QString state() const { return m_state; }

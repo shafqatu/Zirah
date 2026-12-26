@@ -72,8 +72,12 @@ Window {
                 { separator: true, menu: "file" },
                 { id: "reopen", menu: "file", label: report && row.appId ? qsTr("Reopen %1").arg(row.app || "") : qsTr("Reopen the App"),
                   enabled: report && !!row.appId, reason: report ? qsTr("Choose a crash report of an app") : noReport, words: qsTr("start again open") },
-                { id: "sendReport", menu: "file", label: qsTr("Send a Report…"), enabled: Crashes.reports && report && row.kind === "crash",
-                  reason: !Crashes.reports ? qsTr("Problem reports are off on this computer.") : report ? qsTr("Stopped for using all the memory") : noReport },
+                { id: "sendReport", menu: "file", label: qsTr("Send a Report…"), enabled: Crashes.reports && report && (row.kind === "crash" || row.kind === "oom"),
+                  reason: !Crashes.reports ? qsTr("Problem reports are off on this computer.") : noReport },
+                // An error or a warning in the log, with the same program's lines around it (the report window first)
+                { id: "reportLine", menu: "file", label: qsTr("Report This Line…"), enabled: Crashes.reports && log && logs.openPriority >= 0 && logs.openPriority <= 4,
+                  reason: !Crashes.reports ? qsTr("Problem reports are off on this computer.") : !log ? noLog : qsTr("Click an error or a warning first"),
+                  words: qsTr("problem report error warning send") },
                 { id: "copyReport", menu: "edit", label: qsTr("Copy Report"), enabled: report, reason: noReport, words: qsTr("clipboard bug developer") },
                 { id: "removeReport", menu: "edit", label: qsTr("Remove from List"), enabled: report, reason: noReport, words: qsTr("delete dismiss forget") },
                 { separator: true, menu: "edit" },
@@ -114,7 +118,8 @@ Window {
             Clipboard.copy(Crashes.reportText())
             toast(qsTr("Copied. Paste it into a bug report for the app's developers."))
             break
-        case "sendReport": if (Crashes.reports && crashes.row.kind === "crash") Crashes.sendReport(crashes.selected); break
+        case "sendReport": if (Crashes.reports && (crashes.row.kind === "crash" || crashes.row.kind === "oom")) Crashes.sendReport(crashes.selected); break
+        case "reportLine": if (Crashes.reports && logs.openPriority >= 0 && logs.openPriority <= 4) Logs.report(logs.openKey); break
         case "removeReport": Crashes.dismiss(crashes.selected); break
         }
     }
@@ -309,6 +314,7 @@ Window {
                 }
                 host: win
                 commandList: commands
+                menu: lineMenu
             }
         }
 
@@ -331,6 +337,9 @@ Window {
             Accessible.role: Accessible.AlertMessage
             Accessible.name: win.message
         }
+
+        // A log line's right click
+        ContextMenu { id: lineMenu; onChosen: (id) => win.run(id) }
 
         // Outline for the rounded themes (the compositor draws the classic ones)
         Rectangle {

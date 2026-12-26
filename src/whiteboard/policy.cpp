@@ -1,10 +1,12 @@
 #include "policy.h"
+#include "oldnames.h"
 
 #include <QCoreApplication>
 #include <QFile>
 #include <QRegularExpression>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #ifdef Q_OS_MACOS
 #include <CoreFoundation/CoreFoundation.h>
 #endif
@@ -34,11 +36,11 @@ QVariant fromCF(CFTypeRef v)
     return QStringLiteral("(a kind of value Whiteboard doesn't read)");
 }
 
-// What a configuration profile forces for org.zirah.Whiteboard
-QVariantMap readProfile()
+// What a configuration profile forces for `name` (org.zirah.Whiteboard)
+QVariantMap readProfile(const char *name)
 {
     QVariantMap out;
-    const CFStringRef domain = QString::fromLatin1(Policy::kDomain).toCFString();
+    const CFStringRef domain = QString::fromLatin1(name).toCFString();
     CFPreferencesAppSynchronize(domain);
     for (const QString &key : Policy::keys()) {
         const CFStringRef k = key.toCFString();
@@ -115,6 +117,19 @@ QHostAddress plain(const QHostAddress &a)
 }
 }
 
+std::pair<QVariantMap, QString> Policy::withOld(QVariantMap now, const QString &nowFrom, const QVariantMap &old, const QString &oldFrom)
+{
+    const bool anyNew = !now.isEmpty();
+    bool usedOld = false;
+    for (auto it = old.cbegin(); it != old.cend(); ++it)
+        if (!now.contains(it.key())) {
+            now.insert(it.key(), it.value());
+            usedOld = true;
+        }
+    if (!usedOld) return {now, nowFrom};
+    return {now, anyNew ? nowFrom + QStringLiteral(" and ") + oldFrom : oldFrom};
+}
+
 Policy::Policy(QObject *parent) : QObject(parent)
 {
     reload();
@@ -156,14 +171,19 @@ QVariantMap Policy::readConf(const QByteArray &text)
 void Policy::reload()
 {
     if (m_testing) return;
+    // Settings an organization gave before Ferrix became Zirah stay in force: under
+    // the old name, each one the new name doesn't also give
 #ifdef Q_OS_MACOS
-    apply(readProfile(), QStringLiteral("a configuration profile (%1)").arg(QLatin1String(kDomain)));
+    const auto [values, from] = withOld(readProfile(kDomain), QStringLiteral("a configuration profile (%1)").arg(QLatin1String(kDomain)),
+                                        readProfile(OldNames::kPolicyDomain), QStringLiteral("a configuration profile (%1)").arg(QLatin1String(OldNames::kPolicyDomain)));
 #else
-    QFile f(QString::fromLatin1(kFile));
-    QVariantMap values;
-    if (f.open(QIODevice::ReadOnly)) values = readConf(f.read(64 * 1024));
-    apply(values, QString::fromLatin1(kFile));
+    auto read = [](const char *path) {
+        QFile f(QString::fromLatin1(path));
+        return f.open(QIODevice::ReadOnly) ? readConf(f.read(64 * 1024)) : QVariantMap();
+    };
+    const auto [values, from] = withOld(read(kFile), QString::fromLatin1(kFile), read(OldNames::kPolicyFile), QString::fromLatin1(OldNames::kPolicyFile));
 #endif
+    apply(values, from);
 }
 
 void Policy::setForTest(const QVariantMap &values)

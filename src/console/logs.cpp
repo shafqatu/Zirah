@@ -227,6 +227,17 @@ void JournalView::countProblems()
     }));
 }
 
+void JournalView::report(const QString &key) const
+{
+    for (const QVariant &v : m_all) {
+        const QVariantMap r = v.toMap();
+        if (r.value("key").toString() != key) continue;
+        if (r.value("priority").toInt() > 4 || key.isEmpty()) return;      // errors and warnings only
+        QProcess::startDetached(QStringLiteral("zirah-problems"), {QStringLiteral("--log"), key});
+        return;
+    }
+}
+
 QString JournalView::exportShown() const
 {
     QString text;

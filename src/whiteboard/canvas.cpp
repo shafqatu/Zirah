@@ -845,7 +845,10 @@ void Canvas::openAt(QPointF pos)
 
 void Canvas::hoverMoveEvent(QHoverEvent *e)
 {
-    if (e->position() != e->oldPosF()) endLost();   // (Qt also says where the mouse still is when a picture is drawn)
+    // Qt also says where the mouse still is when a picture is drawn: only a move from
+    // where the pointer last was counts (the event's old position won't do: Qt 6.12
+    // gives it in the window's terms, so on the Mac it always looked like a move)
+    if (e->position() != m_pointer) endLost();
     m_pointer = e->position();
     m_pointerInside = true;
     updateHover(e->position());

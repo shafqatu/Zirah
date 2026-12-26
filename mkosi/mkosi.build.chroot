@@ -3,7 +3,7 @@
 # them into the image. Runs inside the image with BuildPackages= available.
 set -eu
 
-BUILD="${BUILDDIR:-/tmp/ferrix-build}/zirah"
+BUILD="${BUILDDIR:-/tmp/zirah-build}/zirah"
 mkdir -p "$BUILD"
 # --- kernel test ---
 # ZIRAH_DEBUG_INFO=0 (set by test profiles such as kernel-backports): the
