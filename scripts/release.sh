@@ -277,10 +277,14 @@ qemu_running() { echo $(( $(pgrep -x qemu-system-aarch64 | wc -l) + $(pgrep -x q
 # queue_edit ACTION NAME [TEXT]: book (Waiting -> Running when it's our turn), free
 queue_edit() {
     "$PY" -I - "$QUEUE" "$1" "$2" "${3:-}" "$(qemu_running)" <<'PY'
-import sys, time, os
+import sys, time, os, fcntl
 path, act, name, text, running = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
 if not os.path.exists(path):
     sys.exit(0 if act == 'free' else 0)
+# Two steps may book in the same second (26 Dec: one's os.replace found the
+# other's .tmp gone): one at a time, each with a file of its own
+lock = open(path + '.lock', 'a'); fcntl.flock(lock, fcntl.LOCK_EX)
+tmp = '%s.tmp.%d' % (path, os.getpid())
 lines = open(path).read().split('\n')
 def section(title):
     i = next(k for k, l in enumerate(lines) if l.startswith(title))
@@ -289,10 +293,11 @@ def section(title):
         j += 1
     return i, j
 ri, rj = section('Running:')
+running = max(running, rj - ri - 1)   # one booked a moment ago may not run yet
 mine = '- %s:' % name
 if act == 'free':
     lines = [l for l in lines if not l.startswith(mine)]
-    open(path + '.tmp', 'w').write('\n'.join(lines)); os.replace(path + '.tmp', path); sys.exit(0)
+    open(tmp, 'w').write('\n'.join(lines)); os.replace(tmp, path); sys.exit(0)
 if any(l.startswith(mine) for l in lines[ri + 1:rj]):
     sys.exit(0)
 wi, wj = section('Waiting')
@@ -302,10 +307,10 @@ if running < 2 and (first is None or first.startswith(mine)):
     lines = [l for k, l in enumerate(lines) if not (wi < k < wj and l.startswith(mine))]
     ri, rj = section('Running:')
     lines.insert(rj, '%s %s, 4 GB, since %s' % (mine, text, time.strftime('%d %b %H:%M')))
-    open(path + '.tmp', 'w').write('\n'.join(lines)); os.replace(path + '.tmp', path); sys.exit(0)
+    open(tmp, 'w').write('\n'.join(lines)); os.replace(tmp, path); sys.exit(0)
 if not any(l.startswith(mine) for l in waiting):
     lines.insert(wj, '%s %s, 4 GB; booked %s' % (mine, text, time.strftime('%H:%M')))
-    open(path + '.tmp', 'w').write('\n'.join(lines)); os.replace(path + '.tmp', path)
+    open(tmp, 'w').write('\n'.join(lines)); os.replace(tmp, path)
 sys.exit(3)
 PY
 }
