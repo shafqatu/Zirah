@@ -345,6 +345,7 @@ Item {
                                         }
                                         // Remove it
                                         Item {
+                                            id: removePlace
                                             anchors.right: parent.right; anchors.rightMargin: 6
                                             anchors.verticalCenter: parent.verticalCenter
                                             width: 26; height: 26
@@ -352,10 +353,13 @@ Item {
                                             Accessible.name: qsTr("Remove %1").arg(place.modelData.name)
                                             PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.4; path: "M6 6l12 12 M18 6L6 18"; color: page.k.muted }
                                             MouseArea {
+                                                id: removePlaceMouse
                                                 anchors.fill: parent
+                                                hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: { page.editing = -1; page.plan.removePlace(place.index) }
                                             }
+                                            HoverTip { target: removePlace; hovered: removePlaceMouse.containsMouse; text: qsTr("Remove %1").arg(place.modelData.name) }
                                         }
                                     }
                                 }
