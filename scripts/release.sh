@@ -114,7 +114,10 @@ ARCHES=$_order
 RUN="$ROOT/out/release-run/$V$([ "$MODE" = test ] && echo -test)"
 mkdir -p "$RUN/done" "$RUN/logs" "$RUN/tests" "$RUN/state"
 [ -n "$NOTES" ] || NOTES="$RUN/notes.md"
-UPDATE_URL=${ZIRAH_UPDATE_URL:-https://updates.zirah.org/{arch}-{channel}}
+# The default in a variable of its own: inside ${…:-…}, bash ends the word at
+# the first '}', so {arch}-{channel} came out as {arch-{channel}} (26 Dec).
+UPDATE_URL_DEFAULT='https://updates.zirah.org/{arch}-{channel}'
+UPDATE_URL=${ZIRAH_UPDATE_URL:-$UPDATE_URL_DEFAULT}
 PROJECT_URL=${ZIRAH_PROJECT_URL:-https://github.com/shafqatu/Zirah}
 REPO=${PROJECT_URL#https://github.com/}
 export ZIRAH_REPO=$REPO
