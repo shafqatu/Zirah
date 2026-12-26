@@ -2725,6 +2725,7 @@
  "None plugged in now": "Trenutno nijedan nije priključen",
  "None remembered right now": "Trenutačno ništa nije zapamćeno",
  "None this week": "Nijedna ovaj tjedan",
+ "None waiting or kept on this computer. A report leaves this list once it’s deleted.": "Na ovom računalu nijedno izvješće ne čeka niti se čuva. Izvješće nestaje s ovog popisa čim se izbriše.",
  "None yet · Office and Firefox will use them too": "Još nijedna · Office i Firefox će ih također koristiti",
  "None yet, at most %1": "Još nijedna, najviše %1",
  "None yet. Create one, or import the .p12 file your organization gave you.": "Još nijedan. Izradite ga ili uvezite .p12 datoteku koju vam je dala vaša organizacija.",

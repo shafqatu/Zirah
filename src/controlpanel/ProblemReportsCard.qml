@@ -98,7 +98,10 @@ Card {
     Text {
         visible: ProblemReports.reports.length === 0
         width: parent.width; wrapMode: Text.Wrap
-        text: qsTr("No problem reports from this computer yet.")
+        // The count above the card says how many were ever sent; once those are
+        // deleted (asked for, or after 90 days) the list is empty but not "yet"
+        text: ProblemReports.sentEver > 0 ? qsTr("None waiting or kept on this computer. A report leaves this list once it’s deleted.")
+                                          : qsTr("No problem reports from this computer yet.")
         color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(12.5)
     }
     Text {

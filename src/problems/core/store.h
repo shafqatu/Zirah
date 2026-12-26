@@ -33,6 +33,11 @@ inline bool available() { return !receiver().isEmpty(); }
 
 /** ~/.local/share/zirah/problems (ZIRAH_PROBLEMS_HOME for tests) */
 QString folder();
+/** Makes folder() and its reports/ and asks/ only the person's (0700), and puts
+ *  an older one's mode right (made 0775 by the window before 0.9.10). Every
+ *  part that writes there calls it: the window, the agent, Control Panel, the
+ *  shell's card. False if one couldn't be made or closed. */
+bool makeFolders();
 /** ~/.config/zirah/problems.json (ZIRAH_PROBLEMS_HOME/problems.json for tests) */
 QString choiceFile();
 

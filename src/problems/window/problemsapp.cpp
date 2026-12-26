@@ -368,6 +368,7 @@ void ProblemsApp::see(const QString &id)
 void ProblemsApp::start(const QStringList &args)
 {
     if (!problems::available()) { go(QStringLiteral("off")); return; }
+    problems::makeFolders();     // only the person's, an older one's mode put right
     qint64 pid = 0;
     QString appId, name, crash, seeId;
     QString page;

@@ -99,10 +99,11 @@ void ProblemsClient::refresh()
 
 void ProblemsClient::watch()
 {
+    // Only the person's (0700), and an older folder put right; none at all while reports are off
+    if (problems::available()) problems::makeFolders();
     const QString reports = problems::folder() + QStringLiteral("/reports");
-    QDir().mkpath(reports);
     for (const QString &path : {reports, problems::folder()})
-        if (!m_watcher.directories().contains(path)) m_watcher.addPath(path);
+        if (QFileInfo(path).isDir() && !m_watcher.directories().contains(path)) m_watcher.addPath(path);
     // The choice file is written anew (a rename), so its folder is watched, and it again
     const QString choice = problems::choiceFile();
     const QString config = QFileInfo(choice).absolutePath();

@@ -69,6 +69,7 @@ int main(int argc, char *argv[])
         problems::takeAsks();
         return 0;
     }
+    problems::makeFolders();     // only the person's (0700), an older one's mode put right
     const QList<QJsonObject> asks = problems::takeAsks();
     if (!asks.isEmpty()) {
         const problems::Scrubber scrubber = problems::Scrubber::here();

@@ -51,6 +51,23 @@ QString folder()
     return home.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/problems") : home;
 }
 
+bool makeFolders()
+{
+    constexpr QFileDevice::Permissions own = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
+    constexpr QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup
+                                              | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+    const QString top = folder();
+    // The folders above it (~/.local/share/zirah) are shared with Zirah's other apps: as they are
+    QDir().mkpath(QFileInfo(top).absolutePath());
+    bool ok = true;
+    for (const QString &dir : {top, reportsDir(), asksDir()}) {
+        // Made 0700 at once, never open for a moment
+        if (!QFileInfo(dir).isDir() && !QDir().mkdir(dir, own) && !QFileInfo(dir).isDir()) { ok = false; continue; }
+        if (QFile::permissions(dir) & others) ok = QFile::setPermissions(dir, own) && ok;
+    }
+    return ok;
+}
+
 QString choiceFile()
 {
     const QString home = testHome();
@@ -116,7 +133,6 @@ bool save(const QJsonObject &report)
 {
     const QString id = report.value(QLatin1String("id")).toString();
     if (!safeId(id)) return false;
-    QDir().mkpath(reportsDir());
     return writeAtomically(reportFile(id), QJsonDocument(report).toJson(QJsonDocument::Compact));
 }
 
@@ -200,7 +216,6 @@ void tidy(const QDateTime &now)
 
 bool ask(qint64 pid, const QString &appId, const QString &appName, const QString &sentBy, bool desktop)
 {
-    QDir().mkpath(asksDir());
     const QJsonObject o{{"pid", pid}, {"appId", appId.left(200)}, {"appName", appName.left(200)}, {"sentBy", sentBy},
                         {"desktop", desktop}, {"when", QDateTime::currentDateTime().toString(Qt::ISODate)}};
     return writeAtomically(asksDir() + '/' + newId() + QStringLiteral(".json"), QJsonDocument(o).toJson(QJsonDocument::Compact));
@@ -219,6 +234,8 @@ QList<QJsonObject> takeAsks()
 
 bool writeAtomically(const QString &path, const QByteArray &data)
 {
+    // Reports, asks and the state: their folders only the person's (0700)
+    if (path.startsWith(folder() + u'/')) makeFolders();
     QDir().mkpath(QFileInfo(path).path());
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly)) return false;
