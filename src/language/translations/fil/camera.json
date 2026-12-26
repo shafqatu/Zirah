@@ -121,7 +121,7 @@
  "Photos 2 MP": "Mga litratong 2 MP",
  "Photos, as JPEG": "Mga litrato, bilang JPEG",
  "Pictures › Camera": "Mga Larawan › Camera",
- "PipeWire isn't running, so no camera can be reached. Signing out and in again starts it.": "Hindi tumatakbo ang PipeWire, kaya walang camera na maaabot. Magsisimula ito kapag nag-sign out at nag-sign in ka ulit.",
+ "PipeWire isn't running, so no camera can be reached. Logging out and in again starts it.": "Hindi tumatakbo ang PipeWire, kaya walang camera na maaabot. Magsisimula ito kapag nag-log out at nag-log in ka ulit.",
  "Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.": "Magsaksak ng USB camera at kusa itong lalabas dito. Sa Strict, sa Zirah lang nakakarating ang mga camera sa mga app.",
  "Plugged in at 10:12 · on the monitor": "Isinaksak noong 10:12 · sa monitor",
  "Point the camera at a code first": "Itutok muna ang camera sa isang code",

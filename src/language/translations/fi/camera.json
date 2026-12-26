@@ -121,7 +121,7 @@
  "Photos 2 MP": "Valokuvat 2 MP",
  "Photos, as JPEG": "Valokuvat JPEG-muodossa",
  "Pictures › Camera": "Kuvat › Kamera",
- "PipeWire isn't running, so no camera can be reached. Signing out and in again starts it.": "PipeWire ei ole käynnissä, joten kameraan ei saada yhteyttä. Uloskirjautuminen ja uudelleen sisäänkirjautuminen käynnistää sen.",
+ "PipeWire isn't running, so no camera can be reached. Logging out and in again starts it.": "PipeWire ei ole käynnissä, joten kameraan ei saada yhteyttä. Uloskirjautuminen ja uudelleen sisäänkirjautuminen käynnistää sen.",
  "Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.": "Kytke USB-kamera, niin se näkyy tässä itsestään. Tiukalla tasolla kamerat tavoittavat sovellukset vain Zirahin kautta.",
  "Plugged in at 10:12 · on the monitor": "Kytketty kello 10.12 · näytössä",
  "Point the camera at a code first": "Osoita ensin kameralla koodia",

@@ -30,9 +30,9 @@
 static const char *const TITLE = QT_TRANSLATE_NOOP("zirah-wait-screen", "The desktop keeps stopping.");
 static const char *const BODY = QT_TRANSLATE_NOOP("zirah-wait-screen", "Your open apps are still here. Save your work in them, then restart the computer.");
 static const char *const AGAIN = QT_TRANSLATE_NOOP("zirah-wait-screen", "Try again");
-static const char *const SIGN_OUT = QT_TRANSLATE_NOOP("zirah-wait-screen", "Sign out");
+static const char *const SIGN_OUT = QT_TRANSLATE_NOOP("zirah-wait-screen", "Log out");
 static const char *const RESTART = QT_TRANSLATE_NOOP("zirah-wait-screen", "Restart");
-static const char *const SURE_OUT = QT_TRANSLATE_NOOP("zirah-wait-screen", "Sign out now?");
+static const char *const SURE_OUT = QT_TRANSLATE_NOOP("zirah-wait-screen", "Log out now?");
 static const char *const SURE_RESTART = QT_TRANSLATE_NOOP("zirah-wait-screen", "Restart now?");
 static const char *const LOST = QT_TRANSLATE_NOOP("zirah-wait-screen", "What you haven’t saved is lost.");
 static const char *const NOT_YET = QT_TRANSLATE_NOOP("zirah-wait-screen", "Not yet");
@@ -278,7 +278,7 @@ void pButton(void *d, wl_pointer *, uint32_t, uint32_t, uint32_t which, uint32_t
     auto &s = *static_cast<Strip *>(d);
     if (which != 0x110) return;      // BTN_LEFT
     if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
-        // The second half of a double click on "Sign out" isn't the answer to "Sign out now?",
+        // The second half of a double click on "Log out" isn't the answer to "Log out now?",
         // whose button is at nearly the same place
         s.down = std::chrono::steady_clock::now() - s.since < std::chrono::milliseconds(600) ? -1 : s.over;
         s.focus = -1;
