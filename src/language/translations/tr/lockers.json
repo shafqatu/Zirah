@@ -956,6 +956,7 @@
  "Search Docker Hub and Quay, or type a full name": "Docker Hub ve Quay’de arayın veya tam bir ad yazın",
  "Search Everything": "Her yerde ara",
  "Search in these": "Bunlarda ara",
+ "Search@@Lockers: a column heading, the app shows in search": "Arama",
  "Secret": "Gizli",
  "See them": "Bunlara bak",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "İçeride bir sürücü olarak görünür (virtio-fs). Ana klasörünüzün geri kalanı erişilemez kalır.",

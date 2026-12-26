@@ -962,6 +962,7 @@
  "Search Docker Hub and Quay, or type a full name": "Pesquise no Docker Hub e no Quay, ou escreva um nome completo",
  "Search Everything": "Pesquisar em tudo",
  "Search in these": "Procurar nestes",
+ "Search@@Lockers: a column heading, the app shows in search": "Pesquisa",
  "Secret": "Segredo",
  "See them": "Ver",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Visto lá dentro como uma unidade (virtio-fs). O resto da sua pasta pessoal fica fora de alcance.",

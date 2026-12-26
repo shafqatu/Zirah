@@ -956,6 +956,7 @@
  "Search Docker Hub and Quay, or type a full name": "搜索 Docker Hub 和 Quay，或输入完整名称",
  "Search Everything": "搜索全部",
  "Search in these": "在这些结果中搜索",
+ "Search@@Lockers: a column heading, the app shows in search": "搜索",
  "Secret": "机密",
  "See them": "查看",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "在内部显示为一个驱动器（virtio-fs）。你主文件夹的其余部分无法访问。",

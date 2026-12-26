@@ -59,6 +59,7 @@
  "Even out loud and quiet": "Izjednači glasno i tiho",
  "FFmpeg isn't on this computer.": "FFmpeg nije na ovom računalu.",
  "Files play with network protocols off, so a playlist hidden inside one can't reach the internet": "Datoteke se reproduciraju s isključenim mrežnim protokolima pa popis za reprodukciju skriven u njima ne može doći do interneta",
+ "Fill@@a video: covers the whole window, its edges cut off": "Ispuni",
  "Finds bars filmed into the picture and cuts them off": "Pronalazi trake snimljene u sliku i odrezuje ih",
  "Folder %1": "Mapa %1",
  "For learning a language, or for two people": "Za učenje jezika ili za dvije osobe",

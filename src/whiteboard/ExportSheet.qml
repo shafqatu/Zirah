@@ -74,7 +74,7 @@ Sheet {
             { key: "exportBackground", label: qsTr("Background"), value: sheet.options.background,
               opts: [[qsTr("Paper"), "paper"], [qsTr("See-through"), "clear"]] },
             { key: "exportPaper", label: qsTr("Paper"), value: sheet.options.paper,
-              opts: [[qsTr("Light"), "light"], [qsTr("Dark"), "dark"]] },
+              opts: [[qsTr("Light", "colour schemes: light, not dark"), "light"], [qsTr("Dark"), "dark"]] },
             { key: "exportSize", label: qsTr("Size"), value: sheet.options.size,
               opts: [["1×", 1], ["2×", 2], ["3×", 3]] }
         ]

@@ -59,6 +59,7 @@
  "Even out loud and quiet": "平衡大声和小声",
  "FFmpeg isn't on this computer.": "这台电脑上没有 FFmpeg。",
  "Files play with network protocols off, so a playlist hidden inside one can't reach the internet": "播放文件时网络协议处于关闭状态，因此藏在文件里的播放列表无法访问互联网",
+ "Fill@@a video: covers the whole window, its edges cut off": "填充",
  "Finds bars filmed into the picture and cuts them off": "查找拍进画面里的黑边并裁掉",
  "Folder %1": "文件夹 %1",
  "For learning a language, or for two people": "适合学习语言，或两个人一起看",

@@ -982,6 +982,7 @@
  "Search Docker Hub and Quay, or type a full name": "Meklēt Docker Hub un Quay vai ierakstīt pilnu nosaukumu",
  "Search Everything": "Meklēt visur",
  "Search in these": "Meklēt šajos",
+ "Search@@Lockers: a column heading, the app shows in search": "Meklēšana",
  "Secret": "Noslēpums",
  "See them": "Skatīt tās",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Iekšpusē redzams kā disks (virtio-fs). Pārējā jūsu sākummape paliek nepieejama.",

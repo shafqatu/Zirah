@@ -157,7 +157,7 @@ Column {
                             Chip2 { on: s.texts !== false; text: modelData.kind === "iphone" ? qsTr("New texts only") : qsTr("Texts") }
                             Chip2 { on: s.notifications !== false; text: qsTr("Notifications") }
                             Chip2 { visible: modelData.kind !== "iphone"; on: s.battery !== false; text: qsTr("Battery") }
-                            Chip2 { visible: modelData.kind !== "iphone"; on: s.ring !== false; text: qsTr("Ring") }
+                            Chip2 { visible: modelData.kind !== "iphone"; on: s.ring !== false; text: qsTr("Ring", "a phone link feature: making the phone ring") }
                             Chip2 { visible: modelData.kind !== "iphone"; on: s.clipboard !== false; text: s.clipboard !== false ? qsTr("Clipboard") : qsTr("Clipboard off") }
                             Chip2 { visible: modelData.kind === "iphone"; on: false; text: qsTr("No ring, no clipboard") }
                             Chip2 { visible: modelData.kind === "iphone"; on: s.names !== false; text: qsTr("Names") }
@@ -318,7 +318,7 @@ Column {
                         }
                         Row {
                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-                            Chip2 { on: modelData.open; text: modelData.open ? qsTr("Open") : qsTr("Shut") }
+                            Chip2 { on: modelData.open; text: modelData.open ? qsTr("Open", "a door in the firewall: open, not shut") : qsTr("Shut") }
                             PushButton { visible: !modelData.open && !!modelData.now; text: qsTr("Use here for an hour"); onClicked: Phones.useHere() }
                             PushButton { visible: !!modelData.hotspot || modelData.kind === "hotspot"; text: qsTr("Forget"); onClicked: Phones.forgetHotspot(modelData.id) }
                         }

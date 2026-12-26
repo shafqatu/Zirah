@@ -65,7 +65,7 @@ Card {
             id: ways
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             itemHeight: 30; fontSize: 13
-            options: [{ label: qsTr("Ask me each time"), value: "ask" }, { label: qsTr("By themselves"), value: "itself" }, { label: qsTr("Don’t ask"), value: "never" }]
+            options: [{ label: qsTr("Ask me each time"), value: "ask" }, { label: qsTr("By themselves", "problem reports: sent without asking"), value: "itself" }, { label: qsTr("Don’t ask"), value: "never" }]
             current: ProblemReports.mode
             onPicked: (v) => card.pick(v)
             Accessible.name: qsTr("Problem reports")

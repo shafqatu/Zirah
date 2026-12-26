@@ -45,7 +45,7 @@ Glass {
     onVisibleChanged: if (!visible && editor.visible) editor.cancel()
     onPageChanged: flick.contentY = 0
     Accessible.role: Accessible.Pane
-    Accessible.name: qsTr("Looks")
+    Accessible.name: qsTr("Looks", "the terminal's colours, background and font")
 
     // ---- the tabs, and Close
     Item {
@@ -63,7 +63,7 @@ Glass {
             border.color: sheet.c.segBorder
             activeFocusOnTab: true
             Accessible.role: Accessible.PageTabList
-            Accessible.name: qsTr("Looks")
+            Accessible.name: qsTr("Looks", "the terminal's colours, background and font")
             Keys.onLeftPressed: sheet.stepPage(-1)
             Keys.onRightPressed: sheet.stepPage(1)
             Row {

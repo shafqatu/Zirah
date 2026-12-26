@@ -975,6 +975,7 @@
  "Search Docker Hub and Quay, or type a full name": "Căutați în Docker Hub și Quay sau tastați un nume complet",
  "Search Everything": "Caută peste tot",
  "Search in these": "Caută în acestea",
+ "Search@@Lockers: a column heading, the app shows in search": "Căutare",
  "Secret": "Secret",
  "See them": "Vezi",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Văzut în interior ca unitate (virtio-fs). Restul dosarului dvs. personal rămâne inaccesibil.",
