@@ -9,7 +9,8 @@
 # The steps (out/release-run/VERSION/steps.log says when each began and ended;
 # each one's output is in logs/STEP.log there):
 #   space         room on the Mac and in the build VM for the whole run
-#   preflight     tools, the key image, the commit, the notes, release.conf
+#   preflight     tools, the key image, the commit, the notes, release.conf,
+#                 the keys a build here needs that git doesn't hold
 #   seed          the last release's update channels in out/publish/ (APFS
 #                 copies of --prev-publish), checked against what GitHub serves
 #   prepare-ARCH  the computer the update test starts from: the last release's
@@ -77,7 +78,7 @@ MAIN="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
 VM=ferrix-build
 PY=python3
 
-usage() { sed -n '2,72p' "$0" >&2; exit 2; }
+usage() { sed -n '2,73p' "$0" >&2; exit 2; }
 V="" MODE=release ARCHES="arm64 x86-64" YES=no PREV="" PREV_PUB="" PRECHECK=unset ADDONS=unset
 NOTES="" SKIP="" PORT=8441 STATUS=no KNOWN=() FROM_IMAGES=() USE_BUILDS=()
 while [ $# -gt 0 ]; do
@@ -198,13 +199,15 @@ do_space() {
     # What a run takes (0.9.8's sizes): a signed build 8 GB (test 6), add-ons
     # and the channel 3 GB a chip (test 2: the VM copies it), images 2 GB a chip,
     # two test machines at once 5 GB each (their disks go after a pass); the
-    # VM: 8 GB a build. Then the floors on top: the Mac 12 GB, the VM 5 GB.
+    # VM: 8 GB a build. A precheck 16 GB on the Mac: its development build
+    # stays in the VM, whose disk file grew by that much (0.9.9, 26 Dec).
+    # Then the floors on top: the Mac 12 GB, the VM 5 GB.
     local need=0 vmneed=5 a n
     for a in $ARCHES; do
         if ! is_done "build-$a" && ! use_build_dir "$a" > /dev/null; then
             need=$((need + $([ "$MODE" = test ] && echo 6 || echo 8))); vmneed=$((vmneed + 8))
         fi
-        case " $PRECHECK " in *" $a "*) is_done "precheck-$a" || { need=$((need + 6)); vmneed=$((vmneed + 8)); } ;; esac
+        case " $PRECHECK " in *" $a "*) is_done "precheck-$a" || { need=$((need + 16)); vmneed=$((vmneed + 8)); } ;; esac
         is_done "publish-add-$a" || need=$((need + $([ "$MODE" = test ] && echo 2 || echo 3)))
     done
     n=$(echo $ARCHES | wc -w)
@@ -239,6 +242,72 @@ from_image() {   # ARCH -> the image the update test starts from
     echo "$MAIN/out/release-$(echo "$PREV" | tr -d .)/out/$1-sealed-hardware-release/zirah_$PREV.raw"
 }
 
+# The keys a build in this checkout needs and git doesn't hold. A development
+# sealed build (the precheck, a --test build) makes development keys of its own
+# when they're missing and writes their public parts over three committed files;
+# in a new worktree the 0.9.9 run's precheck did that, then stopped (26 Dec
+# 08:14: no Secure Boot key). So they're checked before anything starts, and
+# against the committed public parts: a release checkout never makes keys.
+SEALED=mkosi/mkosi.profiles/sealed
+key_source() {   # FILE in a checkout -> a checkout that has it: the last release's, else the main one
+    local d
+    for d in "$MAIN/out/release-$(echo "$PREV" | tr -d .)" "$MAIN"; do
+        [ "$d" != "$ROOT" ] && [ -f "$d/$1" ] && { echo "$d"; return 0; }
+    done
+    return 1
+}
+check_keys() {
+    local bad=0 a f src dev=no helpers="" pre bld
+    for a in $ARCHES; do
+        pre=no bld=no
+        case " $PRECHECK " in *" $a "*) [ "$MODE" = release ] && ! is_done "precheck-$a" && pre=yes ;; esac
+        is_done "build-$a" || use_build_dir "$a" > /dev/null || bld=yes
+        # a development build still to come here: the precheck, or a --test build
+        { [ $pre = yes ] || { [ "$MODE" = test ] && [ $bld = yes ]; }; } && dev=yes
+        # any build here takes the browser helpers' keys (a release build refuses to start without them)
+        { [ $pre = yes ] || [ $bld = yes ]; } && helpers="$helpers $a"
+    done
+    local need=()
+    [ $dev = no ] || for f in mkosi.key pcr-initrd.key updates-signing.key mldsa-signing.key; do need+=("$SEALED/$f"); done
+    for a in $helpers; do for f in passwords downloads; do need+=("out/browser-helper-keys/$a/zirah-$f.pem"); done; done
+    local miss=""
+    for f in "${need[@]+"${need[@]}"}"; do
+        [ -f "$f" ] && continue
+        bad=1; echo "missing: $f (never committed)"
+        miss="$miss$(key_source "$f" || echo -)|$(dirname "$f")|$(basename "$f")"$'\n'
+    done
+    [ $bad = 0 ] || {
+        # one copy a folder, from the checkout that has them
+        printf '%s' "$miss" | awk -F'|' -v root="$ROOT" '
+            { k = $1 "|" $2; if (!(k in f)) { o[++n] = k; f[k] = "" } f[k] = f[k] " " $3 }
+            END { for (i = 1; i <= n; i++) { split(o[i], p, "|")
+                if (p[1] == "-") print "  not in the last release'"'"'s checkout or the main one:" f[o[i]] " (" p[2] "/)"
+                else printf "  copy: (cd \x27%s/%s\x27 \&\& mkdir -p \x27%s/%s\x27 \&\& cp -p%s \x27%s/%s/\x27)\n", p[1], p[2], root, p[2], f[o[i]], root, p[2] } }'
+        echo "(a development build would make new keys and write over committed files: copy them, then run again)"
+        return 1
+    }
+    [ $dev = yes ] || return 0
+    # the development keys are the ones the committed public parts belong to
+    limactl shell "$VM" -- bash -c '
+        cd "$1" || exit 1
+        bad=0 h=$(mktemp -d)
+        trap "gpgconf --homedir $h --kill all 2> /dev/null; rm -rf $h" EXIT
+        same() { [ -n "$2" ] && [ "$2" = "$3" ] || { echo "$1"; bad=1; }; }
+        same "mkosi.key isn'"'"'t the key of the committed mkosi.crt" \
+            "$(openssl pkey -in mkosi.key -pubout 2> /dev/null)" "$(openssl x509 -in mkosi.crt -pubkey -noout 2> /dev/null)"
+        same "pcr-initrd.key isn'"'"'t the key of the committed mkosi.extra/usr/lib/systemd/tpm2-pcr-public-key.pem" \
+            "$(openssl pkey -in pcr-initrd.key -pubout 2> /dev/null)" "$(cat mkosi.extra/usr/lib/systemd/tpm2-pcr-public-key.pem)"
+        same "mldsa-signing.key isn'"'"'t the key of the committed mkosi.extra/usr/lib/zirah/mldsa.d/zirah.pem" \
+            "$(openssl pkey -in mldsa-signing.key -pubout 2> /dev/null)" "$(cat mkosi.extra/usr/lib/zirah/mldsa.d/zirah.pem)"
+        fpr() { gpg --homedir "$h" --batch --show-keys --with-colons "$1" 2> /dev/null | awk -F: '"'"'$1 == "fpr" { print $10; exit }'"'"'; }
+        same "updates-signing.key isn'"'"'t the key of the committed mkosi.extra/usr/lib/systemd/import-pubring.gpg" \
+            "$(fpr updates-signing.key)" "$(fpr mkosi.extra/usr/lib/systemd/import-pubring.gpg)"
+        exit $bad
+    ' _ "$ROOT/$SEALED" < /dev/null && return 0
+    echo "(copy the development keys of a checkout whose committed public parts are these, e.g. $MAIN/out/release-$(echo "$PREV" | tr -d .)/$SEALED/)"
+    return 1
+}
+
 do_preflight() {
     local bad=0 t
     for t in limactl qemu-system-aarch64 qemu-img python3 shasum curl; do
@@ -267,6 +336,7 @@ do_preflight() {
         t=$(use_build_dir "$a") || continue
         [ -f "$t/zirah_$V.raw" ] && [ -d "$t/updates/$V" ] || { echo "--use-build $a: no zirah_$V.raw and updates/$V in $t"; bad=1; }
     done
+    check_keys || bad=1
     echo "QEMU: $(qemu_running) machines run now (2 at most)"
     return $bad
 }
@@ -394,6 +464,10 @@ do_precheck() {   # ARCH: a development build of this commit (test: the run's ow
     if [ "$MODE" = release ]; then
         floors "precheck-$a" || return 1
         scripts/build.sh "$a" sealed,hardware "$V" || return 1
+        # (the checkout was clean at the start: a change now is the development build's own)
+        [ -z "$(git status --porcelain --untracked-files=no)" ] || {
+            echo "The development build changed committed files (new keys?): git checkout -- them, then see the preflight"
+            git status --short --untracked-files=no; return 1; }
     fi
     # (the audit's build is a compile, in a slot; the rehearsal takes the audit as last built)
     if [ "$MODE" = test ]; then scripts/release-precheck.sh --as-built "$t" "$V"; else scripts/release-precheck.sh "$t" "$V"; fi
