@@ -59,7 +59,7 @@ SidePanel {
         width: parent.width
         spacing: 6
         Repeater {
-            model: [{ id: "plain", name: qsTr("Plain") }, { id: "yellow", name: qsTr("Yellow") }, { id: "box", name: qsTr("Box behind") }, { id: "outline", name: qsTr("Outline") }]
+            model: [{ id: "plain", name: qsTr("Plain") }, { id: "yellow", name: qsTr("Yellow") }, { id: "box", name: qsTr("Box behind") }, { id: "outline", name: qsTr("Outline", "subtitle look: a dark edge around the letters") }]
             delegate: Column {
                 id: lookItem
                 required property var modelData

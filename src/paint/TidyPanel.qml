@@ -137,7 +137,7 @@ Column {
         spacing: 8
         Accessible.role: Accessible.RadioButton
         Repeater {
-            model: [{ id: "outline", label: qsTr("Outline") }, { id: "filled", label: qsTr("Filled") }, { id: "both", label: qsTr("Both") }]
+            model: [{ id: "outline", label: qsTr("Outline", "a shape: only its lines, not filled in") }, { id: "filled", label: qsTr("Filled") }, { id: "both", label: qsTr("Both") }]
             delegate: Tile {
                 id: fillTile
                 required property var modelData

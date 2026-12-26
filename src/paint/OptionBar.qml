@@ -128,7 +128,7 @@ Item {
             spacing: 4
             Accessible.role: Accessible.RadioButton
             Repeater {
-                model: [{ id: "outline", label: qsTr("Outline") }, { id: "filled", label: qsTr("Filled") }, { id: "both", label: qsTr("Both: the second colour inside") }]
+                model: [{ id: "outline", label: qsTr("Outline", "a shape: only its lines, not filled in") }, { id: "filled", label: qsTr("Filled") }, { id: "both", label: qsTr("Both: the second colour inside") }]
                 delegate: Item {
                     id: fillChoice
                     required property var modelData
