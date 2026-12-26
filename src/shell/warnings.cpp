@@ -655,6 +655,9 @@ void Warnings::reportPressed(Card &c, const QString &key)
         if (desktop) args = QStringList{QStringLiteral("--crash"), QStringLiteral("desktop"), QStringLiteral("--app"), appId, QStringLiteral("--name"), name};
         QProcess::startDetached(QStringLiteral("zirah-problems"), args);
         c.view.remove(QStringLiteral("report"));
+        // The report window opens where the card is: the card steps aside into the clock's
+        // panel (Open again and What happened? stay there), as when nobody was looking
+        c.show = false;
     } else if (key == QLatin1String("report-no")) {
         c.view.remove(QStringLiteral("report"));
     }

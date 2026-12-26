@@ -5624,6 +5624,11 @@
  "private for this network": "privé voor dit netwerk",
  "private key locked with a passphrase": "privésleutel vergrendeld met een wachtwoordzin",
  "private key on this computer; only your account can read it": "privésleutel op deze computer; alleen je account kan hem lezen",
+ "problem report sent": "probleemrapport verzonden",
+ "problem reports sent@@beside a number": [
+  "probleemrapport verzonden",
+  "probleemrapporten verzonden"
+ ],
  "processor and memory use": "processor- en geheugengebruik",
  "programs": "programma’s",
  "rd": "e",

@@ -5624,6 +5624,11 @@
  "private for this network": "privato per questa rete",
  "private key locked with a passphrase": "chiave privata protetta da una passphrase",
  "private key on this computer; only your account can read it": "chiave privata su questo computer; solo il tuo account può leggerla",
+ "problem report sent": "segnalazione di problemi inviata",
+ "problem reports sent@@beside a number": [
+  "segnalazione di problemi inviata",
+  "segnalazioni di problemi inviate"
+ ],
  "processor and memory use": "uso di processore e memoria",
  "programs": "programmi",
  "rd": "º",

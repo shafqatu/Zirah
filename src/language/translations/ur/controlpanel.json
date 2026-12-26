@@ -5658,6 +5658,11 @@
  "private for this network": "اس نیٹ ورک کے لیے نجی",
  "private key locked with a passphrase": "پرائیویٹ کلید پاس فریز سے لاک ہے",
  "private key on this computer; only your account can read it": "پرائیویٹ کلید اس کمپیوٹر پر ہے؛ صرف آپ کا اکاؤنٹ اسے پڑھ سکتا ہے",
+ "problem report sent": "مسئلے کی رپورٹ بھیجی گئی",
+ "problem reports sent@@beside a number": [
+  "مسئلے کی رپورٹ بھیجی گئی",
+  "مسائل کی رپورٹیں بھیجی گئیں"
+ ],
  "processor and memory use": "پروسیسر اور میموری کا استعمال",
  "programs": "پروگرام",
  "rd": " تاریخ",

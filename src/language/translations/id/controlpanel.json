@@ -5591,6 +5591,10 @@
  "private for this network": "privat untuk jaringan ini",
  "private key locked with a passphrase": "kunci privat dikunci dengan frasa sandi",
  "private key on this computer; only your account can read it": "kunci privat ada di komputer ini; hanya akun Anda yang dapat membacanya",
+ "problem report sent": "laporan masalah terkirim",
+ "problem reports sent@@beside a number": [
+  "laporan masalah terkirim"
+ ],
  "processor and memory use": "penggunaan prosesor dan memori",
  "programs": "program",
  "rd": "​",

@@ -76,7 +76,10 @@ Column {
             }
             Repeater {
                 model: [{ n: 0, label: qsTr("usage reports sent") },
-                        ProblemReports.available ? { n: ProblemReports.sentEver, label: qsTr("problem reports sent") } : { n: 0, label: qsTr("crash reports sent") },
+                        // (one, and every other number in the words of each language: "2 zgłoszenia", "5 zgłoszeń")
+                        ProblemReports.available ? { n: ProblemReports.sentEver, label: ProblemReports.sentEver === 1 ? qsTr("problem report sent")
+                                                                                      : qsTr("problem reports sent", "beside a number", ProblemReports.sentEver) }
+                                                 : { n: 0, label: qsTr("crash reports sent") },
                         { n: 0, label: qsTr("advertising IDs kept") }]
                 delegate: Rectangle {
                     required property var modelData

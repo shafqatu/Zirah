@@ -5655,6 +5655,12 @@
  "private for this network": "privatus šiam tinklui",
  "private key locked with a passphrase": "privatusis raktas užrakintas slaptafraze",
  "private key on this computer; only your account can read it": "privatusis raktas šiame kompiuteryje; skaityti jį gali tik jūsų paskyra",
+ "problem report sent": "išsiųsta problemos ataskaita",
+ "problem reports sent@@beside a number": [
+  "išsiųsta problemos ataskaita",
+  "išsiųstos problemų ataskaitos",
+  "išsiųsta problemų ataskaitų"
+ ],
  "processor and memory use": "procesoriaus ir atminties naudojimas",
  "programs": "programos",
  "rd": "-oji",

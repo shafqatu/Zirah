@@ -58,6 +58,7 @@ void JournalView::setLevel(const QString &l)
     m_level = l;
     emit changed();
     reload();
+    countProblems();         // the badge counts what Problems lists
 }
 void JournalView::setSearch(const QString &s)
 {
@@ -219,9 +220,12 @@ void JournalView::countProblems()
         m_counting = false;
         if (w->result() != m_problemCount) { m_problemCount = w->result(); emit countsChanged(); }
     });
-    w->setFuture(QtConcurrent::run([] {
+    // Problems' own messages, as its list has them (errors, or errors and warnings): one line
+    // each in JSON, however many lines a message has (a crash's stack has dozens)
+    const QString priority = m_level == QLatin1String("errors") ? QStringLiteral("err") : QStringLiteral("warning");
+    w->setFuture(QtConcurrent::run([priority] {
         QProcess p;
-        p.start("journalctl", {"-o", "cat", "--no-pager", "-b", "-p", "err", "-q"});
+        p.start("journalctl", {"-o", "json", "--output-fields=PRIORITY", "--no-pager", "-b", "-p", priority, "-q"});
         p.waitForFinished(10000);
         return int(p.readAllStandardOutput().count('\n'));
     }));

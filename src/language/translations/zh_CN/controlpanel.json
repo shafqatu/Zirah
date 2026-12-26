@@ -5596,6 +5596,10 @@
  "private for this network": "为此网络专用",
  "private key locked with a passphrase": "私钥已用口令锁定",
  "private key on this computer; only your account can read it": "私钥在这台电脑上；只有你的账户能读取",
+ "problem report sent": "份问题报告已发送",
+ "problem reports sent@@beside a number": [
+  "份问题报告已发送"
+ ],
  "processor and memory use": "处理器和内存使用情况",
  "programs": "程序",
  "rd": "日",

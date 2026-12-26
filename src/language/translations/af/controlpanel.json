@@ -5628,6 +5628,11 @@
  "private for this network": "privaat vir hierdie netwerk",
  "private key locked with a passphrase": "private sleutel met ’n wagfrase gesluit",
  "private key on this computer; only your account can read it": "private sleutel op hierdie rekenaar; net jou rekening kan dit lees",
+ "problem report sent": "probleemverslag gestuur",
+ "problem reports sent@@beside a number": [
+  "probleemverslag gestuur",
+  "probleemverslae gestuur"
+ ],
  "processor and memory use": "verwerker- en geheuegebruik",
  "programs": "programme",
  "rd": "de",

@@ -105,6 +105,65 @@ class TestProblems : public QObject
         QCOMPARE(amina().clean(QStringLiteral("khan FAMILY 5g")), QStringLiteral("‹you› FAMILY 5g"));
     }
 
+    // An account called "dev", "run", "home" or "user": its name is taken out where it is the
+    // name, and system paths and units' names stay as they are (the combined check, 26 Dec)
+    void accountNamedLikeTheSystem_data()
+    {
+        QTest::addColumn<QString>("name");
+        for (const char *n : {"dev", "run", "home", "user"}) QTest::newRow(n) << QString::fromLatin1(n);
+    }
+    void accountNamedLikeTheSystem()
+    {
+        QFETCH(QString, name);
+        // As Scrubber::here() has it ("user" and "home" are no one's name: only their folder goes)
+        Scrubber s = Scrubber::forAccount(name, QString(), QStringLiteral("/home/") + name);
+        QCOMPARE(s.people.isEmpty(), name == QLatin1String("user") || name == QLatin1String("home"));
+        Scrubber computer;            // a computer called the same
+        computer.computers = s.people;
+        const QStringList stay{
+            QStringLiteral("failed to open /dev/dri/card0: Permission denied"),
+            QStringLiteral("wayland socket /run/user/1000/wayland-0 is gone"),
+            QStringLiteral("user@1000.service: Main process exited, code=killed, status=9/KILL"),
+            QStringLiteral("Stopped user-runtime-dir@1000.service - User Runtime Directory /run/user/1000."),
+            QStringLiteral("dev-hugepages.mount: Deactivated successfully."),
+            QStringLiteral("run-user-1000.mount: Succeeded."),
+            QStringLiteral("Unmounting 'home.mount'..."),
+            QStringLiteral("Starting systemd-fsck@dev-disk-by\\x2dlabel-ESP.service - File System Check"),
+            QStringLiteral("Checking /usr/home/share and /var/run/user"),
+        };
+        for (const QString &line : stay) {
+            QMap<QString, int> n;
+            QCOMPARE(s.clean(line, &n), line);
+            QCOMPARE(computer.clean(line, &n), line);
+            QVERIFY2(n.isEmpty(), qPrintable(line));
+        }
+        // …the account's folder always goes…
+        QCOMPARE(s.clean(QStringLiteral("can't read /home/") + name + QStringLiteral("/Documents/plan.txt")), QStringLiteral("can't read ‹home›/Documents/‹file›"));
+        QCOMPARE(s.clean(QStringLiteral("cd /home/") + name), QStringLiteral("cd ‹home›"));
+        // …and the name where it is the name
+        if (s.people.isEmpty()) return;
+        QCOMPARE(s.clean(QStringLiteral("pam_unix(login:session): session opened for user ") + name + QStringLiteral("(uid=1000)")),
+                 QStringLiteral("pam_unix(login:session): session opened for user ‹you›(uid=1000)"));
+        QCOMPARE(s.clean(QStringLiteral("USER=") + name + QStringLiteral(" SHELL=/bin/zsh")), QStringLiteral("USER=‹you› SHELL=/bin/zsh"));
+        QCOMPARE(s.clean(QStringLiteral("I am ") + name + QStringLiteral(".")), QStringLiteral("I am ‹you›."));
+        QCOMPARE(computer.clean(QStringLiteral("Dec 26 21:47:08 ") + name + QStringLiteral(" systemd[1]: Started")), QStringLiteral("Dec 26 21:47:08 ‹computer› systemd[1]: Started"));
+    }
+
+    void namesInSystemPlaces()
+    {
+        // The account's folder by its name, wherever the home folder is; units named after the
+        // person's places say the name; a mail address is still one
+        Scrubber s = amina();
+        s.home = QStringLiteral("/var/home/amina");
+        QCOMPARE(s.clean(QStringLiteral("/home/amina/Music/song.ogg")), QStringLiteral("‹home›/Music/‹file›"));
+        QCOMPARE(s.clean(QStringLiteral("/var/home/amina/x")), QStringLiteral("‹home›/‹file›"));
+        QCOMPARE(amina().clean(QStringLiteral("home-amina.mount: Succeeded.")), QStringLiteral("home-‹you›.mount: Succeeded."));
+        QCOMPARE(amina().clean(QStringLiteral("run-media-amina-Backup.mount")), QStringLiteral("run-media-‹you›-Backup.mount"));
+        QCOMPARE(amina().clean(QStringLiteral("write to amina@example.org.")), QStringLiteral("write to ‹address›."));
+        // A name in a path that isn't the person's own stays: it's the system's
+        QCOMPARE(amina().clean(QStringLiteral("/usr/share/amina-theme/x")), QStringLiteral("/usr/share/amina-theme/x"));
+    }
+
     void takenOutByHand()
     {
         int times = 0;

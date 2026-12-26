@@ -5628,6 +5628,11 @@
  "private for this network": "privat for dette nettverket",
  "private key locked with a passphrase": "privat nøkkel låst med en passfrase",
  "private key on this computer; only your account can read it": "privat nøkkel på denne datamaskinen; bare kontoen din kan lese den",
+ "problem report sent": "problemrapport sendt",
+ "problem reports sent@@beside a number": [
+  "problemrapport sendt",
+  "problemrapporter sendt"
+ ],
  "processor and memory use": "prosessor- og minnebruk",
  "programs": "programmer",
  "rd": ".",

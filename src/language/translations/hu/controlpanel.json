@@ -5592,6 +5592,10 @@
  "private for this network": "privát ehhez a hálózathoz",
  "private key locked with a passphrase": "jelmondattal zárolt titkos kulcs",
  "private key on this computer; only your account can read it": "a titkos kulcs ezen a számítógépen van; csak az Ön fiókja olvashatja",
+ "problem report sent": "hibajelentés elküldve",
+ "problem reports sent@@beside a number": [
+  "hibajelentés elküldve"
+ ],
  "processor and memory use": "processzor- és memóriahasználat",
  "programs": "programok",
  "rd": ".",

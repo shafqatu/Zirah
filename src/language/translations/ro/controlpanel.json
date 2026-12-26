@@ -5655,6 +5655,12 @@
  "private for this network": "privată pentru această rețea",
  "private key locked with a passphrase": "cheie privată blocată cu o frază de acces",
  "private key on this computer; only your account can read it": "cheie privată pe acest computer; doar contul dvs. o poate citi",
+ "problem report sent": "raport de probleme trimis",
+ "problem reports sent@@beside a number": [
+  "raport de probleme trimis",
+  "rapoarte de probleme trimise",
+  "de rapoarte de probleme trimise"
+ ],
  "processor and memory use": "utilizarea procesorului și a memoriei",
  "programs": "programe",
  "rd": "​",

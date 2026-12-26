@@ -5687,6 +5687,13 @@
  "private for this network": "zaseben za to omrežje",
  "private key locked with a passphrase": "zasebni ključ je zaklenjen z geslom",
  "private key on this computer; only your account can read it": "zasebni ključ je v tem računalniku; bere ga lahko samo vaš račun",
+ "problem report sent": "poslano poročilo o težavi",
+ "problem reports sent@@beside a number": [
+  "poslano poročilo o težavi",
+  "poslani poročili o težavah",
+  "poslana poročila o težavah",
+  "poslanih poročil o težavah"
+ ],
  "processor and memory use": "poraba procesorja in pomnilnika",
  "programs": "programi",
  "rd": ".",

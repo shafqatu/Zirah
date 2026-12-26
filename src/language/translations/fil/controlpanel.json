@@ -5621,6 +5621,11 @@
  "private for this network": "pribado para sa network na ito",
  "private key locked with a passphrase": "naka-lock ng passphrase ang private key",
  "private key on this computer; only your account can read it": "nasa computer na ito ang private key; ang account mo lang ang makakabasa",
+ "problem report sent": "problem report na naipadala",
+ "problem reports sent@@beside a number": [
+  "problem report na naipadala",
+  "mga problem report na naipadala"
+ ],
  "processor and memory use": "gamit ng processor at memory",
  "programs": "mga program",
  "rd": ".",

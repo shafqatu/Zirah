@@ -182,7 +182,8 @@ Item {
                         topPadding: 10; bottomPadding: 12
                         readOnly: true
                         selectByMouse: true
-                        wrapMode: TextEdit.WrapAnywhere
+                        // Between words where it can (no full stop alone on a line), anywhere in a long path
+                        wrapMode: TextEdit.Wrap
                         text: modelData.text
                         color: view.c.text
                         selectionColor: view.c.accent
