@@ -23,6 +23,19 @@ Item {
         sub: qsTr("Pick a look. Everything behind this window changes as you choose.")
     }
 
+    // Two lines of the descriptions as they're drawn, in the person's letters
+    // (Nastaliq's lines are far taller than the font's own): all six run
+    // together, which always takes two lines
+    Text {
+        id: twoLines
+        visible: false
+        width: grid.cell - 42
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
+        text: Theme.themeList.map((x) => x.desc).join(" ")
+        font.family: Theme.t.font; font.pixelSize: Theme.fs(11)
+    }
+
     Grid {
         id: grid
         y: header.height + 16
@@ -39,7 +52,9 @@ Item {
                 required property var modelData
                 readonly property bool on: page.h.theme === modelData.name
                 width: grid.cell
-                height: pic.height + 54
+                // Room for the name and two lines of the description, the same
+                // in every card (translated, one line cut most of it off)
+                height: pic.height + 7 + Math.ceil(Theme.fs(13) * 1.35) + 1 + Math.ceil(twoLines.implicitHeight) + 9
                 radius: page.k.r
                 color: on ? (Look.mono ? Look.paper : page.k.accSoft) : page.k.card
                 border.width: on ? 2 : 1
@@ -72,6 +87,8 @@ Item {
                     }
                     Text {
                         width: parent.width
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
                         elide: Text.ElideRight
                         text: card.modelData.desc
                         color: page.k.muted
