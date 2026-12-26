@@ -329,7 +329,7 @@ int main()
         }
 
         // A last scrap of sound (the stream ended a moment after it began):
-        // whisper.cpp 1.9.5 reads past a buffer under 201 samples
+        // whisper.cpp 1.9.5 and 1.9.6 read past a buffer under 201 samples
         // (CVE-2026-17512, unfixed upstream), and a tenth of a second holds no word
         if (window.size() < size_t(kRate) / 10) continue;
 

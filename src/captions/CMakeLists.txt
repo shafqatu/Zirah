@@ -10,7 +10,7 @@ pkg_check_modules(CAPTIONS_PW REQUIRED IMPORTED_TARGET libpipewire-0.3)
 find_package(Threads REQUIRED)
 find_program(PATCH_EXE patch REQUIRED)   # used by whisper.cpp/apply-debian.sh
 
-# ---- whisper.cpp 1.9.5 (Debian forky), against Debian's ggml 1.0 (trixie-backports)
+# ---- whisper.cpp 1.9.6 (Debian forky), against Debian's ggml 1.1.1 (trixie-backports)
 set(WHISPER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/whisper.cpp)
 set(WHISPER_LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR}/whisper)
 # One job per 2 GB of free memory, as the AI's llama.cpp
@@ -22,11 +22,11 @@ elseif(WHISPER_JOBS GREATER 2)
     set(WHISPER_JOBS 2)
 endif()
 ExternalProject_Add(whisper-cpp
-    URL ${WHISPER_DIR}/whisper.cpp_1.9.5+dfsg.orig.tar.xz
-    URL_HASH SHA256=759eff8eae8d3c650a133c2328b87605ba0b9ef2c1201228340a9cc0a1927020
+    URL ${WHISPER_DIR}/whisper.cpp_1.9.6+dfsg.orig.tar.xz
+    URL_HASH SHA256=ac1da4664676a9c600f25bd3b329dec2cfb621c949326509d761f808ead4250f
     DOWNLOAD_EXTRACT_TIMESTAMP OFF
     # Debian's packaging and its patches, in its order
-    PATCH_COMMAND ${CMAKE_COMMAND} -E env CMAKE=${CMAKE_COMMAND} sh ${WHISPER_DIR}/apply-debian.sh ${WHISPER_DIR}/whisper.cpp_1.9.5+dfsg-1.debian.tar.xz
+    PATCH_COMMAND ${CMAKE_COMMAND} -E env CMAKE=${CMAKE_COMMAND} sh ${WHISPER_DIR}/apply-debian.sh ${WHISPER_DIR}/whisper.cpp_1.9.6+dfsg-2.debian.tar.xz
     CMAKE_ARGS
         -DCMAKE_BUILD_TYPE=Release
         -DCMAKE_INSTALL_PREFIX=/usr
