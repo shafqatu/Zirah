@@ -78,6 +78,9 @@ class Player : public QObject
     // A view has just made its render context: start the video again if it
     // began (or was drawn elsewhere) before there was one to draw it
     Q_INVOKABLE void ensureVideo();
+    // The view that draws is about to free its render context (picture in picture
+    // and back): the video track is switched off first, and back on by ensureVideo()
+    void letGoOfVideo();
 
     QString path() const { return m_path; }
     bool isWeb() const { return m_web; }
@@ -222,6 +225,7 @@ class Player : public QObject
 
     mpv_handle *m_mpv = nullptr;
     QPointer<QObject> m_drawer;
+    int m_heldVideo = 0;     // the video track letGoOfVideo() switched off, for ensureVideo()
     QString m_path, m_mediaTitle, m_error;
     bool m_web = false, m_loaded = false, m_paused = true, m_ended = false, m_seeking = false;
     double m_duration = 0, m_position = 0, m_volume = 100, m_speed = 1;

@@ -8,7 +8,6 @@
 //   CaptureSession { camera: Camera {}; videoOutput: view.videoSink }
 //   MediaPlayer { videoOutput: view.videoSink }
 #include <QImage>
-#include <QMutex>
 #include <QQuickPaintedItem>
 #include <QVideoFrame>
 #include <QVideoSink>
@@ -41,6 +40,9 @@ public:
 
     void paint(QPainter *painter) override;
 
+protected:
+    void updatePolish() override;
+
 signals:
     void looksChanged();
     void frameChanged();
@@ -48,6 +50,7 @@ signals:
 private:
     void take(const QVideoFrame &frame);
     QVideoSink *m_sink;
+    QVideoFrame m_frame;     // the newest frame, not yet turned into a picture
     QImage m_image;
     bool m_circle = false, m_mirror = false, m_crop = false;
 };

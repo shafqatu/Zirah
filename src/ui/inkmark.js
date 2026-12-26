@@ -27,8 +27,12 @@ function strokes(kind, x, y, w, h, W, H) {
                 [[q + 3, z - 25], [q, z], [q + 22, z - 13]]]
     }
     const pad = Math.min(13, 8 + h * .06)
-    // A line of a menu: close around it, so the lines above and below stay readable
-    const row = h <= 34 && w > h * 4, up = row ? 1.5 : pad, out0 = row ? 3 : pad + w * .02
+    // A line of a menu: close around it, so the lines above and below stay readable.
+    // A word or a button in a bar (File among the menus, the power button beside the
+    // clock): close at its sides, where the next one starts a few points away, and the
+    // room above and below instead (an item's own padding keeps its text clear).
+    const row = h <= 34 && w > h * 4, small = !row && h <= 40 && w <= 160
+    const up = row ? 1.5 : pad, out0 = row ? 3 : small ? 1 : pad + w * .02
     const x0 = Math.max(4, x - out0), x1 = Math.min(W - 4, x + w + out0)
     const y0 = Math.max(3, y - up), y1 = Math.min(H - 4, y + h + up)
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2

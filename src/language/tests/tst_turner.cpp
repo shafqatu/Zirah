@@ -144,6 +144,43 @@ Window {
         QVERIFY(!mirrored(w->findChild<QQuickItem *>(QStringLiteral("tick"))));
     }
 
+    /** The arrow keys go the way they point: swapped in a turned window (right is back
+     *  in a mirrored row), as they are in an upright one and in an upright part. */
+    void arrows()
+    {
+        QQmlComponent c(&m_engine);
+        c.setData(R"(
+import QtQuick
+Window {
+    width: 300; height: 100
+    property bool upright: false
+    property var heard: []
+    Item { objectName: "row"; width: 100; height: 40; Keys.onPressed: (e) => heard.push(e.key) }
+    Item { objectName: "held"; y: 50; width: 100; height: 40; property bool upright: true; Keys.onPressed: (e) => heard.push(e.key) }
+}
+)", QUrl(QStringLiteral("qrc:/turner-arrows.qml")));
+        for (const bool upright : {false, true}) {
+            QVariantMap initial{{QStringLiteral("upright"), upright}};
+            std::unique_ptr<QQuickWindow> w(qobject_cast<QQuickWindow *>(c.createWithInitialProperties(initial)));
+            QVERIFY2(w, qPrintable(c.errorString()));
+            w->show();
+            w->requestActivate();
+            QVERIFY(QTest::qWaitForWindowActive(w.get()));
+            for (const char *name : {"row", "held"}) {
+                w->findChild<QQuickItem *>(QLatin1String(name))->forceActiveFocus();
+                w->setProperty("heard", QVariantList());
+                QTest::keyClick(w.get(), Qt::Key_Left);
+                QTest::keyClick(w.get(), Qt::Key_Right);
+                const bool swapped = !upright && qstrcmp(name, "row") == 0;
+                const QVariantList want{swapped ? Qt::Key_Right : Qt::Key_Left, swapped ? Qt::Key_Left : Qt::Key_Right};
+                const QVariantList heard = w->property("heard").toList();
+                QCOMPARE(heard.size(), 2);
+                QVERIFY2(heard[0].toInt() == want[0].toInt() && heard[1].toInt() == want[1].toInt(),
+                         qPrintable(QStringLiteral("%1 in %2 window").arg(QLatin1String(name), upright ? QStringLiteral("an upright") : QStringLiteral("a turned"))));
+            }
+        }
+    }
+
     void cleanupTestCase() { m_window.reset(); }
 };
 

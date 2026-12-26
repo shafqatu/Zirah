@@ -71,7 +71,7 @@ private:
     void drop(QQuickItem *item);
     void align(QQuickItem *item);
     QHash<QQuickItem *, Entry> m_items;
-    QHash<QObject *, bool> m_windows;
+    QHash<QObject *, bool> m_windows;      // every window seen: whether it's turned round
     bool m_aligning = false;
     bool m_swapping = false;
 };

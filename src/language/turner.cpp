@@ -162,7 +162,7 @@ bool Turner::eventFilter(QObject *object, QEvent *event)
         auto *key = static_cast<QKeyEvent *>(event);
         if (m_swapping || !object->isWindowType() || (key->key() != Qt::Key_Left && key->key() != Qt::Key_Right)) break;
         auto *w = qobject_cast<QQuickWindow *>(object);
-        if (!w || !m_windows.contains(w) || (w->activeFocusItem() && keepsArrows(w->activeFocusItem()))) break;
+        if (!w || !m_windows.value(w) || (w->activeFocusItem() && keepsArrows(w->activeFocusItem()))) break;
         QKeyEvent other(event->type(), key->key() == Qt::Key_Left ? Qt::Key_Right : Qt::Key_Left, key->modifiers(),
                         key->text(), key->isAutoRepeat(), key->count());
         m_swapping = true;
@@ -179,11 +179,11 @@ bool Turner::eventFilter(QObject *object, QEvent *event)
 void Turner::window(QQuickWindow *w)
 {
     if (m_windows.contains(w)) return;
-    m_windows.insert(w, true);
-    connect(w, &QObject::destroyed, this, [this](QObject *o) { m_windows.remove(o); });
     QQuickItem *root = w->contentItem();
-    const int own = uprightOf(root) == 1;
-    if (own || w->property("upright").toBool()) return;   // a window that's never mirrored
+    const bool upright = uprightOf(root) == 1 || w->property("upright").toBool();   // a window that's never mirrored
+    m_windows.insert(w, !upright);     // (its arrow keys are left as they are, too)
+    connect(w, &QObject::destroyed, this, [this](QObject *o) { m_windows.remove(o); });
+    if (upright) return;
     Entry e;
     e.up = new Upright(root, false);
     e.heard = QQuickItemPrivate::ChangeTypes(QQuickItemPrivate::Children | QQuickItemPrivate::Destroyed | QQuickItemPrivate::Geometry);
