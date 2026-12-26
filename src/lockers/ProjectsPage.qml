@@ -152,12 +152,15 @@ Item {
             }
         }
 
-        // ---- the picture: this computer → ports → services, inside the project's own network ----
+        // ---- the drawing and the services in one: every service is a row inside the project's own
+        // network, and this computer's line runs down the side to the rows that answer on a port.
+        // (Before, the drawing grew a tile a service above a list of the same services, so ten
+        // services left the list one row.) The compose file sits on the right.
         Rectangle {
             id: pic
             anchors.top: head.bottom; anchors.topMargin: 12
-            x: 18; width: parent.width - 36
-            height: Math.max(170, 60 + svcCol.implicitHeight)
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 16
+            x: 18; width: parent.width - 36 - fileSide.width - 14
             radius: Look.heroR
             border.width: 1; border.color: page.hero.border
             gradient: Gradient {
@@ -166,206 +169,254 @@ Item {
                 GradientStop { position: 1; color: page.hero.b }
             }
             readonly property var svc: one.p.services || []
+            readonly property int gut: 172               // the side the lines run in
+            readonly property int busX: 116
+            readonly property int pitch: 52              // a row and the gap under it
+            readonly property color wire: Look.mono ? Look.ink : page.hero.mid
+            // the rows that answer on a port, by their place in the list
+            readonly property var portRows: {
+                const out = []
+                for (let i = 0; i < svc.length; ++i) if ((svc[i].ports || []).length > 0) out.push(i)
+                return out
+            }
+            // where the rows can be seen, in the drawing's own places
+            readonly property real seenTop: net.y + rowsFlick.y
+            readonly property real seenBottom: seenTop + rowsFlick.height
+            // this computer stays put: by the middle of its port rows, as they are unscrolled, and
+            // 8 from the drawing's edges
+            readonly property real compMid: {
+                if (portRows.length === 0) return height / 2
+                const m = seenTop + (portRows[0] + portRows[portRows.length - 1]) / 2 * pitch + 23
+                return Math.max(8 + 33, Math.min(height - 8 - 33, m))
+            }
+
             Rectangle {
                 id: computer
-                x: 18; anchors.verticalCenter: parent.verticalCenter
-                width: 104; height: 76
+                x: 8; y: pic.compMid - height / 2
+                width: 92; height: 66
                 radius: Look.ir
                 color: Look.cardSolid
                 border.width: 1; border.color: Look.cardBorder
                 Column {
                     anchors.centerIn: parent
                     spacing: 5
-                    PathIcon { anchors.horizontalCenter: parent.horizontalCenter; path: Look.icons.laptop; size: 24; color: Theme.c.text; lineWidth: 2 }
-                    Text { text: qsTr("This computer"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                    PathIcon { anchors.horizontalCenter: parent.horizontalCenter; path: Look.icons.laptop; size: 22; color: Theme.c.text; lineWidth: 2 }
+                    Text { width: computer.width - 8; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: qsTr("This computer"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                 }
             }
+            // its line to the bus
+            Rectangle {
+                visible: pic.portRows.length > 0
+                x: computer.x + computer.width; y: pic.compMid - 1
+                width: pic.busX - x + 1; height: 2
+                color: pic.wire
+            }
+            // the bus and the lines off it, cut where the rows are cut, so they move with the rows
+            Item {
+                id: wires
+                x: 0; y: pic.seenTop
+                width: pic.gut + 14; height: rowsFlick.height
+                clip: true
+                readonly property real scroll: rowsFlick.contentY
+                readonly property real mid: pic.compMid - y
+                function rowY(i) { return i * pic.pitch + 23 - scroll }
+                Rectangle {
+                    visible: pic.portRows.length > 0
+                    readonly property real y0: pic.portRows.length ? Math.max(0, Math.min(wires.mid, wires.rowY(pic.portRows[0]))) : 0
+                    readonly property real y1: pic.portRows.length ? Math.min(wires.height, Math.max(wires.mid, wires.rowY(pic.portRows[pic.portRows.length - 1]))) : 0
+                    x: pic.busX - 1; y: y0 - 1
+                    width: 2; height: y1 - y0 + 2
+                    color: pic.wire
+                }
+                Repeater {
+                    model: pic.svc.length        // (by place, so the lines aren't made again each second)
+                    delegate: Item {
+                        required property int index
+                        readonly property var modelData: pic.svc[index] || ({})
+                        readonly property var port: (modelData.ports || [])[0]
+                        readonly property real ty: wires.rowY(index)
+                        visible: !!port && ty > -14 && ty < wires.height + 14
+                        Rectangle { x: pic.busX; y: parent.ty - 1; width: pic.gut + 12 - pic.busX; height: 2; color: pic.wire }
+                        Rectangle { x: pic.busX - 3; y: parent.ty - 3; width: 6; height: 6; radius: Look.square ? 0 : 3; color: pic.wire }
+                        // (on a solid card, so the line doesn't show through the pill's soft colour)
+                        Rectangle { x: portPill.x; y: portPill.y; width: portPill.width; height: portPill.height; radius: portPill.radius; color: Look.cardSolid }
+                        Pill {
+                            id: portPill
+                            x: 150 - width / 2; y: parent.ty - height / 2
+                            tone: "info"; strong: true
+                            text: parent.port ? String(parent.port.host) + (parent.port.local ? "" : " ⇄") : ""
+                        }
+                    }
+                }
+            }
+
             Rectangle {
                 id: net
-                x: 196; y: 14
-                width: Math.min(parent.width - 196 - 16, 330)
-                height: parent.height - 28
+                x: pic.gut; y: 8
+                width: parent.width - pic.gut - 10
+                height: parent.height - 18
                 radius: Look.ir + 2
                 color: "transparent"
                 border.width: 1.5
                 border.color: Look.mono ? Look.ink : page.hero.mid
                 Text {
+                    id: netTitle
                     x: 12; y: 6
-                    width: parent.width - 24; elide: Text.ElideRight
+                    width: parent.width - 24 - (netCount.visible ? netCount.implicitWidth + 8 : 0); elide: Text.ElideRight
                     text: qsTr("%1’s own network: services find each other by name").arg(page.name)
                     color: page.hero.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
                 }
-                Column {
-                    id: svcCol
-                    x: 16; y: 28
-                    spacing: 8
-                    Repeater {
-                        model: pic.svc
-                        delegate: Rectangle {
-                            required property var modelData
-                            width: net.width - 32; height: 44
-                            radius: Look.ir
-                            color: Look.cardSolid
-                            border.width: 1; border.color: Look.cardBorder
-                            Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: Look.square ? 0 : 4; color: modelData.running ? Look.tone("ok").fill : "transparent"; border.width: modelData.running ? 0 : 1.5; border.color: Look.tone("none").fill }
-                            Column {
-                                x: 26; anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 26 - 90
-                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.service || modelData.name; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold }
-                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.image.replace(/^docker\.io\/(library\/)?/, ""); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
+                Text {
+                    id: netCount
+                    anchors.right: parent.right; anchors.rightMargin: 12; y: 6
+                    // (only when the title fits whole beside it: the head says it too)
+                    visible: one.p.total > 0 && net.width - 24 >= netTitle.implicitWidth + 12 + implicitWidth
+                    text: qsTr("%1 of %2 running").arg(one.p.running).arg(one.p.total)
+                    color: Look.mono ? Look.ink : Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
+                }
+                Flickable {
+                    id: rowsFlick
+                    x: 10; y: 26
+                    width: parent.width - 20; height: parent.height - 26 - 2
+                    contentHeight: rows.implicitHeight + 8
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Column {
+                        id: rows
+                        width: rowsFlick.width - (rowsBar.needed ? 12 : 0)
+                        spacing: pic.pitch - 46
+                        Repeater {
+                            // by place: the services are read again each second (their figures), and
+                            // the rows stay as they are, only their words change
+                            model: pic.svc.length
+                            delegate: Rectangle {
+                                id: row
+                                required property int index
+                                readonly property var modelData: pic.svc[index] || ({})
+                                readonly property string who: modelData.service || modelData.name || ""
+                                width: rows.width; height: 46
+                                radius: Look.ir
+                                color: Look.cardSolid
+                                border.width: 1; border.color: Look.cardBorder
+                                opacity: modelData.running ? 1 : 0.62
+                                Accessible.role: Accessible.ListItem
+                                Accessible.name: who + ", " + ((modelData.reach || "") !== "" ? modelData.reach : qsTr("Inside %1 only").arg(page.name))
+                                                 + ", " + (modelData.running ? modelData.cpuText + ", " + modelData.memText : qsTr("Stopped"))
+                                Tile { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 26; letter: row.modelData.letter || "?"; hue: row.modelData.hue || "#64748B" }
+                                Column {
+                                    x: 45; anchors.verticalCenter: parent.verticalCenter
+                                    width: nums.x - 9 - x - (spark.visible ? spark.width + 9 : 0)
+                                    Row {
+                                        spacing: 6
+                                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: Look.square ? 0 : 3.5; color: row.modelData.running ? Look.tone("ok").fill : "transparent"; border.width: row.modelData.running ? 0 : 1.5; border.color: Look.tone("none").fill }
+                                        Text { width: Math.min(implicitWidth, parent.parent.width - 13); elide: Text.ElideRight; text: row.who; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold }
+                                    }
+                                    Text { width: parent.width; elide: Text.ElideRight; text: (row.modelData.image || "").replace(/^docker\.io\/(library\/)?/, ""); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
+                                }
+                                Spark {
+                                    id: spark
+                                    anchors.right: nums.left; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter
+                                    width: 52; height: 16
+                                    visible: !!row.modelData.running && row.width > 300
+                                    values: row.modelData.cpuHistory || []
+                                    color: pic.wire
+                                }
+                                Text {
+                                    id: nums
+                                    anchors.right: termButton.left; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.max(44, implicitWidth)
+                                    horizontalAlignment: Text.AlignRight
+                                    text: row.modelData.running ? (row.modelData.cpuText || "") + "\n" + (row.modelData.memText || "") : qsTr("Stopped")
+                                    color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); lineHeight: 1.05
+                                }
+                                IconButton { id: termButton; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 26; height: 26; icon: "term"; label: qsTr("Logs and terminal"); onClicked: { win.go("item", row.modelData.name); win.tab = "logs" } }
                             }
-                            Spark { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 76; height: 16; values: modelData.cpuHistory || []; color: Look.mono ? Look.ink : page.hero.mid }
                         }
-                    }
-                    Text { visible: pic.svc.length === 0; text: qsTr("Nothing started yet: press Start."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
-                }
-            }
-            // Lines from this computer to the services that answer on a port, with the port on them
-            Repeater {
-                model: pic.svc
-                delegate: Item {
-                    required property var modelData
-                    required property int index
-                    readonly property var port: (modelData.ports || [])[0]
-                    visible: !!port
-                    readonly property real ty: net.y + svcCol.y + index * 52 + 22
-                    Rectangle {
-                        x: computer.x + computer.width
-                        y: Math.min(pic.height / 2, parent.ty)
-                        width: 1.5; height: Math.abs(parent.ty - pic.height / 2)
-                        color: Look.mono ? Look.ink : page.hero.mid
-                        visible: false
-                    }
-                    Canvas {
-                        width: pic.width; height: pic.height
-                        onPaint: {
-                            const ctx = getContext("2d"); ctx.reset()
-                            ctx.strokeStyle = Look.mono ? Look.ink : page.hero.mid; ctx.lineWidth = 2
-                            const x0 = computer.x + computer.width, y0 = pic.height / 2, x1 = net.x + svcCol.x, y1 = parent.ty
-                            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(x0 + 40, y0, x1 - 40, y1, x1, y1); ctx.stroke()
+                        Text { visible: pic.svc.length === 0; height: 30; verticalAlignment: Text.AlignVCenter; text: qsTr("Nothing started yet: press Start."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
+                        Item { width: 1; height: 1 }
+                        Text {
+                            x: 2; width: rows.width - 4; wrapMode: Text.Wrap
+                            text: qsTr("Its saved data stays when the project is stopped or updated. Ports answer this computer only unless the firewall allows more.")
+                            color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); lineHeight: 1.15
                         }
-                    }
-                    Pill {
-                        x: computer.x + computer.width + 18
-                        y: (pic.height / 2 + parent.ty) / 2 - height / 2
-                        tone: "info"; strong: true
-                        text: parent.port ? String(parent.port.host) + (parent.port.local ? "" : " ⇄") : ""
+                        Text {
+                            x: 2; width: rows.width - 4; wrapMode: Text.Wrap
+                            text: qsTr("Runs with docker-compose against Podman, so compose files work as they are.")
+                            color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); lineHeight: 1.15
+                        }
+                        PushButton { text: qsTr("Forget this project"); fontSize: 12; visible: one.p.total === 0; readonly property string command: "projectForget"; onClicked: win.run(command) }
                     }
                 }
-            }
-            Text {
-                anchors.right: parent.right; anchors.rightMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, parent.width - net.x - net.width - 40)
-                visible: width > 80
-                wrapMode: Text.Wrap
-                text: qsTr("Its saved data stays when the project is stopped or updated. Ports answer this computer only unless the firewall allows more.")
-                color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); lineHeight: 1.15
+                ScrollBar { id: rowsBar; flickable: rowsFlick; anchors.right: rowsFlick.right; anchors.top: rowsFlick.top; anchors.bottom: rowsFlick.bottom; width: 10 }
             }
         }
 
-        // ---- services, and the compose file ----
+        // ---- the compose file ----
         Item {
-            anchors.top: pic.bottom; anchors.topMargin: 12
-            anchors.left: parent.left; anchors.leftMargin: 18
-            anchors.right: parent.right; anchors.rightMargin: 18
+            id: fileSide
+            anchors.top: head.bottom; anchors.topMargin: 12
             anchors.bottom: parent.bottom; anchors.bottomMargin: 16
-            // (a project of many services scrolls; the compose file beside it keeps its place)
-            Flickable {
-                id: svcFlick
-                width: Math.min(360, parent.width * 0.45); height: parent.height
-                contentHeight: svcList.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                Column {
-                    id: svcList
-                    width: svcFlick.width - (svcBar.needed ? 12 : 0)
-                    spacing: 7
-                    Text { text: qsTr("Services"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                    Repeater {
-                        model: pic.svc
-                        delegate: Rectangle {
-                            required property var modelData
-                            width: svcList.width; height: 50
-                            radius: Look.ir
-                            color: Look.card
-                            border.width: 1; border.color: Look.cardBorder
-                            Tile { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 28; letter: modelData.letter; hue: modelData.hue }
-                            Column {
-                                x: 48; anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 48 - 130
-                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.service || modelData.name; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.reach !== "" ? modelData.reach : qsTr("Inside %1 only").arg(page.name); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
-                            }
-                            Text {
-                                anchors.right: termButton.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
-                                horizontalAlignment: Text.AlignRight
-                                text: modelData.cpuText + "\n" + modelData.memText
-                                color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
-                            }
-                            IconButton { id: termButton; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; icon: "term"; label: qsTr("Logs and terminal"); onClicked: { win.go("item", modelData.name); win.tab = "logs" } }
-                        }
-                    }
-                    Text {
-                        width: svcList.width; wrapMode: Text.Wrap
-                        text: qsTr("Runs with docker-compose against Podman, so compose files work as they are.")
-                        color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
-                    }
-                    PushButton { text: qsTr("Forget this project"); fontSize: 12; visible: one.p.total === 0; readonly property string command: "projectForget"; onClicked: win.run(command) }
-                }
+            anchors.right: parent.right; anchors.rightMargin: 18
+            // a third of the page, but narrower (to 200) before the rows in the network get under 300
+            width: {
+                const w = one.width - 36 - 14
+                return Math.round(Math.max(200, Math.min(520, w * 0.34, w - (pic.gut + 10 + 20 + 12) - 300)))
             }
-            ScrollBar { id: svcBar; flickable: svcFlick; anchors.left: svcFlick.right; anchors.leftMargin: -10; anchors.top: svcFlick.top; anchors.bottom: svcFlick.bottom; width: 10 }
-            Item {
-                anchors.left: svcFlick.right; anchors.leftMargin: 12
+            Text { id: fileLabel; text: qsTr("The compose file"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+            Text {
                 anchors.right: parent.right
-                height: parent.height
-                Text { id: fileLabel; text: qsTr("The compose file"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                Text {
-                    anchors.right: parent.right
-                    visible: page.project && page.project.dir !== ""
-                    text: qsTr("Open its folder")
-                    color: Look.accent; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
-                    Accessible.role: Accessible.Button; Accessible.name: qsTr("Open its folder")
-                    readonly property string command: "projectFolder"
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
-                }
-                Rectangle {
-                    anchors.top: fileLabel.bottom; anchors.topMargin: 6
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    radius: Look.ir
-                    color: Look.code
-                    border.width: 1; border.color: Look.cardBorder
+                visible: page.project && page.project.dir !== ""
+                text: qsTr("Open its folder")
+                color: Look.accent; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                Accessible.role: Accessible.Button; Accessible.name: qsTr("Open its folder")
+                readonly property string command: "projectFolder"
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
+            }
+            Rectangle {
+                property bool upright: true   // (src/language) a compose file reads from the left in every language
+                anchors.top: fileLabel.bottom; anchors.topMargin: 6
+                anchors.bottom: parent.bottom
+                width: parent.width
+                radius: Look.ir
+                color: Look.code
+                border.width: 1; border.color: Look.cardBorder
+                clip: true
+                ListView {
+                    id: yaml
+                    anchors.fill: parent; anchors.margins: 8
                     clip: true
-                    ListView {
-                        id: yaml
-                        anchors.fill: parent; anchors.margins: 8
-                        clip: true
-                        model: page.name !== "" ? Lockers.projectFile(page.name).split("\n") : []
-                        delegate: Row {
-                            required property string modelData
-                            required property int index
-                            height: Math.round(Theme.fs(11.5) * 1.45)
-                            Text { width: 30; horizontalAlignment: Text.AlignRight; rightPadding: 10; text: String(index + 1); color: Theme.c.muted; font.family: Theme.t.monoFont; font.pixelSize: Theme.fs(11.5) }
-                            Text {
-                                readonly property var m: /^(\s*-?\s*[\w.-]+:)(.*)$/.exec(modelData)
-                                textFormat: Text.PlainText
-                                text: m ? m[1] : modelData
-                                color: Look.mono ? Look.ink : (Look.dark ? "#C4B5FD" : page.hero.ink)
-                                font.family: Theme.t.monoFont; font.pixelSize: Theme.fs(11.5)
-                            }
-                            Text {
-                                readonly property var m: /^(\s*-?\s*[\w.-]+:)(.*)$/.exec(modelData)
-                                textFormat: Text.PlainText
-                                visible: !!m
-                                text: m ? m[2] : ""
-                                color: Theme.c.text; font.family: Theme.t.monoFont; font.pixelSize: Theme.fs(11.5)
-                            }
+                    readonly property var lines: page.name !== "" ? Lockers.projectFile(page.name).split("\n") : []
+                    readonly property int longest: lines.reduce((n, l) => Math.max(n, l.length), 0)
+                    model: lines
+                    // (long lines scroll sideways: the file is narrow beside the network)
+                    contentWidth: Math.max(width, 30 + longest * monoChar.advanceWidth + 14)
+                    flickableDirection: Flickable.AutoFlickIfNeeded
+                    boundsBehavior: Flickable.StopAtBounds
+                    TextMetrics { id: monoChar; font.family: Theme.t.monoFont; font.pixelSize: Theme.fs(11.5); text: "m" }
+                    delegate: Row {
+                        required property string modelData
+                        required property int index
+                        height: Math.round(Theme.fs(11.5) * 1.45)
+                        Text { width: 30; horizontalAlignment: Text.AlignRight; rightPadding: 10; text: String(index + 1); color: Theme.c.muted; font.family: Theme.t.monoFont; font.pixelSize: Theme.fs(11.5) }
+                        Text {
+                            readonly property var m: /^(\s*-?\s*[\w.-]+:)(.*)$/.exec(modelData)
+                            textFormat: Text.PlainText
+                            text: m ? m[1] : modelData
+                            color: Look.mono ? Look.ink : (Look.dark ? "#C4B5FD" : page.hero.ink)
+                            font.family: Theme.t.monoFont; font.pixelSize: Theme.fs(11.5)
+                        }
+                        Text {
+                            readonly property var m: /^(\s*-?\s*[\w.-]+:)(.*)$/.exec(modelData)
+                            textFormat: Text.PlainText
+                            visible: !!m
+                            text: m ? m[2] : ""
+                            color: Theme.c.text; font.family: Theme.t.monoFont; font.pixelSize: Theme.fs(11.5)
                         }
                     }
-                    ScrollBar { flickable: yaml; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 10 }
-                    Text { anchors.centerIn: parent; visible: yaml.count <= 1; text: qsTr("The compose file can’t be read."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
                 }
+                ScrollBar { flickable: yaml; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 10 }
+                ScrollBar { flickable: yaml; horizontal: true; anchors.left: parent.left; anchors.right: parent.right; anchors.rightMargin: 10; anchors.bottom: parent.bottom; height: 10 }
+                Text { anchors.centerIn: parent; visible: yaml.count <= 1; text: qsTr("The compose file can’t be read."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
             }
         }
     }
