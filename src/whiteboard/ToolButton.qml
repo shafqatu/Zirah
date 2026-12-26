@@ -14,7 +14,6 @@ Item {
     property int iconSize: 18
     property color dot: "transparent"      // a small light in the corner
     property string badge: ""              // a count over the corner
-    property bool tipLeft: false           // its name opens leftwards (at the window's right edge)
     signal clicked()
     activeFocusOnTab: enabled
     Keys.onSpacePressed: clicked()
@@ -68,26 +67,10 @@ Item {
         enabled: button.enabled
         onClicked: button.clicked()
     }
-    // Its name, after a moment
-    Glass {
-        kind: "menu"
-        visible: mouse.containsMouse && tipTimer.done && button.tip !== ""
-        z: 100
-        x: button.tipLeft ? parent.width - width : Math.round((parent.width - width) / 2); y: parent.height + 6
-        width: tipText.implicitWidth + 16; height: tipText.implicitHeight + 8
-        Text {
-            id: tipText
-            anchors.centerIn: parent
-            text: button.key ? qsTr("%1 (%2)").arg(button.tip).arg(Tokens.keys(button.key)) : button.tip
-            color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
-        }
-    }
-    Timer {
-        id: tipTimer
-        property bool done: false
-        interval: 600
-        running: mouse.containsMouse
-        onRunningChanged: if (!running) done = false
-        onTriggered: done = true
+    // Its name and key, after a moment
+    HoverTip {
+        target: button
+        hovered: mouse.containsMouse
+        text: button.key ? qsTr("%1 (%2)").arg(button.tip).arg(Tokens.keys(button.key)) : button.tip
     }
 }

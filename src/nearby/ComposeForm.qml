@@ -128,7 +128,12 @@ Column {
             id: buttons
             anchors.right: parent.right
             spacing: 8
-            FButton { text: qsTr("Cancel"); onClicked: sheet.dismissed() }
+            FButton {
+                id: cancelButton
+                text: qsTr("Cancel"); onClicked: sheet.dismissed()
+                HoverHandler { id: cancelButtonHover }
+                HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; text: qsTr("Cancel") + " (Esc)" }
+            }
             FButton {
                 text: sheet.chosen.length > 1 ? win.plural(sheet.chosen.length, qsTr("Send to %1 device"), qsTr("Send to %1 devices")) : qsTr("Send")
                 primary: true

@@ -153,6 +153,7 @@ Item {
                         border.color: fillChoice.on ? Tokens.acc : Tokens.muted
                     }
                     MouseArea { id: fillMouse; anchors.fill: parent; hoverEnabled: true; onClicked: PaintApp.set("shape.fill", fillChoice.modelData.id) }
+                    HoverTip { target: fillChoice; hovered: fillMouse.containsMouse; text: fillChoice.modelData.label }
                 }
             }
         }
@@ -239,14 +240,19 @@ Item {
             color: Tokens.muted; font.family: Tokens.font; font.pixelSize: Theme.fs(12)
         }
         PushButton {
+            id: cancelButton
             property string command: bar.transforming ? "transformCancel" : "cancelCrop"
             visible: bar.transforming || (bar.tool === "crop" && bar.win.canvas && bar.win.canvas.cropping)
             anchors.verticalCenter: parent.verticalCenter
             height: 28; fontSize: 12
             text: qsTr("Cancel")
             onClicked: bar.win.run(command)
+            // (their keys: Esc, Return)
+            HoverHandler { id: cancelHover }
+            HoverTip { target: cancelButton; hovered: cancelHover.hovered; command: cancelButton.command; text: cancelButton.text }
         }
         PushButton {
+            id: doneButton
             property string command: bar.transforming ? "transformDone" : "applyCrop"
             visible: bar.transforming || (bar.tool === "crop" && bar.win.canvas && bar.win.canvas.cropping)
             anchors.verticalCenter: parent.verticalCenter
@@ -254,6 +260,8 @@ Item {
             primary: true
             text: bar.transforming ? qsTr("Done") : qsTr("Crop")
             onClicked: bar.win.run(command)
+            HoverHandler { id: doneHover }
+            HoverTip { target: doneButton; hovered: doneHover.hovered; command: doneButton.command; text: doneButton.text }
         }
     }
 

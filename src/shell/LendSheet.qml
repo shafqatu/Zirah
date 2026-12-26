@@ -287,6 +287,7 @@ Item {
                     }
                 }
                 Rectangle {
+                    id: closeButton
                     anchors.right: parent.right
                     anchors.top: parent.top
                     width: 28; height: 28
@@ -296,6 +297,7 @@ Item {
                     Accessible.name: qsTr("Cancel")
                     PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.2; color: Theme.c.muted; path: LendLook.xPath }
                     MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: LendDesk.closeFace() }
+                    HoverTip { target: closeButton; hovered: closeMouse.containsMouse; text: qsTr("Cancel") + " (Esc)" }
                 }
             }
 

@@ -321,6 +321,7 @@
  "The desktop’s (%1)": "Töölaua oma (%1)",
  "The folder to save in isn’t there any more.": "Kausta, kuhu salvestada, pole enam.",
  "The last command failed": "Viimane käsk ebaõnnestus",
+ "The last command worked": "Viimane käsk õnnestus",
  "The lines to paste": "Kleebitavad read",
  "The output of “%1”": "Käsu „%1” väljund",
  "The scheme’s": "Skeemi oma",

@@ -40,13 +40,5 @@ Item {
     Text { id: label; visible: !tool.compact; x: 39; anchors.verticalCenter: parent.verticalCenter; text: tool.text; textFormat: Text.PlainText; color: tool.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: tool.on ? Font.DemiBold : Font.Medium }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: tool.ready; onClicked: tool.clicked() }
     // Its word, when only the icon fits
-    Rectangle {
-        visible: tool.compact && (mouse.containsMouse || tool.activeFocus)
-        anchors { bottom: parent.top; bottomMargin: 6 }
-        x: Math.max(-tool.x, (tool.width - width) / 2)
-        width: tip.implicitWidth + 18; height: tip.implicitHeight + 10
-        radius: FriendLook.square ? 0 : 6
-        color: Theme.t.popSolid; border.width: 1; border.color: FriendLook.ringOff
-        Text { id: tip; anchors.centerIn: parent; text: tool.text; textFormat: Text.PlainText; color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
-    }
+    HoverTip { target: tool; hovered: tool.compact && mouse.containsMouse; text: tool.text }
 }

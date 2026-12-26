@@ -199,6 +199,8 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
+    // A button's tip: its command's name and keys (HoverTip asks the window)
+    function tipOf(id) { return commands.tipOf(id) }
     // Every command, from the menus, the buttons and the keys
     function run(id) {
         const at = id.indexOf(":")

@@ -95,6 +95,8 @@ Window {
         const i = sites.list.currentIndex
         return Network.sites.get(i >= 0 && i < Network.sites.count ? i : 0)
     }
+    // A button's tip: its command's name and keys (HoverTip asks the window)
+    function tipOf(id) { return commands.tipOf(id) }
     // The row of Decide later the Site menu answers: the first one waiting
     function laterTarget() { return below === "later" && Network.later.count > 0 ? Network.later.get(0) : null }
     CommandList {

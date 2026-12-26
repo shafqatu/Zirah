@@ -102,6 +102,7 @@ Flickable {
                     font: input.font
                 }
                 Rectangle {
+                    id: clearButton
                     visible: input.text !== ""
                     anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                     width: 28; height: 28; radius: view.c.square ? 0 : 14
@@ -110,6 +111,7 @@ Flickable {
                     Accessible.name: qsTr("Clear")
                     PathIcon { anchors.centerIn: parent; size: 13; lineWidth: 2.2; color: view.c.muted; path: "M5 5l14 14 M19 5L5 19" }
                     MouseArea { id: clearMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { input.text = ""; input.forceActiveFocus() } }
+                    HoverTip { target: clearButton; hovered: clearMouse.containsMouse; text: qsTr("Clear") }
                 }
             }
             Flow {

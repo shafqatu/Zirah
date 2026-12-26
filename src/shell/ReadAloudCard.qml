@@ -195,12 +195,14 @@ Window {
                     width: visible ? implicitWidth : 0
                     text: ReadAloud.speed + "×"
                     accessibleName: qsTr("Speed: %1 times").arg(ReadAloud.speed)
+                    tip: accessibleName
                     onClicked: win.picking = win.picking === "speed" ? "" : "speed"
                 }
                 CardButton {
                     id: stopButton
                     text: "✕"
                     accessibleName: qsTr("Stop reading")
+                    tip: accessibleName
                     onClicked: ReadAloud.stop()
                 }
             }
@@ -264,12 +266,14 @@ Window {
             }
         }
         MouseArea { id: rbArea; anchors.fill: parent; hoverEnabled: true; onClicked: rb.clicked() }
+        HoverTip { target: rb; hovered: rbArea.containsMouse; text: rb.accessibleName }
     }
 
     component CardButton: Rectangle {
         id: b
         property string text
         property string accessibleName: text
+        property string tip: ""          // after a short hover, for one without words of its own
         implicitWidth: label.implicitWidth + 20
         signal clicked()
         width: Math.min(implicitWidth, 300); height: 34
@@ -288,5 +292,6 @@ Window {
             color: Theme.c.text; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
         }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: b.clicked() }
+        HoverTip { target: b; hovered: area.containsMouse; text: b.tip }
     }
 }

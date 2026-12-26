@@ -102,6 +102,7 @@ Glass {
                 color: closeMouse.containsMouse ? Theme.c.hover : "transparent"
                 PathIcon { anchors.centerIn: parent; size: 11; lineWidth: 2.6; path: "M6 6L18 18 M18 6L6 18"; color: Theme.c.text }
                 MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: card.close() }
+                HoverTip { target: closeMouse; hovered: closeMouse.containsMouse; text: qsTr("Close") + " (Esc)" }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Close")
             }

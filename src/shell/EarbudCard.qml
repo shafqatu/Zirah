@@ -39,10 +39,12 @@ Rectangle {
         color: card.t.text; font.family: card.t.font; font.pixelSize: Theme.fs(12.5); wrapMode: Text.Wrap; textFormat: Text.PlainText
     }
     component Close: PathIcon {
+        id: closeIcon
         size: 11; lineWidth: 2.4; color: card.t.muted; path: "M6 6l12 12 M18 6L6 18"
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Close")
-        MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: card.act("gone") }
+        MouseArea { id: closeMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.act("gone") }
+        HoverTip { target: closeIcon; hovered: closeMouse.containsMouse; text: qsTr("Close") }
     }
 
     Column {

@@ -221,7 +221,7 @@ NetSheet {
             Row {
                 visible: sheet.kind === "google"
                 spacing: 8
-                Toggle { checked: sheet.sharedDrives; onToggled: (on) => sheet.sharedDrives = on }
+                Toggle { name: qsTr("Shared drives (Workspace)"); checked: sheet.sharedDrives; onToggled: (on) => sheet.sharedDrives = on }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Shared drives (Workspace)"); color: sheet.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(12) }
             }
             Label { visible: sheet.kind === "nextcloud" || sheet.kind === "webdav"; text: sheet.kind === "nextcloud" ? qsTr("Server address") : qsTr("WebDAV address") }

@@ -140,6 +140,7 @@ Window {
                     }
                     PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 3; path: "M6 6l12 12 M18 6L6 18"; color: "#FFFFFF" }
                     MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: ScreenshotApp.thumbAction("close") }
+                    HoverTip { target: closeMouse; hovered: closeMouse.containsMouse; text: qsTr("Close the thumbnail") }
                 }
             }
 

@@ -170,7 +170,7 @@
  "Search Help…": "البحث في المساعدة…",
  "Search Zirah Help for “%1”": "البحث في مساعدة زره عن «%1»",
  "Secure": "آمن",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "الأمان: لا شيء يحتاج إلى فحص",
   "الأمان: شيء واحد يحتاج إلى فحص",
   "الأمان: شيئان يحتاجان إلى فحص",
@@ -178,6 +178,7 @@
   "الأمان: %n شيئا يحتاج إلى فحص",
   "الأمان: %n شيء يحتاج إلى فحص"
  ],
+ "Security: 1 thing to check": "الأمان: شيء واحد يحتاج إلى فحص",
  "Security: everything checks out": "الأمان: كل شيء سليم",
  "Someone is seeing your screen (remote desktop)": "شخص ما يرى شاشتك (سطح المكتب البعيد)",
  "Sound": "الصوت",

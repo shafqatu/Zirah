@@ -509,7 +509,12 @@ Window {
                     color: win.t.sideMuted
                     font.family: win.t.font; font.pixelSize: Theme.fs(12)
                 }
-                PushButton { property string command: "refresh"; width: parent.width; text: qsTr("Look again"); enabled: !Parts.looking && !Parts.job.running; onClicked: win.run(command) }
+                PushButton {
+                    id: lookAgain
+                    property string command: "refresh"; width: parent.width; text: qsTr("Look again"); enabled: !Parts.looking && !Parts.job.running; onClicked: win.run(command)
+                    HoverHandler { id: lookAgainHover }
+                    HoverTip { target: lookAgain; hovered: lookAgainHover.hovered; commands: commands; command: lookAgain.command; text: lookAgain.text }   // (F5)
+                }
             }
 
             // Scanning: how far, or when; and again
@@ -547,7 +552,11 @@ Window {
                         font.family: win.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
-                PushButton { id: rescan; property string command: "refresh"; width: parent.width; text: qsTr("Scan again"); enabled: !Disk.scanning; onClicked: win.run(command) }
+                PushButton {
+                    id: rescan; property string command: "refresh"; width: parent.width; text: qsTr("Scan again"); enabled: !Disk.scanning; onClicked: win.run(command)
+                    HoverHandler { id: rescanHover }
+                    HoverTip { target: rescan; hovered: rescanHover.hovered; commands: commands; command: rescan.command; text: rescan.text }   // (F5)
+                }
             }
         }
 
@@ -606,12 +615,15 @@ Window {
                 font.family: win.t.font; font.pixelSize: Theme.fs(13)
             }
             PushButton {
+                id: lookAgainToo
                 property string command: "refresh"
                 visible: Parts.lookError !== "" && !Parts.looking
                 anchors.horizontalCenter: parent.horizontalCenter
                 primary: true
                 text: qsTr("Look again")
                 onClicked: win.run(command)
+                HoverHandler { id: lookAgainTooHover }
+                HoverTip { target: lookAgainToo; hovered: lookAgainTooHover.hovered; commands: commands; command: lookAgainToo.command; text: lookAgainToo.text }   // (F5)
             }
         }
 

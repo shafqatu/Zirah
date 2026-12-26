@@ -70,6 +70,11 @@ Rectangle {
             x: eq.xOf(modelData) - 8
             y: eq.yOf(eq.bands[index] || 0) - 8
             width: 16; height: 16
+            readonly property real db: eq.bands[index] || 0
+            Accessible.role: Accessible.Slider
+            Accessible.name: qsTr("%1 Hz").arg(modelData)
+            // Its band and how much it lifts or lowers it
+            HoverTip { target: band; hovered: bandMouse.containsMouse && !bandMouse.pressed; text: qsTr("%1 Hz").arg(band.modelData) + " · " + (band.db > 0 ? "+" : "") + band.db + " dB" }
             Rectangle {
                 anchors.centerIn: parent
                 width: 12; height: 12; radius: Tokens.square ? 0 : 6
@@ -77,8 +82,10 @@ Rectangle {
                 border.width: 2; border.color: Tokens.sideAccent
             }
             MouseArea {
+                id: bandMouse
                 anchors.fill: parent
                 anchors.margins: -4
+                hoverEnabled: true
                 cursorShape: Qt.SizeVerCursor
                 enabled: eq.player.eqEnabled
                 onPositionChanged: (e) => {

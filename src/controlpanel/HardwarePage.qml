@@ -124,6 +124,9 @@ Column {
         }
         Accessible.role: partMouse.enabled ? Accessible.Button : Accessible.Graphic
         Accessible.name: part.label + (part.sub ? ", " + part.sub : "")
+        // Its name and count, also for a part that isn't there
+        HoverHandler { id: partHover }
+        HoverTip { target: part; hovered: partHover.hovered; text: part.label + (part.sub ? ", " + part.sub : "") }
     }
     component BoardText: Text {
         color: board.fg; font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold

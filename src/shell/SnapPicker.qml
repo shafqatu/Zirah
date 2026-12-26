@@ -12,11 +12,18 @@ Item {
     height: Math.max(86, hint.y + hint.implicitHeight + 4)      // (Urdu's letters are tall)
 
     component Zone: Rectangle {
+        id: zone
         property string slot: ""
+        // Where the window goes, in the shortcut sheet's words
+        readonly property string name: ({ l: qsTr("Left half"), r: qsTr("Right half"), tl: qsTr("Top left"), tr: qsTr("Top right"),
+                                           bl: qsTr("Bottom left"), br: qsTr("Bottom right"), c: qsTr("Fill the screen") })[slot] || ""
         radius: 3
         color: zm.containsMouse ? picker.t.accent : (picker.t.dark ? Qt.rgba(1, 1, 1, 0.3) : Qt.rgba(255 / 255, 255 / 255, 255 / 255, 0.85))
         border.width: picker.t.style === "mono" ? 1 : 0; border.color: "#000000"
+        Accessible.role: Accessible.Button
+        Accessible.name: name
         MouseArea { id: zm; anchors.fill: parent; hoverEnabled: true; onClicked: { Shell.snapWindow(picker.viewId, slot); Shell.closePanels() } }
+        HoverTip { target: zone; hovered: zm.containsMouse; text: zone.name }
     }
 
     Text { id: title; x: 10; y: 4; text: qsTr("Snap layouts"); color: picker.t.muted; font.family: picker.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Medium }

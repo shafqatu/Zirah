@@ -31,6 +31,7 @@ Item {
             MouseArea { id: zoomMouse; anchors.fill: parent; hoverEnabled: true; onClicked: bar.zoomClicked(zoomChip) }
             Accessible.role: Accessible.ButtonMenu
             Accessible.name: qsTr("Zoom %1%").arg(bar.canvas ? bar.canvas.zoomPercent : 100)
+            HoverTip { target: zoomChip; hovered: zoomMouse.containsMouse; text: qsTr("Zoom") }
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter

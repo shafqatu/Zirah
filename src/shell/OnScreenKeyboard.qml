@@ -171,9 +171,10 @@ Window {
                         font.pixelSize: Theme.fs(13); font.weight: Font.Bold
                     }
                 }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Typing.next() }
+                MouseArea { id: badgeMouse; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onClicked: Typing.next() }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Next way to type")
+                HoverTip { target: imBadge; hovered: badgeMouse.containsMouse; text: qsTr("Next way to type") + " (Ctrl+Space)" }
             }
             Text {
                 id: pre
@@ -213,6 +214,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 component Tool: Rectangle {
+                    id: tool
                     property string glyph
                     property string name
                     signal hit()
@@ -237,6 +239,7 @@ Window {
                     MouseArea { id: toolArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.hit() }
                     Accessible.role: Accessible.Button
                     Accessible.name: name
+                    HoverTip { target: tool; hovered: toolArea.containsMouse; text: tool.name }
                 }
                 Tool { visible: Typing.hasPrev; glyph: "‹"; name: qsTr("Earlier candidates"); onHit: Typing.page(-1) }
                 Tool { visible: Typing.hasNext; glyph: "›"; name: qsTr("More candidates"); onHit: Typing.page(1) }

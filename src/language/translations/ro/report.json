@@ -174,6 +174,7 @@
   "Copie de rezervă făcută în %Ln de zile din 7."
  ],
  "Backed up every day.": "Copie de rezervă în fiecare zi.",
+ "Backup failed": "Copia de rezervă a eșuat",
  "Backup history": "Istoricul copiilor de rezervă",
  "Backups and older versions": "Copii de rezervă și versiuni mai vechi",
  "Block That One Place": "Blochează acel loc",
@@ -276,6 +277,7 @@
  "No app went online this week.": "Nicio aplicație nu a ieșit online săptămâna aceasta.",
  "No app went online.": "Nicio aplicație nu a ieșit online.",
  "No app went online@@a short title": "Nicio aplicație nu a ieșit online",
+ "No backup": "Nicio copie de rezervă",
  "No backup for %Ln days": [
   "Nicio copie de rezervă de %Ln zi",
   "Nicio copie de rezervă de %Ln zile",

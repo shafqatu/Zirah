@@ -95,6 +95,7 @@ Rectangle {
         id: rd
         property string path: ""
         property string label: ""
+        property string command: ""        // its tip: the command's name and keys (the window's tipOf)
         property bool on: false
         signal clicked()
         width: 36; height: 36; radius: Tokens.round ? 18 : 0
@@ -103,6 +104,7 @@ Rectangle {
         Accessible.name: label
         PathIcon { anchors.centerIn: parent; size: 18; lineWidth: 2.2; path: rd.path; color: "#FFFFFF" }
         MouseArea { id: rdMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { rd.clicked(); show.poke() } }
+        HoverTip { target: rd; hovered: rdMouse.containsMouse && show.showControls; command: rd.command; text: rd.label }
     }
     component Opt: Rectangle {
         id: op
@@ -138,9 +140,9 @@ Rectangle {
             id: barRow
             anchors.centerIn: parent
             spacing: 6
-            Round { path: Icons.ic.skipBack; label: qsTr("Previous"); onClicked: show.go(-1) }
-            Round { path: show.running ? Icons.ic.pause : Icons.ic.play; label: show.running ? qsTr("Pause") : qsTr("Play"); on: true; onClicked: show.running = !show.running }
-            Round { path: Icons.ic.skipFwd; label: qsTr("Next"); onClicked: show.go(1) }
+            Round { path: Icons.ic.skipBack; label: qsTr("Previous"); command: "previous"; onClicked: show.go(-1) }
+            Round { path: show.running ? Icons.ic.pause : Icons.ic.play; label: show.running ? qsTr("Pause") : qsTr("Play"); command: "pauseSlideshow"; on: true; onClicked: show.running = !show.running }
+            Round { path: Icons.ic.skipFwd; label: qsTr("Next"); command: "next"; onClicked: show.go(1) }
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 24; color: Qt.rgba(1, 1, 1, 0.25) }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
@@ -170,7 +172,7 @@ Rectangle {
             Opt { path: Icons.ic.shuffle; text: qsTr("Shuffle"); on: show.shuffle; onClicked: PicturesApp.set("slideShuffle", !show.shuffle) }
             Opt { path: Icons.ic.repeat; text: qsTr("Repeat"); on: show.repeat; onClicked: PicturesApp.set("slideRepeat", !show.repeat) }
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 24; color: Qt.rgba(1, 1, 1, 0.25) }
-            Round { path: Icons.ic.unfull; label: qsTr("End the slideshow (Esc)"); onClicked: show.ended() }
+            Round { path: Icons.ic.unfull; label: qsTr("End the slideshow (Esc)"); command: "endSlideshow"; onClicked: show.ended() }
         }
     }
     Text {

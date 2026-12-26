@@ -573,10 +573,13 @@ Window {
                             PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.2; path: Icons.split; color: "#0F172A" }
                             Accessible.role: Accessible.Slider
                             Accessible.name: qsTr("Before and after")
+                            HoverTip { target: knob; hovered: knobHover.hovered && !knobMouse.pressed; text: qsTr("Before and after") }
                         }
                         MouseArea {
+                            id: knobMouse
                             x: splitView.lineX - 16; y: knob.y - 200; width: 32; height: 428
                             cursorShape: Qt.SplitHCursor
+                            HoverHandler { id: knobHover }      // (passive: the picture keeps the pointer's place)
                             onPositionChanged: (e) => { if (pressed) canvas.splitAt = (mapToItem(area, e.x, e.y).x - splitView.pic.x) / Math.max(1, splitView.pic.width) }
                         }
                         Repeater {

@@ -194,7 +194,7 @@ Item {
                 }
                 LcdButton {
                     id: ratesButton
-                    property string command: "updateRates"
+                    command: "updateRates"
                     anchors.right: parent.right
                     enabled: !Calc.updatingRates && Calc.rates.canFetch !== false
                     outlined: true

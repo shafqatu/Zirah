@@ -394,10 +394,13 @@ Column {
                         onPicked: (v) => { vars.setProperty(vrow.index, "scope", v); page.varsChanged = true }
                     }
                     PushButton {
+                        id: varRemove
                         width: 28; implicitHeight: 28; padding: 0
                         text: "✕"
                         Accessible.name: qsTr("Remove %1").arg(vrow.name)
                         onClicked: { vars.remove(vrow.index); page.varsChanged = true }
+                        HoverHandler { id: varRemoveHover }
+                        HoverTip { target: varRemove; hovered: varRemoveHover.hovered; text: qsTr("Remove") }
                     }
                 }
                 Note { x: 226; check: vrow.check }
@@ -468,6 +471,7 @@ Column {
             Repeater {
                 model: [{ d: "M6 15l6-6l6 6", n: qsTr("Move up"), act: -1 }, { d: "M6 9l6 6l6-6", n: qsTr("Move down"), act: 1 }, { d: "M6 6l12 12 M18 6L6 18", n: qsTr("Remove"), act: 0 }]
                 delegate: Rectangle {
+                    id: folderTool
                     required property var modelData
                     width: 30; height: 30; radius: page.c.itemRadius
                     color: btnMouse.containsMouse ? page.c.hover : "transparent"
@@ -476,6 +480,7 @@ Column {
                         id: btnMouse; anchors.fill: parent; hoverEnabled: true
                         onClicked: { if (modelData.act === 0) { folders.remove(fr.row); page.touched() } else page.moveFolder(fr.row, modelData.act) }
                     }
+                    HoverTip { target: folderTool; hovered: btnMouse.containsMouse; text: folderTool.modelData.n }
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData.n + " " + fr.path
                 }
@@ -678,10 +683,13 @@ Column {
                         onEdited: { aliases.setProperty(arow.index, "command", text); page.aliasesChanged = true }
                     }
                     PushButton {
+                        id: aliasRemove
                         width: 28; implicitHeight: 28; padding: 0
                         text: "✕"
                         Accessible.name: qsTr("Remove %1").arg(arow.name)
                         onClicked: { aliases.remove(arow.index); page.aliasesChanged = true }
+                        HoverHandler { id: aliasRemoveHover }
+                        HoverTip { target: aliasRemove; hovered: aliasRemoveHover.hovered; text: qsTr("Remove") }
                     }
                 }
                 Note { x: 16; check: arow.check }

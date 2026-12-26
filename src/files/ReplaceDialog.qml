@@ -299,6 +299,8 @@ Item {
                         font.family: dialog.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
                     }
                     MouseArea { id: signMouse; anchors.fill: parent; hoverEnabled: true; enabled: sign.can; onClicked: dialog.setOne(picker.item, sign.modelData.id) }
+                    // (the chosen one says its name already)
+                    HoverTip { target: sign; hovered: signMouse.containsMouse && !sign.on; text: sign.modelData.label }
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData.label
                     Accessible.checked: on

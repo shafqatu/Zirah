@@ -103,8 +103,10 @@ Item {
             Repeater { model: 3; delegate: Rectangle { width: 4; height: 1; color: Qt.rgba(0, 0, 0, 0.35) } }
         }
         MouseArea {
+            id: handleMouse
             anchors.fill: parent
             anchors.margins: -6        // easier to catch
+            hoverEnabled: true
             cursorShape: Qt.SizeHorCursor
             property real grab: 0
             onPressed: (e) => grab = e.x - 6
@@ -116,6 +118,8 @@ Item {
                 else line.endMoved(Math.max(time, line.start + line.minLength))
             }
         }
+        // (I and O set them at the playhead)
+        HoverTip { target: h; hovered: handleMouse.containsMouse && !handleMouse.pressed; text: h.label + (h.isStart ? " (I)" : " (O)") }
     }
     Handle {
         isStart: true

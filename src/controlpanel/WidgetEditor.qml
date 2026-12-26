@@ -182,7 +182,9 @@ Card {
     Flow {
         width: parent.width
         spacing: 8
-        PushButton { primary: true; text: qsTr("Save"); enabled: ed.dirty; onClicked: ed.save() }
+        PushButton { id: saveButton; primary: true; text: qsTr("Save"); enabled: ed.dirty; onClicked: ed.save()
+                     HoverHandler { id: saveHover }
+                     HoverTip { target: saveButton; hovered: saveHover.hovered; text: qsTr("Save") + " (Ctrl+S)" } }
         PushButton { text: qsTr("Share as a file…"); onClicked: ed.share() }
         Text {
             height: 30

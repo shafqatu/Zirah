@@ -144,6 +144,7 @@ Item {
             hoverEnabled: true
             onClicked: row.openMore(false)
         }
+        HoverTip { target: moreMouse; hovered: moreMouse.containsMouse && !row.labels && !more.open; text: qsTr("More") }
     }
 
     // ---- More's list: the window's own entries for what's folded ----

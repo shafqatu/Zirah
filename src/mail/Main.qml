@@ -394,7 +394,15 @@ Window {
                             size: 12; lineWidth: 2.2
                             path: Icons.close
                             color: win.c.muted
-                            MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: { searchInput.text = ""; Mail.search = "" } }
+                            MouseArea {
+                                id: clearSearch
+                                anchors.fill: parent; anchors.margins: -4
+                                hoverEnabled: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Clear the search")
+                                onClicked: { searchInput.text = ""; Mail.search = "" }
+                            }
+                            HoverTip { target: clearSearch; hovered: clearSearch.containsMouse; text: qsTr("Clear the search") }
                         }
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.c.divider }

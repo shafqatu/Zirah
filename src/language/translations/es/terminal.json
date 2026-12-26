@@ -318,6 +318,7 @@
  "The desktop’s (%1)": "La del escritorio (%1)",
  "The folder to save in isn’t there any more.": "La carpeta donde guardar ya no existe.",
  "The last command failed": "El último comando ha fallado",
+ "The last command worked": "El último comando ha funcionado",
  "The lines to paste": "Las líneas que se van a pegar",
  "The output of “%1”": "La salida de “%1”",
  "The scheme’s": "El del esquema",

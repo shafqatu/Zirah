@@ -110,6 +110,7 @@ Window {
                 property string label: ""
                 property bool checked: false
                 property bool dot: false
+                property string tip: ""             // its name and key, after a moment
                 signal clicked()
                 width: icon ? 34 : content.implicitWidth + 20
                 height: 32
@@ -145,10 +146,11 @@ Window {
                     }
                 }
                 MouseArea { id: bbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { bb.clicked(); view.forceActiveFocus() } }
+                HoverTip { target: bb; hovered: bbMouse.containsMouse; text: bb.tip }
                 Accessible.role: Accessible.Button
                 Accessible.name: label
             }
-            BarButton { icon: Icons.icons.left; label: ""; onClicked: win.act("previousFrame"); Accessible.name: qsTr("Previous frame") }
+            BarButton { icon: Icons.icons.left; label: ""; tip: qsTr("Previous frame") + " (Left)"; onClicked: win.act("previousFrame"); Accessible.name: qsTr("Previous frame") }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(90, implicitWidth + 16)
@@ -157,12 +159,12 @@ Window {
                                      : qsTr("%1 / %2").arg(view.slide + 1).arg(view.slideCount)
                 color: bar.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.features: { "tnum": 1 }
             }
-            BarButton { icon: Icons.icons.right; onClicked: win.act("nextFrame"); Accessible.name: qsTr("Next frame") }
+            BarButton { icon: Icons.icons.right; tip: qsTr("Next frame") + " (Right)"; onClicked: win.act("nextFrame"); Accessible.name: qsTr("Next frame") }
             Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: bar.ink; opacity: 0.3 }
-            BarButton { label: qsTr("Laser"); dot: true; checked: view.mode === "laser"; onClicked: win.act("laser") }
-            BarButton { label: qsTr("Pen"); checked: view.mode === "pen"; onClicked: win.act("presentPen") }
+            BarButton { label: qsTr("Laser"); tip: label + " (L)"; dot: true; checked: view.mode === "laser"; onClicked: win.act("laser") }
+            BarButton { label: qsTr("Pen"); tip: label + " (P)"; checked: view.mode === "pen"; onClicked: win.act("presentPen") }
             Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: bar.ink; opacity: 0.3 }
-            BarButton { label: qsTr("End", "verb"); onClicked: win.act("endShow") }
+            BarButton { label: qsTr("End", "verb"); tip: label + " (Esc)"; onClicked: win.act("endShow") }
         }
     }
 }

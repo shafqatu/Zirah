@@ -49,6 +49,8 @@ Glass {
             cursorShape: Qt.PointingHandCursor
             onClicked: toast.host.undo()
         }
+        // (the window's Undo: what it undoes, and its key)
+        HoverTip { target: undoButton; hovered: undoMouse.containsMouse; command: "undo"; text: qsTr("Undo") + " (Ctrl+Z)" }
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Undo")
     }

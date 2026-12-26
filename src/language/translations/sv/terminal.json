@@ -318,6 +318,7 @@
  "The desktop’s (%1)": "Skrivbordets (%1)",
  "The folder to save in isn’t there any more.": "Mappen att spara i finns inte längre.",
  "The last command failed": "Det senaste kommandot misslyckades",
+ "The last command worked": "Det senaste kommandot lyckades",
  "The lines to paste": "Raderna att klistra in",
  "The output of “%1”": "Utdatan från ”%1”",
  "The scheme’s": "Schemats",

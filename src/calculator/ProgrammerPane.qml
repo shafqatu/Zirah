@@ -163,6 +163,7 @@ Item {
                         width: Math.max(implicitWidth, 54)
                         text: modelData.op
                         name: modelData.name
+                        tip: modelData.name + (modelData.op === "=" ? " (Enter)" : "")
                         bold: modelData.op === "="
                         onClicked: { Programmer.operate(modelData.op); field.focusField() }
                     }
@@ -209,6 +210,7 @@ Item {
                                     Accessible.checked: on
                                     Accessible.onToggleAction: Programmer.toggleBit(bit)
                                     MouseArea { id: bitMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Programmer.toggleBit(bit) }
+                                    HoverTip { target: bitMouse; hovered: bitMouse.containsMouse; text: qsTr("Bit %1").arg(bit) }
                                 }
                             }
                         }

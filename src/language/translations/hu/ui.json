@@ -124,9 +124,10 @@
  "Search Help…": "Keresés a Súgóban…",
  "Search Zirah Help for “%1”": "Keresés a Zirah Súgóban: „%1”",
  "Secure": "Biztonságos",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Biztonság: %n ellenőrizendő"
  ],
+ "Security: 1 thing to check": "Biztonság: 1 ellenőrizendő",
  "Security: everything checks out": "Biztonság: minden rendben",
  "Someone is seeing your screen (remote desktop)": "Valaki látja a képernyőjét (távoli asztal)",
  "Sound: %1%": "Hang: %1%",

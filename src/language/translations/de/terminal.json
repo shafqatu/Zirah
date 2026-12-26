@@ -321,6 +321,7 @@
  "The desktop’s (%1)": "Die des Schreibtischs (%1)",
  "The folder to save in isn’t there any more.": "Der Ordner zum Speichern ist nicht mehr da.",
  "The last command failed": "Der letzte Befehl ist fehlgeschlagen",
+ "The last command worked": "Der letzte Befehl war erfolgreich",
  "The lines to paste": "Die einzufügenden Zeilen",
  "The output of “%1”": "Die Ausgabe von „%1“",
  "The scheme’s": "Die des Schemas",

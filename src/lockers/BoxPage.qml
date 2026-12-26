@@ -303,7 +303,8 @@ Item {
                                 border.width: 1; border.color: Look.cardBorder
                                 Text { id: chipText; x: 10; anchors.verticalCenter: parent.verticalCenter; text: cmdChip.modelData; color: Theme.c.text; font.family: Theme.t.monoFont; font.pixelSize: Theme.fs(11.5) }
                                 PathIcon { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; path: Look.icons.x; size: 10; lineWidth: 2.6; color: Theme.c.muted }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: BoxCommands.choose(cmdChip.modelData, "") }
+                                MouseArea { id: chipMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: BoxCommands.choose(cmdChip.modelData, "") }
+                                HoverTip { target: cmdChip; hovered: chipMouse.containsMouse; text: cmdChip.Accessible.name }
                                 Accessible.role: Accessible.Button
                                 Accessible.name: qsTr("Remove %1").arg(cmdChip.modelData)
                                 Accessible.onPressAction: BoxCommands.choose(cmdChip.modelData, "")

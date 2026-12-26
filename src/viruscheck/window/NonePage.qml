@@ -75,6 +75,11 @@ PageBody {
         PushButton { height: 32; visible: !!page.r.again; text: qsTr("Check again"); property string command: "again"; onClicked: Check.again() },
         PushButton { height: 32; visible: !!page.r.away; text: qsTr("Security Center"); property string command: "securityCenter"; onClicked: Check.openSettings() },
         PushButton { height: 32; visible: !!page.r.eject; enabled: !Check.busy; text: page.r.eject || ""; property string command: "eject"; onClicked: Check.eject() },
-        PushButton { height: 32; primary: true; text: qsTr("Done"); onClicked: Check.close() }
+        PushButton {
+            id: doneButton
+            height: 32; primary: true; text: qsTr("Done"); onClicked: Check.close()
+            HoverHandler { id: doneButtonHover }
+            HoverTip { target: doneButton; hovered: doneButtonHover.hovered; text: qsTr("Done") + " (Esc)" }
+        }
     ]
 }

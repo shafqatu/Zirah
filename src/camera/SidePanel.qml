@@ -85,9 +85,12 @@ Item {
                 Repeater {
                     model: CameraApp.shots.today.slice(0, 6)
                     delegate: Rectangle {
+                        id: shotTile
                         required property var modelData
                         required property int index
                         width: parent.cell; height: Math.round(width * 9 / 16)
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Open")
                         radius: Tokens.smallR; clip: true
                         color: "#000000"
                         border.width: modelData.fresh ? 2 : 0; border.color: Tokens.accent
@@ -100,7 +103,8 @@ Item {
                             PathIcon { x: 4; anchors.verticalCenter: parent.verticalCenter; size: 9; lineWidth: 2.4; path: "M8 5l11 7-11 7z"; color: Tokens.ovInk }
                             Text { id: lenText; x: 14; anchors.verticalCenter: parent.verticalCenter; text: modelData.length; color: Tokens.ovInk; font.family: Theme.t.font; font.pixelSize: Theme.fs(9.5); font.weight: Font.Bold }
                         }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: CameraApp.openShot(modelData.path) }
+                        MouseArea { id: shotMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: CameraApp.openShot(modelData.path) }
+                        HoverTip { target: shotTile; hovered: shotMouse.containsMouse; text: qsTr("Open") }
                     }
                 }
             }

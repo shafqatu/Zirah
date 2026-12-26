@@ -67,6 +67,7 @@ Item {
                 Repeater {
                     model: [-1, 1]
                     delegate: Rectangle {
+                        id: navButton
                         required property var modelData
                         width: 22; height: 20; radius: Look.boxR
                         color: navArea.containsMouse ? mm.t.sideHover : "transparent"
@@ -75,6 +76,7 @@ Item {
                             id: navArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { const d = new Date(mm.shownMonth * 1000); mm.shownMonth = new Date(d.getFullYear(), d.getMonth() + modelData, 1).getTime() / 1000 }
                         }
+                        HoverTip { target: navButton; hovered: navArea.containsMouse; text: navButton.modelData < 0 ? qsTr("Last month") : qsTr("Next month") }
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData < 0 ? qsTr("Last month") : qsTr("Next month")
                     }

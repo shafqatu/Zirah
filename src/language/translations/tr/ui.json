@@ -124,9 +124,10 @@
  "Search Help…": "Yardım’da ara…",
  "Search Zirah Help for “%1”": "Zirah Yardım’da “%1” için ara",
  "Secure": "Güvenli",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Güvenlik: kontrol edilecek %n şey"
  ],
+ "Security: 1 thing to check": "Güvenlik: kontrol edilecek 1 şey",
  "Security: everything checks out": "Güvenlik: her şey yolunda",
  "Someone is seeing your screen (remote desktop)": "Biri ekranınızı görüyor (uzak masaüstü)",
  "Sound: %1%": "Ses: %%1",

@@ -104,7 +104,12 @@ SidePanel {
         Row {
             anchors.right: parent.right; anchors.bottom: parent.bottom
             spacing: 8
-            FButton { text: qsTr("Cancel"); onClicked: panel.cancelClicked() }
+            FButton {
+                id: cancelButton
+                text: qsTr("Cancel"); onClicked: panel.cancelClicked()
+                HoverHandler { id: cancelButtonHover }
+                HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; text: qsTr("Cancel") + " (Esc)" }
+            }
             FButton { text: panel.editor.busy && panel.editor.progress > 0 ? qsTr("Applying… %1%").arg(Math.round(panel.editor.progress * 100)) : qsTr("Apply"); primary: true; enabled: !panel.editor.busy; onClicked: panel.editor.applyNoiseReduction() }
         }
     ]

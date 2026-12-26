@@ -138,9 +138,13 @@ Item {
                             Column {
                                 spacing: 2
                                 PathIcon {
+                                    id: upArrow
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     path: Look.icons.up; size: 14; lineWidth: 2.2; color: Theme.c.muted
-                                    MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: unit.step(1); cursorShape: Qt.PointingHandCursor }
+                                    MouseArea { id: upMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: unit.step(1); cursorShape: Qt.PointingHandCursor }
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: qsTr("Later")
+                                    HoverTip { target: upArrow; hovered: upMouse.containsMouse; text: qsTr("Later") + " (Up)" }
                                 }
                                 Rectangle {
                                     width: 72; height: 62
@@ -198,9 +202,13 @@ Item {
                                     }
                                 }
                                 PathIcon {
+                                    id: downArrow
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     path: Look.icons.down; size: 14; lineWidth: 2.2; color: Theme.c.muted
-                                    MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: unit.step(-1); cursorShape: Qt.PointingHandCursor }
+                                    MouseArea { id: downMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: unit.step(-1); cursorShape: Qt.PointingHandCursor }
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: qsTr("Earlier")
+                                    HoverTip { target: downArrow; hovered: downMouse.containsMouse; text: qsTr("Earlier") + " (Down)" }
                                 }
                             }
                             Text {

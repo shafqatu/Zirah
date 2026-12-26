@@ -62,6 +62,7 @@ Item {
     }
     // Another app's download: that app, on the file's corner
     Rectangle {
+        id: appBadge
         visible: row.watched
         x: tile.x + tile.width - 15; y: tile.y + tile.height - 15
         width: 23; height: 23
@@ -76,6 +77,8 @@ Item {
         }
         Accessible.role: Accessible.Graphic
         Accessible.name: qsTr("Downloaded by %1").arg(row.appName)
+        HoverHandler { id: badgeHover }
+        HoverTip { target: appBadge; hovered: badgeHover.hovered; text: appBadge.Accessible.name }
     }
     Column {
         anchors.left: tile.right; anchors.leftMargin: 12

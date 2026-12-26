@@ -205,8 +205,8 @@ Item {
                         icon: Look.icons.bulb
                         label: choices.tight ? "" : qsTr("Think it through")
                         on: box.view ? box.view.options.think === true : false
-                        enabled: box.view ? box.view.modelCanThink : false
-                        tip: enabled ? qsTr("Thinks before answering, and shows it: slower, better at sums, plans and tricky questions")
+                        usable: box.view ? box.view.modelCanThink : false
+                        tip: usable ? qsTr("Thinks before answering, and shows it: slower, better at sums, plans and tricky questions")
                                      : qsTr("This model can’t think it through first. Qwen3 and gpt-oss can.")
                         onClicked: box.view.setOption("think", !(box.view.options.think === true))
                     }
@@ -246,9 +246,16 @@ Item {
                             path: box.answering ? Look.icons.stop : "M12 19V5 M6 11l6-6 6 6"
                         }
                         MouseArea {
+                            id: sendMouse
                             anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: box.ready ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onClicked: box.answering ? box.view.stop() : box.view.send(input.text)
+                        }
+                        HoverTip {
+                            target: sendButton
+                            hovered: sendMouse.containsMouse
+                            text: box.answering ? qsTr("Stop") + " (Esc)" : qsTr("Send") + (AiHistory.enterSends ? " (Enter)" : " (Ctrl+Enter)")
                         }
                     }
                 }
@@ -279,12 +286,14 @@ Item {
         property color dot: "transparent"
         property bool hasDot: false
         property real maxLabel: 0
+        // Not now: greyed and not pressed, but its tip still says why (a disabled item gets no hover)
+        property bool usable: true
         signal clicked()
         height: 32
         width: chipRow.implicitWidth + (label === "" ? 18 : 22)
         radius: Look.square ? 0 : 8
-        opacity: enabled ? 1 : 0.45
-        color: on ? (Look.mono ? Look.paper : Look.rgba(Look.primary, Look.dark ? 0.22 : 0.1)) : chipMouse.containsMouse && enabled ? Look.hover : plain ? "transparent" : Look.tile
+        opacity: enabled && usable ? 1 : 0.45
+        color: on ? (Look.mono ? Look.paper : Look.rgba(Look.primary, Look.dark ? 0.22 : 0.1)) : chipMouse.containsMouse && enabled && usable ? Look.hover : plain ? "transparent" : Look.tile
         border.width: on ? (Look.mono ? 2 : 1.5) : plain ? 0 : 1
         border.color: on ? (Look.mono ? Look.ink : Look.primary) : Look.tileBorder
         Accessible.role: Accessible.Button
@@ -308,6 +317,7 @@ Item {
             }
             PathIcon { visible: chip.trailingIcon !== ""; anchors.verticalCenter: parent.verticalCenter; size: 12; lineWidth: 2.2; color: Look.ink; path: chip.trailingIcon }
         }
-        MouseArea { id: chipMouse; anchors.fill: parent; hoverEnabled: true; enabled: chip.enabled; cursorShape: Qt.PointingHandCursor; onClicked: chip.clicked() }
+        MouseArea { id: chipMouse; anchors.fill: parent; hoverEnabled: true; enabled: chip.enabled; cursorShape: chip.usable ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (chip.usable) chip.clicked() }
+        HoverTip { target: chip; hovered: chipMouse.containsMouse; text: chip.tip }
     }
 }

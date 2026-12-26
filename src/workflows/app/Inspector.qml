@@ -62,13 +62,23 @@ Item {
                     Repeater {
                         model: ["#DB2777", "#EA580C", "#D97706", "#16A34A", "#0D9488", "#0F766E", "#0891B2", "#2563EB", "#4F46E5", "#7C3AED", "#64748B"]
                         delegate: Rectangle {
+                            id: hueDot
                             required property string modelData
+                            // Its name, for the tip and the screen reader
+                            readonly property string name: ({ "#DB2777": qsTr("Pink"), "#EA580C": qsTr("Orange"), "#D97706": qsTr("Amber"),
+                                                              "#16A34A": qsTr("Green"), "#0D9488": qsTr("Teal"), "#0F766E": qsTr("Dark teal"),
+                                                              "#0891B2": qsTr("Cyan"), "#2563EB": qsTr("Blue"), "#4F46E5": qsTr("Indigo"),
+                                                              "#7C3AED": qsTr("Purple"), "#64748B": qsTr("Grey", "colour") })[modelData] || ""
                             width: 22; height: 22
                             radius: Tokens.square ? 0 : 11
                             color: Tokens.mono ? Tokens.paper : modelData
                             border.width: ins.editor.hue === modelData ? 3 : (Tokens.mono ? 1 : 0)
                             border.color: Tokens.mono ? Tokens.ink : Qt.lighter(modelData, 1.6)
-                            MouseArea { anchors.fill: parent; enabled: !ins.locked; onClicked: ins.editor.setHue(parent.modelData); cursorShape: Qt.PointingHandCursor }
+                            MouseArea { id: hueMouse; anchors.fill: parent; hoverEnabled: true; enabled: !ins.locked; onClicked: ins.editor.setHue(parent.modelData); cursorShape: Qt.PointingHandCursor }
+                            HoverTip { target: hueDot; hovered: hueMouse.containsMouse; text: hueDot.name }
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.name: name
+                            Accessible.checked: ins.editor.hue === modelData
                         }
                     }
                 }
@@ -393,10 +403,13 @@ Item {
                 }
             }
             PushButton {
+                id: takeOut
                 visible: ins.has && ins.sel.isStart !== true && !ins.locked
                 text: qsTr("Take this box out")
                 property string command: "delete"
                 onClicked: ins.editor.removeNode(ins.sel.id)
+                HoverHandler { id: takeOutHover }
+                HoverTip { target: takeOut; hovered: takeOutHover.hovered; commands: ins.app.commandList; command: takeOut.command; text: takeOut.text }
             }
         }
     }

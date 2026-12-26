@@ -315,6 +315,9 @@ Item {
                         id: action
                         required property var modelData
                         readonly property bool usable: modelData.enabled !== false
+                        // The ones with a key: their tip is the window's command, "Rename (F2)"
+                        readonly property string command: ({ open: "open", rename: "rename", trash: "trash", "delete": "delete", copy: "copy",
+                                                             paste: "paste", newfolder: "newFolder", uninstall: "uninstall" })[modelData.id] || ""
                         width: actionRow.each; height: button.height + label.implicitHeight + 6
                         opacity: usable ? 1 : 0.4
                         Accessible.role: Accessible.Button
@@ -364,6 +367,7 @@ Item {
                             enabled: action.usable
                             onClicked: pane.act(action.modelData.id)
                         }
+                        HoverTip { target: action; hovered: actMouse.containsMouse && action.command !== ""; command: action.command; text: action.modelData.label }
                     }
                 }
             }

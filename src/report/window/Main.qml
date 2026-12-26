@@ -183,7 +183,7 @@ Window {
                 anchors.centerIn: parent
                 spacing: 16
                 Text { width: Math.min(implicitWidth, win.width - 220); wrapMode: Text.Wrap; text: Report.toast; textFormat: Text.PlainText; color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(13) }
-                LinkText { visible: Report.canUndo; text: qsTr("Undo"); onClicked: Report.undo() }
+                LinkText { visible: Report.canUndo; text: qsTr("Undo"); tip: qsTr("Undo") + " (Ctrl+Z)"; onClicked: Report.undo() }
             }
         }
         // Outline for the rounded themes (the compositor draws the classic ones)

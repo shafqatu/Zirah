@@ -123,6 +123,7 @@ Column {
         Accessible.name: qsTr("Saved")
     }
     PushButton {
+        id: saveButton
         visible: !box.done
         width: parent.width
         primary: true
@@ -132,5 +133,8 @@ Column {
         enabled: ScanSession.count > 0 && ScanSession.busy === "" && !box.scan.saving && Scanner.state !== "scanning"
         property string command: "save"
         onClicked: box.win.run(command)
+        // (its key: Ctrl+S)
+        HoverHandler { id: saveHover }
+        HoverTip { target: saveButton; hovered: saveHover.hovered; command: saveButton.command; text: saveButton.text }
     }
 }

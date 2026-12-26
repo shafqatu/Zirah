@@ -47,6 +47,7 @@ Item {
         width: parent.width; height: 34
         spacing: 12
         Rectangle {
+            id: playButton
             width: 34; height: 34; radius: Theme.t.appRadius === 0 ? 0 : 17
             color: media.mono ? "transparent" : media.t.accent
             border.width: media.mono ? 1 : 0; border.color: media.t.text
@@ -56,7 +57,8 @@ Item {
                 path: player.playbackState === MediaPlayer.PlayingState ? "M8.5 5.5v13 M15.5 5.5v13" : "M8 5.5v13l10-6.5z"
                 color: media.mono ? media.t.text : media.t.onAccent
             }
-            MouseArea { anchors.fill: parent; onClicked: media.toggle() }
+            MouseArea { id: playMouse; anchors.fill: parent; hoverEnabled: true; onClicked: media.toggle() }
+            HoverTip { target: playButton; hovered: playMouse.containsMouse; text: playButton.Accessible.name }
             Accessible.role: Accessible.Button
             Accessible.name: player.playbackState === MediaPlayer.PlayingState ? qsTr("Pause") : qsTr("Play")
         }
@@ -80,9 +82,14 @@ Item {
                 color: media.mono ? media.t.text : media.t.accent
             }
             MouseArea {
+                id: seekMouse
                 anchors.fill: parent; anchors.margins: -8
+                hoverEnabled: true
                 onClicked: (e) => { if (player.seekable && player.duration > 0) player.position = player.duration * Math.max(0, Math.min(1, (e.x - 8) / bar.width)) }
             }
+            HoverTip { target: bar; hovered: seekMouse.containsMouse; text: qsTr("Position") }
+            Accessible.role: Accessible.Slider
+            Accessible.name: qsTr("Position")
         }
     }
 }

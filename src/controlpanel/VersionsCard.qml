@@ -196,15 +196,18 @@ Card {
                         color: card.c.muted
                     }
                     MouseArea {
+                        id: oneRemove
                         anchors.right: parent.right
                         width: 30; height: parent.height
                         enabled: !Versions.asking
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: card.choose({ left: card.alone.filter((p) => p !== one.modelData) })
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Keep versions of what’s in %1 again").arg(one.name)
                         Accessible.onPressAction: clicked(null)
                     }
+                    HoverTip { target: oneRemove; hovered: oneRemove.containsMouse; text: qsTr("Remove") }
                 }
             }
         }

@@ -122,6 +122,7 @@ PageHero {
                             model: P.parts.filter((p) => p.id === "mail" ? (pill.a.mail && pill.a.mail.present && pill.a.mail.on)
                                                                          : (pill.a[p.id] && pill.a[p.id].on))
                             delegate: Rectangle {
+                                id: mark
                                 required property var modelData
                                 readonly property var ph: Paint.hue(modelData.hue, hero.t, hero.c)
                                 width: 18; height: 18
@@ -129,7 +130,9 @@ PageHero {
                                 color: hero.c.mono ? hero.c.text : ph.soft
                                 PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.2; color: hero.c.mono ? hero.c.bg : parent.ph.ink; path: modelData.d }
                                 Accessible.role: Accessible.StaticText
-                                Accessible.name: modelData.label
+                                Accessible.name: qsTranslate("Accounts", modelData.label)
+                                HoverHandler { id: markHover }
+                                HoverTip { target: mark; hovered: markHover.hovered; text: qsTranslate("Accounts", mark.modelData.label) }
                             }
                         }
                     }

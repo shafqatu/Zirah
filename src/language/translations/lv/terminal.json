@@ -331,6 +331,7 @@
  "The desktop’s (%1)": "Darbvirsmas (%1)",
  "The folder to save in isn’t there any more.": "Mapes, kurā saglabāt, vairs nav.",
  "The last command failed": "Pēdējā komanda neizdevās",
+ "The last command worked": "Pēdējā komanda izdevās",
  "The lines to paste": "Ielīmējamās rindas",
  "The output of “%1”": "Komandas „%1“ izvads",
  "The scheme’s": "Shēmas",

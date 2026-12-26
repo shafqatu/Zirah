@@ -3,12 +3,15 @@ import Zirah.Ui
 import Zirah.Office
 
 // A page button with an icon (and a label, or just the icon), in the same
-// look as Zirah.Ui's PushButton: primary, secondary or danger.
+// look as Zirah.Ui's PushButton: primary, secondary or danger. Its tip: the
+// icon's words, or its command's name and keys (a worded button only when
+// they say more than its words).
 Item {
     id: button
     property string icon: ""
     property string text: ""
     property string tip: text
+    property string command: ""        // a command of the window's list (its tip names the keys)
     property bool primary: false
     property bool danger: false
     property bool enabled: true
@@ -69,4 +72,10 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: button.enabled; cursorShape: Qt.PointingHandCursor; onClicked: button.clicked() }
+    function saysMore() {
+        const w = Window.window
+        const own = command !== "" && w && typeof w.tipOf === "function" ? w.tipOf(command) : ""
+        return own !== "" && own.toLowerCase() !== text.toLowerCase()
+    }
+    HoverTip { target: button; hovered: mouse.containsMouse && (button.text === "" || button.saysMore()); command: button.command; text: button.tip }
 }

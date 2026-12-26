@@ -349,6 +349,7 @@
  "The desktop’s (%1)": "خط سطح المكتب (%1)",
  "The folder to save in isn’t there any more.": "لم يعد مجلد الحفظ موجودا.",
  "The last command failed": "فشل آخر أمر",
+ "The last command worked": "نجح آخر أمر",
  "The lines to paste": "الأسطر المراد لصقها",
  "The output of “%1”": "مخرجات «%1»",
  "The scheme’s": "لون المخطط",

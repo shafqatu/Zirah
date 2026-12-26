@@ -160,10 +160,13 @@ Pop {
                             spacing: 6
                             Text { width: Math.max(40, Math.ceil(Math.max(quickWord.advanceWidth, cleverWord.advanceWidth))); text: pair.modelData.w; color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
                             Row {
+                                id: barRow
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 2
                                 Accessible.role: Accessible.StaticText
                                 Accessible.name: qsTr("%1 of 5").arg(pair.modelData.n)
+                                HoverHandler { id: barHover }
+                                HoverTip { target: barRow; hovered: barHover.hovered; text: qsTr("%1 of 5").arg(pair.modelData.n) }
                                 Repeater {
                                     model: 5
                                     delegate: Rectangle {

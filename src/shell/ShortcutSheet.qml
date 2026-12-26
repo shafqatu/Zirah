@@ -179,7 +179,11 @@ Window {
                 }
                 Btn { id: change; text: win.narrow && head.width < 700 ? qsTr("Change…") : qsTr("Change a shortcut…"); onClicked: KeySheet.change() }
                 Btn { id: other; visible: win.kept && !win.listOnly; width: visible ? implicitWidth : 0; text: KeySheet.view === "list" ? qsTr("Keyboard") : qsTr("List"); onClicked: KeySheet.setView(KeySheet.view === "list" ? "keys" : "list") }
-                Btn { id: shut; text: "✕"; Accessible.name: qsTr("Close"); onClicked: KeySheet.away() }
+                Btn {
+                    id: shut; text: "✕"; Accessible.name: qsTr("Close"); onClicked: KeySheet.away()
+                    HoverHandler { id: shutHover }
+                    HoverTip { target: shut; hovered: shutHover.hovered; text: qsTr("Close") + " (Esc)" }
+                }
             }
         }
 

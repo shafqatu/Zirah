@@ -46,4 +46,6 @@ Item {
         }
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: light.act("travel") }
+    // Its tip (in the strip under the bar): travelling, and the day back
+    HoverTip { target: light; hovered: area.containsMouse && Shell.openPanel !== "travel"; text: light.Accessible.name }
 }

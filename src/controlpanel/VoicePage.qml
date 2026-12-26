@@ -117,6 +117,7 @@ Column {
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: { tryBox.forceActiveFocus(); tryBox.cursorPosition = tryBox.length; VoiceSettings.startVoiceTyping() }
                 }
+                HoverTip { target: micButton; hovered: micArea.containsMouse; text: qsTr("Try voice typing") }
             }
             Column {
                 width: parent.width - 54 - readBack.width - 36
@@ -433,8 +434,9 @@ Column {
                                     ShapePath { strokeColor: "transparent"; fillColor: c.mono ? c.text : "#FFFFFF"
                                                 PathSvg { path: "M3 1.5v9l7.5-4.5z" } }
                                 }
-                                MouseArea { anchors.fill: parent; enabled: vr.canSay; cursorShape: Qt.PointingHandCursor
+                                MouseArea { id: sampleMouse; anchors.fill: parent; enabled: vr.canSay; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                             onClicked: VoiceSettings.sample(vr.modelData.chosen, vr.modelData.language) }
+                                HoverTip { target: sampleMouse; hovered: sampleMouse.containsMouse; text: qsTr("Play a sample in %1").arg(vr.modelData.name) }
                             }
                             Column {
                                 width: 200

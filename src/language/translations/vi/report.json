@@ -124,6 +124,7 @@
   "Đã sao lưu %Ln ngày trong 7."
  ],
  "Backed up every day.": "Đã sao lưu mỗi ngày.",
+ "Backup failed": "Sao lưu không thành công",
  "Backup history": "Lịch sử sao lưu",
  "Backups and older versions": "Sao lưu và phiên bản cũ",
  "Block That One Place": "Chặn nơi đó",
@@ -220,6 +221,7 @@
  "No app went online this week.": "Không ứng dụng nào trực tuyến tuần này.",
  "No app went online.": "Không ứng dụng nào trực tuyến.",
  "No app went online@@a short title": "Không ứng dụng nào trực tuyến",
+ "No backup": "Không có bản sao lưu",
  "No backup for %Ln days": [
   "Không sao lưu trong %Ln ngày"
  ],

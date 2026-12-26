@@ -174,6 +174,7 @@
   "Sigurnosna kopija: %Ln dana od 7."
  ],
  "Backed up every day.": "Sigurnosna kopija svaki dan.",
+ "Backup failed": "Sigurnosno kopiranje nije uspjelo",
  "Backup history": "Povijest sigurnosnih kopija",
  "Backups and older versions": "Sigurnosne kopije i starije verzije",
  "Block That One Place": "Blokiraj to odredište",
@@ -276,6 +277,7 @@
  "No app went online this week.": "Nijedna aplikacija ovaj tjedan nije bila na internetu.",
  "No app went online.": "Nijedna aplikacija nije bila na internetu.",
  "No app went online@@a short title": "Nijedna aplikacija na internetu",
+ "No backup": "Nema sigurnosne kopije",
  "No backup for %Ln days": [
   "Bez sigurnosne kopije %Ln dan",
   "Bez sigurnosne kopije %Ln dana",

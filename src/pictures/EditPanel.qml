@@ -212,11 +212,13 @@ Item {
                     property bool upright: true      // (left is left, in every language)
                     width: parent.width; spacing: 6
                     Repeater {
-                        model: [{ d: Icons.ic.rotL, t: qsTr("Turn left"), f: () => panel.ed.turn(-1) }, { d: Icons.ic.rotR, t: qsTr("Turn right"), f: () => panel.ed.turn(1) },
-                                { d: Icons.ic.flipH, t: qsTr("Flip across"), f: () => panel.ed.flip(true) }, { d: Icons.ic.flipV, t: qsTr("Flip upside down"), f: () => panel.ed.flip(false) }]
+                        model: [{ d: Icons.ic.rotL, t: qsTr("Turn left"), c: "turnLeft", f: () => panel.ed.turn(-1) }, { d: Icons.ic.rotR, t: qsTr("Turn right"), c: "turnRight", f: () => panel.ed.turn(1) },
+                                { d: Icons.ic.flipH, t: qsTr("Flip across"), c: "flipAcross", f: () => panel.ed.flip(true) }, { d: Icons.ic.flipV, t: qsTr("Flip upside down"), c: "flipUpsideDown", f: () => panel.ed.flip(false) }]
                         delegate: EditChip {
                             required property var modelData
                             width: (pane.width - 18) / 4; height: 34
+                            tip: modelData.t
+                            command: modelData.c
                             Accessible.name: modelData.t
                             PathIcon { anchors.centerIn: parent; size: 17; lineWidth: 2.1; path: modelData.d; color: Tokens.sideText }
                             onClicked: modelData.f()
@@ -344,6 +346,7 @@ Item {
                             required property var modelData
                             width: (pane.width - 25) / 6; height: 34
                             on: markTools.current === modelData.id
+                            tip: modelData.t
                             Accessible.name: modelData.t
                             onClicked: markTools.current = modelData.id
                             PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.1; path: modelData.d; color: parent.on ? Tokens.acc : Tokens.sideText }
@@ -566,8 +569,18 @@ Item {
         Row {
             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            PushButton { property string command: "cancelEdit"; text: qsTr("Cancel"); fontSize: 12; onClicked: panel.cancelClicked() }
-            PushButton { property string command: "doneEdit"; text: panel.ed.busy ? qsTr("Saving…") : qsTr("Done"); primary: true; fontSize: 12; enabled: !panel.ed.busy; onClicked: panel.doneClicked() }
+            PushButton {
+                id: cancelButton
+                property string command: "cancelEdit"; text: qsTr("Cancel"); fontSize: 12; onClicked: panel.cancelClicked()
+                HoverHandler { id: cancelHover }
+                HoverTip { target: cancelButton; hovered: cancelHover.hovered; command: cancelButton.command; text: cancelButton.text }
+            }
+            PushButton {
+                id: doneButton
+                property string command: "doneEdit"; text: panel.ed.busy ? qsTr("Saving…") : qsTr("Done"); primary: true; fontSize: 12; enabled: !panel.ed.busy; onClicked: panel.doneClicked()
+                HoverHandler { id: doneHover }
+                HoverTip { target: doneButton; hovered: doneHover.hovered && !panel.ed.busy; command: doneButton.command; text: doneButton.text }
+            }
         }
     }
 

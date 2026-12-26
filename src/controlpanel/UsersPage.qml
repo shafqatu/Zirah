@@ -251,12 +251,14 @@ Column {
                     }
                     Face { anchors.centerIn: parent; person: page.me; size: 90 }
                     Rectangle {
+                        id: pictureBadge
                         x: parent.width - width + 2; y: parent.height - height + 2
                         width: 32; height: 32; radius: page.c.square ? 0 : 16
                         color: page.c.mono ? page.c.bg : page.t.dark ? "#26262A" : "#FFFFFF"
                         border.width: 1; border.color: page.c.mono ? page.c.text : page.c.cardBorder
                         PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2; color: page.c.text; path: "M4 8h3l2-2.5h6L17 8h3v11H4z M12 10.5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z" }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.message = ""; Accounts.clearError(); page.dialog = "picture" } }
+                        MouseArea { id: pictureBadgeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { page.message = ""; Accounts.clearError(); page.dialog = "picture" } }
+                        HoverTip { target: pictureBadge; hovered: pictureBadgeMouse.containsMouse; text: qsTr("Change your picture") }
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Change your picture")
                     }
@@ -688,6 +690,7 @@ Column {
                         Accessible.name: pic.modelData.name
                         MouseArea { id: picMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: { Accounts.setPicture(pic.modelData.path); page.dialog = "" } }
+                        HoverTip { target: pic; hovered: picMouse.containsMouse; text: pic.modelData.name }
                     }
                 }
             }

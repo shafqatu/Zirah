@@ -14,6 +14,10 @@ Row {
     readonly property var c: Theme.c
     Accessible.role: Accessible.List
     Accessible.name: qsTr("Colour")
+    // A colour's name in words (Icons.swatches names them in English)
+    function word(name) {
+        return ({ Yellow: qsTr("Yellow"), Green: qsTr("Green"), Blue: qsTr("Blue"), Pink: qsTr("Pink"), Red: qsTr("Red"), Black: qsTr("Black") })[name] || name
+    }
 
     Repeater {
         model: Icons.swatches
@@ -24,7 +28,7 @@ Row {
             readonly property bool on: row.current === index
             width: 24; height: 24
             Accessible.role: Accessible.RadioButton
-            Accessible.name: modelData.name
+            Accessible.name: row.word(modelData.name)
             Accessible.checked: on
             Rectangle {   // ring around the chosen one
                 anchors.fill: parent
@@ -42,7 +46,8 @@ Row {
                 border.width: 1
                 border.color: Qt.rgba(0, 0, 0, 0.18)
             }
-            MouseArea { anchors.fill: parent; onClicked: row.picked(sw.index) }
+            MouseArea { id: swMouse; anchors.fill: parent; hoverEnabled: true; onClicked: row.picked(sw.index) }
+            HoverTip { target: sw; hovered: swMouse.containsMouse; text: row.word(sw.modelData.name) }
         }
     }
 }

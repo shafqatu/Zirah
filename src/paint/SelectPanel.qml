@@ -30,6 +30,7 @@ Column {
                 padding: 1
                 showLabel: false
                 label: modelData.label
+                command: modelData.id !== "samecolour" ? "tool:" + modelData.id : ""    // (its key: M, L, W)
                 on: panel.tool === modelData.id
                 onClicked: panel.chosen(modelData.id)
                 content: Column {

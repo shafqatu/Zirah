@@ -99,14 +99,19 @@ Item {
                     Repeater {
                         model: group.photos.slice(0, 12)
                         delegate: Rectangle {
+                            id: photo
                             required property var modelData
                             width: 92; height: 68; radius: win.c.square ? 0 : 5; clip: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.name || ""
                             color: Qt.alpha(page.c.text, 0.06)
                             border.width: page.selected && page.selected.item.path === modelData.path ? 2 : 0
                             border.color: win.fill("accent")
                             Image { anchors.fill: parent; anchors.margins: parent.border.width; source: "file://" + modelData.path; sourceSize.width: 184; sourceSize.height: 136
                                     fillMode: Image.PreserveAspectCrop; asynchronous: true }
-                            MouseArea { anchors.fill: parent; onClicked: page.selected = { item: modelData, entry: group.e }; onDoubleClicked: Nearby.openFile(modelData.path) }
+                            MouseArea { id: photoMouse; anchors.fill: parent; hoverEnabled: true; onClicked: page.selected = { item: modelData, entry: group.e }; onDoubleClicked: Nearby.openFile(modelData.path) }
+                            // Its name (a picture has no words of its own)
+                            HoverTip { target: photo; hovered: photoMouse.containsMouse; text: photo.modelData.name || "" }
                         }
                     }
                 }

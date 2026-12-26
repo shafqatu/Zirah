@@ -25,6 +25,7 @@ Glass {
         color: pop.t.muted; font.family: pop.t.font; font.pixelSize: Theme.fs(10.5)
     }
     component Choice: Rectangle {
+        id: choice
         property bool on: false
         property string icon: ""
         property string tip: ""
@@ -36,6 +37,7 @@ Glass {
         border.color: on ? pop.c.accent : pop.c.divider
         PathIcon { anchors.centerIn: parent; size: 15; path: parent.icon; color: parent.on && pop.c.mono ? pop.t.popSolid : pop.t.text }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: parent.picked() }
+        HoverTip { target: choice; hovered: cm.containsMouse; text: choice.tip }
         Accessible.role: Accessible.RadioButton
         Accessible.name: tip
         Accessible.checked: on

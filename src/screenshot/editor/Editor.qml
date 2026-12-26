@@ -609,6 +609,7 @@ Window {
                     hoverEnabled: true
                     onClicked: { if (canvas.fit) canvas.zoomTo(100); else canvas.fitToView(); canvas.forceActiveFocus() }
                 }
+                HoverTip { target: zoomText; hovered: zoomMouse.containsMouse; command: canvas.fit ? "actual" : "fit"; text: canvas.fit ? qsTr("Show at actual size") : qsTr("Fit to window") }
             }
         }
 

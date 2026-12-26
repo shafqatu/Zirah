@@ -77,6 +77,7 @@ Item {
                 Row {
                 spacing: 10
                 Rectangle {
+                    id: langChip
                     width: langRow.implicitWidth + 26; height: 30
                     radius: Look.square ? 0 : 15
                     color: langMouse.containsMouse ? Look.alpha(page.h.chip, 1) : page.h.chip
@@ -107,6 +108,7 @@ Item {
                     }
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Change the language and keyboard")
+                    HoverTip { target: langChip; hovered: langMouse.containsMouse; text: qsTr("Change the language and keyboard") }
                 }
                 Text {
                     visible: page.fromStick

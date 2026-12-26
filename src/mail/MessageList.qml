@@ -133,6 +133,7 @@ Item {
                         Repeater {
                             model: [row.signed ? "signed" : "", row.encrypted || row.msProtected ? "encrypted" : "", row.attachment ? "attachment" : ""].filter(b => b !== "")
                             delegate: PathIcon {
+                                id: badge
                                 required property string modelData
                                 size: 13; lineWidth: 2
                                 path: Icons.badge(modelData)
@@ -140,6 +141,13 @@ Item {
                                 Accessible.role: Accessible.Graphic
                                 Accessible.name: modelData === "signed" ? qsTr("Signed") : (modelData === "attachment" ? qsTr("Attachment")
                                                                          : (row.msProtected ? qsTr("Protected by Microsoft") : qsTr("Encrypted")))
+                                // (the row's pointer: the row takes the hover)
+                                readonly property bool over: {
+                                    if (!mouse.containsMouse) return false
+                                    const p = badge.mapFromItem(mouse, mouse.mouseX, mouse.mouseY)
+                                    return p.x >= -3 && p.y >= -3 && p.x <= width + 3 && p.y <= height + 3
+                                }
+                                HoverTip { target: badge; hovered: badge.over; text: badge.Accessible.name }
                             }
                         }
                     }

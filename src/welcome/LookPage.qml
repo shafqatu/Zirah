@@ -122,6 +122,7 @@ Item {
             Repeater {
                 model: page.h.theme === "Frosted" ? page.swatches : []
                 delegate: Rectangle {
+                    id: swatch
                     required property var modelData
                     readonly property bool on: (page.h.accent || "") === modelData.value
                     anchors.verticalCenter: parent.verticalCenter
@@ -133,7 +134,8 @@ Item {
                         width: 20; height: 20; radius: 10
                         color: parent.modelData.value || Theme.build("Frosted", "Full", "", "", "", page.h.dark === true).accent
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.host.accent = parent.modelData.value }
+                    MouseArea { id: swatchMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.host.accent = parent.modelData.value }
+                    HoverTip { target: swatch; hovered: swatchMouse.containsMouse; text: swatch.modelData.label }
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData.label
                     Accessible.checked: on

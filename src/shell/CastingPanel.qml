@@ -156,7 +156,10 @@ Item {
             width: parent.width
             spacing: 4
             Item {
+                id: seekBar
                 width: parent.width; height: 16
+                Accessible.role: Accessible.Slider
+                Accessible.name: qsTr("Position")
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: panel.t.tOff }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
@@ -164,11 +167,14 @@ Item {
                     height: 4; radius: 2; color: panel.rose
                 }
                 MouseArea {
+                    id: seekMouse
                     anchors.fill: parent
                     enabled: panel.s !== null && panel.s.seekable && panel.s.duration > 0
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: (e) => Cast.seek(panel.s.id, panel.s.duration * e.x / width)
                 }
+                HoverTip { target: seekBar; hovered: seekMouse.containsMouse; text: qsTr("Position") }
             }
             Row {
                 width: parent.width

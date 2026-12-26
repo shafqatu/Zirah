@@ -70,8 +70,11 @@ Item {
             width: parent.width
             spacing: 12
             Rectangle {
+                id: coverBox
                 width: 84; height: 84
                 radius: panel.square ? 0 : 8
+                Accessible.role: Accessible.Button
+                Accessible.name: panel.has ? qsTr("Open %1").arg(panel.now.name) : ""
                 clip: true
                 color: Qt.alpha(panel.t.text, 0.08)
                 border.width: panel.mono ? 1 : 0
@@ -91,8 +94,9 @@ Item {
                     size: 34; color: panel.t.muted
                     path: "M9 18V6l10-2v12 M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0z M19 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z"
                 }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: panel.has && panel.now.canRaise
+                MouseArea { id: coverMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: panel.has && panel.now.canRaise
                             onClicked: { Media.raise(); Shell.closePanels() } }
+                HoverTip { target: coverBox; hovered: coverMouse.containsMouse; text: qsTr("Open %1").arg(panel.now.name) }
             }
             Column {
                 width: parent.width - 96
@@ -116,18 +120,24 @@ Item {
             opacity: panel.has && panel.now.length > 0 ? 1 : 0.4
             Text { width: 40; text: panel.clock(Media.position); color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11); font.features: { "tnum": 1 } }
             Item {
+                id: seekBar
                 width: parent.width - 96; height: 12
                 anchors.verticalCenter: parent.verticalCenter
+                Accessible.role: Accessible.Slider
+                Accessible.name: qsTr("Position")
                 Rectangle { y: 4; width: parent.width; height: 4; radius: panel.square ? 0 : 2; color: Qt.alpha(panel.t.text, 0.14)
                             border.width: panel.mono ? 1 : 0; border.color: panel.t.text }
                 Rectangle { y: 4; height: 4; radius: panel.square ? 0 : 2; color: panel.accent
                             width: panel.now.length > 0 ? parent.width * Math.min(1, Media.position / panel.now.length) : 0 }
                 MouseArea {
+                    id: seekMouse
                     anchors.fill: parent
                     enabled: panel.has && panel.now.canSeek && panel.now.length > 0
+                    hoverEnabled: true
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: (ev) => Media.setPosition(panel.now.length * ev.x / width)
                 }
+                HoverTip { target: seekBar; hovered: seekMouse.containsMouse; text: qsTr("Position") }
             }
             Text { width: 40; horizontalAlignment: Text.AlignRight; text: panel.now.length > 0 ? panel.clock(panel.now.length) : "–:––"
                    color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11); font.features: { "tnum": 1 } }
@@ -140,10 +150,11 @@ Item {
             property bool upright: true
             Repeater {
                 model: [
-                    { key: "prev", path: "M6 5v14 M19 5L9 12l10 7z", ok: panel.has && panel.now.canPrevious, name: qsTr("Previous") },
-                    { key: "play", path: panel.playing ? "M8 5v14 M16 5v14" : "M8 5v14l11-7z", ok: panel.has, name: panel.playing ? qsTr("Pause") : qsTr("Play") },
-                    { key: "next", path: "M18 5v14 M5 5l10 7-10 7z", ok: panel.has && panel.now.canNext, name: qsTr("Next", "track") }]
+                    { key: "prev", path: "M6 5v14 M19 5L9 12l10 7z", ok: panel.has && panel.now.canPrevious, name: qsTr("Previous"), keys: "Left" },
+                    { key: "play", path: panel.playing ? "M8 5v14 M16 5v14" : "M8 5v14l11-7z", ok: panel.has, name: panel.playing ? qsTr("Pause") : qsTr("Play"), keys: "Space" },
+                    { key: "next", path: "M18 5v14 M5 5l10 7-10 7z", ok: panel.has && panel.now.canNext, name: qsTr("Next", "track"), keys: "Right" }]
                 delegate: Rectangle {
+                    id: playButton
                     required property var modelData
                     readonly property bool big: modelData.key === "play"
                     width: big ? 42 : 32; height: width
@@ -163,6 +174,8 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: modelData.key === "prev" ? Media.previous() : modelData.key === "next" ? Media.next() : Media.playPause()
                     }
+                    // (the panel's own keys: Space, Left and Right)
+                    HoverTip { target: playButton; hovered: hit.containsMouse; text: playButton.modelData.name + " (" + playButton.modelData.keys + ")" }
                 }
             }
         }

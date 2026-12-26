@@ -108,12 +108,15 @@ Rectangle {
         spacing: 2
         IconButton {
             icon: cb.player.muted || cb.player.volume === 0 ? Icons.muted : cb.player.volume < 50 ? Icons.volumeLow : Icons.volume
-            tip: qsTr("Sound on or off (M)")
+            tip: cb.player.muted ? qsTr("Unmute") : qsTr("Mute")
             command: "mute"
+            tipCommand: ""
+            tipKey: "M"
             onClicked: cb.player.toggleMute()
         }
         // The volume, up to 150%
         Item {
+            id: volume
             visible: !cb.narrow
             width: 92; height: 32
             Rectangle {
@@ -132,7 +135,9 @@ Rectangle {
                 Rectangle { x: parent.width * 100 / 150; y: -3; width: 1; height: 10; color: Tokens.barMuted }
             }
             MouseArea {
+                id: volumeMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 function set(x) { cb.player.setVolume(Math.round(Math.max(0, Math.min(1, x / width)) * 150 / 5) * 5) }
                 onPressed: (e) => set(e.x)
@@ -141,6 +146,8 @@ Rectangle {
             }
             Accessible.role: Accessible.Slider
             Accessible.name: qsTr("Volume %1%").arg(Math.round(cb.player.volume))
+            // (its keys: Volume Up and Volume Down)
+            HoverTip { target: volume; hovered: volumeMouse.containsMouse; text: qsTr("Volume") + " (Up, Down)" }
         }
         Item { width: 4; height: 1; visible: !cb.narrow }
         IconButton { icon: Icons.cc; tip: qsTr("Subtitles"); command: "subtitlesPane"; on: cb.pane === "subtitles"; onClicked: cb.paneClicked("subtitles") }

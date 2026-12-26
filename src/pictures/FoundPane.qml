@@ -53,11 +53,13 @@ FocusScope {
             }
         }
         PathIcon {
+            id: clearIcon
             visible: words.text !== ""
             anchors.right: parent.right; anchors.rightMargin: 13; anchors.verticalCenter: parent.verticalCenter
             size: 14; lineWidth: 2.2; path: Icons.ic.close; color: Tokens.muted
-            MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: { words.text = ""; Found.back(); words.forceActiveFocus() }
+            MouseArea { id: clearMouse; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: { words.text = ""; Found.back(); words.forceActiveFocus() }
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Clear") }
+            HoverTip { target: clearIcon; hovered: clearMouse.containsMouse; text: qsTr("Clear") }
         }
         // Once the typing stops: half a word means nothing yet
         Timer { id: asking; interval: 500; onTriggered: Found.find(words.text) }

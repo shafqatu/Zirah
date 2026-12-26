@@ -47,6 +47,7 @@ Row {
             border.color: light.mono ? (light.night ? "#FFFFFF" : "#000000") : Qt.alpha(light.teal, 0.6)
         }
         MouseArea { id: open; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: light.act("phone") }
+        HoverTip { target: open; hovered: open.containsMouse; text: cap.Accessible.name }
         Row {
             id: inner
             x: 7

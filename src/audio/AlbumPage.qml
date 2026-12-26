@@ -75,7 +75,7 @@ Item {
                     topPadding: 8
                     PageButton { primary: true; icon: Icons.play; text: qsTr("Play"); onClicked: AudioApp.playAlbum(page.albumId, 0, false) }
                     PageButton { icon: Icons.shuffle; text: qsTr("Shuffle"); onClicked: AudioApp.playAlbum(page.albumId, 0, true) }
-                    PageButton { id: more; icon: Icons.more; onClicked: page.moreClicked(more) }
+                    PageButton { id: more; icon: Icons.more; tip: qsTr("More"); onClicked: page.moreClicked(more) }
                 }
             }
 

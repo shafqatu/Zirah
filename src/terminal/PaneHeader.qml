@@ -12,6 +12,7 @@ Rectangle {
     property bool focused: false
     property bool zoomed: false
     property string program: ""
+    property string closeKeys: ""        // the window's key for Close This Side (Settings › Keys)
     signal clicked()
     signal closeClicked()
     readonly property var t: Theme.t
@@ -30,11 +31,15 @@ Rectangle {
         spacing: 7
         width: parent.width - 40
         Rectangle {
+            id: stateDot
             anchors.verticalCenter: parent.verticalCenter
             width: 7; height: 7
             radius: head.mono ? 0 : 3.5
             color: head.mono ? head.fg : head.look.palette ? (head.view && head.view.root !== "" ? head.look.palette[1]
                                                               : head.program !== "" ? head.look.palette[5] : head.look.palette[2]) : "green"
+            // Its state in words: root, a program running, or ready
+            HoverHandler { id: dotHover; margin: 5 }
+            HoverTip { target: stateDot; hovered: dotHover.hovered; text: head.view && head.view.root !== "" ? qsTr("You are root") : head.program !== "" ? qsTr("Running") : qsTr("Ready") }
         }
         Text {
             id: name
@@ -74,6 +79,8 @@ Rectangle {
         color: closeMouse.containsMouse ? Qt.rgba(head.fg.r, head.fg.g, head.fg.b, 0.16) : "transparent"
         PathIcon { anchors.centerIn: parent; size: 9; lineWidth: 3; path: "M6 6L18 18 M18 6L6 18"; color: head.fg }
         MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: head.closeClicked() }
+        // (the key closes the side being typed in)
+        HoverTip { target: closeMouse; hovered: closeMouse.containsMouse; text: qsTr("Close This Side") + (head.focused && head.closeKeys !== "" ? " (" + head.closeKeys + ")" : "") }
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Close This Side")
     }

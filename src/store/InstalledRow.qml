@@ -88,5 +88,6 @@ Item {
         MouseArea { id: moreMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: item.more(moreButton) }
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("More for %1").arg(item.row.name || "")
+        HoverTip { target: moreButton; hovered: moreMouse.containsMouse; text: qsTr("More") }
     }
 }

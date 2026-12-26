@@ -33,8 +33,8 @@ Item {
             model: [
                 { id: "crop", label: bar.canvas.cropping ? qsTr("Done") : qsTr("Crop"), icon: "crop" },
                 { id: "drawOnPicture", label: qsTr("Draw on it"), icon: "draw" },
-                { id: "copy", label: qsTr("Copy"), icon: "copy" },
-                { id: "back", label: qsTr("Send to back"), icon: "back" }
+                { id: "copy", label: qsTr("Copy"), icon: "copy", key: "Ctrl+C" },
+                { id: "back", label: qsTr("Send to back"), icon: "back", key: "Ctrl+Shift+[" }
             ]
             delegate: Item {
                 id: act
@@ -69,6 +69,8 @@ Item {
                     hoverEnabled: true
                     onClicked: bar.act(act.command)
                 }
+                // (the ones with a key name it)
+                HoverTip { target: act; hovered: actMouse.containsMouse && !!act.modelData.key; text: qsTr("%1 (%2)").arg(act.modelData.label).arg(Tokens.keys(act.modelData.key || "")) }
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData.label
             }

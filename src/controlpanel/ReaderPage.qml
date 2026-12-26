@@ -128,11 +128,15 @@ Column {
                     Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Screen reader"); color: rp.deep.text
                            font.family: rp.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
                     Toggle {
+                        id: readerSwitch
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         name: qsTr("Screen reader")
                         checked: rp.on
                         enabled: !rp.busy
                         onToggled: (want) => rp.turn(want)
+                        // (its key anywhere: the caps below)
+                        HoverHandler { id: readerSwitchHover }
+                        HoverTip { target: readerSwitch; hovered: readerSwitchHover.hovered; text: qsTr("Screen reader") + " (Super+Alt+S)" }
                     }
                 }
                 Text {
@@ -198,8 +202,9 @@ Column {
                                 PathSvg { path: ReaderSettings.playing ? "M3 2h4v12H3z M9 2h4v12H9z" : "M4 2l10 6-10 6z" }
                             }
                         }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        MouseArea { id: playMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: ReaderSettings.playSample(qsTr("Hello, this is how I sound. %1").arg(rp.voiceName), "Hello, this is how I sound.") }
+                        HoverTip { target: play; hovered: playMouse.containsMouse; text: ReaderSettings.playing ? qsTr("Stop the sample") : qsTr("Play a sample") }
                     }
                     Column {
                         width: parent.width - (play.visible ? 52 : 0) - (wave.visible ? wave.width + 12 : 0)

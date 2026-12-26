@@ -101,6 +101,11 @@ Sheet {
     }
     Row {
         anchors.right: parent.right
-        FButton { text: qsTr("Close"); onClicked: sheet.dismissed() }
+        FButton {
+            id: closeButton
+            text: qsTr("Close"); onClicked: sheet.dismissed()
+            HoverHandler { id: closeButtonHover }
+            HoverTip { target: closeButton; hovered: closeButtonHover.hovered; text: qsTr("Close") + " (Esc)" }
+        }
     }
 }

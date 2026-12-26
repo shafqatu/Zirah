@@ -75,6 +75,8 @@ Item {
                     }
                 }
                 MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: bar.action(item.modelData.id) }
+                // Its key (Fill has none)
+                HoverTip { target: item; hovered: mouse.containsMouse && item.command !== "fill"; command: item.command; text: item.modelData.label }
             }
         }
     }

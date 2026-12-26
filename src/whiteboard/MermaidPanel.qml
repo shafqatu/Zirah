@@ -108,6 +108,7 @@ Rectangle {
                                 color: placeCell.on ? Theme.c.segSelText : Theme.c.segText
                             }
                             MouseArea { id: placeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: panel.placePicked(placeCell.modelData.id) }
+                            HoverTip { target: placeCell; hovered: placeMouse.containsMouse; text: placeCell.modelData.name }
                             Accessible.role: Accessible.RadioButton
                             Accessible.name: modelData.name
                             Accessible.checked: on

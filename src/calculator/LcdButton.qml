@@ -4,11 +4,14 @@ import "Look.js" as Look
 
 // A button on an LCD, in its ink: a [bracketed] word, or an outlined box;
 // chosen ones (a tab, an option) are inverted. Reachable with Tab, pressed
-// with Space or Enter.
+// with Space or Enter. `tip`: shown after the pointer rests on it (a symbol's
+// meaning, or the words and keys of its `command` in the window's list).
 Item {
     id: b
     property string text: ""
     property string name: text
+    property string tip: ""                // "" for none
+    property string command: ""            // the command it runs (Main.qml's list): the tip's words and keys
     property bool chosen: false
     property bool outlined: false
     property real size: Theme.fs(14)
@@ -58,4 +61,5 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: b.clicked()
     }
+    HoverTip { target: b; hovered: mouse.containsMouse && b.tip !== ""; command: b.command; text: b.tip }
 }

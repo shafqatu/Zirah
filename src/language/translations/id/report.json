@@ -124,6 +124,7 @@
   "Dicadangkan %Ln hari dari 7."
  ],
  "Backed up every day.": "Dicadangkan setiap hari.",
+ "Backup failed": "Pencadangan gagal",
  "Backup history": "Riwayat pencadangan",
  "Backups and older versions": "Pencadangan dan versi lama",
  "Block That One Place": "Blokir Satu Tempat Itu",
@@ -220,6 +221,7 @@
  "No app went online this week.": "Tidak ada aplikasi yang online minggu ini.",
  "No app went online.": "Tidak ada aplikasi yang online.",
  "No app went online@@a short title": "Tidak ada aplikasi online",
+ "No backup": "Tidak ada cadangan",
  "No backup for %Ln days": [
   "Tidak ada pencadangan selama %Ln hari"
  ],

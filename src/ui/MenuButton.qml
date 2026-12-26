@@ -39,32 +39,12 @@ Rectangle {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        onClicked: { tip.shown = false; if (button.commands) button.commands.toggle(button, false) }
-        onEntered: tipTimer.restart()
-        onExited: { tipTimer.stop(); tip.shown = false }
+        onClicked: if (button.commands) button.commands.toggle(button, false)
     }
-    // Its name after a short hover, below it (on the window's top layer, over the page)
-    Timer { id: tipTimer; interval: 700; onTriggered: if (!button.open) tip.place() }
-    Rectangle {
-        id: tip
-        property bool shown: false
-        function place() {
-            const p = button.mapToItem(parent, (button.width - width) / 2, button.height + 6)
-            x = Math.max(4, Math.min(p.x, parent.width - width - 4)); y = p.y
-            shown = true
-        }
-        parent: button.Window.window ? button.Window.window.contentItem : button
-        visible: shown && mouse.containsMouse && !button.open
-        z: 1000
-        width: tipText.implicitWidth + 16; height: 22
-        radius: button.t.popRadius > 0 ? 5 : 0
-        color: button.t.popSolid; border.width: 1; border.color: button.t.popBorder
-        Text {
-            id: tipText
-            anchors.centerIn: parent
-            text: button.commands && button.commands.menuKey ? qsTr("Menus (F10)") : qsTr("Menus")
-            color: button.t.text
-            font.family: button.t.font; font.pixelSize: Theme.fs(11)
-        }
+    // Its name after a short hover, below it (not while its card is open)
+    HoverTip {
+        target: button
+        hovered: mouse.containsMouse && !button.open
+        text: button.commands && button.commands.menuKey ? qsTr("Menus (F10)") : qsTr("Menus")
     }
 }

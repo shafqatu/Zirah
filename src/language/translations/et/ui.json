@@ -133,10 +133,11 @@
  "Search Help…": "Otsi abist…",
  "Search Zirah Help for “%1”": "Otsi rakendusest Zirah Abi „%1”",
  "Secure": "Turvaline",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Turvalisus: %n asi kontrollida",
   "Turvalisus: %n asja kontrollida"
  ],
+ "Security: 1 thing to check": "Turvalisus: 1 asi kontrollida",
  "Security: everything checks out": "Turvalisus: kõik on korras",
  "Someone is seeing your screen (remote desktop)": "Keegi näeb teie ekraani (kaugtöölaud)",
  "Sound: %1%": "Heli: %1%",

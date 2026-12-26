@@ -99,7 +99,12 @@ FocusScope {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 16 }
             height: 32
             PushButton { height: 32; text: qsTr("Look again"); onClicked: Asked.lookForWindows() }
-            PushButton { height: 32; anchors.right: parent.right; text: qsTr("Cancel"); onClicked: sheet.close() }
+            PushButton {
+                id: cancelButton
+                height: 32; anchors.right: parent.right; text: qsTr("Cancel"); onClicked: sheet.close()
+                HoverHandler { id: cancelHover }
+                HoverTip { target: cancelButton; hovered: cancelHover.hovered; text: cancelButton.text + " (Esc)" }
+            }
         }
     }
     Connections {

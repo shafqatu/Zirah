@@ -417,7 +417,8 @@ Glass {
             color: ed.mono ? "#FFFFFF" : sw.weak ? (sw.lightPage ? "#B45309" : "#FBBF24") : ed.alpha(ed.scheme ? ed.scheme.fg : "#FFFFFF", 0.7)
             font.family: ed.t.monoFont; font.pixelSize: Theme.fs(10); font.weight: sw.weak ? Font.ExtraBold : Font.Medium
         }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ed.openChooser(sw.key, sw) }
+        MouseArea { id: swMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ed.openChooser(sw.key, sw) }
+        HoverTip { target: sw; hovered: swMouse.containsMouse; text: sw.Accessible.name }
         Ring { visible: sw.activeFocus }
     }
 
@@ -855,6 +856,7 @@ Glass {
                             onExited: ed.tryScheme(ed.clean())
                             onClicked: ed.choose(cell.modelData)
                         }
+                        HoverTip { target: cell; hovered: cellMouse.containsMouse; text: cell.modelData }
                     }
                 }
             }

@@ -101,11 +101,14 @@ Item {
                     }
                 }
                 PathIcon {
+                    id: sourceMark
                     anchors.verticalCenter: parent.verticalCenter
                     size: 13; lineWidth: 2
                     path: col.sourceIcon(cell.source)
                     color: col.c.muted
                     Accessible.name: col.sourceName(cell.source)
+                    HoverHandler { id: sourceHover }
+                    HoverTip { target: sourceMark; hovered: sourceHover.hovered; text: sourceMark.Accessible.name }
                 }
             }
             MouseArea {

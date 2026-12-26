@@ -57,11 +57,13 @@ Rectangle {
                        font.family: card.t.font; font.pixelSize: Theme.fs(11); textFormat: Text.PlainText }
             }
             PathIcon {
+                id: closeIcon
                 anchors.right: parent.right; size: 11; lineWidth: 2.4; color: card.t.muted; path: "M6 6l12 12 M18 6L6 18"
                 visible: card.kind !== "pair"
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Close")
-                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: PhoneLink.dismiss(card.item.id) }
+                MouseArea { id: closeMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: PhoneLink.dismiss(card.item.id) }
+                HoverTip { target: closeIcon; hovered: closeMouse.containsMouse; text: qsTr("Close") }
             }
         }
 
