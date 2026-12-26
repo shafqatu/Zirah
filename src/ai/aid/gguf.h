@@ -39,7 +39,8 @@ struct Info {
     int splitCount = 0;     // split.count: a model in several files
     qint64 headerBytes = 0; // how far the keys went
     qint64 blocks = 0;      // <arch>.block_count: its layers
-    qint64 nextn = 0;       // <arch>.nextn_predict_layers: how many of them guess the words after the next (MTP)
+    qint64 nextn = 0;       // <arch>.nextn_predict_layers: how many of them guess the words after the next (MTP);
+                            // a head on its own may give it under its model's name (deepseek4.*), or as mtp_layer_count
     bool mtpOnly = false;   // only those layers, none of the model's own: a helper (see read())
 };
 
@@ -189,7 +190,8 @@ inline Info read(QIODevice &dev, qint64 size)
         else if (key == u"tokenizer.chat_template") text(info.chatTemplate, kMaxString);
         else if (key == u"split.count") info.splitCount = int(detail::integer(r, t));
         else if (key.endsWith(QLatin1String(".context_length")) || key.endsWith(QLatin1String(".embedding_length"))
-                 || key.endsWith(QLatin1String(".block_count")) || key.endsWith(QLatin1String(".nextn_predict_layers")))
+                 || key.endsWith(QLatin1String(".block_count")) || key.endsWith(QLatin1String(".nextn_predict_layers"))
+                 || key.endsWith(QLatin1String(".mtp_layer_count")))
             numbers.insert(key, detail::integer(r, t));
         else detail::skipAny(r, t, 0);
     }
@@ -202,6 +204,13 @@ inline Info read(QIODevice &dev, qint64 size)
                   && numbers.contains(info.arch + QStringLiteral(".embedding_length")) && numbers.contains(info.arch + QStringLiteral(".block_count"));
     info.blocks = numbers.value(info.arch + QStringLiteral(".block_count"));
     info.nextn = numbers.value(info.arch + QStringLiteral(".nextn_predict_layers"));
+    // A head on its own under another name (0.9.10: the real DeepSeek V4 Flash
+    // head says it's "deepseek4_mtp_support" and keeps deepseek4.nextn_predict_layers
+    // and deepseek4.mtp_layer_count): its MTP layers, wherever they're named
+    if (info.nextn <= 0)
+        for (auto it = numbers.cbegin(); it != numbers.cend(); ++it)
+            if (it.key().endsWith(QLatin1String(".nextn_predict_layers")) || it.key().endsWith(QLatin1String(".mtp_layer_count")))
+                info.nextn = qMax(info.nextn, it.value());
     info.headerBytes = dev.pos();
     info.ok = true;
     // A multi-token prediction head on its own (0.9.9; the user, 26 Dec 2026,
@@ -210,22 +219,40 @@ inline Info read(QIODevice &dev, qint64 size)
     // such layers, or the first of the model's own (blk.0) isn't in it. That's
     // how llama.cpp tells such a file (llama-model.cpp, nextn_flags). Only
     // when the file says it has such layers; a list that can't be read
-    // decides nothing (the keys did: it's a whole model file or refused)
+    // decides nothing (the keys did: it's a whole model file or refused).
+    // A file that doesn't say how many layers its model has (the DeepSeek
+    // head, all mtp.0.*) is looked at the same way
     if (info.nextn > 0 && info.splitCount <= 1) {
         if (info.blocks > 0 && info.nextn >= info.blocks) info.mtpOnly = true;
-        else if (info.blocks > info.nextn && tensors > 0) info.mtpOnly = detail::anyTensorStarting(r, tensors, QByteArrayLiteral("blk.0.")) == 0;
+        else if (tensors > 0) info.mtpOnly = detail::anyTensorStarting(r, tensors, QByteArrayLiteral("blk.0.")) == 0;
     }
     return info;
 }
 
-// A helper that makes another model answer quicker (a draft for speculative
-// decoding), by its name or its file's: 0.9.8, the user, 25 Dec, added
-// "Muse Glimmer 1.5 30B DFlash2 drafter" on 0.9.7, which has its model's chat
-// format and shape, so nothing else in the header tells it apart. 0.9.9 (the
-// user, 26 Dec, on 0.9.8: DeepSeek-V4-Flash-MTP-Q4K-Q8_0-F32.gguf, the only
-// file of its page that fit, was downloaded for 11 minutes and dropped): the
-// other kinds of such heads too, "MTP" and "NextN" (multi-token prediction),
-// and EAGLE's with its number (EAGLE3: a plain "Eagle" is RWKV's chat model)
+// A helper that makes another model answer quicker (speculative decoding),
+// by what its file is (0.9.10): llama.cpp runs these kinds only beside the
+// model they belong to, whose context they take ("requires ctx_other",
+// llama-context.cpp; 1.1.0 knows eagle3, dflash and gemma4-assistant), and a
+// kind its maker named after multi-token prediction ("deepseek4_mtp_support").
+// Read from the real files on 26 Dec 2026: the Muse Glimmer DFlash2 helper
+// says dflash, not its model's kind (0.9.8 took it by its name)
+inline bool helperArch(const QString &arch)
+{
+    static const QRegularExpression mtp(QStringLiteral("(^|[_-])(mtp|nextn)([_-]|$)"), QRegularExpression::CaseInsensitiveOption);
+    return arch == u"eagle3" || arch == u"dflash" || arch == u"gemma4-assistant" || mtp.match(arch).hasMatch();
+}
+inline bool isHelper(const Info &i) { return i.ok && (helperArch(i.arch) || i.mtpOnly); }
+
+// The same by a file's name, where nothing else is known yet: a model page's
+// files before any is downloaded (hfpage.h, which uses it only when the word
+// tells the page's files apart). 0.9.8 (the user, 25 Dec, added "Muse
+// Glimmer 1.5 30B DFlash2 drafter" on 0.9.7) and 0.9.9 (the user, 26 Dec, on
+// 0.9.8: DeepSeek-V4-Flash-MTP-Q4K-Q8_0-F32.gguf, the only file of its page
+// that fit, was downloaded for 11 minutes and dropped): DFlash, drafts, "MTP"
+// and "NextN" (multi-token prediction), and EAGLE's with its number (EAGLE3:
+// a plain "Eagle" is RWKV's chat model). A downloaded file's name decides
+// nothing (0.9.10): whole models are named "…-MTP-GGUF" for the MTP layers
+// they carry
 inline bool helperName(const QString &s)
 {
     static const QRegularExpression word(QStringLiteral("(^|[^a-z0-9])(dflash[0-9]*|drafter|draft|mtp[0-9]*|nextn[0-9]*|eagle[0-9]+)([^a-z0-9]|$)"),
@@ -238,7 +265,7 @@ inline const QString kHelper = QStringLiteral("This is a helper that makes anoth
 inline QString refusal(const Info &i)
 {
     if (!i.ok) return i.why;
-    if (helperName(i.name) || helperName(i.basename) || i.mtpOnly) return kHelper;
+    if (isHelper(i)) return kHelper;
     if (i.splitCount > 1)
         return QStringLiteral("This model comes in %1 files. Choose one that comes in a single file.").arg(i.splitCount);
     if (i.type == u"adapter")

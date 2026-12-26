@@ -77,6 +77,30 @@ QByteArray withTensors(quint32 blocks, quint32 nextn, const QList<QByteArray> &t
     }
     return w.b;
 }
+// The DeepSeek V4 Flash MTP head as its real header has it (read on 26 Dec
+// 2026 from huihui-ai's page, DeepSeek-V4-Flash-MTP-Q4K-Q8_0-F32.gguf): its
+// own kind, five keys, the counts under deepseek4.*, only mtp.0.* tensors
+QByteArray deepseekHead(const QByteArray &arch = "deepseek4_mtp_support")
+{
+    Writer w;
+    w.b = "GGUF";
+    w.num<quint32>(3);
+    w.num<quint64>(2);
+    w.num<quint64>(5);
+    w.kvString("general.architecture", arch);
+    w.kvString("general.name", "DeepSeek V4 Flash MTP support");
+    w.kvU32("deepseek4.nextn_predict_layers", 1);
+    w.kvU32("deepseek4.mtp_layer_count", 1);
+    w.kvU32("deepseek4.expert_count", 256);
+    for (const QByteArray &t : {QByteArrayLiteral("mtp.0.hc_head_base.weight"), QByteArrayLiteral("mtp.0.hc_attn_fn.weight")}) {
+        w.str(t);
+        w.num<quint32>(1);
+        w.num<quint64>(4096);
+        w.num<quint32>(0);
+        w.num<quint64>(0);
+    }
+    return w.b;
+}
 // A file of a Hugging Face page's answer (its "siblings")
 QJsonObject sibling(const QString &path, double bytes, const QString &sha = QString(64, u'a'))
 {
@@ -150,10 +174,34 @@ private slots:
     }
     void refusesHelpers()
     {
-        // A drafter has its model's chat format and shape: only its name tells
-        const gguf::Info d = readOf(model("muse-glimmer", "x", 0, true, "Muse Glimmer 1.5 30B DFlash2 drafter"));
-        QVERIFY(d.ok);
-        QCOMPARE(gguf::refusal(d), gguf::kHelper);
+        // By what the file is (0.9.10): the kinds llama.cpp runs only beside
+        // their model, whatever the file is called. The real Muse Glimmer
+        // DFlash2 helper says dflash (26 Dec 2026), with a chat format and shape
+        for (const QByteArray &kind : {QByteArrayLiteral("dflash"), QByteArrayLiteral("eagle3"), QByteArrayLiteral("gemma4-assistant")}) {
+            const gguf::Info h = readOf(model(kind, "x", 0, true, "Muse Glimmer 1.5 30B"));
+            QVERIFY(h.ok);
+            QCOMPARE(gguf::refusal(h), gguf::kHelper);
+            QVERIFY(gguf::isHelper(h));
+        }
+        QVERIFY(gguf::helperArch(QStringLiteral("deepseek4_mtp_support")));
+        QVERIFY(gguf::helperArch(QStringLiteral("glm4-nextn")));
+        for (const char *whole : {"llama", "qwen35", "qwen35moe", "deepseek4", "gemma4", "muse-glimmer", "smtp", "nextnote", "eagle"})
+            QVERIFY2(!gguf::helperArch(QString::fromLatin1(whole)), whole);
+        // A name no longer decides: a whole model named after its MTP layers
+        // (DavidAU's "…-MTP-GGUF" pages) or a drafter's word is added
+        const gguf::Info named = readOf(model("qwen35", "x", 0, true, "Qwen3.8 27B NEO CODER MAX MTP"));
+        QVERIFY(gguf::refusal(named).isEmpty());
+        QVERIFY(gguf::refusal(readOf(model("muse-glimmer", "x", 0, true, "Muse Glimmer 1.5 30B DFlash2 drafter"))).isEmpty());
+        // The real DeepSeek V4 Flash head: its own kind, and only MTP layers
+        const gguf::Info head = readOf(deepseekHead());
+        QVERIFY(head.ok);
+        QCOMPARE(head.nextn, qint64(1));
+        QVERIFY(head.mtpOnly);
+        QCOMPARE(gguf::refusal(head), gguf::kHelper);
+        // ... also if it gave its model's kind: no blk.0, only its MTP layer
+        QVERIFY(readOf(deepseekHead("deepseek4")).mtpOnly);
+        QCOMPARE(gguf::refusal(readOf(deepseekHead("deepseek4"))), gguf::kHelper);
+        // The names, for a page's files before any is downloaded (hfpage.h)
         QVERIFY(gguf::helperName(QStringLiteral("dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf")));
         QVERIFY(gguf::helperName(QStringLiteral("Qwen3-8B-draft-Q4_K_M.gguf")));
         QVERIFY(!gguf::helperName(QStringLiteral("Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf")));
@@ -170,8 +218,29 @@ private slots:
         QVERIFY(!gguf::helperName(QStringLiteral("Eagle7B-Chat-Q4_K_M.gguf")));
         QVERIFY(!gguf::helperName(QStringLiteral("Huihui-DeepSeek-V4-Flash-BF16-abliterated-ds4-Q2_K.gguf")));
         QVERIFY(!gguf::helperName(QStringLiteral("Nextnote-3B-Instruct")));
-        // An MTP head named only "DeepSeek V4 Flash": its header tells
-        QCOMPARE(gguf::refusal(readOf(model("deepseek4", "x", 0, true, "DeepSeek V4 Flash MTP"))), gguf::kHelper);
+    }
+    void helperStoppedEarly()
+    {
+        // The download's look (AiService::readDownload): the start of the
+        // file, as much as has come. A header whose keys are all here decides
+        const QByteArray h = model("dflash", "x", 0, true, "Qwen3.8 27B");
+        for (int n = 4; n < h.size(); n += 5) {
+            QBuffer buf;
+            buf.setData(h);
+            buf.open(QIODevice::ReadOnly);
+            const gguf::Info i = gguf::read(buf, n);     // only n bytes here so far
+            QVERIFY2(!i.ok && !gguf::isHelper(i), qPrintable(QString::number(n)));
+        }
+        QBuffer whole;
+        whole.setData(h + QByteArray(4096, '\0'));          // the header and the start of its weights
+        whole.open(QIODevice::ReadOnly);
+        QVERIFY(gguf::isHelper(gguf::read(whole, h.size())));
+        // The head's tensor list cut: nothing decided from its layers, its kind still tells
+        const QByteArray d = deepseekHead("deepseek4");
+        const gguf::Info cut = readOf(d.left(d.size() - 10));
+        QVERIFY(cut.ok);
+        QVERIFY(!cut.mtpOnly);
+        QVERIFY(gguf::isHelper(readOf(deepseekHead().left(deepseekHead().size() - 10))));
     }
     void refusesHelpersByTheirLayers()
     {
@@ -235,6 +304,34 @@ private slots:
         const QJsonObject helpers{{"siblings", QJsonArray{sibling(QStringLiteral("dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"), 9e8),
                                                           sibling(QStringLiteral("Muse-Glimmer-1.5-30B.imatrix.gguf"), 5e6)}}};
         QVERIFY(!hf::pageFiles(helpers, [](double) { return false; }).tooBig);
+        // Pages where the names don't tell the files apart: the kind Hugging
+        // Face read decides (0.9.10, pages as listed on 26 Dec 2026)
+        auto keptOf = [](const QJsonObject &page) { return hf::pageFiles(page, [](double) { return true; }).kept.size(); };
+        const QJsonObject dflashPage{{"gguf", QJsonObject{{"architecture", "dflash"}}}, {"siblings", QJsonArray{
+            sibling(QStringLiteral("Qwen3.8-27B-DFlash2-Q4_K_M.gguf"), 1.1e9), sibling(QStringLiteral("Qwen3.8-27B-DFlash2-Q8_0.gguf"), 2.0e9)}}};
+        QCOMPARE(keptOf(dflashPage), 0);
+        const QJsonObject dspark{{"gguf", QJsonObject{{"architecture", "dflash"}}}, {"siblings", QJsonArray{
+            sibling(QStringLiteral("dspark-DeepSeek-V4.1-Flash-1214-Uncensored-MXFP4.gguf"), 2e9)}}};
+        QCOMPARE(keptOf(dspark), 0);
+        QCOMPARE(hf::pageFiles(dspark, [](double) { return true; }).files.at(0).toObject().value(QLatin1String("whyKey")).toString(), QStringLiteral("helper"));
+        const QJsonObject assistant{{"gguf", QJsonObject{{"architecture", "gemma4-assistant"}}}, {"siblings", QJsonArray{
+            sibling(QStringLiteral("gemma-4-26B-A4B-it-assistant-Q8_0.gguf"), 4e8)}}};
+        QCOMPARE(keptOf(assistant), 0);
+        // Every file says MTP and the page is a whole model's: all can be added
+        const QJsonObject mtpModel{{"gguf", QJsonObject{{"architecture", "qwen35"}}}, {"siblings", QJsonArray{
+            sibling(QStringLiteral("Qwen3.8-27B-TBrill-NEO-CODER-MAX-MTP-IQ4_XS.gguf"), 15e9),
+            sibling(QStringLiteral("Qwen3.8-27B-TBrill-NEO-CODER-MAX-MTP-Q4_K_M.gguf"), 16.5e9),
+            sibling(QStringLiteral("mmproj-Qwen3.8-27B-F16.gguf"), 9e8)}}};
+        QCOMPARE(keptOf(mtpModel), 2);
+        // ... and where only some carry the word, the names decide, whatever the page's kind
+        QJsonObject deepseek = page;
+        deepseek.insert(QStringLiteral("gguf"), QJsonObject{{"architecture", "deepseek4"}});
+        QCOMPARE(keptOf(deepseek), 3);
+        const QJsonObject mixed{{"gguf", QJsonObject{{"architecture", "dflash"}}}, {"siblings", QJsonArray{
+            sibling(QStringLiteral("Qwen3.8-27B-DFlash2-Q2K_L.gguf"), 9e8), sibling(QStringLiteral("Qwen3.8-27B-Q3Kmix-v1k-noMTP.gguf"), 13e9)}}};
+        const hf::Files m = hf::pageFiles(mixed, [](double) { return true; });
+        QCOMPARE(m.kept.size(), 1);
+        QCOMPARE(m.kept.at(0).toObject().value(QLatin1String("path")).toString(), QStringLiteral("Qwen3.8-27B-Q3Kmix-v1k-noMTP.gguf"));
         // A model in parts: one row, with all its parts' size
         const QJsonObject parts{{"siblings", QJsonArray{sibling(QStringLiteral("Q8_0/Big-Q8_0-00001-of-00002.gguf"), 40e9),
                                                         sibling(QStringLiteral("Q8_0/Big-Q8_0-00002-of-00002.gguf"), 30e9)}}};

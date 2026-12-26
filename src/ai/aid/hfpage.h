@@ -43,6 +43,15 @@ inline bool isRepo(const QString &repo)
 // memory they need (0.9.9; the user, 26 Dec 2026: DeepSeek V4 Flash's page,
 // 87 to 165 GB, offered only its 3.8 GB helper, which was downloaded for 11
 // minutes and dropped). A model in parts counts with all its parts.
+// A helper (gguf.h) is told by the kind of model Hugging Face read from the
+// page's files ("gguf": {"architecture": …}, 0.9.10) where the names don't
+// tell the files apart: a page of helpers (z-lab's DFlash2, an EAGLE3 or a
+// Gemma 4 assistant page, or one whose only file is "dspark-…") is all
+// helpers, and a page whose every file carries "MTP" (DavidAU's "…-MTP-GGUF"
+// pages: the model with its MTP layers, 26 Dec 2026) has none. The names
+// decide where only some carry the word (DeepSeek V4 Flash's MTP file beside
+// the model), or when Hugging Face read nothing. Whatever is downloaded is
+// looked at again by its header (AiService::readDownload)
 struct Files {
     QJsonArray files, kept;
     bool tooBig = false;
@@ -76,6 +85,19 @@ inline Files pageFiles(const QJsonObject &info, const std::function<bool(double)
         qint64 &sum = whole[first];
         if (bytes > 0 && sum < (qint64(1) << 53) - bytes) sum += bytes;
     }
+    // Do the helper words tell this page's files apart?
+    auto isModelFile = [](const QString &base) {
+        static const QRegularExpression notes(QStringLiteral("(^|[-_.])imatrix([-_.]|$)|mmproj"), QRegularExpression::CaseInsensitiveOption);
+        return base.endsWith(QLatin1String(".gguf"), Qt::CaseInsensitive) && !notes.match(base).hasMatch();
+    };
+    int named = 0, plain = 0;
+    for (const QJsonValue &v : siblings) {
+        const QString base = v.toObject().value(QLatin1String("rfilename")).toString().section(QLatin1Char('/'), -1);
+        if (isModelFile(base)) ++(gguf::helperName(base) ? named : plain);
+    }
+    const QString kind = info.value(QLatin1String("gguf")).toObject().value(QLatin1String("architecture")).toString();
+    const bool byName = kind.isEmpty() || (named > 0 && plain > 0);
+    const bool allHelpers = !byName && gguf::helperArch(kind);
     bool aModel = false, oneFits = false;
     for (const QJsonValue &v : siblings) {
         const QJsonObject s = v.toObject();
@@ -95,7 +117,7 @@ inline Files pageFiles(const QJsonObject &info, const std::function<bool(double)
         if (base.contains(QLatin1String("mmproj"), Qt::CaseInsensitive)) {
             f.insert(QStringLiteral("why"), QStringLiteral("The picture-reading part of another model"));
             f.insert(QStringLiteral("whyKey"), QStringLiteral("picture"));
-        } else if (gguf::helperName(base)) {
+        } else if (allHelpers || (byName && gguf::helperName(base))) {
             // A draft that makes another model answer quicker (0.9.8: Muse-Glimmer's
             // page has a dflash- one beside the model), not a model to talk to
             f.insert(QStringLiteral("why"), QStringLiteral("A helper that makes another model quicker, not a model of its own"));

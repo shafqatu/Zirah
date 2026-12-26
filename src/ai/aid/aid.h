@@ -314,6 +314,7 @@ private:
     QFile m_dlFile;
     QCryptographicHash *m_dlHash = nullptr;
     qint64 m_dlDone = 0, m_dlTotal = 0, m_dlRate = 0, m_dlLastBytes = 0;
+    qint64 m_dlLookAt = 0;      // an own model's header is looked at when this much is here (0: not again)
     QElapsedTimer m_dlClock;
     QString m_dlState;             // "", downloading, waiting (metered), checking, failed
     QString m_dlError;
