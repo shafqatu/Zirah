@@ -5243,7 +5243,7 @@
  "Zirah’s own@@how see-through windows are": "Mặc định của Zirah",
  "Zirah’s pictures for %1": "Ảnh của Zirah cho %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Việc đăng ký của Zirah với Microsoft cần Files.ReadWrite.All và xác minh nhà phát hành.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Máy chủ báo cáo của Zirah xóa báo cáo ngay lập tức và báo cáo biến khỏi danh sách này. Không thể hoàn tác.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Máy chủ báo cáo của Zirah xóa báo cáo ngay lập tức và báo cáo biến khỏi danh sách này. 30 ngày sau, báo cáo biến khỏi các bản sao lưu của Cloudflare. Không thể hoàn tác.",
  "Zirah’s security service counts it, and it isn’t answering.": "Dịch vụ bảo mật của Zirah đếm dữ liệu này, và nó không phản hồi.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Dịch vụ bảo mật của Zirah không phản hồi, nên không thể hiện VPN.",
  "Zirah’s security service isn’t answering.": "Dịch vụ bảo mật của Zirah không phản hồi.",

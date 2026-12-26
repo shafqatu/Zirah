@@ -5303,7 +5303,7 @@
  "Zirah’s own@@how see-through windows are": "Podľa Zirahu",
  "Zirah’s pictures for %1": "Obrázky Zirah pre motív %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Registrácia Zirah u Microsoftu potrebuje Files.ReadWrite.All a overenie vydavateľa.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Server hlásení Zirah ho okamžite odstráni a zmizne aj z tohto zoznamu. Nedá sa vrátiť späť.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Server hlásení Zirah ho okamžite odstráni a zmizne aj z tohto zoznamu. Zo záloh spoločnosti Cloudflare zmizne po 30 dňoch. Nedá sa vrátiť späť.",
  "Zirah’s security service counts it, and it isn’t answering.": "Počíta ich bezpečnostná služba Zirahu a neodpovedá.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Bezpečnostná služba Zirahu neodpovedá, preto sa siete VPN nedajú zobraziť.",
  "Zirah’s security service isn’t answering.": "Bezpečnostná služba Zirahu neodpovedá.",

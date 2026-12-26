@@ -5243,7 +5243,7 @@
  "Zirah’s own@@how see-through windows are": "Bawaan Zirah",
  "Zirah’s pictures for %1": "Gambar Zirah untuk %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Pendaftaran Zirah di Microsoft memerlukan Files.ReadWrite.All dan verifikasi penerbit.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Server laporan Zirah langsung menghapusnya, dan laporan hilang dari daftar ini. Tindakan ini tidak dapat dibatalkan.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Server laporan Zirah langsung menghapusnya, dan laporan hilang dari daftar ini. Dari cadangan Cloudflare, laporan hilang 30 hari kemudian. Tindakan ini tidak dapat dibatalkan.",
  "Zirah’s security service counts it, and it isn’t answering.": "Layanan keamanan Zirah yang menghitungnya, dan tidak menjawab.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Layanan keamanan Zirah tidak menjawab, jadi VPN tidak dapat ditampilkan.",
  "Zirah’s security service isn’t answering.": "Layanan keamanan Zirah tidak menjawab.",

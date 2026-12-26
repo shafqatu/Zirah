@@ -5304,7 +5304,7 @@
  "Zirah’s own@@how see-through windows are": "د زره خپل",
  "Zirah’s pictures for %1": "د %1 دپاره د زره تصويرونه",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "د Microsoft سره د زره رجسټرېشن ته Files.ReadWrite.All او د پبلشر تصديق پکار دي.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "د زره د رپورټ سرور ئې سمدستي ډيليټ کوي او له دې لېست نه وځي. دا واپس نۀ شي کېدے.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "د زره د رپورټ سرور ئې سمدستي ډيليټ کوي او له دې لېست نه وځي. 30 ورځې پس د Cloudflare له بېک اپ نه هم وځي. دا واپس نۀ شي کېدے.",
  "Zirah’s security service counts it, and it isn’t answering.": "دا د زره د حفاظت سروس شمېري، او هغه ځواب نۀ ورکوي.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "د زره د حفاظت سروس ځواب نۀ ورکوي، نو VPN نۀ شي ښودلے کېدے.",
  "Zirah’s security service isn’t answering.": "د زره د حفاظت سروس ځواب نۀ ورکوي.",

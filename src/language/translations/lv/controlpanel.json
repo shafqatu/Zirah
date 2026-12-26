@@ -5303,7 +5303,7 @@
  "Zirah’s own@@how see-through windows are": "Zirah iestatījums",
  "Zirah’s pictures for %1": "Zirah attēli tēmai %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Zirah reģistrācijai pie Microsoft vajadzīgs Files.ReadWrite.All un izdevēja pārbaude.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Zirah pārskatu serveris to izdzēš uzreiz, un tas pazūd no šī saraksta. To nevar atsaukt.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Zirah pārskatu serveris to izdzēš uzreiz, un tas pazūd no šī saraksta. No Cloudflare rezerves kopijām tas pazūd 30 dienas vēlāk. To nevar atsaukt.",
  "Zirah’s security service counts it, and it isn’t answering.": "Tos skaita Zirah drošības pakalpojums, un tas neatbild.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Zirah drošības pakalpojums neatbild, tāpēc VPN nevar parādīt.",
  "Zirah’s security service isn’t answering.": "Zirah drošības pakalpojums neatbild.",

@@ -5304,7 +5304,7 @@
  "Zirah’s own@@how see-through windows are": "زرہ کی اپنی",
  "Zirah’s pictures for %1": "%1 کے لیے زرہ کی تصاویر",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Microsoft کے ہاں زرہ کی رجسٹریشن کے لیے Files.ReadWrite.All اور پبلشر کی تصدیق درکار ہے۔",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "زرہ کا رپورٹ سرور اسے فوراً حذف کر دیتا ہے اور یہ اس فہرست سے ہٹ جاتی ہے۔ اسے واپس نہیں لایا جا سکتا۔",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "زرہ کا رپورٹ سرور اسے فوراً حذف کر دیتا ہے اور یہ اس فہرست سے ہٹ جاتی ہے۔ 30 دن بعد یہ Cloudflare کے بیک اپ سے بھی ہٹ جاتی ہے۔ اسے واپس نہیں لایا جا سکتا۔",
  "Zirah’s security service counts it, and it isn’t answering.": "اسے زرہ کی حفاظتی سروس گنتی ہے، اور وہ جواب نہیں دے رہی۔",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "زرہ کی حفاظتی سروس جواب نہیں دے رہی، اس لیے VPN نہیں دکھائے جا سکتے۔",
  "Zirah’s security service isn’t answering.": "زرہ کی حفاظتی سروس جواب نہیں دے رہی۔",

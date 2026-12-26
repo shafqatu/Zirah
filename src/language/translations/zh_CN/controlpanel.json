@@ -5248,7 +5248,7 @@
  "Zirah’s own@@how see-through windows are": "Zirah 默认",
  "Zirah’s pictures for %1": "Zirah 为 %1 准备的图片",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Zirah 在 Microsoft 的注册需要 Files.ReadWrite.All 权限和发布者验证。",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Zirah 的报告服务器会立即删除它，它也会从此列表中消失。此操作无法撤销。",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Zirah 的报告服务器会立即删除它，它也会从此列表中消失。30 天后，它也会从 Cloudflare 的备份中消失。此操作无法撤销。",
  "Zirah’s security service counts it, and it isn’t answering.": "由 Zirah 的安全服务统计，而它没有响应。",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Zirah 的安全服务没有响应，所以无法显示 VPN。",
  "Zirah’s security service isn’t answering.": "Zirah 的安全服务没有响应。",

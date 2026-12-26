@@ -5304,7 +5304,7 @@
  "Zirah’s own@@how see-through windows are": "Ustawienie Zirah",
  "Zirah’s pictures for %1": "Obrazy Zirah dla motywu %1",
  "Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification.": "Rejestracja Zirah w Microsoft wymaga uprawnienia Files.ReadWrite.All i weryfikacji wydawcy.",
- "Zirah’s report server deletes it at once, and it goes from this list. This can’t be undone.": "Serwer zgłoszeń Zirah usuwa je od razu, a zniknie też z tej listy. Tego nie można cofnąć.",
+ "Zirah’s report server deletes it at once, and it goes from this list. It’s gone from Cloudflare’s backups 30 days later. This can’t be undone.": "Serwer zgłoszeń Zirah usuwa je od razu, a zniknie też z tej listy. Z kopii zapasowych firmy Cloudflare zniknie 30 dni później. Tego nie można cofnąć.",
  "Zirah’s security service counts it, and it isn’t answering.": "Liczy je usługa zabezpieczeń Zirah, a ona nie odpowiada.",
  "Zirah’s security service isn’t answering, so VPNs can’t be shown.": "Usługa zabezpieczeń Zirah nie odpowiada, więc nie można pokazać sieci VPN.",
  "Zirah’s security service isn’t answering.": "Usługa zabezpieczeń Zirah nie odpowiada.",
