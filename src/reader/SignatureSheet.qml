@@ -139,7 +139,8 @@ Sheet {
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData.name
                 Accessible.checked: sheet.ink === modelData.color
-                MouseArea { anchors.fill: parent; onClicked: { sheet.ink = inkDot.modelData.color; pad.requestPaint() } }
+                MouseArea { id: inkMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { sheet.ink = inkDot.modelData.color; pad.requestPaint() } }
+                HoverTip { target: inkDot; hovered: inkMouse.containsMouse; text: inkDot.modelData.name }
             }
         }
     }

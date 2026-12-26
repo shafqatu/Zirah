@@ -104,6 +104,8 @@ Rectangle {
                             color: tab.on ? bar.t.cSelText : bar.c.text
                         }
                         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: bar.win.closeTab(tab.index) }
+                        // (the shown one's: File › Close, with its keys)
+                        HoverTip { target: cm; hovered: cm.containsMouse; command: tab.on ? "close" : ""; text: qsTr("Close “%1”").arg(name.text) }
                     }
                 }
             }

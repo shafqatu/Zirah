@@ -223,14 +223,16 @@ Rectangle {
                 Repeater {
                     model: side.view.colours
                     delegate: Rectangle {
+                        id: colourDot
                         required property var modelData
                         width: 18; height: 18; radius: side.c.square ? 0 : 9
                         color: side.c.mono ? "#FFFFFF" : side.view.hlColour(modelData)
                         border.width: notes.colour === modelData ? 2 : (side.c.mono ? 1 : 0)
                         border.color: side.t.sideText
-                        MouseArea { anchors.fill: parent; onClicked: notes.colour = notes.colour === parent.modelData ? "" : parent.modelData }
+                        MouseArea { id: colourMouse; anchors.fill: parent; hoverEnabled: true; onClicked: notes.colour = notes.colour === parent.modelData ? "" : parent.modelData }
+                        HoverTip { target: colourDot; hovered: colourMouse.containsMouse; text: side.view.colourWord(colourDot.modelData) }
                         Accessible.role: Accessible.Button
-                        Accessible.name: modelData
+                        Accessible.name: side.view.colourWord(modelData)
                     }
                 }
             }
