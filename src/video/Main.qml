@@ -341,7 +341,12 @@ Window {
     }
 
     // ---- keys ---------------------------------------------------------------------------------------
-    component Key: Shortcut { enabled: !root.sheetOpen }
+    // The player's keys work in the picture-in-picture window as well (a window's
+    // shortcuts are its own, and that one has none): they're the app's, while this
+    // window or that one is the active one
+    component Key: Shortcut { context: Qt.ApplicationShortcut; enabled: !root.sheetOpen && (root.active || pipWindow.active) }
+    // These only here: they open a sheet in this window, or fill the screen with it
+    component WindowKey: Shortcut { enabled: !root.sheetOpen }
     Key { sequence: "Space"; onActivated: root.run("playPause") }
     Key { sequence: "K"; onActivated: root.player.togglePause() }
     Key { sequence: "Left"; onActivated: root.run("seekBack5") }
@@ -351,7 +356,7 @@ Window {
     Key { sequence: "Up"; onActivated: root.run("volumeUp") }
     Key { sequence: "Down"; onActivated: root.run("volumeDown") }
     Key { sequence: "M"; onActivated: root.run("mute") }
-    Key { sequences: ["F", "F11"]; onActivated: root.run("fullScreen") }
+    WindowKey { sequences: ["F", "F11"]; onActivated: root.run("fullScreen") }
     Key { sequence: ","; onActivated: root.run("previousFrame") }
     Key { sequence: "."; onActivated: root.run("nextFrame") }
     Key { sequence: "L"; onActivated: root.run("markLoop") }
@@ -365,8 +370,8 @@ Window {
     Key { sequence: "PgUp"; onActivated: root.run("previousChapter") }
     Key { sequence: "PgDown"; onActivated: root.run("nextChapter") }
     Key { sequence: "N"; onActivated: root.run("nextVideo") }
-    Key { sequence: StandardKey.Open; onActivated: root.run("open") }
-    Key { sequence: "Ctrl+L"; onActivated: root.run("address") }
+    WindowKey { sequence: StandardKey.Open; onActivated: root.run("open") }
+    WindowKey { sequence: "Ctrl+L"; onActivated: root.run("address") }
     Shortcut { sequence: "Escape"; onActivated: root.goBack() }
 
     Item {
