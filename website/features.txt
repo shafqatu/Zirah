@@ -40,9 +40,11 @@ security | Firewall | Nothing from outside gets in. A new network counts as publ
 netmonitor | Apps ask before going online | Per site or for all of them. An app that changes asks again.
 netmonitor | Network Monitor | Which app talks to which country, on a map, for the last 30 days.
 hardware | USB devices ask first | New keyboards and network adapters have to be allowed, and nothing new works while the screen is locked.
+hardware | A keyboard at the sign-in screen | One you plug in there works for signing in when it's the only keyboard. Anything else is asked about after you sign in. | 0.9.9
 diskusage | Encrypted disk | Opened by the security chip, only for Zirah's own signed system. With a recovery key for you.
 updates | A sealed system | The system files are read-only and checked at every start.
 security | Built hardened | Every program built as Debian builds its own, so a memory fault stops it. Fewer programs run with raised rights. | 0.9.8
+security | Services walled in | 23 background services run with only the rights each needs, from 9.4 to between 0.5 and 4.6 on systemd's risk scale. | 0.9.9
 security | Checked against the last release | A new program with raised rights, a weaker AppArmor profile or a newly open port stops a release before it's signed. | 0.9.8
 security | Standard or Strict | Two levels to choose from. Strict asks about everything and wants a PIN at the start.
 users | Lend it safely | Hand the computer to a friend, a child, a partner or a repair shop, with no restart. They see nothing of yours, and a note says what they used. | 0.9.7
@@ -138,6 +140,8 @@ updates | Updates you can take back | A second copy of the system is updated whi
 updates | Updates your way | By themselves, after asking, or only when you check. Skip a version, and see first if it carries security fixes. | 0.9.6
 diskusage | Swap that's ready | Memory is squeezed first (zram), then an encrypted swap part with a new key at every start. As big as your memory, or smaller, or none. | 0.9.6
 updates | Smaller updates | Only what changed is downloaded, and add-ons that stayed the same aren't fetched again. | 0.9.3
+updates | A smaller start-up file | From the update after 0.9.9 it comes down only where it changed: about 10 MB instead of 85 on ARM computers. | 0.9.9
+updates | Updates wait for the charger | On battery, except security updates and what you start yourself. One that has waited 3 days goes ahead anyway. | 0.9.9
 backup | Backup | Encrypted, every hour, to a drive or a server. Pick a file from a timeline to get it back.
 documents | Older versions | Every save keeps what was there before, for 30 days. Files shows them side by side.
 diskusage | Disks | A map of your space, and every disk drawn to scale. Make Windows smaller, grow your files, repair.
@@ -145,6 +149,9 @@ diskusage | Disk health | A warning before a disk fails, with Back up now beside
 hardware | Firmware updates | For the computer, its disks and docks, in Updates & Recovery.
 power | Battery | A charge limit of 80%, its health, and a power mode for plugged in and for battery.
 power | Less power on battery | A darker, slower screen, backups that wait, and Power saver at 20%. | 0.9.3
+power | Deeper saving | On battery, PCIe and USB power saving and fewer disk writes, and in Power saver the processor's turbo held back. All back on the charger. | 0.9.9
+power | A sign-in screen that rests | It stops drawing once it has shown the shield, then darkens, turns the screen off and lets the computer sleep. | 0.9.9
+taskmanager | Lighter on memory | About 60 MB less than before in every state, and 120 MB less at the sign-in screen. | 0.9.9
 taskmanager | Task Manager | What runs and what it uses, with readable names for everything that starts with the computer. | 0.9.4
 console | Console | The system's log, with what each message means.
 drivers | Drivers | NVIDIA's picked for your card, as a signed add-on.
@@ -162,6 +169,7 @@ fonts | Fonts | Choose, preview and install them for every app.
 help | Help | 151 pages in plain words, and Show me, which points at the spot on your screen.
 ai | The professor | A short tour when you start, and a warning in plain words when something needs you.
 ai | Ask Professor | A local AI, off until you want it. It never goes online and sees only what you hand it.
+ai | Models that say why | A model file the professor can't use says why, and a model too big for the computer says so on its page. | 0.9.9
 ai | Your own models, any time | Add a model even while the professor is off. Zirah lists a model's ready-to-run copies, its makers' first. | 0.9.8
 ai | Ask Professor's own window | Chats by day, starred and searchable, projects with their own files, several files at once, and any model you add. Still offline. | 0.9.6
 office | AI in Office | Drafts, rewrites, formulas from words, and answers about the document you're in.
@@ -178,6 +186,7 @@ language | Typing Chinese, Japanese and Korean | Set up in Language & Region, wi
 
 ## start | steel | Getting started | No risk in having a look.
 installer | Try it from a stick | Zirah starts from a USB stick and leaves your disk alone.
+installer | Small sticks too | A stick smaller than about 9 GB starts, without the spare system copy, and one far too small says so. | 0.9.9
 installer | Install beside Windows | Zirah makes Windows smaller and keeps its files. You choose at each start.
 installer | Your own disk layout | Keep, shrink or remove each part of a disk, and make Your files ext4, btrfs or XFS. | 0.9.6
 downloads | Zirah USB Maker | Makes the stick on Windows, macOS or Linux, and checks both signatures first.

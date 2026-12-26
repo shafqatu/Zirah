@@ -28,7 +28,7 @@
   <div class="wrap">
     <div class="intro">
       <p class="word top"><b lang="ur" dir="rtl">زرہ</b><span><i>zirah</i>Urdu and Persian for armour: a coat of mail <a href="#why">Why the name</a></span></p>
-      <a class="pill" href="#new" data-pill>Zirah 0.9.8 is on its way</a>
+      <a class="pill" href="#new" data-pill>Zirah 0.9.9 is on its way</a>
       <h1 id="top">A Linux desktop, built from scratch</h1>
       <p class="lead">Most Linux systems borrow their desktop. Zirah drew its own: the bar, the dock, the windows, the settings and 42 apps. Underneath it's sealed, and every app you add gets a locker of its own.</p>
       <div class="btns">
@@ -238,11 +238,90 @@
   <div class="wrap">
     <div class="next">
       <div class="head">
-        <span class="pill soon" data-out="0.9.8">On its way</span>
-        <h2 id="new-h">New in 0.9.8: a calculator, and typing by talking</h2>
-        <p class="lead">A new Calculator, voice typing and read aloud that stay on your computer, your own AI models whenever you like, and Zirah's most careful release so far.</p>
+        <span class="pill soon" data-out="0.9.9">On its way</span>
+        <h2 id="new-h">New in 0.9.9: lighter on power and memory</h2>
+        <p class="lead">Less power and less memory, updates that wait for the charger and download less, VPNs that connect again, small USB sticks that start, and 23 services walled in.</p>
       </div>
       <div class="bento">
+        <!-- The sign-in screen at rest: what it does once the shield has shown, and the two figures from the release notes -->
+        <article class="card w12 duo wide">
+          <div class="mock rest" aria-hidden="true">
+            <div class="seq"><span class="lit"><img src="img/shield.svg" alt="" width="18" height="18">Shows the shield</span><i></i><span>Stops drawing</span><i></i><span>Darkens</span><i></i><span>Sleeps</span></div>
+            <div class="cmpr">
+              <div class="cm"><b>Processor wake-ups a second</b><span class="bf" style="--f: 1"><i></i><em>348</em></span><span class="af" style="--f: .124"><i></i><em>43</em></span></div>
+              <div class="cm"><b>Processor used</b><span class="bf" style="--f: 1"><i></i><em>13.6%</em></span><span class="af" style="--f: .018"><i></i><em>0.24%</em></span></div>
+              <p class="lgd"><span class="bf"><i></i>0.9.8</span><span class="af"><i></i>0.9.9</span><small>At the sign-in screen, in tests</small></p>
+            </div>
+          </div>
+          <div><h3>Less power, from the sign-in screen on</h3><p>The sign-in screen stops drawing once it has shown the shield, then darkens, turns the screen off and lets the computer sleep. In tests it woke the processor 43 times a second instead of 348. Text carets stop blinking 10 seconds after your last key or click, and background services wake less often.</p><p>On battery, <b>Deeper saving</b> turns on PCIe and USB power saving and writes to the disk less often. In Power saver it also holds back the processor's turbo and the graphics chip's top speed, except while the professor is working on the graphics chip. All of it comes back on the charger.</p></div>
+        </article>
+        <article class="card w7">
+          <div class="mock chg" aria-hidden="true">
+            <div class="uc"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg></span><span class="tx"><b>An update is ready</b><small>Waiting for the charger</small></span><u>Download now</u></div>
+            <div class="ln"><span><i></i>Security updates</span><small>Right away</small></div>
+            <div class="ln"><span><i></i>Waited 3 days</span><small>Goes ahead anyway</small></div>
+          </div>
+          <h3>Updates wait for the charger</h3><p>On battery, an update waits until you plug in, except security updates and anything you start with <b>Download now</b>. Control Panel › Updates says it's waiting, and an update that has waited 3 days goes ahead anyway.</p>
+        </article>
+        <article class="card w5">
+          <div class="mock delta" aria-hidden="true">
+            <div class="sq"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i></div>
+            <p class="cap"><b>About 10 MB</b><small>of the 85 MB start-up file</small></p>
+          </div>
+          <h3>Updates that download less</h3><p>From the update after 0.9.9, the start-up file comes down only where it changed: about 10 MB instead of 85 on ARM computers. Add-on downloads that break off carry on from where they stopped.</p>
+        </article>
+        <article class="card w5">
+          <div class="mock mem" aria-hidden="true">
+            <svg class="ram" viewBox="0 0 120 40"><path class="bd" d="M4 6h112v24H70v4h-6v-4H4z"/><path class="ch" d="M12 11h16v14H12zM34 11h16v14H34zM70 11h16v14H70zM92 11h16v14H92z"/><path class="pn" d="M8 34v-4M14 34v-4M20 34v-4M26 34v-4M32 34v-4M38 34v-4M44 34v-4M50 34v-4M56 34v-4M78 34v-4M84 34v-4M90 34v-4M96 34v-4M102 34v-4M108 34v-4"/></svg>
+            <div class="nums"><span><b>−120 MB</b><small>At the sign-in screen</small></span><span><b>−60 MB</b><small>Everywhere else</small></span></div>
+          </div>
+          <h3>Less memory</h3><p>About 60 MB less in every state, and 120 MB less at the sign-in screen, so more is left for your apps.</p>
+        </article>
+        <article class="card w7">
+          <div class="mock walls" aria-hidden="true">
+            <div class="wh"><b>23</b><span>background services, each with only the rights it needs</span></div>
+            <div class="rk"><span class="rkn" style="--a: 5%; --w: 41%"><em><s>Now </s>0.5 to 4.6</em></span><span class="rkw" style="--a: 94%"><em>Before 9.4</em></span></div>
+            <div class="tk"><span>0</span><span>systemd's risk scale</span><span>10</span></div>
+          </div>
+          <h3>23 services walled in</h3><p>23 of Zirah's background services now run with only the rights each needs: on systemd's 0-to-10 risk scale they went from 9.4 to between 0.5 and 4.6. The VPN engine runs inside its security profile, not only watched by it, and every program was run with memory checks.</p>
+        </article>
+        <article class="card w7">
+          <div class="mock vpnc" aria-hidden="true">
+            <span class="cn"><i></i><b>Work</b><small>IKEv2</small><em>Connected</em></span>
+            <span class="cn"><i></i><b>University</b><small>L2TP</small><em>Connected</em></span>
+            <span class="cn"><i></i><b>Head office</b><small>SSTP</small><em>Connected</em></span>
+          </div>
+          <h3>VPNs that connect</h3><p>Since 0.9.6, IKEv2, L2TP and SSTP VPNs got stuck at “connecting”, even though the tunnel was up. They connect again.</p>
+        </article>
+        <article class="card w5">
+          <div class="mock stk" aria-hidden="true">
+            <span class="sk"><svg viewBox="0 0 64 28"><path class="bd" d="M20 3h37a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H20z"/><path class="pl" d="M3 8h17v12H3z"/><path class="pn" d="M8 11.5h3M8 16.5h3"/></svg><b>8 GB</b><em class="go">Starts</em></span>
+            <span class="sk small2"><svg viewBox="0 0 64 28"><path class="bd" d="M20 3h37a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H20z"/><path class="pl" d="M3 8h17v12H3z"/><path class="pn" d="M8 11.5h3M8 16.5h3"/></svg><b>2 GB</b><em class="stop">Too small, and says so</em></span>
+          </div>
+          <h3>Small USB sticks work</h3><p>A stick smaller than about 9 GB now starts, without the spare system copy that didn't fit, and one that's far too small says so on screen. USB Maker 0.2.2 won't write Zirah to a stick that's too small.</p>
+        </article>
+      </div>
+      <ul class="ticks">
+        <li>The professor runs on llama.cpp 1.1.0, and says why when it can't use a model file</li>
+        <li>A model's page says when it's too big for the computer</li>
+        <li>Code in the professor's answers can be copied, coloured by its language</li>
+        <li>A USB keyboard plugged in at the sign-in screen works there when it's the only one</li>
+        <li>“Logging out…” stays on the screen long enough to read</li>
+        <li>Every clock shows 12 or 24 hours the way your language does, until you choose</li>
+        <li>Without a security chip, the password question comes about 5 seconds sooner</li>
+        <li>Weather shows its warnings again</li>
+        <li>New windows open clear of the dock</li>
+        <li>At Larger text, nothing is cut off in Calculator, Task Manager, Files, Paint and others</li>
+        <li>The lock screen fits small screens at 200%</li>
+        <li>Downloads no longer crashes at the sign-in screen</li>
+      </ul>
+    </div>
+
+    <div class="head before">
+      <h2>What 0.9.8 brought</h2>
+      <p class="lead">Out since 25 December 2026: a new Calculator, voice typing and read aloud that stay on your computer, your own AI models whenever you like, and Zirah's most careful release so far.</p>
+    </div>
+    <div class="bento">
         <!-- The desk calculator in its own green glass and ink (src/calculator/Look.js), beside More's graph -->
         <article class="card w12 duo wide">
           <div class="mock calc" aria-hidden="true">
@@ -310,7 +389,9 @@
           </div>
           <h3>Bluetooth on real PCs</h3><p>On many PCs, Intel's AX200 among them, Bluetooth said “Not available” as soon as it started searching, and its tile left Quick settings. It works now.</p>
         </article>
-      </div>
+    </div>
+    <div class="also">
+      <h3>Also in 0.9.8</h3>
       <ul class="ticks">
         <li>A bigger shield on the sign-in, start-up and shut-down screens</li>
         <li>Nothing listens on the network by mistake: scanner sharing and the resolver's LLMNR are off</li>
@@ -324,69 +405,7 @@
         <li>Help from a friend has the fix for a fault in DTLS (CVE‑2026‑54908)</li>
       </ul>
     </div>
-
-    <div class="head before">
-      <h2>What 0.9.7 brought</h2>
-      <p class="lead">Out since 24 December 2026: Zirah Doctor, a safe way to hand the computer to someone else, menus in each window's own row, a crest that shines, and doors that let apps in a box sign in.</p>
-    </div>
-    <div class="bento">
-        <a class="card w12 doclink" href="#doctor"><img src="img/icons/doctor.svg" alt="" width="56" height="56"><span><b>Zirah Doctor</b><small>A check-up that fixes what it can, with the professor as the doctor. It's just above.</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
-        <article class="card w12 duo wide">
-          <img class="pic" src="img/lend.webp" width="1400" height="1057" loading="lazy" alt="The sheet Lend this computer: A friend chosen, the name Sam, An hour, what Sam gets with Wi-Fi and the internet switched on, and what stays yours, from your files to Wi-Fi passwords, locked">
-          <div><h3>Lend it safely</h3><p>Hand the computer to a friend, a child, a partner or a repair shop from the Power menu, with no restart. They get a fresh, encrypted desktop and see nothing of yours: your apps wait and your keyring locks. A child reaches only the sites you tick. When you take it back, a note says what they used and what was stopped, and you choose what happens to their files.</p></div>
-        </article>
-        <article class="card w7">
-          <div class="mock slim" aria-hidden="true">
-            <div class="tb"><img src="img/shield.svg" alt="" width="18" height="18"><i></i><b>14:20</b></div>
-            <div class="win">
-              <div class="row"><span class="dots"><i></i><i></i><i></i></span><span class="menus"><u>File</u><u>Edit</u><u>Format</u><u>View</u><u>Window</u><u>Help</u></span><span class="title">Trip notes.md</span></div>
-              <div class="page"><i style="--w: 78%"></i><i style="--w: 62%"></i><i style="--w: 70%"></i></div>
-            </div>
-          </div>
-          <h3>Menus in each window's slim row</h3><p>Every window has one slim row of its own: its buttons, its menus as words, and its title. The top bar shows no app's menus any more, and a maximized window sits under it. Right-click a window's row or press <kbd>Alt</kbd>+<kbd>Space</kbd> for its window menu, <kbd>F10</kbd> for all its commands, and <kbd>F11</kbd> for full screen.</p>
-        </article>
-        <article class="card w5">
-          <div class="mock shine" aria-hidden="true"><span class="cr"><img src="img/crest.svg" alt="" width="120" height="120"></span><b>Zirah</b></div>
-          <h3>A crest that shines</h3><p>A round shield of steel and gold, with a helmet in front. Its blue field shines teal and green, like a stone, as Zirah starts, at sign-in, at log-out and as it shuts down. On the top bar the shield never shines; its rays turn as the launcher opens.</p>
-        </article>
-        <article class="card w5">
-          <div class="mock doors" aria-hidden="true"><div class="dg"><span><i></i><b>Links</b><small>Open in your browser</small></span><span><i></i><b>Sign-ins</b><small>Come back to the app</small></span><span><i></i><b>Keyring</b><small>A part for this box only</small></span><span><i></i><b>Installs</b><small>Only what it needs</small></span></div></div>
-          <h3>Doors in a box's walls</h3><p>Made for apps like Claude, ChatGPT and Kiro, whose makers offer .deb files: they go into a Lockers box, and the box now has the four doors they need, each with its own switch. Zirah doesn't include those apps; you get them from their makers.</p>
-        </article>
-        <article class="card w7">
-          <div class="mock flow" aria-hidden="true">
-            <div class="nodes"><span style="--c: #0284c7"><b>Ctrl+Alt+S</b><small>A keyboard shortcut</small></span><i></i><span style="--c: #0b776d"><b>Take the clipboard</b><small>As text</small></span><i></i><span style="--c: #6d4be8"><b>Summarise</b><small>On this computer</small></span><i></i><span style="--c: #15803d"><b>Add to a note</b><small>Inbox</small></span></div>
-            <em class="plug">A box that fails says why, along a red plug</em>
-          </div>
-          <h3>Workflows that do real work</h3><p>Text and details travel from box to box, a box that fails says why along a red plug and can try again, and the Runs page lets you look inside each box. Sixteen ways to start one include a shortcut, Search, a folder that changes and Wi-Fi, and 22 ready-made workflows wait in a gallery. The professor can summarise, rewrite or find dates, on this computer only.</p>
-        </article>
-        <article class="card w7">
-          <div class="mock seethru" aria-hidden="true"><div class="pane"><b>See-through windows</b><span class="slider"><i></i></span><small>30%</small></div></div>
-          <h3>As see-through as you like</h3><p>Frosted and Glass windows are less see-through now, at 30% with more blur, and a card in Appearance goes from Solid to “As in 0.9.6”. Without blur you see the softened wallpaper, never the words of the windows behind.</p>
-        </article>
-        <article class="card w5">
-          <div class="mock wkey" aria-hidden="true"><span class="face"><b>Trains</b><small>Needs your key</small><u>Add key…</u></span><span class="kept"><i></i><span><b>In the keyring</b><small>•••• 7Q2c · only for its own site</small></span></span></div>
-          <h3>Keys for widgets</h3><p>Paste a widget's API key once. Zirah keeps it in its keyring and sends it only to the key's own site, over https; the widget itself never sees it.</p>
-        </article>
-    </div>
-    <div class="also">
-      <h3>Also in 0.9.7</h3>
-      <ul class="ticks">
-        <li>Microsoft accounts for calendars, contacts and OneDrive, signed in on Microsoft's own page</li>
-        <li>Dropbox as a drive in Files, signed in on Dropbox's own page</li>
-        <li>Spelling packs for Russian, Ukrainian, Greek and Basque</li>
-        <li>A maximized window comes away when you drag its row</li>
-        <li>Restart and Shut Down on the lock screen work</li>
-        <li>Names really are looked up encrypted, as they were meant to be</li>
-        <li>A nearly full top bar no longer freezes the desktop: what has no room goes into a »</li>
-        <li>Shortcuts no longer act on something hidden or start what a menu has greyed out</li>
-        <li>Audio and Office have File › Open…</li>
-        <li>The desktop is always drawn whole: it could shrink into a corner after a new wallpaper</li>
-        <li>Control Panel's tiles never break a word, and all have their pictures in every look</li>
-        <li>In Urdu, Arabic and Pashto each app has one name, in the launcher and in its window</li>
-      </ul>
-    </div>
-    <a class="more" href="releases.html"><span><b>Every release, and what it improved</b><small>From the first beta on 16 December 2026 to 0.9.8</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="more" href="releases.html"><span><b>Every release, and what it improved</b><small>From the first beta on 16 December 2026 to 0.9.9</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </div>
 </section>
 
@@ -465,8 +484,9 @@
       <ul class="rows">
         <li><img src="img/icons/security.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Nothing gets in uninvited</h3><p>The firewall blocks every connection from outside. A new network counts as public until you trust it.</p></div></li>
         <li><img src="img/icons/netmonitor.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Apps ask before going online</h3><p>For one site or for any. An app that changes asks again, and <b>Block all network</b> is one switch.</p></div></li>
-        <li><img src="img/icons/hardware.svg" alt="" width="48" height="48" loading="lazy"><div><h3>USB devices ask first</h3><p>A new keyboard or network adapter has to be allowed. Nothing new works while the screen is locked.</p></div></li>
+        <li><img src="img/icons/hardware.svg" alt="" width="48" height="48" loading="lazy"><div><h3>USB devices ask first</h3><p>A new keyboard or network adapter has to be allowed. Nothing new works while the screen is locked, except a keyboard when it's the only one.</p></div></li>
         <li><img src="img/icons/diskusage.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Your disk is encrypted</h3><p>The security chip opens it only for Zirah's own signed system. You get a recovery key when you install.</p></div></li>
+        <li><img src="img/icons/users.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Lend it without a worry</h3><p>Hand the computer to someone from the Power menu. They get a fresh, encrypted desktop and see nothing of yours.</p></div></li>
         <li><img src="img/icons/passwords.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Passwords and passkeys of your own</h3><p>Kept on your computer and filled in by your browser. They lock again after five minutes.</p></div></li>
         <li><img src="img/icons/reader.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Files open behind walls</h3><p>PDFs, pictures and videos open in sealed readers that can't go online.</p></div></li>
         <li><img src="img/icons/privacy.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Camera and microphone in plain sight</h3><p>The top bar lights up while they're in use. One switch turns them off for every app.</p></div></li>
@@ -602,7 +622,7 @@
       <h2>Updates you can take back</h2>
       <p>Zirah updates as a whole, into a second copy of the system. Let updates come by themselves, ask first, or wait until you check, and restart when it suits you. If the new one doesn't start, the computer goes back by itself.</p>
       <div class="copies" aria-label="Two copies of the system">
-        <div class="copy now"><small>In use</small><b>Zirah 0.9.8</b><div class="meter"><i></i></div><small>Checked at every start</small></div>
+        <div class="copy now"><small>In use</small><b>Zirah 0.9.9</b><div class="meter"><i></i></div><small>Checked at every start</small></div>
         <div class="copy"><small>The other copy</small><b>The next version</b><div class="meter"><i></i></div><small>Downloading, 64%</small></div>
       </div>
       <div class="sizes" role="img" aria-label="Download size of a week's update: the whole system about 1,330 MB; a busy week about 470 MB; a small fix about 150 MB">
@@ -630,7 +650,7 @@
       </div>
       <ol class="steps">
         <li><h3>Get Zirah USB Maker</h3><p>For Windows, macOS or Linux. It downloads Zirah and checks its signatures for you.</p></li>
-        <li><h3>Write a stick</h3><p>Any stick of 16 GB or more. Everything on it is erased.</p></li>
+        <li><h3>Write a stick</h3><p>16 GB is safest, and USB Maker says if a smaller one is too small. Everything on it is erased.</p></li>
         <li><h3>Start from it</h3><p>Open your PC's start-up menu (often <kbd>F12</kbd>, <kbd>F11</kbd> or <kbd>Esc</kbd>) and choose the stick.</p></li>
       </ol>
       <div class="btns mid"><a class="btn primary big" href="download.html">Download Zirah</a><a class="btn plain big" href="features.html">See all features</a></div>

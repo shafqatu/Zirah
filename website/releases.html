@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Every release · Zirah</title>
-<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.8, which brought a new Calculator, voice typing and read aloud. A changelog page with a timeline of the releases by day across the top.">
-<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.8.">
+<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.9, which made Zirah lighter on power and memory. A changelog page with a timeline of the releases by day across the top.">
+<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.9.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -24,7 +24,7 @@
 <section class="page-top rel-top" aria-labelledby="rel-h">
   <div class="wrap">
     <h1 id="rel-h">Every release, and what it improved</h1>
-    <p class="lead">Nine betas in ten days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
+    <p class="lead">Ten betas in eleven days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
 
     <!-- The releases on a true scale of days: the band is Ferrix's steel until the rename, then Zirah's blue -->
     <ol class="days" aria-label="The releases, day by day">
@@ -38,6 +38,7 @@
       <li class="zirah"><time datetime="2026-12-23">23 Dec</time><a href="#v0-9-6"><b>0.9.6</b>The first Zirah</a></li>
       <li class="zirah"><time datetime="2026-12-24">24 Dec</time><a href="#v0-9-7"><b>0.9.7</b>A doctor, and lending</a></li>
       <li class="zirah"><time datetime="2026-12-25">25 Dec</time><a href="#v0-9-8"><b>0.9.8</b>Sums and speech</a></li>
+      <li class="zirah"><time datetime="2026-12-26">26 Dec</time><a href="#v0-9-9"><b>0.9.9</b>Less power</a></li>
     </ol>
     <p class="band-key" aria-hidden="true"><span class="f">Ferrix</span><span class="z">Zirah</span></p>
   </div>
@@ -46,10 +47,45 @@
 <section class="rel-list" aria-label="The releases">
   <div class="wrap">
 
+    <article class="rel" id="v0-9-9" aria-labelledby="h099">
+      <header>
+        <h2 id="h099">0.9.9 Beta</h2>
+        <p><time data-date-of="0.9.9">26 December 2026</time></p>
+        <p class="tags"><span class="pill soon" data-out="0.9.9">On its way</span><span class="name z">Zirah</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">Less power and less memory, updates that wait for the charger and download less, VPNs that connect again, small USB sticks that start, and 23 services walled in.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>Less power: the sign-in screen stops drawing once it has shown the shield, then darkens and lets the computer sleep; carets stop blinking after 10 seconds, and background services wake less often</li>
+          <li>Deeper saving on battery: PCIe and USB power saving and fewer disk writes, and in Power saver the processor's turbo and the graphics chip's top speed held back</li>
+          <li>About 60 MB less memory in every state, and 120 MB less at the sign-in screen</li>
+          <li>Updates wait for the charger on battery, except security updates and Download now; one that has waited 3 days goes ahead anyway</li>
+          <li>From the update after 0.9.9, the start-up file comes down only where it changed, about 10 MB instead of 85 on ARM computers, and add-on downloads that break off carry on</li>
+          <li>USB sticks smaller than about 9 GB start, and USB Maker 0.2.2 won't write Zirah to one that's too small</li>
+          <li>The professor runs on llama.cpp 1.1.0, says why it can't use a model file and when a model is too big, and code in its answers can be copied, coloured by its language</li>
+          <li>23 background services walled in, from 9.4 to between 0.5 and 4.6 on systemd's risk scale, and the VPN engine inside its security profile</li>
+          <li>A USB keyboard plugged in at the sign-in screen works there when it's the only one; other devices are asked about after you sign in</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>IKEv2, L2TP and SSTP VPNs connect again; since 0.9.6 they got stuck at “connecting”</li>
+          <li>“Logging out…” stays long enough to read, and after signing back in the theme's pattern no longer shows through your wallpaper</li>
+          <li>Every clock shows 12 or 24 hours the way your language does until you choose</li>
+          <li>A crash of the start-up screen on a computer's first start, and two error lines at every start; without a security chip the password question comes 5 seconds sooner</li>
+          <li>Weather shows its warnings again, and Enter in the launcher starts an app once</li>
+          <li>New windows open clear of the dock, and the lock screen fits small screens at 200%</li>
+          <li>At Larger text or in a narrow window, nothing is cut off in Calculator, Task Manager, Console, Files, Paint and PDF</li>
+          <li>Downloads no longer crashes at the sign-in screen</li>
+        </ul>
+        <p class="notes" data-notes-of="0.9.9" hidden><a href="{{repo_url}}/releases/tag/v0.9.9">The full release notes on GitHub</a></p>
+      </div>
+    </article>
+
     <article class="rel" id="v0-9-8" aria-labelledby="h098">
       <header>
         <h2 id="h098">0.9.8 Beta</h2>
-        <p><time data-date-of="0.9.8">25 December 2026</time></p>
+        <p><time datetime="2026-12-25">25 December 2026</time></p>
         <p class="tags"><span class="pill soon" data-out="0.9.8">On its way</span><span class="name z">Zirah</span></p>
       </header>
       <div class="body">
