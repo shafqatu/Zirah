@@ -145,7 +145,10 @@ Card {
     // ---- The two pictures ----
     Item { width: 1; height: 12 }
     Item {
-        width: parent.width; height: 182
+        // The facts under the two laptops: none on a computer whose screen Zirah
+        // can't read in a look without blur, and then no empty band below them
+        readonly property bool facts: card.lit > 0 || card.fast > 0 || card.blurs
+        width: parent.width; height: facts ? 182 : 152
         Accessible.role: Accessible.Graphic
         Accessible.name: qsTr("Your screen plugged in, and as it will be on battery")
         readonly property real gap: Math.max(24, (width - atDesk.width - unplugged.width) / 3)

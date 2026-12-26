@@ -12,6 +12,9 @@
 // It also asks zirah-power-helper to work out the power mode again when what
 // that says is in force (/run/zirah/power) doesn't fit the battery any more:
 // at 20% the kernel says nothing, so no udev rule can start it.
+// And it tells the helper when a window is full screen on battery, so that a
+// game or a film keeps the whole graphics chip in Power saver (0.9.10; the
+// helper keeps it in /run/zirah/power-full-screen until "off" or the charger).
 #include <QObject>
 #include <QTimer>
 #include <QVariantMap>
@@ -36,6 +39,8 @@ public:
     bool present() const { return m_present; }
     bool plain() const;
     bool calm() const;
+    // Whether a window is full screen now (ShellController, as its windows change)
+    void setFullScreen(bool any);
 
     // The brightness that goes with `percent` on battery: four fifths of it,
     // never below a quarter, and a screen that's dark already stays as it is
@@ -50,6 +55,7 @@ private:
     void choiceChanged(const QString &key);
     void dim(bool on);
     void checkMode(int percent);
+    void checkFullScreen();
 
     ShellController *m_shell;
     SessionSettings *m_session;
@@ -57,4 +63,7 @@ private:
     bool m_present = false, m_on = false, m_want = false, m_known = false;
     qint64 m_wrongSince = 0, m_askedAt = 0;
     int m_asks = 0;
+    bool m_fullScreen = false, m_fullAskedFor = false;
+    qint64 m_fullAskedAt = 0;
+    int m_fullAsks = 0;
 };

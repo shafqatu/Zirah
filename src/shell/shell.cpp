@@ -351,6 +351,16 @@ ShellController::ShellController(QObject *parent)
         applyThemeToCompositor();
         m_displaysTimer.start();
     });
+    // A window full screen, on any screen and not minimized: a game or a film
+    // keeps the whole graphics chip on battery (onbattery.h)
+    connect(this, &ShellController::windowsChanged, m_onBattery, [this] {
+        bool any = false;
+        for (const QVariant &v : std::as_const(m_windows)) {
+            const QVariantMap w = v.toMap();
+            if (w.value(QStringLiteral("fullscreen")).toBool() && !w.value(QStringLiteral("minimized")).toBool()) { any = true; break; }
+        }
+        m_onBattery->setFullScreen(any);
+    });
     m_factsSoon.setSingleShot(true);
     connect(&m_factsSoon, &QTimer::timeout, this, &ShellController::refreshFacts);
     // The kernel says when the charger, the brightness or a connection changes …
