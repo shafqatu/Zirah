@@ -92,7 +92,7 @@ Window {
         entries: () => win.commandEntries()
         onTriggered: (id) => win.run(id)
     }
-    Shortcut { sequence: StandardKey.Undo; onActivated: commands.run("undo") }
+    Shortcut { sequences: [StandardKey.Undo]; onActivated: commands.run("undo") }
     function commandEntries() {
         const r = Report.report
         const has = Object.keys(r).length > 0

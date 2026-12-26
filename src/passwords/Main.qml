@@ -248,7 +248,7 @@ Window {
         onActivated: win.run("copyPassword")
     }
     Shortcut {
-        sequence: StandardKey.Delete
+        sequences: [StandardKey.Delete]
         enabled: win.open && !win.anySheet && !!Passwords.detail.id && list.view.activeFocus
         onActivated: win.run("delete")
     }
