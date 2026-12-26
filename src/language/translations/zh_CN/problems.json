@@ -75,7 +75,7 @@
  "Once a day Zirah asks about its own reports, by their number only.": "Zirah 每天一次询问自己的报告情况，仅凭编号。",
  "Once a day, by number only: “Fixed in %1” shows in Control Panel › Privacy": "每天一次，仅凭编号：“已在 %1 中修复”会显示在“控制面板” › “隐私”中",
  "One place only": "只有一个地方",
- "One you send: your words, where it failed, the app’s last lines, and Zirah’s version, chip, graphics, memory, language. One sent by itself: the same, without your words and the lines. Always taken out: names and addresses.": "你发送的报告：你写的话、出错的位置、应用的最后几行输出，以及 Zirah 的版本、芯片、显卡、内存和语言。自动发送的报告：内容相同，但不含你写的话和那几行输出。始终会移除：名称和地址。",
+ "One you send: your words, where it failed (or, if Linux stopped it for using all the memory, how much it used), the app’s last lines (or a line of the log you report, with up to five of the same program’s lines either side), and Zirah’s version, chip, graphics, memory, language. One sent by itself: the same, without your words and the lines. Always taken out: names and addresses. Never sent by itself: apps from the Store, boxes or Windows.": "你发送的报告：你写的话、出错的位置（如果 Linux 因它占用全部内存而停止了它，则是它用了多少内存）、应用的最后几行输出（如果你报告的是日志中的一行，则是这一行及同一程序前后最多各五行），以及 Zirah 的版本、芯片、显卡、内存和语言。自动发送的报告：内容相同，但不含你写的话和那几行输出。始终会移除：名称和地址。从不自动发送：来自商店、盒子或 Windows 的应用。",
  "Only the keeper opens the reading page, with a one-time code to a mailbox with its own second step": "只有保管报告的人才能打开查看页面，凭发送到邮箱的一次性代码，该邮箱自身也有第二步验证",
  "Only to find and fix faults in Zirah. Nothing else.": "仅用于查找和修复 Zirah 的故障，别无他用。",
  "Privacy Settings…": "隐私设置…",

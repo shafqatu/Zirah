@@ -26,7 +26,7 @@ Grid {
         { t: qsTr("Who keeps them"), i: "M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7z M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5 M16 4.5a3.5 3.5 0 0 1 0 6.5 M18 14.6c2 .6 3.3 2.4 3.6 5.4", h: "#2563EB",
           s: esc(qsTr("Reports are kept by %1, who makes Zirah. Write to %2 about anything on this page.")).arg(fill("keeper", "[NAME]")).arg(fill("contact", "[CONTACT]")) },
         { t: qsTr("What’s in them"), i: "M6 3h8l4 4v14H6z M14 3v4h4 M9 11h6 M9 14.5h6 M9 18h4", h: "#7C3AED",
-          s: esc(qsTr("One you send: your words, where it failed, the app’s last lines, and Zirah’s version, chip, graphics, memory, language. One sent by itself: the same, without your words and the lines. Always taken out: names and addresses.")) },
+          s: esc(qsTr("One you send: your words, where it failed (or, if Linux stopped it for using all the memory, how much it used), the app’s last lines (or a line of the log you report, with up to five of the same program’s lines either side), and Zirah’s version, chip, graphics, memory, language. One sent by itself: the same, without your words and the lines. Always taken out: names and addresses. Never sent by itself: apps from the Store, boxes or Windows.")) },
         { t: qsTr("What for"), i: "M14.5 6.5a4 4 0 0 0 5 5L21 13l-3 3-1.5-1.5a4 4 0 0 0-5-5L4 17v3h3l7.5-7.5", h: "#0F766E",
           s: esc(qsTr("Only to find and fix faults in Zirah. Nothing else.")) },
         { t: qsTr("Why we may"), i: "M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3", h: "#D97706",
@@ -46,7 +46,7 @@ Grid {
         { t: qsTr("Kept safe"), i: "M12 3l7.5 3v5.5c0 4.5-3 7.9-7.5 9.5c-4.5-1.6-7.5-5-7.5-9.5V6z M8.5 12l2.5 2.5 4.5-4.8", h: "#15803D",
           s: esc(qsTr("HTTPS only. Only the keeper can open the reading page, with a one-time code sent to a mailbox with its own second step. After a breach, the authority hears within 72 hours.")) },
         { t: qsTr("Changes"), i: "M4.5 19.5l4-1 10.5-10.5-3-3L5.5 15.5z", h: "#475569",
-          s: esc(qsTr("This page is from %1. Changes are told in the release notes.")).arg(Qt.locale().toString(new Date(2026, 11, 26), "d MMMM yyyy")) }]
+          s: esc(qsTr("This page is from %1. Changes are told in the release notes.")).arg(Qt.locale().toString(new Date(2026, 11, 27), "d MMMM yyyy")) }]
 
     Repeater {
         model: list.sections
