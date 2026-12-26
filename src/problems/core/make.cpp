@@ -254,6 +254,16 @@ Crash readOutOfMemory(qint64 pid, const QDateTime &when)
     return c;
 }
 
+// journalctl takes no --since with --after-cursor: lines from before "fromSecs" are dropped here
+static QString notBefore(const QString &json, qint64 fromSecs)
+{
+    QStringList keep;
+    for (const QString &line : json.split(u'\n', Qt::SkipEmptyParts))
+        if (QJsonDocument::fromJson(line.toUtf8()).object().value(QLatin1String("__REALTIME_TIMESTAMP")).toString().toLongLong() / 1000000 >= fromSecs)
+            keep << line;
+    return keep.join(u'\n');
+}
+
 bool cursorLooksRight(const QString &cursor)
 {
     static const QRegularExpression rx(QStringLiteral("^[a-z]=[0-9a-f]{1,64}(;[a-z]=[0-9a-f]{1,64}){0,9}$"));
@@ -279,7 +289,9 @@ Picked readLogLine(const QString &cursor, int around)
     if (p.program.isEmpty()) p.program = o.value(QLatin1String("_COMM")).toString();
     p.unit = o.value(QLatin1String("_SYSTEMD_UNIT")).toString();
     if (p.unit.isEmpty() || p.unit.startsWith(QLatin1String("user@"))) p.unit = o.value(QLatin1String("_SYSTEMD_USER_UNIT")).toString();
+    // Its version only when the program file is the one named (not the shell or interpreter it runs in)
     p.exe = o.value(QLatin1String("_EXE")).toString();
+    if (p.exe.section(u'/', -1) != p.program) p.exe.clear();
     // The same process's lines around it (the kernel's own, for one of the kernel's), this boot, within ten minutes
     QStringList match;
     const QString pid = o.value(QLatin1String("_PID")).toString();
@@ -290,11 +302,12 @@ Picked readLogLine(const QString &cursor, int around)
     const QString boot = o.value(QLatin1String("_BOOT_ID")).toString();
     if (!boot.isEmpty()) match << QStringLiteral("_BOOT_ID=") + boot;
     const qint64 t = p.when.toSecsSinceEpoch();
-    const QStringList near{QStringLiteral("--since"), QStringLiteral("@%1").arg(t - 600), QStringLiteral("--until"), QStringLiteral("@%1").arg(t + 600),
-                           QStringLiteral("-n"), QString::number(around)};
-    p.before = logLines(run(QStringLiteral("journalctl"), common + QStringList{QStringLiteral("--after-cursor=") + cursor, QStringLiteral("-r")} + near + match), around, kernel);
+    const QStringList most{QStringLiteral("-n"), QString::number(around)};
+    p.before = logLines(notBefore(run(QStringLiteral("journalctl"), common + QStringList{QStringLiteral("--after-cursor=") + cursor, QStringLiteral("-r")} + most + match), t - 600),
+                        around, kernel);
     std::reverse(p.before.begin(), p.before.end());
-    p.after = logLines(run(QStringLiteral("journalctl"), common + QStringList{QStringLiteral("--after-cursor=") + cursor} + near + match), around, kernel);
+    p.after = logLines(run(QStringLiteral("journalctl"), common + QStringList{QStringLiteral("--after-cursor=") + cursor, QStringLiteral("--until"), QStringLiteral("@%1").arg(t + 600)} + most + match),
+                       around, kernel);
     return p;
 }
 

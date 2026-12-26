@@ -454,6 +454,47 @@ class TestProblems : public QObject
         QCOMPARE(b.value("sentBy").toString(), QStringLiteral("person"));
         QVERIFY(!b.contains("signal"));
     }
+
+    // The lines around a picked one, from a stand-in journalctl that refuses what the
+    // real one refuses (--since with --after-cursor: found in QEMU, 26 Dec 2026)
+    void logLineNeighbours()
+    {
+        QTemporaryDir bin;
+        QVERIFY(bin.isValid());
+        const qint64 t = 1798308012;   // the picked line, in seconds
+        auto entry = [](const char *cursor, qint64 secs, const char *msg) {
+            return QStringLiteral(R"({"__CURSOR":"%1","__REALTIME_TIMESTAMP":"%2","PRIORITY":"3","SYSLOG_IDENTIFIER":"report-test","_PID":"2029","_BOOT_ID":"b31b","_EXE":"/usr/bin/dash","MESSAGE":"%3"})")
+                .arg(QLatin1String(cursor)).arg(secs * 1000000).arg(QLatin1String(msg));
+        };
+        QFile f(bin.filePath(QStringLiteral("journalctl")));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(QStringLiteral(
+            "#!/bin/sh\n"
+            "case \" $* \" in *\" --after-cursor=\"*) case \" $* \" in *\" --since \"*) echo 'Please specify only one of --since=, --cursor=, --cursor-file=, and --after-cursor=.' >&2; exit 1;; esac;; esac\n"
+            "case \" $* \" in\n"
+            "  *\" --cursor=s=ab;i=5 \"*) echo '%1';;\n"
+            "  *\" --after-cursor=s=ab;i=5 \"*) case \" $* \" in *\" -r \"*) echo '%2'; echo '%3';; *) echo '%4';; esac;;\n"
+            "esac\n")
+                    .arg(entry("s=ab;i=5", t, "the plan could not be read"), entry("s=ab;i=4", t - 2, "reading the plan"),
+                         entry("s=ab;i=1", t - 700, "long before"), entry("s=ab;i=6", t + 1, "done"))
+                    .toUtf8());
+        f.close();
+        QVERIFY(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        const QByteArray path = qgetenv("PATH");
+        qputenv("PATH", QFile::encodeName(bin.path()) + ':' + path);
+        const Picked p = readLogLine(QStringLiteral("s=ab;i=5"));
+        qputenv("PATH", path);
+        QVERIFY(p.found);
+        QCOMPARE(p.program, QStringLiteral("report-test"));
+        QVERIFY(p.line.endsWith(QStringLiteral("the plan could not be read")));
+        // Only the one within ten minutes before it, oldest first; the one after it
+        QCOMPARE(p.before.size(), qsizetype(1));
+        QVERIFY2(p.before.first().endsWith(QStringLiteral("reading the plan")), qPrintable(p.before.join(u'|')));
+        QCOMPARE(p.after.size(), qsizetype(1));
+        QVERIFY2(p.after.first().endsWith(QStringLiteral("done")), qPrintable(p.after.join(u'|')));
+        // The shell it ran in isn't the program: no version from it
+        QVERIFY(p.exe.isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(TestProblems)
