@@ -12,6 +12,11 @@ auth       optional   pam_group.so
 -auth      optional   pam_zirah_keyring.so
 
 @include common-account
+# After a good password, while the login screen is still up: the desktop's
+# first picture goes on the kernel's own screen and the text console off it,
+# so the screen doesn't go black with a cursor while the login screen closes
+# and the desktop starts (zirah-wait-screen --hand-over; it decides nothing)
+account    optional   pam_exec.so quiet /usr/bin/zirah-wait-screen --hand-over
 
 session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux.so close
 session    required   pam_loginuid.so
