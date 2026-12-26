@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "Hindi pa maisara ang %1.",
  "%1 changed since you allowed it": "Nagbago ang %1 mula nang payagan mo ito",
  "%1 copied": "%1 ang nakopya",
- "%1 copies · on this computer · %2": "%1 kopya · sa computer na ito · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "Hindi mapatunayan ng %1 na tunay itong Google Cast device.",
  "%1 couldn’t print it": "Hindi ito na-print ng %1",
  "%1 didn’t answer": "Hindi sumagot ang %1",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "%1 item · %2.",
  "%1 items · Downloads › Nearby": "%1 item · Mga Download › Nearby",
  "%1 joined your hotspot": "Sumali ang %1 sa hotspot mo",
- "%1 looked at %2 files in the folder you shared": "Tiningnan ni %1 ang %2 file sa folder na ibinahagi mo",
+ "%1 looked at %n files in the folder you shared": [
+  "Tiningnan ni %1 ang %n file sa folder na ibinahagi mo",
+  "Tiningnan ni %1 ang %n file sa folder na ibinahagi mo"
+ ],
+ "%1 looked at 1 file in the folder you shared": "Tiningnan ni %1 ang 1 file sa folder na ibinahagi mo",
  "%1 matches": "%1 ang tugma",
  "%1 may be what you’re looking for.": "Baka ang %1 ang hinahanap mo.",
  "%1 may no longer notify you.": "Hindi ka na maaabisuhan ng %1.",
@@ -166,6 +169,10 @@
   "%n character. I-paste kahit saan; hindi ito ipinapakita rito.",
   "%n character. I-paste kahit saan; hindi ito ipinapakita rito."
  ],
+ "%n copies · on this computer · %1": [
+  "%n kopya · sa computer na ito · %1",
+  "%n kopya · sa computer na ito · %1"
+ ],
  "%n files": [
   "%n file",
   "%n file"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(i-click para sa panel ng orasan)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 kopya · sa computer na ito · %1",
  "1 file · %1": "1 file · %1",
  "1 file · from words in your own files": "1 file · mula sa mga salita sa sarili mong mga file",
  "1 item · %1": "1 item · %1",

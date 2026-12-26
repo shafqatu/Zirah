@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 ei saa veel sulgeda.",
  "%1 changed since you allowed it": "%1 muutus pärast seda, kui selle lubasite",
  "%1 copied": "%1 kopeeritud",
- "%1 copies · on this computer · %2": "%1 koopiat · selles arvutis · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 ei suutnud tõestada, et see on ehtne Google Casti seade.",
  "%1 couldn’t print it": "%1 ei saanud seda printida",
  "%1 didn’t answer": "%1 ei vastanud",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "%1 üksust · %2.",
  "%1 items · Downloads › Nearby": "%1 üksust · Allalaadimised › Nearby",
  "%1 joined your hotspot": "%1 liitus teie kuumkohaga",
- "%1 looked at %2 files in the folder you shared": "%1 vaatas teie jagatud kaustas %2 faili",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 vaatas teie jagatud kaustas %n faili",
+  "%1 vaatas teie jagatud kaustas %n faili"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 vaatas teie jagatud kaustas 1 faili",
  "%1 matches": "%1 vastet",
  "%1 may be what you’re looking for.": "%1 võib olla see, mida otsite.",
  "%1 may no longer notify you.": "%1 ei saa teile enam teavitusi saata.",
@@ -166,6 +169,10 @@
   "%n märk. Kleepige see kuhu tahes; seda ei kuvata siin.",
   "%n märki. Kleepige see kuhu tahes; seda ei kuvata siin."
  ],
+ "%n copies · on this computer · %1": [
+  "%n koopia · selles arvutis · %1",
+  "%n koopiat · selles arvutis · %1"
+ ],
  "%n files": [
   "%n fail",
   "%n faili"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(klõpsake kella paneeli jaoks)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 koopia · selles arvutis · %1",
  "1 file · %1": "1 fail · %1",
  "1 file · from words in your own files": "1 fail · teie enda failide sõnade järgi",
  "1 item · %1": "1 üksus · %1",

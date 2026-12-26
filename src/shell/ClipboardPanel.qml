@@ -345,9 +345,11 @@ Window {
                 height: 20
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "🔒 " + qsTr("%1 copies · on this computer · %2").arg(Clipboard.items.length)
-                          .arg((Shell.prefs["clip.forget"] || "logout") === "hour" ? qsTr("each gone after an hour")
-                               : (Shell.prefs["clip.forget"] || "logout") === "never" ? qsTr("kept until you clear them") : qsTr("gone when you log out"))
+                    readonly property int count: Clipboard.items.length
+                    readonly property string forget: (Shell.prefs["clip.forget"] || "logout") === "hour" ? qsTr("each gone after an hour")
+                                                   : (Shell.prefs["clip.forget"] || "logout") === "never" ? qsTr("kept until you clear them") : qsTr("gone when you log out")
+                    text: "🔒 " + (count === 1 ? qsTr("1 copy · on this computer · %1").arg(forget)
+                                               : qsTr("%n copies · on this computer · %1", "", count).arg(forget))
                     color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(10.5)
                 }
                 Text {

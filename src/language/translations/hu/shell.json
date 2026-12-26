@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "A(z) %1 még nem zárható be.",
  "%1 changed since you allowed it": "A(z) %1 megváltozott, mióta engedélyezte",
  "%1 copied": "%1 átmásolva",
- "%1 copies · on this computer · %2": "%1 másolat · ezen a számítógépen · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "A(z) %1 nem tudta bizonyítani, hogy valódi Google Cast eszköz.",
  "%1 couldn’t print it": "A(z) %1 nem tudta kinyomtatni",
  "%1 didn’t answer": "A(z) %1 nem válaszolt",
@@ -76,7 +75,10 @@
  "%1 items · %2.": "%1 elem · %2.",
  "%1 items · Downloads › Nearby": "%1 elem · Letöltések › Nearby",
  "%1 joined your hotspot": "A(z) %1 csatlakozott a hotspotjához",
- "%1 looked at %2 files in the folder you shared": "%1 %2 fájlt nézett meg a megosztott mappában",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 %n fájlt nézett meg a megosztott mappában"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 1 fájlt nézett meg a megosztott mappában",
  "%1 matches": "%1 találat",
  "%1 may be what you’re looking for.": "Lehet, hogy a(z) %1 az, amit keres.",
  "%1 may no longer notify you.": "A(z) %1 többé nem küldhet értesítést.",
@@ -160,6 +162,9 @@
  "%n characters. Paste it anywhere; it isn’t shown here.": [
   "%n karakter. Illessze be bárhová; itt nem látszik."
  ],
+ "%n copies · on this computer · %1": [
+  "%n másolat · ezen a számítógépen · %1"
+ ],
  "%n files": [
   "%n fájl"
  ],
@@ -196,6 +201,7 @@
  "(click for the clock’s panel)": "(kattintson az óra paneléért)",
  "+5 min": "+5 perc",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 másolat · ezen a számítógépen · %1",
  "1 file · %1": "1 fájl · %1",
  "1 file · from words in your own files": "1 fájl · a saját fájljaiban lévő szavakból",
  "1 item · %1": "1 elem · %1",

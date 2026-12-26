@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 se još ne može zatvoriti.",
  "%1 changed since you allowed it": "%1 se promijenio otkako ste ga dopustili",
  "%1 copied": "Kopirano: %1",
- "%1 copies · on this computer · %2": "Kopija: %1 · na ovom računalu · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 nije mogao dokazati da je izvorni Google Cast uređaj.",
  "%1 couldn’t print it": "%1 to nije mogao ispisati",
  "%1 didn’t answer": "Nema odgovora: %1",
@@ -80,7 +79,12 @@
  "%1 items · %2.": "Stavki: %1 · %2.",
  "%1 items · Downloads › Nearby": "Stavki: %1 · Preuzimanja › U blizini",
  "%1 joined your hotspot": "%1 se pridružio vašoj žarišnoj točki",
- "%1 looked at %2 files in the folder you shared": "Korisnik %1 pregledao je datoteke u mapi koju ste dijelili: %2",
+ "%1 looked at %n files in the folder you shared": [
+  "Korisnik %1 pregledao je %n datoteku u mapi koju ste dijelili",
+  "Korisnik %1 pregledao je %n datoteke u mapi koju ste dijelili",
+  "Korisnik %1 pregledao je %n datoteka u mapi koju ste dijelili"
+ ],
+ "%1 looked at 1 file in the folder you shared": "Korisnik %1 pregledao je 1 datoteku u mapi koju ste dijelili",
  "%1 matches": "Podudaranja: %1",
  "%1 may be what you’re looking for.": "%1 možda je ono što tražite.",
  "%1 may no longer notify you.": "Aplikacija %1 vam više ne može slati obavijesti.",
@@ -172,6 +176,11 @@
   "%n znaka. Zalijepite ga bilo gdje; ovdje se ne prikazuje.",
   "%n znakova. Zalijepite ga bilo gdje; ovdje se ne prikazuje."
  ],
+ "%n copies · on this computer · %1": [
+  "%n kopija · na ovom računalu · %1",
+  "%n kopije · na ovom računalu · %1",
+  "%n kopija · na ovom računalu · %1"
+ ],
  "%n files": [
   "%n datoteka",
   "%n datoteke",
@@ -230,6 +239,7 @@
  "(click for the clock’s panel)": "(kliknite za ploču sata)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 kopija · na ovom računalu · %1",
  "1 file · %1": "1 datoteka · %1",
  "1 file · from words in your own files": "1 datoteka · iz riječi u vašim datotekama",
  "1 item · %1": "1 stavka · %1",

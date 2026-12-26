@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 encara no es pot tancar.",
  "%1 changed since you allowed it": "%1 ha canviat des que el vau permetre",
  "%1 copied": "Copiats: %1",
- "%1 copies · on this computer · %2": "%1 còpies · en aquest ordinador · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 no ha pogut demostrar que és un dispositiu Google Cast genuí.",
  "%1 couldn’t print it": "%1 no ho ha pogut imprimir",
  "%1 didn’t answer": "%1 no ha respost",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "%1 elements · %2.",
  "%1 items · Downloads › Nearby": "%1 elements · Downloads › Nearby",
  "%1 joined your hotspot": "%1 s’ha unit al vostre punt d’accés",
- "%1 looked at %2 files in the folder you shared": "%1 ha mirat %2 fitxers a la carpeta que heu compartit",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 ha mirat %n fitxer a la carpeta que heu compartit",
+  "%1 ha mirat %n fitxers a la carpeta que heu compartit"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 ha mirat 1 fitxer a la carpeta que heu compartit",
  "%1 matches": "%1 coincidències",
  "%1 may be what you’re looking for.": "%1 pot ser el que cerqueu.",
  "%1 may no longer notify you.": "%1 ja no us pot notificar.",
@@ -166,6 +169,10 @@
   "%n caràcter. Enganxeu-lo on vulgueu; no es mostra aquí.",
   "%n caràcters. Enganxeu-los on vulgueu; no es mostren aquí."
  ],
+ "%n copies · on this computer · %1": [
+  "%n còpia · en aquest ordinador · %1",
+  "%n còpies · en aquest ordinador · %1"
+ ],
  "%n files": [
   "%n fitxer",
   "%n fitxers"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(feu clic per al plafó del rellotge)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 còpia · en aquest ordinador · %1",
  "1 file · %1": "1 fitxer · %1",
  "1 file · from words in your own files": "1 fitxer · de paraules dels vostres propis fitxers",
  "1 item · %1": "1 element · %1",

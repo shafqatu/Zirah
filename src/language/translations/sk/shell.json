@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 sa zatiaľ nedá zatvoriť.",
  "%1 changed since you allowed it": "%1 sa zmenil od chvíle, keď ste ho povolili",
  "%1 copied": "Skopírované: %1",
- "%1 copies · on this computer · %2": "Kópie: %1 · v tomto počítači · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 nedokázal preukázať, že ide o pravé zariadenie Google Cast.",
  "%1 couldn’t print it": "%1 to nedokázala vytlačiť",
  "%1 didn’t answer": "Zariadenie %1 neodpovedalo",
@@ -80,7 +79,12 @@
  "%1 items · %2.": "Položky: %1 · %2.",
  "%1 items · Downloads › Nearby": "Položky: %1 · Stiahnuté › Nearby",
  "%1 joined your hotspot": "%1 sa pripojil k vášmu hotspotu",
- "%1 looked at %2 files in the folder you shared": "Používateľ %1 si prezrel súbory vo vami zdieľanom priečinku: %2",
+ "%1 looked at %n files in the folder you shared": [
+  "Používateľ %1 si prezrel %n súbor vo vami zdieľanom priečinku",
+  "Používateľ %1 si prezrel %n súbory vo vami zdieľanom priečinku",
+  "Používateľ %1 si prezrel %n súborov vo vami zdieľanom priečinku"
+ ],
+ "%1 looked at 1 file in the folder you shared": "Používateľ %1 si prezrel 1 súbor vo vami zdieľanom priečinku",
  "%1 matches": "Zhody: %1",
  "%1 may be what you’re looking for.": "Možno hľadáte: %1.",
  "%1 may no longer notify you.": "Aplikácia %1 vám už nemôže posielať oznámenia.",
@@ -172,6 +176,11 @@
   "%n znaky. Vložte ich kamkoľvek; tu sa nezobrazujú.",
   "%n znakov. Vložte ich kamkoľvek; tu sa nezobrazujú."
  ],
+ "%n copies · on this computer · %1": [
+  "%n kópia · v tomto počítači · %1",
+  "%n kópie · v tomto počítači · %1",
+  "%n kópií · v tomto počítači · %1"
+ ],
  "%n files": [
   "%n súbor",
   "%n súbory",
@@ -230,6 +239,7 @@
  "(click for the clock’s panel)": "(kliknutím otvoríte panel hodín)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 kópia · v tomto počítači · %1",
  "1 file · %1": "1 súbor · %1",
  "1 file · from words in your own files": "1 súbor · zo slov vo vašich vlastných súboroch",
  "1 item · %1": "1 položka · %1",

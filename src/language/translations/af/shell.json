@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 kan nog nie toegemaak word nie.",
  "%1 changed since you allowed it": "%1 het verander sedert jy dit toegelaat het",
  "%1 copied": "%1 gekopieer",
- "%1 copies · on this computer · %2": "%1 kopieë · op hierdie rekenaar · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 kon nie bewys dat dit ’n egte Google Cast-toestel is nie.",
  "%1 couldn’t print it": "%1 kon dit nie druk nie",
  "%1 didn’t answer": "%1 het nie geantwoord nie",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "%1 items · %2.",
  "%1 items · Downloads › Nearby": "%1 items · Aflaaie › Nabydeling",
  "%1 joined your hotspot": "%1 het by jou warmkol aangesluit",
- "%1 looked at %2 files in the folder you shared": "%1 het na %2 lêers gekyk in die vouer wat jy gedeel het",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 het na %n lêer gekyk in die vouer wat jy gedeel het",
+  "%1 het na %n lêers gekyk in die vouer wat jy gedeel het"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 het na 1 lêer gekyk in die vouer wat jy gedeel het",
  "%1 matches": "%1 passings",
  "%1 may be what you’re looking for.": "%1 is dalk wat jy soek.",
  "%1 may no longer notify you.": "%1 mag nie meer kennisgewings aan jou stuur nie.",
@@ -166,6 +169,10 @@
   "%n karakter. Plak dit oral; dit word nie hier gewys nie.",
   "%n karakters. Plak dit oral; dit word nie hier gewys nie."
  ],
+ "%n copies · on this computer · %1": [
+  "%n kopie · op hierdie rekenaar · %1",
+  "%n kopieë · op hierdie rekenaar · %1"
+ ],
  "%n files": [
   "%n lêer",
   "%n lêers"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(klik vir die horlosie se paneel)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 kopie · op hierdie rekenaar · %1",
  "1 file · %1": "1 lêer · %1",
  "1 file · from words in your own files": "1 lêer · uit woorde in jou eie lêers",
  "1 item · %1": "1 item · %1",

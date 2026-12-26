@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "Nie można jeszcze zamknąć: %1.",
  "%1 changed since you allowed it": "Aplikacja %1 zmieniła się od czasu zezwolenia",
  "%1 copied": "Skopiowano: %1",
- "%1 copies · on this computer · %2": "Kopie: %1 · na tym komputerze · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "Nie udało się potwierdzić, że %1 to oryginalne urządzenie Google Cast.",
  "%1 couldn’t print it": "Drukarka %1 nie mogła tego wydrukować",
  "%1 didn’t answer": "Urządzenie %1 nie odpowiedziało",
@@ -80,7 +79,12 @@
  "%1 items · %2.": "Elementy: %1 · %2.",
  "%1 items · Downloads › Nearby": "Elementy: %1 · Pobrane › Nearby",
  "%1 joined your hotspot": "Do twojego hotspotu dołączyło urządzenie: %1",
- "%1 looked at %2 files in the folder you shared": "Osoba %1 przejrzała pliki w udostępnionym przez ciebie folderze: %2",
+ "%1 looked at %n files in the folder you shared": [
+  "Osoba %1 przejrzała %n plik w udostępnionym przez ciebie folderze",
+  "Osoba %1 przejrzała %n pliki w udostępnionym przez ciebie folderze",
+  "Osoba %1 przejrzała %n plików w udostępnionym przez ciebie folderze"
+ ],
+ "%1 looked at 1 file in the folder you shared": "Osoba %1 przejrzała 1 plik w udostępnionym przez ciebie folderze",
  "%1 matches": "Dopasowania: %1",
  "%1 may be what you’re looking for.": "%1 może być tym, czego szukasz.",
  "%1 may no longer notify you.": "Aplikacja %1 nie może już ci wysyłać powiadomień.",
@@ -172,6 +176,11 @@
   "%n znaki. Wklej gdziekolwiek; nie jest tu pokazywany.",
   "%n znaków. Wklej gdziekolwiek; nie jest tu pokazywany."
  ],
+ "%n copies · on this computer · %1": [
+  "%n kopia · na tym komputerze · %1",
+  "%n kopie · na tym komputerze · %1",
+  "%n kopii · na tym komputerze · %1"
+ ],
  "%n files": [
   "%n plik",
   "%n pliki",
@@ -230,6 +239,7 @@
  "(click for the clock’s panel)": "(kliknij, aby otworzyć panel zegara)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 kopia · na tym komputerze · %1",
  "1 file · %1": "1 plik · %1",
  "1 file · from words in your own files": "1 plik · ze słów w twoich własnych plikach",
  "1 item · %1": "1 element · %1",

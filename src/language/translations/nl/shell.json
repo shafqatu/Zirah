@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 kan nog niet worden gesloten.",
  "%1 changed since you allowed it": "%1 is gewijzigd sinds je het toestond",
  "%1 copied": "%1 gekopieerd",
- "%1 copies · on this computer · %2": "%1 kopieën · op deze computer · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 kon niet bewijzen dat het een echt Google Cast-apparaat is.",
  "%1 couldn’t print it": "%1 kon het niet afdrukken",
  "%1 didn’t answer": "%1 reageerde niet",
@@ -78,7 +77,11 @@
  "%1 items · %2.": "%1 items · %2.",
  "%1 items · Downloads › Nearby": "%1 items · Downloads › Nearby",
  "%1 joined your hotspot": "%1 heeft zich aangesloten bij je hotspot",
- "%1 looked at %2 files in the folder you shared": "%1 heeft %2 bestanden bekeken in de map die je deelde",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 heeft %n bestand bekeken in de map die je deelde",
+  "%1 heeft %n bestanden bekeken in de map die je deelde"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 heeft 1 bestand bekeken in de map die je deelde",
  "%1 matches": "%1 treffers",
  "%1 may be what you’re looking for.": "%1 is misschien wat je zoekt.",
  "%1 may no longer notify you.": "%1 mag je geen meldingen meer sturen.",
@@ -166,6 +169,10 @@
   "%n teken. Plak het overal; het wordt hier niet getoond.",
   "%n tekens. Plak ze overal; ze worden hier niet getoond."
  ],
+ "%n copies · on this computer · %1": [
+  "%n kopie · op deze computer · %1",
+  "%n kopieën · op deze computer · %1"
+ ],
  "%n files": [
   "%n bestand",
   "%n bestanden"
@@ -213,6 +220,7 @@
  "(click for the clock’s panel)": "(klik voor het klokpaneel)",
  "+5 min": "+5 min",
  "1 PDF": "1 pdf",
+ "1 copy · on this computer · %1": "1 kopie · op deze computer · %1",
  "1 file · %1": "1 bestand · %1",
  "1 file · from words in your own files": "1 bestand · uit woorden in je eigen bestanden",
  "1 item · %1": "1 item · %1",

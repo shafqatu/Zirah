@@ -62,7 +62,9 @@ Item {
                        sub: qsTr("by %1’s account; Security Center › Lending has the record").arg(who) })
         else out.push({ tone: "ok", text: qsTr("None of your files were opened"), sub: qsTr("by %1’s account; the walls keep a record").arg(who) })
         if (Number(ck.looked || 0) > 0)
-            out.push({ tone: "info", text: qsTr("%1 looked at %2 files in the folder you shared").arg(who).arg(Number(ck.looked)), sub: qsTr("To look only: nothing in it changed") })
+            out.push({ tone: "info", text: Number(ck.looked) === 1 ? qsTr("%1 looked at 1 file in the folder you shared").arg(who)
+                                                                  : qsTr("%1 looked at %n files in the folder you shared", "", Number(ck.looked)).arg(who),
+                       sub: qsTr("To look only: nothing in it changed") })
         if (ck.homeOpen === true)
             out.push({ tone: "warn", text: qsTr("Your home folder could be opened by others"), sub: qsTr("Zirah closed it while it was lent, then put it back as it was") })
         if (ck.startup === false || ck.secureBoot === false)

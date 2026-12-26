@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 zatím nelze zavřít.",
  "%1 changed since you allowed it": "Od vašeho povolení se změnilo: %1",
  "%1 copied": "Zkopírováno: %1",
- "%1 copies · on this computer · %2": "Kopií: %1 · v tomto počítači · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 nedokázal prokázat, že je pravé zařízení Google Cast.",
  "%1 couldn’t print it": "Tiskárna %1 to nedokázala vytisknout",
  "%1 didn’t answer": "Zařízení %1 neodpovědělo",
@@ -80,7 +79,12 @@
  "%1 items · %2.": "Položky: %1 · %2.",
  "%1 items · Downloads › Nearby": "Položek: %1 · Stažené soubory › Nablízko",
  "%1 joined your hotspot": "%1 se připojilo k vašemu hotspotu",
- "%1 looked at %2 files in the folder you shared": "Uživatel %1 si prohlédl soubory ve vámi sdílené složce: %2",
+ "%1 looked at %n files in the folder you shared": [
+  "Uživatel %1 si prohlédl %n soubor ve vámi sdílené složce",
+  "Uživatel %1 si prohlédl %n soubory ve vámi sdílené složce",
+  "Uživatel %1 si prohlédl %n souborů ve vámi sdílené složce"
+ ],
+ "%1 looked at 1 file in the folder you shared": "Uživatel %1 si prohlédl 1 soubor ve vámi sdílené složce",
  "%1 matches": "Shod: %1",
  "%1 may be what you’re looking for.": "Hledáte možná: %1.",
  "%1 may no longer notify you.": "Aplikace %1 vám už nemůže posílat oznámení.",
@@ -172,6 +176,11 @@
   "%n znaky. Vložte text kamkoli; zde se nezobrazuje.",
   "%n znaků. Vložte text kamkoli; zde se nezobrazuje."
  ],
+ "%n copies · on this computer · %1": [
+  "%n kopie · v tomto počítači · %1",
+  "%n kopie · v tomto počítači · %1",
+  "%n kopií · v tomto počítači · %1"
+ ],
  "%n files": [
   "%n soubor",
   "%n soubory",
@@ -230,6 +239,7 @@
  "(click for the clock’s panel)": "(kliknutím otevřete panel hodin)",
  "+5 min": "+5 min",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 kopie · v tomto počítači · %1",
  "1 file · %1": "1 soubor · %1",
  "1 file · from words in your own files": "1 soubor · ze slov ve vašich vlastních souborech",
  "1 item · %1": "1 položka · %1",

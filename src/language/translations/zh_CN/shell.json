@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 暂时无法关闭。",
  "%1 changed since you allowed it": "%1 自你允许后已更改",
  "%1 copied": "已复制 %1 项",
- "%1 copies · on this computer · %2": "%1 次复制 · 在这台计算机上 · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 无法证明自己是正版 Google Cast 设备。",
  "%1 couldn’t print it": "%1 无法打印它",
  "%1 didn’t answer": "%1 没有响应",
@@ -76,7 +75,10 @@
  "%1 items · %2.": "%1 项 · %2。",
  "%1 items · Downloads › Nearby": "%1 项 · 下载 › 就近共享",
  "%1 joined your hotspot": "%1 加入了你的热点",
- "%1 looked at %2 files in the folder you shared": "%1 查看了你共享的文件夹中的 %2 个文件",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 查看了你共享的文件夹中的 %n 个文件"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 查看了你共享的文件夹中的 1 个文件",
  "%1 matches": "%1 个匹配项",
  "%1 may be what you’re looking for.": "%1 可能就是你要找的。",
  "%1 may no longer notify you.": "%1 不能再通知你。",
@@ -160,6 +162,9 @@
  "%n characters. Paste it anywhere; it isn’t shown here.": [
   "%n 个字符。可粘贴到任何地方；这里不显示。"
  ],
+ "%n copies · on this computer · %1": [
+  "%n 次复制 · 在这台计算机上 · %1"
+ ],
  "%n files": [
   "%n 个文件"
  ],
@@ -196,6 +201,7 @@
  "(click for the clock’s panel)": "（点击打开时钟面板）",
  "+5 min": "+5 分钟",
  "1 PDF": "1 个 PDF",
+ "1 copy · on this computer · %1": "1 次复制 · 在这台计算机上 · %1",
  "1 file · %1": "1 个文件 · %1",
  "1 file · from words in your own files": "1 个文件 · 来自你自己文件里的词",
  "1 item · %1": "1 项 · %1",

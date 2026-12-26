@@ -25,7 +25,6 @@
  "%1 can’t be closed yet.": "%1 chưa đóng được.",
  "%1 changed since you allowed it": "%1 đã thay đổi kể từ khi bạn cho phép",
  "%1 copied": "Đã sao chép %1",
- "%1 copies · on this computer · %2": "%1 mục sao chép · trên máy tính này · %2",
  "%1 couldn't prove it's a genuine Google Cast device.": "%1 không chứng minh được nó là thiết bị Google Cast chính hãng.",
  "%1 couldn’t print it": "%1 không in được nó",
  "%1 didn’t answer": "%1 không phản hồi",
@@ -76,7 +75,10 @@
  "%1 items · %2.": "%1 mục · %2.",
  "%1 items · Downloads › Nearby": "%1 mục · Tải xuống › Nearby",
  "%1 joined your hotspot": "%1 đã tham gia điểm phát sóng của bạn",
- "%1 looked at %2 files in the folder you shared": "%1 đã xem %2 tệp trong thư mục bạn chia sẻ",
+ "%1 looked at %n files in the folder you shared": [
+  "%1 đã xem %n tệp trong thư mục bạn chia sẻ"
+ ],
+ "%1 looked at 1 file in the folder you shared": "%1 đã xem 1 tệp trong thư mục bạn chia sẻ",
  "%1 matches": "%1 kết quả khớp",
  "%1 may be what you’re looking for.": "%1 có thể là điều bạn đang tìm.",
  "%1 may no longer notify you.": "%1 không còn được gửi thông báo cho bạn nữa.",
@@ -160,6 +162,9 @@
  "%n characters. Paste it anywhere; it isn’t shown here.": [
   "%n ký tự. Dán ở bất cứ đâu; nó không được hiện ở đây."
  ],
+ "%n copies · on this computer · %1": [
+  "%n mục sao chép · trên máy tính này · %1"
+ ],
  "%n files": [
   "%n tệp"
  ],
@@ -196,6 +201,7 @@
  "(click for the clock’s panel)": "(bấm để mở bảng đồng hồ)",
  "+5 min": "+5 phút",
  "1 PDF": "1 PDF",
+ "1 copy · on this computer · %1": "1 mục sao chép · trên máy tính này · %1",
  "1 file · %1": "1 tệp · %1",
  "1 file · from words in your own files": "1 tệp · từ các từ trong tệp của chính bạn",
  "1 item · %1": "1 mục · %1",
