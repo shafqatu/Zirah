@@ -86,7 +86,7 @@ Window {
         appName: qsTr("Screenshot")
         helpAbout: "app:org.zirah.Screenshot"
         closeKey: "Esc"
-        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), { id: "playback", title: qsTr("Playback"), icon: "M7 5l12 7-12 7z" }]
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), { id: "playback", title: qsTr("Playback"), icon: "M7 5l12 7-12 7z", upright: true }]
         entries: () => {
             const busy = session.busy
             const busyText = session.busyWhat === "copy" ? qsTr("Copying…") : qsTr("Saving…")
@@ -213,6 +213,7 @@ Window {
                 }
 
                 RowLayout {
+                    property bool upright: true      // (a player runs left to right in every language)
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
                     spacing: 12
@@ -248,6 +249,7 @@ Window {
                 }
 
                 TrimTimeline {
+                    property bool upright: true      // (time runs left to right in every language, as a player's)
                     Layout.fillWidth: true
                     Layout.preferredHeight: 54
                     duration: Math.max(0.1, session.duration)

@@ -43,6 +43,11 @@ Window {
     flags: Qt.FramelessWindowHint
     visible: false
     title: qsTr("Pinned picture")
+    // (a picture on the screen, as Video's picture in picture is: never turned round for
+    // Urdu, Pashto or Arabic, src/language. Turned, the picture was drawn at the far end
+    // of the window, which reaches past the screen's edge to leave room for zooming, and
+    // a drag went the other way.)
+    property bool upright: true
 
     Component.onCompleted: {
         Layer.setup(win, Layer.Top, Layer.AnchorTop | Layer.AnchorLeft, -1, Layer.KeyboardOnDemand, "zirah-pin", mt, 0, 0, ml)
@@ -52,10 +57,7 @@ Window {
         hintTimer.start()
     }
     function updateInput() {
-        // (the bar where it is on the surface: at the picture's other corner in a window
-        // turned round for Urdu, Pashto or Arabic, src/language)
-        const bx = pic.x + bar.x
-        if (clickThrough) Layer.setInputRects(win, [Qt.rect(Say.rightToLeft ? win.width - bx - bar.width : bx, pic.y + bar.y, bar.width, bar.height)])
+        if (clickThrough) Layer.setInputRects(win, [Qt.rect(pic.x + bar.x, pic.y + bar.y, bar.width, bar.height)])
         else Layer.setInputRects(win, [Qt.rect(pic.x, pic.y, pic.width, pic.height)])
     }
     function moveTo(left, top) {
