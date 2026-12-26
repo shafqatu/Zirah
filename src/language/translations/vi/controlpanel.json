@@ -5592,6 +5592,10 @@
  "private for this network": "riêng tư cho mạng này",
  "private key locked with a passphrase": "khóa riêng tư được khóa bằng cụm mật khẩu",
  "private key on this computer; only your account can read it": "khóa riêng tư trên máy tính này; chỉ tài khoản của bạn đọc được",
+ "problem report sent": "báo cáo sự cố đã gửi",
+ "problem reports sent@@beside a number": [
+  "báo cáo sự cố đã gửi"
+ ],
  "processor and memory use": "mức dùng bộ xử lý và bộ nhớ",
  "programs": "chương trình",
  "rd": "​",

@@ -5625,6 +5625,11 @@
  "private for this network": "privada per a aquesta xarxa",
  "private key locked with a passphrase": "clau privada bloquejada amb una frase de contrasenya",
  "private key on this computer; only your account can read it": "clau privada en aquest ordinador; només la pot llegir el vostre compte",
+ "problem report sent": "informe de problemes enviat",
+ "problem reports sent@@beside a number": [
+  "informe de problemes enviat",
+  "informes de problemes enviats"
+ ],
  "processor and memory use": "ús del processador i de la memòria",
  "programs": "programes",
  "rd": "r",

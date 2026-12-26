@@ -5624,6 +5624,11 @@
  "private for this network": "privaatne selle võrgu jaoks",
  "private key locked with a passphrase": "privaatvõti on paroolifraasiga lukustatud",
  "private key on this computer; only your account can read it": "privaatvõti on selles arvutis; seda saab lugeda ainult teie konto",
+ "problem report sent": "probleemiaruanne saadetud",
+ "problem reports sent@@beside a number": [
+  "probleemiaruanne saadetud",
+  "probleemiaruannet saadetud"
+ ],
  "processor and memory use": "protsessori ja mälu kasutus",
  "programs": "programmid",
  "rd": ".",

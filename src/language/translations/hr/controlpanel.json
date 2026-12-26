@@ -5656,6 +5656,12 @@
  "private for this network": "privatna za ovu mrežu",
  "private key locked with a passphrase": "privatni ključ zaključan zaporkom",
  "private key on this computer; only your account can read it": "privatni ključ je na ovom računalu; čitati ga može samo vaš račun",
+ "problem report sent": "izvješće o problemu poslano",
+ "problem reports sent@@beside a number": [
+  "izvješće o problemu poslano",
+  "izvješća o problemima poslana",
+  "izvješća o problemima poslano"
+ ],
  "processor and memory use": "zauzetost procesora i memorije",
  "programs": "programi",
  "rd": ".",

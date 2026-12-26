@@ -5657,6 +5657,12 @@
  "private for this network": "prywatny dla tej sieci",
  "private key locked with a passphrase": "klucz prywatny zablokowany frazą hasła",
  "private key on this computer; only your account can read it": "klucz prywatny na tym komputerze; może go czytać tylko twoje konto",
+ "problem report sent": "wysłane zgłoszenie problemu",
+ "problem reports sent@@beside a number": [
+  "wysłane zgłoszenie problemu",
+  "wysłane zgłoszenia problemów",
+  "wysłanych zgłoszeń problemów"
+ ],
  "processor and memory use": "użycie procesora i pamięci",
  "programs": "programy",
  "rd": ".",

@@ -5625,6 +5625,11 @@
  "private for this network": "privada para esta red",
  "private key locked with a passphrase": "clave privada bloqueada con una frase de contraseña",
  "private key on this computer; only your account can read it": "clave privada en este ordenador; solo tu cuenta puede leerla",
+ "problem report sent": "informe de problemas enviado",
+ "problem reports sent@@beside a number": [
+  "informe de problemas enviado",
+  "informes de problemas enviados"
+ ],
  "processor and memory use": "uso del procesador y la memoria",
  "programs": "programas",
  "rd": "º",

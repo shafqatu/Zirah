@@ -5656,6 +5656,12 @@
  "private for this network": "soukromá pro tuto síť",
  "private key locked with a passphrase": "soukromý klíč zamčený heslovou frází",
  "private key on this computer; only your account can read it": "soukromý klíč je v tomto počítači; přečíst ho může jen váš účet",
+ "problem report sent": "odeslaná zpráva o problému",
+ "problem reports sent@@beside a number": [
+  "odeslaná zpráva o problému",
+  "odeslané zprávy o problémech",
+  "odeslaných zpráv o problémech"
+ ],
  "processor and memory use": "využití procesoru a paměti",
  "programs": "programy",
  "rd": ".",

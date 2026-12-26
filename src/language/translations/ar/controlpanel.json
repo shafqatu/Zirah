@@ -5753,6 +5753,15 @@
  "private for this network": "خاص بهذه الشبكة",
  "private key locked with a passphrase": "المفتاح الخاص مقفل بعبارة مرور",
  "private key on this computer; only your account can read it": "المفتاح الخاص على هذا الكمبيوتر؛ ولا يقرؤه إلا حسابك",
+ "problem report sent": "تقرير مشكلة مرسل",
+ "problem reports sent@@beside a number": [
+  "تقارير مشكلات مرسلة",
+  "تقرير مشكلة مرسل",
+  "تقريرا مشكلة مرسلان",
+  "تقارير مشكلات مرسلة",
+  "تقرير مشكلة مرسلًا",
+  "تقرير مشكلة مرسل"
+ ],
  "processor and memory use": "استخدام المعالج والذاكرة",
  "programs": "البرامج",
  "rd": " ",

@@ -5629,6 +5629,11 @@
  "private for this network": "privat för det här nätverket",
  "private key locked with a passphrase": "privat nyckel låst med en lösenfras",
  "private key on this computer; only your account can read it": "privat nyckel på den här datorn; bara ditt konto kan läsa den",
+ "problem report sent": "problemrapport skickad",
+ "problem reports sent@@beside a number": [
+  "problemrapport skickad",
+  "problemrapporter skickade"
+ ],
  "processor and memory use": "processor- och minnesanvändning",
  "programs": "program",
  "rd": ":e",

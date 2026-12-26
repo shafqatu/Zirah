@@ -5622,6 +5622,11 @@
  "private for this network": "इस नेटवर्क के लिए निजी",
  "private key locked with a passphrase": "प्राइवेट कुंजी पासफ़्रेज़ से लॉक है",
  "private key on this computer; only your account can read it": "प्राइवेट कुंजी इस कंप्यूटर पर है; सिर्फ़ आपका खाता इसे पढ़ सकता है",
+ "problem report sent": "समस्या रिपोर्ट भेजी गई",
+ "problem reports sent@@beside a number": [
+  "समस्या रिपोर्ट भेजी गई",
+  "समस्या रिपोर्ट भेजी गईं"
+ ],
  "processor and memory use": "प्रोसेसर और मेमोरी का इस्तेमाल",
  "programs": "प्रोग्राम",
  "rd": " तारीख",

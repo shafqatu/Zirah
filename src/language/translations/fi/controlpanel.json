@@ -5625,6 +5625,11 @@
  "private for this network": "yksityinen tälle verkolle",
  "private key locked with a passphrase": "yksityinen avain lukittu salasanalauseella",
  "private key on this computer; only your account can read it": "yksityinen avain on tässä tietokoneessa; vain tilisi voi lukea sitä",
+ "problem report sent": "ongelmaraportti lähetetty",
+ "problem reports sent@@beside a number": [
+  "ongelmaraportti lähetetty",
+  "ongelmaraporttia lähetetty"
+ ],
  "processor and memory use": "suorittimen ja muistin käyttö",
  "programs": "ohjelmat",
  "rd": ".",

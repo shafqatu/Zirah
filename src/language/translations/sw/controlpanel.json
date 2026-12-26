@@ -5627,6 +5627,11 @@
  "private for this network": "ya faragha kwa mtandao huu",
  "private key locked with a passphrase": "ufunguo wa faragha umefungwa kwa nenosiri la fumbo",
  "private key on this computer; only your account can read it": "ufunguo wa faragha uko kwenye kompyuta hii; akaunti yako pekee ndiyo inayoweza kuusoma",
+ "problem report sent": "ripoti ya tatizo iliyotumwa",
+ "problem reports sent@@beside a number": [
+  "ripoti ya tatizo iliyotumwa",
+  "ripoti za matatizo zilizotumwa"
+ ],
  "processor and memory use": "matumizi ya kichakataji na kumbukumbu",
  "programs": "programu",
  "rd": "​",

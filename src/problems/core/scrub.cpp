@@ -118,22 +118,68 @@ int cleanPathTail(QString &text, const QRegularExpression &rx)
     if (n) text = out + text.mid(at);
     return n;
 }
+// A systemd unit's name, as journald writes them: "user@1000.service", "dev-hugepages.mount"
+// (with what may follow it in a sentence: "user@1000.service: Failed", "'home.mount'")
+bool unitName(const QString &token)
+{
+    static const QRegularExpression rx(QStringLiteral("\\.(?:service|socket|target|timer|mount|automount|path|slice|scope|device|swap)[\"'’”:,;.)]*$"));
+    return rx.match(token).hasMatch();
+}
+
+// The text without spaces around [start, end): the word, path or name it stands in
+QString tokenAt(const QString &text, qsizetype start, qsizetype end)
+{
+    while (start > 0 && !text.at(start - 1).isSpace()) --start;
+    while (end < text.size() && !text.at(end).isSpace()) ++end;
+    return text.mid(start, end - start);
+}
+
+// Names where they are names: never a part of a system path ("/dev/", "/run/user/1000") or of a
+// unit's name ("dev-hugepages.mount"), as they would be for an account called "dev" or "run"
+int replaceNames(QString &text, const QRegularExpression &rx, const QString &with)
+{
+    int n = 0;
+    QString out;
+    qsizetype at = 0;
+    for (auto it = rx.globalMatch(text); it.hasNext();) {
+        const auto m = it.next();
+        const qsizetype s = m.capturedStart(), e = m.capturedEnd();
+        const bool pathPart = (s > 0 && text.at(s - 1) == u'/') || (e < text.size() && text.at(e) == u'/');
+        // (but a unit named after a place of the person's, "home-amina.mount" for /home/amina, says the name)
+        const QStringView before = QStringView(text).left(s);
+        const bool theirPlace = before.endsWith(QLatin1String("home-")) || before.endsWith(QLatin1String("media-"));
+        if (pathPart || (unitName(tokenAt(text, s, e)) && !theirPlace)) continue;
+        out += text.mid(at, s - at) + with;
+        at = e;
+        ++n;
+    }
+    if (n) text = out + text.mid(at);
+    return n;
+}
 }   // namespace
 
 QString tag(const QString &name) { return QStringLiteral("‹") + (name == QLatin1String("taken") ? QStringLiteral("taken out") : name) + QStringLiteral("›"); }
 
-Scrubber Scrubber::here()
+Scrubber Scrubber::forAccount(const QString &login, const QString &realName, const QString &home)
 {
     Scrubber s;
-    s.home = QDir::homePath();
+    s.home = home;
+    add(s.people, login);
+    add(s.people, realName);
+    for (const QString &w : realName.split(u' ', Qt::SkipEmptyParts)) add(s.people, w);
+    add(s.people, QDir(home).dirName());
+    return s;
+}
+
+Scrubber Scrubber::here()
+{
     // The account: its name and real name (and the real name's words)
+    QString login, real;
     if (const passwd *pw = ::getpwuid(::getuid())) {
-        add(s.people, QString::fromLocal8Bit(pw->pw_name));
-        const QString real = QString::fromLocal8Bit(pw->pw_gecos).section(u',', 0, 0);
-        add(s.people, real);
-        for (const QString &w : real.split(u' ', Qt::SkipEmptyParts)) add(s.people, w);
+        login = QString::fromLocal8Bit(pw->pw_name);
+        real = QString::fromLocal8Bit(pw->pw_gecos).section(u',', 0, 0);
     }
-    add(s.people, QDir(s.home).dirName());
+    Scrubber s = forAccount(login, real, QDir::homePath());
     // This computer's names
     char host[256] = {};
     if (::gethostname(host, sizeof host - 1) == 0) add(s.computers, QString::fromLocal8Bit(host));
@@ -193,7 +239,21 @@ QString Scrubber::clean(const QString &input, QMap<QString, int> *counts) const
         text = out + text.mid(at);
         found["address"] += n;
     }
-    found["address"] += replaceAll(text, mail, tag(QStringLiteral("address")));
+    {
+        // (a unit's name looks like a mail address: "user@1000.service" stays)
+        QString out;
+        qsizetype at = 0;
+        int n = 0;
+        for (auto it = mail.globalMatch(text); it.hasNext();) {
+            const auto m = it.next();
+            if (unitName(m.captured())) continue;
+            out += text.mid(at, m.capturedStart() - at) + tag(QStringLiteral("address"));
+            at = m.capturedEnd();
+            ++n;
+        }
+        if (n) text = out + text.mid(at);
+        found["address"] += n;
+    }
     found["address"] += replaceAll(text, mac, tag(QStringLiteral("address")));
     found["address"] += replaceAll(text, ip6, tag(QStringLiteral("address")));
     {
@@ -215,6 +275,14 @@ QString Scrubber::clean(const QString &input, QMap<QString, int> *counts) const
     if (home.size() > 1) {
         const QRegularExpression homeRx(QRegularExpression::escape(home) + QStringLiteral("(?![\\p{L}\\p{N}_.-])"), QRegularExpression::UseUnicodePropertiesOption);
         found["home"] += replaceAll(text, homeRx, tag(QStringLiteral("home")));
+    }
+    // The account's folder under /home, by its name, wherever the home folder is
+    if (!people.isEmpty()) {
+        QStringList names;
+        for (const QString &p : people) names << QRegularExpression::escape(p);
+        const QRegularExpression byName(QStringLiteral("(?<![\\p{L}\\p{N}_.-])/home/(?:") + names.join(u'|') + QStringLiteral(")(?![\\p{L}\\p{N}_.-])"),
+                                        QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
+        found["home"] += replaceAll(text, byName, tag(QStringLiteral("home")));
     }
     // Drives opened in /media/<you>/<drive> (and /run/media)
     // (a drive's name may have spaces: it runs to the next "/", or to where the path ends)
@@ -241,8 +309,8 @@ QString Scrubber::clean(const QString &input, QMap<QString, int> *counts) const
     // Names, longest first; drives and networks as written, the others in any case
     if (!drives.isEmpty()) found["drive"] += replaceAll(text, wholeWords(drives, false), tag(QStringLiteral("drive")));
     if (!networks.isEmpty()) found["wifi"] += replaceAll(text, wholeWords(networks, false), tag(QStringLiteral("wifi")));
-    if (!computers.isEmpty()) found["computer"] += replaceAll(text, wholeWords(computers, true), tag(QStringLiteral("computer")));
-    if (!people.isEmpty()) found["you"] += replaceAll(text, wholeWords(people, true), tag(QStringLiteral("you")));
+    if (!computers.isEmpty()) found["computer"] += replaceNames(text, wholeWords(computers, true), tag(QStringLiteral("computer")));
+    if (!people.isEmpty()) found["you"] += replaceNames(text, wholeWords(people, true), tag(QStringLiteral("you")));
     if (counts)
         for (auto it = found.cbegin(); it != found.cend(); ++it)
             if (it.value()) (*counts)[it.key()] += it.value();

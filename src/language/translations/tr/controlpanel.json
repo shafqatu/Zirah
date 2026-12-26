@@ -5590,6 +5590,10 @@
  "private for this network": "bu ağa özel",
  "private key locked with a passphrase": "özel anahtar bir parola ifadesiyle kilitli",
  "private key on this computer; only your account can read it": "özel anahtar bu bilgisayarda; yalnızca hesabınız okuyabilir",
+ "problem report sent": "gönderilen sorun raporu",
+ "problem reports sent@@beside a number": [
+  "gönderilen sorun raporu"
+ ],
  "processor and memory use": "işlemci ve bellek kullanımı",
  "programs": "programlar",
  "rd": ".",

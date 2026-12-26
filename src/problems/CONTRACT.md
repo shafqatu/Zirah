@@ -120,6 +120,9 @@ folder (‹home›), names of the person's files and folders (‹file›; standa
 like Documents stay), drives (‹drive›), the account's and real names (‹you›), the
 computer's names (‹computer›), Wi-Fi networks (‹wifi›), and internet, hardware and
 mail addresses and links (‹address›). Words taken out by hand become ‹taken out›.
+Names go where they are names (and /home/<account> is the home folder): system
+paths and units' names stay readable, even for an account called "dev" or "run"
+("/dev/dri", "/run/user/1000", "user@1000.service" is no mail address).
 
 Limits: a report's text at most 60,000 characters, its body 64 KB. By themselves:
 at most 5 a day, and the same crash (app, signal, first 3 steps) once a day.

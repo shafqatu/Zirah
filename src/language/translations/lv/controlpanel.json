@@ -5656,6 +5656,12 @@
  "private for this network": "privāta šim tīklam",
  "private key locked with a passphrase": "privātā atslēga aizsargāta ar paroles frāzi",
  "private key on this computer; only your account can read it": "privātā atslēga ir šajā datorā; to var nolasīt tikai jūsu konts",
+ "problem report sent": "nosūtīts problēmas pārskats",
+ "problem reports sent@@beside a number": [
+  "nosūtīts problēmas pārskats",
+  "nosūtīti problēmu pārskati",
+  "nosūtīti problēmu pārskati"
+ ],
  "processor and memory use": "procesora un atmiņas noslodze",
  "programs": "programmas",
  "rd": ".",
