@@ -542,9 +542,33 @@ bool setUpBox(const Kind &k)
         pm = QStringLiteral("dnf -y -q makecache >/dev/null 2>&1 || true\n"
                             "case %1 in C|C.*|POSIX) ;; *) dnf -y -q install glibc-langpack-%2 >/dev/null 2>&1 || true ;; esac\n")
                  .arg(lang, lang.section('_', 0, 0).section('.', 0, 0));
+    // Apps that only draw with X11 work in it from the start (26 Dec 2026, the user: "enable
+    // x11 by default", "it should be installed"): Xwayland and what Zirah's xwayland-satellite
+    // needs, the packages Lockers' "Apps that need X11" adds (Boxes::setX11). Debian 13's and
+    // Fedora's are new enough for it. A box without them still works, X11 apps aside
+    const bool x11 = QFileInfo(QStringLiteral("/usr/libexec/zirah/xwayland-satellite")).isExecutable();
+    if (x11)
+        pm += k.pm == "apt"
+            ? QStringLiteral("apt-get install -y -q --no-install-recommends xwayland libxcb1 libxcb-cursor0 libegl1 libegl-mesa0 libgl1-mesa-dri >/dev/null 2>&1 || true\n")
+            : QStringLiteral("dnf -y -q install xorg-x11-server-Xwayland libxcb xcb-util-cursor mesa-libEGL mesa-dri-drivers >/dev/null 2>&1 || true\n");
     stage("walls", 0.35, tr("Setting up the box: your visible folders, windows, sound"));
     const Ran r = inBox(k, script + pm, 20 * 60 * 1000);
     if (r.code != 0) { say({{"error", tr("Couldn't set the box up: %1").arg(lastWords(r.err, 2))}}); return false; }
+    // On Lockers' list of boxes with their own X server (zirah-box starts it for their apps)
+    if (x11 && inBox(k, QStringLiteral("command -v Xwayland >/dev/null")).code == 0) {
+        const QString list = QDir::homePath() + "/.config/zirah/lockers/x11-boxes";
+        QFile old(list);
+        QStringList boxes;
+        if (old.open(QIODevice::ReadOnly))
+            for (const QByteArray &l : old.read(65536).split('\n'))
+                if (!l.trimmed().isEmpty()) boxes << QString::fromUtf8(l.trimmed());
+        if (!boxes.contains(k.box)) {
+            boxes << k.box;
+            QDir().mkpath(QFileInfo(list).path());
+            QSaveFile f(list);
+            if (f.open(QIODevice::WriteOnly)) { f.write((boxes.join('\n') + '\n').toUtf8()); f.commit(); }
+        }
+    }
     stage("walls", 1, tr("The box is ready"));
     return true;
 }

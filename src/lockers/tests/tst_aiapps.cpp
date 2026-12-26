@@ -216,6 +216,25 @@ class TestAiApps : public QObject
         QVERIFY(!hasTomlEntry(readAll(home + "/.codex/config.toml")));
         QVERIFY(!QFileInfo::exists(home + "/.agents/skills/zirah-calculator"));
     }
+
+    // Which AI apps have been in the box: their own folders, never links the box planted
+    void foundInAHome()
+    {
+        QTemporaryDir dir;
+        const QString home = dir.path();
+        QVariantMap f = found(home);
+        QVERIFY(!f.value("claude").toBool() && !f.value("codex").toBool() && !f.value("kiro").toBool());
+        writeAll(home + "/.claude.json", "{}");
+        QVERIFY(QDir().mkpath(home + "/.kiro"));
+        f = found(home);
+        QVERIFY(f.value("claude").toBool() && !f.value("codex").toBool() && f.value("kiro").toBool());
+        QVERIFY(QFile::link(dir.path() + "/.kiro", home + "/.codex"));
+        QVERIFY(!found(home).value("codex").toBool());
+        QVERIFY(QDir().mkpath(home + "/.config/Claude"));
+        QVERIFY(QFile::remove(home + "/.claude.json"));
+        QVERIFY(found(home).value("claude").toBool());
+        QVERIFY(found(home + "/not-there").isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(TestAiApps)

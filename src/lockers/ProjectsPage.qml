@@ -270,44 +270,53 @@ Item {
             anchors.left: parent.left; anchors.leftMargin: 18
             anchors.right: parent.right; anchors.rightMargin: 18
             anchors.bottom: parent.bottom; anchors.bottomMargin: 16
-            Column {
-                id: svcList
-                width: Math.min(360, parent.width * 0.45)
-                spacing: 7
-                Text { text: qsTr("Services"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                Repeater {
-                    model: pic.svc
-                    delegate: Rectangle {
-                        required property var modelData
-                        width: svcList.width; height: 50
-                        radius: Look.ir
-                        color: Look.card
-                        border.width: 1; border.color: Look.cardBorder
-                        Tile { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 28; letter: modelData.letter; hue: modelData.hue }
-                        Column {
-                            x: 48; anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 48 - 130
-                            Text { width: parent.width; elide: Text.ElideRight; text: modelData.service || modelData.name; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-                            Text { width: parent.width; elide: Text.ElideRight; text: modelData.reach !== "" ? modelData.reach : qsTr("Inside %1 only").arg(page.name); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
+            // (a project of many services scrolls; the compose file beside it keeps its place)
+            Flickable {
+                id: svcFlick
+                width: Math.min(360, parent.width * 0.45); height: parent.height
+                contentHeight: svcList.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: svcList
+                    width: svcFlick.width - (svcBar.needed ? 12 : 0)
+                    spacing: 7
+                    Text { text: qsTr("Services"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                    Repeater {
+                        model: pic.svc
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: svcList.width; height: 50
+                            radius: Look.ir
+                            color: Look.card
+                            border.width: 1; border.color: Look.cardBorder
+                            Tile { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 28; letter: modelData.letter; hue: modelData.hue }
+                            Column {
+                                x: 48; anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 48 - 130
+                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.service || modelData.name; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.reach !== "" ? modelData.reach : qsTr("Inside %1 only").arg(page.name); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
+                            }
+                            Text {
+                                anchors.right: termButton.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                                horizontalAlignment: Text.AlignRight
+                                text: modelData.cpuText + "\n" + modelData.memText
+                                color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                            }
+                            IconButton { id: termButton; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; icon: "term"; label: qsTr("Logs and terminal"); onClicked: { win.go("item", modelData.name); win.tab = "logs" } }
                         }
-                        Text {
-                            anchors.right: termButton.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: modelData.cpuText + "\n" + modelData.memText
-                            color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
-                        }
-                        IconButton { id: termButton; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; icon: "term"; label: qsTr("Logs and terminal"); onClicked: { win.go("item", modelData.name); win.tab = "logs" } }
                     }
+                    Text {
+                        width: svcList.width; wrapMode: Text.Wrap
+                        text: qsTr("Runs with docker-compose against Podman, so compose files work as they are.")
+                        color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                    }
+                    PushButton { text: qsTr("Forget this project"); fontSize: 12; visible: one.p.total === 0; readonly property string command: "projectForget"; onClicked: win.run(command) }
                 }
-                Text {
-                    width: svcList.width; wrapMode: Text.Wrap
-                    text: qsTr("Runs with docker-compose against Podman, so compose files work as they are.")
-                    color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
-                }
-                PushButton { text: qsTr("Forget this project"); fontSize: 12; visible: one.p.total === 0; readonly property string command: "projectForget"; onClicked: win.run(command) }
             }
+            ScrollBar { id: svcBar; flickable: svcFlick; anchors.left: svcFlick.right; anchors.leftMargin: -10; anchors.top: svcFlick.top; anchors.bottom: svcFlick.bottom; width: 10 }
             Item {
-                anchors.left: svcList.right; anchors.leftMargin: 12
+                anchors.left: svcFlick.right; anchors.leftMargin: 12
                 anchors.right: parent.right
                 height: parent.height
                 Text { id: fileLabel; text: qsTr("The compose file"); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }

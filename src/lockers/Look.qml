@@ -128,6 +128,8 @@ QtObject {
         arrowIn: "M12 4v11 M7 10l5 5 5-5 M4 19h16", warn: "M12 4l9 16H3z M12 10v4 M12 17h.01",
         trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13", search: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z M15.5 15.5L20 20",
         back: "M15 5l-7 7 7 7", laptop: "M4 5h16v10H4z M2 19h20", x: "M6 6l12 12 M18 6L6 18",
-        file: "M6 3h8l4 4v14H6z M14 3v4h4"
+        file: "M6 3h8l4 4v14H6z M14 3v4h4",
+        chev: "M9 6l6 6-6 6", mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3",
+        calc: "M6 3h12v18H6z M9 7h6 M9 11.5h.01 M12 11.5h.01 M15 11.5h.01 M9 15h.01 M12 15h.01 M15 15h.01 M9 18h.01 M12 18h.01 M15 18h.01"
     })
 }

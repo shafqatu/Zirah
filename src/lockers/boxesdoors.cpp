@@ -121,6 +121,8 @@ void Boxes::lookAtDoors()
         m.insert("leftOut", leftOutOf(box));
         // Which of its AI apps have the Calculator (their settings in its home)
         m.insert("aiApps", aiapps::look(homeOf(box)));
+        // …and which of them are there at all (their own folders): only then the page shows the Calculator
+        m.insert("aiFound", aiapps::found(homeOf(box)));
         m.insert("browser", browserName());
         m_doors = m;
         emit doorsChanged();
