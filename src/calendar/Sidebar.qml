@@ -109,6 +109,7 @@ Item {
                 icon: "plus"
                 text: qsTr("New event")
                 command: "newEvent"
+                keyTip: true          // (Ctrl+N: the window's tipOf)
                 fontSize: 12.5
                 onClicked: side.newEvent()
             }
@@ -141,11 +142,19 @@ Item {
                                 color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold
                             }
                             PathIcon {
+                                id: stateIcon
+                                // The account's state, in words
+                                readonly property string words: grp.modelData.state === "ok" ? qsTr("Up to date")
+                                                              : grp.modelData.state === "syncing" ? qsTr("Syncing…") : qsTr("Needs you")
                                 visible: grp.modelData.state === "ok" || grp.modelData.state === "needs" || grp.modelData.state === "error" || grp.modelData.state === "syncing"
                                 anchors.right: parent.right; anchors.rightMargin: 4; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
                                 size: 12; lineWidth: 2.4
                                 path: grp.modelData.state === "ok" ? Look.icons.check : grp.modelData.state === "syncing" ? Look.icons.refresh : Look.icons.warn
                                 color: grp.modelData.state === "ok" ? Look.tone("ok").ink : grp.modelData.state === "syncing" ? side.t.sideMuted : Look.tone("warn").ink
+                                HoverHandler { id: stateHover; margin: 4 }
+                                HoverTip { target: stateIcon; hovered: stateHover.hovered; text: stateIcon.words }
+                                Accessible.role: Accessible.StaticText
+                                Accessible.name: words
                             }
                         }
                         Repeater {

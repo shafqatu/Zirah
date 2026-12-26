@@ -142,6 +142,9 @@ Window {
         }
     }
 
+    // A button's tip: its command's name and keys (HoverTip asks, only while it shows)
+    function tipOf(id) { return commands.tipOf(id) }
+
     // ---- commands: one list (src/ui/CommandList.qml) for the menu button, F10,
     // the top bar's card and the check; every key and button runs run(id) ----
     CommandList {

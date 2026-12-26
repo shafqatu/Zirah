@@ -53,6 +53,7 @@ Item {
             icon: "plus"
             text: qsTr("New job")
             command: side.current === "system" ? "newSystemJob" : "newJob"
+            keyTip: command === "newJob"      // (Ctrl+N: the window's tipOf)
             fontSize: 13
             onClicked: side.newJob()
         }
