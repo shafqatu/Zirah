@@ -248,7 +248,8 @@ Window {
         onActivated: win.run("copyPassword")
     }
     Shortcut {
-        sequences: [StandardKey.Delete]
+        // The Delete key alone (StandardKey.Delete adds Ctrl+D on Linux, a surprise key for a delete)
+        sequence: "Del"
         enabled: win.open && !win.anySheet && !!Passwords.detail.id && list.view.activeFocus
         onActivated: win.run("delete")
     }
