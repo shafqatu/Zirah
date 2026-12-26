@@ -130,7 +130,11 @@ Column {
                     color: on ? Look.accentFill : (modelData.weekly ? (Look.mono ? Look.paper : (Look.dark ? "#71717A" : "#94A3B8")) : (Look.mono ? Look.ink : Look.heroOf(tab.hue).mid))
                     border.width: Look.mono && modelData.weekly ? 1.5 : (on ? 3 : 0)
                     border.color: on ? (Look.dark ? "#1E1E21" : "#FFFFFF") : Look.ink
-                    MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: tab.pickedId = dot.modelData.c.id }
+                    MouseArea { id: dotMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tab.pickedId = dot.modelData.c.id }
+                    // (a copy: when it was made)
+                    HoverTip { target: dot; hovered: dotMouse.containsMouse; text: dot.Accessible.name }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: Copies.whenWords(modelData.c.time)
                 }
             }
             // Now: the locker as it is
