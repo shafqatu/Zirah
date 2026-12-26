@@ -20,17 +20,15 @@
 <body>
 {{nav}}
 
-<!-- Problem reports (draft 26 Dec 2026, for the receiver on Cloudflare): check before
-     reports are switched on, then update this page's date under "Changes":
-     1. Cloudflare is still on the Data Privacy Framework list (dataprivacyframework.gov),
-        and the framework itself still stands.
-     2. Cloudflare's data processing addendum (cloudflare.com/cloudflare-customer-dpa)
-        covers this self-serve account, with the EU's standard contractual clauses.
-     3. Whether an EU representative (GDPR article 27) is needed; usually not for
-        occasional, low-risk processing like this.
-     4. The Durable Object really is in the EU (JURISDICTION = "eu" in wrangler.toml),
-        and its history really is 30 days.
-     5. The sentence "Reports stay switched off…" goes once reports are on. -->
+<!-- Problem reports (switched on 26 Dec 2026, Zirah 0.9.10, receiver on Cloudflare).
+     Checked on 26 Dec 2026: Cloudflare, Inc. is active on the Data Privacy Framework
+     list (EU-U.S., UK extension, Swiss-U.S.; dataprivacyframework.gov/participant/5666);
+     its data processing addendum is part of the self-serve agreement, with the EU's
+     standard contractual clauses; the Durable Object is in the "eu" jurisdiction and
+     SQLite keeps 30 days of point-in-time recovery. Still open, the user's call:
+     1. Whether an EU representative (GDPR article 27) is needed; article 27(2)(a)
+        spares processing that is occasional, has no special categories on a large
+        scale and is unlikely to result in a risk. -->
 <main id="main">
 <section class="page-top" aria-labelledby="pv-h">
   <div class="wrap">
@@ -139,9 +137,9 @@
     </section>
 
     <section class="pv-sec" id="reports" aria-labelledby="rep-h">
-      <header><h2 id="rep-h">Problem reports</h2><p class="pill soon">From Zirah 0.9.6</p></header>
+      <header><h2 id="rep-h">Problem reports</h2><p class="pill out">From Zirah 0.9.10</p></header>
       <div class="body">
-        <p class="sum">Zirah can send us a report when something goes wrong, but only if you say yes. Sending is up to you, and nothing in Zirah depends on it. Reports stay switched off until our server for them is running.</p>
+        <p class="sum">Zirah can send us a report when something goes wrong, but only if you say yes. Sending is up to you, and nothing in Zirah depends on it.</p>
         <dl class="pv-qa">
           <dt>What's in them</dt><dd>One you send: your words, where it failed, the app's last lines, and Zirah's version, chip, graphics, memory and language. One sent by itself: the same, without your words and the lines. Always taken out: names and addresses. Never in a report: memory, core dumps, pictures of the screen, and apps from the Store, boxes or Windows.</dd>
           <dt>What for</dt><dd>Only to find and fix faults in Zirah. Nothing else, and never put together into a picture of a person.</dd>
@@ -175,7 +173,7 @@
     <section class="pv-sec" id="changes" aria-labelledby="ch-h">
       <header><h2 id="ch-h">Changes</h2></header>
       <div class="body">
-        <p>This page is from <time datetime="2026-12-22">22 December 2026</time>. Changes to it are told in the release notes, and every earlier version is in <a href="{{repo_url}}/commits/main/website/privacy.html">its history on GitHub</a>.</p>
+        <p>This page is from <time datetime="2026-12-26">26 December 2026</time>. Changes to it are told in the release notes, and every earlier version is in <a href="{{repo_url}}/commits/main/website/privacy.html">its history on GitHub</a>.</p>
       </div>
     </section>
 

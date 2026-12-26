@@ -331,12 +331,15 @@ each point is covered:
 - The keeper's own sign-ins are logged by Cloudflare Zero Trust (their email and
   address). This is about the keeper, not the senders, but the keeper should know.
 
-Still to check before switching it on (the comment at the top of
-`website/privacy.html` lists them too): that Cloudflare is still on the Data
-Privacy Framework list and the framework still stands; that Cloudflare's DPA
-covers this self-serve account; whether an EU representative (GDPR article 27)
-is needed; that the object really is in the EU with 30 days of history. If one
-of them comes out differently, change both pages, Zirah's in all 34 languages.
+Checked on 26 December 2026, before switching it on for 0.9.10: Cloudflare,
+Inc. is active on the Data Privacy Framework list (EU-U.S., the UK extension and
+Swiss-U.S.); Cloudflare's DPA is part of the Self-Serve Subscription Agreement,
+free plans included, with the EU's standard contractual clauses; the object is
+in the "eu" jurisdiction (`JURISDICTION` above, `reportsObject()` in `worker.js`),
+and SQLite-backed Durable Objects keep 30 days of point-in-time recovery. Still
+open, the user's call: whether an EU representative (GDPR article 27) is needed
+(the comment at the top of `website/privacy.html`). If any of these changes,
+change both pages, Zirah's in all 34 languages.
 
 ## Tests
 

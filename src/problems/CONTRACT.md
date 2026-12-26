@@ -7,9 +7,13 @@ receiver** (`reports.zirah.org`, run by Zirah's maker). Nothing goes to GitHub a
 nothing is saved as a file to send another way. Offline, or while the receiver
 isn't answering, a report waits on this computer.
 
-**Off until the receiver runs.** While `/usr/share/zirah/problems/receiver` is empty,
-as the image ships, every part of this is hidden: no strip on the "stopped" card,
-no Control Panel card, no Welcome choice, no Help entry, and the timer doesn't run.
+**On from 0.9.10.** The image ships with `https://reports.zirah.org` in
+`/usr/share/zirah/problems/receiver` (switched on 26 Dec 2026). While that file is
+empty or missing (a build without a receiver, as up to 0.9.9), every part of this is
+hidden: no strip on the "stopped" card, no Control Panel card, no Welcome choice, no
+Help entry, and the timer doesn't run. Switching it on sends nothing by itself: the
+choice stays "Ask me each time" until the person picks another, and every report
+goes only after the person presses Send (user, 26 Dec 2026).
 
 Words: "problem report", "by themselves", "Ask me each time", "Don't ask",
 "Taken out on this computer", "Ask to delete". Never "telemetry", "diagnostics" or
@@ -144,6 +148,9 @@ is `receiver/` (Node, no packages); see its README to run it.
    the keeper, and have the privacy page's text checked (`receiver/README.md`,
    "What the privacy page says").
 3. Put the address in `mkosi/mkosi.extra/usr/share/zirah/problems/receiver`.
+
+Done on 26 Dec 2026 for 0.9.10, after the checks at the top of `website/privacy.html`
+(one left for the user: an EU representative).
 
 OpenSnitch lets only `zirah-problems-send` reach `reports.zirah.org` (rules 045 and
 065); another host needs those rules changed too.
