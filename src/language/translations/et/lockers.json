@@ -1314,6 +1314,7 @@
  "resume suspend": "jätka peata ootele",
  "running": "töötab",
  "running for %1": "töötab %1",
+ "runs as you · %1 used · %2 free on your disk": "töötab teie nime all · %1 kasutatud · %2 vaba teie kettal",
  "runs as you · %1 used · %2 free on your encrypted disk": "töötab teie nime all · %1 kasutatud · %2 vaba teie krüptitud kettal",
  "runs as you, not as admin": "töötab teie nime all, mitte administraatorina",
  "save state": "salvesta olek",

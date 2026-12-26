@@ -1304,6 +1304,7 @@
  "restore backup": "palauta varmuuskopio",
  "resume suspend": "jatka keskeytä",
  "running for %1": "käynnissä %1",
+ "runs as you · %1 used · %2 free on your disk": "toimii sinuna · %1 käytetty · %2 vapaana levylläsi",
  "runs as you · %1 used · %2 free on your encrypted disk": "toimii sinuna · %1 käytetty · %2 vapaana salatulla levylläsi",
  "runs as you, not as admin": "toimii sinuna, ei ylläpitäjänä",
  "save state": "tallenna tila",

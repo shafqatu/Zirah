@@ -1304,6 +1304,7 @@
  "restore backup": "restaurar copia de seguridad",
  "resume suspend": "reanudar suspender",
  "running for %1": "en marcha desde hace %1",
+ "runs as you · %1 used · %2 free on your disk": "se ejecuta como tú · %1 usados · %2 libres en tu disco",
  "runs as you · %1 used · %2 free on your encrypted disk": "se ejecuta como tú · %1 usados · %2 libres en tu disco cifrado",
  "runs as you, not as admin": "se ejecuta como tú, no como administrador",
  "save state": "guardar estado",

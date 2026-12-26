@@ -1314,6 +1314,7 @@
  "resume suspend": "دوبارہ جاری معطل",
  "running": "چالو",
  "running for %1": "%1 سے چالو",
+ "runs as you · %1 used · %2 free on your disk": "آپ کے اکاؤنٹ سے چلتا ہے · %1 استعمال شدہ · آپ کی ڈسک پر %2 خالی",
  "runs as you · %1 used · %2 free on your encrypted disk": "آپ کے اکاؤنٹ سے چلتا ہے · %1 استعمال شدہ · آپ کی خفیہ بند ڈسک پر %2 خالی",
  "runs as you, not as admin": "آپ کے اکاؤنٹ سے چلتا ہے، منتظم کے طور پر نہیں",
  "save state": "محفوظ حالت",

@@ -1314,6 +1314,7 @@
  "resume suspend": "جاري ودروئ",
  "running": "چلېږي",
  "running for %1": "%1 راهيسې چلېږي",
+ "runs as you · %1 used · %2 free on your disk": "ستاسو په نوم چلېږي · %1 استعمال شوي · ستاسو په ډسک %2 خالي",
  "runs as you · %1 used · %2 free on your encrypted disk": "ستاسو په نوم چلېږي · %1 استعمال شوي · ستاسو په انکرپټ شوي ډسک %2 خالي",
  "runs as you, not as admin": "ستاسو په نوم چلېږي، د اېډمن په نوم نۀ",
  "save state": "محفوظ حالت",

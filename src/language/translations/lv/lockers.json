@@ -1327,6 +1327,7 @@
  "resume suspend": "atsākt iesnaudināt",
  "running": "darbojas",
  "running for %1": "darbojas %1",
+ "runs as you · %1 used · %2 free on your disk": "darbojas ar jūsu tiesībām · %1 izmantoti · %2 brīvi jūsu diskā",
  "runs as you · %1 used · %2 free on your encrypted disk": "darbojas ar jūsu tiesībām · %1 izmantoti · %2 brīvi jūsu šifrētajā diskā",
  "runs as you, not as admin": "darbojas ar jūsu tiesībām, nevis kā administrators",
  "save state": "saglabāt stāvoklis",

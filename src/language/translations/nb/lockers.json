@@ -1304,6 +1304,7 @@
  "restore backup": "gjenopprett sikkerhetskopi",
  "resume suspend": "gjenoppta hvile",
  "running for %1": "har kjørt i %1",
+ "runs as you · %1 used · %2 free on your disk": "kjører som deg · %1 brukt · %2 ledig på disken din",
  "runs as you · %1 used · %2 free on your encrypted disk": "kjører som deg · %1 brukt · %2 ledig på den krypterte disken din",
  "runs as you, not as admin": "kjører som deg, ikke som administrator",
  "save state": "lagre tilstand",

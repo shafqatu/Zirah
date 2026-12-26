@@ -1301,6 +1301,7 @@
  "resume suspend": "sürdür askıya al",
  "running": "çalışıyor",
  "running for %1": "%1 süredir çalışıyor",
+ "runs as you · %1 used · %2 free on your disk": "sizin olarak çalışır · %1 kullanılıyor · diskinizde %2 boş",
  "runs as you · %1 used · %2 free on your encrypted disk": "sizin olarak çalışır · %1 kullanılıyor · şifreli diskinizde %2 boş",
  "runs as you, not as admin": "yönetici olarak değil, sizin olarak çalışır",
  "save state": "kaydet durum",

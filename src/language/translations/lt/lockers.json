@@ -1327,6 +1327,7 @@
  "resume suspend": "tęsti pristabdyti sustabdyti",
  "running": "veikia",
  "running for %1": "veikia: %1",
+ "runs as you · %1 used · %2 free on your disk": "veikia kaip jūs · naudojama %1 · laisva %2 jūsų diske",
  "runs as you · %1 used · %2 free on your encrypted disk": "veikia kaip jūs · naudojama %1 · laisva %2 jūsų užšifruotame diske",
  "runs as you, not as admin": "veikia kaip jūs, ne kaip administratorius",
  "save state": "išsaugoti būseną",

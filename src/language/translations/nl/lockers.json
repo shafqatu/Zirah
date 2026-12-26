@@ -1304,6 +1304,7 @@
  "restore backup": "herstellen back-up",
  "resume suspend": "hervatten pauzeren",
  "running for %1": "actief sinds %1",
+ "runs as you · %1 used · %2 free on your disk": "draait als jij · %1 gebruikt · %2 vrij op je schijf",
  "runs as you · %1 used · %2 free on your encrypted disk": "draait als jij · %1 gebruikt · %2 vrij op je versleutelde schijf",
  "runs as you, not as admin": "draait als jij, niet als beheerder",
  "save state": "status opslaan",

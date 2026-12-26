@@ -3,6 +3,7 @@
 #include "boxanswers.h"
 #include "unixhttp.h"
 #include "../common/diarytell.h"
+#include "../common/sysfacts.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -52,6 +53,7 @@ Engine::Engine(QObject *parent)
       m_volumes(new zirah::RowsModel({"key", "name", "size", "sizeText", "usedBy", "project", "created", "createdText"}, this))
 {
     loadSettings();
+    m_diskEncrypted = zirah::rootIsEncrypted();
     m_refresh.setSingleShot(true);
     connect(&m_refresh, &QTimer::timeout, this, &Engine::refresh);
     m_retry.setSingleShot(true);

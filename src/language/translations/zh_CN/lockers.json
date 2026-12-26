@@ -1301,6 +1301,7 @@
  "resume suspend": "恢复 挂起",
  "running": "运行中",
  "running for %1": "已运行 %1",
+ "runs as you · %1 used · %2 free on your disk": "以你的身份运行 · 已用 %1 · 你的磁盘上还剩 %2",
  "runs as you · %1 used · %2 free on your encrypted disk": "以你的身份运行 · 已用 %1 · 你的加密磁盘上还剩 %2",
  "runs as you, not as admin": "以你的身份运行，而非管理员",
  "save state": "保存 状态",

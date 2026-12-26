@@ -1327,6 +1327,7 @@
  "resume suspend": "obnovit uspat pozastavit",
  "running": "běží",
  "running for %1": "běží %1",
+ "runs as you · %1 used · %2 free on your disk": "běží pod vámi · %1 využito · %2 volných na vašem disku",
  "runs as you · %1 used · %2 free on your encrypted disk": "běží pod vámi · %1 využito · %2 volných na vašem šifrovaném disku",
  "runs as you, not as admin": "běží pod vámi, ne jako správce",
  "save state": "uložit stav",

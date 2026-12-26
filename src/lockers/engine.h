@@ -55,6 +55,8 @@ class Engine : public QObject
     Q_PROPERTY(QVariantMap totals READ totals NOTIFY totalsChanged)
     // { total, free, parts: [{ key, label, bytes }] }
     Q_PROPERTY(QVariantMap disk READ disk NOTIFY diskChanged)
+    // The disk is encrypted: "/" on dm-crypt, as Files decides ("Disk encrypted"); read once
+    Q_PROPERTY(bool diskEncrypted READ diskEncrypted CONSTANT)
     // Downloads under way: [{ ref, current, total, parts, partsDone, status, error }]
     Q_PROPERTY(QVariantList pulls READ pulls NOTIFY pullsChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY resultsChanged)
@@ -79,6 +81,7 @@ class Engine : public QObject
     zirah::RowsModel *results() const { return m_results; }
     QVariantMap totals() const { return m_totals; }
     QVariantMap disk() const { return m_disk; }
+    bool diskEncrypted() const { return m_diskEncrypted; }
     QVariantList pulls() const;
     bool searching() const { return m_searching > 0; }
     QString searchNote() const { return m_searchNote; }
@@ -208,6 +211,7 @@ class Engine : public QObject
     int m_searchSerial = 0;
     bool m_watching = true;
     bool m_sample = false;
+    bool m_diskEncrypted = false;
     QPointer<UnixHttp> m_statsStream, m_eventStream;
     QTimer m_refresh, m_retry;
     Registry m_registry;

@@ -1304,6 +1304,7 @@
  "restore backup": "återställ säkerhetskopia",
  "resume suspend": "återuppta vila",
  "running for %1": "körs sedan %1",
+ "runs as you · %1 used · %2 free on your disk": "körs som du · %1 använt · %2 ledigt på din disk",
  "runs as you · %1 used · %2 free on your encrypted disk": "körs som du · %1 använt · %2 ledigt på din krypterade disk",
  "runs as you, not as admin": "körs som du, inte som administratör",
  "save state": "spara tillstånd",

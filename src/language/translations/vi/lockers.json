@@ -1301,6 +1301,7 @@
  "resume suspend": "tiếp tục tạm ngưng",
  "running": "đang chạy",
  "running for %1": "đã chạy %1",
+ "runs as you · %1 used · %2 free on your disk": "chạy bằng tài khoản của bạn · đã dùng %1 · còn trống %2 trên đĩa",
  "runs as you · %1 used · %2 free on your encrypted disk": "chạy bằng tài khoản của bạn · đã dùng %1 · còn trống %2 trên đĩa mã hóa",
  "runs as you, not as admin": "chạy bằng tài khoản của bạn, không phải quản trị",
  "save state": "lưu trạng thái",
