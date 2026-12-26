@@ -7,7 +7,7 @@ import Zirah.Shell
 // plays (Zirah Audio, Zirah Video, Firefox…, media.cpp). The button at its
 // end plays and pauses; a click on the words opens the card
 // (NowPlayingPanel.qml). Hidden while nothing plays or is paused; on a narrow
-// screen only the note and the button stay.
+// screen only the note (a film for a video) and the button stay.
 Row {
     id: light
     property var sz: ({ cap: 26, font: 13 })
@@ -65,7 +65,9 @@ Row {
                 id: note
                 anchors.verticalCenter: parent.verticalCenter
                 size: 14; color: light.ink
-                path: "M9 18V6l10-2v12 M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0z M19 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z"
+                // A film for a video (Zirah Video, mpv…: media.cpp; the Doctor's film sign), else a note
+                path: light.now.video === true ? "M4 5h16v14H4z M8 5v14 M16 5v14 M4 9h4 M4 15h4 M16 9h4 M16 15h4"
+                                               : "M9 18V6l10-2v12 M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0z M19 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z"
             }
             Text {
                 id: song
