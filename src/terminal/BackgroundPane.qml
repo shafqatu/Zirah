@@ -352,24 +352,27 @@ Item {
             id: fitLine
             visible: pane.pictured
             width: parent.width
-            height: fitChoice.height + 4
-            readonly property var options: [{ label: qsTr("Fill"), value: "fill" }, { label: qsTr("Fit"), value: "fit" },
+            // The four choices go under the word when there's no room beside it (German, Dutch…)
+            readonly property bool stack: fitChoice.width > width - pane.labelW - 10
+            height: stack ? fitWord.implicitHeight + 4 + fitChoice.height + 4 : fitChoice.height + 4
+            readonly property var options: [{ label: qsTr("Fill", "a picture: covers the whole background"), value: "fill" }, { label: qsTr("Fit"), value: "fit" },
                                             { label: qsTr("Tile"), value: "tile" }, { label: qsTr("Centre"), value: "centre" }]
             function step(d) {
                 const i = options.findIndex(o => o.value === TerminalApp.pictureFit)
                 TerminalApp.pictureFit = options[Math.max(0, Math.min(options.length - 1, i + d))].value
             }
             Text {
-                width: pane.labelW
-                anchors.verticalCenter: parent.verticalCenter
+                id: fitWord
+                width: fitLine.stack ? parent.width : pane.labelW
+                y: fitLine.stack ? 0 : (parent.height - height) / 2
                 text: qsTr("Fit")
                 color: pane.c.text
                 font.family: pane.t.font; font.pixelSize: Theme.fs(12.5)
             }
             Item {
                 id: fitBox
-                x: pane.labelW + 10
-                anchors.verticalCenter: parent.verticalCenter
+                x: fitLine.stack ? 0 : pane.labelW + 10
+                y: fitLine.stack ? fitWord.implicitHeight + 4 : (parent.height - height) / 2
                 width: fitChoice.width; height: fitChoice.height
                 activeFocusOnTab: true
                 Accessible.role: Accessible.PageTabList

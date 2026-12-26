@@ -428,7 +428,7 @@ Item {
             Choice {
                 id: weightChoice
                 name: qsTr("Weight")
-                options: [{ label: qsTr("Light"), value: 300 }, { label: qsTr("Regular"), value: 400 },
+                options: [{ label: qsTr("Light", "font weight"), value: 300 }, { label: qsTr("Regular"), value: 400 },
                           { label: qsTr("Medium"), value: 500 }, { label: qsTr("Bold"), value: 700 }]
                 current: TerminalApp.fontWeight
                 onPicked: (v) => TerminalApp.fontWeight = v
