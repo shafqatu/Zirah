@@ -103,7 +103,12 @@ PageBody {
         }
     }
     buttons: [
-        PushButton { height: 32; text: page.getting ? qsTr("Stop") : qsTr("Not now"); onClicked: page.getting ? Check.stopGetting() : Check.close() },
+        PushButton {
+            id: notNowButton
+            height: 32; text: page.getting ? qsTr("Stop") : qsTr("Not now"); onClicked: page.getting ? Check.stopGetting() : Check.close()
+            HoverHandler { id: notNowButtonHover }
+            HoverTip { target: notNowButton; hovered: notNowButtonHover.hovered && !page.getting; text: qsTr("Not now") + " (Esc)" }
+        },
         PushButton { height: 32; visible: !page.getting; primary: true; enabled: page.f.can !== false; property string command: "get"; text: page.f.problem ? qsTr("Try again") : Check.what.name ? qsTr("Get it and check") : qsTr("Get it"); onClicked: Check.get() }
     ]
 }

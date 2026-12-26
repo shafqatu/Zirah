@@ -78,9 +78,9 @@ Item {
         Row {
             anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            IconBtn { property string command: "print"; icon: "print"; text: qsTr("Print"); enabled: !viewer.loading && viewer.problem === ""; onClicked: viewer.print(viewer.file.path) }
-            IconBtn { property string command: "saveAsPdf"; icon: "pdf"; text: qsTr("Save as PDF"); enabled: !viewer.loading && viewer.problem === ""; onClicked: viewer.savePdf() }
-            IconBtn { property string command: "editAnyway"; icon: "edit"; text: qsTr("Edit anyway"); primary: true; onClicked: viewer.edit(viewer.file.path) }
+            IconBtn { command: "print"; icon: "print"; text: qsTr("Print"); enabled: !viewer.loading && viewer.problem === ""; onClicked: viewer.print(viewer.file.path) }
+            IconBtn { command: "saveAsPdf"; icon: "pdf"; text: qsTr("Save as PDF"); enabled: !viewer.loading && viewer.problem === ""; onClicked: viewer.savePdf() }
+            IconBtn { command: "editAnyway"; icon: "edit"; text: qsTr("Edit anyway"); primary: true; onClicked: viewer.edit(viewer.file.path) }
         }
     }
 

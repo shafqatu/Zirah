@@ -79,6 +79,7 @@ Item {
                     model: [{ kind: "document", label: qsTr("Blank document"), app: "writer" }, { kind: "sheet", label: qsTr("Blank spreadsheet"), app: "calc" },
                             { kind: "slides", label: qsTr("Blank presentation"), app: "impress" }]
                     delegate: Item {
+                        id: tile
                         width: 104; height: 140
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.label
@@ -94,6 +95,8 @@ Item {
                             text: modelData.label; color: home.t.text; font.family: home.t.font; font.pixelSize: Theme.fs(11.5)
                         }
                         MouseArea { id: tileMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: home.newKind(modelData.app) }
+                        // A blank document is also Ctrl+N
+                        HoverTip { target: tile; hovered: tileMouse.containsMouse && modelData.app === "writer"; command: "newDocument" }
                     }
                 }
                 Rectangle { width: 1; height: 100; color: Look.line }

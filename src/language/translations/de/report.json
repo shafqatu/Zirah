@@ -149,6 +149,7 @@
   "An %Ln von 7 Tagen gesichert."
  ],
  "Backed up every day.": "An jedem Tag gesichert.",
+ "Backup failed": "Sicherung fehlgeschlagen",
  "Backup history": "Sicherungsverlauf",
  "Backups and older versions": "Sicherungen und ältere Versionen",
  "Block That One Place": "Dieses Ziel blockieren",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Diese Woche ging keine App online.",
  "No app went online.": "Keine App ging online.",
  "No app went online@@a short title": "Keine App ging online",
+ "No backup": "Keine Sicherung",
  "No backup for %Ln days": [
   "%Ln Tag ohne Sicherung",
   "%Ln Tage ohne Sicherung"

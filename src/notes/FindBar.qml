@@ -86,6 +86,8 @@ Item {
         property string icon: ""
         property bool checked: false
         property bool enabled: true
+        property string command: ""      // its command in the window's list: the tip names its keys
+        property string key: ""          // or a key of the bar's own
         signal clicked()
         width: icon ? 28 : label.implicitWidth + 18; height: 28
         radius: bar.t.appRadius > 0 ? 5 : 0
@@ -105,6 +107,11 @@ Item {
         }
         PathIcon { visible: !!b.icon; anchors.centerIn: parent; size: 16; lineWidth: 2.2; path: b.icon; color: bar.t.sideText }
         MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; enabled: b.enabled; onClicked: b.clicked() }
+        // An icon's words, or a worded button's keys
+        HoverTip {
+            target: b; hovered: m.containsMouse && (!!b.icon || b.command !== "" || b.key !== "")
+            command: b.command; text: b.key !== "" ? b.text + " (" + b.key + ")" : b.text
+        }
     }
 
     // Find / Replace
@@ -123,8 +130,8 @@ Item {
                 onShiftAccepted: bar.findPrevious()
                 onTextChanged: bar.needleEdited()
             }
-            BarButton { icon: "M6 15l6-6l6 6"; text: qsTr("Previous"); enabled: bar.needle !== ""; onClicked: bar.findPrevious() }
-            BarButton { icon: "M6 9l6 6l6-6"; text: qsTr("Next"); enabled: bar.needle !== ""; onClicked: bar.findNext() }
+            BarButton { icon: "M6 15l6-6l6 6"; text: qsTr("Previous"); command: "findPrevious"; enabled: bar.needle !== ""; onClicked: bar.findPrevious() }
+            BarButton { icon: "M6 9l6 6l6-6"; text: qsTr("Next"); command: "findNext"; enabled: bar.needle !== ""; onClicked: bar.findNext() }
             BarButton { text: qsTr("Match Case"); checked: bar.matchCase; onClicked: { bar.matchCase = !bar.matchCase; bar.needleEdited() } }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -178,6 +185,7 @@ Item {
         y: 6
         icon: "M6 6L18 18 M18 6L6 18"
         text: qsTr("Close")
+        key: "Esc"
         onClicked: bar.closeRequested()
     }
 }

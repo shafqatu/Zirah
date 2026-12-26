@@ -149,6 +149,7 @@
   "Sauvegarde faite %Ln jours sur 7."
  ],
  "Backed up every day.": "Sauvegardé chaque jour.",
+ "Backup failed": "Échec de la sauvegarde",
  "Backup history": "Historique des sauvegardes",
  "Backups and older versions": "Sauvegardes et versions précédentes",
  "Block That One Place": "Bloquer cette destination",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Aucune app n’est allée en ligne cette semaine.",
  "No app went online.": "Aucune app n’est allée en ligne.",
  "No app went online@@a short title": "Aucune app en ligne",
+ "No backup": "Pas de sauvegarde",
  "No backup for %Ln days": [
   "Aucune sauvegarde depuis %Ln jour",
   "Aucune sauvegarde depuis %Ln jours"

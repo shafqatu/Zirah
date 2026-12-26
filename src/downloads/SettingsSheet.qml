@@ -163,6 +163,11 @@ Sheet {
     }
     Item {
         width: parent.width; height: 38
-        PushButton { anchors.right: parent.right; anchors.bottom: parent.bottom; text: qsTr("Done"); primary: true; onClicked: sheet.dismissed() }
+        PushButton {
+            id: doneButton
+            anchors.right: parent.right; anchors.bottom: parent.bottom; text: qsTr("Done"); primary: true; onClicked: sheet.dismissed()
+            HoverHandler { id: doneButtonHover }
+            HoverTip { target: doneButton; hovered: doneButtonHover.hovered; text: qsTr("Done") + " (Esc)" }
+        }
     }
 }

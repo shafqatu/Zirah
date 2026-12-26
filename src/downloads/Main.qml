@@ -158,6 +158,8 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
+    // A button's tip: its command's name and keys (HoverTip asks the window)
+    function tipOf(id) { return commands.tipOf(id) }
     function run(id) {
         if (id.startsWith("group:")) { Downloads.list.group = id.slice(6); return }
         const d = Downloads.selected
@@ -214,6 +216,7 @@ Window {
         property string glyph: ""
         property string label: ""
         property string value: ""
+        property string command: ""      // a command with keys: its tip names them
         signal activated()
         readonly property var t: Theme.t
         readonly property color ink: on ? t.selText : t.sideText
@@ -245,6 +248,7 @@ Window {
             font.family: sideRow.t.font; font.pixelSize: Theme.fs(12)
         }
         MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; onClicked: sideRow.activated() }
+        HoverTip { target: sideRow; hovered: rowMouse.containsMouse && sideRow.command !== ""; command: sideRow.command }
     }
 
     Item {
@@ -369,7 +373,7 @@ Window {
                 SideRow { glyph: "gauge"; label: Downloads.speedLabel; onActivated: win.run("preferences") }
                 SideRow { glyph: "clock"; label: Downloads.scheduleLabel; onActivated: win.run("preferences") }
                 SideRow {
-                    readonly property string command: "preferences"
+                    command: "preferences"
                     glyph: "gear"; label: qsTr("Settings…"); on: win.sheet === "settings"
                     Accessible.name: qsTr("Downloads settings")
                     onActivated: if (win.sheet === "settings") win.sheet = ""; else win.run(command)
@@ -463,7 +467,13 @@ Window {
                     enabled: Downloads.anythingToPause || Downloads.anythingPaused
                     onClicked: win.run(command)
                 }
-                PushButton { readonly property string command: "addLinks"; text: qsTr("Add links"); primary: true; onClicked: win.run(command) }
+                PushButton {
+                    id: addLinksButton
+                    readonly property string command: "addLinks"
+                    text: qsTr("Add links"); primary: true; onClicked: win.run(command)
+                    HoverHandler { id: addLinksHover }
+                    HoverTip { target: addLinksButton; hovered: addLinksHover.hovered; command: addLinksButton.command }
+                }
             }
         }
 

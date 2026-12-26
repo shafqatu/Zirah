@@ -72,8 +72,11 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 10
                 Rectangle {
+                    id: lastShot
                     width: 58; height: 58
                     radius: Tokens.r; clip: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Open the Last Shot")
                     color: "#000000"
                     border.width: 2; border.color: Theme.t.panelBorder
                     Image {
@@ -82,7 +85,8 @@ Item {
                         source: CameraApp.shots.last.url || ""
                         sourceSize.width: 116; asynchronous: true
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: CameraApp.openShot(CameraApp.shots.last.path) }
+                    MouseArea { id: lastMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: CameraApp.openShot(CameraApp.shots.last.path) }
+                    HoverTip { target: lastShot; hovered: lastMouse.containsMouse; command: "openLast"; text: qsTr("Open the Last Shot") }
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
@@ -104,12 +108,17 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
                 Rectangle {
+                    id: micButton
                     anchors.verticalCenter: parent.verticalCenter
                     width: 32; height: 32; radius: 16
+                    Accessible.role: Accessible.CheckBox
+                    Accessible.name: qsTr("Record Sound")
+                    Accessible.checked: CameraApp.sound
                     color: CameraApp.sound ? Tokens.onSoft : Tokens.toolBg
                     border.width: 1; border.color: CameraApp.sound ? Tokens.on : Tokens.toolBorder
                     PathIcon { anchors.centerIn: parent; size: 15; lineWidth: 2; path: Icons.mic; color: CameraApp.sound ? Tokens.on : Tokens.muted }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !CameraApp.recording; onClicked: CameraApp.sound = !CameraApp.sound }
+                    MouseArea { id: micMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: !CameraApp.recording; onClicked: CameraApp.sound = !CameraApp.sound }
+                    HoverTip { target: micButton; hovered: micMouse.containsMouse; text: CameraApp.sound ? qsTr("Record without sound") : qsTr("Record sound") }
                 }
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
@@ -133,10 +142,13 @@ Item {
                 }
             }
             FButton {
+                id: cancelButton
                 visible: ctl.taking
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Cancel")
                 onClicked: CameraApp.cancelTake()
+                HoverHandler { id: cancelButtonHover }
+                HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; command: "cancelTake"; text: qsTr("Cancel") }
             }
         }
 

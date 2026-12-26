@@ -149,6 +149,7 @@
   "Rugsteun %Ln dae van 7 gemaak."
  ],
  "Backed up every day.": "Elke dag ’n rugsteun gemaak.",
+ "Backup failed": "Rugsteun het misluk",
  "Backup history": "Rugsteungeskiedenis",
  "Backups and older versions": "Rugsteun en ouer weergawes",
  "Block That One Place": "Blokkeer daardie een plek",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Geen program het hierdie week aanlyn gegaan nie.",
  "No app went online.": "Geen program het aanlyn gegaan nie.",
  "No app went online@@a short title": "Geen program het aanlyn gegaan nie",
+ "No backup": "Geen rugsteun nie",
  "No backup for %Ln days": [
   "Geen rugsteun vir %Ln dag nie",
   "Geen rugsteun vir %Ln dae nie"

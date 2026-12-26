@@ -124,6 +124,7 @@
   "7 天里备份了 %Ln 天。"
  ],
  "Backed up every day.": "每天都备份了。",
+ "Backup failed": "备份失败",
  "Backup history": "备份历史",
  "Backups and older versions": "备份和旧版本",
  "Block That One Place": "阻止这个去向",
@@ -220,6 +221,7 @@
  "No app went online this week.": "本周没有应用联网。",
  "No app went online.": "没有应用联网。",
  "No app went online@@a short title": "没有应用联网",
+ "No backup": "没有备份",
  "No backup for %Ln days": [
   "已有 %Ln 天没有备份"
  ],

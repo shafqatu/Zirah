@@ -756,13 +756,21 @@ Window {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 8
-                            PushButton { text: qsTr("Cancel"); onClicked: win.run("cancel") }
                             PushButton {
+                                id: cancelButton
+                                text: qsTr("Cancel"); onClicked: win.run("cancel")
+                                HoverHandler { id: cancelButtonHover }
+                                HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; command: "cancel"; text: qsTr("Cancel") }
+                            }
+                            PushButton {
+                                id: acceptButton
                                 primary: true
                                 text: win.acceptText
                                 enabled: win.canAccept
                                 padding: 18
                                 onClicked: win.run("accept")
+                                HoverHandler { id: acceptButtonHover }
+                                HoverTip { target: acceptButton; hovered: acceptButtonHover.hovered; command: "accept"; text: win.acceptText }
                             }
                         }
                     }

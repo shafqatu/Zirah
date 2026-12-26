@@ -122,7 +122,9 @@ PageBody {
                                     Marker { visible: one.modelData.marked; x: parent.width - 17; y: -8; ink: WeekLook.mono ? WeekLook.ink : "#F59E0B"; edge: WeekLook.mono ? WeekLook.paper : "transparent" }
                                     Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 7 } text: one.modelData.label; color: one.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.Bold }
                                 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.picked = one.modelData.key; onDoubleClicked: Report.open(one.modelData.key) }
+                                MouseArea { id: bookMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.picked = one.modelData.key; onDoubleClicked: Report.open(one.modelData.key) }
+                                // A spine shows only the week's number: its tip, which week
+                                HoverTip { target: one; hovered: bookMouse.containsMouse; text: one.modelData.when + ". " + one.modelData.name }
                             }
                         }
                     }

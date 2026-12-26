@@ -129,6 +129,8 @@
  "QR code mode reads codes by itself": "二维码模式会自动识别",
  "Read a Code from a Picture": "从图片中读取二维码",
  "Record Sound": "录制声音",
+ "Record sound": "录制声音",
+ "Record without sound": "无声录制",
  "S": "南",
  "Saved to Pictures › Camera": "已保存到“图片” › 相机",
  "Saved to Videos › Camera": "已保存到“视频” › 相机",

@@ -19,7 +19,7 @@ PageBody {
             Row {
                 spacing: 3
                 PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 12; lineWidth: 2.6; path: WeekLook.icons.back; color: WeekLook.accent }
-                LinkText { text: page.it.back || ""; font.pixelSize: Theme.fs(12.5); onClicked: Report.go("report") }
+                LinkText { text: page.it.back || ""; tip: qsTr("Back") + " (Esc)"; font.pixelSize: Theme.fs(12.5); onClicked: Report.go("report") }
             }
             Text { width: parent.width; elide: Text.ElideRight; text: page.it.title || ""; textFormat: Text.PlainText; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(21); font.weight: Font.Bold; Accessible.role: Accessible.Heading }
             Text { width: parent.width; elide: Text.ElideRight; text: page.it.sub || ""; textFormat: Text.PlainText; color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(13) }

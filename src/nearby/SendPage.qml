@@ -28,7 +28,13 @@ Item {
             spacing: 8
             FButton { property string command: "shareLink"; text: qsTr("No LocalSend on the phone?"); onClicked: win.run(command) }
             FButton { property string command: "sendText"; text: qsTr("Text or link…"); onClicked: win.run(command) }
-            FButton { property string command: "addFiles"; text: qsTr("Add files…"); primary: true; onClicked: win.run(command) }
+            FButton {
+                id: addFilesButton
+                property string command: "addFiles"
+                text: qsTr("Add files…"); primary: true; onClicked: win.run(command)
+                HoverHandler { id: addFilesHover }
+                HoverTip { target: addFilesButton; hovered: addFilesHover.hovered; command: addFilesButton.command }
+            }
         }
     }
 
@@ -260,7 +266,13 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             FButton { property string command: "clearPending"; visible: Nearby.pending.length > 0; text: qsTr("Clear"); onClicked: win.run(command) }
-            FButton { property string command: "addFiles"; text: qsTr("Add…"); onClicked: win.run(command) }
+            FButton {
+                id: addMoreButton
+                property string command: "addFiles"
+                text: qsTr("Add…"); onClicked: win.run(command)
+                HoverHandler { id: addMoreHover }
+                HoverTip { target: addMoreButton; hovered: addMoreHover.hovered; command: addMoreButton.command }
+            }
         }
     }
 

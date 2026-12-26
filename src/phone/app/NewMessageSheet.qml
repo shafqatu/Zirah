@@ -56,8 +56,10 @@ Sheet {
                     color: win.soft("accent", 0.14)
                     Text { id: ct; x: 10; anchors.verticalCenter: parent.verticalCenter; text: modelData.name || modelData.number; color: Theme.c.text
                            font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
-                    PathIcon { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; size: 10; lineWidth: 2.4; path: G.x; color: Theme.c.muted
-                               MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: sheet.to = sheet.to.filter(x => x !== modelData) } }
+                    PathIcon { id: removeTo; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; size: 10; lineWidth: 2.4; path: G.x; color: Theme.c.muted
+                               Accessible.role: Accessible.Button; Accessible.name: qsTr("Remove")
+                               MouseArea { id: removeMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: sheet.to = sheet.to.filter(x => x !== modelData) }
+                               HoverTip { target: removeTo; hovered: removeMouse.containsMouse; text: qsTr("Remove") } }
                 }
             }
             Field {
@@ -117,7 +119,12 @@ Sheet {
     Row {
         anchors.right: parent.right
         spacing: 8
-        FButton { text: qsTr("Cancel"); onClicked: sheet.dismissed() }
+        FButton {
+            id: cancelButton
+            text: qsTr("Cancel"); onClicked: sheet.dismissed()
+            HoverHandler { id: cancelButtonHover }
+            HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; text: qsTr("Cancel") + " (Esc)" }
+        }
         FButton {
             primary: true; text: qsTr("Send")
             enabled: words.text.trim() !== "" && (sheet.to.length > 0 || /^[+0-9 ()-]{3,}$/.test(field.text))

@@ -84,7 +84,12 @@ Item {
         Row {
             anchors.right: parent.right
             spacing: 10
-            FButton { text: card.both ? qsTr("Only the microphone") : qsTr("Cancel"); onClicked: card.answered(false, false) }
+            FButton {
+                id: noButton
+                text: card.both ? qsTr("Only the microphone") : qsTr("Cancel"); onClicked: card.answered(false, false)
+                HoverHandler { id: noButtonHover }
+                HoverTip { target: noButton; hovered: noButtonHover.hovered; text: noButton.text + " (Esc)" }
+            }
             FButton { text: card.both ? qsTr("Record both") : qsTr("Record it"); primary: true; onClicked: card.answered(true, card.always) }
         }
     }

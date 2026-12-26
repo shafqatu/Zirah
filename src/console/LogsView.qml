@@ -94,6 +94,8 @@ Item {
                 primary: Logs.live
                 onClicked: view.host.run(command)
                 Accessible.name: Logs.live ? qsTr("Live: new messages appear as they come. Click to pause.") : qsTr("Paused. Click to follow new messages.")
+                HoverHandler { id: liveHover }
+                HoverTip { target: liveButton; hovered: liveHover.hovered; text: liveButton.Accessible.name }
             }
             PushButton {
                 id: exportButton

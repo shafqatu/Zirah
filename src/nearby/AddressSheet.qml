@@ -36,7 +36,12 @@ Sheet {
     Row {
         anchors.right: parent.right
         spacing: 8
-        FButton { text: qsTr("Cancel"); onClicked: sheet.dismissed() }
+        FButton {
+            id: cancelButton
+            text: qsTr("Cancel"); onClicked: sheet.dismissed()
+            HoverHandler { id: cancelButtonHover }
+            HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; text: qsTr("Cancel") + " (Esc)" }
+        }
         FButton {
             id: go
             text: qsTr("Add"); primary: true; enabled: field.text.trim() !== "" && sheet.asked === ""

@@ -66,6 +66,7 @@ Item {
                         Text { text: row.modelData.name; color: row.fg; font.family: side.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold; elide: Text.ElideRight; width: Math.min(implicitWidth, row.width - 140) }
                         PathIcon { visible: row.modelData.here === true; anchors.verticalCenter: parent.verticalCenter; path: Look.icons.home; size: 11; lineWidth: 2.4; color: row.fg }
                         Rectangle {
+                            id: warnDot
                             visible: !!row.modelData.warn
                             anchors.verticalCenter: parent.verticalCenter
                             width: 8; height: 8; radius: Look.square ? 0 : 4
@@ -93,9 +94,16 @@ Item {
                         else if (row.modelData.warn && row.on) side.showWarning()
                     }
                 }
+                // The warning's dot (the row's own mouse, over the dot)
+                HoverTip {
+                    target: warnDot
+                    hovered: warnDot.visible && mouse.containsMouse && warnDot.contains(warnDot.mapFromItem(mouse, mouse.mouseX, mouse.mouseY))
+                    text: qsTr("Warning")
+                }
             }
         }
         Item {
+            id: addRow
             width: topCol.width; height: 32
             Row {
                 x: 8; anchors.verticalCenter: parent.verticalCenter
@@ -103,7 +111,8 @@ Item {
                 PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Look.icons.plus; size: 14; lineWidth: 2.2; color: Look.link }
                 Text { text: qsTr("Add a place"); color: Look.link; font.family: side.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
             }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: side.addPlace() }
+            MouseArea { id: addMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: side.addPlace() }
+            HoverTip { target: addRow; hovered: addMouse.containsMouse; command: "addPlace"; text: qsTr("Add a place") }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Add a place")
         }

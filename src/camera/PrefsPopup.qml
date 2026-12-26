@@ -61,6 +61,11 @@ Rectangle {
                 }
             }
         }
-        FButton { text: qsTr("Done"); onClicked: pp.dismissed() }
+        FButton {
+            id: doneButton
+            text: qsTr("Done"); onClicked: pp.dismissed()
+            HoverHandler { id: doneButtonHover }
+            HoverTip { target: doneButton; hovered: doneButtonHover.hovered; text: qsTr("Done") + " (Esc)" }
+        }
     }
 }

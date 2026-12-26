@@ -43,7 +43,12 @@ FocusScope {
             Row {
                 anchors.right: parent.right
                 spacing: 8
-                PushButton { height: 32; text: qsTr("Cancel"); onClicked: sheet.close() }
+                PushButton {
+                    id: cancelButton
+                    height: 32; text: qsTr("Cancel"); onClicked: sheet.close()
+                    HoverHandler { id: cancelButtonHover }
+                    HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; text: qsTr("Cancel") + " (Esc)" }
+                }
                 PushButton { height: 32; primary: true; enabled: field.text !== "" && !Check.busy; text: Check.busy ? qsTr("Checking…") : qsTr("Unlock and check"); onClicked: sheet.go() }
             }
         }

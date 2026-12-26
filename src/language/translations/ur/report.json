@@ -149,6 +149,7 @@
   "7 میں سے %Ln دن بیک اپ ہوا۔"
  ],
  "Backed up every day.": "ہر دن بیک اپ ہوا۔",
+ "Backup failed": "بیک اپ ناکام رہا",
  "Backup history": "بیک اپ کا ریکارڈ",
  "Backups and older versions": "بیک اپ اور پرانے ورژن",
  "Block That One Place": "وہ ایک جگہ روکیں",
@@ -248,6 +249,7 @@
  "No app went online this week.": "اس ہفتے کوئی ایپ آن لائن نہیں گئی۔",
  "No app went online.": "کوئی ایپ آن لائن نہیں گئی۔",
  "No app went online@@a short title": "کوئی ایپ آن لائن نہیں گئی",
+ "No backup": "بیک اپ نہیں",
  "No backup for %Ln days": [
   "%Ln دن سے بیک اپ نہیں",
   "%Ln دن سے بیک اپ نہیں"

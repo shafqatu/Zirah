@@ -19,6 +19,8 @@ Item {
         Accessible.name: qsTr("Back to %1").arg(bar.host.backName)
         property string command: "back"
         onClicked: bar.host.run("back")
+        HoverHandler { id: backHover }
+        HoverTip { target: backButton; hovered: backHover.hovered; command: "back"; text: qsTr("Back") }
     }
     Text {
         anchors.left: backButton.right; anchors.leftMargin: 14

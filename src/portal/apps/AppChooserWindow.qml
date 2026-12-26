@@ -214,8 +214,18 @@ Window {
                 anchors.right: parent.right; anchors.rightMargin: 16
                 y: parent.height - height - 16
                 spacing: 8
-                PushButton { text: qsTr("Cancel"); onClicked: win.run("cancel") }
-                PushButton { primary: true; padding: 20; text: qsTr("Open"); enabled: win.chosen !== ""; onClicked: win.run("open") }
+                PushButton {
+                    id: cancelButton
+                    text: qsTr("Cancel"); onClicked: win.run("cancel")
+                    HoverHandler { id: cancelButtonHover }
+                    HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; commands: commands; command: "cancel"; text: qsTr("Cancel") }
+                }
+                PushButton {
+                    id: openButton
+                    primary: true; padding: 20; text: qsTr("Open"); enabled: win.chosen !== ""; onClicked: win.run("open")
+                    HoverHandler { id: openButtonHover }
+                    HoverTip { target: openButton; hovered: openButtonHover.hovered; commands: commands; command: "open"; text: qsTr("Open") }
+                }
             }
         }
 

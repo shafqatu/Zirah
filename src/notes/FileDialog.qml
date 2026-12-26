@@ -136,6 +136,7 @@ Item {
                 Accessible.name: qsTr("Up")
                 PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.2; path: "M6 15l6-6l6 6"; color: dialog.t.text }
                 MouseArea { id: um; anchors.fill: parent; hoverEnabled: true; enabled: dir.canGoUp; onClicked: dir.up() }
+                HoverTip { target: upButton; hovered: um.containsMouse; text: qsTr("Up one folder") + " (Backspace)" }
             }
             Text {
                 anchors.left: upButton.right; anchors.leftMargin: 8; anchors.right: parent.right
@@ -279,7 +280,12 @@ Item {
                 id: buttons
                 anchors.right: parent.right; anchors.bottom: parent.bottom
                 spacing: 8
-                FButton { text: qsTr("Cancel"); onClicked: dialog.close() }
+                FButton {
+                    id: cancelButton
+                    text: qsTr("Cancel"); onClicked: dialog.close()
+                    HoverHandler { id: cancelButtonHover }
+                    HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; text: qsTr("Cancel") + " (Esc)" }
+                }
                 FButton {
                     text: dialog.saving ? qsTr("Save") : dialog.folders ? qsTr("Open Folder") : dialog.pictures ? qsTr("Insert") : qsTr("Open")
                     primary: true
