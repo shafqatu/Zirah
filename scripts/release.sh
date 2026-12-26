@@ -523,6 +523,9 @@ do_upload_images() {
     local commit info
     info="$ROOT/out/$(target "${ARCHES%% *}")/updates/$V/.release-info"
     if [ "$MODE" = test ]; then commit=$(git rev-parse HEAD); else commit=$(sed -n 's/^COMMIT=//p' "$info"); fi
+    # .release-info keeps a short id, and GitHub takes only a whole one (or a
+    # branch) as a new release's target: "target_commitish is invalid" (26 Dec)
+    commit=$(git rev-parse --verify --quiet "$commit^{commit}") || { echo "commit $commit isn't in this checkout"; return 1; }
     scripts/release-github.sh commit "$commit" || { echo "commit $commit isn't on GitHub: push it first (the release's source)"; return 1; }
     scripts/release-github.sh draft "v$V" "$commit" "$(sed -n 's/^NAME=//p' "$info" 2> /dev/null || echo "Zirah $V")" "$NOTES" || return 1
     scripts/release-github.sh send "v$V" "$(images_dir)" || return 1
