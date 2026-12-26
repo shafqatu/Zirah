@@ -59,6 +59,7 @@ class Service : public QObject, protected QDBusContext
         LowRule low;
         TryRule tries;
         QTimer open;                    // until its channel is opened (again)
+        QTimer talking;                 // Conversation Awareness: the music comes back if they stop saying
         bool connected = false;
         bool asked = false;             // the person asked for this connection, so no card says it's there
         bool tookOff = false;           // the stereo microphone failed: the ordinary way until they connect again
@@ -113,6 +114,7 @@ class Service : public QObject, protected QDBusContext
     QList<Card> m_cards;
     int m_nextCard = 0;
     bool m_synced = false;
+    bool m_debug = false;               // ZIRAH_EARBUDS_DEBUG: what the AirPods say, in the log
     QTimer m_changed, m_save, m_power;
 };
 }

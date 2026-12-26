@@ -114,28 +114,45 @@ static double volumeIn(const QByteArray &out)
 
 void Sound::quieter(const QString &address)
 {
-    isHere(address, [this](bool here) {
-        if (!here || m_loud >= 0) return;
-        run(QStringLiteral("wpctl"), {QStringLiteral("get-volume"), QStringLiteral("@DEFAULT_AUDIO_SINK@")}, [this](int code, const QByteArray &out) {
-            const double v = code == 0 ? volumeIn(out) : -1;
-            if (v <= 0.05 || m_loud >= 0) return;
+    m_wantQuiet = true;
+    if (m_loud >= 0) return;                  // quieter already
+    isHere(address, [this, address](bool here) {
+        if (!here || !m_wantQuiet || m_loud >= 0) return;
+        run(QStringLiteral("wpctl"), {QStringLiteral("get-volume"), QStringLiteral("@DEFAULT_AUDIO_SINK@")}, [this, address](int code, const QByteArray &out) {
+            if (code != 0) { qWarning("zirah-earbuds: no volume to make quieter while you talk (wpctl: %d)", code); return; }
+            const double v = volumeIn(out);
+            if (v <= 0.05 || !m_wantQuiet || m_loud >= 0) return;
             m_loud = v;
             m_quiet = std::round(v * 35) / 100;
-            run(QStringLiteral("wpctl"), {QStringLiteral("set-volume"), QStringLiteral("@DEFAULT_AUDIO_SINK@"), QString::number(m_quiet, 'f', 2)}, {});
+            m_for = address;
+            if (debug) qInfo("zirah-earbuds: you talk: the music from %.2f to %.2f", m_loud, m_quiet);
+            run(QStringLiteral("wpctl"), {QStringLiteral("set-volume"), QStringLiteral("@DEFAULT_AUDIO_SINK@"), QString::number(m_quiet, 'f', 2)}, [](int code, const QByteArray &) {
+                if (code != 0) qWarning("zirah-earbuds: the music didn't get quieter while you talk (wpctl: %d)", code);
+            });
         });
     });
 }
 
 void Sound::normal(const QString &address)
 {
-    const double loud = std::exchange(m_loud, -1), quiet = m_quiet;
-    if (loud < 0) return;
+    m_wantQuiet = false;
+    if (m_loud < 0 || address.compare(m_for, Qt::CaseInsensitive) != 0) return;
+    const double loud = m_loud, quiet = m_quiet;
     isHere(address, [this, loud, quiet](bool here) {
-        if (!here) return;
+        // (sound goes elsewhere now, or they're gone: it's done when it comes to them again)
+        if (!here || m_wantQuiet || m_loud != loud) return;
         run(QStringLiteral("wpctl"), {QStringLiteral("get-volume"), QStringLiteral("@DEFAULT_AUDIO_SINK@")}, [this, loud, quiet](int code, const QByteArray &out) {
+            if (m_wantQuiet || m_loud != loud) return;
+            if (code != 0) { qWarning("zirah-earbuds: the music can't get its volume back yet (wpctl: %d)", code); return; }
+            m_loud = -1;
+            m_for.clear();
             // Changed by the person meanwhile: theirs stays
-            if (code != 0 || std::abs(volumeIn(out) - quiet) > 0.08) return;
-            run(QStringLiteral("wpctl"), {QStringLiteral("set-volume"), QStringLiteral("@DEFAULT_AUDIO_SINK@"), QString::number(loud, 'f', 2)}, {});
+            const double now = volumeIn(out);
+            if (std::abs(now - quiet) > 0.08) { if (debug) qInfo("zirah-earbuds: you stopped talking: the music stays at your %.2f", now); return; }
+            if (debug) qInfo("zirah-earbuds: you stopped talking: the music back to %.2f", loud);
+            run(QStringLiteral("wpctl"), {QStringLiteral("set-volume"), QStringLiteral("@DEFAULT_AUDIO_SINK@"), QString::number(loud, 'f', 2)}, [](int code, const QByteArray &) {
+                if (code != 0) qWarning("zirah-earbuds: the music didn't get its volume back (wpctl: %d)", code);
+            });
         });
     });
 }

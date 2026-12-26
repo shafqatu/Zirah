@@ -28,6 +28,16 @@ namespace
 const QStringList kShellOnly{QStringLiteral("Cards"), QStringLiteral("Act")};
 
 qint64 now() { return QDateTime::currentMSecsSinceEpoch(); }
+
+// Conversation Awareness: with no report of speaking for this long, the music comes back
+// (a "stopped" that never came, or one lost on the way)
+int talkWait()
+{
+#ifdef ZIRAH_EARBUDS_TESTING
+    if (const int t = qEnvironmentVariableIntValue("ZIRAH_EARBUDS_TEST_TALK_MS")) return t;
+#endif
+    return 30 * 1000;
+}
 QString text(const std::string &s) { return QString::fromUtf8(s.data(), qsizetype(s.size())); }
 Bytes keyFrom(const QString &hex) { const QByteArray b = QByteArray::fromHex(hex.toLatin1()); return Bytes(b.begin(), b.end()); }
 QString hexOf(const Bytes &b) { return QString::fromLatin1(QByteArray(reinterpret_cast<const char *>(b.data()), qsizetype(b.size())).toHex()); }
@@ -66,6 +76,10 @@ Service::Service(QObject *parent) : QObject(parent)
     m_power.setInterval(60 * 1000);
     m_power.setTimerType(Qt::VeryCoarseTimer);
     connect(&m_power, &QTimer::timeout, this, &Service::sync);
+    // What the AirPods say and are told, for finding faults with real ones (the unit's
+    // Environment=ZIRAH_EARBUDS_DEBUG=1; README.md). Never their keys, names or serial numbers
+    m_debug = qEnvironmentVariableIntValue("ZIRAH_EARBUDS_DEBUG") > 0;
+    m_sound.debug = m_debug;
 }
 
 // The pairs go first, while all they may call on their way out is still here: a microphone
@@ -130,6 +144,13 @@ void Service::sync()
             slot = std::make_unique<Pair>();
             slot->open.setSingleShot(true);
             connect(&slot->open, &QTimer::timeout, this, [this, address] { if (Pair *p = pair(address)) openChannel(*p); });
+            slot->talking.setSingleShot(true);
+            connect(&slot->talking, &QTimer::timeout, this, [this, address] {
+                Pair *p = pair(address);
+                if (!p) return;
+                qInfo("zirah-earbuds: %s said nothing more about your talking: the music comes back", p->model.key.c_str());
+                m_sound.normal(p->device.address);
+            });
         }
         Pair &p = *slot;
         const bool before = p.connected;
@@ -191,8 +212,17 @@ void Service::connected(Pair &p)
     }
     p.channel = std::make_unique<Channel>();
     Channel *c = p.channel.get();
-    p.talk->send = [c](Bytes b) { c->send(b); };
-    connect(c, &Channel::received, this, [at](const std::vector<uint8_t> &b) { if (at->talk) at->talk->feed(b); });
+    const bool apple = p.model.brand == Brand::Apple, debug = m_debug && apple;
+    p.talk->send = [c, at, debug](Bytes b) {
+        if (debug) qInfo("zirah-earbuds: to %s: %s", at->model.key.c_str(), AppleTalk::shown(b).c_str());
+        c->send(b);
+    };
+    // (the channel goes with the talk, so a wake-up for one that's gone never comes)
+    p.talk->wake = [c, at](int ms, int what) { QTimer::singleShot(ms, c, [at, what] { if (at->talk) at->talk->woken(what); }); };
+    connect(c, &Channel::received, this, [at, debug](const std::vector<uint8_t> &b) {
+        if (debug) qInfo("zirah-earbuds: from %s: %s", at->model.key.c_str(), AppleTalk::shown(b).c_str());
+        if (at->talk) at->talk->feed(b);
+    });
     connect(c, &Channel::opened, this, [at] { if (at->talk) at->talk->start(); });
     connect(c, &Channel::closed, this, [at](const QString &why) {
         if (!at->connected) return;
@@ -223,8 +253,10 @@ void Service::disconnected(Pair &p)
 {
     const QString address = p.device.address.toUpper();
     p.open.stop();
+    p.talking.stop();
     p.busy.clear();
     if (p.talk && p.talk->state().ready) m_store.pair(address).lastHere = now() / 1000;
+    // (their sound may be gone already: then the volume comes back when they're here again)
     m_sound.normal(p.device.address);
     p.mic.reset();
     p.channel.reset();
@@ -249,6 +281,8 @@ void Service::ready(Pair &p)
         if (p.talk->state().set.micSide < 0) p.talk->set("micSide", 0);
     }
     k.lastHere = now() / 1000;
+    // Quieter for a conversation when they went away: as loud as before again
+    m_sound.normal(p.device.address);
     microphone(p);
     if (!p.asked) card(QStringLiteral("line"), p);
     p.asked = false;
@@ -349,8 +383,16 @@ void Service::heard(Pair &p, const Event &e)
     switch (e.kind) {
     case Event::Ready: ready(p); break;
     case Event::HeldForAsk: emit Held(); break;
-    case Event::TalkStarted: m_sound.quieter(p.device.address); break;
-    case Event::TalkEnded: m_sound.normal(p.device.address); break;
+    case Event::TalkStarted:
+        if (m_debug) qInfo("zirah-earbuds: %s: you talk (%d)", p.model.key.c_str(), e.value);
+        m_sound.quieter(p.device.address);
+        p.talking.start(talkWait());
+        break;
+    case Event::TalkEnded:
+        if (m_debug) qInfo("zirah-earbuds: %s: you stopped talking (%d)", p.model.key.c_str(), e.value);
+        p.talking.stop();
+        m_sound.normal(p.device.address);
+        break;
     case Event::MicRunning: case Event::MicStopped: break;       // (the sound itself says so)
     case Event::Keys: {
         auto *t = static_cast<AppleTalk *>(p.talk.get());

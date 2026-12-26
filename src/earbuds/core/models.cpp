@@ -31,7 +31,8 @@ Can apple(Level l, bool headset, int stereoMic)
     return c;
 }
 
-struct AppleRow { uint16_t product; const char *key, *name, *shape; Level level; bool headset; int mic; };
+// pressOnly: stems that are pressed and not stroked (AirPods 4): no volume by a swipe
+struct AppleRow { uint16_t product; const char *key, *name, *shape; Level level; bool headset; int mic; bool pressOnly = false; };
 // Apple's product numbers (Modalias bluetooth:v004Cp…)
 const AppleRow kApple[] = {
     {0x2002, "airpods-1", "AirPods", "stem", Plain, false, 0},
@@ -42,7 +43,7 @@ const AppleRow kApple[] = {
     {0x2024, "airpods-pro-2-usbc", "AirPods Pro 2 (USB-C)", "stem", Full, false, 2},
     {0x2027, "airpods-pro-3", "AirPods Pro 3", "stem", Full, false, 1},
     {0x2019, "airpods-4", "AirPods 4", "stem", Plain, false, 0},
-    {0x201B, "airpods-4-anc", "AirPods 4 (noise cancellation)", "stem", Full, false, 1},
+    {0x201B, "airpods-4-anc", "AirPods 4 (noise cancellation)", "stem", Full, false, 1, true},
     {0x2036, "airpods-5", "AirPods 5", "stem", Full, false, 1},
     {0x2030, "airpods-5-wireless", "AirPods 5", "stem", Full, false, 1},
     {0x200A, "airpods-max", "AirPods Max", "headset", FirstPro, true, 0},
@@ -83,7 +84,12 @@ const GalaxyRow kGalaxy[] = {
     {GBuds, "buds", "Galaxy Buds", "round", "galaxy buds (", kSppLegacy, 257, 257},
 };
 
-Model fromRow(const AppleRow &r) { return {Brand::Apple, r.key, r.name, "AirPods", r.shape, apple(r.level, r.headset, r.mic), 0, {}}; }
+Model fromRow(const AppleRow &r)
+{
+    Can c = apple(r.level, r.headset, r.mic);
+    if (r.pressOnly) c.swipe = false;
+    return {Brand::Apple, r.key, r.name, "AirPods", r.shape, c, 0, {}};
+}
 Model fromRow(const GalaxyRow &r) { return {Brand::Samsung, r.key, r.name, "Galaxy Buds", r.shape, galaxyCan(r.model, 0), r.model, r.service}; }
 
 std::string lower(std::string_view s)

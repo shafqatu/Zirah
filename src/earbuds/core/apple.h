@@ -16,6 +16,11 @@ class AppleTalk : public Talk
     bool set(std::string_view key, int value) override;
     bool rename(std::string_view name) override;
     void mic(bool on) override;
+    void woken(int what) override;
+
+    /** A packet as the service's log may show it (ZIRAH_EARBUDS_DEBUG): settings and reports
+     *  in full, anything that may name a device, a person or a key only by its number and size */
+    static std::string shown(View packet);
 
     // ---- Other devices they're connected to (read only: this computer never joins Apple's own switching) ----
     struct Other { std::string address; bool up = false; };
@@ -30,6 +35,7 @@ class AppleTalk : public Talk
 
   private:
     enum Step { Hello, Features, Done };
+    enum Wake { TellMe = 1, NoiseSure = 2 };
     void control(uint8_t id, uint8_t a, uint8_t b = 0);
     void onBattery(View b);
     void onEars(View b);
@@ -51,6 +57,10 @@ class AppleTalk : public Talk
     std::vector<Other> m_others;
     bool m_talking = false;
     bool m_passesPresses = false;       // it said it can hand held presses over (newer firmware)
+    // The mode they said last, and whether one asked for since has had its answer
+    Noise m_noiseHeard = Noise::Unknown;
+    bool m_noiseAsked = false;
+    int m_noiseWaits = 0;
     void limits();
 };
 }
