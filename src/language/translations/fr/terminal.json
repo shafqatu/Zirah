@@ -314,6 +314,7 @@
  "The desktop’s (%1)": "Celle du bureau (%1)",
  "The folder to save in isn’t there any more.": "Le dossier d’enregistrement n’existe plus.",
  "The last command failed": "La dernière commande a échoué",
+ "The last command worked": "La dernière commande a réussi",
  "The lines to paste": "Les lignes à coller",
  "The output of “%1”": "La sortie de « %1 »",
  "The scheme’s": "Celle du jeu de couleurs",

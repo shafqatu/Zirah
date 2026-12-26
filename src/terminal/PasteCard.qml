@@ -77,6 +77,7 @@ Item {
     // A button that the keyboard reaches too
     component Btn: FButton {
         id: b
+        property string keys: ""        // the card's own keys for it: its tip names them
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: text
@@ -91,6 +92,8 @@ Item {
             color: "transparent"
             border.width: 2; border.color: card.mono ? card.t.text : card.t.accent
         }
+        HoverHandler { id: bHover }
+        HoverTip { target: b; hovered: bHover.hovered && b.keys !== ""; text: b.text + " (" + b.keys + ")" }
     }
 
     Glass {
@@ -314,7 +317,7 @@ Item {
                     id: buttons
                     anchors.right: parent.right
                     spacing: 8
-                    Btn { text: qsTr("Cancel"); onClicked: card.cancel() }
+                    Btn { text: qsTr("Cancel"); keys: "Esc"; onClicked: card.cancel() }
                     Btn {
                         visible: card.total > 1
                         text: qsTr("Paste line %1 only").arg(card.result.first)
@@ -323,6 +326,7 @@ Item {
                     Btn {
                         primary: true
                         text: card.total === 1 ? qsTr("Paste") : qsTr("Paste all %n", "", card.total)
+                        keys: "Enter"
                         onClicked: card.pasteAll()
                     }
                 }

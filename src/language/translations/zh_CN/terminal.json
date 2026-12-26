@@ -308,6 +308,7 @@
  "The desktop’s (%1)": "桌面的（%1）",
  "The folder to save in isn’t there any more.": "要保存到的文件夹已不存在。",
  "The last command failed": "上一条命令失败了",
+ "The last command worked": "上一条命令成功了",
  "The lines to paste": "要粘贴的行",
  "The output of “%1”": "“%1”的输出",
  "The scheme’s": "方案的",

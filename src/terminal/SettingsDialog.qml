@@ -346,6 +346,7 @@ Item {
     // A button the keyboard reaches too
     component Btn: FButton {
         id: b
+        property string keys: ""        // the form's own keys for it: its tip names them
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: text
@@ -360,6 +361,8 @@ Item {
             color: "transparent"
             border.width: 2; border.color: dialog.ring
         }
+        HoverHandler { id: bHover }
+        HoverTip { target: b; hovered: bHover.hovered && b.keys !== ""; text: b.text + " (" + b.keys + ")" }
     }
     // A word in the accent that does something (Reset, Show in Files)
     component LinkBtn: Text {
@@ -383,6 +386,7 @@ Item {
         id: ib
         property string path: ""
         property string tip: ""
+        property string keys: ""
         signal clicked()
         width: 26; height: 26
         radius: dialog.square ? 0 : 6
@@ -396,6 +400,7 @@ Item {
         Keys.onSpacePressed: clicked()
         PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.2; path: ib.path; color: dialog.t.text }
         MouseArea { id: ibMouse; anchors.fill: parent; hoverEnabled: true; onClicked: ib.clicked() }
+        HoverTip { target: ib; hovered: ibMouse.containsMouse; text: ib.keys !== "" ? ib.tip + " (" + ib.keys + ")" : ib.tip }
         FocusRing { visible: ib.activeFocus; anchors.margins: 0 }
     }
     // A row's icon on its small square
@@ -838,6 +843,7 @@ Item {
             x: card.width - width - 12; y: 14
             path: dialog.icons.close
             tip: qsTr("Close")
+            keys: "Esc"
             onClicked: dialog.closeRequested()
         }
 
@@ -1290,8 +1296,8 @@ Item {
                     Row {
                         anchors.right: parent.right
                         spacing: 8
-                        Btn { text: qsTr("Cancel"); onClicked: pp.cancel() }
-                        Btn { text: pp.oldName === "" ? qsTr("Add") : qsTr("Save"); primary: true; onClicked: pp.save() }
+                        Btn { text: qsTr("Cancel"); keys: "Esc"; onClicked: pp.cancel() }
+                        Btn { text: pp.oldName === "" ? qsTr("Add") : qsTr("Save"); keys: "Enter"; primary: true; onClicked: pp.save() }
                     }
                 }
             }
@@ -1566,8 +1572,8 @@ Item {
                                     Row {
                                         visible: kr.clash
                                         spacing: 8
-                                        Btn { primary: true; text: qsTr("Use it here instead"); onClicked: dialog.useHere(kr) }
-                                        Btn { text: qsTr("Cancel"); onClicked: { dialog.note = dialog.noNote; kr.forceActiveFocus() } }
+                                        Btn { primary: true; text: qsTr("Use it here instead"); keys: "Enter"; onClicked: dialog.useHere(kr) }
+                                        Btn { text: qsTr("Cancel"); keys: "Esc"; onClicked: { dialog.note = dialog.noNote; kr.forceActiveFocus() } }
                                     }
                                 }
                                 FocusRing { visible: kr.activeFocus }

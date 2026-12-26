@@ -608,6 +608,7 @@ Item {
                                 color: forgetMouse.containsMouse ? Qt.rgba(0.5, 0.5, 0.5, 0.25) : "transparent"
                                 PathIcon { anchors.centerIn: parent; size: 10; lineWidth: 3; path: finder.icons.close; color: row.quiet }
                                 MouseArea { id: forgetMouse; anchors.fill: parent; hoverEnabled: true; onClicked: finder.forget(row.modelData) }
+                                HoverTip { target: forgetButton; hovered: forgetMouse.containsMouse; text: forgetButton.Accessible.name }
                                 Accessible.role: Accessible.Button
                                 Accessible.name: qsTr("Forget “%1”").arg(row.modelData.label || "")
                                 Accessible.onPressAction: finder.forget(row.modelData)

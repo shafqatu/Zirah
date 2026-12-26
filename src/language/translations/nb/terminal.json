@@ -314,6 +314,7 @@
  "The desktop’s (%1)": "Skrivebordets (%1)",
  "The folder to save in isn’t there any more.": "Mappen å lagre i finnes ikke lenger.",
  "The last command failed": "Den siste kommandoen mislyktes",
+ "The last command worked": "Den siste kommandoen lyktes",
  "The lines to paste": "Linjene som skal limes inn",
  "The output of “%1”": "Utdataene fra «%1»",
  "The scheme’s": "Skjemaets",

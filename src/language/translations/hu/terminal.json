@@ -308,6 +308,7 @@
  "The desktop’s (%1)": "Az asztalé (%1)",
  "The folder to save in isn’t there any more.": "A mentés mappája már nincs ott.",
  "The last command failed": "Az utolsó parancs sikertelen volt",
+ "The last command worked": "Az utolsó parancs sikeres volt",
  "The lines to paste": "A beillesztendő sorok",
  "The output of “%1”": "„%1” kimenete",
  "The scheme’s": "A sémáé",

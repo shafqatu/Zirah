@@ -73,6 +73,8 @@ Glass {
             }
         }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: b.clicked() }
+        // (its words, when a narrow side hides them)
+        HoverTip { target: b; hovered: mouse.containsMouse && bar.compact; text: b.label }
         Accessible.role: Accessible.Button
         Accessible.name: label
     }
