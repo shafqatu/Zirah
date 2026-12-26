@@ -17,9 +17,9 @@ HOST = "reports.zirah.org"
 # Cloudflare Access (Zero Trust). Neither is a secret: the team's name is in its sign-in
 # address, the AUD tag in every token it gives out.
 # ACCESS_TEAM: the team name, the part before .cloudflareaccess.com
-ACCESS_TEAM = ""
+ACCESS_TEAM = "late-wave-f2c2"
 # ACCESS_AUD: the Access application's "Application Audience (AUD) Tag"
-ACCESS_AUD = ""
+ACCESS_AUD = "e740c3814ed1de3016cdc2747fc24cc9957012df6d3bb8d2e2093131357c892e"
 # Where the Durable Object, and so every report, is kept: "eu" keeps them in the EU.
 # Decide before the first deploy and never change it afterwards: another value is another,
 # empty object, and the reports in the old one would be left behind.
