@@ -49,10 +49,12 @@ Item {
                 spacing: 4
                 PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Look.icons.back; size: 13; lineWidth: 2.4; color: Look.accent }
                 Text {
+                    id: backLink
                     text: page.crumb
                     color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Back to %1").arg(page.crumb)
-                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: win.back() }
+                    MouseArea { id: backMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.back() }
+                    HoverTip { target: backLink; hovered: backMouse.containsMouse; text: qsTr("Back") + " (Alt+Left)" }
                 }
             }
 
@@ -178,6 +180,7 @@ Item {
                 Repeater {
                     model: (page.app.thumbs || []).slice(0, 3)
                     delegate: Rectangle {
+                        id: shot
                         required property var modelData
                         required property int index
                         width: shots.shotW; height: Math.round(shots.shotW * 0.52)
@@ -186,7 +189,8 @@ Item {
                         border.width: 1; border.color: Look.cardBorder
                         Shot { anchors.fill: parent; anchors.margins: 6; source: modelData }
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Screenshot %1, larger").arg(index + 1)
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: viewer.open((page.app.shots || [])[index] || modelData) }
+                        MouseArea { id: shotMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: viewer.open((page.app.shots || [])[index] || modelData) }
+                        HoverTip { target: shot; hovered: shotMouse.containsMouse; text: shot.Accessible.name }
                     }
                 }
             }

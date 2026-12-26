@@ -164,6 +164,7 @@ Item {
                 Repeater {
                     model: fix.corners.length
                     Rectangle {
+                        id: corner
                         required property int index
                         x: fix.corners[index].x * photo.width - 10; y: fix.corners[index].y * photo.height - 10
                         width: 20; height: 20; radius: 10
@@ -171,6 +172,8 @@ Item {
                         border.width: 3; border.color: ph.c.mono ? "#000000" : ph.c.accent
                         Accessible.role: Accessible.Button
                         Accessible.name: [qsTr("Top left corner"), qsTr("Top right corner"), qsTr("Bottom right corner"), qsTr("Bottom left corner")][index]
+                        HoverHandler { id: cornerHover }
+                        HoverTip { target: corner; hovered: cornerHover.hovered && fix.dragging < 0; text: corner.Accessible.name }
                         MouseArea {
                             anchors.fill: parent; anchors.margins: -8
                             cursorShape: Qt.SizeAllCursor

@@ -219,6 +219,9 @@ Item {
                 color: row.on ? list.selInk : list.c.warn
                 Accessible.role: Accessible.Graphic
                 Accessible.name: qsTr("Needs attention")
+                // (the row takes the hover: the pointer over the sign)
+                readonly property bool over: rowMouse.containsMouse && rowMouse.mouseX >= warnIcon.x - 4 && rowMouse.mouseX <= warnIcon.x + warnIcon.width + 4
+                HoverTip { target: warnIcon; hovered: warnIcon.visible && warnIcon.over; text: warnIcon.Accessible.name }
             }
             MouseArea {
                 id: rowMouse

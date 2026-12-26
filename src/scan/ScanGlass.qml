@@ -160,6 +160,8 @@ Rectangle {
                     border.width: 2.5; border.color: view.c.mono ? "#000000" : view.c.accent
                     Accessible.role: Accessible.Grip
                     Accessible.name: [qsTr("Top-left corner"), qsTr("Top-right corner"), qsTr("Bottom-right corner"), qsTr("Bottom-left corner")][index]
+                    HoverHandler { id: handleHover }
+                    HoverTip { target: handle; hovered: handleHover.hovered && !drag.pressed; text: handle.Accessible.name }
                     MouseArea {
                         id: drag
                         anchors.fill: parent; anchors.margins: -8

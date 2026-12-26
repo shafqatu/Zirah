@@ -132,6 +132,7 @@ Item {
                 Accessible.name: qsTr("Up")
                 PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.2; path: "M6 15l6-6l6 6"; color: dialog.t.text }
                 MouseArea { id: um; anchors.fill: parent; hoverEnabled: true; enabled: dir.canGoUp; onClicked: dir.up() }
+                HoverTip { target: upButton; hovered: um.containsMouse; text: qsTr("Up a folder") }
             }
             Text {
                 anchors.left: upButton.right; anchors.leftMargin: 8; anchors.right: parent.right

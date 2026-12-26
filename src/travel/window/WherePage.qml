@@ -137,6 +137,7 @@ StepPage {
                     Repeater {
                         model: 2
                         Rectangle {
+                            id: fieldButton
                             required property int index
                             width: 26; height: 26; radius: VirusLook.square ? 0 : 6
                             color: press.containsMouse ? Theme.c.hover : "transparent"
@@ -144,6 +145,7 @@ StepPage {
                             Accessible.role: Accessible.Button
                             Accessible.name: index === 0 ? qsTr("Other words") : eye.on ? qsTr("Hide it") : qsTr("Show it")
                             MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (parent.index === 0) { page.plan.password = Travel.newPassword(); field.text = page.plan.password } else eye.on = !eye.on } }
+                            HoverTip { target: fieldButton; hovered: press.containsMouse; text: fieldButton.Accessible.name }
                         }
                     }
                 }
