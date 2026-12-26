@@ -124,6 +124,7 @@
  "Only touching areas": "仅相邻的区域",
  "Open (Ctrl+O)": "打开（Ctrl+O）",
  "Open a picture": "打开图片",
+ "Outline@@a shape: only its lines, not filled in": "描边",
  "Overlay": "叠加",
  "Overlay makes the dark parts below darker and the light parts lighter: good for colour and depth.": "“叠加”会让下方的暗部更暗、亮部更亮：适合上色和增加层次。",
  "Paint can't open this kind of picture.": "画图无法打开这种图片。",
