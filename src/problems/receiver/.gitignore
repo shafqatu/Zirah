@@ -2,3 +2,6 @@
 config.json
 # The reports themselves.
 data/
+# wrangler's own working files
+.wrangler/
+node_modules/

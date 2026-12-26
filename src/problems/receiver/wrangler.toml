@@ -1,0 +1,53 @@
+# The report receiver on Cloudflare's Workers (README.md, "On Cloudflare", says how to put it up).
+name = "zirah-reports"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Only at reports.zirah.org: no *.workers.dev address and no preview addresses, because
+# Cloudflare Access stands in front of reports.zirah.org/read alone.
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "reports.zirah.org", custom_domain = true }
+]
+
+[vars]
+# The reading page is shown only at this address (and only over HTTPS).
+HOST = "reports.zirah.org"
+# Cloudflare Access (Zero Trust). Neither is a secret: the team's name is in its sign-in
+# address, the AUD tag in every token it gives out.
+# ACCESS_TEAM: the team name, the part before .cloudflareaccess.com
+ACCESS_TEAM = ""
+# ACCESS_AUD: the Access application's "Application Audience (AUD) Tag"
+ACCESS_AUD = ""
+# Where the Durable Object, and so every report, is kept: "eu" keeps them in the EU.
+# Decide before the first deploy and never change it afterwards: another value is another,
+# empty object, and the reports in the old one would be left behind.
+JURISDICTION = "eu"
+# READERS is a secret, never written here: the emails that may read the reports.
+#   npx wrangler@4 secret put READERS
+
+[[durable_objects.bindings]]
+name = "REPORTS"
+class_name = "Reports"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Reports"]
+
+# At the door, per minute and per place, keyed by HMAC(hourly salt, address), never the
+# address. The exact hourly limits (20 reports, 120 questions) are counted in the object.
+[[ratelimits]]
+name = "REPORT_DOOR"
+namespace_id = "4211"
+simple = { limit = 10, period = 60 }
+
+# Status questions and deletions
+[[ratelimits]]
+name = "ASK_DOOR"
+namespace_id = "4212"
+simple = { limit = 30, period = 60 }
+
+# Nothing about the senders is written down: no Workers Logs, no traces
+[observability]
+enabled = false
