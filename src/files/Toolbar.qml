@@ -238,6 +238,7 @@ Item {
                 Accessible.name: qsTr("Folders before these")
                 PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.6; path: "M5.5 12h.01 M12 12h.01 M18.5 12h.01"; color: bar.inkMuted }
                 MouseArea { id: moreMouse; anchors.fill: parent; hoverEnabled: true; onClicked: crumbArea.hiddenMenu() }
+                HoverTip { target: more; hovered: moreMouse.containsMouse; text: qsTr("Folders before these") }
             }
             Repeater {
                 id: crumbs
@@ -538,6 +539,7 @@ Item {
             color: bar.mono ? bar.t.cText : (clearMouse.containsMouse ? bar.c.muted : Qt.rgba(Qt.color(bar.c.muted).r, Qt.color(bar.c.muted).g, Qt.color(bar.c.muted).b, 0.55))
             PathIcon { anchors.centerIn: parent; size: 10; lineWidth: 3.2; path: "M6 6l12 12 M18 6L6 18"; color: bar.mono ? bar.t.cBg : bar.t.cBg }
             MouseArea { id: clearMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: { input.text = ""; bar.escapePressed() } }
+            HoverTip { target: clearButton; hovered: clearMouse.containsMouse; text: qsTr("Clear search") + " (Esc)" }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Clear search")
         }
