@@ -1,4 +1,5 @@
 #include "app.h"
+#include "oldnames.h"
 #include "printservice.h"
 #ifdef QT_DBUS_LIB
 #include "appactivation.h"
@@ -33,12 +34,7 @@ namespace Wb
 {
 namespace
 {
-QString configPath()
-{
-    QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    if (base.isEmpty()) base = QDir::homePath() + QStringLiteral("/.config");
-    return base + QStringLiteral("/zirah/whiteboard.json");
-}
+QString configPath() { return OldNames::configFile(QStringLiteral("whiteboard.json")); }
 
 QStringList pictureSuffixes()
 {

@@ -51,6 +51,7 @@ set(WHITEBOARD_SOURCES
     identity.cpp identity.h
     testcerts.h
     policy.cpp policy.h
+    oldnames.h
     templates.cpp
     chiptemplates.cpp chiptemplates.h
     waves.cpp waves.h
