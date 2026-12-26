@@ -10,6 +10,8 @@
 // `find`: words on the thing, most exact first. The app looks for them among
 // what its windows show (a button's text, a row's title, the name a screen
 // reader says), and keeps looking, so a menu is marked as soon as it opens.
+// "Give it back@@the lent computer" is words the app shows with that note
+// (qsTr("Give it back", "the lent computer")): looked for in their own translation.
 // "#name" is an item by its objectName, for what has no words of its own (the
 // chosen file in Files). Nothing is pressed or changed from here: it only draws. The file goes when
 // the person is done; `until` ends a mark whose file stayed behind.
@@ -165,10 +167,15 @@ class HelpMark : public QObject
             // "#name": an item its app named for this (a file in Files)
             const bool named = words.at(i).startsWith(u'#');
             // Help's pages have the words in English: in Urdu or Pashto the
-            // app shows its translation of them (src/language), looked for first
-            QStringList forms{named ? words.at(i).mid(1) : plain(words.at(i))};
+            // app shows its translation of them (src/language), looked for first.
+            // "Give it back@@the lent computer": words the app shows with that
+            // note (qsTr's second argument) have a translation of their own
+            const qsizetype note = named ? -1 : words.at(i).indexOf(QLatin1String("@@"));
+            const QString english = note < 0 ? words.at(i) : words.at(i).left(note);
+            QStringList forms{named ? english.mid(1) : plain(english)};
             if (!named) {
-                const QString shown = plain(QCoreApplication::translate("help", words.at(i).toUtf8().constData()));
+                const QByteArray source = english.toUtf8(), meaning = note < 0 ? QByteArray() : words.at(i).mid(note + 2).toUtf8();
+                const QString shown = plain(QCoreApplication::translate("help", source.constData(), note < 0 ? nullptr : meaning.constData()));
                 if (!shown.isEmpty() && shown != forms.first()) forms.prepend(shown);
             }
             for (const QString &word : std::as_const(forms)) {

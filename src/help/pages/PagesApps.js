@@ -130,7 +130,7 @@ var pages = [
       words: "box boxes lockers linux doors walls microphone camera cameras usb serial probes x11 keyring links online sign ins stop folders permissions access", sure: "x11 permissions",
       steps: [{ t: "Open Lockers and click your box.", at: { app: "org.zirah.Lockers", rows: [["Ubuntu", "Running", "Stop"], ["Fedora", "Stopped", "Start"]], n: 0, find: ["Running", "Stopped"] } },
               { t: "At the side, turn on what it may use, under Doors in its walls and This box.",
-                at: { app: "org.zirah.Lockers", rows: [["Web links go out", "", "on"], ["Its own keyring", "", "off"], ["Microphone and cameras", "", "off"], ["Apps that need X11", "", "on"]], n: 2, find: ["DOORS IN ITS WALLS", "THIS BOX"] } },
+                at: { app: "org.zirah.Lockers", rows: [["Web links go out", "", "on"], ["Its own keyring", "", "off"], ["Microphone and cameras", "", "off"], ["Apps that need X11", "", "on"]], n: 2, find: ["DOORS IN ITS WALLS", "THIS BOX@@Lockers: a heading over a Linux box's own switches"] } },
               { t: "What it can reach shows the rest. Folders and going online are picked when it’s made." }],
       note: "Stop when I’m not using it gives the memory back. For other folders, make a new box.",
       say: "Open Lockers, click your box, and look at the side.", label: "Open Lockers", open: { app: "org.zirah.Lockers" },
