@@ -174,6 +174,7 @@
   "Zálohovaných %Ln dní zo 7."
  ],
  "Backed up every day.": "Zálohované každý deň.",
+ "Backup failed": "Zálohovanie zlyhalo",
  "Backup history": "História záloh",
  "Backups and older versions": "Zálohy a staršie verzie",
  "Block That One Place": "Zablokovať to jedno miesto",
@@ -276,6 +277,7 @@
  "No app went online this week.": "Tento týždeň nešla online žiadna aplikácia.",
  "No app went online.": "Žiadna aplikácia nešla online.",
  "No app went online@@a short title": "Žiadna aplikácia nešla online",
+ "No backup": "Bez zálohy",
  "No backup for %Ln days": [
   "Žiadna záloha %Ln deň",
   "Žiadna záloha %Ln dni",

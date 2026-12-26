@@ -67,6 +67,8 @@ Item {
                 cursorShape: cell.modelData.dir ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onClicked: if (cell.modelData.dir) map.opened(cell.modelData)
             }
+            // A small tile shows no words: its name and size in a tip
+            HoverTip { target: cell; hovered: !cell.roomy && mouse.containsMouse; text: cell.Accessible.name }
         }
     }
 }

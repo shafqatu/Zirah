@@ -28,6 +28,7 @@ Item {
         property string label: ""
         property string count: ""
         property bool current: false
+        property string command: ""      // a command with keys: its tip names them
         signal clicked()
         width: parent ? parent.width : 0
         height: 30
@@ -56,6 +57,7 @@ Item {
             font.family: side.t.font; font.pixelSize: Theme.fs(11.5)
         }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.clicked() }
+        HoverTip { target: row; hovered: mouse.containsMouse && row.command !== ""; command: row.command }
     }
     component Section: Text {
         width: parent ? parent.width : 0
@@ -87,7 +89,7 @@ Item {
             visible: !!side.viewing
             width: parent.width
             spacing: 10
-            NavRow { icon: "left"; label: qsTr("Home", "Zirah Office's start page with all your documents (not the home folder)"); onClicked: side.back() }
+            NavRow { icon: "left"; label: qsTr("Home", "Zirah Office's start page with all your documents (not the home folder)"); command: "close"; onClicked: side.back() }
             Rectangle {
                 width: parent.width; height: fileRow.implicitHeight + 20
                 radius: Look.boxR; color: Look.card; border.width: 1; border.color: Look.cardBorder
@@ -178,7 +180,7 @@ Item {
                 visible: side.newOpen
                 width: parent.width
                 topPadding: 4; bottomPadding: 4
-                NavRow { icon: "doc"; label: qsTr("Text document"); onClicked: { side.newOpen = false; side.newKind("writer") } }
+                NavRow { icon: "doc"; label: qsTr("Text document"); command: "newDocument"; onClicked: { side.newOpen = false; side.newKind("writer") } }
                 NavRow { icon: "sheet"; label: qsTr("Spreadsheet"); onClicked: { side.newOpen = false; side.newKind("calc") } }
                 NavRow { icon: "slides"; label: qsTr("Presentation"); onClicked: { side.newOpen = false; side.newKind("impress") } }
             }

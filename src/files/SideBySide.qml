@@ -151,6 +151,8 @@ Item {
             font.family: sides.t.font; font.pixelSize: Theme.fs(11)
         }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: { sides.now = send.from; sides.send(send.from, false); sides.takeFocus() } }
+        // (Ctrl+Enter copies from the side the keyboard is in)
+        HoverTip { target: send; hovered: mouse.containsMouse; text: send.Accessible.name + (sides.now === send.from ? " (Ctrl+Enter)" : "") }
     }
     Column {
         id: buttons
@@ -191,6 +193,7 @@ Item {
             font.family: sides.t.font; font.pixelSize: Theme.fs(11.5)
         }
         MouseArea { id: oneMouse; anchors.fill: parent; hoverEnabled: true; onClicked: sides.host.toggleSideBySide() }
+        HoverTip { target: one; hovered: oneMouse.containsMouse; text: one.Accessible.name }
     }
 
     JobStrip {

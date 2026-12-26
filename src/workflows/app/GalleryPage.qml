@@ -84,7 +84,12 @@ Item {
                 placeholder: qsTr("Search the gallery")
                 onEdited: page.search = text
             }
-            PushButton { text: qsTr("Open a file…"); property string command: "openFile"; onClicked: Workflows.choose("import", qsTr("Open a workflow"), false, false, "") }
+            PushButton {
+                id: openButton
+                text: qsTr("Open a file…"); property string command: "openFile"; onClicked: Workflows.choose("import", qsTr("Open a workflow"), false, false, "")
+                HoverHandler { id: openHover }
+                HoverTip { target: openButton; hovered: openHover.hovered; commands: page.app.commandList; command: openButton.command; text: openButton.text }
+            }
         }
     }
 
@@ -236,10 +241,15 @@ Item {
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: page.c.divider }
             MiniFlow { x: 18; y: 18; width: parent.width - 36; height: 78; mini: detail.tp.mini; hue: detail.tp.hue; tile: 34 }
             PathIcon {
+                id: closeDetail
                 visible: !page.wide
                 anchors.right: parent.right; anchors.rightMargin: 10; y: 10
                 path: Icons.cross; size: 14; color: page.c.muted; lineWidth: 2.4
-                MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: page.picked = "" }
+                MouseArea { id: closeDetailMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: page.picked = "" }
+                HoverTip { target: closeDetail; hovered: closeDetailMouse.containsMouse; text: qsTr("Close") }
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Close")
+                Accessible.onPressAction: page.picked = ""
             }
         }
         Flickable {

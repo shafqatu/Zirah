@@ -1,4 +1,5 @@
 import QtQuick
+import Zirah.Ui
 
 // A two-way slide switch on the case (RAD | DEG): click it, or either word
 Row {
@@ -9,6 +10,7 @@ Row {
     property bool second: false
     property string family: "Inter"
     property string name: ""
+    property string tip: ""              // what a click on the switch does now
     signal toggled(bool second)
     spacing: 6
     Accessible.role: Accessible.CheckBox
@@ -37,7 +39,8 @@ Row {
             border.width: 1; border.color: sw.pal.digit.side
             Behavior on x { NumberAnimation { duration: 120 } }
         }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled(!sw.second) }
+        MouseArea { id: switchMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled(!sw.second) }
+        HoverTip { target: sw; hovered: switchMouse.containsMouse && sw.tip !== ""; text: sw.tip }
     }
     Text {
         anchors.verticalCenter: parent.verticalCenter

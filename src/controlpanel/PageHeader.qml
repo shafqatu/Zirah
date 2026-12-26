@@ -75,5 +75,6 @@ Item {
         Keys.onSpacePressed: open()
         Text { anchors.centerIn: parent; text: "?"; color: header.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
         MouseArea { id: helpMouse; anchors.fill: parent; hoverEnabled: true; onClicked: help.open() }
+        HoverTip { target: help; hovered: helpMouse.containsMouse; text: qsTr("Help about this page") + " (F1)" }
     }
 }

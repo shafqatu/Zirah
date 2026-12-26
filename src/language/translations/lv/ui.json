@@ -142,11 +142,12 @@
  "Search Help…": "Meklēt palīdzībā…",
  "Search Zirah Help for “%1”": "Meklēt „%1“ Zirah palīdzībā",
  "Secure": "Drošs",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Drošība: jāpārbauda %n lieta",
   "Drošība: jāpārbauda %n lietas",
   "Drošība: nekas nav jāpārbauda"
  ],
+ "Security: 1 thing to check": "Drošība: jāpārbauda 1 lieta",
  "Security: everything checks out": "Drošība: viss kārtībā",
  "Someone is seeing your screen (remote desktop)": "Kāds redz jūsu ekrānu (attālā darbvirsma)",
  "Sound: %1%": "Skaņa: %1%",

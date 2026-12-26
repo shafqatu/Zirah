@@ -474,13 +474,15 @@ Window {
                         PathIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 46; lineWidth: 1.5; path: Icons.pip; color: Qt.rgba(1, 1, 1, 0.6) }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Playing in the small window, above your other windows"); color: "#FFFFFF"; font.family: root.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
                         Rectangle {
+                            id: backHere
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: backText.implicitWidth + 28; height: 32
                             radius: Tokens.square ? 0 : 8
                             color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.4)
                             Text { id: backText; anchors.centerIn: parent; text: qsTr("Bring it back here"); color: "#FFFFFF"; font.family: root.t.font; font.pixelSize: Theme.fs(12.5) }
                             Accessible.role: Accessible.Button; Accessible.name: qsTr("Bring it back here")
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: VideoApp.setPip(false) }
+                            MouseArea { id: backHereMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: VideoApp.setPip(false) }
+                            HoverTip { target: backHere; hovered: backHereMouse.containsMouse; text: qsTr("Bring it back here") + " (P)" }
                         }
                     }
                     // Something went wrong

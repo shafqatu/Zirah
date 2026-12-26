@@ -124,6 +124,7 @@
   "Disandarkan %Ln hari daripada 7."
  ],
  "Backed up every day.": "Disandarkan setiap hari.",
+ "Backup failed": "Sandaran gagal",
  "Backup history": "Sejarah sandaran",
  "Backups and older versions": "Sandaran dan versi lama",
  "Block That One Place": "Sekat satu tempat itu",
@@ -220,6 +221,7 @@
  "No app went online this week.": "Tiada apl dalam talian minggu ini.",
  "No app went online.": "Tiada apl dalam talian.",
  "No app went online@@a short title": "Tiada apl dalam talian",
+ "No backup": "Tiada sandaran",
  "No backup for %Ln days": [
   "Tiada sandaran selama %Ln hari"
  ],

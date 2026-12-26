@@ -70,6 +70,7 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: button.enabled; cursorShape: Qt.PointingHandCursor; onClicked: button.clicked() }
-    // An icon-only button's name (and keys) after a moment
-    HoverTip { target: button; hovered: mouse.containsMouse && button.text === ""; command: button.command; text: button.tip }
+    // An icon-only button's name (and keys) after a moment; a worded one
+    // only when its tip says more than its words (its key)
+    HoverTip { target: button; hovered: mouse.containsMouse && (button.text === "" || button.tip !== button.text); command: button.command; text: button.tip }
 }

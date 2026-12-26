@@ -331,6 +331,7 @@
  "The desktop’s (%1)": "Darbalaukio (%1)",
  "The folder to save in isn’t there any more.": "Aplanko, kuriame norėjote išsaugoti, nebėra.",
  "The last command failed": "Paskutinė komanda nepavyko",
+ "The last command worked": "Paskutinė komanda pavyko",
  "The lines to paste": "Įklijuojamos eilutės",
  "The output of “%1”": "Komandos „%1“ išvestis",
  "The scheme’s": "Schemos",

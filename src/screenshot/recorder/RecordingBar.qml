@@ -102,6 +102,8 @@ Window {
             onContainsMouseChanged: if (containsMouse) win.hint = b.label; else if (win.hint === b.label) win.hint = ""
             onClicked: b.clicked()
         }
+        // What it does, after a moment
+        HoverTip { target: b; hovered: mouse.containsMouse; text: b.label }
     }
     component Separator: Rectangle { width: 1; height: 22; color: win.t.divider; anchors.verticalCenter: parent.verticalCenter }
 
@@ -254,27 +256,33 @@ Window {
                 model: win.mono ? ["#000000", "#FFFFFF"]
                                 : ["#DC2626", "#F59E0B", "#16A34A", "#2563EB", "#7C3AED", "#FFFFFF", "#0F172A"]
                 delegate: Rectangle {
+                    id: penDot
                     required property string modelData
                     readonly property bool chosen: Qt.colorEqual(win.ui.penColor, modelData)
+                    readonly property string name: ({ "#000000": qsTr("Black"), "#FFFFFF": qsTr("White"), "#DC2626": qsTr("Red"), "#F59E0B": qsTr("Amber"),
+                                                      "#16A34A": qsTr("Green"), "#2563EB": qsTr("Blue"), "#7C3AED": qsTr("Purple"), "#0F172A": qsTr("Black") })[modelData] || modelData
                     width: 22; height: 22; radius: win.square ? 0 : 11
                     color: modelData
                     border.width: chosen ? 2 : 1
                     border.color: chosen ? win.ink : Qt.rgba(win.ink.r, win.ink.g, win.ink.b, 0.3)
                     Accessible.role: Accessible.RadioButton
-                    Accessible.name: modelData
+                    Accessible.name: name
                     Accessible.checked: chosen
                     MouseArea {
+                        id: penMouse
                         anchors.fill: parent
+                        hoverEnabled: true
                         onClicked: { win.ui.penColor = parent.modelData; win.ui.drawing = true; win.paletteOpen = false }
                     }
+                    HoverTip { target: penDot; hovered: penMouse.containsMouse; text: penDot.name }
                 }
             }
         }
     }
 
-    // What the pointed-at button does, or what went wrong with the sound
+    // What went wrong with the sound (while no button is pointed at: its tip says what it does)
     Rectangle {
-        readonly property string text: Recorder.soundProblem !== "" && win.hint === "" ? Recorder.soundProblem : win.hint
+        readonly property string text: win.hint === "" ? Recorder.soundProblem : ""
         visible: !win.paletteOpen && text !== ""
         x: Math.round((win.width - width) / 2)
         y: bar.y + bar.height + 8

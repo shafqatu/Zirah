@@ -124,6 +124,7 @@
   "7 günün %Ln gününde yedeklendi."
  ],
  "Backed up every day.": "Her gün yedeklendi.",
+ "Backup failed": "Yedekleme başarısız oldu",
  "Backup history": "Yedekleme geçmişi",
  "Backups and older versions": "Yedekler ve eski sürümler",
  "Block That One Place": "O yeri engelle",
@@ -220,6 +221,7 @@
  "No app went online this week.": "Bu hafta hiçbir uygulama çevrimiçi olmadı.",
  "No app went online.": "Hiçbir uygulama çevrimiçi olmadı.",
  "No app went online@@a short title": "Hiçbir uygulama çevrimiçi olmadı",
+ "No backup": "Yedek yok",
  "No backup for %Ln days": [
   "%Ln gündür yedek yok"
  ],

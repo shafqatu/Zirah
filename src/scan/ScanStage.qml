@@ -269,10 +269,14 @@ Item {
                                         { d: Icons.refresh, tip: qsTr("Scan again"), go: () => stage.win.scanAgain(tcell.index) },
                                         { d: Icons.trash, tip: qsTr("Delete"), go: () => { ScanSession.remove(tcell.index); stage.scan.picked = -1 } }]
                                 Item {
+                                    id: tool
                                     required property var modelData
                                     width: 24; height: 24
                                     PathIcon { anchors.centerIn: parent; size: 15; lineWidth: 2; path: modelData.d; color: stage.c.mono ? "#000000" : "#FFFFFF" }
                                     MouseArea { anchors.fill: parent; onClicked: modelData.go(); Accessible.role: Accessible.Button; Accessible.name: modelData.tip }
+                                    // (a passive hover: the page's own keeps these tools shown)
+                                    HoverHandler { id: toolHover }
+                                    HoverTip { target: tool; hovered: toolHover.hovered; text: tool.modelData.tip }
                                 }
                             }
                         }
@@ -294,10 +298,14 @@ Item {
                         }
                     }
                     PathIcon {
+                        id: sourceMark
                         anchors.verticalCenter: parent.verticalCenter
                         size: 13; lineWidth: 2
                         path: tcell.source === "phone" ? Icons.phone : tcell.source === "glass" ? Icons.glass : Icons.feeder
                         color: stage.c.muted
+                        Accessible.name: tcell.source === "phone" ? qsTr("From the phone") : tcell.source === "glass" ? qsTr("From the glass") : qsTr("From the feeder")
+                        HoverHandler { id: sourceHover }
+                        HoverTip { target: sourceMark; hovered: sourceHover.hovered; text: sourceMark.Accessible.name }
                     }
                 }
                 MouseArea {
@@ -394,6 +402,7 @@ Item {
                 onClicked: stage.win.run(command)
             }
             PushButton {
+                id: scanButton
                 visible: stage.scan.stage === "glass" || stage.scan.stage === "feeder"
                 primary: true
                 icon: Icons.scan
@@ -406,6 +415,9 @@ Item {
                 enabled: !stage.busy && Scanner.device !== ""
                 property string command: "scan"
                 onClicked: stage.win.run(command)
+                // (its key: Ctrl+Return)
+                HoverHandler { id: scanHover }
+                HoverTip { target: scanButton; hovered: scanHover.hovered; command: scanButton.command; text: scanButton.text }
             }
             PushButton {
                 visible: stage.scan.stage === "phone" && stage.fixingPhone

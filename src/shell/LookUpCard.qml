@@ -182,6 +182,7 @@ Window {
                             font.family: win.serif; font.pixelSize: Theme.fs(28); font.weight: Font.DemiBold
                         }
                         Rectangle {
+                            id: sayButton
                             visible: win.card.speech === true
                             anchors.verticalCenter: wordText.verticalCenter
                             width: 30; height: 30; radius: win.square ? 0 : 7
@@ -194,6 +195,7 @@ Window {
                                 color: LookUp.saying ? Theme.c.accent : Theme.c.text
                             }
                             MouseArea { id: sayMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: LookUp.say() }
+                            HoverTip { target: sayButton; hovered: sayMouse.containsMouse; text: qsTr("Say “%1”").arg(win.card.word || "") }
                             Accessible.role: Accessible.Button
                             Accessible.name: qsTr("Say “%1”").arg(win.card.word || "")
                         }

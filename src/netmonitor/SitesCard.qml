@@ -131,6 +131,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 PathIcon {
+                    id: lockIcon
                     anchors.verticalCenter: parent.verticalCenter
                     size: 12; lineWidth: 2.2
                     path: site.model.secure ? card.lockShut : card.lockOpen
@@ -167,6 +168,12 @@ Rectangle {
                     if (site.marked) card.closeAsked()
                     else card.siteChosen(Network.sites.get(site.index), false)
                 }
+            }
+            // The lock: whether the connection is encrypted (the row's own mouse, over the lock)
+            HoverTip {
+                target: lockIcon
+                hovered: siteMouse.containsMouse && lockIcon.contains(lockIcon.mapFromItem(siteMouse, siteMouse.mouseX, siteMouse.mouseY))
+                text: site.model.secure ? qsTr("Encrypted") : qsTr("Not encrypted")
             }
         }
     }

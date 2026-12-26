@@ -95,7 +95,8 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Clear search")
                 PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.4; path: "M6 6l12 12 M18 6L6 18"; color: side.c.muted }
-                MouseArea { anchors.fill: parent; onClicked: searchInput.text = "" }
+                MouseArea { id: clearMouse; anchors.fill: parent; hoverEnabled: true; onClicked: searchInput.text = "" }
+                HoverTip { target: clearSearch; hovered: clearMouse.containsMouse; text: clearSearch.Accessible.name }
             }
         }
 
@@ -242,12 +243,16 @@ Item {
                     PushButton { property string command: "export"; text: qsTr("Export…"); fontSize: 12; padding: 10; implicitHeight: 26; onClicked: side.command(command) }
                 }
                 PushButton {
+                    id: lockButton
                     y: 2
                     visible: !side.locked
                     anchors.right: parent.right
                     property string command: "lock"
                     text: qsTr("Lock"); fontSize: 12; padding: 10; implicitHeight: 26
                     onClicked: side.command(command)
+                    // (its key: Ctrl+L)
+                    HoverHandler { id: lockHover }
+                    HoverTip { target: lockButton; hovered: lockHover.hovered; command: lockButton.command; text: lockButton.text }
                 }
             }
         }

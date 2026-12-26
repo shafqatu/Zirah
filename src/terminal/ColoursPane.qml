@@ -290,6 +290,7 @@ Item {
             Keys.onSpacePressed: pane.edit(card.s)
             PathIcon { anchors.centerIn: parent; size: 13; lineWidth: 2.2; path: "M4 20h4L19.5 8.5l-4-4L4 16z M13.5 6.5l4 4"; color: card.fg }
             MouseArea { id: editMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pane.edit(card.s) }
+            HoverTip { target: editButton; hovered: editMouse.containsMouse; text: editButton.Accessible.name }
             Ring { visible: editButton.activeFocus; anchors.margins: -2; radius: pane.square ? 0 : 7 }
         }
         Ring { visible: card.activeFocus }

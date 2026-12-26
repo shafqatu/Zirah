@@ -84,11 +84,18 @@ Item {
                     x: 9; anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
                     PathIcon {
+                        id: stateIcon
                         visible: chip.state_ !== "none"
                         anchors.verticalCenter: parent.verticalCenter
                         size: 12; lineWidth: 2.4
                         path: chip.state_ === "ok" ? Icons.lock : Icons.alert
                         color: field.c.mono ? Theme.t.cText : chip.tone
+                        HoverHandler { id: stateHover }
+                        HoverTip {
+                            target: stateIcon; hovered: stateHover.hovered
+                            text: chip.state_ === "ok" ? qsTr("Will be encrypted")
+                                : chip.state_ === "warn" ? qsTr("No certificate yet") : String(chip.info.problem || "")
+                        }
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -102,11 +109,14 @@ Item {
                         path: Icons.close
                         color: field.c.muted
                         MouseArea {
+                            id: removeChip
                             anchors.fill: parent; anchors.margins: -5
+                            hoverEnabled: true
                             onClicked: field.removeAt(chip.index)
                             Accessible.role: Accessible.Button
                             Accessible.name: qsTr("Remove %1").arg(chip.info.display || chip.modelData)
                         }
+                        HoverTip { target: removeChip; hovered: removeChip.containsMouse; text: qsTr("Remove") }
                     }
                 }
             }

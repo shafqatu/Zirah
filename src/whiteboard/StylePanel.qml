@@ -412,11 +412,12 @@ Popover {
         spacing: 6
         Repeater {
             model: [
-                { icon: "back", tip: qsTr("Send to back"), act: "back" },
-                { icon: "front", tip: qsTr("Bring to front"), act: "front" },
+                { icon: "back", tip: qsTr("Send to back"), key: "Ctrl+Shift+[", act: "back" },
+                { icon: "front", tip: qsTr("Bring to front"), key: "Ctrl+Shift+]", act: "front" },
                 { icon: "group", tip: panel.canvas.selectionGrouped ? qsTr("Ungroup") : qsTr("Group", "verb"), act: "group",
+                  key: panel.canvas.selectionGrouped ? "Ctrl+Shift+G" : "Ctrl+G",
                   on: panel.canvas.selectionGrouped, off: panel.canvas.selectionCount < 2 && !panel.canvas.selectionGrouped },
-                { icon: panel.locked ? "lock" : "unlock", tip: panel.locked ? qsTr("Unlock") : qsTr("Lock"), act: "lock", on: panel.locked }
+                { icon: panel.locked ? "lock" : "unlock", tip: panel.locked ? qsTr("Unlock") : qsTr("Lock"), key: "Ctrl+Shift+L", act: "lock", on: panel.locked }
             ]
             delegate: Item {
                 id: lb
@@ -444,6 +445,7 @@ Popover {
                     enabled: !lb.modelData.off && (!panel.locked || lb.modelData.act === "lock")
                     onClicked: panel.act(lb.command)
                 }
+                HoverTip { target: lb; hovered: lbMouse.containsMouse; text: qsTr("%1 (%2)").arg(lb.modelData.tip).arg(Tokens.keys(lb.modelData.key)) }
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData.tip
             }

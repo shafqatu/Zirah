@@ -56,11 +56,15 @@ Item {
                 Repeater {
                     model: pane.passkey ? (pane.d.buttons || []) : []
                     delegate: PushButton {
+                        id: passkeyButton
                         required property var modelData
                         readonly property string command: modelData.id === "purge" ? "delete" : modelData.id
                         text: modelData.label
                         primary: modelData.primary
                         onClicked: pane.action(modelData.id)
+                        // Delete now: its key (Del)
+                        HoverHandler { id: passkeyHover }
+                        HoverTip { target: passkeyButton; hovered: passkeyHover.hovered && passkeyButton.command === "delete"; command: passkeyButton.command; text: passkeyButton.text }
                     }
                 }
             }
@@ -139,7 +143,14 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
                     PushButton { property string command: "site"; text: qsTr("Go to the site"); onClicked: pane.action("site") }
-                    PushButton { property string command: "delete"; text: qsTr("Delete…"); danger: true; onClicked: pane.action("deletePasskey") }
+                    PushButton {
+                        id: deletePasskey
+                        property string command: "delete"
+                        text: qsTr("Delete…"); danger: true; onClicked: pane.action("deletePasskey")
+                        // (its key: Del)
+                        HoverHandler { id: deletePasskeyHover }
+                        HoverTip { target: deletePasskey; hovered: deletePasskeyHover.hovered; command: deletePasskey.command; text: deletePasskey.text }
+                    }
                 }
             }
 
@@ -186,11 +197,15 @@ Item {
                     Repeater {
                         model: pane.d.buttons || []
                         delegate: PushButton {
+                            id: itemButton
                             required property var modelData
                             readonly property string command: modelData.id === "purge" ? "delete" : modelData.id
                             text: modelData.label
                             primary: modelData.primary
                             onClicked: pane.action(modelData.id)
+                            // Edit and Delete now: their keys (Ctrl+E, Del)
+                            HoverHandler { id: itemHover }
+                            HoverTip { target: itemButton; hovered: itemHover.hovered && (itemButton.command === "edit" || itemButton.command === "delete"); command: itemButton.command; text: itemButton.text }
                         }
                     }
                 }
@@ -231,7 +246,7 @@ Item {
                         Row {
                             spacing: 6
                             SmallButton { command: "reveal"; text: pane.shown ? qsTr("Hide") : qsTr("Show"); onClicked: pane.action(command) }
-                            SmallButton { command: "copyPassword"; text: qsTr("Copy"); onClicked: pane.action(command) }
+                            SmallButton { command: "copyPassword"; keyTip: true; text: qsTr("Copy"); onClicked: pane.action(command) }
                         }
                     }
                     FieldRow {
@@ -390,8 +405,12 @@ Item {
 
     // ---- pieces ---------------------------------------------------------------------------------
     component SmallButton: PushButton {
+        id: small
         property string command: ""        // its command in Main.qml's list (run through `action`)
+        property bool keyTip: false        // a tip all the same, for its key (Copy Password, Ctrl+Shift+C)
         fontSize: 12; padding: 10; implicitHeight: 26
+        HoverHandler { id: smallHover }
+        HoverTip { target: small; hovered: small.keyTip && smallHover.hovered; command: small.command; text: small.text }
     }
 
     component FieldRow: Item {

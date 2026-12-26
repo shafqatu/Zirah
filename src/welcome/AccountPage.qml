@@ -157,6 +157,7 @@ Item {
                 Repeater {
                     model: page.host ? page.host.pictureColors : []
                     delegate: Rectangle {
+                        id: swatch
                         required property string modelData
                         required property int index
                         readonly property bool on: page.host.pictureColor === index
@@ -165,7 +166,9 @@ Item {
                         border.width: 2; border.color: on ? page.k.text : "transparent"
                         Rectangle { anchors.centerIn: parent; width: 20; height: 20; radius: 10; color: parent.modelData
                                     border.width: Look.mono ? 1 : 0; border.color: Look.ink }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.host.pictureColor = parent.index }
+                        MouseArea { id: swatchMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.host.pictureColor = parent.index }
+                        // Its name (Main.qml's pictureColors, in order)
+                        HoverTip { target: swatch; hovered: swatchMouse.containsMouse; text: [qsTr("Blue"), qsTr("Violet"), qsTr("Pink"), qsTr("Coral"), qsTr("Green"), qsTr("Teal")][swatch.index] || qsTr("Colour %1").arg(swatch.index + 1) }
                         Accessible.role: Accessible.RadioButton
                         Accessible.name: qsTr("Colour %1").arg(index + 1)
                         Accessible.checked: on

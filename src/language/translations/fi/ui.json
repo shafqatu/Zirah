@@ -133,10 +133,11 @@
  "Search Help…": "Hae ohjeesta…",
  "Search Zirah Help for “%1”": "Hae Zirah-ohjeesta ”%1”",
  "Secure": "Turvallinen",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Tietoturva: %n asia tarkistettavana",
   "Tietoturva: %n asiaa tarkistettavana"
  ],
+ "Security: 1 thing to check": "Tietoturva: 1 asia tarkistettavana",
  "Security: everything checks out": "Tietoturva: kaikki kunnossa",
  "Someone is seeing your screen (remote desktop)": "Joku näkee näyttösi (etätyöpöytä)",
  "Sound: %1%": "Ääni: %1 %",

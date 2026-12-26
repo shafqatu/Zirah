@@ -116,10 +116,17 @@ Window {
             }
             // Resize from the corner
             Item {
+                id: grip
                 anchors.right: parent.right; anchors.bottom: parent.bottom
                 width: 22; height: 22
+                Accessible.role: Accessible.Grip
+                Accessible.name: qsTr("Resize")
+                // (a passive hover: the window's own keeps the controls shown)
+                HoverHandler { id: gripHover }
+                HoverTip { target: grip; hovered: gripHover.hovered && !gripMouse.pressed; text: qsTr("Resize") }
                 PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2; path: "M20 10L10 20 M20 16l-4 4"; color: Qt.rgba(1, 1, 1, 0.8) }
                 MouseArea {
+                    id: gripMouse
                     anchors.fill: parent
                     cursorShape: Qt.SizeFDiagCursor
                     property real startX

@@ -13,7 +13,9 @@ Item {
     id: parts
     required property Window host
 
-    TopBar { id: bar; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(bar) }
+    // The bar's tips, in a strip under it (BarTip.qml)
+    BarTip { id: barTip; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(barTip) }
+    TopBar { id: bar; tipHost: barTip; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(bar) }
     Dock { id: dock; overlay: overlay; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(dock) }
     Launcher { id: launcher; overlay: overlay; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(launcher) }
 

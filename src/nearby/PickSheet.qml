@@ -104,7 +104,12 @@ Sheet {
         Row {
             anchors.right: parent.right
             spacing: 8
-            FButton { text: qsTr("Cancel"); onClicked: sheet.dismissed() }
+            FButton {
+                id: cancelButton
+                text: qsTr("Cancel"); onClicked: sheet.dismissed()
+                HoverHandler { id: cancelButtonHover }
+                HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; text: qsTr("Cancel") + " (Esc)" }
+            }
             FButton { text: win.pickFor !== "" ? qsTr("Send") : qsTr("Add"); primary: true; enabled: sheet.count > 0; onClicked: sheet.picked(Object.keys(sheet.chosen)) }
         }
     }

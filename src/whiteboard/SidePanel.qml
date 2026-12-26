@@ -31,7 +31,7 @@ Rectangle {
         width: parent.width - 17
         height: 30
         Repeater {
-            model: [{ id: "pages", name: qsTr("Pages") }, { id: "shapes", name: qsTr("Shapes") }]
+            model: [{ id: "pages", name: qsTr("Pages"), key: "" }, { id: "shapes", name: qsTr("Shapes"), key: "S" }]
             delegate: Item {
                 id: tabItem
                 required property var modelData
@@ -63,6 +63,8 @@ Rectangle {
                     hoverEnabled: true
                     onClicked: side.pickTab(tabItem.modelData.id)
                 }
+                // (a tab with a key names it)
+                HoverTip { target: tabItem; hovered: tabMouse.containsMouse && tabItem.modelData.key !== ""; text: tabItem.modelData.name + " (" + tabItem.modelData.key + ")" }
             }
         }
     }

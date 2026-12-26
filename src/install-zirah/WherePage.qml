@@ -494,6 +494,7 @@ Item {
                         y: -9; height: track.height + 18; width: 0
                         Rectangle { x: -2; width: 4; height: parent.height; radius: Look.square ? 0 : 2; color: Look.dsk.handle }
                         Rectangle {
+                            id: handleKnob
                             x: -15; y: parent.height / 2 - 15
                             width: 30; height: 30
                             radius: Look.square ? 0 : 15
@@ -503,10 +504,14 @@ Item {
                         }
                     }
                     MouseArea {
+                        id: shareMouse
                         anchors.fill: parent
                         anchors.margins: -10
                         enabled: page.canBeside
+                        hoverEnabled: true
                         cursorShape: Qt.SplitHCursor
+                        Accessible.role: Accessible.Slider
+                        Accessible.name: qsTr("Drag the handle to share the disk.")
                         function pick(mx) {
                             // Zirah gets what's right of the handle (less the start-up part and what comes after Windows' room)
                             const after = 1 - share.pre - share.wu - share.wf - share.gold - share.fx
@@ -519,6 +524,8 @@ Item {
                         onPressed: (e) => pick(e.x)
                         onPositionChanged: (e) => { if (pressed) pick(e.x) }
                     }
+                    // On the handle: what it does
+                    HoverTip { target: handleKnob; hovered: shareMouse.containsMouse && !shareMouse.pressed && Math.abs(shareMouse.mouseX - 10 - handle.x) <= 18; text: qsTr("Drag the handle to share the disk.") }
                 }
                 // The scale
                 Item {

@@ -116,8 +116,18 @@ Item {
             Row {
                 anchors.right: parent.right
                 spacing: 8
-                FButton { height: 32; padding: 12; text: qsTr("Cancel"); font.weight: Font.Normal; onClicked: ScreenshotApp.cancel() }
-                FButton { height: 32; padding: 16; text: qsTr("Done"); primary: true; onClicked: ScreenshotApp.finishScrolling() }
+                FButton {
+                    id: cancelButton
+                    height: 32; padding: 12; text: qsTr("Cancel"); font.weight: Font.Normal; onClicked: ScreenshotApp.cancel()
+                    HoverHandler { id: cancelHover }
+                    HoverTip { target: cancelButton; hovered: cancelHover.hovered; text: cancelButton.text + " (Esc)" }
+                }
+                FButton {
+                    id: doneButton
+                    height: 32; padding: 16; text: qsTr("Done"); primary: true; onClicked: ScreenshotApp.finishScrolling()
+                    HoverHandler { id: doneHover }
+                    HoverTip { target: doneButton; hovered: doneHover.hovered; text: doneButton.text + " (Enter)" }
+                }
             }
         }
     }

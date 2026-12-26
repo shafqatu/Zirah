@@ -130,6 +130,8 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         drag.target: item.app.id ? appDrag : null
         drag.threshold: 14
+        Accessible.role: Accessible.Button
+        Accessible.name: item.app.name || ""
         onPressed: (ev) => { if (ev.button === Qt.LeftButton) appDrag.prepare() }
         onClicked: (ev) => {
             if (ev.button === Qt.MiddleButton) { Shell.launch(item.app.id); return }

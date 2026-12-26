@@ -812,10 +812,13 @@ Item {
             spacing: 6
             // How full the model's reading is with this chat
             Item {
+                id: roomGauge
                 anchors.verticalCenter: parent.verticalCenter
                 width: roomRow.implicitWidth + 12; height: 30
                 Accessible.role: Accessible.StaticText
                 Accessible.name: qsTr("Read room: %1% of what the model reads at once").arg(Math.round(view.roomUsed * 100))
+                HoverHandler { id: roomHover }
+                HoverTip { target: roomGauge; hovered: roomHover.hovered; text: qsTr("Read room: %1% of what the model reads at once").arg(Math.round(view.roomUsed * 100)) }
                 Row {
                     id: roomRow
                     anchors.centerIn: parent

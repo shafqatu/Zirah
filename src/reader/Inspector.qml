@@ -27,7 +27,8 @@ Rectangle {
         property string icon: ""
         property string label: ""
         property bool enabled: true
-        property string command: ""        // the window's command it runs: an icon's tip names it
+        property string command: ""        // the window's command it runs: its tip names it, with its keys
+        property string name: ""           // an icon's words, for the screen reader
         signal clicked()
         width: label !== "" ? lab.implicitWidth + 18 : 28
         height: 28
@@ -37,7 +38,7 @@ Rectangle {
         border.color: insp.c.sBorder
         opacity: enabled ? 1 : 0.4
         Accessible.role: Accessible.Button
-        Accessible.name: label
+        Accessible.name: label !== "" ? label : name
         PathIcon { visible: sb.icon !== ""; anchors.centerIn: parent; size: 14; lineWidth: 2.2; path: sb.icon; color: insp.c.text }
         Text {
             id: lab
@@ -47,7 +48,7 @@ Rectangle {
             color: insp.c.sText; font.family: insp.t.font; font.pixelSize: Theme.fs(12)
         }
         MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; enabled: sb.enabled; onClicked: sb.clicked() }
-        HoverTip { target: sb; hovered: sb.label === "" && sb.command !== "" && sm.containsMouse; command: sb.command }
+        HoverTip { target: sb; hovered: sb.command !== "" && sm.containsMouse; command: sb.command; text: sb.label !== "" ? sb.label : sb.name }
     }
     component Para: Text {
         width: parent ? parent.width : 200
@@ -76,7 +77,7 @@ Rectangle {
             Row {
                 visible: insp.pdf
                 spacing: 6
-                SmallButton { command: "previousPage"; icon: Icons.up; enabled: insp.pdf && insp.pane.currentPage > 0; onClicked: insp.win.run(command) }
+                SmallButton { command: "previousPage"; name: qsTr("Previous Page"); icon: Icons.up; enabled: insp.pdf && insp.pane.currentPage > 0; onClicked: insp.win.run(command) }
                 Field {
                     id: pageField
                     width: 52
@@ -91,12 +92,12 @@ Rectangle {
                     text: insp.pdf ? qsTr("of %1").arg(insp.doc.pageCount) : ""
                     color: insp.c.muted; font.family: insp.t.font; font.pixelSize: Theme.fs(13)
                 }
-                SmallButton { command: "nextPage"; icon: Icons.down; enabled: insp.pdf && insp.pane.currentPage < insp.doc.pageCount - 1; onClicked: insp.win.run(command) }
+                SmallButton { command: "nextPage"; name: qsTr("Next Page"); icon: Icons.down; enabled: insp.pdf && insp.pane.currentPage < insp.doc.pageCount - 1; onClicked: insp.win.run(command) }
             }
             SectionLabel { visible: insp.pane !== null && !insp.pane.isPdf; text: qsTr("Text size") }
             Row {
                 spacing: 6
-                SmallButton { command: "zoomOut"; icon: Icons.minus; enabled: insp.pane !== null && insp.pane.effectiveZoom > 0.5; onClicked: insp.win.run(command) }
+                SmallButton { command: "zoomOut"; name: qsTr("Zoom Out"); icon: Icons.minus; enabled: insp.pane !== null && insp.pane.effectiveZoom > 0.5; onClicked: insp.win.run(command) }
                 Text {
                     width: 46
                     anchors.verticalCenter: parent.verticalCenter
@@ -104,7 +105,7 @@ Rectangle {
                     text: insp.pane !== null ? insp.pane.zoomPercent + "%" : ""
                     color: insp.c.accent; font.family: insp.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                 }
-                SmallButton { command: "zoomIn"; icon: Icons.plus; enabled: insp.pane !== null && insp.pane.effectiveZoom < 4; onClicked: insp.win.run(command) }
+                SmallButton { command: "zoomIn"; name: qsTr("Zoom In"); icon: Icons.plus; enabled: insp.pane !== null && insp.pane.effectiveZoom < 4; onClicked: insp.win.run(command) }
                 SmallButton {
                     visible: insp.pdf
                     label: qsTr("Fit width")
@@ -271,6 +272,7 @@ Rectangle {
                             hoverEnabled: true
                             onClicked: insp.win.confirmRemoveSignature(sig.modelData.path)
                         }
+                        HoverTip { target: dm; hovered: dm.containsMouse; text: qsTr("Delete signature") }
                     }
                 }
             }

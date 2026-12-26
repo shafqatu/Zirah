@@ -77,6 +77,7 @@ Row {
             cursorShape: Qt.PointingHandCursor
             onClicked: light.act("clouds")
         }
+        HoverTip { target: area; hovered: area.containsMouse; text: cap.Accessible.name }
         Row {
             id: inner
             x: 8

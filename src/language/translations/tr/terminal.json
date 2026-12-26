@@ -312,6 +312,7 @@
  "The desktop’s (%1)": "Masaüstününki (%1)",
  "The folder to save in isn’t there any more.": "Kaydedilecek klasör artık yok.",
  "The last command failed": "Son komut başarısız oldu",
+ "The last command worked": "Son komut başarılı oldu",
  "The lines to paste": "Yapıştırılacak satırlar",
  "The output of “%1”": "“%1” çıktısı",
  "The scheme’s": "Düzeninki",

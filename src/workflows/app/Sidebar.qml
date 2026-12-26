@@ -39,6 +39,8 @@ Item {
             text: qsTr("New workflow")
             property string command: "new"
             onClicked: { const id = Workflows.newWorkflow(""); if (id) Workflows.open(id) }
+            HoverHandler { id: newHover }
+            HoverTip { target: newButton; hovered: newHover.hovered; commands: side.app.commandList; command: newButton.command; text: newButton.text }
         }
         Column {
             id: nav

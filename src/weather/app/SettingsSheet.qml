@@ -164,7 +164,7 @@ Item {
                 }
                 Item {
                     width: parent.width; height: 34
-                    IconBtn { anchors.right: parent.right; primary: true; text: qsTr("Done"); onClicked: sheet.close() }
+                    IconBtn { anchors.right: parent.right; primary: true; text: qsTr("Done"); tip: qsTr("Done") + " (Esc)"; onClicked: sheet.close() }
                 }
             }
         }

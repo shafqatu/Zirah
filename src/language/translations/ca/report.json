@@ -149,6 +149,7 @@
   "Còpia feta %Ln dies de 7."
  ],
  "Backed up every day.": "Còpia feta cada dia.",
+ "Backup failed": "La còpia ha fallat",
  "Backup history": "Historial de còpies de seguretat",
  "Backups and older versions": "Còpies de seguretat i versions anteriors",
  "Block That One Place": "Bloca aquest lloc",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Cap aplicació s’ha connectat a internet aquesta setmana.",
  "No app went online.": "Cap aplicació s’ha connectat a internet.",
  "No app went online@@a short title": "Cap aplicació en línia",
+ "No backup": "Sense còpia",
  "No backup for %Ln days": [
   "Cap còpia de seguretat en %Ln dia",
   "Cap còpia de seguretat en %Ln dies"

@@ -274,6 +274,7 @@ Rectangle {
                     }
                     // How many went along (a run), or a ✕ to take it away (a box picked)
                     Rectangle {
+                        id: wireBadge
                         readonly property string count: board.wireCount(wireItem.modelData)
                         readonly property bool remover: count === "" && !board.editor.viewOnly
                                                         && (board.editor.selected === wireItem.modelData.from || board.editor.selected === wireItem.modelData.to)
@@ -285,7 +286,15 @@ Rectangle {
                         border.width: Tokens.mono || count === "" ? 1 : 0; border.color: Tokens.mono ? Tokens.ink : Tokens.nodeEdge
                         Text { id: countText; anchors.centerIn: parent; visible: parent.count !== ""; text: parent.count; color: Tokens.mono ? Tokens.ink : "#FFFFFF"; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold; font.family: board.t.font }
                         PathIcon { anchors.centerIn: parent; visible: parent.remover; path: Icons.cross; size: 10; color: Theme.c.muted; lineWidth: 2.6 }
-                        MouseArea { anchors.fill: parent; enabled: parent.remover; cursorShape: Qt.PointingHandCursor; onClicked: board.editor.disconnectWire(wireItem.modelData.from, wireItem.modelData.out, wireItem.modelData.to) }
+                        MouseArea { anchors.fill: parent; enabled: parent.remover; cursorShape: Qt.PointingHandCursor; onClicked: board.editor.disconnectWire(wireItem.modelData.from, wireItem.modelData.out, wireItem.modelData.to)
+                                    Accessible.role: Accessible.Button; Accessible.name: qsTr("Remove") }
+                        HoverHandler { id: wireHover }
+                        HoverTip {
+                            target: wireBadge
+                            hovered: wireHover.hovered
+                            text: wireBadge.remover ? qsTr("Remove")
+                                : wireItem.err ? qsTr("%1 didn’t work").arg(wireBadge.count) : qsTr("%1 went this way").arg(wireBadge.count)
+                        }
                     }
                     // An If's no that this try didn't take: said in words
                     Rectangle {

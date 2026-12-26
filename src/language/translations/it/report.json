@@ -149,6 +149,7 @@
   "Backup fatto %Ln giorni su 7."
  ],
  "Backed up every day.": "Backup fatto ogni giorno.",
+ "Backup failed": "Backup non riuscito",
  "Backup history": "Cronologia dei backup",
  "Backups and older versions": "Backup e versioni precedenti",
  "Block That One Place": "Blocca quel luogo",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Questa settimana nessuna app è andata online.",
  "No app went online.": "Nessuna app è andata online.",
  "No app went online@@a short title": "Nessuna app online",
+ "No backup": "Nessun backup",
  "No backup for %Ln days": [
   "Nessun backup da %Ln giorno",
   "Nessun backup da %Ln giorni"

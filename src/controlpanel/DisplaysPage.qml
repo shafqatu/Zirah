@@ -483,6 +483,7 @@ Column {
                     MouseArea {
                         id: barDrag
                         anchors.fill: parent; anchors.margins: -6
+                        hoverEnabled: true
                         cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                         drag.target: barHandle
                         onReleased: {
@@ -498,6 +499,7 @@ Column {
                             }
                         }
                     }
+                    HoverTip { target: barHandle; hovered: barDrag.containsMouse && !barDrag.drag.active; text: qsTr("Top bar and dock: drag to another screen") }
                 }
             }
         }

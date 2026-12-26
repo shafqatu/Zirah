@@ -203,8 +203,11 @@ Window {
                 anchors.right: parent.right
                 spacing: 8
                 PushButton {
+                    id: cancelButton
                     text: qsTr("Cancel")
                     onClicked: Host.cancelKey()
+                    HoverHandler { id: cancelButtonHover }
+                    HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; text: qsTr("Cancel") + " (Esc)" }
                 }
                 PushButton {
                     primary: true

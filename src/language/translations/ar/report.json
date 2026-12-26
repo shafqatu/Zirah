@@ -249,6 +249,7 @@
   "نسخ احتياطي في %Ln يوم من 7."
  ],
  "Backed up every day.": "نسخ احتياطي كل يوم.",
+ "Backup failed": "فشل النسخ الاحتياطي",
  "Backup history": "سجل النسخ الاحتياطي",
  "Backups and older versions": "النسخ الاحتياطي والإصدارات السابقة",
  "Block That One Place": "حظر هذا المكان",
@@ -360,6 +361,7 @@
  "No app went online this week.": "لم يتصل أي تطبيق بالإنترنت هذا الأسبوع.",
  "No app went online.": "لم يتصل أي تطبيق بالإنترنت.",
  "No app went online@@a short title": "لم يتصل أي تطبيق بالإنترنت",
+ "No backup": "لا نسخة احتياطية",
  "No backup for %Ln days": [
   "لا نسخ احتياطي منذ %Ln يوم",
   "لا نسخ احتياطي منذ يوم واحد",

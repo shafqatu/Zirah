@@ -292,7 +292,8 @@ Item {
             color: side.mono ? side.t.sideText : drive.modelData.health === "bad" ? (side.t.danger || "#DC2626") : side.t.warnDot
             Accessible.role: Accessible.Button
             Accessible.name: drive.modelData.healthText || ""
-            MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: FileOps.healthDetails(drive.modelData.healthKey || "") }
+            MouseArea { id: healthMouse; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: FileOps.healthDetails(drive.modelData.healthKey || "") }
+            HoverTip { target: healthDot; hovered: healthMouse.containsMouse; text: drive.modelData.healthText || "" }
         }
         Rectangle {
             id: eject
@@ -314,6 +315,7 @@ Item {
                 enabled: drive.busy === ""
                 onClicked: side.host.ejectDrive(drive.modelData)
             }
+            HoverTip { target: eject; hovered: ejectMouse.containsMouse; text: qsTr("Eject %1").arg(drive.modelData.name) }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Eject %1").arg(drive.modelData.name)
         }

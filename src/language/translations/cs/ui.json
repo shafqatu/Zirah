@@ -142,11 +142,12 @@
  "Search Help…": "Hledat v nápovědě…",
  "Search Zirah Help for “%1”": "Hledat „%1“ v Zirah Nápovědě",
  "Secure": "Zabezpečeno",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Zabezpečení: %n věc ke kontrole",
   "Zabezpečení: %n věci ke kontrole",
   "Zabezpečení: %n věcí ke kontrole"
  ],
+ "Security: 1 thing to check": "Zabezpečení: 1 věc ke kontrole",
  "Security: everything checks out": "Zabezpečení: vše je v pořádku",
  "Someone is seeing your screen (remote desktop)": "Někdo vidí vaši obrazovku (vzdálená plocha)",
  "Sound: %1%": "Zvuk: %1 %",

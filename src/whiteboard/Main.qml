@@ -806,7 +806,6 @@ Window {
                     icon: Icons.icons.present
                     tip: qsTr("Present")
                     key: Tokens.mac ? "Ctrl+Alt+P" : "F5"
-                    tipLeft: true
                     onClicked: win.run("present")
                 }
                 ToolButton {
@@ -818,7 +817,6 @@ Window {
                        : win.share.state === "hosting" ? (win.share.waiting > 0 ? qsTr("Sharing: %n waiting to join", "", win.share.waiting) : qsTr("Sharing"))
                        : win.share.state === "joining" ? qsTr("Joining…")
                        : qsTr("Share")
-                    tipLeft: true
                     checked: win.share.state === "hosting"
                     dot: win.share.state === "hosting" || win.onShared ? "#22C55E" : win.share.state === "joining" ? "#F59E0B" : "transparent"
                     badge: win.share.state === "hosting" && win.share.waiting > 0 ? String(win.share.waiting) : ""
@@ -826,6 +824,7 @@ Window {
                 }
                 Item { width: 6; height: 1; visible: win.mayKeep }
                 PushButton {
+                    id: exportButton
                     property string command: "export"
                     anchors.verticalCenter: parent.verticalCenter
                     visible: win.mayKeep
@@ -833,6 +832,8 @@ Window {
                     text: qsTr("Export")
                     padding: 16
                     onClicked: win.run("export")
+                    HoverHandler { id: exportHover }
+                    HoverTip { target: exportButton; hovered: exportHover.hovered; text: qsTr("Export") + " (" + Tokens.keys("Ctrl+E") + ")" }
                 }
             }
         }
@@ -1235,12 +1236,11 @@ Window {
                                     font.family: win.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
                                 }
                                 MouseArea { id: faceMouse; anchors.fill: parent; hoverEnabled: true }
-                                BoardChip {
-                                    visible: faceMouse.containsMouse
-                                    x: 0; y: -height - 8
-                                    z: 10
-                                    text: face.modelData.me ? qsTr("%1 (you)").arg(face.modelData.name) : face.modelData.name
-                                    sub: face.modelData.host ? qsTr("sharing") : ""
+                                HoverTip {
+                                    target: face
+                                    hovered: faceMouse.containsMouse
+                                    text: (face.modelData.me ? qsTr("%1 (you)").arg(face.modelData.name) : face.modelData.name)
+                                          + (face.modelData.host ? " · " + qsTr("sharing") : "")
                                 }
                                 Accessible.role: Accessible.StaticText
                                 Accessible.name: face.modelData.name
@@ -1338,6 +1338,7 @@ Window {
                             color: Tokens.text; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                         }
                         MouseArea { id: everyMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.run("everything") }
+                        HoverTip { target: everyMouse; hovered: everyMouse.containsMouse; text: everyText.text + " (" + Tokens.keys("Shift+1") + ")" }
                         Accessible.role: Accessible.Button
                         Accessible.name: everyText.text
                     }
@@ -1411,7 +1412,9 @@ Window {
                     color: Tokens.mono ? Tokens.ink : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.3)
                 }
                 MouseArea {
+                    id: resizeMouse
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: parent.side ? Qt.SplitHCursor : Qt.SplitVCursor
                     onPositionChanged: (m) => {
                         if (!pressed) return
@@ -1421,6 +1424,7 @@ Window {
                     }
                     onReleased: WhiteboardApp.set(parent.side ? "mermaidSide" : "mermaidBelow", Math.round(parent.side ? win.editorSide : win.editorBelow))
                 }
+                HoverTip { target: resizeMouse; hovered: resizeMouse.containsMouse && !resizeMouse.pressed; text: qsTr("Drag to resize the editor") }
                 Accessible.role: Accessible.Separator
                 Accessible.name: qsTr("Drag to resize the editor")
             }

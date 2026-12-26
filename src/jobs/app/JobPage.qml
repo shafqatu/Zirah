@@ -140,7 +140,10 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "‹ " + (page.job.kind === "system" || page.job.kind === "own" ? qsTr("System jobs") : qsTr("Your jobs"))
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("back") }
+                        MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.run("back") }
+                        HoverTip { target: backLink; hovered: backMouse.containsMouse; command: "back"; text: qsTr("Back") }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Back")
                     }
                     Tag {
                         id: whereTag
@@ -218,6 +221,8 @@ Item {
                             readonly property string command: "copySchedule:" + index
                             MouseArea { id: copyMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.run(copyIcon.command) }
                             HoverTip { target: copyIcon; hovered: copyMouse.containsMouse; text: qsTr("Copy") }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Copy")
                         }
                     }
                 }

@@ -372,6 +372,7 @@ Item {
                     Repeater {
                         model: [{ x: 0, d: -1, path: "M6 12h12", name: qsTr("Smaller") }, { x: 62, d: 1, path: "M6 12h12 M12 6v12", name: qsTr("Larger") }]
                         delegate: Rectangle {
+                            id: step
                             required property var modelData
                             x: modelData.x + 1; y: 1
                             width: 26; height: 26
@@ -381,6 +382,7 @@ Item {
                             Accessible.name: modelData.name
                             PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.6; path: parent.modelData.path; color: pane.c.fieldText }
                             MouseArea { id: stepMouse; anchors.fill: parent; hoverEnabled: true; onClicked: pane.setSize(pane.size + parent.modelData.d) }
+                            HoverTip { target: step; hovered: stepMouse.containsMouse; text: step.modelData.name }
                         }
                     }
                     Text {
@@ -653,7 +655,8 @@ Item {
                             border.width: pane.mono ? 1 : 0
                             border.color: pane.c.text
                         }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: TerminalApp.cursorColour = dot.modelData }
+                        MouseArea { id: dotMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: TerminalApp.cursorColour = dot.modelData }
+                        HoverTip { target: dot; hovered: dotMouse.containsMouse; text: dot.modelData }
                         Ring { visible: dot.activeFocus; anchors.margins: -2; radius: pane.square ? 0 : 8 }
                     }
                 }

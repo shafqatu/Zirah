@@ -246,12 +246,20 @@ Sheet {
         Row {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            PushButton { text: qsTr("Cancel"); onClicked: sheet.dismissed() }
             PushButton {
+                id: cancelButton
+                text: qsTr("Cancel"); onClicked: sheet.dismissed()
+                HoverHandler { id: cancelButtonHover }
+                HoverTip { target: cancelButton; hovered: cancelButtonHover.hovered; text: qsTr("Cancel") + " (Esc)" }
+            }
+            PushButton {
+                id: downloadButton
                 text: sheet.ready === 1 ? qsTr("Download 1 file") : qsTr("Download %1 files").arg(sheet.ready)
                 primary: true
                 enabled: sheet.ready > 0
                 onClicked: sheet.add()
+                HoverHandler { id: downloadHover }
+                HoverTip { target: downloadButton; hovered: downloadHover.hovered && sheet.ready > 0; command: "addChecked" }
             }
         }
     }

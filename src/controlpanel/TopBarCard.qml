@@ -269,6 +269,11 @@ Card {
                                                                                         weather: { on: true, temp: 18, icon: "sun" } })
                                     }
                                     BarPicture { id: pic; visible: !cell.status; anchors.centerIn: parent; item: cell.modelData; sz: orderBox.sz }
+                                    // Its name (a status item's own words come from the bar's row above)
+                                    Accessible.role: Accessible.ListItem
+                                    Accessible.name: BarItems.name(cell.modelData)
+                                    HoverHandler { id: cellHover; enabled: !cell.status }
+                                    HoverTip { target: cell; hovered: cellHover.hovered && !lanesDrag.moving; text: BarItems.name(cell.modelData) }
                                     Rectangle {
                                         visible: BarItems.pinned.indexOf(cell.modelData) >= 0
                                         anchors { right: parent.right; rightMargin: -3; bottom: parent.bottom; bottomMargin: -3 }

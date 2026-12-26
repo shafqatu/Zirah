@@ -97,7 +97,12 @@ Window {
             Row {
                 anchors.right: parent.right
                 spacing: 8
-                PushButton { text: qsTr("Don’t open"); onClicked: Qt.quit() }
+                PushButton {
+                    id: dontOpen
+                    text: qsTr("Don’t open"); onClicked: Qt.quit()
+                    HoverHandler { id: dontOpenHover }
+                    HoverTip { target: dontOpen; hovered: dontOpenHover.hovered; text: qsTr("Don’t open") + " (Esc)" }
+                }
                 PushButton {
                     primary: true
                     text: Ask.mail ? qsTr("Write in Mail") : qsTr("Open in Firefox")

@@ -141,6 +141,8 @@ Window {
         menu.menuWidth = 320
         menu.openAt(Math.min(p.x, frame.width - 330), p.y, entries, false)
     }
+    // A button's tip: its command's name and keys (HoverTip asks, only while it shows)
+    function tipOf(id) { return commands.tipOf(id) }
     // ---- every command, in one list (src/ui/CommandList.qml): the menu button (F10), the top bar ----
     CommandList {
         id: commands

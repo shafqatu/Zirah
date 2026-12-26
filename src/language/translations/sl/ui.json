@@ -151,12 +151,13 @@
  "Search Help…": "Išči po pomoči …",
  "Search Zirah Help for “%1”": "Išči »%1« v Zirah Pomoči",
  "Secure": "Varno",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Varnost: preverite %n stvar",
   "Varnost: preverite %n stvari",
   "Varnost: preverite %n stvari",
   "Varnost: preverite %n stvari"
  ],
+ "Security: 1 thing to check": "Varnost: preverite 1 stvar",
  "Security: everything checks out": "Varnost: vse je v redu",
  "Someone is seeing your screen (remote desktop)": "Nekdo vidi vaš zaslon (oddaljeno namizje)",
  "Sound: %1%": "Zvok: %1 %",

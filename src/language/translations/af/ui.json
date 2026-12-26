@@ -133,10 +133,11 @@
  "Search Help…": "Soek in Hulp…",
  "Search Zirah Help for “%1”": "Soek in Zirah Hulp na “%1”",
  "Secure": "Veilig",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Sekuriteit: %n ding om na te gaan",
   "Sekuriteit: %n dinge om na te gaan"
  ],
+ "Security: 1 thing to check": "Sekuriteit: 1 ding om na te gaan",
  "Security: everything checks out": "Sekuriteit: alles is in orde",
  "Someone is seeing your screen (remote desktop)": "Iemand sien jou skerm (afstandwerkskerm)",
  "Sound: %1%": "Klank: %1%",

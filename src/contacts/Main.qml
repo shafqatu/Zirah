@@ -243,6 +243,7 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
+    function tipOf(id) { return commands.tipOf(id) }        // the buttons' tips (HoverTip): a command's name and key
     function run(id) {
         switch (id) {
         case "newContact": newCard(); break
@@ -412,8 +413,8 @@ Window {
                         visible: win.loaded && !win.people.length
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 8
-                        IconBtn { primary: true; icon: "plus"; command: "newContact"; text: qsTr("New contact"); onClicked: win.run(command) }
-                        IconBtn { icon: "imp"; command: "import"; text: qsTr("Import…"); onClicked: win.run(command) }
+                        IconBtn { primary: true; icon: "plus"; command: "newContact"; keyTip: true; text: qsTr("New contact"); onClicked: win.run(command) }
+                        IconBtn { icon: "imp"; command: "import"; keyTip: true; text: qsTr("Import…"); onClicked: win.run(command) }
                     }
                 }
             }

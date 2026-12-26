@@ -206,7 +206,7 @@ Window {
         menuFor = { kind: "project", project: id }
         menu.openAt(x, y, [
             { id: "renameProject", label: qsTr("Rename…"), icon: Look.icons.edit },
-            { id: "hue", swatches: Look.hues.map(h => ({ key: h, color: h, label: h, on: (AiHistory.project(id).hue || "") === h })) },
+            { id: "hue", swatches: Look.hues.map(h => ({ key: h, color: h, label: Look.hueName(h), on: (AiHistory.project(id).hue || "") === h })) },
             { separator: true },
             { id: "deleteProject", label: qsTr("Delete project…"), danger: true }
         ])

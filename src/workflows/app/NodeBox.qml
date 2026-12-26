@@ -168,6 +168,7 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: plug.modelData.label === "" ? qsTr("Plug out of %1").arg(box.node.title) : qsTr("%1 out of %2").arg(plug.modelData.label).arg(box.node.title)
             }
+            HoverTip { target: plug; hovered: plugMouse.containsMouse && !plugMouse.pressed && box.board !== null && box.board.wire === null && !box.board.editor.viewOnly; text: qsTr("Drag to another box to join them") }
         }
     }
 
@@ -187,15 +188,7 @@ Item {
             border.width: 2; border.color: Tokens.mono ? Tokens.ink : Tokens.node
             PathIcon { anchors.centerIn: parent; visible: Tokens.mono; path: Icons.cross; size: 8; lineWidth: 2.6; color: Tokens.ink }
         }
-        Rectangle {
-            visible: errMouse.containsMouse && box.board && box.board.wire === null
-            x: 26; y: 2
-            width: errTip.implicitWidth + 14; height: 20
-            radius: Tokens.square ? 0 : 6
-            color: Tokens.sheet
-            border.width: 1; border.color: Tokens.mono ? Tokens.ink : Tokens.bad
-            Text { id: errTip; anchors.centerIn: parent; text: qsTr("If it didn’t work"); color: Tokens.toneInk("bad"); font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold; font.family: box.t.font }
-        }
+        HoverTip { target: errPlug; hovered: errMouse.containsMouse && !errMouse.pressed && box.board !== null && box.board.wire === null; text: qsTr("If it didn’t work") }
         MouseArea {
             id: errMouse
             anchors.fill: parent
@@ -212,6 +205,7 @@ Item {
     }
     // Tries again: how many times, on the box
     Rectangle {
+        id: triesBadge
         visible: (box.node.tries || 0) > 0
         x: 8; y: box.height - 10
         width: triesRow.width + 10; height: 18
@@ -225,6 +219,10 @@ Item {
             PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Icons.refresh; size: 10; lineWidth: 2.4; color: box.c.muted }
             Text { anchors.verticalCenter: parent.verticalCenter; text: "×" + (box.node.tries || 0); color: box.c.muted; font.pixelSize: Theme.fs(10); font.weight: Font.Bold; font.family: box.t.font }
         }
+        HoverHandler { id: triesHover }
+        HoverTip { target: triesBadge; hovered: triesHover.hovered; text: qsTr("Tries again: %1").arg(box.node.tries || 0) }
+        Accessible.role: Accessible.StaticText
+        Accessible.name: qsTr("Tries again: %1").arg(box.node.tries || 0)
     }
 
     // What a run counted

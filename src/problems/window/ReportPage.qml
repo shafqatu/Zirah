@@ -21,7 +21,12 @@ PageBody {
               .arg(Problems.host).arg(Problems.blanks.keeper || "[NAME]")
     buttons: [
         PushButton { text: qsTr("Cancel"); onClicked: Problems.back() },
-        PushButton { text: Problems.busy ? qsTr("Sending…") : qsTr("Send report"); primary: true; enabled: !Problems.busy; onClicked: Problems.send() }
+        PushButton {
+            id: sendButton
+            text: Problems.busy ? qsTr("Sending…") : qsTr("Send report"); primary: true; enabled: !Problems.busy; onClicked: Problems.send()
+            HoverHandler { id: sendHover }
+            HoverTip { target: sendButton; hovered: sendHover.hovered && !Problems.busy; text: qsTr("Send report") + " (Ctrl+Return)" }
+        }
     ]
 
     Hero {

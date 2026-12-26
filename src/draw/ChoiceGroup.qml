@@ -80,27 +80,7 @@ Rectangle {
                     onClicked: if (!cell.on) group.picked(cell.modelData.value)
                 }
                 // Its name, after a moment
-                Glass {
-                    kind: "menu"
-                    visible: mouse.containsMouse && tipTimer.done
-                    z: 50
-                    x: (parent.width - width) / 2; y: parent.height + 8
-                    width: tipText.implicitWidth + 16; height: tipText.implicitHeight + 8
-                    Text {
-                        id: tipText
-                        anchors.centerIn: parent
-                        text: cell.modelData.name
-                        color: group.t.text; font.family: group.t.font; font.pixelSize: Theme.fs(12)
-                    }
-                }
-                Timer {
-                    id: tipTimer
-                    property bool done: false
-                    interval: 600
-                    running: mouse.containsMouse
-                    onRunningChanged: if (!running) done = false
-                    onTriggered: done = true
-                }
+                HoverTip { target: cell; hovered: mouse.containsMouse; text: cell.modelData.name }
             }
         }
     }

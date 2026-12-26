@@ -149,6 +149,7 @@
   "Na-back up ang %Ln araw sa 7."
  ],
  "Backed up every day.": "Na-back up araw-araw.",
+ "Backup failed": "Pumalya ang backup",
  "Backup history": "Kasaysayan ng backup",
  "Backups and older versions": "Mga backup at lumang bersyon",
  "Block That One Place": "I-block ang isang lugar na iyon",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Walang app na nag-online ngayong linggo.",
  "No app went online.": "Walang app na nag-online.",
  "No app went online@@a short title": "Walang app na nag-online",
+ "No backup": "Walang backup",
  "No backup for %Ln days": [
   "Walang backup sa loob ng %Ln araw",
   "Walang backup sa loob ng %Ln araw"

@@ -349,6 +349,7 @@ Item {
         Accessible.onPressAction: if (rb.usable) rb.clicked()
         PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.6; path: rb.path; color: dlg.t.text }
         MouseArea { id: rbMouse; anchors.fill: parent; hoverEnabled: true; enabled: rb.usable; onClicked: rb.clicked() }
+        HoverTip { target: rb; hovered: rbMouse.containsMouse; text: rb.name }
     }
     // A document's icon with a coloured tag for its kind (as in Files)
     component DocGlyph: Item {

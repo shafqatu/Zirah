@@ -180,6 +180,7 @@ Window {
                 anchors.right: parent.right
                 spacing: 6
                 Rectangle {
+                    id: sizeButton
                     width: aa.implicitWidth + 16; height: 24
                     radius: win.square ? 0 : 6
                     color: Qt.rgba(1, 1, 1, sizeMouse.containsMouse ? 0.24 : 0.14)
@@ -188,8 +189,10 @@ Window {
                     Accessible.name: qsTr("Text size")
                     Text { id: aa; anchors.centerIn: parent; text: "Aa"; color: "#FFFFFF"; font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                     MouseArea { id: sizeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Captions.cycleSize() }
+                    HoverTip { target: sizeButton; hovered: sizeMouse.containsMouse; text: qsTr("Text size") }
                 }
                 Rectangle {
+                    id: offButton
                     width: 24; height: 24
                     radius: win.square ? 0 : 6
                     color: Qt.rgba(1, 1, 1, closeMouse.containsMouse ? 0.24 : 0.14)
@@ -198,6 +201,7 @@ Window {
                     Accessible.name: qsTr("Turn off live captions")
                     PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.4; color: "#FFFFFF"; path: "M6 6l12 12 M18 6L6 18" }
                     MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Captions.turnOff() }
+                    HoverTip { target: offButton; hovered: closeMouse.containsMouse; text: qsTr("Turn off live captions") }
                 }
             }
             Item { width: 1; height: Math.max(8, side.height - buttons.height - chip.height) }
@@ -217,6 +221,8 @@ Window {
                     PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 11; lineWidth: 2.4; color: "#FFFFFF"; path: "M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3" }
                     Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("On this computer"); color: "#FFFFFF"; font.family: win.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
                 }
+                HoverHandler { id: chipHover }
+                HoverTip { target: chip; hovered: chipHover.hovered; text: qsTr("Worked out on this computer; nothing is sent") }
             }
         }
 

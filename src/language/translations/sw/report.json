@@ -149,6 +149,7 @@
   "Nakala rudufu ya siku %Ln kati ya 7."
  ],
  "Backed up every day.": "Nakala rudufu kila siku.",
+ "Backup failed": "Nakala rudufu imeshindwa",
  "Backup history": "Historia ya nakala rudufu",
  "Backups and older versions": "Nakala rudufu na matoleo ya zamani",
  "Block That One Place": "Zuia mahali hapo pamoja",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Hakuna programu iliyoenda mtandaoni wiki hii.",
  "No app went online.": "Hakuna programu iliyoenda mtandaoni.",
  "No app went online@@a short title": "Hakuna programu iliyoenda mtandaoni",
+ "No backup": "Hakuna nakala rudufu",
  "No backup for %Ln days": [
   "Hakuna nakala rudufu kwa siku %Ln",
   "Hakuna nakala rudufu kwa siku %Ln"

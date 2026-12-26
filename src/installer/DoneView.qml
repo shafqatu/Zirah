@@ -38,7 +38,7 @@ FocusScope {
             Item {
                 width: 44; height: 44
                 PackageIcon { anchors.fill: parent; size: 44; source: view.windows ? view.iconOf(Installer.doneApps[0]) || view.info.icon || "" : view.info.icon || "" }
-                BoxTag { visible: view.boxed; x: 44 - 15; y: 44 - 15; size: 18; letter: view.box.letter || "D"; hue: view.box.hue || "#BE123C" }
+                BoxTag { visible: view.boxed; x: 44 - 15; y: 44 - 15; size: 18; letter: view.box.letter || "D"; hue: view.box.hue || "#BE123C"; name: view.box.title || qsTr("Debian apps box") }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
@@ -111,7 +111,7 @@ FocusScope {
                         id: appCell
                         width: 40; height: 40
                         PackageIcon { anchors.fill: parent; size: 40; source: view.windows ? view.iconOf(Installer.doneApps[0]) || view.info.icon || "" : view.info.icon || "" }
-                        BoxTag { visible: !view.windows; x: 40 - 13; y: 40 - 13; size: 16; letter: view.box.letter || "D"; hue: view.box.hue || "#BE123C" }
+                        BoxTag { visible: !view.windows; x: 40 - 13; y: 40 - 13; size: 16; letter: view.box.letter || "D"; hue: view.box.hue || "#BE123C"; name: view.box.title || qsTr("Debian apps box") }
                     }
                     AppIcon { size: 40; appId: "org.zirah.ControlPanel"; icon: "preferences-system" }
                     Rectangle { width: 1; height: 32; anchors.verticalCenter: parent.verticalCenter; color: view.c.divider }

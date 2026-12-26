@@ -239,6 +239,8 @@ Item {
             Accessible.checked: tile.on
             Accessible.onPressAction: clicked(null)
         }
+        // The sign of a split tile is a switch of its own: what a click does
+        HoverTip { target: signMouse; hovered: signMouse.containsMouse; text: tile.on ? qsTr("Turn off %1").arg(tile.label) : qsTr("Turn on %1").arg(tile.label) }
     }
 
     component BlockTile: Tile {
@@ -321,6 +323,7 @@ Item {
             Accessible.name: qsTr("Back")
             Accessible.onPressAction: panel.face = ""
             MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; onClicked: panel.face = "" }
+            HoverTip { target: back; hovered: backMouse.containsMouse; text: qsTr("Back") }
         }
         Text {
             anchors.left: back.right; anchors.leftMargin: 6; anchors.verticalCenter: back.verticalCenter
@@ -374,11 +377,15 @@ Item {
         Rectangle { x: (parent.width - 16) * slider.value / 100; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: panel.t.popRadius > 0 ? 8 : 0; color: "#FFFFFF"; border.width: 1; border.color: panel.t.sBorder }
         Accessible.role: Accessible.Slider
         MouseArea {
+            id: slideMouse
             anchors.fill: parent
+            hoverEnabled: true
             function set(mx) { slider.moved(Math.round(Math.max(0, Math.min(1, mx / width)) * 100)) }
             onPressed: (e) => set(e.x)
             onPositionChanged: (e) => { if (pressed) set(e.x) }
         }
+        // Its name (the screen reader's): Volume, Brightness
+        HoverTip { target: slider; hovered: slideMouse.containsMouse && !slideMouse.pressed; text: slider.Accessible.name }
         Keys.onLeftPressed: slider.moved(Math.max(0, slider.value - 5))
         Keys.onRightPressed: slider.moved(Math.min(100, slider.value + 5))
     }
@@ -559,13 +566,15 @@ Item {
             readonly property var out: Audio.output
             readonly property bool muted: out.muted === true
             PathIcon {
+                id: muteIcon
                 anchors.verticalCenter: parent.verticalCenter
                 size: 17
                 color: parent.muted ? panel.t.danger : panel.t.text
                 path: parent.muted ? "M4 9.5h3.5L12 5.6v12.8L7.5 14.5H4z M16 9.5l5 5 M21 9.5l-5 5" : "M4 9.5h3.5L12 5.6v12.8L7.5 14.5H4z M16 9a4 4 0 0 1 0 6"
                 Accessible.role: Accessible.Button
                 Accessible.name: parent.muted ? qsTr("Unmute") : qsTr("Mute")
-                MouseArea { anchors.fill: parent; anchors.margins: -5; onClicked: Audio.setMuted(Audio.output.id, !Audio.output.muted) }
+                MouseArea { id: muteMouse; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; onClicked: Audio.setMuted(Audio.output.id, !Audio.output.muted) }
+                HoverTip { target: muteIcon; hovered: muteMouse.containsMouse; text: muteIcon.parent.muted ? qsTr("Unmute") : qsTr("Mute") }
             }
             Slider {
                 width: parent.width - 37 - panel.percentW

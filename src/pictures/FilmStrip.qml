@@ -91,12 +91,16 @@ Item {
                 color: Tokens.tagColour(cell.tag); border.width: 1; border.color: "#FFFFFF"
             }
             MouseArea {
+                id: cellMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 onClicked: (m) => {
                     if (m.modifiers & Qt.ControlModifier) strip.pickToggled(cell.path)
                     else PicturesApp.go(cell.index)
                 }
             }
+            // Its name, after a moment
+            HoverTip { target: thumb; hovered: cellMouse.containsMouse; text: cell.path.substring(cell.path.lastIndexOf("/") + 1) }
             Accessible.role: Accessible.ListItem
             Accessible.name: cell.path.substring(cell.path.lastIndexOf("/") + 1)
         }

@@ -79,10 +79,11 @@ Item {
                     path: row.modelData.visible ? Icons.eye : Icons.eyeOff
                     color: row.modelData.visible ? Tokens.sideText : Tokens.sideMuted
                 }
-                MouseArea { anchors.fill: parent; onClicked: PaintApp.setLayerVisible(row.modelData.index, !row.modelData.visible) }
+                MouseArea { id: eyeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: PaintApp.setLayerVisible(row.modelData.index, !row.modelData.visible) }
                 Accessible.role: Accessible.CheckBox
                 Accessible.name: row.modelData.visible ? qsTr("Shown") : qsTr("Hidden")
                 Accessible.checked: row.modelData.visible
+                HoverTip { target: eye; hovered: eyeMouse.containsMouse; text: row.modelData.visible ? qsTr("Hide the layer") : qsTr("Show the layer") }
             }
             Image {
                 id: thumb
@@ -131,6 +132,7 @@ Item {
             }
             // Locked (the lock shows faintly on a pointer, to lock it)
             Item {
+                id: lockButton
                 anchors.right: parent.right; anchors.rightMargin: 4
                 width: 22; height: parent.height
                 PathIcon {
@@ -145,6 +147,7 @@ Item {
                 Accessible.role: Accessible.CheckBox
                 Accessible.name: qsTr("Locked")
                 Accessible.checked: row.modelData.locked
+                HoverTip { target: lockButton; hovered: lockMouse.containsMouse; text: row.modelData.locked ? qsTr("Unlock the layer") : qsTr("Lock the layer") }
             }
             MouseArea {
                 id: rowMouse
@@ -201,6 +204,7 @@ Item {
             MouseArea { id: blendMouse; anchors.fill: parent; hoverEnabled: true; onClicked: panel.blendClicked(blendButton) }
             Accessible.role: Accessible.ButtonMenu
             Accessible.name: qsTr("Blend mode: %1").arg(panel.current ? panel.current.blendName : "")
+            HoverTip { target: blendButton; hovered: blendMouse.containsMouse; text: blendButton.Accessible.name }
         }
         Item {
             id: opTrack
@@ -235,6 +239,7 @@ Item {
             }
             Accessible.role: Accessible.Slider
             Accessible.name: qsTr("Opacity")
+            HoverTip { target: opTrack; hovered: opMouse.containsMouse && !opMouse.pressed; text: qsTr("Opacity") }
         }
         Text {
             id: opText

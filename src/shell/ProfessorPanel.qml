@@ -500,6 +500,7 @@ Item {
             path: "M5 12h.01M12 12h.01M19 12h.01"
             weight: 3.4
             name: qsTr("More: Stop, Pause, Sleep, past answers, settings")
+            tip: qsTr("More")
             on: panel.menuOpen
             onClicked: panel.menuOpen = !panel.menuOpen
         }
@@ -508,6 +509,7 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: 6; y: 8
             path: "M6 6l12 12 M18 6L6 18"
             name: qsTr("Close")
+            tip: qsTr("Close") + " (Esc)"
             onClicked: Shell.closePanels()
         }
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: panel.mono ? panel.t.text : panel.t.divider }
@@ -924,6 +926,7 @@ Item {
         id: sq
         property string path: ""
         property string name: ""
+        property string tip: name          // its words after a short hover
         property real weight: 2.2
         property bool on: false
         signal clicked()
@@ -939,6 +942,7 @@ Item {
         Keys.onSpacePressed: clicked()
         PathIcon { anchors.centerIn: parent; size: 15; lineWidth: sq.weight; color: Theme.t.muted; path: sq.path }
         MouseArea { id: sqMouse; anchors.fill: parent; hoverEnabled: true; onClicked: sq.clicked() }
+        HoverTip { target: sq; hovered: sqMouse.containsMouse && !sq.on; text: sq.tip }
     }
     // Words that act ("Undo", "Open in a window")
     component LinkText: Text {

@@ -54,4 +54,6 @@ Item {
         onReleased: (e) => { bar.dragFrac = fracAt(e.x); bar.dragging = false; bar.seek(bar.dragFrac * bar.duration) }
         onCanceled: bar.dragging = false
     }
+    // (its keys: Back 5 Seconds and On 5 Seconds)
+    HoverTip { target: bar; hovered: mouse.containsMouse && !bar.dragging; text: qsTr("Go to a point in the song") + " (Left, Right)" }
 }

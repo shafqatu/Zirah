@@ -205,7 +205,7 @@ function build(d) {
     var sigWord = [qsTr("no signal"), qsTr("weak signal"), qsTr("good signal"), qsTr("strong signal")][signal] || "";
     var netName = d.net.ssid || (wired ? qsTr("Wired") : "Wi-Fi");
     var tips = {
-        sec: checks === 0 ? qsTr("Security: everything checks out") : qsTr("Security: %n thing(s) to check", "", checks),
+        sec: checks === 0 ? qsTr("Security: everything checks out") : (checks === 1 ? qsTr("Security: 1 thing to check") : qsTr("Security: %n things to check", "", checks)),
         net: blockedAll ? qsTr("All network blocked. Quick settings turns it back on") : !online ? qsTr("Network: offline")
            : (wired ? qsTr("Wired network") : qsTr("Wi-Fi: %1, %2").arg(netName).arg(sigWord)) + (d.net.vpn || vpnOn ? qsTr(", through a VPN") : "") + (metered ? qsTr(", metered") : ""),
         sound: muted ? qsTr("Sound: muted") : qsTr("Sound: %1%").arg(vol),

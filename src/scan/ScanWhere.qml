@@ -52,14 +52,26 @@ Column {
                 id: stepper
                 anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                PushButton { text: "−"; padding: 8; enabled: choice.on && box.scan.wherePage > 1; onClicked: box.scan.wherePage-- }
+                PushButton {
+                    id: lessButton
+                    text: "−"; padding: 8; enabled: choice.on && box.scan.wherePage > 1; onClicked: box.scan.wherePage--
+                    Accessible.name: qsTr("Previous")
+                    HoverHandler { id: lessHover }
+                    HoverTip { target: lessButton; hovered: lessHover.hovered && lessButton.enabled; text: qsTr("Previous") }
+                }
                 Text {
                     width: 26; anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignHCenter
                     text: choice.on ? box.scan.wherePage : "–"
                     color: box.c.text; font.family: box.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                 }
-                PushButton { text: "+"; padding: 8; enabled: choice.on && box.scan.wherePage < box.pages; onClicked: box.scan.wherePage++ }
+                PushButton {
+                    id: moreButton
+                    text: "+"; padding: 8; enabled: choice.on && box.scan.wherePage < box.pages; onClicked: box.scan.wherePage++
+                    Accessible.name: qsTr("Next")
+                    HoverHandler { id: moreHover }
+                    HoverTip { target: moreButton; hovered: moreHover.hovered && moreButton.enabled; text: qsTr("Next") }
+                }
             }
         }
     }
@@ -161,6 +173,9 @@ Column {
         enabled: ScanSession.count > 0 && ScanSession.busy === "" && !box.scan.saving && Scanner.state !== "scanning"
         property string command: "save"
         onClicked: box.win.run(command)
+        // (its key: Ctrl+S)
+        HoverHandler { id: putInHover }
+        HoverTip { target: putIn; hovered: putInHover.hovered; command: putIn.command; text: putIn.text }
     }
     PushButton {
         width: parent.width

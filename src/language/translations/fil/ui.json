@@ -133,10 +133,11 @@
  "Search Help…": "Maghanap sa Tulong…",
  "Search Zirah Help for “%1”": "Maghanap sa Zirah Tulong para sa “%1”",
  "Secure": "Ligtas",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Seguridad: %n bagay na susuriin",
   "Seguridad: %n bagay na susuriin"
  ],
+ "Security: 1 thing to check": "Seguridad: 1 bagay na susuriin",
  "Security: everything checks out": "Seguridad: maayos ang lahat",
  "Someone is seeing your screen (remote desktop)": "May nakakakita sa iyong screen (remote desktop)",
  "Sound: %1%": "Tunog: %1%",

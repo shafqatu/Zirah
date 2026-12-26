@@ -174,6 +174,7 @@
   "Atsarginė kopija sukurta %Ln dienų iš 7."
  ],
  "Backed up every day.": "Kopijuota kiekvieną dieną.",
+ "Backup failed": "Atsarginė kopija nepavyko",
  "Backup history": "Atsarginių kopijų istorija",
  "Backups and older versions": "Atsarginės kopijos ir ankstesnės versijos",
  "Block That One Place": "Užblokuoti šią vieną vietą",
@@ -276,6 +277,7 @@
  "No app went online this week.": "Šią savaitę nė viena programa neprisijungė prie interneto.",
  "No app went online.": "Nė viena programa neprisijungė prie interneto.",
  "No app went online@@a short title": "Nė viena programa neprisijungė prie interneto",
+ "No backup": "Nėra atsarginės kopijos",
  "No backup for %Ln days": [
   "Atsarginės kopijos nebuvo %Ln dieną",
   "Atsarginės kopijos nebuvo %Ln dienas",

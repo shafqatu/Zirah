@@ -201,6 +201,7 @@ Item {
                     spacing: 8
                     width: edit.box
                     Rectangle {
+                        id: frame
                         width: edit.box; height: edit.box
                         radius: Look.ir
                         clip: true
@@ -251,8 +252,10 @@ Item {
                             }
                         }
                         MouseArea {
+                            id: moveMouse
                             anchors.fill: parent
                             enabled: edit.hasPicture
+                            hoverEnabled: true
                             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                             property real lx: 0
                             property real ly: 0
@@ -271,6 +274,7 @@ Item {
                         }
                         Accessible.role: Accessible.Graphic
                         Accessible.name: edit.hasPicture ? qsTr("Picture: drag to move it in the circle") : qsTr("No picture")
+                        HoverTip { target: frame; hovered: moveMouse.enabled && moveMouse.containsMouse && !moveMouse.pressed; text: qsTr("Picture: drag to move it in the circle") }
                     }
                     Row {
                         width: edit.box
@@ -278,6 +282,7 @@ Item {
                         opacity: edit.hasPicture ? 1 : 0.4
                         PathIcon { size: 12; lineWidth: 2.4; path: "M5 12h14"; color: Theme.c.muted; anchors.verticalCenter: parent.verticalCenter }
                         ValueSlider {
+                            id: zoomSlider
                             width: edit.box - 36
                             anchors.verticalCenter: parent.verticalCenter
                             from: 1; to: 4; step: 0.05
@@ -285,6 +290,8 @@ Item {
                             enabled: edit.hasPicture
                             name: qsTr("Zoom")
                             onMoved: (v) => { edit.zoom = v; edit.clampMove(); edit.photoState = "new" }
+                            HoverHandler { id: zoomHover }
+                            HoverTip { target: zoomSlider; hovered: zoomHover.hovered && zoomSlider.enabled; text: qsTr("Zoom") }
                         }
                         PathIcon { size: 12; lineWidth: 2.4; path: Look.icons.plus; color: Theme.c.muted; anchors.verticalCenter: parent.verticalCenter }
                     }
@@ -372,11 +379,13 @@ Item {
                                         onEdited: group.modelData.m.setProperty(mr.index, "value", text)
                                     }
                                     Item {
+                                        id: removeRow
                                         width: 22; height: 30
                                         PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.4; path: Look.icons.x; color: xm.containsMouse ? Look.tone("bad").ink : Theme.c.muted }
                                         MouseArea { id: xm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: group.modelData.m.remove(mr.index) }
                                         Accessible.role: Accessible.Button
                                         Accessible.name: qsTr("Remove %1").arg(mr.label)
+                                        HoverTip { target: removeRow; hovered: xm.containsMouse; text: qsTr("Remove") }
                                     }
                                 }
                             }
@@ -548,8 +557,8 @@ Item {
                     id: buttons
                     anchors.right: parent.right
                     spacing: 8
-                    IconBtn { text: qsTr("Cancel"); command: "cancelEdit"; onClicked: edit.command(command) }
-                    IconBtn { text: edit.saving ? qsTr("Saving…") : qsTr("Save"); command: "save"; primary: true; enabled: !edit.saving; onClicked: edit.command(command) }
+                    IconBtn { text: qsTr("Cancel"); command: "cancelEdit"; keyTip: true; onClicked: edit.command(command) }
+                    IconBtn { text: edit.saving ? qsTr("Saving…") : qsTr("Save"); command: "save"; keyTip: true; primary: true; enabled: !edit.saving; onClicked: edit.command(command) }
                 }
             }
         }

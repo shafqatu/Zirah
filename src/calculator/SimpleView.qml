@@ -452,12 +452,16 @@ Item {
                         fallbackFamily: view.family
                     }
                     MouseArea {
+                        id: historyMouse
                         property string command: "history"
                         anchors.fill: parent
                         enabled: Calc.history.length > 0
+                        hoverEnabled: true
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: view.earlierClicked(topLine)
                     }
+                    // (a click opens the earlier sums)
+                    HoverTip { target: topLine; hovered: historyMouse.containsMouse; command: "history"; text: qsTr("History") }
                     Accessible.role: Accessible.Button
                     Accessible.name: (view.memoryHolds ? qsTr("Memory") + ", " : "") + (view.dots !== "" ? view.dots : qsTr("Earlier sums"))
                     Accessible.onPressAction: if (Calc.history.length > 0) view.earlierClicked(topLine)
@@ -479,13 +483,13 @@ Item {
             readonly property var keys: [
                 { label: "MC", name: qsTr("Memory clear"), kind: "mem" }, { label: "MR", name: qsTr("Memory recall"), kind: "mem" },
                 { label: "M−", name: qsTr("Memory subtract"), kind: "mem" }, { label: "M+", name: qsTr("Memory add"), kind: "mem" },
-                { label: "AC", name: qsTr("Clear"), kind: "clear" }, { label: "±", name: qsTr("Change sign"), kind: "fn" },
-                { label: "%", name: qsTr("Percent"), kind: "fn" }, { label: "÷", name: qsTr("Divide"), kind: "op" },
-                { label: "7", kind: "digit" }, { label: "8", kind: "digit" }, { label: "9", kind: "digit" }, { label: "×", name: qsTr("Multiply"), kind: "op" },
-                { label: "4", kind: "digit" }, { label: "5", kind: "digit" }, { label: "6", kind: "digit" }, { label: "−", name: qsTr("Subtract"), kind: "op" },
+                { label: "AC", name: qsTr("Clear"), kind: "clear", key: "Esc" }, { label: "±", name: qsTr("Change sign"), kind: "fn", key: "F9" },
+                { label: "%", name: qsTr("Percent"), kind: "fn" }, { label: "÷", name: qsTr("Divide"), kind: "op", key: "/" },
+                { label: "7", kind: "digit" }, { label: "8", kind: "digit" }, { label: "9", kind: "digit" }, { label: "×", name: qsTr("Multiply"), kind: "op", key: "*" },
+                { label: "4", kind: "digit" }, { label: "5", kind: "digit" }, { label: "6", kind: "digit" }, { label: "−", name: qsTr("Subtract"), kind: "op", key: "-" },
                 { label: "1", kind: "digit" }, { label: "2", kind: "digit" }, { label: "3", kind: "digit" }, { label: "+", name: qsTr("Add", "sum"), kind: "op" },
-                { label: "⌫", name: qsTr("Delete"), kind: "fn" }, { label: "0", kind: "digit" }, { label: ".", name: qsTr("Decimal point"), kind: "digit" },
-                { label: "=", name: qsTr("Equals"), kind: "eq" }
+                { label: "⌫", name: qsTr("Delete"), kind: "fn", key: "Backspace" }, { label: "0", kind: "digit" }, { label: ".", name: qsTr("Decimal point"), kind: "digit" },
+                { label: "=", name: qsTr("Equals"), kind: "eq", key: "Enter" }
             ]
             Grid {
                 id: pad
@@ -508,6 +512,8 @@ Item {
                         height: index < 4 ? pad.unit * 0.6 : pad.unit
                         label: modelData.label
                         name: modelData.name || modelData.label
+                        // What a symbol key does, and its key on the keyboard
+                        tip: modelData.name ? modelData.name + (modelData.key ? " (" + modelData.key + ")" : "") : ""
                         kind: modelData.kind
                         pal: view.pal
                         family: view.family

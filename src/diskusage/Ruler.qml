@@ -134,10 +134,14 @@ Item {
                     path: "M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v10H5z"
                 }
                 MouseArea {
+                    id: blkMouse
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: ruler.picked(blk.modelData)
                 }
+                // A narrow part shows no name: its name and size in a tip
+                HoverTip { target: blk; hovered: !blk.big && blkMouse.containsMouse; text: blk.Accessible.name }
             }
         }
     }

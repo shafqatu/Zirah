@@ -203,10 +203,11 @@ Item {
                     x: widthField.width + 6; y: 20
                     width: 22; height: 30
                     PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2; path: sheet.keepShape ? Icons.linkShape : Icons.unlinkShape; color: sheet.keepShape ? Tokens.acc : Tokens.popMuted }
-                    MouseArea { anchors.fill: parent; onClicked: sheet.keepShape = !sheet.keepShape }
+                    MouseArea { id: linkMouse; anchors.fill: parent; hoverEnabled: true; onClicked: sheet.keepShape = !sheet.keepShape }
                     Accessible.role: Accessible.CheckBox
                     Accessible.name: qsTr("Keep the shape")
                     Accessible.checked: sheet.keepShape
+                    HoverTip { target: link; hovered: linkMouse.containsMouse; text: qsTr("Keep the shape") }
                 }
                 NumberField {
                     id: heightField

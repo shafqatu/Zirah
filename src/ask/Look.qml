@@ -161,6 +161,12 @@ QtObject {
     }
     // The project's dot colours, in the order new projects take them
     readonly property var hues: ["#16A34A", "#D97706", "#7C3AED", "#2563EB", "#DB2777", "#0891B2", "#DC2626", "#65A30D"]
+    // Their names, for tips and screen readers
+    function hueName(h) {
+        const names = { "#16A34A": qsTr("Green"), "#D97706": qsTr("Orange"), "#7C3AED": qsTr("Purple"), "#2563EB": qsTr("Blue"),
+                        "#DB2777": qsTr("Pink"), "#0891B2": qsTr("Cyan"), "#DC2626": qsTr("Red"), "#65A30D": qsTr("Lime") }
+        return names[String(h).toUpperCase()] || String(h)
+    }
     function hueInk(h) { return mono ? ink : dark ? mix(h, "#FFFFFF", 0.45) : mix(h, "#0F172A", 0.2) }
 
     // The side panel's words and rows (the sidebar's chats)

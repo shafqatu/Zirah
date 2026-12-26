@@ -19,8 +19,17 @@ PlainCard {
             x: 13 + card.dayW * index; y: 38; width: card.dayW
             spacing: 4
             Item {
+                id: dayMark
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 26; height: 26
+                Accessible.role: Accessible.StaticText
+                Accessible.name: (card.days[day.index] || "") + ": " + dayTip.text
+                HoverHandler { id: dayHover }
+                HoverTip {
+                    id: dayTip
+                    target: dayMark; hovered: dayHover.hovered
+                    text: day.ok ? qsTr("Backed up") : day.modelData === "failed" ? qsTr("Backup failed") : qsTr("No backup")
+                }
                 Rectangle {
                     anchors.fill: parent
                     visible: day.ok

@@ -24,6 +24,8 @@ Window {
     width: Screen.width
     readonly property var t: Theme.t
     readonly property int barH: Shell.barHeight
+    // Where the bar's tips show (HoverTip.qml): the strip under it, BarTip.qml
+    property var tipHost: null
     Component.onCompleted: {
         Layer.setup(win, Layer.Top, Layer.AnchorTop | Layer.AnchorLeft | Layer.AnchorRight,
                     barH, Layer.KeyboardNone, "zirah-bar")

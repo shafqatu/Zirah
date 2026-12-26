@@ -122,6 +122,8 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
+    // A button's tip: its command's name and keys (HoverTip asks the window)
+    function tipOf(id) { return commands.tipOf(id) }
     // Every command, from the menus, the buttons, the sidebar and the keys
     function run(id) {
         if (id.startsWith("resource:")) { resource = id.slice(9); tab = "performance"; return }
@@ -142,6 +144,7 @@ Window {
         property string icon: ""
         property string count: ""
         property bool alert: false
+        property string command: ""      // its command: the tip names its key
         signal activated()
         readonly property var t: Theme.t
         readonly property var c: Theme.c
@@ -193,6 +196,7 @@ Window {
             }
         }
         MouseArea { id: navMouse; anchors.fill: parent; hoverEnabled: true; onClicked: navRow.activated() }
+        HoverTip { target: navRow; hovered: navMouse.containsMouse && navRow.command !== ""; command: navRow.command }
     }
 
     Item {
@@ -286,6 +290,7 @@ Window {
                         icon: "M4 6h16 M4 12h16 M4 18h16 M8 4v4 M8 10v4 M8 16v4"
                         count: String(Monitor.processCount)
                         on: win.tab === "processes"
+                        command: "processes"
                         onActivated: win.run("processes")
                     }
                     NavRow {
@@ -294,6 +299,7 @@ Window {
                         count: win.failedServices > 0 ? String(win.failedServices) : ""
                         alert: win.failedServices > 0
                         on: win.tab === "services"
+                        command: "services"
                         onActivated: win.run("services")
                     }
 
@@ -424,6 +430,8 @@ Window {
                         danger: !!win.selectedRow.canEnd
                         enabled: !!win.selectedRow.canEnd
                         onClicked: win.run(command)
+                        HoverHandler { id: endTaskHover }
+                        HoverTip { target: endTask; hovered: endTaskHover.hovered; command: "endTask"; text: qsTr("End task") }
                     }
                     PushButton {
                         property string command: "refresh"

@@ -128,6 +128,7 @@ Rectangle {
             onClicked: bar.editor.openSendMenu(send)
         }
         PushButton {
+            id: saveButton
             property string command: "save"
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Save")
@@ -135,6 +136,8 @@ Rectangle {
             padding: 18
             enabled: bar.editor.loaded
             onClicked: bar.editor.run("save")
+            HoverHandler { id: saveHover }
+            HoverTip { target: saveButton; hovered: saveHover.hovered; command: saveButton.command; text: saveButton.text }
         }
     }
 }

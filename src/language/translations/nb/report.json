@@ -149,6 +149,7 @@
   "Sikkerhetskopiert %Ln dager av 7."
  ],
  "Backed up every day.": "Sikkerhetskopiert hver dag.",
+ "Backup failed": "Sikkerhetskopieringen mislyktes",
  "Backup history": "Sikkerhetskopihistorikk",
  "Backups and older versions": "Sikkerhetskopier og eldre versjoner",
  "Block That One Place": "Blokker den ene adressen",
@@ -248,6 +249,7 @@
  "No app went online this week.": "Ingen apper var på nett denne uken.",
  "No app went online.": "Ingen apper var på nett.",
  "No app went online@@a short title": "Ingen apper var på nett",
+ "No backup": "Ingen sikkerhetskopi",
  "No backup for %Ln days": [
   "Ingen sikkerhetskopi på %Ln dag",
   "Ingen sikkerhetskopi på %Ln dager"

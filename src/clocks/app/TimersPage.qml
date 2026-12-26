@@ -64,7 +64,7 @@ Item {
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                     }
                 }
-                IconBtn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; primary: true; icon: "plus"; text: qsTr("New timer"); onClicked: page.newTimer() }
+                IconBtn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; primary: true; icon: "plus"; text: qsTr("New timer"); command: "newTimer"; keyTip: true; onClicked: page.newTimer() }
             }
 
             // ---- the one that ends first

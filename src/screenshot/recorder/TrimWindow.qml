@@ -189,6 +189,7 @@ Window {
                     MouseArea { anchors.fill: parent; onClicked: win.run("playPause") }
 
                     Rectangle {   // the big play button
+                        id: bigPlay
                         anchors.centerIn: parent
                         visible: !win.playing && session.ready
                         width: 60; height: 60; radius: win.square ? 0 : 30
@@ -196,7 +197,8 @@ Window {
                         border.width: win.mono ? 1 : 0
                         border.color: "#FFFFFF"
                         PlayGlyph { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; size: 24; color: "#FFFFFF" }
-                        MouseArea { anchors.fill: parent; onClicked: win.run("playPause") }
+                        MouseArea { id: bigPlayMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.run("playPause") }
+                        HoverTip { target: bigPlay; hovered: bigPlayMouse.containsMouse; commands: commands; command: "playPause"; text: qsTr("Play") }
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Play")
                     }
@@ -215,6 +217,7 @@ Window {
                     Layout.preferredHeight: 30
                     spacing: 12
                     Rectangle {   // play / pause
+                        id: playButton
                         Layout.preferredWidth: 32; Layout.preferredHeight: 30
                         radius: win.square ? 0 : 6
                         color: playMouse.containsMouse ? Qt.darker(win.c.sBg, 1.04) : win.c.sBg
@@ -227,6 +230,7 @@ Window {
                         }
                         PlayGlyph { anchors.centerIn: parent; visible: !win.playing; size: 14; color: win.c.sText }
                         MouseArea { id: playMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.run("playPause") }
+                        HoverTip { target: playButton; hovered: playMouse.containsMouse; commands: commands; command: "playPause"; text: win.playing ? qsTr("Pause") : qsTr("Play") }
                         Accessible.role: Accessible.Button
                         Accessible.name: win.playing ? qsTr("Pause") : qsTr("Play")
                     }
@@ -381,6 +385,7 @@ Window {
                         onClicked: win.run(command)
                     }
                     PushButton {
+                        id: saveButton
                         property string command: "save"
                         Layout.preferredHeight: 32
                         primary: true
@@ -388,6 +393,8 @@ Window {
                         text: session.busy && session.busyWhat === "save" ? qsTr("Saving… %1%").arg(Math.round(session.progress * 100)) : qsTr("Save")
                         fontSize: 13
                         onClicked: win.run(command)
+                        HoverHandler { id: saveHover }
+                        HoverTip { target: saveButton; hovered: saveHover.hovered && !session.busy; commands: commands; command: saveButton.command; text: qsTr("Save") }
                     }
                 }
                 Text {

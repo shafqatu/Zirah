@@ -60,25 +60,6 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: b.enabled; onClicked: b.clicked() }
-    ToolTipText {
-        readonly property string words: {
-            if (!mouse.containsMouse) return ""
-            const w = b.Window.window
-            const own = b.command !== "" && w && typeof w.tipOf === "function" ? w.tipOf(b.command) : ""
-            return own !== "" ? own : (b.text === "" ? b.label : "")
-        }
-        visible: words !== ""
-        text: words
-    }
-
-    component ToolTipText: Rectangle {
-        property alias text: tipLabel.text
-        y: parent.height + 8
-        x: (parent.width - width) / 2
-        width: tipLabel.implicitWidth + 14; height: 22
-        radius: Tokens.square ? 0 : 5
-        color: Tokens.mono ? Tokens.ink : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.88)
-        z: 100
-        Text { id: tipLabel; anchors.centerIn: parent; font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: Tokens.mono ? Tokens.paper : "#FFFFFF" }
-    }
+    // Its name and keys, after a moment (a worded button with no command needs none)
+    HoverTip { target: b; hovered: mouse.containsMouse; command: b.command; text: b.text === "" ? b.label : "" }
 }

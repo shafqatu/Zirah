@@ -112,6 +112,7 @@ Item {
                 }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Turn off or restart")
+                HoverTip { target: powerButton; hovered: powerMouse.containsMouse && !powerMenu.visible; text: qsTr("Turn off or restart") }
             }
         }
         readonly property real topY: titleBar.height + (root.t.titleClear ? 0 : gap)

@@ -94,10 +94,14 @@ SidePanel {
                 }
             }
             PushButton {
+                id: markButton
                 visible: !panel.looping
                 text: panel.player.loopA >= 0 ? qsTr("Mark B here") : qsTr("Mark A here")
                 fontSize: 12
                 onClicked: panel.player.markLoop()
+                // (its key: L)
+                HoverHandler { id: markHover }
+                HoverTip { target: markButton; hovered: markHover.hovered; command: "markLoop"; text: markButton.text }
             }
         }
     }

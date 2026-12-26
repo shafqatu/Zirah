@@ -135,6 +135,7 @@ Item {
             }
             PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.6; path: "M6 6l12 12 M18 6L6 18"; color: bar.t.text }
             MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: ScreenshotApp.cancel() }
+            HoverTip { target: closeMouse; hovered: closeMouse.containsMouse; text: qsTr("Cancel") + " (Esc)" }
         }
 
         // What to take
@@ -210,12 +211,15 @@ Item {
             onClicked: bar.openMenu(optionsMenu, optionsButton)
         }
         FButton {
+            id: goButton
             anchors.verticalCenter: parent.verticalCenter
             height: 34
             padding: 18
             text: bar.goLabel
             primary: true
             onClicked: { bar.closeMenus(); ScreenshotApp.take(bar.ctrl) }
+            HoverHandler { id: goHover }
+            HoverTip { target: goButton; hovered: goHover.hovered; text: goButton.text + " (Enter)" }
         }
     }
 
