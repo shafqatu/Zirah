@@ -143,8 +143,8 @@ a.pill:hover { border-color: var(--accent); color: var(--accent) }
 .l2 .icons { left: 93.472%; top: 5.556%; width: 5.139%; height: 22.222%; inset-inline-end: auto; bottom: auto }
 .l3 .pbar { left: 0; top: 0; width: 100%; height: 3.778%; border-radius: 1.4cqi 1.4cqi 0 0 }
 .l3 .pdock { left: 24.8%; top: 92%; width: 50.5%; height: 7%; border-radius: 1.25cqi }
-.l4 .pfiles { left: 12.847%; top: 5.889%; width: 80.486%; height: 79.778%; border-radius: .5cqi }
-.l4 .pcalc { left: 6.458%; top: 24.778%; width: 23.542%; height: 62%; border-radius: .5cqi }
+.l4 .pfiles { left: 13.125%; top: 5.889%; width: 80.556%; height: 80%; border-radius: .5cqi }
+.l4 .pcalc { left: 4.931%; top: 16.333%; width: 25%; height: 71.111%; border-radius: .5cqi }
 .stack.apart { transform: rotateX(56deg) rotateZ(-36deg) scale(.86); margin-block: 19cqi 13cqi }
 .stack.apart .layer { box-shadow: 0 0 0 1px rgba(90, 120, 190, .22), 2cqi 2cqi 5cqi -1cqi rgba(38, 66, 150, .34) }
 .stack.apart .l1 { transform: translateZ(-13cqi); opacity: 1 }
