@@ -96,7 +96,11 @@ case "$ARCH" in
     [ -f "$VARS" ] || cp "$FW/edk2-i386-vars.fd" "$VARS"
     if [ "$GUI" = yes ]; then DISPLAY_ARGS=(-device virtio-vga -display cocoa "${GUI_ARGS[@]}")
     else DISPLAY_ARGS=(-nographic); fi
-    exec qemu-system-x86_64 -machine q35 -accel tcg -cpu max \
+    # No AVX2: QEMU reads an AVX2 masked load whole, past the edge Qt masks out,
+    # so Qt's drawing crashed the Calculator on every start (26 Dec 2026), a
+    # crash no real chip has; nor what comes only with it (Qt takes VAES to mean
+    # AVX2). The same CPU as scripts/release-test.py.
+    exec qemu-system-x86_64 -machine q35 -accel tcg -cpu max,avx2=off,vaes=off,vpclmulqdq=off,gfni=off \
       -drive "if=pflash,format=raw,readonly=on,file=$FW/edk2-x86_64-code.fd" \
       -drive "if=pflash,format=raw,file=$VARS" \
       "${COMMON[@]}" "${DISPLAY_ARGS[@]}"
