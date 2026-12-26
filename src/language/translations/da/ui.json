@@ -133,10 +133,11 @@
  "Search Help…": "Søg i Hjælp…",
  "Search Zirah Help for “%1”": "Søg i Zirah Hjælp efter »%1«",
  "Secure": "Sikker",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Sikkerhed: %n ting at tjekke",
   "Sikkerhed: %n ting at tjekke"
  ],
+ "Security: 1 thing to check": "Sikkerhed: 1 ting at tjekke",
  "Security: everything checks out": "Sikkerhed: alt er i orden",
  "Someone is seeing your screen (remote desktop)": "Nogen kan se din skærm (fjernskrivebord)",
  "Sound: %1%": "Lyd: %1%",

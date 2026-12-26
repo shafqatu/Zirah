@@ -142,11 +142,12 @@
  "Search Help…": "Ieškoti žinyne…",
  "Search Zirah Help for “%1”": "Ieškoti „%1“ Zirah žinyne",
  "Secure": "Saugu",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Sauga: reikia patikrinti %n dalyką",
   "Sauga: reikia patikrinti %n dalykus",
   "Sauga: reikia patikrinti %n dalykų"
  ],
+ "Security: 1 thing to check": "Sauga: reikia patikrinti 1 dalyką",
  "Security: everything checks out": "Sauga: viskas gerai",
  "Someone is seeing your screen (remote desktop)": "Kažkas mato jūsų ekraną (nuotolinis darbalaukis)",
  "Sound: %1%": "Garsas: %1 %",

@@ -142,11 +142,12 @@
  "Search Help…": "Pretraži Pomoć…",
  "Search Zirah Help for “%1”": "Pretraži Zirah Pomoć za „%1“",
  "Secure": "Sigurno",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Sigurnost: %n stvar za provjeru",
   "Sigurnost: %n stvari za provjeru",
   "Sigurnost: %n stvari za provjeru"
  ],
+ "Security: 1 thing to check": "Sigurnost: 1 stvar za provjeru",
  "Security: everything checks out": "Sigurnost: sve je u redu",
  "Someone is seeing your screen (remote desktop)": "Netko vidi vaš zaslon (udaljena radna površina)",
  "Sound: %1%": "Zvuk: %1%",

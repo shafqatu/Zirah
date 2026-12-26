@@ -133,10 +133,11 @@
  "Search Help…": "Help doorzoeken…",
  "Search Zirah Help for “%1”": "Zirah Help doorzoeken op “%1”",
  "Secure": "Veilig",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Beveiliging: %n ding om te controleren",
   "Beveiliging: %n dingen om te controleren"
  ],
+ "Security: 1 thing to check": "Beveiliging: 1 ding om te controleren",
  "Security: everything checks out": "Beveiliging: alles is in orde",
  "Someone is seeing your screen (remote desktop)": "Iemand ziet je scherm (extern bureaublad)",
  "Sound: %1%": "Geluid: %1%",

@@ -124,9 +124,10 @@
  "Search Help…": "Tìm trong Trợ giúp…",
  "Search Zirah Help for “%1”": "Tìm “%1” trong Zirah Trợ giúp",
  "Secure": "An toàn",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Bảo mật: %n mục cần kiểm tra"
  ],
+ "Security: 1 thing to check": "Bảo mật: 1 mục cần kiểm tra",
  "Security: everything checks out": "Bảo mật: mọi thứ đều ổn",
  "Someone is seeing your screen (remote desktop)": "Có người đang xem màn hình của bạn (máy tính từ xa)",
  "Sound: %1%": "Âm thanh: %1%",

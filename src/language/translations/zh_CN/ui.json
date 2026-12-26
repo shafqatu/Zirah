@@ -124,9 +124,10 @@
  "Search Help…": "搜索帮助…",
  "Search Zirah Help for “%1”": "在 Zirah 帮助中搜索“%1”",
  "Secure": "安全",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "安全：有 %n 项需要检查"
  ],
+ "Security: 1 thing to check": "安全：有 1 项需要检查",
  "Security: everything checks out": "安全：一切正常",
  "Someone is seeing your screen (remote desktop)": "有人正在查看你的屏幕（远程桌面）",
  "Sound: %1%": "声音：%1%",

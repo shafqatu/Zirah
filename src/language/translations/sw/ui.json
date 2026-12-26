@@ -133,10 +133,11 @@
  "Search Help…": "Tafuta katika Usaidizi…",
  "Search Zirah Help for “%1”": "Tafuta “%1” katika Zirah Usaidizi",
  "Secure": "Salama",
- "Security: %n thing(s) to check": [
+ "Security: %n things to check": [
   "Usalama: jambo %n la kukagua",
   "Usalama: mambo %n ya kukagua"
  ],
+ "Security: 1 thing to check": "Usalama: jambo 1 la kukagua",
  "Security: everything checks out": "Usalama: kila kitu kiko sawa",
  "Someone is seeing your screen (remote desktop)": "Kuna mtu anayeona skrini yako (eneo-kazi la mbali)",
  "Sound: %1%": "Sauti: %1%",
