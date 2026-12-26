@@ -78,4 +78,5 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: light.act("signin")
     }
+    HoverTip { target: area; hovered: area.containsMouse; text: light.Accessible.name }
 }

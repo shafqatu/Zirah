@@ -65,12 +65,13 @@ Column {
                         onClicked: found.read(file.modelData)
                     }
                     MouseArea {
+                        id: readMouse
                         visible: file.index > 0 && file.readable
                         anchors.right: openButton.left; anchors.rightMargin: 8; y: 13; width: 30; height: 30
                         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Let him read “%1”").arg(file.modelData.name)
                         onClicked: found.read(file.modelData)
-                        ToolTip2 { text: qsTr("Let him read it"); shown: parent.containsMouse }
+                        HoverTip { target: readMouse; hovered: readMouse.containsMouse; text: qsTr("Let him read it") }
                         PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2; color: parent.containsMouse ? found.t.accent : found.t.muted; path: "M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z" }
                     }
                 }
@@ -97,16 +98,5 @@ Column {
             text: qsTr("You let him read %1").arg(found.of.readName || "")
             color: found.t.text; font.family: found.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
         }
-    }
-    // A name for the button, when the pointer rests on it
-    component ToolTip2: Rectangle {
-        property string text
-        property bool shown: false
-        visible: shown
-        anchors.bottom: parent.top; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottomMargin: 2
-        width: tip.implicitWidth + 14; height: tip.implicitHeight + 8; z: 9
-        radius: found.t.popRadius === 0 ? 0 : 6
-        color: found.t.popSolid; border.width: 1; border.color: found.mono ? found.t.text : found.t.divider
-        Text { id: tip; anchors.centerIn: parent; text: parent.text; color: found.t.text; font.family: found.t.font; font.pixelSize: Theme.fs(11.5) }
     }
 }

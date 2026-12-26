@@ -107,7 +107,7 @@ Item {
             height: launcherButton.height
             BarButton {
                 id: launcherButton
-                tip: "Launcher (Super)"
+                tip: BarItems.name("start") + " (Super)"
                 active: Shell.openPanel === "launcher" || drop.containsDrag
                 quiet: true
                 width: 34
@@ -143,7 +143,7 @@ Item {
     Component {
         id: over
         BarButton {
-            tip: "Overview (Super+Tab)"
+            tip: BarItems.name("over") + " (Super+Tab)"
             width: 32
             onClicked: Shell.toggleOverview()
             Shape {   // (straight lines only: crisper without smoothing at sizes like 125%)
@@ -232,6 +232,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Shell.setWorkspace(index)
                     }
+                    HoverTip { target: dotMouse; hovered: dotMouse.containsMouse; text: qsTr("Workspace %1").arg(index + 1) }
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Workspace %1").arg(index + 1)
                 }

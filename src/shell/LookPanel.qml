@@ -10,6 +10,9 @@ Item {
     width: 340
     height: col.implicitHeight + 28
     focus: true
+    // The accents' names (Theme.accents), for their tips and the screen reader (as in Control Panel)
+    readonly property var accentNames: ({ "#2563EB": qsTr("Blue"), "#7C3AED": qsTr("Purple"), "#DB2777": qsTr("Pink"), "#DC2626": qsTr("Red"),
+                                          "#EA580C": qsTr("Orange"), "#16A34A": qsTr("Green"), "#0D9488": qsTr("Teal"), "#475569": qsTr("Grey", "colour") })
 
     Column {
         id: col
@@ -62,13 +65,18 @@ Item {
             Repeater {
                 model: Theme.accents
                 delegate: Rectangle {
+                    id: swatch
                     required property var modelData
                     width: 22; height: 22; radius: 11
                     color: modelData
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: panel.accentNames[String(modelData).toUpperCase()] || modelData
+                    Accessible.checked: Shell.accent === modelData
                     border.width: Shell.accent === modelData ? 3 : 0
                     border.color: panel.t.popSolid
                     Rectangle { visible: Shell.accent === modelData; anchors.fill: parent; anchors.margins: -2; radius: width / 2; color: "transparent"; border.width: 1; border.color: modelData }
-                    MouseArea { anchors.fill: parent; onClicked: Shell.accent = modelData }
+                    MouseArea { id: swatchMouse; anchors.fill: parent; hoverEnabled: true; onClicked: Shell.accent = modelData }
+                    HoverTip { target: swatch; hovered: swatchMouse.containsMouse; text: swatch.Accessible.name }
                 }
             }
         }

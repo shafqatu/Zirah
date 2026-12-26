@@ -388,6 +388,9 @@ Window {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: Shell.setTopBar("light." + chip.modelData.id, chip.on ? "off" : "on")
                                 }
+                                // A locked one: what its lock means (its MouseArea is off)
+                                HoverHandler { id: chipHover; enabled: chip.modelData.locked }
+                                HoverTip { target: chip; hovered: chipHover.hovered && chip.modelData.locked; text: chip.modelData.name + " · " + qsTr("always shows") }
                             }
                         }
                     }
@@ -409,7 +412,12 @@ Window {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         spacing: 8
                         PushButton { text: qsTr("Back to Zirah’s order"); onClicked: Shell.setTopBar("preset", "own") }
-                        PushButton { text: qsTr("Done"); primary: true; onClicked: win.done() }
+                        PushButton {
+                            id: doneButton
+                            text: qsTr("Done"); primary: true; onClicked: win.done()
+                            HoverHandler { id: doneHover }
+                            HoverTip { target: doneButton; hovered: doneHover.hovered; text: qsTr("Done") + " (Esc)" }
+                        }
                     }
                 }
             }

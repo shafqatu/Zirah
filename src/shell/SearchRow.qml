@@ -62,6 +62,7 @@ Item {
                 }
                 SearchBadge { anchors.centerIn: parent; visible: !tilePicture.ready; size: 40; name: tile.modelData.name || ""; filter: "picture" }
                 MouseArea {
+                    id: tileMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
@@ -70,6 +71,8 @@ Item {
                     Accessible.role: Accessible.ListItem
                     Accessible.name: tile.modelData.name || ""
                 }
+                // The picture's name, which it doesn't show
+                HoverTip { target: tile; hovered: tileMouse.containsMouse; text: tile.modelData.name || "" }
             }
         }
     }

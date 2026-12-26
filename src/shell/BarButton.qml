@@ -32,15 +32,6 @@ Item {
         acceptedButtons: Qt.LeftButton
         onClicked: button.clicked()
     }
-    // Tooltip after a short hover, below the button.
-    Rectangle {
-        visible: mouse.containsMouse && button.tip !== "" && tipTimer.done
-        anchors.top: parent.bottom; anchors.topMargin: 6
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: tipText.implicitWidth + 16; height: 22
-        radius: button.t.popRadius > 0 ? 5 : 0
-        color: button.t.popSolid; border.width: 1; border.color: button.t.popBorder
-        Text { id: tipText; anchors.centerIn: parent; text: button.tip; color: button.t.text; font.family: button.t.font; font.pixelSize: Theme.fs(11) }
-    }
-    Timer { id: tipTimer; property bool done: false; interval: 700; running: mouse.containsMouse; onTriggered: done = true; onRunningChanged: if (!running) done = false }
+    // Its tip after a short hover: in the strip under the bar (TopBar's tipHost, BarTip.qml)
+    HoverTip { target: button; hovered: mouse.containsMouse; text: button.tip }
 }

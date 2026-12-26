@@ -127,17 +127,20 @@ Window {
                     Repeater {
                         model: ["#FFC83D", "#F7DECE", "#F3D2A2", "#D5AB88", "#AF7E57", "#7C533E"]
                         delegate: Rectangle {
+                            id: toneDot
                             required property string modelData
                             required property int index
+                            readonly property string toneName: [qsTr("No skin tone"), qsTr("Light skin tone"), qsTr("Medium-light skin tone"), qsTr("Medium skin tone"),
+                                                                qsTr("Medium-dark skin tone"), qsTr("Dark skin tone")][index]
                             width: 16; height: 16; radius: 8
                             color: modelData
                             border.width: Emoji.tone === index ? 2 : 1
                             border.color: Emoji.tone === index ? (win.mono ? win.t.text : win.t.accent) : Qt.rgba(0, 0, 0, 0.15)
-                            MouseArea { anchors.fill: parent; anchors.margins: -2; cursorShape: Qt.PointingHandCursor; onClicked: Emoji.tone = parent.index }
+                            MouseArea { id: toneMouse; anchors.fill: parent; anchors.margins: -2; cursorShape: Qt.PointingHandCursor; hoverEnabled: true; onClicked: Emoji.tone = parent.index }
                             Accessible.role: Accessible.RadioButton
-                            Accessible.name: [qsTr("No skin tone"), qsTr("Light skin tone"), qsTr("Medium-light skin tone"), qsTr("Medium skin tone"),
-                                              qsTr("Medium-dark skin tone"), qsTr("Dark skin tone")][index]
+                            Accessible.name: toneName
                             Accessible.checked: Emoji.tone === index
+                            HoverTip { target: toneDot; hovered: toneMouse.containsMouse; text: toneDot.toneName }
                         }
                     }
                 }
@@ -237,6 +240,7 @@ Window {
                 Repeater {
                     model: Emoji.groups
                     delegate: Text {
+                        id: catIcon
                         required property var modelData
                         required property int index
                         width: 28; height: 28; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
@@ -250,6 +254,7 @@ Window {
                                     } }
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.name
+                        HoverTip { target: catIcon; hovered: catArea.containsMouse; text: catIcon.modelData.name }
                     }
                 }
             }

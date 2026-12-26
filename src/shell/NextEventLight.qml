@@ -62,6 +62,7 @@ Row {
             cursorShape: Qt.PointingHandCursor
             onClicked: light.act("clock")
         }
+        HoverTip { target: area; hovered: area.containsMouse; text: light.text }
         Row {
             id: inner
             x: 8

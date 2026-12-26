@@ -46,6 +46,9 @@ Row {
             Accessible.role: Accessible.StaticText
             Accessible.name: modelData.locked ? qsTr("%1 is locked on; press it again to let go").arg(modelData.name)
                                               : qsTr("%1 applies to the next key").arg(modelData.name)
+            // What it means, after a short hover (in the strip under the bar)
+            HoverHandler { id: capHover }
+            HoverTip { target: cap; hovered: capHover.hovered; text: cap.Accessible.name }
 
             Rectangle {
                 anchors.fill: parent

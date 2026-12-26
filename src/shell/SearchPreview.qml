@@ -170,12 +170,18 @@ Item {
                 text: (pane.row || {}).filter === "pdf" && pane.kind === "inside" ? qsTr("Zirah Reader opens it at this page, with the words marked.") : ""
                 color: pane.t.muted; font.family: pane.t.font; font.pixelSize: Theme.fs(10.5)
             }
-            FButton { id: showBtn; text: qsTr("Show in Files"); onClicked: pane.view.activate(pane.row, true) }
+            FButton {
+                id: showBtn; text: qsTr("Show in Files"); onClicked: pane.view.activate(pane.row, true)
+                HoverHandler { id: showHover }
+                HoverTip { target: showBtn; hovered: showHover.hovered; text: showBtn.text + " (Ctrl+Enter)" }
+            }
             FButton {
                 id: openBtn
                 primary: true
                 text: (pane.row || {}).filter === "pdf" && pane.kind === "inside" && (pane.p.page || 0) > 1 ? qsTr("Open at page %1").arg(pane.p.page) : qsTr("Open")
                 onClicked: pane.view.activate(pane.row, false)
+                HoverHandler { id: openHover }
+                HoverTip { target: openBtn; hovered: openHover.hovered; text: openBtn.text + " (Enter)" }
             }
         }
     }
@@ -201,7 +207,12 @@ Item {
                 text: parent.parent.a && Shell.pinned.indexOf(parent.parent.a.id) >= 0 ? qsTr("Remove from dock") : qsTr("Keep in dock")
                 onClicked: if (parent.parent.a) Shell.togglePinned(parent.parent.a.id)
             }
-            FButton { primary: true; text: qsTr("Open"); onClicked: pane.view.activate(pane.row, false) }
+            FButton {
+                id: appOpenBtn
+                primary: true; text: qsTr("Open"); onClicked: pane.view.activate(pane.row, false)
+                HoverHandler { id: appOpenHover }
+                HoverTip { target: appOpenBtn; hovered: appOpenHover.hovered; text: appOpenBtn.text + " (Enter)" }
+            }
         }
     }
 
@@ -457,8 +468,18 @@ Item {
         Row {
             anchors.bottom: parent.bottom; anchors.right: parent.right
             spacing: 8
-            FButton { text: qsTr("Open in Calculator"); onClicked: pane.view.activate(pane.row, true) }
-            FButton { primary: true; visible: !parent.parent.s.refused; text: qsTr("Copy %1").arg(parent.parent.s.copy || ""); onClicked: pane.view.activate(pane.row, false) }
+            FButton {
+                id: calcBtn
+                text: qsTr("Open in Calculator"); onClicked: pane.view.activate(pane.row, true)
+                HoverHandler { id: calcHover }
+                HoverTip { target: calcBtn; hovered: calcHover.hovered; text: calcBtn.text + " (Ctrl+Enter)" }
+            }
+            FButton {
+                id: copyBtn
+                primary: true; visible: !parent.parent.s.refused; text: qsTr("Copy %1").arg(parent.parent.s.copy || ""); onClicked: pane.view.activate(pane.row, false)
+                HoverHandler { id: copyHover }
+                HoverTip { target: copyBtn; hovered: copyHover.hovered; text: copyBtn.text + " (Enter)" }
+            }
         }
     }
 

@@ -78,6 +78,8 @@ Column {
                 Text { id: word; x: 3; width: parent.width - 6; y: 43; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                        text: tile.modelData.label; color: face.t.text; font.family: face.t.font; font.pixelSize: Theme.fs(11.5); font.weight: tile.on ? Font.DemiBold : Font.Medium }
                 MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.pick() }
+                // The mode's own name where the tile says it shorter ("Let it in": Transparency)
+                HoverTip { target: tile; hovered: mouse.containsMouse; text: tile.modelData.long !== tile.modelData.label ? tile.modelData.long : "" }
             }
         }
     }

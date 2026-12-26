@@ -123,7 +123,8 @@ Item {
                                 color: here ? panel.t.text : "transparent"
                                 border.width: 1.5; border.color: panel.t.text
                             }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Shell.closePanels(); Shell.setWorkspace(index) } }
+                            MouseArea { id: dotMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Shell.closePanels(); Shell.setWorkspace(index) } }
+                            HoverTip { target: dotMouse; hovered: dotMouse.containsMouse; text: qsTr("Workspace %1").arg(index + 1) }
                             Accessible.role: Accessible.Button
                             Accessible.name: qsTr("Workspace %1").arg(index + 1)
                         }

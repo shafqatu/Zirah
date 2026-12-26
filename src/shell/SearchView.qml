@@ -365,6 +365,7 @@ Item {
         spacing: 8
         Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("From your words"); color: sv.t.muted; font.family: sv.t.font; font.pixelSize: Theme.fs(11) }
         Rectangle {
+            id: saidChip
             anchors.verticalCenter: parent.verticalCenter
             width: saidText.implicitWidth + 46; height: 24
             radius: sv.t.popRadius > 0 ? 12 : 0
@@ -374,10 +375,13 @@ Item {
             Text { id: saidText; x: 26; anchors.verticalCenter: parent.verticalCenter; text: sv.said; color: sv.mono ? "#000000" : sv.t.accent; font.family: sv.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
             Text { x: parent.width - 15; anchors.verticalCenter: parent.verticalCenter; text: "×"; color: sv.t.muted; font.pixelSize: Theme.fs(13) }
             MouseArea {
+                id: saidMouse
                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
                 Accessible.role: Accessible.Button; Accessible.name: qsTr("Leave out %1").arg(sv.said)
                 onClicked: { sv.launcher.anyTime = true; sv.launcher.ask() }
             }
+            HoverTip { target: saidChip; hovered: saidMouse.containsMouse; text: qsTr("Remove") }
         }
     }
     ListView {

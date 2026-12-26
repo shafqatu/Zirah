@@ -191,11 +191,16 @@ Window {
                 Repeater {
                     model: foot.buttons
                     delegate: PushButton {
+                        id: answer
                         required property var modelData
+                        required property int index
                         primary: modelData.primary === true
                         fontSize: 14; padding: 16; height: 38
                         text: modelData.label
                         onClicked: win.press(modelData.key)
+                        // Escape answers with the last one (away from the corner)
+                        HoverHandler { id: answerHover }
+                        HoverTip { target: answer; hovered: answerHover.hovered && win.spot !== "corner" && answer.index === foot.buttons.length - 1; text: answer.text + " (Esc)" }
                     }
                 }
             }

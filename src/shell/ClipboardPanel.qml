@@ -130,12 +130,14 @@ Window {
                 }
             }
             Text {
+                id: gear
                 anchors.right: parent.right; anchors.rightMargin: 16; y: 16
                 text: "⚙"; color: win.t.muted; font.pixelSize: Theme.fs(15)
-                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
+                MouseArea { id: gearMouse; anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; hoverEnabled: true
                             onClicked: { Clipboard.close(); Shell.openSettingsPage("input/typing") } }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Clipboard settings")
+                HoverTip { target: gear; hovered: gearMouse.containsMouse; text: qsTr("Settings") }
             }
 
             // ---- The first time: keep a history? ----------------------------------------
@@ -326,6 +328,9 @@ Window {
                                         onClicked: Clipboard.pin(row.modelData.id, !row.modelData.pinned) }
                             Accessible.role: Accessible.Button
                             Accessible.name: row.modelData.pinned ? qsTr("Unpin") : qsTr("Pin")
+                            // (a HoverHandler: the row under it stays hovered, so the pin stays; Ctrl+P pins the chosen one)
+                            HoverHandler { id: pinHover }
+                            HoverTip { target: pinMark; hovered: pinHover.hovered; text: (row.modelData.pinned ? qsTr("Unpin") : qsTr("Pin")) + (row.sel ? " (Ctrl+P)" : "") }
                         }
                     }
                     Text {

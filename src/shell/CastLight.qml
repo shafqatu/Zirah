@@ -64,6 +64,7 @@ Row {
             cursorShape: Qt.PointingHandCursor
             onClicked: light.act("casting")
         }
+        HoverTip { target: open; hovered: open.containsMouse && !stop.containsMouse; text: light.text }
         Row {
             id: inner
             x: 9
@@ -103,6 +104,7 @@ Row {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: Cast.stopAll()
                 }
+                HoverTip { target: stop; hovered: stop.containsMouse; text: qsTr("Stop casting") }
             }
         }
     }

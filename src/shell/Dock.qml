@@ -516,6 +516,8 @@ Window {
                         Text { id: trashLabel; anchors.centerIn: parent; text: win.dropping ? qsTr("Drop to uninstall") : qsTr("Trash"); color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Medium }
                     }
                     MouseArea { id: trashMouse; anchors.fill: parent; hoverEnabled: true; onClicked: Shell.openTrash() }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Trash")
                 }
             }
         }

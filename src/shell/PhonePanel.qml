@@ -157,14 +157,19 @@ Item {
             Row {
                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 4
                 Repeater {
-                    model: [["Previous", "M18 5l-9 7 9 7z M6 5v14"], ["PlayPause", (panel.ph.media || {}).isPlaying ? "M8 5v14 M16 5v14" : "M8 5v14l11-7z"], ["Next", "M6 5l9 7-9 7z M18 5v14"]]
+                    // (what the phone is asked, its picture, and its name)
+                    model: [["Previous", "M18 5l-9 7 9 7z M6 5v14", qsTr("Previous")],
+                            ["PlayPause", (panel.ph.media || {}).isPlaying ? "M8 5v14 M16 5v14" : "M8 5v14l11-7z", (panel.ph.media || {}).isPlaying ? qsTr("Pause") : qsTr("Play")],
+                            ["Next", "M6 5l9 7-9 7z M18 5v14", qsTr("Next", "track")]]
                     Rectangle {
+                        id: mediaButton
                         required property var modelData
                         width: 26; height: 26; radius: 13; color: mb.containsMouse ? panel.c.hover : "transparent"
                         PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.4; path: modelData[1]; color: panel.c.text }
                         Accessible.role: Accessible.Button
-                        Accessible.name: modelData[0]
+                        Accessible.name: modelData[2]
                         MouseArea { id: mb; anchors.fill: parent; hoverEnabled: true; onClicked: PhoneLink.media(panel.ph.id, modelData[0]) }
+                        HoverTip { target: mediaButton; hovered: mb.containsMouse; text: mediaButton.modelData[2] }
                     }
                 }
             }

@@ -102,6 +102,7 @@ Row {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: light.act("capture")
             }
+            HoverTip { target: open; hovered: open.containsMouse && !stop.containsMouse; text: cap.modelData.tip }
             Row {
                 id: inner
                 x: 10
@@ -137,6 +138,7 @@ Row {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: cap.modelData.kind === "recording" ? Capture.stopRecording() : cap.modelData.kind === "friend" ? FriendHelp.stop() : Capture.stopSharing()
                     }
+                    HoverTip { target: stop; hovered: stop.containsMouse; text: cap.modelData.stopTip }
                 }
             }
         }
