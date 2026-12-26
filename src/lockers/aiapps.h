@@ -38,6 +38,9 @@ inline constexpr const char *kSkillTarget = "/usr/local/share/zirah/skills/calcu
 
 /** {claude, codex, kiro}: whether Zirah's entry is in that app's settings in this box home. */
 QVariantMap look(const QString &home);
+/** {claude, codex, kiro}: whether that app has been in this box home (its own folder or settings
+ *  file there, a real one of the person's, not a link): the box page shows the Calculator then. */
+QVariantMap found(const QString &home);
 /** Zirah's entry into the apps ticked ({claude, codex, kiro}: true), out of those unticked
  *  (false); others aren't touched. Returns what couldn't be done, in plain words (empty: all done). */
 QStringList apply(const QString &home, const QVariantMap &ticks);

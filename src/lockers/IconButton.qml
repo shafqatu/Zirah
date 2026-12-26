@@ -44,8 +44,11 @@ Rectangle {
         hoverEnabled: true
         enabled: b.enabled
         cursorShape: Qt.PointingHandCursor
-        onClicked: b.clicked()
+        onClicked: { b.used = true; b.clicked() }
+        onContainsMouseChanged: if (!containsMouse) b.used = false
     }
-    // The name (and key), shown while the pointer rests on it
-    HoverTip { target: b; hovered: mouse.containsMouse; commands: b.commands; command: b.command; text: b.label }
+    // The name (and key), shown while the pointer rests on it; gone once
+    // it's clicked (a menu it opens comes right below it), back next time
+    property bool used: false
+    HoverTip { target: b; hovered: mouse.containsMouse && !b.used; commands: b.commands; command: b.command; text: b.label }
 }

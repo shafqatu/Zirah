@@ -349,7 +349,15 @@ void BoxCommands::forgetFolder(const QString &path)
 QVariantMap BoxCommands::of(const QString &name) const
 {
     QVariantMap out{{"count", 0}};
-    if (const Box *b = box(name)) out["count"] = int(b->commands.size());
+    if (const Box *b = box(name)) {
+        out["count"] = int(b->commands.size());
+        // The AI apps it has as commands (the box page shows the Calculator for AI tools then)
+        QStringList ai;
+        if (b->has(QStringLiteral("claude"))) ai << QStringLiteral("claude");
+        if (b->has(QStringLiteral("codex"))) ai << QStringLiteral("codex");
+        if (b->has(QStringLiteral("kiro")) || b->has(QStringLiteral("kiro-cli"))) ai << QStringLiteral("kiro");
+        out["ai"] = ai;
+    }
     QStringList chosen;
     for (auto it = m_settings.commands.begin(); it != m_settings.commands.end(); ++it)
         if (it.value().box == name) chosen << it.key();

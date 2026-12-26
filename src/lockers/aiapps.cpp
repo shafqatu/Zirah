@@ -671,6 +671,26 @@ QVariantMap look(const QString &home)
     return {{"claude", desktop || code}, {"codex", peek(homeFd, home, kCodex, toml)}, {"kiro", peek(homeFd, home, kKiro, json)}};
 }
 
+QVariantMap found(const QString &home)
+{
+    const int homeFd = openHome(home);
+    if (homeFd < 0) return {};
+    Dir h{homeFd};
+    const auto folder = [homeFd](const QStringList &parts) {
+        const int fd = openDir(homeFd, parts, false);
+        if (fd < 0) return false;
+        ::close(fd);
+        return true;
+    };
+    const auto file = [homeFd](const char *name) {
+        struct stat st{};
+        return ::fstatat(homeFd, name, &st, AT_SYMLINK_NOFOLLOW) == 0 && S_ISREG(st.st_mode) && st.st_uid == ::getuid();
+    };
+    return {{"claude", folder({QStringLiteral(".config"), QStringLiteral("Claude")}) || folder({QStringLiteral(".claude")}) || file(kClaudeCode.name)},
+            {"codex", folder({QStringLiteral(".codex")})},
+            {"kiro", folder({QStringLiteral(".kiro")})}};
+}
+
 QStringList apply(const QString &home, const QVariantMap &ticks)
 {
     QStringList problems;

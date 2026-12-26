@@ -41,10 +41,9 @@ qt_add_qml_module(zirah-lockers
         ProjectsPage.qml
         DetailPage.qml
         WallsView.qml
-        WallsMini.qml
         NewBox.qml
         BoxPage.qml
-        DoorsBand.qml
+        BoxPanel.qml
         VmsPage.qml
         VmPage.qml
         NewVm.qml

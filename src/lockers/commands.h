@@ -59,7 +59,8 @@ class BoxCommands : public QObject
     Q_INVOKABLE void choose(const QString &command, const QString &box);
     Q_INVOKABLE void setFolderBox(const QString &path, const QString &box);
     Q_INVOKABLE void forgetFolder(const QString &path);
-    /** For a box's page: { count, chosen [commands], folders [{ shown, name, now (a command) }] } */
+    /** For a box's page: { count, chosen [commands], folders [{ shown, name, now (a command) }],
+     *  ai [claude, codex, kiro: the AI apps it has as commands] } */
     Q_INVOKABLE QVariantMap of(const QString &box) const;
     /** Something was just installed in `box`: the new command somebody else answers, or {}:
      *  { command, box, who (a box, "Zirah" or "" for asked), since (words) } */

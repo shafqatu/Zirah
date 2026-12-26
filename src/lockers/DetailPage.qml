@@ -21,7 +21,17 @@ Item {
              + " · " + (page.row.running ? qsTr("running for %1").arg(page.row.since) : (page.row.error ? qsTr("stopped with %1").arg(page.row.since) : qsTr("stopped")))
         PushButton { text: qsTr("Restart"); visible: !!page.row.running; readonly property string command: "restart"; onClicked: win.run(command) }
         PushButton { text: page.row.running ? qsTr("Stop") : qsTr("Start"); primary: !page.row.running; readonly property string command: page.row.running ? "stop" : "start"; onClicked: win.run(command) }
-        PushButton { text: qsTr("Remove…"); danger: true; readonly property string command: "remove"; onClicked: win.run(command) }
+        // Remove is in ⋯ (0.9.10), as on a machine's page: Start or Stop stays the one coloured button
+        IconButton {
+            anchors.verticalCenter: parent.verticalCenter
+            icon: "more"; label: qsTr("More")
+            onClicked: win.popMenu(this, [
+                { id: "tabLogs", label: qsTr("Logs") },
+                { id: "tabWalls", label: qsTr("What it can reach") },
+                { separator: true },
+                { id: "remove", label: qsTr("Remove…"), danger: true }
+            ], (id) => win.run(id))
+        }
     }
 
     // Tabs

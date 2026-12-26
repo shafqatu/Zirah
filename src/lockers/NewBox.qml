@@ -14,7 +14,10 @@ Item {
     property string name: Boxes.defaultName("ubuntu")
     property bool nameTouched: false
     property var shares: ({})               // folder name → "write" | "read"
-    property var uses: ({ windows: true, sound: true, gpu: true, network: true, usb: false, x11: false, licence: false, admin: true })
+    // Apps that need X11 work in a new box from the start (Xwayland is installed in it), but in
+    // Alpine's: Zirah's X server needs glibc (26 Dec 2026, the user: "enable x11 by default")
+    function x11For(key) { return Boxes.x11Available && key !== "alpine" }
+    property var uses: ({ windows: true, sound: true, gpu: true, network: true, usb: false, x11: x11For("ubuntu"), licence: false, admin: true })
     property var extras: ({})               // the Electronics box's optional tools: key → true
     readonly property bool electronics: system === "electronics"
     readonly property var hw: Boxes.hardware
@@ -33,8 +36,12 @@ Item {
     readonly property var hero: Look.heroOf("#EA580C")
 
     function pick(key) {
-        // The Electronics box comes with its devices on; the others with them off
-        if ((key === "electronics") !== (system === "electronics")) { const u = Object.assign({}, uses); u.usb = key === "electronics"; u.x11 = key === "electronics" && Boxes.x11Available; uses = u }
+        // The Electronics box comes with its devices on; the others with them off. X11 is on
+        // but for Alpine (a choice of the person's stays, between two that can have it)
+        const u = Object.assign({}, uses)
+        if ((key === "electronics") !== (system === "electronics")) u.usb = key === "electronics"
+        if (x11For(key) !== x11For(system)) u.x11 = x11For(key)
+        uses = u
         system = key
         if (!nameTouched) name = Boxes.defaultName(key)
         check()
