@@ -22,7 +22,7 @@ class ProblemsClient : public QObject
     // Off (no receiver in this Zirah): every part of reports stays hidden
     Q_PROPERTY(bool available READ available CONSTANT)
     Q_PROPERTY(QString host READ host CONSTANT)                 // "reports.zirah.org"
-    Q_PROPERTY(QVariantMap blanks READ blanks CONSTANT)         // keeper, contact, host, country, transfers
+    Q_PROPERTY(QVariantMap blanks READ blanks CONSTANT)         // keeper, contact
     // ask | itself | never; since: when "by themselves" was chosen (as people read it); words: its version
     Q_PROPERTY(QString mode READ mode WRITE setMode NOTIFY changed)
     Q_PROPERTY(QString since READ since NOTIFY changed)

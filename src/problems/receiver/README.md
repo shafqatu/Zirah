@@ -37,7 +37,7 @@ packages and no build step.
 with the visitor's IP address. Turn those access logs off. If you can't, find
 out how long they are kept. **The privacy page must say which it is**, for
 example: "The host keeps request logs with IP addresses for 7 days." On
-Cloudflare, see "What the privacy page must say" below.
+Cloudflare, see "What the privacy page says" below.
 
 ## For Zirah computers (API)
 
@@ -296,41 +296,47 @@ wait and send later. What Cloudflare answers then is to check with `try.mjs`
 on a day the limit is reached: if it is a 4xx other than 429, Zirah would mark
 those reports refused for good instead of waiting.
 
-### What the privacy page must say (for the legal check)
+### What the privacy page says (for the legal check)
 
-The privacy page (`src/problems/shared/ReportsPrivacy.qml`, blanks in
-`privacy.json`) was written for a receiver of our own. On Cloudflare, these
-points must be on it, worded by whoever does the legal check:
+The privacy page in Zirah (`src/problems/shared/ReportsPrivacy.qml`; only the
+keeper's name and contact come from `privacy.json`) and the website's
+(`website/privacy.html`, "Problem reports") were rewritten for Cloudflare on
+26 December 2026, in wording the user approved. Where the reports are kept is
+written into Zirah's sentences themselves, so it is translated with them. How
+each point is covered:
 
 - **Cloudflare sees every sender's internet address.** Every report, status
   question and deletion goes through Cloudflare's network. HTTPS ends there, so
   Cloudflare sees the address, the time and the request itself. Zirah's own code
-  keeps no address (see above), but **Cloudflare may keep request data in its
-  own logs.** How long, and what for (security, abuse), I could not check
-  offline. It has to be read in Cloudflare's privacy policy and its Data
-  Processing Addendum, and the page must give the answer, or link to it if it
-  may change.
-- **Who and where.** `host`: Cloudflare, Inc. (USA), as processor. `country`:
-  the EU when `JURISDICTION = "eu"` (if Cloudflare allows it on this plan: to
-  check). Requests are first handled at the Cloudflare data centre nearest the
-  sender, which may be outside the EU. `transfers`: a US company, so the
-  transfer basis (for example the EU-US Data Privacy Framework, or the standard
-  clauses in Cloudflare's DPA) has to be checked and named.
-- **Deleted, and gone for good.** SQLite in a Durable Object keeps a history for
-  point-in-time recovery (30 days, as I remember it: to check). So a deleted
-  report, or one past its 90 days, could be brought back from Cloudflare's
-  storage for that long. Say "deleted from the receiver at once, and from
-  Cloudflare's backups within 30 days", or what the check finds.
+  keeps no address (see above). The website says Cloudflare keeps what it needs
+  to run and protect its network under its privacy policy, and links to it: the
+  policy gives no number of days.
+- **Who and where.** Cloudflare, Inc. stores them for us, as processor, in the
+  EU (`JURISDICTION = "eu"`). The website adds that a report first reaches the
+  Cloudflare data centre nearest the sender, which may be outside the EU.
+  Transfers: Cloudflare is certified under the EU-U.S. Data Privacy Framework;
+  the website adds the standard contractual clauses in Cloudflare's DPA should
+  that end.
+- **Deleted, and gone for good.** "90 days, … then 30 more days in Cloudflare's
+  backups": SQLite in a Durable Object keeps 30 days of history for
+  point-in-time recovery. The website says the same holds for a report deleted
+  when asked.
 - **The address code.** "A scrambled code of it lives one hour" stays true: in
   the object's memory at most an hour, and in Cloudflare's rate limiter for its
-  one-minute window. How long Cloudflare's rate limiter keeps its keys I could
-  not check.
-- **"Kept safe".** "The reading page needs a password and a second step" becomes
-  "The reading page is behind Cloudflare Access: only the keeper can sign in, with
-  a second step". This is true only with step 3 as written (mailbox or GitHub with
-  a second factor).
+  one-minute window (the website: the rate limit is told only that code).
+- **"Kept safe".** "Only the keeper can open the reading page, with a one-time
+  code sent to a mailbox with its own second step." This is true only with
+  step 3 as written (Cloudflare Access's one-time code, to a mailbox with a
+  second factor).
 - The keeper's own sign-ins are logged by Cloudflare Zero Trust (their email and
   address). This is about the keeper, not the senders, but the keeper should know.
+
+Still to check before switching it on (the comment at the top of
+`website/privacy.html` lists them too): that Cloudflare is still on the Data
+Privacy Framework list and the framework still stands; that Cloudflare's DPA
+covers this self-serve account; whether an EU representative (GDPR article 27)
+is needed; that the object really is in the EU with 30 days of history. If one
+of them comes out differently, change both pages, Zirah's in all 34 languages.
 
 ## Tests
 
