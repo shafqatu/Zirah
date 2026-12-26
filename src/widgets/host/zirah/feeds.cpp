@@ -45,10 +45,8 @@ QString readLine(const QString &path) { return QString::fromLatin1(slurp(path, 2
 
 qint64 nowSecs() { return QDateTime::currentSecsSinceEpoch(); }
 
-// "17:20" or "5:20"; the person's digits
-QString clockTime(const QTime &t, bool h24) { return zirah::language::date(t, h24 ? QStringLiteral("HH:mm") : QStringLiteral("h:mm")); }
-QString clockAmPm(const QTime &t, bool h24) { return h24 ? QString() : zirah::language::date(t, QStringLiteral("ap")); }
-QString clockFull(const QTime &t, bool h24) { return h24 ? clockTime(t, true) : zirah::language::date(t, QStringLiteral("h:mm ap")); }
+// "17:20" or "5:20 pm" in one (Feeds::clockTime and clockAmPm keep them apart)
+QString clockFull(const QTime &t, bool h24) { return h24 ? Feeds::clockTime(t, true) : zirah::language::date(t, QStringLiteral("h:mm ap")); }
 
 // "Today", "Tomorrow", "Yesterday", "Wednesday" (this week), else "4 January"
 QString dayWord(const QDate &day, const QDate &today)
@@ -429,6 +427,18 @@ void Feeds::readWeather()
 }
 
 // ---- next events ------------------------------------------------------------------
+
+// "17:20", or "5:20" with "pm" beside it; the person's digits. Qt's "h" is
+// 0 to 23 unless the same format has "ap", so the 12-hour number is worked
+// out here: "h:mm" alone wrote "22:13" beside "pm" (the combined check of 0.9.10 Beta)
+QString Feeds::clockTime(const QTime &t, bool h24)
+{
+    if (h24) return zirah::language::date(t, QStringLiteral("HH:mm"));
+    const int h = t.hour() % 12;
+    return zirah::language::date(QTime(h == 0 ? 12 : h, t.minute()), QStringLiteral("H:mm"));
+}
+
+QString Feeds::clockAmPm(const QTime &t, bool h24) { return h24 ? QString() : zirah::language::date(t, QStringLiteral("ap")); }
 
 QString Feeds::whenWords(const QVariantMap &o, const QDateTime &now, bool h24)
 {

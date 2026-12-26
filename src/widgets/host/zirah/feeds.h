@@ -101,6 +101,10 @@ class Feeds : public QObject
     /** /sys/class/power_supply under ROOT, as the shell reads it: the contract's three
      *  (present, percent, charging) and full, onBattery, left. */
     static QVariantMap readBattery(const QString &root = QString());
+    /** The clock's hours and minutes ("17:20"; "5:20" on a 12-hour clock) and, apart,
+     *  its "am"/"pm" ("" on a 24-hour clock): the Clock and World clocks widgets. */
+    static QString clockTime(const QTime &t, bool h24);
+    static QString clockAmPm(const QTime &t, bool h24);
     /** "Today, 10:30", "Tomorrow", "Wednesday, 9:00": when an event is, said from NOW. */
     static QString whenWords(const QVariantMap &occurrence, const QDateTime &now, bool h24);
     /** The next five of zirah-pim's occurrences, in the contract's calendar shape. */
