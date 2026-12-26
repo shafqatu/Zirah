@@ -30,6 +30,8 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <string>
+#include <string_view>
+#include <vector>
 #include <sys/signalfd.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -99,17 +101,47 @@ bool waitFor(long long ms)
     return child;
 }
 
-pid_t start(const char *program, const char *argument, int stopped, bool plainly)
+// The keeper's own environment, with the desktop's two words set or taken out
+std::vector<std::string> environmentFor(int stopped, bool plainly)
 {
+    std::vector<std::string> out;
+    for (char **e = environ; e && *e; ++e) {
+        const std::string_view v(*e);
+        if (v.starts_with("ZIRAH_SHELL_STOPPED=") || (plainly && v.starts_with("QT_QUICK_BACKEND="))) continue;
+        out.emplace_back(v);
+    }
+    if (stopped >= 0) out.push_back("ZIRAH_SHELL_STOPPED=" + std::to_string(stopped));
+    if (plainly) out.push_back("QT_QUICK_BACKEND=software");
+    return out;
+}
+
+// Everything the started program needs is made before fork(): after it the
+// child only calls what is safe there (async-signal-safe: no malloc, no
+// setenv, no stdio). A keeper with a thread in it (the memory checker's
+// preloaded one, scripts/asan/quit.cpp) otherwise had a child stuck between
+// fork() and exec() on a lock that thread held, for good: 26 Dec 2026, still
+// there 70 minutes later after the keeper itself had gone.
+pid_t spawn(const std::vector<std::string> &args, const std::vector<std::string> &environment)
+{
+    std::vector<char *> argv, envp;
+    for (const std::string &a : args) argv.push_back(const_cast<char *>(a.c_str()));
+    argv.push_back(nullptr);
+    for (const std::string &e : environment) envp.push_back(const_cast<char *>(e.c_str()));
+    envp.push_back(nullptr);
+    const std::string failed = "zirah-desktop-keeper: can't start " + args.front() + "\n";
     const pid_t pid = ::fork();
     if (pid != 0) return pid;
     ::sigprocmask(SIG_SETMASK, &g_before, nullptr);
-    if (stopped >= 0) ::setenv("ZIRAH_SHELL_STOPPED", std::to_string(stopped).c_str(), 1);
-    else ::unsetenv("ZIRAH_SHELL_STOPPED");
-    if (plainly) ::setenv("QT_QUICK_BACKEND", "software", 1);
-    ::execl(program, program, argument, static_cast<char *>(nullptr));
-    std::fprintf(stderr, "zirah-desktop-keeper: can't start %s: %s\n", program, std::strerror(errno));
+    ::execve(argv[0], argv.data(), envp.data());
+    [[maybe_unused]] const ssize_t said = ::write(STDERR_FILENO, failed.data(), failed.size());
     ::_exit(127);
+}
+
+pid_t start(const char *program, const char *argument, int stopped, bool plainly)
+{
+    std::vector<std::string> args{program};
+    if (argument) args.emplace_back(argument);
+    return spawn(args, environmentFor(stopped, plainly));
 }
 
 // Until it has ended; its wait status. Told to end meanwhile: it is too.
@@ -134,17 +166,12 @@ int waitOut(pid_t pid)
     }
 }
 
-void run(const std::initializer_list<const char *> words)
+// (a whole path: no search of PATH after fork())
+void run(const std::vector<std::string> &words)
 {
-    char *argv[8] = {};
-    int n = 0;
-    for (const char *w : words) if (n < 7) argv[n++] = const_cast<char *>(w);
-    const pid_t pid = ::fork();
-    if (pid == 0) {
-        ::sigprocmask(SIG_SETMASK, &g_before, nullptr);
-        ::execvp(argv[0], argv);
-        ::_exit(127);
-    }
+    std::vector<std::string> environment;
+    for (char **e = environ; e && *e; ++e) environment.emplace_back(*e);
+    const pid_t pid = spawn(words, environment);
     if (pid > 0) waitOut(pid);
 }
 }
@@ -196,12 +223,12 @@ int main(int argc, char **argv)
             case kAgain: wait = 0; break;
             case kSignOut: {
                 const std::string id = env("XDG_SESSION_ID");
-                if (id.empty()) run({"loginctl", "terminate-user", std::to_string(::getuid()).c_str()});
-                else run({"loginctl", "terminate-session", id.c_str()});
+                if (id.empty()) run({"/usr/bin/loginctl", "terminate-user", std::to_string(::getuid())});
+                else run({"/usr/bin/loginctl", "terminate-session", id});
                 wait = 15000;     // (it wasn't done: a desktop after all)
                 break;
             }
-            case kRestart: run({"systemctl", "reboot", "--no-wall"}); wait = 60000; break;
+            case kRestart: run({"/usr/bin/systemctl", "reboot", "--no-wall"}); wait = 60000; break;
             default: wait = 30000; break;      // nothing could be shown: never leave the screen empty for good
             }
             rules.again();
