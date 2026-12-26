@@ -88,9 +88,11 @@ void checked();
 void tidy(const QDateTime &now = QDateTime::currentDateTime());
 
 // ---- A crash the desktop noticed ----------------------------------------------
-/** The shell writes this; zirah-problems-agent makes the report and sends it.
- *  sentBy: person (pressed Send report) or itself (the person chose that). */
-bool ask(qint64 pid, const QString &appId, const QString &appName, const QString &sentBy, bool desktop = false);
+/** The shell writes this only when the person chose "by themselves";
+ *  zirah-problems-agent makes the report and sends it. In "Ask me each time"
+ *  a crash never comes here: the card opens the report window, and the person
+ *  sends it from there. */
+bool ask(qint64 pid, const QString &appId, const QString &appName, bool desktop = false);
 QList<QJsonObject> takeAsks();
 
 /** Writes a file whole or not at all (a temporary file, then renamed). */

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // zirah-problems: Zirah's problem reports, the window (../CONTRACT.md).
 //   zirah-problems --crash PID [--app ID] [--name NAME]   a crash's report, read before it goes
+//   zirah-problems --oom PID --at MS [--app ID] [--name NAME]   an app Linux stopped for using all the memory
+//   zirah-problems --log CURSOR                           one error or warning of the log (Console)
 //   zirah-problems [--app ID] [--pid PID]                 a problem with an app, in your own words
 //   zirah-problems --see ID                               a report kept on this computer
 //   zirah-problems --waiting                              the reports waiting to go
@@ -33,12 +35,13 @@ int main(int argc, char *argv[])
     zirah::useActivationTokens();
 
     const QStringList args = app.arguments().mid(1);
-    static const QStringList withValue{QStringLiteral("--crash"), QStringLiteral("--app"), QStringLiteral("--name"), QStringLiteral("--pid"), QStringLiteral("--see")};
+    static const QStringList withValue{QStringLiteral("--crash"), QStringLiteral("--app"), QStringLiteral("--name"), QStringLiteral("--pid"), QStringLiteral("--see"),
+                                         QStringLiteral("--oom"), QStringLiteral("--at"), QStringLiteral("--log")};
     static const QStringList alone{QStringLiteral("--waiting"), QStringLiteral("--privacy"), QStringLiteral("--how")};
     for (qsizetype i = 0; i < args.size(); ++i) {
         if (withValue.contains(args.at(i)) && i + 1 < args.size()) { ++i; continue; }
         if (alone.contains(args.at(i))) continue;
-        std::fprintf(stderr, "usage: zirah-problems [--crash PID] [--app ID] [--name NAME] [--pid PID] | --see ID | --waiting | --privacy | --how\n");
+        std::fprintf(stderr, "usage: zirah-problems [--crash PID | --oom PID --at MS] [--app ID] [--name NAME] [--pid PID] | --log CURSOR | --see ID | --waiting | --privacy | --how\n");
         return 2;
     }
 
