@@ -151,6 +151,10 @@ Window {
         raise(); requestActivate()
     }
     function openCard(o, r) { selectedKey = o.key; card.show(o, r) }
+    // r: where the event is in the window (mapToItem(null, ...), as the views give it),
+    // made the card's own. (They differ in a window turned round for Urdu, Pashto
+    // or Arabic: src/language)
+    function openCardFrom(o, r) { openCard(o, card.mapFromItem(null, r.x, r.y, r.width, r.height)) }
     function join(link) { if (link) Cal.openLink(link) }
 
     function saveFromEditor(req, askScope) {
@@ -231,7 +235,7 @@ Window {
             list.push({ id: "zone:" + z.zone, label: z.label, checked: z.checked })
             if (i === 0) list.push({ separator: true })
         })
-        const p = toolbar.mapToItem(null, toolbar.width - 420, toolbar.height)
+        const p = toolbar.mapToItem(menu, toolbar.width - 420, toolbar.height)
         menu.openAt(p.x, p.y, list, false)
     }
     Connections {
@@ -259,7 +263,7 @@ Window {
         else if (id === "country") {
             Pim.ask("countries", {}, function (r) {
                 win.menuKind = "country"
-                const p = sidePanel.mapToItem(null, 40, sidePanel.height - 340)
+                const p = sidePanel.mapToItem(menu, 40, sidePanel.height - 340)
                 menu.openAt(p.x, p.y, (r.countries || []).map(x => ({ id: "cc:" + x.code, label: x.name, checked: c.url === x.code || c.description === x.name })), false)
             })
         }
@@ -405,7 +409,7 @@ Window {
             else if (kind === "deleteCal") calendarAct("delete", c)
             else if (kind === "colour") {
                 // its own menu, where the swatches are, beside the calendars
-                const p = sidePanel.mapToItem(null, 60, sidePanel.height / 2)
+                const p = sidePanel.mapToItem(menu, 60, sidePanel.height / 2)
                 calendarMenu(c, p.x, p.y)
             }
         }
@@ -465,7 +469,7 @@ Window {
                 onNewEvent: win.run("newEvent")
                 onPickedDay: (s) => { win.anchor = s; if (win.view === "month" || win.view === "agenda") win.setView("day") }
                 onPickedWeek: (s) => { win.anchor = s; win.setView("week") }
-                onCalendarMenu: (c, x, y) => win.calendarMenu(c, x, y)
+                onCalendarMenu: (c, x, y) => { const p = menu.mapFromItem(null, x, y); win.calendarMenu(c, p.x, p.y) }
             }
         }
 
@@ -507,7 +511,7 @@ Window {
                         now: win.now
                         zone: Cal.settings.secondZone || ""
                         selectedKey: win.selectedKey
-                        onOpenEvent: (o, r) => win.openCard(o, r)
+                        onOpenEvent: (o, r) => win.openCardFrom(o, r)
                         onNewAt: (s) => win.newAt(s, false)
                         onPickDay: (s) => { win.anchor = s; win.setView("day") }
                     }
@@ -519,7 +523,7 @@ Window {
                         occ: win.occ
                         now: win.now
                         selectedKey: win.selectedKey
-                        onOpenEvent: (o, r) => win.openCard(o, r)
+                        onOpenEvent: (o, r) => win.openCardFrom(o, r)
                         onPickDay: (s) => { win.anchor = s; win.setView("day") }
                         onNewOn: (s) => win.newAt(s + 10 * 3600, false)
                     }
@@ -531,7 +535,7 @@ Window {
                         occ: win.occ
                         now: win.now
                         selectedKey: win.selectedKey
-                        onOpenEvent: (o, r) => win.openCard(o, r)
+                        onOpenEvent: (o, r) => win.openCardFrom(o, r)
                         onJoin: (l) => win.join(l)
                     }
                 }

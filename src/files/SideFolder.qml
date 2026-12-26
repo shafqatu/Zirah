@@ -550,7 +550,7 @@ Panel {
             onPressed: (e) => {
                 list.forceActiveFocus()
                 side.setSelection([])
-                if (e.button === Qt.RightButton) { const p = mapToItem(null, e.x, e.y); side.menu(p.x, p.y) }
+                if (e.button === Qt.RightButton) { const p = mapToItem(side.host.popupMenu, e.x, e.y); side.menu(p.x, p.y) }
             }
         }
 
@@ -701,7 +701,7 @@ Panel {
                     onBox = e.button === Qt.LeftButton && e.x < 38 && !(e.modifiers & Qt.ShiftModifier)
                     if (e.button === Qt.RightButton) {
                         if (!row.ticked) side.choose(row.index, 0)
-                        const p = mapToItem(null, e.x, e.y)
+                        const p = mapToItem(side.host.popupMenu, e.x, e.y)
                         side.menu(p.x, p.y)
                     } else {
                         if (onBox) side.toggle(row.index)

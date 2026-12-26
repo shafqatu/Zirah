@@ -571,7 +571,7 @@ Window {
                             if (ev.button !== Qt.RightButton) { win.start(cell.index); return }
                             // The menu opens inside the launcher's own surface: another
                             // surface on the same layer could end up underneath it
-                            const p = cellMouse.mapToItem(null, ev.x, ev.y)
+                            const p = cellMouse.mapToItem(appMenu, ev.x, ev.y)
                             win.openAppMenu(cell.modelData.id, p.x, p.y)
                         }
                     }

@@ -190,7 +190,7 @@ Item {
                             MouseArea {
                                 id: rowArea
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { const p = row.mapToItem(null, 0, 0); av.openEvent(row.o, Qt.rect(p.x, p.y, row.width, row.height)) }
+                                onClicked: av.openEvent(row.o, row.mapToItem(null, 0, 0, row.width, row.height))
                             }
                             Accessible.role: Accessible.Button
                             Accessible.name: o.summary
@@ -287,7 +287,7 @@ Item {
                         color: Look.mono ? "#000000" : Qt.rgba(1, 1, 1, 0.16)
                         border.width: 1; border.color: Look.mono ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.35)
                         Text { id: openText; anchors.centerIn: parent; text: qsTr("Open"); color: "#FFFFFF"; font.family: av.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { const p = nextCard.mapToItem(null, 0, 0); av.openEvent(nextCard.o, Qt.rect(p.x - 380, p.y, 10, 10)) } }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: av.openEvent(nextCard.o, nextCard.mapToItem(null, -380, 0, 10, 10)) }
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Open")
                     }
@@ -388,7 +388,7 @@ Item {
                     }
                 }
             }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { const p = parent.mapToItem(null, 0, 0); av.openEvent(av.waiting[0], Qt.rect(p.x - 380, p.y, 10, 10)) } }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: av.openEvent(av.waiting[0], parent.mapToItem(null, -380, 0, 10, 10)) }
         }
     }
 }
