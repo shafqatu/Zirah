@@ -2083,7 +2083,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "L’empremta surt d’aquest ordinador. Demana la contrasenya, mai un dit.",
  "Its programs": "Els seus programes",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Les regles no són carregades, de manera que les connexions de fora no es bloquen.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "El seu servei no té gens de xarxa (systemd: IPAddressDeny, només AF_UNIX) i només llegeix fitxers mitjançant lectors segellats.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "El seu servei no té gens de xarxa (systemd: només AF_UNIX) i només llegeix fitxers mitjançant lectors segellats.",
  "Its service isn’t answering.": "El seu servei no respon.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "El seu servei s’executa com a vós, amb la prioritat més baixa per al processador i el disc.",
  "Its signature doesn’t match": "La signatura no coincideix",

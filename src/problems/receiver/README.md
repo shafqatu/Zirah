@@ -328,6 +328,13 @@ each point is covered:
   code sent to a mailbox with its own second step." This is true only with
   step 3 as written (Cloudflare Access's one-time code, to a mailbox with a
   second factor).
+- **What's in them** (changed 27 December 2026, wording the user approved): a
+  report sent by hand may also hold how much memory an app used when Linux
+  stopped it for that, or a line of the log the person picked with up to five
+  of the same program's lines either side (both from Console, never sent by
+  themselves). "Never in a report" now says "the contents of memory", and
+  "Never sent by itself: apps from the Store, boxes or Windows" is a line of
+  its own: a person can still send a report about such an app by hand.
 - The keeper's own sign-ins are logged by Cloudflare Zero Trust (their email and
   address). This is about the keeper, not the senders, but the keeper should know.
 

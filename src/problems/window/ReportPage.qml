@@ -10,6 +10,8 @@ import Zirah.App
 PageBody {
     id: page
     readonly property bool crash: Problems.kind === "crash"
+    readonly property bool oom: Problems.subject === "oom"          // Linux stopped it for using all the memory
+    readonly property bool logLine: Problems.subject === "log"      // a line of the log the person picked
     readonly property string name: Problems.app.name || ""
     readonly property var labels: ({ home: qsTr("your home folder"), you: qsTr("your user name"), computer: qsTr("this computer’s name"),
                                      wifi: qsTr("your Wi-Fi’s name"), drive: qsTr("drive names"), file: qsTr("names of files"),
@@ -48,9 +50,9 @@ PageBody {
             Layout.fillHeight: true
             spacing: 10
 
-            // Your own words (a crash's; a problem's are in the report already)
+            // Your own words (a crash's and a log line's; a problem's are in the report already)
             PlainCard {
-                visible: page.crash
+                visible: page.crash || page.logLine
                 Layout.fillWidth: true
                 implicitHeight: wordsCol.implicitHeight + 28
                 Column {
@@ -77,17 +79,27 @@ PageBody {
                     spacing: 2
                     Text { text: qsTr("What goes with it"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold; bottomPadding: 4 }
                     PartRow {
-                        visible: page.crash
+                        visible: page.crash && !page.oom
                         icon: Look.more.steps; hue: Look.red
                         title: qsTr("Where it failed"); text: qsTr("The last steps inside %1, by name").arg(page.name)
+                        checked: Problems.parts.frames
+                        onToggled: (on) => Problems.setPart("frames", on)
+                    }
+                    // (no stack when Linux stops a program for its memory: its figures instead)
+                    PartRow {
+                        visible: page.oom
+                        icon: Look.more.steps; hue: Look.red
+                        title: qsTr("How much memory it used"); text: qsTr("As Linux wrote it down when it stopped %1").arg(page.name)
                         checked: Problems.parts.frames
                         onToggled: (on) => Problems.setPart("frames", on)
                     }
                     PartRow {
                         visible: Problems.logCount > 0
                         icon: Look.more.log; hue: "#7C3AED"
-                        title: page.crash ? qsTr("What %1 wrote just before").arg(page.name) : qsTr("What %1 wrote in the last 10 minutes").arg(page.name)
-                        text: page.crash ? qsTr("The last %n line(s), cleaned", "", Problems.logCount) : qsTr("Cleaned, like every report")
+                        title: page.logLine ? qsTr("What %1 wrote around it").arg(page.name)
+                             : page.crash ? qsTr("What %1 wrote just before").arg(page.name) : qsTr("What %1 wrote in the last 10 minutes").arg(page.name)
+                        text: page.logLine ? qsTr("From the same program, cleaned")
+                            : page.crash ? qsTr("The last %n line(s), cleaned", "", Problems.logCount) : qsTr("Cleaned, like every report")
                         checked: Problems.parts.log
                         onToggled: (on) => Problems.setPart("log", on)
                     }

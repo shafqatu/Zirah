@@ -3,7 +3,7 @@
 // (zirah-problems.service, started by its timer and by the desktop after a
 // crash). It never goes online itself: zirah-problems-send does that.
 //
-//   zirah-problems-agent          make reports of the crashes the desktop noticed (its asks),
+//   zirah-problems-agent          make the reports that go by themselves (the desktop's asks),
 //                                 send what's waiting, ask once a day how the sent ones are,
 //                                 delete what is too old
 //   zirah-problems-agent check    the same, and ask how they are even if asked today
@@ -25,12 +25,15 @@ namespace
 void makeReport(const QJsonObject &ask, const problems::Scrubber &scrubber)
 {
     using namespace problems;
-    const QString sentBy = ask.value(QLatin1String("sentBy")).toString() == QLatin1String("itself") ? QStringLiteral("itself") : QStringLiteral("person");
+    // Only what goes by itself, and only while the person still wants that. A report the
+    // person sends always goes from the report window, which shows it first: an ask
+    // for one ("person", written by the card's Send before 0.9.10) makes nothing here
+    if (ask.value(QLatin1String("sentBy")).toString() != QLatin1String("itself")) return;
     const Choice chosen = choice();
-    if (sentBy == QLatin1String("itself") && chosen.mode != QLatin1String("itself")) return;
+    if (chosen.mode != QLatin1String("itself")) return;
     Draft d;
     d.kind = QStringLiteral("crash");
-    d.sentBy = sentBy;
+    d.sentBy = QStringLiteral("itself");
     d.crash = ask.value(QLatin1String("desktop")).toBool() ? readDesktopCrash() : readCrash(ask.value(QLatin1String("pid")).toInteger());
     if (!d.crash.found) {
         std::fprintf(stderr, "zirah-problems-agent: no crash written down for %lld\n", ask.value(QLatin1String("pid")).toInteger());
@@ -39,20 +42,18 @@ void makeReport(const QJsonObject &ask, const problems::Scrubber &scrubber)
     d.appId = ask.value(QLatin1String("appId")).toString();
     d.appName = ask.value(QLatin1String("appName")).toString();
     if (ask.value(QLatin1String("desktop")).toBool()) { d.appId = QStringLiteral("org.zirah.Desktop"); d.appName = QStringLiteral("Zirah desktop"); }
-    if (sentBy == QLatin1String("itself")) {
-        if (!ownProgram(d.crash.exe, d.appId)) return;     // others' programs: by hand only
-        d.consent = chosen;
-        d.withLog = false;
-        if (!itselfAllowed(signature(d))) return;
-    }
+    if (!ownProgram(d.crash.exe, d.appId)) return;     // others' programs: by hand only
+    d.consent = chosen;
+    d.withLog = false;
+    if (!itselfAllowed(signature(d))) return;
     d.appVersion = appVersion(d.crash.exe, d.appId);
     d.facts = facts();
     const QString t = text(d, scrubber);
-    QJsonObject r{{"id", newId()}, {"made", QDateTime::currentDateTime().toString(Qt::ISODate)}, {"sentBy", sentBy}, {"kind", d.kind},
+    QJsonObject r{{"id", newId()}, {"made", QDateTime::currentDateTime().toString(Qt::ISODate)}, {"sentBy", d.sentBy}, {"kind", d.kind},
                   {"appId", d.appId}, {"appName", d.appName.isEmpty() ? d.crash.exe.section(u'/', -1) : d.appName},
                   {"size", int(QJsonDocument(body(d, t, scrubber)).toJson(QJsonDocument::Compact).size())},
                   {"state", QStringLiteral("waiting")}, {"body", body(d, t, scrubber)}};
-    if (save(r) && sentBy == QLatin1String("itself")) itselfSent(signature(d));
+    if (save(r)) itselfSent(signature(d));
 }
 }   // namespace
 

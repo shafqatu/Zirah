@@ -189,7 +189,7 @@ Item {
         Accessible.role: Accessible.RadioButton
         Accessible.name: s.name
         Accessible.checked: on
-        Accessible.description: s.kind === "light" ? qsTr("Light") : qsTr("Dark")
+        Accessible.description: s.kind === "light" ? qsTr("Light", "colour schemes: light, not dark") : qsTr("Dark")
 
         Keys.onReturnPressed: pane.pick(s.name, s.kind)
         Keys.onEnterPressed: pane.pick(s.name, s.kind)
@@ -536,7 +536,7 @@ Item {
             Repeater { model: pane.dark; delegate: SchemeCard {} }
         }
 
-        Caption { text: qsTr("Light") }
+        Caption { text: qsTr("Light", "colour schemes: light, not dark") }
         Grid {
             columns: pane.columns
             spacing: pane.gap

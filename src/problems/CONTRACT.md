@@ -13,7 +13,9 @@ empty or missing (a build without a receiver, as up to 0.9.9), every part of thi
 hidden: no strip on the "stopped" card, no Control Panel card, no Welcome choice, no
 Help entry, and the timer doesn't run. Switching it on sends nothing by itself: the
 choice stays "Ask me each time" until the person picks another, and every report
-goes only after the person presses Send (user, 26 Dec 2026).
+goes only after the person presses Send (user, 26 Dec 2026). That Send is always
+the report window's, under the report itself: the "stopped" card has none of its
+own, its "Look and send…" opens the window (user, 26 Dec 2026: "Show report first").
 
 Words: "problem report", "by themselves", "Ask me each time", "Don't ask",
 "Taken out on this computer", "Ask to delete". Never "telemetry", "diagnostics" or
@@ -23,7 +25,7 @@ Words: "problem report", "by themselves", "Ask me each time", "Don't ask",
 
 | Choice | What happens |
 | --- | --- |
-| Ask me each time (the start) | The "stopped" card asks. Nothing goes without a yes. |
+| Ask me each time (the start) | The "stopped" card asks: Look and send… opens the report in its window, Don't send drops it. Nothing goes without the window's Send. |
 | Send them by themselves | Only for Zirah and Zirah's own apps: a crash report goes without asking, with no words and no log. Store, box and Windows apps still ask. |
 | Don't ask | Nothing is sent. Console still keeps what happened. |
 
@@ -35,20 +37,26 @@ the person saw (`words`, now 1): `~/.config/zirah/problems.json`
 Without `since` or `words`, it counts as "ask". Turning it off drops what was waiting
 to go by itself. Welcome writes the file for the new account (`problems=` in
 `zirah-welcome-helper finish`), Control Panel › Privacy changes it, and the card's
-"Send these by themselves from now on" box sets it when the person presses Send.
+"Send these by themselves from now on" box sets it when the person presses Look and send…
+(the crash in front of them still goes only with the window's Send).
 
 ## The programs
 
 | Program | Runs as | What it does |
 | --- | --- | --- |
 | `/usr/bin/zirah-problems` | you | the window (app id `org.zirah.Problems`, not in the app list) |
-| `/usr/libexec/zirah/zirah-problems-agent` | you | makes the reports the desktop asked for, sends what waits, asks for news, tidies |
+| `/usr/libexec/zirah/zirah-problems-agent` | you | makes the reports that go by themselves, sends what waits, asks for news, tidies |
 | `/usr/libexec/zirah-problems-send` | you, sealed | the only part that goes online: one request, then ends |
 
     zirah-problems                           report a problem (pick the app)
     zirah-problems --app ID [--pid N]        report a problem with that app
     zirah-problems --crash PID|desktop [--app ID] [--name NAME]
                                              look at the report about that crash
+    zirah-problems --oom PID --at MS [--app ID] [--name NAME]
+                                             about an app Linux stopped for using all
+                                             the memory (Console's Crash reports)
+    zirah-problems --log CURSOR              about one error or warning in the log
+                                             (Console's Log: Report this…)
     zirah-problems --see REPORT-ID           one report sent or waiting
     zirah-problems --waiting                 what waits to go
     zirah-problems --privacy                 who keeps reports, and why
@@ -70,7 +78,7 @@ AppArmor change of profile.
 | Path | What |
 | --- | --- |
 | `reports/<id>.json` | one report: `id`, `made`, `state` waiting/sent, `sentBy`, the body, and once sent its `number`, `key` and `status` |
-| `asks/<id>.json` | the desktop's asks: `pid`, `appId`, `appName`, `sentBy` person/itself, `desktop` |
+| `asks/<id>.json` | the desktop's asks, only for reports that go by themselves: `pid`, `appId`, `appName`, `sentBy` itself, `desktop` (the agent ignores any other) |
 | `state.json` | `sentEver`, today's reports by themselves (`count`, `signatures`), the day of the last status question |
 
 The window, the agent, Control Panel and the shell's card all make these folders
@@ -94,6 +102,18 @@ can switch parts off or take out any word ("Take it out").
 | What the app wrote (its journal: the lines before a crash, or 10 minutes, at most 40 lines) | on | on | **never** |
 | Zirah's version, chip, memory, graphics, language | on | on | yes |
 | When they said yes, to which words | – | – | yes |
+
+Two more come only by hand, from Console, and never go by themselves whatever the
+choice (user, 26 Dec 2026: "Yes, add both"); both fit what the receiver already takes:
+
+| Report | Goes as | What it holds |
+| --- | --- | --- |
+| An out-of-memory stop (`--oom`) | `kind` crash, `signal` SIGKILL, no `frames` | the app, when, "stopped by Linux for using all the memory", how much it held of the computer's memory and the figures from the kernel's "Out of memory: Killed process" line (total-vm, anon-rss, file-rss, shmem-rss, pgtables, oom_score_adj), the app's last 10 lines, their words |
+| A line of the log (`--log`) | `kind` problem, `problemKind` doesnt-work, `app.id` the program's name made safe (letters, digits, `._+-`) | the line, when, its level, the program and unit, up to 5 lines before and after it from the same program (same `_PID`, or the kernel's, in the same boot, within 10 minutes), their words |
+
+The cursor is the journal's own `__CURSOR`, checked for its shape before
+`journalctl --cursor=` is asked; a line the journal no longer has shows "This line
+can't be found in the log any more."
 
 Taken out on this computer, before anyone sees it, and marked ‹…›: the home
 folder (‹home›), names of the person's files and folders (‹file›; standard folders

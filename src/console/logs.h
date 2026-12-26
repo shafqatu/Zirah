@@ -45,6 +45,9 @@ class JournalView : public QObject
     Q_INVOKABLE void reload();
     /** Save what's shown as a text file in Documents; returns where, or "". */
     Q_INVOKABLE QString exportShown() const;
+    /** Report This Line…: an error or a warning (its cursor), with its program's lines around
+     *  it, in the report window, which shows it first and sends only on its own Send */
+    Q_INVOKABLE void report(const QString &key) const;
 
     static QVariantMap parse(const QByteArray &jsonLine);
 

@@ -3,15 +3,18 @@ import Zirah.Ui
 import Zirah.Help
 import "help/Pages.js" as Pages
 
-// The questions of a topic, or those about an app or a Control Panel page
-// (what F1 and the question marks open when there are several).
+// The questions of a topic, those about an app or a Control Panel page
+// (what F1 and the question marks open when there are several), or "Your
+// first day" (Pages.firstDay).
 Item {
     id: view
     property var host
     property var what: ({})
     readonly property bool topic: what.view === "topic"
-    readonly property var pages: topic ? (Pages.topic(what.id) || { pages: [] }).pages : Pages.about(what.view === "about" && what.id.startsWith("app:") ? what.id.slice(4) : what.id || "")
-    readonly property string icon: topic ? (Pages.topic(what.id) || {}).icon || "" : what.view !== "about" ? "" : what.id.startsWith("app:") ? what.id.slice(4) : "cp:" + what.id.slice(5).split("/")[0]
+    readonly property bool first: what.view === "first"
+    readonly property var pages: first ? Pages.firstDayPages()
+                               : topic ? (Pages.topic(what.id) || { pages: [] }).pages : Pages.about(what.view === "about" && what.id.startsWith("app:") ? what.id.slice(4) : what.id || "")
+    readonly property string icon: first ? "org.zirah.Help" : topic ? (Pages.topic(what.id) || {}).icon || "" : what.view !== "about" ? "" : what.id.startsWith("app:") ? what.id.slice(4) : "cp:" + what.id.slice(5).split("/")[0]
 
     // The topics' names, when there are several
     readonly property bool mixed: pages.some(p => p.topic !== pages[0].topic)

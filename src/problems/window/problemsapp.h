@@ -31,6 +31,7 @@ class ProblemsApp : public QObject
     Q_PROPERTY(QString since READ since NOTIFY changed)         // when "by themselves" was chosen, as people read it
     // The report being made
     Q_PROPERTY(QString kind READ kind NOTIFY changed)           // crash, problem
+    Q_PROPERTY(QString subject READ subject NOTIFY changed)     // crash, oom (Linux stopped it for its memory), problem, log (a line of the log)
     Q_PROPERTY(QVariantMap app READ app NOTIFY changed)         // {id, name, when}
     Q_PROPERTY(QString paper READ paper NOTIFY changed)         // exactly what goes
     Q_PROPERTY(QVariantList tags READ tags NOTIFY changed)      // [{tag, count}] what was taken out
@@ -62,6 +63,7 @@ class ProblemsApp : public QObject
     QString chosen() const;
     QString since() const;
     QString kind() const { return m_draft.kind; }
+    QString subject() const { return m_draft.about.isEmpty() ? m_draft.kind : m_draft.about; }
     QVariantMap app() const;
     QString paper() const { return m_paper; }
     QVariantList tags() const;
@@ -118,6 +120,8 @@ class ProblemsApp : public QObject
     void go(const QString &page);
     void remake();
     void loadCrash(qint64 pid, const QString &appId, const QString &appName);
+    void loadOutOfMemory(qint64 pid, const QDateTime &when, const QString &appId, const QString &appName);
+    void loadLogLine(const QString &cursor);
     void loadProblem(const QString &appId, qint64 pid);
     void see(const QString &id);
     QString appNameOf(const QString &appId) const;

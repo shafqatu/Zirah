@@ -2105,7 +2105,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "Tā nospiedums atstāj šo datoru. Prasa jūsu paroli, nekad pirkstu.",
  "Its programs": "Tās programmas",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Tā noteikumi nav ielādēti, tāpēc savienojumi no ārpuses netiek bloķēti.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Tā pakalpojumam nav nekāda tīkla (systemd: IPAddressDeny, tikai AF_UNIX), un tas failus lasa tikai ar slēgtajiem lasītājiem.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Tā pakalpojumam nav nekāda tīkla (systemd: tikai AF_UNIX), un tas failus lasa tikai ar slēgtajiem lasītājiem.",
  "Its service isn’t answering.": "Tā pakalpojums neatbild.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Tās pakalpojums darbojas ar jūsu tiesībām, ar viszemāko prioritāti procesoram un diskam.",
  "Its signature doesn’t match": "Tās paraksts nesakrīt",

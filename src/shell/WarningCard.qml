@@ -222,7 +222,7 @@ Rectangle {
                 }
             }
         }
-        // The report: asked for (where it goes, the box for "by themselves", three answers), or sent by itself
+        // The report: asked for (where it goes, the box for "by themselves", look and send or not), or sent by itself
         Rectangle {
             id: strip
             visible: card.report.mode === "ask" || card.report.mode === "sent"
@@ -307,9 +307,10 @@ Rectangle {
                     // (from the far end: mirrored in right-to-left languages)
                     layoutDirection: Qt.RightToLeft
                     spacing: 8
-                    PushButton { text: qsTr("Send report"); primary: true; fontSize: 14; padding: 14; height: 36; onClicked: Warnings.press(card.warning.id, "report-send") }
+                    // Nothing goes from the card (the user, 26 Dec 2026: "Show report first"): its yes
+                    // opens the report, cleaned, in its window, and it goes with that window's Send
+                    PushButton { text: qsTr("Look and send…"); primary: true; fontSize: 14; padding: 14; height: 36; onClicked: Warnings.press(card.warning.id, "report-look") }
                     PushButton { text: qsTr("Don’t send"); fontSize: 14; padding: 14; height: 36; onClicked: Warnings.press(card.warning.id, "report-no") }
-                    PushButton { text: qsTr("Look at the report"); fontSize: 14; padding: 14; height: 36; onClicked: Warnings.press(card.warning.id, "report-look") }
                 }
             }
         }

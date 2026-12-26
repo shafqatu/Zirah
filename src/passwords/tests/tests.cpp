@@ -11,12 +11,17 @@
 // ZIRAH_TEST_PROMPT_LOG), as src/keyring/tests does. Then: groups, search,
 // the re-ask when opening, showing and copying, codes counting down and
 // rolling over, editing, Recently deleted, the security check, export, import
-// into a fresh keyring, CSV import and the Trash, and the clipboard clearing.
+// into a fresh keyring, CSV import and the Trash, and the clipboard clearing;
+// and a program that goes away while its card is up (killed, or gone before
+// the keyring read its call): the card closes, nothing is allowed for it, and
+// whoever else waits on the same card gets a card of their own.
 //
 // Also, for snapshots against a daemon someone else started:
 //   zirah-passwords-tests --seed      adds the design's made-up items (all
 //                                      saved without a prompt; "Old forum"
 //                                      goes to Recently deleted, which asks)
+// (and, for the test itself: --ask-then-wait, --ask-then-leave, a program
+// that asks to see the passwords, then waits to be killed or goes at once)
 // Passwords here are made up; nothing is printed except check results.
 #include "passwordsapp.h"
 #include "strength.h"
@@ -25,6 +30,7 @@
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
+#include <QDBusMessage>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -93,16 +99,27 @@ static int fakePrompt(int fd)
         const QByteArray data = QJsonDocument(a).toJson(QJsonDocument::Compact);
         ::send(fd, data.constData(), size_t(data.size()), MSG_NOSIGNAL);
     };
+    // "hold": no answer, as a person who hasn't typed yet; the card is then
+    // logged as {"closed": true} when the keyring takes it away
+    bool holding = false;
     char buf[65536];
     for (;;) {
         const ssize_t n = ::recv(fd, buf, sizeof buf, 0);
-        if (n <= 0) return 0;
+        if (n <= 0) {
+            if (holding) log({{"closed", true}});
+            return 0;
+        }
         const QJsonObject m = QJsonDocument::fromJson(QByteArray(buf, int(n))).object();
         if (m.value("type") == "show") {
             log(m);
-            answer(popAnswer());
+            const QString a = popAnswer();
+            if (a == "hold") holding = true;
+            else answer(a);
         } else if (m.value("type") == "result") {
-            if (m.value("done").toBool()) return 0;
+            if (m.value("done").toBool()) {
+                if (holding) log({{"closed", true}});
+                return 0;
+            }
             log({{"error", m.value("error")}});
             answer(popAnswer());
         }
@@ -337,6 +354,17 @@ int main(int argc, char *argv[])
     if (argc > 1 && std::strcmp(argv[1], "--seed") == 0) {
         QCoreApplication app(argc, argv);
         return seedOnly();
+    }
+    if (argc > 1 && (std::strcmp(argv[1], "--ask-then-wait") == 0 || std::strcmp(argv[1], "--ask-then-leave") == 0)) {
+        QCoreApplication app(argc, argv);
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Keyring", "/org/zirah/Keyring", "org.zirah.Keyring", "Unlock");
+        m.setArguments({QStringLiteral("open"), QString()});
+        bus.asyncCall(m, 600000);
+        // Answered only after the bus has passed the call on (one connection's messages stay in order)
+        bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.Keyring"));
+        if (std::strcmp(argv[1], "--ask-then-leave") == 0) return 0;
+        return app.exec();
     }
 
     // Everything the app writes (settings, the Trash) goes to a temporary home.
@@ -596,6 +624,67 @@ int main(int argc, char *argv[])
         app.unlock();
         CHECK(waitUntil([&] { return !app.asking(); }));
         CHECK(!app.unlocked());
+    }
+
+    // ---- a program that goes away while its card is up: the card goes too, refused ------------------------------------
+    {
+        auto count = [&](const char *key, qsizetype from) {
+            int n = 0;
+            const QList<QJsonObject> p = a->prompts();
+            for (qsizetype i = from; i < p.size(); ++i) n += p.at(i).contains(QLatin1String(key));
+            return n;
+        };
+        // Killed while its card shows
+        a->answer({"hold"});
+        qsizetype before = a->prompts().size();
+        QProcess asker;
+        asker.setProcessChannelMode(QProcess::ForwardedChannels);
+        asker.start(QCoreApplication::applicationFilePath(), {"--ask-then-wait"});
+        CHECK(asker.waitForStarted(5000));
+        CHECK(waitUntil([&] { return count("title", before) == 1; }));
+        CHECK(a->prompts().value(before).value("title").toString().contains("wants to show your passwords"));
+        asker.kill();
+        asker.waitForFinished(5000);
+        // (not after the prompt's three minutes: at once)
+        CHECK(waitUntil([&] { return count("closed", before) == 1; }, 10000));
+        CHECK(!app.unlocked());
+
+        // Gone before the keyring read its call: a card, if one showed at all, goes as well
+        a->answer({"hold"});
+        before = a->prompts().size();
+        asker.start(QCoreApplication::applicationFilePath(), {"--ask-then-leave"});
+        CHECK(asker.waitForFinished(10000));
+        waitUntil([] { return false; }, 2000);
+        CHECK(waitUntil([&] { return count("closed", before) == count("title", before); }, 10000));
+        // Nothing is left in the way, and nothing was allowed for it: Passwords asks again
+        a->answer({"password login-pw"});
+        before = a->prompts().size();
+        app.unlock();
+        CHECK(waitUntil([&] { return app.unlocked() && app.listed(); }));
+        CHECK_EQ(count("title", before), 1);
+
+        // The whole keyring locked, and two waiting on its one card: the one
+        // it is for goes, and the other is asked on a card of its own
+        seeder.lockAll();
+        CHECK(waitUntil([&] { return !app.keyringOpen(); }));
+        a->answer({"hold", "password login-pw"});
+        before = a->prompts().size();
+        asker.start(QCoreApplication::applicationFilePath(), {"--ask-then-wait"});
+        CHECK(asker.waitForStarted(5000));
+        CHECK(waitUntil([&] { return count("title", before) == 1; }));
+        bool answered = false, allowed = false;
+        seeder.unlock(QStringLiteral("open"), {}, [&](bool ok, Error) { answered = true; allowed = ok; });
+        // (handled by the keyring once it has answered this, from the same connection)
+        QDBusConnection::sessionBus().call(QDBusMessage::createMethodCall("org.zirah.Keyring", "/org/zirah/Keyring",
+                                                                          "org.zirah.Keyring", "GetStatus"));
+        CHECK_EQ(count("title", before), 1);
+        asker.kill();
+        asker.waitForFinished(5000);
+        CHECK(waitUntil([&] { return answered; }));
+        CHECK(allowed);
+        CHECK_EQ(count("closed", before), 1);
+        CHECK_EQ(count("title", before), 2);
+        CHECK(waitUntil([&] { return app.keyringOpen(); }));
     }
 
     // ---- a new install: import into a fresh keyring ----------------------------------------------------------------

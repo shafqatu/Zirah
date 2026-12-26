@@ -26,7 +26,7 @@ Glass {
     readonly property var c: Theme.c
     readonly property bool square: t.appRadius === 0
     readonly property bool editing: editor.visible
-    readonly property var pages: [{ id: "colours", label: qsTr("Colours") }, { id: "background", label: qsTr("Background") }, { id: "type", label: qsTr("Type") }]
+    readonly property var pages: [{ id: "colours", label: qsTr("Colours") }, { id: "background", label: qsTr("Background") }, { id: "type", label: qsTr("Type", "lettering: font, size, spacing, cursor") }]
     readonly property real paneHeight: page === "background" ? backgroundPane.implicitHeight
                                      : page === "type" ? typePane.implicitHeight : coloursPane.implicitHeight
     implicitWidth: 404

@@ -45,7 +45,7 @@ Item {
     implicitWidth: 376
     implicitHeight: col.implicitHeight
     Accessible.role: Accessible.Pane
-    Accessible.name: qsTr("Type")
+    Accessible.name: qsTr("Type", "lettering: font, size, spacing, cursor")
 
     function alpha(col, a) { const q = Qt.color(String(col)); return Qt.rgba(q.r, q.g, q.b, a) }
     function setSize(px) { TerminalApp.fontSize = Math.max(8, Math.min(40, px)) }
@@ -430,7 +430,7 @@ Item {
             Choice {
                 id: weightChoice
                 name: qsTr("Weight")
-                options: [{ label: qsTr("Light"), value: 300 }, { label: qsTr("Regular"), value: 400 },
+                options: [{ label: qsTr("Light", "font weight"), value: 300 }, { label: qsTr("Regular"), value: 400 },
                           { label: qsTr("Medium"), value: 500 }, { label: qsTr("Bold"), value: 700 }]
                 current: TerminalApp.fontWeight
                 onPicked: (v) => TerminalApp.fontWeight = v

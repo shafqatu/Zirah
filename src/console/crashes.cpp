@@ -230,8 +230,13 @@ bool CrashReports::reports() const
 void CrashReports::sendReport(const QString &key)
 {
     const QVariantMap c = find(key);
-    if (c.isEmpty() || c.value("kind") == QLatin1String("oom")) return;
+    if (c.isEmpty() || !reports()) return;
+    // The report window shows the report first, cleaned; it goes only with that window's Send.
+    // Stopped for using all the memory: Linux's figures for it, found by its process and time
     QStringList args{QStringLiteral("--crash"), QString::number(c.value("pid").toLongLong())};
+    if (c.value("kind") == QLatin1String("oom"))
+        args = {QStringLiteral("--oom"), QString::number(c.value("pid").toLongLong()),
+                QStringLiteral("--at"), QString::number(c.value("whenRaw").toDateTime().toMSecsSinceEpoch())};
     if (!c.value("appId").toString().isEmpty()) args << QStringLiteral("--app") << c.value("appId").toString();
     if (!c.value("app").toString().isEmpty()) args << QStringLiteral("--name") << c.value("app").toString();
     QProcess::startDetached(QStringLiteral("zirah-problems"), args);

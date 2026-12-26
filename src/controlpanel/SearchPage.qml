@@ -1293,7 +1293,7 @@ Column {
                 model: [{ d: "M8 6l-5 6 5 6 M16 6l5 6-5 6", hue: "#2563EB", title: qsTr("Why Zirah’s own"),
                           body: qsTr("Tracker (GNOME’s) brings GStreamer and 28 libraries; Baloo (KDE’s) 13 KDE ones. Zirah uses SQLite, already in the system for Audio.") },
                         { d: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z", hue: "#16A34A", title: qsTr("Never online"),
-                          body: qsTr("Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.") },
+                          body: qsTr("Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.") },
                         { d: "M9 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8z M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7 M17 4a3 3 0 0 1 0 6 M19 14c1.8.7 3 2.5 3 4.6", hue: "#7C3AED", title: qsTr("One index per person"),
                           body: qsTr("Each account has its own, in its own home. Nobody else’s files ever show, and the AI never reads it.") }]
                 delegate: Rectangle {

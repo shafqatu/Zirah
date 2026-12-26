@@ -214,9 +214,9 @@ void tidy(const QDateTime &now)
 
 // ---- A crash the desktop noticed ------------------------------------------------------
 
-bool ask(qint64 pid, const QString &appId, const QString &appName, const QString &sentBy, bool desktop)
+bool ask(qint64 pid, const QString &appId, const QString &appName, bool desktop)
 {
-    const QJsonObject o{{"pid", pid}, {"appId", appId.left(200)}, {"appName", appName.left(200)}, {"sentBy", sentBy},
+    const QJsonObject o{{"pid", pid}, {"appId", appId.left(200)}, {"appName", appName.left(200)}, {"sentBy", "itself"},
                         {"desktop", desktop}, {"when", QDateTime::currentDateTime().toString(Qt::ISODate)}};
     return writeAtomically(asksDir() + '/' + newId() + QStringLiteral(".json"), QJsonDocument(o).toJson(QJsonDocument::Compact));
 }

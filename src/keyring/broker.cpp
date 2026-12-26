@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QJsonArray>
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <pwd.h>
@@ -167,8 +168,17 @@ void Broker::showUnlock()
                 if (w.passwords) grant(w.caller);
         return {{"done", true}};
     };
-    m_prompter.ask(show, c.busName, handler, [this](bool) {
+    m_prompter.ask(show, c.busName, handler, [this, owner = c.busName](bool) {
         m_unlockShowing = false;
+        // Closed because the program it was for left (cancelFor took that
+        // one's waits away): the others still waiting are asked on a card
+        // of their own, rather than refused for it
+        const bool ownerLeft = std::none_of(m_waiting.cbegin(), m_waiting.cend(),
+                                            [&owner](const Waiting &w) { return w.caller.busName == owner; });
+        if (!m_keyring.isOpen() && ownerLeft && !m_waiting.isEmpty()) {
+            showUnlock();
+            return;
+        }
         finishWaiting(m_keyring.isOpen());
     });
 }
@@ -647,7 +657,19 @@ QString Broker::personName()
 
 void Broker::cancelFor(const QString &busName)
 {
+    // A program that left: its waits for the unlock end refused (they never
+    // share in a password typed for someone else), and its cards close
+    QList<Waiting> gone;
+    for (auto it = m_waiting.begin(); it != m_waiting.end();) {
+        if (it->caller.busName == busName) {
+            gone.append(std::move(*it));
+            it = m_waiting.erase(it);
+        } else {
+            ++it;
+        }
+    }
     m_prompter.cancelOwner(busName);
+    for (const Waiting &w : std::as_const(gone)) w.done(false);
     for (auto it = m_once.begin(); it != m_once.end();) {
         if (it.key().startsWith(busName + "|")) it = m_once.erase(it);
         else ++it;

@@ -11,6 +11,11 @@ Item {
     property var commandList: null          // the window's CommandList (the toolbar's More)
     property string title: ""
     property string openKey: ""
+    property int openPriority: -1          // the open line's (Report This Line… is for errors and warnings)
+    property var menu: null                // the window's ContextMenu
+    function openRow(key, priority) { openKey = key; openPriority = key ? priority : -1 }
+    // Report This Line…: an error or a warning, while reports are on (the report window shows it first)
+    function reportable(priority) { return Crashes.reports && priority >= 0 && priority <= 4 }
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     function focusSearch() { search.input.forceActiveFocus(); search.input.selectAll() }
@@ -142,8 +147,9 @@ Item {
             required property string message
             required property string explain
             readonly property bool open: key === view.openKey
+            readonly property bool canReport: open && view.reportable(row.priority)
             width: list.width
-            height: line.height + (open ? meaning.implicitHeight + 10 : 0)
+            height: line.height + (open ? meaning.implicitHeight + 10 + (canReport ? reportLine.height + 8 : 0) : 0)
             color: open ? view.c.selBg : (mouse.containsMouse ? view.c.hover : "transparent")
             Item {
                 id: line
@@ -179,7 +185,32 @@ Item {
                 color: row.open ? view.c.selText : view.c.muted
                 font.family: view.t.font; font.pixelSize: Theme.fs(12)
             }
-            MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: view.openKey = row.open ? "" : row.key }
+            MouseArea {
+                id: mouse
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: (m) => {
+                    if (m.button === Qt.RightButton) {
+                        // Right click: this line, and what can be done with it
+                        view.openRow(row.key, row.priority)
+                        if (!view.menu || !view.reportable(row.priority)) return
+                        const p = mapToItem(null, m.x, m.y)
+                        view.menu.openAt(p.x, p.y, [{ id: "reportLine", label: qsTr("Report This Line…") }])
+                        return
+                    }
+                    view.openRow(row.open ? "" : row.key, row.priority)
+                }
+            }
+            // The open line's own button (above the click area): report it, the report window first
+            PushButton {
+                id: reportLine
+                visible: row.canReport
+                x: view.xMessage; y: meaning.y + meaning.implicitHeight + 6
+                height: 28; padding: 12; fontSize: 12.5
+                text: qsTr("Report this…")
+                onClicked: view.host.run("reportLine")
+            }
             Accessible.role: Accessible.ListItem
             Accessible.name: row.time + " " + row.level + " " + row.source + ": " + row.message
         }

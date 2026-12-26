@@ -2083,7 +2083,7 @@
  "Its print leaves this computer. Asks your password, never a finger.": "Sen jälki poistuu tältä tietokoneelta. Kysyy salasanaasi, ei koskaan sormea.",
  "Its programs": "Sen ohjelmat",
  "Its rules aren’t loaded, so connections from outside aren’t blocked.": "Sen sääntöjä ei ole ladattu, joten ulkopuolelta tulevia yhteyksiä ei estetä.",
- "Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.": "Sen palvelulla ei ole lainkaan verkkoa (systemd: IPAddressDeny, vain AF_UNIX), ja se lukee tiedostoja vain suljettujen lukijoiden kautta.",
+ "Its service has no network at all (systemd: AF_UNIX only), and reads files only through sealed readers.": "Sen palvelulla ei ole lainkaan verkkoa (systemd: vain AF_UNIX), ja se lukee tiedostoja vain suljettujen lukijoiden kautta.",
  "Its service isn’t answering.": "Sen palvelu ei vastaa.",
  "Its service runs as you, at the lowest priority for the processor and the disk.": "Sen palvelu toimii sinuna, alimmalla prosessorin ja levyn prioriteetilla.",
  "Its signature doesn’t match": "Sen allekirjoitus ei täsmää",

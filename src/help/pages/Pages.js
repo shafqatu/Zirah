@@ -31,7 +31,7 @@
 //   also   ids of two pages to see too
 //
 // A place ("at") is what the picture shows and what his pen goes around:
-//   { bar: "start" | "over" | "app" | "signs" | "clock" | "face" | "power" }
+//   { bar: "start" | "over" | "signs" | "clock" | "face" | "power" }
 //   { dock: "org.zirah.Store" | "trash" | "all" }
 //   { start: "disk", hit: "Disks", icon: "org.zirah.DiskUsage" }   the start menu, those letters typed
 //   { quick: "Cast" }                     a switch in the quick panel, by its label
@@ -65,7 +65,9 @@ var topics = [
 ]
 
 // Help's first page offers these before anything is typed
-var starters = ["install", "phone-file", "bigger", "lost"]
+var starters = ["install", "phone-file", "bigger", "lost", "keys"]
+// …and "Your first day": what someone new to Zirah sets up first, in this order
+var firstDay = { name: "Your first day", pages: ["wifi", "backup", "passwords", "install", "theme", "phone", "update", "keys"] }
 
 // In Urdu or Pashto a page reads in that language: the program's translation
 // has every page's words (src/language/translations/<lang>/help.json, made by
@@ -87,12 +89,15 @@ function translate(p) {
     p.steps.forEach(function (st) { st.t = tr(st.t) })
 }
 topics.forEach(function (tp) { tp.name = tr(tp.name); tp.line = tr(tp.line) })
+firstDay.name = tr(firstDay.name)
 
 var list = []
 var index = {}
 topics.forEach(function (tp) { tp.pages.forEach(function (p) { p.topic = tp.id; translate(p); list.push(p); index[p.id] = p }) })
 
 function byId(id) { return index[id] || null }
+/** The pages of "Your first day", in order. */
+function firstDayPages() { return firstDay.pages.map(byId).filter(Boolean) }
 function topic(id) { for (var i = 0; i < topics.length; ++i) if (topics[i].id === id) return topics[i]; return null }
 /** The pages about an app ("org.zirah.Files") or a Control Panel page ("page:displays"), the most about it first. */
 function about(what) {

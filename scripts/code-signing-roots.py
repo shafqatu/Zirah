@@ -50,7 +50,7 @@ CTL_TYPE = "1.3.6.1.4.1.311.10.1"
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "ferrix-build"})
+    req = urllib.request.Request(url, headers={"User-Agent": "zirah-build"})
     for attempt in range(4):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:

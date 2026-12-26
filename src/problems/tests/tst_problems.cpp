@@ -236,10 +236,12 @@ class TestProblems : public QObject
 
     void asks()
     {
-        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint"), QStringLiteral("person")));
+        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint")));
         const QList<QJsonObject> got = takeAsks();
         QCOMPARE(got.size(), 1);
         QCOMPARE(got.first().value("pid").toInteger(), 4242);
+        // Only reports that go by themselves are asked for: the person's go from the report window
+        QCOMPARE(got.first().value("sentBy").toString(), QStringLiteral("itself"));
         QVERIFY(takeAsks().isEmpty());
         QCOMPARE(sentEver(), 0);
         countSent();
@@ -262,7 +264,7 @@ class TestProblems : public QObject
         // Made by whatever writes first (a report, a crash the desktop noticed, the state): 0700 too
         QDir(m_home.path()).removeRecursively();
         QVERIFY(save(QJsonObject{{"id", "20261226-120000-ee"}, {"made", "2026-12-26T12:00:00"}, {"state", "waiting"}}));
-        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint"), QStringLiteral("person")));
+        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint")));
         countSent();
         for (const QString &d : dirs) QVERIFY2(!(QFile::permissions(d) & others), qPrintable(d));
         QVERIFY(!(QFile::permissions(m_home.path() + QStringLiteral("/state.json")) & others));
@@ -372,6 +374,126 @@ class TestProblems : public QObject
         // Very long words are cut to fit
         d.happened = QString(100000, u'x');
         QVERIFY(text(d, amina()).size() <= kMaxText);
+    }
+
+    // ---- Stopped for its memory, and a line of the log (Console; by hand only) ----
+    void outOfMemoryReport()
+    {
+        Crash c;
+        QVERIFY(!parseOutOfMemory(QStringLiteral("Out of memory: Something else"), &c));
+        QVERIFY(parseOutOfMemory(QStringLiteral("Out of memory: Killed process 4242 (python3) total-vm:3890000kB, anon-rss:3712345kB, file-rss:1024kB, "
+                                                "shmem-rss:0kB, UID:1000 pgtables:7400kB oom_score_adj:1000"), &c));
+        QCOMPARE(c.pid, qint64(4242));
+        QCOMPARE(c.exe, QStringLiteral("python3"));
+        QCOMPARE(c.signal, 9);
+        QCOMPARE(c.heldKb, qint64(3712345 + 1024));
+        QVERIFY2(c.memory.contains(QStringLiteral("anon-rss 3712345 kB")) && c.memory.contains(QStringLiteral("oom_score_adj 1000")), qPrintable(c.memory));
+        QVERIFY2(!c.memory.contains(QStringLiteral("UID")) && !c.memory.contains(QStringLiteral("1000 kB")), qPrintable(c.memory));
+        Draft d;
+        d.about = QStringLiteral("oom");
+        d.appName = QStringLiteral("python3");
+        d.crash = c;
+        d.crash.found = true;
+        d.crash.ramKb = 4 * 1024 * 1024;
+        d.crash.when = QDateTime::fromString(QStringLiteral("2026-12-26T22:40:00"), Qt::ISODate);
+        d.crash.log = {QStringLiteral("22:39:59  loading /home/amina/big.csv")};
+        d.facts = Facts{QStringLiteral("0.9.10"), QStringLiteral("arm64"), QStringLiteral("4 GB"), QString(), QStringLiteral("en_GB")};
+        d.words = QStringLiteral("opening a big table");
+        const QString t = text(d, amina());
+        QVERIFY2(t.contains(QStringLiteral("SIGKILL, stopped by Linux for using all the memory")), qPrintable(t));
+        QVERIFY2(t.contains(QStringLiteral("How much memory it used\nit held 3.5 GB of this computer’s 4.0 GB\n")), qPrintable(t));
+        QVERIFY(!t.contains(QStringLiteral("Where it failed")) && !t.contains(QStringLiteral("no stack")));
+        QVERIFY(t.contains(QStringLiteral("opening a big table")) && t.contains(QStringLiteral("What python3 wrote just before")));
+        QVERIFY2(!t.contains(QStringLiteral("amina")), qPrintable(t));
+        const QJsonObject b = body(d, t, amina());
+        QCOMPARE(b.value("kind").toString(), QStringLiteral("crash"));
+        QCOMPARE(b.value("signal").toString(), QStringLiteral("SIGKILL"));
+        QCOMPARE(b.value("app").toObject().value("id").toString(), QStringLiteral("python3"));
+        QVERIFY(!b.contains("frames") && !b.contains("problemKind"));
+        // The figures are a part that can be switched off
+        d.withFrames = false;
+        QVERIFY(!text(d, amina()).contains(QStringLiteral("anon-rss")));
+    }
+
+    void logLineReport()
+    {
+        QVERIFY(cursorLooksRight(QStringLiteral("s=0123abcd;i=1f;b=89ab;m=2a;t=6400;x=ffee")));
+        QVERIFY(!cursorLooksRight(QStringLiteral("--since=yesterday")));
+        QVERIFY(!cursorLooksRight(QStringLiteral("s=0123;i=1f -n 9999")));
+        QCOMPARE(receiverAppId(QStringLiteral("user@1000.service")), QStringLiteral("user-1000.service"));
+        QCOMPARE(receiverAppId(QStringLiteral("Web Content")), QStringLiteral("Web-Content"));
+        QCOMPARE(receiverAppId(QStringLiteral("(sd-pam)")), QStringLiteral("sd-pam-"));
+        QCOMPARE(receiverAppId(QString()), QStringLiteral("unknown"));
+        Draft d;
+        d.kind = QStringLiteral("problem");
+        d.about = QStringLiteral("log");
+        d.problemKind = QStringLiteral("doesnt-work");
+        d.appId = QStringLiteral("NetworkManager");
+        d.appName = QStringLiteral("NetworkManager");
+        d.picked.found = true;
+        d.picked.when = QDateTime::fromString(QStringLiteral("2026-12-26T22:41:03"), Qt::ISODate);
+        d.picked.level = QStringLiteral("error");
+        d.picked.unit = QStringLiteral("NetworkManager.service");
+        d.picked.line = QStringLiteral("22:41:03  device wlan0: Khan family 5G refused the password");
+        d.picked.before = {QStringLiteral("22:41:01  device wlan0: joining")};
+        d.picked.after = {QStringLiteral("22:41:05  device wlan0: giving up")};
+        d.words = QStringLiteral("Wi-Fi keeps dropping");
+        d.facts = Facts{QStringLiteral("0.9.10"), QStringLiteral("arm64"), QStringLiteral("4 GB"), QString(), QStringLiteral("en_GB")};
+        const QString t = text(d, amina());
+        QVERIFY2(t.contains(QStringLiteral("Doesn’t work · a line of the log")) && t.contains(QStringLiteral("Unit      NetworkManager.service")), qPrintable(t));
+        QVERIFY2(t.contains(QStringLiteral("The line · 26 Dec 22:41:03 · error\n22:41:03  device wlan0: ‹wifi› refused the password\n")), qPrintable(t));
+        QVERIFY2(t.contains(QStringLiteral("What NetworkManager wrote around it · 1 before, 1 after\n22:41:01  device wlan0: joining\n·· the line ··\n22:41:05")), qPrintable(t));
+        QVERIFY(t.contains(QStringLiteral("Wi-Fi keeps dropping")) && !t.contains(QStringLiteral("What happened")));
+        // The lines around it can be left out; the line itself always goes
+        d.withLog = false;
+        const QString less = text(d, amina());
+        QVERIFY(!less.contains(QStringLiteral("joining")) && less.contains(QStringLiteral("refused the password")));
+        const QJsonObject b = body(d, less, amina());
+        QCOMPARE(b.value("kind").toString(), QStringLiteral("problem"));
+        QCOMPARE(b.value("problemKind").toString(), QStringLiteral("doesnt-work"));
+        QCOMPARE(b.value("sentBy").toString(), QStringLiteral("person"));
+        QVERIFY(!b.contains("signal"));
+    }
+
+    // The lines around a picked one, from a stand-in journalctl that refuses what the
+    // real one refuses (--since with --after-cursor: found in QEMU, 26 Dec 2026)
+    void logLineNeighbours()
+    {
+        QTemporaryDir bin;
+        QVERIFY(bin.isValid());
+        const qint64 t = 1798308012;   // the picked line, in seconds
+        auto entry = [](const char *cursor, qint64 secs, const char *msg) {
+            return QStringLiteral(R"({"__CURSOR":"%1","__REALTIME_TIMESTAMP":"%2","PRIORITY":"3","SYSLOG_IDENTIFIER":"report-test","_PID":"2029","_BOOT_ID":"b31b","_EXE":"/usr/bin/dash","MESSAGE":"%3"})")
+                .arg(QLatin1String(cursor)).arg(secs * 1000000).arg(QLatin1String(msg));
+        };
+        QFile f(bin.filePath(QStringLiteral("journalctl")));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(QStringLiteral(
+            "#!/bin/sh\n"
+            "case \" $* \" in *\" --after-cursor=\"*) case \" $* \" in *\" --since \"*) echo 'Please specify only one of --since=, --cursor=, --cursor-file=, and --after-cursor=.' >&2; exit 1;; esac;; esac\n"
+            "case \" $* \" in\n"
+            "  *\" --cursor=s=ab;i=5 \"*) echo '%1';;\n"
+            "  *\" --after-cursor=s=ab;i=5 \"*) case \" $* \" in *\" -r \"*) echo '%2'; echo '%3';; *) echo '%4';; esac;;\n"
+            "esac\n")
+                    .arg(entry("s=ab;i=5", t, "the plan could not be read"), entry("s=ab;i=4", t - 2, "reading the plan"),
+                         entry("s=ab;i=1", t - 700, "long before"), entry("s=ab;i=6", t + 1, "done"))
+                    .toUtf8());
+        f.close();
+        QVERIFY(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        const QByteArray path = qgetenv("PATH");
+        qputenv("PATH", QFile::encodeName(bin.path()) + ':' + path);
+        const Picked p = readLogLine(QStringLiteral("s=ab;i=5"));
+        qputenv("PATH", path);
+        QVERIFY(p.found);
+        QCOMPARE(p.program, QStringLiteral("report-test"));
+        QVERIFY(p.line.endsWith(QStringLiteral("the plan could not be read")));
+        // Only the one within ten minutes before it, oldest first; the one after it
+        QCOMPARE(p.before.size(), qsizetype(1));
+        QVERIFY2(p.before.first().endsWith(QStringLiteral("reading the plan")), qPrintable(p.before.join(u'|')));
+        QCOMPARE(p.after.size(), qsizetype(1));
+        QVERIFY2(p.after.first().endsWith(QStringLiteral("done")), qPrintable(p.after.join(u'|')));
+        // The shell it ran in isn't the program: no version from it
+        QVERIFY(p.exe.isEmpty());
     }
 };
 
