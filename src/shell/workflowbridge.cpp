@@ -1,4 +1,5 @@
 #include "workflowbridge.h"
+#include "lockscreen.h"
 
 #include "clipwatch.h"
 #include "notifications.h"
@@ -228,19 +229,6 @@ bool allowedWithBox(const QString &id, const QString &action, QString *name)
     *name = flow.value(QLatin1String("name")).toString();
     for (const QJsonValue &n : flow.value(QLatin1String("nodes")).toArray())
         if (n.toObject().value(QLatin1String("action")).toString() == action) return true;
-    return false;
-}
-
-// The screen is locked (as security.cpp tells it)
-bool lockedNow()
-{
-    const QDir proc(QStringLiteral("/proc"));
-    const uint me = getuid();
-    for (const QString &pid : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if (!pid.front().isDigit() || QFileInfo(proc.filePath(pid)).ownerId() != me) continue;
-        const QByteArray name = readSmall(proc.filePath(pid) + QStringLiteral("/comm"), 64).trimmed();
-        if (name == "zirah-lock" || name == "swaylock") return true;
-    }
     return false;
 }
 
@@ -756,7 +744,7 @@ void WorkflowBridge::pressed(qint64 bindingId)
 {
     const QString id = m_bindings.value(bindingId);
     if (id.isEmpty()) return;   // one of the shell's own (sessionsettings.cpp has its own connection)
-    if (lockedNow()) return;
+    if (zirahLockScreenUp()) return;
     start(id, QStringLiteral("shortcut"));
 }
 

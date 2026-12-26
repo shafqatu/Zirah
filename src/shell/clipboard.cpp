@@ -1,4 +1,5 @@
 #include "clipboard.h"
+#include "lockscreen.h"
 
 #include "clipwatch.h"
 #include "emoji.h"
@@ -97,20 +98,6 @@ QList<QDBusObjectPath> findPins()
                                        QStringLiteral("SearchItems"), {QVariant::fromValue(kPinAttributes)});
     if (r.type() != QDBusMessage::ReplyMessage || r.arguments().isEmpty()) return {};
     return qdbus_cast<QList<QDBusObjectPath>>(r.arguments().first());
-}
-
-bool screenLocked()
-{
-    const QDir proc(QStringLiteral("/proc"));
-    const uint me = getuid();
-    for (const QString &pid : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if (!pid.front().isDigit() || QFileInfo(proc.filePath(pid)).ownerId() != me) continue;
-        QFile comm(proc.filePath(pid) + QStringLiteral("/comm"));
-        if (!comm.open(QIODevice::ReadOnly)) continue;
-        const QByteArray name = comm.readAll().trimmed();
-        if (name == "swaylock" || name == "zirah-lock") return true;
-    }
-    return false;
 }
 
 bool luhn(const QString &digits)
@@ -273,7 +260,7 @@ void ClipboardHistory::addFromMac(const QHash<QString, QByteArray> &data)
 
 void ClipboardHistory::onCopied(const QHash<QString, QByteArray> &data, bool secret)
 {
-    if (state() != QLatin1String("on") || screenLocked()) return;
+    if (state() != QLatin1String("on") || zirahLockScreenUp()) return;
     ShellController *c = ShellController::instance();
     const QVariantMap focused = c ? c->focused() : QVariantMap();
     Item item;

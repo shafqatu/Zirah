@@ -1,4 +1,5 @@
 #include "typing.h"
+#include "lockscreen.h"
 #include "typingflags.h"
 
 #include "a11ykeys.h"
@@ -683,26 +684,11 @@ void Typing::pasteKeys(int delayMs)
     });
 }
 
-// The session is locked (the lock screen runs): the shell never types then
-static bool sessionLocked()
-{
-    const QDir proc(QStringLiteral("/proc"));
-    const uint me = getuid();
-    for (const QString &pid : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if (!pid.front().isDigit() || QFileInfo(proc.filePath(pid)).ownerId() != me) continue;
-        QFile comm(proc.filePath(pid) + QStringLiteral("/comm"));
-        if (!comm.open(QIODevice::ReadOnly)) continue;
-        const QByteArray name = comm.readAll().trimmed();
-        if (name == "swaylock" || name == "zirah-lock") return true;
-    }
-    return false;
-}
-
-bool Typing::locked() { return sessionLocked(); }
+bool Typing::locked() { return zirahLockScreenUp(); }
 
 bool Typing::pressKeys(const QString &combo)
 {
-    if (!m_vk || sessionLocked()) return false;
+    if (!m_vk || zirahLockScreenUp()) return false;
     return m_vk->press(combo);
 }
 
