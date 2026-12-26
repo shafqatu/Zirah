@@ -1,14 +1,17 @@
 import QtQuick
+import Zirah.Ui
 
 // One key of the calculator: a moulded cap with a front edge and a shadow,
 // pressed down when clicked or typed on the keyboard (lit). The classic
 // looks bevel theirs, Mono draws a black outline with a hard shadow, Gel
 // gives it a glossy top. `sub` is a second function printed above the key
-// in amber (the 2nd key).
+// in amber (the 2nd key). `tip`: what a symbol key does, and its key on the
+// keyboard, shown after the pointer rests on it.
 Item {
     id: k
     property string label: ""
     property string name: label             // what a screen reader says
+    property string tip: ""                 // what it does, on hover ("" for keys that say it themselves)
     property string sub: ""
     property string kind: "digit"           // digit fn op mem clear eq
     property var pal
@@ -140,4 +143,5 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: k.clicked() }
+    HoverTip { target: k; hovered: mouse.containsMouse && k.tip !== ""; text: k.tip }
 }

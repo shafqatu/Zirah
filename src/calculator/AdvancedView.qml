@@ -115,31 +115,32 @@ Item {
             }
         }
 
-        // label, kind, what it types, the 2nd function's label and what that types
+        // label, kind, what it types, the 2nd function's label and what that types;
+        // the tip says what a symbol key does (tip2: with 2nd on), and its key
         readonly property var keys: [
             [{ label: "2nd", kind: "mem", name: qsTr("Second functions") },
-             { label: "sin", kind: "fn", type: "sin(", sub: "sin⁻¹", second: "asin(" },
-             { label: "cos", kind: "fn", type: "cos(", sub: "cos⁻¹", second: "acos(" },
-             { label: "tan", kind: "fn", type: "tan(", sub: "tan⁻¹", second: "atan(" },
-             { label: "ln", kind: "fn", type: "ln(", sub: "eˣ", second: "e^(" },
-             { label: "log", kind: "fn", type: "log10(", sub: "10ˣ", second: "10^(" }],
-            [{ label: "x²", kind: "fn", type: "^2", sub: "x³", second: "^3", name: qsTr("Square") },
-             { label: "√", kind: "fn", type: "sqrt(", sub: "∛", second: "cbrt(", name: qsTr("Square root") },
-             { label: "^", kind: "fn", type: "^", sub: "ˣ√", second: "root(", name: qsTr("Power") },
+             { label: "sin", kind: "fn", type: "sin(", sub: "sin⁻¹", second: "asin(", tip: qsTr("Sine"), tip2: qsTr("Inverse sine") },
+             { label: "cos", kind: "fn", type: "cos(", sub: "cos⁻¹", second: "acos(", tip: qsTr("Cosine"), tip2: qsTr("Inverse cosine") },
+             { label: "tan", kind: "fn", type: "tan(", sub: "tan⁻¹", second: "atan(", tip: qsTr("Tangent"), tip2: qsTr("Inverse tangent") },
+             { label: "ln", kind: "fn", type: "ln(", sub: "eˣ", second: "e^(", tip: qsTr("Natural logarithm"), tip2: qsTr("e to the power") },
+             { label: "log", kind: "fn", type: "log10(", sub: "10ˣ", second: "10^(", tip: qsTr("Logarithm, base 10"), tip2: qsTr("10 to the power") }],
+            [{ label: "x²", kind: "fn", type: "^2", sub: "x³", second: "^3", name: qsTr("Square", "x squared"), tip: qsTr("Square", "x squared"), tip2: qsTr("Cube") },
+             { label: "√", kind: "fn", type: "sqrt(", sub: "∛", second: "cbrt(", name: qsTr("Square root"), tip2: qsTr("Cube root") },
+             { label: "^", kind: "fn", type: "^", sub: "ˣ√", second: "root(", name: qsTr("Raise to a power"), tip: qsTr("Raise to a power"), tip2: qsTr("Nth root") },
              { label: "(", kind: "fn", type: "(" }, { label: ")", kind: "fn", type: ")" },
-             { label: "π", kind: "fn", type: "π", sub: "e", second: "e" }],
+             { label: "π", kind: "fn", type: "π", sub: "e", second: "e", tip: qsTr("Pi"), tip2: qsTr("Euler’s number") }],
             [{ label: "7", kind: "digit", type: "7" }, { label: "8", kind: "digit", type: "8" }, { label: "9", kind: "digit", type: "9" },
-             { label: "⌫", kind: "fn", name: qsTr("Delete") }, { label: "AC", kind: "clear", name: qsTr("Clear") },
+             { label: "⌫", kind: "fn", name: qsTr("Delete"), key: "Backspace" }, { label: "AC", kind: "clear", name: qsTr("Clear"), key: "Esc" },
              { label: "x", kind: "fn", type: "x" }],
             [{ label: "4", kind: "digit", type: "4" }, { label: "5", kind: "digit", type: "5" }, { label: "6", kind: "digit", type: "6" },
-             { label: "×", kind: "op", type: "×", name: qsTr("Multiply") }, { label: "÷", kind: "op", type: "÷", name: qsTr("Divide") },
+             { label: "×", kind: "op", type: "×", name: qsTr("Multiply"), key: "*" }, { label: "÷", kind: "op", type: "÷", name: qsTr("Divide"), key: "/" },
              { label: ",", kind: "fn", type: ", " }],
             [{ label: "1", kind: "digit", type: "1" }, { label: "2", kind: "digit", type: "2" }, { label: "3", kind: "digit", type: "3" },
-             { label: "+", kind: "op", type: " + ", name: qsTr("Add", "sum") }, { label: "−", kind: "op", type: " − ", name: qsTr("Subtract") },
+             { label: "+", kind: "op", type: " + ", name: qsTr("Add", "sum") }, { label: "−", kind: "op", type: " − ", name: qsTr("Subtract"), key: "-" },
              { label: "Ans", kind: "fn", type: "ans", name: qsTr("Previous answer") }],
             [{ label: "0", kind: "digit", type: "0" }, { label: ".", kind: "digit", type: ".", name: qsTr("Decimal point") },
-             { label: "E", kind: "fn", type: "E", sub: "×10ⁿ", second: "×10^" },
-             { label: "%", kind: "fn", type: "%", name: qsTr("Percent") }, { label: "=", kind: "eq", name: qsTr("Equals") },
+             { label: "E", kind: "fn", type: "E", sub: "×10ⁿ", second: "×10^", tip: qsTr("Times ten to the power") },
+             { label: "%", kind: "fn", type: "%", name: qsTr("Percent") }, { label: "=", kind: "eq", name: qsTr("Equals"), key: "Enter" },
              { label: "", kind: "fn" }]
         ]
         Grid {
@@ -162,7 +163,10 @@ Item {
                     width: pad.kw; height: pad.kh
                     visible: modelData.label !== ""
                     label: modelData.label
-                    name: modelData.name || modelData.label
+                    name: modelData.name || modelData.tip || modelData.label
+                    // (with 2nd on, what the amber function does)
+                    readonly property string does: adv.second && modelData.tip2 ? modelData.tip2 : (modelData.tip || modelData.name || "")
+                    tip: does !== "" ? does + (modelData.key ? " (" + modelData.key + ")" : "") : ""
                     sub: modelData.sub || ""
                     kind: modelData.kind
                     pal: adv.pal
@@ -290,6 +294,7 @@ Item {
                     family: adv.family
                     second: Calc.degrees
                     name: qsTr("Degrees")
+                    tip: Calc.degrees ? qsTr("Switch to radians") : qsTr("Switch to degrees")
                     onToggled: (on) => Calc.degrees = on
                 }
             }

@@ -188,17 +188,19 @@ Item {
                 onClicked: pane.openExamples(examplesButton)
             }
             LcdButton {
-                property string command: "prog:open"
+                command: "prog:open"
+                tip: qsTr("Open")          // (Open Program, Ctrl+O)
                 text: qsTr("Open")
                 onClicked: pane.action("prog:open")
             }
             LcdButton {
-                property string command: "prog:save"
+                command: "prog:save"
+                tip: qsTr("Save")          // (Save Program, Ctrl+S)
                 text: qsTr("Save")
                 onClicked: pane.action("prog:save")
             }
             LcdButton {
-                property string command: pane.running ? "prog:stop" : "prog:run"
+                command: pane.running ? "prog:stop" : "prog:run"
                 text: pane.running ? "■ " + qsTr("Stop") + " Esc" : "▶ " + qsTr("Run") + " F5"
                 name: pane.running ? qsTr("Stop") : qsTr("Run")
                 bold: true
