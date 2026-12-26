@@ -124,6 +124,7 @@
  "Only touching areas": "Yalnızca bitişik alanlar",
  "Open (Ctrl+O)": "Aç (Ctrl+O)",
  "Open a picture": "Resim aç",
+ "Outline@@a shape: only its lines, not filled in": "Dış çizgi",
  "Overlay": "Bindirme",
  "Overlay makes the dark parts below darker and the light parts lighter: good for colour and depth.": "Bindirme, altındaki koyu kısımları daha koyu, açık kısımları daha açık yapar: renk ve derinlik için iyi.",
  "Paint can't open this kind of picture.": "Paint bu tür resmi açamıyor.",

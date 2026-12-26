@@ -63,6 +63,7 @@ qt_add_qml_module(zirah-video
         PanelSwitch.qml
         RadioRow.qml
         ChoiceRow.qml
+        ChoiceLine.qml
         SubtitlesPanel.qml
         SoundPanel.qml
         UpNextPanel.qml

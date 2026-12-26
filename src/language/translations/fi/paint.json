@@ -123,6 +123,7 @@
  "Only touching areas": "Vain koskettavat alueet",
  "Open (Ctrl+O)": "Avaa (Ctrl+O)",
  "Open a picture": "Avaa kuva",
+ "Outline@@a shape: only its lines, not filled in": "Ääriviiva",
  "Overlay": "Peittokuva",
  "Overlay makes the dark parts below darker and the light parts lighter: good for colour and depth.": "Peittokuva tekee alla olevista tummista osista tummempia ja vaaleista vaaleampia: hyvä väriin ja syvyyteen.",
  "Paint can't open this kind of picture.": "Maalaus ei voi avata tämän tyyppistä kuvaa.",
