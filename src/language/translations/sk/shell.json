@@ -676,6 +676,7 @@
  "It was given: %1": "Dostal: %1",
  "It was given: %1 you selected%2": "Dostal: %1 z vášho výberu%2",
  "It was given: %1, %2": "Dostal: %1, %2",
+ "It was kept blocked while the screen was locked": "Počas zamknutej obrazovky zostalo blokované",
  "It was kept blocked while you were away": "Počas vašej neprítomnosti zostalo blokované",
  "It was let in so you could type: it was the only keyboard": "Bolo povolené, aby ste mohli písať: bola to jediná klávesnica",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Do vášho boxu %1 bola vložená ručne, nie správcom softvéru boxu, takže ju tam Zirah nemôže odinštalovať.",

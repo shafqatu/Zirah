@@ -658,6 +658,7 @@
  "It was given: %1": "Ibinigay dito: %1",
  "It was given: %1 you selected%2": "Ibinigay dito: %1 na pinili mo%2",
  "It was given: %1, %2": "Ibinigay dito: %1, %2",
+ "It was kept blocked while the screen was locked": "Pinanatiling naka-block ito habang naka-lock ang screen",
  "It was kept blocked while you were away": "Pinanatiling naka-block ito habang wala ka",
  "It was let in so you could type: it was the only keyboard": "Pinapasok ito para makapag-type ka: ito lang ang keyboard",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Mano-mano itong inilagay sa box mong %1, hindi ng software manager ng box, kaya hindi ito ma-uninstall ng Zirah doon.",

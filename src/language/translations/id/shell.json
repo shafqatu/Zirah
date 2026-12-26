@@ -638,6 +638,7 @@
  "It was given: %1": "Diberi: %1",
  "It was given: %1 you selected%2": "Diberi: %1 yang Anda pilih%2",
  "It was given: %1, %2": "Diberi: %1, %2",
+ "It was kept blocked while the screen was locked": "Tetap diblokir selama layar terkunci",
  "It was kept blocked while you were away": "Tetap diblokir selama Anda pergi",
  "It was let in so you could type: it was the only keyboard": "Diizinkan agar Anda bisa mengetik: ini satu-satunya keyboard",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Aplikasi ini ditaruh di kotak Anda %1 secara manual, bukan oleh pengelola perangkat lunak kotak, jadi Zirah tidak dapat menghapus instalannya di sana.",

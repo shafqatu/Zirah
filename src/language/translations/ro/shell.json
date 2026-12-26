@@ -676,6 +676,7 @@
  "It was given: %1": "I s-a dat: %1",
  "It was given: %1 you selected%2": "I s-a dat: %1 selectat de dvs.%2",
  "It was given: %1, %2": "I s-a dat: %1, %2",
+ "It was kept blocked while the screen was locked": "A fost ținut blocat cât timp ecranul era blocat",
  "It was kept blocked while you were away": "A fost ținut blocat cât ați fost plecat",
  "It was let in so you could type: it was the only keyboard": "A fost lăsat să intre ca să puteți tasta: era singura tastatură",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "A fost pusă în cutia dvs. %1 manual, nu de managerul de software al cutiei, așa că Zirah nu o poate dezinstala acolo.",

@@ -239,6 +239,7 @@
  "It has no name, tag or note that says %1.": "ليس له اسم أو وسم أو ملاحظة تقول %1.",
  "It says: %1": "يقول: %1",
  "It signs people in on a web page. The page opens in your browser, where you may be signed in to Google, Microsoft or your company already; the VPN connects by itself once you’re done there.": "يسجَّل الدخول فيه عبر صفحة ويب. تُفتح الصفحة في متصفحك، حيث قد يكون تسجيل دخولك إلى Google أو Microsoft أو شركتك قائما بالفعل؛ ويتصل VPN تلقائيا بمجرد انتهائك هناك.",
+ "It was kept blocked while the screen was locked": "أُبقي محظورا أثناء قفل الشاشة",
  "It was let in so you could type: it was the only keyboard": "سُمح به لتتمكن من الكتابة، فلم تكن هناك لوحة مفاتيح غيره",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "وُضع في صندوقك %1 يدويا، لا بواسطة مدير البرامج في الصندوق، لذلك لا يستطيع زره إلغاء تثبيته هناك.",
  "It works until you answer": "يعمل إلى أن تجيب",

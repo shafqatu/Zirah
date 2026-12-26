@@ -636,6 +636,7 @@
  "It was given: %1": "Megkapta: %1",
  "It was given: %1 you selected%2": "Megkapta: %1, amit kijelölt%2",
  "It was given: %1, %2": "Megkapta: %1, %2",
+ "It was kept blocked while the screen was locked": "Tiltva maradt, amíg a képernyő zárolva volt",
  "It was kept blocked while you were away": "Tiltva maradt, amíg távol volt",
  "It was let in so you could type: it was the only keyboard": "Engedélyezve lett, hogy gépelni tudjon: ez volt az egyetlen billentyűzet",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Kézzel került az Ön %1 dobozába, nem a doboz szoftverkezelőjével, ezért a Zirah ott nem tudja eltávolítani.",

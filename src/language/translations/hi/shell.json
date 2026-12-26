@@ -656,6 +656,7 @@
  "It was given: %1": "इसे दिया गया: %1",
  "It was given: %1 you selected%2": "इसे दिया गया: %1 जो आपने चुना%2",
  "It was given: %1, %2": "इसे दिया गया: %1, %2",
+ "It was kept blocked while the screen was locked": "स्क्रीन लॉक रहने के दौरान इसे ब्लॉक रखा गया",
  "It was kept blocked while you were away": "आपके दूर रहने के दौरान इसे ब्लॉक रखा गया",
  "It was let in so you could type: it was the only keyboard": "इसे आने दिया गया ताकि आप टाइप कर सकें: यही अकेला कीबोर्ड था",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "इसे आपके बॉक्स %1 में हाथ से डाला गया था, बॉक्स के सॉफ़्टवेयर मैनेजर से नहीं, इसलिए Zirah इसे वहाँ अनइंस्टॉल नहीं कर सकता।",

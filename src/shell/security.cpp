@@ -5,6 +5,7 @@
 #include "remotedesktop.h"
 #include "shell.h"
 #include "travelguard.h"
+#include "trust.hpp"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -422,18 +423,32 @@ void SecurityAgent::openNetworkMonitor()
     if (ShellController *s = ShellController::instance()) s->launchOrFocus(QStringLiteral("org.zirah.NetworkMonitor"));
 }
 
-// The lock screen is up when Zirah's lock screen (zirah-lock; swaylock
-// before it) runs in this account
+// Zirah's own lock screen is up in this session: a zirah-lock the kernel
+// vouches for (setgid zirah-lock, this person's, trust.hpp; one started
+// against someone else's compositor gives the group up) in this very login
+// session (its audit session id). Until 0.9.10 a name was enough, and any
+// program of the person's can take one: a process merely called zirah-lock
+// held every USB card back until it ended, as if the screen were locked, and
+// made the cards say so (security-0.9.10). swaylock isn't Zirah's lock screen
+// any more (mkosi.conf). The security service checks the same itself before
+// it lets the only keyboard in (src/securityd/service.cpp, lockedInFront).
+static QByteArray readSmall(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.read(64).trimmed() : QByteArray();
+}
+
 bool SecurityAgent::locked() const
 {
+    const QByteArray session = readSmall(QStringLiteral("/proc/self/sessionid"));
+    if (session.isEmpty()) return false;
     const QDir proc(QStringLiteral("/proc"));
     const uint me = getuid();
     for (const QString &pid : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         if (!pid.front().isDigit() || QFileInfo(proc.filePath(pid)).ownerId() != me) continue;
-        QFile comm(proc.filePath(pid) + QStringLiteral("/comm"));
-        if (!comm.open(QIODevice::ReadOnly)) continue;
-        const QByteArray name = comm.readAll().trimmed();
-        if (name == "zirah-lock" || name == "swaylock") return true;
+        if (readSmall(proc.filePath(pid) + QStringLiteral("/comm")) != "zirah-lock") continue;
+        if (readSmall(proc.filePath(pid) + QStringLiteral("/sessionid")) != session) continue;
+        if (zirah_trust::is_protected(pid_t(pid.toInt()), -1, zirah_trust::protected_program::lock, uid_t(me))) return true;
     }
     return false;
 }

@@ -678,6 +678,7 @@
  "It was given: %1": "Gavo: %1",
  "It was given: %1 you selected%2": "Gavo jūsų pažymėtą tekstą (%1)%2",
  "It was given: %1, %2": "Gavo: %1, %2",
+ "It was kept blocked while the screen was locked": "Kol ekranas buvo užrakintas, jis buvo laikomas užblokuotas",
  "It was kept blocked while you were away": "Jums nesant, jis buvo laikomas užblokuotas",
  "It was let in so you could type: it was the only keyboard": "Jis buvo įleistas, kad galėtumėte rašyti: tai buvo vienintelė klaviatūra",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Į jūsų dėžę %1 ji įdėta ranka, ne dėžės programinės įrangos tvarkytuve, todėl Zirah negali jos ten išdiegti.",

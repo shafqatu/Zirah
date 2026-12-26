@@ -656,6 +656,7 @@
  "It was given: %1": "Sille annettiin: %1",
  "It was given: %1 you selected%2": "Sille annettiin: %1 valitsemasi%2",
  "It was given: %1, %2": "Sille annettiin: %1, %2",
+ "It was kept blocked while the screen was locked": "Se pidettiin estettynä, kun näyttö oli lukittu",
  "It was kept blocked while you were away": "Se pidettiin estettynä poissaolosi aikana",
  "It was let in so you could type: it was the only keyboard": "Se päästettiin käyttöön, jotta voisit kirjoittaa: se oli ainoa näppäimistö",
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "Se on laitettu laatikkoosi %1 käsin eikä laatikon ohjelmistonhallinnalla, joten Zirah ei voi poistaa sen asennusta sieltä.",
