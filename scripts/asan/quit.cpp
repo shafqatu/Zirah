@@ -7,7 +7,9 @@
 #include <QCoreApplication>
 #include <QMetaObject>
 #include <chrono>
+#include <csignal>
 #include <cstdlib>
+#include <pthread.h>
 #include <thread>
 #include <unistd.h>
 
@@ -17,13 +19,25 @@ __attribute__((constructor)) static void zirahQuitLater()
     if (!ms)
         return;
     const int wait = std::atoi(ms);
+    // The thread takes none of the program's signals: they stay with the
+    // program's own threads. (zirah-desktop-keeper waits for SIGCHLD and
+    // SIGTERM on a signalfd; with this thread taking them it never heard its
+    // desktop end, and a SIGTERM ended it outright: "slow" on 26 Dec 2026.)
+    sigset_t all, before;
+    sigfillset(&all);
+    pthread_sigmask(SIG_SETMASK, &all, &before);
     std::thread([wait] {
         using namespace std::chrono_literals;
         std::this_thread::sleep_for(std::chrono::milliseconds(wait));
         if (QCoreApplication *app = QCoreApplication::instance())
             QMetaObject::invokeMethod(app, &QCoreApplication::quit, Qt::QueuedConnection);
+        else
+            // One without Qt (zirah-desktop-keeper) is asked the way the
+            // session asks it at signing out
+            ::kill(::getpid(), SIGTERM);
         // One that doesn't go within 15 s is reported as such (exit 125)
         std::this_thread::sleep_for(15s);
         _exit(125);
     }).detach();
+    pthread_sigmask(SIG_SETMASK, &before, nullptr);
 }
