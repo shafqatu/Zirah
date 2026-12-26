@@ -174,11 +174,14 @@ Window {
         return [{ id: "export:md", label: qsTr("Markdown file (.md)") }, { id: "export:pdf", label: qsTr("PDF") }, { id: "export:txt", label: qsTr("Plain text (.txt)") },
                 { separator: true }, { id: "export:notes", label: qsTr("Open in Notes"), icon: Look.icons.notes }, { id: "export:copy", label: qsTr("Copy all"), icon: Look.icons.copy }]
     }
+    // The menus below are given points of the window's (mapToItem(null, ...)): made the
+    // menu's own here (they differ in a window turned round for Urdu, Pashto or Arabic)
+    function menuAt(x, y, list) { const p = menu.mapFromItem(null, x, y); menu.openAt(p.x, p.y, list) }
     // A chat's own menu: the header's name and ⋯, a row's ⋯ or right click
     function rowMenu(id, x, y) {
         const c = id === chat.chatId ? { starred: chat.starred, project: chat.project } : (AiHistory.chats.find(r => r.id === id) || {})
         menuFor = { kind: "chat", ids: [id] }
-        menu.openAt(x, y, [
+        menuAt(x, y, [
             { id: "rename", label: qsTr("Rename…"), icon: Look.icons.edit },
             { id: "star", label: c.starred ? qsTr("Unstar") : qsTr("Star"), icon: Look.icons.star },
             { id: "move", label: qsTr("Move to project"), icon: Look.icons.folder, submenu: projectEntries("move:", c.project || "") },
@@ -190,7 +193,7 @@ Window {
     function chatMenu(x, y) {
         menuFor = { kind: "current", ids: chat.chatId !== "" ? [chat.chatId] : [] }
         const kept = chat.chatId !== ""
-        menu.openAt(x, y, [
+        menuAt(x, y, [
             { id: "rename", label: qsTr("Rename…"), icon: Look.icons.edit, enabled: chat.turns.length > 0 && !chat.privateChat },
             { id: "star", label: chat.starred ? qsTr("Unstar") : qsTr("Star"), icon: Look.icons.star, enabled: chat.turns.length > 0 && !chat.privateChat },
             { id: "move", label: qsTr("Move to project"), icon: Look.icons.folder, enabled: !chat.privateChat, submenu: projectEntries("move:", chat.project) },
@@ -200,11 +203,11 @@ Window {
             { id: "delete", label: qsTr("Delete…"), danger: true, enabled: kept }
         ])
     }
-    function moveMenu(ids, x, y) { menuFor = { kind: "chat", ids: ids }; menu.openAt(x, y, projectEntries("move:", "").concat(AiHistory.projects.length ? [{ separator: true }, { id: "move:", label: qsTr("No project") }] : [])) }
-    function exportMenu(ids, x, y) { menuFor = { kind: "chat", ids: ids }; menu.openAt(x, y, exportEntries()) }
+    function moveMenu(ids, x, y) { menuFor = { kind: "chat", ids: ids }; menuAt(x, y, projectEntries("move:", "").concat(AiHistory.projects.length ? [{ separator: true }, { id: "move:", label: qsTr("No project") }] : [])) }
+    function exportMenu(ids, x, y) { menuFor = { kind: "chat", ids: ids }; menuAt(x, y, exportEntries()) }
     function projectMenu(id, x, y) {
         menuFor = { kind: "project", project: id }
-        menu.openAt(x, y, [
+        menuAt(x, y, [
             { id: "renameProject", label: qsTr("Rename…"), icon: Look.icons.edit },
             { id: "hue", swatches: Look.hues.map(h => ({ key: h, color: h, label: Look.hueName(h), on: (AiHistory.project(id).hue || "") === h })) },
             { separator: true },
@@ -213,7 +216,7 @@ Window {
     }
     function plusMenu(x, y) {
         menuFor = { kind: "plus" }
-        menu.openAt(x, y - 8 - 4 * 34, [
+        menuAt(x, y - 8 - 4 * 34, [
             { id: "files", label: qsTr("Hand it files…"), shortcut: "Ctrl+O", icon: Look.icons.file, enabled: chat.canAsk },
             { id: "project", label: qsTr("Start in a project"), icon: Look.icons.folder, enabled: chat.fresh, submenu: projectEntries("inProject:", chat.project) },
             { id: "private", label: qsTr("Private chat"), icon: Look.icons.lock, checked: chat.privateChat }

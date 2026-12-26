@@ -212,7 +212,7 @@ Item {
                 }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    onClicked: { const p = ad.mapToItem(null, 0, 0); wv.openEvent(ad.o, Qt.rect(p.x, p.y, ad.width, ad.height)) }
+                    onClicked: wv.openEvent(ad.o, ad.mapToItem(null, 0, 0, ad.width, ad.height))
                 }
                 Accessible.role: Accessible.Button
                 Accessible.name: o.summary
@@ -361,7 +361,7 @@ Item {
                     }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: { const p = blk.mapToItem(null, 0, 0); wv.openEvent(blk.o, Qt.rect(p.x, p.y, blk.width, blk.height)) }
+                        onClicked: wv.openEvent(blk.o, blk.mapToItem(null, 0, 0, blk.width, blk.height))
                     }
                     Accessible.role: Accessible.Button
                     Accessible.name: o.summary + ", " + wv.timeText(o.start) + " – " + wv.timeText(o.end)

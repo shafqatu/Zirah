@@ -127,6 +127,9 @@ Window {
     Component { id: peekPart; DiaryPeek { name: win.menuName } }
     ContextMenu {
         id: menu
+        // (points on the screen, as this layer is: the menu's own differ when it's turned
+        // round for Urdu, Pashto or Arabic, src/language)
+        windowPoints: true
         menuWidth: heading !== null ? 280 : 230
         anchors.fill: parent
         onChosen: (id) => {

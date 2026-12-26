@@ -256,8 +256,8 @@ Column {
                     }
                 }
                 function openMenu(x, y) {
-                    const p = codeText.mapToItem(null, x, y)
                     codeMenu.active = true
+                    const p = codeText.mapToItem(codeMenu.item, x, y)
                     codeMenu.item.openAt(p.x, p.y, [
                         { id: "copy", label: qsTr("Copy"), shortcut: "Ctrl+C", enabled: codeText.selectedText.length > 0 },
                         { id: "all", label: qsTr("Select All"), shortcut: "Ctrl+A" }])

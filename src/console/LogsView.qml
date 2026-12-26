@@ -195,7 +195,7 @@ Item {
                         // Right click: this line, and what can be done with it
                         view.openRow(row.key, row.priority)
                         if (!view.menu || !view.reportable(row.priority)) return
-                        const p = mapToItem(null, m.x, m.y)
+                        const p = mapToItem(view.menu, m.x, m.y)
                         view.menu.openAt(p.x, p.y, [{ id: "reportLine", label: qsTr("Report This Line…") }])
                         return
                     }

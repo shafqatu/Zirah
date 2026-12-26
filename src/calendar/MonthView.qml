@@ -136,7 +136,7 @@ Item {
                             MouseArea {
                                 id: chipArea
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { const p = chip.mapToItem(null, 0, 0); mv.openEvent(chip.o, Qt.rect(p.x, p.y, chip.width, chip.height)) }
+                                onClicked: mv.openEvent(chip.o, chip.mapToItem(null, 0, 0, chip.width, chip.height))
                             }
                             Accessible.role: Accessible.Button
                             Accessible.name: o.summary

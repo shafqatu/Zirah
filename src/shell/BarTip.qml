@@ -37,7 +37,9 @@ Window {
         if (!tip || !tip.target) return
         const target = tip.target
         // (the bar is as wide as the screen and starts where this does)
-        const p = target.mapToItem(null, target.width / 2, 0)
+        // (and this strip's own x, which differs from the screen's when it's turned
+        // round for Urdu, Pashto or Arabic: src/language)
+        const p = card.parent.mapFromItem(null, target.mapToItem(null, target.width / 2, 0))
         card.x = Math.round(Math.max(4, Math.min(width - card.width - 4, p.x - card.width / 2)))
     }
     onWordsChanged: place()

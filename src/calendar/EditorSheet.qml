@@ -641,19 +641,19 @@ Sheet {
     function pickCalendar(item) {
         if (!menu) return
         menuFor = "calendar"
-        const p = item.mapToItem(null, 0, item.height + 4)
+        const p = item.mapToItem(menu, 0, item.height + 4)
         menu.openAt(p.x, p.y, writable.map(c => ({ id: "cal:" + c.id, label: c.name + "  ·  " + (c.source === "local" ? qsTr("this computer") : c.email), checked: c.id === calendar })), false)
     }
     function pickRepeat(item) {
         if (!menu) return
         menuFor = "repeat"
-        const p = item.mapToItem(null, 0, item.height + 4)
+        const p = item.mapToItem(menu, 0, item.height + 4)
         menu.openAt(p.x, p.y, presets.map(x => ({ id: "rep:" + x.id, label: x.label, checked: x.rule === rule })), false)
     }
     function pickAlarm(item) {
         if (!menu) return
         menuFor = "alarm"
-        const p = item.mapToItem(null, 0, item.height + 4)
+        const p = item.mapToItem(menu, 0, item.height + 4)
         menu.openAt(p.x, p.y, [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080].filter(x => alarms.indexOf(x) < 0).map(x => ({ id: "al:" + x, label: alarmLabel(x) })), false)
     }
     Connections {

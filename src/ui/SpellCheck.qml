@@ -278,7 +278,7 @@ SpellWatcher {
         if (speaking.length > 0) list = list.concat(speaking, [{ separator: true }])
         list.push(languagesEntry())
         if (!menu) menu = menuMaker.createObject(Window.contentItem)
-        const p = spell.mapToItem(null, x, y)
+        const p = spell.mapToItem(menu, x, y)
         menu.openAt(p.x, p.y + (fromKeyboard ? 4 : 0), list, fromKeyboard)
     }
     Component {

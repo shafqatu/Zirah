@@ -26,6 +26,10 @@ Item {
     property var entries: []
     property int current: -1
     property real menuWidth: 230
+    // openAt is given points of the window's (mapToItem(null, ...)), made the menu's own
+    // once it shows: for a layer that has its size only while something shows on it
+    // (the shell's overlay), so the window's points can't be made the menu's before
+    property bool windowPoints: false
     // As wide as its longest row needs (a long label and its keys, as in Urdu),
     // never narrower than menuWidth nor wider than the window
     property real fitWidth: menuWidth
@@ -92,10 +96,14 @@ Item {
         current = fromKeyboard ? step(-1, 1) : -1
         visible = true
         col.forceLayout()   // the real height, before placing the card
-        // x and y are the window's (mapToItem(null, ...)). In a window turned
-        // round for Urdu or Pashto (src/language) that is the other end of the
-        // menu's own row, so the menu opens to the left of the pointer
-        if (Say.rightToLeft) x = mapFromItem(null, x, y).x
+        // x and y are the menu's own: mapToItem(menu, ...), or for a point
+        // of the window's (mapToItem(null, ...)) menu.mapFromItem(null, ...)
+        // (windowPoints: made so here, once the menu shows).
+        // In a window turned round for Urdu, Pashto or Arabic (src/language)
+        // the menu turns with it, so it opens to the left of the pointer
+        // there. (A point of the window's taken as the menu's own lands on the
+        // far side of the window there)
+        if (windowPoints) { const p = mapFromItem(null, x, y); x = p.x; y = p.y }
         card.x = Math.max(4, Math.min(x, width - card.width - 4))
         card.y = Math.max(4, Math.min(y, height - card.height - 4))
         card.forceActiveFocus()

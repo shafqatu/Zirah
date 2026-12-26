@@ -33,7 +33,7 @@ Item {
             root.host.keyboardMoved = false
             if (e.button === Qt.RightButton) {
                 root.host.setSelection([])
-                const p = mapToItem(null, e.x, e.y)
+                const p = mapToItem(root.host.popupMenu, e.x, e.y)
                 root.host.backgroundMenu(p.x, p.y)
                 return
             }
@@ -296,7 +296,7 @@ Item {
                     root.host.keyboardMoved = false
                     if (e.button === Qt.RightButton) {
                         if (!cell.selected) root.host.selectRow(cell.index, 0)
-                        const p = mapToItem(null, e.x, e.y)
+                        const p = mapToItem(root.host.popupMenu, e.x, e.y)
                         root.host.itemMenu(p.x, p.y)
                     } else {
                         if (!(cell.selected && e.modifiers === Qt.NoModifier)) root.host.selectRow(cell.index, e.modifiers)

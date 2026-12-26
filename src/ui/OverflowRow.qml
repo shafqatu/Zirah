@@ -171,7 +171,7 @@ Item {
             menu.chosen.connect((id) => { if (row.commands) row.commands.run(id); else row.triggered(id) })
         }
         if (menu.visible) { menu.close(); return }
-        const p = more.mapToItem(null, 0, more.height + 4)
+        const p = more.mapToItem(menu, 0, more.height + 4)
         menu.passThrough = more
         menu.openAt(p.x, p.y, moreEntries(), fromKeyboard)
     }
