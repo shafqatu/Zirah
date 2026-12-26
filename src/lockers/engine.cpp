@@ -290,6 +290,9 @@ void Engine::startStats()
             else ++it;
         }
         rebuildItems();
+        // (a project's services are copies of these rows: without this they kept the figures of the
+        // last container list, so a project started a moment ago showed "—" and flat lines)
+        rebuildProjects();
         rebuildTotals(true);
     });
     auto again = [this] { m_retry.start(3000); };
