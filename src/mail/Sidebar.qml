@@ -48,6 +48,7 @@ Item {
             }
         }
         PushButton {
+            id: newButton
             width: parent.width
             implicitHeight: 32
             primary: true
@@ -55,6 +56,8 @@ Item {
             enabled: Mail.accounts.length > 0
             readonly property string command: "newMessage"
             onClicked: side.host.run(command)
+            HoverHandler { id: newHover }
+            HoverTip { target: newButton; hovered: newHover.hovered; commands: side.host.commandList; command: newButton.command; text: newButton.text }
         }
     }
 
@@ -104,6 +107,7 @@ Item {
                         }
                     }
                     MouseArea {
+                        id: headMouse
                         visible: item.head
                         anchors.fill: parent
                         hoverEnabled: true
@@ -112,6 +116,7 @@ Item {
                         Accessible.name: qsTr("Settings for %1").arg(item.modelData.label || "")
                         onClicked: side.host.run("settings:" + Mail.accounts.findIndex(a => a.id === item.modelData.account))
                     }
+                    HoverTip { target: headMouse; hovered: headMouse.visible && headMouse.containsMouse; text: headMouse.Accessible.name }
 
                     // A mailbox
                     Rectangle {

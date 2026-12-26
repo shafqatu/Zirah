@@ -308,12 +308,15 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 PathIcon { anchors.centerIn: parent; size: 15; path: Icons.download; color: reader.c.text }
                                 MouseArea {
+                                    id: saveMouse
                                     anchors.fill: parent
                                     z: 2
+                                    hoverEnabled: true
                                     onClicked: reader.host.run("saveAttachment:" + att.modelData.index)
                                     Accessible.role: Accessible.Button
                                     Accessible.name: qsTr("Save %1 in Downloads").arg(att.modelData.name)
                                 }
+                                HoverTip { target: saveMouse; hovered: saveMouse.containsMouse; text: saveMouse.Accessible.name }
                             }
                         }
                         MouseArea {
@@ -365,16 +368,22 @@ Item {
             x: 24; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             PushButton {
+                id: replyButton
                 primary: true
                 text: reader.cur.replySecure ? qsTr("Reply, signed and encrypted") : qsTr("Reply")
                 readonly property string command: "reply"
                 onClicked: reader.host.run(command)
+                HoverHandler { id: replyHover }
+                HoverTip { target: replyButton; hovered: replyHover.hovered; commands: reader.host.commandList; command: replyButton.command; text: replyButton.text }
             }
             PushButton {
+                id: replyAllButton
                 visible: !!reader.cur.canReplyAll
                 text: qsTr("Reply all")
                 readonly property string command: "replyAll"
                 onClicked: reader.host.run(command)
+                HoverHandler { id: replyAllHover }
+                HoverTip { target: replyAllButton; hovered: replyAllHover.hovered; commands: reader.host.commandList; command: replyAllButton.command; text: replyAllButton.text }
             }
             PushButton { text: qsTr("Forward", "send this mail on to someone else"); readonly property string command: "forward"; onClicked: reader.host.run(command) }
         }
