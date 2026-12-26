@@ -10,6 +10,7 @@ Item {
     property real padding: 6
     property alias content: inner.data
     property bool showLabel: true
+    property string command: ""          // the id it runs in the window's list: the tip names it and its key
     property real labelSize: 11
     signal clicked()
     readonly property color nameColor: on ? Tokens.acc : Tokens.text
@@ -62,4 +63,6 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: tile.clicked() }
+    // A tool's tile: its name and key
+    HoverTip { target: tile; hovered: tile.command !== "" && mouse.containsMouse; command: tile.command; text: tile.label }
 }

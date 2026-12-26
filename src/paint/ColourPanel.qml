@@ -106,7 +106,9 @@ Column {
             Rectangle { anchors.fill: parent; anchors.margins: -1; radius: 9; color: "transparent"; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.5) }
         }
         MouseArea {
+            id: hueMouse
             anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4
+            hoverEnabled: true
             function set(e) { panel.hue = Math.max(0, Math.min(0.9999, e.x / width)); panel.push() }
             onPressed: (e) => set(e)
             onPositionChanged: (e) => { if (pressed) set(e) }
@@ -114,6 +116,7 @@ Column {
         }
         Accessible.role: Accessible.Slider
         Accessible.name: qsTr("Hue")
+        HoverTip { target: hueStrip; hovered: hueMouse.containsMouse; text: qsTr("Hue") }
     }
 
     // The colour, its code, and pick from the picture
@@ -179,6 +182,7 @@ Column {
         Repeater {
             model: PaintApp.recentColours
             delegate: Rectangle {
+                id: swatch
                 required property var modelData
                 width: (recent.width - 5 * 7) / 8; height: 20
                 radius: Tokens.boxR
@@ -186,7 +190,8 @@ Column {
                 border.width: 1; border.color: Tokens.mono ? Tokens.ink : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.22)
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData
-                MouseArea { anchors.fill: parent; onClicked: PaintApp.setColour(parent.modelData) }
+                MouseArea { id: swatchMouse; anchors.fill: parent; hoverEnabled: true; onClicked: PaintApp.setColour(swatch.modelData) }
+                HoverTip { target: swatch; hovered: swatchMouse.containsMouse; text: qsTr("Use %1").arg(String(swatch.modelData)) }
             }
         }
     }
