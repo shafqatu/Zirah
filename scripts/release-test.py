@@ -248,10 +248,15 @@ class Machine:
         return [px[i * w * 3:(i + 1) * w * 3] for i in range(h)]
 
     @staticmethod
-    def rows_differ(a, b):
+    def rows_differ(a, b, box=None):
+        """Rows that differ; with box (x0, y0, x1, y1, on the 1440x900 screen), only within it."""
         if a is None or b is None or len(a) != len(b):
             return 10 ** 6
-        return sum(1 for x, y in zip(a, b) if x != y)
+        if box is None:
+            return sum(1 for x, y in zip(a, b) if x != y)
+        h, w = len(a), len(a[0]) // 3
+        x0, x1 = 3 * (box[0] * w // 1440), 3 * (box[2] * w // 1440)
+        return sum(1 for r in range(box[1] * h // 900, min(h, box[3] * h // 900)) if a[r][x0:x1] != b[r][x0:x1])
 
     def settle(self, timeout, quiet_rows=30):
         """Until the screen stops changing (a blinking caret is allowed)."""
@@ -367,11 +372,15 @@ CONTINUE = (1164, 778)
 WELCOME = dict(get_started=(1157, 778), name=(972, 259), password=(847, 428), again=(1097, 428),
                startup_password=(1012, 540), startup_again=(1142, 540), recovery_tick=(490, 598), recovery_card=(1200, 590),
                start_using=(1109, 778))
+# The Welcome's list of steps on its left: it changes when the page moves on, and the pages'
+# own movement (the first one's greetings, a button under the mouse) doesn't count
+WELCOME_STEPS = (205, 195, 425, 735)
 INSTALL = dict(install=(555, 692), language=(1164, 778), where_next=(1182, 778), before=(1164, 778), erase=(1147, 778))
 
 
-def page(m, R, name, xy, wait=20, settle=True):
-    """Click, wait until the page changes and settles, take its picture."""
+def page(m, R, name, xy, wait=20, settle=True, box=None):
+    """Click, wait until the page changes and settles, take its picture.
+    box: only a change there counts, for pages that move by themselves."""
     before = m.frame()
     for attempt in (1, 2):
         m.click(*xy)
@@ -379,7 +388,7 @@ def page(m, R, name, xy, wait=20, settle=True):
         changed = False
         while time.time() < end:
             time.sleep(0.7)
-            if m.rows_differ(before, m.frame()) > 60:
+            if m.rows_differ(before, m.frame(), box) > (20 if box else 60):
                 changed = True; break
         if changed:
             break
@@ -431,10 +440,17 @@ def welcome(m, R, language_page):
     the start-up password on a computer without a security chip, the
     recovery key ticked, the rest as offered. None (and a FAIL) when a page
     doesn't move on: the rest would only click at the wrong page."""
+    # the Welcome's Get started, lit: under x86-64's emulation the start-up screen can still be
+    # up, and calm, after the serial line offers a login (26 Dec: the first click went to it and
+    # the test was a page behind from then on)
+    gs = WELCOME['get_started']
+    if not wait_for(m, lambda f: lit(pixel(f, gs[0] - 44, gs[1] - 8)), 300 * m.slow):
+        m.shot('no-welcome')
+        R.add('FAIL', 'Welcome', 'not shown within %d s' % (300 * m.slow)); return None
     m.settle(30 * m.slow)
     m.shot('welcome')
     def step(name, xy, wait=20):
-        if page(m, R, name, xy, wait):
+        if page(m, R, name, xy, wait, box=WELCOME_STEPS):
             return True
         R.add('FAIL', 'Welcome', 'stuck on the page before "%s"' % name)
         return False
