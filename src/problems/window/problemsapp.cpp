@@ -321,15 +321,20 @@ void ProblemsApp::loadCrash(qint64 pid, const QString &appId, const QString &app
     m_busy = true;
     go(QStringLiteral("loading"));
     // The desktop's own (pid -1): the newest crash of the shell or Wayfire
-    inThread(this, [pid]() { return std::make_tuple(pid < 0 ? problems::readDesktopCrash() : problems::readCrash(pid), problems::Scrubber::here(), problems::facts()); },
-             [this](const std::tuple<problems::Crash, problems::Scrubber, problems::Facts> &got) {
+    // The versions when it stopped, not today's (it may be from before an update)
+    inThread(this, [pid, appId]() {
+                 const problems::Crash c = pid < 0 ? problems::readDesktopCrash() : problems::readCrash(pid);
+                 return std::make_tuple(c, problems::Scrubber::here(), problems::facts(), c.found ? problems::versionsAt(c, appId) : problems::Then());
+             },
+             [this](const std::tuple<problems::Crash, problems::Scrubber, problems::Facts, problems::Then> &got) {
                  m_busy = false;
                  m_draft.crash = std::get<0>(got);
                  m_scrubber = std::get<1>(got);
                  m_draft.facts = std::get<2>(got);
                  if (!m_draft.crash.found) { go(QStringLiteral("gone")); return; }
                  if (m_draft.appName.isEmpty()) m_draft.appName = m_draft.crash.exe.section(u'/', -1);
-                 m_draft.appVersion = problems::appVersion(m_draft.crash.exe, m_draft.appId);
+                 m_draft.then = std::get<3>(got);
+                 m_draft.appVersion = m_draft.then.app;
                  remake();
                  go(QStringLiteral("crash"));
              });
@@ -346,15 +351,21 @@ void ProblemsApp::loadOutOfMemory(qint64 pid, const QDateTime &when, const QStri
     m_draft.appName = appName.isEmpty() && !appId.isEmpty() ? appNameOf(appId) : appName;
     m_busy = true;
     go(QStringLiteral("loading"));
-    inThread(this, [pid, when]() { return std::make_tuple(problems::readOutOfMemory(pid, when), problems::Scrubber::here(), problems::facts()); },
-             [this](const std::tuple<problems::Crash, problems::Scrubber, problems::Facts> &got) {
+    const QString id = appId;
+    inThread(this, [pid, when, id]() {
+                 const problems::Crash c = problems::readOutOfMemory(pid, when);
+                 return std::make_tuple(c, problems::Scrubber::here(), problems::facts(),
+                                        c.found && !id.isEmpty() ? problems::versionsAt(c, id) : problems::Then());
+             },
+             [this](const std::tuple<problems::Crash, problems::Scrubber, problems::Facts, problems::Then> &got) {
                  m_busy = false;
                  m_draft.crash = std::get<0>(got);
                  m_scrubber = std::get<1>(got);
                  m_draft.facts = std::get<2>(got);
                  if (!m_draft.crash.found) { go(QStringLiteral("gone")); return; }
                  if (m_draft.appName.isEmpty()) m_draft.appName = m_draft.crash.exe;
-                 if (!m_draft.appId.isEmpty()) m_draft.appVersion = problems::appVersion({}, m_draft.appId);
+                 m_draft.then = std::get<3>(got);
+                 m_draft.appVersion = m_draft.then.app;
                  remake();
                  go(QStringLiteral("crash"));
              });

@@ -15,6 +15,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 namespace problems
 {
 /** Zirah's version, the chip, memory, graphics and language: "0.9.6 · arm64 · 8 GB · panthor · en_GB" */
@@ -44,6 +46,7 @@ struct Crash {
     QString memory;           // "anon-rss 3712345 kB · file-rss 1024 kB · … · oom_score_adj 0"
     qint64 heldKb = 0;        // what it held: anon-rss + file-rss + shmem-rss
     qint64 ramKb = 0;         // this computer's memory
+    QString bootId;           // the start it happened in, as the journal writes it ("" when not known)
 };
 /** The newest crash of this process of the person's (coredumpctl, journalctl) */
 Crash readCrash(qint64 pid);
@@ -74,6 +77,8 @@ bool cursorLooksRight(const QString &cursor);
 QStringList readLog(qint64 pid, int minutes, int maxLines);
 /** systemd-coredump's "Stack trace of thread" block, as frames (for the tests too) */
 QList<Frame> parseFrames(const QString &coredumpInfo, int most = 16);
+/** The start a crash happened in, from coredumpctl info's "Boot ID:" line ("" if none) */
+QString parseBootId(const QString &coredumpInfo);
 /** "_ZN6QImage11transformed…" → "QImage::transformed()" */
 QString shortName(const QString &symbol);
 
@@ -85,6 +90,34 @@ QString signalWords(int signal);
 /** The app's version: Zirah's for Zirah's own, the package's for Debian's, or "" */
 QString appVersion(const QString &exe, const QString &appId);
 
+/** This start of the computer: its id, Zirah's version, when it began, and Zirah Doctor's
+ *  record of starts (~/.local/state/zirah/doctor/starts.json: the start id and Zirah's
+ *  version of each of the last 30 starts with a sign-in, since 0.9.7) */
+struct Start {
+    QString boot, zirah, startsFile;
+    QString recorded;   // this Zirah as Zirah Doctor writes it down: IMAGE_VERSION, else VERSION_ID
+    QDateTime began;
+};
+Start thisStart();
+/** A start's id as the journal writes it: 32 small hex digits ("" if it isn't one) */
+QString bootKey(const QString &id);
+/** Zirah's version in a start, from Doctor's record of starts ("" when not kept) */
+QString zirahIn(const QString &boot, const QString &startsFile);
+
+/** When a crash happened, not when the report is made: whether it was in an earlier start,
+ *  and Zirah's and the app's versions then ("" when not known). In this start they're
+ *  today's: Zirah's system can't change while it runs. In an earlier one Zirah's comes from
+ *  Doctor's record of starts; the app's is Zirah's for Zirah's own, and a package's only when
+ *  Zirah was the same version then (Debian's programs come with Zirah's sealed system). */
+struct Then {
+    bool earlierStart = false;
+    QString zirah, app;
+};
+Then versionsAt(const Crash &c, const QString &appId);
+/** The same, with the start given (for the tests); appNow is asked for the app's version
+ *  today only when that's also the version then */
+Then versionsAt(const Crash &c, bool own, const Start &now, const std::function<QString()> &appNow);
+
 /** A report being made: its parts, which the person can switch off */
 struct Draft {
     QString kind = QStringLiteral("crash");     // crash | problem
@@ -94,6 +127,7 @@ struct Draft {
     QString about;                               // "": as kind says; "oom": Linux stopped it for its memory (a crash);
                                                  // "log": a line of the log the person picked (a problem)
     Crash crash;                                 // for a crash
+    Then then;                                   // for a crash: the versions when it happened
     Picked picked;                               // for a line of the log
     QStringList log;                             // for a problem: what the app wrote lately
     int logMinutes = 10;

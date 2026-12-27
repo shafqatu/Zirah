@@ -9,6 +9,7 @@
 #include <QLocale>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QSysInfo>
 
 #include <algorithm>
@@ -179,7 +180,16 @@ Crash readCrash(qint64 pid)
     c.when = QDateTime::fromMSecsSinceEpoch(newest.value(QLatin1String("time")).toInteger() / 1000);
     c.signal = newest.value(QLatin1String("sig")).toInt();
     c.exe = newest.value(QLatin1String("exe")).toString();
-    c.frames = parseFrames(run(QStringLiteral("coredumpctl"), {QStringLiteral("info"), QStringLiteral("--no-pager"), QStringLiteral("-q"), QString::number(pid)}, 20000));
+    // That crash's entry only, not an older one of another start whose process had the same
+    // number: it's written down once systemd-coredump is done with it, minutes at most after
+    const qint64 t = c.when.toSecsSinceEpoch();
+    const QString info = run(QStringLiteral("coredumpctl"), {QStringLiteral("info"), QStringLiteral("--no-pager"), QStringLiteral("-q"),
+                                                             QStringLiteral("--since"), QStringLiteral("@%1").arg(t - 1), QStringLiteral("--until"), QStringLiteral("@%1").arg(t + 600),
+                                                             QString::number(pid)}, 20000);
+    c.frames = parseFrames(info);
+    c.bootId = parseBootId(info);
+    if (c.frames.isEmpty() && c.bootId.isEmpty())   // written down later than that: without the times
+        c.frames = parseFrames(run(QStringLiteral("coredumpctl"), {QStringLiteral("info"), QStringLiteral("--no-pager"), QStringLiteral("-q"), QString::number(pid)}, 20000));
     c.log = logLines(run(QStringLiteral("journalctl"), {QStringLiteral("--no-pager"), QStringLiteral("-q"), QStringLiteral("-o"), QStringLiteral("json"),
                                                          QStringLiteral("_PID=") + QString::number(pid), QStringLiteral("-n"), QStringLiteral("20"),
                                                          QStringLiteral("--until"), QStringLiteral("@") + QString::number(c.when.toSecsSinceEpoch() + 1)}), 10);
@@ -242,6 +252,7 @@ Crash readOutOfMemory(qint64 pid, const QDateTime &when)
         c = got;
         c.found = true;
         c.when = QDateTime::fromMSecsSinceEpoch(o.value(QLatin1String("__REALTIME_TIMESTAMP")).toString().toLongLong() / 1000);
+        c.bootId = bootKey(o.value(QLatin1String("_BOOT_ID")).toString());
     }
     if (!c.found) return c;
     QFile mem(QStringLiteral("/proc/meminfo"));
@@ -360,6 +371,80 @@ QString appVersion(const QString &exe, const QString &appId)
     return run(QStringLiteral("dpkg-query"), {QStringLiteral("-W"), QStringLiteral("-f"), QStringLiteral("${Version}"), pkg}, 5000).trimmed();
 }
 
+QString parseBootId(const QString &info)
+{
+    for (const QString &l : info.split(u'\n')) {
+        const QString line = l.trimmed();
+        if (line.startsWith(QLatin1String("Boot ID:"))) return bootKey(line.mid(8));
+    }
+    return {};
+}
+
+QString bootKey(const QString &id)
+{
+    QString k = id.trimmed().toLower();
+    k.remove(u'-');
+    static const QRegularExpression hex(QStringLiteral("^[0-9a-f]{32}$"));
+    return hex.match(k).hasMatch() ? k : QString();
+}
+
+Start thisStart()
+{
+    Start s;
+    QFile boot(QStringLiteral("/proc/sys/kernel/random/boot_id"));
+    if (boot.open(QIODevice::ReadOnly)) s.boot = bootKey(QString::fromLatin1(boot.read(64)));
+    s.zirah = osRelease("VERSION_ID");
+    s.recorded = osRelease("IMAGE_VERSION");   // as src/doctor/core/starts.cpp does
+    if (s.recorded.isEmpty()) s.recorded = s.zirah;
+    const QString state = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation);
+    if (state.startsWith(u'/')) s.startsFile = state + QStringLiteral("/zirah/doctor/starts.json");   // Doctor's (src/doctor/core/starts.h)
+    QFile stat(QStringLiteral("/proc/stat"));
+    if (stat.open(QIODevice::ReadOnly))
+        for (const QByteArray &line : stat.readAll().split('\n'))
+            if (line.startsWith("btime ")) s.began = QDateTime::fromSecsSinceEpoch(line.mid(6).trimmed().toLongLong());
+    return s;
+}
+
+QString zirahIn(const QString &boot, const QString &startsFile)
+{
+    const QString key = bootKey(boot);
+    if (key.isEmpty() || startsFile.isEmpty()) return {};
+    QFile f(startsFile);
+    if (!f.open(QIODevice::ReadOnly) || f.size() > 4 * 1024 * 1024) return {};
+    static const QRegularExpression version(QStringLiteral("^[0-9A-Za-z][0-9A-Za-z.+~:_-]{0,63}$"));   // as the receiver takes them
+    for (const QJsonValue &v : QJsonDocument::fromJson(f.readAll()).array()) {
+        const QJsonObject o = v.toObject();
+        if (bootKey(o.value(QLatin1String("boot")).toString()) != key) continue;
+        const QString ver = o.value(QLatin1String("version")).toString();
+        return version.match(ver).hasMatch() ? ver : QString();
+    }
+    return {};
+}
+
+Then versionsAt(const Crash &c, bool own, const Start &now, const std::function<QString()> &appNow)
+{
+    Then t;
+    const QString then = bootKey(c.bootId), today = bootKey(now.boot);
+    if (!then.isEmpty() && !today.isEmpty()) t.earlierStart = then != today;
+    else t.earlierStart = c.when.isValid() && now.began.isValid() && c.when < now.began;
+    if (!t.earlierStart) t.zirah = now.zirah;
+    else {
+        // Doctor wrote it down its way: the same as this Zirah's is this Zirah
+        const QString was = zirahIn(then, now.startsFile);
+        t.zirah = !was.isEmpty() && was == now.recorded ? now.zirah : was;
+    }
+    if (own) t.app = t.zirah;
+    else if (!t.zirah.isEmpty() && t.zirah == now.zirah && appNow) t.app = appNow();
+    return t;
+}
+
+Then versionsAt(const Crash &c, const QString &appId)
+{
+    // A program Linux stopped for its memory is named, not a path: then the app says whose it is
+    const QString exe = c.exe.startsWith(u'/') ? c.exe : QString();
+    return versionsAt(c, ownProgram(exe, appId), thisStart(), [&]() { return appVersion(exe, appId); });
+}
+
 QString signature(const Draft &d)
 {
     QStringList parts{d.appId.isEmpty() ? d.crash.exe.section(u'/', -1) : d.appId};
@@ -416,13 +501,21 @@ QString text(const Draft &d, const Scrubber &scrubber, QMap<QString, int> *count
         if (d.crash.signal) stopped += QStringLiteral(" · ") + signalName(d.crash.signal);
         const QString words = oom ? QStringLiteral("stopped by Linux for using all the memory") : signalWords(d.crash.signal);
         if (!words.isEmpty()) stopped += QStringLiteral(", ") + words;
+        if (d.then.earlierStart) stopped += QStringLiteral(" · in an earlier start");
         t += row(QStringLiteral("Stopped"), stopped);
     } else {
         static const QMap<QString, QString> kinds{{"doesnt-work", "Doesn’t work"}, {"looks-wrong", "Looks wrong"}, {"too-slow", "Too slow"},
                                                   {"closed-or-froze", "Closed or froze"}, {"idea", "An idea"}};
         t += row(QStringLiteral("Problem"), kinds.value(d.problemKind, d.problemKind) + (picked ? QStringLiteral(" · a line of the log") : QString()));
     }
-    if (d.withFacts) t += row(QStringLiteral("Zirah"), d.facts.line());
+    if (d.withFacts) {
+        // Zirah's version when it stopped, if that was before an update (or isn't known)
+        Facts f = d.facts;
+        if (crash && d.then.earlierStart && d.then.zirah != f.zirah)
+            f.zirah = d.then.zirah.isEmpty() ? QStringLiteral("%1 now, not known then").arg(f.zirah)
+                                             : QStringLiteral("%1 then, %2 now").arg(d.then.zirah, f.zirah);
+        t += row(QStringLiteral("Zirah"), f.line());
+    }
     if (d.sentBy == QLatin1String("itself"))
         t += row(QStringLiteral("Sent by"), QStringLiteral("itself · agreed %1 to the words of version %2")
                                                 .arg(d.consent.since.toString(QStringLiteral("yyyy-MM-dd HH:mm"))).arg(d.consent.words));
@@ -485,8 +578,10 @@ QJsonObject body(const Draft &d, const QString &text, const Scrubber &scrubber)
     QString name = reportName(d).simplified().left(100);
     if (name.isEmpty()) name = id.left(100);
     QJsonObject app{{"id", id}, {"name", name}, {"version", d.appVersion}};
+    // Zirah's version when it happened: for a crash, then (today's when that isn't known)
+    const QString zirah = d.kind == QLatin1String("crash") && !d.then.zirah.isEmpty() ? d.then.zirah : d.facts.zirah;
     QJsonObject b{{"format", 1}, {"kind", d.kind}, {"sentBy", d.sentBy}, {"app", app},
-                  {"zirah", d.facts.zirah}, {"arch", d.facts.arch}, {"text", text}};
+                  {"zirah", zirah}, {"arch", d.facts.arch}, {"text", text}};
     if (d.sentBy == QLatin1String("itself"))
         b["consent"] = QJsonObject{{"since", d.consent.since.toString(Qt::ISODate)}, {"words", d.consent.words}};
     if (d.kind == QLatin1String("crash")) {

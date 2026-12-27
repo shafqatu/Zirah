@@ -413,6 +413,134 @@ class TestProblems : public QObject
         QVERIFY(QJsonDocument(b).toJson(QJsonDocument::Compact).size() < kMaxBody);
     }
 
+    // ---- The versions when it happened --------------------------------------------
+    void bootIds()
+    {
+        const QString info = QStringLiteral(
+            "           PID: 9400 (zirah-browser-s)\n"
+            "        Signal: 11 (SEGV)\n"
+            "       Boot ID: 2B7C1D7E5A8F4F2F9B2A8D7E1C3F4A5B\n"
+            "    Machine ID: 0123456789abcdef0123456789abcdef\n");
+        QCOMPARE(parseBootId(info), QStringLiteral("2b7c1d7e5a8f4f2f9b2a8d7e1c3f4a5b"));
+        QVERIFY(parseBootId(QStringLiteral("PID: 1\n")).isEmpty());
+        // /proc's form (dashes) and the journal's are the same start; anything else is none
+        QCOMPARE(bootKey(QStringLiteral("2b7c1d7e-5a8f-4f2f-9b2a-8d7e1c3f4a5b\n")), QStringLiteral("2b7c1d7e5a8f4f2f9b2a8d7e1c3f4a5b"));
+        QVERIFY(bootKey(QStringLiteral("2b7c1d7e")).isEmpty());
+        QVERIFY(bootKey(QStringLiteral("zz7c1d7e5a8f4f2f9b2a8d7e1c3f4a5b")).isEmpty());
+    }
+
+    void versionsWhenItStopped()
+    {
+        // Zirah Doctor's record of starts: two earlier starts, one before an update
+        const QString starts = m_home.path() + QStringLiteral("/starts.json");
+        QFile f(starts);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(R"([{"boot":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","when":1767100000,"version":"0.9.11"},
+                    {"boot":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","when":1767000000,"version":"0.9.10"},
+                    {"boot":"cccccccc-cccc-cccc-cccc-cccccccccccc","when":1766900000,"version":"not a version!"},
+                    {"boot":"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee","when":1766800000,"version":"0.0.1"}])");
+        f.close();
+        QCOMPARE(zirahIn(QStringLiteral("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"), starts), QStringLiteral("0.9.10"));
+        QVERIFY(zirahIn(QStringLiteral("cccccccccccccccccccccccccccccccc"), starts).isEmpty());
+        QVERIFY(zirahIn(QStringLiteral("dddddddddddddddddddddddddddddddd"), starts).isEmpty());
+        QVERIFY(zirahIn(QStringLiteral("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"), m_home.path() + QStringLiteral("/none.json")).isEmpty());
+
+        Start now;
+        now.boot = QStringLiteral("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+        now.zirah = QStringLiteral("0.9.11");
+        now.recorded = now.zirah;
+        now.startsFile = starts;
+        now.began = QDateTime::fromString(QStringLiteral("2026-12-28T09:00:00"), Qt::ISODate);
+        int asked = 0;
+        const auto dpkg = [&]() { ++asked; return QStringLiteral("1:7.1-2"); };
+        Crash c;
+        c.found = true;
+        // In this start: today's versions
+        c.bootId = QStringLiteral("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+        Then t = versionsAt(c, true, now, dpkg);
+        QVERIFY(!t.earlierStart);
+        QCOMPARE(t.zirah, QStringLiteral("0.9.11"));
+        QCOMPARE(t.app, QStringLiteral("0.9.11"));
+        // Before an update: Zirah's then, for Zirah's own app too; a package's isn't known
+        c.bootId = QStringLiteral("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+        t = versionsAt(c, true, now, dpkg);
+        QVERIFY(t.earlierStart);
+        QCOMPARE(t.zirah, QStringLiteral("0.9.10"));
+        QCOMPARE(t.app, QStringLiteral("0.9.10"));
+        t = versionsAt(c, false, now, dpkg);
+        QVERIFY(t.app.isEmpty());
+        QCOMPARE(asked, 0);
+        // An earlier start of the same Zirah: a package's version is today's
+        Start same = now;
+        same.zirah = same.recorded = QStringLiteral("0.9.10");
+        t = versionsAt(c, false, same, dpkg);
+        QCOMPARE(t.app, QStringLiteral("1:7.1-2"));
+        QCOMPARE(asked, 1);
+        // Doctor writes the image's version, which a development image has of its own (0.0.1)
+        Start dev = now;
+        dev.recorded = QStringLiteral("0.0.1");
+        c.bootId = QStringLiteral("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee");
+        t = versionsAt(c, false, dev, dpkg);
+        QCOMPARE(t.zirah, QStringLiteral("0.9.11"));
+        QCOMPARE(t.app, QStringLiteral("1:7.1-2"));
+        // A start Doctor didn't keep: not known, rather than today's
+        c.bootId = QStringLiteral("dddddddddddddddddddddddddddddddd");
+        t = versionsAt(c, true, now, dpkg);
+        QVERIFY(t.earlierStart);
+        QVERIFY(t.zirah.isEmpty() && t.app.isEmpty());
+        // No start id: told by the time it stopped
+        c.bootId.clear();
+        c.when = now.began.addSecs(-3600);
+        QVERIFY(versionsAt(c, true, now, dpkg).earlierStart);
+        c.when = now.began.addSecs(60);
+        QVERIFY(!versionsAt(c, true, now, dpkg).earlierStart);
+    }
+
+    void reportSaysWhenItStopped()
+    {
+        Draft d;
+        d.appId = QStringLiteral("org.zirah.Ask");
+        d.appName = QStringLiteral("Ask Professor");
+        d.crash.found = true;
+        d.crash.signal = 6;
+        d.crash.when = QDateTime::fromString(QStringLiteral("2026-12-24T16:46:00"), Qt::ISODate);
+        d.facts = Facts{QStringLiteral("0.9.10"), QStringLiteral("x86-64"), QStringLiteral("32 GB"), QStringLiteral("i915"), QStringLiteral("en_US")};
+        // Before an update: the report and what goes say 0.9.7, and that it's 0.9.10 now
+        d.then = Then{true, QStringLiteral("0.9.7"), QStringLiteral("0.9.7")};
+        d.appVersion = d.then.app;
+        QString t = text(d, amina());
+        QVERIFY2(t.contains(QStringLiteral("Ask Professor 0.9.7 · org.zirah.Ask")), qPrintable(t));
+        QVERIFY2(t.contains(QStringLiteral("· in an earlier start")), qPrintable(t));
+        QVERIFY2(t.contains(QStringLiteral("0.9.7 then, 0.9.10 now · x86-64")), qPrintable(t));
+        QJsonObject b = body(d, t, amina());
+        QCOMPARE(b.value("zirah").toString(), QStringLiteral("0.9.7"));
+        QCOMPARE(b.value("app").toObject().value("version").toString(), QStringLiteral("0.9.7"));
+        // Not known: no version for the app, today's for Zirah (the receiver needs one), and the text says so
+        d.then = Then{true, QString(), QString()};
+        d.appVersion = d.then.app;
+        t = text(d, amina());
+        QVERIFY2(t.contains(QStringLiteral("0.9.10 now, not known then")), qPrintable(t));
+        b = body(d, t, amina());
+        QCOMPARE(b.value("zirah").toString(), QStringLiteral("0.9.10"));
+        QCOMPARE(b.value("app").toObject().value("version").toString(), QString());
+        // An earlier start of the same Zirah: just that it was an earlier start
+        d.then = Then{true, QStringLiteral("0.9.10"), QStringLiteral("0.9.10")};
+        t = text(d, amina());
+        QVERIFY(t.contains(QStringLiteral("· in an earlier start")));
+        QVERIFY(t.contains(QStringLiteral("\nZirah     0.9.10 · x86-64")));
+        // In this start: nothing more than before
+        d.then = Then{false, QStringLiteral("0.9.10"), QStringLiteral("0.9.10")};
+        t = text(d, amina());
+        QVERIFY(!t.contains(QStringLiteral("earlier start")) && !t.contains(QStringLiteral(" now")));
+        // A problem (not a crash) is today's
+        Draft p;
+        p.kind = QStringLiteral("problem");
+        p.problemKind = QStringLiteral("doesnt-work");
+        p.facts = d.facts;
+        p.then = Then{true, QStringLiteral("0.9.7"), QString()};
+        QCOMPARE(body(p, text(p, amina()), amina()).value("zirah").toString(), QStringLiteral("0.9.10"));
+    }
+
     void itselfReportHasNoWords()
     {
         Draft d;
