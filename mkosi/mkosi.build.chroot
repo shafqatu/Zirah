@@ -67,6 +67,23 @@ DESTDIR="$DESTDIR" cmake --install "$BUILD" --strip
 # own and the pinned outside builds have theirs checked apart)
 mkdir -p "$DESTDIR/usr/share/zirah"
 sed "s|^$DESTDIR||" "$BUILD/install_manifest.txt" | LC_ALL=C sort -u > "$DESTDIR/usr/share/zirah/own-files.txt"
+# Static-pie programs (no interpreter, no libraries: zirah_static_pie in
+# src/CMakeLists.txt) with a library search path stop at start, every time,
+# in glibc's start-up code (0.9.8 to 0.9.10): none may have one
+badpie=""
+while IFS= read -r f; do
+    [ -f "$DESTDIR$f" ] && [ ! -L "$DESTDIR$f" ] || continue
+    [ "$(head -c 4 "$DESTDIR$f" | od -An -c | tr -d ' ')" = '177ELF' ] || continue
+    LC_ALL=C readelf -lW "$DESTDIR$f" 2> /dev/null | grep -q 'Requesting program interpreter' && continue
+    d=$(LC_ALL=C readelf -dW "$DESTDIR$f" 2> /dev/null) || continue
+    grep -q '(NEEDED)' <<< "$d" && continue
+    grep -qE '\((RUNPATH|RPATH)\)' <<< "$d" && badpie="$badpie $f"
+done < "$DESTDIR/usr/share/zirah/own-files.txt"
+if [ -n "$badpie" ]; then
+    echo "mkosi.build.chroot: static-pie programs with a library search path, which stop at start:$badpie (src/CMakeLists.txt, zirah_static_pie)" >&2
+    exit 1
+fi
+echo "Static programs: none has a library search path"
 # Zirah's Firefox add-ons as Mozilla signed them, where their files match,
 # and Firefox's enterprise policies (src/firefox-signed): Firefox checks
 # signatures once all are

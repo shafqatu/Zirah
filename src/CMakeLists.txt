@@ -51,6 +51,19 @@ if(ZIRAH_HARDEN)
     add_compile_options(${_harden_c})
     add_link_options(${_harden_link})
 endif()
+# zirah_static_pie(TARGET): a program linked static but position-independent,
+# for sandboxes without Zirah's libraries (a browser's, a box's): its place in
+# memory differs each run. It must carry no library search path. Qt's
+# qt_standard_project_setup() gives every program one ($ORIGIN:…), and glibc
+# stops a static-pie program that has one before anything else runs: an
+# assertion in its start-up code, which then dies with SIGSEGV because the
+# program isn't set up yet. All three such helpers did so on every start from
+# 0.9.8 to 0.9.10 (problem reports R-G40ZH, R-4FZAA). mkosi.build.chroot
+# refuses an image with such a program.
+function(zirah_static_pie target)
+    target_link_options(${target} PRIVATE -static-pie)
+    set_target_properties(${target} PROPERTIES SKIP_BUILD_RPATH ON BUILD_WITH_INSTALL_RPATH OFF INSTALL_RPATH "")
+endfunction()
 
 # ZIRAH_ONLY=<folder>[;<folder>…] builds the shared QML and those programs
 # (for working on some apps while others are half-written); empty builds them
