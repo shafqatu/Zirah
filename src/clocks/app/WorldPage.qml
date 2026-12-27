@@ -179,7 +179,11 @@ Item {
                     Text {
                         text: {
                             const parts = []
-                            for (let i = 1; i < finder.rows.length; i++) { const h = finder.hours[i][page.pickHour]; parts.push(Look.hmOf(h.hour, h.minute) + qsTr(" in ") + finder.rows[i].name) }
+                            // (a city just added has its row a moment before its hours)
+                            for (let i = 1; i < finder.rows.length; i++) {
+                                const h = (finder.hours[i] || [])[page.pickHour]
+                                if (h) parts.push(Look.hmOf(h.hour, h.minute) + qsTr(" in ") + finder.rows[i].name)
+                            }
                             return qsTr("%1 in %2 is %3").arg(Look.hmOf(page.pickHour, 0)).arg(finder.rows[0].name).arg(parts.join(qsTr(" and ")))
                         }
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11)
