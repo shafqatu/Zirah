@@ -38,9 +38,9 @@ FocusScope {
         vpn: { d: Look.icons.vpn, title: qsTr("Network › VPN"), button: qsTr("Open Network › VPN"),
                text: qsTr("Zirah connects to WireGuard and OpenVPN servers itself. Ask %1’s makers for a WireGuard or OpenVPN file, then open it.").arg(view.name) },
         printer: { d: Look.icons.printer, title: qsTr("Printers & Scanners"), button: qsTr("Open Printers & Scanners"),
-                   text: qsTr("Most printers made in the last ten years print without a driver. Add yours in Printers & Scanners.") },
+                   text: qsTr("Most printers print without a driver, and Zirah’s own free Printer drivers know most of the rest. Printers & Scanners finds yours and offers the driver it needs.") },
         scanner: { d: Look.icons.printer, title: qsTr("Printers & Scanners"), button: qsTr("Open Printers & Scanners"),
-                   text: qsTr("Most network and USB scanners work without a driver. Add yours in Printers & Scanners.") },
+                   text: qsTr("Most network and USB scanners work without a driver, and Zirah’s free Printer drivers bring HP’s scanner part. Find yours in Printers & Scanners.") },
         graphics: { d: Look.icons.drivers, title: qsTr("Drivers"), button: qsTr("Open Drivers"),
                     text: qsTr("Graphics drivers come as Zirah’s own signed add-ons, made for each Zirah version.") },
         drivers: { d: Look.icons.drivers, title: qsTr("Drivers"), button: qsTr("Open Drivers"),
@@ -219,7 +219,7 @@ FocusScope {
             columns: 2
             columnSpacing: 12; rowSpacing: 6
             Repeater {
-                model: [{ d: Look.icons.printer, what: qsTr("Printer drivers"), go: qsTr("most need none") },
+                model: [{ d: Look.icons.printer, what: qsTr("Printer drivers"), go: qsTr("Printers & Scanners") },
                         { d: Look.icons.drivers, what: qsTr("Graphics drivers"), go: qsTr("Drivers’ add-ons") },
                         { d: Look.icons.box, what: qsTr("Virtual machines"), go: qsTr("Lockers") },
                         { d: Look.icons.box, what: qsTr("Server tools"), go: qsTr("a box in Lockers") }]

@@ -23,6 +23,7 @@
 
 #include <grp.h>
 #include <pwd.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -38,11 +39,20 @@ const QString kAvahiBrowser = QStringLiteral("org.freedesktop.Avahi.ServiceBrows
 // IPP printers (AirPrint, IPP Everywhere, Mopria) and eSCL scanners (AirScan)
 const QString kIpp = QStringLiteral("_ipp._tcp"), kIpps = QStringLiteral("_ipps._tcp");
 const QString kUscan = QStringLiteral("_uscan._tcp"), kUscans = QStringLiteral("_uscans._tcp");
-const QStringList kTypes{kIpp, kIpps, kUscan, kUscans};
+// Older network printers: raw printing on port 9100 (_pdl-datastream) and LPD
+// (_printer); these always need a driver
+const QString kPdl = QStringLiteral("_pdl-datastream._tcp"), kLpd = QStringLiteral("_printer._tcp");
+const QStringList kTypes{kIpp, kIpps, kUscan, kUscans, kPdl, kLpd};
 constexpr uint kAvahiLocal = 8 | 16;                 // AVAHI_LOOKUP_RESULT_LOCAL | AVAHI_LOOKUP_RESULT_OUR_OWN
 constexpr int kUsbFirst = 60000, kUsbLast = 60009;   // where ipp-usb serves printers plugged in by USB
 const char *const kTestPage = "/usr/share/cups/data/testprint";
 const QString kNotAnswering = QStringLiteral("zirah-not-answering");
+// The printers the Printer drivers add-on's free drivers know: "key <TAB>
+// ppd-name <TAB> driver" (mkosi/addons/printer-drivers/printers.py). The image
+// has a copy; the add-on's own copy lies over it once merged, and the add-on's
+// extension-release file says it's merged.
+const char *const kFreeList = "/usr/share/zirah/printers/free-drivers.tsv";
+const QString kDriversMark = QStringLiteral("/usr/lib/extension-release.d/extension-release.printer-drivers");
 
 using Ipp = std::unique_ptr<ipp_t, void (*)(ipp_t *)>;
 Ipp own(ipp_t *ipp) { return Ipp(ipp, ippDelete); }
@@ -361,7 +371,7 @@ QList<UsbPrinter> probeUsb()
 
 struct Ask
 {
-    bool devices = false, usb = false;
+    bool devices = false, usb = false, classic = false;
     QHash<QString, QString> resolved;      // a dnssd service's full name (lower case) → its ipp:// address
 };
 
@@ -395,6 +405,41 @@ Snapshot gather(const Ask &ask)
         s.usbAsked = true;
         s.usb = probeUsb();
     }
+    // USB printers that need a driver: CUPS's own usb backend sees them (and
+    // the ones on ipp-usb ports too). Only administrators may ask.
+    // (CUPS-Get-Devices itself, as lpinfo -v asks: CUPS 2.4 calls libcups'
+    // cupsGetDevices deprecated with the rest of its driver functions.) The
+    // answer is one group of attributes per device.
+    if (ask.classic) {
+        const Connection c;
+        if (c.http()) {
+            ipp_t *request = ippNewRequest(IPP_OP_CUPS_GET_DEVICES);
+            ippAddInteger(request, IPP_TAG_OPERATION, IPP_TAG_INTEGER, "timeout", 5);
+            ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_NAME, "include-schemes", nullptr, "usb");
+            addUser(request);
+            const Ipp response = own(cupsDoRequest(c.http(), request, "/"));
+            if (ok(response)) {
+                s.classicAsked = true;
+                ClassicPrinter one;
+                const auto keep = [&] {
+                    if (one.uri.startsWith(QLatin1String("usb://"))) s.classic << one;
+                    one = ClassicPrinter();
+                };
+                for (ipp_attribute_t *a = ippFirstAttribute(response.get()); a; a = ippNextAttribute(response.get())) {
+                    const char *name = ippGetName(a);
+                    if (!name) {
+                        keep();
+                        continue;
+                    }
+                    if (ippGetGroupTag(a) != IPP_TAG_PRINTER) continue;
+                    if (!strcmp(name, "device-uri")) one.uri = text(a);
+                    else if (!strcmp(name, "device-make-and-model")) one.makeModel = text(a);
+                    else if (!strcmp(name, "device-id")) one.deviceId = text(a);
+                }
+                keep();
+            }
+        }
+    }
     return s;
 }
 
@@ -402,7 +447,7 @@ Snapshot gather(const Ask &ask)
 struct Probe
 {
     bool answered = false, driverless = false;
-    QString model;
+    QString model, deviceId;
 };
 
 Probe probe(const QString &uri)
@@ -416,11 +461,12 @@ Probe probe(const QString &uri)
     ipp_t *request = ippNewRequest(IPP_OP_GET_PRINTER_ATTRIBUTES);
     ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr, u.constData());
     addUser(request);
-    static const char *const names[] = {"printer-make-and-model", "printer-info", "document-format-supported"};
+    static const char *const names[] = {"printer-make-and-model", "printer-info", "document-format-supported", "printer-device-id"};
     requestAttributes(request, names);
     const Ipp response = own(cupsDoRequest(c.http(), request, resource.constData()));
     if (!ok(response)) return out;
     out.answered = true;
+    if (ipp_attribute_t *a = ippFindAttribute(response.get(), "printer-device-id", IPP_TAG_ZERO)) out.deviceId = text(a);
     if (ipp_attribute_t *a = ippFindAttribute(response.get(), "printer-make-and-model", IPP_TAG_ZERO)) out.model = text(a);
     if (out.model.isEmpty())
         if (ipp_attribute_t *a = ippFindAttribute(response.get(), "printer-info", IPP_TAG_ZERO)) out.model = text(a);
@@ -487,11 +533,122 @@ QString cleanModel(QString model)
     return model.remove(extra).trimmed();
 }
 
-QVariantMap foundEntry(const QString &key, const QString &name, const QString &sub, bool canPrint, bool canScan, bool driverless, bool usb,
-                       const QString &uri, const QString &scanName)
+// ---- Which free driver knows a printer ----
+// A printer's maker and model as one key: lower case, letters and digits
+// only, Hewlett-Packard as HP, the maker's name not repeated in the model and
+// no "series" at its end ("Brother", "HL-L2300D series" → "brother|hll2300d").
+// printers.py's key_of makes the list's keys the same way.
+QString normWord(const QString &s)
 {
+    QString l = s.toLower();
+    l.replace(QLatin1String("hewlett-packard"), QLatin1String("hp"));
+    l.replace(QLatin1String("hewlett packard"), QLatin1String("hp"));
+    QString out;
+    for (const QChar ch : std::as_const(l))
+        if ((ch >= u'a' && ch <= u'z') || (ch >= u'0' && ch <= u'9')) out += ch;
+    return out;
+}
+
+QString keyOf(const QString &mfg, const QString &mdl)
+{
+    const QString m = normWord(mfg);
+    QString d = normWord(mdl);
+    if (m.isEmpty() || d.isEmpty() || !(m.at(0) >= u'a' && m.at(0) <= u'z')) return {};
+    if (d.startsWith(m)) d = d.mid(m.size());
+    if (d.endsWith(QLatin1String("series"))) d.chop(6);
+    return d.isEmpty() ? QString() : m + u'|' + d;
+}
+
+// "Brother HL-L2300D series": the first word is the maker
+QString keyOfName(const QString &makeAndModel)
+{
+    const QString s = makeAndModel.trimmed();
+    const int sp = s.indexOf(u' ');
+    return sp > 0 ? keyOf(s.left(sp), s.mid(sp + 1)) : QString();
+}
+
+// An IEEE 1284 device ID's fields ("MFG:Brother;MDL:HL-L2300D series;…"), keys in upper case
+QHash<QString, QString> idFields(const QString &deviceId)
+{
+    QHash<QString, QString> out;
+    for (const QString &part : deviceId.split(u';')) {
+        const int colon = part.indexOf(u':');
+        if (colon > 0) out.insert(part.left(colon).trimmed().toUpper(), part.mid(colon + 1).trimmed());
+    }
+    return out;
+}
+
+struct FreeDriver
+{
+    QString ppd, driver;
+};
+
+// The list, read again when the file under its path is another one (the
+// add-on's copy, once merged). Read on the UI thread only.
+const QHash<QString, FreeDriver> &freeDrivers()
+{
+    static QHash<QString, FreeDriver> list;
+    static dev_t dev = 0;
+    static ino_t ino = 0;
+    static off_t size = -1;
+    struct stat st;
+    if (::stat(kFreeList, &st) != 0) {
+        list.clear();
+        size = -1;
+        return list;
+    }
+    if (st.st_dev == dev && st.st_ino == ino && st.st_size == size) return list;
+    dev = st.st_dev;
+    ino = st.st_ino;
+    size = st.st_size;
+    list.clear();
+    QFile f(QString::fromLatin1(kFreeList));
+    if (f.open(QIODevice::ReadOnly)) {
+        const QList<QByteArray> lines = f.readAll().split('\n');
+        list.reserve(lines.size());
+        for (const QByteArray &line : lines) {
+            const QList<QByteArray> cols = line.split('\t');
+            if (cols.size() >= 3) list.insert(QString::fromUtf8(cols.at(0)), FreeDriver{QString::fromUtf8(cols.at(1)), QString::fromUtf8(cols.at(2))});
+        }
+    }
+    return list;
+}
+
+FreeDriver freeDriverFor(const QStringList &keys)
+{
+    const QHash<QString, FreeDriver> &list = freeDrivers();
+    for (const QString &k : keys) {
+        if (k.isEmpty()) continue;
+        const auto it = list.constFind(k);
+        if (it != list.constEnd()) return *it;
+    }
+    return {};
+}
+
+// By what a printer says when asked (its device ID and make and model)
+FreeDriver freeDriverForId(const QString &deviceId, const QString &makeAndModel)
+{
+    const QHash<QString, QString> f = idFields(deviceId);
+    return freeDriverFor({keyOf(f.value(QStringLiteral("MFG"), f.value(QStringLiteral("MANUFACTURER"))), f.value(QStringLiteral("MDL"), f.value(QStringLiteral("MODEL")))),
+                          keyOfName(makeAndModel)});
+}
+
+// By what a network printer announces (usb_MFG and usb_MDL, ty, product)
+FreeDriver freeDriverForTxt(const QHash<QString, QString> &txt)
+{
+    QString product = txt.value(QStringLiteral("product"));
+    product.remove(u'(').remove(u')');
+    return freeDriverFor({keyOf(txt.value(QStringLiteral("usb_mfg")), txt.value(QStringLiteral("usb_mdl"))), keyOfName(txt.value(QStringLiteral("ty"))),
+                          keyOfName(product)});
+}
+
+QVariantMap foundEntry(const QString &key, const QString &name, const QString &sub, bool canPrint, bool canScan, bool driverless, bool usb,
+                       const QString &uri, const QString &scanName, const FreeDriver &known = {})
+{
+    // driver: "" (none needed), "free" (the Printer drivers know it), "none" (no free driver does)
+    const QString driver = driverless || !canPrint ? QString() : known.ppd.isEmpty() ? QStringLiteral("none") : QStringLiteral("free");
     return {{"key", key}, {"name", name}, {"sub", sub}, {"canPrint", canPrint}, {"canScan", canScan}, {"driverless", driverless},
-            {"usb", usb}, {"uri", uri}, {"scanName", scanName}};
+            {"usb", usb}, {"uri", uri}, {"scanName", scanName}, {"driver", driver}, {"driverName", known.driver}, {"ppd", known.ppd}};
 }
 
 QHash<QString, QString> txtRecord(const QVariant &v)
@@ -588,6 +745,7 @@ Printing::Printing(QObject *parent) : QObject(parent)
 {
     if (const passwd *pw = getpwuid(getuid())) m_user = QString::fromLocal8Bit(pw->pw_name);
     m_admin = inGroup("lpadmin");
+    m_driversHere = QFileInfo::exists(kDriversMark);
     // Jobs move along while the page is open; the printers themselves
     // (paper, toner) are asked every seventh time, as that's a network call
     m_tick.setInterval(3000);
@@ -630,6 +788,7 @@ void Printing::request(bool devices)
     Ask ask;
     ask.devices = m_wantDevices;
     ask.usb = m_wantDevices && m_active;
+    ask.classic = ask.usb && m_admin;
     ask.resolved = resolvedPrinters();
     m_wantDevices = false;
     auto *watcher = new QFutureWatcher<Snapshot>(this);
@@ -660,6 +819,8 @@ void Printing::apply(const Snapshot &s)
     }
     if (s.devicesAsked) m_devices = s.devices;
     if (s.usbAsked) m_usb = s.usb;
+    if (s.classicAsked) m_classic = s.classic;
+    checkDrivers();
     const QVariantList printers = m_printers, jobs = m_jobs;
     rebuild();
     rebuildFound();
@@ -1036,12 +1197,28 @@ bool Printing::isAddedUsb(int port) const
     return false;
 }
 
+bool Printing::isAddedUri(const QString &uri) const
+{
+    return std::any_of(m_queues.begin(), m_queues.end(), [&](const Queue &q) { return q.deviceUri == uri; });
+}
+
+// The Printer drivers add-on joined (or left) the running system
+void Printing::checkDrivers()
+{
+    const bool here = QFileInfo::exists(kDriversMark);
+    if (here == m_driversHere) return;
+    m_driversHere = here;
+    if (here && !m_addressNeeds.isEmpty()) m_addressNeeds.clear();
+    emit changed();
+}
+
 void Printing::rebuildFound()
 {
     // One card per device: a printer that also scans announces both
     struct Unit
     {
-        const Service *printer = nullptr, *scanner = nullptr;
+        // legacy: raw printing (port 9100) or LPD, used when the printer has no IPP
+        const Service *printer = nullptr, *scanner = nullptr, *legacy = nullptr;
     };
     QHash<QString, Unit> devices;
     for (const Service &s : m_services) {
@@ -1049,14 +1226,15 @@ void Printing::rebuildFound()
         Unit &d = devices[s.host.isEmpty() ? s.address : s.host];
         if (s.type == kIpp || (s.type == kIpps && (!d.printer || d.printer->type != kIpp))) d.printer = &s;
         else if (s.type == kUscan || (s.type == kUscans && !d.scanner)) d.scanner = &s;
+        else if (s.type == kPdl || (s.type == kLpd && !d.legacy)) d.legacy = &s;
     }
     QVariantList found;
     QHash<QString, QVariantMap> byKey;
     for (auto it = devices.cbegin(); it != devices.cend(); ++it) {
-        const Service *pr = it->printer, *sc = it->scanner;
+        const Service *pr = it->printer ? it->printer : it->legacy, *sc = it->scanner;
         const Service *any = pr ? pr : sc;
         if (!any) continue;
-        const QString uuid = pr ? pr->txt.value(QStringLiteral("uuid")) : QString();
+        const QString uuid = it->printer ? it->printer->txt.value(QStringLiteral("uuid")) : QString();
         bool canPrint = pr != nullptr && !isAdded(any->host, any->address, pr->name, uuid);
         const bool canScan = sc != nullptr;
         if (!canPrint && !canScan) continue;
@@ -1065,25 +1243,49 @@ void Printing::rebuildFound()
         if (name.isEmpty()) name = any->name;
         const bool colour = (pr && pr->txt.value(QStringLiteral("color")).compare(QLatin1String("T"), Qt::CaseInsensitive) == 0)
                          || (sc && sc->txt.value(QStringLiteral("cs")).contains(QLatin1String("color"), Qt::CaseInsensitive));
-        // IPP Everywhere (PWG raster) or AirPrint (URF): no driver needed. A scanner's eSCL never needs one.
-        const QString pdl = pr ? pr->txt.value(QStringLiteral("pdl")) : QString();
-        const bool driverless = !canPrint || pdl.contains(QLatin1String("image/pwg-raster")) || pdl.contains(QLatin1String("image/urf"))
-                             || pr->txt.contains(QStringLiteral("urf"));
+        // IPP Everywhere (PWG raster) or AirPrint (URF): no driver needed. A scanner's eSCL never needs one;
+        // raw printing and LPD always do.
+        const QString pdl = it->printer ? it->printer->txt.value(QStringLiteral("pdl")) : QString();
+        const bool driverless = !canPrint || (it->printer && (pdl.contains(QLatin1String("image/pwg-raster")) || pdl.contains(QLatin1String("image/urf"))
+                                                              || it->printer->txt.contains(QStringLiteral("urf"))));
         QString sub;
         if (canPrint && canScan) sub = colour ? tr("Colour printer and scanner") : tr("Printer and scanner");
         else if (canPrint) sub = colour ? tr("Colour printer") : tr("Black-and-white printer");
         else sub = tr("Scanner: to PDF or pictures");
+        // Which free driver knows it: from what it announces (any of its services)
+        FreeDriver known;
+        if (canPrint && !driverless) {
+            for (const Service *one : {it->printer, it->legacy, it->scanner})
+                if (one && known.ppd.isEmpty()) known = freeDriverForTxt(one->txt);
+        }
         const QString key = QStringLiteral("net:") + it.key();
-        const QVariantMap entry = foundEntry(key, name, sub, canPrint, canScan, driverless, false, canPrint ? dnssdUri(*pr) : QString(), sc ? sc->name : QString());
+        const QVariantMap entry = foundEntry(key, name, sub, canPrint, canScan, driverless, false, canPrint ? dnssdUri(*pr) : QString(), sc ? sc->name : QString(), known);
         found << entry;
         byKey.insert(key, entry);
     }
+    QSet<QString> onIppUsb;   // (models)
     for (const UsbPrinter &u : std::as_const(m_usb)) {
+        onIppUsb.insert(keyOfName(u.model));
         if (isAddedUsb(u.port)) continue;
         const QString key = QStringLiteral("usb:%1").arg(u.port);
         const QVariantMap entry = foundEntry(key, u.model.isEmpty() ? tr("USB printer") : u.model,
                                              u.color ? tr("Colour printer · plugged in by USB") : tr("Printer · plugged in by USB"), true, false, true, true,
                                              QStringLiteral("ipp://localhost:%1/ipp/print").arg(u.port), QString());
+        found << entry;
+        byKey.insert(key, entry);
+    }
+    // USB printers that need a driver (CUPS's usb backend sees the ones on ipp-usb ports too: those print without one)
+    for (const ClassicPrinter &cp : std::as_const(m_classic)) {
+        if (isAddedUri(cp.uri)) continue;
+        const QHash<QString, QString> f = idFields(cp.deviceId);
+        const QString mfg = f.value(QStringLiteral("MFG"), f.value(QStringLiteral("MANUFACTURER"))), mdl = f.value(QStringLiteral("MDL"), f.value(QStringLiteral("MODEL")));
+        const QString model = keyOf(mfg, mdl);
+        if ((!model.isEmpty() && onIppUsb.contains(model)) || (!cp.makeModel.isEmpty() && onIppUsb.contains(keyOfName(cp.makeModel)))) continue;
+        QString name = !mfg.isEmpty() && !mdl.isEmpty() ? (mdl.startsWith(mfg, Qt::CaseInsensitive) ? mdl : mfg + u' ' + mdl) : cp.makeModel;
+        if (name.isEmpty() || name.compare(QLatin1String("Unknown"), Qt::CaseInsensitive) == 0) name = tr("USB printer");
+        const QString key = QStringLiteral("usbc:") + cp.uri;
+        const QVariantMap entry = foundEntry(key, name, tr("Printer · plugged in by USB"), true, false, false, true, cp.uri, QString(),
+                                             freeDriverForId(cp.deviceId, cp.makeModel));
         found << entry;
         byKey.insert(key, entry);
     }
@@ -1101,8 +1303,9 @@ void Printing::rebuildFound()
 
 void Printing::clearError()
 {
-    if (m_error.isEmpty()) return;
+    if (m_error.isEmpty() && m_addressNeeds.isEmpty()) return;
     m_error.clear();
+    m_addressNeeds.clear();
     emit changed();
 }
 
@@ -1273,9 +1476,13 @@ void Printing::add(const QString &key)
     if (uri.isEmpty()) return;
     const QString title = f.value("name").toString();
     const QString name = queueName(title);
-    // Driverless (IPP Everywhere), and never shared from this computer
+    // A printer that needs a driver: the free one that knows it, once the
+    // Printer drivers are here (the page offers them first); none knows it: not this way
+    const QString driver = f.value("driver").toString(), ppd = f.value("ppd").toString();
+    if (driver == QLatin1String("none") || (driver == QLatin1String("free") && (!m_driversHere || ppd.isEmpty()))) return;
+    // Driverless (IPP Everywhere) or with the driver's own description, and never shared from this computer
     runLpadmin(QStringLiteral("add:") + key,
-               {QStringLiteral("-p"), name, QStringLiteral("-E"), QStringLiteral("-v"), uri, QStringLiteral("-m"), QStringLiteral("everywhere"),
+               {QStringLiteral("-p"), name, QStringLiteral("-E"), QStringLiteral("-v"), uri, QStringLiteral("-m"), driver == QLatin1String("free") ? ppd : QStringLiteral("everywhere"),
                 QStringLiteral("-D"), title, QStringLiteral("-o"), QStringLiteral("printer-is-shared=false")},
                name, title);
 }
@@ -1329,6 +1536,7 @@ void Printing::addAddress(const QString &text)
     }
     m_working = QStringLiteral("add:address");
     m_error.clear();
+    m_addressNeeds.clear();
     emit changed();
     // Ask it first: whether anything answers there, and what it is
     const QString shown = text.trimmed();
@@ -1340,14 +1548,21 @@ void Printing::addAddress(const QString &text)
             finish(QStringLiteral("add:address"), tr("No printer answered at %1. Check the address, and that the printer is on.").arg(shown), QString());
             return;
         }
-        if (!p.driverless) {
-            finish(QStringLiteral("add:address"), tr("The printer at %1 needs a driver, so it can’t be added this way.").arg(shown), QString());
+        // One that needs a driver: the free one that knows it, if one does
+        const FreeDriver known = p.driverless ? FreeDriver() : freeDriverForId(p.deviceId, p.model);
+        if (!p.driverless && known.ppd.isEmpty()) {
+            finish(QStringLiteral("add:address"), tr("The printer at %1 needs a driver, and none of Zirah’s free drivers knows it.").arg(shown), QString());
+            return;
+        }
+        if (!p.driverless && !m_driversHere) {
+            m_addressNeeds = known.driver;
+            finish(QStringLiteral("add:address"), tr("The printer at %1 needs a driver: %2, one of Zirah’s free Printer drivers. Get them, then add it again.").arg(shown, known.driver), QString());
             return;
         }
         const QString title = p.model.isEmpty() ? shown : cleanModel(p.model);
         const QString name = queueName(title);
         runLpadmin(QStringLiteral("add:address"),
-                   {QStringLiteral("-p"), name, QStringLiteral("-E"), QStringLiteral("-v"), uri, QStringLiteral("-m"), QStringLiteral("everywhere"),
+                   {QStringLiteral("-p"), name, QStringLiteral("-E"), QStringLiteral("-v"), uri, QStringLiteral("-m"), p.driverless ? QStringLiteral("everywhere") : known.ppd,
                     QStringLiteral("-D"), title, QStringLiteral("-o"), QStringLiteral("printer-is-shared=false")},
                    name, title);
     });

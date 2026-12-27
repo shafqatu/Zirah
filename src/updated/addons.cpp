@@ -117,6 +117,16 @@ QString cardKind(const QJsonArray &card)
     if (card.at(2).toString() == QLatin1String("laptop-closed") && zirah::power::read().hasBattery) return QStringLiteral("closed");
     return card.at(1).toString();
 }
+// A catalog entry's Restart= units: services only ("cups.service"), nothing
+// that could be taken for an option
+QJsonArray restartUnits(const QString &value)
+{
+    static const QRegularExpression kUnit(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9@._-]*\\.service$"));
+    QJsonArray out;
+    for (const QString &u : value.split(QLatin1Char(' '), Qt::SkipEmptyParts))
+        if (kUnit.match(u).hasMatch()) out.append(u);
+    return out;
+}
 }   // namespace
 
 // ---- What there is ------------------------------------------------------------
@@ -153,6 +163,9 @@ QJsonArray Updates::addonCatalog() const
                                {"hidden", yes("Hidden")},
                                // Joins the running system once downloaded (no restart): Lockers' "vm"
                                {"live", yes("Live")},
+                               // Services that read what it brings only when they start, started
+                               // again once it has joined the running system (Printer drivers: CUPS)
+                               {"restart", restartUnits(ini.value(QStringLiteral("Restart")).toString())},
                                // Its FxIcon id (Software's list): drivers unless it says
                                {"icon", ini.value(QStringLiteral("Icon"), QStringLiteral("drivers")).toString()}});
     }
@@ -833,6 +846,18 @@ void Updates::mergeLive(const QString &name)
                 showNewSet();
                 m_addonErrors.remove(name);
                 qInfo("zirah-updated: add-on %s joined the running system", qPrintable(name));
+                // Its services read it only when they start: started again, if running
+                // (a stopped one starts with it anyway); not waited for
+                QStringList units;
+                for (const QJsonValue &e : addonCatalog())
+                    if (e.toObject().value(QLatin1String("name")).toString() == name)
+                        for (const QJsonValue &u : e.toObject().value(QLatin1String("restart")).toArray()) units << u.toString();
+                if (!units.isEmpty()) {
+                    auto *again = new QProcess(this);
+                    connect(again, &QProcess::finished, again, &QObject::deleteLater);
+                    again->start(QStringLiteral("systemctl"), QStringList{QStringLiteral("try-restart"), QStringLiteral("--no-block")} + units);
+                    qInfo("zirah-updated: %s started again for %s", qPrintable(units.join(u' ')), qPrintable(name));
+                }
             }
             emit Changed();
         });

@@ -59,6 +59,16 @@ profile zirah-scan-helper /usr/bin/zirah-scan-helper {
   /etc/sane.d/ r,
   /etc/sane.d/** r,
   /usr/share/sane/** r,
+  # HP's free scanner part (hpaio, in the Printer drivers add-on): where
+  # HPLIP's files are, its list of models, its state, and CUPS's queues (it
+  # finds HP printers that scan among them)
+  /etc/hp/ r,
+  /etc/hp/hplip.conf r,
+  /usr/share/hplip/** r,
+  /var/lib/hp/ r,
+  /var/lib/hp/hplip.state r,
+  /etc/cups/client.conf r,
+  /run/cups/cups.sock rw,
   /{,var/}run/lock/sane/ rw,
   /{,var/}run/lock/sane/** rwk,
 

@@ -84,7 +84,7 @@ var pages = [
                 at: { page: "printers", rows: [["Office printer", "On this network", "Add"]], n: 0, find: ["Add"] } },
               { t: "Press Print a test page to try it.",
                 at: { page: "printers", rows: [["Office printer", "Ready", "Print a test page"]], n: 0, find: ["Print a test page"] } }],
-      note: "It shows up once it’s on and on the same Wi-Fi.",
+      note: "It shows up once it’s on and on the same Wi-Fi. If its card says it needs a driver, press Get Printer drivers, then Add.",
       say: "Open Control Panel, then Printers & Scanners.", label: "Open Printers", open: { page: "printers" },
       about: ["page:printers"], also: ["print", "scan"] },
     { id: "scan", q: "Scan a page",

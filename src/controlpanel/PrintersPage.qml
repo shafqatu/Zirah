@@ -11,6 +11,9 @@ import "Paint.js" as Paint
 // in by USB, most needing no driver (IPP Everywhere, AirPrint, eSCL). Looking
 // only listens; this computer never announces itself. Scanning is Zirah
 // Scan's: Scan… opens it, with that scanner picked on a scanner's card.
+// A printer that needs a driver one of Zirah's free drivers knows (the canvas
+// board "Printer drivers") offers the Printer drivers add-on on its card, and
+// is added with that driver once the add-on has joined the system.
 Column {
     id: page
     property var host
@@ -22,6 +25,15 @@ Column {
     readonly property bool classic: t.style === "unix" || t.style === "gray"
     property string dialog: ""          // address
     property string menuFor: ""         // the printer whose "…" menu is open
+    // The Printer drivers add-on, and the found printer to add once it's here
+    readonly property var drivers: Addons.get("printer-drivers")
+    readonly property bool gettingDrivers: Addons.pending === "install:printer-drivers" || page.drivers.state === "installing"
+    property string addAfterDrivers: ""
+    function getDrivers(key) {
+        page.addAfterDrivers = key || ""
+        Addons.clearError()
+        Addons.install("printer-drivers")
+    }
 
     readonly property string printerPath: "M7 8V3h10v5 M5 8h14a2 2 0 0 1 2 2v6h-4 M3 16v-6a2 2 0 0 1 2-2 M7 14h10v7H7z"
     readonly property string scannerPath: "M4 14h16v5H4z M4 14l2-8h12l2 8 M8 17h3"
@@ -30,6 +42,26 @@ Column {
     Component.onCompleted: Printing.active = true
     Component.onDestruction: Printing.active = false
 
+    // The drivers came: add the printer they were fetched for
+    Connections {
+        target: Printing
+        function onChanged() {
+            if (!Printing.driversHere || page.addAfterDrivers === "" || Printing.working !== "") return
+            const key = page.addAfterDrivers
+            page.addAfterDrivers = ""
+            if (Printing.found.some((f) => f.key === key)) Printing.add(key)
+        }
+    }
+    Connections {
+        target: Addons
+        function onChanged() {
+            // Didn't come (refused, offline): don't add later out of the blue
+            if (page.addAfterDrivers !== "" && Addons.error !== "" && Addons.pending === "") {
+                page.addAfterDrivers = ""
+                if (page.host) page.host.toast(Addons.error)
+            }
+        }
+    }
     Connections {
         target: Printing
         function onDone(what, ok, message) {
@@ -436,11 +468,26 @@ Column {
             Text { width: parent.width; elide: Text.ElideRight; text: fc.f.name || ""; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
             Text { width: parent.width; elide: Text.ElideRight; text: fc.f.sub || ""; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
             Row {
+                id: fcState
+                width: parent.width
                 spacing: 4
-                readonly property color inkC: page.ink(fc.f.driverless === false ? page.c.warn : page.c.ok)
-                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 11; lineWidth: 3; color: parent.inkC
-                           path: fc.f.driverless === false ? "M12 7v6 M12 17h.01" : "M5 12.5l4.5 4.5L19 7.5" }
-                Text { text: fc.f.driverless === false ? qsTr("May need a driver") : qsTr("No driver needed"); color: parent.inkC; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                // No driver needed; a free driver that's here (ok) or still to get (warn); none knows it (bad)
+                readonly property string kind: fc.f.driverless !== false ? "ok"
+                                             : fc.f.driver === "free" ? (Printing.driversHere ? "ok" : "warn")
+                                             : fc.f.driver === "none" ? "bad" : "warn"
+                readonly property color inkC: page.ink(kind === "ok" ? page.c.ok : kind === "bad" ? page.c.bad : page.c.warn)
+                PathIcon { id: fcStateIcon; anchors.verticalCenter: parent.verticalCenter; size: 11; lineWidth: 3; color: parent.inkC
+                           path: fcState.kind === "ok" ? "M5 12.5l4.5 4.5L19 7.5" : "M12 7v6 M12 17h.01" }
+                Text {
+                    width: parent.width - fcStateIcon.width - 4
+                    elide: Text.ElideRight
+                    text: fc.f.driverless !== false ? qsTr("No driver needed")
+                        : fc.f.driver === "free" ? (Printing.driversHere ? qsTr("Driver: %1, from Printer drivers").arg(fc.f.driverName)
+                                                                         : qsTr("Needs a driver: %1, in Printer drivers").arg(fc.f.driverName))
+                        : fc.f.driver === "none" ? qsTr("Needs its maker’s driver: no free driver knows it")
+                        : qsTr("May need a driver")
+                    color: parent.inkC; font.family: page.t.font; font.pixelSize: Theme.fs(11)
+                }
             }
         }
         Row {
@@ -454,8 +501,20 @@ Column {
                 text: qsTr("Scan…")
                 onClicked: page.scan(fc.f.scanName || fc.f.name)
             }
+            // A free driver knows it, but the Printer drivers aren't here yet
             PushButton {
-                visible: fc.f.canPrint === true
+                readonly property bool waiting: page.addAfterDrivers === fc.f.key
+                visible: fc.f.canPrint === true && fc.f.driver === "free" && !Printing.driversHere
+                height: 28; fontSize: 12.5; padding: 14
+                primary: true
+                text: page.gettingDrivers ? (waiting && page.drivers.progress > 0 ? qsTr("Getting… %1%").arg(page.drivers.progress) : qsTr("Getting…"))
+                    : page.drivers.downloadSize > 0 ? qsTr("Get Printer drivers · %1").arg(Addons.bytes(page.drivers.downloadSize))
+                    : qsTr("Get Printer drivers")
+                enabled: !page.gettingDrivers && Addons.pending === ""
+                onClicked: page.getDrivers(fc.f.key)
+            }
+            PushButton {
+                visible: fc.f.canPrint === true && fc.f.driver !== "none" && (fc.f.driver !== "free" || Printing.driversHere)
                 height: 28; fontSize: 12.5; padding: 14
                 text: fc.adding ? qsTr("Adding…") : qsTr("Add")
                 enabled: Printing.working === ""
@@ -746,6 +805,45 @@ Column {
                 }
             }
         }
+        // The Printer drivers are here: what they are, and where they're kept
+        Rectangle {
+            visible: Printing.driversHere
+            width: parent.width
+            height: driversRow.implicitHeight + 20
+            radius: page.c.radius
+            color: page.c.card
+            border.width: 1; border.color: page.c.cardBorder
+            Row {
+                id: driversRow
+                x: 14; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 28
+                spacing: 12
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 30; height: 30; radius: page.c.square ? 0 : 15
+                    color: page.soft(page.c.ok)
+                    border.width: page.c.mono ? 1 : 0; border.color: page.c.text
+                    PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2; color: page.ink(page.c.ok); path: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z M9 12l2 2 4-4" }
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 30 - 12 - softwareLink.width - 12
+                    spacing: 2
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Printer drivers are on this computer")
+                           color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap
+                           text: qsTr("Free drivers from Debian, checked and signed by Zirah, which come again with every update. Software lists them; removing them there takes them away at the next restart.")
+                           color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                }
+                LinkText {
+                    id: softwareLink
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: Theme.fs(12)
+                    text: qsTr("Open Software")
+                    onClicked: if (page.host) page.host.open("software")
+                }
+            }
+        }
         Text {
             width: parent.width; wrapMode: Text.Wrap
             text: qsTr("Looking only listens for printers’ announcements; this computer never announces itself.")
@@ -789,7 +887,7 @@ Column {
                 Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Add a printer by its address")
                        color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
                 Text { width: parent.width; wrapMode: Text.Wrap
-                       text: qsTr("The printer shows its address on its own screen, or on a network page it prints. It has to print without a driver (IPP Everywhere or AirPrint), as most do.")
+                       text: qsTr("The printer shows its address on its own screen, or on a network page it prints. Most print without a driver; for one that needs a driver, Zirah offers its free Printer drivers.")
                        color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
                 Field {
                     id: addressField
@@ -813,6 +911,15 @@ Column {
                 Row {
                     anchors.right: parent.right
                     spacing: 8
+                    // The printer there needs one of the free drivers, which aren't here yet
+                    PushButton {
+                        visible: Printing.addressNeeds !== "" && !Printing.driversHere
+                        text: page.gettingDrivers ? qsTr("Getting…")
+                            : page.drivers.downloadSize > 0 ? qsTr("Get Printer drivers · %1").arg(Addons.bytes(page.drivers.downloadSize))
+                            : qsTr("Get Printer drivers")
+                        enabled: !page.gettingDrivers && Addons.pending === ""
+                        onClicked: page.getDrivers("")
+                    }
                     PushButton { text: qsTr("Cancel"); enabled: !addressDialog.adding; onClicked: page.dialog = "" }
                     PushButton {
                         primary: true

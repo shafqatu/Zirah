@@ -5,6 +5,13 @@
 // scanners found on the network (Avahi over the system bus, which here only
 // listens and starts when asked) or plugged in by USB (ipp-usb serves those on
 // localhost:60000–60009 but can't announce them, so the ports are asked).
+// Printers that need a driver: older USB ones (CUPS's own usb backend, asked
+// through CUPS-Get-Devices: administrators only) and network ones that
+// announce raw printing (_pdl-datastream) or LPD (_printer), or IPP without
+// driverless printing, are matched by maker and model against the list of
+// printers the Printer drivers add-on's free drivers know
+// (/usr/share/zirah/printers/free-drivers.tsv: in the image, and the add-on's
+// own copy over it once merged), and added with that driver's description.
 // Adding and removing run lpadmin: CUPS lets administrators (the lpadmin
 // group) do that over its local socket without a password. Everything that
 // waits on CUPS, a printer or Avahi runs off the UI thread; while the page is
@@ -58,6 +65,12 @@ struct UsbPrinter
     QString model;
     bool color = false;
 };
+// A USB printer CUPS's usb backend sees (one that needs a driver, or prints
+// over IPP too and is then also on an ipp-usb port)
+struct ClassicPrinter
+{
+    QString uri, makeModel, deviceId;
+};
 // One refresh, made off the UI thread
 struct Snapshot
 {
@@ -65,9 +78,10 @@ struct Snapshot
     QList<Queue> queues;
     QList<Job> jobs;
     QString defaultName;
-    bool devicesAsked = false, usbAsked = false;
+    bool devicesAsked = false, usbAsked = false, classicAsked = false;
     QHash<QString, Device> devices;        // by the queue's device-uri
     QList<UsbPrinter> usb;
+    QList<ClassicPrinter> classic;
 };
 // A printer or scanner Avahi heard of (one DNS-SD service)
 struct Service
@@ -95,11 +109,17 @@ class Printing : public QObject
     Q_PROPERTY(QVariantList printers READ printers NOTIFY changed)
     // [{id, printer, printerTitle, title, sub, state (printing|waiting|held|stopped), percent (-1 not known), stateWords, canCancel}]
     Q_PROPERTY(QVariantList jobs READ jobs NOTIFY changed)
-    // Not added yet, or scanners: [{key, name, sub, canPrint, canScan, driverless, usb, scanName}]
+    // Not added yet, or scanners: [{key, name, sub, canPrint, canScan, driverless, usb, scanName,
+    //   driver ("": none needed | "free": the Printer drivers know it | "none": no free driver does), driverName}]
     Q_PROPERTY(QVariantList found READ found NOTIFY foundChanged)
     Q_PROPERTY(bool looking READ looking NOTIFY foundChanged)      // Avahi is listening
     Q_PROPERTY(bool canLook READ canLook NOTIFY foundChanged)      // false once Avahi couldn't be started
     Q_PROPERTY(bool admin READ admin CONSTANT)                     // in the lpadmin group: may add and remove
+    // The Printer drivers add-on is in the running system (merged)
+    Q_PROPERTY(bool driversHere READ driversHere NOTIFY changed)
+    // Adding by an address found a printer the Printer drivers know, but they
+    // aren't here: the driver's name ("brlaser"), else ""
+    Q_PROPERTY(QString addressNeeds READ addressNeeds NOTIFY changed)
     // What's being done: "test:<name>", "cancel:<id>", "pause:<name>", "add:<key>", "add:address", "remove:<name>"; "" for nothing
     Q_PROPERTY(QString working READ working NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
@@ -118,6 +138,8 @@ public:
     bool looking() const { return m_looking; }
     bool canLook() const { return m_canLook; }
     bool admin() const { return m_admin; }
+    bool driversHere() const { return m_driversHere; }
+    QString addressNeeds() const { return m_addressNeeds; }
     QString working() const { return m_working; }
     QString error() const { return m_error; }
 
@@ -160,6 +182,8 @@ private:
     QHash<QString, QString> resolvedPrinters() const;
     bool isAdded(const QString &host, const QString &address, const QString &instance, const QString &uuid) const;
     bool isAddedUsb(int port) const;
+    bool isAddedUri(const QString &uri) const;
+    void checkDrivers();
     QString queueName(const QString &model) const;
     QString titleOf(const QString &name) const;
     QString uriFor(const QString &text, QString *why) const;
@@ -167,15 +191,16 @@ private:
     void runLpadmin(const QString &what, const QStringList &args, const QString &queue, const QString &title);
     void finish(const QString &what, const QString &why, const QString &okMessage);
 
-    bool m_active = false, m_loaded = false, m_cups = false, m_looking = false, m_canLook = true, m_admin = false;
+    bool m_active = false, m_loaded = false, m_cups = false, m_looking = false, m_canLook = true, m_admin = false, m_driversHere = false;
     bool m_running = false, m_again = false, m_wantDevices = false;
     int m_ticks = 0, m_generation = 0;
-    QString m_user, m_working, m_error, m_default;
+    QString m_user, m_working, m_error, m_default, m_addressNeeds;
     QList<printing::Queue> m_queues;
     QList<printing::Job> m_rawJobs;
     QHash<QString, printing::Device> m_devices;
     QHash<QString, qint64> m_connectingSince;      // queue → when CUPS began trying to reach it (ms since epoch)
     QList<printing::UsbPrinter> m_usb;
+    QList<printing::ClassicPrinter> m_classic;
     QHash<QString, printing::Service> m_services;  // by type, domain and name
     QStringList m_browsers;                        // Avahi's service browsers, freed when the page closes
     QHash<QString, QVariantMap> m_foundByKey;
