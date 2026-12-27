@@ -21,9 +21,14 @@
 # ZIRAH_ADDONS="nvidia test" (sealed builds): also builds those system
 # add-ons for the new version (scripts/build-addon.sh), into its update set.
 # ZIRAH_X86_EMULATED=1 (x86-64 builds): Zirah's x86-64 code is compiled the
-# old way, by the image's own compiler under emulation (hours longer), not by
-# the build VM's own cross compiler (docs/design.md, "x86-64 compiled
-# natively"). The way back for a release, without changing any code.
+# old way, by the image's own compiler under emulation (113 min instead of 72
+# with Rosetta, 7.5 h without), not by the build VM's own cross compiler
+# (docs/design.md, "x86-64 compiled natively"). The way back for a release,
+# without changing any code.
+# x86-64 builds run the build root's x86-64 programs under Apple's Rosetta
+# when the build VM has it on (build/lima-zirah.yaml), else under qemu-user:
+# the same files, slower. BUILD-INFO says which (docs/design.md, "x86-64
+# under Rosetta").
 #
 # Release builds (docs/design.md, "Release builds, keys and publishing"):
 #   ZIRAH_UPDATE_URL=https://updates.example.org/zirah/ \
@@ -204,6 +209,17 @@ while limactl shell "$VM" -- pgrep -f "[m]kosi --arch" > /dev/null 2>&1; do
   waited=yes
   sleep 30
 done
+# Which program runs the x86-64 build root's programs (Lima registers Rosetta
+# at every start of the VM, after qemu-user, so it wins when it is on)
+X86_RUNNER=
+if [ "$ARCH" = x86-64 ]; then
+  if [ "$(limactl shell "$VM" -- head -n 1 /proc/sys/fs/binfmt_misc/rosetta 2> /dev/null < /dev/null)" = enabled ]; then
+    X86_RUNNER="Rosetta"
+  else
+    X86_RUNNER="qemu-user (Rosetta is off in $VM)"
+    echo "Note: Rosetta is off in $VM, so the x86-64 build root's programs run under qemu-user: the same files, about 40 min slower. 'echo 1 | sudo tee /proc/sys/fs/binfmt_misc/rosetta' in the VM turns it on (docs/design.md, \"x86-64 under Rosetta\")" >&2
+  fi
+fi
 
 # --- prebuilt ---
 # Programs Zirah builds from their own source once per version and
@@ -647,6 +663,7 @@ if [ -z "$(cd "$ROOT" && git status --porcelain 2>/dev/null | head -n 1)" ]; the
   fi
   echo "source: commit $git_state, uncommitted changes: $git_dirty"
   [ -z "$X86_COMPILE" ] || echo "x86-64 code compiled: $X86_COMPILE"
+  [ -z "$X86_RUNNER" ] || echo "x86-64 programs of the build ran under: $X86_RUNNER"
 } >> "$ROOT/out/$OUTT/BUILD-INFO"
 if [ "$RELEASE" != no ]; then
   # The same for scripts/publish.sh, with the update set
