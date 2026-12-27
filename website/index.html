@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zirah: a Linux desktop built from scratch</title>
-<meta name="claude:search" content="Zirah's home page: a free Linux system with a desktop made from scratch. It shows the real desktop in six looks, takes it apart into its layers, compares it with other Linux systems, introduces Zirah Doctor, then goes through what's new, the lockers every app gets, safety, its 42 apps, the professor, updates and languages, with links to the download page and the source on GitHub. A light, colourful product website, like an operating system's landing page.">
-<meta name="description" content="Zirah is a free Linux system with a desktop of its own, built from scratch: the bar, the dock, the windows, the settings and 42 apps, in six looks. Every app you add gets its own locker. For PCs and ARM computers.">
+<meta name="claude:search" content="Zirah's home page: a free Linux system with a desktop made from scratch. It shows the real desktop in six looks, takes it apart into its layers, compares it with other Linux systems, introduces Zirah Doctor, then goes through what's new, the lockers every app gets, safety, its 41 apps, the professor, updates and languages, with links to the download page and the source on GitHub. A light, colourful product website, like an operating system's landing page.">
+<meta name="description" content="Zirah is a free Linux system with a desktop of its own, built from scratch: the bar, the dock, the windows, the settings and 41 apps, in six looks. Every app you add gets its own locker. For PCs and ARM computers.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Zirah: a Linux desktop built from scratch">
-<meta property="og:description" content="The bar, the dock, the windows, the settings and 42 apps, all made for Zirah, in six looks. Every app you add gets its own locker. Free, for PCs and ARM computers.">
+<meta property="og:description" content="The bar, the dock, the windows, the settings and 41 apps, all made for Zirah, in six looks. Every app you add gets its own locker. Free, for PCs and ARM computers.">
 <meta property="og:image" content="{{base_url}}img/og.jpg">
 <meta property="og:url" content="{{base_url}}">
 <meta name="twitter:card" content="summary_large_image">
@@ -28,9 +28,9 @@
   <div class="wrap">
     <div class="intro">
       <p class="word top"><b lang="ur" dir="rtl">زرہ</b><span><i>zirah</i>Urdu and Persian for armour: a coat of mail <a href="#why">Why the name</a></span></p>
-      <a class="pill" href="#new" data-pill>Zirah 0.9.9 is on its way</a>
+      <a class="pill" href="#new" data-pill>Zirah 0.9.9 is out</a>
       <h1 id="top">A Linux desktop, built from scratch</h1>
-      <p class="lead">Most Linux systems borrow their desktop. Zirah drew its own: the bar, the dock, the windows, the settings and 42 apps. Underneath it's sealed, and every app you add gets a locker of its own.</p>
+      <p class="lead">Most Linux systems borrow their desktop. Zirah drew its own: the bar, the dock, the windows, the settings and 41 apps. Underneath it's sealed, and every app you add gets a locker of its own.</p>
       <div class="btns">
         <a class="btn primary big" href="download.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>Download</a>
         <a class="btn plain big" href="#desktop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>Take it apart</a>
@@ -71,10 +71,10 @@
       <li style="--c: var(--blue)"><span class="ring" aria-hidden="true">2</span><h3>Always strong, with two copies of the system</h3><p>The system is read-only, kept in two copies, A and B, and checked at every start. An update goes into the copy you’re not using. If it doesn’t start, the computer goes back by itself.</p><p class="how">A/B system images · dm-verity</p><a href="#updates">Updates you can take back</a></li>
       <li style="--c: var(--teal)"><span class="ring" aria-hidden="true">3</span><h3>Unknown apps stay in lockers</h3><p>Windows programs, Linux packages from any website and Store apps run in lockers, walled off from the rest. A file you don’t trust can run just once, in a locker that’s thrown away.</p><p class="how">Containers without administrator rights</p><a href="#lockers">Open any app</a></li>
       <li style="--c: var(--gold)"><span class="ring" aria-hidden="true">4</span><h3>A disk only Zirah can open</h3><p>Your disk is encrypted. The security chip opens it only for Zirah’s own signed system with Secure Boot on, so a stick or another system can’t read it. You keep a recovery key, and Strict adds a PIN.</p><p class="how">LUKS2 · TPM 2.0 · Secure Boot</p><a href="#security">Standard or Strict</a></li>
-      <li style="--c: var(--sky)"><span class="ring" aria-hidden="true">5</span><h3>Nothing goes online without asking</h3><p>The firewall shuts out every connection from outside. An app from anywhere but Zirah Store asks before it goes online, and in Strict every app asks. Network Monitor shows where each one went.</p><p class="how">nftables · OpenSnitch’s engine</p><a href="#security">Apps that ask first</a></li>
+      <li style="--c: var(--sky)"><span class="ring" aria-hidden="true">5</span><h3>Windows programs ask before going online</h3><p>The firewall shuts out every connection from outside. A Windows program asks before it goes online, and in Strict every app asks. Network Monitor shows where each one went.</p><p class="how">nftables · OpenSnitch’s engine</p><a href="#security">Apps that ask first</a></li>
       <li style="--c: var(--pink)"><span class="ring" aria-hidden="true">6</span><h3>Your screen and keys stay yours</h3><p>Apps can’t photograph your screen or press keys for you. An app that wants to share the screen has to ask. A new USB keyboard has to be allowed first, and the top bar lights up while the camera or microphone is on.</p><p class="how">Wayland with a gate · USBGuard</p><a href="#security">Camera, microphone and USB</a></li>
-      <li style="--c: var(--orange)"><span class="ring" aria-hidden="true">7</span><h3>Documents open behind walls</h3><p>PDFs, pictures and videos open in sealed readers that can’t go online, so a booby-trapped file has nowhere to go. Check any file, folder or stick for viruses whenever you like.</p><p class="how">AppArmor · Landlock · seccomp</p><a href="features.html#safety">Every safety feature</a></li>
-      <li style="--c: var(--green)"><span class="ring" aria-hidden="true">8</span><h3>Nothing sent about you</h3><p>No telemetry and no account. Passwords stay on your computer, the AI never goes online, names are looked up encrypted, and each Wi-Fi network sees a different address. A problem report goes only if you say yes.</p><p class="how">Private by default</p><a href="privacy.html">Zirah and your privacy</a></li>
+      <li style="--c: var(--orange)"><span class="ring" aria-hidden="true">7</span><h3>Documents open behind walls</h3><p>PDFs and pictures open in sealed readers that can’t go online, so a booby-trapped file has nowhere to go, and videos play behind walls of their own. Check any file, folder or stick for viruses whenever you like.</p><p class="how">AppArmor · Landlock · seccomp</p><a href="features.html#safety">Every safety feature</a></li>
+      <li style="--c: var(--green)"><span class="ring" aria-hidden="true">8</span><h3>Nothing sent about you</h3><p>No telemetry and no account. Passwords stay on your computer, the AI never goes online, names are looked up encrypted where the network allows, and each Wi-Fi network sees a different address. A problem report goes only if you say yes.</p><p class="how">Private by default</p><a href="privacy.html">Zirah and your privacy</a></li>
     </ol>
     <p class="why-end">Each ring is simple on its own. Linked, they’re Zirah.</p>
     <!-- Not a ninth ring (the shield has eight rays): the Doctor is the one who checks the rings,
@@ -116,7 +116,7 @@
     <div class="proof">
       <figure class="tile lilac icons6">
         <div class="matrix" aria-hidden="true">{{icon_matrix}}</div>
-        <figcaption><h3>Each icon is drawn six times</h3><p>84 icons, and one of each for every look. In Mono they're made of black and white dots.</p></figcaption>
+        <figcaption><h3>Each icon is drawn six times</h3><p>85 icons, and one of each for every look. In Mono they're made of black and white dots.</p></figcaption>
       </figure>
       <figure class="tile peach papers">
         <div class="fan" aria-hidden="true"><img src="img/paper-swirl.webp" alt="" width="640" height="400" loading="lazy"><img src="img/paper-veil.webp" alt="" width="640" height="400" loading="lazy"><img src="img/paper-droplets.webp" alt="" width="640" height="400" loading="lazy"></div>
@@ -127,8 +127,8 @@
         <figcaption><h3>From the first screen on</h3><p>The start-up picture, the sign-in and the lock screen are part of it too.</p></figcaption>
       </figure>
       <div class="tile mint code">
-        <h3>Over 600,000 lines of its own code</h3>
-        <div class="split" role="img" aria-label="About 416,000 lines of C++ and 207,000 lines of QML"><i style="flex:416">C++<b>416,000</b></i><i style="flex:207">QML<b>207,000</b></i></div>
+        <h3>Nearly 800,000 lines of its own code</h3>
+        <div class="split" role="img" aria-label="About 530,000 lines of C++ and 268,000 lines of QML"><i style="flex:530">C++<b>530,000</b></i><i style="flex:268">QML<b>268,000</b></i></div>
         <p>QML is what draws the screens. All of it is open, and you can <a href="{{repo_url}}">read it on GitHub</a>.</p>
       </div>
     </div>
@@ -139,7 +139,7 @@
         <thead><tr><td></td><th scope="col">Most Linux systems</th><th scope="col"><img src="img/shield.svg" alt="" width="22" height="22">Zirah</th></tr></thead>
         <tbody>
           <tr><th scope="row">The desktop</th><td data-l="Most Linux systems">GNOME, KDE Plasma or another shared one, with new colours</td><td data-l="Zirah">Its own, written for it</td></tr>
-          <tr><th scope="row">Everyday apps</th><td data-l="Most Linux systems">A mix from different projects, each with its own ways</td><td data-l="Zirah">42 of its own, and they all work alike</td></tr>
+          <tr><th scope="row">Everyday apps</th><td data-l="Most Linux systems">A mix from different projects, each with its own ways</td><td data-l="Zirah">41 of its own, and they all work alike</td></tr>
           <tr><th scope="row">Changing the look</th><td data-l="Most Linux systems">A theme that some apps follow</td><td data-l="Zirah">Six complete looks that all its own apps follow</td></tr>
           <tr><th scope="row">An app from a website</th><td data-l="Most Linux systems">Goes into the system, often from a terminal</td><td data-l="Zirah">Opens with a double-click and gets its own locker</td></tr>
           <tr><th scope="row">A Windows program</th><td data-l="Most Linux systems">Needs extra tools, set up by hand</td><td data-l="Zirah">Many install and run like any other app</td></tr>
@@ -173,7 +173,7 @@
       </article>
       <article class="card w5">
         <img class="pic" src="img/control-panel.webp" width="1600" height="1061" loading="lazy" alt="Control Panel: a page of colourful icons, from Appearance and Wallpaper to Displays, Sound and Network">
-        <h3>Every setting in one Control Panel</h3><p>50 pages, each with a picture and plain words. Type “text too small” and you're there.</p>
+        <h3>Every setting in one Control Panel</h3><p>53 pages, each with a picture and plain words. Type “text size” and you're there.</p>
       </article>
       <article class="card w12 keys">
         <div class="caps" aria-hidden="true"><kbd>⌘</kbd><kbd>C</kbd><i></i><svg viewBox="0 0 120 84"><rect x="3" y="3" width="114" height="78" rx="12"/><circle cx="38" cy="46" r="6"/><circle cx="60" cy="34" r="6"/><circle cx="82" cy="46" r="6"/><path d="M38 34V20m-5 5 5-5 5 5M60 22V10m-5 5 5-5 5 5M82 34V20m-5 5 5-5 5 5"/></svg></div>
@@ -238,7 +238,7 @@
   <div class="wrap">
     <div class="next">
       <div class="head">
-        <span class="pill soon" data-out="0.9.9">On its way</span>
+        <span class="pill out" data-out="0.9.9">Out</span>
         <h2 id="new-h">New in 0.9.9: lighter on power and memory</h2>
         <p class="lead">Less power and less memory, updates that wait for the charger and download less, VPNs that connect again, small USB sticks that start, and 23 services walled in.</p>
       </div>
@@ -350,7 +350,7 @@
             <p><span class="said">The ferry leaves at nine, so</span> <mark>pack</mark> the night before and keep the tickets close.</p>
             <div class="ctl"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg viewBox="0 0 24 24"><path class="f" d="M6 6l9 6-9 6z"/><path d="M18 6v12"/></svg><b>1.2×</b><small>English, natural</small></div>
           </div>
-          <h3>Read aloud</h3><p>Select text and press <kbd>Super</kbd>+<kbd>R</kbd>, or right-click and choose Read aloud. Pause, skip a sentence, or change the speed and the voice. Every language has a voice built in, and Zirah's apps mark each word as it's said.</p>
+          <h3>Read aloud</h3><p>Select text and press <kbd>Super</kbd>+<kbd>R</kbd>, or right-click and choose Read aloud. Pause, skip a sentence, or change the speed and the voice. Every language but Filipino and Pashto has a voice built in, and Zirah's apps mark each word as it's said.</p>
         </article>
         <article class="card w5">
           <div class="mock models" aria-hidden="true">
@@ -414,7 +414,7 @@
   <div class="wrap">
     <div class="head mid">
       <h2 id="lockers-h">Open any app. It stays in its own locker.</h2>
-      <p class="lead">Windows programs, Linux packages from any website, apps from Zirah Store: each installs with a click and runs walled off from the rest. It asks before it goes online, and Zirah stays sealed underneath.</p>
+      <p class="lead">Windows programs, Linux packages from any website, apps from Zirah Store: each installs with a click and runs walled off from the rest. A Windows program asks before it goes online, and Zirah stays sealed underneath.</p>
     </div>
     <!-- A real screenshot (an arm64 test machine, 17 Dec 2026): Notepad++ put in through Zirah's
          Installer, and Zirah's own card when its updater went for notepad-plus-plus.org. Its top bar
@@ -483,14 +483,14 @@
       </div>
       <ul class="rows">
         <li><img src="img/icons/security.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Nothing gets in uninvited</h3><p>The firewall blocks every connection from outside. A new network counts as public until you trust it.</p></div></li>
-        <li><img src="img/icons/netmonitor.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Apps ask before going online</h3><p>For one site or for any. An app that changes asks again, and <b>Block all network</b> is one switch.</p></div></li>
+        <li><img src="img/icons/netmonitor.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Windows programs ask before going online</h3><p>For one site or for any. An app that changes asks again, and <b>Block all network</b> is one switch.</p></div></li>
         <li><img src="img/icons/hardware.svg" alt="" width="48" height="48" loading="lazy"><div><h3>USB devices ask first</h3><p>A new keyboard or network adapter has to be allowed. Nothing new works while the screen is locked, except a keyboard when it's the only one.</p></div></li>
         <li><img src="img/icons/diskusage.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Your disk is encrypted</h3><p>The security chip opens it only for Zirah's own signed system. You get a recovery key when you install.</p></div></li>
         <li><img src="img/icons/users.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Lend it without a worry</h3><p>Hand the computer to someone from the Power menu. They get a fresh, encrypted desktop and see nothing of yours.</p></div></li>
         <li><img src="img/icons/passwords.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Passwords and passkeys of your own</h3><p>Kept on your computer and filled in by your browser. They lock again after five minutes.</p></div></li>
-        <li><img src="img/icons/reader.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Files open behind walls</h3><p>PDFs, pictures and videos open in sealed readers that can't go online.</p></div></li>
-        <li><img src="img/icons/privacy.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Camera and microphone in plain sight</h3><p>The top bar lights up while they're in use. One switch turns them off for every app.</p></div></li>
-        <li><img src="img/icons/network.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Nothing reported home</h3><p>No telemetry, no account. Names are looked up encrypted, and each Wi-Fi network sees a different address.</p></div></li>
+        <li><img src="img/icons/reader.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Files open behind walls</h3><p>PDFs and pictures open in sealed readers that can't go online, and videos behind walls of their own.</p></div></li>
+        <li><img src="img/icons/privacy.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Camera and microphone in plain sight</h3><p>The top bar lights up while they're in use. A switch each turns them off for every app.</p></div></li>
+        <li><img src="img/icons/network.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Nothing reported home</h3><p>No telemetry, no account. Names are looked up encrypted where the network allows, and each Wi-Fi network sees a different address.</p></div></li>
       </ul>
     </div>
     <div class="levels">
@@ -498,7 +498,7 @@
       <table class="stack-sm">
         <thead><tr><td></td><th scope="col">Standard <span class="chip">most people</span></th><th scope="col">Strict</th></tr></thead>
         <tbody>
-          <tr><th scope="row">An app goes online</th><td data-l="Standard">Apps from Zirah Store go ahead, any other asks once</td><td data-l="Strict">Every app asks</td></tr>
+          <tr><th scope="row">An app goes online</th><td data-l="Standard">Zirah’s own apps, Store apps, web apps and lockers go ahead, any other asks once</td><td data-l="Strict">Every app asks</td></tr>
           <tr><th scope="row">A USB device is plugged in</th><td data-l="Standard">Keyboards and network adapters ask</td><td data-l="Strict">Every device asks</td></tr>
           <tr><th scope="row">The computer starts</th><td data-l="Standard">The security chip unlocks the disk</td><td data-l="Strict">The security chip and your PIN</td></tr>
           <tr><th scope="row">You step away</th><td data-l="Standard">The screen locks after 5 minutes</td><td data-l="Strict">After 2 minutes</td></tr>
@@ -509,12 +509,12 @@
   </div>
 </section>
 
-<!-- The 42 apps -->
+<!-- The 41 apps -->
 <section class="band tint-lilac" id="apps" aria-labelledby="apps-h">
   <div class="wrap">
     <div class="head">
-      <h2 id="apps-h">42 apps that belong together</h2>
-      <p class="lead">Made for Zirah, so a button is where you expect it in every one. Firefox comes too, with tracking protection on, or choose Chrome, Edge, Brave or Chromium.</p>
+      <h2 id="apps-h">41 apps that belong together</h2>
+      <p class="lead">Made for Zirah, so a button is where you expect it in every one. Firefox comes too, with tracking protection on, or choose Chrome, Brave, Chromium, or Edge on PCs.</p>
     </div>
     <div class="groups">
       <section style="--c: var(--blue)"><h3>Every day</h3><ul>
@@ -545,8 +545,7 @@
       <section style="--c: var(--teal)"><h3>Sharing and getting things</h3><ul>
         <li><img src="img/icons/nearby.svg" alt="" width="48" height="48" loading="lazy"><b>Nearby Share</b><span>Files to phones close by</span></li>
         <li><img src="img/icons/phone.svg" alt="" width="48" height="48" loading="lazy"><b>Phone</b><span>Its texts and notifications</span></li>
-        <li><img src="img/icons/friend.svg" alt="" width="48" height="48" loading="lazy"><b>Get help from a friend</b><span>Show your screen safely</span></li>
-        <li><img src="img/icons/friend.svg" alt="" width="48" height="48" loading="lazy"><b>Help a friend</b><span>See theirs, and point</span></li>
+        <li><img src="img/icons/friend.svg" alt="" width="48" height="48" loading="lazy"><b>Help between friends</b><span>Get help, or give it</span></li>
         <li><img src="img/icons/store.svg" alt="" width="48" height="48" loading="lazy"><b>Store</b><span>Thousands of walled apps</span></li>
         <li><img src="img/icons/downloadmanager.svg" alt="" width="48" height="48" loading="lazy"><b>Downloads</b><span>Carry on after a restart</span></li>
       </ul></section>
@@ -560,7 +559,7 @@
         <li><img src="img/icons/controlpanel.svg" alt="" width="48" height="48" loading="lazy"><b>Control Panel</b><span>Every setting, with pictures</span></li>
         <li><img src="img/icons/doctor.svg" alt="" width="48" height="48" loading="lazy"><b>Doctor</b><span>A check-up that fixes what it can</span></li>
         <li><img src="img/icons/ai.svg" alt="" width="48" height="48" loading="lazy"><b>Ask Professor</b><span>A chat that stays home</span></li>
-        <li><img src="img/icons/help.svg" alt="" width="48" height="48" loading="lazy"><b>Help</b><span>151 pages in plain words</span></li>
+        <li><img src="img/icons/help.svg" alt="" width="48" height="48" loading="lazy"><b>Help</b><span>171 pages in plain words</span></li>
         <li><img src="img/icons/terminal.svg" alt="" width="48" height="48" loading="lazy"><b>Terminal</b><span>Command blocks and profiles</span></li>
         <li><img src="img/icons/jobs.svg" alt="" width="48" height="48" loading="lazy"><b>Jobs</b><span>Run things on a schedule</span></li>
         <li><img src="img/icons/workflows.svg" alt="" width="48" height="48" loading="lazy"><b>Workflows</b><span>Automate by drawing arrows</span></li>

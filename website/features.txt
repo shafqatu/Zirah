@@ -5,41 +5,41 @@
 
 ## desktop | blue | The desktop | Drawn for Zirah, from the first screen to the last.
 appearance | Six looks | Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with a night version. All of Zirah's apps change with it.
-appearance | Mono, easy to read | Atkinson Hyperlegible everywhere in Mono, in place of the pixel font. | 0.9.6
+appearance | Mono, easy to read | Atkinson Hyperlegible on Mono's desktop and in its apps, in place of the pixel font. | 0.9.6
 appearance | As see-through as you like | From Solid to “As in 0.9.6”, in Appearance. Frosted and Glass start at 30%, with more blur. | 0.9.7
 desktop | A dock that behaves | At the bottom, left or right, with magnifying and hiding if you like. Drag an app onto its Trash to remove it.
 desktop | A dock in your order | Drag an app along the dock and the others make room. Drag one in from All apps, or drop an open app among the kept ones. | 0.9.5
 desktop | A top bar you can shape | Three styles or your own mix, live meters, and a light while the camera or microphone is in use.
-desktop | Menus in each window's slim row | Every window's buttons, menus and title in one slim row. The top bar shows no app's menus, and a maximized window sits under it. | 0.9.7
-desktop | Full screen everywhere | F11 in every app, F10 for all of an app's commands, and the window menu on a right-click or Alt+Space. | 0.9.7
+desktop | Menus in each window's slim row | Every window's buttons and title in one slim row, with the menus of Zirah's apps. The top bar shows no app's menus, and a maximized window sits under it. | 0.9.7
+desktop | Full screen everywhere | Super+F11 in every app (F11 in Zirah's own), F10 for all of a Zirah app's commands, and the window menu on a right-click or Alt+Space. | 0.9.7
 desktop | A top bar you arrange | Put items on the left, in the middle or on the right, and drag them along the bar itself. The keyboard you type with shows as its flag. | 0.9.6
 desktop | Widgets and plugins | Eight widgets for the desktop, plugins on the bar and in Quick settings, and your own, made in Control Panel. None gets the desktop's own rights. | 0.9.6
 widgets | Keys for widgets | A widget that needs an API key gets it from the keyring, only for its own site, and never sees it. | 0.9.7
-desktop | A calmer top bar | It turns orange only when something is urgent, and the date steps back. | 0.9.4
+desktop | A calmer top bar | A warning turns it orange only when it's urgent, and the date steps back. | 0.9.4
 network | Quick settings | Network, Bluetooth, VPN, Do Not Disturb, Night light, sharing and casting. The sign is the switch, the name opens what's behind it. | 0.9.4
 allapps | Search everything | Apps, settings, files and the words in them, or a sum, in one box. The index never leaves the computer.
 allapps | Every command, findable | Each app's commands in one list you can search, with their shortcuts. | 0.9.6
 reader | Search by meaning | Finds “the hotel booking from March” in your files and “a dog in the snow” in your pictures. Off until you turn it on (865 MB). | 0.9.3
 input | Shortcut sheet | Hold Super and Zirah draws your keyboard with what each key does.
-desktop | Four desktops and an overview | See all windows at once, snap them to halves and quarters, and set an action for each corner.
+desktop | Four desktops and an overview | See all windows at once, snap them to halves and quarters, and set an action for three of the corners.
 wallpaper | Wallpapers of its own | Three photographs and three 3D scenes for each look, the classic patterns, or your own pictures as a slideshow.
 wallpaper | 18 more wallpapers | Modern ones, classic paintings from public-domain collections, and Technology, with two views of the Earth from NASA. | 0.9.6
 displays | Crisp on every screen | The bar, the dock, windows and text are drawn at their real size at 125%, 150% and any other, and icons have smooth edges. | 0.9.4
 displays | Brightness where you look for it | A slider in Displays for a laptop’s screen. It moves with the brightness keys and with Quick settings. | 0.9.4
 displays | Windows that stay reachable | When a screen gets smaller, windows move back onto it, and return to their old place later. | 0.9.4
-desktop | Bigger window buttons | With room around them to click, and no text under 12 pixels anywhere. | 0.9.4
+desktop | Bigger window buttons | With room around them to click, and small print drawn bigger everywhere. | 0.9.4
 notifications | Notifications | Banners, a list under the calendar, Do Not Disturb by the clock, and a choice for each app.
-notifications | Which apps may notify you | Every notification has a menu: banners and the list, the list only, or nothing. Control Panel lists every app that may. | 0.9.6
+notifications | Which apps may notify you | Every notification has a menu: banners and the list, the list only, or nothing. Control Panel lists every app that has notified you. | 0.9.6
 desktop | It comes back by itself | If the bar and dock ever stop, they're back within seconds and your open apps stay open. | 0.9.3
 taskmanager | Memory given back | A panel you close returns its memory within a minute, and every place in Zirah counts memory the same way. | 0.9.5
-screenshot | Clipboard history | Super+V shows what you copied lately. It never keeps passwords.
+screenshot | Clipboard history | Super+V shows what you copied lately. It never keeps what a password app copies.
 language | Emoji and symbols | Super+. opens them, searchable, for any app.
 
 ## safety | green | Safety and privacy | On by default, and quiet until it needs you.
 security | Firewall | Nothing from outside gets in. A new network counts as public until you trust it.
-netmonitor | Apps ask before going online | Per site or for all of them. An app that changes asks again.
+netmonitor | Windows programs ask before going online | Per site or for all of them. An app that changes asks again.
 netmonitor | Network Monitor | Which app talks to which country, on a map, for the last 30 days.
-hardware | USB devices ask first | New keyboards and network adapters have to be allowed, and nothing new works while the screen is locked.
+hardware | USB devices ask first | New keyboards and network adapters have to be allowed, and nothing new works while the screen is locked, except a keyboard when it's the only one.
 hardware | A keyboard at the sign-in screen | One you plug in there works for signing in when it's the only keyboard. Anything else is asked about after you sign in. | 0.9.9
 diskusage | Encrypted disk | Opened by the security chip, only for Zirah's own signed system. With a recovery key for you.
 updates | A sealed system | The system files are read-only and checked at every start.
@@ -48,8 +48,8 @@ security | Services walled in | 23 background services run with only the rights 
 security | Checked against the last release | A new program with raised rights, a weaker AppArmor profile or a newly open port stops a release before it's signed. | 0.9.8
 security | Standard or Strict | Two levels to choose from. Strict asks about everything and wants a PIN at the start.
 users | Lend it safely | Hand the computer to a friend, a child, a partner or a repair shop, with no restart. They see nothing of yours, and a note says what they used. | 0.9.7
-privacy | Camera and microphone light | The top bar shows when they're in use, and Privacy shows by which app. One switch turns them off for all.
-viruscheck | Check for viruses | Compare a file, a folder or a stick with ClamAV's list, when you ask and before a program from the internet first opens. | 0.9.3
+privacy | Camera and microphone light | The top bar shows when they're in use, and Privacy shows by which app. A switch each turns them off for all.
+viruscheck | Check for viruses | Compare a file, a folder or a stick with ClamAV's list when you ask, and, once ClamAV is added, before a program from the internet first opens. | 0.9.3
 once | Open it just this once | An unknown file runs in a locker that's thrown away when you close it. | 0.9.3
 containers | Locker diary | What each app did, day by day, and a way to put it back as it was. | 0.9.3
 ai | The Monday report | Where your apps went, what was stopped, backups, updates and space, on one page made on your computer. | 0.9.3
@@ -57,10 +57,10 @@ travel | Travel mode | What you don't need on a trip stays at home: sealed, and 
 security | Password questions in plain words | What will happen, and which app asks, in all of Zirah's languages. | 0.9.4
 passwords | Passwords | Logins, two-step codes and notes, with warnings about weak and reused ones. Nothing leaves the computer.
 passwords | Passkeys | Sign in to sites without a password. The key stays in Zirah's own keyring.
-users | Fingerprint | Sign in, unlock and answer administrator questions with a finger.
+users | Fingerprint | Sign in, unlock and answer administrator questions with a finger, once your password has been typed after a start. In Strict, only to unlock.
 certificates | Certificates | Make, import and export your own, and see which authorities you trust.
-network | A private address for each Wi-Fi | So networks can't recognise your computer. Names are looked up encrypted.
-privacy | No telemetry | Zirah sends nothing about you anywhere, and there's no account.
+network | A private address for each Wi-Fi | So networks can't recognise your computer. Names are looked up encrypted where the network allows.
+privacy | No telemetry | Zirah sends nothing about you unless you say yes to a problem report, and there's no account.
 
 ## lockers | teal | Lockers and apps | Whatever you bring, it's walled off from the rest.
 software | Windows programs | Double-click an .exe or .msi. Each program gets a locker with a C: drive of its own.
@@ -76,10 +76,10 @@ terminal | Commands from your boxes | Type gcc in Zirah Terminal and the box tha
 containers | Containers | Docker and Podman images without administrator rights, open only to this computer unless you say so.
 containers | Virtual machines | Windows 11 or any Linux disc in a window, with snapshots, shared folders and USB devices.
 hardware | Hardware in boxes | Debug probes, programmers and USB serial ports, one switch per box. For electronics people.
-backup | Copies of your lockers | Boxes, containers and whole machines in your nightly backup.
+backup | Copies of your lockers | Boxes, containers and whole machines in your nightly backup, once you add them.
 webapps | Web Apps | Any site as an app with its own window and sign-in: video, work, chat.
 webapps | Your choice of browser | Firefox comes with Zirah. Chrome, Brave, Chromium, and Edge on PCs, get the same passwords and downloads.
-trash | Clean uninstalling | Drag an app to the Trash and its locker goes with it.
+trash | Clean uninstalling | Drag an app to the Trash to uninstall it, and choose whether its data goes too.
 
 ## everyday | coral | Everyday apps | Plain to use, and they keep your things on your computer.
 files | Files | Tabs, side by side, quick look with Space, archives, tags, renaming many at once, and undo.
@@ -98,12 +98,12 @@ scan | Scan | From the glass, the feeder or your phone, found and straightened. 
 calculator | Calculator | A desk calculator with a memory row, and More for graphs, solving, units and bits. Super+C opens it. | 0.9.8
 calculator | Programs in the Calculator | In its own small language, with matrices, loops, functions and plots in your colours, kept as .calc files. | 0.9.8
 dictionary | Dictionary | Select any word and look it up.
-weather | Weather | Today and the week ahead, with warnings. No account.
+weather | Weather | Today and the week ahead, with warnings in Europe and the US. No account.
 clocks | Clocks | Alarms that can wake the computer, timers, a stopwatch and the world.
-downloadmanager | Downloads | Big files in parallel pieces that carry on after a restart, with their checksums checked.
+downloadmanager | Downloads | Big files in parallel pieces that carry on after a restart, with their checksums checked when there is one.
 
-## media | pink | Pictures, sound and drawing | No AI and no network in any of them.
-pictures | Pictures | Every common kind, iPhone and camera raw included. Light, colour, crop, healing and twelve looks.
+## media | pink | Pictures, sound and drawing | No account and no cloud in any of them.
+pictures | Pictures | Every common kind, iPhone and camera raw included. Light, colour, crop, healing and eleven looks.
 paint | Paint | Layers, eight brushes, pen pressure, and shapes that tidy themselves when you hold still.
 whiteboard | Whiteboard | Draw by hand, or type a Mermaid diagram and watch it appear.
 whiteboard | Dragging that does what you mean | It moves the item under the pointer, with a touchpad, a mouse or one finger. Screenshots land in clear space. | 0.9.5
@@ -112,12 +112,12 @@ audioplayer | Audio | Albums and playlists without gaps, lyrics in time, an equa
 recorder | Recorder | Voice at about 7 MB an hour, music without loss, trimming and noise reduction.
 camera | Camera | Photos, video and QR codes.
 screenshot | Screenshot | A part, a window or the whole screen, marked up or recorded as a film.
-paint | Sharper tools | Paint shows its whole page on scaled screens, and the healing brush marks your stroke evenly. | 0.9.4
+paint | Sharper tools | Paint shows its whole page on scaled screens, and Pictures' healing brush marks your stroke evenly. | 0.9.4
 
 ## sharing | sky | Sharing and devices | With what's around you, and nobody in between.
 friend | Help between friends | They see your screen, point, and with your OK use the mouse and keyboard. A number and three pictures start it. Getting help and giving it are one app since 0.9.4. | 0.9.3
 nearby | Nearby Share | Files to and from phones and computers close by, with no cloud.
-phone | Phone | An iPhone's or Android phone's notifications and texts here, its battery, and a way to make it ring.
+phone | Phone | An iPhone's or Android phone's notifications and texts here, and an Android phone's battery and a way to make it ring.
 cast | Cast | A film, your music or the screen on a TV.
 network | Any VPN | Type your work's address and Zirah finds out which kind it is: AnyConnect, GlobalProtect, FortiGate, F5, Ivanti, IKEv2, L2TP, SSTP. | 0.9.5
 network | VPN sign-in in your browser | With Google or Microsoft, where you're signed in already. Zirah never sees the password. | 0.9.5
@@ -126,15 +126,15 @@ network | VPN providers, step by step | Twenty of them, from NordVPN to Mullvad:
 network | Your own VPN | WireGuard, with post-quantum keys through Rosenpass, OpenVPN, and Tailscale as an add-on.
 network | Hotspot and limited plans | Share your connection with a code to scan, and let big downloads wait on a metered one.
 bluetooth | Bluetooth | Pair with a code, see batteries, and be visible only while you look at the page.
-bluetooth | Earbuds | AirPods, Galaxy Buds and others: each side's battery and the case's, noise control, and what happens when you take one out. | 0.9.6
+bluetooth | Earbuds | AirPods and Galaxy Buds: each side's battery and the case's, noise control, and what happens when you take one out. | 0.9.6
 sound | Sound | Outputs, inputs and a volume for each app.
-printers | Printing | Printers that need no driver, one print sheet with a preview for every app, and scanners.
-accounts | Remote login and desktop | Off until you turn them on, and off again by themselves after four hours.
+printers | Printing | Printers that need no driver, one print sheet with a preview for Zirah's apps and Store apps, and scanners.
+accounts | Remote login and desktop | Off until you turn them on, and off again by themselves after four hours unless you choose otherwise.
 input | Apple keyboards and trackpads | ⌘ works as on a Mac, and gestures work on any touchpad.
 
 ## care | orange | Looking after the computer | It tells you early, and you can go back.
 doctor | Zirah Doctor | A check-up of speed, start-up, space, copies, the disks and battery, updates, safety and the internet, with one plain fix for what's worth a look. | 0.9.7
-doctor | Undo for 30 days | Nothing goes before you've seen what and how big. Your own files go to the Trash; the rest waits in the doctor's log. | 0.9.7
+doctor | Undo for 30 days | Nothing goes before you've seen what and how big. Your own files go to the Trash; most of the rest waits in the doctor's log. | 0.9.7
 doctor | A monthly check-up | Off until you turn it on. It only looks, and tells you in the weekly report. | 0.9.7
 updates | Updates you can take back | A second copy of the system is updated while you work. If it doesn't start, the one before does.
 updates | Updates your way | By themselves, after asking, or only when you check. Skip a version, and see first if it carries security fixes. | 0.9.6
@@ -143,7 +143,7 @@ updates | Smaller updates | Only what changed is downloaded, and add-ons that st
 updates | A smaller start-up file | From the update after 0.9.9 it comes down only where it changed: about 10 MB instead of 85 on ARM computers. | 0.9.9
 updates | Updates wait for the charger | On battery, except security updates and what you start yourself. One that has waited 3 days goes ahead anyway. | 0.9.9
 backup | Backup | Encrypted, every hour, to a drive or a server. Pick a file from a timeline to get it back.
-documents | Older versions | Every save keeps what was there before, for 30 days. Files shows them side by side.
+documents | Older versions | Saving keeps what was there before, for 30 days, for most files in your folders. Files shows them side by side.
 diskusage | Disks | A map of your space, and every disk drawn to scale. Make Windows smaller, grow your files, repair.
 diskusage | Disk health | A warning before a disk fails, with Back up now beside it.
 hardware | Firmware updates | For the computer, its disks and docks, in Updates & Recovery.
@@ -152,8 +152,8 @@ power | Less power on battery | A darker, slower screen, backups that wait, and 
 power | Deeper saving | On battery, PCIe and USB power saving and fewer disk writes, and in Power saver the processor's turbo held back. All back on the charger. | 0.9.9
 power | A sign-in screen that rests | It stops drawing once it has shown the shield, then darkens, turns the screen off and lets the computer sleep. | 0.9.9
 taskmanager | Lighter on memory | About 60 MB less than before in every state, and 120 MB less at the sign-in screen. | 0.9.9
-taskmanager | Task Manager | What runs and what it uses, with readable names for everything that starts with the computer. | 0.9.4
-console | Console | The system's log, with what each message means.
+taskmanager | Task Manager | What runs and what it uses, with readable names for what starts when you sign in. | 0.9.4
+console | Console | The system's log, with what the common messages mean.
 drivers | Drivers | NVIDIA's picked for your card, as a signed add-on.
 
 ## automate | violet | Automating and tinkering | For when you want more.
@@ -166,7 +166,7 @@ env | Environment and aliases | Variables, the search path and short names, chec
 fonts | Fonts | Choose, preview and install them for every app.
 
 ## help | gold | Help, AI and languages | Somebody to ask, and no need for English.
-help | Help | 151 pages in plain words, and Show me, which points at the spot on your screen.
+help | Help | 171 pages in plain words, and Show me, which points at the spot on your screen.
 ai | The professor | A short tour when you start, and a warning in plain words when something needs you.
 ai | Ask Professor | A local AI, off until you want it. It never goes online and sees only what you hand it.
 ai | Models that say why | A model file the professor can't use says why, and a model too big for the computer says so on its page. | 0.9.9
@@ -178,9 +178,9 @@ accessibility | Screen reader and captions | With captions for any sound, made o
 accessibility | Easier to use | Zoom, high contrast, larger text, less motion, sticky keys and an on-screen keyboard.
 input | A screen keyboard in your language | Urdu, Arabic, Pashto and every other keyboard show their own letters, on the lock screen too. | 0.9.6
 voice | Voice typing | Press Ctrl twice in a text box and talk. Never in password boxes, and what you say never leaves the computer. | 0.9.8
-voice | Read aloud | Select text and press Super+R. Pause, skip, change the speed, with a voice for every language. | 0.9.8
+voice | Read aloud | Select text and press Super+R. Pause, skip, change the speed, with a voice for nearly every language. | 0.9.8
 language | 35 languages | Right to left where it's read that way, with Urdu in Nastaliq.
-language | Spell checking everywhere | In Zirah's apps, in Office and in the browsers, with F7 to the next mistake and one list of your own words. | 0.9.6
+language | Spell checking everywhere | In Zirah's apps, in Office and in Firefox, with F7 to the next mistake and one list of your own words. | 0.9.6
 language | Spelling in four more languages | Russian, Ukrainian, Greek and Basque, as packs that check spelling only. | 0.9.7
 language | Typing Chinese, Japanese and Korean | Set up in Language & Region, with Zirah's own word list by the cursor.
 
@@ -188,7 +188,7 @@ language | Typing Chinese, Japanese and Korean | Set up in Language & Region, wi
 installer | Try it from a stick | Zirah starts from a USB stick and leaves your disk alone.
 installer | Small sticks too | A stick smaller than about 9 GB starts, without the spare system copy, and one far too small says so. | 0.9.9
 installer | Install beside Windows | Zirah makes Windows smaller and keeps its files. You choose at each start.
-installer | Your own disk layout | Keep, shrink or remove each part of a disk, and make Your files ext4, btrfs or XFS. | 0.9.6
+installer | Your own disk layout | Keep or remove each part of a disk, make Windows smaller, and make Your files ext4, btrfs or XFS. | 0.9.6
 downloads | Zirah USB Maker | Makes the stick on Windows, macOS or Linux, and checks both signatures first.
 hardware | Secure Boot | Stays on. The first time, a blue screen asks you to trust Zirah's key.
 displays | Zirah for Mac | Zirah in a window on Macs with Apple silicon.
