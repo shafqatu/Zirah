@@ -76,8 +76,9 @@ while IFS= read -r f; do
     [ "$(head -c 4 "$DESTDIR$f" | od -An -c | tr -d ' ')" = '177ELF' ] || continue
     LC_ALL=C readelf -lW "$DESTDIR$f" 2> /dev/null | grep -q 'Requesting program interpreter' && continue
     d=$(LC_ALL=C readelf -dW "$DESTDIR$f" 2> /dev/null) || continue
-    grep -q '(NEEDED)' <<< "$d" && continue
-    grep -qE '\((RUNPATH|RPATH)\)' <<< "$d" && badpie="$badpie $f"
+    # (/bin/sh: no here-strings)
+    printf '%s\n' "$d" | grep -q '(NEEDED)' && continue
+    printf '%s\n' "$d" | grep -qE '\((RUNPATH|RPATH)\)' && badpie="$badpie $f"
 done < "$DESTDIR/usr/share/zirah/own-files.txt"
 if [ -n "$badpie" ]; then
     echo "mkosi.build.chroot: static-pie programs with a library search path, which stop at start:$badpie (src/CMakeLists.txt, zirah_static_pie)" >&2
