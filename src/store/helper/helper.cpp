@@ -63,7 +63,11 @@
 // cancelled: Flatpak leaves the installation whole (a pull only adds
 // objects, each step goes in by a rename) and the state files are written
 // only for steps that finished. A step that doesn't hear the cancel ends
-// with the helper 30 s later.
+// with the helper 30 s later; a refresh's, 1 s later: its pull (most of its
+// time, and it didn't hear the cancel: the Store's unit stopped at log out
+// waited the whole 30 s for it, 27 Dec 2026) only adds whole objects to the
+// repository, the app list goes in by a rename once it has all arrived, and
+// nothing else is changed, so a refresh cut short loses only itself.
 
 #include <flatpak.h>
 #include <gio/gio.h>
@@ -124,6 +128,7 @@ template <typename T> using GPtr = std::unique_ptr<T, GFree<T>>;
 GCancellable *g_stop = nullptr;    // cancelled to stop: passed to everything of Flatpak's that takes one
 std::atomic<bool> g_stopping{false};
 int g_wake[2] = {-1, -1};          // the signal handler's note to the watching thread
+std::chrono::milliseconds g_grace{30000};   // how long a step may take to hear the stop (see the top)
 
 bool stopped() { return g_stop && g_cancellable_is_cancelled(g_stop); }
 
@@ -131,8 +136,8 @@ void stopNow()   // (any thread)
 {
     if (g_stopping.exchange(true)) return;
     g_cancellable_cancel(g_stop);
-    std::thread([] {
-        std::this_thread::sleep_for(std::chrono::seconds(30));
+    std::thread([grace = g_grace] {
+        std::this_thread::sleep_for(grace);
         std::_Exit(4);
     }).detach();
 }
@@ -952,6 +957,7 @@ int main(int argc, char *argv[])
     if (cmd == QLatin1String("auto") && viaPkexec) return fail(QStringLiteral("auto is the timer's"), QStringLiteral("usage"), 3);
 
     // Told to stop (see the top). zirah-browser's Stop closes a pipe on standard input.
+    if (cmd == QLatin1String("refresh")) g_grace = std::chrono::milliseconds(1000);
     struct stat in{};
     if (cmd == QLatin1String("browser") && ::fstat(0, &in) == 0 && S_ISFIFO(in.st_mode)) watchStdin = true;
     watchForStop(watchStdin);

@@ -1,5 +1,6 @@
 import QtQuick
 import Zirah.Ui
+import "Items.js" as Items
 
 // A Control Panel item's icon: its illustrated picture in the current theme,
 // or, where those aren't installed, its line drawing on a themed tile.
@@ -9,7 +10,7 @@ Item {
     property var item: null          // an entry of Items.items
     property int size: 48
     // Items that share a drawing with a Zirah app (a page inside a page has its line drawing)
-    readonly property string iconId: item && item.id.indexOf("/") < 0 ? (({ sharing: "cast", tasks: "taskmanager", disks: "diskusage", phones: "phone" })[item.id] || item.id) : ""
+    readonly property string iconId: item && item.id.indexOf("/") < 0 ? Items.iconOf(item.id) : ""
     readonly property bool isDoctor: !!item && item.id === "doctor"
     width: size; height: size
     DoctorIcon { id: doctor; visible: tile.isDoctor && available; wanted: tile.isDoctor; size: tile.size }

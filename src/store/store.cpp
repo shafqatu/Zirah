@@ -1054,7 +1054,8 @@ void Store::runHelper(const QString &id, const QString &kind, bool admin, const 
 // the person's own: SIGTERM ends it. One that doesn't stop in time (a Flatpak
 // step that doesn't hear the stop) is let go: its input and output close as
 // the Store goes, its parent's death sends it SIGTERM, and it ends itself
-// 30 s after the stop at the latest.
+// 30 s after the stop at the latest (a refresh, 1 s: helper.cpp). The Store's
+// unit stopped from outside (log out) comes here too: main.cpp quits on SIGTERM.
 void Store::stopHelpers()
 {
     QList<QProcess *> running;

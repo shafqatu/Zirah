@@ -26,14 +26,30 @@
 #include <QNetworkAccessManager>
 #include <QQmlApplicationEngine>
 #include <QQmlNetworkAccessManagerFactory>
+#include <QSocketNotifier>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QUrl>
 
+#include <cerrno>
+#include <csignal>
 #include <cstdio>
+
+#include <sys/socket.h>
+#include <unistd.h>
 
 namespace
 {
+int sigFd[2] = {-1, -1};   // the signal handler's note to the event loop
+
+void onSignal(int)
+{
+    const int saved = errno;
+    const char c = 1;
+    [[maybe_unused]] const ssize_t n = ::write(sigFd[0], &c, 1);
+    errno = saved;
+}
+
 QString appIdFrom(QString s)
 {
     s = s.trimmed();
@@ -119,6 +135,24 @@ int main(int argc, char *argv[])
     }
 
     store::Store::instance();
+    // Stopped from outside (its unit's stop at log out or shutdown, systemctl
+    // --user stop): it quits as when its window is closed, so its helpers are
+    // told to stop by their standard input closing and are waited for, briefly
+    // (Store::stopHelpers). Killed by the signal instead, it left a root helper
+    // its unit's stop can't end, which then waited 8 to 30 s for it (27 Dec 2026).
+    if (::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sigFd) == 0) {
+        auto *notifier = new QSocketNotifier(sigFd[1], QSocketNotifier::Read, &app);
+        QObject::connect(notifier, &QSocketNotifier::activated, &app, [] {
+            char c[16];
+            [[maybe_unused]] const ssize_t n = ::read(sigFd[1], c, sizeof c);
+            QGuiApplication::quit();
+        });
+        struct sigaction sa{};
+        sigemptyset(&sa.sa_mask);
+        sa.sa_flags = SA_RESTART;
+        sa.sa_handler = onSignal;
+        for (int sig : {SIGTERM, SIGINT, SIGHUP}) ::sigaction(sig, &sa, nullptr);
+    }
     QQmlApplicationEngine engine;
     CachedNam nam;
     engine.setNetworkAccessManagerFactory(&nam);

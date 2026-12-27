@@ -120,6 +120,16 @@ function byId(id) {
     return null
 }
 
+// The illustrated picture (branding/icons) an item's page shows, for Control
+// Panel's tiles and the launcher's search alike: its own id, or the Zirah app
+// it shares a drawing with (no "sharing" or "phones" picture is drawn); a
+// page inside a page has its page's
+var sharedIcon = { sharing: "cast", tasks: "taskmanager", disks: "diskusage", phones: "phone" }
+function iconOf(id) {
+    var top = (id || "").split("/")[0]
+    return sharedIcon[top] || top
+}
+
 // Each word typed must begin a word of the item, in the person's language
 // or in English; case, hyphens and apostrophes don't matter ("wifi" finds
 // Wi-Fi). Letters from U+00C0 on are word letters (Urdu, Hindi, Chinese…);
