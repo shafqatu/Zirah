@@ -106,6 +106,14 @@ pictures, the names, or anything on the screen.
 - It has a certificate (`wss://`), without which a page with a lock can't reach it.
 - It says "nobody" at once when nobody has that number; the public one says nothing,
   and the friend waits half a minute for the same news.
+- One home (an address, an IPv6 /64) has five tries at numbers that nobody has and
+  five at others' numbers in ten minutes, makes ten numbers and has three at once;
+  then it hears "too many", whatever number it asks for, which Zirah and the page show
+  as the meeting point saying no for now. The counts outlive the meeting point's
+  naps (`meeting/README.md`, "Limits").
+- The page knocks at a `wss://` meeting point three times at most in any ten seconds:
+  Cloudflare turns an address away that knocks more than four times
+  (`meeting/README.md`, "On Cloudflare").
 - The number says in which of nine places of the world its mailbox is: an address that
   begins with `wss://` is asked with `?n=NUMBER`. `ws://` ones are asked as before.
 

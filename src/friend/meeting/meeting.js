@@ -7,16 +7,19 @@
 // This file is the rules, and knows nothing of where it runs: worker.js (Cloudflare) and
 // serve.mjs (any computer with Node) lend it the connections, a clock and a place for what
 // waits. It may be put to sleep between any two messages: everything it has to know again is in
-// `store` (the mailboxes) and in each connection's `kept`.
+// `store` (the mailboxes, and how often each home asked) and in each connection's `kept`.
 
 export const APP = "shafqatu.github.io/Zirah/help-v1";
 export const LIFE = 11 * 60 * 1000;     // a mailbox's, and a connection's (a code lives 10 minutes)
-const WINDOW = 10 * 60 * 1000;          // the limits for one address are for this long:
-const NUMBERS = 30;                     //   codes made
-const CLAIMS = 20;                      //   numbers asked for that somebody else made (a guessed one
-                                        //   uses that code up)
+export const WINDOW = 10 * 60 * 1000;   // the limits for one home are for this long:
+export const NUMBERS = 10;              //   codes made (a visit makes one; a wrong try at it one more)
+export const HOLD = 3;                  //   …and of those, how many it may have at once
+export const CLAIMS = 5;                //   numbers asked for that somebody else made (a visit asks for
+                                        //   one; a guessed one uses that code up)
+export const MISSES = 5;                //   numbers asked for that nobody has (a person rarely mistypes)
 export const CONNECTIONS = 20;          // at once, from one address
 const MESSAGES = 40;                    // from one connection
+const HOMES = 2000;                     // homes counted at once in one place (more: the oldest go)
 const MAX_TEXT = 48 * 1024, MAX_BODY = 40 * 1024, NOTES = 8;
 
 // Several of these run at the same time, each near its visitors. The number itself says which
@@ -34,11 +37,17 @@ export function oneHome(address) {
 }
 
 const short = (s, n) => typeof s === "string" && s.length > 0 && s.length <= n;
+const hex = (bytes) => Array.from(bytes, (x) => x.toString(16).padStart(2, "0")).join("");
+const isBox = (key) => key.startsWith("box:");
+// What each home asked in its ten minutes, by the place in [from, numbers, claims, misses]
+const MADE = 1, CLAIMED = 2, MISSED = 3;
+const fresh = () => ({ salt: "", at: {}, made: {} });
 
 export class Meeting {
   /**
-   * store: get(key), put(key, value), delete(key), list() → [[key, value]…], wake(at: ms) calls
-   *   tick() then (only the last wake counts), waking() → when that will be, or nothing.
+   * store: get(key), put(key, value), delete(key), list() → [[key, value]…] (at least those whose
+   *   key begins with "box:"), wake(at: ms) calls tick() then (only the last wake counts),
+   *   waking() → when that will be, or nothing.
    * now(): ms. random(n): n random bytes.
    * closed: words for why nobody is let in just now ("": open).
    * A connection: {address, kept: {}, send(object), keep() (after kept changed), close(code, why)}.
@@ -46,7 +55,14 @@ export class Meeting {
   constructor({ store, region = 0, now = Date.now, random = (n) => crypto.getRandomValues(new Uint8Array(n)), closed = "" }) {
     Object.assign(this, { store, region, now, random, closed });
     this.here = new Set();
-    this.counts = new Map();   // address → {from, numbers, claims}; a nap forgets it, which is fine
+    // How often each home asked: in the store as "homes", so that a nap doesn't forget it (on
+    // Cloudflare one comes after ten quiet seconds). {salt, at: {code: [from, numbers, claims, misses]},
+    // made: {code: [[number, when]…]}}, a home by a scrambled code of its address with words of this
+    // place's own (salt), never the address itself; each count gone after its ten minutes, each
+    // number made with its mailbox (eleven), and the words with the last of them.
+    this.tally = null;
+    this.saved = false;        // "homes" is in the store
+    this.making = new Map();   // code → numbers being made just now
   }
 
   /** Is there room for one more from there? */
@@ -86,17 +102,42 @@ export class Meeting {
     if (!k.side) return this.#out(c, "must bind first");
     switch (m.type) {
       case "allocate": {
-        if (k.number || !this.#may(c, "numbers", NUMBERS)) return no("too many");
-        const number = await this.#freeNumber();
+        // One number for one connection. Who makes many, or keeps many at once, learns by the numbers
+        // it gets which ones others have: a few at a time
+        if (k.made) return no("too many");
+        k.made = true;
+        const home = this.#home(await this.#code(c)), held = await this.#held(home);
+        if (home.n[MADE] >= NUMBERS || held + (this.making.get(home.code) ?? 0) >= HOLD) return no("too many");
+        home.n[MADE]++;
+        // (one on its way isn't in the store yet)
+        this.making.set(home.code, (this.making.get(home.code) ?? 0) + 1);
+        let number = "";
+        try {
+          number = await this.#freeNumber();
+          const made = this.now();
+          await this.#save(home, number && [number, made]);
+          if (number) await this.#put({ number, id: number + "-" + hex(this.random(8)), made, named: { [k.side]: true }, sides: {}, notes: [], by: home.code, maker: k.side });
+        } finally {
+          const n = this.making.get(home.code) - 1;
+          if (n) this.making.set(home.code, n); else this.making.delete(home.code);
+        }
         if (!number) return no("too many");
-        const id = number + "-" + Array.from(this.random(8), (x) => x.toString(16).padStart(2, "0")).join("");
-        await this.#put({ number, id, made: this.now(), named: { [k.side]: true }, sides: {}, notes: [] });
         c.keep();
         return c.send({ type: "allocated", nameplate: number });
       }
       case "claim": {
+        // (first: from reading the box to writing it, nothing but the store may be waited for)
+        const code = await this.#code(c);
         const box = await this.#get(m.nameplate), known = box && Object.hasOwn(box.named, k.side);
-        if (!known && !this.#may(c, "claims", CLAIMS)) return no("too many");
+        if (!known) {
+          // Tries at numbers that nobody has and at others' numbers, each a few: a number that's
+          // guessed right still needs its three pictures, and a wrong try uses that code up. Once
+          // there were too many of either, it isn't said whether anybody has that one.
+          const home = this.#home(code);
+          if (home.n[CLAIMED] >= CLAIMS || home.n[MISSED] >= MISSES) return no("too many");
+          home.n[box ? CLAIMED : MISSED]++;
+          await this.#save(home);
+        }
         if (!box) return no("nobody");
         if (!known && Object.keys(box.named).length >= 2) return no("crowded");
         if (box.named[k.side] !== true) {
@@ -158,19 +199,30 @@ export class Meeting {
 
   /** Now and then: what's too old goes. */
   async tick() {
-    const old = this.now() - LIFE;
-    let next = Infinity;
+    const now = this.now();
+    let next = Infinity, boxes = 0;
     for (const [key, box] of await this.store.list()) {
-      if (box.made <= old) await this.store.delete(key);
-      else next = Math.min(next, box.made);
+      if (!isBox(key)) continue;
+      if (box.made + LIFE <= now) await this.store.delete(key);
+      else { next = Math.min(next, box.made + LIFE); boxes++; }
     }
     for (const c of [...this.here]) {
-      if (c.kept.since <= old) this.#out(c, "too long");
-      else next = Math.min(next, c.kept.since);
+      if (c.kept.since + LIFE <= now) this.#out(c, "too long");
+      else next = Math.min(next, c.kept.since + LIFE);
     }
-    for (const [a, n] of this.counts) if (n.from + WINDOW <= this.now()) this.counts.delete(a);
+    // The homes' counts that are over go, and the numbers made whose mailboxes are. The words that
+    // scramble their addresses stay as long as a mailbox that knows its maker by them is there; with
+    // the last of both, all goes.
+    const t = await this.#tallied(), pruned = this.#prune(t);
+    if (!Object.keys(t.at).length && !boxes) {
+      if (this.saved) await this.store.delete("homes");
+      this.tally = Promise.resolve(fresh());
+      this.saved = false;
+    } else if (pruned && this.saved) await this.store.put("homes", t);
+    for (const [from] of Object.values(t.at)) next = Math.min(next, from + WINDOW);
+    for (const made of Object.values(t.made)) for (const [, when] of made) next = Math.min(next, when + LIFE);
     this.due = 0;
-    if (next < Infinity) await this.#wake(next + LIFE);
+    if (next < Infinity) await this.#wake(next);
   }
 
   async #wake(at) {
@@ -198,11 +250,69 @@ export class Meeting {
     return "";
   }
 
-  #may(c, what, most) {
-    const home = oneHome(c.address), now = this.now();
-    let n = this.counts.get(home);
-    if (!n || n.from + WINDOW <= now) this.counts.set(home, n = { from: now, numbers: 0, claims: 0 });
-    return ++n[what] <= most;
+  // ---- how often one home asked
+
+  #tallied() {
+    this.tally ??= Promise.resolve(this.store.get("homes")).then((t) => {
+      this.saved = Boolean(t);
+      return { ...fresh(), ...t };
+    });
+    return this.tally;
+  }
+
+  /** A connection's home, as its scrambled code: {t, code}. */
+  async #code(c) {
+    const t = await this.#tallied();
+    if (!t.salt) t.salt = hex(this.random(16));
+    const scrambled = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t.salt + " " + oneHome(c.address)));
+    return { t, code: hex(new Uint8Array(scrambled).subarray(0, 12)) };
+  }
+
+  /** What that home did in its ten minutes so far. What's looked at and counted (#count) is one and
+   *  the same for everybody from there, and nothing is waited for between the two: messages that come
+   *  at the same time can't pass by each other. */
+  #home({ t, code }) {
+    if (!(t.at[code]?.[0] + WINDOW > this.now())) t.at[code] = [this.now(), 0, 0, 0];
+    return { t, code, n: t.at[code] };
+  }
+
+  /** Writes down what that home did, counted just before, and a number it made ([number, when]):
+   *  one row written. */
+  async #save({ t, code, n }, made) {
+    t.at[code] = n;
+    if (made) (t.made[code] ??= []).push(made);
+    this.#prune(t);
+    for (const [list, when] of [[t.at, (a) => a[0]], [t.made, (m) => m.at(-1)[1]]]) {
+      const codes = Object.keys(list);
+      if (codes.length > HOMES) for (const old of codes.sort((a, b) => when(list[a]) - when(list[b])).slice(0, codes.length - HOMES)) delete list[old];
+    }
+    await this.store.put("homes", t);
+    this.saved = true;
+  }
+
+  /** Takes away what's over. true: something was. */
+  #prune(t) {
+    const now = this.now();
+    let some = false;
+    for (const [code, [from]] of Object.entries(t.at)) if (from + WINDOW <= now) { delete t.at[code]; some = true; }
+    for (const [code, made] of Object.entries(t.made)) {
+      const live = made.filter(([, when]) => when + LIFE > now);
+      if (live.length === made.length) continue;
+      some = true;
+      if (live.length) t.made[code] = live; else delete t.made[code];
+    }
+    return some;
+  }
+
+  /** How many numbers that home has just now, that it hasn't closed: only its own mailboxes are
+   *  read (a few), never all of them. */
+  async #held({ t, code }) {
+    let n = 0;
+    for (const number of new Set((t.made[code] ?? []).map(([number]) => number))) {
+      const box = await this.#get(number);
+      if (box?.by === code && box.sides[box.maker] !== false) n++;
+    }
+    return n;
   }
 
   #out(c, why) {
