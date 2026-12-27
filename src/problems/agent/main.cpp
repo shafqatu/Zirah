@@ -46,7 +46,8 @@ void makeReport(const QJsonObject &ask, const problems::Scrubber &scrubber)
     d.consent = chosen;
     d.withLog = false;
     if (!itselfAllowed(signature(d))) return;
-    d.appVersion = appVersion(d.crash.exe, d.appId);
+    d.then = versionsAt(d.crash, d.appId);
+    d.appVersion = d.then.app;
     d.facts = facts();
     const QString t = text(d, scrubber);
     QJsonObject r{{"id", newId()}, {"made", QDateTime::currentDateTime().toString(Qt::ISODate)}, {"sentBy", d.sentBy}, {"kind", d.kind},
