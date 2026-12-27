@@ -172,13 +172,15 @@ Item {
                                 x: 16; y: 12
                                 spacing: 10
                                 Text {
+                                    id: alarmTime
                                     text: Look.hmOf(card.modelData.hour, card.modelData.minute)
                                     color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(32); font.weight: Font.DemiBold
                                     font.features: { "tnum": 1 }
                                 }
                                 Column {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: card.width - 200
+                                    // (what the time leaves, clear of the switch: "7:00 am" is wider than "07:00")
+                                    width: Math.max(40, card.width - alarmTime.width - 104)
                                     Text { width: parent.width; elide: Text.ElideRight; text: card.modelData.name || qsTr("Alarm"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
                                     Text {
                                         width: parent.width; elide: Text.ElideRight

@@ -125,7 +125,7 @@ Item {
                     Text { x: parent.width * 0.62; y: 0; text: qsTr("awake"); color: hero.w.ink; opacity: 0.7; font.family: page.t.font; font.pixelSize: Theme.fs(10) }
                     Rectangle { y: 18; width: parent.width * 0.6; height: 8; radius: Look.square ? 0 : 4; color: Look.mono ? Look.ink : Look.rgba("#4338CA", 0.55) }
                     Rectangle { x: parent.width * 0.6; y: 18; width: parent.width * 0.4; height: 8; radius: Look.square ? 0 : 4; color: Look.mono ? Look.paper : "#F59E0B"; border.width: Look.mono ? 1 : 0; border.color: Look.ink }
-                    Text { y: 32; text: page.test.started ? Look.hm(page.test.started * 1000) + ":" + Look.two(new Date(page.test.started * 1000).getSeconds()) : ""; color: hero.w.ink; opacity: 0.7; font.family: page.t.font; font.pixelSize: Theme.fs(10) }
+                    Text { y: 32; text: page.test.started ? Say.date(new Date(page.test.started * 1000), Say.clockFormat(true)) : ""; color: hero.w.ink; opacity: 0.7; font.family: page.t.font; font.pixelSize: Theme.fs(10) }
                     Text { x: parent.width * 0.6 - width / 2; y: 32; text: "+" + (page.test.slept || 0) + " s"; color: hero.w.ink; opacity: 0.7; font.family: page.t.font; font.pixelSize: Theme.fs(10) }
                 }
             }

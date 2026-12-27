@@ -98,7 +98,9 @@ Item {
                         readonly property var zn: isHere ? page.hereZone : ClocksApp.zoneAt(modelData.tz, page.now)
                         readonly property bool day: place.lat !== undefined ? Sun.isDay(page.now, place.lat, place.lon) : (z.hour >= 7 && z.hour < 19)
                         readonly property var sun: place.lat !== undefined ? Sun.times(page.now, place.lat, place.lon) : ({})
-                        width: cards.cardW; height: 110
+                        // (the sun line above the two buttons: "7:14 am – 5:50 pm" with the
+                        // 12-hour clock is too long to stand beside them)
+                        width: cards.cardW; height: 128
                         radius: Look.cardR
                         color: isHere ? Look.accentSoft : Look.card
                         border.width: isHere && Look.mono ? 2 : 1

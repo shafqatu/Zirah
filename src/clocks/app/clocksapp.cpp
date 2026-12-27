@@ -1,4 +1,5 @@
 #include "clocksapp.h"
+#include "language.h"
 
 #include "clockscore.h"
 #include "clockswire.h"
@@ -149,7 +150,7 @@ QVariantMap ClocksApp::zoneAt(const QString &tz, double ms) const
     const int offset = there.offsetFromUtc();
     const qint64 dayDiff = local.date().daysTo(there.date());
     return {{"hour", there.time().hour()}, {"minute", there.time().minute()}, {"second", there.time().second()},
-            {"hm", there.toString(QStringLiteral("HH:mm"))}, {"offset", offset}, {"rel", offset - local.offsetFromUtc()},
+            {"hm", zirah::language::date(there, zirah::language::clockFormat())}, {"offset", offset}, {"rel", offset - local.offsetFromUtc()},
             {"dayDiff", int(dayDiff)}, {"weekday", there.date().dayOfWeek()}, {"abbrev", z.isValid() ? z.abbreviation(at) : QString()},
             {"dateText", QLocale().toString(there.date(), QStringLiteral("ddd d MMM"))}, {"valid", z.isValid()}};
 }
