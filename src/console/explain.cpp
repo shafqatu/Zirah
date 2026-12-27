@@ -1,7 +1,10 @@
 #include "explain.h"
+#include "opener.h"
 
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <QList>
+#include <QMutex>
 #include <QRegularExpression>
 
 namespace console
@@ -89,6 +92,24 @@ QString signalName(int signal)
     case 8: return "SIGFPE"; case 9: return "SIGKILL"; case 11: return "SIGSEGV"; case 31: return "SIGSYS";
     default: return QString("signal %1").arg(signal);
     }
+}
+
+QString crashSummary(const QString &kind, int signal)
+{
+    if (kind == QLatin1String("oom")) return QObject::tr("Stopped for using all the memory");
+    if (signal == 6) return QObject::tr("Stopped itself after a problem");
+    if (signal == 11) return QObject::tr("Used memory it didn't own");
+    return QObject::tr("Stopped unexpectedly (%1)").arg(signalName(signal));
+}
+
+QString crashedApp(const QString &program, QString *appId)
+{
+    static QMutex lock;
+    const QMutexLocker locked(&lock);
+    const QString name = QFileInfo(program).fileName();
+    const QString id = name.isEmpty() ? QString() : zirah::appForProgram(program);
+    if (appId) *appId = id;
+    return id.isEmpty() ? name : zirah::appName(id);
 }
 
 QString signalMeaning(int signal)

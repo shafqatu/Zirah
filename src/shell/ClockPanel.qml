@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import Zirah.Ui
 import Zirah.Shell
 
@@ -13,12 +14,14 @@ Item {
     id: panel
     readonly property var t: Theme.t
     width: 340
-    height: col.implicitHeight + 28
+    // As tall as it needs, up to the screen under the bar; past that it scrolls (a crash's
+    // card waiting here with its report part is tall, two of them reach the dock)
+    height: Math.min(col.implicitHeight + 28, Math.max(320, (Screen.height || 900) - Shell.barHeight - 16))
     property date shown: new Date()
     // Seen once the panel is open (Popup shows it while Shell.openPanel is "clock")
     readonly property bool open: Shell.openPanel === "clock"
     onOpenChanged: {
-        if (open) { Notifications.markRead(); Warnings.markSeen() }
+        if (open) { Notifications.markRead(); Warnings.markSeen(); scroller.contentY = 0 }
         else { Notifications.showApps = false; menuNote = null }
     }
     // The card whose "⋯" menu is open, and where to hang it
@@ -28,10 +31,23 @@ Item {
     // (pictures of the shell: the first card's menu open; main.cpp)
     function pictureMenu() { if (Notifications.items.length > 0) { menuY = 290; menuNote = Notifications.items[0] } }
 
+    Flickable {
+        id: scroller
+        anchors.fill: parent
+        contentHeight: col.implicitHeight + 28
+        clip: true
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: (ev) => scroller.contentY = Math.max(0, Math.min(scroller.contentHeight - scroller.height, scroller.contentY - (ev.pixelDelta.y || ev.angleDelta.y / 2)))
+        }
+    }
     Column {
         id: col
+        parent: scroller.contentItem     // (scrolls with it)
         x: 14; y: 14
-        width: parent.width - 28
+        width: panel.width - 28
         spacing: 10
 
         Text { text: Shell.longDateText; color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
@@ -260,6 +276,7 @@ Item {
                 required property var modelData
                 width: col.width
                 warningId: modelData.id
+                report: modelData.report || ({})
                 note: ({ summary: modelData.title, body: modelData.body, time: modelData.time, urgency: modelData.urgent ? 2 : 1,
                          appId: modelData.appId || "", icon: modelData.icon || "", app: "", actions: modelData.busy ? [] : modelData.buttons })
             }

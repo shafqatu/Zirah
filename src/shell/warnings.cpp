@@ -405,7 +405,9 @@ void Warnings::press(const QString &idRef, const QString &key)
     ShellController *shell = ShellController::instance();
     Card *c = find(id);
     if (!c || !shell || c->view.value("busy").toBool()) return;
-    c->show = true;
+    // (A report's buttons answer where they are: from the clock's panel, at night or after
+    // nobody was looking, the card stays there and doesn't come up again)
+    if (!key.startsWith(QLatin1String("report-"))) c->show = true;
     c->seen = true;
     if (key == QLatin1String("ok")) { remove(id); return; }
 

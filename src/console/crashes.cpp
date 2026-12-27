@@ -109,12 +109,9 @@ void CrashReports::reload()
             if (listed.contains(same)) continue;
             listed.insert(same);
             const QString program = QFileInfo(c.exe).fileName();
-            const QString appId = zirah::appForProgram(c.exe);
-            const QString app = appId.isEmpty() ? program : zirah::appName(appId);
-            QString summary = c.kind == "oom" ? QObject::tr("Stopped for using all the memory")
-                            : c.signal == 6 ? QObject::tr("Stopped itself after a problem")
-                            : c.signal == 11 ? QObject::tr("Used memory it didn't own")
-                            : QObject::tr("Stopped unexpectedly (%1)").arg(console::signalName(c.signal));
+            QString appId;
+            const QString app = console::crashedApp(c.exe, &appId);
+            const QString summary = console::crashSummary(c.kind, c.signal);
             out << QVariantMap{{"key", c.key}, {"kind", c.kind}, {"pid", c.pid}, {"signal", c.signal}, {"exe", c.exe},
                                {"program", program}, {"app", app}, {"appId", appId}, {"when", whenText(c.when)},
                                {"whenRaw", c.when}, {"group", same}, {"summary", summary}, {"times", times.value(program)}, {"core", c.core}};
