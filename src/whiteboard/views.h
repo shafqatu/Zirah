@@ -12,6 +12,7 @@
 #include <QTimer>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
+#include <cmath>
 
 namespace Wb
 {
@@ -85,7 +86,8 @@ class PresentView : public QQuickPaintedItem
     Q_PROPERTY(QString handFont MEMBER m_handFont NOTIFY lookChanged)
     Q_PROPERTY(QColor laserColour MEMBER m_laser NOTIFY lookChanged)
     Q_PROPERTY(QRectF barArea MEMBER m_barArea NOTIFY lookChanged)      // where the bar is: the pointer shows there
-    Q_PROPERTY(QRectF area READ slideArea NOTIFY slideChanged)          // the board the slide shows
+    Q_PROPERTY(QRectF area READ shownArea NOTIFY viewChanged)           // the board on the screen: the slide, or the part zoomed in on
+    Q_PROPERTY(qreal zoom READ zoom NOTIFY viewChanged)                 // 1: the whole slide; 2: twice as close
     Q_PROPERTY(int page READ slidePage NOTIFY slideChanged)             // the page it is on
 
   public:
@@ -102,6 +104,14 @@ class PresentView : public QQuickPaintedItem
     Q_INVOKABLE void next() { setSlide(m_slide + 1); }
     Q_INVOKABLE void previous() { setSlide(m_slide - 1); }
     Q_INVOKABLE void clearInk();
+    // Zooming in on the slide (pinch, Ctrl or ⌘ and scroll, + and −), and back to all of it
+    qreal zoom() const { return m_zoom; }
+    Q_INVOKABLE void zoomIn() { zoomBy(std::sqrt(2.0), keyPoint()); }
+    Q_INVOKABLE void zoomOut() { zoomBy(1 / std::sqrt(2.0), keyPoint()); }
+    Q_INVOKABLE void wholeSlide();
+    Q_INVOKABLE void zoomBy(qreal factor, QPointF screen);
+    Q_INVOKABLE void moveBy(QPointF screen);   // the slide moves this far on the screen
+    static constexpr qreal kMaxZoom = 8;
     void paint(QPainter *p) override;
 
   signals:
@@ -109,6 +119,7 @@ class PresentView : public QQuickPaintedItem
     void slideChanged();
     void modeChanged();
     void lookChanged();
+    void viewChanged();
     // The laser on the board (board points), for others on a shared board
     void pointerMoved(qreal x, qreal y);
     void pointerLeft();
@@ -119,11 +130,23 @@ class PresentView : public QQuickPaintedItem
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;
+    void wheelEvent(QWheelEvent *e) override;
+    void touchEvent(QTouchEvent *e) override;
+    bool event(QEvent *e) override;
 
   private:
     void hidePointer(bool hide);
     void reapplyPointer();
     QRectF slideArea() const;
+    QRectF shownArea() const;
+    QRectF room() const;              // where the whole slide goes on the screen
+    qreal fitZoom() const;            // the zoom that shows the whole slide in the room
+    QPointF centre() const;           // the board point in the middle of the room
+    QPointF keyPoint() const;         // where a key zooms: the laser, or the middle
+    void viewMoved();
+    void press(QPointF at, Qt::MouseButton button);
+    void move(QPointF at);
+    void release();
     int slidePage() const;
     Board::Slide current() const;
     QTransform toScreen() const;
@@ -151,5 +174,13 @@ class PresentView : public QQuickPaintedItem
     int m_reapplied = 0;
     QElapsedTimer m_reapplyClock;
     QRectF m_barArea;
+    qreal m_zoom = 1;
+    QPointF m_centre;                 // asked for; centre() keeps the slide on the screen
+    bool m_moving = false;            // the middle button (or two fingers) moving a zoomed slide
+    QPointF m_movedFrom;
+    QList<int> m_pinchIds;            // the two fingers zooming
+    qreal m_pinchDist = 0;
+    QPointF m_pinchMid;
+    int m_finger = -1;                // one finger on a touch screen: the mouse
 };
 }

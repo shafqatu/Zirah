@@ -8,13 +8,15 @@ import "WbIcons.js" as Icons
 // Presenting (board WhiteboardMore › Present): one frame at a time, full
 // screen. Arrow keys or the bar move between frames; the laser pointer leaves
 // a short trail that fades; Pen draws over the slide without changing the
-// board; Esc ends.
+// board; pinching, Ctrl (⌘) and the wheel, + and − zoom in on it, 0 shows all
+// of it again; Esc ends.
 Window {
     id: win
     property Board board
     property int startSlide: 0
-    readonly property rect area: view.area          // the board the slide shows
+    readonly property rect area: view.area          // the board on the screen: the slide, or the part zoomed in on
     readonly property int page: view.page           // on this page
+    readonly property real zoom: view.zoom          // 1: all of the slide
     signal ended()
     signal pointerMoved(real x, real y)             // the laser on the board
     signal pointerLeft()
@@ -35,6 +37,9 @@ Window {
         case "laser": view.mode = "laser"; break
         case "presentPen": view.mode = "pen"; break
         case "clearInk": view.clearInk(); break
+        case "presentZoomIn": view.zoomIn(); break
+        case "presentZoomOut": view.zoomOut(); break
+        case "presentFit": view.wholeSlide(); break
         case "endShow": win.end(); break
         }
     }
@@ -64,6 +69,9 @@ Window {
             case Qt.Key_L: win.act("laser"); break
             case Qt.Key_P: win.act("presentPen"); break
             case Qt.Key_C: win.act("clearInk"); break
+            case Qt.Key_Plus: case Qt.Key_Equal: win.act("presentZoomIn"); break
+            case Qt.Key_Minus: case Qt.Key_Underscore: win.act("presentZoomOut"); break
+            case Qt.Key_0: win.act("presentFit"); break
             default: return
             }
             e.accepted = true
@@ -88,7 +96,7 @@ Window {
         Timer { id: hintTimer; interval: 4000; running: true }
     }
 
-    // The bar: previous, where we are, next, Laser, Pen, End
+    // The bar: previous, where we are, next, Laser, Pen, zoom, End
     Rectangle {
         id: bar
         anchors.horizontalCenter: parent.horizontalCenter
@@ -111,8 +119,9 @@ Window {
                 property bool checked: false
                 property bool dot: false
                 property string tip: ""             // its name and key, after a moment
+                property real minWidth: 0
                 signal clicked()
-                width: icon ? 34 : content.implicitWidth + 20
+                width: icon ? 34 : Math.max(minWidth, content.implicitWidth + 20)
                 height: 32
                 Rectangle {
                     anchors.fill: parent
@@ -163,6 +172,18 @@ Window {
             Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: bar.ink; opacity: 0.3 }
             BarButton { label: qsTr("Laser"); tip: label + " (L)"; dot: true; checked: view.mode === "laser"; onClicked: win.act("laser") }
             BarButton { label: qsTr("Pen"); tip: label + " (P)"; checked: view.mode === "pen"; onClicked: win.act("presentPen") }
+            Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: bar.ink; opacity: 0.3 }
+            BarButton { icon: "M5 12h14"; tip: qsTr("Zoom out (−)"); onClicked: win.act("presentZoomOut"); Accessible.name: qsTr("Zoom out") }
+            // How close: Fit when all of the slide shows; a click shows all of it again
+            BarButton {
+                objectName: "presentZoom"
+                minWidth: 58
+                label: view.zoom > 1 ? qsTr("%1%").arg(Math.round(view.zoom * 100)) : qsTr("Fit")
+                tip: qsTr("Fit") + " (0)"
+                onClicked: win.act("presentFit")
+                Accessible.name: qsTr("Fit")
+            }
+            BarButton { icon: Icons.icons.plus; tip: qsTr("Zoom in (+)"); onClicked: win.act("presentZoomIn"); Accessible.name: qsTr("Zoom in") }
             Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: bar.ink; opacity: 0.3 }
             BarButton { label: qsTr("End", "verb"); tip: label + " (Esc)"; onClicked: win.act("endShow") }
         }

@@ -14,6 +14,9 @@
 #include <QGuiApplication>
 #include <QHoverEvent>
 #include <QMouseEvent>
+#include <QNativeGestureEvent>
+#include <QTouchEvent>
+#include <QWheelEvent>
 #include <QPainter>
 #include <QPixmap>
 #include <cmath>
@@ -188,8 +191,9 @@ PresentView::PresentView(QQuickItem *parent) : QQuickPaintedItem(parent)
 {
     setAntialiasing(true);
     setOpaquePainting(true);
-    setAcceptedMouseButtons(Qt::LeftButton);
+    setAcceptedMouseButtons(Qt::LeftButton | Qt::MiddleButton);   // the middle one moves a zoomed slide
     setAcceptHoverEvents(true);
+    setAcceptTouchEvents(true);      // two fingers zoom
     setCursor(invisiblePointer());   // the laser is the pointer
     m_clock.start();
     m_fade.setInterval(16);
@@ -237,8 +241,10 @@ void PresentView::setBoard(Board *b)
     if (m_board == b) return;
     m_board = b;
     m_renderer.clear();
+    m_zoom = 1;
     emit boardChanged();
     emit slideChanged();
+    emit viewChanged();
     update();
 }
 
@@ -267,7 +273,9 @@ void PresentView::setSlide(int s)
     m_slide = s;
     m_ink.clear();
     m_trail.clear();
+    m_zoom = 1;   // each slide starts whole
     emit slideChanged();
+    emit viewChanged();
     update();
 }
 
@@ -308,17 +316,101 @@ QRectF PresentView::slideArea() const
     return r.isNull() ? QRectF(0, 0, 320, 200) : r.adjusted(-24, -24, 24, 24);
 }
 
+QRectF PresentView::room() const
+{
+    return QRectF(0, 0, width(), height()).adjusted(width() * 0.04, height() * 0.05, -width() * 0.04, -height() * 0.1);
+}
+
+qreal PresentView::fitZoom() const
+{
+    const QRectF a = slideArea(), r = room();
+    if (a.isEmpty() || r.isEmpty()) return 1;
+    return std::min(r.width() / a.width(), r.height() / a.height());
+}
+
+// The board point in the middle of the room: the slide's own middle, or the
+// part zoomed in on, kept so that the slide's edges never come further in
+// than they are when all of it shows
+QPointF PresentView::centre() const
+{
+    const QRectF a = slideArea(), r = room();
+    if (m_zoom <= 1 || a.isEmpty() || r.isEmpty()) return a.center();
+    const qreal z = fitZoom() * m_zoom;
+    const auto keep = [](qreal want, qreal from, qreal to, qreal half) {
+        return half * 2 >= to - from ? (from + to) / 2 : std::clamp(want, from + half, to - half);
+    };
+    return QPointF(keep(m_centre.x(), a.left(), a.right(), r.width() / (2 * z)),
+                   keep(m_centre.y(), a.top(), a.bottom(), r.height() / (2 * z)));
+}
+
 QTransform PresentView::toScreen() const
 {
     const QRectF a = slideArea();
     QTransform t;
     if (a.isEmpty()) return t;
-    const QRectF room = QRectF(0, 0, width(), height()).adjusted(width() * 0.04, height() * 0.05, -width() * 0.04, -height() * 0.1);
-    const qreal z = std::min(room.width() / a.width(), room.height() / a.height());
-    t.translate(room.center().x(), room.center().y());
+    const QRectF r = room();
+    const qreal z = fitZoom() * m_zoom;
+    const QPointF c = centre();
+    t.translate(r.center().x(), r.center().y());
     t.scale(z, z);
-    t.translate(-a.center().x(), -a.center().y());
+    t.translate(-c.x(), -c.y());
     return t;
+}
+
+// What's on the screen, for those following a shared board: the slide, or the
+// part of it zoomed in on (to the screen's edges: the slide goes on past the room)
+QRectF PresentView::shownArea() const
+{
+    const QRectF a = slideArea();
+    if (m_zoom <= 1) return a;
+    bool ok = false;
+    const QTransform back = toScreen().inverted(&ok);
+    return ok ? back.mapRect(QRectF(0, 0, width(), height())) & a : a;
+}
+
+// A key zooms in where the laser points, or on the middle
+QPointF PresentView::keyPoint() const
+{
+    return m_showDot && m_mode == "laser" ? m_dot : room().center();
+}
+
+// The board point under the screen point stays there
+void PresentView::zoomBy(qreal factor, QPointF screen)
+{
+    if (!m_board || slideArea().isEmpty() || !std::isfinite(factor) || factor <= 0) return;
+    qreal z = std::clamp(m_zoom * factor, 1.0, kMaxZoom);
+    if (factor < 1 && z < 1.02) z = 1;   // nearly all of it: all of it
+    if (z == m_zoom) return;
+    bool ok = false;
+    const QPointF at = toScreen().inverted(&ok).map(screen);
+    if (!ok) return;
+    m_zoom = z;
+    m_centre = at - (screen - room().center()) / (fitZoom() * z);
+    m_centre = centre();
+    viewMoved();
+}
+
+void PresentView::moveBy(QPointF screen)
+{
+    if (m_zoom <= 1) return;
+    const QPointF was = centre();
+    m_centre = was - screen / (fitZoom() * m_zoom);
+    m_centre = centre();
+    if (m_centre != was) viewMoved();
+}
+
+void PresentView::wholeSlide()
+{
+    if (m_zoom == 1) return;
+    m_zoom = 1;
+    viewMoved();
+}
+
+void PresentView::viewMoved()
+{
+    m_trail.clear();   // drawn where the slide was
+    emit viewChanged();
+    update();
 }
 
 void PresentView::paint(QPainter *p)
@@ -333,7 +425,8 @@ void PresentView::paint(QPainter *p)
     // The slide itself is drawn once, then reused while the laser and pen move over it
     const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1;
     const QString key = QStringLiteral("%1/%2/%3x%4/%5/%6/%7").arg(m_slide).arg(m_board->revision()).arg(width()).arg(height())
-                            .arg(m_dark).arg(m_normalFont).arg(dpr);
+                            .arg(m_dark).arg(m_normalFont).arg(dpr)
+                        + QStringLiteral("/%1@%2,%3").arg(m_zoom).arg(t.dx()).arg(t.dy());
     if (key != m_cacheKey) {
         m_cacheKey = key;
         m_slideCache = QImage(QSize(int(std::ceil(width() * dpr)), int(std::ceil(height() * dpr))), QImage::Format_ARGB32_Premultiplied);
@@ -347,7 +440,7 @@ void PresentView::paint(QPainter *p)
         look.handFont = m_handFont;
         look.frameChrome = false;
         look.zoom = t.m11();
-        look.visible = a;
+        look.visible = shownArea();
         look.page = slidePage();
         c.setTransform(t, true);
         c.setClipRect(a);
@@ -426,37 +519,158 @@ void PresentView::hoverLeaveEvent(QHoverEvent *)
     update();
 }
 
-void PresentView::mousePressEvent(QMouseEvent *e)
+void PresentView::press(QPointF at, Qt::MouseButton button)
 {
-    if (m_mode == "pen") {
+    if (button == Qt::MiddleButton) {
+        m_moving = true;
+        m_movedFrom = at;
+    } else if (m_mode == "pen") {
         bool ok = false;
         const QTransform inv = toScreen().inverted(&ok);
         if (!ok) return;
-        m_ink << QList<QPointF>{inv.map(e->position())};
+        m_ink << QList<QPointF>{inv.map(at)};
         m_inking = true;
         update();
     } else {
-        addTrail(e->position());
+        addTrail(at);
     }
+}
+
+void PresentView::move(QPointF at)
+{
+    if (m_moving) {
+        moveBy(at - m_movedFrom);
+        m_movedFrom = at;
+    } else if (m_mode == "pen" && m_inking && !m_ink.isEmpty()) {
+        bool ok = false;
+        const QTransform inv = toScreen().inverted(&ok);
+        if (ok) m_ink.last() << inv.map(at);
+        update();
+    } else if (m_mode == "laser") {
+        addTrail(at);
+    } else {
+        pointAt(at);
+    }
+}
+
+void PresentView::release()
+{
+    m_inking = false;
+    m_moving = false;
+}
+
+void PresentView::mousePressEvent(QMouseEvent *e)
+{
+    press(e->position(), e->button());
     e->accept();
 }
 
 void PresentView::mouseMoveEvent(QMouseEvent *e)
 {
-    if (m_mode == "pen" && m_inking && !m_ink.isEmpty()) {
-        bool ok = false;
-        const QTransform inv = toScreen().inverted(&ok);
-        if (ok) m_ink.last() << inv.map(e->position());
-        update();
-    } else if (m_mode == "laser") {
-        addTrail(e->position());
-    } else {
-        pointAt(e->position());
-    }
+    move(e->position());
 }
 
 void PresentView::mouseReleaseEvent(QMouseEvent *)
 {
-    m_inking = false;
+    release();
+}
+
+// Ctrl (⌘ on a Mac) and the wheel zoom; the wheel alone moves a zoomed slide
+void PresentView::wheelEvent(QWheelEvent *e)
+{
+    if (e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier)) {
+        const qreal steps = e->angleDelta().y() != 0 ? e->angleDelta().y() : e->pixelDelta().y() * 2;
+        zoomBy(std::pow(1.0015, steps), e->position());
+    } else if (m_zoom > 1) {
+        QPointF d = !e->pixelDelta().isNull() ? QPointF(e->pixelDelta()) : QPointF(e->angleDelta()) / 120.0 * 60;
+        if ((e->modifiers() & Qt::ShiftModifier) && d.x() == 0) d = QPointF(d.y(), 0);
+        moveBy(d);
+    } else {
+        e->ignore();
+        return;
+    }
+    e->accept();
+}
+
+// A touchpad's pinch, two-finger double tap and two-finger move
+bool PresentView::event(QEvent *e)
+{
+    if (e->type() == QEvent::NativeGesture) {
+        auto *g = static_cast<QNativeGestureEvent *>(e);
+        switch (g->gestureType()) {
+        case Qt::ZoomNativeGesture: zoomBy(1 + g->value(), g->position()); e->accept(); return true;
+        case Qt::SmartZoomNativeGesture:
+            if (m_zoom > 1) wholeSlide();
+            else zoomBy(2, g->position());
+            e->accept();
+            return true;
+        case Qt::PanNativeGesture: moveBy(g->delta()); e->accept(); return true;
+        default: break;
+        }
+    }
+    return QQuickPaintedItem::event(e);
+}
+
+// On a touch screen one finger is the mouse (an item that takes touches gets no
+// mouse events made from them), two zoom and move the slide. A touchpad's
+// fingers already move the pointer, and its pinch comes as a gesture.
+void PresentView::touchEvent(QTouchEvent *e)
+{
+    if (e->deviceType() != QInputDevice::DeviceType::TouchScreen) {
+        e->ignore();
+        return;
+    }
+    e->accept();
+    if (e->type() == QEvent::TouchCancel) {
+        release();
+        m_finger = -1;
+        m_pinchIds.clear();
+        return;
+    }
+    QList<const QEventPoint *> down;
+    for (const QEventPoint &p : e->points())
+        if (p.state() != QEventPoint::State::Released) down << &p;
+    if (down.size() >= 2) {
+        const QPointF a = down[0]->position(), b = down[1]->position();
+        const QPointF mid = (a + b) / 2;
+        const qreal d = std::max(1.0, QLineF(a, b).length());
+        const QList<int> ids{down[0]->id(), down[1]->id()};
+        if (ids != m_pinchIds) {
+            if (m_finger >= 0) {
+                // The first finger's press was the start of a pinch, not a line
+                if (m_inking && !m_ink.isEmpty()) m_ink.removeLast();
+                release();
+                m_finger = -1;
+                update();
+            }
+            m_pinchIds = ids;
+        } else {
+            // What was under the fingers' middle stays under it
+            zoomBy(d / m_pinchDist, m_pinchMid);
+            moveBy(mid - m_pinchMid);
+        }
+        m_pinchDist = d;
+        m_pinchMid = mid;
+        return;
+    }
+    if (!m_pinchIds.isEmpty()) {
+        // One finger left after a pinch: nothing until it's lifted too
+        if (down.isEmpty()) m_pinchIds.clear();
+        return;
+    }
+    for (const QEventPoint &p : e->points()) {
+        if (p.state() == QEventPoint::State::Pressed) {
+            if (m_finger >= 0) continue;
+            m_finger = p.id();
+            press(p.position(), Qt::LeftButton);
+        } else if (p.id() != m_finger) {
+            continue;
+        } else if (p.state() == QEventPoint::State::Updated) {
+            move(p.position());
+        } else if (p.state() == QEventPoint::State::Released) {
+            release();
+            m_finger = -1;
+        }
+    }
 }
 }

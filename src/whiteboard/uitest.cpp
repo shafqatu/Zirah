@@ -2528,6 +2528,104 @@ int runUiTest(const QString &folder)
         QObject *view = pres2->contentItem()->childItems().value(0);
         check(view && view->property("slide").toInt() == 1, "→ goes to the next frame");
         pres2->grabWindow().save(g_dir + "/ui-17-present-2.png");
+
+        // Zooming in on a slide: keys, the wheel, the middle button, fingers, a touchpad's pinch
+        auto zoomOf = [&] { return view ? view->property("zoom").toReal() : 0.0; };
+        auto shown = [&] { return view ? view->property("area").toRectF() : QRectF(); };
+        auto rectSaid = [](QRectF r) { return QStringLiteral("%1, %2 %3×%4").arg(r.x(), 0, 'f', 0).arg(r.y(), 0, 'f', 0).arg(r.width(), 0, 'f', 0).arg(r.height(), 0, 'f', 0); };
+        auto presKey = [&](int key, const QString &text) {
+            QWindowSystemInterface::handleKeyEvent<Sync>(pres2, QEvent::KeyPress, key, Qt::NoModifier, text);
+            QWindowSystemInterface::handleKeyEvent<Sync>(pres2, QEvent::KeyRelease, key, Qt::NoModifier, text);
+            wait(30);
+        };
+        auto presWheel = [&](QPointF at, QPoint angle, Qt::KeyboardModifiers mods) {
+            QWindowSystemInterface::handleWheelEvent(pres2, at, pres2->mapToGlobal(at), QPoint(), angle, mods);
+            QWindowSystemInterface::flushWindowSystemEvents();
+            wait(30);
+        };
+        QObject *zoomPill = pres2->findChild<QObject *>(QStringLiteral("presentZoom"));   // (a Window's items are the window's children)
+        const QRectF whole = shown();
+        const QPointF pmid(pres2->width() / 2.0, pres2->height() / 2.0);
+        check(zoomOf() == 1 && zoomPill && zoomPill->property("label").toString() == QStringLiteral("Fit"), "a slide starts with all of it showing (Fit)");
+        presKey(Qt::Key_Plus, QStringLiteral("+"));
+        const QRectF closer = shown();
+        check(zoomOf() > 1.3 && zoomPill && zoomPill->property("label").toString().endsWith(QLatin1Char('%')), QStringLiteral("+ zooms in on the slide, and the bar says how close (zoom %1, the bar says %2)").arg(zoomOf()).arg(zoomPill ? zoomPill->property("label").toString() : QString()));
+        check(closer.width() < whole.width() * 0.8 && whole.contains(closer), QStringLiteral("…and those following see the part zoomed in on (whole %1, shown %2)").arg(rectSaid(whole)).arg(rectSaid(closer)));
+        pres2->grabWindow().save(g_dir + "/ui-17b-present-zoomed.png");
+        presKey(Qt::Key_Minus, QStringLiteral("-"));
+        check(zoomOf() < 1.3, "− zooms out again");
+        presKey(Qt::Key_0, QStringLiteral("0"));
+        check(zoomOf() == 1 && shown() == whole, "0 shows all of the slide again");
+
+        const QPointF right = pmid + QPointF(pres2->width() * 0.25, 0);
+        presWheel(right, QPoint(0, 480), Qt::ControlModifier);
+        const QRectF w1 = shown();
+        check(zoomOf() > 1.5 && w1.center().x() > whole.center().x() + whole.width() * 0.1, QStringLiteral("Ctrl and the wheel zoom in where the pointer is (zoom %1, shown %2 of %3)").arg(zoomOf()).arg(rectSaid(w1)).arg(rectSaid(whole)));
+        presWheel(right, QPoint(0, -240), Qt::NoModifier);
+        check(shown().y() > w1.y() + 1, QStringLiteral("the wheel alone moves round a zoomed slide (%1 → %2)").arg(rectSaid(w1)).arg(rectSaid(shown())));
+        const QRectF w2 = shown();
+        QWindowSystemInterface::handleMouseEvent<Sync>(pres2, pmid, pres2->mapToGlobal(pmid), Qt::MiddleButton, Qt::MiddleButton, QEvent::MouseButtonPress);
+        for (int i = 1; i <= 5; ++i) {
+            const QPointF p = pmid + QPointF(i * 30, 0);
+            QWindowSystemInterface::handleMouseEvent<Sync>(pres2, p, pres2->mapToGlobal(p), Qt::MiddleButton, Qt::NoButton, QEvent::MouseMove);
+        }
+        QWindowSystemInterface::handleMouseEvent<Sync>(pres2, pmid + QPointF(150, 0), pres2->mapToGlobal(pmid + QPointF(150, 0)), Qt::NoButton,
+                                                       Qt::MiddleButton, QEvent::MouseButtonRelease);
+        wait(30);
+        check(shown().x() < w2.x() - 1, QStringLiteral("dragging with the middle button moves it (%1 → %2)").arg(rectSaid(w2)).arg(rectSaid(shown())));
+        for (int i = 0; i < 12; ++i) presWheel(pmid, QPoint(0, 1200), Qt::NoModifier);
+        check(std::abs(shown().top() - whole.top()) < 0.5, QStringLiteral("…but never past the slide's edge (shown %1 of %2)").arg(rectSaid(shown())).arg(rectSaid(whole)));
+        presKey(Qt::Key_Left, QString());
+        check(view && view->property("slide").toInt() == 0 && zoomOf() == 1, "another frame shows all of itself");
+        const QRectF first = shown();
+
+        // Two fingers on a touch screen
+        const QPointingDevice *fingers = nullptr;
+        for (const QInputDevice *dev : QInputDevice::devices())
+            if (dev->type() == QInputDevice::DeviceType::TouchScreen) fingers = static_cast<const QPointingDevice *>(dev);
+        if (!fingers) {
+            auto *dev = new QPointingDevice("Test screen", 9002, QInputDevice::DeviceType::TouchScreen, QPointingDevice::PointerType::Finger,
+                                            QInputDevice::Capability::Position, 10, 0);
+            QWindowSystemInterface::registerInputDevice(dev);
+            fingers = dev;
+        }
+        auto presTouch = [&](qreal apart, QEventPoint::State state) {
+            QList<QWindowSystemInterface::TouchPoint> pts;
+            for (int id = 1; id <= 2; ++id) {
+                QWindowSystemInterface::TouchPoint tp;
+                tp.id = id;
+                tp.state = state;
+                const QPointF w = pmid + QPointF(id == 1 ? -apart : apart, 0);
+                tp.area = QRectF(pres2->mapToGlobal(w) - QPointF(2, 2), QSizeF(4, 4));
+                tp.normalPosition = QPointF(w.x() / pres2->width(), w.y() / pres2->height());
+                tp.pressure = 1;
+                pts << tp;
+            }
+            QWindowSystemInterface::handleTouchEvent<Sync>(pres2, fingers, pts);
+        };
+        presTouch(50, QEventPoint::State::Pressed);
+        for (int i = 1; i <= 5; ++i) presTouch(50 + i * 20, QEventPoint::State::Updated);
+        presTouch(150, QEventPoint::State::Released);
+        wait(30);
+        check(zoomOf() > 2.5 && zoomOf() < 3.5, QStringLiteral("two fingers moving apart zoom in on the slide (zoom %1)").arg(zoomOf()));
+        check(std::abs(shown().center().x() - first.center().x()) < first.width() * 0.02,
+              QStringLiteral("…on what's between them (shown %1 of %2)").arg(rectSaid(shown())).arg(rectSaid(first)));
+        presKey(Qt::Key_0, QStringLiteral("0"));
+
+        // A touchpad's pinch
+        QWindowSystemInterface::handleGestureEvent(pres2, 0, QPointingDevice::primaryPointingDevice(), Qt::BeginNativeGesture, pmid, pres2->mapToGlobal(pmid), 2);
+        for (int i = 0; i < 5; ++i)
+            QWindowSystemInterface::handleGestureEventWithRealValue(pres2, 0, QPointingDevice::primaryPointingDevice(), Qt::ZoomNativeGesture, 0.2,
+                                                                    pmid, pres2->mapToGlobal(pmid), 2);
+        QWindowSystemInterface::handleGestureEvent(pres2, 0, QPointingDevice::primaryPointingDevice(), Qt::EndNativeGesture, pmid, pres2->mapToGlobal(pmid), 2);
+        QWindowSystemInterface::flushWindowSystemEvents();
+        wait(30);
+        check(zoomOf() > 2, QStringLiteral("a touchpad's pinch zooms in on the slide (zoom %1)").arg(zoomOf()));
+
+        // On the Mac the menu bar's ⌘0 reaches the main window: it shows all of the slide
+        QMetaObject::invokeMethod(root, "run", Q_ARG(QVariant, QVariant(QStringLiteral("zoom100"))));
+        wait(30);
+        check(zoomOf() == 1, "the board's own Actual Size, while presenting, shows all of the slide");
         QWindowSystemInterface::handleKeyEvent<Sync>(pres2, QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
         wait(200);
     } else {
