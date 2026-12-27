@@ -91,9 +91,20 @@ void tidy(const QDateTime &now = QDateTime::currentDateTime());
 /** The shell writes this only when the person chose "by themselves";
  *  zirah-problems-agent makes the report and sends it. In "Ask me each time"
  *  a crash never comes here: the card opens the report window, and the person
- *  sends it from there. */
-bool ask(qint64 pid, const QString &appId, const QString &appName, bool desktop = false);
+ *  sends it from there. Answers the ask's id ("" if it couldn't be written). */
+QString ask(qint64 pid, const QString &appId, const QString &appName, bool desktop = false);
+/** The asks waiting for the agent, oldest first, each with its id ("ask"); it drops
+ *  one with doneAsk() once its report is made (or none will be), so an ask is never
+ *  gone before its report is there */
+QList<QJsonObject> asksWaiting();
+void doneAsk(const QString &id);
+/** Every ask, dropped at once (Off: nothing is made) */
 QList<QJsonObject> takeAsks();
+/** How the report the desktop asked for is doing (the card's line): "waiting" (the
+ *  ask not handled yet, or its report waiting to go), "sent" (the receiver has it),
+ *  "refused", or "" when none was made (the same crash went today, five went
+ *  today, by themselves was turned off) or it's gone */
+QString askState(const QString &id);
 
 /** Writes a file whole or not at all (a temporary file, then renamed). */
 bool writeAtomically(const QString &path, const QByteArray &data);

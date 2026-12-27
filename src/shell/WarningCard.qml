@@ -222,32 +222,38 @@ Rectangle {
                 }
             }
         }
-        // The report: asked for (where it goes, the box for "by themselves", look and send or not), or sent by itself
+        // The report: asked for (where it goes, the box for "by themselves", look and send or not),
+        // or going by itself: waiting to go (it goes when it can), then sent once the receiver has it
         Rectangle {
             id: strip
-            visible: card.report.mode === "ask" || card.report.mode === "sent"
+            readonly property bool line: card.report.mode === "sent" || card.report.mode === "waiting"
+            visible: card.report.mode === "ask" || line
             x: 13; y: row.y + row.implicitHeight + 12
             width: parent.width - 26
-            height: visible ? (card.report.mode === "sent" ? sentLine.implicitHeight + 24 : ask.implicitHeight + 24) : 0
+            height: visible ? (line ? sentLine.implicitHeight + 24 : ask.implicitHeight + 24) : 0
             radius: card.square ? 0 : 8
             color: card.mono ? card.t.popSolid
                  : card.report.mode === "sent" ? (card.t.dark ? Qt.rgba(74 / 255, 222 / 255, 128 / 255, 0.12) : "#ECFDF3")
                  : Qt.alpha(card.t.accent, card.t.dark ? 0.10 : 0.05)
             border.width: card.report.mode === "sent" && !card.mono ? 0 : 1
             border.color: card.mono ? card.t.text : Qt.alpha(card.t.accent, 0.35)
-            // Sent by itself: one quiet line
+            // By itself: one quiet line, a clock while it waits, a tick once it's sent
             Row {
-                visible: card.report.mode === "sent"
+                visible: strip.line
                 x: 12; y: 12
                 width: parent.width - 24
                 spacing: 10
-                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 2.4; path: "M5 12l5 5l9-10"; color: card.reportInk }
+                PathIcon {
+                    anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 2.4
+                    path: card.report.mode === "sent" ? "M5 12l5 5l9-10" : "M12 3a9 9 0 1 0 0.01 0z M12 7.5v4.8l3 1.8"
+                    color: card.report.mode === "sent" ? card.reportInk : card.mono ? card.t.text : card.t.accent
+                }
                 Text {
                     id: sentLine
                     width: parent.width - 25
                     wrapMode: Text.Wrap
                     text: card.report.line || ""
-                    color: card.reportInk; font.family: card.t.font; font.pixelSize: Theme.fs(13.5)
+                    color: card.report.mode === "sent" ? card.reportInk : card.t.text; font.family: card.t.font; font.pixelSize: Theme.fs(13.5)
                 }
             }
             // Asked

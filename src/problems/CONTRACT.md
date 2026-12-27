@@ -77,8 +77,8 @@ AppArmor change of profile.
 
 | Path | What |
 | --- | --- |
-| `reports/<id>.json` | one report: `id`, `made`, `state` waiting/sent, `sentBy`, the body, and once sent its `number`, `key` and `status` |
-| `asks/<id>.json` | the desktop's asks, only for reports that go by themselves: `pid`, `appId`, `appName`, `sentBy` itself, `desktop` (the agent ignores any other) |
+| `reports/<id>.json` | one report: `id`, `made`, `state` waiting/sent, `sentBy`, the body, and once sent its `number`, `key` and `status`; one that went by itself has the `ask` it was made for |
+| `asks/<id>.json` | the desktop's asks, only for reports that go by themselves: `pid`, `appId`, `appName`, `sentBy` itself, `desktop` (the agent ignores any other); the agent drops one once its report is made, or none will be. The card follows its ask: "will be sent when it can be" while it or its report waits, "was sent" once the receiver has it, nothing when none was made |
 | `state.json` | `sentEver`, today's reports by themselves (`count`, `signatures`), the day of the last status question |
 
 The window, the agent, Control Panel and the shell's card all make these folders

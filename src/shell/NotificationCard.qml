@@ -136,17 +136,18 @@ Rectangle {
             }
             // A crash's report, as on the helper's card (WarningCard.qml), so one that waited here
             // (at night, or nobody was looking) is still offered: nothing goes without Look and
-            // send… and that window's Send; one sent by itself says so
+            // send… and that window's Send; one going by itself says whether it waits or was sent
             Column {
                 id: reportPart
                 readonly property bool asks: card.report.mode === "ask"
-                visible: card.warningId !== "" && (asks || card.report.mode === "sent")
+                readonly property bool line: card.report.mode === "sent" || card.report.mode === "waiting"
+                visible: card.warningId !== "" && (asks || line)
                 width: parent.width
                 spacing: 6
                 topPadding: 6
                 Rectangle { width: parent.width; height: 1; color: card.t.divider }
                 Text {
-                    visible: card.report.mode === "sent"
+                    visible: reportPart.line
                     width: parent.width; wrapMode: Text.Wrap
                     text: card.report.line || ""
                     color: card.t.text; font.family: card.t.font; font.pixelSize: Theme.fs(12)
