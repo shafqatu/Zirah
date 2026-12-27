@@ -29,6 +29,7 @@ on:
       - 'branding/zirah-mark-metal.svg'
       - 'branding/zirah-crest.svg'
       - 'keys/release/FINGERPRINTS'
+      - 'src/language/translations/**'
       - '.github/workflows/website.yml'
   release:
     types: [published, deleted, unpublished]
@@ -60,7 +61,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Only what the site uses (and, as git's cone mode does, the files
-      # beside those folders' parents, such as branding/*.svg).
+      # beside those folders' parents, such as branding/*.svg). The help page
+      # takes the desktop's names of things from src/language/translations.
       - uses: actions/checkout@v7
         with:
           sparse-checkout: |
@@ -70,6 +72,7 @@ jobs:
             branding/icons
             branding/professor
             keys/release
+            src/language/translations
           sparse-checkout-cone-mode: true
 
       # cwebp and webpmux for the pictures; fontTools and brotli cut the
