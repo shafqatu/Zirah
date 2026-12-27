@@ -245,6 +245,47 @@ export function applyChange(r, change) {
   return true
 }
 
+// ---------- Download: reports as one file for the reader ----------
+
+export const DOWNLOAD = Object.freeze({
+  bytes: 16 * 1024 * 1024, // one file at most (a Durable Object's answer must stay under 32 MiB)
+  picks: 500,              // groups and reports ticked at once (a list shows at most 500 groups)
+})
+
+// What the reader asked for: ?all=1, or ?g=<group>&g=…&r=<number>&r=…
+// Gives { all, groups, reports }, or null when nothing (or too much, or something odd) was picked.
+export function pickedFrom(params) {
+  if (params.get('all') === '1') return { all: true, groups: [], reports: [] }
+  const groups = [...new Set(params.getAll('g'))], reports = [...new Set(params.getAll('r'))]
+  if (!groups.length && !reports.length) return null
+  if (groups.length + reports.length > DOWNLOAD.picks) return null
+  if (!groups.every(g => /^[0-9a-f]{16}$/.test(g)) || !reports.every(n => NUMBER_RE.test(n))) return null
+  return { all: false, groups, reports }
+}
+
+// A kept report as the reader gets it: everything the computer sent, and where it stands,
+// without what only the receiver needs (the hash of the delete key).
+export const forReader = ({ keyHash, ...r }) => r
+
+// The file: reports newest first, as many as fit in DOWNLOAD.bytes; leftOut counts the rest.
+// reports: kept reports (as forReader gives them), newest first; now: an ISO time.
+export function downloadFile(reports, { now, picked, limit = DOWNLOAD.bytes }) {
+  const kept = []
+  let size = 0, leftOut = 0
+  for (const r of reports) {
+    const bytes = new TextEncoder().encode(JSON.stringify(r)).length + 4
+    if (size + bytes > limit) { leftOut++; continue }
+    kept.push(r)
+    size += bytes
+  }
+  const file = {
+    zirahReports: 1, downloaded: now, picked: picked.all ? 'all' : { groups: picked.groups, reports: picked.reports },
+    count: kept.length, leftOut, reports: kept,
+  }
+  const stamp = String(now).slice(0, 16).replace('T', '-').replace(':', '')
+  return { name: `zirah-reports-${stamp}.json`, text: JSON.stringify(file, null, 1) + '\n', count: kept.length, leftOut }
+}
+
 // ---------- Groups for the reading page ----------
 
 export const newestFirst = (a, b) => b.received.localeCompare(a.received) || a.number.localeCompare(b.number)

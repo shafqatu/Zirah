@@ -303,6 +303,7 @@ const READING = [
   ['GET', '/read'], ['GET', '/read/'], ['GET', '/read/?app=org.zirah.Paint'], ['GET', '/read/group/0123456789abcdef'],
   ['GET', '/read/report/R-00000'], ['POST', '/read/group/0123456789abcdef'], ['POST', '/read/report/R-00000'],
   ['GET', '/read/nothing'], ['PUT', '/read/'], ['DELETE', '/read/report/R-00000'],
+  ['GET', '/read/download?all=1'], ['GET', '/read/download?g=0123456789abcdef'], ['GET', '/read/download?r=R-00000'],
 ]
 
 test('the reading page shows nothing without a good Access token, from the right team, for a reader', async () => {
@@ -575,4 +576,49 @@ test('no address, address code or delete key in what is kept; nothing of a sende
     assert.doesNotMatch(line, /198\.51\.100\.|203\.0\.113\.|192\.0\.2\.|2001:db8/, 'no address in the log')
     assert.ok(!line.includes('UNIQUE-REPORT-WORDS') && !line.includes('Paint closed') && !line.includes('SHOULD-NOT'), 'no report text in the log')
   }
+})
+
+test('Download all, selected, a group or a report: one JSON file, only for the reader, newest first', async () => {
+  const c = cloud()
+  const a = (await c.send(crash({ text: 'first <b>crash</b>' }))).json.number
+  clock += MINUTE
+  const b = (await c.send(problem())).json.number
+  clock += MINUTE
+  const d = (await c.send(crash({ text: 'second crash' }))).json.number
+  const groupOfNumber = n => rowsOf(c.object()).find(r => r.number === n).grp
+
+  const list = await c.read('/read/')
+  assert.match(list.text, /action="\/read\/download"/)
+  assert.match(list.text, /<button class="plain">Download selected<\/button>/)
+  assert.match(list.text, /href="\/read\/download\?all=1">Download all</)
+  assert.match(list.text, new RegExp(`name="g" value="${groupOfNumber(a)}"`))
+  assert.match((await c.read(`/read/group/${groupOfNumber(a)}`)).text, new RegExp(`href="/read/download\\?g=${groupOfNumber(a)}"`))
+  assert.match((await c.read(`/read/report/${b}`)).text, new RegExp(`href="/read/download\\?r=${b}"`))
+
+  const all = await c.read('/read/download?all=1')
+  assert.equal(all.status, 200)
+  assert.equal(all.headers.get('content-type'), 'application/json; charset=utf-8')
+  assert.match(all.headers.get('content-disposition'), /^attachment; filename="zirah-reports-\d{4}-\d\d-\d\d-\d{4}\.json"$/)
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) assert.equal(all.headers.get(name), value)
+  assert.deepEqual(all.json.reports.map(r => r.number), [d, b, a], 'newest first')
+  assert.deepEqual([all.json.count, all.json.leftOut, all.json.picked], [3, 0, 'all'])
+  const first = all.json.reports[2]
+  assert.deepEqual([first.text, first.state, first.group, first.app.id], ['first <b>crash</b>', 'sent', groupOfNumber(a), 'org.zirah.Paint'])
+  assert.ok(all.json.reports.every(r => !('keyHash' in r) && !('key_hash' in r)), 'no delete-key hash')
+
+  const crashes = await c.read(`/read/download?g=${groupOfNumber(a)}`)
+  assert.deepEqual(crashes.json.reports.map(r => r.number).sort(), [a, d].sort())
+  const picked = await c.read(`/read/download?g=${groupOfNumber(b)}&r=${a}`)
+  assert.deepEqual(picked.json.reports.map(r => r.number), [b, a])
+  assert.deepEqual((await c.read(`/read/download?r=${d}`)).json.reports.map(r => r.number), [d])
+
+  assert.equal((await c.read('/read/download')).status, 400, 'nothing ticked')
+  assert.match((await c.read('/read/download')).text, /Tick the groups you want first/)
+  assert.equal((await c.read('/read/download?g=nope')).status, 400)
+  assert.equal((await c.read('/read/download?g=0123456789abcdef')).status, 404, 'a group that is gone')
+  assert.equal((await c.read('/read/download?all=1', { method: 'POST' })).status, 404, 'only GET')
+  assert.equal(countOf(c.object()), 3, 'downloading changes nothing')
+  assert.ok(rowsOf(c.object()).every(r => r.state === 'sent'))
+  assert.equal((await c.read('/read/download?all=1', { token: '' })).status, 403)
+  assert.equal((await c.read('/read/download?all=1', { token: await team.token({ email: 'someone@example.org' }) })).status, 403)
 })

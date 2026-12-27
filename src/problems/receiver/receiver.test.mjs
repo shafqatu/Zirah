@@ -567,3 +567,30 @@ test('no address, address code or report text in logs or files; no CORS headers;
     }
   }
 })
+
+test('Download all, selected, a group or a report, after signing in; nothing changes', async () => {
+  const r = await start()
+  const a = (await sendReport(r.base, crash({ text: 'one' }))).json.number
+  clock += 60_000
+  const b = (await sendReport(r.base, problem())).json.number
+  const anon = browser(r.base)
+  const away = await anon.go('/download?all=1')
+  assert.deepEqual([away.status, away.location], [303, '/'])
+  const br = browser(r.base)
+  const list = await signIn(br)
+  assert.match(list.text, /action="\/download"/)
+  assert.match(list.text, /href="\/download\?all=1">Download all</)
+  const all = await br.go('/download?all=1')
+  assert.equal(all.status, 200)
+  assert.match(all.headers.get('content-disposition'), /^attachment; filename="zirah-reports-[0-9-]+\.json"$/)
+  const file = JSON.parse(all.text)
+  assert.deepEqual(file.reports.map(x => x.number), [b, a])
+  assert.ok(file.reports.every(x => !('keyHash' in x)))
+  assert.equal(file.reports[1].text, 'one')
+  assert.deepEqual(JSON.parse((await br.go(`/download?r=${a}`)).text).reports.map(x => x.number), [a])
+  const g = readFile(r, b).group
+  assert.deepEqual(JSON.parse((await br.go(`/download?g=${g}`)).text).reports.map(x => x.number), [b])
+  assert.equal((await br.go('/download')).status, 400)
+  assert.equal((await br.go('/download?g=0123456789abcdef')).status, 404)
+  assert.equal(readFile(r, a).state, 'sent')
+})
