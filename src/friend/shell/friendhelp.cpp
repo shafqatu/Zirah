@@ -39,6 +39,12 @@ namespace
 {
 FriendHelp *s_instance = nullptr;
 constexpr int kCodeSeconds = 600, kUseSeconds = 600, kMaxMarks = 60, kMaxLine = 3000;
+// A code that somebody tried wrongly is made again by itself, a moment later; the third one tried
+// wrongly in a row isn't: then somebody keeps guessing
+constexpr int kSpoiledMost = 3, kRenewMs = 4000;
+// The meeting point's door (src/friend/meeting/README.md) lets one address knock more than four
+// times in ten seconds no more: three lines at most in any ten seconds, each knocks once
+constexpr int kLines = 3, kLinesMs = 10500;
 constexpr quint32 kMaxFrame = 4 << 20;
 
 // Black in the friend's picture as long as they are there: security questions and
@@ -149,6 +155,8 @@ FriendHelp::FriendHelp(QObject *parent) : QObject(parent), m_ipc(new WayfireIpc(
     });
     m_saveTimer.setInterval(10000);
     connect(&m_saveTimer, &QTimer::timeout, this, &FriendHelp::writeDown);
+    m_later.setSingleShot(true);
+    connect(&m_later, &QTimer::timeout, this, &FriendHelp::startLine);
     // After a desktop that went down during a visit: its record says so, and what had
     // arrived of a file goes
     friendhelp::VisitBook::finish(now());
@@ -292,6 +300,7 @@ void FriendHelp::pushState()
     if (m_fd < 0 || m_state.isEmpty()) return;
     const friendhelp::Settings s = friendhelp::load();
     QVariantMap o{{"page", m_state}, {"me", s.name}, {"friend", m_visit.name}, {"trouble", m_trouble}, {"total", kCodeSeconds}};
+    if (m_state == u"making" || m_state == u"code") o.insert(u"renewed"_s, m_renewed);
     if (m_state == u"code") {
         o.insert(u"number"_s, m_number);
         o.insert(u"pictures"_s, m_pictures);
@@ -311,7 +320,7 @@ void FriendHelp::fromWindow(const QVariantMap &o)
 {
     const QString what = o.value(u"do"_s).toString();
     if (what == u"make" || what == u"new") {
-        if (!live()) makeCode();
+        if (!live()) makeCode(false);
     } else if (what == u"let-in") {
         if (m_state == u"door") letIn(o.value(u"may"_s).toString(), o.value(u"window"_s).toInt());
     } else if (what == u"windows") {
@@ -369,21 +378,38 @@ void FriendHelp::sendWindows(bool withPictures)
 
 // ---- the code and the line ----------------------------------------------------------
 
-void FriendHelp::makeCode()
+void FriendHelp::makeCode(bool byItself)
 {
     dropLine();
-    const friendhelp::Settings s = friendhelp::load();
     m_visit = {};
     m_trouble.clear();
     m_number.clear();
+    m_pictures.clear();
     m_linked = false;
+    if (!byItself) m_spoiled = 0;   // (the person makes one: they start again)
+    m_renewed = byItself;
+    setState(u"making"_s);
+    m_codeAge.start();
+    // Its turn: after a wrong try a moment first, and never more than three lines in ten seconds
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    while (!m_lineStarts.isEmpty() && m_lineStarts.first() <= now - kLinesMs) m_lineStarts.removeFirst();
+    qint64 wait = m_lineStarts.size() >= kLines ? m_lineStarts.at(m_lineStarts.size() - kLines) + kLinesMs - now : 0;
+    if (byItself) wait = std::max<qint64>(wait, kRenewMs);
+    if (wait > 0) m_later.start(int(wait));
+    else startLine();
+}
+
+void FriendHelp::startLine()
+{
+    if (m_state != u"making" || m_line) return;
+    m_lineStarts << QDateTime::currentMSecsSinceEpoch();
+    const friendhelp::Settings s = friendhelp::load();
     m_pictures = friendpictures::three();
     m_line = new FriendLine(friendwire::From::Friend, this);
     connect(m_line, &FriendLine::told, this, &FriendHelp::told);
     connect(m_line, &FriendLine::said, this, &FriendHelp::said);
     connect(m_line, &FriendLine::bytesCame, this, &FriendHelp::fileBytes);
     connect(m_line, &FriendLine::over, this, &FriendHelp::over);
-    setState(u"making"_s);
     m_codeAge.start();
     m_line->start(QJsonObject{{"do", "host"}, {"pictures", m_pictures.join(u'-')}, {"name", s.name}, {"meeting", s.apart ? s.meeting : QString()},
                               {"finder", s.apart ? s.finder : QString()}, {"lan", true}, {"port", friendhelp::kPort}, {"seconds", kCodeSeconds}});
@@ -392,6 +418,7 @@ void FriendHelp::makeCode()
 
 void FriendHelp::dropLine()
 {
+    m_later.stop();
     if (!m_line) return;
     FriendLine *l = m_line;
     m_line = nullptr;
@@ -420,6 +447,8 @@ void FriendHelp::told(const QJsonObject &o)
         m_visit.near = o[u"near"].toBool();
     } else if (is == u"linked" && (m_state == u"code" || m_state == u"making") && !m_visit.name.isEmpty()) {
         m_linked = true;
+        m_spoiled = 0;
+        m_renewed = false;
         m_pictures.clear();   // used up
         m_number.clear();
         sendWindows(false);
@@ -449,6 +478,16 @@ void FriendHelp::over(const QString &why)
     m_pictures.clear();
     m_number.clear();
     if (m_state.isEmpty() || m_state == u"after") return;
+    // Somebody tried the code that was out with a wrong one (a stranger, or a word heard wrongly):
+    // here's a new one by itself, which the window says. The third in a row: somebody keeps trying
+    if (m_trouble == u"wrong" && m_state == u"code") {
+        if (++m_spoiled < kSpoiledMost) {
+            makeCode(true);
+            showWindow();   // (to be read out again)
+            return;
+        }
+        m_trouble = u"guessing"_s;
+    }
     setState(u"trouble"_s);
     showWindow();
 }

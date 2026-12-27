@@ -175,7 +175,7 @@ void AskedApp::sample()
     m_state = {{"page", own ? QStringLiteral("ask") : kind}, {"me", "Anna"}, {"friend", "Sam"}, {"number", "42"},
                {"pictures", QStringList{"teapot", "lantern", "anchor"}}, {"total", 600}, {"far", !s_sample.endsWith(u"-near")}, {"near", true},
                {"farWhy", s_sample.endsWith(u"-near") ? "unreachable" : ""}, {"trouble", s_sample.section(u'-', 1)},
-               {"site", s_sample.endsWith(u"-site") ? "https://zirah.example/help" : ""}};
+               {"site", s_sample.endsWith(u"-site") ? "https://zirah.example/help" : ""}, {"renewed", s_sample.contains(u"-renewed")}};
     m_left = 564;
     if (kind == u"door")
         m_state.insert(QStringLiteral("windows"), QVariantList{QVariantMap{{"id", 1}, {"title", tr("Printers")}, {"app", tr("Control Panel")}, {"icon", "zirah-control-panel"}, {"thumb", ""}},

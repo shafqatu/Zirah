@@ -70,7 +70,8 @@ nine times as many tries. On Cloudflare also 40 knocks a minute at the door
 ("On Cloudflare", step 4): more than 4 knocks in 10 seconds from one address are
 turned away for 10 seconds. Zirah's computers and the help page knock three times
 at most in any ten seconds, however often a button is pressed (`kLines` in
-`src/friend/shell/friendhelp.cpp`, `knockWait` in `website/help/mailbox.js`).
+`src/friend/shell/friendhelp.cpp` and `src/friend/window/giveapp.h`, `knockWait` in
+`website/help/mailbox.js`).
 
 ## On Cloudflare
 

@@ -18,10 +18,34 @@ PageBody {
         TwoLines { Layout.fillWidth: true; heading: true; spacing: 3; title: qsTr("Read this to your friend"); titleSize: 24; titleWeight: Font.Bold; text: qsTr("I’ll wait here until they’ve typed it."); textSize: 13.5 }
         TimeRing { Layout.preferredWidth: 92; Layout.preferredHeight: 92; stays: Asked.left; total: Asked.total }
     }
+    // Made by itself: the last one was tried wrongly
+    Rectangle {
+        id: renewed
+        visible: Asked.renewed
+        Layout.fillWidth: true
+        implicitHeight: renewedRow.implicitHeight + 22
+        radius: FriendLook.cardR
+        readonly property var h: FriendLook.hue(FriendLook.red)
+        color: h.wash
+        border.width: 1; border.color: h.line
+        RowLayout {
+            id: renewedRow
+            x: 16; width: parent.width - 32
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 13
+            PathIcon { size: 20; lineWidth: 2.2; path: FriendLook.icons.refresh; color: renewed.h.ink; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("Someone tried a wrong code, so here’s a new one.")
+                color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
+            }
+        }
+    }
     RowLayout {
         Layout.fillWidth: true
         spacing: 14
-        CodeTile { Layout.fillWidth: true; Layout.preferredWidth: 100; Layout.preferredHeight: tiles; number: Asked.number; readonly property real tiles: Math.max(200, Math.min(300, page.room - 108 - 32 - (near.visible ? near.implicitHeight + 16 : 0) - ways.implicitHeight)) ; id: first }
+        CodeTile { Layout.fillWidth: true; Layout.preferredWidth: 100; Layout.preferredHeight: tiles; number: Asked.number; readonly property real tiles: Math.max(200, Math.min(300, page.room - 108 - 32 - (near.visible ? near.implicitHeight + 16 : 0) - (renewed.visible ? renewed.implicitHeight + 16 : 0) - ways.implicitHeight)) ; id: first }
         Repeater {
             model: Asked.pictures
             delegate: CodeTile { required property string modelData; Layout.fillWidth: true; Layout.preferredWidth: 100; Layout.preferredHeight: first.tiles; picture: modelData }

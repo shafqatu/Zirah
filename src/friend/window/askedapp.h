@@ -34,10 +34,11 @@ class AskedApp : public QObject
     Q_PROPERTY(bool near READ near NOTIFY changed)                // it works on this network
     Q_PROPERTY(QString farWhy READ farWhy NOTIFY changed)         // if not far: off | refused | unreachable
     Q_PROPERTY(QString site READ site NOTIFY changed)             // "zirah.example/help": the page for a friend without Zirah, or ""
+    Q_PROPERTY(bool renewed READ renewed NOTIFY changed)          // making, code: made by itself, as somebody tried the last one wrongly
     // ---- door ----
     // [{id: 12, title: "Letter to the school", app: "Zirah Office", icon: "…", thumb: "file:///….png" or ""}]
     Q_PROPERTY(QVariantList windows READ windows NOTIFY changed)
-    // ---- trouble: wrong | expired | blocked | lost | refused | unreachable | off | rubbish | setup | crashed ----
+    // ---- trouble: wrong | guessing (three wrong tries in a row) | expired | blocked | lost | refused | unreachable | off | rubbish | setup | crashed ----
     Q_PROPERTY(QString why READ why NOTIFY changed)
     // ---- after: {id, name, start, end (seconds since 1970), minutes, used (minutes), changes, files,
     //   spans: [{kind: "point"|"use"|"pause", from, to}]  (0…1 of the visit, in order, without gaps)
@@ -63,6 +64,7 @@ public:
     bool near() const { return m_state.value(QStringLiteral("near")).toBool(); }
     QString farWhy() const { return m_state.value(QStringLiteral("farWhy")).toString(); }
     QString site() const { return m_state.value(QStringLiteral("site")).toString().section(QStringLiteral("://"), 1); }
+    bool renewed() const { return m_state.value(QStringLiteral("renewed")).toBool(); }
     QVariantList windows() const { return m_state.value(QStringLiteral("windows")).toList(); }
     QString why() const { return m_state.value(QStringLiteral("trouble")).toString(); }
     QVariantMap after() const { return m_state.value(QStringLiteral("after")).toMap(); }
