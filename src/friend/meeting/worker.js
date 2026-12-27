@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The meeting point (meeting.js) on Cloudflare's Workers: no machine to look after, and it runs
-// close to whoever asks. Each region has one "durable object" that holds its mailboxes; it
-// sleeps while people wait, and wakes up for a message. Set up in wrangler.toml; how to put it
-// up: README.md.
+// close to whoever asks. Each region has one "durable object" that holds its mailboxes and how
+// often each home asked; it sleeps while people wait, and wakes up for a message. Set up in
+// wrangler.toml; how to put it up: README.md.
 import { DurableObject } from "cloudflare:workers";
 import { Meeting, REGIONS, oneHome, regionOf } from "./meeting.js";
 
@@ -34,7 +34,7 @@ export default {
     const number = url.searchParams.get("n");
     const region = number === null ? nearest(request.cf) : regionOf(number);
     if (region < 0 || region >= REGIONS) return say(400, "Not a number.\n");
-    // (the meeting point counts too, but forgets when it naps)
+    // (a knock that gets in costs a request of the day's: meeting.js counts what each home asks inside)
     if (env.DOOR && !(await env.DOOR.limit({ key: oneHome(request.headers.get("cf-connecting-ip") ?? "") })).success) return say(429, "Too many from there.\n");
     const there = env.MEETING.get(env.MEETING.idFromName("region " + region), { locationHint: PLACES[region] });
     const headers = new Headers({ upgrade: "websocket", "x-address": request.headers.get("cf-connecting-ip") ?? "", "x-region": String(region) });

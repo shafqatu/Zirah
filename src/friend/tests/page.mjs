@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { digits, exactly, isCode, leading, matching, readPictures, spelled, wholeCode } from "../../../website/help/code.js";
 import { FRIEND, HELPED, MAX_FILE, Meter, PIECE, fileName, goodFileName, goodName, read, readDetails, readVersion, right, version, withoutRelays, write } from "../../../website/help/rules.js";
 import { KEYS, Keyboard } from "../../../website/help/keys.js";
-import { Ahead, MAX_TRIES, Mailbox, WAITS } from "../../../website/help/mailbox.js";
+import { Ahead, KNOCKS, MAX_TRIES, Mailbox, WAITS, knockWait } from "../../../website/help/mailbox.js";
 import { FINDER, MEETING, reachable } from "../../../website/help/where.js";
 import { LANGUAGES, TEXTS, learn, pick, say, spoken } from "../../../website/help/texts.js";
 
@@ -589,6 +589,36 @@ await test("the number goes with a locked address, so that its own place answers
     await clock.go(10);
     assert.equal(s.sockets[0].address, at);
   }
+});
+
+await test("Zirah's own meeting point: three knocks at most in any ten seconds, however often", async () => {
+  const s = server({ nobody: true }), clock = new Clock(), at = [], address = "wss://meeting.example.org/v1";
+  const Socket = class extends s.Socket { constructor(a) { at.push(clock.t); super(a); } };
+  const ahead = new Ahead(address + "?n=42", Socket, clock);
+  const ended = [];
+  // "Try again", pressed again and again
+  for (let i = 0; i < 6; i++) {
+    mailbox(s, clock, { address, socket: Socket, ended: (w) => ended.push(w), ahead: i ? null : ahead });
+    await clock.go(400);
+  }
+  await clock.go(60000);
+  assert.deepEqual(ended, Array(6).fill("nobody"));   // each one was answered, a little later
+  assert.equal(at.length, 6);                          // (the first took over the one made ahead)
+  for (const t of at) assert.ok(at.filter((x) => x >= t && x < t + 10000).length <= KNOCKS, at.join(" "));
+  // A connection ahead isn't made when the page knocked often just now
+  const c2 = new Clock(), s2 = server(), made = [];
+  for (let i = 0; i < 4; i++) made.push(new Ahead(address + "?n=" + (i + 1), s2.Socket, c2));
+  assert.deepEqual(made.map((a) => Boolean(a.ws)), [true, true, true, false]);
+  assert.equal(knockWait(address, c2), 10500);
+  await c2.go(10500);
+  assert.equal(knockWait(address, c2), 0);
+  // A meeting point of one's own (ws://) isn't behind Cloudflare: not held up
+  assert.equal(knockWait("ws://127.0.0.1:1/v1", c2), 0);
+  // A dropped connection is tried again as before: 2, 6, 15 and 30 seconds later
+  const s3 = server({ dead: true }), c3 = new Clock(), tries = [];
+  mailbox(s3, c3, { address, trying: () => tries.push(c3.t) });
+  await c3.go(3600000);
+  assert.deepEqual(tries.slice(1).map((t, i) => t - tries[i]), WAITS);
 });
 
 await test("a second channel, or one with another name, is shut", async () => {

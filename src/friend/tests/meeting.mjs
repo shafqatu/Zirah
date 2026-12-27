@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { request } from "node:http";
 import { connect } from "node:net";
-import { APP, CONNECTIONS, LIFE, Meeting, REGIONS, oneHome, regionOf } from "../meeting/meeting.js";
+import { APP, CLAIMS, CONNECTIONS, HOLD, LIFE, MISSES, Meeting, NUMBERS, REGIONS, WINDOW, oneHome, regionOf } from "../meeting/meeting.js";
 import { meetingServer } from "../meeting/serve.mjs";
 import { Ahead, Mailbox } from "../../../website/help/mailbox.js";
 
@@ -18,10 +18,10 @@ async function test(name, f) {
 
 /** A meeting point on paper. nap(): everything it only had in mind is gone, as on Cloudflare. */
 function place(more = {}) {
-  const p = { t: 1e12, boxes: new Map(), alarm: null, lines: [], puts: 0 };
+  const p = { t: 1e12, boxes: new Map(), alarm: null, lines: [], puts: 0, reads: 0 };
   const store = {
-    get: async (k) => structuredClone(p.boxes.get(k)), put: async (k, v) => { p.puts++; p.boxes.set(k, structuredClone(v)); },
-    delete: async (k) => { p.boxes.delete(k); }, list: async () => [...p.boxes], wake: async (at) => { p.alarm = at; }, waking: async () => p.alarm,
+    get: async (k) => (p.reads++, structuredClone(p.boxes.get(k))), put: async (k, v) => { p.puts++; p.boxes.set(k, structuredClone(v)); },
+    delete: async (k) => { p.boxes.delete(k); }, list: async () => (p.reads += p.boxes.size, [...p.boxes]), wake: async (at) => { p.alarm = at; }, waking: async () => p.alarm,
   };
   const start = () => { p.meeting = new Meeting({ store, now: () => p.t, region: 0, ...more }); };
   start();
@@ -42,6 +42,8 @@ function place(more = {}) {
   return p;
 }
 const A = "aaaaaaaaaa", B = "bbbbbbbbbb", C = "cccccccccc";
+/** The mailboxes in the store (beside them it keeps how often each home asked: "homes"). */
+const boxes = (p) => [...p.boxes].filter(([k]) => k.startsWith("box:")).map(([, b]) => b);
 
 /** Anna with a number, Sam with it too. */
 async function two(p) {
@@ -78,10 +80,16 @@ await test("two meet, leave their notes, and nothing is left of them", async () 
     await b.say({ type: "add", phase: "pake", body: "cc" });   // said twice: the first stands
     assert.equal(b.got.length, 0);
     assert.deepEqual(await a.say({ type: "close", mailbox, mood: "happy" }), { type: "closed" }); nap();
-    assert.equal(p.boxes.size, 1);
+    assert.equal(boxes(p).length, 1);
     assert.deepEqual(await b.say({ type: "close", mailbox, mood: "happy" }), { type: "closed" });
-    assert.equal(p.boxes.size, 0);
+    assert.equal(boxes(p).length, 0);
     assert.ok(p.puts <= 12, String(p.puts));
+    // What's left: how often the two homes asked, for ten minutes, by a scrambled code
+    const homes = JSON.stringify(p.boxes.get("homes"));
+    assert.equal(Object.keys(p.boxes.get("homes").at).length, 2);
+    for (const address of ["192.0.2.1", "2001:db8::", "2001:db8:0:0::"]) assert.ok(!homes.includes(address), homes);
+    await p.later(LIFE);
+    assert.equal(p.boxes.size, 0);
   }
 });
 
@@ -94,7 +102,7 @@ await test("a third one gets nothing, whatever it calls itself", async () => {
   assert.equal((await c.say({ type: "open", mailbox })).error, "crowded");
   assert.equal((await c.say({ type: "add", phase: "0", body: "aa" })).error, "nobody");
   assert.deepEqual(await c.say({ type: "close", mailbox, mood: "errory" }), { type: "closed" });
-  assert.equal(p.boxes.size, 1);
+  assert.equal(boxes(p).length, 1);
   assert.equal((await c.say({ type: "list" })).error, "unknown");
   for (const side of ["constructor", "__proto__", "toString", "", "AAAAAAAAAA", 5, null, "a".repeat(11)]) {
     const d = await p.line("203.0.113.6");
@@ -106,25 +114,123 @@ await test("a third one gets nothing, whatever it calls itself", async () => {
 await test("a number that nobody has is answered at once", async () => {
   const p = place(), c = await p.line();
   await c.bind(A);
-  for (const n of ["1", "10", "2", "0", "", "-1", "1e1", "9999999", "__proto__", 1, null, {}, undefined]) assert.equal((await c.say({ type: "claim", nameplate: n })).error, "nobody", String(n));
+  let i = 0;
+  for (const n of ["1", "10", "2", "0", "", "-1", "1e1", "9999999", "__proto__", 1, null, {}, undefined]) {
+    c.address = "192.0.2." + ++i;   // (each a home of its own: one has five such tries)
+    assert.equal((await c.say({ type: "claim", nameplate: n })).error, "nobody", String(n));
+  }
   for (const m of ["", "1", "1-00", null, 5, "x".repeat(1000)]) assert.equal((await c.say({ type: "open", mailbox: m })).error, "nobody", String(m));
 });
 
-await test("guessing numbers and making many: not for long, and not for others", async () => {
-  const p = place(), answers = [];
-  for (let i = 0; i < 40; i++) { const c = await p.line("2001:db8:1:2:" + i.toString(16) + "::9"); await c.bind(A); answers.push((await c.say({ type: "claim", nameplate: String(i * 9 + 1) })).error); c.over = "x"; p.meeting.gone(c); }
-  assert.deepEqual([answers.indexOf("too many"), answers.lastIndexOf("nobody")], [20, 19]);
+await test("numbers that nobody has: five tries, then nothing is told, though it naps", async () => {
+  const p = place(), host = await p.line("203.0.113.50");
+  await host.bind(C);
+  const { nameplate } = await host.say({ type: "allocate" });
+  const answers = [];
+  for (let i = 0; i < 12; i++) {
+    // a new connection for each, and a nap between: as a sweep would
+    const c = await p.line("2001:db8:1:2:" + i.toString(16) + "::9");
+    await c.bind(A);
+    answers.push((await c.say({ type: "claim", nameplate: String(i * 9 + 100) })).error);
+    c.over = "x"; p.meeting.gone(c);
+    p.nap();
+  }
+  assert.deepEqual(answers, [...Array(MISSES).fill("nobody"), ...Array(12 - MISSES).fill("too many")]);
+  // …nor whether somebody has that one: the live number gets the same answer
+  const d = await p.line("2001:db8:1:2::77");
+  await d.bind(A);
+  assert.equal((await d.say({ type: "claim", nameplate })).error, "too many");
+  assert.equal(Object.keys(boxes(p)[0].named).length, 1);   // (and it stays the friend's)
+  // Another home has its own five
   const o = await p.line("2001:db8:1:3::9");
   await o.bind(A);
-  assert.equal((await o.say({ type: "claim", nameplate: "1" })).error, "nobody");
-  await p.later(10 * 60 * 1000 + 1);
-  const c = await p.line("2001:db8:1:2::9");
+  assert.equal((await o.say({ type: "claim", nameplate: "1000" })).error, "nobody");
+  // Ten minutes later that one may again
+  await p.later(WINDOW);
+  const e = await p.line("2001:db8:1:2::9");
+  await e.bind(B);
+  assert.equal((await e.say({ type: "claim", nameplate: "1000" })).error, "nobody");
+});
+
+await test("others' numbers: five in ten minutes, also when they come at once", async () => {
+  const p = place(), numbers = [];
+  for (let i = 0; i < 8; i++) {
+    const h = await p.line("198.51.100." + i);
+    await h.bind(C);
+    numbers.push((await h.say({ type: "allocate" })).nameplate);
+  }
+  const sides = ["1111111111", "2222222222", "3333333333", "4444444444", "5555555555", "6666666666", "7777777777", "8888888888"];
+  const lines = await Promise.all(numbers.map(async (n, i) => { const c = await p.line("192.0.2.9"); await c.bind(sides[i]); return c; }));
+  // All at the same moment, as a sweep with many connections would: five get through, no more
+  const got = await Promise.all(lines.map((c, i) => c.say({ type: "claim", nameplate: numbers[i] })));
+  assert.equal(got.filter((m) => m.type === "claimed").length, CLAIMS, JSON.stringify(got));
+  assert.equal(got.filter((m) => m.error === "too many").length, numbers.length - CLAIMS);
+  // Then a number that nobody has isn't answered either
+  assert.equal((await lines[0].say({ type: "claim", nameplate: "4000" })).error, "too many");
+  // What a friend asks for again (a dropped line, the same side) isn't counted
+  const first = lines[got.findIndex((m) => m.type === "claimed")];
+  assert.equal((await first.say({ type: "claim", nameplate: numbers[lines.indexOf(first)] })).type, "claimed");
+  // And misses that come at once: five
+  const q = place(), many = await Promise.all(Array.from({ length: 12 }, async () => { const c = await q.line("192.0.2.10"); await c.bind(A); return c; }));
+  const missed = await Promise.all(many.map((c, i) => c.say({ type: "claim", nameplate: String(9 * i + 1) })));
+  assert.equal(missed.filter((m) => m.error === "nobody").length, MISSES);
+});
+
+await test("making numbers: one a connection, three at once, ten in ten minutes, though it naps", async () => {
+  const p = place(), made = [];
+  const make = async () => { const c = await p.line("192.0.2.20"); await c.bind(A); const m = await c.say({ type: "allocate" }); p.nap(); return [c, m]; };
+  for (let i = 0; i < HOLD; i++) made.push(await make());
+  assert.ok(made.every(([, m]) => m.type === "allocated"));
+  const [c0] = made[0];
+  assert.equal((await c0.say({ type: "allocate" })).error, "too many");   // (one a connection)
+  assert.equal((await make())[1].error, "too many");                      // (three at once)
+  // One that's closed by its maker doesn't count any more, nor one a stranger keeps open
+  const [, { nameplate }] = made[0], box = boxes(p).find((b) => b.number === nameplate);
+  const stranger = await p.line("203.0.113.66");
+  await stranger.bind(B);
+  await stranger.say({ type: "claim", nameplate });
+  await stranger.say({ type: "open", mailbox: box.id });
+  await c0.say({ type: "open", mailbox: box.id });
+  await c0.say({ type: "close", mailbox: box.id, mood: "scary" });
+  assert.equal(boxes(p).length, HOLD);
+  for (let i = HOLD; i < NUMBERS; i++) {
+    const [c, m] = await make();
+    assert.equal(m.type, "allocated", String(i));
+    await c.say({ type: "open", mailbox: boxes(p).find((b) => b.number === m.nameplate).id });
+    await c.say({ type: "close", mailbox: boxes(p).find((b) => b.number === m.nameplate).id });
+  }
+  assert.equal((await make())[1].error, "too many");   // (ten in all)
+  // Another home makes its own
+  const o = await p.line("192.0.2.21");
+  await o.bind(A);
+  assert.equal((await o.say({ type: "allocate" })).type, "allocated");
+  await p.later(WINDOW);
+  assert.equal((await make())[1].type, "allocated");
+});
+
+await test("what's counted costs a few writes, and a sweep no more than its tries", async () => {
+  const p = place();
+  for (let i = 0; i < 40; i++) { const c = await p.line("192.0.2.30"); await c.bind(A); await c.say({ type: "claim", nameplate: String(9 * i + 1) }); await c.say({ type: "allocate" }); }
+  // five misses, three numbers (as many as one may have at once) and their mailboxes: nothing more
+  assert.equal(p.puts, MISSES + 2 * Math.min(NUMBERS, HOLD));
+  // Many homes: the oldest are let go of, the store stays small
+  const q = place();
+  for (let i = 0; i < 2100; i++) { const c = await q.line("10." + (i >> 8) + "." + (i & 255) + ".1"); await c.bind(A); await c.say({ type: "claim", nameplate: "1" }); c.over = "x"; q.meeting.gone(c); }
+  assert.equal(Object.keys(q.boxes.get("homes").at).length, 2000);
+  // A number made reads its own home's mailboxes and a few free numbers, never all the place's
+  // (Cloudflare counts each one read: many homes with three each would use up the day's)
+  const r = place();
+  for (let i = 0; i < 300; i++) { const c = await r.line("10.1." + (i >> 8) + "." + (i & 255)); await c.bind(A); await c.say({ type: "allocate" }); }
+  assert.ok(boxes(r).length >= 290);
+  for (let i = 0; i < 3; i++) {
+    const c = await r.line("10.2.0.1"), before = r.reads;
+    await c.bind(A);
+    assert.ok((await c.say({ type: "allocate" })).nameplate);
+    assert.ok(r.reads - before <= 30, String(r.reads - before));
+  }
+  const c = await r.line("10.2.0.1");
   await c.bind(A);
-  assert.equal((await c.say({ type: "claim", nameplate: "1" })).error, "nobody");
-  let made = 0;
-  for (let i = 0; i < 40; i++) { const x = await p.line(); await x.bind(A); if ((await x.say({ type: "allocate" })).type === "allocated") made++; p.meeting.gone(x); x.over = "x"; }
-  assert.equal(made, 30);
-  assert.equal(new Set([...p.boxes.values()].map((b) => b.number)).size, 30);
+  assert.equal((await c.say({ type: "allocate" })).error, "too many");   // (three at once)
 });
 
 await test("numbers: short while there are any, always this region's", async () => {
@@ -151,10 +257,10 @@ await test("everything goes after eleven minutes, also after naps", async () => 
   await p.later(LIFE - 60000);
   p.nap();
   const c = await p.line("203.0.113.9");   // (somebody new doesn't put it off)
-  assert.equal(p.boxes.size, 1);
+  assert.equal(boxes(p).length, 1);
   assert.equal(a.over, null);
   await p.later(60001);
-  assert.equal(p.boxes.size, 0);
+  assert.equal(p.boxes.size, 0);   // (also how often they asked)
   assert.ok(a.over && b.over);
   assert.equal(c.over, null);
   await p.later(LIFE);
@@ -182,8 +288,8 @@ await test("nonsense, too much, too long: the connection ends, the rest stays", 
   for (let i = 0; i < 60 && !b.over; i++) await b.say({ type: "ping" });
   assert.ok(b.over);
   assert.equal(a.over, null);
-  assert.equal(p.boxes.size, 1);
-  assert.equal([...p.boxes.values()][0].notes.length, 8);
+  assert.equal(boxes(p).length, 1);
+  assert.equal(boxes(p)[0].notes.length, 8);
 });
 
 await test("closed for a while: everybody is told, nobody gets in", async () => {
@@ -203,7 +309,7 @@ await test("one home is one address", () => {
 
 // ---- the real thing, on this computer
 
-const { server, meeting, boxes } = meetingServer({ pages: ["https://shafqatu.github.io"] });
+const { server, meeting, boxes: kept } = meetingServer({ pages: ["https://shafqatu.github.io"] });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const port = server.address().port, address = `ws://127.0.0.1:${port}/v1`;
 const until = async (f, what) => { for (let i = 0; i < 400; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 5)); } throw new Error("never: " + what); };
@@ -238,7 +344,7 @@ await test("serve.mjs and the page's side of it: a whole meeting", async () => {
   assert.deepEqual(got[4], { type: "message", side: B, phase: "pake", body: "bb" });
   box.close("happy");
   say({ type: "close", mailbox: got[2].mailbox });
-  await until(() => ended.length && !boxes.size, "the end");
+  await until(() => ended.length && ![...kept.keys()].some((k) => k.startsWith("box:")), "the end");
   assert.deepEqual(ended, ["closed"]);
   desk.close();
   await until(() => !meeting.here.size, "nobody there");

@@ -4,7 +4,7 @@
 // storage, its alarm. What they can't show is Cloudflare itself (../meeting/README.md, "Try it").
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { APP, LIFE, regionOf } from "../meeting/meeting.js";
+import { APP, LIFE, MISSES, WINDOW, regionOf } from "../meeting/meeting.js";
 
 registerHooks({
   resolve: (what, context, next) => what === "cloudflare:workers" ? { url: "stand-in:workers", shortCircuit: true } : next(what, context),
@@ -92,7 +92,12 @@ await test("a whole meeting, with a nap after every word", async () => {
     await a.say({ type: "close", mailbox, mood: "happy" }); nap();
     await b.say({ type: "close", mailbox, mood: "happy" }); nap();
     a.leave(); b.leave();
-    assert.deepEqual([...home.kept.keys()].filter((k) => k !== "region"), []);
+    // Left: how often the two homes asked, by scrambled codes, until their ten minutes are over
+    assert.deepEqual([...home.kept.keys()].filter((k) => k !== "region"), ["homes"]);
+    assert.ok(!JSON.stringify(home.kept.get("homes")).includes("192.0.2.1"));
+    const real = Date.now;
+    try { Date.now = () => real() + LIFE + 1000; await home.ring(); } finally { Date.now = real; }
+    assert.deepEqual([...home.kept.keys()], ["region"]);
   }
 });
 
@@ -133,7 +138,7 @@ await test("ten minutes later nothing is left, though it slept", async () => {
   const c = cloud(), a = await c.come(), home = a.there.home, real = Date.now;
   await a.bind(A);
   const { nameplate } = await a.say({ type: "allocate" });
-  assert.equal(home.kept.size, 2);
+  assert.equal(home.kept.size, 3);   // region, the mailbox, homes
   a.leave();
   home.nap();
   assert.ok(home.alarm);
@@ -142,6 +147,31 @@ await test("ten minutes later nothing is left, though it slept", async () => {
   const b = await c.come("/v1?n=" + nameplate);
   await b.bind(B);
   assert.equal((await b.say({ type: "claim", nameplate })).type, "error");
+});
+
+await test("tries at numbers nobody has: counted through its naps, as Cloudflare puts it to sleep", async () => {
+  const c = cloud(), from = { "cf-connecting-ip": "2001:db8:5:6::1" }, answers = [];
+  let home = null;
+  for (let i = 0; i < MISSES + 3; i++) {
+    const b = await c.come("/v1?n=" + (9 * i + 4), from);   // (all in region 3)
+    home = b.there.home;
+    await b.bind(B);
+    answers.push((await b.say({ type: "claim", nameplate: String(9 * i + 4) })).error);
+    b.leave();
+    home.nap();
+  }
+  assert.deepEqual(answers, [...Array(MISSES).fill("nobody"), "too many", "too many", "too many"]);
+  // Another address of the same home (its /64) is the same home; another home isn't
+  const same = await c.come("/v1?n=4", { "cf-connecting-ip": "2001:db8:5:6:a:b:c:d" }), other = await c.come("/v1?n=4", { "cf-connecting-ip": "2001:db8:5:7::1" });
+  await same.bind(A); await other.bind(A);
+  assert.equal((await same.say({ type: "claim", nameplate: "4" })).error, "too many");
+  assert.equal((await other.say({ type: "claim", nameplate: "4" })).error, "nobody");
+  same.leave(); other.leave();
+  assert.ok(!JSON.stringify(home.kept.get("homes")).includes("2001:db8"));
+  // When the ten minutes are over (the alarm rings) it's all gone
+  const real = Date.now;
+  try { Date.now = () => real() + WINDOW + LIFE; await home.ring(); } finally { Date.now = real; }
+  assert.deepEqual([...home.kept.keys()], ["region"]);
 });
 
 await test("closed for a while", async () => {
