@@ -113,6 +113,26 @@
 //   down in the app, and up once Fcitx holds the keyboard: Wayfire 0.9 gives
 //   that release to Fcitx alone, so the app went on repeating the letter. The
 //   app gets it too, through Fcitx's own keyboard, as if Fcitx had passed it on.
+//
+// THE SEAT'S KEYBOARD (always on)
+//   An app learns the keyboard's layout (the keymap) from the seat's keyboard,
+//   when it asks for the keyboard and whenever that keyboard changes. Wayfire
+//   0.9 (and its master, Dec 2026) leaves the seat with none when any keyboard
+//   but the current one goes away (seat.cpp's on_remove_device). Fcitx drops
+//   its virtual keyboard and makes a new one at nearly every change of text
+//   box (its PersistentVirtualKeyboard, off), so after typing somewhere the
+//   seat often has no keyboard until the next real key. An app that starts
+//   then gets no keymap, but still gets the keyboard's state when its window
+//   comes forward; Chromium before 158 and every Electron app built on one
+//   (VS Code 1.151 = Electron 43, Chromium 150; Slack, Discord, the AI apps)
+//   then crash in xkb_state_update_mask (report R-3KFA9, 27 Dec 2026). Wine
+//   had the same crash (mkosi/wine/patches/0002). So after Wayfire has dealt
+//   with a keyboard that came or went, a seat left with no keyboard (or, to be
+//   safe, one without a keymap) gets a real keyboard back: the one typed on
+//   last, else one with letters, else any with a keymap. Wayfire's handlers run
+//   first (signals reach their handlers in the order they were connected, and
+//   the seat connects at start), and all of it happens while that one
+//   keyboard's coming or going is dealt with, so no app sees the gap.
 #include <wayfire/bindings-repository.hpp>
 #include <wayfire/core.hpp>
 #include <wayfire/input-device.hpp>
@@ -591,6 +611,7 @@ class plugin_t : public wf::plugin_interface_t
         mac_keys.set_callback([this] { if (!mac_keys) { for (auto& [dev, kb] : keyboards) { reset(kb); } } });
         three_finger_drag.set_callback([this] { apply_touchpads(); });
         apply_touchpads();
+        keep_seat_keyboard(nullptr);
     }
 
     void fini() override
@@ -696,6 +717,11 @@ class plugin_t : public wf::plugin_interface_t
         {
             apply_touchpads();
         }
+
+        if (dev->type == WLR_INPUT_DEVICE_KEYBOARD)
+        {
+            keep_seat_keyboard(nullptr);
+        }
     };
 
     wf::signal::connection_t<wf::input_device_removed_signal> on_device_removed =
@@ -716,6 +742,8 @@ class plugin_t : public wf::plugin_interface_t
             {
                 last_kbd = nullptr;
             }
+
+            keep_seat_keyboard(gone);
         }
 
         if (keyboards.erase(gone))
@@ -723,6 +751,57 @@ class plugin_t : public wf::plugin_interface_t
             tell({{"kind", "devices"}, {"keyboards", keyboards_json()}});
         }
     };
+
+    // The seat never left without a keyboard ("THE SEAT'S KEYBOARD" above).
+    // gone: a keyboard on its way out (still among the devices until Wayfire
+    // is done with it)
+    void keep_seat_keyboard(wlr_input_device *gone)
+    {
+        wlr_seat *seat   = wf::get_core().get_current_seat();
+        wlr_keyboard *now = seat ? wlr_seat_get_keyboard(seat) : nullptr;
+        if (!seat || (now && now->keymap && (&now->base != gone)))
+        {
+            return;
+        }
+
+        wlr_keyboard *letters = nullptr, *real = nullptr, *any = nullptr;
+        for (auto& dev : wf::get_core().get_input_devices())
+        {
+            auto h = dev->get_wlr_handle();
+            if (!h || (h == gone) || (h->type != WLR_INPUT_DEVICE_KEYBOARD))
+            {
+                continue;
+            }
+
+            wlr_keyboard *k = wlr_keyboard_from_input_device(h);
+            if (!k->keymap)
+            {
+                continue;
+            }
+
+            any = any ? any : k;
+            if (wlr_input_device_get_virtual_keyboard(h))
+            {
+                continue;
+            }
+
+            real = real ? real : k;
+            libinput_device *ld = libinput_of(h);
+            if (!letters && ld && (libinput_device_keyboard_has_key(ld, KEY_A) == 1))
+            {
+                letters = k;
+            }
+        }
+
+        wlr_keyboard *best = (last_kbd && last_kbd->keymap && (&last_kbd->base != gone)) ? last_kbd :
+            letters ? letters : real ? real : any;
+        if (best && (best != now))
+        {
+            LOGI("zirah-input: the seat's keyboard is ", best->base.name ? best->base.name : "(no name)",
+                now ? " (the one before had no keymap)" : " (it had none)");
+            wlr_seat_set_keyboard(seat, best);
+        }
+    }
 
     nlohmann::json keyboards_json() const
     {

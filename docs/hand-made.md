@@ -170,6 +170,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 | Who set the selection | `src/desktop-plugin/copyout.cpp` | the wlroots 0.18 selection event doesn't say |
 | A ping remembered past 10 s | `src/desktop-plugin/frozen.cpp` | wlroots forgets it |
 | Keycodes: a repeated press or an unknown release; a key release given to Fcitx alone | `src/input-plugin/input.cpp` | wlroots; Wayfire 0.9 |
+| The seat never without a keyboard: after a keyboard comes or goes, a seat left with none gets the keyboard typed on last (added 28 Dec 2026, report R-3KFA9: VS Code and every Electron app before Chromium 158 crashed when started just after Fcitx's virtual keyboard went) | `src/input-plugin/input.cpp` (`keep_seat_keyboard`) | Wayfire 0.9 and master: `seat.cpp`'s `on_remove_device` empties the seat when any keyboard but the current one goes. Retest with Wayfire's fix by starting VS Code in a box just after typing in a text box and clicking away (the Wine 0002 patch stays: Wine has the fault too) |
 | Sticky, slow and bounce keys and a key monitor | `src/a11y-plugin/a11y.cpp` | Wayfire has none |
 | A VM screen's modes read from sysfs (`kernelPreferred`) | `src/common/screens.h` | wlroots 0.18 reads them only on first light |
 | Option handlers called from a copy of the list | `src/decoration/deco-theme.cpp` | wf-config; Wayfire crashed in `notify_updated()` |
