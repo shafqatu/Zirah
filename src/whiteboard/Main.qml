@@ -71,7 +71,8 @@ Window {
     // Others are on the board with one: pointers, and Follow me
     readonly property bool together: share.state === "guest" || (share.state === "hosting" && share.joined > 0)
     // A slide being presented, with room around it as the board shows a frame
-    function slideView(a) { return Qt.rect(a.x - 40, a.y - 60, a.width + 80, a.height + 100) }
+    // (zoomed in on, just what the presenter sees)
+    function slideView(a) { return presenter.active && presenter.item.zoom > 1 ? a : Qt.rect(a.x - 40, a.y - 60, a.width + 80, a.height + 100) }
 
     Component.onCompleted: {
         WhiteboardApp.canvas = canvas
@@ -261,6 +262,7 @@ Window {
         if (id.startsWith("tool:")) { pickTool(id.slice(5)); return }
         if (alignments[id]) { canvas.align(alignments[id]); return }
         if (presenting.indexOf(id) >= 0) { if (presenter.active) presenter.item.act(id); return }
+        if (presenter.active && presentZoom[id]) { presenter.item.act(presentZoom[id]); return }
         switch (id) {
         case "new": newSheet.sketchy = canvas.defaults.style !== "normal"; newSheet.hand = canvas.defaults.text !== "normal"; newSheet.open(); break
         case "open": openSheet.open(); break
@@ -350,7 +352,10 @@ Window {
     readonly property var alignments: ({ alignLeft: "left", alignCentre: "hcentre", alignRight: "right", alignTop: "top",
                                          alignMiddle: "vcentre", alignBottom: "bottom", spreadH: "hspread", spreadV: "vspread" })
     // The present window's own (it has no title bar: they're here, under View › Presenting)
-    readonly property var presenting: ["nextFrame", "previousFrame", "firstFrame", "lastFrame", "laser", "presentPen", "clearInk", "endShow"]
+    readonly property var presenting: ["nextFrame", "previousFrame", "firstFrame", "lastFrame", "laser", "presentPen", "clearInk",
+                                       "presentZoomIn", "presentZoomOut", "presentFit", "endShow"]
+    // On the Mac the menu bar's ⌘+, ⌘− and ⌘0 still come here while presenting: they zoom the slide
+    readonly property var presentZoom: ({ zoomIn: "presentZoomIn", zoomOut: "presentZoomOut", zoom100: "presentFit" })
 
     // ---- the window's commands, in one list (src/ui/CommandList.qml) -------------------------
     // Keys the board handles itself (canvas.cpp keyPressEvent) are written here too,
@@ -408,7 +413,8 @@ Window {
         const slides = [["nextFrame", qsTr("Next frame"), "Right"], ["previousFrame", qsTr("Previous frame"), "Left"],
                         ["firstFrame", qsTr("First frame"), "Home"], ["lastFrame", qsTr("Last frame"), "End"],
                         ["laser", qsTr("Laser"), "L"], ["presentPen", qsTr("Pen"), "P"],
-                        ["clearInk", qsTr("Clear the ink"), "C"], ["endShow", qsTr("End", "verb"), "Esc"]]
+                        ["clearInk", qsTr("Clear the ink"), "C"], ["presentZoomIn", qsTr("Zoom in"), "+"],
+                        ["presentZoomOut", qsTr("Zoom out"), "−"], ["presentFit", qsTr("Fit"), "0"], ["endShow", qsTr("End", "verb"), "Esc"]]
             .map(([id, label, key]) => ({ id: id, label: label, shortcut: key, enabled: presenter.active, reason: qsTr("Present first"),
                                           checked: id === "laser" || id === "presentPen"
                                                    ? presenter.active && presenter.item.mode === (id === "laser" ? "laser" : "pen") : undefined }))
