@@ -181,6 +181,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 | Workaround | Where | systemd's fault |
 |---|---|---|
 | `udevadm control --reload` after add-ons join; `TimeoutStartSec=90s` | `…/sealed/…/systemd-sysext.service.d/zirah.conf` | udevd reads module lists once (nouveau took an Acer's card, 16 Dec); sysext asks for a passphrase on "key not available" |
+| Old /usr merge kept at `/run/zirah/usr-merges/N` before a refresh or unmerge | `zirah-keep-merge`, from `…/systemd-sysext.service.d/zirah.conf` | systemd-sysext detaches the old overlay; programs still running from it couldn't be checked (the Acer's lock refused Wayfire, 28 Dec) |
 | `verify_image` before sysext | `zirah-addons-link` | systemd 257 |
 | zram shown to udev | `zirah-zram-seen.service` | the zram generator makes the device before udev runs (90 s wait, 23 Dec) |
 | `SYSTEMD_BUS_TIMEOUT=30min` | `systemd-timedated.service.d/zirah.conf` | sd-bus gives up after 25 s |

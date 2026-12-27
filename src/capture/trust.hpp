@@ -48,8 +48,25 @@ std::string read_file(const std::string& path, size_t limit = 1 << 20);
  *
  * Both fail closed: a process's file on a real block device that isn't at
  * /usr now (an add-on image's own erofs: only anonymous devices are pinned)
- * doesn't count, and a checker can't vouch for merges from before it started
- * (it never pinned them): the program is refused, never let in.
+ * doesn't count, and an anonymous device neither pinned nor root's (below)
+ * doesn't either: the program is refused, never let in.
+ *
+ * A checker started after a merge never saw the merge before it, so it also
+ * accepts the merges root keeps: just before systemd-sysext replaces /usr's
+ * merge (a Live=yes add-on joins) or takes it down, zirah-keep-merge keeps
+ * the old one mounted at /run/zirah/usr-merges/<n> (read-only, nothing runs
+ * from there). An unpinned anonymous device counts when the process's file
+ * is the same file as @path's in such a merge, as this process's mount table
+ * lists it (an overlay, mounted from its root), looked up inside that merge
+ * only (openat2 RESOLVE_BENEATH, RESOLVE_NO_XDEV): its device and inode,
+ * size and time. Only when this process is in the computer's own user
+ * namespace (all ids mapped as they are): nobody but root mounts anything in
+ * its mount namespace then. That merge is pinned too, by that file and by its
+ * root, so distrust() knows the code mapped from it. (Found on 28 Dec 2026:
+ * until then every new lock screen refused Wayfire once an add-on joined on
+ * a computer whose /usr was merged already at start, the Acer's NVIDIA
+ * add-on, so the screen didn't lock at all and Lend couldn't lend; a shell
+ * started again by zirah-desktop-keeper refused it too.)
  */
 bool runs(pid_t pid, const char *path);
 
@@ -67,15 +84,17 @@ void remember_system_file(const char *path);
  * with a path outside /usr once the merge is replaced (a detached mount's
  * paths start at its own root: "/lib/aarch64-linux-gnu/…"); system_code()
  * accepts it by the pinned device. Nothing is pinned while /usr is the
- * image's own erofs (a real block device). Call it early in a program that
- * checks its own maps (a capture program), and before each check.
+ * image's own erofs (a real block device). The merges root keeps (runs()) are
+ * pinned too, by their own device. Call it early in a program that checks its
+ * own maps (a capture program), and before each check.
  */
 void pin_system_layers();
 
 /**
  * Code mapped from @path (a /proc/<pid>/maps line's path and its "major:minor"
  * device field, in hex) is the system's: under /usr/, the program file
- * @exe itself, or from a former merge of /usr whose layer this process pinned.
+ * @exe itself, or from a former merge of /usr this process pinned (one it saw,
+ * or one root keeps).
  */
 bool system_code(const std::string& path, const std::string& device, const std::string& exe);
 

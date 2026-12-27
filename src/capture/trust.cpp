@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <fstream>
 #include <grp.h>
+#include <linux/openat2.h>
 #include <map>
 #include <sstream>
 #include <sys/socket.h>
@@ -14,6 +15,7 @@
 #include <sys/syscall.h>
 #include <sys/sysmacros.h>
 #include <unistd.h>
+#include <vector>
 
 namespace zirah_trust
 {
@@ -113,6 +115,148 @@ bool usr_block_device(dev_t dev)
 
     return false;
 }
+
+// This process is in the computer's own user namespace: every user id mapped
+// as it is. A namespace an ordinary user makes maps their own id, or their
+// subordinate range, never all of them; only root can.
+bool initial_user_namespace()
+{
+    std::istringstream map(read_file("/proc/self/uid_map", 4096));
+    unsigned long long inside = 1, outside = 1, count = 0;
+    std::string rest;
+    return (map >> inside >> outside >> count) && !(map >> rest) && (inside == 0) && (outside == 0) && (count == 4294967295ULL);
+}
+
+// Where root keeps the merges of /usr that were replaced (zirah-keep-merge):
+// one mount each, /run/zirah/usr-merges/<n>
+constexpr char kKeptMerges[] = "/run/zirah/usr-merges/";
+
+struct kept_merge
+{
+    std::string dir;
+    dev_t dev;   // the overlay's own: its directories', and its files' in maps lines
+};
+
+// The merges root keeps, as this process's mount table lists them: a whole
+// overlay (mounted from its root) at /run/zirah/usr-merges/<n>. None unless
+// this process is in the computer's own user namespace: then nobody but root
+// mounts anything in its mount namespace (a namespace an ordinary user makes
+// is theirs, and so is everything mounted in it).
+std::vector<kept_merge> kept_merges()
+{
+    std::vector<kept_merge> kept;
+    if (!initial_user_namespace())
+    {
+        return kept;
+    }
+
+    const size_t prefix = sizeof(kKeptMerges) - 1;
+    std::istringstream info(read_file("/proc/self/mountinfo"));
+    for (std::string line; std::getline(info, line);)
+    {
+        // "id parent major:minor root mountpoint options [optional…] - type source …"
+        std::istringstream fields(line);
+        std::string id, parent, majmin, root, mountpoint, field, type;
+        fields >> id >> parent >> majmin >> root >> mountpoint;
+        while ((fields >> field) && (field != "-"))
+        {
+        }
+
+        fields >> type;
+        unsigned maj = 1, min = 0;
+        if ((type != "overlay") || (root != "/") || (mountpoint.compare(0, prefix, kKeptMerges) != 0) ||
+            (mountpoint.size() == prefix) || (mountpoint.find_first_not_of("0123456789", prefix) != std::string::npos) ||
+            (sscanf(majmin.c_str(), "%u:%u", &maj, &min) != 2) || (maj != 0))
+        {
+            continue;
+        }
+
+        kept.push_back({mountpoint, makedev(maj, min)});
+    }
+
+    return kept;
+}
+
+// A kept merge's root, opened O_PATH: -1 unless it's that very overlay's (a
+// mount on top of it, or another one there since, has another device)
+int open_kept(const kept_merge& merge)
+{
+    const int fd = open(merge.dir.c_str(), O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    struct stat st;
+    if ((fd >= 0) && ((fstat(fd, &st) != 0) || (st.st_dev != merge.dev)))
+    {
+        close(fd);
+        return -1;
+    }
+
+    return fd;
+}
+
+// Pins every merge root keeps (its own device: code mapped from it), held by
+// its root directory
+void pin_kept_merges()
+{
+    for (const kept_merge& merge : kept_merges())
+    {
+        if (pinned().count(merge.dev))
+        {
+            continue;
+        }
+
+        const int fd = open_kept(merge);
+        if (fd >= 0)
+        {
+            pinned()[merge.dev] = fd;
+        }
+    }
+}
+
+// runs()'s kept merges (trust.hpp): @have, a process's file on an anonymous
+// device this process never pinned, is /usr's @path in a merge root keeps.
+// True, with its device pinned by that very file, when it is.
+bool pin_kept_file(const char *path, const struct stat& have)
+{
+    for (const kept_merge& merge : kept_merges())
+    {
+        const int dir = open_kept(merge);
+        if (dir < 0)
+        {
+            continue;
+        }
+
+        // Inside the merge only: no absolute link, no "..", no other mount
+        struct open_how how{};
+        how.flags = O_PATH | O_CLOEXEC;
+        how.resolve = RESOLVE_BENEATH | RESOLVE_NO_XDEV | RESOLVE_NO_MAGICLINKS;
+        const int fd = static_cast<int>(syscall(SYS_openat2, dir, path + 5, &how, sizeof(how)));   // (after "/usr/")
+        struct stat st;
+        if ((fd < 0) || (fstat(fd, &st) != 0) || !S_ISREG(st.st_mode) || !same_file(st, have) || (st.st_size != have.st_size) ||
+            (st.st_mtim.tv_sec != have.st_mtim.tv_sec) || (st.st_mtim.tv_nsec != have.st_mtim.tv_nsec))
+        {
+            if (fd >= 0)
+            {
+                close(fd);
+            }
+
+            close(dir);
+            continue;
+        }
+
+        pinned()[have.st_dev] = fd;
+        if (pinned().count(merge.dev))
+        {
+            close(dir);
+        }
+        else
+        {
+            pinned()[merge.dev] = dir;
+        }
+
+        return true;
+    }
+
+    return false;
+}
 }
 
 void pin_system_layers()
@@ -151,6 +295,9 @@ void pin_system_layers()
 
         closedir(d);
     }
+
+    // The merges replaced since, which root keeps (trust.hpp)
+    pin_kept_merges();
 }
 
 bool system_code(const std::string& path, const std::string& device, const std::string& exe)
@@ -211,10 +358,21 @@ bool runs(pid_t pid, const char *path)
     }
 
     pin(path, want.st_dev);
-    const bool trusted_device = (major(have.st_dev) == 0) ? (pinned().count(have.st_dev) > 0) : usr_block_device(have.st_dev);
-    return trusted_device && S_ISREG(want.st_mode) && S_ISREG(have.st_mode) && (want.st_ino == have.st_ino) &&
-           (want.st_size == have.st_size) && (want.st_mtim.tv_sec == have.st_mtim.tv_sec) &&
-           (want.st_mtim.tv_nsec == have.st_mtim.tv_nsec);
+    const bool same = S_ISREG(want.st_mode) && S_ISREG(have.st_mode) && (want.st_ino == have.st_ino) &&
+                      (want.st_size == have.st_size) && (want.st_mtim.tv_sec == have.st_mtim.tv_sec) &&
+                      (want.st_mtim.tv_nsec == have.st_mtim.tv_nsec);
+    if (!same)
+    {
+        return false;
+    }
+
+    if (major(have.st_dev) != 0)
+    {
+        return usr_block_device(have.st_dev);
+    }
+
+    // A merge this process pinned, or one root keeps (trust.hpp)
+    return (pinned().count(have.st_dev) > 0) || pin_kept_file(path, have);
 }
 
 std::string exe_of(pid_t pid)
