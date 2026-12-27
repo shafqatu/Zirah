@@ -1,4 +1,5 @@
 #include "netcontrol.h"
+#include "radioswitch.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -16,6 +17,7 @@
 
 #include <algorithm>
 
+#include <fcntl.h>
 #include <linux/netlink.h>
 #include <linux/rtnetlink.h>
 #include <sys/socket.h>
@@ -23,6 +25,9 @@
 
 namespace {
 const QString kIwd = QStringLiteral("net.connman.iwd");
+const QString kWifiHelper = QStringLiteral("/usr/libexec/zirah/zirah-wifi-helper");
+// How long the switch keeps trying (a card restarted takes a few seconds to come back)
+constexpr int kTurnOnFor = 45 * 1000;
 
 QJsonValue prop(const QJsonObject &iface, const char *name) { return iface.value(QLatin1String(name)).toObject().value(QLatin1String("data")); }
 
@@ -105,6 +110,21 @@ NetControl::NetControl(QObject *parent) : QObject(parent)
         m_linkFd = -1;
         m_poll.start();
     }
+    // The radio's switches: /dev/rfkill tells each change (the person at the
+    // computer may read it: systemd's uaccess). Without it iwd still tells
+    // when its card's switch changes
+    m_rfkillFd = ::open("/dev/rfkill", O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+    if (m_rfkillFd >= 0) {
+        m_rfkillNotifier = new QSocketNotifier(m_rfkillFd, QSocketNotifier::Read, this);
+        connect(m_rfkillNotifier, &QSocketNotifier::activated, this, [this] {
+            char buf[512];
+            while (::read(m_rfkillFd, buf, sizeof buf) > 0) {}
+            m_debounce.start();
+        });
+    }
+    m_settle.setSingleShot(true);
+    m_settle.setInterval(1500);
+    connect(&m_settle, &QTimer::timeout, this, &NetControl::refresh);
     refresh();
 }
 
@@ -112,6 +132,8 @@ NetControl::~NetControl()
 {
     delete m_linkNotifier;
     if (m_linkFd >= 0) ::close(m_linkFd);
+    delete m_rfkillNotifier;
+    if (m_rfkillFd >= 0) ::close(m_rfkillFd);
 }
 
 void NetControl::propertiesChanged() { m_debounce.start(); }
@@ -125,14 +147,19 @@ void NetControl::refresh()
 
 void NetControl::readObjects(const QByteArray &json)
 {
-    const QJsonObject objects = QJsonDocument::fromJson(json).object().value(QLatin1String("data")).toArray().first().toObject();
-    m_device.clear(); m_station.clear(); m_iface.clear(); m_connectedPath.clear();
+    const QJsonDocument doc = QJsonDocument::fromJson(json);
+    const bool iwdHere = doc.isObject();       // (busctl gives nothing when iwd isn't there)
+    const QJsonObject objects = doc.object().value(QLatin1String("data")).toArray().first().toObject();
+    bool anyDevice = false;                    // in any mode: the hotspot's is in "ap"
+    m_device.clear(); m_station.clear(); m_iface.clear(); m_connectedPath.clear(); m_adapter.clear();
     m_networkInfo.clear(); m_known.clear(); m_saved.clear();
     QHash<QString, bool> here;   // saved networks in range (their paths) → connected
     m_powered = false; m_scanning = false; m_state = QStringLiteral("off");
     for (auto it = objects.begin(); it != objects.end(); ++it) {
         const QJsonObject ifaces = it.value().toObject();
+        if (m_adapter.isEmpty() && ifaces.contains(QLatin1String("net.connman.iwd.Adapter"))) m_adapter = it.key();
         const QJsonObject dev = ifaces.value(QLatin1String("net.connman.iwd.Device")).toObject();
+        if (!dev.isEmpty()) anyDevice = true;
         if (!dev.isEmpty() && m_device.isEmpty() && prop(dev, "Mode").toString() == QLatin1String("station")) {
             m_device = it.key();
             m_iface = prop(dev, "Name").toString();
@@ -174,7 +201,15 @@ void NetControl::readObjects(const QByteArray &json)
         return xc != yc ? xc : x.value(QStringLiteral("lastUsed")).toDouble() > y.value(QStringLiteral("lastUsed")).toDouble();
     });
     if (m_device.isEmpty()) m_station.clear();
+    // The radio's switches. A card in the computer that iwd has nothing for
+    // (its driver gave up, or a switch cut it off) keeps the Wi-Fi switch: a
+    // radio the kernel lists, a card Wi-Fi was on before, or one a driver took
+    readRadio();
+    if (!m_device.isEmpty()) m_seenWifi = true;
+    m_cardHere = iwdHere && !anyDevice && (m_soft || m_hard || m_radioCard || m_seenWifi || radioswitch::wifiCardOnPci({}, true));
+    if (m_soft || m_hard) m_powered = false;
     if (!m_powered) m_state = QStringLiteral("off");
+    keepTurningOn();
     if (m_station.isEmpty() || !m_powered) {
         m_networks.clear();
         emit changed();
@@ -248,12 +283,162 @@ void NetControl::setError(const QString &e)
 
 void NetControl::clearError() { setError({}); }
 
+void NetControl::readRadio()
+{
+    const radioswitch::State s = radioswitch::read(radioswitch::Kind::Wifi);
+    m_soft = s.soft;
+    m_hard = s.hard;
+    m_anySoft = s.anySoft;
+    m_radioCard = s.card;
+}
+
+QString NetControl::blocked() const { return m_hard ? QStringLiteral("hard") : m_soft ? QStringLiteral("soft") : QString(); }
+
+QString NetControl::blockedWords() const
+{
+    if (!m_hard) return {};
+    // Acer's key for the radios is Fn+F3 on its laptops (the Predator Helios too)
+    static const bool acer = [] {
+        QFile f(QStringLiteral("/sys/class/dmi/id/sys_vendor"));
+        return f.open(QIODevice::ReadOnly) && f.readAll().trimmed().startsWith("Acer");
+    }();
+    if (acer) return tr("The computer’s own key turned Wi-Fi off. Press %1 to turn it on again.").arg(QStringLiteral("Fn+F3"));
+    return tr("The computer’s own key or switch turned Wi-Fi off (often one with an aeroplane on it). Press it to turn Wi-Fi on again.");
+}
+
+QString NetControl::busy() const { return m_restarting ? tr("Restarting Wi-Fi…") : QString(); }
+
 void NetControl::setPowered(bool on)
 {
-    if (m_device.isEmpty()) return;
+    if (!on) {
+        m_wantOn = false;
+        if (m_device.isEmpty()) return;
+        QDBusMessage m = QDBusMessage::createMethodCall(kIwd, m_device, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Set"));
+        m << QStringLiteral("net.connman.iwd.Device") << QStringLiteral("Powered") << QVariant::fromValue(QDBusVariant(false));
+        QDBusConnection::systemBus().asyncCall(m);
+        return;
+    }
+    if (!wifiPresent()) return;
+    m_wantOn = true;
+    m_restarted = false;
+    m_powerTries = 0;
+    m_wantSince.start();
+    m_error.clear();
+    readRadio();
+    if (m_anySoft) {
+        // Every soft block of Wi-Fi: the card's own and the laptop's own,
+        // which can be what holds the card hard off. The helper when this
+        // person can't write /dev/rfkill, iwd (the card's own) when that fails too
+        if (!radioswitch::unblock(radioswitch::Kind::Wifi)) {
+            auto *p = new QProcess(this);
+            connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus st) {
+                p->deleteLater();
+                if ((st != QProcess::NormalExit || code != 0) && !m_adapter.isEmpty()) {
+                    QDBusMessage m = QDBusMessage::createMethodCall(kIwd, m_adapter, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Set"));
+                    m << QStringLiteral("net.connman.iwd.Adapter") << QStringLiteral("Powered") << QVariant::fromValue(QDBusVariant(true));
+                    QDBusConnection::systemBus().asyncCall(m);
+                }
+                m_settle.start();
+            });
+            p->start(QStringLiteral("pkexec"), {kWifiHelper, QStringLiteral("unblock"), QStringLiteral("wifi")});
+        }
+        m_settle.start();   // then iwd turns the card on by itself, or keepTurningOn does
+        emit changed();
+        return;
+    }
+    emit changed();
+    keepTurningOn();
+}
+
+void NetControl::keepTurningOn()
+{
+    if (!m_wantOn) return;
+    if (m_powered) { m_wantOn = false; return; }                        // on: done
+    if (m_wantSince.elapsed() > kTurnOnFor) {
+        // A hard block says what to do by itself (blockedWords); anything else didn't work
+        if (m_hard) m_wantOn = false;
+        else giveUp();
+        return;
+    }
+    // A step under way, a block just lifted, or the computer's own key to press
+    if (m_poweringUp || m_restarting || m_settle.isActive() || m_soft || m_hard) {
+        if (!m_settle.isActive() && !m_poweringUp && !m_restarting) m_settle.start();   // (look again: the key may be pressed)
+        return;
+    }
+    // The card: turned on (twice: iwd may say yes and the card still not
+    // come on), then restarted once, then given up on
+    if (!m_device.isEmpty()) {
+        if (m_powerTries < 2) powerUp();
+        else if (!m_restarted) restartCard();
+        else giveUp();
+    } else if (m_cardHere && !m_restarted) {
+        restartCard();
+    } else {
+        m_settle.start();                                               // iwd picking the card up
+    }
+}
+
+void NetControl::powerUp()
+{
+    m_poweringUp = true;
+    ++m_powerTries;
     QDBusMessage m = QDBusMessage::createMethodCall(kIwd, m_device, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Set"));
-    m << QStringLiteral("net.connman.iwd.Device") << QStringLiteral("Powered") << QVariant::fromValue(QDBusVariant(on));
-    QDBusConnection::systemBus().asyncCall(m);
+    m << QStringLiteral("net.connman.iwd.Device") << QStringLiteral("Powered") << QVariant::fromValue(QDBusVariant(true));
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 20000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        m_poweringUp = false;
+        const QDBusMessage r = w->reply();
+        if (r.type() == QDBusMessage::ErrorMessage && m_wantOn) {
+            readRadio();
+            const QString n = r.errorName();
+            // A switch meanwhile (the key), or iwd still busy with the card: look again soon
+            if (m_soft || m_hard || n.endsWith(QLatin1String("Busy")) || n.endsWith(QLatin1String("InProgress"))) {
+                --m_powerTries;
+                m_settle.start();
+                return;
+            }
+            // The card didn't come on: restart it once, as unplugging it would
+            qWarning().noquote() << "zirah: Wi-Fi didn't turn on:" << n << r.errorMessage();
+            if (!m_restarted) restartCard();
+            else giveUp();
+            return;
+        }
+        m_settle.start();   // on in a moment, or tried again
+        refresh();
+    });
+}
+
+void NetControl::restartCard()
+{
+    m_restarting = m_restarted = true;
+    emit changed();
+    auto *p = new QProcess(this);
+    connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus st) {
+        p->deleteLater();
+        m_restarting = false;
+        if (st != QProcess::NormalExit || code != 0) {
+            qWarning().noquote() << "zirah: Wi-Fi card not restarted:" << QString::fromUtf8(p->readAllStandardError()).trimmed();
+            giveUp();
+            return;
+        }
+        m_powerTries = 0;
+        m_settle.start();   // iwd picks the card up again
+        refresh();
+    });
+    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart) return;
+        p->deleteLater();
+        m_restarting = false;
+        giveUp();
+    });
+    p->start(QStringLiteral("pkexec"), {kWifiHelper, QStringLiteral("restart")});
+}
+
+void NetControl::giveUp()
+{
+    m_wantOn = false;
+    setError(tr("Wi-Fi didn’t start. Restarting the computer may help."));
 }
 
 void NetControl::scan()

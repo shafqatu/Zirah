@@ -39,6 +39,16 @@ Item {
     Keys.onEscapePressed: (e) => { e.accepted = face !== ""; face = "" }
     // What went wrong has been read once its page is left
     property string lastFace: ""
+    // Wi-Fi turned on from its tile: if that gives up, its page opens to say so
+    property bool wifiAsked: false
+    Connections {
+        target: Network
+        function onChanged() {
+            if (!panel.wifiAsked) return
+            if (Network.powered || !panel.shown) panel.wifiAsked = false
+            else if (Network.error !== "" || Network.blocked === "hard") { panel.wifiAsked = false; if (panel.face === "") panel.face = "net" }
+        }
+    }
     onFaceChanged: {
         if (lastFace === "bt") Bluetooth.clearError()
         else if (lastFace === "net") Network.clearError()
@@ -414,13 +424,22 @@ Item {
                                           : "M4 8h16v9H4z M8 17v-3 M12 17v-3 M16 17v-3 M9 8V5.5h6V8"
                 on: Network.wifiPresent ? Network.powered : Network.wired.connected === true
                 sub: !Network.wifiPresent ? (Network.wired.connected ? qsTr("Wired") : qsTr("No cable"))
-                   : !Network.powered ? qsTr("Off")
+                   : !Network.powered ? (Network.busy || qsTr("Off"))
                    : Network.current.name ? Network.current.name
                    : panel.hotspotFace ? qsTr("Used by the hotspot")
                    : Network.state === "connecting" ? qsTr("Joining…") : qsTr("Not connected")
                 split: Network.wifiPresent
                 more: true
-                onClicked: if (Network.wifiPresent) Network.setPowered(!Network.powered); else panel.face = "net"
+                // Off by the computer's own key (a hard block): its page opens, which
+                // says what to do ("Press Fn+F3…"), and the switch still lifts what it
+                // can (the laptop's own switch can be what holds the card). Turning on
+                // that gives up opens the page too, with what went wrong
+                onClicked: {
+                    if (!Network.wifiPresent) { panel.face = "net"; return }
+                    if (!Network.powered && Network.blocked === "hard") panel.face = "net"
+                    panel.wifiAsked = !Network.powered
+                    Network.setPowered(!Network.powered)
+                }
                 onOpened: panel.face = "net"
             }
             // Zirah's VPN: the sign turns on the one in use (or used last);
@@ -691,7 +710,8 @@ Item {
         hasSwitch: Network.wifiPresent
         on: Network.powered
         onSwitched: Network.setPowered(!Network.powered)
-        note: !Network.wifiPresent ? "" : !Network.powered ? qsTr("Wi-Fi is off")
+        // Off: a card being restarted, or the computer's own key to press (Fn+F3), says so
+        note: !Network.wifiPresent ? "" : !Network.powered ? (Network.busy || Network.blockedWords || qsTr("Wi-Fi is off"))
             : Network.networks.length > 0 ? "" : panel.hotspotFace ? qsTr("Used by the hotspot")
             : Network.scanning ? qsTr("Looking for networks…") : qsTr("No networks nearby")
         problem: Network.error
