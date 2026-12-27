@@ -19,12 +19,31 @@ const isHex = (s) => typeof s === "string" && s.length % 2 === 0 && /^[0-9a-f]*$
  *  world, and the number says which one has the mailbox; its address is a locked one (wss). */
 export const where = (address, number) => (address.startsWith("wss:") ? address + "?n=" + number : address);
 
+// In front of Zirah's own meeting point (wss) Cloudflare blocks an address that knocks more than
+// four times in ten seconds (src/friend/meeting/README.md, "On Cloudflare"): this page knocks three
+// times at most in any ten seconds, however often a button is pressed. (For each clock: the tests'.)
+export const KNOCKS = 3, KNOCK_SPAN = 10500;
+const knocks = new WeakMap();
+/** How long a new connection to address has to wait: 0, now. */
+export function knockWait(address, clock = realClock) {
+  if (!address.startsWith("wss:")) return 0;
+  const now = clock.now(), last = (knocks.get(clock) ?? []).filter((t) => t > now - KNOCK_SPAN);
+  knocks.set(clock, last);
+  return last.length < KNOCKS ? 0 : Math.ceil(last[0] + KNOCK_SPAN - now);
+}
+function knocked(address, clock) {
+  if (address.startsWith("wss:")) knocks.set(clock, [...(knocks.get(clock) ?? []), clock.now()]);
+}
+
 /** A connection made ahead, while the last of the form is filled in: it says nothing until a
- *  Mailbox takes it over, and is dropped if that doesn't come. */
+ *  Mailbox takes it over, and is dropped if that doesn't come. Not when the page knocked often
+ *  just now: then the Mailbox makes its own, a moment later. */
 export class Ahead {
-  constructor(address, socket = globalThis.WebSocket) {
+  constructor(address, socket = globalThis.WebSocket, clock = realClock) {
     this.address = address;
     this.early = [];
+    if (knockWait(address, clock) > 0) return;
+    knocked(address, clock);
     try { this.ws = new socket(address); } catch { return; }
     this.ws.onopen = () => { this.up = true; };
     this.ws.onmessage = (e) => { if (this.early.push(e) > 3) this.drop(); };
@@ -109,13 +128,20 @@ export class Mailbox {
 
   #connect() {
     this.retry = null;
-    this.tries++;
-    this.trying(this.tries);
     const ahead = this.ahead;
     this.ahead = null;
     let ws = ahead?.address === this.address ? ahead.ws : null;
     if (!ws) ahead?.drop();
+    // (a new knock waits its turn: knockWait)
+    const wait = ws ? 0 : knockWait(this.address, this.clock);
+    if (wait > 0) {
+      this.retry = this.#after(wait, () => this.#connect());
+      return;
+    }
+    this.tries++;
+    this.trying(this.tries);
     const up = Boolean(ws && ahead.up);
+    if (!ws) knocked(this.address, this.clock);
     try { ws ??= new this.socket(this.address); } catch {   // (this browser won't, however often)
       this.#after(0, () => this.#end("unreachable"));
       return;

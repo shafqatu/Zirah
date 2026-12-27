@@ -8,8 +8,10 @@
 // One side makes a number, the other comes with it, each leaves the other a note, both leave;
 // then the number is asked for once more, and nobody has it. The help page's site (--page,
 // https://zirah.org) must be let in, any other site not. It takes a handful of the day's
-// requests and leaves nothing behind. Node 22 or newer, nothing to install. It ends with 0 when
-// all is well, and otherwise says what isn't.
+// requests and leaves nothing behind. It knocks three times at most in any ten seconds, as the
+// rate-limiting rule in front of the meeting point allows (README.md, "On Cloudflare"), so it
+// takes about 12 seconds; two runs need ten seconds between them. Node 22 or newer, nothing to
+// install. It ends with 0 when all is well, and otherwise says what isn't.
 import { randomBytes } from "node:crypto";
 import { request as plainRequest } from "node:http";
 import { request as lockedRequest } from "node:https";
@@ -32,6 +34,16 @@ const DESKTOP = { "user-agent": "Go-http-client/1.1" }, BROWSER = { "user-agent"
 // Its own no (serve.mjs says it without words)
 const refused = ({ status, body }) => status === 403 && (body === "Only for Zirah's help.\n" || body === "");
 const WAIT = 15000;
+// Cloudflare's rule blocks an address that knocks more than 4 times in 10 seconds: here never more
+// than 3 in any 10, with a second to spare
+const KNOCKS = 3, SPAN = 11000, knocked = [];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Waits until one more knock is all right, and counts it. */
+async function pace() {
+  const wait = knocked.length >= KNOCKS ? knocked.at(-KNOCKS) + SPAN - Date.now() : 0;
+  if (wait > 0) await sleep(wait);
+  knocked.push(Date.now());
+}
 
 const step = (what) => process.stdout.write(what.padEnd(56, " ") + " ");
 const ok = (what = "") => console.log("ok" + (what ? "  " + what : ""));
@@ -54,11 +66,12 @@ const ask = (path, headers = {}) => new Promise((done) => {
   q.on("error", (e) => done({ status: 0, body: e.message }));
   q.end();
 });
-const knock = (headers) => ask(u.pathname, { connection: "Upgrade", upgrade: "websocket", "sec-websocket-version": "13", "sec-websocket-key": randomBytes(16).toString("base64"), ...headers });
+const knock = async (headers) => (await pace(), ask(u.pathname, { connection: "Upgrade", upgrade: "websocket", "sec-websocket-version": "13", "sec-websocket-key": randomBytes(16).toString("base64"), ...headers }));
 
 /** Why an answer isn't the meeting point's. */
 function stranger({ status, body }) {
   if (status === 0) return `No connection: ${body}.\nIs it deployed, and does ${u.host} lead to it (Workers & Pages › zirah-meeting › Settings › Domains & Routes)? A new certificate can take a few minutes.`;
+  if (status === 429) return `Answered 429: this computer knocked too often just now (the rate-limiting rule in front of it, or its own door). Wait ten seconds and run it again.`;
   const words = body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
   if (status === 403 || status === 503 || /cloudflare|challenge|browser/i.test(body))
     return `Answered ${status}, but not by the meeting point: "${words}".\nThat's a protection of the zone in front of it, such as Bot Fight Mode or the Browser Integrity Check: Zirah's computers can't pass such checks.`;
@@ -67,6 +80,7 @@ function stranger({ status, body }) {
 
 /** One side at the meeting point, as Zirah's line speaks to it. */
 class Side {
+  static async at(at) { await pace(); return new Side(at); }
   constructor(at) {
     this.me = randomBytes(5).toString("hex");
     this.got = [];
@@ -132,10 +146,16 @@ const theirs = await knock({ ...BROWSER, origin: "https://elsewhere.example" });
 if (!refused(theirs)) fail(theirs.status === 101 ? "It was let in: PAGES (wrangler.toml) lets in more than Zirah's own pages." : stranger(theirs));
 ok();
 
+step("A pause: one address may knock only so often");
+const paused = Date.now();
+await pace();
+knocked.pop();
+ok(`${Math.round((Date.now() - paused) / 1000)} seconds`);
+
 let anna, sam, nobody;
 try {
   step("Anna asks for help and gets a number");
-  anna = new Side(address);
+  anna = await Side.at(address);
   await anna.come();
   anna.say({ type: "allocate" });
   const { nameplate } = await anna.want("allocated");
@@ -148,7 +168,7 @@ try {
   ok(`${nameplate}, kept in region ${regionOf(nameplate)}`);
 
   step(`Sam comes with ${nameplate} and finds her note`);
-  sam = new Side(at(nameplate));
+  sam = await Side.at(at(nameplate));
   await sam.come();
   sam.say({ type: "claim", nameplate });
   const claimed = await sam.want("claimed");
@@ -170,7 +190,7 @@ try {
     await s.want("closed");
     s.leave();
   }
-  nobody = new Side(at(nameplate));
+  nobody = await Side.at(at(nameplate));
   await nobody.come();
   const asked = Date.now();
   nobody.say({ type: "claim", nameplate });

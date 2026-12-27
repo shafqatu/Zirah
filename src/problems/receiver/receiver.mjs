@@ -21,6 +21,7 @@ import {
   LIMITS, MINUTE, HOUR, HttpError, NUMBER_RE, checkReport, groupOf, newNumber, newKey, hashKey,
   keyFromHeader, keyMatches, makeRecord, checkStatusAsk, statusOf, isExpired, planAction, changeFor, applyChange,
   newestFirst, buildGroups, groupsView, makeFloodCounter, isJsonType, isFormType, wrongType, tooLarge, utf8, parseJson,
+  pickedFrom, downloadFile, forReader,
 } from './rules.mjs'
 import {
   SECURITY_HEADERS, problemPage, signInPage, tooManyTries, groupsPage, groupPage, reportPage,
@@ -463,6 +464,18 @@ function groupView(ctx, groupId, csrf) {
   return groupPage({ id: groupId, sample: g.sample, counts: g.counts, reports }, { csrf })
 }
 
+// Download all / selected / this group / this report: one JSON file, nothing changes.
+function download(ctx, req, res, url) {
+  if (!ctx.sessions.get(cookieId(ctx, req), 'in')) return redirect(res, '/')
+  const picked = pickedFrom(url.searchParams)
+  if (!picked) throw new HttpError(400, 'Tick the groups you want first, then press Download selected.')
+  const groups = new Set(picked.groups), numbers = new Set(picked.reports)
+  const chosen = [...ctx.store.index.values()].filter(r => picked.all || groups.has(r.group) || numbers.has(r.number)).sort(newestFirst)
+  if (!chosen.length) throw new HttpError(404, 'Nothing here; it may have been deleted.')
+  const file = downloadFile(chosen.map(r => forReader(ctx.store.read(r.number))), { now: new Date(ctx.now()).toISOString(), picked })
+  send(res, 200, 'application/json; charset=utf-8', file.text, { 'Content-Disposition': `attachment; filename="${file.name}"` })
+}
+
 // A signed-in page, or the way back to sign-in.
 function readerPage(ctx, req, res, render) {
   const id = cookieId(ctx, req)
@@ -487,6 +500,7 @@ async function route(ctx, req, res) {
   if (p === '/sign-in' && m === 'POST') return signIn(ctx, req, res)
   if (p === '/sign-in/code' && m === 'POST') return signInCode(ctx, req, res)
   if (p === '/sign-out' && m === 'POST') return signOut(ctx, req, res)
+  if (p === '/download' && m === 'GET') return download(ctx, req, res, url)
   if ((hit = /^\/group\/([0-9a-f]{16})$/.exec(p))) {
     if (m === 'GET') return readerPage(ctx, req, res, csrf => groupView(ctx, hit[1], csrf))
     if (m === 'POST') return groupAction(ctx, req, res, hit[1])

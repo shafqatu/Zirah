@@ -150,6 +150,13 @@ is different:
   shows nothing (403). It shows the page only at `reports.zirah.org` and only over
   HTTPS. It has no `workers.dev` address and no preview addresses, because
   Access stands in front of nothing else. `/v1/…` is not behind Access.
+- **Downloads.** The list has a box to tick on each group, **Download selected**
+  and **Download all**; a group's page has **Download this group** and a report's
+  page **Download this report**. Each gives one JSON file (`/read/download?all=1`,
+  `?g=<group>&r=<number>…`): the reports newest first, each with everything the
+  computer sent and its state, never the delete key's hash. Downloading changes
+  nothing. One file holds at most 16 MB; what doesn't fit is counted in its
+  `leftOut`, so pick fewer groups then. The Node coat has the same, at `/download`.
 - **Reports live in one Durable Object with SQLite** (`Reports`). Its alarm
   deletes each one 90 days (and a minute) after it came. It also clears out
   anything too old whenever the object starts. 10,000 reports of at most 64 KB

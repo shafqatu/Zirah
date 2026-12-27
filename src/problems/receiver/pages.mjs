@@ -54,6 +54,9 @@ input,select,button{font:inherit;padding:6px 10px;border:1px solid var(--line);b
 button{background:var(--steel);border-color:var(--steel);color:#fff;cursor:pointer}
 button.plain{background:#fff;color:var(--ink);border-color:var(--line)}
 button.danger{background:#a3352f;border-color:#a3352f}
+a.button{display:inline-block;font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);text-decoration:none}
+.downloads{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+td.pick,th.pick{width:34px;padding-right:0}
 .signin{max-width:380px;margin:10vh auto}
 .signin label{display:block;margin:12px 0}
 .signin input{display:block;width:100%;margin-top:4px}
@@ -105,6 +108,7 @@ export function groupsPage({ apps, shown, hidden = 0, totalReports, totalGroups,
   const base = opts.base ?? ''
   const option = (value, label, current) => html`<option value="${value}"${value === current ? raw(' selected') : ''}>${label}</option>`
   const rows = shown.map(g => html`<tr>
+<td class="pick"><input type="checkbox" name="g" value="${g.id}" aria-label="Pick ${g.sample.app.name}"></td>
 <td><a href="${base}/group/${g.id}">${g.sample.app.name}</a><div class="muted">${g.sample.app.id}</div></td>
 <td>${whatOf(g.sample)}</td><td>${g.count}</td><td>${when(g.newest)}</td><td>${stateCounts(g.counts)}</td></tr>`)
   return layout('Reports', html`<h1>Reports</h1>
@@ -114,7 +118,10 @@ export function groupsPage({ apps, shown, hidden = 0, totalReports, totalGroups,
 <select name="state" aria-label="State">${option('', 'Any state', state)}${STATES.map(s => option(s, s, state))}</select>
 <button class="plain">Show</button></form>
 ${shown.length
-    ? html`<table><tr><th>App</th><th>Signal or problem</th><th>Reports</th><th>Newest</th><th>States</th></tr>${rows}</table>`
+    ? html`<form method="get" action="${base}/download">
+<div class="downloads"><button class="plain">Download selected</button><a class="button" href="${base}/download?all=1">Download all</a>
+<span class="muted">as one file, newest first</span></div>
+<table><tr><th class="pick"><span class="muted">Pick</span></th><th>App</th><th>Signal or problem</th><th>Reports</th><th>Newest</th><th>States</th></tr>${rows}</table></form>`
     : html`<p class="card">${app || state ? 'No groups match.' : 'No reports yet.'}</p>`}${hidden
     ? html`\n<p class="muted">And ${hidden} older group${hidden === 1 ? '' : 's'}: pick an app or a state to see them.</p>` : ''}`, opts)
 }
@@ -139,6 +146,7 @@ export function groupPage({ id, sample, counts, reports, total = reports.length 
 <p class="muted">${sample.app.id} · ${sample.kind} · ${total} report${total === 1 ? '' : 's'} ${stateCounts(counts)}</p>
 ${frames.length ? html`<div class="card"><div class="muted">First frames</div>${frames.map(f => html`<div><code>${f}</code></div>`)}</div>` : ''}
 ${actionForms(`${base}/group/${id}`, opts.csrf, 'all of them')}
+<p class="downloads"><a class="button" href="${base}/download?g=${id}">Download this group</a></p>
 <table><tr><th>Number</th><th>Received</th><th>App version</th><th>Zirah</th><th>Arch</th><th>Sent by</th><th>State</th></tr>
 ${reports.map(r => html`<tr><td><a href="${base}/report/${r.number}">${r.number}</a></td><td>${when(r.received)}</td><td>${r.app.version}</td>
 <td>${r.zirah}</td><td>${r.arch}</td><td>${r.sentBy}</td><td>${badge(r.state, r.fixedIn)}</td></tr>`)}</table>${total > reports.length
@@ -151,6 +159,7 @@ export function reportPage(r, opts = {}) {
   return layout(r.number, html`<p><a href="${base}/group/${r.group}">← This report’s group</a></p>
 <h1>${r.number} ${badge(r.state, r.fixedIn)}</h1>
 ${actionForms(`${base}/report/${r.number}`, opts.csrf, 'this report')}
+<p class="downloads"><a class="button" href="${base}/download?r=${r.number}">Download this report</a></p>
 <table class="fields">
 ${row('Received', when(r.received))}${row('Kind', r.kind)}
 ${row('App', html`${r.app.name} <span class="muted">${r.app.id}</span>`)}${row('App version', r.app.version)}

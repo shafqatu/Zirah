@@ -11,7 +11,7 @@ import {
   LIMITS, MINUTE, HOUR, DAY, HttpError, NUMBER_RE, checkReport, groupOf, newNumber, newKey, hashKey, keyFromHeader,
   keyMatches, makeRecord, checkStatusAsk, statusOf, isExpired, oldestKept, expiresAt, planAction, changeFor, applyChange,
   buildGroups, groupsView, oneHome, makeAddressCoder, makeFloodCounter, jsonFrom, utf8, parseJson, b64url, fromB64url,
-  sameText, toMinute,
+  sameText, toMinute, pickedFrom, downloadFile, forReader, DOWNLOAD,
 } from './rules.mjs'
 import { html, raw, groupsPage, groupPage, reportPage, layout } from './pages.mjs'
 
@@ -244,4 +244,24 @@ test('base64url both ways', () => {
     assert.equal(b64url(bytes), bytes.toString('base64url'))
     assert.deepEqual(Buffer.from(fromB64url(b64url(bytes))), bytes)
   }
+})
+
+test('downloads: what may be picked, and a file that keeps to its size', () => {
+  const q = text => pickedFrom(new URLSearchParams(text))
+  assert.deepEqual(q('all=1'), { all: true, groups: [], reports: [] })
+  assert.deepEqual(q('g=0123456789abcdef&g=0123456789abcdef&r=R-7K3F2'), { all: false, groups: ['0123456789abcdef'], reports: ['R-7K3F2'] })
+  for (const odd of ['', 'all=yes', 'g=xyz', 'g=0123456789ABCDEF', 'r=R-0000I', 'r=../R-7K3F2', 'g=0123456789abcdef&r=nope'])
+    assert.equal(q(odd), null, odd)
+  assert.equal(q(Array.from({ length: DOWNLOAD.picks + 1 }, (_, i) => `g=${i.toString(16).padStart(16, '0')}`).join('&')), null, 'too many')
+
+  assert.deepEqual(forReader({ number: 'R-7K3F2', keyHash: 'secret-ish', text: 'x' }), { number: 'R-7K3F2', text: 'x' })
+  const reports = ['R-00003', 'R-00002', 'R-00001'].map(number => ({ number, received: '2026-12-27T19:40Z', text: 'a'.repeat(1000) }))
+  const all = downloadFile(reports, { now: '2026-12-28T01:04:05.000Z', picked: { all: true, groups: [], reports: [] } })
+  const file = JSON.parse(all.text)
+  assert.equal(all.name, 'zirah-reports-2026-12-28-0104.json')
+  assert.deepEqual([file.zirahReports, file.picked, file.count, file.leftOut], [1, 'all', 3, 0])
+  assert.deepEqual(file.reports.map(r => r.number), ['R-00003', 'R-00002', 'R-00001'], 'in the order given (newest first)')
+  const small = downloadFile(reports, { now: '2026-12-28T01:04:05.000Z', picked: { all: false, groups: ['0123456789abcdef'], reports: [] }, limit: 2500 })
+  assert.deepEqual([small.count, small.leftOut, JSON.parse(small.text).reports.length], [2, 1, 2], 'what doesn\u2019t fit is counted, not cut')
+  assert.deepEqual(JSON.parse(small.text).picked, { groups: ['0123456789abcdef'], reports: [] })
 })

@@ -18,6 +18,7 @@ import {
   LIMITS, HttpError, NUMBER_RE, STATES, checkReport, groupOf, newNumber, newKey, hashKey, keyFromHeader, keyMatches,
   makeRecord, checkStatusAsk, statusOf, oldestKept, expiresAt, planAction, changeFor, jsonFrom, isJsonType, isFormType,
   tooLarge, utf8, oneHome, makeAddressCoder, makeFloodCounter, sameText, b64url, fromB64url, randomBytes,
+  pickedFrom, downloadFile,
 } from './rules.mjs'
 import { SECURITY_HEADERS, problemPage, groupsPage, groupPage, reportPage } from './pages.mjs'
 import { makeAccessCheck, isReader } from './access.mjs'
@@ -155,6 +156,14 @@ async function readingPage(request, env, url) {
       const got = await there.page(reader, { kind: 'groups', ...filters })
       return html(200, groupsPage(got.view, { ...opts, csrf: got.csrf }))
     }
+    if (p === '/download' && m === 'GET') {
+      // Download all / selected / this group / this report: one JSON file, nothing changes
+      const picked = pickedFrom(url.searchParams)
+      if (!picked) throw new HttpError(400, 'Tick the groups you want first, then press Download selected.')
+      const file = await there.download(picked, new Date().toISOString())
+      if (!file.count && !file.leftOut) throw new HttpError(404, missing)
+      return new Response(file.text, { status: 200, headers: headers('application/json; charset=utf-8', { 'Content-Disposition': `attachment; filename="${file.name}"` }) })
+    }
     if ((hit = /^\/group\/([0-9a-f]{16})$/.exec(p))) {
       if (m === 'GET') {
         const got = await there.page(reader, { kind: 'group', id: hit[1] })
@@ -215,6 +224,9 @@ const INSERT = `INSERT INTO reports (number, received, grp, state, fixed_in, key
 // fields the reading page lists, so a list needs no report text.
 const rowOf = (r, body) => [r.number, r.received, r.group, r.state, r.fixedIn, r.keyHash, body.kind, body.app.id,
   body.app.name, body.app.version, body.signal ?? null, body.problemKind ?? null, body.sentBy, body.zirah, body.arch, JSON.stringify(body)]
+
+// A row as the report page and a download show it.
+const reportOf = r => ({ number: r.number, received: r.received, ...JSON.parse(r.body), group: r.grp, state: r.state, fixedIn: r.fixed_in })
 
 const sampleOf = r => ({ app: { id: r.app_id, name: r.app_name }, kind: r.kind, signal: r.signal ?? undefined, problemKind: r.problem_kind ?? undefined })
 
@@ -303,6 +315,25 @@ export class Reports extends DurableObject {
     if (want.kind === 'group') return { csrf, view: this.#group(want.id) }
     if (want.kind === 'report' && NUMBER_RE.test(want.number)) return { csrf, view: this.#report(want.number) }
     return { csrf, view: null }
+  }
+
+  // Reports as one file for the reader (the Worker checked the reader), newest first.
+  async download(picked, now) {
+    const cols = 'SELECT number, received, grp, state, fixed_in, body FROM reports'
+    let rows
+    if (picked.all) rows = this.sql.exec(`${cols} ORDER BY received DESC, number`).toArray()
+    else {
+      // (a few at a time: SQLite takes only so many ? in one statement)
+      const found = new Map()
+      for (const [column, values] of [['grp', picked.groups], ['number', picked.reports]]) {
+        for (let i = 0; i < values.length; i += 50) {
+          const some = values.slice(i, i + 50)
+          for (const r of this.sql.exec(`${cols} WHERE ${column} IN (${some.map(() => '?').join(',')})`, ...some)) found.set(r.number, r)
+        }
+      }
+      rows = [...found.values()].sort((a, b) => b.received.localeCompare(a.received) || a.number.localeCompare(b.number))
+    }
+    return downloadFile(rows.map(reportOf), { now, picked })
   }
 
   // A reader's action: { to } (where to go next, under /read) or { status, error }.
@@ -430,6 +461,6 @@ export class Reports extends DurableObject {
 
   #report(number) {
     const r = this.sql.exec('SELECT number, received, grp, state, fixed_in, body FROM reports WHERE number = ?', number).toArray()[0]
-    return r ? { number: r.number, received: r.received, ...JSON.parse(r.body), group: r.grp, state: r.state, fixedIn: r.fixed_in } : null
+    return r ? reportOf(r) : null
   }
 }
