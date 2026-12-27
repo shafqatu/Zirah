@@ -9,10 +9,21 @@ import Zirah.Shell
 Column {
     id: part
     readonly property var t: Theme.t
-    readonly property var world: Clocks.panelWorld
     readonly property var next: Clocks.nextAlarm
     readonly property bool mono: t.style === "mono"
-    readonly property double now: (Clocks.state, Shell.timeText, Date.now())
+    // The cities' times and the next alarm's "in 2 h" are worked out when
+    // read: again when Clocks' state changes, when the panel opens, and on
+    // each turn of the bar's clock while it is open. (A binding that only
+    // read Shell.timeText beside them lost that read when Qt compiled it,
+    // so the cities stood still at the time their list last changed: the
+    // release candidate's check of 0.9.10.)
+    readonly property bool shown: Shell.openPanel === "clock"
+    property var world: Clocks.panelWorld
+    property double now: Date.now()
+    function refresh() { world = Clocks.panelWorld; now = Date.now() }
+    onShownChanged: if (shown) refresh()
+    Connections { target: Clocks; function onChanged() { part.refresh() } }
+    Connections { target: Shell; enabled: part.shown; function onClockChanged() { part.refresh() } }
     visible: Clocks.connected && (world.length > 0 || !!next.at)
     spacing: 6
 
