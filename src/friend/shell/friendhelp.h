@@ -128,7 +128,8 @@ private:
     void fromWindow(const QVariantMap &o);
     void sendWindows(bool withPictures);
     // The code and the line
-    void makeCode();
+    void makeCode(bool byItself = false);   // byItself: after a wrong try at the last one
+    void startLine();
     void dropLine();
     void told(const QJsonObject &o);
     void said(const QJsonObject &m);
@@ -178,6 +179,10 @@ private:
     QString m_number, m_farWhy;
     bool m_far = false, m_near = false, m_linked = false;
     QElapsedTimer m_codeAge;
+    int m_spoiled = 0;              // codes tried wrongly in a row
+    bool m_renewed = false;         // this one was made by itself, after a wrong try
+    QTimer m_later;                 // the line of a code that waits its turn
+    QList<qint64> m_lineStarts;     // when the last lines started (ms)
     // the visit
     friendhelp::Visit m_visit;
     QString m_may, m_base;          // base: what they may when they don't use it

@@ -123,6 +123,8 @@ private:
     int m_useLength = 0;
     QTimer m_tick, m_feed;
     FriendLine *m_line = nullptr;
+    QList<qint64> m_lineStarts;     // when the last lines started, or start (ms)
+    static constexpr int kLines = 3, kLinesMs = 10500;
     bool m_leaving = false;         // the other window is on its way
     QPointer<FriendPicture> m_item;
     QFile m_file;

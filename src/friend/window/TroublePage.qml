@@ -15,6 +15,10 @@ SorryBody {
                  text: qsTr("Someone tried to come in with a wrong code. It’s dead now, so nobody can go on guessing. Nobody saw your screen."),
                  rows: [{ d: again.d, hue: again.hue, title: qsTr("Was it your friend?"), text: qsTr("Make a new code and read it out slowly.") },
                         { d: FriendLook.icons.warn, hue: FriendLook.amber, title: qsTr("Was nobody you know typing just then?"), text: qsTr("Then don’t make a new one. Someone else was trying.") }] },
+        guessing: { move: "surprised", sign: "cross", hue: FriendLook.red, title: qsTr("Someone keeps trying wrong codes"),
+                    text: qsTr("Three codes in a row were tried with wrong pictures, so no new one is made by itself for now. Nobody saw your screen."),
+                    rows: [{ d: FriendLook.icons.clock, hue: FriendLook.blue, title: qsTr("Try again later"), text: qsTr("In a few minutes, make a new code and read it out slowly.") },
+                           { d: FriendLook.icons.warn, hue: FriendLook.amber, title: qsTr("Was nobody you know typing just then?"), text: qsTr("Then don’t make a new one. Someone else was trying.") }] },
         expired: { move: "watch", sign: "clock", hue: FriendLook.slate, title: qsTr("The ten minutes are over"),
                    text: qsTr("A code lives for ten minutes. Nobody came in with this one, and now it’s dead."), rows: [again, ring] },
         blocked: { move: "thinking", title: qsTr("The way between you is blocked"),
@@ -50,7 +54,7 @@ SorryBody {
     rows: now.rows ?? []
     note: qsTr("Nobody can see anything.")
     // (no Enter for "New code" after a wrong try: that one is worth a thought)
-    onEnterPressed: if (Asked.why !== "wrong" && Asked.why !== "rubbish") Asked.newCode()
+    onEnterPressed: if (Asked.why !== "wrong" && Asked.why !== "guessing" && Asked.why !== "rubbish") Asked.newCode()
     buttons: [
         PushButton { text: qsTr("Close"); onClicked: Asked.close() },
         PushButton { primary: true; text: qsTr("New code"); property string command: "newCode"; onClicked: Asked.newCode() }

@@ -8,6 +8,7 @@
 #include "settings.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QJSEngine>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -17,6 +18,8 @@
 #include <QPointer>
 #include <QRandomGenerator>
 #include <QUrl>
+
+#include <algorithm>
 
 QString GiveApp::s_sample;
 static QPointer<GiveApp> s_give;
@@ -128,7 +131,16 @@ void GiveApp::askToComeIn()
         if (m_in && m_item) m_item->unpack(vp8);
     });
     connect(m_line, &FriendLine::over, this, &GiveApp::over);
-    m_line->start({{"do", "help"}, {"code", m_number + u'-' + m_pictures.join(u'-')}, {"name", m_me}, {"meeting", s.apart ? s.meeting : QString()}, {"finder", s.apart ? s.finder : QString()}});
+    const QJsonObject how{{"do", "help"}, {"code", m_number + u'-' + m_pictures.join(u'-')}, {"name", m_me}, {"meeting", s.apart ? s.meeting : QString()}, {"finder", s.apart ? s.finder : QString()}};
+    // The meeting point's door turns an address away that knocks more than four times in ten
+    // seconds (src/friend/meeting/README.md): three lines at most in any ten seconds, each knocks
+    // once. One that waits its turn is there already, only not started (Leave ends it as it is)
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    while (!m_lineStarts.isEmpty() && m_lineStarts.first() <= now - kLinesMs) m_lineStarts.removeFirst();
+    const qint64 wait = m_lineStarts.size() >= kLines ? m_lineStarts.at(m_lineStarts.size() - kLines) + kLinesMs - now : 0;
+    m_lineStarts << now + std::max<qint64>(wait, 0);
+    if (wait > 0) QTimer::singleShot(int(wait), m_line, [l = m_line, how] { l->start(how); });
+    else m_line->start(how);
     setPage(QStringLiteral("looking"));
 }
 

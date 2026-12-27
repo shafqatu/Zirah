@@ -44,7 +44,15 @@ meeting point this computer picks 1 to 99.
 
 - It is for one person, once. Whoever answers it first uses it up: a wrong
   code, rubbish, or somebody who answers and then says nothing for 40 seconds (the public meeting point itself may take 20 for one message).
+- A code used up so ("wrong") is made again by the desktop by itself, 4 seconds later, and
+  the window says "Someone tried a wrong code, so here's a new one." The third in a row
+  isn't: then the window says that someone keeps trying wrong codes, and to try again
+  later. "New code", or a friend who gets in, starts the count again.
 - After ten minutes it is dead. After a visit it is dead.
+- The desktop starts three lines at most in any ten seconds, on either side (each
+  knocks once at the meeting point; one made by itself, or asked for again and again,
+  waits its turn): Cloudflare turns an address away that knocks more than four times
+  (`meeting/README.md`, "On Cloudflare").
 
 ## The proof
 
