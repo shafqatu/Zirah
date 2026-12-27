@@ -28,7 +28,7 @@
   <div class="wrap">
     <div class="intro">
       <p class="word top"><b lang="ur" dir="rtl">زرہ</b><span><i>zirah</i>Urdu and Persian for armour: a coat of mail <a href="#why">Why the name</a></span></p>
-      <a class="pill" href="#new" data-pill>Zirah 0.9.9 is out</a>
+      <a class="pill" href="#new" data-pill>Zirah 0.9.10 is on its way</a>
       <h1 id="top">A Linux desktop, built from scratch</h1>
       <p class="lead">Most Linux systems borrow their desktop. Zirah drew its own: the bar, the dock, the windows, the settings and 41 apps. Underneath it's sealed, and every app you add gets a locker of its own.</p>
       <div class="btns">
@@ -238,11 +238,95 @@
   <div class="wrap">
     <div class="next">
       <div class="head">
-        <span class="pill out" data-out="0.9.9">Out</span>
-        <h2 id="new-h">New in 0.9.9: lighter on power and memory</h2>
-        <p class="lead">Less power and less memory, updates that wait for the charger and download less, VPNs that connect again, small USB sticks that start, and 23 services walled in.</p>
+        <span class="pill soon" data-out="0.9.10">On its way</span>
+        <h2 id="new-h">New in 0.9.10: fixes, tips, and reports that ask first</h2>
+        <p class="lead">A release of fixes, with problem reports that ask before anything goes, a tip on nearly every button, a much bigger user guide, help between two homes through Zirah's own meeting point, and a Lockers box page you can use.</p>
       </div>
       <div class="bento">
+        <!-- The card that asks when an app stops (src/shell/WarningCard.qml), beside the report as Look and send… shows it, names taken out (src/problems/core/scrub.h) -->
+        <article class="card w12 duo wide">
+          <div class="mock rpt" aria-hidden="true">
+            <div class="wc">
+              <div class="top"><img src="img/icons/notes.svg" alt="" width="34" height="34"><span class="tx"><b>Notes stopped.</b><small>It closed by itself at 10:42. Anything you hadn’t saved may be lost.</small></span></div>
+              <div class="ask"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 11h6M9 14.5h6M9 18h4"/></svg></span><span class="tx"><b>Send a report so it can be fixed?</b><small>Goes only to Zirah’s report server and is deleted after 90 days.</small></span></div>
+              <div class="bt"><u>Look and send…</u><s>Don’t send</s></div>
+            </div>
+            <div class="rp">
+              <p><b>What it holds</b><small>Names and addresses already taken out</small></p>
+              <code>Opened <i>‹home›</i>/<i>‹file›</i></code>
+              <code>Saved to <i>‹drive›</i> on <i>‹computer›</i></code>
+              <code>Zirah 0.9.10 · arm64 · 8&nbsp;GB · English</code>
+              <p class="go"><u>Send report</u><small>Nothing goes before you press it</small></p>
+            </div>
+          </div>
+          <div><h3>Problem reports, and Zirah asks first</h3><p>When an app stops by mistake, a card asks. <b>Look and send…</b> opens the report with names and addresses already taken out, and you can select anything else in it to take that out too. Nothing goes until you press <b>Send report</b>.</p><p>Reports go only to Zirah's own receiver, reports.zirah.org, stored for us by Cloudflare in the EU, and are deleted after 90 days. Sending them by themselves is a choice you can make, never the default. Control Panel › Privacy changes it, lists what this computer sent, and <b>Ask to delete</b> deletes a sent report from the receiver.</p></div>
+        </article>
+        <article class="card w7">
+          <div class="mock tipm" aria-hidden="true">
+            <div class="tb"><span><svg viewBox="0 0 24 24"><path d="M4 20V8l4-4h12v16zM8 4v4H4"/></svg></span><span class="on"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H4v-7h16v7h-2M7 14h10v7H7z"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></span></div>
+            <p class="tip">Save (Ctrl+S)</p>
+            <p class="cap"><b>About 400</b><small>buttons and lights with a tip</small></p>
+          </div>
+          <h3>Tips everywhere</h3><p>Buttons and lights on the top bar, the dock, Control Panel and every app say what they do and give their key, such as “Save (Ctrl+S)”. Point at a word that's cut short and it shows in full, and colour swatches say their colour's name. Many smaller apps also got keys: Esc for Cancel or Done, and Ctrl+1–3 for tabs.</p>
+        </article>
+        <article class="card w5">
+          <div class="mock guide" aria-hidden="true">
+            <div class="nums"><span><b>171 pages</b><small>in Help, in 34 languages too</small></span><span><b>25 new</b><small>from full screen to lending</small></span></div>
+            <div class="day"><b>Your first day</b><span>Wi-Fi</span><span>Backup</span><span>Passwords</span><span>Apps</span><span>The look</span><span>Your phone</span><span>Updates</span><span>Keys</span></div>
+          </div>
+          <h3>A much bigger user guide</h3><p>Help has 25 new pages, 171 in all: finding a command, full screen, trackpad gestures, a Mac keyboard, installing .deb, .rpm and AppImage files, lending the computer, your own AI model and more. <b>Your first day</b> on Help's home goes through the first things to set up.</p>
+        </article>
+        <article class="card w5">
+          <div class="mock boxp" aria-hidden="true">
+            <div class="apps"><b>Apps in the box</b><span><i></i>GIMP</span><span><i></i>Inkscape</span><span><i></i>VLC</span><u>Add software</u></div>
+            <div class="side"><span>Doors<small>Files, sound</small></span><span>Reaches<small>The internet</small></span><span>Settings<small>X11 on</small></span><u>Stop</u></div>
+          </div>
+          <h3>A Lockers box page you can use</h3><p>A box's apps come first, with Add software beside them. Its doors, what it can reach and its settings sit in a side panel, and Start or Stop is the one coloured button. Projects draw each service as a row, so ten fit.</p>
+        </article>
+        <article class="card w7">
+          <div class="mock homes" aria-hidden="true">
+            <div class="ends"><span><svg viewBox="0 0 48 32"><rect x="7" y="3" width="34" height="21" rx="2"/><path d="M2 28h44"/></svg><b>Your computer</b></span><span class="mid"><b>meet.zirah.org</b><small>where the two find each other</small></span><span><svg viewBox="0 0 48 32"><rect x="4" y="4" width="40" height="24" rx="3"/><path d="M4 10h40M9 7h.1M13 7h.1"/></svg><b>A friend’s browser</b></span></div>
+            <p class="line">Your screen goes straight between the two</p>
+          </div>
+          <h3>Help between two homes</h3><p>Help from a friend now finds the other computer at Zirah's own meeting point, meet.zirah.org, and your screen goes straight between the two computers, never through it. A friend without Zirah can help from any browser at zirah.org/help.html, with nothing to install, and uses your mouse only if you say so. Both computers with Zirah need 0.9.10.</p>
+        </article>
+        <article class="card w7">
+          <div class="mock lockr" aria-hidden="true">
+            <div class="ln"><span><i class="ok"></i>Zirah’s lock screen</span><em class="ok">Locked</em></div>
+            <div class="ln"><span><i class="no"></i>A program using its name</span><em class="no">Doesn’t count</em></div>
+            <p class="what">USB cards · Lend · Clipboard history · Typing · Weather · Workflows</p>
+          </div>
+          <h3>Only Zirah's real lock screen counts</h3><p>Any program could take the lock screen's name, and one that did could hold USB cards back, make Lend hand the computer over before the screen was really locked, and keep clipboard history, typing, Weather and Workflows' shortcuts paused. Each of them now asks for the lock screen that the system vouches for.</p>
+        </article>
+        <article class="card w5">
+          <div class="mock words" aria-hidden="true">
+            <div class="wd"><b>Light</b><span class="ok">Clair<small>a light theme</small></span><span class="no"><s>Lumière</s><small>light as brightness</small></span></div>
+            <div class="wd"><b>Open</b><span class="ok">Abrir<small>the button</small></span><span class="no"><s>Abierto</s><small>open, as a shop is</small></span></div>
+          </div>
+          <h3>Words in their right sense</h3><p>Where one English word has two meanings, each now has its own translation, in all 34 languages: a light theme is “Clair” in French, and Spanish Open buttons say “Abrir”. The six looks' descriptions are translated at last.</p>
+        </article>
+      </div>
+      <ul class="ticks">
+        <li>No black screen between the sign-in screen and the desktop</li>
+        <li>After you put English first again, your language settings stay</li>
+        <li>A 12-hour clock widget says “10:13 pm”, not “22:13 pm”</li>
+        <li>Picture in picture keeps a video without sound, and takes the player's keys</li>
+        <li>In Power saver, a full-screen game or film lifts the graphics chip's hold-back</li>
+        <li>With AirPods, Conversation Awareness brings the music back up</li>
+        <li>Captions and voice typing run on whisper.cpp 1.9.6</li>
+        <li>In Urdu, Pashto and Arabic, menus open at the pointer and screenshots take the right area</li>
+        <li>A password card from a program that's gone closes, refused</li>
+        <li>The Store's helper stops when the Store does</li>
+        <li>Reports waiting on your computer are in a folder only you can open</li>
+        <li>“1 copy” and “1 file”, not “1 copies” and “1 files”</li>
+      </ul>
+    </div>
+
+    <div class="head before">
+      <h2>What 0.9.9 brought</h2>
+      <p class="lead">Out since 26 December 2026: less power and less memory, updates that wait for the charger and download less, VPNs that connect again, small USB sticks that start, and 23 services walled in.</p>
+    </div>
+    <div class="bento">
         <!-- The sign-in screen at rest: what it does once the shield has shown, and the two figures from the release notes -->
         <article class="card w12 duo wide">
           <div class="mock rest" aria-hidden="true">
@@ -300,7 +384,9 @@
           </div>
           <h3>Small USB sticks work</h3><p>A stick smaller than about 9 GB now starts, without the spare system copy that didn't fit, and one that's far too small says so on screen. USB Maker 0.2.2 won't write Zirah to a stick that's too small.</p>
         </article>
-      </div>
+    </div>
+    <div class="also">
+      <h3>Also in 0.9.9</h3>
       <ul class="ticks">
         <li>The professor runs on llama.cpp 1.1.0, and says why when it can't use a model file</li>
         <li>A model's page says when it's too big for the computer</li>
@@ -316,96 +402,7 @@
         <li>Downloads no longer crashes at the sign-in screen</li>
       </ul>
     </div>
-
-    <div class="head before">
-      <h2>What 0.9.8 brought</h2>
-      <p class="lead">Out since 25 December 2026: a new Calculator, voice typing and read aloud that stay on your computer, your own AI models whenever you like, and Zirah's most careful release so far.</p>
-    </div>
-    <div class="bento">
-        <!-- The desk calculator in its own green glass and ink (src/calculator/Look.js), beside More's graph -->
-        <article class="card w12 duo wide">
-          <div class="mock calc" aria-hidden="true">
-            <div class="dk">
-              <div class="top"><b>Zirah</b><span class="solar"><i></i><i></i><i></i><i></i></span></div>
-              <div class="lcd"><small>M</small><output>1,284.50</output></div>
-              <div class="pad"><u class="m">MC</u><u class="m">MR</u><u class="m">M−</u><u class="m">M+</u><u class="c">AC</u><u>±</u><u>%</u><u class="o">÷</u><u>7</u><u>8</u><u>9</u><u class="o">×</u><u>4</u><u>5</u><u>6</u><u class="o">−</u><u>1</u><u>2</u><u>3</u><u class="o">+</u><u>⌫</u><u>0</u><u>.</u><u class="eq">=</u></div>
-            </div>
-            <div class="adv">
-              <div class="pick"><span class="on">Graph</span><span>Solve</span><span>Units</span><span>Bits</span><span>Programs</span></div>
-              <svg viewBox="0 0 240 120"><path class="grid" d="M0 20h240M0 40h240M0 80h240M0 100h240M20 0v120M40 0v120M60 0v120M80 0v120M100 0v120M140 0v120M160 0v120M180 0v120M200 0v120M220 0v120"/><path class="axis" d="M0 60h240M120 0v120"/><path class="p1" d="M0 51 6 42 12 35 18 30 24 28 30 29 36 32 42 38 48 46 54 55 60 65 66 74 72 82 78 88 84 91 90 92 96 90 102 85 108 78 114 69 120 60 126 51 132 42 138 35 144 30 150 28 156 29 162 32 168 38 174 46 180 55 186 65 192 74 198 82 204 88 210 91 216 92 222 90 228 85 234 78 240 69"/><path class="p2" d="M0 14Q120 194 240 14"/></svg>
-              <div class="lg"><span style="--c: #0b776d"><i></i>y = 1.6 sin x</span><span style="--c: #d93a40"><i></i>y = x² ÷ 8 − 2.2</span></div>
-            </div>
-          </div>
-          <div><h3>A new Calculator</h3><p>A desk calculator with a green screen and a memory row, and the answer comes when you press =, the way a real one does. <b>More</b> opens a scientific calculator beside a small computer: Graph, Solve, Units, Bits and Programs. Programs are written in the Calculator's own small language, with matrices, loops, functions and plots in the colours you choose, and kept as .calc files.</p><p>Open it with <kbd>Super</kbd>+<kbd>C</kbd> or the keyboard's Calculator key. The professor works sums out with it, and AI apps in a Lockers box can use it too.</p></div>
-        </article>
-        <article class="card w7">
-          <div class="mock voice" aria-hidden="true">
-            <p class="field">Dear Sam, the train gets in at six. <span class="new">See you on the platform</span><i class="caret"></i></p>
-            <div class="lis"><span class="mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></span><span class="say"><b>Listening</b><small>Say “full stop”, “new line” or “scratch that”</small></span></div>
-          </div>
-          <h3>Type by talking</h3><p>Click in a text box, press <kbd>Ctrl</kbd> twice and talk: a pause puts the words in. Say “new line”, “full stop” or “scratch that”, and Undo on the card takes the words out again. It never listens in password boxes, and what you say never leaves the computer.</p>
-        </article>
-        <article class="card w5">
-          <div class="mock aloud" aria-hidden="true">
-            <p><span class="said">The ferry leaves at nine, so</span> <mark>pack</mark> the night before and keep the tickets close.</p>
-            <div class="ctl"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg viewBox="0 0 24 24"><path class="f" d="M6 6l9 6-9 6z"/><path d="M18 6v12"/></svg><b>1.2×</b><small>English, natural</small></div>
-          </div>
-          <h3>Read aloud</h3><p>Select text and press <kbd>Super</kbd>+<kbd>R</kbd>, or right-click and choose Read aloud. Pause, skip a sentence, or change the speed and the voice. Every language but Filipino and Pashto has a voice built in, and Zirah's apps mark each word as it's said.</p>
-        </article>
-        <article class="card w5">
-          <div class="mock models" aria-hidden="true">
-            <div class="hd"><b>Add a model</b><small>From a model's page</small></div>
-            <span class="on"><b>4-bit</b><small>2.5 GB</small><em>From its makers</em></span>
-            <span><b>5-bit</b><small>2.9 GB</small></span>
-            <span><b>8-bit</b><small>4.3 GB</small></span>
-          </div>
-          <h3>Your own AI models, any time</h3><p>Add a model is there even while the professor is off or has none yet. Point it at a model's page and Zirah lists the copies that are ready to run, its makers' own first. Adding one turns the professor on, and the professor still never goes online.</p>
-        </article>
-        <article class="card w7">
-          <div class="mock safe" aria-hidden="true">
-            <div class="hd"><img src="img/shield.svg" alt="" width="26" height="26"><b>Checked before it's signed</b></div>
-            <span><i></i>Every program built hardened</span>
-            <span><i></i>Four fewer that run with raised rights</span>
-            <span><i></i>Millions of made-up inputs, 16 faults fixed</span>
-            <span><i></i>Compared with 0.9.7, change by change</span>
-            <span><i></i>Nothing listening on the network</span>
-          </div>
-          <h3>Zirah's most careful release</h3><p>Every program is now built hardened, as Debian builds its own, so a memory fault stops the program instead of helping an attacker. Fewer programs run with raised rights. The parts that read what other devices, downloads and files send were fed millions of made-up inputs, and each release is checked against the last before it's signed.</p>
-        </article>
-        <article class="card w5">
-          <div class="mock room" aria-hidden="true">
-            <div class="win">
-              <div class="row"><span class="dots"><i></i><i></i><i></i></span><b>Files</b><em>A little taller</em></div>
-              <div class="page"><i style="--w: 74%"></i><i style="--w: 58%"></i><i style="--w: 66%"></i></div>
-              <div class="foot"><small>12 items</small><em>Slimmer</em></div>
-            </div>
-          </div>
-          <h3>More room where it counts</h3><p>Window rows are a little taller, with bigger buttons, and the rows at the bottom of Files, Notes, Task Manager, Paint and others are slimmer.</p>
-        </article>
-        <article class="card w7">
-          <div class="mock bt" aria-hidden="true">
-            <div class="qs"><svg viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg><span><b>Bluetooth</b><small>On, searching</small></span></div>
-            <div class="devs"><span><i></i><b>Sam's earbuds</b><small>Connected</small></span><span><i></i><b>Keyboard</b><small>Pair</small></span></div>
-          </div>
-          <h3>Bluetooth on real PCs</h3><p>On many PCs, Intel's AX200 among them, Bluetooth said “Not available” as soon as it started searching, and its tile left Quick settings. It works now.</p>
-        </article>
-    </div>
-    <div class="also">
-      <h3>Also in 0.9.8</h3>
-      <ul class="ticks">
-        <li>A bigger shield on the sign-in, start-up and shut-down screens</li>
-        <li>Nothing listens on the network by mistake: scanner sharing and the resolver's LLMNR are off</li>
-        <li>Notes, and apps with spell check, no longer stop as they close</li>
-        <li>The lock screen simply redraws when the screen's size or scale changes while it's locked</li>
-        <li>Control Panel › About shortens a long processor name</li>
-        <li>The sign-in clock follows your 24-hour setting</li>
-        <li>“Zirah is ready” goes away after restarting into an update</li>
-        <li>Each app's menu button shows the app's icon</li>
-        <li>Signing out while someone else is signed in no longer leaves a service starting over</li>
-        <li>Help from a friend has the fix for a fault in DTLS (CVE‑2026‑54908)</li>
-      </ul>
-    </div>
-    <a class="more" href="releases.html"><span><b>Every release, and what it improved</b><small>From the first beta on 16 December 2026 to 0.9.9</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="more" href="releases.html"><span><b>Every release, and what it improved</b><small>From the first beta on 16 December 2026 to 0.9.10</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </div>
 </section>
 
@@ -621,7 +618,7 @@
       <h2>Updates you can take back</h2>
       <p>Zirah updates as a whole, into a second copy of the system. Let updates come by themselves, ask first, or wait until you check, and restart when it suits you. If the new one doesn't start, the computer goes back by itself.</p>
       <div class="copies" aria-label="Two copies of the system">
-        <div class="copy now"><small>In use</small><b>Zirah 0.9.9</b><div class="meter"><i></i></div><small>Checked at every start</small></div>
+        <div class="copy now"><small>In use</small><b>Zirah 0.9.10</b><div class="meter"><i></i></div><small>Checked at every start</small></div>
         <div class="copy"><small>The other copy</small><b>The next version</b><div class="meter"><i></i></div><small>Downloading, 64%</small></div>
       </div>
       <div class="sizes" role="img" aria-label="Download size of a week's update: the whole system about 1,330 MB; a busy week about 470 MB; a small fix about 150 MB">

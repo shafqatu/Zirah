@@ -19,6 +19,7 @@ desktop | A calmer top bar | A warning turns it orange only when it's urgent, an
 network | Quick settings | Network, Bluetooth, VPN, Do Not Disturb, Night light, sharing and casting. The sign is the switch, the name opens what's behind it. | 0.9.4
 allapps | Search everything | Apps, settings, files and the words in them, or a sum, in one box. The index never leaves the computer.
 allapps | Every command, findable | Each app's commands in one list you can search, with their shortcuts. | 0.9.6
+help | Tips everywhere | About 400 buttons and lights say what they do and give their key, and a word that's cut short shows in full. | 0.9.10
 reader | Search by meaning | Finds “the hotel booking from March” in your files and “a dog in the snow” in your pictures. Off until you turn it on (865 MB). | 0.9.3
 input | Shortcut sheet | Hold Super and Zirah draws your keyboard with what each key does.
 desktop | Four desktops and an overview | See all windows at once, snap them to halves and quarters, and set an action for three of the corners.
@@ -41,6 +42,7 @@ netmonitor | Windows programs ask before going online | Per site or for all of t
 netmonitor | Network Monitor | Which app talks to which country, on a map, for the last 30 days.
 hardware | USB devices ask first | New keyboards and network adapters have to be allowed, and nothing new works while the screen is locked, except a keyboard when it's the only one.
 hardware | A keyboard at the sign-in screen | One you plug in there works for signing in when it's the only keyboard. Anything else is asked about after you sign in. | 0.9.9
+security | Only the real lock screen counts | USB devices, Lend, clipboard history and typing go by the lock screen the system vouches for, not a program using its name. | 0.9.10
 diskusage | Encrypted disk | Opened by the security chip, only for Zirah's own signed system. With a recovery key for you.
 updates | A sealed system | The system files are read-only and checked at every start.
 security | Built hardened | Every program built as Debian builds its own, so a memory fault stops it. Fewer programs run with raised rights. | 0.9.8
@@ -60,6 +62,7 @@ passwords | Passkeys | Sign in to sites without a password. The key stays in Zir
 users | Fingerprint | Sign in, unlock and answer administrator questions with a finger, once your password has been typed after a start. In Strict, only to unlock.
 certificates | Certificates | Make, import and export your own, and see which authorities you trust.
 network | A private address for each Wi-Fi | So networks can't recognise your computer. Names are looked up encrypted where the network allows.
+privacy | Problem reports that ask first | When an app stops, a card asks. You see the report with names and addresses taken out, and nothing goes until you send it. | 0.9.10
 privacy | No telemetry | Zirah sends nothing about you unless you say yes to a problem report, and there's no account.
 
 ## lockers | teal | Lockers and apps | Whatever you bring, it's walled off from the rest.
@@ -69,6 +72,8 @@ software | Linux packages from websites | A .deb or AppImage goes into a Debian 
 software | One list of what’s installed | Control Panel shows every app and where it lives, your own Linux boxes too, with how much space each place takes. | 0.9.5
 store | Zirah Store | Thousands of walled apps from Flathub, checked publishers first. An app's page draws what it can reach.
 containers | Linux boxes | Debian, Fedora, Arch, Ubuntu and more, each with a home folder of its own.
+containers | A box page you can use | A box's apps first, with Add software beside them, and its doors, reach and settings in a side panel. | 0.9.10
+containers | Projects with many services | Each service is a row inside the project's network, so ten fit, with figures that update every second. | 0.9.10
 containers | Doors in a box's walls | For apps like Claude, ChatGPT and Kiro: links open in your browser, sign-ins come back, each box has its part of the keyring, and only what an app needs is installed. | 0.9.7
 containers | Find any app in a box | Type a word and see everything that Linux has for it, the best matches first, with a search in the results. | 0.9.5
 containers | Box apps uninstall like any other | Uninstall one from Zirah and it goes from its box too, with the parts only it needed. | 0.9.5
@@ -116,6 +121,7 @@ paint | Sharper tools | Paint shows its whole page on scaled screens, and Pictur
 
 ## sharing | sky | Sharing and devices | With what's around you, and nobody in between.
 friend | Help between friends | They see your screen, point, and with your OK use the mouse and keyboard. A number and three pictures start it. Getting help and giving it are one app since 0.9.4. | 0.9.3
+friend | Help between two homes | Through Zirah's own meeting point, and from any browser at zirah.org/help.html for a friend without Zirah. Your screen goes straight between the two. | 0.9.10
 nearby | Nearby Share | Files to and from phones and computers close by, with no cloud.
 phone | Phone | An iPhone's or Android phone's notifications and texts here, and an Android phone's battery and a way to make it ring.
 cast | Cast | A film, your music or the screen on a TV.
@@ -167,6 +173,7 @@ fonts | Fonts | Choose, preview and install them for every app.
 
 ## help | gold | Help, AI and languages | Somebody to ask, and no need for English.
 help | Help | 171 pages in plain words, and Show me, which points at the spot on your screen.
+help | Your first day | Help's home goes through Wi-Fi, backup, passwords, apps, the look, your phone, updates and keys. | 0.9.10
 ai | The professor | A short tour when you start, and a warning in plain words when something needs you.
 ai | Ask Professor | A local AI, off until you want it. It never goes online and sees only what you hand it.
 ai | Models that say why | A model file the professor can't use says why, and a model too big for the computer says so on its page. | 0.9.9
@@ -180,6 +187,7 @@ input | A screen keyboard in your language | Urdu, Arabic, Pashto and every othe
 voice | Voice typing | Press Ctrl twice in a text box and talk. Never in password boxes, and what you say never leaves the computer. | 0.9.8
 voice | Read aloud | Select text and press Super+R. Pause, skip, change the speed, with a voice for nearly every language. | 0.9.8
 language | 35 languages | Right to left where it's read that way, with Urdu in Nastaliq.
+language | Words in their right sense | Where one English word has two meanings, each has its own translation, in all 34 translations. | 0.9.10
 language | Spell checking everywhere | In Zirah's apps, in Office and in Firefox, with F7 to the next mistake and one list of your own words. | 0.9.6
 language | Spelling in four more languages | Russian, Ukrainian, Greek and Basque, as packs that check spelling only. | 0.9.7
 language | Typing Chinese, Japanese and Korean | Set up in Language & Region, with Zirah's own word list by the cursor.

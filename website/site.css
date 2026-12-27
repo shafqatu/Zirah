@@ -468,6 +468,81 @@ tbody th { font-weight: 600; color: var(--head); width: 24%; padding-left: 0 }
 .mock.stk .sk b { font-size: 15px; white-space: nowrap }
 .mock.stk .sk em { justify-self: end; padding: 3px 10px; border-radius: 99px; font-size: 12.5px; text-align: end } .mock.stk .go { background: #dcf5e6; color: #11603a } .mock.stk .stop { background: #fff1d6; color: #8a5a00 }
 @container (max-width: 290px) { .mock.stk .sk { grid-template-columns: 50px minmax(0, 1fr); gap: 4px 10px } .mock.stk svg { width: 50px; height: 22px } .mock.stk .sk em { grid-column: 2; justify-self: start } }
+/* 0.9.10. Problem reports that ask first: the card when an app stops, and the report as Look and send… shows it */
+.mock.rpt { container-type: inline-size; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 14px; background: linear-gradient(160deg, #fff4e5, #eef3ff) }
+.mock.rpt .wc, .mock.rpt .rp { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 18px 30px -18px var(--shadow) }
+.mock.rpt .top, .mock.rpt .ask { display: flex; align-items: flex-start; gap: 10px }
+.mock.rpt .ask { padding-top: 10px; border-top: 1px solid var(--line) }
+.mock.rpt .top img { flex: none; width: 34px; height: 34px }
+.mock.rpt .ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #e8efff }
+.mock.rpt .ic svg { width: 18px; height: 18px; fill: none; stroke: #1d4ed8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.mock.rpt .tx { display: grid; gap: 2px; min-width: 0 } .mock.rpt .tx b { font-size: 14px; color: var(--head) } .mock.rpt .tx small { color: var(--muted); font-size: 12.5px; line-height: 1.35 }
+.mock.rpt .bt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px }
+.mock.rpt u, .mock.rpt s { padding: 6px 12px; border-radius: 9px; text-decoration: none; font-size: 12.5px; font-weight: 600; white-space: nowrap }
+.mock.rpt u { background: #2563eb; color: #fff } .mock.rpt s { background: #eef1f6; color: var(--head) }
+.mock.rpt .rp { gap: 7px }
+.mock.rpt .rp p { display: grid; gap: 1px; margin: 0 } .mock.rpt .rp p b { font-size: 14px; color: var(--head) } .mock.rpt .rp p small { color: var(--muted); font-size: 12.5px }
+.mock.rpt code { display: block; padding: 6px 9px; border-radius: 8px; background: #f4f6fb; font: 11.5px/1.5 "JetBrains Mono", ui-monospace, monospace; color: #33405a; overflow-wrap: anywhere }
+.mock.rpt code i { white-space: nowrap; font-style: normal; padding: 0 4px; border-radius: 5px; background: #dcf5e6; color: #11603a }
+.mock.rpt .rp .go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 3px }
+@media (max-width: 640px) { .mock.rpt { grid-template-columns: minmax(0, 1fr) } }
+/* Tips everywhere: a row of buttons, and the tip under the one pointed at */
+.mock.tipm { container-type: inline-size; justify-items: center; gap: 10px; background: linear-gradient(160deg, #eef3ff, #f3eefc) }
+.mock.tipm .tb { display: flex; gap: 6px; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 14px 24px -16px var(--shadow) }
+.mock.tipm .tb span { display: grid; place-items: center; width: 38px; height: 34px; border-radius: 8px }
+.mock.tipm .tb .on { background: #e8efff; box-shadow: inset 0 0 0 1px #bcd0fb }
+.mock.tipm .tb svg { width: 19px; height: 19px; fill: none; stroke: #3b4256; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round } .mock.tipm .tb .on svg { stroke: #1d4ed8 }
+.mock.tipm .tip { position: relative; margin: 0 0 4px; padding: 5px 11px; border-radius: 8px; background: #1f2637; color: #fff; font-size: 13px; font-weight: 600; transform: translateX(-22px) }
+.mock.tipm .tip::before { content: ""; position: absolute; top: -4px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; background: #1f2637; transform: rotate(45deg) }
+.mock.tipm .cap { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 8px; margin: 0 }
+.mock.tipm .cap b { font: 600 18px/1.2 Sora, Inter, sans-serif; color: #1d4ed8 } .mock.tipm .cap small { color: var(--muted); font-size: 13px }
+/* A much bigger user guide: two figures, and Your first day's steps */
+.mock.guide { container-type: inline-size; gap: 12px; background: linear-gradient(160deg, #e8f7f0, #eef3ff) }
+.mock.guide .nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.mock.guide .nums span { display: grid; gap: 2px; padding: 8px 12px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px var(--line) }
+.mock.guide .nums b { font: 600 18px/1.2 Sora, Inter, sans-serif; color: #11603a; white-space: nowrap } .mock.guide .nums small { color: var(--muted); font-size: 12.5px; line-height: 1.3 }
+.mock.guide .day { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.mock.guide .day b { flex-basis: 100%; font-size: 13.5px; color: var(--head) }
+.mock.guide .day span { padding: 3px 10px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px var(--line); font-size: 12.5px; font-weight: 500; color: var(--head) }
+@container (max-width: 250px) { .mock.guide .nums { grid-template-columns: minmax(0, 1fr) } }
+/* A Lockers box page you can use: the box's apps first, its side panel, and one coloured button */
+.mock.boxp { container-type: inline-size; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: stretch; gap: 10px; background: linear-gradient(160deg, #eef3ff, #e8f7f0) }
+.mock.boxp .apps, .mock.boxp .side { display: grid; align-content: start; gap: 7px; padding: 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line) }
+.mock.boxp .apps > b { font-size: 13.5px; color: var(--head) }
+.mock.boxp .apps span { gap: 8px; font-size: 13px; font-weight: 500; color: var(--head) }
+.mock.boxp .apps i { flex: none; width: 18px; height: 18px; border-radius: 5px; background: linear-gradient(135deg, #93b4f8, #2563eb) }
+.mock.boxp .apps span:nth-of-type(2) i { background: linear-gradient(135deg, #f8c58f, #d97706) } .mock.boxp .apps span:nth-of-type(3) i { background: linear-gradient(135deg, #9be3b8, #15803d) }
+.mock.boxp .side span { display: grid; gap: 0; padding-bottom: 5px; border-bottom: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--head) }
+.mock.boxp .side small { color: var(--muted); font-size: 12px; font-weight: 400 }
+.mock.boxp u { justify-self: start; margin-top: 2px; padding: 5px 12px; border-radius: 9px; text-decoration: none; font-size: 12.5px; font-weight: 600; white-space: nowrap }
+.mock.boxp .apps u { background: #eef1f6; color: var(--head) } .mock.boxp .side u { background: #2563eb; color: #fff }
+@media (max-width: 420px) { .mock.boxp { grid-template-columns: minmax(0, 1fr) } }
+/* Help between two homes: both ends, where they find each other, and the screen going straight across */
+.mock.homes { container-type: inline-size; gap: 12px; background: linear-gradient(160deg, #e9f3ff, #fff4e5) }
+.mock.homes .ends { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 10px }
+.mock.homes .ends > span { flex-direction: column; gap: 6px; text-align: center }
+.mock.homes .ends svg { width: 56px; height: 38px; fill: #fff; stroke: #3b4256; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.mock.homes .ends b { font-size: 13px; color: var(--head) }
+.mock.homes .ends > .mid { gap: 2px; padding: 10px 8px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 12px 22px -16px var(--shadow) }
+.mock.homes .mid b { color: #1d4ed8 } .mock.homes .mid small { color: var(--muted); font-size: 12px; line-height: 1.3 }
+.mock.homes .line { justify-self: center; margin: 0; padding: 5px 12px; border-radius: 99px; background: #dcf5e6; color: #11603a; font-size: 13px; font-weight: 600; text-align: center }
+@container (max-width: 380px) { .mock.homes .ends { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } .mock.homes .mid { grid-column: 1 / -1; grid-row: 1 } }
+/* Only Zirah's real lock screen counts: the one the system vouches for, and a program only using its name */
+.mock.lockr { container-type: inline-size; gap: 8px; background: linear-gradient(160deg, #eef3ff, #f3eefc) }
+.mock.lockr .ln { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px var(--line); font-size: 13.5px }
+.mock.lockr .ln span { gap: 9px; min-width: 0; font-weight: 500; color: var(--head) }
+.mock.lockr .ln i { flex: none; width: 10px; height: 10px; border-radius: 50% } .mock.lockr i.ok { background: #15803d } .mock.lockr i.no { background: #b42318 }
+.mock.lockr .ln em { flex: none; padding: 2px 9px; border-radius: 99px; font-size: 12px } .mock.lockr em.ok { background: #dcf5e6; color: #11603a } .mock.lockr em.no { background: #fde4e1; color: #a31b12 }
+.mock.lockr .what { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; text-align: center }
+@container (max-width: 300px) { .mock.lockr .ln { display: grid; gap: 4px } .mock.lockr .ln em { justify-self: start; margin-left: 19px } }
+/* Words in their right sense: two English words, and the translation that's meant */
+.mock.words { container-type: inline-size; gap: 8px; background: linear-gradient(160deg, #fff4e5, #f3eefc) }
+.mock.words .wd { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line) }
+.mock.words .wd b { font-size: 14px; color: var(--head) }
+.mock.words .wd span { display: grid; gap: 0; font-size: 14px; font-weight: 600 }
+.mock.words .wd small { font-size: 11.5px; font-weight: 400; color: var(--muted) }
+.mock.words .ok { color: #11603a } .mock.words .no { color: #8b95a8 } .mock.words s { text-decoration-thickness: 1.5px }
+@container (max-width: 260px) { .mock.words .wd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } .mock.words .wd b { grid-column: 1 / -1 } }
 .mock.topbar { container-type: inline-size }
 @container (max-width: 450px) { .mock.topbar .strip .opt { display: none } }
 @container (max-width: 300px) { .mock.topbar .strip { gap: 6px; padding-inline: 8px } .mock.topbar .strip .bell, .mock.topbar .strip > b, .mock.topbar .strip .gap { display: none } }
@@ -831,7 +906,7 @@ footer .credit { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid v
 
 /* Every release (releases.html): the days as a band, Ferrix's steel then Zirah's blue,
    and one entry a release, newest first */
-.days { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); margin-top: 18px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 24px 44px -28px var(--shadow) }
+.days { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin-top: 18px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 24px 44px -28px var(--shadow) }
 .days li { display: grid; align-content: start; gap: 8px; padding: 14px 12px 16px; background: #fff; border-top: 8px solid #7c8899; min-height: 150px }
 .days li + li { border-left: 1px solid var(--line) }
 .days li.zirah { border-top-color: #2563eb; background: linear-gradient(#f2f6ff, #fff 60%) }
@@ -850,8 +925,8 @@ footer .credit { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid v
 .band-key span::before { content: ""; width: 22px; height: 6px; border-radius: 3px; background: #7c8899 }
 .band-key .z::before { background: #2563eb }
 /* Ten days across: a little less padding before the band turns into a list */
-@media (max-width: 1240px) { .days li { padding-inline: 8px } .days a { padding-inline: 7px; font-size: 12.5px } }
-@media (max-width: 960px) {
+@media (max-width: 1240px) { .days li { padding-inline: 8px } .days a { padding-inline: 7px; font-size: 12.5px } .days a b { font-size: 17px } }
+@media (max-width: 1080px) {
   .days { grid-template-columns: minmax(0, 1fr) }
   .days li { grid-template-columns: 64px minmax(0, 1fr); align-items: center; min-height: 0; border-top: 0; border-left: 8px solid #7c8899 !important; padding: 10px 12px }
   .days li + li { border-top: 1px solid var(--line) }
