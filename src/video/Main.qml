@@ -96,7 +96,10 @@ Window {
         target: VideoApp
         function onOpenRequested(paths) { VideoApp.open(paths[0]) }
         function onRaiseRequested() { root.raise(); root.requestActivate() }
-        function onPipChanged() { VideoApp.setAwakeWindow(VideoApp.pip ? pipWindow : root) }
+        function onPipChanged() {
+            VideoApp.setAwakeWindow(VideoApp.pip ? pipWindow : root)
+            if (VideoApp.pip) pipWindow.comeHome(root.backHereOnScreen())   // (before its first frame: no jump)
+        }
         function onCountdown(seconds) { nextCard.seconds = seconds }
         function onToast(title, text) { toast.show(title + (text !== "" ? " " + text : "")) }
     }
@@ -124,6 +127,26 @@ Window {
         id: restoreSize
         interval: 150
         onTriggered: if (root.visibility === Window.Windowed && root.windowedSize.width > 0) { root.width = root.windowedSize.width; root.height = root.windowedSize.height }
+    }
+    // Where "Bring it back here" and its note are on the screen, for the small
+    // window to keep clear of (PipWindow.comeHome), or null on another screen.
+    // Wayland doesn't tell an app where its window is, but a maximized or
+    // full-screen one ends at the screen's right and bottom edges (only the top
+    // bar keeps room; the dock none), and the desktop opens every other window in
+    // the middle of the room under the top bar (wayfire.ini [place] mode =
+    // center): there, unless it has been moved since
+    function backHereOnScreen() {
+        if (!hasFile || Screen.name !== pipWindow.screenName) return null
+        const bar = maximized ? Screen.height - height : (Theme.t.barHeight || 30)
+        const ox = maximized ? Screen.width - width : (Screen.width - width) / 2
+        const oy = maximized ? bar : bar + (Screen.height - bar - height) / 2
+        // (worked out from the note's parts: just turned on, it isn't shown, nor laid out, yet)
+        const c = pipNote.parent.mapToItem(null, pipNote.parent.width / 2, pipNote.parent.height / 2)   // its centre
+        const w = Math.max(pipNoteIcon.width, pipNoteText.implicitWidth, backHere.width)
+        const h = pipNoteIcon.height + pipNote.spacing + pipNoteText.implicitHeight + pipNote.spacing + backHere.height
+        const note = Qt.rect(ox + c.x - w / 2, oy + c.y - h / 2, w, h)
+        const button = Qt.rect(ox + c.x - backHere.width / 2, note.y + h - backHere.height, backHere.width, backHere.height)
+        return { areas: [note, button], top: bar }   // (the whole note if there's room, else the button)
     }
     function goBack() {
         if (moreMenu.visible) { moreMenu.close(); return }
@@ -473,11 +496,12 @@ Window {
                     }
                     // Playing in the small window
                     Column {
+                        id: pipNote
                         visible: VideoApp.pip && root.hasFile
                         anchors.centerIn: parent
                         spacing: 12
-                        PathIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 46; lineWidth: 1.5; path: Icons.pip; color: Qt.rgba(1, 1, 1, 0.6) }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Playing in the small window, above your other windows"); color: "#FFFFFF"; font.family: root.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
+                        PathIcon { id: pipNoteIcon; anchors.horizontalCenter: parent.horizontalCenter; size: 46; lineWidth: 1.5; path: Icons.pip; color: Qt.rgba(1, 1, 1, 0.6) }
+                        Text { id: pipNoteText; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Playing in the small window, above your other windows"); color: "#FFFFFF"; font.family: root.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
                         Rectangle {
                             id: backHere
                             anchors.horizontalCenter: parent.horizontalCenter

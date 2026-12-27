@@ -17,8 +17,11 @@ Window {
     readonly property int pad: 18
     property real videoW: demoMode ? 520 : 420
     readonly property real videoH: Math.round(videoW * 9 / 16)
-    property int marginRight: 24
-    property int marginBottom: 96
+    // Its corner, above the dock; a drag or the corner's resize moves it from there
+    readonly property int homeRight: 24
+    readonly property int homeBottom: 96
+    property int marginRight: homeRight
+    property int marginBottom: homeBottom
     width: videoW + 2 * pad
     height: videoH + 2 * pad
     color: "transparent"
@@ -42,6 +45,40 @@ Window {
         // (what's asked applies with the next frame, which a paused or still video
         // never draws: one now; update(), as requestUpdate() alone sends no new frame)
         pip.update()
+    }
+    // A new picture in picture starts in its corner, and the place a drag gives it
+    // lasts while it's open: brought back where it was last dragged, it could
+    // cover the main window's "Bring it back here" (27 Dec 2026). It keeps clear
+    // of where that button is (Main.qml backHereOnScreen: {areas, top} in this
+    // screen's points, the whole note first, then the button alone; top: the top
+    // bar's edge), beside, above or below it, in that order, or stays in its
+    // corner when none of those has room even for the button.
+    readonly property string screenName: Screen.name
+    function comeHome(avoid) {
+        const sw = Screen.width, sh = Screen.height, gap = 12
+        // the video's own frame, inside the shadow's pad, for these margins
+        const frameAt = (mr, mb) => Qt.rect(sw - mr - width + pad, sh - mb - height + pad, videoW, videoH)
+        const clearOf = (a, f) => f.x >= a.x + a.width + gap || f.x + f.width + gap <= a.x
+                                  || f.y >= a.y + a.height + gap || f.y + f.height + gap <= a.y
+        // margins that keep it clear of a, as near its corner as can be, or null
+        const spotFor = (a) => {
+            const r = homeRight, b = homeBottom
+            if (clearOf(a, frameAt(r, b))) return [r, b]
+            const right = sw - width + pad - (a.x + a.width + gap)    // its left edge past a's right
+            const above = sh - pad - (a.y - gap)                       // its bottom edge over a's top
+            const below = sh - height + pad - (a.y + a.height + gap)   // its top edge under a's bottom
+            const left = sw - pad - (a.x - gap)                        // its right edge before a's left
+            if (right >= 0) return [Math.min(r, right), b]
+            if (sh - above - height + pad >= avoid.top + 6) return [r, above]      // (under the top bar)
+            if (below >= 0) return [r, Math.min(b, below)]
+            if (sw - left - width + pad >= 0) return [left, b]
+            return null
+        }
+        for (const a of (avoid ? avoid.areas : [])) {
+            const spot = a && a.width > 0 ? spotFor(a) : null
+            if (spot) { place(spot[0], spot[1]); return }
+        }
+        place(homeRight, homeBottom)
     }
     // A drag moves or resizes it where the button is let go. Wayfire lets go of a press
     // when a layer surface it holds moves or changes size (the app is told the button
