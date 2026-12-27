@@ -22,6 +22,7 @@
 // own after a few minutes with nothing to do.
 #include "app.h"
 #include "callers.h"
+#include "desktopgone.h"
 #ifdef ZIRAH_HAVE_CAPTURE
 #include "capture.h"
 #endif
@@ -49,6 +50,7 @@
 #include <QTimer>
 
 #include <csignal>
+#include <cstdio>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -112,6 +114,18 @@ int main(int argc, char *argv[])
 #ifdef ZIRAH_HAVE_CAPTURE
     ZirahCapture::startProgram(argc, argv);
 #endif
+    // The desktop it was started for has gone (a log out): a clean stop, not
+    // a failure its unit starts again every 2 s with no display (it did, four
+    // times: the release candidate's check of 0.9.10), and the same when the
+    // desktop goes while this runs (src/common/desktopgone.h)
+    const QByteArray platform = qgetenv("QT_QPA_PLATFORM");
+    const bool noDisplay = (platform.isEmpty() || platform.startsWith("wayland")) && !qEnvironmentVariableIsSet("WAYLAND_SOCKET")
+        && qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY");
+    if (noDisplay || zirah::desktopGone()) {
+        std::fprintf(stderr, "The desktop isn't there any more.\n");
+        return zirah::kDesktopGoneExit;
+    }
+    zirah::endCleanlyWhenTheDesktopGoes();
     zirah::prepareRendering();
     // Without a GPU, llvmpipe must finish each frame on the calling thread
     // (docs/design.md, "Drawing without a GPU"); the session sets this, but a
