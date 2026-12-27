@@ -3,6 +3,11 @@
 # enabled. It quits by itself a few minutes after the last thing it showed,
 # unless it holds the clipboard (Wayland keeps a copy only in the program that
 # copied).
+#
+# When the desktop goes (a log out) it ends with 3, and so does a start with
+# no desktop (src/common/desktopgone.h): a clean stop and no new try, where
+# Restart= started it four times without a display (0.9.10's release
+# candidate check). Zirah's sessions don't use graphical-session.target.
 [Unit]
 Description=Zirah Screenshot
 
@@ -12,4 +17,6 @@ BusName=org.zirah.Screenshot
 ExecStart=/usr/bin/zirah-screenshot --background
 Restart=on-failure
 RestartSec=2
+SuccessExitStatus=3
+RestartPreventExitStatus=3
 Slice=app.slice

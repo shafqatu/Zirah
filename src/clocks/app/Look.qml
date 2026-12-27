@@ -149,8 +149,11 @@ QtObject {
     readonly property var monthNames: [qsTr("January"), qsTr("February"), qsTr("March"), qsTr("April"), qsTr("May"), qsTr("June"), qsTr("July"), qsTr("August"), qsTr("September"), qsTr("October"), qsTr("November"), qsTr("December")]
     readonly property var dayLetters: [qsTr("M", "Monday"), qsTr("T", "Tuesday"), qsTr("W", "Wednesday"), qsTr("T", "Thursday"), qsTr("F", "Friday"), qsTr("S", "Saturday"), qsTr("S", "Sunday")]
     function two(n) { return String(n).padStart(2, "0") }
-    function hm(ms) { const d = new Date(ms); return two(d.getHours()) + ":" + two(d.getMinutes()) }
-    function hmOf(h, m) { return two(h) + ":" + two(m) }
+    // A time of day as the person's clock is set ("16:57", or "4:57 pm" with
+    // the 12-hour clock: Control Panel › Language & Region), in their digits
+    function hm(ms) { return Say.clock(new Date(ms)) }
+    // (an hour and minute of no day in particular: a day with every hour)
+    function hmOf(h, m) { return Say.clock(new Date(2001, 0, 15, h, m)) }
     function dayStart(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime() }
     function daysFrom(ms, now) { return Math.round((dayStart(ms) - dayStart(now)) / 86400000) }
     function longDate(ms) { const d = new Date(ms); return dayNames[d.getDay()] + " " + d.getDate() + " " + monthNames[d.getMonth()] }

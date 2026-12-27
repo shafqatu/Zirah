@@ -98,7 +98,9 @@ Item {
                         readonly property var zn: isHere ? page.hereZone : ClocksApp.zoneAt(modelData.tz, page.now)
                         readonly property bool day: place.lat !== undefined ? Sun.isDay(page.now, place.lat, place.lon) : (z.hour >= 7 && z.hour < 19)
                         readonly property var sun: place.lat !== undefined ? Sun.times(page.now, place.lat, place.lon) : ({})
-                        width: cards.cardW; height: 110
+                        // (the sun line above the two buttons: "7:14 am – 5:50 pm" with the
+                        // 12-hour clock is too long to stand beside them)
+                        width: cards.cardW; height: 128
                         radius: Look.cardR
                         color: isHere ? Look.accentSoft : Look.card
                         border.width: isHere && Look.mono ? 2 : 1
@@ -179,7 +181,11 @@ Item {
                     Text {
                         text: {
                             const parts = []
-                            for (let i = 1; i < finder.rows.length; i++) { const h = finder.hours[i][page.pickHour]; parts.push(Look.hmOf(h.hour, h.minute) + qsTr(" in ") + finder.rows[i].name) }
+                            // (a city just added has its row a moment before its hours)
+                            for (let i = 1; i < finder.rows.length; i++) {
+                                const h = (finder.hours[i] || [])[page.pickHour]
+                                if (h) parts.push(Look.hmOf(h.hour, h.minute) + qsTr(" in ") + finder.rows[i].name)
+                            }
                             return qsTr("%1 in %2 is %3").arg(Look.hmOf(page.pickHour, 0)).arg(finder.rows[0].name).arg(parts.join(qsTr(" and ")))
                         }
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11)

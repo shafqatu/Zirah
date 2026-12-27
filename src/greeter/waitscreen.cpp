@@ -1064,15 +1064,28 @@ static int run()
     // Only for a person signing in, not for the login screen's own account
     const char *type = getenv("PAM_TYPE"), *user = getenv("PAM_USER");
     if (geteuid() != 0 || !type || strcmp(type, "account") || !user || !*user || !strcmp(user, "_greetd")) return 0;
-    // Only while a compositor has the screen (the login screen's), and when
-    // the picture went in: else the text console stays as it was
-    if (screenMode() != KD_GRAPHICS || !paint()) return 0;
+    // The login screen's compositor has the screen. Its terminal is in
+    // graphics mode after a log out, but in text mode on the first login
+    // screen after a start-up: ending the start-up screen (plymouth quit, in
+    // zirah-plymouth-done) puts it back to text while the login screen shows
+    // (the release candidate's check of 0.9.10 Beta). Either way the text
+    // console comes off the screen first (in text mode it would draw its
+    // cursor over the picture), then the picture goes in; without the picture
+    // the console goes straight back.
+    const int mode = screenMode();
+    if (mode != KD_GRAPHICS && mode != KD_TEXT) return 0;
     const std::string console = textConsole();
     const bool held = !console.empty() && readFile(console + "/bind", 16).compare(0, 1, "1") == 0 && writeSmall(console + "/bind", "0");
+    if (!paint()) {
+        if (held) writeSmall(console + "/bind", "1");
+        return 0;
+    }
     // The rest without holding up the login: the console comes back once the
     // desktop's compositor has the screen (the login screen's closed, the
-    // screen went back to text, then to graphics), or after a minute
-    // whatever happened (a wrong account, a session that didn't start)
+    // screen went back to text, or was in text already, then to graphics), or
+    // after a minute whatever happened (a wrong account, a session that
+    // didn't start: then the login screen's own compositor takes graphics
+    // again, which also brings it back)
     const pid_t child = fork();
     if (child != 0) return 0;
     setsid();

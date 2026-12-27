@@ -34,7 +34,7 @@ qt_add_qml_module(zirah-clocks
     SOURCES
         clocksapp.cpp clocksapp.h
 )
-target_include_directories(zirah-clocks PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(zirah-clocks PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/language ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-clocks PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Network
     zirah-clocks-client
