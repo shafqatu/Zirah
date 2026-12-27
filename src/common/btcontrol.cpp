@@ -1,6 +1,7 @@
 #include "btcontrol.h"
 
 #include "../earbuds/core/models.h"
+#include "radioswitch.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -12,6 +13,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QFile>
+#include <QProcess>
 
 namespace {
 const QString kBluez = QStringLiteral("org.bluez");
@@ -206,7 +208,24 @@ void BtControl::setProperty(const QString &path, const QString &iface, const QSt
     QDBusConnection::systemBus().asyncCall(m);
 }
 
-void BtControl::setPowered(bool on) { setProperty(m_adapter, QStringLiteral("org.bluez.Adapter1"), QStringLiteral("Powered"), on); }
+void BtControl::setPowered(bool on)
+{
+    // The aeroplane key (Fn+F3 on an Acer) turns Bluetooth off through the
+    // kernel (rfkill), and BlueZ won't turn it on then ("Blocked through
+    // rfkill"): that block is lifted first, as for Wi-Fi (src/common/radioswitch.h).
+    // A hard block (the computer's own switch) only that switch lifts
+    if (on && radioswitch::read(radioswitch::Kind::Bluetooth).anySoft) {
+        if (!radioswitch::unblock(radioswitch::Kind::Bluetooth)) {
+            auto *p = new QProcess(this);
+            connect(p, &QProcess::finished, p, &QObject::deleteLater);
+            p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/zirah/zirah-wifi-helper"), QStringLiteral("unblock"), QStringLiteral("bluetooth")});
+        }
+        // BlueZ sees the adapter come back a moment later
+        QTimer::singleShot(1500, this, [this] { setProperty(m_adapter, QStringLiteral("org.bluez.Adapter1"), QStringLiteral("Powered"), true); });
+        return;
+    }
+    setProperty(m_adapter, QStringLiteral("org.bluez.Adapter1"), QStringLiteral("Powered"), on);
+}
 
 void BtControl::setDiscoverable(bool on)
 {
