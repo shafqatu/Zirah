@@ -37,7 +37,7 @@ export const TEXTS = {
 
     // Why the form is off
     cantReach: "This page can’t reach the meeting point yet.",
-    cantReachText: "Two computers find each other at a small public server. It has no locked address so far, and a browser won’t let a locked page like this one use an open one. From a computer with Zirah it works: open “Help a friend” there.",
+    cantReachText: "Two computers find each other at Zirah’s meeting point, and this browser won’t let this page open its address. From a computer with Zirah it works: open “Help a friend” there.",
     cantBrowser: "This browser can’t show another screen.",
     cantBrowserText: "Try a newer one: Firefox, Chrome, Edge or Safari.",
     cantFrame: "This page doesn’t work inside another page.",
