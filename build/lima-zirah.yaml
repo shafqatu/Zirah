@@ -1,5 +1,6 @@
-# Lima VM that builds Ferrix images on macOS (Apple Silicon).
-# Create it with scripts/vm.sh create, which also mounts this repository into the VM.
+# Lima VM that builds Zirah images on macOS (Apple Silicon). Its name stays
+# ferrix-build. Create it with scripts/vm.sh create, which also mounts this
+# repository into the VM.
 
 vmType: vz
 cpus: 6
@@ -11,6 +12,20 @@ images:
     arch: "aarch64"
 
 mountType: virtiofs
+
+# Apple's Rosetta runs the x86-64 build root's programs (apt, dpkg, cmake,
+# ninja, Qt's generators, Python, the pictures' cwebp, and the compiler when
+# mkosi.build doesn't swap it) in place of qemu-user, which is many times
+# slower. Needs Rosetta on the Mac (softwareupdate --install-rosetta) and a VM
+# restart after changing it. qemu-user stays registered: with Rosetta turned
+# off (echo 0 | sudo tee /proc/sys/fs/binfmt_misc/rosetta) x86-64 programs
+# run under qemu-user again, and other chips always do. docs/design.md,
+# "x86-64 under Rosetta".
+vmOpts:
+  vz:
+    rosetta:
+      enabled: true
+      binfmt: true
 
 # No container runtime needed: mkosi builds images directly.
 containerd:
