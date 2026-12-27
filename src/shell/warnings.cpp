@@ -625,11 +625,16 @@ void Warnings::offerReport(Card &c, qint64 pid, const QString &appId, const QStr
     c.data["reportApp"] = appId;
     c.data["reportName"] = name;
     c.data["reportDesktop"] = desktop;
-    // By themselves: only Zirah's own; the agent keeps to five a day, the same crash once
+    // By themselves: only Zirah's own; the agent keeps to five a day, the same crash once.
+    // Handed over is not sent: it goes when it can (now, or once online), and the line says
+    // "was sent" only when the receiver has it (reportsMoved())
     if (choice.mode == QLatin1String("itself") && own) {
-        if (problems::ask(pid, appId, name, desktop)) {
+        const QString asked = problems::ask(pid, appId, name, desktop);
+        if (!asked.isEmpty()) {
             startReportAgent();
-            c.view["report"] = QVariantMap{{"mode", "sent"}, {"line", tr("A crash report about %1 was sent. See it or delete it in Control Panel › Privacy.").arg(name)}};
+            c.data["reportAsk"] = asked;
+            c.view["report"] = reportWaiting();
+            watchReports();
         }
         return;
     }
@@ -663,6 +668,47 @@ void Warnings::reportPressed(Card &c, const QString &key)
     } else if (key == QLatin1String("report-no")) {
         c.view.remove(QStringLiteral("report"));
     }
+}
+
+QVariantMap Warnings::reportWaiting()
+{
+    return {{"mode", "waiting"}, {"line", tr("The report will be sent when it can be. You can still delete it in Control Panel › Privacy.")}};
+}
+
+QVariantMap Warnings::reportSent(const QString &name)
+{
+    return {{"mode", "sent"}, {"line", tr("A crash report about %1 was sent. See it or delete it in Control Panel › Privacy.").arg(name)}};
+}
+
+void Warnings::watchReports()
+{
+    if (!m_reportWatch) {
+        m_reportWatch = new QFileSystemWatcher(this);
+        connect(m_reportWatch, &QFileSystemWatcher::directoryChanged, this, &Warnings::reportsMoved);
+    }
+    // (problems::ask() made both folders)
+    const QString top = problems::folder();
+    for (const QString &dir : {top + QStringLiteral("/asks"), top + QStringLiteral("/reports")})
+        if (!m_reportWatch->directories().contains(dir)) m_reportWatch->addPath(dir);
+    // (the agent may be quicker; and the card is put in its place first)
+    QTimer::singleShot(0, this, &Warnings::reportsMoved);
+}
+
+void Warnings::reportsMoved()
+{
+    bool waits = false, moved = false;
+    for (Card &c : m_cards) {
+        const QString asked = c.data.value("reportAsk").toString();
+        if (asked.isEmpty()) continue;
+        const QString state = problems::askState(asked);
+        if (state == QLatin1String("waiting")) { waits = true; continue; }
+        c.data.remove("reportAsk");
+        if (state == QLatin1String("sent")) c.view["report"] = reportSent(c.data.value("reportName").toString());
+        else c.view.remove(QStringLiteral("report"));    // none made (the same crash went today…), refused, or gone
+        moved = true;
+    }
+    if (!waits && m_reportWatch && !m_reportWatch->directories().isEmpty()) m_reportWatch->removePaths(m_reportWatch->directories());
+    if (moved) emit changed();
 }
 
 void Warnings::startReportAgent()
@@ -1148,6 +1194,9 @@ void Warnings::sample(const QString &what)
         QString body = tr("It closed by itself at %1. Anything you hadn’t saved may be lost.").arg(zirah::language::clock(QDateTime(QDate::currentDate(), QTime(14, 32))));
         if (what == QLatin1String("third")) { body += ' ' + tr("That’s the third time today; an update may help."); b << button("update", tr("Look for an update")); }
         say(c, "main", "sad", tr("%1 stopped.").arg(w.name), body, b);
+        // Its report going by itself: still waiting to go, or sent
+        if (what == QLatin1String("stoppedwaiting")) c.view["report"] = reportWaiting();
+        else if (what == QLatin1String("stoppedsent")) c.view["report"] = reportSent(w.name);
         put(c);
         arrange();
         if (what == QLatin1String("why")) again("why");

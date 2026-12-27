@@ -23,6 +23,7 @@
 //
 // Kept in ~/.local/state/zirah/professor.json: how often an app stopped today,
 // the day of the last disk warning, and the power mode to go back to.
+#include <QFileSystemWatcher>
 #include <QHash>
 #include <QJsonObject>
 #include <QObject>
@@ -118,6 +119,14 @@ private:
     void offerReport(Card &c, qint64 pid, const QString &appId, const QString &name, bool desktop);
     void reportPressed(Card &c, const QString &key);
     static void startReportAgent();
+    // A report by itself, followed by its ask (problems::askState): "will be sent when it
+    // can be" while it waits, "was sent" once the receiver has it, nothing if none was made.
+    // The reports' folders are watched only while a card waits
+    static QVariantMap reportWaiting();
+    static QVariantMap reportSent(const QString &name);
+    void watchReports();
+    void reportsMoved();
+    QFileSystemWatcher *m_reportWatch = nullptr;
     void openAgain(Card &c);
     void showFrozen(int view, const QJsonObject &data);
     QString frozenBody(const Card &c) const;

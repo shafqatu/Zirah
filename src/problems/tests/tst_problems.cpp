@@ -295,7 +295,7 @@ class TestProblems : public QObject
 
     void asks()
     {
-        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint")));
+        QVERIFY(!ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint")).isEmpty());
         const QList<QJsonObject> got = takeAsks();
         QCOMPARE(got.size(), 1);
         QCOMPARE(got.first().value("pid").toInteger(), 4242);
@@ -305,6 +305,33 @@ class TestProblems : public QObject
         QCOMPARE(sentEver(), 0);
         countSent();
         QCOMPARE(sentEver(), 1);
+    }
+
+    // The card says "will be sent when it can be" while its ask or report waits, "was sent" only
+    // once the receiver has it, and nothing when none was made
+    void askFollowed()
+    {
+        const QString id = ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint"));
+        QVERIFY(!id.isEmpty());
+        QCOMPARE(askState(id), QStringLiteral("waiting"));
+        const QList<QJsonObject> got = asksWaiting();
+        QCOMPARE(got.size(), 1);
+        QCOMPARE(got.first().value("ask").toString(), id);
+        QCOMPARE(askState(id), QStringLiteral("waiting"));          // read, not handled yet: still there
+        QJsonObject r{{"id", "20261227-120000-ab"}, {"made", "2026-12-27T12:00:00"}, {"state", "waiting"}, {"sentBy", "itself"}, {"ask", id}};
+        QVERIFY(save(r));
+        doneAsk(id);
+        QVERIFY(asksWaiting().isEmpty());
+        QCOMPARE(askState(id), QStringLiteral("waiting"));          // its report waits to go (offline)
+        r["state"] = QStringLiteral("sent");
+        QVERIFY(save(r));
+        QCOMPARE(askState(id), QStringLiteral("sent"));
+        // None made for it (the same crash went today): nothing to say any more
+        const QString other = ask(4243, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint"));
+        QVERIFY(!other.isEmpty() && other != id);
+        doneAsk(other);
+        QCOMPARE(askState(other), QString());
+        QCOMPARE(askState(QStringLiteral("../state")), QString());
     }
 
     void foldersOnlyTheirs()
@@ -323,7 +350,7 @@ class TestProblems : public QObject
         // Made by whatever writes first (a report, a crash the desktop noticed, the state): 0700 too
         QDir(m_home.path()).removeRecursively();
         QVERIFY(save(QJsonObject{{"id", "20261226-120000-ee"}, {"made", "2026-12-26T12:00:00"}, {"state", "waiting"}}));
-        QVERIFY(ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint")));
+        QVERIFY(!ask(4242, QStringLiteral("org.zirah.Paint"), QStringLiteral("Paint")).isEmpty());
         countSent();
         for (const QString &d : dirs) QVERIFY2(!(QFile::permissions(d) & others), qPrintable(d));
         QVERIFY(!(QFile::permissions(m_home.path() + QStringLiteral("/state.json")) & others));

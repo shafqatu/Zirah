@@ -52,7 +52,9 @@ void makeReport(const QJsonObject &ask, const problems::Scrubber &scrubber)
     QJsonObject r{{"id", newId()}, {"made", QDateTime::currentDateTime().toString(Qt::ISODate)}, {"sentBy", d.sentBy}, {"kind", d.kind},
                   {"appId", d.appId}, {"appName", d.appName.isEmpty() ? d.crash.exe.section(u'/', -1) : d.appName},
                   {"size", int(QJsonDocument(body(d, t, scrubber)).toJson(QJsonDocument::Compact).size())},
-                  {"state", QStringLiteral("waiting")}, {"body", body(d, t, scrubber)}};
+                  {"state", QStringLiteral("waiting")}, {"body", body(d, t, scrubber)},
+                  // (the desktop's card follows it by its ask: "sent" only once the receiver has it)
+                  {"ask", ask.value(QLatin1String("ask")).toString()}};
     if (save(r)) itselfSent(signature(d));
 }
 }   // namespace
@@ -71,10 +73,14 @@ int main(int argc, char *argv[])
         return 0;
     }
     problems::makeFolders();     // only the person's (0700), an older one's mode put right
-    const QList<QJsonObject> asks = problems::takeAsks();
+    // Each ask is dropped once its report is made, or none will be: never before
+    const QList<QJsonObject> asks = problems::asksWaiting();
     if (!asks.isEmpty()) {
         const problems::Scrubber scrubber = problems::Scrubber::here();
-        for (const QJsonObject &a : asks) makeReport(a, scrubber);
+        for (const QJsonObject &a : asks) {
+            makeReport(a, scrubber);
+            problems::doneAsk(a.value(QLatin1String("ask")).toString());
+        }
     }
     bool offline = false;
     problems::sendWaiting(&offline);

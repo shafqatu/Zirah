@@ -214,22 +214,45 @@ void tidy(const QDateTime &now)
 
 // ---- A crash the desktop noticed ------------------------------------------------------
 
-bool ask(qint64 pid, const QString &appId, const QString &appName, bool desktop)
+QString ask(qint64 pid, const QString &appId, const QString &appName, bool desktop)
 {
     const QJsonObject o{{"pid", pid}, {"appId", appId.left(200)}, {"appName", appName.left(200)}, {"sentBy", "itself"},
                         {"desktop", desktop}, {"when", QDateTime::currentDateTime().toString(Qt::ISODate)}};
-    return writeAtomically(asksDir() + '/' + newId() + QStringLiteral(".json"), QJsonDocument(o).toJson(QJsonDocument::Compact));
+    const QString id = newId();
+    return writeAtomically(asksDir() + '/' + id + QStringLiteral(".json"), QJsonDocument(o).toJson(QJsonDocument::Compact)) ? id : QString();
+}
+
+QList<QJsonObject> asksWaiting()
+{
+    QList<QJsonObject> out;
+    for (const QFileInfo &fi : QDir(asksDir()).entryInfoList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
+        QJsonObject o = readJson(fi.filePath());
+        if (o.isEmpty() || !safeId(fi.completeBaseName())) { QFile::remove(fi.filePath()); continue; }
+        o[QStringLiteral("ask")] = fi.completeBaseName();
+        out << o;
+    }
+    return out;
+}
+
+void doneAsk(const QString &id)
+{
+    if (safeId(id)) QFile::remove(asksDir() + '/' + id + QStringLiteral(".json"));
 }
 
 QList<QJsonObject> takeAsks()
 {
-    QList<QJsonObject> out;
-    for (const QFileInfo &fi : QDir(asksDir()).entryInfoList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
-        const QJsonObject o = readJson(fi.filePath());
-        QFile::remove(fi.filePath());
-        if (!o.isEmpty()) out << o;
-    }
+    const QList<QJsonObject> out = asksWaiting();
+    for (const QJsonObject &o : out) doneAsk(o.value(QLatin1String("ask")).toString());
     return out;
+}
+
+QString askState(const QString &id)
+{
+    if (!safeId(id)) return {};
+    if (QFileInfo::exists(asksDir() + '/' + id + QStringLiteral(".json"))) return QStringLiteral("waiting");
+    for (const QJsonObject &r : all())
+        if (r.value(QLatin1String("ask")).toString() == id) return r.value(QLatin1String("state")).toString();
+    return {};
 }
 
 bool writeAtomically(const QString &path, const QByteArray &data)
