@@ -4,6 +4,7 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QFutureWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -121,14 +122,33 @@ QVariantMap JournalView::parse(const QByteArray &line)
     if (source.isEmpty()) source = text(o.value("_COMM"));
     if (o.value("_TRANSPORT").toString() == "kernel") source = "kernel";
     if (source.isEmpty()) source = QObject::tr("unknown");
-    const QString message = text(o.value("MESSAGE")).simplified();
+    QString message = text(o.value("MESSAGE")).simplified();
+    QString heard = message;      // (what explain() goes by)
+    // A crash systemd-coredump kept: its line carries every thread's stack, often more than the
+    // 4096 bytes journalctl puts in its JSON (null instead). Said from the crash's own short
+    // fields then, as Crash reports names it: "Calculator (zirah-calculator) — Used memory it
+    // didn't own". Reporting the line reports that crash (report())
+    QVariantMap crash;
+    if (const qint64 pid = text(o.value("COREDUMP_PID")).toLongLong(); pid > 0) {
+        const QString exe = text(o.value("COREDUMP_EXE"));
+        QString appId;
+        QString app = exe.isEmpty() ? QString() : console::crashedApp(exe, &appId);
+        if (app.isEmpty()) app = text(o.value("COREDUMP_COMM"));
+        crash = {{"pid", pid}, {"appId", appId}, {"app", app}};
+        if (message.isEmpty() && !app.isEmpty()) {
+            const QString program = QFileInfo(exe).fileName();
+            message = (program.isEmpty() || program == app ? app : app + " (" + program + ")") + QStringLiteral(" — ")
+                      + console::crashSummary("crash", text(o.value("COREDUMP_SIGNAL")).toInt());
+            heard = QStringLiteral("dumped core");    // (as its own words would have it)
+        }
+    }
     const bool today = when.date() == QDate::currentDate();
     return {{"key", o.value("__CURSOR").toString()},
             {"time", today ? QLocale().toString(when.time(), "HH:mm:ss") : QLocale().toString(when, "ddd HH:mm")},
             {"when", when},
             {"priority", prio},
             {"level", prio <= 3 ? QObject::tr("Error") : (prio == 4 ? QObject::tr("Warning") : QObject::tr("Info"))},
-            {"source", source}, {"message", message}, {"explain", console::explain(source, message, prio)}};
+            {"source", source}, {"message", message}, {"explain", console::explain(source, heard, prio)}, {"crash", crash}};
 }
 
 void JournalView::reload()
@@ -237,6 +257,16 @@ void JournalView::report(const QString &key) const
         const QVariantMap r = v.toMap();
         if (r.value("key").toString() != key) continue;
         if (r.value("priority").toInt() > 4 || key.isEmpty()) return;      // errors and warnings only
+        // A crash's line: that crash's report, as Crash reports sends it (its line is mostly
+        // the stack, and the report has that and more)
+        const QVariantMap crash = r.value("crash").toMap();
+        if (!crash.isEmpty()) {
+            QStringList args{QStringLiteral("--crash"), QString::number(crash.value("pid").toLongLong())};
+            if (!crash.value("appId").toString().isEmpty()) args << QStringLiteral("--app") << crash.value("appId").toString();
+            if (!crash.value("app").toString().isEmpty()) args << QStringLiteral("--name") << crash.value("app").toString();
+            QProcess::startDetached(QStringLiteral("zirah-problems"), args);
+            return;
+        }
         QProcess::startDetached(QStringLiteral("zirah-problems"), {QStringLiteral("--log"), key});
         return;
     }

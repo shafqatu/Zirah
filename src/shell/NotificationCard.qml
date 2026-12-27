@@ -15,12 +15,15 @@ Rectangle {
     property bool banner: false
     // One of the helper's warnings instead (Warnings' id): its buttons and × go there
     property string warningId: ""
+    // A warning's crash report (warnings.cpp offerReport): {mode: ask, own, itself} or {mode: sent, line}
+    property var report: ({})
     // "⋯" or a right click: the place to hang the menu from is `from`
     signal menu(Item from)
     readonly property bool canChoose: warningId === "" && (note.key || "") !== ""
     readonly property bool asks: banner && canChoose && note.first === true
     readonly property var t: Theme.t
     readonly property bool urgent: note.urgency === 2
+    readonly property bool mono: t.style === "mono"
     height: body.implicitHeight + 24
     radius: t.popRadius > 0 ? 8 : 0
     color: banner ? t.popSolid : t.cardBg
@@ -129,6 +132,69 @@ Rectangle {
                         text: modelData.label
                         onClicked: card.warningId !== "" ? Warnings.press(card.warningId, modelData.key) : Notifications.invoke(card.note.id, modelData.key)
                     }
+                }
+            }
+            // A crash's report, as on the helper's card (WarningCard.qml), so one that waited here
+            // (at night, or nobody was looking) is still offered: nothing goes without Look and
+            // send… and that window's Send; one sent by itself says so
+            Column {
+                id: reportPart
+                readonly property bool asks: card.report.mode === "ask"
+                visible: card.warningId !== "" && (asks || card.report.mode === "sent")
+                width: parent.width
+                spacing: 6
+                topPadding: 6
+                Rectangle { width: parent.width; height: 1; color: card.t.divider }
+                Text {
+                    visible: card.report.mode === "sent"
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: card.report.line || ""
+                    color: card.t.text; font.family: card.t.font; font.pixelSize: Theme.fs(12)
+                }
+                Text {
+                    visible: reportPart.asks
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: qsTr("Send a report so it can be fixed?")
+                    color: card.t.text; font.family: card.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
+                }
+                Text {
+                    visible: reportPart.asks
+                    width: parent.width; wrapMode: Text.Wrap
+                    textFormat: Text.StyledText
+                    linkColor: card.mono ? card.t.text : card.t.accent
+                    text: qsTr("Goes only to Zirah’s report server and is deleted after 90 days.") + " <a href=\"privacy\"><b>" + qsTr("Privacy") + "</b></a>"
+                    color: card.t.muted; font.family: card.t.font; font.pixelSize: Theme.fs(12)
+                    onLinkActivated: { Shell.closePanels(); Warnings.press(card.warningId, "report-privacy") }
+                    HoverHandler { cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                }
+                // The box: only Zirah's own programs may send by themselves
+                Row {
+                    visible: reportPart.asks && card.report.own === true
+                    width: parent.width
+                    spacing: 8
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 16; height: 16; radius: card.t.popRadius > 0 ? 4 : 0
+                        color: card.report.itself && !card.mono ? card.t.accent : card.t.popSolid
+                        border.width: card.report.itself && !card.mono ? 0 : 1.5
+                        border.color: card.mono ? card.t.text : Qt.alpha(card.t.text, 0.45)
+                        PathIcon { anchors.centerIn: parent; visible: card.report.itself === true; size: 11; lineWidth: 2.6; path: "M5 12l5 5l9-10"; color: card.mono ? card.t.text : "#FFFFFF" }
+                    }
+                    Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24; wrapMode: Text.Wrap; text: qsTr("Send these by themselves from now on"); color: card.t.text; font.family: card.t.font; font.pixelSize: Theme.fs(12) }
+                    TapHandler { onTapped: Warnings.press(card.warningId, "report-itself") }
+                    Accessible.role: Accessible.CheckBox
+                    Accessible.name: qsTr("Send these by themselves from now on")
+                    Accessible.checked: card.report.itself === true
+                    Accessible.onToggleAction: Warnings.press(card.warningId, "report-itself")
+                    Accessible.onPressAction: Warnings.press(card.warningId, "report-itself")
+                }
+                Flow {
+                    visible: reportPart.asks
+                    width: parent.width
+                    spacing: 8
+                    // Its yes opens the report, cleaned, in its window (over the panel, which closes)
+                    PushButton { primary: true; fontSize: 12; padding: 12; text: qsTr("Look and send…"); onClicked: { Shell.closePanels(); Warnings.press(card.warningId, "report-look") } }
+                    PushButton { fontSize: 12; padding: 12; text: qsTr("Don’t send"); onClicked: Warnings.press(card.warningId, "report-no") }
                 }
             }
         }
