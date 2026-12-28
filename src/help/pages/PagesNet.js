@@ -2,6 +2,25 @@
 // Zirah Help: Internet and devices (Pages.js says what each part is)
 var pages = [
     // ---- getting online ----
+    // ---- chat (src/chat) ----
+    { id: "chat", q: "Chat with people, sealed end to end",
+      words: "message messages messaging messenger im text talk friends family group private encrypted secret delta chatmail invite invitation qr",
+      steps: [{ t: "Open the start menu, type “chat” and pick Zirah Chat.", at: { start: "chat", hit: "Zirah Chat", icon: "org.zirah.Chat" } },
+              { t: "Type the name people will see and press Start chatting." },
+              { t: "Press + and Add someone, then send your invitation or paste theirs." }],
+      note: "Messages are sealed on your computer before they go. Chat needs no phone number and no e-mail address.",
+      say: "Open Zirah Chat, type your name and press Start chatting. Then press + to add someone.",
+      label: "Open Chat", open: { app: "org.zirah.Chat" },
+      about: ["org.zirah.Chat"], also: ["chat-phone"] },
+    { id: "chat-phone", q: "Have your chats on your phone too",
+      words: "phone mobile android iphone second device delta chat same chats sync move backup another computer",
+      steps: [{ t: "Open the start menu, type “chat” and pick Zirah Chat.", at: { start: "chat", hit: "Zirah Chat", icon: "org.zirah.Chat" } },
+              { t: "Press the cog beside +, then Your phone too." },
+              { t: "On the phone, install Delta Chat, pick Add as second device and scan the code." }],
+      note: "Both then get every message. Keep Chat’s window open until the phone says it’s done.",
+      say: "In Zirah Chat, press the cog, then Your phone too, and scan the code with Delta Chat on the phone.",
+      label: "Open Chat", open: { app: "org.zirah.Chat" },
+      about: ["org.zirah.Chat"], also: ["chat"] },
     { id: "wifi", q: "Connect to Wi-Fi",
       words: "wireless internet network online router hotel cafe join signal wlan broadband web log on", sure: "wifi internet online",
       steps: [{ t: "Click the signs at the right of the top bar.", at: { bar: "signs" } },
