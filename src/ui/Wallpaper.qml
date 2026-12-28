@@ -8,6 +8,11 @@ Item {
     id: wall
     readonly property var t: Theme.t
     property real blurAmount: 0   // the greeter asks for a blurred copy
+    // The shell's desktop keeps its picture only on the graphics card, 16 MB less
+    // for each 2560×1600 screen (its "wallpaper" image provider, src/shell/wallpaperonce.h)
+    property bool keepOnce: false
+    readonly property string pictureSource: keepOnce && Theme.wallpaperSource.startsWith("file:///")
+        ? "image://wallpaper/" + encodeURIComponent(Theme.wallpaperSource.substring(7)) : Theme.wallpaperSource
     // A picture (Theme.wallpaperSource) covers the drawn pattern once it has loaded
     readonly property bool showsPicture: picture.status === Image.Ready
     // Only the person's own wallpaper shows: while their picture loads, the
@@ -92,7 +97,7 @@ Item {
         width: wall.across ? Math.round(wall.height * 1.6) : wall.width
         height: wall.height
         x: wall.across ? Math.round((wall.width - width) * wall.focusX) : 0
-        source: wall.decodeSize.width > 0 ? Theme.wallpaperSource : ""
+        source: wall.decodeSize.width > 0 ? wall.pictureSource : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: false

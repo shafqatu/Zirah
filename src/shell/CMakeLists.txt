@@ -11,6 +11,7 @@ qt_add_executable(zirah-shell
     apps.cpp apps.h
     layer.cpp layer.h
     iconprovider.cpp iconprovider.h
+    wallpaperonce.h
     desktop.cpp desktop.h
     drives.cpp drives.h
     polkitagent.cpp polkitagent.h
