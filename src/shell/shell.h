@@ -138,6 +138,11 @@ public:
     /** A window made after start-up (another screen's wallpaper, the bar on a new main screen):
         keep its frames complete like the others (see fullframes.h). */
     Q_INVOKABLE void prepareWindow(QObject *window);
+    /** The same for a screen's desktop window (ScreenDesktop.qml), before it's first shown, and
+        drawn without a depth and stencil buffer: nothing in it needs them, and at the screen's
+        size they took about 20 MB of the graphics card's memory each (docs/design.md, "Less power
+        and less memory"). */
+    Q_INVOKABLE void prepareDesktopWindow(QObject *window);
     /** Size and lay out a hidden window's items now (Qt does it only as it shows it and
         draws a frame), so a panel about to be shown knows its real size first (Presence.qml). */
     Q_INVOKABLE void polishNow(QObject *window);

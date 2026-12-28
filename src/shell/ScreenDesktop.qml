@@ -23,7 +23,7 @@ Window {
     width: target ? target.width : 1
     height: target ? target.height : 1
     Component.onCompleted: {
-        Shell.prepareWindow(root)
+        Shell.prepareDesktopWindow(root)
         Layer.setup(root, Layer.Background, Layer.AnchorTop | Layer.AnchorBottom | Layer.AnchorLeft | Layer.AnchorRight,
                     -1, Layer.KeyboardOnDemand, "zirah-background")
         visible = true
