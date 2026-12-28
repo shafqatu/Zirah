@@ -446,7 +446,11 @@ Column {
         id: fc
         property var f: ({})
         readonly property bool adding: Printing.working === "add:" + f.key
-        height: 64
+        // A free driver knows it, but the Printer drivers aren't here yet: the
+        // button that gets them goes under the words, which keep the width
+        readonly property bool needsGet: f.canPrint === true && f.driver === "free" && !Printing.driversHere
+        implicitHeight: Math.max(64, fcText.implicitHeight + 24)
+        height: implicitHeight
         radius: page.c.radius
         color: page.c.card
         border.width: 1; border.color: page.c.cardBorder
@@ -462,6 +466,7 @@ Column {
             PathIcon { anchors.centerIn: parent; size: 21; color: page.hue.ink; path: fc.f.canPrint ? page.printerPath : page.scannerPath }
         }
         Column {
+            id: fcText
             x: 66; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 66 - fcButtons.width - 26
             spacing: 2
@@ -476,10 +481,13 @@ Column {
                                              : fc.f.driver === "free" ? (Printing.driversHere ? "ok" : "warn")
                                              : fc.f.driver === "none" ? "bad" : "warn"
                 readonly property color inkC: page.ink(kind === "ok" ? page.c.ok : kind === "bad" ? page.c.bad : page.c.warn)
-                PathIcon { id: fcStateIcon; anchors.verticalCenter: parent.verticalCenter; size: 11; lineWidth: 3; color: parent.inkC
+                // Beside the first line: the words may take two
+                PathIcon { id: fcStateIcon; y: Math.max(0, Math.round((fcStateText.font.pixelSize * 1.3 - size) / 2)); size: 11; lineWidth: 3; color: parent.inkC
                            path: fcState.kind === "ok" ? "M5 12.5l4.5 4.5L19 7.5" : "M12 7v6 M12 17h.01" }
                 Text {
+                    id: fcStateText
                     width: parent.width - fcStateIcon.width - 4
+                    wrapMode: Text.Wrap; maximumLineCount: 2
                     elide: Text.ElideRight
                     text: fc.f.driverless !== false ? qsTr("No driver needed")
                         : fc.f.driver === "free" ? (Printing.driversHere ? qsTr("Driver: %1, from Printer drivers").arg(fc.f.driverName)
@@ -488,6 +496,18 @@ Column {
                         : qsTr("May need a driver")
                     color: parent.inkC; font.family: page.t.font; font.pixelSize: Theme.fs(11)
                 }
+            }
+            Item { visible: fc.needsGet; width: 1; height: 4 }
+            PushButton {
+                readonly property bool waiting: page.addAfterDrivers === fc.f.key
+                visible: fc.needsGet
+                height: 28; fontSize: 12.5; padding: 14
+                primary: true
+                text: page.gettingDrivers ? (waiting && page.drivers.progress > 0 ? qsTr("Getting… %1%").arg(page.drivers.progress) : qsTr("Getting…"))
+                    : page.drivers.downloadSize > 0 ? qsTr("Get Printer drivers · %1").arg(Addons.bytes(page.drivers.downloadSize))
+                    : qsTr("Get Printer drivers")
+                enabled: !page.gettingDrivers && Addons.pending === ""
+                onClicked: page.getDrivers(fc.f.key)
             }
         }
         Row {
@@ -500,18 +520,6 @@ Column {
                 height: 28; fontSize: 12.5; padding: 14
                 text: qsTr("Scan…")
                 onClicked: page.scan(fc.f.scanName || fc.f.name)
-            }
-            // A free driver knows it, but the Printer drivers aren't here yet
-            PushButton {
-                readonly property bool waiting: page.addAfterDrivers === fc.f.key
-                visible: fc.f.canPrint === true && fc.f.driver === "free" && !Printing.driversHere
-                height: 28; fontSize: 12.5; padding: 14
-                primary: true
-                text: page.gettingDrivers ? (waiting && page.drivers.progress > 0 ? qsTr("Getting… %1%").arg(page.drivers.progress) : qsTr("Getting…"))
-                    : page.drivers.downloadSize > 0 ? qsTr("Get Printer drivers · %1").arg(Addons.bytes(page.drivers.downloadSize))
-                    : qsTr("Get Printer drivers")
-                enabled: !page.gettingDrivers && Addons.pending === ""
-                onClicked: page.getDrivers(fc.f.key)
             }
             PushButton {
                 visible: fc.f.canPrint === true && fc.f.driver !== "none" && (fc.f.driver !== "free" || Printing.driversHere)
@@ -800,8 +808,11 @@ Column {
                     readonly property var second: Printing.found[index * 2 + 1] || null
                     width: parent.width
                     spacing: 12
-                    FoundCard { f: Printing.found[foundPair.index * 2] || ({}); width: (foundPair.width - 12) / 2 }
-                    FoundCard { visible: foundPair.second !== null; f: foundPair.second || ({}); width: (foundPair.width - 12) / 2 }
+                    // Both of a row as tall as the taller one
+                    FoundCard { id: foundA; f: Printing.found[foundPair.index * 2] || ({}); width: (foundPair.width - 12) / 2
+                                height: Math.max(implicitHeight, foundB.visible ? foundB.implicitHeight : 0) }
+                    FoundCard { id: foundB; visible: foundPair.second !== null; f: foundPair.second || ({}); width: (foundPair.width - 12) / 2
+                                height: Math.max(implicitHeight, foundA.implicitHeight) }
                 }
             }
         }
@@ -914,6 +925,7 @@ Column {
                     // The printer there needs one of the free drivers, which aren't here yet
                     PushButton {
                         visible: Printing.addressNeeds !== "" && !Printing.driversHere
+                        primary: true
                         text: page.gettingDrivers ? qsTr("Getting…")
                             : page.drivers.downloadSize > 0 ? qsTr("Get Printer drivers · %1").arg(Addons.bytes(page.drivers.downloadSize))
                             : qsTr("Get Printer drivers")
@@ -922,7 +934,7 @@ Column {
                     }
                     PushButton { text: qsTr("Cancel"); enabled: !addressDialog.adding; onClicked: page.dialog = "" }
                     PushButton {
-                        primary: true
+                        primary: Printing.addressNeeds === "" || Printing.driversHere
                         text: addressDialog.adding ? qsTr("Adding…") : qsTr("Add")
                         enabled: !addressDialog.adding && addressField.text.trim() !== "" && addressDialog.why === "" && Printing.working === ""
                         onClicked: addressDialog.go()
