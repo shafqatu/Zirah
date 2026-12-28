@@ -19,6 +19,17 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-install-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">list-disks</annotate>
   </action>
+  <action id="org.zirah.installsystem.check">
+    <description>Read the check of this computer kept on the install stick</description>
+    <message>Reading the check of this computer needs an administrator.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-install-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">check</annotate>
+  </action>
   <action id="org.zirah.installsystem.install">
     <description>Install Zirah on a disk</description>
     <message>Installing Zirah changes a disk and needs an administrator.</message>

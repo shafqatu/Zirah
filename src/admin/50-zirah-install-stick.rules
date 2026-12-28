@@ -7,6 +7,25 @@
 // sealed Zirah without Install Zirah's mark on its start-up partition).
 // On an installed Zirah the file isn't there and these still ask for an
 // administrator's password; nothing else is loosened anywhere.
+//
+// Zirah Doctor's "Will Zirah work on this computer?" (board PcCheck), for
+// Try Zirah's guest on the stick only (/run/zirah/guest as well): keeping
+// the check on the stick (org.zirah.doctor.check-*, which the helper
+// refuses off the stick too) and putting an add-on onto the stick to try it
+// before installing (org.zirah.updates.addons: Zirah-signed add-ons only,
+// as zirah-updated always checks). Nothing else for the guest.
+polkit.addRule(function(action, subject) {
+    var check = action.id.indexOf("org.zirah.doctor.check-") === 0;
+    if (!check && action.id !== "org.zirah.updates.addons") return;
+    if (subject.user !== "zirah-guest" || !subject.local || !subject.active) return;
+    try {
+        polkit.spawn(["/usr/bin/test", "-f", "/run/zirah/install-stick"]);
+        polkit.spawn(["/usr/bin/test", "-f", "/run/zirah/guest"]);
+    } catch (e) {
+        return;
+    }
+    return polkit.Result.YES;
+});
 polkit.addRule(function(action, subject) {
     if (action.id.indexOf("org.zirah.installsystem.") !== 0) return;
     if (!subject.local || !subject.active) return;

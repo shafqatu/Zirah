@@ -144,6 +144,20 @@ Welcome::Welcome(QObject *parent) : QObject(parent)
 }
 
 bool Welcome::demo() const { return s_demo; }
+
+QVariantMap Welcome::checkResume() const
+{
+    if (s_demo || !stick() || !QFileInfo::exists(QStringLiteral("/var/lib/zirah/checks/resume"))) return {};
+    QVariantMap out{{"on", true}};
+    QFile f(QStringLiteral("/var/lib/zirah/checks/try"));
+    if (f.open(QIODevice::ReadOnly))
+        for (const QByteArray &l : f.read(4096).split('\n')) {
+            const int eq = l.indexOf('=');
+            const QString key = QString::fromUtf8(l.left(eq)), value = QString::fromUtf8(l.mid(eq + 1)).trimmed();
+            if (eq > 0 && QStringList{"language", "formats", "keyboard", "variant", "timezone"}.contains(key)) out.insert(key, value);
+        }
+    return out;
+}
 QString Welcome::startStep() const { return s_step; }
 QSize Welcome::size() const { return s_size; }
 bool Welcome::session() const { return !s_demo && qEnvironmentVariableIsSet("GREETD_SOCK"); }
@@ -739,7 +753,9 @@ void Welcome::tryZirah(const QVariantMap &choices)
     auto line = [](const QString &key, const QVariant &v) { return key + '=' + v.toString().remove('\n').remove('\r') + '\n'; };
     const QByteArray input = (line("language", choices.value("language")) + line("formats", choices.value("formats"))
                               + line("keyboard", choices.value("keyboard")) + line("variant", choices.value("variant"))
-                              + line("timezone", choices.value("timeZone"))).toUtf8();
+                              + line("timezone", choices.value("timeZone"))
+                              // "Check this computer" (the first screen's strip): Zirah Doctor's check opens on the desktop
+                              + line("check", choices.value("check").toBool() ? QStringLiteral("1") : QString())).toUtf8();
     QProcess *p = helper({QStringLiteral("guest")});
     connect(p, &QProcess::started, p, [p, input] { p->write(input); p->closeWriteChannel(); });
     connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus st) {

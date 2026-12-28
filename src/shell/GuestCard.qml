@@ -4,16 +4,18 @@ import Zirah.Ui
 // Trying Zirah from the install stick (the guest, DesktopIcons.qml): a card
 // on the desktop saying so. No account and no password; nothing on this
 // computer changes, and what's made here is gone when the computer turns
-// off. Hide puts it away; Install Zirah… opens the installer (it brings the
-// language, keyboard, time zone and Wi-Fi along).
+// off. Hide puts it away; Check this computer… opens Zirah Doctor's "Will
+// Zirah work on this computer?"; Install Zirah… opens the installer (it
+// brings the language, keyboard, time zone and Wi-Fi along).
 Rectangle {
     id: card
     readonly property var t: Theme.t
     readonly property bool mono: t.style === "mono"
     signal hide()
     signal install()
+    signal check()
 
-    width: 420
+    width: 470
     height: body.implicitHeight + 36
     radius: t.popRadius
     color: t.popSolid
@@ -73,6 +75,8 @@ Rectangle {
             anchors.right: parent.right
             spacing: 10
             FButton { text: qsTr("Hide"); onClicked: card.hide() }
+            // Zirah Doctor's "Will Zirah work on this computer?" (board PcCheck, door B)
+            FButton { text: qsTr("Check this computer…"); onClicked: card.check() }
             FButton { text: qsTr("Install Zirah…"); primary: true; onClicked: card.install() }
         }
     }

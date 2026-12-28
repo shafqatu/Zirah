@@ -16,6 +16,11 @@ Item {
     readonly property bool sb: Setup.mok === "queued"
     readonly property var carry: Setup.carry || ({})
     readonly property var went: (Setup.carried && Setup.carried.items) || []
+    // An add-on tried from the stick that couldn't go along ("addon-later:NAME")
+    readonly property var later: went.filter((x) => x.indexOf("addon-later:") === 0).map((x) => x.slice(12))
+    function addonWords(name) {
+        return ({ "nvidia": qsTr("The NVIDIA add-on"), "nvidia-open": qsTr("The NVIDIA add-on"), "printer-drivers": qsTr("The printer drivers") })[name] || qsTr("The “%1” add-on").arg(name)
+    }
     property int secondsLeft: 12
 
     Timer {
@@ -128,6 +133,9 @@ Item {
                             if (w.indexOf("keyboard") >= 0) out.push(["M3 7h18v10H3z M7 11h.01 M11 11h.01 M15 11h.01 M8 14h8", c.keyboardLabel || c.keyboard])
                             if (w.indexOf("timezone") >= 0) out.push(["M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", c.zoneLabel || c.timezone])
                             if (w.indexOf("wifi") >= 0) out.push(["M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M2 9a15 15 0 0 1 20 0 M12 19.5h.01", qsTr("Wi-Fi “%1”").arg(Setup.carried.wifi)])
+                            // Zirah Doctor's check of this computer, and an add-on tried with it from the stick
+                            if (w.indexOf("check") >= 0) out.push(["M5 5h14v10H5z M3 19h18 M9 10l2 2 4-4", qsTr("The check of this computer")])
+                            for (const x of w) if (x.indexOf("addon:") === 0) out.push(["M3 7h18v10H3z M7 17v3 M11 17v3 M15 17v3 M7 10h6v4H7z", page.addonWords(x.slice(6))])
                             return out
                         }
                         delegate: Chip {
@@ -140,8 +148,9 @@ Item {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: page.went.indexOf("wifi") >= 0 ? qsTr("The Wi-Fi password goes with it, and is wiped from the start-up files once the computer has it. Nothing else from the stick is kept.")
-                                                         : qsTr("Nothing else from the stick is kept.")
+                    text: (page.went.indexOf("wifi") >= 0 ? qsTr("The Wi-Fi password goes with it, and is wiped from the start-up files once the computer has it. Nothing else from the stick is kept.")
+                                                          : qsTr("Nothing else from the stick is kept."))
+                          + (page.later.length > 0 ? " " + qsTr("%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.").arg(page.later.map((n) => page.addonWords(n)).join(", ")) : "")
                     color: page.k.muted
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                 }

@@ -17,6 +17,7 @@
 //        → {"ok":true,"wakeAt":s|0,"canWake":b,"sleepKind":"s2idle"|"deep"|""}
 //   {"op":"rang"}  from a person: which of their alarms rang at the login screen (and forgets them)
 //   {"op":"test"}  from a person at the computer: "Test waking": sleep now, wake after 60 s, report
+//        ("seconds": 20–60 instead: Zirah Doctor's "Will Zirah work on this computer?" sleeps 20 s)
 //        → {"ok":true,"test":{"slept":s,"woke":s,"onTime":b,"by":"rtc…","sleepKind":…}} (after it wakes)
 //   {"op":"due"}   from the login screen (_greetd): alarms ringing now for people who
 //        aren't logged in; the time and the sound only → {"due":[{"key","at","ring","sound"}]}
@@ -207,13 +208,13 @@ QString wakeReason()
     return irq;
 }
 
-QJsonObject testWaking()
+QJsonObject testWaking(int seconds)
 {
     const qint64 start = now();
-    writeJson(keepDir() + QStringLiteral("/test-now"), {{"wakeAt", double(start + 60)}});
+    writeJson(keepDir() + QStringLiteral("/test-now"), {{"wakeAt", double(start + seconds)}});
     apply();
     const double boot0 = clockOf(CLOCK_BOOTTIME), mono0 = clockOf(CLOCK_MONOTONIC);
-    QJsonObject r{{"started", double(start)}, {"sleepKind", sleepKind()}};
+    QJsonObject r{{"started", double(start)}, {"seconds", seconds}, {"sleepKind", sleepKind()}};
     if (dry()) r.insert("dry", true);
     else if (QProcess::execute(QStringLiteral("systemctl"), {QStringLiteral("suspend")}) != 0) {
         // Not allowed or not possible to sleep here: say so at once
@@ -241,8 +242,8 @@ QJsonObject testWaking()
     r.insert("slept", qRound(slept));
     r.insert("woke", double(woke));
     r.insert("didSleep", slept > 5);
-    // On time: awake within 20 seconds of the minute (sleeping takes a few seconds too)
-    r.insert("onTime", slept > 5 && woke - start >= 50 && woke - start <= 85);
+    // On time: awake within 25 seconds of the time asked (sleeping takes a few seconds too)
+    r.insert("onTime", slept > 5 && woke - start >= seconds - 10 && woke - start <= seconds + 25);
     r.insert("by", wakeReason());
     writeJson(keepDir() + QStringLiteral("/last-test.json"), r);
     say(slept > 5 ? QStringLiteral("Test waking: slept %1 s, woke at %2%3").arg(qRound(slept)).arg(QDateTime::fromSecsSinceEpoch(woke).toString(QStringLiteral("HH:mm:ss")),
@@ -280,7 +281,7 @@ QJsonObject handle(const QJsonObject &req, uid_t uid)
         if (userState(uid) != QLatin1String("active")) return {{"error", "Only the person at the computer can test waking."}};
         const QJsonObject last = readJson(keepDir() + QStringLiteral("/last-test.json"));
         if (now() - qint64(last.value("woke").toDouble()) < 120) return {{"error", "It was tested a moment ago."}};
-        return {{"ok", true}, {"test", testWaking()}};
+        return {{"ok", true}, {"test", testWaking(std::clamp(req.value("seconds").toInt(60), 20, 60))}};
     }
     if (greeter && op == QLatin1String("due")) {
         const qint64 t = now();

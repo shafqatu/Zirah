@@ -37,7 +37,9 @@
 //   zirah-welcome-helper guest                Try Zirah from the install stick: a guest account
 //                                              (zirah-guest, no password, its home in memory) for
 //                                              greetd to log in. Standard input: language=, formats=,
-//                                              keyboard=, variant=, timezone= as for finish
+//                                              keyboard=, variant=, timezone= as for finish, and
+//                                              check=1 to open Zirah Doctor's "Will Zirah work on
+//                                              this computer?" at its sign-in
 //   zirah-welcome-helper end-guest            the guest gone again: logged out, its home and
 //                                              account removed (Welcome at its start, and the
 //                                              stick's zirah-install-stick at every start)
@@ -51,6 +53,11 @@
 //                                              file, the keyboard, language and time zone; what
 //                                              Welcome should know in /run/zirah/carried (no
 //                                              password); then the file wiped (zeros) and removed
+//   zirah-welcome-helper carried-check        root only (zirah-check-carried.service, before the
+//                                              add-ons are linked): the check of this computer the
+//                                              stick carried (Zirah Doctor's report, and an add-on
+//                                              tried with it: /run/zirah-start/check.json and
+//                                              addons, from /loader/zirah) moved into /var/lib/zirah
 //
 // "finish" makes the account (zirah-users-helper add NAME FULLNAME admin:
 // the first account is an administrator), lets it read the whole system log
@@ -70,6 +77,7 @@
 // Exit codes: 0 fine, 2 wrong use, 3 refused (the reason is printed),
 // 4 a system tool failed.
 #include "helperutil.h"
+#include "../common/checkid.h"
 
 #include <algorithm>
 #include <cctype>
@@ -95,6 +103,13 @@ const char *kGuestHome = "/home/zirah-guest";
 const char *kGuestMark = "/run/zirah/guest";
 const char *kStickChoices = "/run/zirah/stick-choices";
 const char *kStickMark = "/run/zirah/install-stick";
+// Zirah Doctor's "Will Zirah work on this computer?" asked the stick to start
+// again (an add-on tried from the stick, board PcCheck step 5): the next guest
+// opens the check where it was (zirah-doctor-helper check-restart writes it)
+const char *kCheckResume = "/var/lib/zirah/checks/resume";
+// …and the language, keyboard and time zone this Try was in, so Welcome can
+// open the next one by itself in the same (nothing secret: no Wi-Fi)
+const char *kCheckTry = "/var/lib/zirah/checks/try";
 
 // Anyone with an account here: a user number from 1000 to 59999 (the same
 // test zirah-greetd-start makes before it runs Welcome). The guest of Try
@@ -661,6 +676,25 @@ int guest()
         writeAsPerson(uid, gid, kGuest, config, "session.env", env);
     }
 
+    // "Check this computer" (the first screen's strip), or a check that asked
+    // for the stick to start again: Zirah Doctor's check opens once the desktop
+    // is up (the shell's XDG autostart, this guest's only sign-in)
+    const bool resume = access(kCheckResume, F_OK) == 0;
+    if (v["check"] == "1" || resume) {
+        const std::string entry = std::string("[Desktop Entry]\nType=Application\nName=Will Zirah work on this computer?\n")
+                                + "Exec=/usr/bin/zirah-doctor --page computer " + (resume ? "--resume" : "--check") + "\n"
+                                + "Icon=org.zirah.Doctor\nNoDisplay=true\n";
+        writeAsPerson(uid, gid, kGuest, config.substr(0, config.rfind('/')) + "/autostart", "zirah-pc-check.desktop", entry);
+        if (resume) unlink(kCheckResume);
+        struct stat st{};
+        if (lstat("/var/lib/zirah/checks", &st) == 0 ? S_ISDIR(st.st_mode) && st.st_uid == 0 : (mkdir("/var/lib/zirah", 0755), mkdir("/var/lib/zirah/checks", 0755) == 0)) {
+            std::string was;
+            for (const char *k : {"language", "formats", "keyboard", "variant", "timezone"})
+                if (!v[k].empty()) was += std::string(k) + "=" + v[k] + "\n";
+            writeFile(kCheckTry, was, 0644);
+        }
+    }
+
     // What was picked, for Install Zirah to carry to the computer (no secrets)
     mkdir("/run/zirah", 0755);
     std::string picked;
@@ -675,6 +709,79 @@ int guest()
 }
 }   // namespace
 
+// ---- the check of this computer the stick carried ----------------------------------------
+//
+// zirah-check-carried.service, at the first start after an install from a
+// stick that checked this computer (zirah-install-helper writeCheck): Zirah
+// Doctor's report into /var/lib/zirah/checks/<id>.json, where Doctor ›
+// This computer finds it, and an add-on tried with it from the stick into
+// /var/lib/zirah/addons/NAME/, before zirah-addons-link links this start's
+// add-ons (it checks the image's signatures, as for any add-on, so one
+// that isn't Zirah's never comes in). Both gone from the start-up partition.
+int carriedCheck()
+{
+    if (std::getenv("PKEXEC_UID") || getuid() != 0) return refuse("Only the start-up service does this.", 3);
+    const Result where = run({"/usr/bin/bootctl", "--print-boot-path"});
+    std::string boot = trim(where.out);
+    if (where.status != 0 || boot.empty() || boot[0] != '/' || boot.find('\n') != std::string::npos) boot.clear();
+    std::string told;
+    // ---- the report ----
+    const char *kReport = "/run/zirah-start/check.json";
+    const std::string r = readFile(kReport, zirah::checkid::kReportMost + 1);
+    const std::string id = zirah::checkid::idOf(r);
+    if (!r.empty() && zirah::checkid::reportOk(r, id)) {
+        mkdir("/var/lib/zirah", 0755);
+        mkdir("/var/lib/zirah/checks", 0755);
+        if (writeFile("/var/lib/zirah/checks/" + id + ".json", r, 0644)) told += " report";
+    }
+    unlink(kReport);
+    if (!boot.empty()) unlink((boot + "/loader/zirah/check.json").c_str());
+    // ---- an add-on tried from the stick: this version's image, only ----
+    const char *kAddons = "/run/zirah-start/addons";
+    std::string version;
+    {
+        const std::string rel = readFile("/usr/lib/os-release", 16384);
+        const size_t at = ("\n" + rel).find("\nIMAGE_VERSION=");
+        if (at != std::string::npos) {
+            version = rel.substr(at + 14, rel.find('\n', at + 14) - at - 14);
+            version.erase(std::remove(version.begin(), version.end(), '"'), version.end());
+        }
+    }
+    const std::string list = readFile(kAddons, 4096);
+    size_t pos = 0;
+    while (pos < list.size() && !boot.empty()) {
+        size_t nl = list.find('\n', pos);
+        if (nl == std::string::npos) nl = list.size();
+        const std::string file = list.substr(pos, nl - pos);
+        pos = nl + 1;
+        const std::string suffix = "_" + version + ".raw";
+        if (version.empty() || file.size() <= suffix.size() || file.compare(file.size() - suffix.size(), suffix.size(), suffix) != 0) continue;
+        const std::string name = file.substr(0, file.size() - suffix.size());
+        if (!zirah::checkid::addonName(name)) continue;
+        const std::string from = boot + "/loader/zirah/addons/" + file;
+        struct stat st{};
+        if (lstat(from.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) continue;
+        const std::string dir = "/var/lib/zirah/addons/" + name, to = dir + "/" + file;
+        mkdir("/var/lib/zirah", 0755);
+        mkdir("/var/lib/zirah/addons", 0755);
+        const bool made = mkdir(dir.c_str(), 0755) == 0;
+        struct stat there{};
+        if (lstat(to.c_str(), &there) == 0) { unlink(from.c_str()); continue; }   // (it came another way)
+        if (run({"/bin/cp", "--", from, dir + "/." + file + ".new"}).status == 0
+            && rename((dir + "/." + file + ".new").c_str(), to.c_str()) == 0) {
+            told += " " + name;
+            unlink(from.c_str());
+        } else {
+            unlink((dir + "/." + file + ".new").c_str());
+            if (made) rmdir(dir.c_str());   // not installed after all: as if never asked
+        }
+    }
+    if (!boot.empty()) rmdir((boot + "/loader/zirah/addons").c_str());
+    unlink(kAddons);
+    std::printf("carried-check:%s\n", told.empty() ? " nothing" : told.c_str());
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     const std::vector<std::string> a(argv + 1, argv + argc);
@@ -683,6 +790,7 @@ int main(int argc, char **argv)
     // The guest goes whoever has an account (it only removes Try Zirah's guest)
     if (a.size() == 1 && a[0] == "end-guest") return endGuest();
     if (a.size() == 1 && a[0] == "carried") return carried();
+    if (a.size() == 1 && a[0] == "carried-check") return carriedCheck();
     if (anyPerson()) return refuse("This computer is set up already: someone has an account.", 3);
     if (a.size() == 1 && a[0] == "guest") return guest();
     if (a.size() == 1 && a[0] == "disk-status") return disk("status");

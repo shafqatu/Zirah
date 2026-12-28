@@ -4,6 +4,7 @@
 #include "findings.h"
 #include "opener.h"
 #include "shop.h"
+#include "thiscomputer.h"
 #include "viruscheck.h"
 
 #include <QCoreApplication>
@@ -23,7 +24,9 @@ const QStringList kPages{QStringLiteral("checkup"), QStringLiteral("monthly"), Q
                          QStringLiteral("space"), QStringLiteral("copies"), QStringLiteral("temps"), QStringLiteral("safety"),
                          QStringLiteral("repair"), QStringLiteral("health"), QStringLiteral("net"), QStringLiteral("log"),
                          // A repair shop's own (shop.h): only while the computer is lent to one
-                         QStringLiteral("hardware"), QStringLiteral("drivers"), QStringLiteral("firmware")};
+                         QStringLiteral("hardware"), QStringLiteral("drivers"), QStringLiteral("firmware"),
+                         // "Will Zirah work on this computer?" (board PcCheck)
+                         QStringLiteral("computer")};
 }
 
 DoctorApp::DoctorApp(QObject *parent) : QObject(parent)
@@ -45,11 +48,17 @@ void DoctorApp::start(const QStringList &args)
     // A repair shop's Doctor opens on its tests
     RepairShop *shop = RepairShop::instance();
     if (shop->on() && m_page == QLatin1String("checkup") && !args.contains(QStringLiteral("--page"))) go(shop->firstPage());
+    // Trying Zirah from the install stick: the check-up of a computer that isn't Zirah's yet is the check of it
+    if (ThisComputer::instance()->stick() && m_page == QLatin1String("checkup") && !args.contains(QStringLiteral("--page"))) go(QStringLiteral("computer"));
     for (qsizetype i = 0; i < args.size(); ++i) {
         const QString &a = args.at(i);
         if (a == QLatin1String("--page") && i + 1 < args.size()) go(args.at(++i));
         else if (a == QLatin1String("--check-up")) { go(QStringLiteral("checkup")); Checkup::instance()->start(); }
         else if (a == QLatin1String("--results")) { go(QStringLiteral("checkup")); Checkup::instance()->setShowing(true); }
+        else if (a == QLatin1String("--check") || a == QLatin1String("--resume")) {
+            go(QStringLiteral("computer"));
+            if (ThisComputer::instance()->state() == QLatin1String("idle")) ThisComputer::instance()->start(a == QLatin1String("--resume"));
+        }
     }
 }
 

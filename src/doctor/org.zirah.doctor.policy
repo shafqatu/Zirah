@@ -27,4 +27,51 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-doctor-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">wait-again</annotate>
   </action>
+  <!-- "Will Zirah work on this computer?" from the install stick (board PcCheck): the check kept on the
+       stick's own space. The helper refuses these anywhere but on the stick; the stick's rule
+       (src/admin/50-zirah-install-stick.rules) lets Try Zirah's guest run them without a password. -->
+  <action id="org.zirah.doctor.check-id">
+    <description>Read which computer this is, for the check of this computer</description>
+    <message>Zirah Doctor wants to keep the check of this computer on the install stick. Type an administrator’s password to let it.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-doctor-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">check-id</annotate>
+  </action>
+  <action id="org.zirah.doctor.check-keep">
+    <description>Keep the check of this computer on the install stick</description>
+    <message>Zirah Doctor wants to keep the check of this computer on the install stick. Type an administrator’s password to let it.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-doctor-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">check-keep</annotate>
+  </action>
+  <action id="org.zirah.doctor.check-forget">
+    <description>Delete the check of this computer from the install stick</description>
+    <message>Zirah Doctor wants to keep the check of this computer on the install stick. Type an administrator’s password to let it.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-doctor-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">check-forget</annotate>
+  </action>
+  <action id="org.zirah.doctor.check-restart">
+    <description>Carry on with the check of this computer after the stick starts again</description>
+    <message>Zirah Doctor wants to keep the check of this computer on the install stick. Type an administrator’s password to let it.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-doctor-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">check-restart</annotate>
+  </action>
 </policyconfig>

@@ -5,6 +5,7 @@
 # Security Center, Lockers): it reads them and opens them, it doesn't copy them.
 #
 #   /usr/bin/zirah-doctor                    the window (org.zirah.Doctor); also
+#     --check | --resume                     This computer, and its check starts (board PcCheck)
 #     --monthly                              the monthly check-up, without a window (zirah-doctor-monthly.timer, off until turned on)
 #     --record-start                         notes how long this start took (zirah-doctor-starts.service, at sign-in)
 #   /usr/libexec/zirah/zirah-doctor-helper   the few system changes, through pkexec (org.zirah.doctor.policy)
@@ -30,6 +31,8 @@ set(ZIRAH_DOCTOR_CORE
     core/netcheck.cpp core/netcheck.h
     core/memtest.cpp core/memtest.h
     core/repaircheckup.cpp core/repaircheckup.h
+    # "Will Zirah work on this computer?" (board PcCheck): the parts, read and decided
+    core/pcread.cpp core/pcread.h core/pcdecide.cpp core/pcdecide.h ${CMAKE_SOURCE_DIR}/common/checkid.h
     ${CMAKE_SOURCE_DIR}/common/autostart.h
     ${CMAKE_SOURCE_DIR}/common/memory.h
     ${CMAKE_SOURCE_DIR}/common/powerstate.h
@@ -45,6 +48,13 @@ qt_add_executable(zirah-doctor
     ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
     ${CMAKE_SOURCE_DIR}/common/viruscheck.cpp ${CMAKE_SOURCE_DIR}/common/viruscheck.h ${CMAKE_SOURCE_DIR}/common/once.h
     ${CMAKE_SOURCE_DIR}/common/audiocontrol.cpp ${CMAKE_SOURCE_DIR}/common/audiocontrol.h
+    # This computer (board PcCheck): Wi-Fi (iwd), Bluetooth (BlueZ) and the radio switches,
+    # the screen's lamp, Clocks' wake helper for the sleep try, the stick
+    ${CMAKE_SOURCE_DIR}/common/netcontrol.cpp ${CMAKE_SOURCE_DIR}/common/netcontrol.h
+    ${CMAKE_SOURCE_DIR}/common/btcontrol.cpp ${CMAKE_SOURCE_DIR}/common/btcontrol.h
+    ${CMAKE_SOURCE_DIR}/earbuds/core/models.cpp ${CMAKE_SOURCE_DIR}/earbuds/core/models.h   # (it knows earbuds when it sees them)
+    ${CMAKE_SOURCE_DIR}/common/radioswitch.h ${CMAKE_SOURCE_DIR}/common/backlight.h ${CMAKE_SOURCE_DIR}/common/onstick.h
+    ${CMAKE_SOURCE_DIR}/clocks/common/clockswire.h
 )
 set_source_files_properties(app/DoctorLook.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 set(ZIRAH_DOCTOR_QML
@@ -59,7 +69,9 @@ set(ZIRAH_DOCTOR_QML
     # Safety, Updates & repair, Disk & battery, Internet & sound
     SafetyPage RepairPage HealthPage InternetPage
     # A repair shop's (Lend it safely, board LendDesktop): Hardware and its tests, Drivers, Firmware
-    HardwarePage HwTile KeyMap KeyTestWindow ScreenTestWindow SoundSheet ShopPill AddonRow FirmwareRow DriversPage FirmwarePage)
+    HardwarePage HwTile KeyMap KeyTestWindow ScreenTestWindow SoundSheet ShopPill AddonRow FirmwareRow DriversPage FirmwarePage
+    # This computer: "Will Zirah work on this computer?" (board PcCheck), on the install stick too
+    ComputerPage)
 foreach(qml IN LISTS ZIRAH_DOCTOR_QML)
     set_source_files_properties(app/${qml}.qml PROPERTIES QT_RESOURCE_ALIAS ${qml}.qml)
     list(APPEND ZIRAH_DOCTOR_QML_FILES app/${qml}.qml)
@@ -89,11 +101,12 @@ qt_add_qml_module(zirah-doctor
         app/hardware.cpp app/hardware.h
         app/shopdrivers.cpp app/shopdrivers.h
         app/shopfirmware.cpp app/shopfirmware.h ${CMAKE_SOURCE_DIR}/firmware/fwupdbus.h
+        app/thiscomputer.cpp app/thiscomputer.h
         ${ZIRAH_LEND_CLIENT}
 )
 target_include_directories(zirah-doctor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/app ${CMAKE_CURRENT_SOURCE_DIR}/core
                            ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/language ${CMAKE_SOURCE_DIR}/diskhealth
-                           ${CMAKE_SOURCE_DIR}/firmware ${ZIRAH_LEND_INCLUDES})
+                           ${CMAKE_SOURCE_DIR}/firmware ${CMAKE_SOURCE_DIR}/clocks/common ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-doctor PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Concurrent Qt6::Network
     zirahuiplugin
@@ -106,8 +119,9 @@ install(FILES org.zirah.Doctor.desktop DESTINATION share/applications)
 install(FILES zirah-doctor-monthly.service zirah-doctor-monthly.timer zirah-doctor-starts.service zirah-doctor-starts.timer
         DESTINATION lib/systemd/user)
 
-# The few system changes: a start that waits for a drive that's gone
-add_executable(zirah-doctor-helper helper/doctor-helper.cpp ${CMAKE_SOURCE_DIR}/admin/helperutil.h)
+# The few system changes: a start that waits for a drive that's gone; on the install
+# stick, the check of this computer kept on the stick (check-*)
+add_executable(zirah-doctor-helper helper/doctor-helper.cpp ${CMAKE_SOURCE_DIR}/admin/helperutil.h ${CMAKE_SOURCE_DIR}/common/checkid.h)
 target_include_directories(zirah-doctor-helper PRIVATE ${CMAKE_SOURCE_DIR}/admin)
 target_compile_options(zirah-doctor-helper PRIVATE -Wall -Wextra)
 install(TARGETS zirah-doctor-helper RUNTIME DESTINATION libexec/zirah)
@@ -116,7 +130,7 @@ install(FILES org.zirah.doctor.policy DESTINATION share/polkit-1/actions)
 # Tests (not installed): make tests APP=doctor
 qt_add_executable(zirah-doctor-tests EXCLUDE_FROM_ALL
     tests/main.cpp
-    tests/tst_log.cpp tests/tst_space.cpp tests/tst_speed.cpp tests/tst_around.cpp
+    tests/tst_log.cpp tests/tst_space.cpp tests/tst_speed.cpp tests/tst_around.cpp tests/tst_pc.cpp
     ${ZIRAH_DOCTOR_CORE}
 )
 target_include_directories(zirah-doctor-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/core ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/diskhealth)
