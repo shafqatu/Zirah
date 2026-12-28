@@ -100,6 +100,9 @@ public:
     QString stateJson() const;
     /** Ask Fcitx again what it has (an add-on with an input method came). */
     void refresh();
+    /** This desktop is ending for good (a lending being taken back): Fcitx
+        quits the clean way, as when the shell restarts, and isn't started again. */
+    void finish();
 
     /** Put text where the cursor is, as if typed: through Fcitx into the text
         box that has the focus. A shell panel (Super+V, the emoji picker) that

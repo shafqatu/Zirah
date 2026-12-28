@@ -72,8 +72,13 @@ void CrashReports::reload()
         const QDateTime weekAgo = QDateTime::currentDateTime().addDays(-7);
         // Programs that crashed: systemd-coredump keeps a report of each
         const QJsonArray dumps = QJsonDocument::fromJson(run("coredumpctl", {"--json=short", "--no-pager", "-q", "--since", "-7d", "list"}).toUtf8()).array();
+        // Not the crashes of someone this computer was lent to (their account
+        // zlent0…, uids 59000–59099, src/lend/CONTRACT.md): what went wrong in
+        // their desktop is theirs, and gone with it
+        const auto lent = [](qint64 uid) { return uid >= 59000 && uid <= 59099; };
         for (const QJsonValue &v : dumps) {
             const QJsonObject o = v.toObject();
+            if (lent(o.value("uid").toInteger(-1))) continue;
             Crash c;
             c.pid = o.value("pid").toInt();
             c.signal = o.value("sig").toInt();
@@ -86,10 +91,13 @@ void CrashReports::reload()
         }
         // Programs the kernel stopped for using up memory
         static const QRegularExpression oom("Out of memory: Killed process (\\d+) \\(([^)]+)\\)");
+        static const QRegularExpression oomUid("\\bUID:(\\d+)");   // (the kernel names whose process it was)
         for (const QString &line : run("journalctl", {"-o", "json", "--no-pager", "-k", "--since", "-7d", "-g", "Out of memory: Killed process"}).split('\n', Qt::SkipEmptyParts)) {
             const QJsonObject o = QJsonDocument::fromJson(line.toUtf8()).object();
-            const auto m = oom.match(o.value("MESSAGE").toString());
+            const QString message = o.value("MESSAGE").toString();
+            const auto m = oom.match(message);
             if (!m.hasMatch()) continue;
+            if (const auto u = oomUid.match(message); u.hasMatch() && lent(u.captured(1).toLongLong())) continue;
             Crash c;
             c.pid = m.captured(1).toInt();
             c.exe = m.captured(2);

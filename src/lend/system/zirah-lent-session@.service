@@ -32,3 +32,10 @@ Restart=no
 # service wouldn't take "give it back" from them. Alarms don't ring while
 # it's lent anyway.
 CapabilityBoundingSet=~CAP_WAKE_ALARM
+# No core files of their crashes: a crashed program's memory holds what they
+# typed and saw (Fcitx, the shell), and the owner could read it after they've
+# gone. The journal still names the crash; Console leaves it out of the
+# owner's list. (Their apps' units: zirah-lendd's drop-in for user@UID.
+# pam_limits runs after this and Debian allows core files for everyone, so
+# /etc/security/limits.d/30-zirah-lent.conf says it again for the lent group)
+LimitCORE=0
