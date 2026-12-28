@@ -250,8 +250,11 @@ void Installer::lookUpBox()
 {
     const QString system = m_box.value(QStringLiteral("system")).toString();
     auto *p = new QProcess(this);
-    connect(p, &QProcess::finished, this, [this, p] {
+    connect(p, &QProcess::finished, this, [this, p, system] {
         p->deleteLater();
+        // (a maker's printer driver turns out to go into the printer box: this box's answer, often
+        // later, isn't for the window any more; it overwrote the printer box's title and size)
+        if (m_box.value(QStringLiteral("system")).toString() != system) return;
         const QJsonObject o = QJsonDocument::fromJson(p->readAllStandardOutput().split('\n').value(0)).object();
         if (o.isEmpty()) return;
         for (auto it = o.begin(); it != o.end(); ++it) m_box.insert(it.key(), it.value().toVariant());
@@ -266,6 +269,7 @@ void Installer::lookUpBox()
     auto *d = new QProcess(this);
     connect(d, &QProcess::finished, this, [this, d] {
         d->deleteLater();
+        if (m_box.value(QStringLiteral("system")).toString() != QLatin1String("fedora")) return;
         const QJsonObject o = QJsonDocument::fromJson(d->readAllStandardOutput().split('\n').value(0)).object();
         m_box.insert(QStringLiteral("debianHere"), o.value(QStringLiteral("here")).toBool());
         m_box.insert(QStringLiteral("debianApps"), o.value(QStringLiteral("apps")).toInt());

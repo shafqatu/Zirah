@@ -27,6 +27,12 @@ Account account()
     return a;
 }
 
+QString runtimeDir()
+{
+    const Account a = account();
+    return QStringLiteral("/run/user/%1").arg(a.ok ? a.uid : getuid());
+}
+
 namespace
 {
 QProcessEnvironment accountEnvironment()
@@ -36,7 +42,7 @@ QProcessEnvironment accountEnvironment()
     e.insert(QStringLiteral("USER"), QString::fromLatin1(kAccount));
     e.insert(QStringLiteral("LOGNAME"), QString::fromLatin1(kAccount));
     e.insert(QStringLiteral("PATH"), QStringLiteral("/usr/sbin:/usr/bin:/sbin:/bin"));
-    e.insert(QStringLiteral("XDG_RUNTIME_DIR"), QStringLiteral("/run/zirah-printbox"));
+    e.insert(QStringLiteral("XDG_RUNTIME_DIR"), runtimeDir());
     // Zirah's Podman settings for a box without a session (src/printbox/containers.conf)
     e.insert(QStringLiteral("CONTAINERS_CONF_OVERRIDE"), QStringLiteral("/usr/share/zirah/printbox/containers.conf"));
     e.insert(QStringLiteral("LANG"), QStringLiteral("C.UTF-8"));

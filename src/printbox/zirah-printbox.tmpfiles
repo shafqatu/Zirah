@@ -1,8 +1,8 @@
-# The printer box (src/printbox): its account's home and runtime folder, the
+# The printer box (src/printbox): its account's home (its runtime folder,
+# /run/user/<uid>, is made by zirah-printbox walls before the box starts), the
 # queue door's folder (the box's CUPS listens there; group lp: Zirah's CUPS
 # sends pages there) and what's in the box, for everyone to read
 d /var/lib/zirah-printbox 0700 zirah-printbox zirah-printbox -
-d /run/zirah-printbox 0700 zirah-printbox zirah-printbox -
 d /run/cups 0755 root lp -
 d /run/cups/zirah-printbox 0750 zirah-printbox lp -
 d /var/lib/zirah/printbox 0755 root root -

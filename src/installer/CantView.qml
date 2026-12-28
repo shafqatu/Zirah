@@ -116,7 +116,7 @@ FocusScope {
         Item {
             visible: view.pieces.length > 0
             width: parent.width
-            height: Math.max(64, view.pieces.length * 30 + 4)
+            height: Math.max(64, view.pieces.length * 30 + 4, sys.height + 10)
             Column {
                 id: piecesCol
                 anchors.verticalCenter: parent.verticalCenter
@@ -165,7 +165,8 @@ FocusScope {
             Rectangle {
                 id: sys
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                width: 142; height: 54
+                // as tall as its words (a two-line "Sealed and checked at every start" was cut off)
+                width: 142; height: Math.max(54, sysWords.implicitHeight + 14)
                 radius: view.c.square ? 0 : 9
                 gradient: Gradient {
                     GradientStop { position: 0; color: Look.mono ? Look.ink : view.t.dark ? "#3F3F46" : "#475569" }
@@ -173,6 +174,7 @@ FocusScope {
                 }
                 PathIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 17; lineWidth: 2; path: view.winPiece ? Look.icons.window : Look.icons.lock; color: Look.mono ? Look.paper : "#FFFFFF" }
                 Column {
+                    id: sysWords
                     x: 34; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 42
                     Text { text: view.winPiece ? view.winPiece.sys : qsTr("Zirah’s system"); color: Look.mono ? Look.paper : "#FFFFFF"; font.family: view.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }

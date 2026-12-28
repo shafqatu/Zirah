@@ -72,10 +72,16 @@ const QString kBoxFiles = QStringLiteral("/usr/share/zirah/printbox/box");
 const QString kInBoxFiles = QStringLiteral("/usr/local/share/zirah-printbox");
 const QString kUdevRules = QStringLiteral("/etc/udev/rules.d/70-zirah-printbox.rules");
 const QString kSaneNet = QStringLiteral("/etc/sane.d/net.conf");
-const QString kSaneLine = QStringLiteral("127.0.0.1   # the printer box (src/printbox): its scanners, through the scanner door");
+// Two lines: SANE's net.conf takes no comment after a host (it read "127.0.0.1  # …" as one
+// host name and never asked the door: QEMU 28 Dec 2026)
+const QString kSaneNote = QStringLiteral("# the printer box (src/printbox): its scanners, through the scanner door");
+const QString kSaneLine = QStringLiteral("127.0.0.1");
 // What the box's own CUPS and saned need (Debian 13, no recommends: measured 28 Dec 2026,
-// 64.5 MB on arm64 and 67.3 MB on x86-64, 93.1 and 98.7 MB with scanning)
-const QStringList kCups{"cups-daemon", "cups-filters", "cups-client"};
+// 64.5 MB on arm64 and 67.3 MB on x86-64, 93.1 and 98.7 MB with scanning, with cups-daemon;
+// cups adds about 1 MB: cups-core-drivers, cups-ppdc, cups-server-common, libusb)
+// (cups, not only cups-daemon: in Debian 13 the backends (socket, lpd, ipp, usb) and
+// cups-driverd, which lists the drivers' printers, are in cups; QEMU 28 Dec 2026)
+const QStringList kCups{"cups", "cups-filters", "cups-client"};
 const QStringList kSane{"sane-utils"};
 // Descriptions every box has (CUPS's and cups-filters' own): not a maker's
 const QStringList kBaseModels{"drv:///sample.drv/", "drv:///cupsfilters.drv/", "everywhere", "driverless", "raw", "lsb/usr/cupsfilters/",
@@ -273,7 +279,9 @@ bool fetch(const QStringList &what, bool upgrade)
         "if [ -f /zirah-state/arch ]; then cp /zirah-state/arch /var/lib/dpkg/arch; fi\n"
         "cp %1/apt.conf /etc/apt/apt.conf.d/50zirah-printbox\n"
         "exec 3>&1 1>&2\n"
-        "apt-get -q -o APT::Status-Fd=3 update\n"
+        // --error-on=any: a list that didn't come is a failure (apt-get update otherwise ends well
+        // with nothing fetched, and a box that never reached Debian looked up to date: QEMU 28 Dec 2026)
+        "apt-get -q -o APT::Status-Fd=3 --error-on=any update\n"
         "echo 'zirah-stage:fetch' >&3\n"
         "apt-get -q -y -o APT::Status-Fd=3 --download-only %2\n")
                                .arg(kInBoxFiles, upgrade ? QStringLiteral("dist-upgrade") : QStringLiteral("install") + want);
@@ -414,7 +422,9 @@ QString ownerOf(const QString &ppdName, const QJsonArray &drivers)
             if (path.endsWith(u'/' + rel) || path == u'/' + rel) return d.value(QStringLiteral("package")).toString();
         }
     }
-    return drivers.size() == 1 ? drivers.first().toObject().value(QStringLiteral("package")).toString() : QString();
+    // (no "the only driver's, then": Debian's own cups brings descriptions too, Braille
+    // embossers and the like, which a box with one driver then said were Canon's; QEMU 28 Dec 2026)
+    return {};
 }
 
 // drivers.tsv, from what the box's CUPS knows now; returns how many printers each driver knows
@@ -576,6 +586,35 @@ void writeUdevRules(const QJsonArray &printers)
         }
     }
     run(QStringLiteral("/usr/bin/udevadm"), {"control", "--reload"}, 30000);
+    // udev only adds the box's entry: a device no longer handed in loses it here (a removed
+    // printer's device kept it until it was plugged in again: QEMU 28 Dec 2026)
+    const auto listed = [&](const QString &sysDir) {
+        const auto read = [&](const char *f) {
+            QFile file(sysDir + u'/' + QLatin1String(f));
+            return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.read(256)).trimmed() : QString();
+        };
+        const QString vid = read("idVendor"), pid = read("idProduct"), serial = read("serial");
+        for (const QJsonValue &v : printers) {
+            const QJsonObject usb = v.toObject().value(QStringLiteral("usb")).toObject();
+            if (usb.value(QStringLiteral("vendor")).toString().compare(vid, Qt::CaseInsensitive) != 0) continue;
+            if (usb.value(QStringLiteral("product")).toString().compare(pid, Qt::CaseInsensitive) != 0) continue;
+            const QString want = usb.value(QStringLiteral("serial")).toString();
+            if (want.isEmpty() || want == serial) return true;
+        }
+        return false;
+    };
+    const QString acl = QStringLiteral("/usr/libexec/zirah/zirah-printbox-usb-acl");
+    for (const QFileInfo &d : QDir(QStringLiteral("/sys/bus/usb/devices")).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        QFile bus(d.filePath() + QStringLiteral("/busnum")), dev(d.filePath() + QStringLiteral("/devnum"));
+        if (!bus.open(QIODevice::ReadOnly) || !dev.open(QIODevice::ReadOnly) || listed(d.filePath())) continue;
+        const int b = bus.readAll().trimmed().toInt(), n = dev.readAll().trimmed().toInt();
+        if (b > 0 && n > 0) run(acl, {"--remove", QStringLiteral("/dev/bus/usb/%1/%2").arg(b, 3, 10, QChar(u'0')).arg(n, 3, 10, QChar(u'0'))}, 10000);
+    }
+    for (const QFileInfo &lp : QDir(QStringLiteral("/sys/class/usbmisc")).entryInfoList({QStringLiteral("lp*")}, QDir::Dirs | QDir::System)) {
+        // usbmisc/lpN/device is the printer's interface; its parent, the device
+        const QString usbDevice = QFileInfo(lp.filePath() + QStringLiteral("/device/..")).canonicalFilePath();
+        if (!usbDevice.isEmpty() && !listed(usbDevice)) run(acl, {"--remove", QStringLiteral("/dev/usb/") + lp.fileName()}, 10000);
+    }
     run(QStringLiteral("/usr/bin/udevadm"), {"trigger", "--action=change", "--subsystem-match=usb", "--subsystem-match=usbmisc"}, 30000);
 }
 
@@ -589,10 +628,16 @@ void setScanning(bool on)
         f.close();
     }
     while (!lines.isEmpty() && lines.last().isEmpty()) lines.removeLast();
-    const bool has = lines.contains(kSaneLine);
+    // ours: the 127.0.0.1 right under our note (a person's own 127.0.0.1 line stays theirs)
+    const int note = lines.indexOf(kSaneNote);
+    const bool has = note >= 0 && note + 1 < lines.size() && lines.at(note + 1).trimmed() == kSaneLine;
     if (on != has) {
-        if (on) lines << kSaneLine;
-        else lines.removeAll(kSaneLine);
+        if (on) {
+            if (note >= 0) lines.removeAt(note);
+            lines << kSaneNote << kSaneLine;
+        } else {
+            lines.remove(note, 2);
+        }
         QSaveFile out(kSaneNet);
         if (out.open(QIODevice::WriteOnly)) {
             out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
@@ -688,8 +733,10 @@ int walls()
     QDir().mkpath(QString::fromLatin1(kDoorDir));
     const group *lp = getgrnam("lp");
     if (a.ok && chown(kDoorDir, a.uid, lp ? lp->gr_gid : a.gid) == 0) chmod(kDoorDir, 0750);
-    QDir().mkpath(QStringLiteral("/run/zirah-printbox"));
-    if (a.ok && chown("/run/zirah-printbox", a.uid, a.gid) == 0) chmod("/run/zirah-printbox", 0700);
+    // The account's runtime folder (runtimeDir(): no session ever makes it)
+    const QByteArray rt = runtimeDir().toUtf8();
+    QDir().mkpath(QString::fromUtf8(rt));
+    if (a.ok && chown(rt.constData(), a.uid, a.gid) == 0) chmod(rt.constData(), 0700);
     // Its walls on the network: without them the box doesn't start
     return writeWall(loadRecord().value(QStringLiteral("printers")).toArray()) ? 0 : 1;
 }
@@ -763,9 +810,13 @@ int workInstall(const QString &file, const QString &shownName)
     QStringList base = kCups;
     if (scanning) base += kSane;
     if (!installInBox(base, false, "install", "box", false)) return 1;
-    // The maker's package (its services stay off in the box: our start script starts them)
+    // The maker's package (its services stay off in the box: our start script starts them).
+    // Not --no-download here: apt 3.0 then refuses any local .deb ("Internal Error, Pathname to
+    // install is not absolute", QEMU 28 Dec 2026). What it needs came with the fetcher above; for
+    // anything else it would go online, and the box's walls (no names, only its printers'
+    // addresses) refuse that, so the step fails instead
     stage("driver", 0);
-    const Ran inst = inBox(QStringLiteral("exec 3>&1 1>&2; apt-get -q -y -o APT::Status-Fd=3 --no-download install %1 && apt-get clean")
+    const Ran inst = inBox(QStringLiteral("exec 3>&1 1>&2; apt-get -q -y -o APT::Status-Fd=3 install %1 && apt-get clean")
                                .arg(shellQuote(QStringLiteral("/zirah-incoming/") + sha + QStringLiteral(".deb"))),
                            30 * 60 * 1000, aptProgress("driver"));
     if (inst.code != 0) return fail("driver", lastWords(inst.err, 3));
@@ -816,6 +867,8 @@ int workInstall(const QString &file, const QString &shownName)
     stage("models", 1, {{"models", counts.value(d.package)}});
     if (d.scanner()) setScanning(true);
     systemctl({"enable", "zirah-printbox.service", "zirah-printbox-update.timer"});
+    // the timer now too, not only from the next start of the computer (QEMU 28 Dec 2026)
+    systemctl({"start", "zirah-printbox-update.timer"});
 
     // USB printers plugged in now that only this driver knows: added at once
     stage("printers", 0);
@@ -938,6 +991,7 @@ int workAdd(const QString &uri, const QString &addressIn, const QString &ppd, co
     rec.insert(QStringLiteral("printers"), printers);
     saveRecord(rec);
     systemctl({"enable", "zirah-printbox.service", "zirah-printbox-update.timer"});
+    systemctl({"start", "zirah-printbox-update.timer"});
     stage("queue", 1);
     say({{"done", true}, {"queue", queue}, {"title", title}});
     return 0;

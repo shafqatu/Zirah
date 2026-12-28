@@ -1,5 +1,6 @@
-#!/bin/sh
+#!/bin/bash
 # Zirah's printer box: its first process (catatonit starts it; src/printbox/box/run).
+# bash, not sh: wait -n (Debian 13's bash 5.2 is in every Debian image).
 # Every start: Zirah's settings for apt, dpkg and services in the box, the
 # maker's own services (their init scripts, as listed when their driver went
 # in), saned for scanners and the box's own CUPS, which listens only on its
@@ -13,10 +14,22 @@ cp "$here/apt.conf" /etc/apt/apt.conf.d/50zirah-printbox
 mkdir -p /etc/dpkg/dpkg.cfg.d /var/lib/zirah-printbox /run/cups
 cp "$here/dpkg.cfg" /etc/dpkg/dpkg.cfg.d/50zirah-printbox
 cp "$here/policy-rc.d" /usr/sbin/policy-rc.d && chmod 0755 /usr/sbin/policy-rc.d
+# Zirah's cupsd.conf, in the box's own /etc/cups: cupsd takes the folder of the file it's
+# given as its ServerRoot, where it keeps its queues and their PPDs (from the read-only
+# folder it couldn't add a printer: QEMU 28 Dec 2026)
+mkdir -p /etc/cups
+cp "$here/cupsd.conf" /etc/cups/cupsd.conf
 # (Docker's image deletes downloaded packages after each install: the box's service does that)
 rm -f /etc/apt/apt.conf.d/docker-clean
 # saned reads Zirah's saned.conf first, then Debian's files (dll.conf, the drivers')
 export SANE_CONFIG_DIR="$here/sane:"
+
+# The box's CUPS runs from a copy of its own: AppArmor names a program by its path inside the
+# box too, so the computer's profile for its own cupsd (/usr/sbin/cupsd) held the box's (no
+# queue door, no drivers' list, the makers' filters under Debian's rules for the computer's
+# CUPS; QEMU 28 Dec 2026). No profile names this path. Copied at each (re)start: an update
+# may bring a new cupsd
+boxcupsd=/usr/local/sbin/zirah-box-cupsd
 
 stopping=
 cupsd=
@@ -35,7 +48,11 @@ cut -d' ' -f22 /proc/1/stat > /run/zirah-printbox.ready
 
 while [ -z "$stopping" ]; do
     if command -v cupsd > /dev/null && { [ -z "$cupsd" ] || ! kill -0 "$cupsd" 2> /dev/null; }; then
-        cupsd -f -c "$here/cupsd.conf" &
+        mkdir -p /usr/local/sbin
+        if ! cmp -s /usr/sbin/cupsd "$boxcupsd"; then
+            cp /usr/sbin/cupsd "$boxcupsd.new" && chmod 0755 "$boxcupsd.new" && mv -f "$boxcupsd.new" "$boxcupsd"
+        fi
+        "$boxcupsd" -f -c /etc/cups/cupsd.conf &
         cupsd=$!
         echo "$cupsd" > /run/zirah-printbox-cupsd.pid
     fi
@@ -43,7 +60,17 @@ while [ -z "$stopping" ]; do
         saned -l -b 127.0.0.1 &
         saned=$!
     fi
-    sleep 2 &
-    wait $!
+    # No waking up to look: wait for CUPS or saned to stop (bash's wait -n), or for the
+    # box's stop; a second's pause before starting one again
+    set --
+    [ -n "$cupsd" ] && set -- "$@" "$cupsd"
+    [ -n "$saned" ] && set -- "$@" "$saned"
+    if [ $# -gt 0 ]; then
+        wait -n "$@"
+        [ -z "$stopping" ] && sleep 1
+    else
+        sleep 3600 &
+        wait $!
+    fi
 done
 wait

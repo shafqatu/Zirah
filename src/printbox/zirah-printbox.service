@@ -21,11 +21,12 @@ NotifyAccess=all
 User=zirah-printbox
 Group=zirah-printbox
 WorkingDirectory=/var/lib/zirah-printbox
-Environment=HOME=/var/lib/zirah-printbox XDG_RUNTIME_DIR=/run/zirah-printbox LANG=C.UTF-8
+Environment=HOME=/var/lib/zirah-printbox LANG=C.UTF-8
 Environment=CONTAINERS_CONF_OVERRIDE=/usr/share/zirah/printbox/containers.conf
 ExecStartPre=+/usr/libexec/zirah/zirah-printbox walls
-ExecStart=/usr/bin/podman start printbox
-ExecStop=/usr/bin/podman stop --time 20 printbox
+# (Podman with the account's runtime folder, /run/user/<uid>: src/printbox/main.cpp)
+ExecStart=/usr/libexec/zirah/zirah-printbox podman start printbox
+ExecStop=/usr/libexec/zirah/zirah-printbox podman stop --time 20 printbox
 ExecReload=+/usr/libexec/zirah/zirah-printbox walls
 TimeoutStartSec=180
 TimeoutStopSec=45

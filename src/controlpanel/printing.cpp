@@ -1341,9 +1341,28 @@ QHash<QString, QString> Printing::resolvedPrinters() const
     return out;
 }
 
+// A printer-box queue's printer, from the box's record: the queue on this computer only
+// knows the box's door (QEMU 28 Dec 2026: an added box printer stayed under Found)
+QVariantMap Printing::boxPrinterOf(const QString &deviceUri) const
+{
+    if (!deviceUri.startsWith(QLatin1String(printbox::kQueueUriPrefix))) return {};
+    const QString queue = deviceUri.mid(qstrlen(printbox::kQueueUriPrefix));
+    for (const QVariant &v : m_printBox.value(QStringLiteral("printerList")).toList())
+        if (v.toMap().value(QStringLiteral("queue")).toString() == queue) return v.toMap();
+    return {};
+}
+
 bool Printing::isAdded(const QString &host, const QString &address, const QString &instance, const QString &uuid) const
 {
     for (const Queue &q : m_queues) {
+        const QVariantMap box = boxPrinterOf(q.deviceUri);
+        if (!box.isEmpty()) {
+            const QString at = box.value(QStringLiteral("address")).toString();
+            if (!at.isEmpty() && at.compare(address, Qt::CaseInsensitive) == 0) return true;
+            const Parts was = split(box.value(QStringLiteral("hostUri")).toString());
+            if (was.scheme == QLatin1String("dnssd") && !instance.isEmpty() && instanceOf(was.host) == instance.toLower()) return true;
+            continue;
+        }
         const Parts p = split(q.deviceUri);
         if (p.scheme == QLatin1String("dnssd")) {
             if (!instance.isEmpty() && instanceOf(p.host) == instance.toLower()) return true;
@@ -1366,7 +1385,9 @@ bool Printing::isAddedUsb(int port) const
 
 bool Printing::isAddedUri(const QString &uri) const
 {
-    return std::any_of(m_queues.begin(), m_queues.end(), [&](const Queue &q) { return q.deviceUri == uri; });
+    return std::any_of(m_queues.begin(), m_queues.end(), [&](const Queue &q) {
+        return q.deviceUri == uri || boxPrinterOf(q.deviceUri).value(QStringLiteral("hostUri")).toString() == uri;
+    });
 }
 
 // The Printer drivers add-on joined (or left) the running system

@@ -1,7 +1,10 @@
-/* zirah-printbox-usb-acl DEVNODE: udev's helper for the printer box
+/* zirah-printbox-usb-acl [--remove] DEVNODE: udev's helper for the printer box
  * (70-zirah-printbox.rules, written by its service for each USB printer
  * handed to the box). Adds one entry to the device file's access list: the
- * box's account, zirah-printbox, may read and write it. Nothing else changes:
+ * box's account, zirah-printbox, may read and write it. --remove takes that
+ * entry away again (the box's service, for a device no longer handed in: udev
+ * only ever adds, so a removed printer's device kept the box's entry until it
+ * was plugged in again; QEMU 28 Dec 2026). Nothing else changes:
  * the file's owner, group and other entries stay as they are (logind's
  * uaccess entry for the person at the computer, if any). Only character
  * devices under /dev/bus/usb/ and /dev/usb/lp*.
@@ -55,11 +58,12 @@ static int put(unsigned char *at, uint16_t v16a, uint16_t v16b, uint32_t v32)
 
 int main(int argc, char **argv)
 {
-    if (argc != 2) {
-        fprintf(stderr, "usage: zirah-printbox-usb-acl /dev/bus/usb/BBB/DDD\n");
+    const int removing = argc == 3 && strcmp(argv[1], "--remove") == 0;
+    if (argc != 2 + removing) {
+        fprintf(stderr, "usage: zirah-printbox-usb-acl [--remove] /dev/bus/usb/BBB/DDD\n");
         return 2;
     }
-    const char *path = argv[1];
+    const char *path = argv[1 + removing];
     if ((strncmp(path, "/dev/bus/usb/", 13) != 0 && strncmp(path, "/dev/usb/lp", 11) != 0) || strstr(path, "..")) {
         fprintf(stderr, "zirah-printbox-usb-acl: not a USB device: %s\n", path);
         return 2;
@@ -99,15 +103,36 @@ int main(int argc, char **argv)
         if (e[i].tag == TAG_USER && e[i].id == pw->pw_uid) have = i;
         if (e[i].tag == TAG_MASK) mask = i;
     }
-    if (have >= 0) e[have].perm |= 6;
-    else if (n < MAX_ENTRIES - 1) e[n++] = (struct entry){TAG_USER, 6, pw->pw_uid};
-    else return 1;
-    /* the mask: everything named users and groups and the owning group may have */
-    uint16_t m = 0;
-    for (int i = 0; i < n; ++i)
-        if (e[i].tag == TAG_USER || e[i].tag == TAG_GROUP || e[i].tag == TAG_GROUP_OBJ) m |= e[i].perm;
-    if (mask >= 0) e[mask].perm |= m;
-    else e[n++] = (struct entry){TAG_MASK, m, UNDEFINED_ID};
+    if (removing) {
+        if (have < 0) return 0;   /* not the box's: nothing to take away */
+        memmove(&e[have], &e[have + 1], (size_t)(n - have - 1) * sizeof e[0]);
+        --n;
+        if (mask > have) --mask;
+        /* the mask again: what the named users and groups left and the owning group may
+         * have; none left, no mask (the kernel then keeps the plain mode) */
+        int named = 0;
+        uint16_t m = 0;
+        for (int i = 0; i < n; ++i) {
+            if (e[i].tag == TAG_USER || e[i].tag == TAG_GROUP) named = 1;
+            if (e[i].tag == TAG_USER || e[i].tag == TAG_GROUP || e[i].tag == TAG_GROUP_OBJ) m |= e[i].perm;
+        }
+        if (mask >= 0 && named) {
+            e[mask].perm = m;
+        } else if (mask >= 0) {
+            memmove(&e[mask], &e[mask + 1], (size_t)(n - mask - 1) * sizeof e[0]);
+            --n;
+        }
+    } else {
+        if (have >= 0) e[have].perm |= 6;
+        else if (n < MAX_ENTRIES - 1) e[n++] = (struct entry){TAG_USER, 6, pw->pw_uid};
+        else return 1;
+        /* the mask: everything named users and groups and the owning group may have */
+        uint16_t m = 0;
+        for (int i = 0; i < n; ++i)
+            if (e[i].tag == TAG_USER || e[i].tag == TAG_GROUP || e[i].tag == TAG_GROUP_OBJ) m |= e[i].perm;
+        if (mask >= 0) e[mask].perm |= m;
+        else e[n++] = (struct entry){TAG_MASK, m, UNDEFINED_ID};
+    }
     qsort(e, (size_t)n, sizeof e[0], by_tag_then_id);
 
     unsigned char out[4 + 8 * MAX_ENTRIES];

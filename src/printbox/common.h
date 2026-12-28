@@ -21,6 +21,11 @@ struct Account
 };
 /** The system account zirah-printbox (made by systemd-sysusers) */
 Account account();
+/** The account's runtime folder, /run/user/<uid>: Podman's state while the box
+ * runs. There, because pasta (the box's network) may open the box's network
+ * namespace only under /run/user/<uid>/ (Debian's AppArmor profile for it,
+ * abstractions/pasta). walls() makes it, as root, before the box starts. */
+QString runtimeDir();
 
 struct Ran
 {

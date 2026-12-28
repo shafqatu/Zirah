@@ -6,12 +6,17 @@
 //   zirah-printbox walls               before the box starts: its walls (root)
 //   zirah-printbox usb-agent           USB printers into the box (as its account)
 //   zirah-printbox look FILE.deb       what the box would make of a driver (JSON)
+//   zirah-printbox podman ARGS…        Podman for the box's unit (as its account)
+#include "common.h"
+#include "paths.h"
 #include "work.h"
 
 #include <QCoreApplication>
 
 #include <cstdio>
+#include <cstdlib>
 #include <unistd.h>
+#include <vector>
 
 namespace printbox
 {
@@ -31,6 +36,25 @@ int main(int argc, char *argv[])
     };
     if (what == QLatin1String("service")) return rootOnly() ? printbox::service() : 1;
     if (what == QLatin1String("usb-agent")) return printbox::usbAgent();
+    // The box's unit: Podman as the box's account, with its runtime folder
+    // (/run/user/<uid>, which a unit's Environment= can't name)
+    if (what == QLatin1String("podman") && a.size() > 1) {
+        const printbox::Account acc = printbox::account();
+        if (!acc.ok || getuid() != acc.uid) {
+            fprintf(stderr, "zirah-printbox: podman only as %s\n", printbox::kAccount);
+            return 1;
+        }
+        setenv("XDG_RUNTIME_DIR", printbox::runtimeDir().toUtf8().constData(), 1);
+        std::vector<QByteArray> keep;
+        std::vector<char *> argv2;
+        keep.push_back(QByteArrayLiteral("podman"));
+        for (const QString &s : a.mid(1)) keep.push_back(s.toUtf8());
+        for (QByteArray &b : keep) argv2.push_back(b.data());
+        argv2.push_back(nullptr);
+        execv("/usr/bin/podman", argv2.data());
+        perror("zirah-printbox: podman");
+        return 127;
+    }
     if (what == QLatin1String("look") && a.size() == 2) return printbox::workLook(a.at(1));
     if (!rootOnly()) return 1;
     if (what == QLatin1String("walls")) return printbox::walls();

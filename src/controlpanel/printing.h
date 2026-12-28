@@ -194,6 +194,7 @@ private:
     void stopLooking();
     void resolve(const QString &key);
     QHash<QString, QString> resolvedPrinters() const;
+    QVariantMap boxPrinterOf(const QString &deviceUri) const;
     bool isAdded(const QString &host, const QString &address, const QString &instance, const QString &uuid) const;
     bool isAddedUsb(int port) const;
     bool isAddedUri(const QString &uri) const;

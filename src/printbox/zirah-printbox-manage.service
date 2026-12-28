@@ -15,5 +15,7 @@ BusName=org.zirah.PrintBox
 ExecStart=/usr/libexec/zirah/zirah-printbox service
 KillMode=mixed
 TimeoutStopSec=60
-ProtectHome=yes
+# People's homes out of reach (ProtectHome= would hide /run/user too, and Podman
+# keeps the box account's state in /run/user/<uid>: src/printbox/common.h runtimeDir)
+InaccessiblePaths=-/home -/root
 PrivateTmp=yes
