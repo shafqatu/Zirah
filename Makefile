@@ -137,6 +137,9 @@ dictionary-addons: ## Make Dictionary's language add-ons again from the table in
 code-signing-roots: ## Windows' own lists of the roots it trusts for signed programs, for Windows apps (then review and commit)
 	scripts/code-signing-roots.sh
 
+anticheat-list: ## "Will it play?": AreWeAntiCheatYet's list at its pinned commit into src/games/data (REFRESH=1: find its newest first)
+	@/usr/bin/python3 -I scripts/anticheat-list.py $(if $(REFRESH),--refresh,)
+
 ##@ Packages Zirah builds itself, kept in out/prebuilt for image builds (ARCH=arm64 or x86-64)
 pkg-mupdf: ## Lean MuPDF for Zirah Reader's books (again before each release)
 	ZIRAH_BUILD_BY='$(BY)' scripts/build-mupdf.sh $(ARCH)
@@ -317,7 +320,7 @@ site-offline: ## The same without asking GitHub: the page then says no release i
 ##- BY=name               who builds, shown to anyone waiting (your login name)
 ##- CHANNEL=beta (stable)  NAME=  DISK=  PORT=  TEST=1  COPY=  HOW=github  UPDATE_URL=  PROJECT_URL=
 
-.PHONY: help doctor status apps compile tests check-commands tests-intel lint check clean-dev image image-pc image-sealed \
+.PHONY: help doctor status apps compile tests check-commands tests-intel lint check clean-dev image image-pc image-sealed anticheat-list \
 	image-stick image-release image-release-test addon addons branding dictionary-addons code-signing-roots pkg-mupdf \
 	pkg-obexd pkg-cage pkg-aac pkg-places pkg-rclone pkg-deltachat pkg-rosenpass pkg-xwayland pkg-windows check-pipewire run run-console \
 	run-usb push usb-list usb vm-create vm-start vm-stop vm-shell vm-status space vm-trim vm-delete \

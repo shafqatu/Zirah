@@ -34,6 +34,8 @@ Some parts come from others and keep their own licences:
 | Zirah Dictionary's English words: WordNet 3.0 and GCIDE, from Debian's packages | `/usr/share/zirah/dictionary/` in the image | WordNet's licence and GPL (GCIDE); texts in `mkosi/mkosi.extra/usr/share/zirah/dictionary/licences/` |
 | rclone, Rosenpass and xwayland-satellite, built by Zirah from their own source, with the Go modules and Rust crates they name | `mkosi/rclone/`, `mkosi/rosenpass/`, `mkosi/xwayland-satellite/` | MIT, Apache-2.0 and MPL-2.0; every module's and crate's licence goes along (`/usr/share/licenses/<package>/`) |
 | USB Maker's Rust crates (Tauri and the rest) | `usb-maker/` | MIT, Apache-2.0, BSD and others; `THIRD-PARTY-NOTICES.txt` in every build, and `zirah-usb-maker licences` |
+| Valve's rules that let game controllers in (steam-devices, at 22ec85e5ff5e), unchanged | `src/games/data/60-steam-input.rules` | MIT, Copyright (c) 2018 Valve Software; `LICENSE.steam-devices` there (`/usr/share/doc/zirah-games/copyright`) |
+| "Will it play?": AreWeAntiCheatYet's list of games and their anti-cheat, trimmed to what Zirah shows (`scripts/anticheat-list.py`, pinned commit and checksum) | `src/games/data/anticheat.json` | MIT, `LICENSE.areweanticheatyet` there (`/usr/share/doc/zirah-games/areweanticheatyet-licence.txt`) |
 | Tailscale, in its add-on, from Tailscale's own Debian packages, unchanged | `mkosi/addons/tailscale/` | BSD-3-Clause; its licence and its list of third-party code go along |
 
 Everything else in a Zirah image, and in its add-ons, comes from Debian's

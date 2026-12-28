@@ -173,6 +173,38 @@ class TestPower : public QObject
         QCOMPARE(now("mode"), "power-saver");
     }
 
+    // A game: Performance plugged in, never Power saver on battery unless it's low;
+    // updates wait while it says so (src/common/powerstate.h)
+    void aGame()
+    {
+        battery(80, true);
+        QCOMPARE(helper({"game", "on", "wait"}), 0);
+        QCOMPARE(now("mode"), "performance");
+        QCOMPARE(now("why"), "game");
+        QCOMPARE(epp(), "performance");
+        QVERIFY(get("/run/zirah/game-playing").contains("wait=1"));
+        put("/var/lib/zirah/power.conf", "# Zirah's power settings\nmode-battery=power-saver");
+        battery(80, false);
+        helper({"on-battery", "refresh"});
+        QCOMPARE(now("mode"), "balanced");
+        QCOMPARE(now("why"), "game");
+        battery(15, false);
+        helper({"on-battery", "refresh"});
+        QCOMPARE(now("mode"), "power-saver");
+        QCOMPARE(now("why"), "low");
+        // Power saver chosen for the desk stays Power saver
+        battery(60, true);
+        put("/var/lib/zirah/power.conf", "# Zirah's power settings\nmode=power-saver");
+        helper({"apply"});
+        QCOMPARE(now("mode"), "power-saver");
+        QCOMPARE(helper({"game", "off"}), 0);
+        QVERIFY(!QFile::exists(at("/run/zirah/game-playing")));
+        QCOMPARE(helper({"game", "on"}), 0);
+        QVERIFY(get("/run/zirah/game-playing").contains("wait=0"));
+        QCOMPARE(helper({"game", "on", "now"}), 2);
+        QCOMPARE(helper({"game", "off"}), 0);
+    }
+
     // A desktop computer nobody chose a mode on keeps its firmware's
     void aDesktop()
     {

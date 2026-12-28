@@ -64,4 +64,12 @@ inline bool backgroundWaits()
     QFile f(QStringLiteral("/var/lib/zirah/power.conf"));
     return !f.open(QIODevice::ReadOnly) || !f.readAll().contains("\nbackground=go\n");
 }
+
+// A game plays and Control Panel › Games › "Updates and backups wait" is on
+// (the shell's game mode, through zirah-power-helper game on wait)
+inline bool gameWaits()
+{
+    QFile f(QStringLiteral("/run/zirah/game-playing"));
+    return f.open(QIODevice::ReadOnly) && f.read(256).contains("\nwait=1\n");
+}
 }

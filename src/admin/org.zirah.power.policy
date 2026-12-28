@@ -27,6 +27,17 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-power-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">on-battery</annotate>
   </action>
+  <action id="org.zirah.power.game">
+    <description>Give a game full speed</description>
+    <message>Giving a game full speed.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-power-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">game</annotate>
+  </action>
   <action id="org.zirah.power.battery">
     <description>Change the battery charge limit</description>
     <message>Changing the battery charge limit.</message>

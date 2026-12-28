@@ -33,6 +33,17 @@ SecurityAgent *s_instance = nullptr;
 
 QDBusMessage method(const QString &name) { return QDBusMessage::createMethodCall(kService, kPath, kInterface, name); }
 
+// The name it gives, from its rule or its attributes
+QString usbName(const QString &rule, const QMap<QString, QString> &attributes)
+{
+    QString name = attributes.value(QStringLiteral("name")).trimmed();
+    if (name.isEmpty()) {
+        const int at = rule.indexOf(QLatin1String("name \""));
+        if (at >= 0) name = rule.mid(at + 6).section(u'"', 0, 0).trimmed();
+    }
+    return name;
+}
+
 // What a USB device can do, from its interfaces (class:subclass:protocol)
 QString usbKind(const QString &rule, const QMap<QString, QString> &attributes)
 {
@@ -50,21 +61,18 @@ QString usbKind(const QString &rule, const QMap<QString, QString> &attributes)
         else if (cls == QLatin1String("ef") && sub == QLatin1String("04")) network = true;                       // RNDIS
         else if (cls == QLatin1String("ff")) unknown = true;                                                    // vendor's own: can't tell
     }
+    // A game controller by its own name (the Gaming board): its words only;
+    // it still asks, since a controller can type as a keyboard does
+    const QString name = usbName(rule, attributes);
+    static const QRegularExpression pad(QStringLiteral("controller|gamepad|game pad|joystick|dualsense|dualshock|xbox|joy-con|8bitdo"),
+                                        QRegularExpression::CaseInsensitiveOption);
+    if ((types || unknown) && !network && pad.match(name).hasMatch()) return QStringLiteral("pad");
     if (types) return QStringLiteral("keyboard");
     if (network) return QStringLiteral("network");
     if (unknown || !any) return QStringLiteral("unknown");
     return QStringLiteral("other");
 }
 
-QString usbName(const QString &rule, const QMap<QString, QString> &attributes)
-{
-    QString name = attributes.value(QStringLiteral("name")).trimmed();
-    if (name.isEmpty()) {
-        const int at = rule.indexOf(QLatin1String("name \""));
-        if (at >= 0) name = rule.mid(at + 6).section(u'"', 0, 0).trimmed();
-    }
-    return name;
-}
 }   // namespace
 
 SecurityAgent::SecurityAgent(QObject *parent) : QObject(parent)

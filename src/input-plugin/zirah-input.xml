@@ -41,6 +41,11 @@
 			<_long>Touchpads drag with three fingers; the swipe gestures then use four.</_long>
 			<default>false</default>
 		</option>
+		<option name="guard_made" type="bool">
+			<_short>Keep made-up devices out</_short>
+			<_long>While on, keys, clicks and moves from keyboards and mice made up by programs (uinput, such as Steam's controller-as-mouse) are dropped. The shell sets it while a password card or a security question shows; on the lock screen they are always dropped.</_long>
+			<default>false</default>
+		</option>
 		<option name="swipe_threshold" type="double">
 			<_short>How far a swipe goes before it counts</_short>
 			<default>60</default>

@@ -1,4 +1,5 @@
 #include "chromiumflags.h"
+#include "gamelaunch.h"
 #include <QtConcurrent/QtConcurrentRun>
 #include "store.h"
 #include "walls.h"
@@ -24,6 +25,7 @@
 #include <QNetworkReply>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QSysInfo>
 #include <QUrl>
 #include <QtConcurrent>
 
@@ -1192,10 +1194,41 @@ void Store::refresh()
 void Store::launch(const QString &id)
 {
     if (m_sample) return;
-    // As a service of its own, like the shell starts apps
-    QProcess::startDetached(QStringLiteral("/usr/bin/systemd-run"),
-                            {QStringLiteral("--user"), QStringLiteral("--collect"), QStringLiteral("--quiet"), QStringLiteral("--slice=app.slice"),
-                             QStringLiteral("/usr/bin/flatpak"), QStringLiteral("run"), id});
+    // As a service of its own, like the shell starts apps; a game or an X11 app
+    // on an X screen of its own and the NVIDIA card (src/common/gamelaunch.h)
+    const App *a = find(id);
+    QStringList args{QStringLiteral("--user"), QStringLiteral("--collect"), QStringLiteral("--quiet"), QStringLiteral("--slice=app.slice")};
+    for (const QString &e : zirah::gamelaunch::environment(id, a && a->section == QLatin1String("play") ? QStringList{QStringLiteral("Game")} : QStringList()))
+        args << QStringLiteral("--setenv=") + e;
+    args += zirah::xscreen::wrap({QStringLiteral("/usr/bin/flatpak"), QStringLiteral("run"), id});
+    QProcess::startDetached(QStringLiteral("/usr/bin/systemd-run"), args);
+}
+
+QVariantMap Store::games() const
+{
+    static const QString steam = QStringLiteral("com.valvesoftware.Steam");
+    // (the sample's pictures of both chips: ZIRAH_STORE_SAMPLE_CHIP=x86_64 on an ARM machine)
+    const QString arch = m_sample && qEnvironmentVariableIsSet("ZIRAH_STORE_SAMPLE_CHIP") ? qEnvironmentVariable("ZIRAH_STORE_SAMPLE_CHIP")
+                                                                                       : QSysInfo::currentCpuArchitecture();
+    const bool x86 = arch == QLatin1String("x86_64");
+    const bool installed = installedInfo(steam) != nullptr;
+    // Valve makes Steam for x86-64 only (28 Dec 2026). The community listing,
+    // when it's on, says so for this chip; else Get Steam finds out
+    const bool listed = m_snap.remote.contains(steam);
+    const QVariantMap job = m_jobs.value(steam).toMap();
+    return {{"installed", installed}, {"chip", x86 ? QStringLiteral("x86_64") : QStringLiteral("aarch64")},
+            {"steamHere", x86 || listed}, {"busy", !job.isEmpty()}, {"progress", job.value("progress")},
+            {"lent", lent()}, {"sample", m_sample}};
+}
+
+void Store::getSteam()
+{
+    static const QString steam = QStringLiteral("com.valvesoftware.Steam");
+    if (installedInfo(steam)) { launch(steam); return; }
+    if (lent()) { emit done(steam, QStringLiteral("install"), false, tr("Steam can’t be installed while this computer is lent.")); return; }
+    if (m_sample) { fakeJob(steam, QStringLiteral("install")); return; }
+    // (zirah-store-admin game: Steam only, from the community remote without listing it)
+    runHelper(steam, QStringLiteral("install"), true, {QStringLiteral("game"), steam});
 }
 
 QVariantList Store::shelf(bool community) const

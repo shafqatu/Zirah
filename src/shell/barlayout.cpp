@@ -14,7 +14,7 @@ const QStringList &endOwn()
 }
 const QStringList &extras() { static const QStringList l{"shot", "clip", "emoji", "search", "spaces", "desk", "dnd"}; return l; }
 const QStringList &staysOn() { static const QStringList l{"start", "power", "sec", "net", "lights"}; return l; }
-const QStringList &lightsOff() { static const QStringList l{"music", "timer", "event", "phone", "clouds", "travel", "once", "keys"}; return l; }
+const QStringList &lightsOff() { static const QStringList l{"music", "timer", "event", "phone", "games", "clouds", "travel", "once", "keys"}; return l; }
 QStringList items() { return startOwn() + endOwn() + extras(); }
 
 bool isPlugin(const QString &id)

@@ -88,6 +88,8 @@ Item {
         cellWidth: Math.floor(width / 3)
         cellHeight: 128
         model: page.apps
+        // Games: Steam, the launchers and the cloud above the games (the Gaming board)
+        header: page.sectionKey !== "play" ? null : gamesHead
         delegate: Item {
             required property var modelData
             width: grid.cellWidth; height: grid.cellHeight
@@ -100,4 +102,17 @@ Item {
         footer: Item { width: 1; height: 16 }
     }
     ScrollBar { flickable: grid; anchors.right: parent.right; anchors.top: grid.top; anchors.bottom: parent.bottom; anchors.margins: 4; width: 10 }
+
+    Component {
+        id: gamesHead
+        Item {
+            width: grid.width; height: games.implicitHeight + 14
+            GamesHero {
+                id: games
+                width: parent.width - 10
+                onGetSteam: steamSheet.show()
+            }
+        }
+    }
+    GetSteamSheet { id: steamSheet; anchors.fill: parent; z: 70 }
 }

@@ -78,7 +78,9 @@ QString kindOf(const QString &icon, uint cls)
     case 1: return QStringLiteral("computer");
     case 2: return QStringLiteral("phone");
     case 4: return QStringLiteral("speaker");
-    case 5: return (cls & 0x40) ? QStringLiteral("keyboard") : QStringLiteral("mouse");
+    // (a peripheral's minor class: joystick 1, gamepad 2; a keyboard bit, a pointer bit)
+    case 5: return (cls & 0x40) ? QStringLiteral("keyboard")
+                 : (((cls >> 2) & 0x0f) == 1 || ((cls >> 2) & 0x0f) == 2) ? QStringLiteral("gamepad") : QStringLiteral("mouse");
     default: return QStringLiteral("device");
     }
 }

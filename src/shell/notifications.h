@@ -48,7 +48,7 @@ class NotificationServer : public QObject
     Q_PROPERTY(int unread READ unread NOTIFY changed)
     // Do Not Disturb switched on by hand
     Q_PROPERTY(bool doNotDisturb READ doNotDisturb WRITE setDoNotDisturb NOTIFY changed)
-    // Quiet now, for any reason; why: "", "hand", "schedule", "sharing", "fullscreen"
+    // Quiet now, for any reason; why: "", "hand", "schedule", "sharing", "game", "fullscreen"
     Q_PROPERTY(bool quiet READ quiet NOTIFY changed)
     Q_PROPERTY(QString quietReason READ quietReason NOTIFY changed)
     // {schedule: bool, from: "22:00", to: "07:00", whileSharing: bool, whileFullscreen: bool, keepDays: 1|7|30}
@@ -76,6 +76,8 @@ public:
     int unread() const;
     bool doNotDisturb() const { return m_dnd; }
     void setDoNotDisturb(bool on);
+    // Game mode (src/shell/gamemode.h): quiet while a game plays, never saved
+    void setGameQuiet(bool on);
     bool quiet() const { return !m_quietReason.isEmpty(); }
     QString quietReason() const { return m_quietReason; }
     QVariantMap settings() const;
@@ -172,6 +174,7 @@ private:
     bool m_schedule = true;
     QString m_from = QStringLiteral("22:00"), m_to = QStringLiteral("07:00");
     bool m_whileSharing = true, m_whileFullscreen = false;
+    bool m_game = false;
     int m_keepDays = 7;
     QHash<QString, QString> m_modes;          // app key → banners | list | off
     QSet<QString> m_asked;                    // apps whose first banner asked

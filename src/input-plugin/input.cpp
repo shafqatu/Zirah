@@ -5,6 +5,17 @@
 // and is the only program that can call the methods below
 // (src/capture/ipc-server.cpp gives other programs none of them).
 //
+// MADE-UP DEVICES (the Gaming board, G5)
+//   Keyboards and mice made up by a program (uinput: Steam turning a
+//   controller into a mouse, and others; they sit under /devices/virtual)
+//   work everywhere except where the person themself must answer: their keys,
+//   clicks and moves are dropped while the screen is locked and while the
+//   shell shows a password card or a security question (guard_made, set by
+//   the shell). Wayland's virtual keyboards (help from a friend, wayvnc) are
+//   not libinput's and keep their own rules.
+//   zirah-input/idle says how long ago any key, click or move came (the
+//   shell's game mode locks after so many minutes untouched, G7).
+//
 // MAC KEYBOARDS
 //   Apple's keyboards are found by their maker's id (0x05ac over USB and on
 //   older Bluetooth ones, 0x004c on newer Bluetooth ones); keyboards named in
@@ -159,6 +170,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
+#include <filesystem>
 #include <cmath>
 #include <fstream>
 #include <map>
@@ -502,6 +515,10 @@ class plugin_t : public wf::plugin_interface_t
     wf::option_wrapper_t<bool> gestures{"zirah-input/gestures"};
     wf::option_wrapper_t<bool> three_finger_drag{"zirah-input/three_finger_drag"};
     wf::option_wrapper_t<double> swipe_threshold{"zirah-input/swipe_threshold"};
+    wf::option_wrapper_t<bool> guard_made{"zirah-input/guard_made"};
+    // Made up by a program (uinput's, under /devices/virtual), asked once each
+    std::map<wlr_input_device*, bool> made_devices;
+    std::chrono::steady_clock::time_point last_input = std::chrono::steady_clock::now();
 
     wf::shared_data::ref_ptr_t<wf::ipc::method_repository_t> ipc;
     std::set<wf::ipc::client_interface_t*> watchers;
@@ -604,6 +621,9 @@ class plugin_t : public wf::plugin_interface_t
         ipc->register_method("zirah-input/devices", ipc_devices);
         ipc->register_method("zirah-input/keyboard", ipc_keyboard);
         ipc->register_method("zirah-input/press", ipc_press);
+        ipc->register_method("zirah-input/idle", ipc_idle);
+        wf::get_core().connect(&on_motion);
+        wf::get_core().connect(&on_motion_absolute);
         wf::get_core().bindings->add_key(probe_key, &probe);
         hold_delay.set_callback([this] { hold_end(); });
         ipc->connect(&on_client_disconnected);
@@ -620,6 +640,7 @@ class plugin_t : public wf::plugin_interface_t
         ipc->unregister_method("zirah-input/devices");
         ipc->unregister_method("zirah-input/keyboard");
         ipc->unregister_method("zirah-input/press");
+        ipc->unregister_method("zirah-input/idle");
         wf::get_core().bindings->rem_binding(&probe);
         hold_state.timer.disconnect();
         for (auto& [dev, kb] : keyboards)
@@ -637,6 +658,72 @@ class plugin_t : public wf::plugin_interface_t
     {
         return (dev && wlr_input_device_is_libinput(dev)) ? wlr_libinput_get_device_handle(dev) : nullptr;
     }
+
+    // ---- made-up devices (G5) and the last touch (G7) ---------------------------
+
+    bool made_up(wlr_input_device *dev)
+    {
+        auto it = made_devices.find(dev);
+        if (it != made_devices.end())
+        {
+            return it->second;
+        }
+
+        bool made = false;
+        if (auto li = libinput_of(dev))
+        {
+            if (const char *name = libinput_device_get_sysname(li))
+            {
+                std::error_code ec;
+                const auto real = std::filesystem::canonical(std::string("/sys/class/input/") + name, ec);
+                made = !ec && real.string().find("/devices/virtual/") != std::string::npos;
+            }
+        }
+
+        made_devices[dev] = made;
+        return made;
+    }
+
+    // Dropped: a made-up device's input while the person must answer themself
+    bool keep_out(wlr_input_device *dev)
+    {
+        return dev && made_up(dev) && (guard_made || screen_locked());
+    }
+
+    void touched()
+    {
+        last_input = std::chrono::steady_clock::now();
+    }
+
+    wf::ipc::method_callback ipc_idle = [this] (nlohmann::json) -> nlohmann::json
+    {
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - last_input).count();
+        return {{"result", "ok"}, {"idle_ms", ms}};
+    };
+
+    wf::signal::connection_t<wf::input_event_signal<wlr_pointer_motion_event>> on_motion =
+        [this] (wf::input_event_signal<wlr_pointer_motion_event> *sig)
+    {
+        if (keep_out(sig->device))
+        {
+            sig->mode = wf::input_event_processing_mode_t::IGNORE;
+            return;
+        }
+
+        touched();
+    };
+
+    wf::signal::connection_t<wf::input_event_signal<wlr_pointer_motion_absolute_event>> on_motion_absolute =
+        [this] (wf::input_event_signal<wlr_pointer_motion_absolute_event> *sig)
+    {
+        if (keep_out(sig->device))
+        {
+            sig->mode = wf::input_event_processing_mode_t::IGNORE;
+            return;
+        }
+
+        touched();
+    };
 
     static bool apple_vendor(libinput_device *ld)
     {
@@ -729,6 +816,7 @@ class plugin_t : public wf::plugin_interface_t
     {
         auto gone = sig->device->get_wlr_handle();
         with_app.erase(gone);
+        made_devices.erase(gone);
         if (gone->type == WLR_INPUT_DEVICE_KEYBOARD)
         {
             auto kbd = wlr_keyboard_from_input_device(gone);
@@ -1612,8 +1700,15 @@ class plugin_t : public wf::plugin_interface_t
     }
 
     wf::signal::connection_t<wf::input_event_signal<wlr_pointer_axis_event>> on_axis =
-        [this] (wf::input_event_signal<wlr_pointer_axis_event>*)
+        [this] (wf::input_event_signal<wlr_pointer_axis_event> *sig)
     {
+        if (keep_out(sig->device))
+        {
+            sig->mode = wf::input_event_processing_mode_t::IGNORE;
+            return;
+        }
+
+        touched();
         hold_mouse(false);
     };
 
@@ -1714,6 +1809,18 @@ class plugin_t : public wf::plugin_interface_t
     wf::signal::connection_t<wf::input_event_signal<wlr_keyboard_key_event>> on_key =
         [this] (wf::input_event_signal<wlr_keyboard_key_event> *sig)
     {
+        if (!injecting && keep_out(sig->device))
+        {
+            sig->mode = wf::input_event_processing_mode_t::IGNORE;
+            sig->event->update_state = false;
+            return;
+        }
+
+        if (!injecting)
+        {
+            touched();
+        }
+
         if (injecting || !sig->device || (sig->mode == wf::input_event_processing_mode_t::IGNORE))
         {
             return;
@@ -1907,6 +2014,13 @@ class plugin_t : public wf::plugin_interface_t
     wf::signal::connection_t<wf::input_event_signal<wlr_pointer_button_event>> on_button =
         [this] (wf::input_event_signal<wlr_pointer_button_event> *sig)
     {
+        if (keep_out(sig->device))
+        {
+            sig->mode = wf::input_event_processing_mode_t::IGNORE;
+            return;
+        }
+
+        touched();
         if (sig->event->state == WL_POINTER_BUTTON_STATE_PRESSED)
         {
             hold_mouse(true);

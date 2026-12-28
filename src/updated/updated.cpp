@@ -907,6 +907,8 @@ void Updates::maybeAutoDownload()
     // (an add-on download first; this comes after it)
     if (addonBusy()) return;
     if (waitOnMetered() && metered() == QLatin1String("yes")) return;
+    // A game plays: after it (a security fix doesn't wait; the timer looks again)
+    if (zirah::power::gameWaits() && !securityFix(v)) return;
     if (waitForPower(v)) return;
     gentle(true);
     startDownload(v);

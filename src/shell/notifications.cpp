@@ -269,6 +269,8 @@ QString NotificationServer::computeQuiet() const
     }
     if (m_whileSharing)
         if (CaptureMonitor *c = CaptureMonitor::instance(); c && !c->sessions().isEmpty()) return QStringLiteral("sharing");
+    // (after "sharing": timers and alarms keep their own rule for that one)
+    if (m_game) return QStringLiteral("game");
     if (m_whileFullscreen)
         if (ShellController *s = ShellController::instance(); s && s->focused().value(QStringLiteral("fullscreen")).toBool())
             return QStringLiteral("fullscreen");
@@ -292,6 +294,13 @@ void NotificationServer::reconsider()
         for (uint id : std::as_const(over)) close(id, 1);
     }
     emit changed();
+}
+
+void NotificationServer::setGameQuiet(bool on)
+{
+    if (on == m_game) return;
+    m_game = on;
+    reconsider();
 }
 
 void NotificationServer::setDoNotDisturb(bool on)

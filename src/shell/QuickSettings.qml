@@ -506,6 +506,7 @@ Item {
                 // On by itself (the schedule, sharing the screen…) shows too
                 sub: on ? qsTr("Banners wait")
                    : Notifications.quietReason === "schedule" ? qsTr("Until %1").arg(Say.digits(Notifications.settings.to))
+                   : Notifications.quietReason === "game" ? qsTr("While you play")
                    : Notifications.quiet ? qsTr("On by itself") : qsTr("Off")
                 onClicked: Notifications.doNotDisturb = !Notifications.doNotDisturb
             }

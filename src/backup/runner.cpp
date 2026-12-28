@@ -101,6 +101,8 @@ int Runner::exec()
         }
     }
     m_status.remove(QStringLiteral("waitingPower"));
+    // A game plays (Control Panel › Games): the next turn of the timer, after it
+    if (!m_now && zirah::power::gameWaits()) return Ok;
     // On a metered network (Control Panel › Network), backups over the network
     // wait unless asked for now; backups to a drive go on as usual
     if (!m_now && m_config.kind == QLatin1String("sftp")) {

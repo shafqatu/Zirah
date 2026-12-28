@@ -5,6 +5,7 @@
 # Lowered in 0.9.9 (25 Dec): the 23 root services that scored 9.4 got a
 # 50-zirah-hardening.conf drop-in each (docs/design.md, "Services walled in").
 # zirah-power-graphics@ is new in 0.9.9 (power-memory-0.9.9), walled in as zirah-power.
+# user/zirah-games is new in 0.9.11 (games-0.9.11), walled in as the keyring.
 system/zirah-addons-good.service 0.7
 system/zirah-addons-link.service 0.7
 system/zirah-ai-engine-gpu.service 0.7
@@ -75,6 +76,7 @@ user/zirah-doctor-monthly.service 9.1
 user/zirah-doctor-starts.service 5.9
 user/zirah-downloads.service 9.4
 user/zirah-earbuds.service 9.4
+user/zirah-games.service 6.0
 user/zirah-keyring.service 5.9
 user/zirah-lockers-wait.service 9.4
 user/zirah-nearby.service 9.4

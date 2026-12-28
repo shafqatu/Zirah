@@ -15,6 +15,9 @@ const QString kCanceled = QStringLiteral("org.bluez.Error.Canceled");
 
 QString kindOf(const QString &icon, uint cls)
 {
+    // A controller (BlueZ's icon, or a peripheral whose minor class is joystick 1 or gamepad 2)
+    if (icon == QLatin1String("input-gaming") || (((cls >> 8) & 0x1f) == 5 && !(cls & 0x40) && (((cls >> 2) & 0x0f) == 1 || ((cls >> 2) & 0x0f) == 2)))
+        return QStringLiteral("gamepad");
     if (icon == QLatin1String("input-keyboard") || ((cls >> 8) & 0x1f) == 5) return (cls & 0x40) || icon == QLatin1String("input-keyboard") ? QStringLiteral("keyboard") : QStringLiteral("mouse");
     if (icon.startsWith(QLatin1String("audio"))) return QStringLiteral("headphones");
     if (icon == QLatin1String("phone")) return QStringLiteral("phone");

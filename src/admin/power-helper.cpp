@@ -11,6 +11,7 @@
 //   zirah-power-helper on-battery deep on|off
 //   zirah-power-helper on-battery refresh
 //   zirah-power-helper on-battery full-screen on|off
+//   zirah-power-helper game on|off [wait]
 //   zirah-power-helper charge-limit on|off
 //   zirah-power-helper buttons sleep|lock|nothing menu|sleep|shutdown
 //   zirah-power-helper apply
@@ -82,6 +83,10 @@ const char *kPicked = "/run/zirah/power-picked";              // a mode picked b
 const char *kStoreWaits = "/run/zirah/store-waits-for-power"; // app updates put off until there's power (src/store/helper)
 const char *kDeep = "/run/zirah/power-deep";                  // what deeper saving changed, and what it was
 const char *kFullScreen = "/run/zirah/power-full-screen";     // a window is full screen on battery (the desktop says so)
+// A game plays (the shell's game mode, the Gaming board's G8): full speed
+// plugged in, Balanced on battery, never saved; "wait=1": updates, Store
+// updates and backups wait for it (src/updated, src/store/helper, src/backup)
+const char *kGame = "/run/zirah/game-playing";
 // TESTS ONLY (src/admin/tests; pkexec drops it): a folder with a made-up
 // /sys, /var and /run. Nothing is run then
 std::string g_root;
@@ -414,6 +419,13 @@ int refresh()
         const std::string picked = trim(readFile(g_root + kPicked));
         if (known(picked)) { mode = picked; why = "asked"; }
         else if (low && mode != "power-saver") { mode = "power-saver"; why = "low"; }
+        else if (access((g_root + kGame).c_str(), F_OK) == 0 && mode == "power-saver") { mode = "balanced"; why = "game"; }
+    } else if (access((g_root + kGame).c_str(), F_OK) == 0 && mode != "power-saver") {
+        // A game plugged in: Performance, unless Power saver is what the person chose for the desk
+        unlink((g_root + kPicked).c_str());
+        unlink((g_root + kFullScreen).c_str());
+        mode = "performance";
+        why = "game";
     } else {
         unlink((g_root + kPicked).c_str());
         unlink((g_root + kFullScreen).c_str());     // (the desktop says it again on battery)
@@ -538,6 +550,19 @@ int main(int argc, char **argv)
             refresh();
             return 0;
         }
+    }
+    // The shell, as a game starts and ends (src/shell/gamemode.cpp)
+    if ((a.size() == 2 || a.size() == 3) && a[0] == "game" && (a[1] == "on" || a[1] == "off") && (a.size() == 2 || (a[1] == "on" && a[2] == "wait"))) {
+        if (a[1] == "on") {
+            mkdir((g_root + "/run/zirah").c_str(), 0755);
+            std::string uid = std::getenv("PKEXEC_UID") ? std::getenv("PKEXEC_UID") : "";
+            if (uid.empty() || uid.size() > 10 || !std::all_of(uid.begin(), uid.end(), [](char c) { return c >= '0' && c <= '9'; })) uid = "?";
+            if (!writeFile(g_root + kGame, "uid=" + uid + "\nwait=" + (a.size() == 3 ? "1" : "0") + "\n", 0644)) return 4;
+        } else {
+            unlink((g_root + kGame).c_str());
+        }
+        refresh();
+        return 0;
     }
     if (a.size() == 2 && a[0] == "charge-limit" && (a[1] == "on" || a[1] == "off")) {
         if (applyLimit(a[1] == "on") == 0) return refuse("This battery doesn’t take a charge limit.");

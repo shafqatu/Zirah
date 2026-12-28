@@ -96,6 +96,11 @@ class Store : public QObject
     Q_INVOKABLE void launch(const QString &id);
     Q_INVOKABLE bool needsAdmin(const QString &id) const;
     Q_INVOKABLE void startProgram(const QString &name, const QStringList &args = {});
+    // Store › Games (the Gaming board, G1 and G10): Steam by one click, the
+    // administrator's password once; its state: installed, chip ("x86_64",
+    // "aarch64"), and whether Valve makes it for this chip
+    Q_INVOKABLE QVariantMap games() const;
+    Q_INVOKABLE void getSteam();
 
     // Words
     Q_INVOKABLE QString niceSize(double bytes) const;

@@ -301,6 +301,7 @@ Window {
                             path: btCard.keyboard ? "M3 7h18v10H3z M6.5 10.5h.01 M9.5 10.5h.01 M12.5 10.5h.01 M15.5 10.5h.01 M18 10.5h.01 M7.5 14h9"
                                 : btCard.q.what === "headphones" ? "M8 14a3 3 0 1 1 0-6 M8 8v9a2 2 0 0 0 4 0 M16 14a3 3 0 1 0 0-6 M16 8v9"
                                 : btCard.q.what === "phone" ? "M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M11 19h2"
+                                : btCard.q.what === "gamepad" ? "M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.6 3a2.4 2.4 0 0 1-4.2 1L15 15.5H9l-1.6 1.9a2.4 2.4 0 0 1-4.2-1l-.6-3A4.5 4.5 0 0 1 7 8z M7.5 10.5v3 M6 12h3 M15.5 11h.01 M17.5 13h.01"
                                 : "M7 7l10 10-5 4V3l5 4L7 17"
                         }
                     }
@@ -316,7 +317,7 @@ Window {
                         }
                         Text {
                             text: btCard.keyboard ? qsTr("Bluetooth keyboard") : btCard.q.what === "headphones" ? qsTr("Bluetooth headphones")
-                                : btCard.q.what === "phone" ? qsTr("Phone") : qsTr("Bluetooth device")
+                                : btCard.q.what === "phone" ? qsTr("Phone") : btCard.q.what === "gamepad" ? qsTr("Game controller") : qsTr("Bluetooth device")
                             color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5)
                         }
                     }

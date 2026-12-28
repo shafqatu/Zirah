@@ -47,7 +47,7 @@ Item {
     function clock(s) { return Say.clock(new Date(s * 1000)) }
     function deviceWord(k) {
         return k === "storage" ? qsTr("USB stick")
-             : k === "keyboard" || k === "mouse" || k === "hid" || k === "input" ? qsTr("USB receiver") : qsTr("USB device")
+             : k === "keyboard" || k === "mouse" || k === "hid" || k === "input" || k === "pad" ? qsTr("USB receiver") : qsTr("USB device")
     }
 
     // What Zirah checked just now: [{tone, text, sub}]
@@ -408,7 +408,7 @@ Item {
                         model: note.stillIn
                         delegate: Decide {
                             required property var modelData
-                            readonly property bool receiver: ["keyboard", "mouse", "hid", "input"].indexOf(String(modelData.kind)) >= 0
+                            readonly property bool receiver: ["keyboard", "mouse", "hid", "input", "pad"].indexOf(String(modelData.kind)) >= 0
                             width: parent.width
                             icon: receiver ? "bluetooth" : modelData.kind === "storage" ? "files" : "hardware"
                             title: modelData.kind === "storage" ? qsTr("A USB stick is still plugged in")

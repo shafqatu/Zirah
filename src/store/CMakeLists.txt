@@ -52,6 +52,8 @@ qt_add_qml_module(zirah-store
         UpdatesPage.qml
         SettingsPage.qml
         NoInstalls.qml
+        GamesHero.qml
+        GetSteamSheet.qml
     SOURCES
         store.cpp store.h
         appstream.cpp appstream.h

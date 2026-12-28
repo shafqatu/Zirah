@@ -230,7 +230,11 @@ set(ZIRAH_PROGRAMS
                     # Lend it safely (0.9.7): zirah-lendd, root, hands the computer to someone
                     # else on a walled desktop of their own and takes it back (src/lend/CONTRACT.md);
                     # the faces are the shell's, the lock's, the greeter's, Control Panel's
-                    lend)
+                    lend
+                    # Games (0.9.11, the Gaming board): zirah-games (game mode's word, controllers,
+                    # Will it play?), zirah-xscreen (an X screen of one game's own), Valve's
+                    # controller rules; Steam itself comes from the Store
+                    games)
 add_subdirectory(ui)
 # The language each of them speaks, and windows read from the right
 add_subdirectory(language)

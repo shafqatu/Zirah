@@ -1,5 +1,6 @@
 #include "opener.h"
 #include "diarytell.h"
+#include "gamelaunch.h"
 #include "launchtoken.h"
 
 #include <unistd.h>
@@ -224,7 +225,9 @@ bool launchDetached(const QStringList &command, const QString &unitHint)
 {
     if (command.isEmpty()) return false;
     diaryTell(diaryWord(command));   // (only for a file handed to a Store app)
-    const QStringList argv = readyFirst(command);
+    // (a game or an X11 app: an X screen of its own and the NVIDIA card, gamelaunch.h)
+    const QStringList argv = xscreen::wrap(readyFirst(command));
+    const QStringList gameEnv = gamelaunch::environment(xscreen::flatpakApp(command), {});
     QString unit = unitHint;
     unit.replace(QRegularExpression("[^A-Za-z0-9_.-]"), "-");
     unit = QString("app-zirah-%1-%2").arg(unit).arg(QRandomGenerator::global()->bounded(100000, 999999));
@@ -235,6 +238,7 @@ bool launchDetached(const QStringList &command, const QString &unitHint)
         QStringList args{"--user", "--quiet", "--collect", "--same-dir",
                          "--unit=" + unit, "--slice=app.slice", "--property=ExitType=cgroup"};
         if (!token.isEmpty()) args << "--setenv=XDG_ACTIVATION_TOKEN=" + token;
+        for (const QString &e : gameEnv) args << "--setenv=" + e;
         // (the computer's log keeps this line; without it, it would name every file that's opened)
         args << "--description=" + (unitHint.isEmpty() ? argv.first().section(u'/', -1) : unitHint);
         args << "--";
@@ -249,6 +253,7 @@ bool launchDetached(const QStringList &command, const QString &unitHint)
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.remove("XDG_ACTIVATION_TOKEN");
     if (!token.isEmpty()) env.insert("XDG_ACTIVATION_TOKEN", token);
+    for (const QString &e : gameEnv) env.insert(e.section(u'=', 0, 0), e.section(u'=', 1));
     direct.setProcessEnvironment(env);
     return direct.startDetached();
 }

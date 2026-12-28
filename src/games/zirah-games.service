@@ -1,0 +1,37 @@
+# Games (src/games, the Gaming board): sees a game start, the controllers and
+# their batteries, the week's playing time, "Will it play?". The shell starts
+# it by asking (D-Bus activation) and turns game mode on from its word.
+[Unit]
+Description=Games (game mode, controllers, Will it play?)
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.zirah.Games
+ExecStart=/usr/libexec/zirah/zirah-games
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+Slice=app.slice
+Nice=5
+UMask=0077
+
+# ---- hardening ------------------------------------------------------------
+# As the keyring's (src/keyring/data/zirah-keyring.service.in): only what works
+# without a user namespace, since every mount option in a user service brings
+# PrivateUsers=yes, which would hide the controllers (/dev/input) and the
+# games' own processes. So the walls are the syscall filter: no sockets but
+# the session bus's (AF_UNIX) and the kernel's word of a controller coming and
+# going (AF_NETLINK); no network at all; no writable-and-executable memory,
+# privilege gain, namespaces, realtime or set-uid files.
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+KeyringMode=private

@@ -60,7 +60,7 @@ Column {
     readonly property var appBars: stacked((note.apps || []).map(a => ({ from: a.from, to: a.to, text: String(a.name || a.app || ""), tone: "info" })))
     readonly property var deviceBars: stacked((note.devices || []).map(d => {
         const k = String(d.kind || "")
-        const word = k === "storage" ? qsTr("USB stick") : k === "keyboard" || k === "mouse" || k === "hid" || k === "input" ? qsTr("USB receiver") : qsTr("USB device")
+        const word = k === "storage" ? qsTr("USB stick") : k === "keyboard" || k === "mouse" || k === "hid" || k === "input" || k === "pad" ? qsTr("USB receiver") : qsTr("USB device")
         return { from: d.from, to: d.to || back, tone: d.allowed ? "warn" : "none",
                  text: d.allowed ? qsTr("%1, %2 let it in").arg(word).arg(who) : qsTr("%1, blocked").arg(word) }
     }))

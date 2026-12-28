@@ -129,6 +129,7 @@ Column {
                                     if (why === "hand") return qsTr("On until you turn it off")
                                     if (why === "schedule") return qsTr("On until %1").arg(page.s.to)
                                     if (why === "sharing") return qsTr("On while the screen is shared")
+                                    if (why === "game") return qsTr("On while a game plays")
                                     if (why === "fullscreen") return qsTr("On while an app is full screen")
                                     return page.s.schedule ? qsTr("Off now · on by itself at %1").arg(page.s.from) : qsTr("Off")
                                 }

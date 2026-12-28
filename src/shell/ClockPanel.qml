@@ -258,6 +258,7 @@ Item {
                 const s = Notifications.settings
                 return why === "schedule" ? qsTr("Do Not Disturb is on until %1. Security questions still come through.").arg(Say.digits(s.to))
                      : why === "sharing" ? qsTr("Do Not Disturb is on while the screen is shared or recorded. Security questions still come through.")
+                     : why === "game" ? qsTr("Do Not Disturb is on while a game plays. Security questions still come through.")
                      : why === "fullscreen" ? qsTr("Do Not Disturb is on while an app is full screen. Security questions still come through.")
                      : qsTr("Do Not Disturb is on. Security questions still come through.")
             }

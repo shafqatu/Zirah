@@ -5,6 +5,7 @@
 #include "homefolders.h"
 #include "sessionsettings.h"
 #include "onbattery.h"
+#include "gamemode.h"
 #include "opener.h"
 #include "apps.h"
 #include "wayfire.h"
@@ -347,6 +348,7 @@ ShellController::ShellController(QObject *parent)
         connect(owners, &QDBusServiceWatcher::serviceOwnerChanged, this, [this] { m_wifiAt = m_btAt = 0; });
     }
     m_onBattery = new OnBattery(this, m_session);
+    new GameMode(this);   // (game mode, from zirah-games' word)
     connect(m_onBattery, &OnBattery::changed, this, [this] {
         // The look (Auto effects) and the built-in screen's rate; apps read "plain" in shell.json
         saveSettings();

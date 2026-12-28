@@ -2256,6 +2256,39 @@ The user asked for a calculator that looks like an ordinary one: a classic desk 
     - Checked in QEMU (arm64 dev image with both pushed in) at 1440×900 and 1366×768, both at 100%: More from the middle of the screen, from a spot dragged partly past the bottom edge, and from maximized; back again; a dragged bigger view stays put on the way back; it opens already fitted when it was last used; the graph's text at both sizes.
   - **Not yet tested**: the Lockers door with a real box and the real AI apps' settings, Ask Professor with a real model, Open/Save through the file chooser, x86-64.
 
+### Games: Steam, controllers, game mode (designed and built 28 December 2026, for 0.9.11)
+
+**The boards** are Gaming (ten steps) and Ludo (eight) on the design canvas. The user's pick on 28 Dec was "Build as recommended": every first choice, G1 to G10.
+
+**Getting Steam (G1).**
+
+- Store › Games opens on a Steam card (`src/store/GamesHero.qml`): Get Steam, then a sheet (`GetSteamSheet.qml`) that says what comes, what Steam can reach, that Steam is made by Flathub's volunteers and that Steam asks its own terms. Zirah never agrees to them for the person.
+- One administrator's password: `zirah-store-admin game com.valvesoftware.Steam` installs it from Flathub's community remote without turning the community switch on. The helper offers no other app this way (`offeredGame()`).
+- Heroic and Lutris open their own app pages. "Play in the cloud" opens Control Panel › Web Apps.
+- On ARM the card says Steam isn't made for ARM computers yet (Flathub has it for x86-64 only, G10); "See if it's ready" asks Flathub again, and Heroic still shows.
+
+**Steam's own X screen (G2).** The desktop has no X11. Steam, Heroic and Lutris (and any Flatpak that asks for X11 only) start through `zirah-xscreen` (`src/games/xscreen.cpp`, chosen in `src/common/xscreen.h`): a private xwayland-satellite on a display from :100 on, in a network namespace of its own so only that app's processes reach it, gone when the app ends. Debian's Xwayland is in the image for it.
+
+**Controllers (G3, G4, G5).**
+
+- Valve's `60-steam-input.rules` (MIT, unchanged) give the person's session the pads, Steam Controllers and Steam's made-up pad (uinput).
+- `zirah-games` (a user service, D-Bus `org.zirah.Games`, `src/games/`) lists pads from /sys with their batteries, wakes on the kernel's uevents and tests rumble.
+- The top bar's light (`GameLight.qml`, light id "games") shows the pads, the lowest battery (amber at 15%) and "Game mode" while a game plays. Control Panel › Games has the pads, game mode's switches and "Will it play?".
+- USB and Bluetooth ask about a controller in its own words (kind "pad", "gamepad").
+- Made-up input devices (Steam Input, uinput) may play, but never type into the lock screen, a password card or a security question: the input plugin drops their keys and clicks while one shows (`guard_made`, set by the shell, and always while locked).
+
+**Game mode (G6, G7, G8).**
+
+- It starts by itself when a launcher starts a game (Steam's reaper `AppId=`, Heroic's legendary/gogdl/nile, Lutris's wrapper), when a Store app whose entry says Game runs, or when a game asks through Feral's GameMode D-Bus interface, which `zirah-games` answers (`com.feralinteractive.GameMode`).
+- While a game plays: Do Not Disturb (reason "game"), the screen doesn't dim or lock while the person plays, and locks after 30 minutes untouched (15, 30 or 60; never "never"): keys, mouse and pads all count.
+- Updates, Store updates and backups wait (`/run/zirah/game-playing`, `wait=1`); security fixes never wait.
+- Power: performance on mains, balanced instead of power saver on battery (`zirah-power-helper game on|off`).
+- On a laptop with an NVIDIA card beside another chip, games start on the NVIDIA card (`src/common/gamelaunch.h`, PRIME offload).
+
+**Can't play (G9).** AreWeAntiCheatYet's list (MIT), trimmed by `scripts/anticheat-list.py` at a pinned commit and checksum (`make anticheat-list`, again each release), ships as `/usr/share/zirah/games/anticheat.json`. Nothing is looked up online. When a game the list says Linux can't play online starts, an urgent note says so, with "Will it play?".
+
+**Ludo** (`src/ludo/`) is Zirah's own board game for two to four, on one computer or with people on the same Wi-Fi. Its board is Ludo on the canvas.
+
 ### Urdu and Pashto (stage 3: writing and reading everywhere, built 13 December 2026)
 
 Stage 2 (12–13 Dec) translated the desktop and turned windows round (the "Languages read from the right" row under

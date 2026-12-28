@@ -134,6 +134,7 @@ Window {
             if (q.whileAway) return qsTr("Plugged in while you were away")
             if (q.whileLocked) return qsTr("Plugged in while the screen was locked")
             if (q.kind === "keyboard") return qsTr("A keyboard was plugged in")
+            if (q.kind === "pad") return qsTr("A game controller was plugged in")
             if (q.kind === "network") return qsTr("A network adapter was plugged in")
             return qsTr("A USB device was plugged in")
         }
@@ -154,6 +155,7 @@ Window {
             if (q.whileLocked) return q.whileAway ? qsTr("It was kept blocked while you were away")
                                                   : qsTr("It was kept blocked while the screen was locked")
             if (q.kind === "keyboard") return qsTr("It can’t type anything until you allow it")
+            if (q.kind === "pad") return qsTr("It can’t be used until you allow it")
             if (q.kind === "network") return qsTr("It can’t carry any traffic until you allow it")
             return qsTr("It stays blocked until you allow it")
         }
@@ -182,6 +184,7 @@ Window {
             else if (q.typing) out.push({ k: qsTr("If unsure"), v: qsTr("If you didn’t plug it in, choose Block and unplug it. Until you answer, it can type as if it were you.") })
             else if (q.whileLocked) out.push({ k: qsTr("If unsure"), v: qsTr("If you didn’t plug it in, choose Block and unplug it. Nothing on it was opened.") })
             else if (q.kind === "keyboard") out.push({ k: qsTr("Why ask"), v: qsTr("A keyboard can type commands as if it were you. Allow it only if you just plugged it in yourself.") })
+            else if (q.kind === "pad") out.push({ k: qsTr("Why ask"), v: qsTr("A device that calls itself a controller can also type as a keyboard does. Allow it only if you just plugged in your controller yourself.") })
             else if (q.kind === "network") out.push({ k: qsTr("Why ask"), v: qsTr("A network adapter can reroute this computer’s traffic. Allow it only if you just plugged it in yourself.") })
             else if (q.kind === "unknown") out.push({ k: qsTr("Why ask"), v: qsTr("It doesn’t say what kind of device it is. Some network adapters and other risky devices work this way.") })
             else out.push({ k: qsTr("Why ask"), v: Security.status.level === "strict" ? qsTr("At the Strict level every new device asks first.") : qsTr("While you’re travelling every new device asks first.") })
@@ -296,6 +299,7 @@ Window {
                                     color: win.t.text
                                     path: card.screen ? "M3 4h18v12H3z M8 20h8 M12 16v4"
                                         : card.usb || card.give ? (card.q.kind === "keyboard" ? "M3 7h18v10H3z M6.5 10.5h.01 M9.5 10.5h.01 M12.5 10.5h.01 M15.5 10.5h.01 M18 10.5h.01 M7.5 14h9"
+                                                      : card.q.kind === "pad" ? "M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.6 3a2.4 2.4 0 0 1-4.2 1L15 15.5H9l-1.6 1.9a2.4 2.4 0 0 1-4.2-1l-.6-3A4.5 4.5 0 0 1 7 8z M7.5 10.5v3 M6 12h3 M15.5 11h.01 M17.5 13h.01"
                                                       : card.q.kind === "network" ? "M5 3h14v12H5z M9 19h6 M12 15v4 M8 7h8 M8 11h5"
                                                       : "M9 3h6v5H9z M7 8h10v9a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4z M11 5v1 M13 5v1")
                                           : card.q.app && card.q.app.kind === "program" ? "M4 5h16v14H4z M7.5 9.5l3 2.5-3 2.5 M12.5 15h4"

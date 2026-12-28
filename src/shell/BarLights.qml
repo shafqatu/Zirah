@@ -88,6 +88,7 @@ Item {
         Slot { CaptureLight { id: capture; sz: lights.sz; pal: lights.pal; onAct: (action) => lights.act(action, capture) } }
         Slot { allowed: lights.on("keys"); KeysLight { sz: lights.sz; pal: lights.pal } }
         Slot { allowed: lights.on("phone"); PhoneLight { id: phone; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, phone) } }
+        Slot { allowed: lights.on("games"); GameLight { sz: lights.sz; compact: lights.level >= 2 } }
         Slot { id: travel; allowed: lights.on("travel"); TravelLight { id: travelLight; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, travelLight) } }
         Slot { id: once; allowed: lights.on("once"); OnceLight { id: onceLight; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, onceLight) } }
         // A workflow running, and how one ended (WorkflowLight.qml; always shows while it runs)

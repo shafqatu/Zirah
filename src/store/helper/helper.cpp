@@ -33,6 +33,9 @@
 //   input closes, which the caller holds open while it wants the work done
 //   zirah-store-admin (org.zirah.store.admin: the administrator's password, every time)
 //     install REF [REMOTE]  any app from flathub or flathub-community
+//     game APPID            Steam (Store › Games' "Get Steam"), and nothing else:
+//                           from "flathub-community" the way browser takes
+//                           Chrome, without listing the community apps
 //     remove APPID          gone for every account, with runtimes nothing needs any more
 //     community on|off      the community apps' remote
 //     …and everything the helper does.
@@ -526,6 +529,15 @@ bool offeredBrowser(const QString &id)
     return ids.contains(id);
 }
 
+// Steam (Store › Games, G1 on the Gaming board): Valve doesn't publish it on
+// Flathub itself, so it isn't a checked app. Zirah knows this one by name: the
+// administrator's password once (zirah-store-admin), and nothing else of the
+// community remote shows. Heroic and Lutris are checked apps (the ordinary install).
+bool offeredGame(const QString &id)
+{
+    return id == QLatin1String("com.valvesoftware.Steam");
+}
+
 // The community remote, there for installing by name but not listed in the
 // store (its switch stays off), as cmdCommunity leaves it when switched off
 // with community apps installed
@@ -552,9 +564,10 @@ QString communityForBrowsers(FlatpakInstallation *inst)
     return {};
 }
 
-int cmdBrowser(FlatpakInstallation *inst, const QString &id)
+// One app Zirah offers by name (a browser, Steam): from "flathub" when it's a
+// checked app there, else from the community remote, quietly (not listed)
+int installNamed(FlatpakInstallation *inst, const QString &id, const QString &by)
 {
-    if (!validAppId(id) || !offeredBrowser(id)) return fail(QStringLiteral("%1 isn’t one of the browsers Zirah offers").arg(id), QStringLiteral("refused"), 2);
     const QString ref = QStringLiteral("app/%1/%2/stable").arg(id, arch());
     // Checked (Brave): from "flathub"; the others from the community remote
     QString remote = QString::fromLatin1(kChecked);
@@ -591,12 +604,26 @@ int cmdBrowser(FlatpakInstallation *inst, const QString &id)
         const char *v = flatpak_installed_ref_get_appdata_version(now.get());
         list.append(QJsonObject{{"kind", QStringLiteral("install")}, {"when", double(QDateTime::currentSecsSinceEpoch())},
                                 {"toCommit", QString::fromUtf8(flatpak_ref_get_commit(FLATPAK_REF(now.get())))},
-                                {"toVersion", v ? QString::fromUtf8(v) : QString()}, {"remote", remote}, {"by", QStringLiteral("browser")}});
+                                {"toVersion", v ? QString::fromUtf8(v) : QString()}, {"remote", remote}, {"by", by}});
         history.insert(id, list);
         writeJson(QStringLiteral("history.json"), history);
     }
     say({{"done", true}});
     return 0;
+}
+
+int cmdBrowser(FlatpakInstallation *inst, const QString &id)
+{
+    if (!validAppId(id) || !offeredBrowser(id)) return fail(QStringLiteral("%1 isn’t one of the browsers Zirah offers").arg(id), QStringLiteral("refused"), 2);
+    return installNamed(inst, id, QStringLiteral("browser"));
+}
+
+// Only the administrator's helper: Steam isn't a checked app
+int cmdGame(FlatpakInstallation *inst, const QString &id)
+{
+    if (!kAdmin) return fail(QStringLiteral("Steam needs the administrator"), QStringLiteral("refused"), 2);
+    if (!validAppId(id) || !offeredGame(id)) return fail(QStringLiteral("%1 isn’t one of the games apps Zirah offers by name").arg(id), QStringLiteral("refused"), 2);
+    return installNamed(inst, id, QStringLiteral("game"));
 }
 
 int cmdUpdate(FlatpakInstallation *inst, const QStringList &named, const QString &kind = QStringLiteral("update"))
@@ -827,6 +854,14 @@ int cmdAuto(FlatpakInstallation *inst)
     // zirah-power-helper starts it then, by the note left in /run/zirah.
     // Not for ever, since updates also mend security holes: after a day with
     // half a battery or more, after three days with a quarter
+    // A game plays: after it (zirah-power-helper game off starts it again by the same note)
+    if (zirah::power::gameWaits()) {
+        QDir().mkpath(QStringLiteral("/run/zirah"));
+        QFile note(QStringLiteral("/run/zirah/store-waits-for-power"));
+        if (note.open(QIODevice::WriteOnly)) note.close();
+        say({{"done", true}, {"waiting", 0}});
+        return 0;
+    }
     if (const zirah::power::Now power = zirah::power::read(); power.onBattery && zirah::power::backgroundWaits()) {
         const double days = (double(QDateTime::currentSecsSinceEpoch()) - status.value(QStringLiteral("lastCheck")).toDouble()) / 86400;
         if (!(days >= 1 && power.percent >= 50) && !(days >= 3 && power.percent >= 25)) {
@@ -1009,6 +1044,7 @@ int main(int argc, char *argv[])
     const QString a1 = args.value(1), a2 = args.value(2);
     if (cmd == QLatin1String("install") && args.size() >= 2) return cmdInstall(inst.get(), a1, kAdmin ? a2 : QString());
     if (cmd == QLatin1String("browser") && args.size() == 2) return cmdBrowser(inst.get(), a1);
+    if (cmd == QLatin1String("game") && args.size() == 2) return cmdGame(inst.get(), a1);
     if (cmd == QLatin1String("update")) return cmdUpdate(inst.get(), args.mid(1));
     if (cmd == QLatin1String("goback") && args.size() == 2) return cmdGoBack(inst.get(), a1);
     if (cmd == QLatin1String("release") && args.size() == 2) return cmdRelease(inst.get(), a1);

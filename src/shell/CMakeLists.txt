@@ -49,6 +49,7 @@ qt_add_executable(zirah-shell
     ${CMAKE_SOURCE_DIR}/earbuds/core/models.cpp ${CMAKE_SOURCE_DIR}/earbuds/core/models.h   # (it knows earbuds when it sees them)
     ${CMAKE_SOURCE_DIR}/common/audiocontrol.cpp ${CMAKE_SOURCE_DIR}/common/audiocontrol.h
     notifications.cpp notifications.h
+    gamemode.cpp gamemode.h
     netnotes.cpp netnotes.h
     # The helper's warnings: apps that stop or freeze, the battery, the disk
     warnings.cpp warnings.h
@@ -269,6 +270,7 @@ qt_add_qml_module(zirah-shell
         NextEventLight.qml
         # Zirah Phone (phone.h): the teal phone item, its panel, cards and reply box
         PhoneLight.qml
+        GameLight.qml
         PhonePanel.qml
         PhoneCard.qml
         PhoneReply.qml
