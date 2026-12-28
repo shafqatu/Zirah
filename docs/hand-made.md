@@ -80,6 +80,7 @@ before downloading.
 | Wine | 11.16, `mkosi/wine/sources.sh` (`WINE_VERSION`, `WINE_SHA256`); package `11.16-0zirah7` | One Wine 11 for both chips with one set of patches (WoW64: no 32-bit Linux libraries), hidden in `/usr/lib/zirah/windows` (docs/design.md, Windows apps) | yes |
 | rclone | 1.76.1, `scripts/build-rclone.sh` | Debian 13 has 1.60.1; 1.76 needs Go ≥ 1.26 (`golang-1.27-go` from trixie-backports) | yes |
 | Rosenpass | 0.2.3, `scripts/build-rosenpass.sh` | No Debian package; needs Rust 1.88 (rustc and cargo from trixie-backports) | yes |
+| Delta Chat's core (`deltachat-rpc-server`, Zirah Chat's engine) | 2.73.0, `scripts/build-deltachat.sh` (`VERSION`, `SHA256`); package `2.73.0-0zirah1` | No Debian package of its JSON-RPC program; needs a newer Rust than Debian 13's (rustc and cargo from trixie-backports); built on Debian's OpenSSL and SQLCipher, not the crates' own copies. A new core: read its CHANGELOG for JSON-RPC changes Chat must follow | yes |
 | xwayland-satellite | 0.8.3, commit `b83eab90…`, `scripts/build-xwayland-satellite.sh` | No Debian package | yes |
 | Tailscale | 1.106.6, `mkosi/addons/tailscale/addon.conf` and `…/sealed/…/addons/tailscale.conf` (`Driver=`) | Can't be built with Debian 13's Go; Tailscale's own repository | yes |
 | llama.cpp | 1.1.0+dfsg-2 (section 2) | Not in Debian 13; newer ones need a ggml newer than trixie-backports' 1.1.1 | yes (sid) |

@@ -1,0 +1,122 @@
+# Zirah: Zirah Chat's window (src/chat, zirah-chat). It shows what anyone who
+# writes to you sent (texts, pictures, files), so a booby-trapped message must
+# not reach the rest of your account. It has no network: Delta Chat's core
+# (zirah.chat-core) talks to the relays, and the window talks only to Zirah
+# Chat's service over its socket ($XDG_RUNTIME_DIR/zirah-chat). It may read
+# the chats' files the core keeps, put files you send in its outbox, save
+# received files into your home folder's own (visible) folders and drives, and
+# read documents there to send. It can't use D-Bus, can't write anything that
+# runs later, can't read other apps' data. Files and links open through
+# zirah-open, which checks what's asked. It starts again behind zirah-seal's
+# walls (src/seal, spec "chat").
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-chat /usr/bin/zirah-chat {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/nameservice-strict>
+  include <abstractions/private-files-strict>
+
+  # Unix sockets only (Wayland, the service, the opener). On Zirah's 6.12 the
+  # socket paths below aren't enforced (no af_unix mediation); zirah-seal's
+  # walls are what keep the others out of reach
+  network unix,
+  deny network inet,
+  deny network inet6,
+
+  # ---- No D-Bus ----------------------------------------------------------
+  deny @{run}/user/@{uid}/bus rw,
+  deny @{run}/user/@{uid}/at-spi/{,**} rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny /tmp/dbus-* rw,
+  deny dbus,
+  # Zirah Chat's service, and one window at a time (src/common/instancesocket.h)
+  owner @{run}/user/@{uid}/zirah-chat/ r,
+  owner @{run}/user/@{uid}/zirah-chat/chat.sock rw,
+  owner @{run}/user/@{uid}/zirah-chat.instance rw,
+  owner @{run}/user/@{uid}/zirah-chat.instance.lock* rwk,
+  # Spell check everywhere (src/spell)
+  owner @{run}/user/@{uid}/zirah-spell/ r,
+  owner @{run}/user/@{uid}/zirah-spell/socket rw,
+
+  # ---- The system --------------------------------------------------------
+  /usr/bin/zirah-chat mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  /dev/dri/* rw,
+  @{sys}/devices/** r,
+  @{sys}/class/** r,
+  @{PROC}/@{pid}/** r,
+  owner @{HOME}/.drirc r,
+  owner @{HOME}/{.XCompose,.config/XCompose} r,
+
+  # ---- Documents (files to send, and received ones saved) ----------------
+  owner @{HOME}/ r,
+  owner @{HOME}/[^.]** rwkl,
+  owner /media/*/ r,
+  owner /media/*/** rwk,
+
+  # ---- Chat's own files --------------------------------------------------
+  # What the core keeps (the profiles' pictures and the chats' files): read
+  # only; the outbox, where files wait for the core to take them
+  owner @{HOME}/.local/share/zirah/ r,
+  owner @{HOME}/.local/share/zirah/chat/ r,
+  owner @{HOME}/.local/share/zirah/chat/accounts/{,**} r,
+  # (l: Qt copies a file into an unnamed one, linked in when it's whole)
+  owner @{HOME}/.local/share/zirah/chat/outbox/{,**} rwkl,
+  deny @{HOME}/.local/share/zirah/chat/accounts/*/dc.db* rwk,
+  deny @{HOME}/.local/share/zirah/chat/backup-copy/{,**} rwk,
+  # Chat's settings (notifications) are the service's; the window reads them
+  owner @{HOME}/.config/zirah/chat.json r,
+
+  # Qt's temporary files and folders, and unnamed ones
+  owner /tmp/{zirah-chat,qt_temp}[-.]* rwk,
+  owner /tmp/{zirah-chat,qt_temp}[-.]*/{,**} rwkl,
+  owner /tmp/#[0-9]*[0-9] rw,
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+  # The desktop's look as the shell saved it, the person's own wallpapers
+  owner @{HOME}/.config/zirah/shell.json r,
+  owner @{HOME}/.config/zirah/mark.json r,
+  owner @{HOME}/.local/share/zirah/wallpapers/{,**} r,
+  owner @{HOME}/.config/zirah-mimeapps.list r,
+
+  # ---- Never what runs later, or another app's data -----------------------
+  deny @{HOME}/[^.]**/.** wl,
+  deny /media/*/**/.** wl,
+  deny /**/.{git,hg,svn,bzr,vscode,idea,devcontainer,husky,cargo,direnv}{,/**} wl,
+  deny /**/.{envrc,env,gitconfig,gitmodules,npmrc,yarnrc,yarnrc.yml,pre-commit-config.yaml,exrc,nvim.lua,lvimrc} wl,
+  deny /**/.{bashrc,bash_profile,bash_login,bash_logout,profile,zshenv,zprofile,zshrc,zlogin,zlogout,inputrc} wl,
+  deny /**.desktop wl,
+  deny @{HOME}/bin/{,**} wl,
+  deny @{HOME}/Applications/{,**} wl,
+  deny "@{HOME}/Linux files/*/bin/{,**}" wl,
+  deny @{HOME}/.config/{systemd,environment.d,autostart,containers}/{,**} wl,
+  deny @{HOME}/.config/{,zirah-}mimeapps.list wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+  deny @{HOME}/.local/share/zirah/box-commands/{,**} wl,
+  deny @{HOME}/.{config,cache}/zirah/lockers/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,
+  deny @{HOME}/.{,cache/}fontconfig/** w,
+  deny @{HOME}/.cache/mesa_shader_cache{,_db}/** w,
+  deny @{HOME}/.cache/Zirah/{,**} rwkl,
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,pipewire-*,pulse,doc,dconf,zirah-scan,zirah-scan-out,zirah-pim,zirah-mail}{,/**} rw,
+  deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,
+  deny @{HOME}/.local/share/zirah/{pdf,passwords,keyring,boxes,pim,mail,phone}/{,**} rwkl,
+  deny @{HOME}/.config/zirah/{passwords.json,pdf.conf,reader.conf,lockers.json,accounts.json} rwkl,
+
+  # ---- Other programs ----------------------------------------------------
+  # Files and links: through zirah-open, which checks the request and starts
+  # the app (in its own profile). Its walls: zirah-seal
+  /usr/libexec/zirah-seal Px,
+  /usr/libexec/zirah-open Px,
+  signal (send) set=(term, kill) peer=zirah-open,
+
+  include if exists <local/zirah.chat>
+}

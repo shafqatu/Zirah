@@ -304,6 +304,13 @@ QStringList leaveOutArgs(const Config &c)
         // Ways back of apps in lockers (src/diary): a week of copies of what's
         // kept here anyway, hard-linked among themselves
         ".local/share/zirah/ways",
+        // Zirah Chat (src/chat): a database being written can't be copied file
+        // by file; zirah-chatd makes a whole copy every hour beside it
+        // (backup-copy/, kept) and puts it back when the live one is missing.
+        // The chats' files and keys around it are kept as they are.
+        ".local/share/zirah/chat/accounts/*/dc.db", ".local/share/zirah/chat/accounts/*/dc.db-wal",
+        ".local/share/zirah/chat/accounts/*/dc.db-shm", ".local/share/zirah/chat/accounts/accounts.lock",
+        ".local/share/zirah/chat/outbox",
     };
     for (const char *p : always) args << QStringLiteral("--exclude") << base + QLatin1String(p);
     // Virtual machines that Lockers copied properly this past week: their

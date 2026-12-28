@@ -1,0 +1,8 @@
+# Debian 13's backports, for this build only: Delta Chat's core 2.73 needs
+# Rust 1.89 or newer, and Debian 13 has 1.85. BuildPackages= asks for rustc
+# and cargo from here (apt priority 100: nothing else is taken from it).
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie-backports
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg

@@ -178,6 +178,9 @@ set(ZIRAH_PROGRAMS
                     # Zirah Weather: the app and its sealed fetcher (zirah-weather-fetch, the only
                     # part that goes online); the shell builds its core in for the top bar
                     weather
+                    # Zirah Chat: the window (sealed, no network), its service and Delta Chat's
+                    # core, which is built apart (scripts/build-deltachat.sh)
+                    chat
                     # Zirah Dictionary: the window, the shell's Look up card's reader
                     # (zirah-dictionary-lookup) and its sealed Wiktionary fetcher
                     dictionary
@@ -246,7 +249,7 @@ endforeach()
 # language too, through src/language's loader without its window parts.
 # (Programs with windows have it through zirahuiplugin; one in both lists
 # would fail to link, which is how a mix-up shows.)
-set(ZIRAH_WINDOWLESS zirah-apps-box zirah-backup zirah-box-commands zirah-box-doors zirah-clocks-agent zirah-clouds zirah-crontab zirah-diary
+set(ZIRAH_WINDOWLESS zirah-apps-box zirah-backup zirah-box-commands zirah-box-doors zirah-chatd zirah-clocks-agent zirah-clouds zirah-crontab zirah-diary
                       zirah-health-notices zirah-job-run zirah-jobs-agent zirah-jobs-helper zirah-keyring
                       zirah-lockers-copy zirah-nearby-bridge zirah-office-ai zirah-once zirah-open zirah-passwords-bridge
                       zirah-phone-engine zirah-pim zirah-search zirah-securityd zirah-travel-engine zirah-updated zirah-virusd zirah-vpn-run zirah-weather-fetch

@@ -1,0 +1,67 @@
+# Zirah: Zirah Chat's engine, Delta Chat's core (deltachat-rpc-server, built by
+# Zirah from the core's source: scripts/build-deltachat.sh). It reads every
+# message, picture and key that arrives from the relays and the people writing,
+# so a booby-trapped message must not reach the rest of your account. It may use
+# the network (mail relays on 993/465/443, a second device on the same network,
+# names through systemd-resolved), keep its own folder (~/.local/share/zirah/chat:
+# the profiles, their databases and files) and read the files Zirah Chat hands it
+# there to send. No D-Bus, no documents, no other apps' data, nothing that runs
+# later. zirah-chatd starts it behind zirah-seal's walls (src/seal, spec "chat-core"),
+# talking JSON-RPC on its standard input and output.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-chat-core /usr/libexec/zirah/deltachat-rpc-server {
+  include <abstractions/base>
+  include <abstractions/nameservice-strict>
+  include <abstractions/ssl_certs>
+  include <abstractions/openssl>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  # The computer's own addresses (a second device on the same network)
+  network netlink raw,
+  network netlink dgram,
+  # Name lookups through systemd-resolved (rules for a kernel that enforces
+  # them; Zirah's 6.12 relies on zirah-seal's walls instead)
+  network unix,
+  deny @{run}/user/@{uid}/bus rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+
+  # ---- The system --------------------------------------------------------
+  /usr/libexec/zirah/deltachat-rpc-server mr,
+  /usr/libexec/zirah-seal Px,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /usr/lib/os-release r,
+  /etc/** r,
+  @{PROC}/@{pid}/** r,
+  @{PROC}/sys/net/** r,
+  @{PROC}/net/** r,
+  @{sys}/devices/system/cpu/** r,
+  @{sys}/fs/cgroup/** r,
+  /dev/urandom r,
+
+  # ---- Its own files -------------------------------------------------------
+  owner @{HOME}/ r,
+  owner @{HOME}/.local/ r,
+  owner @{HOME}/.local/share/ r,
+  owner @{HOME}/.local/share/zirah/ rw,
+  owner @{HOME}/.local/share/zirah/chat/ rw,
+  # Profiles (accounts.toml, accounts.lock, <profile>/dc.db and its files), the
+  # files Zirah Chat puts in outbox/ to send, the copies it makes for Backup
+  owner @{HOME}/.local/share/zirah/chat/** rwkl,
+  owner /tmp/{,**} rwk,
+
+  # Nothing that runs later, no other apps' data
+  deny @{HOME}/.config/autostart/** w,
+  deny @{HOME}/.config/systemd/** w,
+  deny @{HOME}/.local/share/applications/** w,
+  deny @{HOME}/.bashrc w,
+  deny @{HOME}/.profile w,
+
+  include if exists <local/zirah.chat-core>
+}

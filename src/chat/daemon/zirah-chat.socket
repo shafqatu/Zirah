@@ -1,0 +1,14 @@
+# Zirah Chat's service (src/chat): windows reach it here; the first one to
+# connect starts it. Enabled for every user (mkosi.postinst.chroot), so the
+# sealed window, which can't use D-Bus, can start it.
+[Unit]
+Description=Zirah Chat (its service's socket)
+
+[Socket]
+ListenStream=%t/zirah-chat/chat.sock
+SocketMode=0600
+DirectoryMode=0700
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

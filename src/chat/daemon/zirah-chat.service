@@ -1,0 +1,23 @@
+# Zirah Chat's service (src/chat, README.md): keeps Delta Chat's core running
+# (behind zirah-seal's walls) while no window is open, so messages arrive and
+# say so; windows talk to it over zirah-chat.socket. Started by that socket,
+# by D-Bus (org.zirah.ChatService) or at login once a chat profile exists
+# (zirah-chatd --login in the session's autostart); never enabled.
+[Unit]
+Description=Zirah Chat (messages)
+Requires=zirah-chat.socket
+After=zirah-chat.socket
+
+[Service]
+Type=dbus
+BusName=org.zirah.ChatService
+ExecStart=/usr/libexec/zirah-chatd
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+Slice=app.slice
+Nice=5
+# No seccomp-style walls here (RestrictAddressFamilies=, LockPersonality= …):
+# in a user unit they imply NoNewPrivileges=, which stops AppArmor moving the
+# core into its own profile. That profile and zirah-seal's walls are the walls.
+UMask=0077
