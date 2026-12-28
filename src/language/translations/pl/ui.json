@@ -89,6 +89,7 @@
  "Crisp beveled gray. Late-90s feel.": "Wyraźna fazowana szarość. Klimat końca lat 90.",
  "Cyrillic@@letters": "cyrylica",
  "Date and time": "Data i godzina",
+ "Do Not Disturb is on": "Nie przeszkadzać jest włączone",
  "Don’t check spelling here": "Nie sprawdzaj tu pisowni",
  "Enter Full Screen": "Włącz pełny ekran",
  "Esc  close": "Esc  zamknij",
@@ -128,6 +129,11 @@
  "Not in %1 or %2": "Brak na listach słów: %1 i %2",
  "Nothing marked in %1": "Nic nie oznaczono: %1",
  "Nothing marked in %1 or %2": "Nic nie oznaczono: %1 i %2",
+ "Nothing new, %n in the list": [
+  "Nic nowego, %n powiadomienie na liście",
+  "Nic nowego, %n powiadomienia na liście",
+  "Nic nowego, %n powiadomień na liście"
+ ],
  "Nothing to look at here": "Nie ma tu nic do sprawdzenia",
  "One-bit black and white. Early-90s feel.": "Jednobitowa czerń i biel. Klimat początku lat 90.",
  "Paused · %1 min": "Wstrzymano · %1 min",

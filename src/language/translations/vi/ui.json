@@ -75,6 +75,7 @@
  "Crisp beveled gray. Late-90s feel.": "Xám viền vát sắc nét. Phong cách cuối những năm 90.",
  "Cyrillic@@letters": "Kirin",
  "Date and time": "Ngày và giờ",
+ "Do Not Disturb is on": "Không làm phiền đang bật",
  "Don’t check spelling here": "Không kiểm tra chính tả ở đây",
  "Enter Full Screen": "Vào toàn màn hình",
  "Esc  close": "Esc  đóng",
@@ -112,6 +113,9 @@
  "Not in %1 or %2": "Không có trong %1 hoặc %2",
  "Nothing marked in %1": "Không có gì bị đánh dấu trong %1",
  "Nothing marked in %1 or %2": "Không có gì bị đánh dấu trong %1 hoặc %2",
+ "Nothing new, %n in the list": [
+  "Không có gì mới, %n thông báo trong danh sách"
+ ],
  "Nothing to look at here": "Không có gì cần xem ở đây",
  "One-bit black and white. Early-90s feel.": "Đen trắng một bit. Phong cách đầu những năm 90.",
  "Paused · %1 min": "Tạm dừng · %1 phút",

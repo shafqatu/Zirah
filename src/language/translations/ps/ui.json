@@ -85,6 +85,7 @@
  "Crisp beveled gray. Late-90s feel.": "ښکاره خړ رنګ له ميلان لرونکو څنډو سره. د 90 لسيزې د وروستيو احساس.",
  "Cyrillic@@letters": "سيريلک",
  "Date and time": "نېټه او وخت",
+ "Do Not Disturb is on": "“ډسټرب مۀ کوئ” آن دے",
  "Don’t check spelling here": "دلته املا مۀ چېکوئ",
  "Enter Full Screen": "ټول سکرين ته لاړ شئ",
  "Esc  close": "Esc  بند کړئ",
@@ -126,6 +127,10 @@
  "Not in %1 or %2": "په %1 يا %2 کښې نشته",
  "Nothing marked in %1": "په %1 کښې هيڅ نښه نشته",
  "Nothing marked in %1 or %2": "په %1 يا %2 کښې هيڅ نښه نشته",
+ "Nothing new, %n in the list": [
+  "څه نوي نشته، په لسټ کښې %n نوټيفېکېشن",
+  "څه نوي نشته، په لسټ کښې %n نوټيفېکېشنونه"
+ ],
  "Nothing to look at here": "دلته د کتلو څۀ نشته",
  "One-bit black and white. Early-90s feel.": "يو بټي تور او سپين. د 90 لسيزې د پيل احساس.",
  "Paused · %1 min": "ودرولے شوے · %1 منټه",

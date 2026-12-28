@@ -42,6 +42,8 @@ function sizeOf(name) { return SIZES[name] || SIZES.standard; }
 // d: { style, size, activity, meters, custom, level, themeStyle, ink, white,
 //      net, sound, bat, bt, sec, privacy, act, notes, updates, time, date, day, ai,
 //      week ("W49" or "" when switched off), longWeek ("Week 49", for the tooltip) }
+// d.notes counts what's new (the bell's number); d.notesListed what the clock's
+// list holds, seen or not; d.quiet: Do Not Disturb, for any reason.
 //
 // d.ai, the built-in assistant's light (canvas board AIDesktop "Top-bar light"),
 // optional: { show, state: ready|asleep|starting|working|paused|nomodel|broken,
@@ -196,6 +198,7 @@ function build(d) {
     function alarmSign() { return [lit(ALARM, ink)]; }
     var BELL = "M6 16.4V11a6 6 0 0 1 12 0v5.4l1.8 1.8H4.2z";
     var notes = d.notes || 0;
+    var listed = Math.max(notes, d.notesListed || 0);
     function bell() { return notes === 0 ? [faint(BELL), faint("M10 20.4a2 2 0 0 0 4 0")] : [tinted(BELL, P.bell), lit("M10 20.4a2 2 0 0 0 4 0", P.bell)]; }
     var upd = d.updates || 0;
     function updates() { return [tinted("M5 4.5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z", P.upd), lit("M12 7.5v7.5 M8.6 11.8L12 15.2l3.4-3.4", P.upd)]; }
@@ -216,7 +219,10 @@ function build(d) {
         bt: buds ? (buds.level >= 0 ? qsTr("%1: battery %2%").arg(buds.name).arg(buds.level) : buds.name) : btOn ? qsTr("Bluetooth: %1").arg(d.bt.names && d.bt.names.length ? d.bt.names.join(", ") : qsTr("%n connected", "", d.bt.connected || 0)) : qsTr("Bluetooth: nothing connected"),
         bat: charging ? (d.bat.full ? qsTr("Battery: full") : qsTr("Battery: %1%, charging").arg(pct) + (d.bat.left ? qsTr(", full in %1").arg(d.bat.left) : ""))
                       : qsTr("Battery: %1%").arg(pct) + (d.bat.left ? qsTr(", about %1 left").arg(d.bat.left) : ""),
-        bell: notes > 0 ? qsTr("%n notification(s)", "", notes) : qsTr("No notifications"),
+        // (seen ones stay in the clock's list: "No notifications" only when it's empty)
+        bell: (notes > 0 ? qsTr("%n notification(s)", "", notes)
+               : listed > 0 ? qsTr("Nothing new, %n in the list", "", listed) : qsTr("No notifications"))
+              + (d.quiet === true ? " · " + qsTr("Do Not Disturb is on") : ""),
         upd: qsTr("%n update(s) ready to install", "", upd)
     };
     // The camera, a microphone, or what the computer plays (d.privacy.sound:

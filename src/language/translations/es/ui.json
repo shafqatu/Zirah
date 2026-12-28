@@ -82,6 +82,7 @@
  "Crisp beveled gray. Late-90s feel.": "Gris biselado y nítido. Aire de finales de los 90.",
  "Cyrillic@@letters": "cirílico",
  "Date and time": "Fecha y hora",
+ "Do Not Disturb is on": "No molestar está activado",
  "Don’t check spelling here": "No revisar la ortografía aquí",
  "Enter Full Screen": "Entrar en pantalla completa",
  "Esc  close": "Esc  cerrar",
@@ -120,6 +121,10 @@
  "Not in %1 or %2": "No está en %1 ni en %2",
  "Nothing marked in %1": "Nada marcado en %1",
  "Nothing marked in %1 or %2": "Nada marcado en %1 ni en %2",
+ "Nothing new, %n in the list": [
+  "Nada nuevo, %n notificación en la lista",
+  "Nada nuevo, %n notificaciones en la lista"
+ ],
  "Nothing to look at here": "Nada que revisar aquí",
  "One-bit black and white. Early-90s feel.": "Blanco y negro de un bit. Aire de principios de los 90.",
  "Paused · %1 min": "En pausa · %1 min",

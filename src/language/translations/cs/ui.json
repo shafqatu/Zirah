@@ -89,6 +89,7 @@
  "Crisp beveled gray. Late-90s feel.": "Ostrá zkosená šedá. Ve stylu konce 90. let.",
  "Cyrillic@@letters": "cyrilice",
  "Date and time": "Datum a čas",
+ "Do Not Disturb is on": "Nerušit je zapnuto",
  "Don’t check spelling here": "Tady nekontrolovat pravopis",
  "Enter Full Screen": "Přejít na celou obrazovku",
  "Esc  close": "Esc  zavřít",
@@ -128,6 +129,11 @@
  "Not in %1 or %2": "Není v seznamech slov: %1 ani %2",
  "Nothing marked in %1": "Nic neoznačeno: %1",
  "Nothing marked in %1 or %2": "Nic neoznačeno: %1 ani %2",
+ "Nothing new, %n in the list": [
+  "Nic nového, %n oznámení v seznamu",
+  "Nic nového, %n oznámení v seznamu",
+  "Nic nového, %n oznámení v seznamu"
+ ],
  "Nothing to look at here": "Tady není nic ke kontrole",
  "One-bit black and white. Early-90s feel.": "Jednobitová černobílá. Ve stylu počátku 90. let.",
  "Paused · %1 min": "Pozastaveno · %1 min",

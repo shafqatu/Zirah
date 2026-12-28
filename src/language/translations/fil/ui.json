@@ -82,6 +82,7 @@
  "Crisp beveled gray. Late-90s feel.": "Malinis na beveled na abo. Dating ng huling bahagi ng dekada 90.",
  "Cyrillic@@letters": "Cyrillic",
  "Date and time": "Petsa at oras",
+ "Do Not Disturb is on": "Naka-on ang Huwag istorbohin",
  "Don’t check spelling here": "Huwag suriin ang spelling dito",
  "Enter Full Screen": "Pumasok sa full screen",
  "Esc  close": "Esc  isara",
@@ -120,6 +121,10 @@
  "Not in %1 or %2": "Wala sa %1 o %2",
  "Nothing marked in %1": "Walang minarkahan sa %1",
  "Nothing marked in %1 or %2": "Walang minarkahan sa %1 o %2",
+ "Nothing new, %n in the list": [
+  "Walang bago, %n notification sa listahan",
+  "Walang bago, %n notification sa listahan"
+ ],
  "Nothing to look at here": "Walang titingnan dito",
  "One-bit black and white. Early-90s feel.": "One-bit na itim at puti. Dating ng unang bahagi ng dekada 90.",
  "Paused · %1 min": "Naka-pause · %1 min",

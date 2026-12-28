@@ -89,6 +89,7 @@
  "Crisp beveled gray. Late-90s feel.": "Oštra zakošena siva. Ugođaj kasnih 90-ih.",
  "Cyrillic@@letters": "ćiriličnim",
  "Date and time": "Datum i vrijeme",
+ "Do Not Disturb is on": "Ne uznemiravaj je uključeno",
  "Don’t check spelling here": "Ne provjeravaj pravopis ovdje",
  "Enter Full Screen": "Uđi u cijeli zaslon",
  "Esc  close": "Esc  zatvori",
@@ -128,6 +129,11 @@
  "Not in %1 or %2": "Nije na popisima riječi: %1 ni %2",
  "Nothing marked in %1": "Ništa nije označeno: %1",
  "Nothing marked in %1 or %2": "Ništa nije označeno: %1 ni %2",
+ "Nothing new, %n in the list": [
+  "Ništa novo, %n obavijest na popisu",
+  "Ništa novo, %n obavijesti na popisu",
+  "Ništa novo, %n obavijesti na popisu"
+ ],
  "Nothing to look at here": "Ovdje nema ničega za provjeru",
  "One-bit black and white. Early-90s feel.": "Jednobitna crno-bijela. Ugođaj ranih 90-ih.",
  "Paused · %1 min": "Pauzirano · %1 min",

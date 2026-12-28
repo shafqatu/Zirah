@@ -82,6 +82,7 @@
  "Crisp beveled gray. Late-90s feel.": "Strak afgeschuind grijs. Gevoel van eind jaren 90.",
  "Cyrillic@@letters": "Cyrillisch",
  "Date and time": "Datum en tijd",
+ "Do Not Disturb is on": "Niet storen staat aan",
  "Don’t check spelling here": "Spelling hier niet controleren",
  "Enter Full Screen": "Naar volledig scherm",
  "Esc  close": "Esc  sluiten",
@@ -120,6 +121,10 @@
  "Not in %1 or %2": "Niet in %1 of %2",
  "Nothing marked in %1": "Niets gemarkeerd in %1",
  "Nothing marked in %1 or %2": "Niets gemarkeerd in %1 of %2",
+ "Nothing new, %n in the list": [
+  "Niets nieuws, %n melding in de lijst",
+  "Niets nieuws, %n meldingen in de lijst"
+ ],
  "Nothing to look at here": "Hier valt niets na te kijken",
  "One-bit black and white. Early-90s feel.": "Eén-bit zwart-wit. Gevoel van begin jaren 90.",
  "Paused · %1 min": "Gepauzeerd · %1 min",
