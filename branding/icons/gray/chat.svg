@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img" aria-label="Zirah Chat">
+    <defs>
+      <linearGradient id="ti-Gray-Classic-chat-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d4e6eb"/>
+        <stop offset="1" stop-color="#9fc7d3"/>
+      </linearGradient>
+      <linearGradient id="bl-Gray-Classic-chat-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#62a5b7"/>
+        <stop offset="1" stop-color="#0E7490"/>
+      </linearGradient>
+      <radialGradient id="br-Gray-Classic-chat-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#62a5b7"/>
+        <stop offset="0.55" stop-color="#0E7490"/>
+        <stop offset="1" stop-color="#0a5165"/>
+      </radialGradient>
+      <radialGradient id="ar-Gray-Classic-chat-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#faca79"/>
+        <stop offset="1" stop-color="#dd8e0a"/>
+      </radialGradient>
+      <linearGradient id="pa-Gray-Classic-chat-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF"/>
+        <stop offset="1" stop-color="#E5E7EB"/>
+      </linearGradient>
+      <linearGradient id="dk-Gray-Classic-chat-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#334155"/>
+        <stop offset="1" stop-color="#0F172A"/>
+      </linearGradient>
+      <linearGradient id="gl-Gray-Classic-chat-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.8"/>
+        <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      </linearGradient>
+      <pattern id="ch-Gray-Classic-chat-128" width="2" height="2" patternUnits="userSpaceOnUse">
+        <rect width="2" height="2" fill="#93c0cd"/>
+        <rect width="1" height="1" fill="#0b5d73"/>
+        <rect x="1" y="1" width="1" height="1" fill="#0b5d73"/>
+      </pattern>
+      <pattern id="dg-Gray-Classic-chat-128" width="3" height="3" patternUnits="userSpaceOnUse">
+        <rect width="3" height="3" fill="#FFFFFF"/>
+        <path d="M0 3L3 0" stroke="#000000" stroke-width="1"/>
+      </pattern>
+      <filter id="sh-Gray-Classic-chat-128" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.18"/>
+      </filter>
+    </defs>
+
+    <g filter="none">
+      </g>
+    <g transform="translate(2 2) scale(0.94)" filter="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 10h26a5 5 0 0 1 5 5v15a5 5 0 0 1-5 5H24l-9 7.500v-7.500h-1a5 5 0 0 1-5-5V15a5 5 0 0 1 5-5z" fill="#569eb1" stroke="#000000" stroke-width="2" opacity="1"/>
+      <path d="M28 24h24a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5h-1v8l-9-8H28a5 5 0 0 1-5-5V29a5 5 0 0 1 5-5z" fill="#FFFFFF" stroke="#000000" stroke-width="2" opacity="1"/>
+      <path d="M33.500 35.500h13a1.500 1.500 0 0 1 1.500 1.500v6a1.500 1.500 0 0 1-1.500 1.500h-13a1.500 1.500 0 0 1-1.500-1.500v-6a1.500 1.500 0 0 1 1.500-1.500z" fill="#f7b13c" stroke="#000000" stroke-width="2" opacity="1"/>
+      <path d="M36 35.500v-2.500a4 4 0 0 1 8 0v2.500" fill="none" stroke="#000000" stroke-width="2.6" opacity="1"/>
+      </g>
+  </svg>

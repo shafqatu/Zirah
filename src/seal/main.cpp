@@ -161,6 +161,15 @@ const std::vector<Spec> &specs()
         // Zirah Weather's fetcher (src/weather): no screen; the network (the firewall
         // lets it reach its three services only); its cache is in the home folder
         {"weather", "/usr/libexec/zirah-weather-fetch", false, true, {}},
+        // Zirah Chat (src/chat): the window draws what anyone sent (pictures too), so
+        // no network; zirah-chatd's socket (its folder), the opener, spell check
+        {"chat", "/usr/bin/zirah-chat", true, false,
+         {{"zirah-chat", true, true}, {"zirah-open", false, false}, {"zirah-spell", false, false}}},
+        // Zirah Chat's engine, Delta Chat's core (src/chat, started by zirah-chatd):
+        // no screen; the network (mail relays, a second device nearby); its folder
+        // ~/.local/share/zirah/chat is in the home folder (AppArmor zirah.chat-core
+        // keeps it to that); JSON-RPC on its standard input and output
+        {"chat-core", "/usr/libexec/zirah/deltachat-rpc-server", false, true, {}},
         // Zirah Dictionary's online part (src/dictionary): one word to Wiktionary;
         // no screen, the network (the firewall lets it reach en.wiktionary.org
         // only), no files of yours: it answers on its standard output

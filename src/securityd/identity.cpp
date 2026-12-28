@@ -1233,6 +1233,14 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
         id.name = QStringLiteral("Dictionary");
         id.icon = QStringLiteral("org.zirah.Dictionary");
     }
+    // Zirah Chat (src/chat): its engine, Delta Chat's core, the only part of Chat
+    // that goes online (to the chatmail relays it uses, and a second device nearby)
+    if (real == QLatin1String("/usr/libexec/zirah/deltachat-rpc-server")) {
+        id.key = QStringLiteral("zirah:chat");
+        id.name = QStringLiteral("Chat");
+        id.icon = QStringLiteral("org.zirah.Chat");
+        id.origin = QStringLiteral("Came with Zirah: Zirah Chat’s sealed messages, through the relays it uses");
+    }
     // Problem reports (src/problems): their sender, which takes a report the person
     // agreed to (or a question about one, by its number) to Zirah's report server
     // (reports.zirah.org only: the rules 045/065-zirah-problems-*.json)

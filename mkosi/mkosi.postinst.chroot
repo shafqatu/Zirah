@@ -173,6 +173,9 @@ pam-auth-update --enable zirah-lent
 # (without it a lent account could sign in on a text console, outside the walls)
 grep -q 'notingroup zirah-lent' /etc/pam.d/common-account || { echo "zirah-lent isn't in common-account" >&2; exit 1; }
 systemctl --global enable zirah-keyring.socket
+# Zirah Chat (src/chat): its service's socket, which starts it when the window
+# (sealed, without D-Bus) connects
+systemctl --global enable zirah-chat.socket
 # Lockers: Podman's Docker-compatible socket in every session, started on
 # demand (docker-compose and the docker command talk to it; DOCKER_HOST is set
 # in /usr/lib/environment.d/50-zirah-containers.conf)

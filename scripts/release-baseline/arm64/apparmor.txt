@@ -114,6 +114,8 @@ wpcom unconfined
 zirah-audio enforce
 zirah-audio-scan enforce
 zirah-camera enforce
+zirah-chat enforce
+zirah-chat-core enforce
 zirah-clocks-agent enforce
 zirah-clouds enforce
 zirah-dictionary-fetch enforce

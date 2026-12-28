@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.ChatService
+Exec=/usr/libexec/zirah-chatd
+SystemdService=zirah-chat.service

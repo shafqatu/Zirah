@@ -43,7 +43,7 @@ profile zirah-seal /usr/libexec/zirah-seal {
   # (zirah-apps/<spec>) with the places their sockets are shown at
   @{run}/user/@{uid}/ r,
   owner @{run}/user/@{uid}/zirah-apps/{,**} rw,
-  owner @{run}/user/@{uid}/{zirah-scan,zirah-scan-out,zirah-mail,zirah-print-jobs,zirah-files-previews,zirah-pim,zirah-pim-mail,zirah-phone,zirah-clocks}/ w,
+  owner @{run}/user/@{uid}/{zirah-scan,zirah-scan-out,zirah-mail,zirah-print-jobs,zirah-files-previews,zirah-pim,zirah-pim-mail,zirah-phone,zirah-clocks,zirah-chat}/ w,
   owner @{run}/user/@{uid}/* r,
 
   # The apps, each under its own profile (no environment cleaning: this
@@ -63,6 +63,9 @@ profile zirah-seal /usr/libexec/zirah-seal {
   /usr/libexec/zirah-phone-engine px,
   # Zirah Weather's fetcher (src/weather), in its own profile
   /usr/libexec/zirah-weather-fetch px,
+  # Zirah Chat (src/chat): its window and its engine, Delta Chat's core, each in its own profile
+  /usr/bin/zirah-chat px,
+  /usr/libexec/zirah/deltachat-rpc-server px,
   # Zirah Dictionary's online part (src/dictionary), in its own profile
   /usr/libexec/zirah-dictionary-fetch px,
   # Problem reports' sender (src/problems), in its own profile
