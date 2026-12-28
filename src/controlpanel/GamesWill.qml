@@ -119,7 +119,7 @@ Column {
     // ---- what it found ----
     Text {
         visible: words.text.trim() !== ""
-        text: will.results.length === 0 ? qsTr("NOTHING FOUND") : will.results.length === 1 ? qsTr("1 GAME") : qsTr("%1 GAMES").arg(will.results.length)
+        text: will.results.length === 0 ? qsTr("NOTHING FOUND") : qsTr("%n game(s)", "how many games the search found (shown in capitals)", will.results.length).toLocaleUpperCase()
         color: will.c.muted; font.family: will.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8
     }
     Text {

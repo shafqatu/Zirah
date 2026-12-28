@@ -419,7 +419,8 @@ int refresh()
         const std::string picked = trim(readFile(g_root + kPicked));
         if (known(picked)) { mode = picked; why = "asked"; }
         else if (low && mode != "power-saver") { mode = "power-saver"; why = "low"; }
-        else if (access((g_root + kGame).c_str(), F_OK) == 0 && mode == "power-saver") { mode = "balanced"; why = "game"; }
+        // (a game lifts the battery's Power saver, but not when the battery is low)
+        else if (!low && access((g_root + kGame).c_str(), F_OK) == 0 && mode == "power-saver") { mode = "balanced"; why = "game"; }
     } else if (access((g_root + kGame).c_str(), F_OK) == 0 && mode != "power-saver") {
         // A game plugged in: Performance, unless Power saver is what the person chose for the desk
         unlink((g_root + kPicked).c_str());

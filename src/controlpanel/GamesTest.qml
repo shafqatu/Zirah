@@ -45,14 +45,14 @@ Column {
         return ({ south: qsTr("Bottom", "the bottom one of the four round buttons"), east: qsTr("Right", "the right one of the four round buttons"),
                   north: qsTr("Top", "the top one of the four round buttons"), west: qsTr("Left", "the left one of the four round buttons"),
                   lb: qsTr("LB", "left bumper"), rb: qsTr("RB", "right bumper"), lt: qsTr("LT", "left trigger"), rt: qsTr("RT", "right trigger"),
-                  select: qsTr("Select"), start: qsTr("Start"), home: qsTr("Home"), ls: qsTr("L3", "left stick pressed"), rs: qsTr("R3", "right stick pressed"),
+                  select: qsTr("Select", "a game controller's button"), start: qsTr("Start", "a game controller's button"), home: qsTr("Home", "a game controller's button"), ls: qsTr("L3", "left stick pressed"), rs: qsTr("R3", "right stick pressed"),
                   up: "↑", down: "↓", left: "←", right: "→" })[n] || n
     }
     function longName(n) {
         return ({ south: qsTr("Bottom button"), east: qsTr("Right button"), north: qsTr("Top button"), west: qsTr("Left button"),
                   lb: qsTr("Left bumper"), rb: qsTr("Right bumper"), lt: qsTr("Left trigger"), rt: qsTr("Right trigger"),
-                  select: qsTr("Select"), start: qsTr("Start"), home: qsTr("Home button"), ls: qsTr("Left stick pressed"), rs: qsTr("Right stick pressed"),
-                  up: qsTr("Up"), down: qsTr("Down"), left: qsTr("Left"), right: qsTr("Right") })[n] || n
+                  select: qsTr("Select", "a game controller's button"), start: qsTr("Start", "a game controller's button"), home: qsTr("Home button"), ls: qsTr("Left stick pressed"), rs: qsTr("Right stick pressed"),
+                  up: qsTr("Up", "the cross-shaped pad of a game controller"), down: qsTr("Down", "the cross-shaped pad of a game controller"), left: qsTr("Left", "the cross-shaped pad of a game controller"), right: qsTr("Right", "the cross-shaped pad of a game controller") })[n] || n
     }
     function press(name, down) {
         const h = Object.assign({}, held)
@@ -231,7 +231,7 @@ Column {
                     width: parent.width; spacing: 7
                     Text { text: qsTr("Sticks at rest"); color: test.c.text; font.family: test.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold }
                     Repeater {
-                        model: [{ label: qsTr("Left"), w: test.restWords(test.restL) }, { label: qsTr("Right"), w: test.restWords(test.restR) }]
+                        model: [{ label: qsTr("Left", "a game controller's left stick"), w: test.restWords(test.restL) }, { label: qsTr("Right", "a game controller's right stick"), w: test.restWords(test.restR) }]
                         Item {
                             required property var modelData
                             width: parent.width; height: 22

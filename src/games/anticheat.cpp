@@ -20,7 +20,12 @@ QString AntiCheatList::fold(const QString &name)
     QString out;
     out.reserve(name.size());
     bool space = false;
-    for (const QChar c : name.normalized(QString::NormalizationForm_KD)) {
+    // (marks such as ™ and ® go first: KD would make them letters, "TM")
+    QString plain;
+    plain.reserve(name.size());
+    for (const QChar c : name)
+        if (c.category() != QChar::Symbol_Other) plain += c;
+    for (const QChar c : plain.normalized(QString::NormalizationForm_KD)) {
         if (c.isLetterOrNumber()) {
             if (space && !out.isEmpty()) out += u' ';
             out += c.toCaseFolded();

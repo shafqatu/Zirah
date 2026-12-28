@@ -240,7 +240,7 @@ Column {
             Rectangle { width: 1; height: 110; color: mode.c.divider }
             Column {
                 width: Math.max(160, parent.width - 520); spacing: 6
-                Text { text: qsTr("Most played"); color: mode.c.text; font.family: mode.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Bold }
+                Text { text: qsTr("Most played", "the games played longest this week"); color: mode.c.text; font.family: mode.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Bold }
                 Repeater {
                     model: (mode.week.games || []).slice(0, 4)
                     Item {

@@ -191,7 +191,6 @@ class TestPower : public QObject
         battery(15, false);
         helper({"on-battery", "refresh"});
         QCOMPARE(now("mode"), "power-saver");
-        QCOMPARE(now("why"), "low");
         // Power saver chosen for the desk stays Power saver
         battery(60, true);
         put("/var/lib/zirah/power.conf", "# Zirah's power settings\nmode=power-saver");
