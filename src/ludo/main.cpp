@@ -7,28 +7,17 @@
 //                              drop | rules | won
 #include "appactivation.h"
 #include "fullframes.h"
+#include "pulsecookie.h"
 #include "zirahapp.h"
 
 #include <QDBusConnection>
-#include <QDir>
-#include <QFile>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 
 int main(int argc, char *argv[])
 {
-    // PulseAudio's client library (Qt's sounds) wants a cookie and said at
-    // every start that it found none, ~/.config/pulse being refused
-    // (zirah.ludo). PipeWire doesn't look at it: it keeps one of its own in
-    // Ludo's folder, made the first time.
-    if (!qEnvironmentVariableIsSet("PULSE_COOKIE")) {
-        const QString dir = QDir::homePath() + QStringLiteral("/.local/share/zirah/ludo");
-        if (QDir().mkpath(dir)) {
-            QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-            qputenv("PULSE_COOKIE", QFile::encodeName(dir + QStringLiteral("/pulse-cookie")));
-        }
-    }
+    zirah::pulseCookieIn(QStringLiteral("ludo"));   // no "Failed to load cookie file" (pulsecookie.h)
     zirah::prepareRendering();
     QGuiApplication app(argc, argv);
     app.setApplicationName("zirah-ludo");
