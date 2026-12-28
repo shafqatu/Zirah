@@ -111,11 +111,11 @@ void AskedApp::show(const QString &page)
     emit changed();
 }
 
-void AskedApp::makeCode()
+void AskedApp::makeCode(bool risky)
 {
     m_leaving = false;   // (they went on here instead)
-    m_page.clear();
-    send({{"do", "make"}});
+    // (the page stays until the desktop says "making": no flash of the question before it)
+    send({{"do", "make"}, {"risky", risky}});
 }
 void AskedApp::newCode() { m_page.clear(); send({{"do", "new"}}); }
 
@@ -169,14 +169,17 @@ void AskedApp::close()
 void AskedApp::sample()
 {
     const QString kind = s_sample.section(u'-', 0, 0);
-    const bool own = kind == u"start" || kind == u"stop" || kind == u"how";
+    const bool own = kind == u"start" || kind == u"known" || kind == u"stop" || kind == u"sure" || kind == u"how";
     if (own && kind != u"start") m_page = kind;
     m_asking = kind != u"start";
     m_state = {{"page", own ? QStringLiteral("ask") : kind}, {"me", "Anna"}, {"friend", "Sam"}, {"number", "42"},
                {"pictures", QStringList{"teapot", "lantern", "anchor"}}, {"total", 600}, {"far", !s_sample.endsWith(u"-near")}, {"near", true},
                {"farWhy", s_sample.endsWith(u"-near") ? "unreachable" : ""}, {"trouble", s_sample.section(u'-', 1)},
-               {"site", s_sample.endsWith(u"-site") ? "https://zirah.example/help" : ""}, {"renewed", s_sample.contains(u"-renewed")}};
+               {"site", s_sample.endsWith(u"-site") ? "https://zirah.example/help" : ""}, {"renewed", s_sample.contains(u"-renewed")},
+               {"risky", s_sample.contains(u"-risky")}};
     m_left = 564;
+    if (s_sample.endsWith(u"-words"))   // the "Who's responsible" sheet open over the page
+        QTimer::singleShot(800, this, [this] { emit wordsWanted(); });
     if (kind == u"door")
         m_state.insert(QStringLiteral("windows"), QVariantList{QVariantMap{{"id", 1}, {"title", tr("Printers")}, {"app", tr("Control Panel")}, {"icon", "zirah-control-panel"}, {"thumb", ""}},
                                                                QVariantMap{{"id", 2}, {"title", QStringLiteral("Letter to the school")}, {"app", tr("Zirah Office")}, {"icon", "zirah-office"}, {"thumb", ""}}});

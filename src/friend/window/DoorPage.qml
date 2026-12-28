@@ -3,11 +3,14 @@ import QtQuick.Layouts
 import Zirah.Ui
 
 // The code was right: who it says it is, and how much they may do. Nothing is
-// shown until "Let … in".
+// shown until "Let … in". Anyone can type a name, and the door says so. After a
+// call or a message (Asked.risky) it says so in red, Send away is the main
+// button, and the friend may only see, or see and point.
 PageBody {
     id: page
     spacing: 13
     readonly property string who: Asked.friendName
+    readonly property bool risky: Asked.risky
     property string may: "point"
     property bool one: false            // one window instead of the whole screen
     property int windowId: -1
@@ -19,11 +22,13 @@ PageBody {
     property bool awake: false
     // An Enter still on its way from another window doesn't open the door
     Timer { running: page.visible && page.Window.active; interval: 1500; onTriggered: page.awake = true }
-    function letIn() { if (sure) Asked.letIn(may, one, one ? windowId : 0) }
+    function letIn() { if (sure) Asked.letIn(risky && may === "use" ? "point" : may, one, one ? windowId : 0) }
     function whole() { one = false; windowId = -1; windowTitle = "" }
     function chooseWindow() { sheet.open() }
-    note: qsTr("You can stop at any time.")
-    onEnterPressed: if (awake) letIn()
+    note: qsTr("You decide whom you let in. Zirah can’t check who this is.")
+    link: qsTr("Who’s responsible")
+    onLinkClicked: Asked.showWords()
+    onEnterPressed: if (awake) { if (risky) Asked.sendAway(); else letIn() }
 
     HeroCard {
         id: hero
@@ -41,7 +46,7 @@ PageBody {
             anchors { left: face.right; leftMargin: 20; right: locked.left; rightMargin: 20; verticalCenter: parent.verticalCenter }
             spacing: 4; heading: true
             title: qsTr("%1 is at the door").arg(page.who); titleSize: 24; titleWeight: Font.Bold; titleColor: FriendLook.samInk
-            text: qsTr("The code was right. Is it %1’s voice on the phone?").arg(page.who); textSize: 13.5; textColor: Theme.c.text
+            text: qsTr("The code was right. But anyone can type a name: is it %1’s own voice, on a number you know?").arg(page.who); textSize: 13.5; textColor: Theme.c.text
         }
         Row {
             id: locked
@@ -50,6 +55,12 @@ PageBody {
             PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 16; lineWidth: 2.2; path: FriendLook.icons.lock; color: FriendLook.okInk }
             Text { width: Math.min(implicitWidth, hero.width * 0.28); wrapMode: Text.Wrap; text: qsTr("Locked between you two"); color: FriendLook.okInk; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
         }
+    }
+    StripCard {
+        visible: page.risky
+        Layout.fillWidth: true
+        icon: FriendLook.icons.warn
+        text: qsTr("<b>You said someone rang or wrote to you first.</b> If you’re not sure who %1 really is, send them away. Nothing has been shown yet.").arg(FriendLook.plain(page.who))
     }
     Text {
         Layout.fillWidth: true; Layout.topMargin: 2
@@ -63,7 +74,8 @@ PageBody {
         Repeater {
             model: [{ may: "see", title: qsTr("Only see"), text: qsTr("%1 looks while you do it").arg(page.who) },
                     { may: "point", title: qsTr("See and point"), text: qsTr("%1 can circle things and leave a note on your screen").arg(page.who) },
-                    { may: "use", title: qsTr("Use it with you"), text: qsTr("%1’s mouse and keys work too. You can also allow this later").arg(page.who) }]
+                    { may: "use", title: qsTr("Use it with you"), text: page.risky ? qsTr("Not after a call or a message. Next time, ring %1 yourself.").arg(page.who)
+                                                                                   : qsTr("%1’s mouse and keys work too. You can also allow this later").arg(page.who) }]
             delegate: PictureCard {
                 id: much
                 required property var modelData
@@ -71,6 +83,8 @@ PageBody {
                 Layout.preferredWidth: 100
                 Layout.minimumHeight: 190
                 choice: true
+                enabled: !(page.risky && modelData.may === "use")
+                opacity: enabled ? 1 : 0.55
                 on: page.may === modelData.may
                 hue: FriendLook.teal; ring: FriendLook.samFill
                 title: modelData.title; text: modelData.text
@@ -171,7 +185,8 @@ PageBody {
         onPicked: (id, title) => { page.windowId = id; page.windowTitle = title; page.one = true }
     }
     buttons: [
-        PushButton { text: qsTr("Send away"); property string command: "sendAway"; onClicked: Asked.sendAway() },
-        PushButton { primary: true; enabled: page.sure; text: qsTr("Let %1 in").arg(FriendLook.plain(page.who)); property string command: "letIn"; onClicked: page.letIn() }
+        PushButton { visible: !page.risky; text: qsTr("Send away"); property string command: "sendAway"; onClicked: Asked.sendAway() },
+        PushButton { primary: !page.risky; enabled: page.sure; text: qsTr("Let %1 in").arg(FriendLook.plain(page.who)); property string command: "letIn"; onClicked: page.letIn() },
+        PushButton { visible: page.risky; primary: true; text: qsTr("Send away"); property string command: "sendAway"; onClicked: Asked.sendAway() }
     ]
 }

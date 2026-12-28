@@ -33,6 +33,29 @@ it first (Go, memory-safe, walled off) and lets only the messages below
 through, with limits; the desktop checks each again (`friendwire.h`) before
 it does anything; the picture is unpacked in a walled-off program.
 
+## Before the code: how it started
+
+The window asks first how this started, as remote help is the favourite tool of
+phone tricksters (board FriendSafety). Nothing is picked to begin with, and there's
+always one more page before a code:
+
+- "I asked someone I know": *make sure it's really them* (they asked first, ring
+  back on the number they always had, nothing about money). Make a code works only
+  once the person ticks that they know them and asked themselves, beside the line
+  that Zirah can't check who it is and that the choice is theirs.
+- "Someone rang or wrote to me", "A message popped up", "Someone I met online":
+  *Stop. This is how scams start.* The usual stories, four rules, what to do if
+  someone is in already, and no button on. A quiet link leads the slow way: half a
+  minute to read, three ticks, the responsibility, and a button held down for three
+  seconds. That code is made with `risky`: the desktop then lets the friend see and
+  point only, the whole visit. No "May I use it" reaches the person (the friend gets
+  "no"), no mouse at the door or in the bar, no files. A new code keeps it; it ends
+  with the window, or when the person is back at the question.
+- "Who's responsible" (the window's sheet, Help's page `help-responsible`): Zirah
+  can't check who is on the other side; the person decides and is responsible, the
+  helper for what they do; no warranty, as the GPL says. Words drawn for a lawyer to
+  check, not a promise that anyone is safe in law.
+
 ## The code
 
 `42-teapot-lantern-anchor`: a number and three of the 256 pictures in
@@ -230,6 +253,9 @@ Before `hello` nothing of the friend's but `bye` is heard, and no picture goes.
 - "One window" shows that window and nothing else; when it closes, the friend
   sees nothing.
 - Only the person at the computer can answer "May I", "Let Sam in" or a file.
+- While the friend has the mouse and keys the frame round the screen is red and
+  thicker (8 px), and the bar is red and wider and says never to type a password, a
+  PIN or bank details then.
 
 - The person takes their mouse back by moving it, and stops everything with Stop
   in the bar, in the red sign of the top bar, or Super+Esc (registered only

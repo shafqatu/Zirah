@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import Zirah.Ui
 
-// Afterwards: how long the friend was here, what they did, and the way back
-// from a setting they changed.
+// Afterwards: how long the friend was here, what they did, the way back from
+// a setting they changed, and what to do if something felt wrong.
 PageBody {
     id: page
     readonly property var v: Asked.after
@@ -105,6 +105,37 @@ PageBody {
             color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5)
         }
         ScrollBar { flickable: list; visible: list.interactive; anchors { right: parent.right; rightMargin: 4; top: parent.top; bottom: parent.bottom; topMargin: 6; bottomMargin: 6 } }
+    }
+    HeroCard {
+        id: wrong
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.max(88, felt.implicitHeight + 30)
+        hue: FriendLook.amber
+        RowLayout {
+            id: felt
+            anchors { left: parent.left; leftMargin: 22; right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
+            spacing: 22
+            TwoLines {
+                Layout.preferredWidth: page.tight ? 200 : 250
+                heading: true; spacing: 3
+                title: qsTr("Something felt wrong?"); titleSize: 16; titleWeight: Font.Bold; titleColor: FriendLook.hue(FriendLook.amber).ink
+                text: qsTr("Did they ask for money, a password, or a code from your phone? Act now, it isn’t too late."); textSize: 12.5; textColor: Theme.c.text
+            }
+            Repeater {
+                model: [{ d: FriendLook.icons.bank, hue: FriendLook.green, title: qsTr("Ring your bank"), text: qsTr("On the number on your card.") },
+                        { d: FriendLook.icons.key, hue: FriendLook.blue, title: qsTr("Change your passwords"), text: qsTr("From another computer or phone.") },
+                        { d: FriendLook.icons.people, hue: FriendLook.red, title: qsTr("Tell someone, and report it"), text: qsTr("Family, and the police.") }]
+                delegate: RowLayout {
+                    id: act
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 100
+                    spacing: 11
+                    IconBox { Layout.preferredWidth: 32; Layout.preferredHeight: 32; size: 32; path: act.modelData.d; hue: act.modelData.hue }
+                    TwoLines { Layout.fillWidth: true; title: act.modelData.title; titleSize: 13; text: act.modelData.text; textSize: 12 }
+                }
+            }
+        }
     }
     buttons: [
         PushButton { text: qsTr("See all in Security Center"); property string command: "pastVisits"; onClicked: Asked.openSecurity() },

@@ -21,6 +21,7 @@ export const TEXTS = {
     yourName: "Your name",
     ask: "Ask to come in",
     askWhy: "They say yes or no, and how much you may see.",
+    duty: "Your friend decides what you may see. You’re responsible for what you do on their computer.",
     fact1: "Nothing to install",
     fact1Text: "Windows, a Mac, a tablet: a browser is enough.",
     fact2: "Straight from their computer",

@@ -3,14 +3,16 @@ import QtQuick.Layouts
 import Zirah.Ui
 
 // One question before there's a code: how did this start? Remote help is the
-// favourite tool of phone tricksters; the second and third answer lead to the
-// page that says so. Nothing is picked to begin with.
+// favourite tool of phone tricksters. Someone the person asked leads to "make
+// sure it's really them" (KnownPage), the other three to the page that says how
+// scams start (StopPage). Nothing is picked to begin with, and there's always
+// one more page before a code.
 PageBody {
     id: page
     readonly property var a: FriendLook.art
     property string pick: ""
     function go() {
-        if (pick === "asked") Asked.makeCode()
+        if (pick === "asked") Asked.show("known")
         else if (pick !== "") Asked.show("stop")
     }
     note: qsTr("Nothing is shared yet.")
@@ -67,7 +69,7 @@ PageBody {
         }
         Answer {
             answer: "rang"; hue: FriendLook.amber
-            title: qsTr("Someone rang or wrote to me"); text: qsTr("From a company, a bank, “support”")
+            title: qsTr("Someone rang or wrote to me"); text: qsTr("A company, a bank, the police, “support”")
             RingingArt {}
         }
         Answer {
@@ -80,9 +82,19 @@ PageBody {
             ArtPath { d: "M74 56v7 M74 67.5v.1"; stroke: FriendLook.mono ? page.a.line : "#1E293B"; line: 3 }
             ArtPath { d: "M96 54h34 M96 63h34 M96 72h20"; stroke: page.a.paper; line: 3 }
         }
+        Answer {
+            answer: "online"; hue: FriendLook.violet
+            title: qsTr("Someone I met online"); text: qsTr("A chat, a dating site, a game, a job or an investment")
+            ArtPath { d: "M20 18h86v46H48l-14 12V64H20z"; fill: page.a.paper; stroke: page.a.line; line: 2.2 }
+            ArtPath { d: "M50 32c-4-6-13-3-11 4 2 5 11 10 11 10s9-5 11-10c2-7-7-10-11-4z"; fill: FriendLook.full(FriendLook.red); stroke: page.a.line; line: 1.6 }
+            ArtPath { d: "M70 34h24 M70 44h16"; stroke: page.a.mark; line: 2.6 }
+            ArtPath { d: "M96 46h84v42h-14v12l-14-12H96z"; fill: page.a.paper; stroke: page.a.line; line: 2.2 }
+            ArtPath { d: "M127 67a11 11 0 1 0 22 0a11 11 0 1 0 -22 0z"; fill: page.a.glow; stroke: page.a.line; line: 2 }
+            ArtPath { d: "M138 61v12 M134 64h6a2.5 2.5 0 0 1 0 5h-4a2.5 2.5 0 0 0 0 5h6"; stroke: FriendLook.mono ? page.a.line : "#1E293B"; line: 1.8 }
+        }
     }
     buttons: [
         PushButton { text: qsTr("Back"); property string command: "back"; onClicked: Asked.show("start") },
-        PushButton { primary: true; enabled: page.pick !== ""; text: qsTr("Make a code"); property string command: "makeCode"; onClicked: page.go() }
+        PushButton { primary: true; enabled: page.pick !== ""; text: qsTr("Next"); property string command: "next"; onClicked: page.go() }
     ]
 }

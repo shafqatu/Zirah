@@ -18,6 +18,7 @@ Window {
     signal closeWanted()
     signal escaped()
     function say(words) { toast.say(words) }
+    function showWords() { wordsSheet.open() }      // "Who's responsible"
 
     // As drawn, or what the screen has
     readonly property int roomW: Math.max(720, Screen.width - 40)
@@ -90,6 +91,7 @@ Window {
                 onLoaded: item.focus = true
             }
             Toast { id: toast; z: 60; anchors.bottom: parent.bottom; anchors.bottomMargin: 78 }
+            WordsSheet { id: wordsSheet; anchors.fill: parent; onClosed: pages.forceActiveFocus() }
         }
         // Outline for the rounded themes (the compositor draws the classic ones)
         Rectangle {

@@ -85,7 +85,7 @@ PageBody {
         if (rest.trim() !== "" && gap < 3) { word.text = rest.trim(); eat(word.text) }
     }
 
-    note: qsTr("Your friend decides what you may see.")
+    note: qsTr("Your friend decides what you may see. You’re responsible for what you do on their computer.")
     link: naming.visible ? "" : Give.me === "" ? qsTr("Say who you are") : qsTr("They’ll read your name as “%1”").arg(FriendLook.plain(Give.me))
     function sayName() { naming.text = Give.me; naming.visible = true; naming.input.forceActiveFocus(); naming.input.selectAll() }
     onLinkClicked: sayName()

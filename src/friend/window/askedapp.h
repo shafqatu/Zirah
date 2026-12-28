@@ -17,8 +17,9 @@ class AskedApp : public QObject
     Q_OBJECT
     QML_NAMED_ELEMENT(Asked)
     QML_SINGLETON
-    // start: get help, or help a friend?   ask: how did this start?   stop: put the phone down
-    // how: how the two of you meet
+    // start: get help, or help a friend?   ask: how did this start?
+    // known: make sure it's really them (someone they asked)   stop: this is how scams start (anyone else)
+    // sure: the slow way on from stop   how: how the two of you meet
     // making: a code is on its way   code   door: the friend is there   after: they've gone
     // trouble: it didn't work (why)   live: the friend is in; the window is away meanwhile
     Q_PROPERTY(QString page READ page NOTIFY changed)
@@ -35,6 +36,7 @@ class AskedApp : public QObject
     Q_PROPERTY(QString farWhy READ farWhy NOTIFY changed)         // if not far: off | refused | unreachable
     Q_PROPERTY(QString site READ site NOTIFY changed)             // "zirah.example/help": the page for a friend without Zirah, or ""
     Q_PROPERTY(bool renewed READ renewed NOTIFY changed)          // making, code: made by itself, as somebody tried the last one wrongly
+    Q_PROPERTY(bool risky READ risky NOTIFY changed)              // the code was made the slow way, after the warning: see and point only
     // ---- door ----
     // [{id: 12, title: "Letter to the school", app: "Zirah Office", icon: "…", thumb: "file:///….png" or ""}]
     Q_PROPERTY(QVariantList windows READ windows NOTIFY changed)
@@ -65,12 +67,14 @@ public:
     QString farWhy() const { return m_state.value(QStringLiteral("farWhy")).toString(); }
     QString site() const { return m_state.value(QStringLiteral("site")).toString().section(QStringLiteral("://"), 1); }
     bool renewed() const { return m_state.value(QStringLiteral("renewed")).toBool(); }
+    bool risky() const { return m_state.value(QStringLiteral("risky")).toBool(); }
     QVariantList windows() const { return m_state.value(QStringLiteral("windows")).toList(); }
     QString why() const { return m_state.value(QStringLiteral("trouble")).toString(); }
     QVariantMap after() const { return m_state.value(QStringLiteral("after")).toMap(); }
 
-    Q_INVOKABLE void show(const QString &page);     // start, ask, stop, how ("" goes back to where one was)
-    Q_INVOKABLE void makeCode();
+    Q_INVOKABLE void show(const QString &page);     // start, ask, known, stop, sure, how ("" goes back to where one was)
+    Q_INVOKABLE void makeCode(bool risky = false);  // risky: the slow way, after the warning
+    Q_INVOKABLE void showWords() { emit wordsWanted(); }   // "Who's responsible", over the page
     Q_INVOKABLE void newCode();
     Q_INVOKABLE void copyWords();                   // the code, as words
     Q_INVOKABLE void copyLink();                    // the page for a friend without Zirah, with the code
@@ -89,6 +93,7 @@ signals:
     void changed();
     void leftChanged();
     void toast(const QString &words);
+    void wordsWanted();                 // "Who's responsible" is to be shown over the page
 
 private:
     void send(const QVariantMap &what);
