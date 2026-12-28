@@ -661,6 +661,7 @@ BY_HAND = [   # what, where its version is set, how to find it there, the newest
     ("Wine (Windows apps)", "mkosi/wine/sources.sh", r"^WINE_VERSION=(\S+)", wine),
     ("rclone (cloud drives)", "scripts/build-rclone.sh", r"^VERSION=(\S+)", lambda: github("rclone/rclone")),
     ("Rosenpass (VPN keys)", "scripts/build-rosenpass.sh", r"^VERSION=(\S+)", lambda: github("rosenpass/rosenpass")),
+    ("Delta Chat's core (Zirah Chat)", "scripts/build-deltachat.sh", r"^VERSION=(\S+)", lambda: github("chatmail/core")),
     ("xwayland-satellite (X11 apps)", "scripts/build-xwayland-satellite.sh", r"^VERSION=(\S+)", lambda: github("Supreeeme/xwayland-satellite")),
     ("Tailscale (add-on)", "mkosi/addons/tailscale/addon.conf", r'^PACKAGES="tailscale=([^"\s]+)"', tailscale),
     ("llama.cpp (the AI's engine)", "src/ai/CMakeLists.txt", r"/llama\.cpp_(\S+?)\.debian\.tar\.xz", lambda: debian_sid("llama.cpp")),

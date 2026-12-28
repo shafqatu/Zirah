@@ -1,0 +1,88 @@
+#!/bin/bash
+# Builds Delta Chat's JSON-RPC program (its source at $SRCDIR/core, unpacked
+# and checked by scripts/build-deltachat.sh) and makes a Debian package of it:
+# deltachat-rpc-server_<version>-0zirah1_<arch>.deb with
+# /usr/libexec/zirah/deltachat-rpc-server and its licences, in $BUILDDIR/deb/.
+# Without the "vendored" feature: OpenSSL and SQLCipher are Debian's.
+set -euo pipefail
+SRC="$SRCDIR/core"
+export CARGO_HOME="$BUILDDIR/cargo-home"
+export CARGO_TARGET_DIR="$BUILDDIR/target"
+# Two jobs: the build VM shares its memory with other work
+export CARGO_BUILD_JOBS=2
+cd "$SRC"
+VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' deltachat-rpc-server/Cargo.toml | head -n 1)
+rustc --version
+cargo --version
+cargo build --release --locked --package deltachat-rpc-server --bin deltachat-rpc-server --no-default-features
+
+ARCH=$(dpkg --print-architecture)
+BIN="$CARGO_TARGET_DIR/release/deltachat-rpc-server"
+PKG="$BUILDDIR/pkg"
+rm -rf "$PKG"
+# Its licences and what went into it (every crate and its version) in
+# /usr/share/licenses: Zirah's images leave /usr/share/doc out
+L="$PKG/usr/share/licenses/deltachat-rpc-server"
+mkdir -p "$PKG/DEBIAN" "$PKG/usr/libexec/zirah" "$L"
+install -m 0755 "$BIN" "$PKG/usr/libexec/zirah/deltachat-rpc-server"
+strip --strip-unneeded "$PKG/usr/libexec/zirah/deltachat-rpc-server"
+install -m 0644 LICENSE "$L/LICENSE"
+install -m 0644 Cargo.lock "$L/Cargo.lock"
+# Every crate's licence and notice files (crates/, the list in crates.txt):
+# MIT, BSD and Apache ask that their notices travel with the program
+python3 "$SRCDIR/notices/cargo-notices.py" --manifest-path Cargo.toml --package deltachat-rpc-server \
+    --target "$(rustc -vV | sed -n 's/^host: //p')" --dir "$L"
+cat > "$L/README.Zirah" <<TXT
+Delta Chat's core $VERSION (deltachat-rpc-server), built by Zirah from
+https://github.com/chatmail/core (tag v$VERSION) with Rust from Debian 13's
+backports, the crates its Cargo.lock names, and without the "vendored"
+feature: Debian's OpenSSL and SQLCipher. MPL-2.0 (LICENSE). Zirah Chat
+(src/chat) starts it behind zirah-seal; it is no program to run by hand.
+TXT
+# Depends: the packages of the libraries it links (Debian's names, read here)
+DEPS=""
+MULTIARCH=$(gcc -dumpmachine 2>/dev/null || dpkg-architecture -qDEB_HOST_MULTIARCH)
+for lib in $(objdump -p "$BIN" | awk '/NEEDED/ {print $2}'); do
+    # (looked up in the library folders: mkosi's build sandbox has no fresh ld.so.cache)
+    path=""
+    for d in "/usr/lib/$MULTIARCH" "/lib/$MULTIARCH" /usr/lib /lib; do
+        [ -e "$d/$lib" ] && { path="$d/$lib"; break; }
+    done
+    [ -n "$path" ] || { echo "no $lib" >&2; exit 1; }
+    pkg=$(dpkg -S "$(readlink -f "$path")" 2>/dev/null | head -n 1 | cut -d: -f1) || true
+    [ -n "$pkg" ] || pkg=$(dpkg -S "$path" 2>/dev/null | head -n 1 | cut -d: -f1) || true
+    # (in mkosi's build overlay dpkg doesn't always know the build packages' files)
+    if [ -z "$pkg" ]; then
+        case "$lib" in
+            libsqlcipher.so.1) pkg=libsqlcipher1 ;;
+            libssl.so.3|libcrypto.so.3) pkg=libssl3t64 ;;
+            libgcc_s.so.1) pkg=libgcc-s1 ;;
+            libc.so.6|libm.so.6|ld-linux-*) pkg=libc6 ;;
+            *) echo "no package for $lib" >&2; exit 1 ;;
+        esac
+    fi
+    case ",$DEPS," in *",$pkg,"*) ;; *) DEPS="${DEPS:+$DEPS,}$pkg" ;; esac
+done
+DEPS=$(echo "$DEPS" | sed 's/,/, /g')
+echo "Depends: $DEPS"
+SIZE=$(du -k -s "$PKG/usr" | cut -f1)
+cat > "$PKG/DEBIAN/control" <<CTL
+Package: deltachat-rpc-server
+Version: $VERSION-0zirah1
+Architecture: $ARCH
+Maintainer: Zirah developers <dev@zirah.invalid>
+Section: net
+Priority: optional
+Installed-Size: $SIZE
+Depends: $DEPS
+Homepage: https://github.com/chatmail/core
+Description: Delta Chat's core behind a JSON-RPC line, for Zirah Chat
+ The chat engine of Delta Chat (end-to-end sealed messages over chatmail
+ relays), as one program that answers JSON-RPC on its standard input and
+ output. Built by Zirah from the core's own source (MPL-2.0).
+CTL
+# Into the build folder (mkosi 25.3 gives this script no output folder);
+# scripts/build-deltachat.sh takes it from there
+mkdir -p "$BUILDDIR/deb"
+rm -f "$BUILDDIR/deb/"*.deb
+dpkg-deb --root-owner-group --build "$PKG" "$BUILDDIR/deb/deltachat-rpc-server_${VERSION}-0zirah1_${ARCH}.deb"

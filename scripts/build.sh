@@ -248,6 +248,15 @@ fi
 if ls "$ROOT/out/prebuilt/"zirah-rclone_*_"$PREARCH".deb > /dev/null 2>&1; then
   PREBUILT_ARGS="$PREBUILT_ARGS --package=zirah-rclone"
 fi
+# Zirah Chat's engine, Delta Chat's core (deltachat-rpc-server 2.73, about
+# 20 MB; scripts/build-deltachat.sh ARCH, run by hand: Rust under emulation
+# takes an hour or two for x86-64). Without it the image is built anyway:
+# Zirah Chat then says its engine is missing; never fails.
+if ls "$ROOT/out/prebuilt/"deltachat-rpc-server_*_"$PREARCH".deb > /dev/null 2>&1; then
+  PREBUILT_ARGS="$PREBUILT_ARGS --package=deltachat-rpc-server"
+else
+  echo "Note: no Delta Chat core for $ARCH in out/prebuilt/: this image's Zirah Chat can't send or receive (make it with scripts/build-deltachat.sh $ARCH)" >&2
+fi
 # Zirah Phone's obexd (an iPhone's texts over Bluetooth MAP), rebuilt from
 # Debian's BlueZ 5.82 source without Evolution's libraries
 # (scripts/build-obexd.sh ARCH, run by hand). Without it the image is built
