@@ -32,6 +32,7 @@
 #include <QStandardPaths>
 #include <algorithm>
 #include <cerrno>
+#include <memory>
 #include <fcntl.h>
 #include <linux/close_range.h>
 #include <sys/socket.h>
@@ -362,6 +363,32 @@ void Typing::finish()
     if (m_quitting) return;
     m_quitting = true;
     linkGone();
+}
+
+void Typing::finish(int ms, std::function<void()> done)
+{
+    finish();
+    if (!m_fcitx) {
+        QTimer::singleShot(0, this, std::move(done));
+        return;
+    }
+    // Whichever comes first: Fcitx gone, or the time up
+    auto once = std::make_shared<std::function<void()>>(std::move(done));
+    const auto call = [once] {
+        if (!*once) return;
+        const std::function<void()> f = std::move(*once);
+        *once = nullptr;
+        f();
+    };
+    connect(m_fcitx, &QProcess::finished, this, call);
+    QTimer::singleShot(ms, this, call);
+}
+
+void Typing::resume()
+{
+    if (!m_quitting) return;
+    m_quitting = false;
+    start();   // (or, if it's still going, the finished handler starts it again)
 }
 
 void Typing::stopFcitx()

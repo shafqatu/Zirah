@@ -32,6 +32,7 @@
 #include "keysheet.h"
 #include "plugins.h"
 #include "lendinfo.h"
+#include "typing.h"
 #include <QScreen>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -1979,6 +1980,9 @@ static bool lentHere()
 // (logOut: frames that never get it whole, the crest's shine say, don't hold
 // the session up for ever)
 static constexpr int kGoodbyeWait = 12000, kGoodbyeMost = 30000;
+// The most the typing helper is waited for when logging out (it quits in a few
+// milliseconds; one that doesn't answer doesn't keep the session)
+static constexpr int kTypingWait = 3000;
 void ShellController::logOut()
 {
     if (lentHere()) return;
@@ -1996,7 +2000,22 @@ void ShellController::logOut()
     m_leaveArgv = argv;
     m_leaveSent = false;
     m_goodbyeUp = false;
+    m_leaveWanted = false;
+    m_typingGone = false;
     emit leavingChanged();
+    // The typing helper (Fcitx) quits the clean way meanwhile, while Wayfire
+    // is still here: ended with the rest of the session by logind's signals,
+    // at the moment Wayfire went, it crashed now and then (SIGILL on arm64,
+    // 0.9.11; a lent desktop's end, src/lend, had it too). It's given
+    // kTypingWait from now at most: logging out never waits longer for it.
+    if (Typing *t = Typing::instance()) {
+        t->finish(kTypingWait, [this] {
+            m_typingGone = true;
+            if (m_leaveWanted) leaveNow();
+        });
+    } else {
+        m_typingGone = true;
+    }
     // Should the screen stop getting anywhere, the session ends all the same:
     // kGoodbyeWait after asking for it or after its last frame. A slow
     // computer is given its time, frame by frame (an emulated x86-64 one drew
@@ -2038,9 +2057,19 @@ void ShellController::goodbyeShown()
 void ShellController::leaveNow()
 {
     if (!m_leaving || m_leaveSent || m_leaveArgv.isEmpty()) return;   // (sampleLeaving: only pictures)
+    m_leaveWanted = true;
+    if (!m_typingGone) return;   // (Fcitx's going calls this again, or its time being up)
     m_leaveSent = true;
     runDetached(m_leaveArgv);
-    QTimer::singleShot(15000, this, [this] { if (m_leaving) { m_leaving = false; m_leaveSent = false; m_goodbyeUp = false; emit leavingChanged(); } });
+    QTimer::singleShot(15000, this, [this] {
+        if (!m_leaving) return;
+        // Still here (logind said no): the desktop back, typing too
+        m_leaving = false;
+        m_leaveSent = false;
+        m_goodbyeUp = false;
+        if (Typing *t = Typing::instance()) t->resume();
+        emit leavingChanged();
+    });
 }
 void ShellController::restart() { if (lentHere()) return; closePanels(); runDetached({"systemctl", "reboot", "--no-wall"}); }
 void ShellController::shutDown() { if (lentHere()) return; closePanels(); runDetached({"systemctl", "poweroff", "--no-wall"}); }
