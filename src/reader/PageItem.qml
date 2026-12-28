@@ -61,6 +61,13 @@ Item {
         id: layerComponent
         Item {
             id: pg
+            // A page is a picture: never mirrored in a window read from the right
+            // (src/language/turner.h). What lies on it by page fractions (search hits,
+            // the selection, redaction marks, the chosen annotation, form fields, the
+            // drawing in progress) and the pointer then stand over its own words;
+            // turned with the window, plain shapes stood across from them, and only
+            // pictures were turned back about their own middle.
+            property bool upright: true
             readonly property real scale: Math.round(pr.view.zoom * pr.view.dpr * 1000) / 1000
             readonly property real pixelW: Math.round(width * pr.view.dpr)
             readonly property real pixelH: Math.round(height * pr.view.dpr)
@@ -105,7 +112,9 @@ Item {
                     readonly property int row: Math.floor(index / tiles.cols)
                     readonly property real vx: pr.view.flick.contentX - pr.x
                     readonly property real vy: pr.view.flick.contentY - pr.y
-                    readonly property bool inView: x + width > vx - 200 && x < vx + pr.view.flick.width + 200
+                    // (its place among the view's: across from x where the window is turned, the page not)
+                    readonly property real viewX: Say.rightToLeft ? pg.width - x - width : x
+                    readonly property bool inView: viewX + width > vx - 200 && viewX < vx + pr.view.flick.width + 200
                                                    && y + height > vy - 200 && y < vy + pr.view.flick.height + 200
                     readonly property int px: Math.round(col * tiles.tile * pr.view.dpr)
                     readonly property int py: Math.round(row * tiles.tile * pr.view.dpr)
@@ -547,8 +556,9 @@ Item {
                             } else if (f.kind === "check" || f.kind === "radio") {
                                 pr.doc.setFieldChecked(pr.page, f.id, !f.checked)
                             } else if (f.kind === "choice") {
-                                const w = field.mapToItem(pr.win.frame, 0, field.height + 2)
-                                pr.win.chooseFromList(w.x, w.y, Math.max(160, field.width), f.choices, f.current,
+                                // (from the field's corner at the window's start: its right on an upright page in a turned window)
+                                const a = field.mapToItem(pr.win.frame, 0, field.height + 2), b = field.mapToItem(pr.win.frame, field.width, field.height + 2)
+                                pr.win.chooseFromList(Math.min(a.x, b.x), a.y, Math.max(160, field.width), f.choices, f.current,
                                                         (i) => pr.doc.setFieldChoice(pr.page, f.id, i))
                             } else if (f.kind === "signature") {
                                 pr.win.placeSignature(pr.page, { x: f.x + f.w / 2, y: f.y + f.h / 2 }, f.w * 0.9, f.h * 0.9)
