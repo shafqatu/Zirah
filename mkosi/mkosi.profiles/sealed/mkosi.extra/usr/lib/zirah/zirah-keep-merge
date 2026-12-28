@@ -1,0 +1,71 @@
+#!/bin/sh
+# Sealed Zirah: keep /usr's merge of add-ons, as it is now, for the programs
+# started from it. Runs as root just before systemd-sysext replaces the merge
+# (a Live=yes add-on joins: ExecReload) or takes it down (ExecStop), from
+# systemd-sysext.service.d/zirah.conf.
+#
+# A new merge is a new overlay. The old one leaves /usr, but every program
+# started from it goes on running from it: Wayfire, the shell, whatever ran
+# when the add-on joined. Zirah's trust check (src/capture/trust.hpp) knows a
+# program by the file it runs, and a file of an overlay that isn't mounted
+# anywhere any more could be anyone's: an ordinary user can make an overlay
+# in a namespace of their own. So root keeps the old merge mounted at
+# /run/zirah/usr-merges/N, where only root mounts anything, and the check
+# accepts a file only if it is the same as that merge's. Read-only, and
+# nothing can be started from there (noexec, nosuid, nodev).
+# Found on 28 Dec 2026: on the Acer (the NVIDIA add-on merged at start), the
+# lock screen refused Wayfire once another add-on had joined, so locking did
+# nothing, and Lend it safely couldn't lend.
+#
+# A kept merge that no program maps anything from any more is let go.
+set -u
+kept=/run/zirah/usr-merges
+
+# Going down (ExecStop at shutdown): nothing will be checked any more
+[ "$(systemctl is-system-running 2>/dev/null)" = stopping ] && exit 0
+
+# Nothing to keep while /usr is the image's own erofs (no add-on merged)
+[ "$(stat -f -c %T /usr 2>/dev/null)" = overlayfs ] || exit 0
+now=$(mountpoint -d /usr) || exit 0
+
+# "major:minor" (mountpoint -d) as /proc/PID/maps writes it: "00:3b"
+maps_dev() {
+    printf '%02x:%02x' "${1%%:*}" "${1#*:}"
+}
+
+mkdir -p -m 0755 "$kept"
+have=no
+for dir in "$kept"/*; do
+    [ -d "$dir" ] || continue
+    if ! mountpoint -q "$dir"; then
+        rmdir "$dir" 2>/dev/null
+        continue
+    fi
+
+    dev=$(mountpoint -d "$dir") || continue
+    if [ "$dev" = "$now" ]; then
+        have=yes
+    elif ! grep -q -s -F " $(maps_dev "$dev") " /proc/[0-9]*/maps; then
+        umount "$dir" && rmdir "$dir"
+    fi
+done
+
+[ "$have" = yes ] && exit 0
+n=0
+while [ -e "$kept/$n" ]; do
+    n=$((n + 1))
+done
+
+mkdir -m 0755 "$kept/$n" || exit 1
+if ! mount --bind /usr "$kept/$n"; then
+    rmdir "$kept/$n"
+    exit 1
+fi
+
+if ! mount -o remount,bind,ro,nosuid,nodev,noexec "$kept/$n"; then
+    umount "$kept/$n"
+    rmdir "$kept/$n"
+    exit 1
+fi
+
+echo "zirah-keep-merge: kept /usr's merge ($now) at $kept/$n"
