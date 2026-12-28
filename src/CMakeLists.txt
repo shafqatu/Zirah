@@ -234,7 +234,11 @@ set(ZIRAH_PROGRAMS
                     # Games (0.9.11, the Gaming board): zirah-games (game mode's word, controllers,
                     # Will it play?), zirah-xscreen (an X screen of one game's own), Valve's
                     # controller rules; Steam itself comes from the Store
-                    games)
+                    games
+                    # Ludo (0.9.11): the board game, at one computer or with people on the same
+                    # network (Zirah computers by themselves, phones by a page the host serves);
+                    # its door, port 8150, is securityd's isLudoDoor
+                    ludo)
 add_subdirectory(ui)
 # The language each of them speaks, and windows read from the right
 add_subdirectory(language)

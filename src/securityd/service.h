@@ -133,6 +133,9 @@ public slots:
     void SetTrusted(bool on);
     // Nearby Share: open its door on this network (not trusted) for a while, for the caller
     void NearbyHere(int seconds);
+    // Ludo: open its door on this network (not trusted) for this game, for the
+    // caller; only /usr/bin/zirah-ludo, unsteered, while it hosts (ludodoor.h)
+    void LudoHere(int seconds);
     // Cast: let this screen (an IPv4 address) reach this port of Cast's, while
     // Cast listens on it; open=false closes it. Only /usr/bin/zirah-cast,
     // unsteered, and only for a port it listens on itself. No password: the
@@ -288,6 +291,7 @@ private:
     void scanListeners();
     bool isPhoneDoor(const Listener &l) const;
     bool isNearbyDoor(const Listener &l) const;
+    bool isLudoDoor(const Listener &l) const;
     bool isCastDoor(const Listener &l) const;
     bool isCastProgram(uint pid) const;
     bool isFriendLine(const Listener &l) const;
@@ -349,6 +353,8 @@ private:
     QHash<QString, bool> m_nearbyOpen;       // Nearby Share's door open now: "uid|proto" → only for a while
     bool m_friendOpen = false;               // a friend may come in on this network (src/friend)
     QHash<uint, QPair<QString, qint64>> m_nearbyHere;   // uid → the network opened for a while, until
+    QHash<QString, bool> m_ludoOpen;         // Ludo's door open now: "uid|proto" → only for this game
+    QHash<uint, QPair<QString, qint64>> m_ludoHere;     // uid → the network opened for this game, until
     QHash<QString, QString> m_phoneLinkOpen;              // Zirah Phone's door open now: "uid|proto" → why
     QHash<uint, QPair<QString, qint64>> m_phoneHere;      // uid → the network opened for a while, until
     QString m_level = QStringLiteral("standard");

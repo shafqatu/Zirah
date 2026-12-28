@@ -124,6 +124,7 @@ zirah-earbuds-mic enforce
 zirah-friend-line enforce
 zirah-friend-view enforce
 zirah-installer enforce
+zirah-ludo enforce
 zirah-mail enforce
 zirah-notes-pictures enforce
 zirah-office enforce
