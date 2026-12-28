@@ -308,6 +308,34 @@ check_keys() {
     return 1
 }
 
+# The packages Zirah builds itself, kept in out/prebuilt/ and never committed.
+# A build without one carries on with only a warning (scripts/build.sh), so a
+# release checks for them first: 0.9.11's first signed arm64 build had no
+# Rosenpass, obexd, X server for boxes, Windows runtime or lean MuPDF.
+PREBUILT_NEED="rosenpass_*_P bluez-obexd_*zirah*_P zirah-xwayland-satellite_*_P zirah-windows-runtime_*_P
+    libmupdf25.1_*zirah*_P libmupdf-dev_*zirah*_P deltachat-rpc-server_*_P zirah-rclone_*_P cage_*zirah*_P
+    zirah-bluetooth-aac_*_P zirah-places_*_all zirah-dictionary-ur-ps_*_all"
+check_prebuilt() {
+    local bad=0 a p pat d src
+    for a in $ARCHES; do
+        is_done "build-$a" && continue
+        use_build_dir "$a" > /dev/null && continue
+        case "$a" in arm64) p=arm64 ;; x86-64) p=amd64 ;; esac
+        for pat in $PREBUILT_NEED; do
+            pat=${pat//_P/_$p}
+            ls out/prebuilt/$pat.deb > /dev/null 2>&1 && continue
+            bad=1 src=""
+            for d in "$MAIN/out/release-$(echo "$PREV" | tr -d .)" "$MAIN"; do
+                [ "$d" != "$ROOT" ] || continue
+                src=$(ls "$d"/out/prebuilt/$pat.deb 2> /dev/null | sort -V | tail -n 1) && [ -n "$src" ] && break
+            done
+            if [ -n "$src" ]; then echo "missing: out/prebuilt/$pat.deb ($a); copy: cp -c -p '$src' out/prebuilt/"
+            else echo "missing: out/prebuilt/$pat.deb ($a), in no other checkout: make it (scripts/build-*.sh $a)"; fi
+        done
+    done
+    return $bad
+}
+
 do_preflight() {
     local bad=0 t
     for t in limactl qemu-system-aarch64 qemu-img python3 shasum curl; do
@@ -337,6 +365,7 @@ do_preflight() {
         [ -f "$t/zirah_$V.raw" ] && [ -d "$t/updates/$V" ] || { echo "--use-build $a: no zirah_$V.raw and updates/$V in $t"; bad=1; }
     done
     check_keys || bad=1
+    [ "$MODE" != release ] || check_prebuilt || bad=1
     echo "QEMU: $(qemu_running) machines run now (2 at most)"
     return $bad
 }

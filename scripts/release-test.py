@@ -375,7 +375,9 @@ WELCOME = dict(get_started=(1157, 778), name=(972, 259), password=(847, 428), ag
 # The Welcome's list of steps on its left: it changes when the page moves on, and the pages'
 # own movement (the first one's greetings, a button under the mouse) doesn't count
 WELCOME_STEPS = (205, 195, 425, 735)
-INSTALL = dict(install=(555, 692), language=(1164, 778), where_next=(1182, 778), before=(1164, 778), erase=(1147, 778))
+# install: the Install Zirah button, 54 px higher since 0.9.11's "Will Zirah work on this
+# computer?" strip under the two cards (src/welcome/ChoicePage.qml)
+INSTALL = dict(install=(555, 638), language=(1164, 778), where_next=(1182, 778), before=(1164, 778), erase=(1147, 778))
 
 
 def page(m, R, name, xy, wait=20, settle=True, box=None):
