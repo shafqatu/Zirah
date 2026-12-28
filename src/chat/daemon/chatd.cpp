@@ -18,6 +18,7 @@
 #include <QStandardPaths>
 
 #include <memory>
+#include <utility>
 
 #include <sqlite3.h>
 #include <sys/socket.h>
@@ -89,6 +90,18 @@ Service::Service(QObject *parent) : QObject(parent)
 // writing first); only one that doesn't is stopped
 Service::~Service()
 {
+    // The windows first, while m_clients is still here: their sockets are the
+    // server's, which C++ takes down after m_clients, and a socket closing
+    // runs its "disconnected" handler (removing it from m_clients)
+    disconnect(&m_server, nullptr, this, nullptr);
+    for (Client *c : std::exchange(m_clients, {})) {
+        if (c->socket) {
+            c->socket->disconnect(this);
+            delete c->socket.data();   // its line goes with it
+        }
+        delete c;
+    }
+    m_server.close();
     if (!m_engine || m_engine->state() == QProcess::NotRunning) return;
     m_engine->disconnect(this);
     m_engine->closeWriteChannel();
