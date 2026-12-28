@@ -63,8 +63,8 @@ profile zirah-ludo /usr/bin/zirah-ludo {
   owner @{HOME}/.drirc r,
   owner @{HOME}/{.XCompose,.config/XCompose} r,
   # PulseAudio's client library makes ~/.config/pulse for a cookie PipeWire
-  # doesn't need: refused quietly (Ludo gives it one in its own folder
-  # instead, main.cpp, so it doesn't complain at every start)
+  # doesn't need: refused quietly (the app gives it one in its own folder
+  # instead, zirah::pulseCookieIn, so it doesn't complain at every start)
   deny @{HOME}/.config/pulse/{,**} wl,
 
   # ---- Its own files -----------------------------------------------------

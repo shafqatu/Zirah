@@ -16,6 +16,7 @@
 #include "zirahapp.h"
 #include "fullframes.h"
 #include "mpris.h"
+#include "pulsecookie.h"
 #include "selftest.h"
 
 #include <QCommandLineParser>
@@ -56,6 +57,7 @@ int main(int argc, char *argv[])
         // No sound card needed: mpv plays into nothing, at the real pace
         qputenv("ZIRAH_AUDIO_NO_AUDIO", "1");
     }
+    if (!headless) zirah::pulseCookieIn(QStringLiteral("audio"));   // no "Failed to load cookie file" (pulsecookie.h)
     zirah::prepareRendering();
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("zirah-audio"));

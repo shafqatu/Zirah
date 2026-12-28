@@ -96,7 +96,8 @@ profile zirah-audio /usr/bin/zirah-audio {
   owner @{run}/user/@{uid}/wayland-shm-* rw,
   owner @{run}/user/@{uid}/bus rw,
   # PulseAudio's client library makes ~/.config/pulse for a cookie PipeWire
-  # doesn't need: refused quietly
+  # doesn't need: refused quietly (the app gives it one in its own folder
+  # instead, zirah::pulseCookieIn, so it doesn't complain at every start)
   deny @{HOME}/.config/pulse/{,**} wl,
 
   # ---- Never what runs later, or another app's data -----------------------
