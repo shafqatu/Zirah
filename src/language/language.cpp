@@ -1,5 +1,6 @@
 #include "language.h"
 #include "clockrule.h"
+#include "englishcounts.h"
 
 #include <QRegularExpression>
 
@@ -347,5 +348,7 @@ void start()
             return;
         }
     }
+    // English, or a language this program doesn't speak yet: English's counting texts
+    QCoreApplication::installTranslator(new EnglishCounts(QCoreApplication::instance()));
 }
 }
