@@ -64,6 +64,8 @@ jobs:
       # Only what the site uses (and, as git's cone mode does, the files
       # beside those folders' parents, such as branding/*.svg). The help page
       # takes the desktop's names of things from src/language/translations.
+      # branding/wallpapers/more brings index.json beside it, which says which
+      # files of website/wallpapers the More pictures shelf may offer.
       - uses: actions/checkout@v7
         with:
           sparse-checkout: |
@@ -73,6 +75,7 @@ jobs:
             branding/icons
             branding/professor
             keys/release
+            branding/wallpapers/more
             src/language/translations
           sparse-checkout-cone-mode: true
 
