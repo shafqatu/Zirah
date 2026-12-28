@@ -1,0 +1,19 @@
+# Zirah's printer box: its service on the system bus (org.zirah.PrintBox,
+# src/printbox/service.cpp). Started by D-Bus when the Installer, Control
+# Panel or Zirah Scan asks; every change is checked with polkit; quits after
+# two minutes idle. Its jobs run as its children, in this unit: the fetcher
+# of Debian's packages for the box goes online only from here (and from the
+# daily update).
+[Unit]
+Description=Zirah's printer box: its service
+Documentation=file:///usr/share/doc/zirah/design.md
+After=nftables.service
+
+[Service]
+Type=dbus
+BusName=org.zirah.PrintBox
+ExecStart=/usr/libexec/zirah/zirah-printbox service
+KillMode=mixed
+TimeoutStopSec=60
+ProtectHome=yes
+PrivateTmp=yes

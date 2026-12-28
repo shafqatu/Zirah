@@ -1,4 +1,5 @@
 #include "packageinfo.h"
+#include "../printbox/fits.h"
 
 #include "debversion.h"
 #include "peinfo.h"
@@ -91,8 +92,9 @@ PackageInfo fromDisk(const QString &key)
     QFile f(cacheRoot() + u'/' + key + QStringLiteral("/info.json"));
     if (!f.open(QIODevice::ReadOnly) || f.size() > 512 * 1024) return {};
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
-    // Read by an older Zirah, which didn't look for what a package adds to the system
-    if (o.value(QStringLiteral("format")).toInt() < 2) return {};
+    // Read by an older Zirah, which didn't look for what a package adds to the system (2), or at
+    // the chips of its programs (3: the printer box decides by them)
+    if (o.value(QStringLiteral("format")).toInt() < 3) return {};
     PackageInfo info = PackageInfo::fromJson(o);
     if (!info.iconPath.isEmpty()) {
         // Stored as a name inside the entry's folder
@@ -487,11 +489,24 @@ void readDeb(PackageInfo &info, QByteArray &iconBytes, QString &iconExt)
         if (regular && isMetainfoPath(name) && size <= kMaxDesktopBytes && metainfos.size() < 16) keep = true;
         if (regular && (isIconCandidate(name) || name == wantedIcon) && size <= kMaxIconBytes && collected + size <= kMaxCollected) keep = true;
         if (!keep) {
+            // The chips of its programs and libraries (the printer box decides by them, fits.h)
+            if (regular && size >= 20 && padded >= 512 && info.elfArches.size() < 8) {
+                const QByteArray head = in.read(512);
+                if (head.size() != 512) break;
+                const QString chip = printbox::elfChip(head.constData(), qMin<qsizetype>(size, 512));
+                if (!chip.isEmpty() && !info.elfArches.contains(chip)) info.elfArches << chip;
+                if (!in.skip(padded - 512)) break;
+                continue;
+            }
             if (!in.skip(padded)) break;
             continue;
         }
         const QByteArray data = in.read(padded).left(size);
         if (data.size() != size) break;
+        if (size >= 20 && info.elfArches.size() < 8) {
+            const QString chip = printbox::elfChip(data.constData(), size);
+            if (!chip.isEmpty() && !info.elfArches.contains(chip)) info.elfArches << chip;
+        }
         if (isMetainfoPath(name)) {
             metainfos.insert(name, data);
         } else if (isDesktopPath(name)) {
@@ -874,6 +889,33 @@ void checkDeb(PackageInfo &info)
     }
     const QString name = info.name;
     const QString host = hostArch();
+    // A maker's printer or scanner driver (no driver for the system's core in it): into the
+    // printer box (src/printbox), the computer's, for everyone, with an administrator's
+    // password. One made for another chip is said so before anything goes in (the board's P6:
+    // FEX isn't tried for drivers)
+    const bool printDriver = (info.needs.contains(QStringLiteral("printer")) || info.needs.contains(QStringLiteral("scanner")))
+                             && !info.needs.contains(QStringLiteral("kernel")) && !info.needs.contains(QStringLiteral("firmware"))
+                             && !info.essential && !info.protectedPackage;
+    if (printDriver && !host.isEmpty()) {
+        info.box = QStringLiteral("printer");
+        info.forMe = false;
+        info.forEveryone = true;
+        info.printBlock = printbox::chipBlock(info.arch, info.elfArches, host);
+        const bool scanner = !info.needs.contains(QStringLiteral("printer"));
+        if (info.printBlock == QStringLiteral("intel"))
+            info.reason = scanner ? tr("%1 is made only for Intel and AMD PCs, and this computer is ARM. Scanner drivers can’t be translated, so it can’t work here, even in the printer box.").arg(name)
+                                  : tr("%1 is made only for Intel and AMD PCs, and this computer is ARM. Printer drivers can’t be translated, so it can’t work here, even in the printer box.").arg(name);
+        else if (info.printBlock == QStringLiteral("arm"))
+            info.reason = tr("%1 is made only for ARM computers, and this one is Intel or AMD, so it can’t work here, even in the printer box.").arg(name);
+        else if (!info.printBlock.isEmpty())
+            info.reason = tr("%1 is made for %2, so it can’t run on this computer.").arg(name, computerKind(info.arch));
+        if (!info.printBlock.isEmpty()) {
+            info.details = tr("made for %1; this computer is %2").arg(info.elfArches.isEmpty() ? info.arch : info.elfArches.join(QStringLiteral(", ")), host);
+            return;
+        }
+        info.canInstall = true;
+        return;
+    }
     if (info.arch != QStringLiteral("all") && !host.isEmpty() && info.arch != host) {
         info.reason = tr("%1 is made for %2, so it can’t run on this computer.").arg(name, computerKind(info.arch));
         info.details = tr("made for %1; this computer is %2").arg(info.arch, host);
@@ -969,6 +1011,7 @@ QVariantMap PackageInfo::toMap() const
             {QStringLiteral("desktopIds"), desktopIds}, {QStringLiteral("metainfoIds"), metainfoIds},
             {QStringLiteral("needs"), needs}, {QStringLiteral("needsWhat"), needsWhat}, {QStringLiteral("needsDetails"), needsDetails},
             {QStringLiteral("box"), box}, {QStringLiteral("installedSize"), installedBytes},
+            {QStringLiteral("elfArches"), elfArches}, {QStringLiteral("printBlock"), printBlock},
             {QStringLiteral("publisher"), publisher}, {QStringLiteral("windows"), windows},
             {QStringLiteral("installedSizeText"), installedBytes > 0 ? packageSizeText(installedBytes) : QString()}};
 }
@@ -989,11 +1032,12 @@ QJsonObject PackageInfo::toJson() const
             {QStringLiteral("reason"), reason}, {QStringLiteral("details"), details}, {QStringLiteral("note"), note},
             {QStringLiteral("installedVersion"), installedVersion},
             {QStringLiteral("missingDeps"), QJsonArray::fromStringList(missingDeps)}, {QStringLiteral("sha256"), sha256},
-            {QStringLiteral("format"), 2}, {QStringLiteral("homepage"), homepage}, {QStringLiteral("summary"), summary},
+            {QStringLiteral("format"), 3}, {QStringLiteral("homepage"), homepage}, {QStringLiteral("summary"), summary},
             {QStringLiteral("section"), section}, {QStringLiteral("desktopIds"), QJsonArray::fromStringList(desktopIds)},
             {QStringLiteral("metainfoIds"), QJsonArray::fromStringList(metainfoIds)}, {QStringLiteral("needs"), QJsonArray::fromStringList(needs)},
             {QStringLiteral("needsWhat"), needsWhat}, {QStringLiteral("needsDetails"), QJsonArray::fromStringList(needsDetails)},
             {QStringLiteral("box"), box}, {QStringLiteral("publisher"), publisher},
+            {QStringLiteral("elfArches"), QJsonArray::fromStringList(elfArches)},
             {QStringLiteral("windows"), QJsonObject::fromVariantMap(windows)}};
 }
 
@@ -1031,6 +1075,7 @@ PackageInfo PackageInfo::fromJson(const QJsonObject &o)
     i.needs = list("needs");
     i.needsWhat = o.value(QStringLiteral("needsWhat")).toString();
     i.needsDetails = list("needsDetails");
+    i.elfArches = list("elfArches");
     i.publisher = o.value(QStringLiteral("publisher")).toString();
     i.windows = o.value(QStringLiteral("windows")).toObject().toVariantMap();
     return i;

@@ -1,0 +1,49 @@
+#!/bin/sh
+# Zirah's printer box: its first process (catatonit starts it; src/printbox/box/run).
+# Every start: Zirah's settings for apt, dpkg and services in the box, the
+# maker's own services (their init scripts, as listed when their driver went
+# in), saned for scanners and the box's own CUPS, which listens only on its
+# own socket and on the queue door (/run/zirah-door/cups.sock, which is
+# /run/cups/zirah-printbox/cups.sock on the computer). Both start again if
+# they stop; the box's service restarts CUPS by its pid file after a driver
+# went in.
+here=/usr/local/share/zirah-printbox
+rm -f /run/zirah-printbox.ready
+cp "$here/apt.conf" /etc/apt/apt.conf.d/50zirah-printbox
+mkdir -p /etc/dpkg/dpkg.cfg.d /var/lib/zirah-printbox /run/cups
+cp "$here/dpkg.cfg" /etc/dpkg/dpkg.cfg.d/50zirah-printbox
+cp "$here/policy-rc.d" /usr/sbin/policy-rc.d && chmod 0755 /usr/sbin/policy-rc.d
+# (Docker's image deletes downloaded packages after each install: the box's service does that)
+rm -f /etc/apt/apt.conf.d/docker-clean
+# saned reads Zirah's saned.conf first, then Debian's files (dll.conf, the drivers')
+export SANE_CONFIG_DIR="$here/sane:"
+
+stopping=
+cupsd=
+saned=
+trap 'stopping=1; for p in $cupsd $saned; do kill "$p" 2>/dev/null; done' TERM INT
+
+if [ -f /var/lib/zirah-printbox/services ]; then
+    while read -r s; do
+        case "$s" in '' | */* | .*) continue ;; esac
+        [ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" start > /dev/null 2>&1
+    done < /var/lib/zirah-printbox/services
+fi
+# Ready: the box's service waits for this (the start of this box's first process, so an
+# earlier start's file doesn't count)
+cut -d' ' -f22 /proc/1/stat > /run/zirah-printbox.ready
+
+while [ -z "$stopping" ]; do
+    if command -v cupsd > /dev/null && { [ -z "$cupsd" ] || ! kill -0 "$cupsd" 2> /dev/null; }; then
+        cupsd -f -c "$here/cupsd.conf" &
+        cupsd=$!
+        echo "$cupsd" > /run/zirah-printbox-cupsd.pid
+    fi
+    if command -v saned > /dev/null && { [ -z "$saned" ] || ! kill -0 "$saned" 2> /dev/null; }; then
+        saned -l -b 127.0.0.1 &
+        saned=$!
+    fi
+    sleep 2 &
+    wait $!
+done
+wait

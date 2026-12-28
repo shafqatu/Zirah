@@ -52,6 +52,7 @@ qt_add_qml_module(zirah-installer
         VirusLine.qml
         VirusView.qml
         LentView.qml
+        PrintBoxView.qml
     SOURCES
         installer.cpp installer.h
         storematch.cpp storematch.h

@@ -1,0 +1,42 @@
+# Zirah's printer box (src/printbox; docs/design.md, "The printer box"): one
+# walled Debian 13 box that belongs to the computer, with makers' own printer
+# and scanner drivers and its own CUPS. Rootless Podman as the box's system
+# account. Its walls on the network (the firewall's table zirah_printbox: only
+# its printers) are made before it starts, and come back each time Zirah's
+# firewall loads; without the firewall the box doesn't run. Enabled by the
+# box's service once it has a printer or a driver.
+[Unit]
+Description=Zirah's printer box
+Documentation=file:///usr/share/doc/zirah/design.md
+ConditionPathExists=/var/lib/zirah/printbox/box.json
+Requires=nftables.service
+After=nftables.service network.target systemd-tmpfiles-setup.service
+PartOf=nftables.service
+ReloadPropagatedFrom=nftables.service
+Wants=zirah-printbox-usb.service
+
+[Service]
+Type=notify
+NotifyAccess=all
+User=zirah-printbox
+Group=zirah-printbox
+WorkingDirectory=/var/lib/zirah-printbox
+Environment=HOME=/var/lib/zirah-printbox XDG_RUNTIME_DIR=/run/zirah-printbox LANG=C.UTF-8
+Environment=CONTAINERS_CONF_OVERRIDE=/usr/share/zirah/printbox/containers.conf
+ExecStartPre=+/usr/libexec/zirah/zirah-printbox walls
+ExecStart=/usr/bin/podman start printbox
+ExecStop=/usr/bin/podman stop --time 20 printbox
+ExecReload=+/usr/libexec/zirah/zirah-printbox walls
+TimeoutStartSec=180
+TimeoutStopSec=45
+Restart=on-failure
+RestartSec=15
+KillMode=mixed
+Delegate=yes
+# All of the box: its CUPS, saned, the maker's programs
+MemoryHigh=768M
+MemoryMax=1G
+TasksMax=512
+
+[Install]
+WantedBy=multi-user.target

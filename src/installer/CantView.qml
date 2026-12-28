@@ -37,10 +37,13 @@ FocusScope {
     readonly property var way: ({
         vpn: { d: Look.icons.vpn, title: qsTr("Network › VPN"), button: qsTr("Open Network › VPN"),
                text: qsTr("Zirah connects to WireGuard and OpenVPN servers itself. Ask %1’s makers for a WireGuard or OpenVPN file, then open it.").arg(view.name) },
+        // (a maker's .rpm: its .deb goes into the printer box, src/printbox)
         printer: { d: Look.icons.printer, title: qsTr("Printers & Scanners"), button: qsTr("Open Printers & Scanners"),
-                   text: qsTr("Most printers print without a driver, and Zirah’s own free Printer drivers know most of the rest. Printers & Scanners finds yours and offers the driver it needs.") },
+                   text: view.info.kind === "rpm" ? qsTr("If the maker has a .deb of this driver (for Debian or Ubuntu), open that one: it goes into Zirah’s printer box. Most printers print without any driver, and Printers & Scanners finds yours.")
+                                                  : qsTr("Most printers print without a driver, and Zirah’s own free Printer drivers know most of the rest. Printers & Scanners finds yours and offers the driver it needs.") },
         scanner: { d: Look.icons.printer, title: qsTr("Printers & Scanners"), button: qsTr("Open Printers & Scanners"),
-                   text: qsTr("Most network and USB scanners work without a driver, and Zirah’s free Printer drivers bring HP’s scanner part. Find yours in Printers & Scanners.") },
+                   text: view.info.kind === "rpm" ? qsTr("If the maker has a .deb of this driver (for Debian or Ubuntu), open that one: it goes into Zirah’s printer box. Most scanners work without any driver; find yours in Printers & Scanners.")
+                                                  : qsTr("Most network and USB scanners work without a driver, and Zirah’s free Printer drivers bring HP’s scanner part. Find yours in Printers & Scanners.") },
         graphics: { d: Look.icons.drivers, title: qsTr("Drivers"), button: qsTr("Open Drivers"),
                     text: qsTr("Graphics drivers come as Zirah’s own signed add-ons, made for each Zirah version.") },
         drivers: { d: Look.icons.drivers, title: qsTr("Drivers"), button: qsTr("Open Drivers"),

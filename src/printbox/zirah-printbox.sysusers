@@ -1,0 +1,4 @@
+# The printer box (src/printbox): its rootless Podman runs as this account,
+# which owns nothing of anyone's. The firewall lets its sockets reach only the
+# box's printers (the table zirah_printbox), udev gives it only those printers.
+u zirah-printbox - "Zirah's printer box" /var/lib/zirah-printbox /usr/sbin/nologin

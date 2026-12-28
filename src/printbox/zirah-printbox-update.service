@@ -1,0 +1,17 @@
+# Zirah's printer box: Debian's security updates into the box, daily (its
+# timer). On a metered network it waits for the next day, as Zirah's own
+# updates do. The box itself never goes online: a throwaway container
+# fetches the packages from here.
+[Unit]
+Description=Zirah's printer box: Debian's updates
+ConditionPathExists=/var/lib/zirah/printbox/box.json
+After=network-online.target nftables.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-printbox update
+Nice=10
+IOSchedulingClass=idle
+ProtectHome=yes
+PrivateTmp=yes

@@ -110,7 +110,8 @@ class Printing : public QObject
     // [{id, printer, printerTitle, title, sub, state (printing|waiting|held|stopped), percent (-1 not known), stateWords, canCancel}]
     Q_PROPERTY(QVariantList jobs READ jobs NOTIFY changed)
     // Not added yet, or scanners: [{key, name, sub, canPrint, canScan, driverless, usb, scanName,
-    //   driver ("": none needed | "free": the Printer drivers know it | "none": no free driver does), driverName}]
+    //   driver ("": none needed | "free": the Printer drivers know it | "box": a maker's driver in the printer box
+    //   knows it | "none": no driver here does), driverName, maker (the maker's name, for "none" and "box")}]
     Q_PROPERTY(QVariantList found READ found NOTIFY foundChanged)
     Q_PROPERTY(bool looking READ looking NOTIFY foundChanged)      // Avahi is listening
     Q_PROPERTY(bool canLook READ canLook NOTIFY foundChanged)      // false once Avahi couldn't be started
@@ -122,6 +123,11 @@ class Printing : public QObject
     Q_PROPERTY(QString addressNeeds READ addressNeeds NOTIFY changed)
     // What's being done: "test:<name>", "cancel:<id>", "pause:<name>", "add:<key>", "add:address", "remove:<name>"; "" for nothing
     Q_PROPERTY(QString working READ working NOTIFY changed)
+    // The printer box (src/printbox): makers' own drivers in one walled box of the computer's.
+    // {here, os, drivers: [{package, maker, name, models}], printers, sizeText, updatedText}; {} without one
+    Q_PROPERTY(QVariantMap printBox READ printBox NOTIFY changed)
+    // This computer is ARM (many makers' drivers are only for Intel and AMD PCs)
+    Q_PROPERTY(bool arm READ arm CONSTANT)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 
 public:
@@ -142,6 +148,8 @@ public:
     QString addressNeeds() const { return m_addressNeeds; }
     QString working() const { return m_working; }
     QString error() const { return m_error; }
+    QVariantMap printBox() const { return m_printBox; }
+    bool arm() const;
 
     Q_INVOKABLE void refresh();
     // This person's default printer; "" or why not
@@ -159,6 +167,11 @@ public:
     // A printer's own web page, in the web browser; "" or why not
     Q_INVOKABLE QString openUrl(const QString &url) const;
     Q_INVOKABLE void clearError();
+    // The maker's own page for Linux drivers ("" when Zirah doesn't know the maker); opened in the browser
+    Q_INVOKABLE QString makerPage(const QString &maker) const;
+    Q_INVOKABLE QString openMakerPage(const QString &maker) const;
+    // The whole printer box, its drivers and printers (an administrator's password)
+    Q_INVOKABLE void removePrintBox();
 
 signals:
     void changed();
@@ -168,6 +181,7 @@ signals:
     void done(const QString &what, bool ok, const QString &message);
 
 private slots:
+    void printBoxProgress(const QString &job, const QString &line);
     void itemNew(int iface, int protocol, const QString &name, const QString &type, const QString &domain, uint flags);
     void itemRemove(int iface, int protocol, const QString &name, const QString &type, const QString &domain, uint flags);
 
@@ -190,6 +204,11 @@ private:
     void runTask(const QString &what, const std::function<QString()> &task, const QString &okMessage);
     void runLpadmin(const QString &what, const QStringList &args, const QString &queue, const QString &title);
     void finish(const QString &what, const QString &why, const QString &okMessage);
+    void readPrintBox();
+    // A job of the printer box's service (org.zirah.PrintBox): METHOD(args), followed to its end
+    void printBoxJob(const QString &what, const QString &method, const QVariantList &args, const QString &okMessage);
+    QVariantMap m_printBox;
+    QString m_printJob, m_printWhat, m_printOk;
 
     bool m_active = false, m_loaded = false, m_cups = false, m_looking = false, m_canLook = true, m_admin = false, m_driversHere = false;
     bool m_running = false, m_again = false, m_wantDevices = false;

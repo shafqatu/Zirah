@@ -1,0 +1,24 @@
+# One connection through the printer box's scanner door (src/printbox/door.c):
+# it checks who connected (only Zirah Scan's helper), enters the box's network
+# and carries the bytes to the box's saned.
+[Unit]
+Description=Zirah's printer box: one scanner connection
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/libexec/zirah/zirah-printbox-door
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+# Reading other processes' sockets and labels, entering the box's network
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RuntimeMaxSec=4h

@@ -54,7 +54,8 @@ class Installer : public QObject
     QML_NAMED_ELEMENT(Installer)
     QML_SINGLETON
     // "virus" (it's on the list of known viruses: src/viruscheck; "away" once it's locked away),
-    // "package" (the package's window), "store" (the store has it), "ask"
+    // "package" (the package's window), "store" (the store has it), "printbox" (a maker's
+    // printer or scanner driver: the question for the printer box, src/printbox), "ask"
     // (the question), "cant" (needs the system), "locked" (its checksum
     // didn't match: not installed), "busy", "done"
     Q_PROPERTY(QString state READ state NOTIFY changed)
@@ -74,6 +75,8 @@ class Installer : public QObject
     Q_PROPERTY(bool making READ making NOTIFY changed)
     Q_PROPERTY(bool waitingForPassword READ waitingForPassword NOTIFY changed)
     Q_PROPERTY(QString timeLeft READ timeLeft NOTIFY changed)
+    // A driver put in the printer box: { maker, models, added: [names], made, scanner }
+    Q_PROPERTY(QVariantMap printDone READ printDone NOTIFY changed)
     // What was installed: the apps in Apps now, [{ id, name }]
     Q_PROPERTY(QVariantList doneApps READ doneApps NOTIFY changed)
     // A package with no window: its commands in Zirah Terminal
@@ -118,6 +121,7 @@ class Installer : public QObject
     QVariantMap store() const { return m_store; }
     QVariantMap box() const { return m_box; }
     QVariantList stages() const { return m_stages; }
+    QVariantMap printDone() const { return m_printDone; }
     bool making() const { return m_making; }
     bool waitingForPassword() const { return m_waitingForPassword; }
     QString timeLeft() const { return m_timeLeft; }
@@ -165,7 +169,15 @@ class Installer : public QObject
     /** Show the window again (an error after it was hidden). */
     void raiseRequested();
 
+  private slots:
+    // The printer box's service: a line of its job (src/printbox/work.h)
+    void printBoxProgress(const QString &job, const QString &line);
+
   private:
+    void lookUpPrintBox();
+    void printBoxInstall();
+    QString m_printJob;
+    QVariantMap m_printDone;   // what the printer box said when it was done
     void setState(const QString &s, const QString &error = {});
     void runBox(const QStringList &args);
     void readBoxOutput();
