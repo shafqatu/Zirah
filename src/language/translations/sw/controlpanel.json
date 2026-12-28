@@ -169,7 +169,10 @@
  "%1 isn’t a Mac keyboard": "%1 si kibodi ya Mac",
  "%1 isn’t a picture Zirah can read.": "%1 si picha ambayo Zirah inaweza kusoma.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 haipimi data, kwa hivyo simu hazijaambiwa zijizuie",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 haipimi data: hakuna kinachosubiri. Mitandao %2 inajulikana.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 haipimi data: hakuna kinachosubiri. Mtandao %n unajulikana.",
+  "%1 haipimi data: hakuna kinachosubiri. Mitandao %n inajulikana."
+ ],
  "%1 kB": "kB %1",
  "%1 keys since %2": "Funguo %1 tangu %2",
  "%1 keys today with %2": "Funguo %1 leo na %2",

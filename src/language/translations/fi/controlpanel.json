@@ -171,7 +171,10 @@
  "%1 isn’t a Mac keyboard": "%1 ei ole Mac-näppäimistö",
  "%1 isn’t a picture Zirah can read.": "%1 ei ole kuva, jota Zirah osaa lukea.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 ei ole käytön mukaan laskutettava, joten puhelimia ei kehoteta säästämään",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 ei ole käytön mukaan laskutettava: mikään ei odota. %2 verkkoa tunnettu.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 ei ole käytön mukaan laskutettava: mikään ei odota. %n verkko tunnettu.",
+  "%1 ei ole käytön mukaan laskutettava: mikään ei odota. %n verkkoa tunnettu."
+ ],
  "%1 kB": "%1 kt",
  "%1 keys since %2": "%1 avainta alkaen %2",
  "%1 keys today with %2": "%1 avainta tänään: %2",

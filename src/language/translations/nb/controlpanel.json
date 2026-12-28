@@ -171,7 +171,10 @@
  "%1 isn’t a Mac keyboard": "%1 er ikke et Mac-tastatur",
  "%1 isn’t a picture Zirah can read.": "%1 er ikke et bilde Zirah kan lese.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 er ikke forbruksmålt, så telefoner får ikke beskjed om å holde igjen",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 er ikke forbruksmålt: ingenting venter. %2 nettverk kjent.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 er ikke forbruksmålt: ingenting venter. %n nettverk kjent.",
+  "%1 er ikke forbruksmålt: ingenting venter. %n nettverk kjent."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 nøkler siden %2",
  "%1 keys today with %2": "%1 nøkler i dag med %2",

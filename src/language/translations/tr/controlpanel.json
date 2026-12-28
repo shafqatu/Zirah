@@ -167,7 +167,9 @@
  "%1 isn’t a Mac keyboard": "%1 bir Mac klavyesi değil",
  "%1 isn’t a picture Zirah can read.": "%1 Zirah’ın okuyabileceği bir resim değil.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 tarifeli değil, bu yüzden telefonlara geri durmaları söylenmez",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 tarifeli değil: hiçbir şey beklemez. %2 ağ biliniyor.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 tarifeli değil: hiçbir şey beklemez. %n ağ biliniyor."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%2 itibarıyla %1 anahtar",
  "%1 keys today with %2": "Bugün %2 ile %1 anahtar",

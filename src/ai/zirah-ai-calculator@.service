@@ -46,7 +46,11 @@ ProtectSystem=strict
 TemporaryFileSystem=/var:ro /run:ro
 # The fonts' cache, so pictures don't wait for the fonts to be read afresh
 BindReadOnlyPaths=-/var/cache/fontconfig
-InaccessiblePaths=-/media -/mnt -/srv -/opt -/boot -/efi
+# The system's own local sockets out of sight: the message bus, the printers'
+# and Avahi's (.local names) are open to every user, and AppArmor's
+# "network unix stream" lets the engine make Unix sockets (zirah-ai-wallcheck
+# tries to reach each before the start)
+InaccessiblePaths=-/media -/mnt -/srv -/opt -/boot -/efi -/run/dbus -/run/avahi-daemon -/run/cups
 PrivateTmp=yes
 PrivateIPC=yes
 NoNewPrivileges=yes

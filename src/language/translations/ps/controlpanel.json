@@ -172,7 +172,10 @@
  "%1 isn’t a Mac keyboard": "%1 Mac کي بورډ نۀ دے",
  "%1 isn’t a picture Zirah can read.": "%1 داسې تصوير نۀ دے چې زره ئې لوستے شي.",
  "%1 isn’t metered, so phones aren’t told to hold back": "د %1 ډېټا محدوده نۀ ده، نو فونونو ته د بچت نۀ ويلے کېږي",
- "%1 isn’t metered: nothing waits. %2 networks known.": "د %1 ډېټا محدوده نۀ ده: هيڅ انتظار نۀ کوي. %2 نېټ ورکونه پېژندلے شوي.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "د %1 ډېټا محدوده نۀ ده: هيڅ انتظار نۀ کوي. %n نېټ ورک پېژندلے شوے.",
+  "د %1 ډېټا محدوده نۀ ده: هيڅ انتظار نۀ کوي. %n نېټ ورکونه پېژندلے شوي."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "د %2 راهيسې %1 کۍ",
  "%1 keys today with %2": "نن د %2 سره %1 کۍ",

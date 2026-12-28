@@ -171,7 +171,10 @@
  "%1 isn’t a Mac keyboard": "%1 är inte ett Mac-tangentbord",
  "%1 isn’t a picture Zirah can read.": "%1 är inte en bild som Zirah kan läsa.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 har inte datapriser, så telefoner uppmanas inte att hålla igen",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 har inte datapriser: inget väntar. %2 nätverk kända.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 har inte datapriser: inget väntar. %n nätverk känt.",
+  "%1 har inte datapriser: inget väntar. %n nätverk kända."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 nycklar sedan %2",
  "%1 keys today with %2": "%1 nycklar i dag med %2",

@@ -169,7 +169,10 @@
  "%1 isn’t a Mac keyboard": "Hindi Mac keyboard ang %1",
  "%1 isn’t a picture Zirah can read.": "Ang %1 ay hindi larawang mababasa ng Zirah.",
  "%1 isn’t metered, so phones aren’t told to hold back": "Hindi metered ang %1, kaya hindi sinasabihan ang mga telepono na magtipid",
- "%1 isn’t metered: nothing waits. %2 networks known.": "Hindi metered ang %1: walang naghihintay. %2 network ang kilala.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "Hindi metered ang %1: walang naghihintay. %n network ang kilala.",
+  "Hindi metered ang %1: walang naghihintay. %n network ang kilala."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 key mula %2",
  "%1 keys today with %2": "%1 key ngayong araw kasama ang %2",

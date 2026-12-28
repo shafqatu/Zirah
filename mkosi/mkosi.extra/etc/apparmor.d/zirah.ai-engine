@@ -44,6 +44,7 @@ profile zirah.ai-engine /usr/libexec/zirah/{llama-server,zirah-ai-wallcheck} {
   # The same program reading for search by meaning (zirah-ai-meaning.service)
   /run/zirah-ai-meaning/ r,
   /run/zirah-ai-meaning/engine.sock rw,
+  # (the system's own local sockets: hidden by the service, InaccessiblePaths)
   network unix stream,
   network unix dgram,
   deny network inet,

@@ -171,7 +171,10 @@
  "%1 isn’t a Mac keyboard": "%1 is nie ’n Mac-sleutelbord nie",
  "%1 isn’t a picture Zirah can read.": "%1 is nie ’n prent wat Zirah kan lees nie.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 het nie databeperking nie, so foons word nie gesê om terug te hou nie",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 het nie databeperking nie: niks wag nie. %2 netwerke bekend.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 het nie databeperking nie: niks wag nie. %n netwerk bekend.",
+  "%1 het nie databeperking nie: niks wag nie. %n netwerke bekend."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 sleutels sedert %2",
  "%1 keys today with %2": "%1 sleutels vandag met %2",

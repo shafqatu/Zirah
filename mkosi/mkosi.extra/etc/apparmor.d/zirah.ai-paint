@@ -43,6 +43,7 @@ profile zirah.ai-paint /usr/libexec/zirah/zirah-ai-paint {
   # Its run folder: the socket, and the folders it insists on (kept empty)
   /run/zirah-ai-paint/ r,
   /run/zirah-ai-paint/** rw,
+  # (the system's own local sockets: hidden by the service, InaccessiblePaths)
   network unix stream,
   network unix dgram,
   deny network inet,

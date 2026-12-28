@@ -173,7 +173,11 @@
  "%1 isn’t a Mac keyboard": "%1 nėra Mac klaviatūra",
  "%1 isn’t a picture Zirah can read.": "%1 nėra paveikslėlis, kurį Zirah gali skaityti.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 nėra matuojamas, todėl telefonams nepranešama, kad susilaikytų",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 nėra matuojamas: niekas nelaukia. Žinomų tinklų: %2.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 nėra matuojamas: niekas nelaukia. Žinomų tinklų: %n.",
+  "%1 nėra matuojamas: niekas nelaukia. Žinomų tinklų: %n.",
+  "%1 nėra matuojamas: niekas nelaukia. Žinomų tinklų: %n."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "Raktų nuo %2: %1",
  "%1 keys today with %2": "Raktų šiandien: %1, su %2",

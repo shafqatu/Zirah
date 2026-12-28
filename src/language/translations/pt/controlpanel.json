@@ -171,7 +171,10 @@
  "%1 isn’t a Mac keyboard": "%1 não é um teclado Mac",
  "%1 isn’t a picture Zirah can read.": "%1 não é uma imagem que o Zirah consiga ler.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 não tem tráfego limitado, por isso os telemóveis não são avisados para se conterem",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 não tem tráfego limitado: nada aguarda. %2 redes conhecidas.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 não tem tráfego limitado: nada aguarda. %n rede conhecida.",
+  "%1 não tem tráfego limitado: nada aguarda. %n redes conhecidas."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 chaves desde %2",
  "%1 keys today with %2": "%1 chaves hoje com %2",

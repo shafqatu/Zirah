@@ -169,7 +169,9 @@
  "%1 isn’t a Mac keyboard": "%1 不是 Mac 键盘",
  "%1 isn’t a picture Zirah can read.": "%1 不是 Zirah 能读取的图片。",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 不按流量计费，所以不会通知手机节省流量",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 不按流量计费：没有任何暂缓。已知 %2 个网络。",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 不按流量计费：没有任何暂缓。已知 %n 个网络。"
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "自 %2 起 %1 个密钥",
  "%1 keys today with %2": "今天与 %2 共有 %1 个密钥",

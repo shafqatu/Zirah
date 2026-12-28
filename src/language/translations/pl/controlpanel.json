@@ -173,7 +173,11 @@
  "%1 isn’t a Mac keyboard": "To nie jest klawiatura Maca: %1",
  "%1 isn’t a picture Zirah can read.": "To nie jest obraz, który Zirah potrafi odczytać: %1.",
  "%1 isn’t metered, so phones aren’t told to hold back": "Sieć %1 nie jest taryfowa, więc telefony nie dostają informacji o powstrzymaniu się",
- "%1 isn’t metered: nothing waits. %2 networks known.": "Sieć %1 nie jest taryfowa: nic nie czeka. Znane sieci: %2.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "Sieć %1 nie jest taryfowa: nic nie czeka. Znane sieci: %n.",
+  "Sieć %1 nie jest taryfowa: nic nie czeka. Znane sieci: %n.",
+  "Sieć %1 nie jest taryfowa: nic nie czeka. Znane sieci: %n."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "Klucze od %2: %1",
  "%1 keys today with %2": "Klucze dzisiaj z %2: %1",

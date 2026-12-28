@@ -171,7 +171,10 @@
  "%1 isn’t a Mac keyboard": "%1 pole Maci klaviatuur",
  "%1 isn’t a picture Zirah can read.": "%1 ei ole pilt, mida Zirah oskab lugeda.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 pole mahupõhine, seega telefonidele ei öelda, et nad tagasi hoiaksid",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 pole mahupõhine: miski ei oota. %2 võrku teada.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 pole mahupõhine: miski ei oota. %n võrk teada.",
+  "%1 pole mahupõhine: miski ei oota. %n võrku teada."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 võtit alates %2",
  "%1 keys today with %2": "%1 võtit täna serveriga %2",

@@ -45,6 +45,7 @@ profile zirah.captions-engine /usr/libexec/zirah/zirah-captions-engine {
   deny /var/lib/zirah-captions/** wl,
 
   # The connection it was handed, and nothing else
+  # (the system's own local sockets: hidden by the service, InaccessiblePaths)
   network unix stream,
   deny network inet,
   deny network inet6,

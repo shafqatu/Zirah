@@ -169,7 +169,9 @@
  "%1 isn’t a Mac keyboard": "%1 không phải bàn phím Mac",
  "%1 isn’t a picture Zirah can read.": "%1 không phải ảnh mà Zirah đọc được.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 không đo lượng dữ liệu, nên điện thoại không được báo hạn chế",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 không đo lượng dữ liệu: không có gì phải chờ. Đã biết %2 mạng.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 không đo lượng dữ liệu: không có gì phải chờ. Đã biết %n mạng."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 khóa từ %2",
  "%1 keys today with %2": "%1 khóa hôm nay với %2",

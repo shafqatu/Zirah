@@ -171,7 +171,10 @@
  "%1 isn’t a Mac keyboard": "%1 is geen Mac-toetsenbord",
  "%1 isn’t a picture Zirah can read.": "%1 is geen afbeelding die Zirah kan lezen.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 heeft geen datalimiet, dus telefoons krijgen niet de opdracht zich in te houden",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 heeft geen datalimiet: er wacht niets. %2 netwerken bekend.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 heeft geen datalimiet: er wacht niets. %n netwerk bekend.",
+  "%1 heeft geen datalimiet: er wacht niets. %n netwerken bekend."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 sleutels sinds %2",
  "%1 keys today with %2": "%1 sleutels vandaag met %2",

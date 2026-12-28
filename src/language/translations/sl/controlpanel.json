@@ -175,7 +175,12 @@
  "%1 isn’t a Mac keyboard": "%1 ni tipkovnica Mac",
  "%1 isn’t a picture Zirah can read.": "%1 ni slika, ki jo Zirah lahko prebere.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 ni merjeno, zato telefoni niso obveščeni, naj se zadržijo",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 ni merjeno: nič ne čaka. Znanih omrežij: %2.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 ni merjeno: nič ne čaka. Znanih omrežij: %n.",
+  "%1 ni merjeno: nič ne čaka. Znanih omrežij: %n.",
+  "%1 ni merjeno: nič ne čaka. Znanih omrežij: %n.",
+  "%1 ni merjeno: nič ne čaka. Znanih omrežij: %n."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "Ključev od %2: %1",
  "%1 keys today with %2": "Ključev danes z %2: %1",

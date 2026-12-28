@@ -173,7 +173,11 @@
  "%1 isn’t a Mac keyboard": "%1 nav Mac tastatūra",
  "%1 isn’t a picture Zirah can read.": "%1 nav attēls, ko Zirah var nolasīt.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 nav limitēts, tāpēc tālruņiem netiek paziņots, lai tie ierobežojas",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 nav limitēts: nekas negaida. Zināmi tīkli: %2.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 nav limitēts: nekas negaida. Zināmi tīkli: %n.",
+  "%1 nav limitēts: nekas negaida. Zināmi tīkli: %n.",
+  "%1 nav limitēts: nekas negaida. Zināmi tīkli: %n."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 atslēgas kopš %2",
  "%1 keys today with %2": "Šodien atslēgas: %1 ar %2",

@@ -173,7 +173,11 @@
  "%1 isn’t a Mac keyboard": "%1 nu este o tastatură Mac",
  "%1 isn’t a picture Zirah can read.": "%1 nu este o imagine pe care Zirah o poate citi.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 nu este contorizată, deci telefoanele nu sunt informate să economisească",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 nu este contorizată: nimic nu așteaptă. %2 rețele cunoscute.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 nu este contorizată: nimic nu așteaptă. %n rețea cunoscută.",
+  "%1 nu este contorizată: nimic nu așteaptă. %n rețele cunoscute.",
+  "%1 nu este contorizată: nimic nu așteaptă. %n de rețele cunoscute."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 chei din %2",
  "%1 keys today with %2": "%1 chei azi cu %2",

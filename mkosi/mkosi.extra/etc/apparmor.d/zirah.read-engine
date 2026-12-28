@@ -50,6 +50,7 @@ profile zirah.read-engine /usr/libexec/zirah/zirah-read-engine {
   deny /var/lib/zirah-read/** wl,
 
   # The connection it was handed, and nothing else
+  # (the system's own local sockets: hidden by the service, InaccessiblePaths)
   network unix stream,
   deny network inet,
   deny network inet6,

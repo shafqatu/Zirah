@@ -173,7 +173,11 @@
  "%1 isn’t a Mac keyboard": "%1 nie je klávesnica Mac",
  "%1 isn’t a picture Zirah can read.": "%1 nie je obrázok, ktorý Zirah vie prečítať.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 nemá meranie dát, takže telefónom sa nepovie, aby šetrili",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 nemá meranie dát: nič nečaká. Známych sietí: %2.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 nemá meranie dát: nič nečaká. Známych sietí: %n.",
+  "%1 nemá meranie dát: nič nečaká. Známych sietí: %n.",
+  "%1 nemá meranie dát: nič nečaká. Známych sietí: %n."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "Kľúče: %1 od %2",
  "%1 keys today with %2": "Kľúče dnes: %1 so serverom %2",

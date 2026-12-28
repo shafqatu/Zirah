@@ -172,7 +172,10 @@
  "%1 isn’t a Mac keyboard": "%1 Mac کی بورڈ نہیں ہے",
  "%1 isn’t a picture Zirah can read.": "%1 ایسی تصویر نہیں جسے زرہ پڑھ سکے۔",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 محدود ڈیٹا والا نہیں، اس لیے فونز کو ڈیٹا بچانے کا نہیں کہا جاتا",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 محدود ڈیٹا والا نہیں: کچھ نہیں رکتا۔ %2 نیٹ ورکس معلوم ہیں۔",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 محدود ڈیٹا والا نہیں: کچھ نہیں رکتا۔ %n نیٹ ورک معلوم ہے۔",
+  "%1 محدود ڈیٹا والا نہیں: کچھ نہیں رکتا۔ %n نیٹ ورکس معلوم ہیں۔"
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%2 سے %1 کلیدیں",
  "%1 keys today with %2": "آج %2 کے ساتھ %1 کلیدیں",

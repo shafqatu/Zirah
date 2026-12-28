@@ -169,7 +169,9 @@
  "%1 isn’t a Mac keyboard": "%1 bukan keyboard Mac",
  "%1 isn’t a picture Zirah can read.": "%1 bukan gambar yang dapat dibaca Zirah.",
  "%1 isn’t metered, so phones aren’t told to hold back": "%1 tidak terukur, jadi ponsel tidak diberi tahu untuk menahan diri",
- "%1 isn’t metered: nothing waits. %2 networks known.": "%1 tidak terukur: tidak ada yang menunggu. %2 jaringan dikenal.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "%1 tidak terukur: tidak ada yang menunggu. %n jaringan dikenal."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 kunci sejak %2",
  "%1 keys today with %2": "%1 kunci hari ini dengan %2",

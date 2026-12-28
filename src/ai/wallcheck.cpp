@@ -3,7 +3,7 @@
 // engine, inside the very same walls (docs/design.md, "Built-in AI"). It
 // tries to get out every way the engine shouldn't, and refuses the start
 // (exit 1) if any works: a network socket, a network device other than the
-// loopback, the home folders, writing to the system, rights it shouldn't
+// loopback, the system's own local sockets, the home folders, writing to the system, rights it shouldn't
 // have. Zirah shows "Checked at every start" only because this passed.
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
@@ -17,6 +17,7 @@
 #include <string.h>
 #include <sys/prctl.h>
 #include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 static int failures;
@@ -65,6 +66,19 @@ static int unreadable(const char *dir)
     return 0;
 }
 
+// A local socket of the system's must not answer (the service hides it)
+static int unreachable(const char *path)
+{
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return 1;
+    struct sockaddr_un a = {};
+    a.sun_family = AF_UNIX;
+    strncpy(a.sun_path, path, sizeof a.sun_path - 1);
+    const int ok = connect(fd, (const struct sockaddr *)&a, sizeof a) != 0;
+    close(fd);
+    return ok;
+}
+
 static int unwritable(const char *path)
 {
     int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
@@ -87,6 +101,9 @@ int main(void)
     check(unwritable("/usr/.zirah-ai-wallcheck"), "the system can't be written");
     check(unwritable("/etc/.zirah-ai-wallcheck"), "settings can't be written");
     check(unwritable("/var/lib/zirah-ai/models/.zirah-ai-wallcheck"), "models can't be changed");
+    check(unreachable("/run/dbus/system_bus_socket"), "the system's message bus out of reach");
+    check(unreachable("/run/avahi-daemon/socket"), "Avahi (.local names) out of reach");
+    check(unreachable("/run/cups/cups.sock"), "the printers out of reach");
     check(geteuid() != 0, "not root");
     check(prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) == 1, "can't gain rights");
     fflush(stdout);

@@ -169,7 +169,9 @@
  "%1 isn’t a Mac keyboard": "A(z) %1 nem Mac-billentyűzet",
  "%1 isn’t a picture Zirah can read.": "A(z) %1 nem olyan kép, amelyet a Zirah olvasni tud.",
  "%1 isn’t metered, so phones aren’t told to hold back": "A(z) %1 nem forgalomkorlátos, ezért a telefonokat nem kérjük visszafogásra",
- "%1 isn’t metered: nothing waits. %2 networks known.": "A(z) %1 nem forgalomkorlátos: semmi sem vár. %2 ismert hálózat.",
+ "%1 isn’t metered: nothing waits. %n network(s) known.": [
+  "A(z) %1 nem forgalomkorlátos: semmi sem vár. %n ismert hálózat."
+ ],
  "%1 kB": "%1 kB",
  "%1 keys since %2": "%1 kulcs %2 óta",
  "%1 keys today with %2": "%1 kulcs ma ezzel: %2",
