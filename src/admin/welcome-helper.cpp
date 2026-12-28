@@ -83,6 +83,7 @@
 #include <cctype>
 #include <cerrno>
 #include <ctime>
+#include <dirent.h>
 #include <map>
 #include <regex>
 #include <set>
@@ -767,7 +768,9 @@ int carriedCheck()
         const bool made = mkdir(dir.c_str(), 0755) == 0;
         struct stat there{};
         if (lstat(to.c_str(), &there) == 0) { unlink(from.c_str()); continue; }   // (it came another way)
+        // (the start-up partition gives every file 0700: an image as zirah-updated leaves it is 0644)
         if (run({"/bin/cp", "--", from, dir + "/." + file + ".new"}).status == 0
+            && chmod((dir + "/." + file + ".new").c_str(), 0644) == 0
             && rename((dir + "/." + file + ".new").c_str(), to.c_str()) == 0) {
             told += " " + name;
             unlink(from.c_str());
@@ -776,7 +779,19 @@ int carriedCheck()
             if (made) rmdir(dir.c_str());   // not installed after all: as if never asked
         }
     }
-    if (!boot.empty()) rmdir((boot + "/loader/zirah/addons").c_str());
+    // Whatever is still there wasn't asked for, or didn't fit here: its room on the start-up partition comes back
+    if (!boot.empty()) {
+        const std::string left = boot + "/loader/zirah/addons";
+        if (DIR *d = opendir(left.c_str())) {
+            while (const dirent *e = readdir(d)) {
+                const std::string n = e->d_name;
+                struct stat st{};
+                if (n != "." && n != ".." && lstat((left + "/" + n).c_str(), &st) == 0 && S_ISREG(st.st_mode)) unlink((left + "/" + n).c_str());
+            }
+            closedir(d);
+        }
+        rmdir(left.c_str());
+    }
     unlink(kAddons);
     std::printf("carried-check:%s\n", told.empty() ? " nothing" : told.c_str());
     return 0;

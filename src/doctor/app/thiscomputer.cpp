@@ -117,7 +117,10 @@ ThisComputer::ThisComputer(QObject *parent) : QObject(parent)
     m_addonPoll.setInterval(2000);
     connect(&m_addonPoll, &QTimer::timeout, this, &ThisComputer::askAddons);
     QDBusConnection::systemBus().connect(kUpdates, kUpdatesPath, kUpdatesIface, QStringLiteral("Changed"), this, SLOT(onUpdatesChanged()));
-    readEarlier();
+    // On the stick a report is found by this computer's id, which only the helper reads:
+    // asked for only when the stick holds a report at all
+    if (m_stick && !QDir(kChecks).entryList({QStringLiteral("c-*.json")}, QDir::Files).isEmpty()) withId([] {});
+    else readEarlier();
 }
 
 ThisComputer::~ThisComputer()
@@ -451,7 +454,9 @@ void ThisComputer::askAddons()
             if (pick.isEmpty() || a.value(QStringLiteral("suits")).toString() == QLatin1String("yes")) pick = a;
         }
         m_live.gpuAddon = pick.value(QStringLiteral("name")).toString();
-        m_live.gpuAddonBytes = qint64(pick.value(QStringLiteral("downloadSize")).toDouble(pick.value(QStringLiteral("size")).toDouble()));
+        // What lands on the stick is the unpacked image (installedSize; the download is smaller)
+        m_live.gpuAddonBytes = qint64(pick.value(QStringLiteral("installedSize")).toDouble(
+            pick.value(QStringLiteral("downloadSize")).toDouble(pick.value(QStringLiteral("size")).toDouble())));
         const QString st = pick.value(QStringLiteral("state")).toString();
         m_live.gpuAddonState = pick.isEmpty() ? (unsupported ? QStringLiteral("unsupported") : QString())
                              : st == QLatin1String("bad") ? QStringLiteral("failed")

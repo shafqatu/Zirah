@@ -288,7 +288,7 @@ QVariantMap graphics(const Facts &f, const Live &l)
                     Words::tr("%1 is older than the NVIDIA drivers Zirah has. %2 draws the screen, and the NVIDIA card stays asleep.")
                         .arg(nv, drawing.isEmpty() ? Words::tr("The slow way") : drawing),
                     detail);
-    const QString mb = l.gpuAddonBytes > 0 ? QLocale().toString(qRound(double(l.gpuAddonBytes) / 1e6)) : QStringLiteral("310");
+    const QString mb = l.gpuAddonBytes > 0 ? QLocale().toString(qRound(double(l.gpuAddonBytes) / 1e6)) : QStringLiteral("180");
     QString now = drawing.isEmpty() ? Words::tr("The screen is drawn the slow way now.") : Words::tr("%1 draws the screen now.").arg(drawing);
     const QString text = now + QLatin1Char(' ') + Words::tr("%1 works once the add-on is in, about %2 MB. Until then it stays asleep.").arg(nv, mb);
     QString button, when = QStringLiteral("install");

@@ -35,6 +35,11 @@ DocPage {
             visible: page.view === "main" && (page.st === "tries" || page.st === "done")
             text: qsTr("Check again")
             onClicked: { page.pick = ""; ThisComputer.start(false) }
+        },
+        FButton {   // (the report and the long run are long: the way back is up here too, not only at their foot)
+            visible: page.view !== "main"
+            text: page.st === "done" ? qsTr("Back to the verdicts") : qsTr("Back to the tries")
+            onClicked: page.view = "main"
         }
     ]
 
@@ -704,7 +709,7 @@ DocPage {
         }
         Words {
             visible: page.partsWith("nothere").length > 0
-            text: qsTr("Not in this computer: %1").arg(page.partsWith("nothere").map((p) => p.name.toLowerCase()).join(", "))
+            text: qsTr("Not in this computer: %1").arg(page.partsWith("nothere").map((p) => p.name).join(", "))
         }
         Words {
             visible: page.partsWith("untried").length > 0
@@ -731,7 +736,7 @@ DocPage {
         Stage {
             n: 1; icn: "download"
             title: qsTr("Onto the stick")
-            words: qsTr("About %1 MB onto the stick’s own space, checked against Zirah’s signature.").arg(addonView.a.mb || 310)
+            words: qsTr("About %1 MB onto the stick’s own space, checked against Zirah’s signature.").arg(addonView.a.mb || 180)
             mark: addonView.s === "ready" || addonView.s === "restarting" || addonView.s === "on" ? "ok" : addonView.s === "bad" ? "bad" : addonView.s === "" ? "none" : "now"
             value: addonView.s === "installing" ? (addonView.a.progress || 0) / 100 : -1
         }
@@ -781,9 +786,14 @@ DocPage {
                 VerdictPill { id: sleepPill; verdict: page.partOf("sleep") ? page.partOf("sleep").verdict : "untried" }
             }
             Words { visible: ThisComputer.wifiBackSeconds >= 0; text: qsTr("Wi-Fi joined again in %n seconds", "", ThisComputer.wifiBackSeconds) }
-            FButton { enabled: ThisComputer.sleepState !== "sleeping"; text: ThisComputer.sleepState === "" ? qsTr("Sleep for 20 seconds") : qsTr("Sleep again"); onClicked: ThisComputer.testSleep() }
+            FButton {   // (not where it can't sleep, as in a virtual machine: the try would only fail)
+                visible: !page.partOf("sleep") || page.partOf("sleep").verdict !== "nothere"
+                enabled: ThisComputer.sleepState !== "sleeping"; text: ThisComputer.sleepState === "" ? qsTr("Sleep for 20 seconds") : qsTr("Sleep again"); onClicked: ThisComputer.testSleep()
+            }
         }
         DocCard {
+            // (a computer without a Wi-Fi card has nothing here to leave running)
+            visible: longView.lr.running === true || !page.partOf("wifi") || page.partOf("wifi").verdict !== "nothere"
             Row {
                 width: parent.width
                 spacing: 10

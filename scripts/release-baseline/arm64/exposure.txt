@@ -20,7 +20,7 @@ system/zirah-captions-engine@.service 0.5
 system/zirah-captions-fetch@.service 1.4
 system/zirah-captions-remove@.service 5.6
 system/zirah-carried.service 2.3
-system/zirah-check-carried.service 2.3
+system/zirah-check-carried.service 2.2
 system/zirah-console-check.service 1.4
 system/zirah-devboards-apply.service 5.3
 system/zirah-diaryd.service 3.5

@@ -193,8 +193,9 @@ Item {
                     readonly property bool before: (c.steps || []).some((s) => s === "bitlocker" || s === "windows-off" || s === "raid-ahci")
                     visible: found || !(page.host && page.host.stickMode)
                     width: parent.width
-                    height: 56
+                    height: Math.max(56, stripRow.implicitHeight + 18)
                     Row {
+                        id: stripRow
                         x: 14
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 28
@@ -215,8 +216,8 @@ Item {
                                 color: page.k.text
                                 font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                             }
-                            Text {
-                                width: parent.width; elide: Text.ElideRight
+                            Text {   // (two lines when it needs them: the step before installing mustn't be cut short)
+                                width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                                 text: !checkStrip.found ? qsTr("Five minutes from the stick shows what works here, before anything changes.")
                                     : checkStrip.before ? qsTr("%1 work, %2 after a step, %3 not yet. A step comes before installing: see the report.").arg(checkStrip.c.works).arg(checkStrip.c.step).arg(checkStrip.c.notyet)
                                     : qsTr("%1 work, %2 after a step, %3 not yet. The report goes along with Zirah.").arg(checkStrip.c.works).arg(checkStrip.c.step).arg(checkStrip.c.notyet)
