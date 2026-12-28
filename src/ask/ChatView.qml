@@ -923,6 +923,7 @@ Item {
                         sums: modelData.sums || []
                         onCalculatorPressed: Ask.openInCalculator((modelData.sums || []).map(x => x.sum))
                         onRetryPressed: view.retry(index)
+                        onMemoryPressed: Ask.openPage("ai")
                         onAgainPressed: view.again(index)
                         onEditPressed: view.editLast()
                         onVersionPressed: (by) => view.step(index, by)

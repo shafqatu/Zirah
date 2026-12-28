@@ -280,6 +280,7 @@ void AiClient::cancelDownload() { call(QStringLiteral("CancelDownload"), {}, tr(
 void AiClient::use(const QString &id) { call(QStringLiteral("Use"), {id}, tr("Switching")); }
 void AiClient::remove(const QString &id) { call(QStringLiteral("Remove"), {id}, tr("Removing")); }
 void AiClient::setIdle(int minutes) { call(QStringLiteral("SetIdle"), {minutes}, QString()); }
+void AiClient::setMemory(double gb) { call(QStringLiteral("SetMemory"), {gb}, tr("Changing the memory")); }
 void AiClient::setSee(const QString &key, bool on) { call(QStringLiteral("SetSee"), {key, on}, QString()); }
 void AiClient::setOffice(const QString &key, bool on) { call(QStringLiteral("SetOffice"), {key, on}, QString()); }
 void AiClient::setGpu(const QString &mode) { call(QStringLiteral("SetGpu"), {mode}, QString()); }

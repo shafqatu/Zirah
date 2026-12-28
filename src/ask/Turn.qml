@@ -50,6 +50,8 @@ Column {
     // Worked out with Calculator (0.9.8): [{sum, answer} or {sum, error}]
     property var sums: []
     signal retryPressed()
+    // It ran out of the memory it may use (0.9.11): Control Panel › Professor's slider
+    signal memoryPressed()
     signal againPressed()
     signal editPressed()
     signal versionPressed(int step)
@@ -336,7 +338,7 @@ Column {
                     spacing: 8
                     PathIcon { size: 14; lineWidth: 2.2; color: Look.tone("bad").ink; path: Look.icons.warn }
                     Text {
-                        width: parent.width - 22 - (retryLink.visible ? retryLink.implicitWidth + 16 : 0)
+                        width: parent.width - 22 - (retryLink.visible ? retryLink.implicitWidth + 16 : 0) - (memoryLink.visible ? memoryLink.implicitWidth + 16 : 0)
                         text: turn.why
                         wrapMode: Text.Wrap
                         color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
@@ -349,6 +351,15 @@ Column {
                     visible: turn.canRetry
                     text: qsTr("Try again")
                     onClicked: turn.retryPressed()
+                }
+                // (the service's words are English: its three about memory)
+                TextLink {
+                    id: memoryLink
+                    objectName: "memoryFailed"
+                    anchors.right: retryLink.visible ? retryLink.left : parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                    visible: turn.status === "failed" && /ran out of memory|GB it may use|GB the AI may use/.test(turn.why)
+                    text: qsTr("Memory for the AI…")
+                    onClicked: turn.memoryPressed()
                 }
             }
         }

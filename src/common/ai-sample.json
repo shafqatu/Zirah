@@ -178,6 +178,16 @@
   "freeBytes": 212000000000,
   "totalBytes": 512000000000
  },
+ "memory": {
+  "chosenGB": 0,
+  "shareGB": 9,
+  "autoGB": 9,
+  "leastGB": 1,
+  "mostGB": 13.5,
+  "warnGB": 12,
+  "stepGB": 0.5,
+  "keepGB": 2.5
+ },
  "today": {
   "date": "2026-12-03",
   "answers": 24,

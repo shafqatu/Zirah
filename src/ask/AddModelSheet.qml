@@ -51,10 +51,33 @@ Item {
     // None of the model's own files fits (0.9.9; the user, on 0.9.8: DeepSeek V4
     // Flash's page offered only its helper): how much they need, plainly
     readonly property var tooBig: result !== null && result.ok === true && result.tooBig !== undefined ? result.tooBig : null
+    // How much memory the AI may use (0.9.11): what it is now, and the most this computer can give
+    readonly property var mem: Ai.status.memory || ({})
+    function gb(n) { return (Math.round(n * 10) / 10).toLocaleString(Qt.locale(), "f", n % 1 === 0 ? 0 : 1) + " GB" }
+    function canGiveFor(need) { return need <= (mem.mostGB || 0) + 1e-6 }
+    function stepUp(need) { const s = mem.stepGB || 0.5; return Math.ceil((need - 1e-6) / s) * s }
     function tooBigWords(b) {
         const least = Math.round(b.least), most = Math.round(b.most), can = Math.floor(b.can)
-        return least === most ? qsTr("The model itself needs about %1 GB of memory; this computer can give a model about %2 GB.").arg(least).arg(can)
-                              : qsTr("The model itself needs about %1–%2 GB of memory; this computer can give a model about %3 GB.").arg(least).arg(most).arg(can)
+        const needs = least === most ? qsTr("The model itself needs about %1 GB of memory; you give the AI about %2 GB.").arg(least).arg(can)
+                                     : qsTr("The model itself needs about %1–%2 GB of memory; you give the AI about %3 GB.").arg(least).arg(most).arg(can)
+        return needs + " " + (canGiveFor(b.least) ? qsTr("Give it more below, or in Control Panel › Professor.")
+                                                   : qsTr("This computer can give the AI at most %1.").arg(gb(mem.mostGB || 0)))
+    }
+    // Give it more and add (0.9.11): the memory first, then the file once the AI may use enough
+    property var giveThen: null
+    function giveAndAdd(f) {
+        asked = "link"
+        Ai.clearError()
+        giveThen = { need: f.needGB || 0, path: f.path, repo: result.repo, revision: result.revision }
+        Ai.setMemory(stepUp(f.needGB || 0))
+    }
+    // (the status and the call's end come in either order: whichever is last adds it)
+    function giveNext() {
+        const g = giveThen
+        if (g === null || Ai.busy !== "" || Ai.error !== "") return
+        if (((Ai.status.memory || {}).shareGB || 0) + 1e-6 < g.need) return
+        giveThen = null
+        Ai.addLink(g.repo, g.revision, g.path)
     }
     function demoLook(words) { link.text = words; look() }
     function look() {
@@ -66,11 +89,13 @@ Item {
     }
     Connections {
         target: Ai
+        function onErrorChanged() { if (Ai.error !== "") sheet.giveThen = null }
         function onLookedUp(r) { sheet.looking = false; sheet.result = r }
         // A small file is in before the window next asks how far, so "copying" is never seen:
         // the call's end and the status after it tell
-        function onBusyChanged() { if (Ai.busy === "" && sheet.asked === "file" && sheet.visible && Ai.error === "") sheet.answered = true }
+        function onBusyChanged() { sheet.giveNext(); if (Ai.busy === "" && sheet.asked === "file" && sheet.visible && Ai.error === "") sheet.answered = true }
         function onChanged() {
+            sheet.giveNext()
             // (opened by --add-model before the first status came; or turned on elsewhere meanwhile)
             if (sheet.visible && sheet.asked === "") sheet.offAtOpen = Ai.checked && Ai.present && !Ai.on
             if (!sheet.answered) return
@@ -321,13 +346,15 @@ Item {
                                     width: parent.width
                                     // (as tall as its words: at Larger text, or in Urdu, a why on
                                     // two lines ran into the next file in 46 px)
-                                    height: Math.max(46, fileWords.implicitHeight + 12, getButton.visible ? getButton.height + 12 : 0)
+                                    // Too big for what the AI may use, not for this computer (0.9.11)
+                                    readonly property bool giveMore: !modelData.fits && !modelData.why && sheet.canGiveFor(modelData.needGB || 0)
+                                    height: Math.max(46, fileWords.implicitHeight + 12, getButton.visible ? getButton.height + 12 : 0, giveButton.visible ? giveButton.height + 12 : 0)
                                     Rectangle { width: parent.width; height: 1; color: Look.line }
                                     Rectangle { visible: frow.picked; anchors.fill: parent; anchors.topMargin: 1; color: Look.rgba(Look.primary, Look.dark ? 0.16 : 0.06) }
                                     Column {
                                         id: fileWords
                                         x: 4; anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - (getButton.visible ? getButton.width + 20 : 8)
+                                        width: parent.width - (getButton.visible ? getButton.width + 20 : giveButton.visible ? giveButton.width + 20 : 8)
                                         Text {
                                             width: parent.width; elide: Text.ElideMiddle
                                             text: frow.modelData.path.replace(/^.*\//, "")
@@ -336,7 +363,8 @@ Item {
                                         Text {
                                             width: parent.width; wrapMode: Text.Wrap
                                             text: frow.modelData.why ? qsTr("%1 · %2").arg(Ai.bytes(frow.modelData.bytes)).arg(sheet.whyText(frow.modelData))
-                                                : !frow.modelData.fits ? qsTr("%1 · needs %2; this computer has %3 GB").arg(Ai.bytes(frow.modelData.bytes)).arg(frow.modelData.memText).arg(Math.round(sheet.hw.memGB || 0))
+                                                : !frow.modelData.fits ? (frow.giveMore ? qsTr("%1 · needs about %2; you give the AI %3").arg(Ai.bytes(frow.modelData.bytes)).arg(sheet.gb(frow.modelData.needGB || 0)).arg(sheet.gb(sheet.mem.shareGB || 0))
+                                                                                        : qsTr("%1 · needs about %2; this computer can give the AI at most %3").arg(Ai.bytes(frow.modelData.bytes)).arg(sheet.gb(frow.modelData.needGB || 0)).arg(sheet.gb(sheet.mem.mostGB || 0)))
                                                 : qsTr("%1 · fits this computer").arg(Ai.bytes(frow.modelData.bytes))
                                             color: frow.usable ? Look.muted : (frow.modelData.why ? Look.muted : Look.tone("bad").ink)
                                             font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
@@ -352,6 +380,16 @@ Item {
                                         fontSize: 12.5
                                         enabled: Ai.busy === ""
                                         onClicked: { sheet.asked = "link"; Ai.clearError(); Ai.addLink(sheet.result.repo, sheet.result.revision, frow.modelData.path) }
+                                    }
+                                    PushButton {
+                                        id: giveButton
+                                        objectName: "addModelGiveMore"
+                                        anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter
+                                        visible: frow.giveMore
+                                        text: qsTr("Give it %1 and add").arg(sheet.gb(sheet.stepUp(frow.modelData.needGB || 0)))
+                                        fontSize: 12.5
+                                        enabled: Ai.busy === "" && sheet.giveThen === null
+                                        onClicked: sheet.giveAndAdd(frow.modelData)
                                     }
                                 }
                             }

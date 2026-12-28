@@ -6,6 +6,7 @@
 #include "engine.h"
 #include "gguf.h"
 #include "hfpage.h"
+#include "memshare.h"
 #include "painter.h"
 #include "wishes.h"
 
@@ -36,6 +37,7 @@
 #include <QUrlQuery>
 
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <utility>
 
@@ -90,6 +92,9 @@ const QString kPaintWentAway = QStringLiteral("The professor’s painter stopped
 const QString kPaintStuck = QStringLiteral("The professor’s painter stopped responding, so Zirah stopped it. Try again.");
 constexpr qint64 kMaxRequest = 160 * 1024;     // characters in one question, all messages together
 const QString kOutOfMemory = QStringLiteral("The AI ran out of memory on this computer and was stopped; try a smaller model or a shorter piece.");
+// The whole computer ran short and the kernel stopped the AI first (the engine's
+// OOMScoreAdjust), well under its own ceiling: the AI's share isn't the cause
+const QString kComputerOutOfMemory = QStringLiteral("This computer ran out of memory, and the AI was stopped first so your apps could keep going. Close some apps and ask again, or choose a smaller model.");
 const QString kTooLong = QStringLiteral("That’s more text than the model can read at once. Start a new conversation, or hand it a shorter piece.");
 const QString kNotAnswering = QStringLiteral("The professor’s AI stopped responding, so Zirah restarted it. Ask again.");
 // Its answer came out in a form Zirah couldn't read, twice (17 Dec 2026: gpt-oss
@@ -424,20 +429,64 @@ QJsonObject AiService::hardware() const
     return hw;
 }
 
-// A model fits when it takes at most half the memory and 1 GB (the rest is
-// for Zirah and the apps), or fits in a graphics card's own memory
+// A model fits when it needs at most the memory the AI may use (the person's
+// choice, or Automatic: half the memory and 1 GB; memshare.h), or fits in a
+// graphics card's own memory
 bool AiService::fits(const QJsonObject &m, const QJsonObject &hw) const
 {
     const double need = m.value(QLatin1String("needGB")).toDouble();
-    const double mem = hw.value(QLatin1String("memGB")).toDouble();
     const double vram = hw.value(QLatin1String("gpu")).toObject().value(QLatin1String("vramGB")).toDouble();
-    return need <= mem / 2 + 1 || (vram > 0 && need <= vram);
+    return need <= shareGB(hw) + 1e-9 || (vram > 0 && need <= vram);
 }
 double AiService::canGive(const QJsonObject &hw) const
 {
-    const double mem = hw.value(QLatin1String("memGB")).toDouble();
     const double vram = hw.value(QLatin1String("gpu")).toObject().value(QLatin1String("vramGB")).toDouble();
-    return qMax(mem / 2 + 1, vram);
+    return qMax(shareGB(hw), vram);
+}
+
+double AiService::chosenGB() const
+{
+    return qMax(0.0, m_state.value(QLatin1String("memoryGB")).toDouble());
+}
+double AiService::shareGB(const QJsonObject &hw) const
+{
+    return memshare::shareGB(hw.value(QLatin1String("memGB")).toDouble(), chosenGB());
+}
+
+// For Control Panel's slider and the windows' words: what the person chose
+// (0: Automatic), what the AI may use, and the slider's ends, amber and steps
+QJsonObject AiService::memoryStatus(const QJsonObject &hw) const
+{
+    const double mem = hw.value(QLatin1String("memGB")).toDouble();
+    QJsonObject o{{"chosenGB", memshare::tidy(chosenGB(), mem)}, {"shareGB", shareGB(hw)}, {"autoGB", memshare::autoGB(mem)},
+                  {"leastGB", memshare::kLeast}, {"mostGB", memshare::mostGB(mem)}, {"warnGB", memshare::warnGB(mem)},
+                  {"stepGB", memshare::kStep}, {"keepGB", memshare::kKeep}};
+    if (m_engineCeiling > 0 && !m_engineUnit.isEmpty()) {
+        o.insert(QStringLiteral("ceilingGB"), qRound(double(m_engineCeiling) / double(qint64(1) << 30) * 100) / 100.0);
+        o.insert(QStringLiteral("ctx"), m_engineCtx);
+    }
+    if (m_restartWhenIdle) o.insert(QStringLiteral("waiting"), true);
+    return o;
+}
+
+// What the person hears when the kernel stopped the engine for memory (Result
+// "oom-kill"): at its own ceiling, or because the whole computer ran short. systemd
+// keeps the stopped unit's MemoryPeak; a peak well under its MemoryMax means the
+// computer ran out (the engine goes first, OOMScoreAdjust=500), and giving the AI
+// more wouldn't help
+QString AiService::outOfMemoryWhy() const
+{
+    if (!m_engineUnit.isEmpty() && m_engineUnit != kUnitGpu) {
+        const QString svc = QStringLiteral("org.freedesktop.systemd1.Service");
+        const qulonglong peak = unitProperty(m_engineUnit, svc, QStringLiteral("MemoryPeak")).toULongLong();
+        const qulonglong max = unitProperty(m_engineUnit, svc, QStringLiteral("MemoryMax")).toULongLong();
+        const qulonglong unset = std::numeric_limits<qulonglong>::max();
+        if (peak > 0 && peak != unset && max > 0 && max != unset && double(peak) < 0.9 * double(max))
+            return kComputerOutOfMemory;
+    }
+    if (chosenGB() <= 0 || m_engineUnit == kUnitGpu) return kOutOfMemory;
+    return QStringLiteral("The AI used all of the %1 GB it may use and was stopped. Give it more in Control Panel › Professor, or choose a smaller model.")
+        .arg(QLocale::c().toString(shareGB(hardware()), 'g', 3));
 }
 
 // The cleverest model that fits
@@ -561,7 +610,7 @@ QString AiService::Status()
         {"brokenWhy", m_brokenWhy}, {"pausedUntil", paused}, {"working", working}, {"wallsChecked", m_wallsChecked},
         {"idleMinutes", m_state.value(QLatin1String("idleMinutes")).toInt()}, {"sees", m_state.value(QLatin1String("sees")).toObject()},
         {"gpu", m_state.value(QLatin1String("gpu")).toString()}, {"engine", engine}, {"hardware", hw}, {"models", models},
-        {"download", dl}, {"metered", metered()}, {"office", officeStatus()},
+        {"download", dl}, {"metered", metered()}, {"office", officeStatus()}, {"memory", memoryStatus(hw)},
         {"disk", QJsonObject{{"modelsBytes", modelBytes}, {"freeBytes", disk.bytesAvailable()}, {"totalBytes", disk.bytesTotal()}}},
         {"today", today}, {"queue", m_queue.size()}, {"pictures", picturesStatus()}};
     return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
@@ -667,6 +716,58 @@ void AiService::SetIdle(int minutes)
         emit Changed();
         return QString();
     });
+}
+
+void AiService::SetMemory(double gb)
+{
+    // Past ¾ (or past Automatic on a small computer) an administrator's
+    // password: the apps would be left little room
+    const double mem = hardware().value(QLatin1String("memGB")).toDouble();
+    const QString action = memshare::needsAdmin(gb, mem) ? QStringLiteral("org.zirah.ai.memory") : QStringLiteral("org.zirah.ai.use");
+    authorize(action, [this, gb, mem] {
+        if (!std::isfinite(gb)) return QStringLiteral("Not a number of GB.");
+        const double chosen = memshare::tidy(gb, mem);
+        if (qFuzzyCompare(1 + chosen, 1 + memshare::tidy(chosenGB(), mem))) return QString();
+        if (chosen > 0) m_state.insert(QStringLiteral("memoryGB"), chosen);
+        else m_state.remove(QStringLiteral("memoryGB"));
+        unbreak();                                  // (a model that didn't fit may now)
+        applyShare();
+        logEntry({{"event", QStringLiteral("memory")}, {"gb", chosen}});
+        save();
+        emit Changed();
+        return QString();
+    });
+}
+
+// A new amount at once: a running engine's ceiling moves while it runs when it
+// keeps its context and has room under the new one; otherwise it starts afresh
+// with the new amount, now when it's idle, or once it has answered (the
+// answer in progress finishes first)
+void AiService::applyShare()
+{
+    if (m_engineUnit.isEmpty() || m_engineUnit == kUnitGpu) return;
+    const QJsonObject m = model(m_engineModel);
+    const QJsonObject hw = hardware();
+    const double mem = hw.value(QLatin1String("memGB")).toDouble();
+    const memshare::Limits l = memshare::limits(m.value(QLatin1String("needGB")).toDouble(4), m.value(QLatin1String("ctx")).toInt(8192), mem, chosenGB());
+    const qint64 gib = qint64(1) << 30;
+    const qint64 ceiling = qint64(l.ceilingGB * double(gib));
+    if (m_phase == QLatin1String("ready") || m_phase == QLatin1String("working")) {
+        const qulonglong using_ = unitProperty(m_engineUnit, QStringLiteral("org.freedesktop.systemd1.Service"), QStringLiteral("MemoryCurrent")).toULongLong();
+        const bool known = using_ > 0 && using_ < (qulonglong(1) << 50);
+        if (!m.isEmpty() && l.ctx == m_engineCtx && known && qint64(using_) + gib / 4 < ceiling) {
+            const QList<UnitProperty> limits{{QStringLiteral("MemoryMax"), QDBusVariant(QVariant::fromValue(qulonglong(ceiling)))}};
+            const QDBusMessage r = systemd().call(QStringLiteral("SetUnitProperties"), m_engineUnit, true, QVariant::fromValue(limits));
+            if (r.type() != QDBusMessage::ErrorMessage) {
+                m_engineCeiling = ceiling;
+                m_restartWhenIdle = false;
+                return;
+            }
+            qWarning("zirah-aid: couldn't move the engine's ceiling: %s", qPrintable(r.errorMessage()));
+        }
+    }
+    if (m_queue.isEmpty() && m_phase == QLatin1String("ready")) stopEngine();     // the next question starts it with the new amount
+    else m_restartWhenIdle = true;
 }
 
 void AiService::SetSee(const QString &key, bool on)
@@ -1068,12 +1169,31 @@ void AiService::startEngine()
     const QJsonObject hw = hardware();
     const bool gpu = !m_gpuFailed && m_state.value(QLatin1String("gpu")).toString() != QLatin1String("off")
                      && hw.value(QLatin1String("gpu")).toObject().value(QLatin1String("usable")).toBool();
+    // A model that needs more than the AI may use (the person gave it less
+    // since, 0.9.11) doesn't start on the processor: it would only run out
+    const double need = m.value(QLatin1String("needGB")).toDouble(4);
+    const double vram = hw.value(QLatin1String("gpu")).toObject().value(QLatin1String("vramGB")).toDouble();
+    if (!(gpu && vram > 0 && need <= vram) && need > shareGB(hw) + 1e-9) {
+        const QString why = QStringLiteral("%1 needs about %2 GB, more than the %3 GB the AI may use. Give it more in Control Panel › Professor, or choose a smaller model.")
+                                .arg(m.value(QLatin1String("name")).toString(), QLocale::c().toString(need, 'g', 3), QLocale::c().toString(shareGB(hw), 'g', 3));
+        m_phase = QStringLiteral("broken");
+        m_brokenWhy = why;
+        const auto waiting = std::exchange(m_waiting, {});
+        for (const auto &w : waiting) w(false, why);
+        emit Changed();
+        return;
+    }
+    // Its ceiling and context: the model's need and room for its context, and
+    // never more than the memory the person gives the AI (memshare.h; with the
+    // graphics chip the model sits in the card's memory: as before)
+    const memshare::Limits limit = gpu ? memshare::limits(need, m.value(QLatin1String("ctx")).toInt(8192), hw.value(QLatin1String("memGB")).toDouble(), 0)
+                                       : memshare::limits(need, m.value(QLatin1String("ctx")).toInt(8192), hw.value(QLatin1String("memGB")).toDouble(), chosenGB());
     // What the engine starts with (zirah-ai-engine*.service reads it); with the
     // graphics chip, only its own Vulkan driver, never the processor's stand-in
     const int threads = qBound(1, QThread::idealThreadCount() - 1, 8);
     QByteArray env = "ZIRAH_AI_MODEL=" + QFile::encodeName(kModels + QLatin1Char('/') + m.value(QLatin1String("file")).toString()) + '\n'
                      + "ZIRAH_AI_THREADS=" + QByteArray::number(threads) + '\n'
-                     + "ZIRAH_AI_CTX=" + QByteArray::number(m.value(QLatin1String("ctx")).toInt(8192)) + '\n';
+                     + "ZIRAH_AI_CTX=" + QByteArray::number(limit.ctx) + '\n';
     if (gpu) {
         QStringList icds;
         for (const QFileInfo &fi : QDir(QStringLiteral("/usr/share/vulkan/icd.d")).entryInfoList({QStringLiteral("*.json")}, QDir::Files))
@@ -1089,14 +1209,17 @@ void AiService::startEngine()
     QDBusInterface mgr = systemd();
     mgr.call(QStringLiteral("ResetFailedUnit"), m_engineUnit);
     // A ceiling on its memory: the model's need and room for its context (1.5 GB
-    // for 8,192 pieces), never more than the computer has less 1 GB. Past it the
+    // for 8,192 pieces), never more than the memory the AI may use when the
+    // person chose an amount, nor than the computer has less 1 GB. Past it the
     // kernel stops the engine and the person is told, instead of the whole
     // computer slowing to a halt; no swapping either. (No MemoryHigh: without
     // swap, throttling there would only make the engine crawl.)
     const qint64 gib = qint64(1) << 30;
-    qint64 ceiling = qint64((m.value(QLatin1String("needGB")).toDouble(4) + 1.5 * m.value(QLatin1String("ctx")).toInt(8192) / 8192.0) * double(gib));
-    const qint64 total = qint64(hw.value(QLatin1String("memGB")).toDouble() * double(gib));
-    if (total > 2 * gib) ceiling = qMin(ceiling, total - gib);
+    const qint64 ceiling = qint64(limit.ceilingGB * double(gib));
+    m_engineModel = m.value(QLatin1String("id")).toString();
+    m_engineCeiling = ceiling;
+    m_engineCtx = limit.ctx;
+    m_restartWhenIdle = false;
     const QList<UnitProperty> limits{{QStringLiteral("MemoryMax"), QDBusVariant(QVariant::fromValue(qulonglong(ceiling)))},
                                      {QStringLiteral("MemorySwapMax"), QDBusVariant(QVariant::fromValue(qulonglong(0)))}};
     const QDBusMessage limited = mgr.call(QStringLiteral("SetUnitProperties"), m_engineUnit, true, QVariant::fromValue(limits));
@@ -1131,7 +1254,7 @@ void AiService::pollStart()
             return f.open(QIODevice::ReadOnly) && gguf::isHelper(gguf::read(f, f.size()));
         };
         startEnded(false, result == QLatin1String("oom-kill")
-                              ? kOutOfMemory
+                              ? outOfMemoryWhy()
                           : isOwn(inUse) && helperFile()
                               ? QStringLiteral("%1 is a helper that makes another model quicker, not a model of its own. Remove it in Control Panel › Professor, and add the model it belongs to or choose another.")
                                     .arg(used.value(QLatin1String("name")).toString())
@@ -1176,7 +1299,7 @@ void AiService::startEnded(bool ok, const QString &why)
         }
         m_engine->cancel();
         m_engineUnit.clear();
-        if (onGpu && why != kOutOfMemory) {
+        if (onGpu && why != kOutOfMemory && why != kComputerOutOfMemory && why != outOfMemoryWhy()) {
             qWarning("zirah-aid: the engine failed on the graphics chip (%s); the processor from now on", qPrintable(why));
             m_gpuFailed = true;
             logEntry({{"event", QStringLiteral("gpu-failed")}});
@@ -1206,6 +1329,10 @@ void AiService::stopEngine()
     }
     if (m_phase != QLatin1String("broken")) m_phase = QStringLiteral("asleep");
     m_engineUnit.clear();
+    m_engineModel.clear();
+    m_engineCeiling = 0;
+    m_engineCtx = 0;
+    m_restartWhenIdle = false;
     // A start given up halfway (paused, another model, the graphics chip
     // switched): questions still waiting for it go again with what's chosen now
     if (!std::exchange(m_waiting, {}).isEmpty() && !m_queue.isEmpty()) QTimer::singleShot(0, this, &AiService::runNext);
@@ -1224,6 +1351,12 @@ void AiService::engineIdle()
 {
     m_idle.stop();
     if (!m_queue.isEmpty() || m_engineUnit.isEmpty()) return;
+    // A new amount of memory waited for the answer: afresh with it
+    if (m_restartWhenIdle && m_phase == QLatin1String("ready")) {
+        stopEngine();
+        emit Changed();
+        return;
+    }
     const int minutes = m_state.value(QLatin1String("idleMinutes")).toInt();
     if (minutes > 0) m_idle.start(minutes * 60 * 1000);
 }
@@ -1534,7 +1667,10 @@ static bool canThink(const QJsonObject &m) { return m.value(QLatin1String("noThi
 // person's wishes take and the thinking they asked for
 int AiService::roomFor(const QJsonObject &req) const
 {
-    const QJsonObject m = model(m_state.value(QLatin1String("model")).toString());
+    QJsonObject m = model(m_state.value(QLatin1String("model")).toString());
+    // A shorter context for a smaller amount of memory (memshare.h)
+    if (m_engineCtx > 0 && !m_engineUnit.isEmpty() && m.value(QLatin1String("id")).toString() == m_engineModel)
+        m.insert(QStringLiteral("ctx"), qMin(m_engineCtx, m.value(QLatin1String("ctx")).toInt(8192)));
     const QString purpose = req.value(QLatin1String("purpose")).toString(QStringLiteral("chat"));
     if (purpose != QLatin1String("chat")) return questionRoom(m);
     return questionRoom(m) - (aiwishes::think(req) && canThink(m) ? aiwishes::kThinkPieces : 0) - pieces(aiwishes::text(req));
@@ -2458,7 +2594,7 @@ void AiService::engineFailed(const QString &id, const QString &why)
             const QString st = unitProperty(unit, QStringLiteral("org.freedesktop.systemd1.Unit"), QStringLiteral("ActiveState")).toString();
             const QString result = unitProperty(unit, QStringLiteral("org.freedesktop.systemd1.Service"), QStringLiteral("Result")).toString();
             const bool oom = result == QLatin1String("oom-kill");
-            if (oom) said = kOutOfMemory;
+            if (oom) said = outOfMemoryWhy();
             if (st != QLatin1String("active")) {
                 qWarning("zirah-aid: the engine went away (%s)", qPrintable(result));
                 stopEngine();
@@ -3712,7 +3848,8 @@ void AiService::AddLink(const QString &repo, const QString &revision, const QStr
         const qint64 bytes = qint64(file.value(QLatin1String("bytes")).toDouble());
         const double need = gguf::needGB(bytes);
         if (!fits(QJsonObject{{"needGB", need}}, hardware()))
-            return QStringLiteral("It needs about %1 GB of memory, more than this computer can give a model.").arg(need);
+            return QStringLiteral("It needs about %1 GB of memory, more than the %2 GB the AI may use. Control Panel › Professor can give it more.")
+                .arg(need).arg(QLocale::c().toString(shareGB(hardware()), 'g', 3));
         const QString id = QStringLiteral("own-") + file.value(QLatin1String("sha256")).toString().left(10);
         const QJsonObject m{
             {"id", id}, {"own", true}, {"name", nameFromFile(path)}, {"by", page.value(QLatin1String("by")).toString()},
@@ -3752,7 +3889,8 @@ void AiService::AddFile(const QDBusUnixFileDescriptor &file, const QString &name
         if (const QString why = gguf::refusal(info); !why.isEmpty()) return why;
         const double need = gguf::needGB(bytes);
         if (!fits(QJsonObject{{"needGB", need}}, hardware()))
-            return QStringLiteral("It needs about %1 GB of memory, more than this computer can give a model.").arg(need);
+            return QStringLiteral("It needs about %1 GB of memory, more than the %2 GB the AI may use. Control Panel › Professor can give it more.")
+                .arg(need).arg(QLocale::c().toString(shareGB(hardware()), 'g', 3));
         if (QStorageInfo(kModels).bytesAvailable() < bytes + (qint64(1) << 30))
             return QStringLiteral("Not enough free space: it needs %1 GB.").arg(qRound(double(bytes) / 1e8) / 10.0);
         const QString shown = QFileInfo(name).fileName().left(200);

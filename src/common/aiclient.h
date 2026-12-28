@@ -16,6 +16,9 @@
 //                 (0.9.9): dropped, deleted (the downloaded file was), whyKey ("helper" or "");
 //                 kept till cancelDownload() or the next download, the service's restarts too},
 //      metered, disk: {modelsBytes, freeBytes, totalBytes}, today: {date, answers, ms, hours[24]}, queue,
+//      memory (0.9.11, src/ai/aid/memshare.h): {chosenGB (0: Automatic), shareGB (what the AI may use),
+//              autoGB, leastGB, mostGB, warnGB (past it: amber and an administrator), stepGB, keepGB;
+//              while the engine runs: ceilingGB, ctx; waiting: a new amount waits for its answer},
 //      pictures: {addon, painter (the add-on is here), cant ("" or why this computer can't paint),
 //                 files: [{id, name, by, license, bytes, installed}], text, textName, textInstalled, textBytes,
 //                 ready, needBytes, allBytes, coming[] (files still to download), gpu, estimateSecs, measured,
@@ -100,6 +103,9 @@ public:
     Q_INVOKABLE void use(const QString &id);
     Q_INVOKABLE void remove(const QString &id);
     Q_INVOKABLE void setIdle(int minutes);
+    // How much memory the AI may use, GB (0: Automatic); past status.memory.warnGB
+    // it asks for an administrator's password (0.9.11)
+    Q_INVOKABLE void setMemory(double gb);
     Q_INVOKABLE void setSee(const QString &key, bool on);
     // Zirah AI in Zirah Office: draftFirst, calc, impress (its on switch is setSee("office", on))
     Q_INVOKABLE void setOffice(const QString &key, bool on);

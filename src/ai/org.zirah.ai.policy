@@ -23,6 +23,15 @@
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
   </action>
+  <action id="org.zirah.ai.memory">
+    <description>Give the AI most of this computer’s memory</description>
+    <message>An administrator’s password is needed to give the AI more than three quarters of this computer’s memory: the apps would be left little room.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
   <action id="org.zirah.ai.add">
     <description>Add an AI model of your own</description>
     <message>An administrator’s password is needed to add a model Zirah hasn’t checked: everyone on this computer would use it.</message>

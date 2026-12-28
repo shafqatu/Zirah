@@ -27,6 +27,8 @@ ExecStart=/usr/libexec/zirah/llama-server --model ${ZIRAH_AI_MODEL} --host /run/
 TimeoutStartSec=30
 TimeoutStopSec=10
 Nice=5
+# When memory runs out, the AI is stopped first, never the person's apps (0.9.11)
+OOMScoreAdjust=500
 DynamicUser=yes
 RuntimeDirectory=zirah-ai-engine
 RuntimeDirectoryMode=0700

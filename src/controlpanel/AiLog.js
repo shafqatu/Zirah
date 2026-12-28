@@ -8,7 +8,8 @@
 // Entries: answers {t, uid, who, source, kind: typed|text|file|security,
 // purpose, handed[{kind, label, size}], chars, model, ms, suggestions,
 // stopped, ref}, failures {…, failed, ref}, the computer's events {event:
-// on|off|use|remove|download|installed|mismatch, model}, and suggestions used
+// on|off|use|remove|download|installed|mismatch, model; memory with gb, the
+// memory the AI may use, 0 for Automatic, 0.9.11}, and suggestions used
 // {used, ref}. Zirah AI in Zirah Office logs kind "office" with its task
 // (write, rewrite:shorten, document, formula, explain, slides), retry 1 for a
 // second try after Zirah's own check, and what became of it as "used" (kept,
@@ -92,6 +93,9 @@ function eventWords(list, models) {
     // list: one model's events close together, oldest first
     const name = modelName(models, list[0].model)
     const has = (x) => list.some((e) => e.event === x)
+    const mem = list.find((e) => e.event === "memory")
+    if (mem) return mem.gb > 0 ? qsTr("Memory for the AI set to %1").arg((Math.round(mem.gb * 10) / 10).toLocaleString(Qt.locale(), "f", mem.gb % 1 === 0 ? 0 : 1) + " GB")
+                               : qsTr("Memory for the AI set to Automatic")
     const parts = []
     if (has("installed")) parts.push(qsTr("downloaded, fingerprint matched"))
     else if (has("download")) parts.push(qsTr("download started"))
@@ -130,7 +134,7 @@ function rows(entries, models, bytes) {
             continue
         }
         if (e.event) {
-            const key = (e.event === "on" || e.event === "off") ? e.event + e.t : (e.model || "")
+            const key = (e.event === "on" || e.event === "off" || e.event === "memory") ? e.event + e.t : (e.model || "")
             if (events && events.key === key && events.list[events.list.length - 1].t - e.t < 900) { events.list.push(e); continue }
             flushEvents()
             events = { key: key, list: [e] }
