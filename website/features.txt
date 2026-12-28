@@ -180,7 +180,7 @@ env | Environment and aliases | Variables, the search path and short names, chec
 fonts | Fonts | Choose, preview and install them for every app.
 
 ## help | gold | Help, AI and languages | Somebody to ask, and no need for English.
-help | Help | 171 pages in plain words, and Show me, which points at the spot on your screen.
+help | Help | 177 pages in plain words, and Show me, which points at the spot on your screen.
 help | Your first day | Help's home goes through Wi-Fi, backup, passwords, apps, the look, your phone, updates and keys. | 0.9.10
 ai | The professor | A short tour when you start, and a warning in plain words when something needs you.
 ai | Ask Professor | A local AI, off until you want it. It never goes online and sees only what you hand it.
