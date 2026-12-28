@@ -65,8 +65,13 @@ def trim(games, commit, date):
             row["native"] = True
         if str(ids.get("steam", "")).isdigit():
             row["steam"] = str(ids["steam"])
-        if ids.get("epic"):
-            row["epic"] = str(ids["epic"])[:120]
+        # Epic's ids are {namespace, slug}: the slug, which Heroic's legendary
+        # launches some games by ("Fortnite"; anticheat.cpp ignores case); the
+        # others are found by their names
+        epic = ids.get("epic")
+        epic = epic.get("slug") if isinstance(epic, dict) else epic
+        if isinstance(epic, str) and epic:
+            row["epic"] = epic[:120]
         notes = g.get("notes") or []
         if notes and isinstance(notes[0], list) and notes[0]:
             row["note"] = short(notes[0][0])

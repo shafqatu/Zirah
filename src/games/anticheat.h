@@ -23,8 +23,12 @@ struct AntiCheatGame
 // What a person is told, by the list's status. Supported: the makers let
 // Linux play online; Running: it plays online through Proton, nobody stops
 // it; Planned: the makers said Linux will come; Broken: the anti-cheat
-// throws Linux out; Denied: the makers keep Linux out on purpose.
-enum class Verdict { Unknown, Plays, PlaysThroughProton, NotYet, Blocked, Refused };
+// throws Linux out; Denied: the makers keep Linux out on purpose. Supported
+// and Running games whose note sets conditions (another Proton, a
+// workaround, not out yet, known to break: dependsOn) are Depends, and one
+// whose note asks for a newer Linux than this computer's ("Linux 7.3+",
+// Fortnite's) is Blocked.
+enum class Verdict { Unknown, Plays, PlaysThroughProton, NotYet, Blocked, Refused, Depends };
 
 class AntiCheatList
 {
@@ -42,10 +46,17 @@ public:
     // Up to `limit` games whose name has every word of `query`, closest first
     QList<const AntiCheatGame *> search(const QString &query, int limit = 30) const;
 
-    static Verdict verdict(const AntiCheatGame *g);
+    // kernel: the Linux it's for ("6.12.57+deb13-arm64"), empty for this computer's
+    static Verdict verdict(const AntiCheatGame *g, const QString &kernel = {});
     // True when the person should be told before the game starts (G9 A)
-    static bool warnAtStart(const AntiCheatGame *g);
-    static QVariantMap toMap(const AntiCheatGame *g);
+    static bool warnAtStart(const AntiCheatGame *g, const QString &kernel = {});
+    static QVariantMap toMap(const AntiCheatGame *g, const QString &kernel = {});
+    // Whether a note of the list's sets conditions on playing ("Requires GE-Proton",
+    // "Unreleased, Speculative", "known to break often")
+    static bool dependsOn(const QString &note);
+    // "6.12.57+deb13-arm64" → 6012, "Linux 7.3+" in a note → 7003; 0 when there's none
+    static int kernelNumber(const QString &version);
+    static int kernelNeeded(const QString &note);
     // Lower case, letters and digits only, words one space apart:
     // "Halo: The Master Chief Collection™" → "halo the master chief collection"
     static QString fold(const QString &name);

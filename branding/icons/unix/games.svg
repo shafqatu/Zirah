@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img" aria-label="Games">
+    <defs>
+      <linearGradient id="ti-Unix-Classic-games-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f9dcdd"/>
+        <stop offset="1" stop-color="#f1b1b4"/>
+      </linearGradient>
+      <linearGradient id="bl-Unix-Classic-games-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e88185"/>
+        <stop offset="1" stop-color="#DC3D43"/>
+      </linearGradient>
+      <radialGradient id="br-Unix-Classic-games-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#e88185"/>
+        <stop offset="0.55" stop-color="#DC3D43"/>
+        <stop offset="1" stop-color="#9a2b2f"/>
+      </radialGradient>
+      <radialGradient id="ar-Unix-Classic-games-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#fad773"/>
+        <stop offset="1" stop-color="#dda500"/>
+      </radialGradient>
+      <linearGradient id="pa-Unix-Classic-games-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF"/>
+        <stop offset="1" stop-color="#E5E7EB"/>
+      </linearGradient>
+      <linearGradient id="dk-Unix-Classic-games-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#334155"/>
+        <stop offset="1" stop-color="#0F172A"/>
+      </linearGradient>
+      <linearGradient id="gl-Unix-Classic-games-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.8"/>
+        <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      </linearGradient>
+      <pattern id="ch-Unix-Classic-games-128" width="2" height="2" patternUnits="userSpaceOnUse">
+        <rect width="2" height="2" fill="#FFFFFF"/>
+        <rect width="1" height="1" fill="#792225"/>
+        <rect x="1" y="1" width="1" height="1" fill="#792225"/>
+      </pattern>
+      <pattern id="dg-Unix-Classic-games-128" width="3" height="3" patternUnits="userSpaceOnUse">
+        <rect width="3" height="3" fill="#FFFFFF"/>
+        <path d="M0 3L3 0" stroke="#000000" stroke-width="1"/>
+      </pattern>
+      <filter id="sh-Unix-Classic-games-128" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.18"/>
+      </filter>
+    </defs>
+
+    <g filter="none">
+      <path d="M4 4h56v56H4z" fill="#B4B8C5" stroke="#2A2D38" stroke-width="1"/>
+    </g>
+    <path d="M5.5 58.5V5.5h53" fill="none" stroke="#E6E8EE" stroke-width="3"/>
+    <path d="M5.5 58.5h53V5.5" fill="none" stroke="#5E6373" stroke-width="3"/>
+    <g transform="translate(8.96 8.96) scale(0.72)" filter="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 18h28a12 12 0 0 1 11.6 9l3 12.5a7.5 7.5 0 0 1-12.7 6.8L42 40H22l-5.9 6.3A7.5 7.5 0 0 1 3.4 39.5l3-12.5A12 12 0 0 1 18 18z" fill="#b7626c" stroke="#2A2D38" stroke-width="2.2" opacity="1"/>
+      <path d="M43.4 24.5a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0z M48.9 30a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0z M43.4 35.5a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0z M37.9 30a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0z" fill="#caa73f" stroke="#2A2D38" stroke-width="2.2" opacity="1"/>
+      <path d="M15.5 23.5h5v4h4v5h-4v4h-5v-4h-4v-5h4z M23 38a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0z M34.6 38a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0z" fill="#2A2D38" stroke="#2A2D38" stroke-width="2.2" opacity="1"/>
+      </g>
+  </svg>

@@ -5,6 +5,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
+#include <QSysInfo>
 #include <algorithm>
 
 namespace zirah::games
@@ -61,7 +63,7 @@ AntiCheatList::AntiCheatList(const QString &path)
         const int i = int(m_games.size());
         m_games << g;
         if (!g.steam.isEmpty()) m_steam.insert(g.steam, i);
-        if (!g.epic.isEmpty()) m_epic.insert(g.epic, i);
+        if (!g.epic.isEmpty()) m_epic.insert(g.epic.toLower(), i);
         m_names.insert(fold(g.name), i);
     }
 }
@@ -74,7 +76,7 @@ const AntiCheatGame *AntiCheatList::bySteam(const QString &appId) const
 
 const AntiCheatGame *AntiCheatList::byEpic(const QString &id) const
 {
-    const auto it = m_epic.constFind(id.trimmed());
+    const auto it = m_epic.constFind(id.trimmed().toLower());
     return it == m_epic.cend() ? nullptr : &m_games.at(*it);
 }
 
@@ -111,38 +113,74 @@ QList<const AntiCheatGame *> AntiCheatList::search(const QString &query, int lim
     return out;
 }
 
-Verdict AntiCheatList::verdict(const AntiCheatGame *g)
+// The list's notes are English, from its volunteers: these are the ones that
+// say a game plays only with something more, or not for sure (the list of
+// 18 Dec 2026: 38 of the 477 games that play, Fortnite with them; "Needed
+// workarounds prior to 3.5" and "Required EAC files exist" aren't)
+bool AntiCheatList::dependsOn(const QString &note)
+{
+    static const QRegularExpression re(
+        QStringLiteral("^(requires|may require|needs?)\\b|required custom|workaround (required|for)|requires workaround|tweaks"
+                       "|\\bunreleased\\b|speculative|may be broken|may not work|lacks the patches|not currently implemented"
+                       "|known to break|breaks? often|often breaks?|geforce now|closed (beta|playtest|play test|pre-alpha)"
+                       "|\\bplaytest\\b|\\bcbt\\b|own risk"),
+        QRegularExpression::CaseInsensitiveOption);
+    return re.match(note.trimmed()).hasMatch();
+}
+
+int AntiCheatList::kernelNumber(const QString &version)
+{
+    static const QRegularExpression re(QStringLiteral("^(\\d{1,3})\\.(\\d{1,3})"));
+    const QRegularExpressionMatch m = re.match(version.trimmed());
+    return m.hasMatch() ? m.captured(1).toInt() * 1000 + m.captured(2).toInt() : 0;
+}
+
+int AntiCheatList::kernelNeeded(const QString &note)
+{
+    static const QRegularExpression re(QStringLiteral("\\bLinux (\\d{1,3})\\.(\\d{1,3})\\+"));
+    const QRegularExpressionMatch m = re.match(note);
+    return m.hasMatch() ? m.captured(1).toInt() * 1000 + m.captured(2).toInt() : 0;
+}
+
+Verdict AntiCheatList::verdict(const AntiCheatGame *g, const QString &kernel)
 {
     if (!g) return Verdict::Unknown;
-    if (g->status == QLatin1String("Supported")) return Verdict::Plays;
-    if (g->status == QLatin1String("Running")) return Verdict::PlaysThroughProton;
+    const bool supported = g->status == QLatin1String("Supported");
+    if (supported || g->status == QLatin1String("Running")) {
+        // A Linux newer than this one: it won't play online here, whatever else
+        const int needed = kernelNeeded(g->note);
+        const int here = kernelNumber(kernel.isEmpty() ? QSysInfo::kernelVersion() : kernel);
+        if (needed > 0 && here > 0 && here < needed) return Verdict::Blocked;
+        if (needed > 0 || dependsOn(g->note)) return Verdict::Depends;
+        return supported ? Verdict::Plays : Verdict::PlaysThroughProton;
+    }
     if (g->status == QLatin1String("Planned")) return Verdict::NotYet;
     if (g->status == QLatin1String("Broken")) return Verdict::Blocked;
     if (g->status == QLatin1String("Denied")) return Verdict::Refused;
     return Verdict::Unknown;
 }
 
-bool AntiCheatList::warnAtStart(const AntiCheatGame *g)
+bool AntiCheatList::warnAtStart(const AntiCheatGame *g, const QString &kernel)
 {
-    const Verdict v = verdict(g);
+    const Verdict v = verdict(g, kernel);
     return v == Verdict::Blocked || v == Verdict::Refused || v == Verdict::NotYet;
 }
 
-QVariantMap AntiCheatList::toMap(const AntiCheatGame *g)
+QVariantMap AntiCheatList::toMap(const AntiCheatGame *g, const QString &kernel)
 {
     if (!g) return {};
-    static const char *const words[] = {"unknown", "plays", "proton", "notyet", "blocked", "refused"};
+    static const char *const words[] = {"unknown", "plays", "proton", "notyet", "blocked", "refused", "depends"};
     return {
         {QStringLiteral("name"), g->name},
         {QStringLiteral("slug"), g->slug},
         {QStringLiteral("status"), g->status},
-        {QStringLiteral("verdict"), QString::fromLatin1(words[int(verdict(g))])},
+        {QStringLiteral("verdict"), QString::fromLatin1(words[int(verdict(g, kernel))])},
         {QStringLiteral("anticheats"), g->anticheats},
         {QStringLiteral("note"), g->note},
         {QStringLiteral("changed"), g->changed},
         {QStringLiteral("steam"), g->steam},
         {QStringLiteral("native"), g->native},
-        {QStringLiteral("warn"), warnAtStart(g)},
+        {QStringLiteral("warn"), warnAtStart(g, kernel)},
     };
 }
 } // namespace zirah::games

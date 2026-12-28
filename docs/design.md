@@ -2265,7 +2265,7 @@ The user asked for a calculator that looks like an ordinary one: a classic desk 
 - Store › Games opens on a Steam card (`src/store/GamesHero.qml`): Get Steam, then a sheet (`GetSteamSheet.qml`) that says what comes, what Steam can reach, that Steam is made by Flathub's volunteers and that Steam asks its own terms. Zirah never agrees to them for the person.
 - One administrator's password: `zirah-store-admin game com.valvesoftware.Steam` installs it from Flathub's community remote without turning the community switch on. The helper offers no other app this way (`offeredGame()`).
 - Heroic and Lutris open their own app pages. "Play in the cloud" opens Control Panel › Web Apps.
-- On ARM the card says Steam isn't made for ARM computers yet (Flathub has it for x86-64 only, G10); "See if it's ready" asks Flathub again, and Heroic still shows.
+- On ARM the card says Steam isn't made for ARM computers yet (Flathub has it for x86-64 only, G10), with no button: the first one, "See if it's ready", only opened Get Steam again (0.9.11's last check). Once Flathub's listing has an ARM Steam, Get Steam shows; Heroic still shows.
 
 **Steam's own X screen (G2).** The desktop has no X11. Steam, Heroic and Lutris (and any Flatpak that asks for X11 only) start through `zirah-xscreen` (`src/games/xscreen.cpp`, chosen in `src/common/xscreen.h`): a private xwayland-satellite on a display from :100 on, in a network namespace of its own so only that app's processes reach it, gone when the app ends. Debian's Xwayland is in the image for it.
 
