@@ -379,6 +379,33 @@ private slots:
         QVERIFY(rulesFrom(rulesJson(r)).waitPicked);
     }
 
+    // The wait runs from the start of a turn: someone coming back (or a
+    // reaction) while another thinks doesn't start it again
+    void waitKeepsRunning()
+    {
+        Match m;
+        m.setPace(1);
+        Rules r = Rules::classic();
+        r.waitSeconds = 30;
+        r.waitPicked = true;
+        m.setRules(r);
+        Dice d;
+        m.setRandom(d.fn());
+        m.setSeat(Red, seat("you"));
+        Seat far = seat("nearby");
+        far.filled = true;
+        far.via = QStringLiteral("phone");
+        m.setSeat(Green, far);
+        QCOMPARE(m.start(), QString());
+        QCOMPARE(m.turn(), int(Red));
+        QVERIFY(m.slowLeftMs() > 29000);
+        QTest::qWait(600);
+        m.setConnected(Green, false);
+        m.setConnected(Green, true);
+        QVERIFY(m.slowLeftMs() >= 0);
+        QVERIFY(m.slowLeftMs() < 29700);   // still the first wait, not a new one
+    }
+
     // The wait sets itself until the host picks it; the host lets the computer
     // play for someone, and they take the seat back
     void handOver()
@@ -688,6 +715,47 @@ private slots:
         host.answer(host.visitors().first().id, true);
         QTRY_VERIFY_WITH_TIMEOUT(wait.done, 5000);
         QCOMPARE(wait.json().value(QLatin1String("status")).toString(), QStringLiteral("in"));
+        host.close();
+    }
+
+    // ---- a phone waiting for news isn't taken for gone the moment it gets it ----
+    void phoneStaysWhileItWaits()
+    {
+        QTemporaryDir dir;
+        Identity id;
+        QCOMPARE(id.load(dir.path()), QString());
+        Match m;
+        m.setPace(0);
+        Dice d;
+        m.setRandom(d.fn());
+        m.setSeat(Red, seat("you"));
+        Seat open = seat("nearby");
+        open.name.clear();
+        m.setSeat(Blue, open);
+        Host host(&m, &id);
+        Host::Limits limits;
+        limits.awayMs = 1500;
+        limits.pollMs = 4000;
+        host.setLimits(limits);
+        host.setInfo(QStringLiteral("Rehan"), QString());
+        QCOMPARE(host.open(QHostAddress::LocalHost, 0), QString());
+        const quint16 port = quint16(host.address().section(u':', -1).toInt());
+        Asker join(port, post("/api/join", port, {{"name", "Sam"}, {"seat", 3}, {"code", host.code()}}));
+        QTRY_VERIFY_WITH_TIMEOUT(join.done, 5000);
+        const QByteArray token = join.json().value(QLatin1String("id")).toString().toLatin1();
+        host.answer(host.visitors().first().id, true);
+        QCOMPARE(m.start(), QString());
+        Asker first(port, get("/api/poll?id=" + token + "&v=0", port));
+        QTRY_VERIFY_WITH_TIMEOUT(first.done, 5000);
+        const qint64 v = qint64(first.json().value(QLatin1String("v")).toDouble());
+        Asker wait(port, get("/api/poll?id=" + token + "&v=" + QByteArray::number(v), port));
+        QTest::qWait(2000);              // longer than awayMs, but it's waiting: still here
+        QVERIFY(m.seat(Blue).connected);
+        d.set({3});
+        QVERIFY(m.roll(Red));            // news: the wait is answered
+        QTRY_VERIFY_WITH_TIMEOUT(wait.done, 5000);
+        QTest::qWait(1200);              // before its next ask: still here, not "went quiet"
+        QVERIFY(m.seat(Blue).connected);
         host.close();
     }
 };

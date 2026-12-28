@@ -83,6 +83,8 @@ public:
     bool tick(bool slow = false);
     // Who plays the seat whose turn it is now: the computer, for some reason?
     bool computerTurn() const;
+    // How long the one whose turn it is may still think (ms; -1: no wait running)
+    int slowLeftMs() const { return m_slow.isActive() ? m_slow.remainingTime() : -1; }
 
     // waiting | roll | move | pass (nothing can move, or the third 6: the
     // dice stays a moment, then the turn passes by itself) | over
@@ -118,6 +120,8 @@ private:
     bool m_paused = false;
     QString m_passWhy;        // none | three, while the turn passes
     bool m_slowNow = false;   // the computer moves for the one whose turn it is (they waited too long)
+    QString m_slowKey;        // which roll or move m_slow waits on
+    qint64 m_slowUntil = 0;   // when that wait runs out (ms since the epoch)
     QJsonArray m_log;
     struct Stats { int rolled = 0, sixes = 0, sent = 0, covered = 0, turns = 0; qint64 started = 0, ended = 0; } m_stats;
     qint64 m_serial = 1;

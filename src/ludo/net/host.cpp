@@ -658,6 +658,10 @@ void Host::answerPolls(bool all)
 
 void Host::reply(Conn *c, int status, const QByteArray &type, const QByteArray &body)
 {
+    // A phone whose "anything new?" is answered now was there all along (it
+    // asked up to pollMs ago, longer than awayMs): it counts as seen now, so
+    // the moment before its next ask doesn't look like it dropped off
+    if (c->kind == Conn::Poll && m_visitors.contains(c->visitor)) m_visitors[c->visitor].seen = nowMs();
     c->kind = Conn::Done;
     c->deadline = nowMs() + 5000;
     c->socket->write(httpResponse(status, type, body));

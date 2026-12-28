@@ -307,13 +307,22 @@ bool Match::tick(bool slow)
 void Match::schedule()
 {
     m_timer.stop();
-    m_slow.stop();
     m_pass.stop();
+    // The wait for someone thinking runs from the start of their roll or move:
+    // a reaction, someone joining or a phone coming back doesn't start it again
+    const QString slowKey = QStringLiteral("%1/%2/%3/%4").arg(m_stats.turns).arg(m_turn).arg(m_phase).arg(m_stats.rolled);
+    const bool slowWas = m_slow.isActive() && slowKey == m_slowKey;
+    m_slow.stop();
     if (m_phase == QLatin1String("pass") && !m_paused && m_pace > 0) m_pass.start(std::max(kPassMs, m_pace));
     const bool running = m_phase == QLatin1String("roll") || m_phase == QLatin1String("move");
     if (!running || m_paused || m_pace <= 0) return;
     if (computerTurn()) m_timer.start(m_phase == QLatin1String("roll") ? m_pace : m_pace * 4 / 5);
-    else if (m_rules.waitSeconds > 0) m_slow.start(m_rules.waitSeconds * 1000);
+    else if (m_rules.waitSeconds > 0) {
+        const qint64 now = nowMs();
+        if (!slowWas) m_slowUntil = now + qint64(m_rules.waitSeconds) * 1000;
+        m_slowKey = slowKey;
+        m_slow.start(int(std::max<qint64>(1, m_slowUntil - now)));
+    }
 }
 
 void Match::log(const QString &kind, int colour, int other, bool computer)
