@@ -1,10 +1,8 @@
-# Zirah: Avahi isn't started at boot (its service is preset off), only when
-# something looks for printers or scanners over D-Bus (Control Panel ›
-# Printers & Scanners, CUPS printing to a printer it found) or looks up a
-# .local name (libnss-mdns, through avahi-daemon.socket, which systemd holds).
-# D-Bus starts this name; it brings Avahi up, browse-only
-# (/etc/avahi/avahi-daemon.conf). Enabling Avahi by hand puts its own alias in
-# /etc, which takes over from this file.
+# Zirah: Avahi isn't started at boot (it's preset off), only when something
+# looks for printers or scanners over D-Bus (Control Panel › Printers &
+# Scanners, CUPS printing to a printer it found). D-Bus starts this name; it
+# brings Avahi up, browse-only (/etc/avahi/avahi-daemon.conf). Enabling Avahi
+# by hand puts its own alias in /etc, which takes over from this file.
 [Unit]
 Description=Start Avahi when something looks for printers or scanners
 Wants=avahi-daemon.service
