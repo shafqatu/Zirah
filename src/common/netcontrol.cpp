@@ -1,12 +1,15 @@
 #include "netcontrol.h"
 #include "radioswitch.h"
 
+#include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusVariant>
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
+#include <QFileSystemWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -130,7 +133,31 @@ NetControl::NetControl(QObject *parent) : QObject(parent)
     m_settle.setSingleShot(true);
     m_settle.setInterval(1500);
     connect(&m_settle, &QTimer::timeout, this, &NetControl::refresh);
+    // A card restarted by someone else (the desktop does it unasked) says so here too
+    m_runtimeDir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    m_who = QStringLiteral("%1.%2").arg(QCoreApplication::applicationPid()).arg(quintptr(this), 0, 16);
+    m_noteAge.setSingleShot(true);
+    m_noteAge.setInterval(61 * 1000);
+    connect(&m_noteAge, &QTimer::timeout, this, &NetControl::readRestartNote);
+    if (!m_runtimeDir.isEmpty() && QDir().mkpath(m_runtimeDir + QStringLiteral("/zirah-wifi"))) {
+        QFile::setPermissions(m_runtimeDir + QStringLiteral("/zirah-wifi"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        m_notes = new QFileSystemWatcher({m_runtimeDir + QStringLiteral("/zirah-wifi")}, this);
+        connect(m_notes, &QFileSystemWatcher::directoryChanged, this, &NetControl::readRestartNote);
+        m_elsewhere = radioswitch::restartingElsewhere(m_runtimeDir.toStdString(), m_who.toStdString());
+        if (m_elsewhere) m_noteAge.start();
+    }
     refresh();
+}
+
+void NetControl::readRestartNote()
+{
+    if (m_runtimeDir.isEmpty()) return;
+    const bool e = radioswitch::restartingElsewhere(m_runtimeDir.toStdString(), m_who.toStdString());
+    if (e) m_noteAge.start();
+    if (e == m_elsewhere) return;
+    m_elsewhere = e;
+    emit changed();
+    if (!e) m_debounce.start();   // the card back: read afresh
 }
 
 void NetControl::mendCardsInThisProgram() { s_mends = true; }
@@ -138,6 +165,7 @@ void NetControl::mendCardsInThisProgram() { s_mends = true; }
 NetControl::~NetControl()
 {
     if (s_mender == this) s_mender = nullptr;
+    if (m_restarting && !m_runtimeDir.isEmpty()) radioswitch::removeRestartNote(m_runtimeDir.toStdString(), m_who.toStdString());
     delete m_linkNotifier;
     if (m_linkFd >= 0) ::close(m_linkFd);
     delete m_rfkillNotifier;
@@ -316,7 +344,7 @@ QString NetControl::blockedWords() const
     return tr("The computer’s own key or switch turned Wi-Fi off (often one with an aeroplane on it). Press it to turn Wi-Fi on again.");
 }
 
-QString NetControl::busy() const { return m_restarting ? tr("Restarting Wi-Fi…") : QString(); }
+QString NetControl::busy() const { return m_restarting || m_elsewhere ? tr("Restarting Wi-Fi…") : QString(); }
 
 void NetControl::setPowered(bool on)
 {
@@ -370,8 +398,8 @@ void NetControl::keepTurningOn()
         else giveUp();
         return;
     }
-    // A step under way, a block just lifted, or the computer's own key to press
-    if (m_poweringUp || m_restarting || m_settle.isActive() || m_soft || m_hard) {
+    // A step under way (here, or a restart by another program), a block just lifted, or the computer's own key to press
+    if (m_poweringUp || m_restarting || m_elsewhere || m_settle.isActive() || m_soft || m_hard) {
         if (!m_settle.isActive() && !m_poweringUp && !m_restarting) m_settle.start();   // (look again: the key may be pressed)
         return;
     }
@@ -427,11 +455,13 @@ void NetControl::powerUp()
 void NetControl::restartCard()
 {
     m_restarting = m_restarted = true;
+    if (!m_runtimeDir.isEmpty()) radioswitch::writeRestartNote(m_runtimeDir.toStdString(), m_who.toStdString());
     emit changed();
     auto *p = new QProcess(this);
     connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus st) {
         p->deleteLater();
         m_restarting = false;
+        if (!m_runtimeDir.isEmpty()) radioswitch::removeRestartNote(m_runtimeDir.toStdString(), m_who.toStdString());
         if (st != QProcess::NormalExit || code != 0) {
             qWarning().noquote() << "zirah: Wi-Fi card not restarted:" << QString::fromUtf8(p->readAllStandardError()).trimmed();
             giveUp();
@@ -445,6 +475,7 @@ void NetControl::restartCard()
         if (e != QProcess::FailedToStart) return;
         p->deleteLater();
         m_restarting = false;
+        if (!m_runtimeDir.isEmpty()) radioswitch::removeRestartNote(m_runtimeDir.toStdString(), m_who.toStdString());
         giveUp();
     });
     p->start(QStringLiteral("pkexec"), {kWifiHelper, QStringLiteral("restart")});
@@ -456,7 +487,7 @@ void NetControl::restartCard()
 // does it, which restarts the card first; "Restarting Wi-Fi…" meanwhile
 void NetControl::mendIfFallen(bool wasOn)
 {
-    if (!s_mends || !wasOn || m_powered || m_soft || m_hard || m_wantOn || m_restarting) return;
+    if (!s_mends || !wasOn || m_powered || m_soft || m_hard || m_wantOn || m_restarting || m_elsewhere) return;
     if (!s_mender) s_mender = this;
     if (s_mender != this) return;
     if (m_lastMend.isValid() && m_lastMend.elapsed() < kMendEvery) return;

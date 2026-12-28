@@ -20,6 +20,7 @@
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
+class QFileSystemWatcher;
 class QSocketNotifier;
 
 class NetControl : public QObject
@@ -116,6 +117,8 @@ private:
     void giveUp();
     // Turns on (restarting the card) if it fell over by itself; wasOn: it was on before this look
     void mendIfFallen(bool wasOn);
+    // Another program (or another NetControl here) restarting the card: its note (radioswitch::restartNote)
+    void readRestartNote();
     QString knownPath(const QString &name) const;
 
     QTimer m_debounce, m_poll;
@@ -142,5 +145,9 @@ private:
     int m_powerTries = 0;
     QElapsedTimer m_wantSince;
     QElapsedTimer m_lastMend;              // the last time a card that fell over was restarted unasked
+    bool m_elsewhere = false;              // someone else is restarting the card ("Restarting Wi-Fi…" here too)
+    QString m_runtimeDir, m_who;           // where the note goes, and who this NetControl is in it
+    QFileSystemWatcher *m_notes = nullptr;
+    QTimer m_noteAge;                      // a note left behind stops counting after a minute
     QTimer m_settle;
 };
