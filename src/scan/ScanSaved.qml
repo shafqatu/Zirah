@@ -138,7 +138,7 @@ Rectangle {
                                 width: 20; height: 20; radius: 10
                                 color: done.green
                                 border.width: 2; border.color: "#FFFFFF"
-                                PathIcon { anchors.centerIn: parent; size: 11; lineWidth: 3; path: Icons.check; color: "#FFFFFF" }
+                                PathIcon { anchors.centerIn: parent; size: 11; lineWidth: Icons.stroke(size); path: Icons.check; color: "#FFFFFF" }
                             }
                         }
                         Text {

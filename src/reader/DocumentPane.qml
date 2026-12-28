@@ -356,7 +356,7 @@ Item {
         z: 5
         PathIcon {
             x: 14; anchors.verticalCenter: parent.verticalCenter
-            size: 16; lineWidth: 2
+            size: 16; lineWidth: Icons.stroke(size)
             path: Icons.refresh
             color: dp.t.accent
         }
@@ -399,7 +399,7 @@ Item {
                 width: parent.width - 40
                 spacing: 10
                 PathIcon {
-                    size: 28; lineWidth: 1.8
+                    size: 28; lineWidth: Icons.stroke(size)
                     path: pdf.status === "password" ? Icons.lock : Icons.doc
                     color: dp.t.text
                 }

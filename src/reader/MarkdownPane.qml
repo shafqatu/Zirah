@@ -31,6 +31,7 @@ Item {
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: mdp.c.divider }
         PathIcon {
             id: globe
+            lineWidth: Icons.stroke(size)
             x: 14; anchors.verticalCenter: parent.verticalCenter
             size: 18; path: Icons.globe; color: mdp.t.cSelText
         }

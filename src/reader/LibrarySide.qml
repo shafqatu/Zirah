@@ -34,7 +34,7 @@ Rectangle {
         height: 28
         radius: side.c.itemRadius
         color: on ? side.t.cSelBg : (em.containsMouse ? side.t.sideHover : "transparent")
-        PathIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 15; path: entry.icon; color: entry.on ? side.t.cSelText : side.t.sideText }
+        PathIcon { lineWidth: Icons.stroke(size); x: 8; anchors.verticalCenter: parent.verticalCenter; size: 15; path: entry.icon; color: entry.on ? side.t.cSelText : side.t.sideText }
         Text {
             x: 30; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - x - 34
@@ -80,10 +80,10 @@ Rectangle {
             width: list.width
             spacing: 1
             Heading { text: qsTr("Library") }
-            Entry { icon: Icons.book; label: qsTr("Reading now"); value: "reading"; count: side.books.filter((b) => b.started && !b.finished && !b.locked).length }
+            Entry { icon: Icons.readingNow; label: qsTr("Reading now"); value: "reading"; count: side.books.filter((b) => b.started && !b.finished && !b.locked).length }
             Entry { icon: Icons.library; label: qsTr("All books"); value: "all"; count: side.books.length }
-            Entry { icon: "M5 4h14v16H5z M9 9h6"; label: qsTr("Not started"); value: "new"; count: side.books.filter((b) => !b.started && !b.locked).length }
-            Entry { icon: Icons.check; label: qsTr("Finished"); value: "finished"; count: side.books.filter((b) => b.finished).length }
+            Entry { icon: Icons.notStarted; label: qsTr("Not started"); value: "new"; count: side.books.filter((b) => !b.started && !b.locked).length }
+            Entry { icon: Icons.finished; label: qsTr("Finished"); value: "finished"; count: side.books.filter((b) => b.finished).length }
             Entry { icon: Icons.highlighter; label: qsTr("Highlights & notes"); value: "marks"; count: BookLibrary.marks.length }
             Heading { text: qsTr("Documents") }
             Entry { icon: Icons.clock; label: qsTr("Recent"); value: "recent" }
@@ -102,7 +102,7 @@ Rectangle {
                 width: parent.width - 12; x: 6; height: 28
                 radius: side.c.itemRadius
                 color: am.containsMouse ? side.t.sideHover : "transparent"
-                PathIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 15; path: Icons.plus; color: side.t.sideMuted }
+                PathIcon { lineWidth: Icons.stroke(size); x: 8; anchors.verticalCenter: parent.verticalCenter; size: 15; path: Icons.plus; color: side.t.sideMuted }
                 Text { x: 30; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Add a folder…"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(12) }
                 MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: side.win.run("addFolder") }
                 Accessible.role: Accessible.Button
@@ -166,7 +166,7 @@ Rectangle {
         Row {
             x: 10; y: 84
             spacing: 4
-            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 10; path: Icons.lock; color: side.c.muted }
+            PathIcon { lineWidth: Icons.stroke(size); anchors.verticalCenter: parent.verticalCenter; size: 10; path: Icons.lock; color: side.c.muted }
             Text { text: qsTr("Kept on this computer only"); color: side.c.muted; font.family: side.t.font; font.pixelSize: Theme.fs(9) }
         }
         Accessible.role: Accessible.Chart

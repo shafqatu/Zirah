@@ -34,7 +34,7 @@ Column {
                 on: ScanApp.saveAs === modelData.id
                 enabled: !box.scan.saving
                 onClicked: ScanApp.saveAs = modelData.id
-                PathIcon { size: 20; lineWidth: 1.7; path: modelData.d; color: parent.on && !box.c.mono ? box.c.accent : box.c.text }
+                PathIcon { size: 20; lineWidth: Icons.stroke(size); path: modelData.d; color: parent.on && !box.c.mono ? box.c.accent : box.c.text }
             }
         }
     }
@@ -51,7 +51,7 @@ Column {
             readonly property bool on: ScanSession.searchable && ScanSession.canRead
             color: on ? (box.c.mono ? "#000000" : box.c.accent) : box.c.card
             border.width: on ? 0 : 1.5; border.color: box.c.muted
-            PathIcon { visible: tick.on; anchors.centerIn: parent; size: 11; lineWidth: 3; path: Icons.check; color: "#FFFFFF" }
+            PathIcon { visible: tick.on; anchors.centerIn: parent; size: 11; lineWidth: Icons.stroke(size); path: Icons.check; color: "#FFFFFF" }
         }
         Text {
             id: searchText
@@ -116,7 +116,7 @@ Column {
         Row {
             anchors.centerIn: parent
             spacing: 7
-            PathIcon { size: 15; lineWidth: 2.6; path: Icons.check; color: box.c.mono ? "#000000" : "#FFFFFF"; anchors.verticalCenter: parent.verticalCenter }
+            PathIcon { size: 15; lineWidth: Icons.stroke(size); path: Icons.check; color: box.c.mono ? "#000000" : "#FFFFFF"; anchors.verticalCenter: parent.verticalCenter }
             Text { text: qsTr("Saved"); color: box.c.mono ? "#000000" : "#FFFFFF"; font.family: box.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
         }
         Accessible.role: Accessible.StaticText

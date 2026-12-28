@@ -43,11 +43,16 @@ Item {
                 fillMode: Image.PreserveAspectFit
                 Accessible.name: qsTr("Code for the phone")
             }
-            Text {
+            Column {
                 visible: ph.phone.state !== "open"
                 anchors.centerIn: parent
-                text: ph.phone.state === "error" ? qsTr("No code") : qsTr("Making the code…")
-                color: "#475569"; font.family: ph.t.font; font.pixelSize: Theme.fs(12)
+                spacing: 10
+                IconTile { anchors.horizontalCenter: parent.horizontalCenter; size: 48; path: Icons.phoneCam; fg: "#16A34A"; bg: "#DCFCE7" }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: ph.phone.state === "error" ? qsTr("No code") : qsTr("Making the code…")
+                    color: "#475569"; font.family: ph.t.font; font.pixelSize: Theme.fs(12)
+                }
             }
         }
         Column {
@@ -75,7 +80,7 @@ Item {
                 Row {
                     required property var modelData
                     spacing: 7
-                    PathIcon { size: 14; lineWidth: 2.2; path: modelData.d; color: modelData.ok ? ph.c.ok : ph.c.muted }
+                    PathIcon { size: 14; lineWidth: Icons.stroke(size); path: modelData.d; color: modelData.ok ? ph.c.ok : ph.c.muted }
                     Text { text: modelData.text; color: ph.c.text; font.family: ph.t.font; font.pixelSize: Theme.fs(12) }
                 }
             }

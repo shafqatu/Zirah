@@ -99,7 +99,7 @@ Rectangle {
                         PathIcon {
                             anchors.centerIn: parent
                             visible: tab.p !== null && (!tab.p.modified || cm.containsMouse) && (tab.on || tm.containsMouse || cm.containsMouse)
-                            size: 11; lineWidth: 2.6
+                            size: 11; lineWidth: Icons.stroke(size)
                             path: Icons.close
                             color: tab.on ? bar.t.cSelText : bar.c.text
                         }
@@ -118,7 +118,7 @@ Rectangle {
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Open")
                 Rectangle { anchors.fill: parent; radius: bar.c.itemRadius; color: pm.containsMouse ? bar.c.hover : "transparent" }
-                PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.2; path: Icons.plus; color: bar.c.text }
+                PathIcon { anchors.centerIn: parent; size: 14; lineWidth: Icons.stroke(size); path: Icons.plus; color: bar.c.text }
                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: bar.win.run(plus.command) }
                 HoverTip { target: plus; hovered: pm.containsMouse; command: plus.command; text: qsTr("Open") }
             }

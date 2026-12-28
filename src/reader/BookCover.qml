@@ -124,7 +124,7 @@ Item {
             width: Math.min(40, parent.width * 0.42); height: width; radius: width / 2
             color: cv.mono ? "#FFFFFF" : "#F59E0B"
             border.width: cv.mono ? 1.5 : 0; border.color: "#000000"
-            PathIcon { anchors.centerIn: parent; size: parent.width * 0.55; path: Icons.lock; color: cv.mono ? "#000000" : "#FFFFFF" }
+            PathIcon { lineWidth: Icons.stroke(size); anchors.centerIn: parent; size: parent.width * 0.55; path: Icons.lock; color: cv.mono ? "#000000" : "#FFFFFF" }
         }
     }
 }

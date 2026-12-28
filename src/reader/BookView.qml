@@ -443,7 +443,7 @@ Item {
                 id: backRow
                 anchors.centerIn: parent
                 spacing: 2
-                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.leftArrow; color: view.c.accent }
+                PathIcon { lineWidth: Icons.stroke(size); anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.leftArrow; color: view.c.accent }
                 Text { text: qsTr("Library"); color: view.c.accent; font.family: view.t.font; font.pixelSize: Theme.fs(12) }
             }
             MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; onClicked: view.win.showLibraryNow() }
@@ -482,7 +482,7 @@ Item {
             color: view.c.fieldBg
             border.width: 1
             border.color: findInput.activeFocus ? view.c.accent : view.c.fieldBorder
-            PathIcon { x: 9; anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.search; color: view.c.muted }
+            PathIcon { lineWidth: Icons.stroke(size); x: 9; anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.search; color: view.c.muted }
             TextInput {
                 id: findInput
                 x: 30; width: parent.width - x - counter.width - 64
@@ -526,7 +526,7 @@ Item {
                 on: view.bookmarkedHere; onClicked: view.win.run(command)
             }
             ToolButton { command: "bookNotes"; icon: Icons.highlighter; tip: qsTr("Highlights and notes"); on: view.side === "notes"; onClicked: view.win.run(command) }
-            ToolButton { id: lookButton; command: "bookLook"; icon: Icons.aa; tip: qsTr("Look"); on: lookPop.visible; onClicked: view.win.run(command) }
+            ToolButton { id: lookButton; property bool upright: true; command: "bookLook"; icon: Icons.aa; tip: qsTr("Look"); on: lookPop.visible; onClicked: view.win.run(command) }
             ToolButton { id: moreButton; icon: Icons.dots; tip: qsTr("More"); onClicked: view.win.bookMenu(moreButton) }
         }
     }
@@ -701,10 +701,10 @@ Item {
                     Accessible.role: Accessible.Button
                     Accessible.name: fontsLink.text
                 }
-                Text {
+                Item {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "×"
-                    color: view.t.text; font.pixelSize: Theme.fs(15)
+                    width: 14; height: 14
+                    PathIcon { anchors.fill: parent; size: 14; lineWidth: Icons.stroke(size); path: Icons.close; color: view.t.text }
                     MouseArea { id: boxesClose; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: boxesBar.closed = true }
                     HoverTip { target: boxesClose; hovered: boxesClose.containsMouse; text: qsTr("Close") }
                     Accessible.role: Accessible.Button
@@ -816,7 +816,7 @@ Item {
             id: pillRow
             anchors.centerIn: parent
             spacing: 10
-            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.bookmark; color: view.c.accent }
+            PathIcon { lineWidth: Icons.stroke(size); anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.bookmark; color: view.c.accent }
             Text { id: pillText; anchors.verticalCenter: parent.verticalCenter; color: view.t.text; font.family: view.t.font; font.pixelSize: Theme.fs(12) }
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
@@ -860,7 +860,7 @@ Item {
             id: bbRow
             anchors.centerIn: parent
             spacing: 4
-            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; path: parent.parent.icon; color: view.t.text }
+            PathIcon { lineWidth: Icons.stroke(size); anchors.verticalCenter: parent.verticalCenter; size: 14; path: parent.parent.icon; color: view.t.text }
             Text { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.label; color: view.t.text; font.family: view.t.font; font.pixelSize: Theme.fs(11.5) }
         }
         MouseArea { id: bbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: parent.clicked() }
