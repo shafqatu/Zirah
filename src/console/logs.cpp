@@ -148,7 +148,9 @@ QVariantMap JournalView::parse(const QByteArray &line)
             {"when", when},
             {"priority", prio},
             {"level", prio <= 3 ? QObject::tr("Error") : (prio == 4 ? QObject::tr("Warning") : QObject::tr("Info"))},
-            {"source", source}, {"message", message}, {"explain", console::explain(source, heard, prio)}, {"crash", crash}};
+            {"source", source}, {"message", message},
+            {"explain", console::explain(source, heard, prio, o.value("_RUNTIME_SCOPE").toString() == QLatin1String("initrd"))},
+            {"crash", crash}};
 }
 
 void JournalView::reload()

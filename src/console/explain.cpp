@@ -13,7 +13,9 @@ namespace
 {
 QString tr(const char *s) { return QCoreApplication::translate("Explain", s); }
 
-struct Rule { QRegularExpression source, message; const char *text; };
+// startUp: 1 only for a line from the first seconds of the start (the initrd),
+// -1 only for one from the running system, 0 either
+struct Rule { QRegularExpression source, message; const char *text; int startUp = 0; };
 const QList<Rule> &rules()
 {
     static const QList<Rule> list{
@@ -23,6 +25,37 @@ const QList<Rule> &rules()
          QT_TRANSLATE_NOOP("Explain", "A program tried to use memory it didn't own and was stopped. That's a bug in the program; Crash reports has the details.")},
         {QRegularExpression(), QRegularExpression("apparmor=\"DENIED\"", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "AppArmor stopped an app from doing something its profile doesn't allow. Usually harmless; if an app stops working because of it, its profile needs a change.")},
+        // Seen on PCs at every start or all day, and harmless (the Acer's Console, 27 Dec 2026).
+        // agetty on a serial port the computer doesn't have: 0.9.10 and older on PCs, every 10 s
+        {QRegularExpression("^agetty$"), QRegularExpression("failed to get terminal attributes", QRegularExpression::CaseInsensitiveOption),
+         QT_TRANSLATE_NOOP("Explain", "A text login on a serial port (an old-style cable port) couldn't use it: this computer has no such port, or it doesn't answer. Nothing else is affected.")},
+        // i915 missed its slot for changing the picture (a vblank passed meanwhile): one late frame
+        {QRegularExpression("^kernel$"), QRegularExpression("Atomic update failure on pipe"),
+         QT_TRANSLATE_NOOP("Explain", "The Intel graphics driver was a moment late changing the picture, so one frame came a little late. Harmless: at most a tiny stutter.")},
+        {QRegularExpression("^kernel$"), QRegularExpression("Failed to probe lspcon", QRegularExpression::CaseInsensitiveOption),
+         QT_TRANSLATE_NOOP("Explain", "The Intel graphics driver looked for a converter chip behind an HDMI port and found none. On computers with two graphics chips that port is often wired to the other one. Harmless if your screens work.")},
+        // BlueZ's LE Audio plugin without the kernel's ISO socket (left out since 0.9.11)
+        {QRegularExpression("^bluetoothd$"), QRegularExpression("BAP requires ISO Socket|^bap: "),
+         QT_TRANSLATE_NOOP("Explain", "Bluetooth LE Audio, a newer way for earbuds to play sound, isn't switched on in Zirah, so that part of Bluetooth didn't start. Earbuds and headphones play over classic Bluetooth. Nothing is wrong.")},
+        // A change still on its way when the chip went down (-112: EHOSTDOWN)
+        {QRegularExpression("^kernel$"), QRegularExpression("Bluetooth: hci[0-9]+: Opcode 0x[0-9a-fA-F]+ failed: -112"),
+         QT_TRANSLATE_NOOP("Explain", "Bluetooth couldn't finish a small change, usually because it was being switched off or the computer was going to sleep just then. Harmless.")},
+        {QRegularExpression("^bluetoothd$"), QRegularExpression("Failed to (add|remove) UUID"),
+         QT_TRANSLATE_NOOP("Explain", "Bluetooth couldn't finish a small change, usually because it was being switched off or the computer was going to sleep just then. Harmless.")},
+        // systemd-sysext merging the signed add-ons: the kernel's keyring has no Zirah key (no
+        // Secure Boot, or no MOK), so systemd checks the signature itself and merges
+        {QRegularExpression("^kernel$"), QRegularExpression("verity: Root hash verification failed \\(-ENOKEY\\)|device-mapper: ioctl: error adding target to table"),
+         QT_TRANSLATE_NOOP("Explain", "Zirah checks the seal on its add-ons (such as the NVIDIA driver) as it starts. Linux tries first with the keys in this computer's firmware; Zirah's key isn't among them (often because Secure Boot is off), so Zirah checks the seal itself and then uses the add-on. Nothing is wrong.")},
+        {QRegularExpression(), QRegularExpression("reload ioctl on \\S+-verity .*Required key not available"),
+         QT_TRANSLATE_NOOP("Explain", "Zirah checks the seal on its add-ons (such as the NVIDIA driver) as it starts. Linux tries first with the keys in this computer's firmware; Zirah's key isn't among them (often because Secure Boot is off), so Zirah checks the seal itself and then uses the add-on. Nothing is wrong.")},
+        // libkmod: a driver the module index names, but whose file isn't there. In the initrd
+        // that's all the drivers it doesn't carry (0.9.10 and older); later it's a real fault
+        {QRegularExpression("^\\(udev-worker\\)$|^systemd-udevd$"), QRegularExpression("path=\\S+\\.ko\\S* error=No such file or directory"),
+         QT_TRANSLATE_NOOP("Explain", "In the first seconds of starting, Zirah has only the drivers it needs to reach the disk, but its list names them all, so it looked for these and missed them. They load from the disk a moment later. Nothing is wrong."), 1},
+        {QRegularExpression("^\\(udev-worker\\)$|^systemd-udevd$"), QRegularExpression("path=\\S+\\.ko\\S* error=No such file or directory"),
+         QT_TRANSLATE_NOOP("Explain", "Linux's list of drivers names a file that isn't on the disk, so this driver didn't load. If a device doesn't work, this is why: please send a problem report."), -1},
+        {QRegularExpression("^kernel$"), QRegularExpression("SGX disabled or unsupported by BIOS", QRegularExpression::CaseInsensitiveOption),
+         QT_TRANSLATE_NOOP("Explain", "This processor's SGX feature (walled-off memory for special programs) is switched off in the computer's firmware. Zirah doesn't use it. Nothing is wrong.")},
         // (before the general "Failed to start": run0 says that too when it wasn't allowed)
         {QRegularExpression("^run0$"), QRegularExpression("Access denied|authentication required", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "A sudo command (run0 on Zirah) didn't run: its question was cancelled, or not answered with the right password or finger.")},
@@ -73,9 +106,10 @@ const QList<Rule> &rules()
 }
 }
 
-QString explain(const QString &source, const QString &message, int priority)
+QString explain(const QString &source, const QString &message, int priority, bool startUp)
 {
     for (const Rule &r : rules()) {
+        if (r.startUp && (r.startUp > 0) != startUp) continue;
         if (!r.source.pattern().isEmpty() && !r.source.match(source).hasMatch()) continue;
         if (!r.message.pattern().isEmpty() && !r.message.match(message).hasMatch()) continue;
         return QCoreApplication::translate("Explain", r.text);

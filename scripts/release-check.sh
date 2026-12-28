@@ -111,6 +111,26 @@ F="$U/share/factory"
 grep -q '^dev:' "$F/etc/passwd" && bad "the dev account is in /etc/passwd" || ok "no dev account"
 [ ! -e "$F/home/dev" ] && [ ! -e "$U/lib/tmpfiles.d/zirah-dev-home.conf" ] && ok "no dev home folder" || bad "the dev home folder is there"
 [ ! -e "$F/etc/systemd/system/serial-getty@.service.d/autologin.conf" ] && ok "no serial auto-login" || bad "the serial auto-login is there"
+# A text login on a serial port only where there is one: PCs have console=ttyS0
+# for the QEMU tests, and without the check agetty failed every 10 s all day on
+# a PC without a serial port (0.9.10, the Acer)
+[ -x "$U/libexec/zirah/zirah-serial-port" ] \
+    && grep -qx 'ExecCondition=/usr/libexec/zirah/zirah-serial-port %I' "$U/lib/systemd/system/serial-getty@.service.d/zirah-port-check.conf" 2> /dev/null \
+    && ok "serial login only where there is a serial port" || bad "serial-getty@ has no port check (zirah-port-check.conf, zirah-serial-port)"
+# The initrd's udev quiet about the drivers the initrd doesn't carry (Zirah's
+# initrd is the first zstd part of the UKI's .initrd, after any microcode)
+if python3 -I - "$T/sec.initrd" <<'PY'
+import subprocess, sys
+d = open(sys.argv[1], "rb").read()
+want = b"usr/lib/systemd/system/systemd-udevd.service.d/zirah-quiet-modules.conf"
+i = d.find(b"\x28\xb5\x2f\xfd")
+while i >= 0:
+    if want in subprocess.run(["zstd", "-dcq"], input=d[i:], capture_output=True).stdout:
+        sys.exit(0)
+    i = d.find(b"\x28\xb5\x2f\xfd", i + 4)
+sys.exit(want not in d)
+PY
+then ok "the initrd's udev is quiet about drivers the initrd doesn't carry"; else bad "the initrd has no systemd-udevd.service.d/zirah-quiet-modules.conf"; fi
 grep -qi 'development\|(test' "$U/lib/os-release" && bad "os-release: $(grep PRETTY "$U/lib/os-release")" || ok "os-release: $(sed -n 's/^PRETTY_NAME=//p' "$U/lib/os-release")"
 grep -qx "VERSION_ID=$V" "$U/lib/os-release" && ok "VERSION_ID=$V" || bad "VERSION_ID isn't $V"
 if [ -n "$NAME" ]; then

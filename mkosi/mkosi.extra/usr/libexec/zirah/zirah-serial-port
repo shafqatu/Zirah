@@ -1,0 +1,20 @@
+#!/bin/sh
+# Is /dev/$1 a serial port that works? (serial-getty@.service's ExecCondition=,
+# serial-getty@.service.d/zirah-port-check.conf.) Exit 0: yes, the text login
+# starts there. Exit 1: no, and systemd skips the login without counting it as
+# a failure, so Restart=always doesn't start it again.
+#
+# The x86-64 command line has console=ttyS0 (QEMU tests sign in on the serial
+# line: scripts/release-test.py, scripts/push.py), so systemd-getty-generator
+# adds a login on ttyS0 on every PC. A PC without a serial port still has
+# /dev/ttyS0 (Linux keeps the old COM1 address, 0x3f8, with no chip behind
+# it): it opens, but every terminal call on it fails with EIO. systemd 257's
+# generator takes EIO for "a terminal that was hung up" and adds the login
+# anyway, and agetty failed ("failed to get terminal attributes: Input/output
+# error"), waited 10 s and was started again, all day: most of the 261 errors
+# in the Acer's Console on 27 Dec 2026, and a wake-up every 10 s on battery.
+# Asking the port as agetty would (stty reads its settings, opened without
+# waiting for a carrier) tells a real port from that empty address. Nothing is
+# printed: on a real port the line goes to the person at the other end.
+port=/dev/${1:?which port?}
+exec stty -F "$port" > /dev/null 2>&1
