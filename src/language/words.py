@@ -193,7 +193,7 @@ def texts_of(files):
                 e = found.setdefault((text, HELP_SEARCH if m[1] in ("words", "sure") else ""), {"n": False, "folders": set(), "at": []})
                 e["folders"].add("help")
                 e["at"].append(f"{f.relative_to(ROOT / 'src')}:{no}")
-    # Control Panel's list (Items.js, also the shell's and Help's CpItems.js) and
+    # Control Panel's list (Items.js, also the shell's CpItems.js and Help's Items.js) and
     # the shell's settings search (SearchSettings.js) are data too, translated
     # as they load: names, lines, planned parts, groups, and the words people
     # search them by

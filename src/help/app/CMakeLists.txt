@@ -17,7 +17,8 @@ qt_add_executable(zirah-help
 include(${CMAKE_SOURCE_DIR}/help/pages.cmake)
 # The pictures show the real start button, and Control Panel's own names and drawings
 set_source_files_properties(${CMAKE_SOURCE_DIR}/shell/LauncherMark.qml PROPERTIES QT_RESOURCE_ALIAS LauncherMark.qml)
-set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Items.js PROPERTIES QT_RESOURCE_ALIAS CpItems.js)
+# Items.js under its own name: Control Panel's Tile.qml imports it so (0.9.10's Help didn't start)
+set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Items.js PROPERTIES QT_RESOURCE_ALIAS Items.js)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Tile.qml PROPERTIES QT_RESOURCE_ALIAS Tile.qml)
 qt_add_qml_module(zirah-help
     URI Zirah.Help

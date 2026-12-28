@@ -2,7 +2,7 @@ import QtQuick
 import Zirah.Ui
 import Zirah.App
 import Zirah.Help
-import "CpItems.js" as CpItems
+import "Items.js" as CpItems
 
 // A picture of the place a step is about ("at" in help/pages/Pages.js), drawn
 // in the person's own look and text size, with his pen's mark on it. Drawn,

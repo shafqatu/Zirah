@@ -1,6 +1,6 @@
 import QtQuick
 import Zirah.Ui
-import "CpItems.js" as CpItems
+import "Items.js" as CpItems
 
 // One question in a list: its topic's picture (search results), the question,
 // and the topic's name at the right.

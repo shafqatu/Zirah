@@ -1,7 +1,7 @@
 import QtQuick
 import Zirah.Ui
 import Zirah.Help
-import "CpItems.js" as CpItems
+import "Items.js" as CpItems
 
 // A topic's, an app's or a Control Panel page's picture, in the current look:
 // "org.zirah.Files", "cp:displays", "allapps".

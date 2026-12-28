@@ -412,7 +412,10 @@ QString zirahIn(const QString &boot, const QString &startsFile)
     QFile f(startsFile);
     if (!f.open(QIODevice::ReadOnly) || f.size() > 4 * 1024 * 1024) return {};
     static const QRegularExpression version(QStringLiteral("^[0-9A-Za-z][0-9A-Za-z.+~:_-]{0,63}$"));   // as the receiver takes them
-    for (const QJsonValue &v : QJsonDocument::fromJson(f.readAll()).array()) {
+    // Doctor writes {"starts": [...]} (src/doctor/core/starts.cpp); a bare list is read too
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    const QJsonArray starts = doc.isObject() ? doc.object().value(QLatin1String("starts")).toArray() : doc.array();
+    for (const QJsonValue &v : starts) {
         const QJsonObject o = v.toObject();
         if (bootKey(o.value(QLatin1String("boot")).toString()) != key) continue;
         const QString ver = o.value(QLatin1String("version")).toString();

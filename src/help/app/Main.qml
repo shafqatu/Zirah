@@ -4,7 +4,7 @@ import Zirah.Ui
 import Zirah.App
 import Zirah.Help
 import "help/Pages.js" as Pages
-import "CpItems.js" as CpItems
+import "Items.js" as CpItems
 
 // Zirah Help: one panel floating on the theme's backdrop, like Zirah's other
 // apps. The first page (HomeView), a list of questions (QuestionList: a topic,

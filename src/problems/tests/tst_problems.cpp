@@ -435,15 +435,23 @@ class TestProblems : public QObject
         const QString starts = m_home.path() + QStringLiteral("/starts.json");
         QFile f(starts);
         QVERIFY(f.open(QIODevice::WriteOnly));
-        f.write(R"([{"boot":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","when":1767100000,"version":"0.9.11"},
+        // As Doctor writes it (src/doctor/core/starts.cpp): {"starts": [...]}
+        f.write(R"({"starts":[{"boot":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","when":1767100000,"version":"0.9.11"},
                     {"boot":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","when":1767000000,"version":"0.9.10"},
                     {"boot":"cccccccc-cccc-cccc-cccc-cccccccccccc","when":1766900000,"version":"not a version!"},
-                    {"boot":"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee","when":1766800000,"version":"0.0.1"}])");
+                    {"boot":"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee","when":1766800000,"version":"0.0.1"}]})");
         f.close();
         QCOMPARE(zirahIn(QStringLiteral("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"), starts), QStringLiteral("0.9.10"));
         QVERIFY(zirahIn(QStringLiteral("cccccccccccccccccccccccccccccccc"), starts).isEmpty());
         QVERIFY(zirahIn(QStringLiteral("dddddddddddddddddddddddddddddddd"), starts).isEmpty());
         QVERIFY(zirahIn(QStringLiteral("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"), m_home.path() + QStringLiteral("/none.json")).isEmpty());
+        // A bare list is read too
+        const QString bare = m_home.path() + QStringLiteral("/bare.json");
+        QFile b(bare);
+        QVERIFY(b.open(QIODevice::WriteOnly));
+        b.write(R"([{"boot":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","version":"0.9.10"}])");
+        b.close();
+        QCOMPARE(zirahIn(QStringLiteral("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"), bare), QStringLiteral("0.9.10"));
 
         Start now;
         now.boot = QStringLiteral("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
