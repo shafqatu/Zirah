@@ -92,6 +92,12 @@ fi
 rm -f /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem
 find /etc/ssl/certs -maxdepth 1 -xtype l -delete 2>/dev/null || true
 
+# Printers found on the network are printer.local names, which only Avahi
+# knows: libnss-mdns's install puts mdns4_minimal before dns in nsswitch.conf.
+# Without it CUPS never reaches them ("Unable to locate printer", 0.9.11).
+grep -Eq '^hosts:.*[[:space:]]mdns4_minimal \[NOTFOUND=return\][[:space:]](.*[[:space:]])?dns([[:space:]]|$)' /etc/nsswitch.conf ||
+    { echo "mkosi.postinst: /etc/nsswitch.conf's hosts line has no mdns4_minimal before dns" >&2; exit 1; }
+
 # Wi-Fi (iwd) and Bluetooth (BlueZ) answer the members of netdev and
 # bluetooth: every person with an account here, as on other desktops
 sed -i 's|^#\?ADD_EXTRA_GROUPS=.*|ADD_EXTRA_GROUPS=1|' /etc/adduser.conf
