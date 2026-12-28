@@ -194,7 +194,7 @@ Item {
                                 readonly property bool ready: seatRow.s.kind === "you" || seatRow.s.kind === "here" || seatRow.s.filled
                                 hue: ready ? "green" : "stone"
                                 icon: ready ? I.P.check : ""
-                                text: seatRow.s.kind === "you" || seatRow.s.kind === "here" ? qsTr("Ready") : seatRow.s.filled ? qsTr("Joined")
+                                text: seatRow.s.kind === "you" || seatRow.s.kind === "here" ? qsTr("Ready") : seatRow.s.filled ? qsTr("Joined", "someone took this Ludo seat")
                                     : seatRow.s.kind === "computer" ? qsTr("Plays", "the computer plays this Ludo seat") : qsTr("Open", "a Ludo seat nobody has yet")
                             }
                         }

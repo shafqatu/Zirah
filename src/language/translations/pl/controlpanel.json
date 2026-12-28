@@ -416,6 +416,11 @@
   "%n pliki w jej skrzynce",
   "%n plików w jej skrzynce"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n gra",
+  "%n gry",
+  "%n gier"
+ ],
  "%n in the queue": [
   "W kolejce: %n",
   "W kolejce: %n",

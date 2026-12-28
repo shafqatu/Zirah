@@ -403,6 +403,10 @@
   "اس کے باکس میں %n فائل",
   "اس کے باکس میں %n فائلیں"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n گیم",
+  "%n گیمز"
+ ],
  "%n in the queue": [
   "قطار میں %n",
   "قطار میں %n"

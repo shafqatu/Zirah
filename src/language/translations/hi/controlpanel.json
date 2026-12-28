@@ -400,6 +400,10 @@
   "इसके बॉक्स में %n फ़ाइल",
   "इसके बॉक्स में %n फ़ाइलें"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n गेम",
+  "%n गेम"
+ ],
  "%n in the queue": [
   "कतार में %n",
   "कतार में %n"

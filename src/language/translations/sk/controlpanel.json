@@ -416,6 +416,11 @@
   "%n súbory v jej boxe",
   "%n súborov v jej boxe"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n hra",
+  "%n hry",
+  "%n hier"
+ ],
  "%n in the queue": [
   "Vo fronte: %n",
   "Vo fronte: %n",

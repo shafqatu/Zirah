@@ -416,6 +416,11 @@
   "%n faili tās kastē",
   "%n failu tās kastē"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n spēle",
+  "%n spēles",
+  "%n spēļu"
+ ],
  "%n in the queue": [
   "%n rindā",
   "%n rindā",

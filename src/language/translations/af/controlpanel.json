@@ -402,6 +402,10 @@
   "%n lêer in sy boks",
   "%n lêers in sy boks"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n speletjie",
+  "%n speletjies"
+ ],
  "%n in the queue": [
   "%n in die tou",
   "%n in die tou"

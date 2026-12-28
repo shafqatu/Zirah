@@ -402,6 +402,10 @@
   "%n Datei in seiner Box",
   "%n Dateien in seiner Box"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n Spiel",
+  "%n Spiele"
+ ],
  "%n in the queue": [
   "%n in der Warteschlange",
   "%n in der Warteschlange"

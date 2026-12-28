@@ -402,6 +402,10 @@
   "%n fil i dess box",
   "%n filer i dess box"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n spel",
+  "%n spel"
+ ],
  "%n in the queue": [
   "%n i kön",
   "%n i kön"

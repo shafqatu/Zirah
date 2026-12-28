@@ -388,6 +388,9 @@
  "%n files in its box": [
   "%n fájl a dobozában"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n játék"
+ ],
  "%n in the queue": [
   "%n a sorban"
  ],

@@ -430,6 +430,12 @@
   "%n datoteke v škatli",
   "%n datotek v škatli"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n igra",
+  "%n igri",
+  "%n igre",
+  "%n iger"
+ ],
  "%n in the queue": [
   "V čakalni vrsti: %n",
   "V čakalni vrsti: %n",

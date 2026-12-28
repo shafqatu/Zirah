@@ -400,6 +400,10 @@
   "%n file sa box nito",
   "%n file sa box nito"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n laro",
+  "%n laro"
+ ],
  "%n in the queue": [
   "%n sa queue",
   "%n sa queue"

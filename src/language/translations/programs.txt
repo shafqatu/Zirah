@@ -108,3 +108,6 @@ zirah-problems ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl
 #
 # 23 Dec 2026: Zirah Doctor (src/doctor), 0.9.7
 zirah-doctor ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
+#
+# 28 Dec 2026: Ludo (src/ludo), 0.9.11
+zirah-ludo ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi

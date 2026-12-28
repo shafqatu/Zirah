@@ -416,6 +416,11 @@
   "%n fișiere în cutia sa",
   "%n de fișiere în cutia sa"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n joc",
+  "%n jocuri",
+  "%n de jocuri"
+ ],
  "%n in the queue": [
   "%n în coadă",
   "%n în coadă",

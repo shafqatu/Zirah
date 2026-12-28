@@ -416,6 +416,11 @@
   "%n failai jos dėžėje",
   "%n failų jos dėžėje"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n žaidimas",
+  "%n žaidimai",
+  "%n žaidimų"
+ ],
  "%n in the queue": [
   "%n eilėje",
   "%n eilėje",

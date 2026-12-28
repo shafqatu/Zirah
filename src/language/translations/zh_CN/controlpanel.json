@@ -388,6 +388,9 @@
  "%n files in its box": [
   "盒子里有 %n 个文件"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n 个游戏"
+ ],
  "%n in the queue": [
   "队列中有 %n 项"
  ],

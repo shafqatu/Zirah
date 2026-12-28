@@ -402,6 +402,10 @@
   "%n fail selle kastis",
   "%n faili selle kastis"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n mäng",
+  "%n mängu"
+ ],
  "%n in the queue": [
   "%n järjekorras",
   "%n järjekorras"

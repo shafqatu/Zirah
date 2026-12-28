@@ -403,6 +403,10 @@
   "په باکس کښې %n فائل",
   "په باکس کښې %n فائلونه"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n ګېم",
+  "%n ګېمونه"
+ ],
  "%n in the queue": [
   "%n په قطار کښې",
   "%n په قطار کښې"

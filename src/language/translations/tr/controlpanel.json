@@ -386,6 +386,9 @@
  "%n files in its box": [
   "kutusunda %n dosya"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n oyun"
+ ],
  "%n in the queue": [
   "%n sırada"
  ],

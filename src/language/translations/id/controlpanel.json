@@ -388,6 +388,9 @@
  "%n files in its box": [
   "%n file di kotaknya"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n game"
+ ],
  "%n in the queue": [
   "%n dalam antrean"
  ],

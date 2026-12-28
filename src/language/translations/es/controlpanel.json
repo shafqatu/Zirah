@@ -402,6 +402,10 @@
   "%n archivo en su caja",
   "%n archivos en su caja"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n juego",
+  "%n juegos"
+ ],
  "%n in the queue": [
   "%n en la cola",
   "%n en la cola"

@@ -402,6 +402,10 @@
   "%n bestand in de box",
   "%n bestanden in de box"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "%n game",
+  "%n games"
+ ],
  "%n in the queue": [
   "%n in de wachtrij",
   "%n in de wachtrij"

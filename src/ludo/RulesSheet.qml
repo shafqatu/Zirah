@@ -51,7 +51,7 @@ Item {
                 Words { text: qsTr("Kind of game"); size: 12.5; weight: Font.Bold }
                 Segmented {
                     enabled: sheet.canChange
-                    options: [{ label: qsTr("Classic"), value: "classic" }, { label: qsTr("Quick"), value: "quick" }, { label: qsTr("Teams 2 v 2"), value: "teams" }]
+                    options: [{ label: qsTr("Classic"), value: "classic" }, { label: qsTr("Quick", "Ludo rules for a shorter game"), value: "quick" }, { label: qsTr("Teams 2 v 2"), value: "teams" }]
                     current: sheet.r.kind || "classic"
                     onPicked: (v) => sheet.set("kind", v)
                 }

@@ -400,6 +400,10 @@
   "faili %n katika sanduku lake",
   "faili %n katika sanduku lake"
  ],
+ "%n game(s)@@how many games the search found (shown in capitals)": [
+  "mchezo %n",
+  "michezo %n"
+ ],
  "%n in the queue": [
   "%n kwenye foleni",
   "%n kwenye foleni"

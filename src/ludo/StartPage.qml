@@ -69,7 +69,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     lu: page.lu
                     hue: gameRow.open ? "green" : "stone"
-                    text: gameRow.modelData.started ? qsTr("Started") : gameRow.open ? qsTr("%n seat(s) open", "", gameRow.modelData.open) : qsTr("Full")
+                    text: gameRow.modelData.started ? qsTr("Started", "a Ludo game already being played") : gameRow.open ? qsTr("%n seat(s) open", "", gameRow.modelData.open) : qsTr("Full", "a Ludo game with no seat left")
                 }
                 PushButton {
                     id: joinButton
@@ -141,8 +141,8 @@ Item {
                     spacing: 22
                     Column {
                         spacing: 4
-                        Words { text: qsTr("Your name"); size: 12; weight: Font.DemiBold }
-                        Field { id: nameField; width: 200; text: Ludo.myName; name: qsTr("Your name"); enabled: page.status !== "asking" }
+                        Words { text: qsTr("Your name", "a Ludo player's first name"); size: 12; weight: Font.DemiBold }
+                        Field { id: nameField; width: 200; text: Ludo.myName; name: qsTr("Your name", "a Ludo player's first name"); enabled: page.status !== "asking" }
                     }
                     Column {
                         spacing: 4
@@ -157,7 +157,7 @@ Item {
                                     lu: page.lu
                                     colour: index
                                     label: s.name || page.win.colourName(index)
-                                    sub: s.state === "free" ? qsTr("free") : s.state === "computer" ? qsTr("computer") : s.state === "asked" ? qsTr("asked for")
+                                    sub: s.state === "free" ? qsTr("free", "a Ludo seat nobody has yet") : s.state === "computer" ? qsTr("computer") : s.state === "asked" ? qsTr("asked for")
                                        : s.state === "empty" ? qsTr("no one") : s.state === "cpu" ? qsTr("computer") : qsTr("taken", "a Ludo seat someone already has")
                                     free: (s.state === "free" || s.state === "computer") && page.status !== "asking"
                                     picked: page.seat === index
