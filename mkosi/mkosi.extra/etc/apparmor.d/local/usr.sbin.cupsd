@@ -1,0 +1,7 @@
+# Zirah: cupsd asks libpaper for this computer's paper at every start
+# (systempapername(), for DefaultPaperSize Auto). Debian 13's libpaper2 keeps
+# its list of paper sizes in /etc/paperspecs, and Debian's profile allows only
+# libpaper1's /etc/papersize: without the list libpaper answers nothing (A4
+# with it) and cupsd falls back to a size from its language, Letter under
+# C.UTF-8 (0.9.11).
+/etc/paperspecs r,
