@@ -43,6 +43,8 @@ zirah-box-commands ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro h
 zirah-calculator ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-calendar ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-camera ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
+zirah-chat ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
+zirah-chatd ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-clocks ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-clocks-agent ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-clocks-client ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
