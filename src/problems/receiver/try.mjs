@@ -95,7 +95,7 @@ export async function tryReceiver(base, { fetch = globalThis.fetch, say = consol
     step(del.status === 204, `deleted it and its row with its key: ${del.status}`)
   } else {
     step(false, `sending a check answered ${check.status} ${JSON.stringify(check.json)}` +
-      (check.status === 400 ? ': this receiver is older than the check of a computer (Zirah 0.9.12)' : ''))
+      (check.status === 400 ? ': this receiver is older than the check of a computer (Zirah 0.9.11)' : ''))
   }
 
   // 6. The public list, as zirah.org/computers.html reads it
