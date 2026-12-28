@@ -75,6 +75,7 @@
  "Crisp beveled gray. Late-90s feel.": "Éles, ferde szélű szürke. A 90-es évek végének hangulata.",
  "Cyrillic@@letters": "cirill",
  "Date and time": "Dátum és idő",
+ "Do Not Disturb is on": "A Ne zavarjanak be van kapcsolva",
  "Don’t check spelling here": "Helyesírás-ellenőrzés kikapcsolása itt",
  "Enter Full Screen": "Teljes képernyő bekapcsolása",
  "Esc  close": "Esc  bezárás",
@@ -112,6 +113,9 @@
  "Not in %1 or %2": "Nincs a szólistákban: %1 és %2",
  "Nothing marked in %1": "Nincs jelölés: %1",
  "Nothing marked in %1 or %2": "Nincs jelölés: %1 vagy %2",
+ "Nothing new, %n in the list": [
+  "Nincs új, a listában %n értesítés"
+ ],
  "Nothing to look at here": "Itt nincs mit ellenőrizni",
  "One-bit black and white. Early-90s feel.": "Egybites fekete-fehér. A 90-es évek elejének hangulata.",
  "Paused · %1 min": "Szünetel · %1 perc",

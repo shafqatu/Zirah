@@ -89,6 +89,7 @@
  "Crisp beveled gray. Late-90s feel.": "Gri teșit și clar. Atmosferă de sfârșit de anii ’90.",
  "Cyrillic@@letters": "chirilice",
  "Date and time": "Dată și oră",
+ "Do Not Disturb is on": "Nu deranja este activat",
  "Don’t check spelling here": "Nu verifica ortografia aici",
  "Enter Full Screen": "Intră în ecranul complet",
  "Esc  close": "Esc  închide",
@@ -128,6 +129,11 @@
  "Not in %1 or %2": "Nu este în listele de cuvinte pentru %1 sau %2",
  "Nothing marked in %1": "Nimic marcat în %1",
  "Nothing marked in %1 or %2": "Nimic marcat în %1 sau %2",
+ "Nothing new, %n in the list": [
+  "Nimic nou, %n notificare în listă",
+  "Nimic nou, %n notificări în listă",
+  "Nimic nou, %n de notificări în listă"
+ ],
  "Nothing to look at here": "Nimic de verificat aici",
  "One-bit black and white. Early-90s feel.": "Alb-negru pe un bit. Atmosferă de început de anii ’90.",
  "Paused · %1 min": "În pauză · %1 min",

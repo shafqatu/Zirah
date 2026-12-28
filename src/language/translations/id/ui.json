@@ -75,6 +75,7 @@
  "Crisp beveled gray. Late-90s feel.": "Abu-abu bertepi miring yang tegas. Nuansa akhir 90-an.",
  "Cyrillic@@letters": "Sirilik",
  "Date and time": "Tanggal dan waktu",
+ "Do Not Disturb is on": "Jangan Ganggu aktif",
  "Don’t check spelling here": "Jangan periksa ejaan di sini",
  "Enter Full Screen": "Masuk Layar Penuh",
  "Esc  close": "Esc  tutup",
@@ -112,6 +113,9 @@
  "Not in %1 or %2": "Tidak ada dalam %1 atau %2",
  "Nothing marked in %1": "Tidak ada yang ditandai dalam %1",
  "Nothing marked in %1 or %2": "Tidak ada yang ditandai dalam %1 atau %2",
+ "Nothing new, %n in the list": [
+  "Tidak ada yang baru, %n notifikasi di daftar"
+ ],
  "Nothing to look at here": "Tidak ada yang perlu diperiksa di sini",
  "One-bit black and white. Early-90s feel.": "Hitam putih satu bit. Nuansa awal 90-an.",
  "Paused · %1 min": "Dijeda · %1 mnt",

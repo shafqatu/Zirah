@@ -75,6 +75,7 @@
  "Crisp beveled gray. Late-90s feel.": "Keskin, eğimli kenarlı gri. 90’ların sonu havası.",
  "Cyrillic@@letters": "Kiril",
  "Date and time": "Tarih ve saat",
+ "Do Not Disturb is on": "Rahatsız etme açık",
  "Don’t check spelling here": "Burada yazımı denetleme",
  "Enter Full Screen": "Tam ekrana geç",
  "Esc  close": "Esc  kapat",
@@ -112,6 +113,9 @@
  "Not in %1 or %2": "%1 ya da %2 sözcük listelerinde yok",
  "Nothing marked in %1": "İşaretlenen bir şey yok: %1",
  "Nothing marked in %1 or %2": "İşaretlenen bir şey yok: %1 veya %2",
+ "Nothing new, %n in the list": [
+  "Yeni bir şey yok, listede %n bildirim"
+ ],
  "Nothing to look at here": "Burada bakılacak bir şey yok",
  "One-bit black and white. Early-90s feel.": "Tek bitlik siyah beyaz. 90’ların başı havası.",
  "Paused · %1 min": "Duraklatıldı · %1 dk",

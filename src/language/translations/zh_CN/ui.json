@@ -75,6 +75,7 @@
  "Crisp beveled gray. Late-90s feel.": "清爽的斜面灰色。90 年代末的风格。",
  "Cyrillic@@letters": "西里尔字母",
  "Date and time": "日期与时间",
+ "Do Not Disturb is on": "勿扰模式已开启",
  "Don’t check spelling here": "不在此处检查拼写",
  "Enter Full Screen": "进入全屏",
  "Esc  close": "Esc  关闭",
@@ -112,6 +113,9 @@
  "Not in %1 or %2": "不在 %1 或 %2 中",
  "Nothing marked in %1": "%1 中没有标记任何内容",
  "Nothing marked in %1 or %2": "%1 或 %2 中没有标记任何内容",
+ "Nothing new, %n in the list": [
+  "暂无新内容，列表中有 %n 条通知"
+ ],
  "Nothing to look at here": "这里没有需要检查的内容",
  "One-bit black and white. Early-90s feel.": "1 位黑白。90 年代初的风格。",
  "Paused · %1 min": "已暂停 · %1 分钟",

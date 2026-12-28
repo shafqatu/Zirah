@@ -82,6 +82,7 @@
  "Crisp beveled gray. Late-90s feel.": "Skarpt, affaset gråt. Stemning fra de sene 90’ere.",
  "Cyrillic@@letters": "kyrilliske",
  "Date and time": "Dato og tid",
+ "Do Not Disturb is on": "Forstyr ikke er slået til",
  "Don’t check spelling here": "Kontroller ikke stavning her",
  "Enter Full Screen": "Gå til fuld skærm",
  "Esc  close": "Esc  luk",
@@ -120,6 +121,10 @@
  "Not in %1 or %2": "Ikke i %1 eller %2",
  "Nothing marked in %1": "Intet markeret på %1",
  "Nothing marked in %1 or %2": "Intet markeret på %1 eller %2",
+ "Nothing new, %n in the list": [
+  "Intet nyt, %n notifikation på listen",
+  "Intet nyt, %n notifikationer på listen"
+ ],
  "Nothing to look at here": "Intet at se på her",
  "One-bit black and white. Early-90s feel.": "Énbits sort-hvidt. Stemning fra de tidlige 90’ere.",
  "Paused · %1 min": "På pause · %1 min.",

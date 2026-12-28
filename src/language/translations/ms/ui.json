@@ -75,6 +75,7 @@
  "Crisp beveled gray. Late-90s feel.": "Kelabu bersudut serong yang tajam. Suasana akhir 90-an.",
  "Cyrillic@@letters": "Cyril",
  "Date and time": "Tarikh dan masa",
+ "Do Not Disturb is on": "Jangan ganggu dihidupkan",
  "Don’t check spelling here": "Jangan semak ejaan di sini",
  "Enter Full Screen": "Masuk skrin penuh",
  "Esc  close": "Esc  tutup",
@@ -112,6 +113,9 @@
  "Not in %1 or %2": "Tiada dalam %1 atau %2",
  "Nothing marked in %1": "Tiada apa yang ditanda dalam %1",
  "Nothing marked in %1 or %2": "Tiada apa yang ditanda dalam %1 atau %2",
+ "Nothing new, %n in the list": [
+  "Tiada yang baharu, %n pemberitahuan dalam senarai"
+ ],
  "Nothing to look at here": "Tiada apa-apa untuk disemak di sini",
  "One-bit black and white. Early-90s feel.": "Hitam putih satu bit. Suasana awal 90-an.",
  "Paused · %1 min": "Dijeda · %1 min",

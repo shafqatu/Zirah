@@ -89,6 +89,7 @@
  "Crisp beveled gray. Late-90s feel.": "Ryški nusklembta pilka. Dešimtojo dešimtmečio pabaigos nuotaika.",
  "Cyrillic@@letters": "kirilicos",
  "Date and time": "Data ir laikas",
+ "Do Not Disturb is on": "Netrukdyti įjungta",
  "Don’t check spelling here": "Netikrinti rašybos čia",
  "Enter Full Screen": "Įjungti visą ekraną",
  "Esc  close": "Esc  uždaryti",
@@ -128,6 +129,11 @@
  "Not in %1 or %2": "Nėra žodžių sąrašuose: %1 ar %2",
  "Nothing marked in %1": "Niekas nepažymėta: %1",
  "Nothing marked in %1 or %2": "Niekas nepažymėta: %1 ar %2",
+ "Nothing new, %n in the list": [
+  "Nieko naujo, sąraše %n pranešimas",
+  "Nieko naujo, sąraše %n pranešimai",
+  "Nieko naujo, sąraše %n pranešimų"
+ ],
  "Nothing to look at here": "Čia nėra ką peržiūrėti",
  "One-bit black and white. Early-90s feel.": "Vieno bito juoda ir balta. Dešimtojo dešimtmečio pradžios nuotaika.",
  "Paused · %1 min": "Pristabdyta · %1 min.",

@@ -85,6 +85,7 @@
  "Crisp beveled gray. Late-90s feel.": "صاف، ترچھے کناروں والا سرمئی۔ 90 کی دہائی کے آخر کا انداز۔",
  "Cyrillic@@letters": "سیریلک",
  "Date and time": "تاریخ اور وقت",
+ "Do Not Disturb is on": "ڈسٹرب نہ کریں آن ہے",
  "Don’t check spelling here": "یہاں ہجے نہ جانچیں",
  "Enter Full Screen": "پوری اسکرین پر جائیں",
  "Esc  close": "Esc  بند کریں",
@@ -126,6 +127,10 @@
  "Not in %1 or %2": "%1 یا %2 میں نہیں",
  "Nothing marked in %1": "%1 میں کوئی نشان نہیں",
  "Nothing marked in %1 or %2": "%1 یا %2 میں کوئی نشان نہیں",
+ "Nothing new, %n in the list": [
+  "کچھ نیا نہیں، فہرست میں %n اطلاع",
+  "کچھ نیا نہیں، فہرست میں %n اطلاعات"
+ ],
  "Nothing to look at here": "یہاں دیکھنے کو کچھ نہیں",
  "One-bit black and white. Early-90s feel.": "ایک بٹ کا سیاہ و سفید۔ 90 کی دہائی کے آغاز کا انداز۔",
  "Paused · %1 min": "موقوف · %1 منٹ",

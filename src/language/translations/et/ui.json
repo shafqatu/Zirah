@@ -82,6 +82,7 @@
  "Crisp beveled gray. Late-90s feel.": "Terav faasitud hall. 90. aastate lõpu hõng.",
  "Cyrillic@@letters": "kirillitsa",
  "Date and time": "Kuupäev ja kellaaeg",
+ "Do Not Disturb is on": "Mitte segada on sees",
  "Don’t check spelling here": "Ära kontrolli siin õigekirja",
  "Enter Full Screen": "Lülita täisekraanile",
  "Esc  close": "Esc  sulge",
@@ -120,6 +121,10 @@
  "Not in %1 or %2": "Pole sõnaloendites: %1 ega %2",
  "Nothing marked in %1": "Midagi pole märgitud: %1",
  "Nothing marked in %1 or %2": "Midagi pole märgitud: %1 ega %2",
+ "Nothing new, %n in the list": [
+  "Uut pole, loendis on %n teavitus",
+  "Uut pole, loendis on %n teavitust"
+ ],
  "Nothing to look at here": "Siin pole midagi üle vaadata",
  "One-bit black and white. Early-90s feel.": "Ühebitine must-valge. 90. aastate alguse hõng.",
  "Paused · %1 min": "Peatatud · %1 min",

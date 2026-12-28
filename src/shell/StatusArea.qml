@@ -57,6 +57,8 @@ StatusRow {
             count: (Security.status.remote ? Security.status.remote.login.sessions.length : 0) + RemoteDesktop.sessions.length,
             shared: RemoteDesktop.sessions.length
         }), notes: Notifications.unread + Warnings.unseen, notesPresent: true, updates: 0,
+        // the clock's list, new and seen, and Do Not Disturb (the bell's tooltip says both)
+        notesListed: Notifications.items.length + Warnings.list.length, quiet: Notifications.quiet,
         time: Shell.timeText, date: Shell.dateText, longDate: Shell.longDateText,
         week: Shell.weekText, longWeek: Shell.longWeekText,
         day: Shell.dateText !== "" ? new Date().getDate() : 1,
