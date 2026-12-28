@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Every release · Zirah</title>
-<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.10, a release of fixes with problem reports that ask first. A changelog page with a timeline of the releases by day across the top.">
-<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.10.">
+<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.11, which brings games, Zirah Chat and a check of a computer before installing. A changelog page with a timeline of the releases by day across the top.">
+<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.11.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -24,7 +24,7 @@
 <section class="page-top rel-top" aria-labelledby="rel-h">
   <div class="wrap">
     <h1 id="rel-h">Every release, and what it improved</h1>
-    <p class="lead">Eleven betas in twelve days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
+    <p class="lead">Twelve betas in fourteen days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
 
     <!-- The releases on a true scale of days: the band is Ferrix's steel until the rename, then Zirah's blue -->
     <ol class="days" aria-label="The releases, day by day">
@@ -40,6 +40,8 @@
       <li class="zirah"><time datetime="2026-12-25">25 Dec</time><a href="#v0-9-8"><b>0.9.8</b>Sums and speech</a></li>
       <li class="zirah"><time datetime="2026-12-26">26 Dec</time><a href="#v0-9-9"><b>0.9.9</b>Less power</a></li>
       <li class="zirah"><time datetime="2026-12-27">27 Dec</time><a href="#v0-9-10"><b>0.9.10</b>Fixes and tips</a></li>
+      <li class="none zirah quiet"><time datetime="2026-12-28">28 Dec</time><span>Built and tested</span></li>
+      <li class="zirah"><time datetime="2026-12-29">29 Dec</time><a href="#v0-9-11"><b>0.9.11</b>Games and Chat</a></li>
     </ol>
     <p class="band-key" aria-hidden="true"><span class="f">Ferrix</span><span class="z">Zirah</span></p>
   </div>
@@ -48,11 +50,53 @@
 <section class="rel-list" aria-label="The releases">
   <div class="wrap">
 
+    <article class="rel" id="v0-9-11" aria-labelledby="h0911">
+      <header>
+        <h2 id="h0911">0.9.11 Beta</h2>
+        <p><time data-date-of="0.9.11">29 December 2026</time></p>
+        <p class="tags"><span class="pill soon" data-out="0.9.11">On its way</span><span class="name z">Zirah</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">Games, with Steam, controllers and Ludo, and Zirah Chat. A check from the install stick of whether Zirah will work on a computer, a choice of how much memory the professor's AI may use, printer drivers, new wallpapers, and less memory used.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>Games: the Store's Play page opens on a Steam card, and Get Steam asks for an administrator's password once; Steam, Heroic and Lutris start on an X screen of their own, and on ARM computers the card says Steam isn't made for them yet</li>
+          <li>Game mode starts by itself with a game: Do Not Disturb, no dimming or locking, backups and updates that wait (security fixes don't), and more power unless the battery is low; the top bar shows your controllers and their lowest battery</li>
+          <li>Control Panel › Games tests a controller's buttons and buzz, and Will it play? says from AreWeAntiCheatYet's list whether a game plays online on Linux</li>
+          <li>Ludo at one computer or on the same Wi-Fi, with the computer as a player at three levels; any phone, tablet or computer joins in its browser by a QR code</li>
+          <li>Zirah Chat sends messages sealed end to end through chatmail relays, on Delta Chat's core, with a phone with Delta Chat as a second device and a copy of your chats in Backup every hour</li>
+          <li>Check this computer… on the install stick: Zirah Doctor looks at each part, you do six short tries, and each part gets Works, Works after a step, Not yet or Not here. The report stays on the stick; sending it, with a second tick for <a href="computers.html">the public list of computers</a>, waits for an update of Zirah's report receiver</li>
+          <li>Control Panel › Professor has a Memory for the AI slider, from 1 GB to all but 2.5 GB; Automatic stays the default, and past three quarters an administrator's password is needed</li>
+          <li>Printer drivers: Debian's free drivers for 11,109 printer models as an add-on signed by Zirah, and one walled printer box for a maker's own .deb, whose scanners show in Zirah Scan</li>
+          <li>New wallpapers in Modern, Classic and Technology; the pictures 0.9.10 had are in More pictures, downloaded from zirah.org when you press Get, and a picture you pick fades in</li>
+          <li>About 300 MB less memory with nothing open in our test at 2560×1600, and four of Zirah's widgets take 16 MB instead of 190 MB</li>
+          <li>Help from a friend asks how it started: a call or a message out of the blue leads to a red page, and while a friend has your mouse a red bar says never to type a password, a PIN or bank details</li>
+          <li>A wrong try at a friend's code makes a new code, and the meeting point lets one home try five wrong codes in ten minutes</li>
+          <li>Only real system files count when Zirah checks that a program is its own; the AI's engines can't reach the system's message bus, Avahi or printing, and made-up input devices never type into the lock screen</li>
+          <li>The power menu has Zirah's crest, Reader and Scan have new icons, and Whiteboard zooms up to 8 times while presenting, with Fit for the whole slide</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>VS Code crashed as it opened in Linux boxes and never updated there; both are fixed, in old boxes too</li>
+          <li>Once an add-on joined a running computer, the lock screen didn't come up, so Lend it safely couldn't lend; both work again</li>
+          <li>Three helpers stopped at every start since 0.9.8: Passwords and Downloads in Chrome, Edge, Brave and Chromium, web links from box apps, and the Calculator for AI tools in boxes. They start again</li>
+          <li>A problem report says the version an app stopped in, as in “0.9.7 then, 0.9.10 now”</li>
+          <li>Help opens again, and Install Zirah shows only on the install stick</li>
+          <li>After the aeroplane key, one press of the Wi-Fi switch turns Wi-Fi back on, and a card that falls over is restarted with “Restarting Wi-Fi…”</li>
+          <li>Printers added from the found printers print, as names like printer.local are looked up</li>
+          <li>Zirah's own start-up errors are gone from Console, which says what nine harmless lines mean</li>
+          <li>In Urdu and Pashto, Reader's redactions, search hits and selection sit on their words</li>
+          <li>“1 network known” in each language's own way, and “1 notification”, not “1 notification(s)”; the typing helper no longer crashes at log-out</li>
+        </ul>
+        <p class="notes" data-notes-of="0.9.11" hidden><a href="{{repo_url}}/releases/tag/v0.9.11">The full release notes on GitHub</a></p>
+      </div>
+    </article>
+
     <article class="rel" id="v0-9-10" aria-labelledby="h0910">
       <header>
         <h2 id="h0910">0.9.10 Beta</h2>
         <p><time data-date-of="0.9.10">27 December 2026</time></p>
-        <p class="tags"><span class="pill soon" data-out="0.9.10">On its way</span><span class="name z">Zirah</span></p>
+        <p class="tags"><span class="pill out" data-out="0.9.10">Out</span><span class="name z">Zirah</span></p>
       </header>
       <div class="body">
         <p class="sum">A release of fixes, with problem reports that ask before anything goes, a tip on nearly every button, a much bigger user guide, help between two homes through Zirah's own meeting point, and a Lockers box page you can use.</p>

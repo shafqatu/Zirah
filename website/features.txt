@@ -24,7 +24,8 @@ reader | Search by meaning | Finds “the hotel booking from March” in your fi
 input | Shortcut sheet | Hold Super and Zirah draws your keyboard with what each key does.
 desktop | Four desktops and an overview | See all windows at once, snap them to halves and quarters, and set an action for three of the corners.
 wallpaper | Wallpapers of its own | Three photographs and three 3D scenes for each look, the classic patterns, or your own pictures as a slideshow.
-wallpaper | 18 more wallpapers | Modern ones, classic paintings from public-domain collections, and Technology, with two views of the Earth from NASA. | 0.9.6
+wallpaper | New wallpapers | Mountains, lakes and waves in Modern, old watercolours and an Alpine village in Classic, and bridges, the night sky and science up close in Technology. | 0.9.11
+wallpaper | More pictures | 17 more in Control Panel › Wallpaper, with paintings from public-domain collections and two views of the Earth from NASA. Each comes from zirah.org when you press Get. | 0.9.11
 displays | Crisp on every screen | The bar, the dock, windows and text are drawn at their real size at 125%, 150% and any other, and icons have smooth edges. | 0.9.4
 displays | Brightness where you look for it | A slider in Displays for a laptop’s screen. It moves with the brightness keys and with Quick settings. | 0.9.4
 displays | Windows that stay reachable | When a screen gets smaller, windows move back onto it, and return to their old place later. | 0.9.4
@@ -71,6 +72,8 @@ software | 32-bit Windows programs | On Intel and AMD and on ARM, where many ins
 software | Linux packages from websites | A .deb or AppImage goes into a Debian box, an .rpm into a Fedora box.
 software | One list of what’s installed | Control Panel shows every app and where it lives, your own Linux boxes too, with how much space each place takes. | 0.9.5
 store | Zirah Store | Thousands of walled apps from Flathub, checked publishers first. An app's page draws what it can reach.
+games | Games and game mode | Steam on PCs from the Store's Play page, on an X screen of its own, and controllers on the top bar. While you play, banners and the screen lock wait, and so do backups and most updates. | 0.9.11
+games | Will it play? | Says from AreWeAntiCheatYet's list whether a game plays online on Linux, in Control Panel › Games. | 0.9.11
 containers | Linux boxes | Debian, Fedora, Arch, Ubuntu and more, each with a home folder of its own.
 containers | A box page you can use | A box's apps first, with Add software beside them, and its doors, reach and settings in a side panel. | 0.9.10
 containers | Projects with many services | Each service is a row inside the project's network, so ten fit, with figures that update every second. | 0.9.10
@@ -93,6 +96,7 @@ accounts | Microsoft and Dropbox | Calendars, contacts and OneDrive from a Micro
 files | Network folders | Windows and SFTP shares, found on the network or by address.
 files | Asks before it replaces | Copy many files at once, to a server too. Files shows old and new side by side: replace, keep both or skip. | 0.9.5
 files | Two folders side by side | This computer on one side, a server on the other. What's new is marked; one button copies it across. | 0.9.5
+chat | Zirah Chat | Messages sealed end to end through chatmail relays, on Delta Chat's core. Add people by QR code or link, with a phone with Delta Chat as a second device. | 0.9.11
 notes | Notes | Plain text like a classic notepad, and Markdown with its page beside it.
 mail | Mail | Any IMAP account, with signed and encrypted mail explained in plain words.
 calendar | Calendar | Day, week, month and agenda, invitations and holidays, with CalDAV or just here.
@@ -121,6 +125,7 @@ paint | Sharper tools | Paint shows its whole page on scaled screens, and Pictur
 
 ## sharing | sky | Sharing and devices | With what's around you, and nobody in between.
 friend | Help between friends | They see your screen, point, and with your OK use the mouse and keyboard. A number and three pictures start it. Getting help and giving it are one app since 0.9.4. | 0.9.3
+friend | Warnings about scams | Asks how it started. A call or message out of the blue leads to a red page, and a red bar says never to type a password while a friend has your mouse. | 0.9.11
 friend | Help between two homes | Through Zirah's own meeting point, and from any browser at zirah.org/help.html for a friend without Zirah. Your screen goes straight between the two. | 0.9.10
 nearby | Nearby Share | Files to and from phones and computers close by, with no cloud.
 phone | Phone | An iPhone's or Android phone's notifications and texts here, and an Android phone's battery and a way to make it ring.
@@ -135,6 +140,9 @@ bluetooth | Bluetooth | Pair with a code, see batteries, and be visible only whi
 bluetooth | Earbuds | AirPods and Galaxy Buds: each side's battery and the case's, noise control, and what happens when you take one out. | 0.9.6
 sound | Sound | Outputs, inputs and a volume for each app.
 printers | Printing | Printers that need no driver, one print sheet with a preview for Zirah's apps and Store apps, and scanners.
+printers | Printer drivers | Debian's free drivers for 11,109 printer models, as a signed add-on. Printers & Scanners says when a printer needs one. | 0.9.11
+printers | The printer box | A maker's own Linux driver goes into one walled box that reaches only its printers, never the internet or anyone's files, and is updated every day. | 0.9.11
+ludo | Ludo | At one computer or on the same Wi-Fi, with the computer as a player. Phones and tablets join in their browser by a QR code. | 0.9.11
 accounts | Remote login and desktop | Off until you turn them on, and off again by themselves after four hours unless you choose otherwise.
 input | Apple keyboards and trackpads | ⌘ works as on a Mac, and gestures work on any touchpad.
 
@@ -176,6 +184,7 @@ help | Help | 171 pages in plain words, and Show me, which points at the spot on
 help | Your first day | Help's home goes through Wi-Fi, backup, passwords, apps, the look, your phone, updates and keys. | 0.9.10
 ai | The professor | A short tour when you start, and a warning in plain words when something needs you.
 ai | Ask Professor | A local AI, off until you want it. It never goes online and sees only what you hand it.
+ai | Memory for the AI | A slider in Control Panel › Professor, from 1 GB to all but 2.5 GB. Automatic stays the default. | 0.9.11
 ai | Models that say why | A model file the professor can't use says why, and a model too big for the computer says so on its page. | 0.9.9
 ai | Your own models, any time | Add a model even while the professor is off. Zirah lists a model's ready-to-run copies, its makers' first. | 0.9.8
 ai | Ask Professor's own window | Chats by day, starred and searchable, projects with their own files, several files at once, and any model you add. Still offline. | 0.9.6
@@ -194,6 +203,7 @@ language | Typing Chinese, Japanese and Korean | Set up in Language & Region, wi
 
 ## start | steel | Getting started | No risk in having a look.
 installer | Try it from a stick | Zirah starts from a USB stick and leaves your disk alone.
+doctor | Will Zirah work on this computer? | On the stick, Check this computer… looks at Wi-Fi, sound, graphics, sleep and more, then asks for six short tries. Each part says Works, Works after a step, Not yet or Not here. | 0.9.11
 installer | Small sticks too | A stick smaller than about 9 GB starts, without the spare system copy, and one far too small says so. | 0.9.9
 installer | Install beside Windows | Zirah makes Windows smaller and keeps its files. You choose at each start.
 installer | Your own disk layout | Keep or remove each part of a disk, make Windows smaller, and make Your files ext4, btrfs or XFS. | 0.9.6
