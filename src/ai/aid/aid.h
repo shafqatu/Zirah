@@ -69,6 +69,12 @@ public slots:
     void Remove(const QString &id);
     // Minutes without questions before the engine gives its memory back (0: never)
     void SetIdle(int minutes);
+    // How much memory the AI may use, in GB (0.9.11, memshare.h): 0 is
+    // Automatic (half the memory and 1 GB); 1 GB up to all but 2.5 GB, in
+    // 0.5 GB steps. Past ¾ an administrator's password is asked
+    // (org.zirah.ai.memory). It applies at once: the engine's ceiling moves
+    // while it runs, or the engine starts afresh once it has answered.
+    void SetMemory(double gb);
     // What people may hand it: selection, files, explain, office (Zirah AI in
     // Zirah Office; at Strict turning it on asks an administrator)
     void SetSee(const QString &key, bool on);
@@ -204,6 +210,12 @@ private:
     QJsonObject hardware() const;
     bool fits(const QJsonObject &m, const QJsonObject &hw) const;
     double canGive(const QJsonObject &hw) const;                  // the most memory fits() lets a model have, GB
+    // The memory the AI may use (memshare.h): what the person chose (0: Automatic), and the GB it comes to
+    double chosenGB() const;
+    double shareGB(const QJsonObject &hw) const;
+    QJsonObject memoryStatus(const QJsonObject &hw) const;
+    void applyShare();
+    QString outOfMemoryWhy() const;
     QString recommended(const QJsonObject &hw) const;
     QString level() const;
     bool metered() const;
@@ -290,6 +302,12 @@ private:
     bool m_checking = false;       // an answer failed: looking whether the engine is gone
     bool m_answering = false;      // a question is with the engine (not a start-up health check)
     bool m_gpuFailed = false;      // the graphics chip failed the engine since this service started: the processor only
+    // What the engine started with (0.9.11): its model, ceiling and context,
+    // and whether a new amount of memory waits for it to start afresh
+    QString m_engineModel;
+    qint64 m_engineCeiling = 0;    // bytes
+    int m_engineCtx = 0;
+    bool m_restartWhenIdle = false;
     Engine *m_engine = nullptr;
     // Ask Professor's Calculator (0.9.8): whether the loaded model's chat format can call tools
     bool m_canCalc = false;

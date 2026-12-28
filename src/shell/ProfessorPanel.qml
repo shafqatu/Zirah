@@ -205,6 +205,11 @@ Item {
         } else if (Ai.present && !Ai.on) {
             a = qsTr("I don’t know that one by heart. The AI on this computer could answer it; it’s switched off.")
             place = { page: "ai" }; label = qsTr("Turn it on")
+        } else if (why && /ran out of memory|GB it may use|GB the AI may use/.test(why)) {
+            // It was stopped for memory (0.9.11; the service's words are English): the
+            // slider in Control Panel › Professor, not the search box
+            a = ""
+            place = { page: "ai" }; label = qsTr("Memory for the AI…")
         } else {
             // The AI said why already ("…ask again, perhaps in other words"): no second telling
             a = why ? "" : qsTr("I don’t know that one. Try it in other words, or search for it.")

@@ -1,9 +1,11 @@
 // The AI service's pure parts: the person's wishes for a chat (wishes.h),
 // what an own model's .gguf file says about itself (gguf.h), read from files
 // made here, whole, cut short and lying about their lengths, and what a
-// Hugging Face page's answer says about its files (hfpage.h)
+// Hugging Face page's answer says about its files (hfpage.h), and how much
+// memory the AI may use (memshare.h, 0.9.11)
 #include "gguf.h"
 #include "hfpage.h"
+#include "memshare.h"
 #include "wishes.h"
 
 #include <QBuffer>
@@ -119,6 +121,68 @@ class AiTests : public QObject
 {
     Q_OBJECT
 private slots:
+    // How much memory the AI may use: Automatic is the rule before 0.9.11, so
+    // nothing changes until someone moves the slider (board AIMemory)
+    void automaticIsHalfAndOneGB()
+    {
+        QCOMPARE(memshare::shareGB(15.5, 0), 8.75);     // a 16 GB computer
+        QCOMPARE(memshare::shareGB(7.7, 0), 4.85);      // 8 GB
+        QCOMPARE(memshare::shareGB(31.3, 0), 16.65);    // 32 GB
+        QCOMPARE(memshare::shareGB(15.5, -3), 8.75);    // nonsense is Automatic
+    }
+    void slidersEndsAndAmber()
+    {
+        // 1 GB up to all but 2.5 GB, in 0.5 GB steps
+        QCOMPARE(memshare::mostGB(15.5), 13.0);
+        QCOMPARE(memshare::mostGB(31.3), 28.5);
+        QCOMPARE(memshare::mostGB(7.7), 5.0);
+        // never less than Automatic: a small computer keeps what it has today
+        QCOMPARE(memshare::mostGB(5.7), memshare::autoGB(5.7));
+        QCOMPARE(memshare::mostGB(3.8), memshare::autoGB(3.8));
+        // amber (an administrator's password) past three quarters
+        QCOMPARE(memshare::warnGB(15.5), 11.625);
+        QVERIFY(!memshare::needsAdmin(11.5, 15.5));
+        QVERIFY(memshare::needsAdmin(12, 15.5));
+        QVERIFY(!memshare::needsAdmin(0, 15.5));        // Automatic never asks
+        QVERIFY(!memshare::needsAdmin(memshare::autoGB(5.7), 5.7));
+    }
+    void chosenAmountsAreTidied()
+    {
+        QCOMPARE(memshare::tidy(9.2, 15.5), 9.0);
+        QCOMPARE(memshare::tidy(9.3, 15.5), 9.5);
+        QCOMPARE(memshare::tidy(0.2, 15.5), 1.0);       // at least 1 GB
+        QCOMPARE(memshare::tidy(40, 15.5), 13.0);       // at most all but 2.5 GB
+        QCOMPARE(memshare::tidy(0, 15.5), 0.0);
+        QCOMPARE(memshare::shareGB(15.5, 12.5), 12.5);
+        // the memory went (a stick taken out): what was chosen shrinks with it
+        QCOMPARE(memshare::shareGB(7.7, 12.5), 5.0);
+    }
+    void ceilingNeverPastTheChoice()
+    {
+        // Automatic: the model's need and 1.5 GB for 8,192 pieces, as before
+        memshare::Limits l = memshare::limits(6, 8192, 15.5, 0);
+        QCOMPARE(l.ceilingGB, 7.5);
+        QCOMPARE(l.ctx, 8192);
+        // plenty given: the same
+        l = memshare::limits(6, 8192, 15.5, 11);
+        QCOMPARE(l.ceilingGB, 7.5);
+        QCOMPARE(l.ctx, 8192);
+        // tight: a shorter context, and the ceiling is the choice
+        l = memshare::limits(6, 8192, 15.5, 7);
+        QCOMPARE(l.ctx, 5120);
+        QVERIFY(l.ceilingGB <= 7.0);
+        // tighter still: never under 4,096 pieces, never past the choice
+        l = memshare::limits(6, 8192, 15.5, 6);
+        QCOMPARE(l.ctx, 4096);
+        QCOMPARE(l.ceilingGB, 6.0);
+        // a model with a short context of its own keeps it
+        l = memshare::limits(3, 4096, 15.5, 3.5);
+        QCOMPARE(l.ctx, 4096);
+        QCOMPARE(l.ceilingGB, 3.5);
+        // never more than the computer has less 1 GB
+        l = memshare::limits(13, 8192, 15.5, 0);
+        QCOMPARE(l.ceilingGB, 14.5);
+    }
     void wishesSayWhatWasChosen()
     {
         const QJsonObject req{{"about", "I garden in Leeds."}, {"style", "own"}, {"ownStyle", "Short, with lists."},

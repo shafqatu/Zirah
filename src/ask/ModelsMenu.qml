@@ -20,10 +20,14 @@ Pop {
 
     // Every row's buttons as wide as the widest, so the quick and clever bars line up
     property real widestAction: 112
-    // What a model needs, in words: models.json says "16 GB, or an 8 GB graphics card"
-    function memWords(m) {
-        const r = /^(\d+(?:\.\d+)?) GB, or an? (\d+(?:\.\d+)?) GB graphics card$/.exec(m.memText || "")
-        return r ? qsTr("%1 GB, or a graphics card with %2 GB").arg(r[1]).arg(r[2]) : (m.memText || (m.needGB + " GB"))
+    // How much memory the AI may use (0.9.11, Control Panel › Professor's slider)
+    readonly property var mem: st.memory || ({})
+    function gb(n) { return (Math.round(n * 10) / 10).toLocaleString(Qt.locale(), "f", n % 1 === 0 ? 0 : 1) + " GB" }
+    // A model that needs more than that: what it needs, and whether giving more would do
+    function needWords(m) {
+        const need = m.needGB || 0
+        if (need <= (mem.mostGB || 0) + 1e-6) return qsTr("Needs %1; you give the AI %2").arg(gb(need)).arg(gb(mem.shareGB || 0))
+        return qsTr("Needs %1; this computer can give the AI at most %2").arg(gb(need)).arg(gb(mem.mostGB || 0))
     }
     function machineWords() {
         const mem = hw.memGB ? qsTr("this one has %1 GB").arg(Math.round(hw.memGB)) : ""
@@ -101,7 +105,9 @@ Pop {
                 readonly property var m: modelData
                 readonly property bool inUse: m.inUse === true
                 readonly property bool getting: menu.dl.id === m.id && (menu.dl.state === "downloading" || menu.dl.state === "checking" || menu.dl.state === "copying")
-                readonly property bool tooBig: m.fits === false && !m.installed
+                // (one here too, once the person gives the AI less than it needs, 0.9.11)
+                readonly property bool tooBig: m.fits === false
+                readonly property bool canGiveMore: tooBig && (m.needGB || 0) <= (menu.mem.mostGB || 0) + 1e-6
                 // Its download stopped: why, in place of the third line (Get tries again)
                 readonly property bool failed: menu.dl.id === m.id && menu.dl.state === "failed" && !m.installed && (menu.dl.error || "") !== ""
                 width: parent.width
@@ -134,7 +140,7 @@ Pop {
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
                         text: row.failed ? menu.dl.error
-                              : row.tooBig ? qsTr("Needs %1; this computer has %2 GB").arg(menu.memWords(row.m)).arg(Math.round(menu.hw.memGB || 0))
+                              : row.tooBig ? menu.needWords(row.m)
                               : row.m.own ? qsTr("Not checked by Zirah · from %1").arg(String(row.m.from || "").replace(/^https:\/\/huggingface\.co\//, ""))
                               : row.m.recommended && !row.inUse ? qsTr("The best fit for this computer") : String(row.m.what || "").replace(/\.$/, "")
                         color: row.tooBig || row.failed ? Look.tone("bad").ink : Look.muted
@@ -207,7 +213,7 @@ Pop {
                         id: useButton
                         objectName: "useModel"
                         onImplicitWidthChanged: menu.widestAction = Math.max(menu.widestAction, implicitWidth)
-                        visible: row.m.installed && !row.inUse
+                        visible: row.m.installed && !row.inUse && !row.tooBig
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Use it")
                         onClicked: { Ai.use(row.m.id); menu.close() }
@@ -222,6 +228,17 @@ Pop {
                         text: qsTr("Get · %1").arg(Ai.bytes(row.m.bytes || 0))
                         enabled: !(menu.dl.state === "downloading" || menu.dl.state === "checking")
                         onClicked: Ai.download(row.m.id)
+                    }
+                    // Too big for what the AI may use, but not for this computer:
+                    // the slider in Control Panel › Professor (0.9.11)
+                    PushButton {
+                        id: giveButton
+                        objectName: "giveMoreMemory"
+                        onImplicitWidthChanged: menu.widestAction = Math.max(menu.widestAction, implicitWidth)
+                        visible: row.canGiveMore && !row.inUse && !row.getting
+                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Give more…")
+                        onClicked: { Ask.openPage("ai"); menu.close() }
                     }
                     Column {
                         id: howFar

@@ -246,9 +246,36 @@ Item {
                                   + (mem > 0 ? " " + qsTr("Using %1 GB of this computer’s %2 GB while it’s awake.").arg((mem / 1024).toFixed(1)).arg(Math.round((sheet.st.hardware || {}).memGB || 0)) : "")
                             color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
                         }
+                        // How much it may use (0.9.11): the slider is in Control Panel › Professor
+                        Column {
+                            id: memShare
+                            readonly property var m: sheet.st.memory || ({})
+                            readonly property real total: Math.max(1, (sheet.st.hardware || {}).memGB || 1)
+                            readonly property real awake: ((sheet.st.engine || {}).memMB || 0) / 1024
+                            function gb(n) { return (Math.round(n * 10) / 10).toLocaleString(Qt.locale(), "f", n % 1 === 0 ? 0 : 1) + " GB" }
+                            visible: memShare.m.shareGB !== undefined
+                            width: parent.width
+                            spacing: 5
+                            Text {
+                                width: parent.width; wrapMode: Text.Wrap
+                                text: (memShare.m.chosenGB > 0 ? qsTr("Memory: it may use up to %1 of %2, as you chose.") : qsTr("Memory: it may use up to %1 of %2 (Automatic).")).arg(memShare.gb(memShare.m.shareGB || 0)).arg(memShare.gb(memShare.total))
+                                color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
+                            }
+                            Rectangle {
+                                width: parent.width; height: 8
+                                radius: Look.square ? 0 : 4
+                                color: Look.mono ? Look.paper : Look.track
+                                border.width: Look.mono ? 1 : 0; border.color: Look.ink
+                                Accessible.role: Accessible.Graphic
+                                Accessible.name: qsTr("Memory: it may use up to %1 of %2.").arg(memShare.gb(memShare.m.shareGB || 0)).arg(memShare.gb(memShare.total))
+                                Rectangle { width: parent.width * Math.min(1, (memShare.m.shareGB || 0) / memShare.total); height: parent.height; radius: parent.radius; color: Look.mono ? Look.paper : Look.rgba(Look.primary, 0.35); border.width: Look.mono ? 1 : 0; border.color: Look.ink }
+                                Rectangle { visible: memShare.awake > 0; width: parent.width * Math.min(1, memShare.awake / memShare.total); height: parent.height; radius: parent.radius; color: Look.mono ? Look.ink : Look.primary }
+                            }
+                        }
                         TextLink {
                             objectName: "settingsControlPanel"
-                            text: qsTr("Models and what it may see: Control Panel › Professor")
+                            width: parent.width; wrap: true
+                            text: qsTr("Models, memory and what it may see: Control Panel › Professor")
                             onClicked: Ask.openPage("ai")
                         }
                     }

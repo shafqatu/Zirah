@@ -61,10 +61,12 @@ Column {
         const why = ControlPanel.openAppWith("org.zirah.Ask", ["--add-model"], "zirah-ask")
         if (why) page.host.toast(why)
     }
-    // What a model needs, in words: models.json says "16 GB, or an 8 GB graphics card"
-    function memWords(m) {
-        const r = /^(\d+(?:\.\d+)?) GB, or an? (\d+(?:\.\d+)?) GB graphics card$/.exec(m.memText || "")
-        return r ? qsTr("%1 GB, or a graphics card with %2 GB").arg(r[1]).arg(r[2]) : (m.memText || "")
+    // What a model needs beside the memory the AI may use (0.9.11): "Needs about 6 GB",
+    // with a graphics card of its own when models.json names one
+    function needWords(m) {
+        const r = /, or an? (\d+(?:\.\d+)?) GB graphics card$/.exec(m.memText || "")
+        return r ? qsTr("Needs about %1, or a graphics card with %2 GB").arg(AiPaint.gb(m.needGB || 0)).arg(r[1])
+                 : qsTr("Needs about %1").arg(AiPaint.gb(m.needGB || 0))
     }
     // Memory: the computer's, what's in use now, what a model takes while awake
     readonly property real memGB: hw.memGB || 0
@@ -524,12 +526,13 @@ Column {
                 }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("A model must fit in memory beside your apps."); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
             }
-            AiMemBar {
+            // How much the AI may use, with the models on it (0.9.11)
+            Rectangle { width: parent.width; height: 1; color: page.c.divider }
+            AiMemoryCard {
+                objectName: "aiMemoryPick"
                 width: parent.width
-                totalGB: page.memGB; usedGB: page.usedGB
-                readonly property var m: page.model(page.chosen)
-                modelGB: page.awakeGB(m)
-                modelLabel: m ? qsTr("%1 while awake").arg(m.name) : qsTr("A model")
+                owner: page
+                focusModel: page.model(page.chosen)
             }
         }
     }
@@ -615,12 +618,12 @@ Column {
                             Text {
                                 id: fitText
                                 text: row.m.installed ? (row.m.inUse ? qsTr("In use here") : qsTr("On this computer"))
-                                    : !row.m.fits ? qsTr("Too big for this computer")
+                                    : !row.m.fits ? qsTr("More than the AI may use")
                                     : row.m.recommended ? qsTr("Best for this computer") : qsTr("Fits this computer")
                                 color: parent.ink; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
                             }
                         }
-                        Text { width: list.colFits - 6; elide: Text.ElideRight; text: qsTr("Needs %1").arg(page.memWords(row.m)); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                        Text { width: list.colFits - 6; elide: Text.ElideRight; text: page.needWords(row.m); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
                     }
                 }
                 MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; enabled: row.canPick; cursorShape: Qt.PointingHandCursor; onClicked: page.chosen = row.m.id }
@@ -1095,6 +1098,19 @@ Column {
                 Accessible.role: Accessible.Graphic
                 Accessible.name: qsTr("%1 answers today").arg(readyHero.today.answers || 0)
             }
+        }
+    }
+
+    // How much of the memory the AI may use (0.9.11, board AIMemory)
+    Card {
+        visible: page.mode === "ready"
+        width: parent.width
+        padding: 16
+        AiMemoryCard {
+            objectName: "aiMemoryReady"
+            width: parent.width
+            owner: page
+            focusModel: page.inUse
         }
     }
 

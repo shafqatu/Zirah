@@ -215,6 +215,7 @@ qt_add_qml_module(zirah-control-panel
         AiAsks.qml
         AiButton.qml
         AiMemBar.qml
+        AiMemoryCard.qml
         AiPage.qml
         AiHistoryView.qml
         AiLog.js
