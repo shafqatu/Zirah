@@ -5,7 +5,8 @@
 
 namespace console
 {
-QString explain(const QString &source, const QString &message, int priority);
+/** startUp: the line is from the first seconds of the start (journald's _RUNTIME_SCOPE=initrd) */
+QString explain(const QString &source, const QString &message, int priority, bool startUp = false);
 /** What a signal that stopped a program means. */
 QString signalMeaning(int signal);
 QString signalName(int signal);
