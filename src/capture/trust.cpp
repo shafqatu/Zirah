@@ -92,8 +92,10 @@ void pin(const char *path, dev_t dev)
     pinned()[dev] = fd;
 }
 
-// A real block device mounted at /usr now (the covered ones too)
-bool usr_block_device(dev_t dev)
+// A real block device mounted at /usr now (the covered ones too); @whole:
+// the whole file system, as the image's /usr is (a folder of one, such as a
+// bind of the root file system's, holds other files too)
+bool usr_block_device(dev_t dev, bool whole = false)
 {
     if (major(dev) == 0)
     {
@@ -107,7 +109,8 @@ bool usr_block_device(dev_t dev)
         std::string id, parent, majmin, root, mountpoint;
         fields >> id >> parent >> majmin >> root >> mountpoint;
         unsigned maj = 0, min = 0;
-        if ((mountpoint == "/usr") && (sscanf(majmin.c_str(), "%u:%u", &maj, &min) == 2) && (makedev(maj, min) == dev))
+        if ((mountpoint == "/usr") && (!whole || (root == "/")) && (sscanf(majmin.c_str(), "%u:%u", &maj, &min) == 2) &&
+            (makedev(maj, min) == dev))
         {
             return true;
         }
@@ -300,21 +303,43 @@ void pin_system_layers()
     pin_kept_merges();
 }
 
-bool system_code(const std::string& path, const std::string& device, const std::string& exe)
+bool in_initial_user_namespace()
 {
-    if ((path.rfind("/usr/", 0) == 0) || (path == exe))
-    {
-        return true;
-    }
+    return initial_user_namespace();
+}
 
+bool system_code(const std::string& path, const std::string& device, const std::string& inode, const std::string& exe)
+{
     unsigned maj = 0, min = 0;
-    if (sscanf(device.c_str(), "%x:%x", &maj, &min) != 2)
+    char *end = nullptr;
+    const unsigned long long ino = strtoull(inode.c_str(), &end, 10);
+    if ((sscanf(device.c_str(), "%x:%x", &maj, &min) != 2) || inode.empty() || (*end != '\0'))
     {
         return false;
     }
 
+    // A merge of /usr this process pinned: the one now, earlier ones it saw,
+    // and the ones root keeps (its own device, whatever path a line shows)
     const dev_t dev = makedev(maj, min);
-    return (major(dev) == 0) && (pinned().count(dev) > 0);
+    if ((major(dev) == 0) && (pinned().count(dev) > 0))
+    {
+        return true;
+    }
+
+    // The very file at that path now: /usr's (the image's erofs, or a
+    // development image's root file system) or the program file itself. A
+    // path alone says nothing: a file mapped from another namespace's mount
+    // shows that namespace's path ("/usr/lib/…" of someone's own)
+    struct stat st;
+    if (((path.rfind("/usr/", 0) == 0) || (path == exe)) && (stat(path.c_str(), &st) == 0) && S_ISREG(st.st_mode) &&
+        (st.st_dev == dev) && (static_cast<unsigned long long>(st.st_ino) == ino))
+    {
+        return true;
+    }
+
+    // The image's own /usr from before a merge covered it: a whole file
+    // system mounted at /usr now (read-only, signed), with nothing else on it
+    return usr_block_device(dev, true);
 }
 
 void remember_system_file(const char *path)
@@ -475,6 +500,16 @@ std::string distrust(pid_t pid, const std::string& exe)
         return "runs in another mount namespace";
     }
 
+    // Nor one of its own: in a user namespace a process made itself, it may
+    // point /proc/<pid>/exe at any program it likes (prctl PR_SET_MM_MAP
+    // needs only CAP_CHECKPOINT_RESTORE there), and map code from mounts of
+    // its own
+    if ((stat("/proc/self/ns/user", &ours) != 0) || (stat((dir + "/ns/user").c_str(), &theirs) != 0) ||
+        !same_file(ours, theirs))
+    {
+        return "runs in another user namespace";
+    }
+
     if (traced(pid))
     {
         return "is being traced";
@@ -526,7 +561,7 @@ std::string distrust(pid_t pid, const std::string& exe)
             continue;
         }
 
-        if (!system_code(path, dev, exe))
+        if (!system_code(path, dev, inode, exe))
         {
             return "has code loaded from " + path;
         }
