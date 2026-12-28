@@ -117,5 +117,6 @@
  "way1": "La misma Wi-Fi",
  "way1Text": "Si puedes, id al mismo sitio y usad la misma red.",
  "way2": "El punto de acceso de un móvil",
- "way2Text": "Uno de vosotros se conecta a internet con un teléfono."
+ "way2Text": "Uno de vosotros se conecta a internet con un teléfono.",
+ "duty": "Tu amigo decide lo que puedes ver. Tú eres responsable de lo que haces en su ordenador."
 }

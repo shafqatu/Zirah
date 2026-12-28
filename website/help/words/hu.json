@@ -117,5 +117,6 @@
  "way1": "Ugyanaz a Wi-Fi",
  "way1Text": "Ha tudják, menjenek ugyanarra a helyre, és használják ugyanazt a hálózatot.",
  "way2": "Telefon hotspotja",
- "way2Text": "Egyikük telefonon keresztül megy online."
+ "way2Text": "Egyikük telefonon keresztül megy online.",
+ "duty": "A barátja dönti el, mit láthat. Ön felel azért, amit az ő számítógépén tesz."
 }

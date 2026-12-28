@@ -117,5 +117,6 @@
  "way1": "O mesmo Wi-Fi",
  "way1Text": "Se puder, vão para o mesmo sítio e usem a mesma rede.",
  "way2": "O hotspot de um telemóvel",
- "way2Text": "Um dos dois liga-se à internet através de um telemóvel."
+ "way2Text": "Um dos dois liga-se à internet através de um telemóvel.",
+ "duty": "O seu amigo decide o que lhe deixa ver. A responsabilidade pelo que fizer no computador dele é sua."
 }
