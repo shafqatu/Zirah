@@ -8,10 +8,15 @@
 # rendered at 1920x1200 and turned into paletted unix-/gray-/mono- PNGs by
 # styler. The pictures of the groups (Modern, Classic, Technology: for every
 # theme) are rendered at 3840x2400 as JPEG, and styler makes all three classic
-# looks of each from that JPEG. "art" makes the classic looks of the museum
-# and NASA pictures (../art/art.txt), from the same crop the image build
-# shows (needs cwebp). The image build converts everything to WebP. With
+# looks of each from that JPEG. "art" makes the classic looks of the groups'
+# paintings and photographs (../art/art.txt), from the same crop the image
+# build shows (needs cwebp). The image build converts everything to WebP. With
 # scene names (or "art"), only those are made.
+#
+# Since 0.9.11 only Bloom of the groups' renders is in the image. The others
+# (dusk aurora paper-hills tide prism circuit wafer contours signal) are on the
+# More pictures shelf, website/wallpapers, made once from the renders 0.9.10
+# had; rendering one into OUT_DIR would put it in the image again.
 set -euo pipefail
 build=$1; out=$2; prev=${3:-}; shift $(( $# >= 3 ? 3 : $# ))
 mkdir -p "$out" ${prev:+"$prev"}
@@ -19,7 +24,7 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
 modern="frosted-veil frosted-pebbles frosted-cascade glass-orbs glass-ribbon glass-liquid gel-droplets gel-swirl gel-ripple"
 classic="unix-dunes unix-slabs unix-rings gray-spheres gray-tiles gray-swirl mono-knot mono-pebbles mono-ripple"
-groups="dusk aurora paper-hills bloom tide prism circuit wafer contours signal"
+groups="bloom"
 want="${*:-$modern $classic $groups art}"
 art=$(dirname "$0")/../art
 

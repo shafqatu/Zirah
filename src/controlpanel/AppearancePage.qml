@@ -22,8 +22,8 @@ Column {
     readonly property var apps: ControlPanel.dockApps()
     // The wallpaper of the theme in use (Wallpaper's rules: yours, Zirah's, or the pattern)
     readonly property string liveWall: {
-        const v = (Appearance.wallpapers || {})[Appearance.theme] || Theme.defaultWallpaper(Appearance.theme) || ""
-        if (v === "" || v === "pattern") return ""
+        const v = WallpaperIndex.resolve(Appearance.theme, (Appearance.wallpapers || {})[Appearance.theme] || "")
+        if (v === "") return ""
         return v.startsWith("/") ? "file://" + v : "file:///usr/share/zirah/wallpapers/" + v + ".webp"
     }
     readonly property var themeInfo: Theme.themeList.find((x) => x.name === Appearance.theme) || ({ name: Appearance.theme, desc: "" })

@@ -3,16 +3,19 @@ import QtQuick.Effects
 import Zirah.Ui
 import Zirah.ControlPanel
 
-// About this picture (Control Panel › Wallpaper): a museum's or NASA's picture
-// whole, as its owner shows it (the wallpaper is cropped to the screen), who
-// made it and when, whose it is, and its licence. The picture's entry in
-// index.json says all of it.
+// About this picture (Control Panel › Wallpaper): a painting's, a photograph's
+// or NASA's picture whole, as its owner shows it (the wallpaper is cropped to
+// the screen), who made it and when, where, whose it is, and its licence. The
+// picture's entry in index.json says all of it (and, for one fetched from the
+// More pictures shelf, "dir": where its whole picture is).
 NetSheet {
     id: sheet
     property var page                    // WallpaperPage: its words, and choose()
     property var pic: ({})
     property string value: ""            // the picture's id in the theme on show (unix-…, mono-…)
     readonly property bool nasa: pic.owner === "NASA"
+    readonly property bool photo: (pic.photographer || "") !== ""
+    readonly property bool unsplash: (pic.url || "").startsWith("https://unsplash.com/")
     readonly property string style: Theme.t.style
     readonly property bool toned: style === "unix" || style === "gray" || style === "mono"
     cardWidth: 640
@@ -58,7 +61,7 @@ NetSheet {
             width: parent.width
             color: sheet.t.muted
             text: {
-                const who = sheet.pic.maker || (sheet.pic.place && sheet.page ? sheet.page.say(sheet.pic.place) : "") || (sheet.pic.mission ? "NASA, " + sheet.pic.mission : "")
+                const who = sheet.pic.maker || sheet.pic.photographer || (sheet.pic.place && sheet.page ? sheet.page.say(sheet.pic.place) : "") || (sheet.pic.mission ? "NASA, " + sheet.pic.mission : "")
                 const w = sheet.when(sheet.pic)
                 return who !== "" && w !== "" ? qsTr("%1, %2").arg(who).arg(w) : who + w
             }
@@ -86,7 +89,7 @@ NetSheet {
             width: frame.sideways ? frame.shownH : frame.shownW
             height: frame.sideways ? frame.shownW : frame.shownH
             rotation: frame.turned
-            source: sheet.pic.whole ? "file:///usr/share/zirah/wallpapers/" + sheet.pic.whole + ".webp" : ""
+            source: sheet.pic.whole ? "file://" + (sheet.pic.dir || "/usr/share/zirah/wallpapers") + "/" + sheet.pic.whole + ".webp" : ""
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             smooth: true; mipmap: true
@@ -103,7 +106,7 @@ NetSheet {
     Words {
         width: parent.width
         color: sheet.t.muted; font.pixelSize: Theme.fs(12)
-        text: sheet.nasa ? qsTr("The whole photograph. Your wallpaper shows part of it, cropped to fit the screen.")
+        text: sheet.nasa || sheet.photo ? qsTr("The whole photograph. Your wallpaper shows part of it, cropped to fit the screen.")
                          : qsTr("The whole work. Your wallpaper shows part of it, cropped to fit the screen.")
     }
 
@@ -113,14 +116,18 @@ NetSheet {
         spacing: 8
         Fact { label: qsTr("Title"); text: sheet.pic.title && sheet.pic.title !== sheet.pic.name ? sheet.pic.title : "" }
         Fact { label: qsTr("Made by"); text: sheet.pic.maker || "" }
-        Fact { label: qsTr("Made in"); text: sheet.pic.place && sheet.page ? sheet.page.say(sheet.pic.place) : "" }
+        Fact { label: qsTr("Photograph by"); text: sheet.pic.photographer || "" }
+        Fact { label: sheet.photo ? qsTr("Place") : qsTr("Made in"); text: sheet.pic.place && sheet.page ? sheet.page.say(sheet.pic.place) : "" }
         Fact { label: qsTr("Mission"); text: sheet.pic.mission || "" }
         Fact { label: sheet.nasa ? qsTr("Taken") : qsTr("Date"); text: sheet.when(sheet.pic) }
-        Fact { label: sheet.nasa ? qsTr("Photograph") : qsTr("Owned by"); text: sheet.pic.owner ? qsTr("%1, no. %2").arg(sheet.pic.owner).arg(sheet.pic.number || "") : "" }
+        Fact { label: sheet.nasa ? qsTr("Photograph") : qsTr("Owned by")
+               text: !sheet.pic.owner ? "" : sheet.pic.number ? qsTr("%1, no. %2").arg(sheet.pic.owner).arg(sheet.pic.number) : sheet.pic.owner }
         Fact {
             label: qsTr("Licence")
             text: sheet.pic.licence === "cc0" ? qsTr("Public domain (CC0): the museum gives this picture to everyone, to use as they like.")
-                : sheet.pic.licence === "public-domain" ? qsTr("Public domain: NASA’s photographs are free for everyone to use.") : ""
+                : sheet.pic.licence === "public-domain" ? qsTr("Public domain: NASA’s photographs are free for everyone to use.")
+                : sheet.pic.licence === "unsplash" ? (sheet.pic.owner ? qsTr("The Unsplash Licence: the museum shared it on Unsplash, free for everyone to use.")
+                                                                      : qsTr("The Unsplash Licence: its maker shared it on Unsplash, free for everyone to use.")) : ""
         }
         Fact { label: qsTr("Copy from"); text: sheet.pic.copy ? qsTr("Wikimedia Commons, as the museum published it") : "" }
     }
@@ -130,7 +137,7 @@ NetSheet {
         height: 34
         DialogButton {
             anchors.left: parent.left
-            text: sheet.nasa ? qsTr("Open NASA’s page") : qsTr("Open the museum’s page")
+            text: sheet.unsplash ? qsTr("Open its page on Unsplash") : sheet.nasa ? qsTr("Open NASA’s page") : qsTr("Open the museum’s page")
             visible: (sheet.pic.url || "") !== ""
             onClicked: Qt.openUrlExternally(sheet.pic.url)
         }

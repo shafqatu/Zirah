@@ -733,6 +733,14 @@ static QStringList zirahPictures(const QString &theme, const QString &group)
             if (wallpaperInstalled(id) && !out.contains(id)) out << id;
         }
     }
+    // …and the group's pictures fetched from Control Panel › Wallpaper › More
+    // pictures (zirah::wallpapers::shelfDir()), by their files
+    for (const QJsonValue &v : wallpaperIndex().value("more").toArray()) {
+        const QJsonObject o = v.toObject();
+        if (group != "all" && o.value("group").toString() != group) continue;
+        const QString path = zirah::wallpapers::shelfDir() + '/' + (style.isEmpty() ? QString() : style + '-') + o.value("id").toString() + ".webp";
+        if (QFileInfo(path).isFile() && !out.contains(path)) out << path;
+    }
     return out;
 }
 

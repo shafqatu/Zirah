@@ -12,7 +12,8 @@ Some parts come from others and keep their own licences:
 | Fonts: Caveat, Chivo, IBM Plex Sans, Noto Naskh Arabic, Noto Nastaliq Urdu, Noto Sans Devanagari, Pixelify Sans, and Zirah Naskh and Zirah Nastaliq (renamed Noto) | `mkosi/mkosi.extra/usr/share/fonts/truetype/zirah/` | SIL Open Font License 1.1, authors in `OFL.txt` there |
 | USB Maker's fonts: Chivo, IBM Plex Sans, Inter, JetBrains Mono, Pixelify Sans | `usb-maker/ui/fonts/` | SIL Open Font License 1.1, a licence file beside each |
 | The website's wordmark font: Sora SemiBold, as Debian's fonts-sora ships it | `website/fonts/` | SIL Open Font License 1.1, `Sora-OFL.txt` there |
-| Three wallpaper photographs | `branding/wallpapers/photos/` | Unsplash License; photographers in `branding/wallpapers/CREDITS.md` |
+| Wallpaper photographs, paintings and a render, from Unsplash | `branding/wallpapers/photos/`, `branding/wallpapers/art/` | Unsplash License; makers in `branding/wallpapers/CREDITS.md` |
+| The More pictures shelf's paintings and photographs from space (on zirah.org, not in the image) | `website/wallpapers/` | CC0 1.0 from their museums, and public domain (NASA); in `branding/wallpapers/CREDITS.md` |
 | Code from Wayfire's plugins | `src/capture/`, `src/decoration/`, `src/desktop-plugin/` | MIT, `LICENSE.wayfire` there |
 | Cast's trusted roots, from Open Screen | `src/cast/roots/` | BSD-3-Clause, `LICENSE.openscreen` there |
 | llama.cpp and whisper.cpp, Debian's source packages unchanged | `src/ai/llama.cpp/`, `src/captions/whisper.cpp/` | MIT (their `debian/copyright`) |

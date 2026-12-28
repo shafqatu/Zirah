@@ -174,6 +174,11 @@ const std::vector<Spec> &specs()
         // no screen, the network (the firewall lets it reach en.wiktionary.org
         // only), no files of yours: it answers on its standard output
         {"dictionary", "/usr/libexec/zirah-dictionary-fetch", false, true, {}},
+        // Control Panel › Wallpaper's online part (src/controlpanel/wallpaperfetch):
+        // one file of a picture on the More pictures shelf from zirah.org; no
+        // screen, the network (the firewall lets it reach zirah.org only), no
+        // files of yours: it answers on its standard output
+        {"wallpapers", "/usr/libexec/zirah-wallpaper-fetch", false, true, {}},
         // Problem reports' sender (src/problems): one report, a status question or
         // a delete to Zirah's report server; no screen, the network (the firewall
         // lets it reach reports.zirah.org only), no files of yours: the report

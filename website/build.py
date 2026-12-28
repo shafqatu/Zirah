@@ -23,6 +23,10 @@ it already lives in the repository, so nothing is kept twice:
     letters the site uses, as WOFF2, when Python has fontTools and brotli;
     otherwise as they are);
   - the release key fingerprints from keys/release/FINGERPRINTS;
+  - the pictures of Control Panel's "More pictures" shelf, website/wallpapers/
+    (/wallpapers/NAME.webp), each checked against the size and SHA-256 that
+    Zirah's images have for it (branding/wallpapers/index.json "more"): a
+    computer keeps only that exact file, so a changed one would be refused;
   - with --help-page only: help.html and help/, the page for a friend
     without Zirah ("Get help from a friend", src/friend/CONTRACT.md). No
     other page links to it; the published site has it (website.yml) since
@@ -156,6 +160,29 @@ def doctor_icon(path, cwebp):
 
 
 # ---- Fonts
+
+def wallpapers(out):
+    # The shelf's files as they are, and only those index.json names
+    with open(os.path.join(ROOT, "branding/wallpapers/index.json")) as f:
+        more = json.load(f).get("more", [])
+    src, dest = os.path.join(HERE, "wallpapers"), os.path.join(out, "wallpapers")
+    os.makedirs(dest)
+    named = set()
+    for pic in more:
+        for file in pic["files"]:
+            path = os.path.join(src, file["name"])
+            if not os.path.isfile(path):
+                die(f"website/wallpapers/{file['name']} is missing (index.json's {pic['id']})")
+            with open(path, "rb") as f:
+                data = f.read()
+            if len(data) != file["bytes"] or hashlib.sha256(data).hexdigest() != file["sha256"]:
+                die(f"website/wallpapers/{file['name']} isn't the file index.json names: Zirah would refuse it")
+            shutil.copyfile(path, os.path.join(dest, file["name"]))
+            named.add(file["name"])
+    extra = sorted(set(n for n in os.listdir(src) if not n.startswith(".")) - named)
+    if extra:
+        die("website/wallpapers has files index.json doesn't name: " + ", ".join(extra))
+
 
 def fonts(out):
     dest = os.path.join(out, "fonts")
@@ -431,6 +458,7 @@ def main():
         shutil.rmtree(out)
     os.makedirs(out)
     pictures(out)
+    wallpapers(out)
     fonts(out)
     gpg, mldsa = fingerprints()
     data = {"repoUrl": repo_url, "built": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "release": rel}

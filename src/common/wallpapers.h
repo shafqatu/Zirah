@@ -9,6 +9,10 @@
 namespace zirah::wallpapers
 {
 QString collectionDir();
+/** Pictures fetched from Control Panel › Wallpaper's "More pictures" shelf:
+ *  collectionDir()/more, named as in the image (dusk.webp, unix-dusk.webp…);
+ *  not in the collection, which is the person's own pictures. */
+QString shelfDir();
 /** The pictures in the collection, oldest first. */
 QStringList collection();
 /** Is this path one of the collection's pictures? */

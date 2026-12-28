@@ -272,6 +272,8 @@ qt_add_qml_module(zirah-control-panel
         PhonesPage.qml
     SOURCES
         cpapp.cpp cpapp.h
+        # Wallpaper › More pictures: the shelf, fetched from zirah.org (zirah-wallpaper-fetch)
+        morepictures.cpp morepictures.h
         fonts.cpp fonts.h
         environment.cpp environment.h
         hardware.cpp hardware.h
@@ -395,6 +397,14 @@ if(ZIRAH_WIDGETS_DEV_PROGRAMS)
     target_compile_definitions(zirah-control-panel PRIVATE ZIRAH_WIDGETS_DEV_PROGRAMS)
 endif()
 install(TARGETS zirah-control-panel RUNTIME DESTINATION bin)
+# Wallpaper › More pictures' online part: one file of a picture from zirah.org,
+# on its standard output (sealed: zirah-seal "wallpapers", AppArmor
+# zirah.wallpaper-fetch; the firewall lets it reach zirah.org only)
+add_executable(zirah-wallpaper-fetch wallpaperfetch/main.cpp ${CMAKE_SOURCE_DIR}/common/seal.h)
+target_include_directories(zirah-wallpaper-fetch PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-wallpaper-fetch PRIVATE Qt6::Core Qt6::Network)
+target_compile_options(zirah-wallpaper-fetch PRIVATE -Wall -Wextra)
+install(TARGETS zirah-wallpaper-fetch RUNTIME DESTINATION libexec)
 install(FILES org.zirah.ControlPanel.desktop DESTINATION share/applications)
 
 # Where a VPN's places are, from their files' names: make tests APP=vpnplaces

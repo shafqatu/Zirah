@@ -173,28 +173,27 @@
       "name": "Modern",
       "pictures": [
         {
-          "id": "dusk",
-          "name": "Dusk"
-        },
-        {
-          "id": "aurora",
-          "name": "Aurora"
-        },
-        {
-          "id": "paper-hills",
-          "name": "Paper hills"
-        },
-        {
           "id": "bloom",
           "name": "Bloom"
         },
         {
-          "id": "tide",
-          "name": "Tide"
+          "id": "waves",
+          "name": "Waves",
+          "maker": "Milad Fakurian",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/E8Ufcyxz514",
+          "whole": "waves-whole",
+          "focus": 0.35
         },
         {
-          "id": "prism",
-          "name": "Prism"
+          "id": "vestrahorn",
+          "name": "Vestrahorn",
+          "photographer": "Luca Micheli",
+          "place": "Stokksnes, Iceland",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/ruWkmt3nU58",
+          "whole": "vestrahorn-whole",
+          "focus": 0.55
         }
       ]
     },
@@ -203,81 +202,60 @@
       "name": "Classic",
       "pictures": [
         {
-          "id": "great-wave",
-          "name": "The Great Wave",
-          "title": "Under the Wave off Kanagawa (The Great Wave), from Thirty-six Views of Mount Fuji",
-          "maker": "Katsushika Hokusai",
-          "year": "1830–32",
-          "circa": true,
-          "owner": "The Metropolitan Museum of Art, New York",
-          "number": "JP1847",
-          "licence": "cc0",
-          "url": "https://www.metmuseum.org/art/collection/search/45434",
-          "whole": "great-wave-whole"
+          "id": "flock",
+          "name": "Driving Home the Flock",
+          "title": "Driving Home The Flock",
+          "maker": "Robert Hills",
+          "year": "1812",
+          "owner": "Birmingham Museums Trust",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/8wcoY3wcbL0",
+          "whole": "flock-whole",
+          "focus": 0.55
         },
         {
-          "id": "kanbara-snow",
-          "name": "Evening Snow at Kanbara",
-          "title": "Evening Snow at Kanbara, from the series “Fifty-three Stations of the Tōkaidō”",
-          "maker": "Utagawa Hiroshige",
-          "year": "1833–34",
-          "circa": true,
-          "owner": "The Metropolitan Museum of Art, New York",
-          "number": "JP2492",
-          "licence": "cc0",
-          "url": "https://www.metmuseum.org/art/collection/search/56915",
-          "whole": "kanbara-snow-whole"
+          "id": "naples",
+          "name": "Naples",
+          "title": "Naples From Sir William Hamilton’s Villa",
+          "maker": "John Warwick Smith",
+          "year": "1780–82",
+          "owner": "Birmingham Museums Trust",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/nbneQlI2M1A",
+          "whole": "naples-whole",
+          "focus": 0.62
         },
         {
-          "id": "wheat-field",
-          "name": "Wheat Field with Cypresses",
-          "title": "Wheat Field with Cypresses",
-          "maker": "Vincent van Gogh",
-          "year": "1889",
-          "owner": "The Metropolitan Museum of Art, New York",
-          "number": "1993.132",
-          "licence": "cc0",
-          "url": "https://www.metmuseum.org/art/collection/search/436535",
-          "whole": "wheat-field-whole"
+          "id": "severn",
+          "name": "The Severn at Shrewsbury",
+          "title": "The River Severn at Shrewsbury, Shropshire",
+          "maker": "Paul Sandby",
+          "year": "1770",
+          "owner": "Birmingham Museums Trust",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/HEEvYhNzpEo",
+          "whole": "severn-whole",
+          "focus": 0.7
         },
         {
-          "id": "water-lilies",
-          "name": "Water Lilies",
-          "title": "Water Lilies",
-          "maker": "Claude Monet",
-          "year": "1906",
-          "owner": "The Art Institute of Chicago",
-          "number": "1933.1157",
-          "licence": "cc0",
-          "url": "https://www.artic.edu/artworks/16568",
-          "whole": "water-lilies-whole",
-          "copy": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg"
+          "id": "boathouse",
+          "name": "Lake Braies",
+          "photographer": "Luca Bravo",
+          "place": "Lago di Braies, Italy",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/zAjdgNXsMeg",
+          "whole": "boathouse-whole",
+          "focus": 0.72
         },
         {
-          "id": "oxbow",
-          "name": "The Oxbow",
-          "title": "View from Mount Holyoke, Northampton, Massachusetts, after a Thunderstorm (The Oxbow)",
-          "maker": "Thomas Cole",
-          "year": "1836",
-          "owner": "The Metropolitan Museum of Art, New York",
-          "number": "08.228",
-          "licence": "cc0",
-          "url": "https://www.metmuseum.org/art/collection/search/10497",
-          "whole": "oxbow-whole"
-        },
-        {
-          "id": "carpet",
-          "name": "Carpet of vines and blossoms",
-          "title": "Carpet with Scrolling Vines and Blossoms",
-          "place": "Kashmir or Lahore",
-          "year": "1650",
-          "circa": true,
-          "owner": "The Metropolitan Museum of Art, New York",
-          "number": "14.40.725",
-          "licence": "cc0",
-          "url": "https://www.metmuseum.org/art/collection/search/446646",
-          "whole": "carpet-whole",
-          "turned": 90
+          "id": "yili-hills",
+          "name": "Hills of Yili",
+          "photographer": "Qingbao Meng",
+          "place": "Yili, Xinjiang, China",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/01_igFr7hd4",
+          "whole": "yili-hills-whole",
+          "focus": 0.45
         }
       ]
     },
@@ -286,44 +264,614 @@
       "name": "Technology",
       "pictures": [
         {
-          "id": "circuit",
-          "name": "Circuit"
+          "id": "glenfinnan",
+          "name": "Glenfinnan Viaduct",
+          "photographer": "Jack Anstey",
+          "place": "Glenfinnan, Scotland",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/XVoyX7l9ocY",
+          "whole": "glenfinnan-whole",
+          "focus": 0.38
         },
         {
-          "id": "wafer",
-          "name": "Wafer"
+          "id": "hogakusten",
+          "name": "High Coast Bridge",
+          "photographer": "Anders Jildén",
+          "place": "Högakusten, Sweden",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/AkUR27wtaxs",
+          "whole": "hogakusten-whole",
+          "focus": 0.7
         },
         {
-          "id": "contours",
-          "name": "Contours"
+          "id": "xinghai",
+          "name": "Xinghai Bay Bridge",
+          "photographer": "Wade Meng",
+          "place": "Dalian, China",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/LgCj9qcrfhI",
+          "whole": "xinghai-whole",
+          "focus": 0.4
         },
         {
-          "id": "signal",
-          "name": "Signal"
+          "id": "starry-hills",
+          "name": "Hills under the stars",
+          "photographer": "Mohammad Alizade",
+          "place": "Near Mashhad, Iran",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/4wzRuAb-KWs",
+          "whole": "starry-hills-whole",
+          "focus": 0.52
+        }
+      ]
+    }
+  ],
+  "more": [
+    {
+      "id": "dusk",
+      "name": "Dusk",
+      "group": "modern",
+      "files": [
+        {
+          "name": "dusk.webp",
+          "bytes": 154804,
+          "sha256": "2e30420b5bea7d842668844a37cee0d3b7fb1e8bcbda9228e24aa1d9caab353f"
         },
         {
-          "id": "earthrise",
-          "name": "Earthrise",
-          "title": "Earthrise",
-          "mission": "Apollo 8",
-          "day": "1968-12-24",
-          "owner": "NASA",
-          "number": "AS08-14-2383",
-          "licence": "public-domain",
-          "url": "https://images.nasa.gov/details/as08-14-2383",
-          "whole": "earthrise-whole"
+          "name": "unix-dusk.webp",
+          "bytes": 207146,
+          "sha256": "bd406c977b9fff865a9c62348e34503fe8f73c0547ccec4d418a38736eec1eed"
         },
         {
-          "id": "earthset",
-          "name": "Earthset",
-          "title": "Earthset",
-          "mission": "Artemis II",
-          "day": "2026-04-06",
-          "owner": "NASA",
-          "number": "art002e021278",
-          "licence": "public-domain",
-          "url": "https://images.nasa.gov/details/art002e021278",
-          "whole": "earthset-whole"
+          "name": "gray-dusk.webp",
+          "bytes": 211206,
+          "sha256": "0e42dabe15407612434b3e215f5412c98636d753425e908bd20a7a8a75904270"
+        },
+        {
+          "name": "mono-dusk.webp",
+          "bytes": 159778,
+          "sha256": "f0f9ca60422f481f4a287d7c7a5ba18d0e7ed4d6acf6fe0c80a3f3ea40227cfd"
+        }
+      ]
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "group": "modern",
+      "files": [
+        {
+          "name": "aurora.webp",
+          "bytes": 443240,
+          "sha256": "fa40b75204c07cc959b8d05022ad12e4a9aafb5c8911298c940674171df31cb8"
+        },
+        {
+          "name": "unix-aurora.webp",
+          "bytes": 341686,
+          "sha256": "1420dd15f63eca61b4bbb26f949a2f86c3b7219fa0a25d650cabb2757b9e8753"
+        },
+        {
+          "name": "gray-aurora.webp",
+          "bytes": 260172,
+          "sha256": "89256827e46bc6d3b4323df9145ec5fbaac301e39b13d533d6a265b686a64cb0"
+        },
+        {
+          "name": "mono-aurora.webp",
+          "bytes": 127164,
+          "sha256": "47dd1863f6efdbd926d5bebbe0bb54c39130370da247e6dfee4e9d9772a79791"
+        }
+      ]
+    },
+    {
+      "id": "paper-hills",
+      "name": "Paper hills",
+      "group": "modern",
+      "files": [
+        {
+          "name": "paper-hills.webp",
+          "bytes": 90286,
+          "sha256": "1f0484caa1d80497359355b58cb04712868e6535d1806bf0cc16747587fac7a2"
+        },
+        {
+          "name": "unix-paper-hills.webp",
+          "bytes": 258838,
+          "sha256": "4e12b9c3755c8773d73332747e4f3a454d708b6f6b8fee8f0f1b7c28a43a0f12"
+        },
+        {
+          "name": "gray-paper-hills.webp",
+          "bytes": 112286,
+          "sha256": "25cfe899739b5afd66fb25e9851387d477854a0f5498b12d8d832a40dab63cff"
+        },
+        {
+          "name": "mono-paper-hills.webp",
+          "bytes": 147976,
+          "sha256": "210b6eac03501460c5118efadcd5f8a74e3213308b2f2d951cda188ae9bc2ff4"
+        }
+      ]
+    },
+    {
+      "id": "tide",
+      "name": "Tide",
+      "group": "modern",
+      "files": [
+        {
+          "name": "tide.webp",
+          "bytes": 201290,
+          "sha256": "8675a879f9d76a0e98277f79d39796026a76e3c8388027ed71db772167318107"
+        },
+        {
+          "name": "unix-tide.webp",
+          "bytes": 270460,
+          "sha256": "5cff9292b763887f3a2ed71eedb2dbc4ff8c316d9a999c936a0abd638df4d6b6"
+        },
+        {
+          "name": "gray-tide.webp",
+          "bytes": 275698,
+          "sha256": "a835487c57af32c9e56d34930ea97fa91c1c1a4653b69175680c45081ab9879b"
+        },
+        {
+          "name": "mono-tide.webp",
+          "bytes": 190244,
+          "sha256": "59f9d24484db84e5503fe73940235c0db619b1a488e868bdd4627576167aaa1c"
+        }
+      ]
+    },
+    {
+      "id": "prism",
+      "name": "Prism",
+      "group": "modern",
+      "files": [
+        {
+          "name": "prism.webp",
+          "bytes": 136226,
+          "sha256": "7a81bcd719eecb61a8157286100251dd228340f055af89d0ac8dbc834f5eeda7"
+        },
+        {
+          "name": "unix-prism.webp",
+          "bytes": 466954,
+          "sha256": "f0757fa48cf208081fdfbd4837310d9d0d20cfe7ef8947d98487124d19b0000f"
+        },
+        {
+          "name": "gray-prism.webp",
+          "bytes": 172034,
+          "sha256": "8a7adba7d27a928e81a4e4ca804cf20fffbeeabbb94fcc0ede05a4daa9810f89"
+        },
+        {
+          "name": "mono-prism.webp",
+          "bytes": 25644,
+          "sha256": "5eddf2c1ed0c04b1261857da7aa84bb8260414bcecfcdca91d8d584b3e1e7602"
+        }
+      ]
+    },
+    {
+      "id": "great-wave",
+      "name": "The Great Wave",
+      "title": "Under the Wave off Kanagawa (The Great Wave), from Thirty-six Views of Mount Fuji",
+      "maker": "Katsushika Hokusai",
+      "year": "1830–32",
+      "circa": true,
+      "owner": "The Metropolitan Museum of Art, New York",
+      "number": "JP1847",
+      "licence": "cc0",
+      "url": "https://www.metmuseum.org/art/collection/search/45434",
+      "whole": "great-wave-whole",
+      "group": "classic",
+      "files": [
+        {
+          "name": "great-wave.webp",
+          "bytes": 2413398,
+          "sha256": "689a8d22ce91925170a98d20cd94ee58e4e8d8ce46c4fefc182ff2eec7c71228"
+        },
+        {
+          "name": "great-wave-whole.webp",
+          "bytes": 331866,
+          "sha256": "d3b5473911faa533c8cde31d82e0dbaeea258bf72d6063129d72460b04448bf1"
+        },
+        {
+          "name": "unix-great-wave.webp",
+          "bytes": 571692,
+          "sha256": "ca2d1a30811351aee77a43068bc595049e861b4c41b0703946e85e115de82280"
+        },
+        {
+          "name": "gray-great-wave.webp",
+          "bytes": 777678,
+          "sha256": "88f5725574794a63ad9e1993efa6ce8b3363d43e4e0f6745d18212bc52e01fae"
+        },
+        {
+          "name": "mono-great-wave.webp",
+          "bytes": 128998,
+          "sha256": "40ab7a085a4a65b2ac15c82ccde51b6b0fdb54509c4b26c09ac013941df5f30f"
+        }
+      ]
+    },
+    {
+      "id": "kanbara-snow",
+      "name": "Evening Snow at Kanbara",
+      "title": "Evening Snow at Kanbara, from the series “Fifty-three Stations of the Tōkaidō”",
+      "maker": "Utagawa Hiroshige",
+      "year": "1833–34",
+      "circa": true,
+      "owner": "The Metropolitan Museum of Art, New York",
+      "number": "JP2492",
+      "licence": "cc0",
+      "url": "https://www.metmuseum.org/art/collection/search/56915",
+      "whole": "kanbara-snow-whole",
+      "group": "classic",
+      "files": [
+        {
+          "name": "kanbara-snow.webp",
+          "bytes": 1074318,
+          "sha256": "08487427d0ad65731d4cf2d3c41d3e459ce5900882ada3a4ae759459f28a476e"
+        },
+        {
+          "name": "kanbara-snow-whole.webp",
+          "bytes": 202536,
+          "sha256": "9259671525b3641afa7b8612ef61035308a53067d3fdc84890dd81e82969a883"
+        },
+        {
+          "name": "unix-kanbara-snow.webp",
+          "bytes": 434372,
+          "sha256": "a6bcfedc9bdea252a8c54fe707e5ef28c0fa969c7c680e74d10163c525bccb39"
+        },
+        {
+          "name": "gray-kanbara-snow.webp",
+          "bytes": 617708,
+          "sha256": "dcbdb5a6ddaa715f226d0cfcf7b7ab0375cdc8f5a0f488c0b523fb88eaa736c1"
+        },
+        {
+          "name": "mono-kanbara-snow.webp",
+          "bytes": 161216,
+          "sha256": "2084da350ca270b812216cfba43b4be6a8d73339fedd35d1a282c281c308e5cd"
+        }
+      ]
+    },
+    {
+      "id": "wheat-field",
+      "name": "Wheat Field with Cypresses",
+      "title": "Wheat Field with Cypresses",
+      "maker": "Vincent van Gogh",
+      "year": "1889",
+      "owner": "The Metropolitan Museum of Art, New York",
+      "number": "1993.132",
+      "licence": "cc0",
+      "url": "https://www.metmuseum.org/art/collection/search/436535",
+      "whole": "wheat-field-whole",
+      "group": "classic",
+      "files": [
+        {
+          "name": "wheat-field.webp",
+          "bytes": 3700452,
+          "sha256": "46b02244bf20a0722428c71aa34fba8f7191cff3c765024a064790e9033aff93"
+        },
+        {
+          "name": "wheat-field-whole.webp",
+          "bytes": 580020,
+          "sha256": "899622c507bbc27ce2223e66526f8e720bb21065445f4216a4e37fc7076e3462"
+        },
+        {
+          "name": "unix-wheat-field.webp",
+          "bytes": 837058,
+          "sha256": "e15a846b532cb4bc2c4e30ef7b5e923080ec2afb745d4f2b3052488568277a16"
+        },
+        {
+          "name": "gray-wheat-field.webp",
+          "bytes": 1100114,
+          "sha256": "52ed06c07f8cd477b5f03d8be41f818fac1fd1f49d5e44ee6f9bfcf9f9910021"
+        },
+        {
+          "name": "mono-wheat-field.webp",
+          "bytes": 255210,
+          "sha256": "c4fddeefd0382b7deebf3327bd7a25ffb110bcc0726b644a4a33a52cb61454f4"
+        }
+      ]
+    },
+    {
+      "id": "water-lilies",
+      "name": "Water Lilies",
+      "title": "Water Lilies",
+      "maker": "Claude Monet",
+      "year": "1906",
+      "owner": "The Art Institute of Chicago",
+      "number": "1933.1157",
+      "licence": "cc0",
+      "url": "https://www.artic.edu/artworks/16568",
+      "whole": "water-lilies-whole",
+      "copy": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg",
+      "group": "classic",
+      "files": [
+        {
+          "name": "water-lilies.webp",
+          "bytes": 1844646,
+          "sha256": "6609704759df1ec88989950a8927a120acd15642bdd2ec4621d0c9ad0d0c41f1"
+        },
+        {
+          "name": "water-lilies-whole.webp",
+          "bytes": 596154,
+          "sha256": "4794834db963baaf3df865332bd33fe347399394bb3880cc3489c552f0714416"
+        },
+        {
+          "name": "unix-water-lilies.webp",
+          "bytes": 728836,
+          "sha256": "e83c027b37ee456dd4a91869a9d345dc9de1510f0e552734ef37eca49c7beb5f"
+        },
+        {
+          "name": "gray-water-lilies.webp",
+          "bytes": 871676,
+          "sha256": "8b7bf89912c6a7a42635178a24706fef359eb51d5a9965b1939dfb8ad61f0f04"
+        },
+        {
+          "name": "mono-water-lilies.webp",
+          "bytes": 265970,
+          "sha256": "1d6d63df3c83cdbf3f3b08a4a075364cccb54ff9420ba7beed93aa1af3f24988"
+        }
+      ]
+    },
+    {
+      "id": "oxbow",
+      "name": "The Oxbow",
+      "title": "View from Mount Holyoke, Northampton, Massachusetts, after a Thunderstorm (The Oxbow)",
+      "maker": "Thomas Cole",
+      "year": "1836",
+      "owner": "The Metropolitan Museum of Art, New York",
+      "number": "08.228",
+      "licence": "cc0",
+      "url": "https://www.metmuseum.org/art/collection/search/10497",
+      "whole": "oxbow-whole",
+      "group": "classic",
+      "files": [
+        {
+          "name": "oxbow.webp",
+          "bytes": 846528,
+          "sha256": "ed06dfc39054c15333c845aa6f97e4c2c9fcaee071256bafc0f6a7e6acb14f81"
+        },
+        {
+          "name": "oxbow-whole.webp",
+          "bytes": 130908,
+          "sha256": "0b76dedded392eae9a0c4ec04bbfc53eecde7bf0c5ae997a3085b0e1c136f3fd"
+        },
+        {
+          "name": "unix-oxbow.webp",
+          "bytes": 437584,
+          "sha256": "cd667ef170926ba650e77203af5062e0cd05f2a28755a597c6f562a1a797a73c"
+        },
+        {
+          "name": "gray-oxbow.webp",
+          "bytes": 488128,
+          "sha256": "016de9484f8d8e588aa3430cb8a989c579b9bf750f6ebad2f9238c24e3c64c21"
+        },
+        {
+          "name": "mono-oxbow.webp",
+          "bytes": 149538,
+          "sha256": "7ada6a58e5aaa89cec1cdca13de47be1793dd9b8fb23dad08bc03919fc5b419e"
+        }
+      ]
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet of vines and blossoms",
+      "title": "Carpet with Scrolling Vines and Blossoms",
+      "place": "Kashmir or Lahore",
+      "year": "1650",
+      "circa": true,
+      "owner": "The Metropolitan Museum of Art, New York",
+      "number": "14.40.725",
+      "licence": "cc0",
+      "url": "https://www.metmuseum.org/art/collection/search/446646",
+      "whole": "carpet-whole",
+      "turned": 90,
+      "group": "classic",
+      "files": [
+        {
+          "name": "carpet.webp",
+          "bytes": 1631408,
+          "sha256": "9f643aec4918c5e1b423d228233ac92855828791e4e986f1416e4938cf3f9e78"
+        },
+        {
+          "name": "carpet-whole.webp",
+          "bytes": 257966,
+          "sha256": "822bb4047eebbf016d019e751e32cd42c9e4e47b9a4effdd68f5cab11433bd2d"
+        },
+        {
+          "name": "unix-carpet.webp",
+          "bytes": 786298,
+          "sha256": "4fb9f3ac88a0be74ef3d833d21b921210cdc00fa15e11e72b77f036bc410cf00"
+        },
+        {
+          "name": "gray-carpet.webp",
+          "bytes": 862678,
+          "sha256": "f82ad0940d1183694986e41ccb1475e3b5bb7cc9f5bc969f34c4e76f3d2da46e"
+        },
+        {
+          "name": "mono-carpet.webp",
+          "bytes": 229566,
+          "sha256": "59bcc3deac45dcf83cad121489e6f0b3bdfd4b16cd69b408af6bc040ed4f17db"
+        }
+      ]
+    },
+    {
+      "id": "circuit",
+      "name": "Circuit",
+      "group": "technology",
+      "files": [
+        {
+          "name": "circuit.webp",
+          "bytes": 724100,
+          "sha256": "93857b76344128124e8821396a90dfb5f44a7e23b8ef5cefadcc0e0b93923fcd"
+        },
+        {
+          "name": "unix-circuit.webp",
+          "bytes": 380170,
+          "sha256": "b335471705cb47213606692e6fe7783d2221650776c1528602cded6efdb4a7b3"
+        },
+        {
+          "name": "gray-circuit.webp",
+          "bytes": 349478,
+          "sha256": "3ec1ed83d15a4a0a6668c6645ce6f91aadad530183d136f1ad421940495c5a33"
+        },
+        {
+          "name": "mono-circuit.webp",
+          "bytes": 214762,
+          "sha256": "38b400999508d91aab780faef58ef0c1369697dfdca5b678d1b9feba28b84c26"
+        }
+      ]
+    },
+    {
+      "id": "wafer",
+      "name": "Wafer",
+      "group": "technology",
+      "files": [
+        {
+          "name": "wafer.webp",
+          "bytes": 257256,
+          "sha256": "d02103aee6ccde5460f87a51aadc13fcb3c0477430f7809541391e2e2c27634d"
+        },
+        {
+          "name": "unix-wafer.webp",
+          "bytes": 445846,
+          "sha256": "df2c1316ec3504faac2a16f77a78e7f9f8348c6568a66516f672e61bcf713b6a"
+        },
+        {
+          "name": "gray-wafer.webp",
+          "bytes": 250990,
+          "sha256": "ff5419a54a5979ec660d93cc843ecc74497cb955af0f4635cf892cd2ce5a1c39"
+        },
+        {
+          "name": "mono-wafer.webp",
+          "bytes": 52986,
+          "sha256": "a642629fca941b1d229db9fb9fe4ded22ae20c30461bd12f025a255dfc1e14fd"
+        }
+      ]
+    },
+    {
+      "id": "contours",
+      "name": "Contours",
+      "group": "technology",
+      "files": [
+        {
+          "name": "contours.webp",
+          "bytes": 461408,
+          "sha256": "53f898f20eee90ae48899c0ea96f788c606b53a4a226bb88c118e1258b1f1850"
+        },
+        {
+          "name": "unix-contours.webp",
+          "bytes": 445308,
+          "sha256": "f8f7f23540621f11e7b387f079c729a4eaaab43b5f18cb54f54d3754f89de898"
+        },
+        {
+          "name": "gray-contours.webp",
+          "bytes": 390584,
+          "sha256": "2fd4f6f79920259d995ac326fff39af945eb6feba4f9c779f53c4b716ff475bf"
+        },
+        {
+          "name": "mono-contours.webp",
+          "bytes": 70456,
+          "sha256": "13e61ca704012b6469a9ca84f2d501f0e2694153758013d85eb77f71d4d9f023"
+        }
+      ]
+    },
+    {
+      "id": "signal",
+      "name": "Signal",
+      "group": "technology",
+      "files": [
+        {
+          "name": "signal.webp",
+          "bytes": 336752,
+          "sha256": "fd48585bf7d31782ed62504f8a09da4bd9008e049506145a7204ca86e99c3eb0"
+        },
+        {
+          "name": "unix-signal.webp",
+          "bytes": 417870,
+          "sha256": "cf0c562bec06ecef874ee2015d62d058036575c4eba50554609094b21de9d7a2"
+        },
+        {
+          "name": "gray-signal.webp",
+          "bytes": 216910,
+          "sha256": "72e3b19a753a73a75f653d825bfedc5f6134550eddd2c9412bf105b90f823755"
+        },
+        {
+          "name": "mono-signal.webp",
+          "bytes": 33058,
+          "sha256": "43a7fe0df43934d641313f60a43dd19caff69f512eb620303b0485308bbf82d5"
+        }
+      ]
+    },
+    {
+      "id": "earthrise",
+      "name": "Earthrise",
+      "title": "Earthrise",
+      "mission": "Apollo 8",
+      "day": "1968-12-24",
+      "owner": "NASA",
+      "number": "AS08-14-2383",
+      "licence": "public-domain",
+      "url": "https://images.nasa.gov/details/as08-14-2383",
+      "whole": "earthrise-whole",
+      "group": "technology",
+      "files": [
+        {
+          "name": "earthrise.webp",
+          "bytes": 152606,
+          "sha256": "f35d8ddfc4776e9785e94010bf9c63eeb94b55aac5469a9155da59c44122ebf7"
+        },
+        {
+          "name": "earthrise-whole.webp",
+          "bytes": 42254,
+          "sha256": "5d56f41448f68e776e0909ba897465b1ecbf8739ab42d539b9152c2955ed0385"
+        },
+        {
+          "name": "unix-earthrise.webp",
+          "bytes": 267934,
+          "sha256": "e1b427c7da6370f05a9c2b51c3ec082ec56159efc68cf730ad54359963daa736"
+        },
+        {
+          "name": "gray-earthrise.webp",
+          "bytes": 94190,
+          "sha256": "67e8d11a805574368caeb26a03214d3cf8574a689da87c52e251262bbf1ee56c"
+        },
+        {
+          "name": "mono-earthrise.webp",
+          "bytes": 37714,
+          "sha256": "3e433d1a406cbee3a46ca84139ef2e69f2fc5c86997348154e8b7ec116149df7"
+        }
+      ]
+    },
+    {
+      "id": "earthset",
+      "name": "Earthset",
+      "title": "Earthset",
+      "mission": "Artemis II",
+      "day": "2026-04-06",
+      "owner": "NASA",
+      "number": "art002e021278",
+      "licence": "public-domain",
+      "url": "https://images.nasa.gov/details/art002e021278",
+      "whole": "earthset-whole",
+      "group": "technology",
+      "files": [
+        {
+          "name": "earthset.webp",
+          "bytes": 283218,
+          "sha256": "6ea0918684d4898715d943844f8004f233ae5c2ba21cd3397928c1171f6d13d9"
+        },
+        {
+          "name": "earthset-whole.webp",
+          "bytes": 54654,
+          "sha256": "dcfc9abeb6ab85a38bb96db16b717844be235d17cef5c33d2a3d31c53e1dcb0e"
+        },
+        {
+          "name": "unix-earthset.webp",
+          "bytes": 285324,
+          "sha256": "15f99d1524c529f6bfa7853773701576e705019343b555ce97e1f517a7ff5b1f"
+        },
+        {
+          "name": "gray-earthset.webp",
+          "bytes": 234542,
+          "sha256": "c49e1db26cde4162f42bf234668a25881f207cf971a9ee4a394b604e586eca41"
+        },
+        {
+          "name": "mono-earthset.webp",
+          "bytes": 115410,
+          "sha256": "562113fd9e6f6a19fd9556a326b0e53e85352f40cc51207ab234340e6dec5759"
         }
       ]
     }
