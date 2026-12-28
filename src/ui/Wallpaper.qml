@@ -14,12 +14,12 @@ Item {
     readonly property string pictureSource: keepOnce && Theme.wallpaperSource.startsWith("file:///")
         ? "image://wallpaper/" + encodeURIComponent(Theme.wallpaperSource.substring(7)) : Theme.wallpaperSource
     // A picture (Theme.wallpaperSource) covers the drawn pattern once it has loaded
-    readonly property bool showsPicture: picture.status === Image.Ready
+    readonly property bool showsPicture: face.status === Image.Ready
     // Only the person's own wallpaper shows: while their picture loads, the
     // theme's plain colour is under it, never the drawn pattern, which is for
     // no picture or one that can't be read. After signing in again the circles
     // showed through the picture as it faded in (0.9.8).
-    readonly property bool patterned: Theme.wallpaperSource === "" || picture.status === Image.Error
+    readonly property bool patterned: Theme.wallpaperSource === "" || face.status === Image.Error
 
     Rectangle { anchors.fill: parent; color: wall.t.wall; visible: wall.t.wallKind === "blobs" || !wall.patterned }
 
@@ -75,7 +75,7 @@ Item {
     // through 0×0 as they go on the screen (Popup.qml): decoded again for that
     // and then for the screen, the picture came back fading in over the circles
     // after signing in (0.9.8). Nothing is decoded before there's a size.
-    readonly property size wantedSize: Qt.size(Math.round(picture.width * Screen.devicePixelRatio), Math.round(picture.height * Screen.devicePixelRatio))
+    readonly property size wantedSize: Qt.size(Math.round(pictureWidth * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
     property size decodeSize: Qt.size(0, 0)
     function settle() {
         const w = wantedSize.width, h = wantedSize.height
@@ -90,33 +90,97 @@ Item {
     // from the middle, as everywhere.
     readonly property real focusX: Theme.wallpaper === "" ? 0.5 : WallpaperIndex.focusOf(Theme.wallpaper)
     readonly property bool across: focusX !== 0.5 && width > 0 && width < height * 1.6
+    readonly property real pictureWidth: across ? Math.round(height * 1.6) : width
     clip: across
-    Image {
-        id: picture
-        objectName: "wallpaperPhoto"   // the shell's wait screen stays until it's on (src/shell/main.cpp, tellWhenDrawn)
-        width: wall.across ? Math.round(wall.height * 1.6) : wall.width
-        height: wall.height
-        x: wall.across ? Math.round((wall.width - width) * wall.focusX) : 0
-        source: wall.decodeSize.width > 0 ? wall.pictureSource : ""
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: false
-        smooth: true
-        sourceSize: wall.decodeSize
-        // A new picture, or the same at a new size, comes in place of the one on
-        // the screen once it's ready: nothing shows through while it loads
-        retainWhileLoading: true
-        // Faded in when it first comes; out only when there's none
-        property bool arrived: false
-        onStatusChanged: {
-            if (status === Image.Ready) arrived = true
-            else if (status === Image.Null || status === Image.Error) arrived = false
+
+    // A new picture fades in over the one on the screen (Theme.durSlow; at once
+    // with Reduce motion), and the old one is let go when it's in: two pictures
+    // only for that moment, one otherwise. The same picture at a new size comes
+    // in place of itself, without a fade. (One Image kept the old picture while
+    // the new one loaded and then swapped them in one frame, 26 Dec to 0.9.11.)
+    property var shown: slotA        // the picture on the screen (an Image here); its want is "" when there's none
+    property var coming: null        // the next one, loading, or fading in over it
+    readonly property var face: coming ? coming : shown     // the person's own picture, as it is now
+    readonly property string wanted: decodeSize.width > 0 ? pictureSource : ""
+    onWantedChanged: take()
+    function take() {
+        const src = wanted
+        if (coming) {
+            if (coming.want === src) return
+            if (fade.running) landed()                        // the one fading in is on: the next comes over it
+            else { coming.want = ""; coming.opacity = 0; coming = null }   // still loading, and not wanted any more
         }
-        opacity: arrived ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.durSlow } }
+        if (shown.want === src) return
+        if (src === "") { shown.want = ""; return }
+        const next = shown === slotA ? slotB : slotA
+        next.opacity = 0
+        next.z = 1; shown.z = 0
+        coming = next
+        next.want = src
+        if (next.status === Image.Ready || next.status === Image.Error) arrived(next)
+    }
+    function arrived(slot) {
+        if (slot !== coming) return
+        if (fade.running && fade.target === slot) return   // the same one again at a new size: its fade goes on
+        if (slot.status === Image.Error || Theme.durSlow <= 0) { landed(); return }
+        fade.target = slot
+        fade.restart()
+    }
+    function landed() {
+        if (!coming) return
+        fade.stop()            // (stop() doesn't send finished: no second landed())
+        const old = shown
+        shown = coming
+        coming = null
+        shown.opacity = 1
+        old.want = ""          // its texture goes with it
+        old.opacity = 0
+    }
+    NumberAnimation { id: fade; property: "opacity"; from: 0; to: 1; duration: Theme.durSlow; onFinished: wall.landed() }
+
+    // The two places for a picture (shown and coming take turns in them)
+    Item {
+        anchors.fill: parent
+        objectName: "wallpaperPhoto"   // the shell's wait screen stays until it's on (src/shell/main.cpp, tellWhenDrawn)
         // For the shell's wait screen: the person's own picture is on (at its
         // size and faded in), or there's none to wait for
         readonly property bool settled: wall.patterned
-            || (status === Image.Ready && opacity >= 0.999 && wall.decodeSize.width > 1 && wall.width > 1 && wall.height > 1)
+            || (wall.face.status === Image.Ready && wall.face.opacity >= 0.999 && wall.decodeSize.width > 1 && wall.width > 1 && wall.height > 1)
+        Image {
+            id: slotA
+            property string want: ""
+            source: want
+            width: wall.pictureWidth
+            height: wall.height
+            x: wall.across ? Math.round((wall.width - width) * wall.focusX) : 0
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: false
+            smooth: true
+            sourceSize: wall.decodeSize
+            // The same picture at a new size stays on the screen while it loads again
+            retainWhileLoading: true
+            opacity: 0
+            visible: want !== ""
+            onStatusChanged: if (status === Image.Ready || status === Image.Error) wall.arrived(slotA)
+        }
+        Image {
+            id: slotB
+            property string want: ""
+            source: want
+            width: wall.pictureWidth
+            height: wall.height
+            x: wall.across ? Math.round((wall.width - width) * wall.focusX) : 0
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: false
+            smooth: true
+            sourceSize: wall.decodeSize
+            // The same picture at a new size stays on the screen while it loads again
+            retainWhileLoading: true
+            opacity: 0
+            visible: want !== ""
+            onStatusChanged: if (status === Image.Ready || status === Image.Error) wall.arrived(slotB)
+        }
     }
 }
