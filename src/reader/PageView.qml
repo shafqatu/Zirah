@@ -54,12 +54,15 @@ Item {
         const s = pane.sizes[i]
         return s ? Math.max(margin, (flick.contentWidth - s.w * zoom) / 2) : margin
     }
-    // A point in the flickable's content to { page, x, y } with x, y as page fractions
+    // A point in the flickable's content to { page, x, y } with x, y as page fractions.
+    // (In a window read from the right the pages aren't mirrored with it, PageItem:
+    // a page's left is at its right among the content's places.)
     function locate(cx, cy) {
         const i = pageAt(cy)
         const s = pane.sizes[i]
         if (!s) return null
-        return { page: i, x: (cx - pageX(i)) / (s.w * zoom), y: (cy - tops[i]) / (s.h * zoom) }
+        const x = (cx - pageX(i)) / (s.w * zoom)
+        return { page: i, x: Say.rightToLeft ? 1 - x : x, y: (cy - tops[i]) / (s.h * zoom) }
     }
     function goTo(page, top) {
         if (page < 0 || page >= tops.length) return
@@ -74,9 +77,11 @@ Item {
         const top = tops[page] + r.y * s.h * zoom, bottom = top + r.h * s.h * zoom
         if (top < flick.contentY + 20 || bottom > flick.contentY + flick.height - 20)
             flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, top - flick.height / 3))
-        const left = pageX(page) + r.x * s.w * zoom, right = left + r.w * s.w * zoom
+        // (the rectangle's start on screen, 40 in: the content's right in a turned window)
+        const rtl = Say.rightToLeft
+        const left = pageX(page) + (rtl ? 1 - r.x - r.w : r.x) * s.w * zoom, right = left + r.w * s.w * zoom
         if (left < flick.contentX || right > flick.contentX + flick.width)
-            flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, left - 40))
+            flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, rtl ? right + 40 - flick.width : left - 40))
     }
     function scrollBy(dx, dy) {
         flick.contentY = Math.max(0, Math.min(Math.max(0, flick.contentHeight - flick.height), flick.contentY + dy))
