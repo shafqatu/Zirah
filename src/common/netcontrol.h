@@ -91,6 +91,12 @@ public:
     Q_INVOKABLE QVariantMap details();
     Q_INVOKABLE void clearError();
 
+    // The desktop (zirah-shell) only, before any NetControl: a Wi-Fi card that
+    // falls over by itself while on (radioswitch::wifiCardLostSettings) is
+    // restarted without being asked, at most once in two minutes. One
+    // NetControl of the program does it
+    static void mendCardsInThisProgram();
+
 signals:
     void changed();
 
@@ -108,6 +114,8 @@ private:
     void powerUp();
     void restartCard();
     void giveUp();
+    // Turns on (restarting the card) if it fell over by itself; wasOn: it was on before this look
+    void mendIfFallen(bool wasOn);
     QString knownPath(const QString &name) const;
 
     QTimer m_debounce, m_poll;
@@ -133,5 +141,6 @@ private:
     bool m_wantOn = false, m_poweringUp = false, m_restarted = false, m_restarting = false;
     int m_powerTries = 0;
     QElapsedTimer m_wantSince;
+    QElapsedTimer m_lastMend;              // the last time a card that fell over was restarted unasked
     QTimer m_settle;
 };

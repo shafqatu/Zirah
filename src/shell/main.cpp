@@ -32,6 +32,7 @@
 #include "netnotes.h"
 #include "remotedesktop.h"
 #include "wifiagent.h"
+#include "netcontrol.h"
 #include "cameraguard.h"
 #include "btagent.h"
 #include "uninstall.h"
@@ -535,6 +536,8 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     app.installEventFilter(new OwnSettings(&app));
     app.setApplicationName("zirah-shell");
+    // A Wi-Fi card that falls over by itself is restarted from here (docs/design.md, "When Wi-Fi stops")
+    NetControl::mendCardsInThisProgram();
     app.setDesktopFileName("org.zirah.Shell");
     app.setQuitOnLastWindowClosed(false);
 

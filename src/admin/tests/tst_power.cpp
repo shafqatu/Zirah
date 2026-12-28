@@ -224,13 +224,18 @@ class TestPower : public QObject
     void deeperSaving()
     {
         put("/sys/module/pcie_aspm/parameters/policy", "[default] performance powersave powersupersave");
-        const QString wifi = "/sys/bus/pci/devices/0000:01:00.0", nv = "/sys/bus/pci/devices/0000:02:00.0", usbc = "/sys/bus/pci/devices/0000:00:14.0";
-        put(wifi + "/vendor", "0x8086");
-        put(wifi + "/power/control", "on");
+        const QString disk = "/sys/bus/pci/devices/0000:01:00.0", nv = "/sys/bus/pci/devices/0000:02:00.0", usbc = "/sys/bus/pci/devices/0000:00:14.0";
+        put(disk + "/vendor", "0x8086");
+        put(disk + "/power/control", "on");
         put(nv + "/vendor", "0x10de");
         put(nv + "/power/control", "on");
         put(usbc + "/vendor", "0x8086");
         put(usbc + "/power/control", "on");
+        // A Wi-Fi card is left awake (docs/design.md, "When Wi-Fi stops")
+        const QString wifi = "/sys/bus/pci/devices/0000:07:00.0";
+        put(wifi + "/vendor", "0x8086");
+        put(wifi + "/class", "0x028000");
+        put(wifi + "/power/control", "on");
         QDir().mkpath(at("/drivers/xhci_hcd"));
         QVERIFY(QFile::link(at("/drivers/xhci_hcd"), at(usbc + "/driver")));
         // The camera inside, a mouse in a socket, a keyboard inside
@@ -250,9 +255,10 @@ class TestPower : public QObject
         battery(80, false);
         QCOMPARE(helper({"apply"}), 0);
         QCOMPARE(get("/sys/module/pcie_aspm/parameters/policy"), "powersupersave");
-        QCOMPARE(get(wifi + "/power/control"), "auto");
+        QCOMPARE(get(disk + "/power/control"), "auto");
         QCOMPARE(get(nv + "/power/control"), "on");          // the NVIDIA card's own rule
         QCOMPARE(get(usbc + "/power/control"), "on");        // a driver left alone
+        QCOMPARE(get(wifi + "/power/control"), "on");        // a Wi-Fi card
         QCOMPARE(get(cam + "/power/control"), "auto");
         QCOMPARE(get(mouse + "/power/control"), "on");
         QCOMPARE(get(keys + "/power/control"), "on");
@@ -265,7 +271,7 @@ class TestPower : public QObject
         battery(80, true);
         QCOMPARE(helper({"apply"}), 0);
         QCOMPARE(get("/sys/module/pcie_aspm/parameters/policy"), "default");
-        QCOMPARE(get(wifi + "/power/control"), "on");
+        QCOMPARE(get(disk + "/power/control"), "on");
         QCOMPARE(get(cam + "/power/control"), "on");
         QCOMPARE(get("/proc/sys/kernel/nmi_watchdog"), "1");
         QCOMPARE(get("/proc/sys/vm/dirty_writeback_centisecs"), "500");
@@ -273,24 +279,24 @@ class TestPower : public QObject
         QVERIFY(!QFile::exists(at("/run/zirah/power-deep")));
 
         // A device a rule of its own put to sleep is left so on the charger
-        put(wifi + "/power/control", "auto");
+        put(disk + "/power/control", "auto");
         battery(80, false);
         helper({"apply"});
         battery(80, true);
         helper({"apply"});
-        QCOMPARE(get(wifi + "/power/control"), "auto");
-        put(wifi + "/power/control", "on");
+        QCOMPARE(get(disk + "/power/control"), "auto");
+        put(disk + "/power/control", "on");
 
         // Switched off: on battery nothing changes; on again: at once
         QCOMPARE(helper({"on-battery", "deep", "off"}), 0);
         battery(80, false);
         QCOMPARE(helper({"apply"}), 0);
-        QCOMPARE(get(wifi + "/power/control"), "on");
+        QCOMPARE(get(disk + "/power/control"), "on");
         QCOMPARE(get("/proc/sys/kernel/nmi_watchdog"), "1");
         QCOMPARE(helper({"on-battery", "deep", "on"}), 0);
-        QCOMPARE(get(wifi + "/power/control"), "auto");
+        QCOMPARE(get(disk + "/power/control"), "auto");
         QCOMPARE(helper({"on-battery", "deep", "off"}), 0);
-        QCOMPARE(get(wifi + "/power/control"), "on");
+        QCOMPARE(get(disk + "/power/control"), "on");
         QCOMPARE(get("/proc/sys/kernel/nmi_watchdog"), "1");
     }
 

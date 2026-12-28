@@ -35,7 +35,9 @@
 // that can sleep while nobody uses them do. PCI Express links save power
 // (pcie_aspm powersupersave), PCI devices sleep when idle (runtime power
 // management "auto"; not the NVIDIA card, which has its own rule, nor the
-// drivers TLP leaves alone too: mei_me, nouveau, radeon, xhci_hcd), the
+// drivers TLP leaves alone too: mei_me, nouveau, radeon, xhci_hcd, nor Wi-Fi
+// cards: the Acer's fell over now and then, so it's ruled out, at no cost,
+// since their drivers don't put them to sleep this way), the
 // computer's own USB devices (wired inside: the camera, the fingerprint and
 // card readers, Bluetooth) sleep when idle, though never keyboards and mice
 // (HID) and never what's plugged into a socket, the NMI watchdog is off,
@@ -263,6 +265,7 @@ std::map<std::string, std::string> deepWants(const std::string &mode)
     for (const std::string &dev : entries(g_root + "/sys/bus/pci/devices", "")) {
         if (base(dev).empty() || base(dev)[0] == '.') continue;
         if (trim(readFile(dev + "/vendor")) == "0x10de") continue;            // NVIDIA: its own rule
+        if (trim(readFile(dev + "/class")).rfind("0x0280", 0) == 0) continue;  // Wi-Fi cards ("When Wi-Fi stops")
         char link[512];
         const ssize_t n = readlink((dev + "/driver").c_str(), link, sizeof link - 1);
         const std::string drv = n > 0 ? base(std::string(link, size_t(n))) : std::string();

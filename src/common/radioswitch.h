@@ -120,6 +120,40 @@ inline bool wifiCardOnPci(const std::string &root = {}, bool withDriver = false)
     return found;
 }
 
+// A PCI Wi-Fi card a driver took that has lost its settings: it was reset
+// behind its driver's back, or it fell off the bus. On the Acer (Intel AX200,
+// 28 December) the card's memory read all ones and its PCI command register
+// was back at 0 while iwlwifi kept trying, and every turn-on failed ("can not
+// clear persistence bit") until the card was set up afresh: a restart of the
+// computer, or zirah-wifi-helper restart. Read from the first bytes of the
+// card's PCI settings (anyone may read the first 64): the maker's number all
+// ones (gone), or memory switched off (command bit 1) though a driver has
+// it. A card asleep on purpose (runtime "suspended": it may read all ones in
+// D3cold) doesn't count
+inline bool wifiCardLostSettings(const std::string &root = {})
+{
+    bool lost = false;
+    const std::string dir = root + "/sys/bus/pci/devices";
+    if (DIR *d = ::opendir(dir.c_str())) {
+        while (const dirent *e = ::readdir(d)) {
+            const std::string at = dir + "/" + e->d_name;
+            if (e->d_name[0] == '.' || firstLine(at + "/class").rfind("0x0280", 0) != 0 || !exists(at + "/driver")) continue;
+            if (firstLine(at + "/power/runtime_status") == "suspended") continue;
+            unsigned char cfg[8] = {};
+            const int fd = ::open((at + "/config").c_str(), O_RDONLY | O_CLOEXEC);
+            if (fd < 0) continue;
+            const ssize_t n = ::pread(fd, cfg, sizeof cfg, 0);
+            ::close(fd);
+            if (n != ssize_t(sizeof cfg)) continue;
+            const unsigned vendor = cfg[0] | unsigned(cfg[1]) << 8;
+            const unsigned command = cfg[4] | unsigned(cfg[5]) << 8;
+            if (vendor == 0xffff || !(command & 0x2)) lost = true;
+        }
+        ::closedir(d);
+    }
+    return lost;
+}
+
 // Lifts every software block of the kind, as "rfkill unblock wlan" does: the
 // cards' own and the laptop's own. Needs /dev/rfkill open for writing, which
 // the person at the computer has (systemd's uaccess) and root has
