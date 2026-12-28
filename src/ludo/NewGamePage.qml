@@ -17,7 +17,7 @@ Item {
 
     function seatValue(s) { return s.kind === "computer" ? "computer" + (s.level ?? 1) : s.kind }
     readonly property var seatOptions: [
-        { value: "you", label: qsTr("You") },
+        { value: "you", label: qsTr("You", "a Ludo seat played at this computer") },
         { value: "here", label: qsTr("Someone here") },
         { value: "nearby", label: qsTr("Someone nearby") },
         { value: "computer0", label: qsTr("Computer · Easy") },

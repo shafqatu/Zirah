@@ -250,7 +250,7 @@ QString Table::shortFingerprint() const { return Identity::shortForm(m_identity.
 QJsonObject Table::phoneWords() const
 {
     const QStringList words{
-        tr("%1 (you)"),
+        tr("%1 (you)", "a Ludo player's name: the one reading it"),
         tr("%1 home"),
         tr("%1 isn’t letting people in now."),
         tr("%1 said no this time."),
@@ -297,7 +297,7 @@ QJsonObject Table::phoneWords() const
         tr("computer"),
         tr("asked for"),
         tr("no one"),
-        tr("taken"),
+        tr("taken", "a Ludo seat someone already has"),
         tr("Nice!"),
         tr("Good luck"),
         tr("Oops"),
@@ -315,14 +315,14 @@ QJsonObject Table::phoneWords() const
         tr("%1 waited too long: the computer moved"),
         tr("%1 won the game"),
         // A turn nobody can play, and a seat the computer plays for someone
-        tr("You"),
+        tr("You", "a Ludo seat played at this computer"),
         tr("%1 rolled three 6s"),
         tr("%1 rolled %2: no piece can move"),
         tr("The turn passes to the next player."),
         tr("The computer is playing for you"),
         tr("Tap Play again to take your seat back."),
         tr("The computer plays for %1 now"),
-        tr("Play again"),
+        tr("Play again", "Ludo: take your seat back from the computer"),
         tr("the computer plays for now"),
     };
     static const char *const keys[] = {

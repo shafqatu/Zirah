@@ -158,7 +158,7 @@ Item {
                                     colour: index
                                     label: s.name || page.win.colourName(index)
                                     sub: s.state === "free" ? qsTr("free") : s.state === "computer" ? qsTr("computer") : s.state === "asked" ? qsTr("asked for")
-                                       : s.state === "empty" ? qsTr("no one") : s.state === "cpu" ? qsTr("computer") : qsTr("taken")
+                                       : s.state === "empty" ? qsTr("no one") : s.state === "cpu" ? qsTr("computer") : qsTr("taken", "a Ludo seat someone already has")
                                     free: (s.state === "free" || s.state === "computer") && page.status !== "asking"
                                     picked: page.seat === index
                                     onChosen: page.seat = index
@@ -212,7 +212,7 @@ Item {
                 }
                 Words {
                     width: parent.width
-                    text: qsTr("Zirah to Zirah, the link is encrypted and %1’s computer is checked the way Nearby Share checks it.").arg(page.join.host || qsTr("the host"))
+                    text: qsTr("Zirah to Zirah, the link is encrypted and %1’s computer is checked the way Nearby Share checks it.").arg(page.join.host || qsTr("the host", "the computer that runs a Ludo game"))
                     size: 11.5
                     muted: true
                 }

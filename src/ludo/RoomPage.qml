@@ -160,7 +160,7 @@ Item {
                             Words {
                                 width: parent.width; wrapMode: Text.NoWrap; size: 13; weight: Font.DemiBold
                                 text: seatRow.ask ? qsTr("%1 wants %2").arg(seatRow.ask.name).arg(page.win.colourName(seatRow.index))
-                                    : seatRow.s.kind === "you" ? qsTr("%1 (you)").arg(seatRow.s.name) : page.win.seatName(seatRow.index, seatRow.s)
+                                    : seatRow.s.kind === "you" ? qsTr("%1 (you)", "a Ludo player's name: the one reading it").arg(seatRow.s.name) : page.win.seatName(seatRow.index, seatRow.s)
                             }
                             Row {
                                 spacing: 5
@@ -195,7 +195,7 @@ Item {
                                 hue: ready ? "green" : "stone"
                                 icon: ready ? I.P.check : ""
                                 text: seatRow.s.kind === "you" || seatRow.s.kind === "here" ? qsTr("Ready") : seatRow.s.filled ? qsTr("Joined")
-                                    : seatRow.s.kind === "computer" ? qsTr("Plays") : qsTr("Open")
+                                    : seatRow.s.kind === "computer" ? qsTr("Plays", "the computer plays this Ludo seat") : qsTr("Open", "a Ludo seat nobody has yet")
                             }
                         }
                     }

@@ -218,7 +218,7 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Play again")
+                        text: qsTr("Play again", "Ludo: take your seat back from the computer")
                         primary: true
                         onClicked: Ludo.handOver(page.turn, false)
                     }

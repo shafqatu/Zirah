@@ -79,7 +79,7 @@ Window {
     function seatTitle(i, s) {
         s = s || (game.seats || [])[i] || {}
         const n = seatName(i, s)
-        if ((s.kind === "you" && role !== "guest") || (role === "guest" && i === (Ludo.join.you ?? -1))) return qsTr("%1 (you)").arg(n)
+        if ((s.kind === "you" && role !== "guest") || (role === "guest" && i === (Ludo.join.you ?? -1))) return qsTr("%1 (you)", "a Ludo player's name: the one reading it").arg(n)
         return n
     }
     function whereText(s) {
