@@ -192,6 +192,8 @@ QString FriendHelp::stopKeys() const { return tr("Super + Esc"); }
 
 void FriendHelp::setState(const QString &s)
 {
+    // (a new start: how this one started is asked again)
+    if (s.isEmpty() || s == u"ask") m_risky = false;
     m_state = s;
     emit changed();
     pushState();
@@ -301,6 +303,7 @@ void FriendHelp::pushState()
     const friendhelp::Settings s = friendhelp::load();
     QVariantMap o{{"page", m_state}, {"me", s.name}, {"friend", m_visit.name}, {"trouble", m_trouble}, {"total", kCodeSeconds}};
     if (m_state == u"making" || m_state == u"code") o.insert(u"renewed"_s, m_renewed);
+    if (m_risky) o.insert(u"risky"_s, true);
     if (m_state == u"code") {
         o.insert(u"number"_s, m_number);
         o.insert(u"pictures"_s, m_pictures);
@@ -320,7 +323,11 @@ void FriendHelp::fromWindow(const QVariantMap &o)
 {
     const QString what = o.value(u"do"_s).toString();
     if (what == u"make" || what == u"new") {
-        if (!live()) makeCode(false);
+        if (live()) return;
+        // How it started, as the person answered: after a call or a message, the slow way,
+        // and the friend may see and point only. A new code keeps what the first one was
+        if (what == u"make") m_risky = o.value(u"risky"_s).toBool();
+        makeCode(false);
     } else if (what == u"let-in") {
         if (m_state == u"door") letIn(o.value(u"may"_s).toString(), o.value(u"window"_s).toInt());
     } else if (what == u"windows") {
@@ -492,9 +499,10 @@ void FriendHelp::over(const QString &why)
     showWindow();
 }
 
-void FriendHelp::letIn(const QString &may, int view)
+void FriendHelp::letIn(const QString &wanted, int view)
 {
-    if (!m_line || !m_linked || (may != u"see" && may != u"point" && may != u"use")) return;
+    if (!m_line || !m_linked || (wanted != u"see" && wanted != u"point" && wanted != u"use")) return;
+    const QString may = m_risky && wanted == u"use" ? u"point"_s : wanted;   // (the window doesn't offer it then)
     m_base = may == u"see" ? may : u"point"_s;
     m_may = m_base;
     m_view = view;
@@ -634,8 +642,9 @@ void FriendHelp::said(const QJsonObject &m)
 void FriendHelp::askFor(const QString &what)
 {
     if (m_may == u"use" || m_asks == what) return;
-    // While something else is asked, the screen is paused, or just after a "no": no
-    if (!m_asks.isEmpty() || m_paused || m_gone || (m_lastAsked.isValid() && m_lastAsked.elapsed() < 20000)) {
+    // While something else is asked, the screen is paused, or just after a "no": no.
+    // After a call or a message, never: the person isn't even asked
+    if (m_risky || !m_asks.isEmpty() || m_paused || m_gone || (m_lastAsked.isValid() && m_lastAsked.elapsed() < 20000)) {
         m_line->say({{"t", "may"}, {"may", "no"}});
         return;
     }
@@ -680,7 +689,8 @@ void FriendHelp::answer(bool yes)
 void FriendHelp::fileAsked(const QJsonObject &m)
 {
     const int id = m[u"id"].toInt();
-    if (m_file.id >= 0 || !m_asks.isEmpty() || m_paused || m_gone) {
+    // (after a call or a message, no files either: a program sent then is how they come back)
+    if (m_risky || m_file.id >= 0 || !m_asks.isEmpty() || m_paused || m_gone) {
         m_line->say({{"t", "file-no"}, {"id", id}});
         return;
     }
@@ -966,7 +976,7 @@ void FriendHelp::setMay(const QString &may, int seconds)
 
 void FriendHelp::lendMouse()
 {
-    if (!live() || m_may == u"use" || m_paused || m_gone) return;
+    if (!live() || m_risky || m_may == u"use" || m_paused || m_gone) return;
     if (m_asks == u"use") {
         m_asks.clear();
         m_askTimer.stop();
@@ -1168,6 +1178,7 @@ void FriendHelp::sample(const QString &what)
     m_may = what == u"use" ? u"use"_s : u"point"_s;
     m_useSince.start();
     m_paused = what == u"paused";
+    m_risky = what == u"risky";
     if (what == u"window") m_visit.window = tr("Printers");
     if (what == u"ask") m_asks = u"use"_s;
     if (what == u"file") {

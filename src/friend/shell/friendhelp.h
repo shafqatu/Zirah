@@ -51,6 +51,9 @@ class FriendHelp : public QObject
     Q_PROPERTY(int useLeft READ useLeft NOTIFY tick)                // seconds
     Q_PROPERTY(bool backNow READ backNow NOTIFY changed)            // they moved their own mouse a moment ago
     Q_PROPERTY(bool shaky READ shaky NOTIFY changed)                // the connection comes and goes
+    // The code was made the slow way, after the warning that someone who rang or
+    // wrote first is how scams start: the friend may see and point, never more
+    Q_PROPERTY(bool risky READ risky NOTIFY changed)
     // The friend asks: "" | use | file
     Q_PROPERTY(QString asks READ asks NOTIFY changed)
     Q_PROPERTY(QVariantMap file READ file NOTIFY changed)           // {name, size (bytes)} while they ask, and {name, percent} while it comes
@@ -78,6 +81,7 @@ public:
     int useLeft() const;
     bool backNow() const { return m_backNow; }
     bool shaky() const { return m_shaky; }
+    bool risky() const { return m_risky; }
     QString asks() const { return m_asks; }
     QVariantMap file() const { return m_fileView; }
     bool pointing() const { return m_pointing && live() && !m_paused; }
@@ -181,6 +185,7 @@ private:
     QElapsedTimer m_codeAge;
     int m_spoiled = 0;              // codes tried wrongly in a row
     bool m_renewed = false;         // this one was made by itself, after a wrong try
+    bool m_risky = false;           // made after the warning (someone rang or wrote first): no mouse, no files
     QTimer m_later;                 // the line of a code that waits its turn
     QList<qint64> m_lineStarts;     // when the last lines started (ms)
     // the visit

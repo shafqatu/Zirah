@@ -7,22 +7,29 @@ FriendWindow {
     id: win
     page: Asked.page
     shown: Asked.shown
-    large: page === "stop" || page === "how" || page === "door" || page === "after"
+    large: page === "known" || page === "stop" || page === "sure" || page === "how" || page === "door" || page === "after"
     name: page === "start" ? qsTr("Help between friends") : qsTr("Get help from a friend")
-    source: ({ start: "StartPage.qml", ask: "AskPage.qml", stop: "StopPage.qml", how: "HowPage.qml", making: "MakingPage.qml", code: "CodePage.qml",
+    source: ({ start: "StartPage.qml", ask: "AskPage.qml", known: "KnownPage.qml", stop: "StopPage.qml", sure: "SurePage.qml", how: "HowPage.qml",
+               making: "MakingPage.qml", code: "CodePage.qml",
                door: "DoorPage.qml", after: "AfterPage.qml", trouble: "TroublePage.qml" })[page] || ""
     onCloseWanted: Asked.close()
     // (from the explanation back to where one was: a code may be waiting there)
     onEscaped: if (page === "how") Asked.show(""); else Asked.close()
-    Connections { target: Asked; function onToast(words) { win.say(words) } }
+    Connections {
+        target: Asked
+        function onToast(words) { win.say(words) }
+        function onWordsWanted() { win.showWords() }
+    }
 
     // ---- every command in one list (src/ui/CommandList.qml): the menu button and F10,
     // the top bar's menus, search and the check. A page's own choices stay on it.
     function run(id) {
         const p = win.pageItem
         switch (id) {
-        case "makeCode": if (page === "ask" && p) p.go(); break
-        case "rangMyself": Asked.makeCode(); break
+        case "next": if (page === "ask" && p) p.go(); break
+        case "makeCode": if (page === "known" && p) p.make(); break
+        // (the slow way's own page: its code comes only from the button held down there)
+        case "rangMyself": Asked.show("sure"); break
         case "newCode": Asked.newCode(); break
         case "copyWords": Asked.copyWords(); break
         case "copyLink": Asked.copyLink(); break
@@ -30,12 +37,13 @@ FriendWindow {
         case "letIn": if (page === "door" && p) p.letIn(); break
         case "sendAway": Asked.sendAway(); break
         case "chooseWindow": if (page === "door" && p) p.chooseWindow(); break
-        case "back": Asked.show(page === "how" ? "" : "start"); break
+        case "back": Asked.show(page === "how" ? "" : page === "known" ? "ask" : "start"); break
         case "helpAFriend": Asked.helpAFriend(); break
         case "pastVisits": Asked.openSecurity(); break
         case "openSharing": Asked.openSharing(); break
         case "openNetwork": Asked.openNetwork(); break
         case "how": Asked.show(page === "how" ? "" : "how"); break
+        case "responsible": win.showWords(); break
         }
     }
     commands: CommandList {
@@ -52,10 +60,13 @@ FriendWindow {
             const noCode = qsTr("No code is out")
             const noVisit = qsTr("Nobody is at the door")
             return [
-                { id: "back", menu: "go", label: qsTr("Back"), enabled: p === "ask" || p === "how", reason: qsTr("Nothing to go back to") },
-                { id: "makeCode", menu: "code", label: qsTr("Make a Code"), enabled: p === "ask" && !!item && item.pick !== "",
-                  reason: p === "ask" ? qsTr("Say how this started first") : qsTr("Pick “Get help from a friend” first"), words: qsTr("start share number pictures") },
-                { id: "rangMyself", menu: "code", label: qsTr("I Rang Them Myself"), enabled: p === "stop", reason: qsTr("Only after a warning"),
+                { id: "back", menu: "go", label: qsTr("Back"), enabled: p === "ask" || p === "known" || p === "how", reason: qsTr("Nothing to go back to") },
+                { id: "next", menu: "go", label: qsTr("Next"), enabled: p === "ask" && !!item && item.pick !== "",
+                  reason: p === "ask" ? qsTr("Say how this started first") : qsTr("Pick “Get help from a friend” first"), words: qsTr("continue how did this start") },
+                { id: "makeCode", menu: "code", label: qsTr("Make a Code"), enabled: p === "known" && !!item && item.sure,
+                  reason: p === "known" ? qsTr("Tick that you asked them yourself first") : p === "sure" ? qsTr("Hold the button on the page down") : qsTr("Say how this started first"),
+                  words: qsTr("start share number pictures") },
+                { id: "rangMyself", menu: "code", label: qsTr("I Rang Them Myself…"), enabled: p === "stop", reason: qsTr("Only after a warning"),
                   words: qsTr("make a code anyway") },
                 { id: "newCode", menu: "code", label: qsTr("New Code"), enabled: hasCode || p === "trouble", reason: noCode },
                 { id: "copyWords", menu: "code", label: qsTr("Copy as Words"), enabled: hasCode, reason: noCode, words: qsTr("clipboard text") },
@@ -71,7 +82,8 @@ FriendWindow {
                 { id: "pastVisits", menu: "tools", label: qsTr("Past Visits"), words: qsTr("security center history") },
                 { id: "openSharing", menu: "tools", label: qsTr("Open Sharing"), words: qsTr("control panel") },
                 { id: "openNetwork", menu: "tools", label: qsTr("Open Network"), words: qsTr("control panel") },
-                { id: "how", menu: "help", label: qsTr("How the Two of You Meet"), checked: p === "how" }
+                { id: "how", menu: "help", label: qsTr("How the Two of You Meet"), checked: p === "how" },
+                { id: "responsible", menu: "help", label: qsTr("Who’s Responsible"), words: qsTr("liable liability warranty law legal scam") }
             ]
         }
         onTriggered: (id) => win.run(id)

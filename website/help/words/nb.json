@@ -117,5 +117,6 @@
  "way1": "Samme Wi-Fi",
  "way1Text": "Hvis dere kan, gå til samme sted og bruk samme nettverk.",
  "way2": "En telefons hotspot",
- "way2Text": "Én av dere går på nett via en telefon."
+ "way2Text": "Én av dere går på nett via en telefon.",
+ "duty": "Vennen din bestemmer hva du får se. Du har ansvaret for det du gjør på datamaskinen deres."
 }

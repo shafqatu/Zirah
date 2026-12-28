@@ -116,6 +116,7 @@ fieldset:disabled { opacity: .5 }
 .ask input { font: 500 16px/1.4 Inter, system-ui, sans-serif; color: var(--ink); height: 46px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--dash); background: var(--card); width: 100% }
 .ask input:focus-visible { outline-offset: 0; border-radius: 11px }
 .ask > span { flex: 1 1 260px; font-size: 14.5px; line-height: 1.45; align-self: center; padding-top: 24px }
+.duty { margin: -8px 0 0; font-size: 13.5px; line-height: 1.45 }
 .btn:disabled { opacity: .5; cursor: default; transform: none !important }
 .btn.small { min-height: 34px; padding: 0 13px; border-radius: 9px; font-size: 13.5px }
 
