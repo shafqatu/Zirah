@@ -320,5 +320,6 @@
  "yourself": "نفسك",
  "ℹ️ Your chats are on your other device now too.": "ℹ️ أصبحت محادثاتك على جهازك الآخر أيضا.",
  "⚠️ Chat on this computer may be out of date.\n\nPeople you chat with may have newer versions, with things yours can’t do yet. Zirah’s updates bring Chat’s new versions: look in Control Panel › Updates & Recovery.": "⚠️ قد يكون تطبيق الدردشة على هذا الكمبيوتر قديما.\n\nقد يستخدم من تدردش معهم إصدارات أحدث، فيها ميزات لا يستطيع إصدارك القيام بها بعد. تأتي الإصدارات الجديدة من تطبيق الدردشة مع تحديثات زره: راجع لوحة التحكم › التحديثات والاسترداد.",
- "⚠️ This computer’s date or time seems to be wrong (%1$s).\n\nPut the clock right in Control Panel, so your messages arrive in the right order.": "⚠️ يبدو أن تاريخ هذا الكمبيوتر أو وقته غير صحيح (%1$s).\n\nاضبط الساعة في لوحة التحكم، حتى تصل رسائلك بالترتيب الصحيح."
+ "⚠️ This computer’s date or time seems to be wrong (%1$s).\n\nPut the clock right in Control Panel, so your messages arrive in the right order.": "⚠️ يبدو أن تاريخ هذا الكمبيوتر أو وقته غير صحيح (%1$s).\n\nاضبط الساعة في لوحة التحكم، حتى تصل رسائلك بالترتيب الصحيح.",
+ "❤️ Enjoying Chat?\n\nChat runs on Delta Chat, which is free and open source, but making it costs money. To help Delta Chat’s makers keep it free and independent for everyone, you can donate here:\n\nhttps://delta.chat/donate": "❤️ هل يعجبك تطبيق الدردشة؟\n\nتطبيق الدردشة مبني على Delta Chat، وهو مجاني ومفتوح المصدر، لكن صنعه يكلف مالا. لمساعدة صانعي Delta Chat على إبقائه مجانيا ومستقلا للجميع، يمكنك التبرع هنا:\n\nhttps://delta.chat/donate"
 }

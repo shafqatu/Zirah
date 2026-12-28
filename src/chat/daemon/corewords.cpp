@@ -9,8 +9,8 @@
 //
 // Left in the core's own English: texts Chat never shows (e-mail subjects,
 // the storage and proxy pages, usage statistics, the note for people who
-// used unencrypted e-mail before) and the core's request for donations to
-// Delta Chat's makers.
+// used unencrypted e-mail before). The core's request for donations (193)
+// is Zirah's words too: Delta Chat's makers ask, at their own link.
 #include "corewords.h"
 
 #include <QCoreApplication>
@@ -70,6 +70,11 @@ const Word kWords[] = {
     W(111, "Your last message was sent."),
     W(112, "Error: %1$s"),
     W(163, "ℹ️ Your chats are on your other device now too."),
+    // (the core asks once, after a while of chatting; the link is Delta Chat's own)
+    W(193, "❤️ Enjoying Chat?\n\n"
+           "Chat runs on Delta Chat, which is free and open source, but making it costs money. "
+           "To help Delta Chat’s makers keep it free and independent for everyone, you can donate here:\n\n"
+           "https://delta.chat/donate"),
 
     // Connection
     W(107, "Connected"),
