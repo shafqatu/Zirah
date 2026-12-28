@@ -17,7 +17,43 @@ RestartSec=3
 TimeoutStopSec=15
 Slice=app.slice
 Nice=5
-# No seccomp-style walls here (RestrictAddressFamilies=, LockPersonality= …):
-# in a user unit they imply NoNewPrivileges=, which stops AppArmor moving the
-# core into its own profile. That profile and zirah-seal's walls are the walls.
 UMask=0077
+
+# ---- hardening ------------------------------------------------------------
+# The core (Delta Chat's) is walled in twice already: zirah-seal's namespaces
+# and its AppArmor profile (zirah.chat-core). These walls are the service's:
+# what it, the core and a window opened from a notification can reach.
+#
+# Only walls that leave NoNewPrivileges= off: under it AppArmor refuses
+# zirah-seal's move of the core into zirah.chat-core (a confined profile to
+# one that isn't a subset of it). In a user unit every seccomp-made wall
+# brings it (SystemCallFilter=, RestrictAddressFamilies=, RestrictNamespaces=,
+# LockPersonality=, RestrictSUIDSGID=, MemoryDenyWriteExecute= …), so none of
+# those; and zirah-seal needs to make its user namespace. ProtectProc= hides
+# nothing in a user unit, and the core reads /proc/sys/net (no ProcSubset=).
+#
+# The rest is mounts, in a user namespace of its own: the system read-only,
+# no other people's homes or runtime folders, a /tmp of its own, no devices
+# but the GPU, no capabilities. Still there: the home folder (the core's
+# ~/.local/share/zirah/chat, the settings, and a window from a notification
+# saves received files where the person says), the runtime folder (sockets,
+# zirah-seal's folders), drives (/media), and the network (the relays).
+# systemd-run --scope keeps such a window in these walls; links and files it
+# opens go to zirah-open's own service, outside them.
+PrivateUsers=yes
+CapabilityBoundingSet=
+PrivateTmp=disconnected
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=%h %t
+ReadWritePaths=-/media
+PrivateDevices=yes
+BindPaths=-/dev/dri
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+PrivateIPC=yes
+KeyringMode=private
