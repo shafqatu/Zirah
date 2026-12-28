@@ -19,7 +19,7 @@ PageBody {
                                      address: qsTr("internet addresses"), taken: qsTr("taken out by you") })
     readonly property var partNames: ({ wifi: qsTr("Wi-Fi"), bluetooth: qsTr("Bluetooth"), speakers: qsTr("Speakers"), mic: qsTr("Microphone"),
                                         camera: qsTr("Camera"), graphics: qsTr("Graphics"), touchpad: qsTr("Touchpad"), keys: qsTr("Keyboard keys"),
-                                        sleep: qsTr("Sleep"), battery: qsTr("Battery"), fingerprint: qsTr("Fingerprint reader"), disk: qsTr("Disk"),
+                                        sleep: qsTr("Sleep and wake"), battery: qsTr("Battery"), fingerprint: qsTr("Fingerprint reader"), disk: qsTr("Disk"),
                                         secureboot: qsTr("Secure Boot"), printers: qsTr("Printers") })
     readonly property var verdictNames: ({ works: qsTr("works"), step: qsTr("works after a step"), notyet: qsTr("doesn’t work yet"),
                                            nothere: qsTr("this computer has none"), untried: qsTr("not tried") })

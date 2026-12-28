@@ -199,7 +199,7 @@ QString ThisComputer::partName(const QString &key) const
         {QStringLiteral("wifi"), QT_TR_NOOP("Wi-Fi")},          {QStringLiteral("bluetooth"), QT_TR_NOOP("Bluetooth")},
         {QStringLiteral("speakers"), QT_TR_NOOP("Speakers")},   {QStringLiteral("mic"), QT_TR_NOOP("Microphone")},
         {QStringLiteral("camera"), QT_TR_NOOP("Camera")},       {QStringLiteral("graphics"), QT_TR_NOOP("Graphics")},
-        {QStringLiteral("touchpad"), QT_TR_NOOP("Touchpad")},   {QStringLiteral("keys"), QT_TR_NOOP("Keys")},
+        {QStringLiteral("touchpad"), QT_TR_NOOP("Touchpad")},   {QStringLiteral("keys"), QT_TR_NOOP("Keyboard keys")},
         {QStringLiteral("sleep"), QT_TR_NOOP("Sleep and wake")}, {QStringLiteral("battery"), QT_TR_NOOP("Battery")},
         {QStringLiteral("fingerprint"), QT_TR_NOOP("Fingerprint")}, {QStringLiteral("disk"), QT_TR_NOOP("Disk")},
         {QStringLiteral("secureboot"), QT_TR_NOOP("Secure Boot")}, {QStringLiteral("printers"), QT_TR_NOOP("Printers and scanners")},

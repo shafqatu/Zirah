@@ -651,7 +651,7 @@ QString reportText(const Facts &f, const QVariantList &parts, const QString &zir
         {QStringLiteral("wifi"), QT_TRANSLATE_NOOP("DoctorPc", "Wi-Fi")},          {QStringLiteral("bluetooth"), QT_TRANSLATE_NOOP("DoctorPc", "Bluetooth")},
         {QStringLiteral("speakers"), QT_TRANSLATE_NOOP("DoctorPc", "Speakers")},   {QStringLiteral("mic"), QT_TRANSLATE_NOOP("DoctorPc", "Microphone")},
         {QStringLiteral("camera"), QT_TRANSLATE_NOOP("DoctorPc", "Camera")},       {QStringLiteral("graphics"), QT_TRANSLATE_NOOP("DoctorPc", "Graphics")},
-        {QStringLiteral("touchpad"), QT_TRANSLATE_NOOP("DoctorPc", "Touchpad")},   {QStringLiteral("keys"), QT_TRANSLATE_NOOP("DoctorPc", "Keys")},
+        {QStringLiteral("touchpad"), QT_TRANSLATE_NOOP("DoctorPc", "Touchpad")},   {QStringLiteral("keys"), QT_TRANSLATE_NOOP("DoctorPc", "Keyboard keys")},
         {QStringLiteral("sleep"), QT_TRANSLATE_NOOP("DoctorPc", "Sleep and wake")}, {QStringLiteral("battery"), QT_TRANSLATE_NOOP("DoctorPc", "Battery")},
         {QStringLiteral("fingerprint"), QT_TRANSLATE_NOOP("DoctorPc", "Fingerprint")}, {QStringLiteral("disk"), QT_TRANSLATE_NOOP("DoctorPc", "Disk")},
         {QStringLiteral("secureboot"), QT_TRANSLATE_NOOP("DoctorPc", "Secure Boot")}, {QStringLiteral("printers"), QT_TRANSLATE_NOOP("DoctorPc", "Printers and scanners")},
