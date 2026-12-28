@@ -100,8 +100,8 @@ Item {
                         font.family: view.t.font; font.pixelSize: Theme.fs(15.5); font.weight: Font.Medium
                     }
                     MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; onClicked: view.step = one.index }
-                    // Its key (1 to 9)
-                    HoverTip { target: one; hovered: press.containsMouse && one.index < 9; command: "step." + (one.index + 1) }
+                    // Its key (1 to 9), beside the row: under it, it covered the next step
+                    HoverTip { target: one; tipBeside: true; hovered: press.containsMouse && one.index < 9; command: "step." + (one.index + 1) }
                 }
             }
             Text {

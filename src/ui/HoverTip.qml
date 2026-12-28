@@ -17,6 +17,10 @@ import Zirah.Ui
 // short ("…") in full with this tip, without each label having one.
 // A window can show its tips elsewhere (`tipHost` on the window: the shell's
 // top bar has no room under it, so its tips go to the strip under the bar).
+// tipBeside: true puts it beside the control, past its far edge (on the left in
+// a window read from the right, as the whole window is turned), for a tall row
+// in a list where a tip under it would cover the next row; under it where
+// there's no room beside it. (Not "side": several files call an outer item that.)
 Item {
     id: tip
     objectName: "zirahTip"
@@ -25,6 +29,7 @@ Item {
     property var commands: null        // the window's CommandList
     property string command: ""
     property string text: ""
+    property bool tipBeside: false     // beside the control, not under it (see above)
     property bool shown: false
     // Put away by a click or a key until the pointer leaves the control
     property bool hushed: false
@@ -87,6 +92,11 @@ Item {
         const a = target.mapToItem(parent, 0, 0), b = target.mapToItem(parent, target.width, target.height)
         const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x)
         const top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y)
+        if (tipBeside && right + 6 + width + 4 <= parent.width) {
+            x = right + 6
+            y = Math.max(4, Math.min(Math.round((top + bottom - height) / 2), parent.height - height - 4))
+            return
+        }
         x = Math.max(4, Math.min((left + right - width) / 2, parent.width - width - 4))
         if (bottom + 6 + height + 4 <= parent.height) y = bottom + 6
         else if (top - height - 6 >= 4) y = top - height - 6
