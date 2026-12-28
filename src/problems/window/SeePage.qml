@@ -10,11 +10,14 @@ PageBody {
     readonly property var r: Problems.seen
     readonly property bool sent: r.state === "sent"
     readonly property bool waiting: r.state === "waiting"
-    note: Problems.result.error || ""
+    // A check sent for the public list: its key here removes its row there too
+    readonly property bool listed: r.kind === "check" && r.listed === true
+    note: Problems.result.error || (page.listed && page.sent
+        ? qsTr("If it went on the public list at zirah.org, it stays there until you remove it here, even after the report itself is deleted.") : "")
     buttons: [
         PushButton {
             visible: page.sent || page.waiting
-            text: page.sent ? qsTr("Ask to delete") : qsTr("Don’t send")
+            text: page.sent ? (page.listed ? qsTr("Remove from the list") : qsTr("Ask to delete")) : qsTr("Don’t send")
             enabled: !Problems.busy
             onClicked: Problems.askDelete(page.r.id)
         },
@@ -25,13 +28,15 @@ PageBody {
         Layout.fillWidth: true
         appId: page.r.appId || ""
         title: page.r.title || ""
-        sub: page.r.state === "deleted" ? qsTr("Deleted. It’s gone from Zirah’s report server and from this computer.")
+        sub: page.r.state === "deleted" ? (page.listed ? qsTr("Deleted, and off the public list. It’s gone from Zirah’s report server and from this computer.")
+                                                       : qsTr("Deleted. It’s gone from Zirah’s report server and from this computer."))
            : page.waiting ? qsTr("Not sent yet · %1").arg(page.r.made)
            : page.r.state === "refused" ? qsTr("Zirah’s report server didn’t take it.")
            : (page.r.sentBy === "itself" ? qsTr("%1 · %2 · sent by itself") : qsTr("%1 · %2 · you sent it")).arg(page.r.number).arg(page.r.made)
         more: !page.sent ? ""
             : page.r.status === "fixed" ? (page.r.fixedIn ? qsTr("Fixed in %1.").arg(page.r.fixedIn) : qsTr("Fixed."))
             : page.r.status === "read" ? qsTr("Read by Zirah’s makers.")
+            : page.r.status === "gone" && page.listed ? qsTr("The report was deleted on the server after 90 days; a row on the public list stays until you remove it.")
             : page.r.status === "gone" ? qsTr("Deleted on the server after 90 days.")
             : qsTr("Not read yet.")
         move: "reads"

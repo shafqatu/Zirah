@@ -204,7 +204,11 @@ void tidy(const QDateTime &now)
         const QDateTime made = QDateTime::fromString(r.value(QLatin1String("made")).toString(), Qt::ISODate);
         const QString st = r.value(QLatin1String("state")).toString();
         const int days = made.isValid() ? int(made.daysTo(now)) : kKeepDays + 1;
-        if ((st == QLatin1String("waiting") && days > kKeepWaitingDays) || days > kKeepDays)
+        // A check sent for the public list keeps its key here: a shown row stays on the list
+        // after its report is gone, until it is removed with this key (CONTRACT.md)
+        const bool listed = st == QLatin1String("sent") && r.value(QLatin1String("kind")).toString() == QLatin1String("check")
+                            && r.value(QLatin1String("body")).toObject().value(QLatin1String("check")).toObject().value(QLatin1String("list")).toBool();
+        if ((st == QLatin1String("waiting") && days > kKeepWaitingDays) || (days > kKeepDays && !listed))
             remove(r.value(QLatin1String("id")).toString());
     }
     // Asks nobody took (the agent didn't run): a day is enough

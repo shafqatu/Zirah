@@ -10,7 +10,7 @@ set(ZIRAH_PROBLEMS_CLIENT
     ${CMAKE_SOURCE_DIR}/problems/client/problemsclient.cpp ${CMAKE_SOURCE_DIR}/problems/client/problemsclient.h
 )
 set(ZIRAH_PROBLEMS_INCLUDES ${CMAKE_SOURCE_DIR}/problems/core ${CMAKE_SOURCE_DIR}/problems/client)
-# What's sent by itself, and the twelve answers of the privacy page
+# What's sent by itself, and the fourteen answers of the privacy page
 set(ZIRAH_PROBLEMS_SHARED_QML)
 foreach(qml ReportsSent ReportsPrivacy)
     set_source_files_properties(${CMAKE_SOURCE_DIR}/problems/shared/${qml}.qml PROPERTIES QT_RESOURCE_ALIAS ${qml}.qml)

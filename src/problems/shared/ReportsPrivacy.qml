@@ -1,8 +1,10 @@
 import QtQuick
 import Zirah.Ui
 
-// Problem reports: what we keep, and why (the board "Privacy page"): twelve
-// short answers. Shared: zirah-problems --privacy, Control Panel › Privacy and
+// Problem reports: what we keep, and why (the board "Privacy page"): fourteen
+// short answers. The two on a check of a computer and the public list (28 Dec
+// 2026, Zirah 0.9.12) are a DRAFT for a lawyer, in English only, like the same
+// points on zirah.org/privacy.html#reports. Shared: zirah-problems --privacy, Control Panel › Privacy and
 // Welcome's Privacy step. Who keeps them is filled in from
 // /usr/share/zirah/problems/privacy.json (blanks: keeper, contact), and shows as
 // a marked blank while empty. Where they're kept (Cloudflare, in the EU) is in
@@ -41,12 +43,16 @@ Grid {
           s: esc(qsTr("Sending is up to you. Nothing in Zirah depends on it.")) },
         { t: qsTr("No profiles"), i: "M3 3l18 18 M10.5 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6-.5 1-1.5 2.4-3 3.7 M6.5 7.6C4.6 8.9 3.2 10.7 2.5 12c1 2 4.5 6 9.5 6 1.8 0 3.3-.5 4.6-1.2", h: "#9333EA",
           s: esc(qsTr("Reports are never put together into a picture of a person.")) },
+        { t: qsTr("A check of your computer"), i: "M4 5h16v11H4z M2 19h20 M9 10.5l2 2 4-4", h: "#0284C7",
+          s: esc(qsTr("From the install stick, Zirah Doctor can check whether Zirah works on this computer. Its report holds the maker and model, the chips, memory, what worked part by part and Zirah’s version; names and addresses are taken out, and the serial number is never in it. It goes only when you press Send.")) },
+        { t: qsTr("The public list of computers"), i: "M9 6h11 M9 12h11 M9 18h11 M4 5h2v2H4z M4 11h2v2H4z M4 17h2v2H4z", h: "#4F46E5",
+          s: esc(qsTr("Only with the second tick, a check adds one row to the list on zirah.org: the maker and model, the chips, Zirah’s version, the month and what worked, never who sent it. We look at each row first. It stays until it’s removed with the report’s key (Ask to delete), or when you write with its number, even after the report’s 90 days.")) },
         { t: qsTr("Under 16"), i: "M12 7a2.5 2.5 0 1 0 0-5a2.5 2.5 0 1 0 0 5z M7 22l1-7-3-2 3.5-4h7L19 13l-3 2 1 7", h: "#EA580C",
           s: esc(qsTr("Ask a parent or guardian before turning on reports sent by themselves.")) },
         { t: qsTr("Kept safe"), i: "M12 3l7.5 3v5.5c0 4.5-3 7.9-7.5 9.5c-4.5-1.6-7.5-5-7.5-9.5V6z M8.5 12l2.5 2.5 4.5-4.8", h: "#15803D",
           s: esc(qsTr("HTTPS only. Only the keeper can open the reading page, with a one-time code sent to a mailbox with its own second step. After a breach, the authority hears within 72 hours.")) },
         { t: qsTr("Changes"), i: "M4.5 19.5l4-1 10.5-10.5-3-3L5.5 15.5z", h: "#475569",
-          s: esc(qsTr("This page is from %1. Changes are told in the release notes.")).arg(Qt.locale().toString(new Date(2026, 11, 27), "d MMMM yyyy")) }]
+          s: esc(qsTr("This page is from %1. Changes are told in the release notes.")).arg(Qt.locale().toString(new Date(2026, 11, 28), "d MMMM yyyy")) }]
 
     Repeater {
         model: list.sections

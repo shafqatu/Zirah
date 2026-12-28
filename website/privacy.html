@@ -28,7 +28,16 @@
      SQLite keeps 30 days of point-in-time recovery. Still open, the user's call:
      1. Whether an EU representative (GDPR article 27) is needed; article 27(2)(a)
         spares processing that is occasional, has no special categories on a large
-        scale and is unlikely to result in a risk. -->
+        scale and is unlikely to result in a risk.
+     What changed on 28 Dec 2026 (Zirah 0.9.12), A DRAFT FOR A LAWYER, English only,
+     not yet approved by the user:
+     - #reports: "A check of your computer" (Zirah Doctor's "Will Zirah work on this
+       computer?" from the install stick: what it holds, that it goes only with Send)
+       and "The public list of computers" (the row, the second yes, we look first,
+       how to remove it, kept until removed, even after the report's 90 days).
+     - #site: the list page, zirah.org/computers.html, reads the list from
+       reports.zirah.org in your browser: the website's doing, not Zirah's.
+     - #changes: dated 28 December. -->
 <main id="main">
 <section class="page-top" aria-labelledby="pv-h">
   <div class="wrap">
@@ -153,6 +162,8 @@
           <dt>Outside the EU</dt><dd>Cloudflare is an American company. It is certified under the EU-U.S. Data Privacy Framework, with its UK and Swiss extensions; should that end, the EU's standard contractual clauses in <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">Cloudflare's data processing addendum</a> apply.</dd>
           <dt>Your internet address</dt><dd>Our receiver never writes it down. To stop floods it keeps a scrambled code of it for at most one hour, and Cloudflare's rate limit is told only that code. Cloudflare itself sees the address of every request, as it does for any site it serves, and keeps what it needs to run and protect its network under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</dd>
           <dt>How long</dt><dd>90 days, then they're deleted. Cloudflare's storage keeps 30 days of history, so a deleted report is gone for good 30 days later; the same holds when you ask for one to be deleted. Reports waiting on your computer are deleted after 30 days if they aren't sent.</dd>
+          <dt>A check of your computer</dt><dd>From the install stick, before installing, Zirah Doctor can check whether Zirah works on your computer and make a report of it. It holds the computer's maker and model, its processor, memory, graphics and Wi-Fi chip, what kind of computer it is, what Zirah found for each part (Wi-Fi, sound, camera, sleep, battery, disk and the rest) and what would make a part work, and Zirah's version. Names and addresses are taken out like in every report, and it never holds the computer's serial number, your files or networks. You read it first, and it goes only when you press Send, never by itself.</dd>
+          <dt>The public list of computers</dt><dd>Only if you also tick the second box ("Also add this computer to the public list on zirah.org"), the check adds one row to <a href="computers.html">the list of computers people tried Zirah on</a>. The row holds only the maker and model, the chips, Zirah's version, the month and what worked, never your name, files, networks, where you are or the serial number. We look at each row before it goes up, and may leave it out. It stays until you remove it, even after the report itself is deleted after 90 days: Zirah removes it with the report's key, kept on the computer that sent it (Control Panel › Privacy › Ask to delete), or write to us with the report's number. Why we may: your yes to that box (GDPR article 6(1)(a)); taking it back removes the row.</dd>
           <dt>Under 16</dt><dd>Ask a parent or guardian before turning on reports sent by themselves.</dd>
           <dt>Kept safe</dt><dd>HTTPS only. Only the person who keeps them can open the reading page: it sits behind Cloudflare Access, which asks for a one-time code sent to a mailbox that has its own second step. After a breach, the data authority hears within 72 hours.</dd>
         </dl>
@@ -163,6 +174,7 @@
       <header><h2 id="site-h">This website</h2></header>
       <div class="body">
         <p>zirah.org sets no cookies and has no analytics scripts, ads or trackers. Its fonts and pictures come from the site itself, never from other companies. Its help page, zirah.org/help.html, connects to Zirah's meeting point and to Cloudflare's STUN server only while you use it to help a friend.</p>
+        <p>Its list of computers, zirah.org/computers.html, asks reports.zirah.org for the list when you open it, straight from your browser and without cookies. That is the only other request it makes. Our receiver doesn't write your address down; Cloudflare sees it, as for every visit (below).</p>
         <p>Visits pass through Cloudflare, which protects the site and counts its visits for us. It sees your internet address, as it does for any site it serves, and keeps what it needs to run and protect its network under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. We see only totals: how many visits, which pages and from which countries, never who.</p>
         <p>The pages themselves come from GitHub Pages. GitHub may also receive your internet address, and keeps it in its logs for security, under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. Zirah's downloads come straight from GitHub.</p>
       </div>
@@ -179,7 +191,7 @@
     <section class="pv-sec" id="changes" aria-labelledby="ch-h">
       <header><h2 id="ch-h">Changes</h2></header>
       <div class="body">
-        <p>This page is from <time datetime="2026-12-27">27 December 2026</time>, when it came to name every connection Zirah 0.9.10 makes by itself, all that a problem report holds, and that signing in with Google isn't offered yet; the same evening it added that visits to this site pass through Cloudflare, and that the meeting point counts tries by a scrambled code of each address. Changes to it are told in the release notes, and every earlier version is in <a href="{{repo_url}}/commits/main/website/privacy.html">its history on GitHub</a>.</p>
+        <p>This page is from <time datetime="2026-12-28">28 December 2026</time>, when it added the check of a computer from the install stick and the public list of computers, and that the list's page asks our receiver for it. On 27 December it came to name every connection Zirah 0.9.10 makes by itself, all that a problem report holds, and that signing in with Google isn't offered yet; the same evening it added that visits to this site pass through Cloudflare, and that the meeting point counts tries by a scrambled code of each address. Changes to it are told in the release notes, and every earlier version is in <a href="{{repo_url}}/commits/main/website/privacy.html">its history on GitHub</a>.</p>
       </div>
     </section>
 

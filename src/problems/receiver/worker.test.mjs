@@ -505,6 +505,146 @@ test('an error inside answers 500 with no details, and logs only its kind', asyn
   assert.equal((await c.read('/read/')).status, 500)
 })
 
+// ---------- A check of a computer, and the public list ----------
+
+const check = (over = {}, inner = {}) => ({
+  format: 1, kind: 'check', sentBy: 'person', app: { id: 'org.zirah.Doctor', name: 'Zirah Doctor', version: '0.9.12' },
+  zirah: '0.9.12', arch: 'x86-64', text: 'Zirah check · format 1\nCHECK-TEXT-WORDS', ...over,
+  check: {
+    computer: { maker: 'Acer', model: 'Predator PH16-71', cpu: 'Intel Core i7-13700HX', memory: '16 GB', gpu: ['NVIDIA GeForce RTX 4060 Laptop'], wifi: 'Intel Wi-Fi 6 AX200', chassis: 'laptop' },
+    parts: { wifi: 'works', graphics: 'step', fingerprint: 'notyet', printers: 'untried' },
+    steps: ['addon:nvidia'], list: true, ...inner,
+  },
+})
+const computersOf = o => o.storage.db.prepare('SELECT * FROM computers ORDER BY number').all().map(r => ({ ...r }))
+const listOf = (c, opts = {}) => c.call('/v1/computers', { headers: { Origin: 'https://zirah.org' }, ...opts })
+
+test('a check with the second tick: a waiting row in its own table, Show / Leave out through Access, its key removes both', async () => {
+  const c = cloud()
+  const sent = await c.send(check())
+  assert.equal(sent.status, 201)
+  const { number, key } = sent.json
+  const o = c.object()
+  assert.deepEqual(JSON.parse(rowsOf(o)[0].body).check, check().check, 'the check is kept in its report')
+  assert.equal(rowsOf(o)[0].kind, 'check')
+  assert.deepEqual(computersOf(o), [{
+    number, state: 'waiting', made: new Date(clock).toISOString().slice(0, 7), maker: 'Acer', model: 'Predator PH16-71', cpu: 'Intel Core i7-13700HX',
+    gpu: '["NVIDIA GeForce RTX 4060 Laptop"]', wifi: 'Intel Wi-Fi 6 AX200', zirah: '0.9.12', arch: 'x86-64',
+    parts: JSON.stringify(check().check.parts), key_hash: rowsOf(o)[0].key_hash,
+  }], 'nothing but the row: no text, memory, chassis or steps')
+  assert.equal((await c.send(check({}, { list: false }))).status, 201)
+  assert.equal(computersOf(o).length, 1, 'no row without the second tick')
+  assert.equal(countOf(o), 2)
+
+  let list = await listOf(c)
+  assert.deepEqual([list.status, list.json], [200, { format: 1, computers: [] }], 'a waiting row is not public')
+  assert.equal(list.headers.get('access-control-allow-origin'), 'https://zirah.org')
+  assert.equal(list.headers.get('cache-control'), 'public, max-age=300')
+  assert.equal(list.headers.get('content-type'), 'application/json; charset=utf-8')
+  assert.equal(list.headers.get('set-cookie'), null)
+
+  const groups = await c.read('/read/')
+  assert.match(groups.text, /This computer: Acer Predator PH16-71/)
+  assert.match(groups.text, /<a href="\/read\/computers"><b>Computers for the list<\/b><\/a>: 1 waiting to be looked at · 0 on the list · 0 left out/)
+  assert.match((await c.read(`/read/report/${number}`)).text, /<th>This computer<\/th><td>Acer Predator PH16-71/)
+  assert.equal((await c.read('/read/computers', { token: '' })).status, 403, 'only through Access')
+  const page = await c.read('/read/computers')
+  assert.equal(page.status, 200)
+  assert.match(page.text, new RegExp(`<a href="/read/report/${number}">${number}</a>`))
+  const csrf = csrfOf(page)
+  assert.equal((await c.read(`/read/computer/${number}`, { form: { do: 'show' } })).status, 403, 'no token')
+  assert.equal((await c.read(`/read/computer/${number}`, { form: { do: 'show', csrf }, headers: { origin: 'https://evil.example' } })).status, 403)
+  assert.equal((await c.read(`/read/computer/${number}`, { form: { do: 'publish', csrf } })).status, 400)
+  assert.equal((await c.read('/read/computer/R-00000', { form: { do: 'show', csrf } })).status, 404)
+  assert.equal((await c.read(`/read/computer/${number}`)).status, 404, 'no GET there')
+  assert.equal((await listOf(c)).json.computers.length, 0)
+
+  assert.equal((await c.read(`/read/computer/${number}`, { form: { do: 'show', csrf } })).location, '/read/computers')
+  list = await listOf(c)
+  assert.deepEqual(list.json.computers, [{
+    made: new Date(clock).toISOString().slice(0, 7), maker: 'Acer', model: 'Predator PH16-71', cpu: 'Intel Core i7-13700HX',
+    gpu: ['NVIDIA GeForce RTX 4060 Laptop'], wifi: 'Intel Wi-Fi 6 AX200', zirah: '0.9.12', arch: 'x86-64', parts: check().check.parts,
+  }])
+  o.nap()
+  assert.deepEqual((await listOf(c)).json, list.json, 'the same after the object slept')
+  await c.read(`/read/computer/${number}`, { form: { do: 'leave-out', csrf } })
+  assert.deepEqual((await listOf(c)).json.computers, [], 'left out: off the list at once')
+  assert.equal(computersOf(o)[0].state, 'left-out')
+  await c.read(`/read/computer/${number}`, { form: { do: 'show', csrf } })
+
+  assert.equal((await c.del(number, `Key ${'x'.repeat(43)}`)).status, 404)
+  assert.equal((await listOf(c)).json.computers.length, 1)
+  assert.equal((await c.del(number, `Key ${key}`)).status, 204)
+  assert.deepEqual(computersOf(o), [], 'its key removes the row too')
+  assert.deepEqual((await listOf(c)).json.computers, [])
+  assert.deepEqual(await c.statuses([number]), { [number]: { state: 'gone' } })
+  assert.equal(countOf(o), 1)
+})
+
+test('rows outlive their reports only when shown: the alarm, the reader’s Delete; then the key, or Leave out, removes them', async () => {
+  const c = cloud()
+  const pc = (maker, model) => check({}, { computer: { maker, model } })
+  const shown = (await c.send(pc('Acer', 'Swift 3'))).json
+  const waiting = (await c.send(pc('Lenovo', 'ThinkPad X13'))).json
+  const left = (await c.send(pc('HP', 'EliteBook 840'))).json
+  const o = c.object()
+  const csrf = csrfOf(await c.read('/read/computers'))
+  await c.read(`/read/computer/${shown.number}`, { form: { do: 'show', csrf } })
+  await c.read(`/read/computer/${left.number}`, { form: { do: 'leave-out', csrf } })
+
+  clock = o.storage.alarm // 90 days on
+  await o.ring()
+  assert.deepEqual(rowsOf(o), [])
+  assert.deepEqual(computersOf(o).map(r => r.number), [shown.number], 'only the shown row stays')
+  assert.equal(o.storage.alarm, null, 'a shown row sets no alarm: it waits for its key')
+  assert.deepEqual((await listOf(c)).json.computers.map(r => r.model), ['Swift 3'])
+
+  // The reader deletes a report whose row is on the list: the row stays, said so on the page
+  const second = (await c.send(pc('Dell', 'XPS 13'))).json
+  const csrf2 = csrfOf(await c.read('/read/computers'))
+  await c.read(`/read/computer/${second.number}`, { form: { do: 'show', csrf: csrf2 } })
+  assert.equal((await c.read(`/read/report/${second.number}`, { form: { do: 'delete', sure: 'yes', csrf: csrf2 } })).location, '/read/')
+  assert.deepEqual((await listOf(c)).json.computers.map(r => r.model).sort(), ['Swift 3', 'XPS 13'])
+  assert.match((await c.read('/read/computers')).text, new RegExp(`${second.number}, gone`))
+  await c.read(`/read/computer/${second.number}`, { form: { do: 'leave-out', csrf: csrf2 } })
+  assert.deepEqual(computersOf(o).map(r => r.number), [shown.number], 'left out once its report is gone: nothing keeps it')
+
+  // A group of checks goes with the reader's Delete: waiting rows with it, shown ones stay
+  const a = (await c.send(pc('Framework', 'Laptop 13'))).json
+  const b = (await c.send(pc('framework', ' laptop  13'))).json
+  await c.read(`/read/computer/${a.number}`, { form: { do: 'show', csrf: csrf2 } })
+  const group = rowsOf(o).find(r => r.number === a.number).grp
+  assert.equal(rowsOf(o).find(r => r.number === b.number).grp, group, 'one group, however it is written')
+  await c.read(`/read/group/${group}`, { form: { do: 'delete', sure: 'yes', csrf: csrf2 } })
+  assert.deepEqual(computersOf(o).map(r => r.number).sort(), [shown.number, a.number].sort())
+
+  // The key still removes a shown row whose report is gone; a wrong key gets the same 404
+  assert.equal((await c.del(shown.number, `Key ${waiting.key}`)).status, 404)
+  assert.equal((await c.del(shown.number, `Key ${shown.key}`)).status, 204)
+  assert.equal((await c.del(shown.number, `Key ${shown.key}`)).status, 404, 'and then it is gone')
+  assert.equal((await c.del(a.number, `Key ${a.key}`)).status, 204)
+  assert.deepEqual(computersOf(o), [])
+  assert.equal(countOf(o), 0)
+})
+
+test('GET /v1/computers: CORS for https://zirah.org alone, only there; the door counts it', async () => {
+  const c = cloud({ ASK_DOOR: makeLimiter(2) })
+  const evil = await c.call('/v1/computers', { headers: { Origin: 'https://evil.example' }, address: '203.0.113.5' })
+  assert.equal(evil.status, 200)
+  assert.equal(evil.headers.get('access-control-allow-origin'), 'https://zirah.org', 'never the origin the visitor names')
+  for (const [method, p] of [['OPTIONS', '/v1/computers'], ['POST', '/v1/computers'], ['DELETE', '/v1/computers'], ['GET', '/v1/computers/R-00000']]) {
+    const res = await c.call(p, { method, headers: { Origin: 'https://zirah.org' } })
+    assert.deepEqual([res.status, res.json], [404, { error: 'not found' }], `${method} ${p}`)
+    assert.equal(res.headers.get('access-control-allow-origin'), null, `${method} ${p}`)
+  }
+  assert.equal((await c.send(check(), { headers: { Origin: 'https://zirah.org' } })).headers.get('access-control-allow-origin'), null, 'sending has none')
+  await c.call('/v1/computers', { address: '203.0.113.5' })
+  const busy = await c.call('/v1/computers', { address: '203.0.113.5' })
+  assert.equal(busy.status, 429)
+  assert.equal(busy.headers.get('access-control-allow-origin'), 'https://zirah.org', 'so the page can say so')
+  assert.equal(busy.headers.get('cache-control'), 'no-store')
+})
+
 // ---------- Costs: what the free plan counts ----------
 
 test('the paths Zirah computers use read single rows by index, never the whole table', async () => {
@@ -516,6 +656,12 @@ test('the paths Zirah computers use read single rows by index, never the whole t
   await c.ask([number, 'R-00000'])
   await c.del(number, `Key ${key}`)
   await c.del('R-00000', `Key ${key}`)
+  const listed = (await c.send(check())).json // a check with its row, the list, its key
+  await c.call('/v1/computers')
+  o.nap()
+  await c.call('/v1/computers')
+  await c.del(listed.number, `Key ${listed.key}`)
+  await c.send(check())
   o.nap()
   await c.ask([])
   clock = o.storage.alarm
@@ -527,7 +673,7 @@ test('the paths Zirah computers use read single rows by index, never the whole t
     plans.set(query.replace(/\s+/g, ' '), detail)
   }
   assert.ok(plans.size >= 8, `${plans.size} kinds of statement`)
-  for (const [query, detail] of plans) assert.doesNotMatch(detail, /\bSCAN (reports|meta)\b/, `${query}\n  → ${detail}`)
+  for (const [query, detail] of plans) assert.doesNotMatch(detail, /\bSCAN (reports|meta|computers)\b/, `${query}\n  → ${detail}`)
 })
 
 test('wrangler.toml: only at reports.zirah.org, nothing logged, a SQLite object, two doors, no email in it', () => {
@@ -571,6 +717,10 @@ test('no address, address code or delete key in what is kept; nothing of a sende
     for (const address of [...usedAddresses, '192.0.2.77']) assert.ok(!kept.includes(address), `${address} kept`)
     for (const code of codes) assert.ok(!kept.includes(code), 'a door code kept')
     assert.doesNotMatch(kept, /198\.51\.100\.|203\.0\.113\.|192\.0\.2\.|2001:db8/)
+    for (const row of storage.db.prepare('SELECT * FROM computers').all()) {
+      assert.deepEqual(Object.keys(row), ['number', 'state', 'made', 'maker', 'model', 'cpu', 'gpu', 'wifi', 'zirah', 'arch', 'parts', 'key_hash'])
+      assert.ok(!JSON.stringify(row).includes('CHECK-TEXT-WORDS') && !JSON.stringify(row).includes('16 GB'), 'nothing of the report in a row')
+    }
   }
   for (const line of printed) {
     assert.doesNotMatch(line, /198\.51\.100\.|203\.0\.113\.|192\.0\.2\.|2001:db8/, 'no address in the log')

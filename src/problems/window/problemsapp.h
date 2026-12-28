@@ -20,8 +20,9 @@ class ProblemsApp : public QObject
     QML_NAMED_ELEMENT(Problems)
     QML_SINGLETON
     Q_CLASSINFO("D-Bus Interface", "org.zirah.Problems1")
-    // loading, crash (A2), problem (A4), look (the problem's report, A2's way), sent (A3),
-    // waiting (A5), see (a report kept here), privacy (B4), how (B5), gone (no crash found), off
+    // loading, crash (A2), problem (A4), look (the problem's report, A2's way), check (Zirah
+    // Doctor's check of this computer), sent (A3), waiting (A5), see (a report kept here),
+    // privacy (B4), how (B5), gone (no crash found, or a check that can't be read), off
     Q_PROPERTY(QString page READ page NOTIFY pageChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(bool available READ available CONSTANT)
@@ -30,8 +31,8 @@ class ProblemsApp : public QObject
     Q_PROPERTY(QString chosen READ chosen NOTIFY changed)       // ask, itself, never
     Q_PROPERTY(QString since READ since NOTIFY changed)         // when "by themselves" was chosen, as people read it
     // The report being made
-    Q_PROPERTY(QString kind READ kind NOTIFY changed)           // crash, problem
-    Q_PROPERTY(QString subject READ subject NOTIFY changed)     // crash, oom (Linux stopped it for its memory), problem, log (a line of the log)
+    Q_PROPERTY(QString kind READ kind NOTIFY changed)           // crash, problem, check
+    Q_PROPERTY(QString subject READ subject NOTIFY changed)     // crash, oom (Linux stopped it for its memory), problem, log (a line of the log), check
     Q_PROPERTY(QVariantMap app READ app NOTIFY changed)         // {id, name, when}
     Q_PROPERTY(QString paper READ paper NOTIFY changed)         // exactly what goes
     Q_PROPERTY(QVariantList tags READ tags NOTIFY changed)      // [{tag, count}] what was taken out
@@ -45,6 +46,9 @@ class ProblemsApp : public QObject
     Q_PROPERTY(QString expected READ expected WRITE setExpected NOTIFY changed)
     Q_PROPERTY(QString problemKind READ problemKind WRITE setProblemKind NOTIFY changed)
     Q_PROPERTY(QVariantList apps READ apps CONSTANT)            // for a problem with no app named: Zirah's apps
+    // A check of this computer: {list (the second tick), name ("Acer Swift 3"), chips, zirah,
+    // month, parts: [{key, verdict}] in the list's order}: the row as it would go on the list
+    Q_PROPERTY(QVariantMap check READ check NOTIFY changed)
     // What came of it, and what waits
     Q_PROPERTY(QVariantMap result READ result NOTIFY changed)   // {number, when, error}
     Q_PROPERTY(QVariantList waitingList READ waitingList NOTIFY changed)
@@ -77,6 +81,7 @@ class ProblemsApp : public QObject
     QString expected() const { return m_draft.expected; }
     QString problemKind() const { return m_draft.problemKind; }
     QVariantList apps() const;
+    QVariantMap check() const;
     QVariantMap result() const { return m_result; }
     QVariantList waitingList() const;
     QVariantMap seen() const { return m_seen; }
@@ -89,6 +94,8 @@ class ProblemsApp : public QObject
     /** The text as rich text for a read-only TextEdit, its tags marked in these colours */
     Q_INVOKABLE QString marked(const QString &text, const QString &bg, const QString &ink) const;
     Q_INVOKABLE void setPart(const QString &name, bool on);
+    /** A check: also add this computer to the public list on zirah.org (off at the start) */
+    Q_INVOKABLE void setList(bool on);
     Q_INVOKABLE void pickApp(const QString &appId);
     /** The selected words, wherever they stand, become ‹taken out› */
     Q_INVOKABLE void takeOut(const QString &part);
@@ -123,6 +130,7 @@ class ProblemsApp : public QObject
     void loadOutOfMemory(qint64 pid, const QDateTime &when, const QString &appId, const QString &appName);
     void loadLogLine(const QString &cursor);
     void loadProblem(const QString &appId, qint64 pid);
+    void loadCheck(const QString &path);
     void see(const QString &id);
     QString appNameOf(const QString &appId) const;
 
@@ -130,6 +138,8 @@ class ProblemsApp : public QObject
     QStringList m_history;
     bool m_busy = false;
     problems::Draft m_draft;
+    QString m_checkFile;   // the check file it came from (--check)
+    void keepListedOnStick(const QString &number, const QString &key);
     problems::Scrubber m_scrubber;
     QString m_paper;
     QMap<QString, int> m_counts;

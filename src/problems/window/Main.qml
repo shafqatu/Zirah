@@ -5,8 +5,8 @@ import Zirah.App
 
 // Zirah's problem reports: one window (the boards ReportProblem and
 // ReportsAround). A crash's report to read before it goes, a problem in your
-// own words, what came of sending, what waits, a report kept here, what is
-// kept and why, and how a report travels.
+// own words, Zirah Doctor's check of this computer, what came of sending, what
+// waits, a report kept here, what is kept and why, and how a report travels.
 Window {
     id: win
     readonly property string page: Problems.page
@@ -24,6 +24,7 @@ Window {
     title: page === "privacy" ? qsTr("Privacy: problem reports")
          : page === "how" ? qsTr("How a report travels")
          : page === "see" ? qsTr("Report %1").arg(Problems.seen.number || "")
+         : page === "check" ? qsTr("Report a check of this computer")
          : Problems.app.name ? qsTr("Report a problem — %1", "a window's title: what it does, and the app it's about").arg(Problems.app.name)
          : qsTr("Report a problem")
     onWantWChanged: fit()
@@ -81,13 +82,15 @@ Window {
         if (page === "problem")
             list.push({ id: "look", menu: "file", label: qsTr("Look at the Report"), enabled: Problems.happened.trim() !== "",
                         reason: qsTr("Write what happened first") })
-        if (page === "crash" || page === "look")
+        if (page === "crash" || page === "look" || page === "check")
             list.push({ id: "send", menu: "file", label: qsTr("Send Report"), shortcut: "Ctrl+Return", enabled: !busy, reason: qsTr("Sending…") })
+        if (page === "check")
+            list.push({ id: "list", menu: "file", label: qsTr("Add to the Public List"), checked: Problems.check.list === true })
         if (page === "waiting" && Problems.waitingList.length > 0)
             list.push({ id: "dontSend", menu: "file", label: qsTr("Don’t Send"),
                         submenu: Problems.waitingList.map(w => ({ id: "dontSend:" + w.id, label: w.title })) })
         if (page === "see" && (seen === "sent" || seen === "waiting"))
-            list.push({ id: "askDelete", menu: "file", label: seen === "sent" ? qsTr("Ask to Delete") : qsTr("Don’t Send"),
+            list.push({ id: "askDelete", menu: "file", label: seen !== "sent" ? qsTr("Don’t Send") : Problems.seen.listed ? qsTr("Remove from the List") : qsTr("Ask to Delete"),
                         enabled: !busy, reason: qsTr("One moment") })
         if (list.length > 0) list.push({ separator: true, menu: "file" })
         list.push({ id: "privacySettings", menu: "file", label: qsTr("Privacy Settings…") })
@@ -101,7 +104,7 @@ Window {
                   commands.std("copy", { enabled: !!f && f.selectedText !== "", reason: f ? qsTr("Select some text first") : none }),
                   commands.std("paste", { enabled: !ro && f.canPaste, reason: f && ro ? qsTr("Read-only") : none }),
                   commands.std("selectAll", { enabled: !!f, reason: none }))
-        const leaving = ["problem", "crash", "look"].indexOf(page) >= 0
+        const leaving = ["problem", "crash", "look", "check"].indexOf(page) >= 0
         list.push({ id: "back", menu: "go", label: leaving ? qsTr("Cancel") : page === "privacy" || page === "how" ? qsTr("Back") : qsTr("Close"),
                     shortcut: "Esc" },
                   { separator: true, menu: "go" },
@@ -114,7 +117,8 @@ Window {
         const f = textNow()
         switch (id) {
         case "look": if (page === "problem" && Problems.happened.trim() !== "") Problems.look(); break
-        case "send": if ((page === "crash" || page === "look") && !Problems.busy) Problems.send(); break
+        case "send": if ((page === "crash" || page === "look" || page === "check") && !Problems.busy) Problems.send(); break
+        case "list": if (page === "check") Problems.setList(!(Problems.check.list === true)); break
         case "askDelete": if (page === "see" && !Problems.busy) Problems.askDelete(Problems.seen.id); break
         case "privacySettings": Problems.openPrivacySettings(); break
         case "undo": if (f) f.undo(); break
@@ -129,7 +133,7 @@ Window {
         }
     }
     // Send (as the button): Ctrl+Return, also from the words box
-    Shortcut { sequence: "Ctrl+Return"; enabled: (win.page === "crash" || win.page === "look") && !Problems.busy; onActivated: win.run("send") }
+    Shortcut { sequence: "Ctrl+Return"; enabled: (win.page === "crash" || win.page === "look" || win.page === "check") && !Problems.busy; onActivated: win.run("send") }
 
     Item {
         anchors.fill: parent
@@ -157,7 +161,7 @@ Window {
             Loader {
                 anchors.fill: parent
                 focus: true
-                source: ({ crash: "ReportPage.qml", look: "ReportPage.qml", problem: "ProblemPage.qml", sent: "SentPage.qml", waiting: "WaitPage.qml",
+                source: ({ crash: "ReportPage.qml", look: "ReportPage.qml", check: "CheckPage.qml", problem: "ProblemPage.qml", sent: "SentPage.qml", waiting: "WaitPage.qml",
                            see: "SeePage.qml", privacy: "PrivacyPage.qml", how: "HowPage.qml", gone: "QuietPage.qml", off: "QuietPage.qml",
                            loading: "QuietPage.qml" })[win.page] || ""
                 onLoaded: item.focus = true

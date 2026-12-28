@@ -3,6 +3,7 @@
 //   zirah-problems --crash PID [--app ID] [--name NAME]   a crash's report, read before it goes
 //   zirah-problems --oom PID --at MS [--app ID] [--name NAME]   an app Linux stopped for using all the memory
 //   zirah-problems --log CURSOR                           one error or warning of the log (Console)
+//   zirah-problems --check PATH                           Zirah Doctor's check of this computer (from the stick)
 //   zirah-problems [--app ID] [--pid PID]                 a problem with an app, in your own words
 //   zirah-problems --see ID                               a report kept on this computer
 //   zirah-problems --waiting                              the reports waiting to go
@@ -36,12 +37,12 @@ int main(int argc, char *argv[])
 
     const QStringList args = app.arguments().mid(1);
     static const QStringList withValue{QStringLiteral("--crash"), QStringLiteral("--app"), QStringLiteral("--name"), QStringLiteral("--pid"), QStringLiteral("--see"),
-                                         QStringLiteral("--oom"), QStringLiteral("--at"), QStringLiteral("--log")};
+                                         QStringLiteral("--oom"), QStringLiteral("--at"), QStringLiteral("--log"), QStringLiteral("--check")};
     static const QStringList alone{QStringLiteral("--waiting"), QStringLiteral("--privacy"), QStringLiteral("--how")};
     for (qsizetype i = 0; i < args.size(); ++i) {
         if (withValue.contains(args.at(i)) && i + 1 < args.size()) { ++i; continue; }
         if (alone.contains(args.at(i))) continue;
-        std::fprintf(stderr, "usage: zirah-problems [--crash PID | --oom PID --at MS] [--app ID] [--name NAME] [--pid PID] | --log CURSOR | --see ID | --waiting | --privacy | --how\n");
+        std::fprintf(stderr, "usage: zirah-problems [--crash PID | --oom PID --at MS] [--app ID] [--name NAME] [--pid PID] | --log CURSOR | --check PATH | --see ID | --waiting | --privacy | --how\n");
         return 2;
     }
 
