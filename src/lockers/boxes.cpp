@@ -1,6 +1,7 @@
 #include "boxes.h"
 #include "lent.h"
 #include "boxpm.h"
+#include "boxshm.h"
 #include "commands.h"
 #include "doorsrules.h"
 #include "engine.h"
@@ -588,6 +589,8 @@ void Boxes::createContainer(const QVariantMap &spec, const QString &image)
                      // it to call its traffic "a Linux box" (labels aren't there)
                      "--annotation", "org.zirah.box=1", "--annotation", "org.zirah.box.system=" + spec.value("systemName").toString(),
                      "--userns", "keep-id", "--init",
+                     // A desktop's /dev/shm, not Podman's 64 MB (boxshm.h)
+                     shmSizeArg(),
                      // Its own home, where its apps keep their settings and files
                      "--volume", boxHome + ':' + home,
                      "--env", "XDG_RUNTIME_DIR=" + inRun, "--env", "HOME=" + home,

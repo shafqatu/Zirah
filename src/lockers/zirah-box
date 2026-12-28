@@ -79,13 +79,15 @@ if [ "$what" != in ]; then
            fi ;;
     esac
 
-    if ! state=$(podman container inspect --format '{{.State.Status}} {{.State.StartedAt.Unix}} {{index .Config.Labels "org.zirah.box"}}' "$box" 2>/dev/null 9>&-); then
+    if ! state=$(podman container inspect --format '{{.State.Status}} {{.State.StartedAt.Unix}} {{.HostConfig.ShmSize}} {{index .Config.Labels "org.zirah.box"}}' "$box" 2>/dev/null 9>&-); then
         echo "zirah-box: there is no box called $box" >&2
         exit 1
     fi
     status=${state%% *}
     rest=${state#* }
     started=${rest%% *}
+    rest=${rest#* }
+    shm=${rest%% *}
     label=${rest#* }
     if [ "$label" != 1 ]; then
         echo "zirah-box: $box is a container, not a Linux box" >&2
@@ -93,6 +95,7 @@ if [ "$what" != in ]; then
     fi
 
     sock="$runtime/${WAYLAND_DISPLAY:-wayland-1}"
+    fresh=
     if [ "$status" = running ]; then
         made=$(stat -c %Y "$sock" 2>/dev/null || echo 0)
         if [ "$started" -lt "$made" ]; then
@@ -101,11 +104,30 @@ if [ "$what" != in ]; then
             exec 8>>"$runtime/zirah-lockers/.restart"
             flock -w 60 8 || true
             started=$(podman container inspect --format '{{.State.StartedAt.Unix}}' "$box" 2>/dev/null 8>&- 9>&- || echo 0)
-            [ "$started" -ge "$made" ] || podman restart --time 2 "$box" >/dev/null 8>&- 9>&-
+            [ "$started" -ge "$made" ] || { podman restart --time 2 "$box" >/dev/null 8>&- 9>&-; fresh=1; }
             exec 8>&-
         fi
     else
         podman start "$box" >/dev/null 9>&-
+        fresh=1
+    fi
+
+    # A box made before 0.9.11 has Podman's 64 MB /dev/shm, too little for
+    # Chromium and Electron apps: VS Code filled it with fonts and stopped at
+    # its start (28 Dec 2026). Podman sets the size only when a box is made
+    # (boxshm.h), so such a box gets the same as new ones, half of the
+    # computer's memory, each time it starts: its /dev/shm is a tmpfs that
+    # Podman mounts at every start in the box's own folder (StaticDir/shm), in
+    # Podman's namespaces, where `podman unshare` makes it bigger in place.
+    # Once a start: the start's time is kept in $box.shm.
+    case $shm in ''|*[!0-9]*) shm=0 ;; esac
+    mark="$runtime/zirah-lockers/$box.shm"
+    if [ "$shm" -le 67108864 ] && { [ -n "$fresh" ] || [ "$(cat "$mark" 2>/dev/null)" != "$started" ]; }; then
+        if more=$(podman container inspect --format '{{.State.StartedAt.Unix}} {{.StaticDir}}' "$box" 2>/dev/null 9>&-); then
+            podman unshare mount -o remount,size=50% "${more#* }/shm" 9>&- ||
+                echo "zirah-box: $box's /dev/shm stays at 64 MB" >&2
+            echo "${more%% *}" > "$mark" 2>/dev/null || true
+        fi
     fi
     doors=$(/usr/libexec/zirah/zirah-box-doors ready "$box" 2>/dev/null 9>&-) || doors=
 else

@@ -45,6 +45,7 @@
 //
 // ZIRAH_APPS_BOX_SAMPLE=FILE: "list" prints that file instead (pictures without Podman).
 #include "boxremove.h"
+#include "boxshm.h"
 #include "boxuse.h"
 #include "chromiumflags.h"
 #include "doorsrules.h"
@@ -174,6 +175,35 @@ Ran inBox(const Kind &k, const QString &script, int timeoutMs = -1)
 // update, so boxes made before it have it too.
 const QString kNoRecommends = QStringLiteral(
     "printf 'APT::Install-Recommends \"false\";\\nAPT::Install-Suggests \"false\";\\n' > /etc/apt/apt.conf.d/90zirah-no-recommends; ");
+
+// Packages that add their maker's repository write its key with gpg as they
+// install ("… | gpg --dearmor > /usr/share/keyrings/microsoft.gpg", VS Code's
+// postinst). debian:13 has no gpg, so the file came out empty, apt turned the
+// repository off ("… InRelease is not signed") and the app never updated with
+// the box (28 Dec 2026). The Debian apps box has gpg since 0.9.11 (kGpg: made
+// with it, or before the next .deb for older boxes), and zirah_keys mends the
+// keys left empty before then: for each key a repository names that is empty
+// or missing, the packages whose own set-up names it run it again
+// (dpkg-reconfigure), with gpg, once the empty file is gone (their set-up
+// writes a key only when there is no file). It prints a line for each key it
+// wrote. As the box's root.
+const QString kGpg = QStringLiteral(
+    "command -v gpg >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends gpg >/dev/null 2>&1 || true; ");
+const QString kRepairKeys = QStringLiteral(
+    "zirah_keys() {\n"
+    "  for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do\n"
+    "    [ -f \"$f\" ] || continue\n"
+    "    sed -n -e 's/^[[:space:]]*[Ss]igned-[Bb]y:[[:space:]]*\\(\\/[^[:space:],]*\\).*/\\1/p' -e 's/.*[[ ]signed-by=\\(\\/[^] ,]*\\).*/\\1/p' \"$f\"\n"
+    "  done | sort -u | while read -r key; do\n"
+    "    [ ! -s \"$key\" ] || continue\n"
+    "    pkgs=$(grep -l -F -- \"$key\" /var/lib/dpkg/info/*.postinst 2>/dev/null | sed 's|.*/||; s|\\.postinst$||' | sort -u)\n"
+    "    [ -n \"$pkgs\" ] || continue\n"
+    "    command -v gpg >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends gpg >/dev/null 2>&1 || continue\n"
+    "    if [ -f \"$key\" ] && [ ! -s \"$key\" ]; then rm -f \"$key\"; fi\n"
+    "    for p in $pkgs; do DEBIAN_FRONTEND=noninteractive dpkg-reconfigure -f noninteractive \"$p\" </dev/null >/dev/null 2>&1 || true; done\n"
+    "    [ ! -s \"$key\" ] || echo \"zirah-keys: $key written again by\" $pkgs\n"
+    "  done\n"
+    "}\n");
 
 // The packages `inside` (a .deb in the box) would bring with recommended
 // extras that it doesn't without, and their size installed (apt's own figures)
@@ -483,6 +513,8 @@ QStringList createArgs(const Kind &k, const QString &image, bool mic)
                      "--label", "org.zirah.box.apps=" + k.key,
                      "--annotation", "org.zirah.box=1", "--annotation", "org.zirah.box.system=" + k.os,
                      "--userns", "keep-id", "--init",
+                     // A desktop's /dev/shm, not Podman's 64 MB (boxshm.h)
+                     shmSizeArg(),
                      "--volume", boxHome(k) + ':' + home,
                      "--env", "XDG_RUNTIME_DIR=" + inRun, "--env", "HOME=" + home,
                      "--env", "LANG=" + qEnvironmentVariable("LANG", "C.UTF-8"), "--workdir", home};
@@ -534,7 +566,8 @@ bool setUpBox(const Kind &k)
         pm = kNoRecommends + "\n" + QStringLiteral(
                  "printf 'Dpkg::Options { \"--force-confdef\"; \"--force-confold\"; };\\nAPT::Get::Assume-Yes \"true\";\\n' > /etc/apt/apt.conf.d/50zirah\n"
                  "export DEBIAN_FRONTEND=noninteractive\n"
-                 "apt-get update -q >/dev/null\n"
+                 "apt-get update -q >/dev/null\n") +
+             kGpg + "\n" + QStringLiteral(
                  "case %1 in C|C.*|POSIX) ;; *) apt-get install -y -q --no-install-recommends locales >/dev/null &&"
                  " { grep -q \"^%1 \" /etc/locale.gen || echo \"%1 UTF-8\" >> /etc/locale.gen; } && locale-gen >/dev/null || true ;; esac\n")
                  .arg(lang);
@@ -866,6 +899,11 @@ int installPackage(const Kind &k, const QString &file, const QString &sha)
         inBox(k, "rm -f " + inside);
         return fail(tr("That isn’t a software package Zirah can install."));
     }
+    // gpg first, for a package that writes its repository's key (kGpg), in a box
+    // made before it had it: before what's there is counted, or gpg would be
+    // one of the parts this package brought
+    if (k.pm == "apt")
+        inBox(k, kNoRecommends + "find /var/lib/apt/lists -maxdepth 1 -name '*Packages*' -mmin -360 | grep -q . || apt-get update -q >/dev/null 2>&1; " + kGpg);
     const QHash<QString, qint64> before = installedSizes(k);
     const QStringList reposBefore = repoFiles(k);
 
@@ -933,6 +971,8 @@ int installPackage(const Kind &k, const QString &file, const QString &sha)
         return fail(tr("%1 couldn’t be installed in the box.").arg(package) + (said.isEmpty() ? QString() : '\n' + said));
     }
 
+    // A key its set-up couldn't write (no gpg, the network was down for it): mended
+    if (k.pm == "apt") inBox(k, kRepairKeys + "zirah_keys", 10 * 60 * 1000);
     stage("apps", 0.5, tr("Putting it in Apps…"));
     const QHash<QString, qint64> after = installedSizes(k);
     QJsonArray newParts;
@@ -1422,7 +1462,11 @@ int update(const QString &only, bool anyway)
         int count = 0;
         Ran r;
         if (k->pm == "apt") {
-            r = inBox(*k, kNoRecommends + "export DEBIAN_FRONTEND=noninteractive; mkdir -p /var/cache/zirah-install; apt-get update -q >/dev/null 2>&1; "
+            // (apt-get update goes on past a repository it can't use, and says so only
+            // in its exit code: the rest is updated, and a key left empty is mended here,
+            // then that repository's lists are fetched too)
+            r = inBox(*k, kNoRecommends + kRepairKeys + "export DEBIAN_FRONTEND=noninteractive; mkdir -p /var/cache/zirah-install; apt-get update -q >/dev/null 2>&1; "
+                          "[ -z \"$(zirah_keys)\" ] || apt-get update -q >/dev/null 2>&1; "
                           "apt-get -y -q full-upgrade >/var/cache/zirah-install/up.log 2>&1; r=$?; tail -n 40 /var/cache/zirah-install/up.log; "
                           "apt-get clean; exit $r", 60 * 60 * 1000);
             static const QRegularExpression n("(\\d+) upgraded");
