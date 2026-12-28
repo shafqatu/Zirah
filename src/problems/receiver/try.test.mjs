@@ -39,7 +39,7 @@ function listen() {
   return { lines, say: line => lines.push(line) }
 }
 
-test('against receiver.mjs on this computer: sends, asks, deletes, asks again', async () => {
+test('against receiver.mjs on this computer: sends, asks, deletes, asks again; a check and its row; the public list', async () => {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'zirah-try-'))
   dirs.push(dir)
   const r = await startReceiver({
@@ -51,17 +51,22 @@ test('against receiver.mjs on this computer: sends, asks, deletes, asks again', 
     assert.equal(await tryReceiver(`http://127.0.0.1:${r.port}/`, out), true, out.lines.join('\n'))
     assert.match(out.lines[0], /^ok {4}sent a test report, number R-[0-9A-Z]{5}$/)
     assert.match(out.lines.join('\n'), /ok {4}asked its state: 200 \{"state":"sent","fixedIn":null\}\nok {4}deleted it with its key: 204\nok {4}asked again: \{"state":"gone"\}/)
+    assert.match(out.lines.join('\n'), /ok {4}sent a test check of a computer for the list, number R-[0-9A-Z]{5}\nok {4}deleted it and its row with its key: 204\n/)
+    assert.match(out.lines.join('\n'), /ok {4}the public list answers: 0 computers shown, readable by https:\/\/zirah\.org, public, max-age=300/)
     assert.match(out.lines.join('\n'), /note {2}\/read\/: no reading page there/)
     assert.deepEqual(fs.readdirSync(path.join(dir, 'reports')), [], 'nothing left behind')
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'computers')), [], 'no row left behind')
   } finally { await r.close() }
 })
 
 test('against the Worker with Access in front of /read: all good', async () => {
   const e = edge(), out = listen()
   assert.equal(await tryReceiver('https://reports.zirah.org', { fetch: e.fetch, say: out.say }), true, out.lines.join('\n'))
-  assert.equal(out.lines.filter(l => l.startsWith('ok  ')).length, 6, out.lines.join('\n'))
+  assert.equal(out.lines.filter(l => l.startsWith('ok  ')).length, 9, out.lines.join('\n'))
   assert.match(out.lines.join('\n'), /ok {4}\/read\/group\/0123456789abcdef asks for a Cloudflare Access sign-in/)
+  assert.match(out.lines.join('\n'), /ok {4}the public list answers: 0 computers shown, readable by https:\/\/zirah\.org, public, max-age=300/)
   assert.equal(e.env.REPORTS.only().storage.db.prepare('SELECT COUNT(*) AS n FROM reports').get().n, 0, 'nothing left behind')
+  assert.equal(e.env.REPORTS.only().storage.db.prepare('SELECT COUNT(*) AS n FROM computers').get().n, 0, 'no row left behind')
 })
 
 test('without Access in front: the Worker refuses by itself, and try.mjs says Access is missing', async () => {
@@ -74,6 +79,23 @@ test('Access in front of /v1 too: try.mjs fails and says what to fix', async () 
   const e = edge({ access: [''] }), out = listen()
   assert.equal(await tryReceiver('https://reports.zirah.org', { fetch: e.fetch, say: out.say }), false)
   assert.match(out.lines[0], /^FAIL {2}sending was sent on \(302\).*Cloudflare Access is in front of \/v1\/: the Access application must cover \/read only\.$/)
+})
+
+test('a receiver older than the check fails and says so', async () => {
+  const e = edge()
+  // Stands in for a receiver from before 0.9.12: it refuses kind "check" and has no list
+  const old = async (url, init = {}) => {
+    const u = new URL(url)
+    if (u.pathname === '/v1/reports' && init.method === 'POST' && JSON.parse(init.body).kind === 'check') {
+      return new Response(JSON.stringify({ error: 'kind must be "crash" or "problem"' }), { status: 400, headers: { 'Content-Type': 'application/json' } })
+    }
+    if (u.pathname === '/v1/computers') return new Response(JSON.stringify({ error: 'not found' }), { status: 404 })
+    return e.fetch(url, init)
+  }
+  const out = listen()
+  assert.equal(await tryReceiver('https://reports.zirah.org', { fetch: old, say: out.say }), false)
+  assert.match(out.lines.join('\n'), /FAIL {2}sending a check answered 400 .*: this receiver is older than the check of a computer/)
+  assert.match(out.lines.join('\n'), /FAIL {2}the public list answered 404/)
 })
 
 test('a reading page that opens without a sign-in fails loudly; an address that isn’t there fails', async () => {

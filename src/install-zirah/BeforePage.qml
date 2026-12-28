@@ -183,6 +183,77 @@ Item {
                     }
                 }
 
+                // Zirah Doctor's check of this computer, when it was checked from the stick
+                // ("Will Zirah work on this computer?", board PcCheck: door C), or the
+                // way to it from Try Zirah's desktop when it wasn't
+                Tile {
+                    id: checkStrip
+                    readonly property var c: Setup.check || ({})
+                    readonly property bool found: c.found === true
+                    readonly property bool before: (c.steps || []).some((s) => s === "bitlocker" || s === "windows-off" || s === "raid-ahci")
+                    visible: found || !(page.host && page.host.stickMode)
+                    width: parent.width
+                    height: Math.max(56, stripRow.implicitHeight + 18)
+                    Row {
+                        id: stripRow
+                        x: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 28
+                        spacing: 12
+                        IconBox {
+                            anchors.verticalCenter: parent.verticalCenter
+                            path: "M5 5h14v10H5z M3 19h18 M9 10l2 2 4-4"
+                            color: Look.mono ? Look.paper : Look.dk ? Look.alpha("#14B8A6", 0.2) : Look.hue("#14B8A6").soft
+                            ink: Look.hue("#14B8A6").ink
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 36 - 12 - checkBtn.width - 12 - (checkStrip.found ? tally.width + 12 : 0)
+                            spacing: 2
+                            Text {
+                                width: parent.width; elide: Text.ElideRight
+                                text: checkStrip.found ? qsTr("Checked by Zirah Doctor on %1").arg(checkStrip.c.made) : qsTr("Not checked yet")
+                                color: page.k.text
+                                font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
+                            }
+                            Text {   // (two lines when it needs them: the step before installing mustn't be cut short)
+                                width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                                text: !checkStrip.found ? qsTr("Five minutes from the stick shows what works here, before anything changes.")
+                                    : checkStrip.before ? qsTr("%1 work, %2 after a step, %3 not yet. A step comes before installing: see the report.").arg(checkStrip.c.works).arg(checkStrip.c.step).arg(checkStrip.c.notyet)
+                                    : qsTr("%1 work, %2 after a step, %3 not yet. The report goes along with Zirah.").arg(checkStrip.c.works).arg(checkStrip.c.step).arg(checkStrip.c.notyet)
+                                color: checkStrip.before ? Look.tone.warn.ink : page.k.muted
+                                font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                            }
+                        }
+                        // One block per part, in its verdict's colour
+                        Row {
+                            id: tally
+                            visible: checkStrip.found
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Repeater {
+                                model: checkStrip.c.verdicts || []
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    readonly property string tn: ({ works: "ok", step: "warn", notyet: "bad" })[modelData] || "info"
+                                    width: 7; height: 16
+                                    radius: Look.square ? 0 : 2
+                                    color: Look.mono ? (tn === "ok" ? Look.ink : "transparent") : Look.tone[tn].fill
+                                    border.width: Look.mono && tn !== "ok" ? 1 : 0
+                                    border.color: Look.ink
+                                }
+                            }
+                        }
+                        Btn {
+                            id: checkBtn
+                            visible: !(page.host && page.host.stickMode)
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: checkStrip.found ? qsTr("See the report") : qsTr("Check this computer…")
+                            onClicked: Setup.openCheck()
+                        }
+                    }
+                }
+
                 // Two rows of three tiles; each row as tall as its tallest
                 Repeater {
                     model: 2

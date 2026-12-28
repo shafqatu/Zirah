@@ -118,9 +118,48 @@ Then versionsAt(const Crash &c, const QString &appId);
  *  today only when that's also the version then */
 Then versionsAt(const Crash &c, bool own, const Start &now, const std::function<QString()> &appNow);
 
+/** One part of a check of a computer: Wi-Fi, the camera, the battery… */
+struct CheckPart {
+    QString key;                 // one of checkParts()
+    QString verdict;             // one of checkVerdicts()
+    QString value, detail;       // what Doctor found ("Intel AX200, 5 GHz"), and more about it
+    QString step;                // "" or what makes it work: "addon:nvidia", "bitlocker", "radio-on"…
+};
+/** Zirah Doctor's "Will Zirah work on this computer?", run from the install stick before
+ *  installing (CONTRACT.md, "A check of a computer"): the file Doctor writes,
+ *  /var/lib/zirah/checks/<id>.json, and the person's second tick */
+struct Check {
+    QString id, made, zirah, arch;               // "c-3f9a0c21b7d4e8aa", "2026-12-28T10:41:00+05:00", "0.9.12", "x86-64"
+    bool fromStick = false;
+    int took = 0;                                // seconds the check took
+    QString maker, model, cpu, memory, wifi, chassis;
+    QStringList gpu;                             // at most 3
+    QList<CheckPart> parts;                      // as Doctor lists them, each part once
+    QString text;                                // the report's text, as Doctor wrote it
+    bool list = false;                           // also add this computer to the public list on zirah.org
+    /** The parts' steps, each once, in the parts' order */
+    QStringList steps() const;
+};
+/** The 14 parts, in the list's order: wifi bluetooth speakers mic camera graphics touchpad
+ *  keys sleep battery fingerprint disk secureboot printers */
+const QStringList &checkParts();
+/** works, step (works after a step), notyet, nothere (this computer has none), untried */
+const QStringList &checkVerdicts();
+constexpr qint64 kMaxCheckFile = 128 * 1024;
+/** Where a check may be read from: /var/lib/zirah/checks and the person's ~/.local/state/zirah/doctor */
+QStringList checkFolders();
+/** A check's file, if it is a regular file inside one of these folders (links followed to
+ *  where they really point) of at most 128 KB: its real path; else "" */
+QString checkPath(const QString &path, const QStringList &folders = checkFolders());
+/** Reads a check's file and checks it (format 1, the parts, their verdicts, the lengths):
+ *  "" when it's good (into is filled), else what is wrong, in English */
+QString readCheck(const QByteArray &json, Check *into);
+/** The same, from a path checkPath() allows (opened without following a last link) */
+QString loadCheck(const QString &path, Check *into, const QStringList &folders = checkFolders());
+
 /** A report being made: its parts, which the person can switch off */
 struct Draft {
-    QString kind = QStringLiteral("crash");     // crash | problem
+    QString kind = QStringLiteral("crash");     // crash | problem | check
     QString sentBy = QStringLiteral("person");  // person | itself
     QString appId, appName, appVersion;
     QString problemKind;                         // doesnt-work | looks-wrong | too-slow | closed-or-froze | idea
@@ -129,6 +168,7 @@ struct Draft {
     Crash crash;                                 // for a crash
     Then then;                                   // for a crash: the versions when it happened
     Picked picked;                               // for a line of the log
+    Check check;                                 // for a check of a computer: what Doctor found, and the list tick
     QStringList log;                             // for a problem: what the app wrote lately
     int logMinutes = 10;
     QString words;                               // a crash: what they were doing
@@ -139,13 +179,15 @@ struct Draft {
     Choice consent;                              // sent by itself: when they said yes, and to which words
 };
 
-/** The same crash, wherever it happens: app, signal and the first three frames */
+/** The same crash, wherever it happens: app, signal and the first three frames (a check: its maker and model) */
 QString signature(const Draft &d);
-/** The whole report as it goes, cleaned; counts says what was taken out (tag → times). */
+/** The whole report as it goes, cleaned; counts says what was taken out (tag → times).
+ *  A check's is the text Doctor wrote, cleaned once more here. */
 QString text(const Draft &d, const Scrubber &scrubber, QMap<QString, int> *counts = nullptr);
 /** An app's id as the receiver takes it (org.zirah.Paint, or a program's name): other
  *  characters become "-" ("Web Content" → "Web-Content", "user@1000.service" → "user-1000.service") */
 QString receiverAppId(const QString &id);
-/** What goes to the receiver: the receiver's format 1 (receiver/README.md) */
+/** What goes to the receiver: the receiver's format 1 (receiver/README.md). A check's has
+ *  its "check" object: the computer (cleaned too), each part's verdict, the steps, the list tick */
 QJsonObject body(const Draft &d, const QString &text, const Scrubber &scrubber);
 }

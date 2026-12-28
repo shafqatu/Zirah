@@ -2,9 +2,12 @@
 // zirah-doctor: Zirah Doctor, the check-up that fixes what it can (../CONTRACT.md).
 //   zirah-doctor                     the window, on the check-up
 //   zirah-doctor --page PAGE         on a page: checkup monthly speed startup space copies temps
-//                                    safety repair health net log; a repair shop's (Lend it
+//                                    safety repair health net log computer; a repair shop's (Lend it
 //                                    safely): hardware drivers firmware
 //   zirah-doctor --check-up          the window, and a check-up starts
+//   zirah-doctor --check             This computer, and its check starts ("Will Zirah work on this
+//                                    computer?": the install stick's first screen, Try Zirah's card)
+//   zirah-doctor --resume            …and the check goes on where it was (after the stick's restart)
 //   zirah-doctor --results           the last check-up's results
 //   zirah-doctor --monthly           no window: the monthly check-up, when it's due (its timer)
 //   zirah-doctor --record-start      no window: how long this start took (at sign-in, its service)
@@ -102,12 +105,12 @@ int main(int argc, char *argv[])
     static const QStringList pages{QStringLiteral("checkup"), QStringLiteral("monthly"), QStringLiteral("speed"), QStringLiteral("startup"),
                                    QStringLiteral("space"), QStringLiteral("copies"), QStringLiteral("temps"), QStringLiteral("safety"),
                                    QStringLiteral("repair"), QStringLiteral("health"), QStringLiteral("net"), QStringLiteral("log"),
-                                   QStringLiteral("hardware"), QStringLiteral("drivers"), QStringLiteral("firmware")};
+                                   QStringLiteral("hardware"), QStringLiteral("drivers"), QStringLiteral("firmware"), QStringLiteral("computer")};
     for (qsizetype i = 0; i < args.size(); ++i) {
         const QString &a = args.at(i);
         if (a == QLatin1String("--page") && i + 1 < args.size() && pages.contains(args.at(i + 1))) { ++i; continue; }
-        if (a == QLatin1String("--check-up") || a == QLatin1String("--results")) continue;
-        std::fprintf(stderr, "usage: zirah-doctor [--page PAGE | --check-up | --results | --monthly | --record-start]\n");
+        if (a == QLatin1String("--check-up") || a == QLatin1String("--results") || a == QLatin1String("--check") || a == QLatin1String("--resume")) continue;
+        std::fprintf(stderr, "usage: zirah-doctor [--page PAGE | --check-up | --results | --check | --resume | --monthly | --record-start]\n");
         return 2;
     }
 

@@ -43,7 +43,7 @@ qt_add_executable(zirah-problems
 )
 set_source_files_properties(window/Look.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 set(ZIRAH_PROBLEMS_QML Main Look HeroCard PlainCard IconBox TwoLines LinkText PageBody Hero PartRow WordsBox Paper
-                       ReportPage ProblemPage SentPage WaitPage SeePage PrivacyPage HowPage QuietPage)
+                       ReportPage CheckPage ProblemPage SentPage WaitPage SeePage PrivacyPage HowPage QuietPage)
 set(ZIRAH_PROBLEMS_QML_FILES ${ZIRAH_PROBLEMS_SHARED_QML})
 foreach(qml IN LISTS ZIRAH_PROBLEMS_QML)
     set_source_files_properties(window/${qml}.qml PROPERTIES QT_RESOURCE_ALIAS ${qml}.qml)

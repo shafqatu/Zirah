@@ -284,6 +284,10 @@ QString DesktopModel::open(const QString &path) const
     ShellController *shell = ShellController::instance();
     if (!shell) return {};
     if (path == kInstallIcon) return shell->launch(QStringLiteral("org.zirah.InstallZirah")) ? QString() : tr("Install Zirah couldn’t start.");
+    // The guest card's "Check this computer…": Zirah Doctor's "Will Zirah work on this computer?" (board PcCheck, door B)
+    if (path == QLatin1String("zirah:check-computer"))
+        return shell->launchArgs(QStringLiteral("org.zirah.Doctor"), {QStringLiteral("--page"), QStringLiteral("computer"), QStringLiteral("--check")})
+                   ? QString() : tr("Zirah Doctor couldn’t start.");
     if (path == trashFiles()) { shell->openTrash(); return {}; }
     if (QFileInfo(path).isDir()) { shell->openFolder(path); return {}; }
     return shell->openFile(path);

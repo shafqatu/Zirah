@@ -57,6 +57,8 @@ to go by itself. Welcome writes the file for the new account (`problems=` in
                                              the memory (Console's Crash reports)
     zirah-problems --log CURSOR              about one error or warning in the log
                                              (Console's Log: Report this…)
+    zirah-problems --check PATH              Zirah Doctor's check of this computer
+                                             ("Will Zirah work on this computer?")
     zirah-problems --see REPORT-ID           one report sent or waiting
     zirah-problems --waiting                 what waits to go
     zirah-problems --privacy                 who keeps reports, and why
@@ -86,7 +88,9 @@ through `makeFolders()`, 0700 from the start, and close one that's open to other
 (before 0.9.10 the first to make it gave it 0775).
 
 Waiting reports are deleted after 30 days, sent ones after 90 (the receiver deletes
-its copy after 90 days too). Asks nobody took are dropped after a day.
+its copy after 90 days too), but a check sent with the list tick stays: its key
+removes its row on the public list, which outlives the report (below). Asks nobody
+took are dropped after a day.
 
 ## What a report holds
 
@@ -110,6 +114,44 @@ choice (user, 26 Dec 2026: "Yes, add both"); both fit what the receiver already 
 | --- | --- | --- |
 | An out-of-memory stop (`--oom`) | `kind` crash, `signal` SIGKILL, no `frames` | the app, when, "stopped by Linux for using all the memory", how much it held of the computer's memory and the figures from the kernel's "Out of memory: Killed process" line (total-vm, anon-rss, file-rss, shmem-rss, pgtables, oom_score_adj), the app's last 10 lines, their words |
 | A line of the log (`--log`) | `kind` problem, `problemKind` doesnt-work, `app.id` the program's name made safe (letters, digits, `._+-`) | the line, when, its level, the program and unit, up to 5 lines before and after it from the same program (same `_PID`, or the kernel's, in the same boot, within 10 minutes), their words |
+
+### A check of a computer (`--check`)
+
+Zirah Doctor's "Will Zirah work on this computer?", run from the install stick
+before installing, writes `/var/lib/zirah/checks/<id>.json` (0644) and runs
+`zirah-problems --check PATH`. The window reads PATH only if it is a regular file
+inside `/var/lib/zirah/checks/` or the person's `~/.local/state/zirah/doctor/`
+(links followed to where they really point, the file itself opened without
+following one), of at most 128 KB; anything else shows "This check can't be
+opened." The file:
+
+    {"format": 1, "id": "c-3f9a0c21b7d4e8aa", "made": "2026-12-28T10:41:00+05:00",
+     "zirah": "0.9.12", "arch": "x86-64", "fromStick": true, "took": 292,
+     "computer": {"maker", "model", "cpu", "memory", "gpu": […], "wifi", "chassis"},
+     "parts": [{"key", "verdict", "value", "detail", "step"}, …],
+     "text": "Zirah check · format 1\n…"}
+
+checked as the receiver checks it: format 1; `maker`, `model`, `cpu`, `wifi` one
+line of up to 80 characters, `memory` and `chassis` up to 40, `gpu` at most three
+of up to 80; 1 to 14 parts, each once, of `wifi bluetooth speakers mic camera
+graphics touchpad keys sleep battery fingerprint disk secureboot printers`, each
+`works`, `step` (works after a step), `notyet`, `nothere` (none in this computer)
+or `untried`; `value` one line of up to 120, `detail` up to 400, `step` empty or
+like `addon:nvidia` (`^[a-z0-9:+._-]{1,40}$`); `text` 1 to 60,000 characters.
+Other fields are never read.
+
+| Report | Goes as | What it holds |
+| --- | --- | --- |
+| A check (`--check`) | `kind` check, `app` `org.zirah.Doctor` "Zirah Doctor" with Zirah's version, `sentBy` person, no `signal`, `frames` or `problemKind` | the file's `text`, cleaned once more here (and anything taken out by hand), and the `check` object below |
+
+It goes only with the window's Send, never by itself: "Send these by themselves"
+never applies to a check (it is never asked through the desktop's card). The page
+has a second tick, **off at the start**: "Also add this computer to the public
+list on zirah.org", with the row it would add under it, exactly as it would
+appear (the maker and model, the chips, the Zirah version, the month, a dot for
+each part). Only with that tick is `check.list` true; the receiver's owner looks
+at each row before it goes up, and it stays until it is removed with the
+report's key (the page "Remove from the list", which is the report's delete).
 
 The cursor is the journal's own `__CURSOR`, checked for its shape before
 `journalctl --cursor=` is asked; a line the journal no longer has shows "This line
@@ -153,16 +195,26 @@ The sealed sender reads one JSON request on stdin and answers one line:
 | --- | --- |
 | `POST /v1/reports` (JSON, ≤ 64 KB) | `201 {"number","key"}`; 400 bad field, 413 too big, 429 more than 20 an hour from one address, 503 full |
 | `POST /v1/status` `{"numbers":[…]}` (≤ 50) | `200 {"statuses":{N:{"state":"sent"/"read"/"fixed","fixedIn"}}}`, `gone` for unknown; 429 more than 120 an hour |
-| `DELETE /v1/reports/N` with `Authorization: Key <key>` | 204; a wrong key and an unknown number get the same 404 |
+| `DELETE /v1/reports/N` with `Authorization: Key <key>` | 204; a wrong key and an unknown number get the same 404. It removes a check's row on the public list too, even after the report is gone |
+| `GET /v1/computers` (for zirah.org, not Zirah) | `200 {"format":1,"computers":[{made, maker, model, cpu, gpu, wifi, zirah, arch, parts}]}`: the rows the owner showed, newest first, at most 2000; `Cache-Control: public, max-age=300`; the only answer with CORS, `Access-Control-Allow-Origin: https://zirah.org` |
 
 The body:
 
-    {"format": 1, "kind": "crash"|"problem", "sentBy": "person"|"itself",
+    {"format": 1, "kind": "crash"|"problem"|"check", "sentBy": "person"|"itself",
      "app": {"id", "name", "version"}, "zirah": "0.9.6", "arch": "arm64",
      "signal": "SIGSEGV", "frames": ["QImage::transformed()", …],    (crash)
      "problemKind": "doesnt-work"|"looks-wrong"|"too-slow"|"closed-or-froze"|"idea",   (problem)
+     "check": {"computer": {"maker", "model", "cpu", "memory", "gpu": […], "wifi", "chassis"},
+               "parts": {"wifi": "works", …}, "steps": ["addon:nvidia", …],
+               "list": true|false},                                    (check; app.id org.zirah.Doctor)
      "consent": {"since", "words"},                                    (by itself)
      "text": "Zirah problem report · format 1\n…"}
+
+A check's `computer` fields are cleaned here like the text (only those given go),
+`parts` gives each part's verdict, `steps` (at most 14) the steps that make parts
+work, and `list` is the second tick. The receiver keeps the row for the list apart
+from the report, holding only the month, maker, model, cpu, gpu, wifi, Zirah's
+version and architecture and the verdicts (`receiver/README.md`).
 
 No cookies, no address kept: the receiver keeps no internet address (it counts
 reports per address with an HMAC whose salt lives an hour in memory). The receiver

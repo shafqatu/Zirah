@@ -16,6 +16,14 @@
 # checks it, applies it and wipes it from the partition before the login
 # screen starts.
 #
+# And, after an install from a stick that checked this computer (Zirah
+# Doctor's "Will Zirah work on this computer?"): /loader/zirah/check.json,
+# the report (copied, at most 128 KiB), and /loader/zirah/addons/*.raw, an
+# add-on tried with it from the stick (only their names are noted, in
+# /run/zirah-start/addons: it's big). The installed system's
+# zirah-check-carried moves them into /var/lib/zirah before the add-ons are
+# linked (zirah-welcome-helper carried-check).
+#
 # Only data: the partition is mounted read-only, nosuid, nodev, noexec; the
 # files (at most 512 bytes each; the mark 2 KiB, for "Choose my own"'s
 # lines: Your files' kind and size, and the places) are copied to /run/zirah-start/, and it
@@ -66,7 +74,12 @@ for name in installed keyboard carry; do
     elif [ "$name" = installed ]; then head -c 2048 "$f" > "$OUT/$name"
     else head -c 512 "$f" > "$OUT/$name"; fi
 done
+if [ -f "$MNT/loader/zirah/check.json" ]; then (umask 077; head -c 131072 "$MNT/loader/zirah/check.json" > "$OUT/check.json"); fi
+if [ -d "$MNT/loader/zirah/addons" ]; then
+    for f in "$MNT"/loader/zirah/addons/*.raw; do [ -f "$f" ] && printf '%s\n' "${f##*/}"; done > "$OUT/addons"
+    [ -s "$OUT/addons" ] || rm -f "$OUT/addons"
+fi
 umount "$MNT"
 rmdir "$MNT"
 : > "$OUT/read"
-echo "zirah-start-files: read the start-up partition:$( [ -e "$OUT/installed" ] && echo " installed")$( [ -e "$OUT/keyboard" ] && echo " keyboard")$( [ -e "$OUT/carry" ] && echo " carry")"
+echo "zirah-start-files: read the start-up partition:$( [ -e "$OUT/installed" ] && echo " installed")$( [ -e "$OUT/keyboard" ] && echo " keyboard")$( [ -e "$OUT/carry" ] && echo " carry")$( [ -e "$OUT/check.json" ] && echo " check")$( [ -e "$OUT/addons" ] && echo " add-ons")"

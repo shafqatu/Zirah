@@ -88,7 +88,8 @@ export function jsonFrom(got) {
 
 // ---------- Checking a report ----------
 
-const FIELDS = ['format', 'kind', 'sentBy', 'consent', 'app', 'problemKind', 'signal', 'frames', 'zirah', 'arch', 'text']
+const FIELDS = ['format', 'kind', 'sentBy', 'consent', 'app', 'problemKind', 'signal', 'frames', 'zirah', 'arch', 'text', 'check']
+export const KINDS = ['crash', 'problem', 'check']
 export const PROBLEM_KINDS = ['doesnt-work', 'looks-wrong', 'too-slow', 'closed-or-froze', 'idea']
 const SIGNALS = ['SIGQUIT', 'SIGILL', 'SIGTRAP', 'SIGABRT', 'SIGBUS', 'SIGFPE', 'SIGKILL', 'SIGSEGV', 'SIGXCPU', 'SIGXFSZ', 'SIGSYS']
 const OTHER_SIGNAL = /^signal ([1-9]|[1-5][0-9]|6[0-4])$/ // what Zirah sends for a signal it has no name for
@@ -102,14 +103,57 @@ const CONTROL = /[\u0000-\u001f\u007f]/
 const oneLine = (v, min, max) =>
   typeof v === 'string' && v.length >= min && v.length <= max && v.isWellFormed() && !CONTROL.test(v)
 
+// ---------- A check of a computer (Zirah Doctor's "Will Zirah work on this computer?") ----------
+// Run from the install stick, before installing; it goes only with the report window's Send.
+// With the second tick ("list": true) it also asks for one row on the public list at
+// zirah.org, which the reader looks at first (rows below).
+
+export const CHECK_APP = 'org.zirah.Doctor'
+export const CHECK_PARTS = Object.freeze(['wifi', 'bluetooth', 'speakers', 'mic', 'camera', 'graphics', 'touchpad', 'keys',
+  'sleep', 'battery', 'fingerprint', 'disk', 'secureboot', 'printers'])
+export const VERDICTS = Object.freeze(['works', 'step', 'notyet', 'nothere', 'untried'])
+export const STEP_RE = /^[a-z0-9:+._-]{1,40}$/ // addon:nvidia, bitlocker, raid-ahci, radio-on
+// The computer's one-line facts and their longest; gpu is a list of at most 3 names of up to 80
+export const COMPUTER = Object.freeze({ maker: 80, model: 80, cpu: 80, memory: 40, wifi: 80, chassis: 40 })
+// What may be on the public list: one line, and no marks that turn text around or hide in it
+const HIDDEN = /[\u0080-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/
+const shownLine = (v, min, max) => oneLine(v, min, max) && !HIDDEN.test(v)
+
+// What is wrong with a body's "check" object, or null.
+function checkCheck(c) {
+  if (!isObject(c)) return 'check must be an object'
+  const extra = unknownKey(c, ['computer', 'parts', 'steps', 'list'])
+  if (extra !== undefined) return `unknown field in check: "${extra.slice(0, 40)}"`
+  const pc = c.computer
+  if (!isObject(pc)) return 'check.computer must be an object'
+  if (unknownKey(pc, [...Object.keys(COMPUTER), 'gpu']) !== undefined) return 'unknown field in check.computer'
+  for (const [name, most] of Object.entries(COMPUTER)) {
+    if (pc[name] !== undefined && !shownLine(pc[name], 0, most)) return `check.computer.${name} must be one line of up to ${most} characters`
+  }
+  if (pc.gpu !== undefined && (!Array.isArray(pc.gpu) || pc.gpu.length > 3 || !pc.gpu.every(g => shownLine(g, 1, 80)))) {
+    return 'check.computer.gpu must be at most 3 one-line names of up to 80 characters'
+  }
+  if (!isObject(c.parts) || Object.keys(c.parts).length === 0) return 'check.parts must give at least one part'
+  const odd = unknownKey(c.parts, CHECK_PARTS)
+  if (odd !== undefined) return `check.parts has no part "${odd.slice(0, 40)}"`
+  if (!Object.values(c.parts).every(v => VERDICTS.includes(v))) return `each of check.parts must be one of ${VERDICTS.join(', ')}`
+  if (!Array.isArray(c.steps) || c.steps.length > CHECK_PARTS.length || !c.steps.every(s => typeof s === 'string' && STEP_RE.test(s))) {
+    return 'check.steps must be at most 14 steps like "addon:nvidia"'
+  }
+  if (typeof c.list !== 'boolean') return 'check.list must be true or false'
+  return null
+}
+
 // Returns what is wrong with a report body, or null when it is fine.
 export function checkReport(b) {
   if (!isObject(b)) return 'the body must be a JSON object'
   const extra = unknownKey(b, FIELDS)
   if (extra !== undefined) return `unknown field "${extra.slice(0, 40)}"`
   if (b.format !== 1) return 'format must be 1'
-  if (!['crash', 'problem'].includes(b.kind)) return 'kind must be "crash" or "problem"'
+  if (!KINDS.includes(b.kind)) return 'kind must be "crash", "problem" or "check"'
   if (!['person', 'itself'].includes(b.sentBy)) return 'sentBy must be "person" or "itself"'
+  // A check goes only with the person's Send, never by itself
+  if (b.kind === 'check' && (b.sentBy !== 'person' || b.consent !== undefined)) return 'a check is sent only by the person'
   if (b.sentBy === 'itself' || b.consent !== undefined) {
     const c = b.consent
     if (!isObject(c)) return 'consent is needed when sentBy is "itself"'
@@ -126,10 +170,16 @@ export function checkReport(b) {
   if (b.kind === 'problem') {
     if (!PROBLEM_KINDS.includes(b.problemKind)) return `problemKind must be one of ${PROBLEM_KINDS.join(', ')}`
     if (b.signal !== undefined) return 'signal is only for crashes'
+  } else if (b.kind === 'check') {
+    if (a.id !== CHECK_APP) return `app.id must be ${CHECK_APP} for a check`
+    for (const name of ['problemKind', 'signal', 'frames']) if (b[name] !== undefined) return `${name} is not for a check`
+    const wrong = checkCheck(b.check)
+    if (wrong) return wrong
   } else {
     if (b.problemKind !== undefined) return 'problemKind is only for problems'
     if (b.signal !== undefined && !SIGNALS.includes(b.signal) && !OTHER_SIGNAL.test(b.signal)) return 'signal is not a crash signal'
   }
+  if (b.kind !== 'check' && b.check !== undefined) return 'check is only for a check of a computer'
   if (b.frames !== undefined && (!Array.isArray(b.frames) || b.frames.length > LIMITS.frames ||
       !b.frames.every(f => oneLine(f, 0, LIMITS.frameChars)))) return 'frames must be at most 32 one-line strings of up to 200 characters'
   if (typeof b.zirah !== 'string' || !VERSION_RE.test(b.zirah)) return 'zirah must be a version like 0.9.6'
@@ -139,13 +189,72 @@ export function checkReport(b) {
   return null
 }
 
-// Same app + signal + first 3 frames (crashes) or same app + problem kind → same group.
+// Same app + signal + first 3 frames (crashes), same app + problem kind, or (a check) the
+// same maker and model, however they're spelt in capitals and spaces → same group.
+const plain = text => String(text ?? '').toLowerCase().replace(/\s+/g, ' ').trim()
 export async function groupOf(r) {
-  const parts = r.kind === 'crash'
-    ? ['crash', r.app.id, r.signal ?? '', ...(r.frames ?? []).slice(0, 3)]
-    : ['problem', r.app.id, r.problemKind]
+  const parts = r.kind === 'crash' ? ['crash', r.app.id, r.signal ?? '', ...(r.frames ?? []).slice(0, 3)]
+    : r.kind === 'check' ? ['check', plain(r.check?.computer?.maker), plain(r.check?.computer?.model)]
+      : ['problem', r.app.id, r.problemKind]
   return (await sha256Hex(JSON.stringify(parts))).slice(0, 16)
 }
+
+// ---------- The public list of computers (GET /v1/computers, shown on zirah.org) ----------
+//
+// A check sent with the second tick adds one row, kept apart from the reports (never in
+// their text) and holding nothing but this. It waits until the reader shows it or leaves
+// it out. A row that isn't shown goes when its report goes (deleted with its key, by the
+// reader, or after 90 days). A shown row stays until it is removed with the report's key,
+// even after the report itself is gone: so the row keeps the key's hash.
+
+export const ROW_STATES = ['waiting', 'shown', 'left-out']
+export const LIST = Object.freeze({
+  rows: 2000,                  // the most the list gives at once
+  origin: 'https://zirah.org', // the only page that may read it (website/computers.html)
+  maxAge: 300,                 // seconds a browser may keep it
+})
+// Only for GET /v1/computers: nothing else the receiver answers has CORS
+export const LIST_HEADERS = Object.freeze({
+  'Cache-Control': `public, max-age=${LIST.maxAge}`,
+  'Access-Control-Allow-Origin': LIST.origin,
+})
+
+// Does this (checked) body ask for a row on the list?
+export const wantsRow = body => body.kind === 'check' && body.check?.list === true
+
+// The row: the month it came, the computer's maker, model and chips, Zirah's version, what worked.
+export function listRow(number, nowMs, body, keyHash) {
+  const pc = body.check.computer
+  return {
+    number, state: 'waiting', made: toMinute(nowMs).slice(0, 7),
+    maker: pc.maker ?? '', model: pc.model ?? '', cpu: pc.cpu ?? '', gpu: [...(pc.gpu ?? [])], wifi: pc.wifi ?? '',
+    zirah: body.zirah, arch: body.arch, parts: { ...body.check.parts }, keyHash,
+  }
+}
+
+// What the list shows of a row: never its number, its state or the key's hash.
+export const publicRow = ({ made, maker, model, cpu, gpu, wifi, zirah, arch, parts }) => ({ made, maker, model, cpu, gpu, wifi, zirah, arch, parts })
+
+// Newest month first; within a month by number, the same in both coats.
+export const rowsNewestFirst = (a, b) => b.made.localeCompare(a.made) || a.number.localeCompare(b.number)
+
+// The answer of GET /v1/computers, from all rows (the shown ones go, newest first).
+export function computersFile(rows) {
+  const shown = [...rows].filter(r => r.state === 'shown').sort(rowsNewestFirst).slice(0, LIST.rows)
+  return { format: 1, computers: shown.map(publicRow) }
+}
+
+// Show / Leave out, from the reading page: the row's new state. Throws HttpError(400).
+export function planRowAction(form) {
+  const what = form.get('do')
+  if (what === 'show') return 'shown'
+  if (what === 'leave-out') return 'left-out'
+  throw new HttpError(400, 'Unknown action.')
+}
+
+// When a report goes, does its row stay? Only a shown one, and only when it wasn't its key
+// that removed it (the key removes both).
+export const rowStays = (row, byKey) => !byKey && row?.state === 'shown'
 
 // ---------- Numbers, keys, the stored report ----------
 

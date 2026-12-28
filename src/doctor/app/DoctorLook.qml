@@ -140,7 +140,12 @@ QtObject {
 
     // The sidebar's pages, in its order (board DoctorMain): id, label, icon. A repair shop's own
     // account (Lend it safely, the Repair shop preset: Shop) has its pages instead (board LendDesktop)
-    readonly property var pages: Shop.on ? shopPages : ownPages
+    readonly property var pages: Shop.on ? shopPages : ThisComputer.stick ? stickPages : ownPages
+    // Trying Zirah from the install stick: the check of this computer first (board PcCheck)
+    readonly property var stickPages: [
+        { id: "computer", label: qsTr("This computer"), icon: icons.laptop },
+        { id: "net", label: qsTr("Internet & sound"), icon: icons.wifi }
+    ]
     readonly property var shopPages: [
         { id: "checkup", label: qsTr("Check-up"), icon: icons.steth },
         { id: "hardware", label: qsTr("Hardware"), icon: icons.cpu, on: Shop.tests },
@@ -157,6 +162,7 @@ QtObject {
         { id: "repair", label: qsTr("Updates & repair"), icon: icons.refresh },
         { id: "health", label: qsTr("Disk & battery"), icon: icons.battery },
         { id: "net", label: qsTr("Internet & sound"), icon: icons.wifi },
+        { id: "computer", label: qsTr("This computer"), icon: icons.laptop },
         { id: "log", label: qsTr("Doctor’s log"), icon: "M5 4h11l3 3v13H5z M8 10h8 M8 14h8 M8 18h5" }
     ]
     // Pages that live under another's sidebar row

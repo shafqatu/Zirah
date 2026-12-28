@@ -25,6 +25,22 @@ packages and no build step.
   is deleted **90 days** after it arrived. It goes sooner if the person deletes
   it from their computer, or if the owner deletes it. At most 10,000 are kept;
   past that, new ones are refused with 503 until some go.
+- **Checks of a computer** (Zirah Doctor's "Will Zirah work on this computer?",
+  from the install stick) are reports of kind `check` and follow the same rules.
+  With the second tick they also ask for a **row on the public list of
+  computers** (below).
+- **Rows for the public list:** kept apart from the reports (a table of their
+  own on Cloudflare, `computers/R-….json` in the Node coat), never in a
+  report's text, and holding only what the list shows: the month the check came,
+  the maker, model, processor, graphics and Wi-Fi chip, Zirah's version and
+  architecture, and the verdict for each part. Beside that only the row's state
+  (`waiting`, `shown`, `left-out`), the report's number and its key's hash. A row
+  waits until the owner shows it or leaves it out on the reading page. A row that
+  isn't shown goes when its report goes: deleted with its key, by the owner, or
+  after the 90 days. **A shown row stays until it is removed with the report's
+  key, even after the report itself is gone** (so it keeps the key's hash), or
+  until the owner leaves it out. The reports' own rules (90 days, and 30 days
+  for one that waits on the computer) do not change.
 - **Delete keys:** only a SHA-256 hash of each key is kept, never the key.
 - **IP addresses:** never written to disk or to the log. To stop floods, the
   receiver keeps a count per address in memory, as an HMAC of the address with a
@@ -41,15 +57,39 @@ Cloudflare, see "What the privacy page says" below.
 
 ## For Zirah computers (API)
 
-All JSON. No cookies, no CORS. Both coats answer exactly this.
+All JSON. No cookies, and no CORS but for the public list. Both coats answer
+exactly this.
 
 - `POST /v1/reports`: one report, at most 64 KB. Answers
   `201 {"number":"R-7K3F2","key":"…"}`. Bad fields get 400, too big gets 413,
-  too many from one address in an hour gets 429, a full receiver 503.
+  too many from one address in an hour gets 429, a full receiver 503. The
+  kinds are `crash`, `problem` and `check` (`src/problems/CONTRACT.md`). A check
+  comes from `org.zirah.Doctor`, only with `sentBy: "person"`, has no
+  `problemKind`, `signal` or `frames`, and has a `check` object, checked
+  strictly: `computer` (`maker`, `model`, `cpu`, `wifi` of up to 80 characters,
+  `memory` and `chassis` of up to 40, `gpu` at most three names of up to 80, all
+  one line), `parts` (only the 14 parts `wifi bluetooth speakers mic camera
+  graphics touchpad keys sleep battery fingerprint disk secureboot printers`,
+  each `works`, `step`, `notyet`, `nothere` or `untried`), `steps` (at most 14,
+  like `addon:nvidia`, `^[a-z0-9:+._-]{1,40}$`) and `list` (true or false).
+  Checks group by maker and model (in any capitals and spacing).
 - `POST /v1/status` with `{"numbers":[…]}` (at most 50): answers each number's
   state, or `gone`. More than 120 questions from one address in an hour get 429.
 - `DELETE /v1/reports/R-7K3F2` with `Authorization: Key <key>`: answers 204.
-  A wrong key and an unknown number get the same 404.
+  A wrong key and an unknown number get the same 404. It removes the report's
+  row on the list too, and also works for a shown row whose report is gone.
+- `GET /v1/computers`, the **public list of computers**, for
+  `https://zirah.org/computers.html`: `{"format":1,"computers":[…]}`, the shown
+  rows only, newest month first, at most 2000, without their numbers. Each
+  is `{made, maker, model, cpu, gpu: […], wifi, zirah, arch, parts: {key: verdict}}`.
+  It answers with `Cache-Control: public, max-age=300` and
+  `Access-Control-Allow-Origin: https://zirah.org`. **This is the only answer with
+  CORS**, and the origin is always that one, never the one a visitor names (the
+  site has no other address). It is a simple GET, so there is no preflight;
+  `OPTIONS` gets 404 like every other path. On Cloudflare it goes through the
+  same door as questions (30 a minute from one home); the Node coat counts it as
+  120 an hour, apart from status questions. The object keeps the list in memory
+  until a row changes.
 
 Zirah treats 429 and 5xx as "busy" and tries again later; any other 4xx marks
 the report as refused for good.
@@ -63,8 +103,10 @@ node src/problems/receiver/try.mjs https://reports.zirah.org
 ```
 
 It sends a test report, asks its state, deletes it with its key and asks
-again. Then it opens the reading page without signing in, where Cloudflare
-Access must ask for a sign-in. Every line should start with `ok`. For a receiver
+again. It sends a test check that asks for a row on the list (a waiting row,
+never public), deletes it and its row with its key, and reads the public list
+as zirah.org does (its CORS and caching headers). Then it opens the reading page
+without signing in, where Cloudflare Access must ask for a sign-in. Every line should start with `ok`. For a receiver
 on your own machine: `node try.mjs http://127.0.0.1:8080`.
 
 ## On a computer of your own (receiver.mjs)
@@ -136,6 +178,17 @@ for crashes, or the same app and kind of problem. You can filter by app and
 state. Open a group or one report to mark it read, mark it fixed in a version
 such as `0.9.7`, or delete it. Zirah computers ask for these states and show
 them to the person.
+
+A check shows "This computer", its chips and each part's verdict instead of a
+signal or a kind of problem. When there are rows for the public list, the top of
+the page says how many wait, are shown and were left out, and links to
+**Computers for the list** (`/computers`; `/read/computers` on Cloudflare). There
+each waiting row has **Show** and **Leave out**, each shown row **Leave out**,
+and each left-out row **Show** (POST `/computer/R-…` with the page's form token,
+the same check as every other form). Look at a row before showing it: the maker
+and model are what the computer says about itself. A row whose report is gone
+says so; leaving it out then deletes it. Deleting a report here leaves its row
+on the list if it is shown.
 
 ## On Cloudflare (worker.js)
 
@@ -335,6 +388,14 @@ each point is covered:
   code sent to a mailbox with its own second step." This is true only with
   step 3 as written (Cloudflare Access's one-time code, to a mailbox with a
   second factor).
+- **A check of a computer, and the public list** (added 28 December 2026, a
+  DRAFT for the lawyer, English only for now): the privacy pages say what a
+  check holds, that it goes only with Send, what a row on the list holds and
+  never holds, that it needs a second yes, that it is looked at before it goes
+  up, and that it stays until removed with the report's number (the key on the
+  computer that sent it). The website's list page reads `GET /v1/computers` from
+  the visitor's browser: that is the website's doing, so `website/privacy.html`
+  says it under "This website".
 - **What's in them** (changed 27 December 2026, wording the user approved): a
   report sent by hand may also hold how much memory an app used when Linux
   stopped it for that, or a line of the log the person picked with up to five

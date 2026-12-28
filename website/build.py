@@ -479,7 +479,8 @@ def main():
         with open(path, "rb") as f:
             return hashlib.sha256(f.read()).hexdigest()[:10]
     stamps = {"fonts.css": stamp(os.path.join(out, "fonts.css")), "favicon.svg": stamp(os.path.join(out, "favicon.svg")),
-              "site.css": stamp(os.path.join(HERE, "site.css")), "site.js": stamp(os.path.join(HERE, "site.js"))}
+              "site.css": stamp(os.path.join(HERE, "site.css")), "site.js": stamp(os.path.join(HERE, "site.js")),
+              "computers.js": stamp(os.path.join(HERE, "computers.js"))}
     for n in sorted(os.listdir(HERE)):
         if n == "help.html" and not a.help_page:
             continue
@@ -491,7 +492,7 @@ def main():
                 page = re.sub(r"\{\{(\w+)\}\}", lambda m: fills[m.group(1)], page)
             page = page.replace(f'<a href="{n}">', f'<a href="{n}" aria-current="page">')
             page = page.replace(f'<a class="btn primary" href="{n}">', f'<a class="btn primary" href="{n}" aria-current="page">')
-            page = re.sub(r'(href|src)="(fonts\.css|site\.css|site\.js|favicon\.svg)"',
+            page = re.sub(r'(href|src)="(fonts\.css|site\.css|site\.js|computers\.js|favicon\.svg)"',
                           lambda m: f'{m.group(1)}="{m.group(2)}?v={stamps[m.group(2)]}"', page)
             with open(os.path.join(out, n), "w") as f:
                 f.write(page)

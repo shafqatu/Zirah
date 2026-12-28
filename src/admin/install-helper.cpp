@@ -48,6 +48,14 @@
 //       the stick's /var/lib/iwd). Each is checked; one that isn't known is
 //       left out, the rest go. See writeCarry() for the file it becomes; the
 //       final line then says "carried":[…] and, for the network, "wifi":NAME.
+//       On the install stick an install also takes along the check of this
+//       computer Zirah Doctor kept there ("Will Zirah work on this computer?",
+//       /var/lib/zirah/checks/<id>.json) and an add-on tried with it from the
+//       stick (NVIDIA's), when the start-up partition has room: see writeCheck().
+//       "carried" then says "check" and "addon:NAME" (or "addon-later:NAME").
+//   check
+//       On the install stick: {"check":{…}}, the report Zirah Doctor kept of
+//       this computer, or {"check":null}. Install Zirah shows it before installing.
 //   repair DISK [MOKCODE]
 //       the same lines: Zirah's system written again from the stick, files kept
 //   copy-files DISK PARTITION
@@ -105,6 +113,8 @@
 // "--min-bytes BYTES" (tests, root without pkexec, before the command)
 // accepts disks smaller than Zirah's 40 GB, for virtual test disks; all
 // else is as in a real install (boot entry, Secure Boot key).
+#include "../common/checkid.h"
+
 #include <crypt.h>
 #include <dirent.h>
 #include <dlfcn.h>
@@ -1228,6 +1238,82 @@ void writeCarry(const std::string &dir)
     std::fill(g_carry.begin(), g_carry.end(), '\0');
 }
 
+// ---- the check of this computer, carried too ----------------------------------------------------
+//
+// Zirah Doctor's "Will Zirah work on this computer?" keeps its report on the
+// stick, one per computer (/var/lib/zirah/checks/<id>.json, written by
+// zirah-doctor-helper check-keep), and notes an add-on tried from the stick
+// (<id>.addons: NVIDIA's). An install from the stick takes the report of the
+// computer it installs on, and that add-on's image for this version, beside
+// the mark: /loader/zirah/check.json and /loader/zirah/addons/NAME_<version>.raw.
+// The initrd notes them (zirah-start-files) and, at the first start, before
+// the add-ons are linked, zirah-welcome-helper carried-check moves them into
+// /var/lib/zirah: Doctor › This computer shows the report, and the add-on
+// comes in at that very start (zirah-addons-link checks its signatures, as
+// for any add-on). An add-on with no room on the partition is left: Control
+// Panel › Drivers offers it once the computer is online.
+const char *kChecks = "/var/lib/zirah/checks";
+std::string g_checkReport;              // the report, checked, or ""
+std::vector<std::string> g_checkAddons; // add-ons tried with it
+
+bool onInstallStick()
+{
+    struct stat st{};
+    return lstat("/run/zirah/install-stick", &st) == 0 && S_ISREG(st.st_mode) && st.st_uid == 0;
+}
+
+// The kept report of this computer, as the Doctor helper wrote it (root's own file)
+std::string keptCheck(std::vector<std::string> *addons = nullptr)
+{
+    if (!onInstallStick()) return {};
+    const std::string id = zirah::checkid::thisComputer();
+    const std::string file = std::string(kChecks) + "/" + id + ".json";
+    struct stat st{};
+    if (lstat(file.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0 || st.st_size > off_t(zirah::checkid::kReportMost)) return {};
+    std::string r = readFile(file, zirah::checkid::kReportMost + 1);
+    if (!zirah::checkid::reportOk(r, id)) return {};
+    if (addons) {
+        const std::string list = readFile(std::string(kChecks) + "/" + id + ".addons", 4096);
+        size_t pos = 0;
+        while (pos < list.size()) {
+            size_t nl = list.find('\n', pos);
+            if (nl == std::string::npos) nl = list.size();
+            const std::string name = trim(list.substr(pos, nl - pos));
+            pos = nl + 1;
+            if (zirah::checkid::addonName(name) && std::find(addons->begin(), addons->end(), name) == addons->end()) addons->push_back(name);
+        }
+    }
+    return r;
+}
+
+void prepareCheck() { g_checkReport = keptCheck(&g_checkAddons); }
+
+// Beside the mark in DIR/loader/zirah: the report, and each add-on there's room for
+void writeCheck(const std::string &dir, const std::string &version)
+{
+    if (g_checkReport.empty()) return;
+    if (writeText(dir + "/loader/zirah/check.json", g_checkReport)) g_carried.push_back("check");
+    for (const std::string &name : g_checkAddons) {
+        const std::string file = name + "_" + version + ".raw";
+        const std::string img = "/var/lib/zirah/addons/" + name + "/" + file;
+        struct stat st{};
+        if (lstat(img.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || version.empty()) continue;
+        // Room for it and, later, an update's start file beside the two there are
+        struct statvfs sv{};
+        const u64 free = statvfs(dir.c_str(), &sv) == 0 ? u64(sv.f_bavail) * sv.f_frsize : 0;
+        if (free < u64(st.st_size) + 160 * MiB) { g_carried.push_back("addon-later:" + name); continue; }
+        run({"/bin/mkdir", "-p", dir + "/loader/zirah/addons"});
+        const std::string to = dir + "/loader/zirah/addons/" + file;
+        if (run({"/bin/cp", "--", img, to + ".new"}).status == 0 && run({"/bin/sync", "-f", to + ".new"}).status == 0
+            && rename((to + ".new").c_str(), to.c_str()) == 0)
+            g_carried.push_back("addon:" + name);
+        else {
+            unlink((to + ".new").c_str());
+            g_carried.push_back("addon-later:" + name);
+        }
+    }
+}
+
 std::string carriedJson()
 {
     if (g_carried.empty()) return {};
@@ -1480,8 +1566,10 @@ void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part
                    "Zirah was installed on this disk by Install Zirah: its data partition is encrypted.\n" + extra.mark))
         fail("The start-up partition couldn’t be written to. Is it full?");
     unlink((ukiHome + "/" + kOldMark).c_str());
-    // What the stick carries to the computer (install's "carry"), beside the mark
+    // What the stick carries to the computer (install's "carry"), beside the mark,
+    // and the check of this computer (with an add-on tried from the stick)
     writeCarry(ukiHome);
+    writeCheck(ukiHome, src.version);
     progress("bootsetup", from + (to - from) / 4, 25, "Installing the start menu");
 
     // systemd-boot's own files (\EFI\systemd) and the menu's folders. It
@@ -3266,9 +3354,18 @@ int main(int argc, char **argv)
     try {
         privateMounts();
         if (a.size() == 1 && a[0] == "list-disks") { emit(disksJson()); code = 0; }
+        else if (a.size() == 1 && a[0] == "check") {
+            // (one line: JSON's own line breaks and tabs are only spaces between its parts)
+            std::string r = trim(keptCheck());
+            std::replace(r.begin(), r.end(), '\n', ' ');
+            std::replace(r.begin(), r.end(), '\t', ' ');
+            emit("{\"check\":" + (r.empty() ? std::string("null") : r) + "}");
+            code = 0;
+        }
         else if (!a.empty() && a[0] == "install" && (a.size() == 5 || (a.size() == 6 && a[5] == "carry"))) {
             readInput();   // swap=, the parts ("own") and the carry lines
             if (a.size() == 6) readCarry();
+            prepareCheck();
             code = a[2] == "own" ? installOwn(a[1], a[4]) : install(a[1], a[2], a[3], a[4]);
         }
         else if ((a.size() == 2 || a.size() == 3) && a[0] == "repair") code = repair(a[1], a.size() == 3 ? a[2] : "");
@@ -3276,7 +3373,7 @@ int main(int argc, char **argv)
         else if (a.size() == 2 && a[0] == "files-room") code = filesRoom(a[1]);
         else if (a.size() == 5 && a[0] == "shrink-files") code = shrinkFiles(a[1], a[2], a[3], a[4]);
         else {
-            emit("{\"error\":" + q("usage: zirah-install-helper list-disks | install DISK erase|beside|own BYTES MOKCODE [carry] | repair DISK [MOKCODE] | copy-files DISK PARTITION | files-room DISK | shrink-files DISK BYTES zirah|shared NAME") + "}");
+            emit("{\"error\":" + q("usage: zirah-install-helper list-disks | check | install DISK erase|beside|own BYTES MOKCODE [carry] | repair DISK [MOKCODE] | copy-files DISK PARTITION | files-room DISK | shrink-files DISK BYTES zirah|shared NAME") + "}");
             code = 2;
         }
     } catch (const Failure &f) {

@@ -16,7 +16,10 @@ PageBody {
         icon: Look.icons.check
         title: qsTr("Sent. Thank you.")
         sub: qsTr("Report %1 · %2").arg(Problems.result.number || "").arg(Problems.result.when || "")
-        more: qsTr("It went to %1. No answer comes by mail: Zirah doesn’t know who you are.").arg(Problems.host)
+        // A check with the second tick: its row waits for a look before it goes on the list
+        more: Problems.kind === "check" && Problems.check.list === true
+              ? qsTr("It went to %1. Its row goes on the list at zirah.org once we’ve looked at it. Keep this number: the row stays until it’s removed with it.").arg(Problems.host)
+              : qsTr("It went to %1. No answer comes by mail: Zirah doesn’t know who you are.").arg(Problems.host)
         move: "happy"
         moveText: qsTr("The professor is glad.")
     }

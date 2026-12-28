@@ -10,6 +10,9 @@
 #include <QDBusPendingReply>
 #include <QDir>
 #include <QFile>
+#include <QDate>
+#include <QDateTime>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -266,6 +269,52 @@ void Setup::refresh()
         emit disksChanged();
     });
     startHelperProcess(p, {QStringLiteral("list-disks")});
+    readCheck();
+}
+
+// The check Zirah Doctor kept on the stick of this computer: only on the stick
+// (/run/zirah/install-stick; elsewhere it would ask for a password for nothing)
+void Setup::readCheck()
+{
+    if (s_demo || !QFileInfo::exists(QStringLiteral("/run/zirah/install-stick"))) return;
+    auto *p = new QProcess(this);
+    p->setProcessChannelMode(QProcess::SeparateChannels);
+    connect(p, &QProcess::finished, this, [this, p](int code) {
+        p->deleteLater();
+        const QList<QByteArray> lines = p->readAllStandardOutput().trimmed().split('\n');
+        const QJsonObject r = QJsonDocument::fromJson(code == 0 && !lines.isEmpty() ? lines.last() : QByteArray()).object().value("check").toObject();
+        QVariantMap c{{"found", false}};
+        if (r.value("format").toInt() == 1) {
+            int works = 0, step = 0, notyet = 0, untried = 0;
+            QVariantList verdicts, steps;
+            for (const QJsonValue &v : r.value("parts").toArray()) {
+                const QJsonObject part = v.toObject();
+                const QString verdict = part.value("verdict").toString();
+                if (verdict == QLatin1String("works")) ++works;
+                else if (verdict == QLatin1String("step")) ++step;
+                else if (verdict == QLatin1String("notyet")) ++notyet;
+                else if (verdict == QLatin1String("untried")) ++untried;
+                else continue;   // not in this computer
+                verdicts << verdict;
+                if (verdict == QLatin1String("step")) steps << part.value("step").toString();
+            }
+            const QDateTime made = QDateTime::fromString(r.value("made").toString(), Qt::ISODate);
+            c = {{"found", true}, {"made", QLocale().toString(made.toLocalTime().date(), QLocale::ShortFormat)},
+                 {"works", works}, {"step", step}, {"notyet", notyet}, {"untried", untried}, {"verdicts", verdicts}, {"steps", steps}};
+        }
+        m_check = c;
+        emit checkChanged();
+    });
+    connect(p, &QProcess::errorOccurred, this, [p](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) p->deleteLater(); });
+    startHelperProcess(p, {QStringLiteral("check")});
+}
+
+void Setup::openCheck()
+{
+    if (s_demo) return;
+    QStringList args{QStringLiteral("--page"), QStringLiteral("computer")};
+    if (!m_check.value("found").toBool()) args << QStringLiteral("--check");
+    QProcess::startDetached(QStringLiteral("/usr/bin/zirah-doctor"), args);
 }
 
 // What goes to the computer: the helper checks each of these again
@@ -511,6 +560,10 @@ void Setup::loadDemo()
 {
     const double G = 1e9;
     m_code = QStringLiteral("472916");
+    // Board PcCheck's laptop: 10 work, 3 after a step, 1 not yet
+    m_check = {{"found", true}, {"made", QLocale().toString(QDate(2026, 12, 28), QLocale::ShortFormat)}, {"works", 10}, {"step", 3}, {"notyet", 1}, {"untried", 0},
+               {"verdicts", QVariantList{"works", "works", "step", "works", "works", "step", "works", "works", "works", "works", "step", "works", "notyet", "works"}},
+               {"steps", QVariantList{"addon:nvidia", "radio-bluetooth", "bitlocker"}}};
     m_facts = {{"battery", QVariantMap{{"present", true}, {"percent", 84}, {"charging", true}, {"onPower", true}}},
                {"uefi", true}, {"secureBoot", true}, {"secureBootCapable", true}, {"mokEnrolled", false}, {"memoryBytes", 16 * G},
                {"tpm", true}, {"tpmVersion", "2"}, {"version", "1.5"}, {"stick", "SanDisk Ultra"}, {"sealed", true}};

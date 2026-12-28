@@ -28,6 +28,7 @@ enable zirah-swap.service
 enable zirah-lend.service
 # What the install stick carried to this computer (once, at its first start)
 enable zirah-carried.service
+enable zirah-check-carried.service
 # Wi-Fi and Bluetooth (Control Panel > Network, Bluetooth)
 enable iwd.service
 enable bluetooth.service
