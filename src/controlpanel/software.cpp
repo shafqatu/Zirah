@@ -1,6 +1,7 @@
 #include "software.h"
 #include "addontexts.h"
 #include "autostart.h"
+#include "onstick.h"
 #include "opener.h"
 #include "storeentry.h"
 #include "sysfacts.h"
@@ -99,6 +100,7 @@ QVariantList collectApps()
             const auto kv = readEntry(fi.filePath());
             if (kv.value("Type", "Application") != "Application" || kv.value("NoDisplay") == "true" || kv.value("Hidden") == "true") continue;
             if (hidden.contains(id)) continue;
+            if (zirah::stickOnlyHere(kv.value("X-Zirah-StickOnly"))) continue;   // Install Zirah, off the stick
             if (kv.contains("OnlyShowIn") && !kv.value("OnlyShowIn").split(';', Qt::SkipEmptyParts).contains("Zirah")) continue;
             const QString origin = zirah::entryOrigin(fi.filePath(), kv.value("X-Flatpak"), kv.value("X-Zirah-Wayland-Switches"));
             if (origin.isEmpty()) continue;   // Zirah's copy for a store app that's gone

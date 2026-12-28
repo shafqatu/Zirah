@@ -1,4 +1,5 @@
 #include "searchcenter.h"
+#include "onstick.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -281,7 +282,9 @@ void SearchCenter::readBoxes()
             if (!f.open(QIODevice::ReadOnly) || f.size() > 256 * 1024) continue;
             const QByteArray all = f.readAll();
             ids.insert(id);
-            if (all.contains("\nNoDisplay=true") || all.contains("\nHidden=true") || all.contains("\nType=Link")) ids.insert(id + QStringLiteral("#hidden"));
+            if (all.contains("\nNoDisplay=true") || all.contains("\nHidden=true") || all.contains("\nType=Link")
+                || (all.contains("\nX-Zirah-StickOnly=true") && zirah::stickOnlyHere(QStringLiteral("true"))))
+                ids.insert(id + QStringLiteral("#hidden"));
         }
     }
     int shown = 0;

@@ -44,6 +44,8 @@ Terminal=false
 StartupNotify=true
 Categories=System;
 Actions=Repair;
+# Shown only while trying Zirah from the install stick (src/common/onstick.h)
+X-Zirah-StickOnly=true
 
 [Desktop Action Repair]
 Name=Repair Zirah

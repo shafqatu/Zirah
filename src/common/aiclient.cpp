@@ -1,4 +1,5 @@
 #include "aiclient.h"
+#include "onstick.h"
 #include "passwordwait.h"
 
 #include <QDBusConnection>
@@ -595,7 +596,8 @@ QVariantMap AiClient::suggestCatalog() const
             QSettings d(dir + QLatin1Char('/') + name, QSettings::IniFormat);
             d.beginGroup(QStringLiteral("Desktop Entry"));
             if (d.value(QStringLiteral("NoDisplay")).toString() == QLatin1String("true") || d.value(QStringLiteral("Hidden")).toString() == QLatin1String("true")
-                || d.value(QStringLiteral("Type")).toString() != QLatin1String("Application"))
+                || d.value(QStringLiteral("Type")).toString() != QLatin1String("Application")
+                || zirah::stickOnlyHere(d.value(QStringLiteral("X-Zirah-StickOnly")).toString()))
                 continue;
             seen.insert(name);
             apps.append(QVariantMap{{"id", name.chopped(8)}, {"name", d.value(QStringLiteral("Name")).toString()},

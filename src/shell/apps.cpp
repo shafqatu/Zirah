@@ -3,6 +3,7 @@
 
 #include "diarytell.h"
 #include "launchtoken.h"
+#include "onstick.h"
 #include "storeentry.h"
 #include <QDir>
 #include <QFile>
@@ -81,6 +82,7 @@ void Apps::readDir(const QString &dir, const QString &prefix)
         if (kv.value("Type", "Application") != "Application") continue;
         if (kv.value("NoDisplay") == "true" || kv.value("Hidden") == "true") continue;
         if (hidden.contains(id)) continue;   // Zirah's curated list, see /usr/share/zirah/hidden-apps
+        if (zirah::stickOnlyHere(kv.value("X-Zirah-StickOnly"))) continue;   // Install Zirah, off the stick
         if (kv.contains("OnlyShowIn")) {
             const QStringList only = kv.value("OnlyShowIn").split(';', Qt::SkipEmptyParts);
             if (!only.contains("Zirah")) continue;

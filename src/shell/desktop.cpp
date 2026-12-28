@@ -1,5 +1,6 @@
 #include "desktop.h"
 #include "drivemounts.h"
+#include "onstick.h"
 #include "launchtoken.h"
 #include "packagekind.h"
 #include "shell.h"
@@ -51,11 +52,7 @@ QString trashFiles()
 // Try Zirah's guest (zirah-welcome-helper guest), on the install stick:
 // Install Zirah waits on its desktop, first of all
 const QString kInstallIcon = QStringLiteral("zirah:install-zirah");
-bool tryingFromStick()
-{
-    return qEnvironmentVariable("USER") == QLatin1String("zirah-guest") && QFile::exists(QStringLiteral("/run/zirah/guest"))
-        && QFile::exists(QStringLiteral("/run/zirah/install-stick"));
-}
+using zirah::tryingFromStick;   // src/common/onstick.h
 
 bool validWorkflowId(const QString &id)
 {
