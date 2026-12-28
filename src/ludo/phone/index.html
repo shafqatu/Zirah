@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Ludo</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/page.css">
+<script src="/page.js" defer></script>
+</head>
+<body>
+<main id="app">
+  <header class="top">
+    <img src="/mark.svg" alt="" width="40" height="40">
+    <div>
+      <h1 id="title">Ludo</h1>
+      <p id="sub" class="muted"></p>
+    </div>
+  </header>
+  <noscript><p class="note">This page needs JavaScript to play.</p></noscript>
+  <section id="join" hidden>
+    <label class="label" for="name" data-w="Your name"></label>
+    <input id="name" maxlength="24" autocomplete="given-name" enterkeyhint="next">
+    <p class="label" data-w="Pick a seat"></p>
+    <div id="seats" class="seats" role="radiogroup"></div>
+    <label class="label" for="code" data-w="Code word"></label>
+    <input id="code" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go">
+    <p id="codeNote" class="small muted" data-w="filled in from the QR code"></p>
+    <p id="why" class="warn" hidden></p>
+    <button id="ask" class="primary" data-w="Ask to join"></button>
+  </section>
+  <section id="wait" hidden>
+    <div class="waiting"><span class="spin" aria-hidden="true"></span><p id="waitText"></p></div>
+    <button id="cancel" data-w="Cancel"></button>
+  </section>
+  <section id="play" hidden>
+    <div id="turn" class="turn">
+      <div id="die" class="die" aria-hidden="true"></div>
+      <div class="turnText"><p id="turnTitle" class="strong"></p><p id="turnSub" class="small muted"></p></div>
+      <button id="roll" class="primary" data-w="Roll" hidden></button>
+      <button id="back" class="primary" data-w="Play again" hidden></button>
+    </div>
+    <div class="board"><svg id="board" viewBox="0 0 600 600" role="img"></svg></div>
+    <p class="label" data-w="Say something"></p>
+    <div id="says" class="says"></div>
+    <p class="label" data-w="Players"></p>
+    <div id="players" class="players"></div>
+    <button id="leave" class="quiet" data-w="Leave the game"></button>
+  </section>
+  <p id="foot" class="small muted foot"></p>
+</main>
+</body>
+</html>

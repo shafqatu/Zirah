@@ -230,7 +230,11 @@ set(ZIRAH_PROGRAMS
                     # Lend it safely (0.9.7): zirah-lendd, root, hands the computer to someone
                     # else on a walled desktop of their own and takes it back (src/lend/CONTRACT.md);
                     # the faces are the shell's, the lock's, the greeter's, Control Panel's
-                    lend)
+                    lend
+                    # Ludo (0.9.11): the board game, at one computer or with people on the same
+                    # network (Zirah computers by themselves, phones by a page the host serves);
+                    # its door, port 8150, is securityd's isLudoDoor
+                    ludo)
 add_subdirectory(ui)
 # The language each of them speaks, and windows read from the right
 add_subdirectory(language)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "service.h"
 #include "camerastrict.h"
+#include "ludodoor.h"
 #include "netfilter.h"
 #include "onlykeyboard.h"
 #include "tools.h"
@@ -57,6 +58,8 @@ constexpr quint16 kNearbyPort = 53317;
 // Help from a friend (src/friend/CONTRACT.md): the line between the two computers
 const QString kFriendLine = QStringLiteral("/usr/libexec/zirah/zirah-friend-line");
 constexpr quint16 kFriendPort = 53319;
+// Ludo (src/ludo): its door while it hosts a game, and its Games nearby (ludodoor.h)
+const QString kLudoProgram = QStringLiteral("/usr/bin/zirah-ludo");
 // Zirah Phone (src/phone): the engine that listens for phones (KDE Connect), and
 // the bridge that may open its door elsewhere; the phones' own hotspots said yes to
 const QString kPhoneEngine = QStringLiteral("/usr/libexec/zirah-phone-engine");
@@ -1048,6 +1051,8 @@ void Service::scanListeners()
     QHash<QString, QString> phoneLink;   // "uid|proto" open now → why (trusted, hotspot, here)
     QSet<QString> castListening;   // "pid|port" Cast listens on now
     bool friendHere = false;       // a friend may come in (src/friend)
+    QHash<QString, bool> ludo;     // Ludo's door open now: "uid|proto" → only for this game, on a network not trusted
+    QSet<uint> ludoHosts;          // people whose Ludo hosts a game (listens on TCP 8150) now
     for (const Listener &l : std::as_const(m_listeners)) {
         if (m_remote.ownsListener(l.proto, l.port, l.who.uid)) continue;   // remote desktop's door: its own rules below
         // Phone scanning: the person started it on purpose in Zirah Scan, and
@@ -1074,6 +1079,22 @@ void Service::scanListeners()
                 QList<quint16> &list = l.proto == QLatin1String("tcp") ? tcp : udp;
                 if (!list.contains(l.port)) list.append(l.port);
                 nearby.insert(QString::number(l.who.uid) + u'|' + l.proto, hereNow && !m_remote.trusted(net.first));
+            }
+            continue;
+        }
+        // Ludo: it listens on TCP 8150 only while it hosts a game (and lets
+        // each player in itself), and on UDP 8150 while it hosts or its Games
+        // nearby looks. It isn't asked about: the port opens on networks the
+        // person trusts, and on another one only after "Open here for this
+        // game" there (LudoHere), until that game's door closes. Elsewhere it
+        // stays shut, and it never opens to the tailnet (below).
+        if (isLudoDoor(l)) {
+            if (l.proto == QLatin1String("tcp")) ludoHosts.insert(l.who.uid);
+            const bool trusted = net.first != QLatin1String("none") && m_remote.trusted(net.first);
+            if (zirah::ludodoor::opens(net.first, trusted, m_ludoHere.value(l.who.uid), now())) {
+                QList<quint16> &list = l.proto == QLatin1String("tcp") ? tcp : udp;
+                if (!list.contains(l.port)) list.append(l.port);
+                ludo.insert(QString::number(l.who.uid) + u'|' + l.proto, !trusted);
             }
             continue;
         }
@@ -1143,7 +1164,7 @@ void Service::scanListeners()
         const bool reach = m_tailscale.reach();
         if (reach) {
             for (const Listener &l : std::as_const(m_listeners)) {
-                if (m_remote.ownsListener(l.proto, l.port, l.who.uid) || isPhoneDoor(l) || isCastDoor(l) || isFriendLine(l)) continue;
+                if (m_remote.ownsListener(l.proto, l.port, l.who.uid) || isPhoneDoor(l) || isCastDoor(l) || isFriendLine(l) || isLudoDoor(l)) continue;
                 QList<quint16> &list = l.proto == QLatin1String("tcp") ? ttcp : tudp;
                 if (isNearbyDoor(l)) { if (!list.contains(l.port)) list.append(l.port); continue; }
                 for (const QJsonValue &v : std::as_const(m_incoming)) {
@@ -1235,6 +1256,24 @@ void Service::scanListeners()
         m_nearbyOpen = nearby;
         emit Changed();
     }
+    // "Open here for this game" lasts as long as that game's door: once Ludo
+    // stops hosting (or the time runs out), the next game asks again
+    for (auto it = m_ludoHere.begin(); it != m_ludoHere.end();)
+        it = zirah::ludodoor::keep(it.value(), ludoHosts.contains(it.key()), now()) ? std::next(it) : m_ludoHere.erase(it);
+    if (ludo != m_ludoOpen) {
+        const bool was = !m_ludoOpen.isEmpty(), is = !ludo.isEmpty();
+        if (is && !was) log(QStringLiteral("allowed"), QStringLiteral("Ludo opened port %1 on %2").arg(zirah::ludodoor::kPort).arg(net.second));
+        if (was && !is) log(QStringLiteral("rule"), QStringLiteral("Ludo closed port %1").arg(zirah::ludodoor::kPort));
+        m_ludoOpen = ludo;
+        emit Changed();
+    }
+}
+
+// Ludo, as installed, run by a person, on its own port, and not steered (as
+// isPhoneDoor checks): anything else on 8150 is asked about like any program
+bool Service::isLudoDoor(const Listener &l) const
+{
+    return zirah::ludodoor::isLudoPort(l.proto, l.port) && l.who.valid() && l.who.uid >= 1000 && isProgram(l.pid, kLudoProgram);
 }
 
 // The line to a friend who helps, as installed, run by a person, and not
@@ -1535,6 +1574,40 @@ void Service::NearbyHere(int seconds)
     scanListeners();
 }
 
+// "Open here for this game" in Ludo's waiting room, on a network the person
+// doesn't trust: Ludo's door opens on this network, for them, until that
+// game's door closes (at most four hours). Only Ludo itself may ask, unsteered,
+// and only while it hosts (listens on its TCP port; looked at afresh here).
+// No password, like Nearby Share's: the person chose it at the computer, and
+// Ludo lets nobody play before they say so, phones only with the code word.
+void Service::LudoHere(int seconds)
+{
+    if (!calledFromDBus()) return;
+    const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
+    const uint uid = callerUid();
+    if (!pid.isValid() || uid < 1000 || !isProgram(pid.value(), kLudoProgram)) {
+        sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's Ludo opens Ludo's door."));
+        return;
+    }
+    const auto net = currentNetwork();
+    if (net.first.isEmpty() || net.first == QLatin1String("none")) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("This computer isn't on a network."));
+        return;
+    }
+    scanListeners();   // see Ludo's listener now, not in two seconds
+    bool hosting = false;
+    for (const Listener &l : std::as_const(m_listeners))
+        hosting = hosting || (l.pid == pid.value() && l.who.uid == uid && l.proto == QLatin1String("tcp") && isLudoDoor(l));
+    if (!hosting) {
+        sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("Ludo isn't hosting a game."));
+        return;
+    }
+    const int s = zirah::ludodoor::hereSeconds(seconds);
+    m_ludoHere.insert(uid, {net.first, now() + s});
+    log(QStringLiteral("allowed"), QStringLiteral("Ludo may be reached on %1 for this game").arg(net.second));
+    scanListeners();
+}
+
 // The helper Zirah Scan starts for phone scanning, as installed, run by a
 // person, and not steered by something else (being traced, or with libraries
 // slipped in): a copy elsewhere, or a steered one, is asked about like any
@@ -1648,6 +1721,12 @@ QString Service::Status()
         nearby = QJsonObject{{"open", true}, {"port", kNearbyPort}, {"network", net.second}, {"forAWhile", it.value()},
                              {"until", it.value() ? m_nearbyHere.value(it.key().section(u'|', 0, 0).toUInt()).second : 0}};
     }
+    // Ludo's door, open now on this network (only for this game, when not trusted)
+    QJsonObject ludo;
+    for (auto it = m_ludoOpen.begin(); it != m_ludoOpen.end(); ++it) {
+        if (caller != 0 && it.key().section(u'|', 0, 0).toUInt() != caller) continue;
+        ludo = QJsonObject{{"open", true}, {"port", zirah::ludodoor::kPort}, {"network", net.second}, {"forThisGame", it.value()}};
+    }
     // Zirah Phone's door here (for the bridge, and Control Panel › Phones › Where it works)
     const QString phoneWhy = phoneLinkWhy(caller, net.first);
     const auto phoneHere = m_phoneHere.value(caller);
@@ -1656,7 +1735,7 @@ QString Service::Status()
                                 {"hotspots", phoneHotspots().value(QString::number(caller)).toArray()},
                                 {"listening", m_phoneLinkOpen.contains(QString::number(caller) + QStringLiteral("|tcp"))}};
     return compact(QJsonObject{
-        {"phone", phone}, {"nearby", nearby}, {"phoneLink", phoneLink},
+        {"phone", phone}, {"nearby", nearby}, {"ludo", ludo}, {"phoneLink", phoneLink},
         {"level", m_level}, {"offline", m_offline}, {"travel", m_travel.toJson(caller)},
         {"quiet", QJsonObject{{"on", quietOn()}, {"until", m_quietUntil < 0 ? qint64(0) : m_quietUntil}, {"forever", m_quietUntil < 0}}},
         {"engine", QJsonObject{{"connected", awake() - m_engineSeen < 10}, {"version", m_engineVersion}}},

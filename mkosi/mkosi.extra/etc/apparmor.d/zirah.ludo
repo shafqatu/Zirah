@@ -1,0 +1,109 @@
+# Zirah: Ludo (src/ludo, zirah-ludo). While it hosts a game, anything on the
+# same network can reach its port 8150 (the game for Zirah computers, a page
+# for phones), so a booby-trapped message must not reach the rest of your
+# account. It may use the network (securityd opens its port only while it
+# hosts, on a trusted network or "Open here for this game"), the session bus
+# and the system bus (securityd's Network and LudoHere), and play its sounds.
+# It keeps its settings, its key for encrypted links and this computer's
+# scoreboard; none of your other files, nothing that runs later, no other
+# app's data. It runs no other programs.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-ludo /usr/bin/zirah-ludo {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/vulkan>
+  include <abstractions/audio>
+  include <abstractions/nameservice-strict>
+  include <abstractions/openssl>
+  include <abstractions/private-files-strict>
+
+  # The game on this network: TCP (the game, the phones' page) and UDP
+  # (finding games nearby); the computer's own addresses (route netlink)
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  network netlink dgram,
+  network unix,
+  unix,
+  dbus,
+
+  # ---- The system --------------------------------------------------------
+  /usr/bin/zirah-ludo mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  /dev/dri/ r,
+  /dev/dri/* rw,
+  @{sys}/devices/** r,
+  @{sys}/class/** r,
+  @{sys}/bus/** r,
+  @{PROC}/@{pid}/** r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm w,
+  @{PROC}/sys/kernel/** r,
+  # The network the computer is on (its default route) and the buses
+  @{PROC}/net/route r,
+  owner @{run}/user/@{uid}/ r,
+  owner @{run}/user/@{uid}/bus rw,
+  /run/dbus/system_bus_socket rw,
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+  owner @{run}/user/@{uid}/pipewire-* rw,
+  owner @{run}/user/@{uid}/pulse/** rw,
+  owner @{HOME}/.drirc r,
+  owner @{HOME}/{.XCompose,.config/XCompose} r,
+  # PulseAudio's client library makes ~/.config/pulse for a cookie PipeWire
+  # doesn't need: refused quietly
+  deny @{HOME}/.config/pulse/{,**} wl,
+
+  # ---- Its own files -----------------------------------------------------
+  owner @{HOME}/ r,
+  # Settings (QSettings: the seats, rules and name it had last time)
+  owner @{HOME}/.config/ r,
+  owner @{HOME}/.config/Zirah/ rw,
+  owner @{HOME}/.config/Zirah/zirah-ludo.conf{,.lock,.??????} rwkl,
+  owner @{HOME}/.config/Zirah/#[0-9]*[0-9] rw,
+  # Its key and certificate for encrypted links, and this computer's
+  # scoreboard (saved through unnamed files, linked in when whole)
+  owner @{HOME}/.local/share/ w,
+  owner @{HOME}/.local/share/zirah/ w,
+  owner @{HOME}/.local/share/zirah/ludo/{,**} rwkl,
+  # The desktop's look as the shell saved it, the person's own wallpapers
+  owner @{HOME}/.config/zirah/ r,
+  owner @{HOME}/.config/zirah/shell.json r,
+  owner @{HOME}/.config/zirah/mark.json r,
+  owner @{HOME}/.local/share/zirah/wallpapers/{,**} r,
+  owner @{HOME}/.config/zirah-mimeapps.list r,
+  # Qt's temporary files and folders, and unnamed ones
+  owner /tmp/{zirah-ludo,qt_temp}[-.]* rwk,
+  owner /tmp/{zirah-ludo,qt_temp}[-.]*/{,**} rwkl,
+  owner /tmp/#[0-9]*[0-9] rw,
+
+  # ---- None of your files, never what runs later, no other app's data ----
+  deny @{HOME}/[^.]** rwkl,
+  deny /media/** rwkl,
+  deny @{HOME}/.config/{systemd,environment.d,autostart,containers}/{,**} wl,
+  deny @{HOME}/.config/{,zirah-}mimeapps.list wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,
+  deny @{HOME}/.{bashrc,bash_profile,bash_login,bash_logout,profile,zshenv,zprofile,zshrc,zlogin,zlogout,inputrc} wl,
+  deny @{HOME}/.{,cache/}fontconfig/** w,
+  deny @{HOME}/.cache/mesa_shader_cache{,_db}/** w,
+  deny @{HOME}/.cache/Zirah/{,**} rwkl,
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,doc,dconf,zirah-keyring,zirah-scan,zirah-scan-out,zirah-pim,zirah-mail}{,/**} rw,
+  deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,
+  deny @{HOME}/.local/share/zirah/{mail,certificates,passwords,keyring,boxes,pim,phone,nearby,chat}/{,**} rwkl,
+  deny @{HOME}/.config/zirah/{passwords.json,mail.json,lockers.json,accounts.json} rwkl,
+  deny @{HOME}/.cache/zirah/mail/{,**} rwkl,
+
+  # ---- No other programs -------------------------------------------------
+
+  include if exists <local/zirah.ludo>
+}

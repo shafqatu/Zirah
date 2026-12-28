@@ -28,6 +28,8 @@ add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.
                downloadwatch.cpp downloadwatch.h rosenpass.cpp rosenpass.h tailscale.cpp tailscale.h
                # The only keyboard at the sign-in or lock screen (0.9.9)
                onlykeyboard.h
+               # Ludo's door (0.9.11)
+               ludodoor.h
                # The camera at Strict: only PipeWire may open it (camerastrict.h)
                camerastrict.cpp camerastrict.h
                # Fingerprint login: the finger broker and fprintd (fingerbroker.h)
@@ -47,6 +49,9 @@ install(TARGETS zirah-securityd RUNTIME DESTINATION libexec/zirah)
 find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(zirah-onlykeyboard-tests EXCLUDE_FROM_ALL tests/tst_onlykeyboard.cpp onlykeyboard.h)
 target_link_libraries(zirah-onlykeyboard-tests PRIVATE Qt6::Core Qt6::Test)
+# Ludo's door: its port, the networks it opens on, "Open here for this game" (ludodoor.h; make tests APP=ludodoor)
+add_executable(zirah-ludodoor-tests EXCLUDE_FROM_ALL tests/tst_ludodoor.cpp ludodoor.h)
+target_link_libraries(zirah-ludodoor-tests PRIVATE Qt6::Core Qt6::Test)
 install(FILES zirah-securityd.service DESTINATION lib/systemd/system)
 # VPNs: one OpenVPN unit per VPN (started by the service), and its names script
 install(FILES zirah-vpn@.service DESTINATION lib/systemd/system)

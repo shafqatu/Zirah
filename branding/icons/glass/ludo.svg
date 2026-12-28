@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img" aria-label="Ludo">
+    <defs>
+      <linearGradient id="ti-Glass-ludo-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e15a5f"/>
+        <stop offset="1" stop-color="#8f282c"/>
+      </linearGradient>
+      <linearGradient id="bl-Glass-ludo-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e88185"/>
+        <stop offset="1" stop-color="#DC3D43"/>
+      </linearGradient>
+      <radialGradient id="br-Glass-ludo-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#e88185"/>
+        <stop offset="0.55" stop-color="#DC3D43"/>
+        <stop offset="1" stop-color="#9a2b2f"/>
+      </radialGradient>
+      <radialGradient id="ar-Glass-ludo-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#fad773"/>
+        <stop offset="1" stop-color="#dda500"/>
+      </radialGradient>
+      <linearGradient id="pa-Glass-ludo-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF"/>
+        <stop offset="1" stop-color="#E5E7EB"/>
+      </linearGradient>
+      <linearGradient id="dk-Glass-ludo-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#334155"/>
+        <stop offset="1" stop-color="#0F172A"/>
+      </linearGradient>
+      <linearGradient id="gl-Glass-ludo-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+        <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      </linearGradient>
+      <pattern id="ch-Glass-ludo-128" width="2" height="2" patternUnits="userSpaceOnUse">
+        <rect width="2" height="2" fill="#FFFFFF"/>
+        <rect width="1" height="1" fill="#792225"/>
+        <rect x="1" y="1" width="1" height="1" fill="#792225"/>
+      </pattern>
+      <pattern id="dg-Glass-ludo-128" width="3" height="3" patternUnits="userSpaceOnUse">
+        <rect width="3" height="3" fill="#FFFFFF"/>
+        <path d="M0 3L3 0" stroke="#000000" stroke-width="1"/>
+      </pattern>
+      <filter id="sh-Glass-ludo-128" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.35"/>
+      </filter>
+    </defs>
+
+    <g filter="url(#sh-Glass-ludo-128)">
+      <path d="M4 18a14 14 0 0 1 14-14h28a14 14 0 0 1 14 14v28a14 14 0 0 1-14 14H18a14 14 0 0 1-14-14z" fill="url(#ti-Glass-ludo-128)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+    </g>
+    <path d="M6 18a12 12 0 0 1 12-12h28a12 12 0 0 1 12 12v8H6z" fill="url(#gl-Glass-ludo-128)"/>
+
+    <g transform="translate(8.96 8.96) scale(0.72)" filter="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 6h30a5 5 0 0 1 5 5v30a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z" fill="#FFFFFF" stroke="none" stroke-width="0" opacity="1"/>
+      <path d="M20.500 6h11v40h-11z M6 20.500h40v11H6z" fill="rgba(255,255,255,0.6)" stroke="none" stroke-width="0" opacity="1"/>
+      <path d="M8.500 13.500a5 5 0 1 0 10 0a5 5 0 1 0-10 0z M33.500 13.500a5 5 0 1 0 10 0a5 5 0 1 0-10 0z" fill="#f8c940" stroke="none" stroke-width="0" opacity="1"/>
+      <path d="M35 30h20a5 5 0 0 1 5 5v20a5 5 0 0 1-5 5H35a5 5 0 0 1-5-5V35a5 5 0 0 1 5-5z" fill="#FFFFFF" stroke="none" stroke-width="0" opacity="1"/>
+      <path d="M36.400 37a2.600 2.600 0 1 0 5.200 0a2.600 2.600 0 1 0-5.200 0z M48.400 37a2.600 2.600 0 1 0 5.200 0a2.600 2.600 0 1 0-5.200 0z M42.400 45a2.600 2.600 0 1 0 5.200 0a2.600 2.600 0 1 0-5.200 0z M36.400 53a2.600 2.600 0 1 0 5.200 0a2.600 2.600 0 1 0-5.200 0z M48.400 53a2.600 2.600 0 1 0 5.200 0a2.600 2.600 0 1 0-5.200 0z" fill="rgba(2,6,23,0.55)" stroke="none" stroke-width="0" opacity="1"/>
+      </g>
+  </svg>
