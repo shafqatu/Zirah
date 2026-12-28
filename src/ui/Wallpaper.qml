@@ -70,7 +70,7 @@ Item {
     // through 0×0 as they go on the screen (Popup.qml): decoded again for that
     // and then for the screen, the picture came back fading in over the circles
     // after signing in (0.9.8). Nothing is decoded before there's a size.
-    readonly property size wantedSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
+    readonly property size wantedSize: Qt.size(Math.round(picture.width * Screen.devicePixelRatio), Math.round(picture.height * Screen.devicePixelRatio))
     property size decodeSize: Qt.size(0, 0)
     function settle() {
         const w = wantedSize.width, h = wantedSize.height
@@ -79,10 +79,19 @@ Item {
     onWantedSizeChanged: settle()
     Component.onCompleted: settle()
 
+    // On a screen taller than 16:10 (a turned monitor), Zirah's pictures (all
+    // 16:10) show the part index.json's "focus" names, not always the middle:
+    // the picture as tall as the screen, moved across. Others fill the screen
+    // from the middle, as everywhere.
+    readonly property real focusX: Theme.wallpaper === "" ? 0.5 : WallpaperIndex.focusOf(Theme.wallpaper)
+    readonly property bool across: focusX !== 0.5 && width > 0 && width < height * 1.6
+    clip: across
     Image {
         id: picture
         objectName: "wallpaperPhoto"   // the shell's wait screen stays until it's on (src/shell/main.cpp, tellWhenDrawn)
-        anchors.fill: parent
+        width: wall.across ? Math.round(wall.height * 1.6) : wall.width
+        height: wall.height
+        x: wall.across ? Math.round((wall.width - width) * wall.focusX) : 0
         source: wall.decodeSize.width > 0 ? Theme.wallpaperSource : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true

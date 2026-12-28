@@ -52,7 +52,7 @@ QString classOf(const QString &key, const QString &kind, const QString &name, co
         return QStringLiteral("mail");
     // Zirah itself, and those of its apps that only ever go to one place of their own.
     // The others (Downloads, Notes' web pictures, Video…) go where the person sends them
-    static const QSet<QString> own{"system", "zirah:weather", "zirah:dictionary", "zirah:viruses", "app:org.zirah.Weather", "app:org.zirah.Dictionary"};
+    static const QSet<QString> own{"system", "zirah:weather", "zirah:dictionary", "zirah:viruses", "zirah:wallpapers", "app:org.zirah.Weather", "app:org.zirah.Dictionary"};
     if (own.contains(key)) return QStringLiteral("zirah");
     if (kind == QLatin1String("system") || key.startsWith(QLatin1String("zirah:")) || id.startsWith(QLatin1String("org.zirah."))
         || id.startsWith(QLatin1String("/usr/bin/zirah-")) || id.startsWith(QLatin1String("/usr/libexec/zirah/")))

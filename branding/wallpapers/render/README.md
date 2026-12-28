@@ -15,9 +15,9 @@ compiler (photon and pixel results do not depend on thread scheduling).
 | Unix    | `unix-dunes.png`, `unix-slabs.png`, `unix-rings.png`             | `wallrender` 1920x1200, then `styler` |
 | Gray    | `gray-spheres.png`, `gray-tiles.png`, `gray-swirl.png`           | `wallrender` 1920x1200, then `styler` |
 | Mono    | `mono-knot.png`, `mono-pebbles.png`, `mono-ripple.png`           | `wallrender` 1920x1200, then `styler` |
-| Modern (every theme) | `dusk.jpg`, `aurora.jpg`, `paper-hills.jpg`, `bloom.jpg`, `tide.jpg`, `prism.jpg` | `wallrender`, 3840x2400; `styler` on it for `unix-`/`gray-`/`mono-` |
-| Technology (every theme) | `circuit.jpg`, `wafer.jpg`, `contours.jpg`, `signal.jpg` | `wallrender`, 3840x2400; `styler` on it for `unix-`/`gray-`/`mono-` |
-| Classic, Technology | `unix-`/`gray-`/`mono-` of the museum and NASA pictures in `../art/` | `styler` on the crop the image build shows (`render-all.sh … art`) |
+| Modern (every theme) | `bloom.jpg` | `wallrender`, 3840x2400; `styler` on it for `unix-`/`gray-`/`mono-` |
+| Modern, Classic, Technology | `unix-`/`gray-`/`mono-` of the paintings and photographs in `../art/` | `styler` on the crop the image build shows (`render-all.sh … art`) |
+| More pictures (not in the image) | Dusk, Aurora, Paper hills, Tide, Prism, Circuit, Wafer, Contours, Signal | `wallrender`, as above; made once into `website/wallpapers` (0.9.11) |
 
 Modern themes are written as JPEG (quality 92); the classic themes as
 paletted PNG (1-bit for Mono, 8-bit indexed for Gray and Unix), because

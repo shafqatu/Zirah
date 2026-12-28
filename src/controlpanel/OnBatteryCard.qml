@@ -44,8 +44,8 @@ Card {
     function hz(r) { return qsTr("%1 Hz").arg(Math.round(r)) }
 
     readonly property url wallpaper: {
-        const v = (Appearance.wallpapers || {})[Appearance.theme] || Theme.defaultWallpaper(Appearance.theme) || ""
-        if (v === "" || v === "pattern") return ""
+        const v = WallpaperIndex.resolve(Appearance.theme, (Appearance.wallpapers || {})[Appearance.theme] || "")
+        if (v === "") return ""
         return v.startsWith("/") ? "file://" + v : "file:///usr/share/zirah/wallpapers/" + v + ".webp"
     }
 

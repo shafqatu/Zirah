@@ -147,6 +147,7 @@ zirah-scan-helper enforce
 zirah-seal enforce
 zirah-unopkg enforce
 zirah-video enforce
+zirah-wallpaper-fetch enforce
 zirah-weather-fetch enforce
 zirah-widget-net enforce
 zirah-widget-walled enforce

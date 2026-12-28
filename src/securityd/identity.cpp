@@ -1233,6 +1233,14 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
         id.name = QStringLiteral("Dictionary");
         id.icon = QStringLiteral("org.zirah.Dictionary");
     }
+    // Control Panel › Wallpaper (src/controlpanel/wallpaperfetch): its online
+    // part, which fetches a picture from the More pictures shelf when someone
+    // presses Get (zirah.org only: the rules 040/060-zirah-wallpapers-*.json)
+    if (real == QLatin1String("/usr/libexec/zirah-wallpaper-fetch")) {
+        id.key = QStringLiteral("zirah:wallpapers");
+        id.name = QStringLiteral("Wallpapers");
+        id.icon = QStringLiteral("org.zirah.ControlPanel");
+    }
     // Zirah Chat (src/chat): its engine, Delta Chat's core, the only part of Chat
     // that goes online (to the chatmail relays it uses, and a second device nearby)
     if (real == QLatin1String("/usr/libexec/zirah/deltachat-rpc-server")) {

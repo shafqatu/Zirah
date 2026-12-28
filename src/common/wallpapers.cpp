@@ -34,6 +34,8 @@ QString collectionDir()
     return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/zirah/wallpapers";
 }
 
+QString shelfDir() { return collectionDir() + "/more"; }
+
 QStringList collection()
 {
     QFileInfoList files = QDir(collectionDir()).entryInfoList(QDir::Files | QDir::Readable);

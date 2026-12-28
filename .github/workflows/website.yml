@@ -29,6 +29,7 @@ on:
       - 'branding/zirah-mark-metal.svg'
       - 'branding/zirah-crest.svg'
       - 'keys/release/FINGERPRINTS'
+      - 'branding/wallpapers/index.json'
       - 'src/language/translations/**'
       - '.github/workflows/website.yml'
   release:

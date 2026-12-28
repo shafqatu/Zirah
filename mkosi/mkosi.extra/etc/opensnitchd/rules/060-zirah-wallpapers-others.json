@@ -1,0 +1,18 @@
+{
+  "created": "2026-12-28T00:00:00Z",
+  "updated": "2026-12-28T00:00:00Z",
+  "name": "060-zirah-wallpapers-others",
+  "description": "Control Panel › Wallpaper: its online part is refused everywhere but zirah.org (040-zirah-wallpapers-hosts); a refusal beats the allow Zirah's own programs get at Standard",
+  "enabled": true,
+  "precedence": false,
+  "nolog": false,
+  "action": "reject",
+  "duration": "always",
+  "operator": {
+    "type": "simple",
+    "operand": "process.path",
+    "sensitive": false,
+    "data": "/usr/libexec/zirah-wallpaper-fetch",
+    "list": null
+  }
+}

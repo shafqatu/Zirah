@@ -8,8 +8,11 @@ import "Paint.js" as Paint
 // screen with the theme's top bar and dock; beside it every theme with the
 // picture it shows (each theme keeps its own). Then the pictures in groups:
 // the theme's own (and its pattern), Modern, Classic and Technology (for every
-// theme; the classic themes show them redrawn in their colours), and yours
-// (drop them here); and changing the picture by itself, through one group.
+// theme; the classic themes show them redrawn in their colours), yours (drop
+// them here), and More pictures: a shelf of Zirah's pictures that aren't in
+// the image but on zirah.org, each fetched when someone presses Get
+// (morepictures.h), after which it joins its group; and changing the picture
+// by itself, through one group.
 Column {
     id: page
     property var host
@@ -23,8 +26,15 @@ Column {
     // What a theme shows now: an id, a path, or "pattern"
     function chosenFor(th) {
         const v = (Appearance.wallpapers || {})[th] || ""
-        if (v === "") return Theme.defaultWallpaper(th) || "pattern"
+        // A picture this Zirah no longer has (0.9.10's are on the shelf now): the
+        // desktop shows the theme's own, as the shell does
+        if (v === "" || !known(th, v)) return Theme.defaultWallpaper(th) || "pattern"
         return v
+    }
+    function known(th, v) {
+        if (v === "pattern" || v.startsWith("/")) return true
+        if ((Theme.wallpapers[th] || []).some((x) => x.id === v)) return true
+        return groups.some((g) => g.pictures.some((p) => shown(p.id, styleOf(th)) === v))
     }
     readonly property string chosen: chosenFor(theme)
     function source(v) {
@@ -33,7 +43,12 @@ Column {
     }
     function nameOf(th, v) {
         if (v === "pattern") return qsTr("%1’s own pattern").arg(th)
-        if (v.startsWith("/")) { const own = page.own.find((o) => o.path === v); return own ? own.name : v.split("/").pop() }
+        if (v.startsWith("/")) {
+            const m = shelfOf(v)
+            if (m) return say(m.name)
+            const own = page.own.find((o) => o.path === v)
+            return own ? own.name : v.split("/").pop()
+        }
         const p = (Theme.wallpapers[th] || []).find((x) => x.id === v)
         if (p) return p.name
         const g = pictureOf(v, styleOf(th))
@@ -47,11 +62,12 @@ Column {
     readonly property string style: styleOf(theme)
     function shown(id, st) { const s = st === undefined ? page.style : st; return s !== "" ? s + "-" + id : id }
     function pictureOf(v, st) {
+        if (v.startsWith("/")) return shelfOf(v)
         for (const g of groups) for (const p of g.pictures) if (shown(p.id, st) === v) return p
         return null
     }
     function groupOf(v) {
-        if (v.startsWith("/")) return "mine"
+        if (v.startsWith("/")) { const m = shelfOf(v); return m ? m.group : "mine" }
         for (const g of groups) if (g.pictures.some((p) => shown(p.id) === v)) return g.id
         return "theme"
     }
@@ -62,7 +78,43 @@ Column {
     readonly property var showingGroup: groups.find((g) => g.id === showing) || null
     readonly property var groupChoices: [{ label: qsTr("For %1").arg(theme), value: "theme" }]
         .concat(groups.map((g) => ({ label: say(g.name), value: g.id })))
-        .concat([{ label: qsTr("Your pictures"), value: "mine" }])
+        .concat([{ label: qsTr("Your pictures"), value: "mine" }, { label: qsTr("More pictures"), value: "more" }])
+    // ---- More pictures: the shelf (morepictures.h), and the ones fetched from it
+    readonly property var more: MorePictures.pictures
+    function shelfOf(path) { const id = MorePictures.idOf(path); return id !== "" ? (more.find((m) => m.id === id) || null) : null }
+    // The themes that showed this picture before it moved to the shelf (their
+    // choice is kept, so it comes back when it's fetched)
+    function hadIn(id) {
+        const saved = Appearance.wallpapers || {}
+        return Theme.themeList.map((x) => x.name).filter((th) => saved[th] === shown(id, styleOf(th)))
+    }
+    function groupName(id) { const g = groups.find((x) => x.id === id); return g ? say(g.name) : "" }
+    function megabytes(bytes) {
+        const mb = Math.max(0.1, bytes / 1e6)
+        return qsTr("%1 MB").arg(Say.digits(mb < 10 ? Qt.locale().toString(mb, "f", 1) : String(Math.round(mb))))
+    }
+    Connections {
+        target: MorePictures
+        function onGot(id) {
+            const m = page.more.find((x) => x.id === id)
+            if (!m) return
+            const back = page.hadIn(id)
+            for (const th of back) ControlPanel.setWallpaper(th, MorePictures.path(id, page.styleOf(th)))
+            // "On the desktop" only when it's the theme in use that had it
+            if (page.host) page.host.toast(back.includes(page.theme) ? qsTr("%1 is back on the desktop.").arg(page.say(m.name))
+                                                        : qsTr("%1 is in %2 now.").arg(page.say(m.name)).arg(page.groupName(m.group)))
+        }
+        function onFailed(id, why) { if (page.host) page.host.toast(why) }
+    }
+    function removeShelf(m) {
+        host.confirm.ask(qsTr("Remove “%1” from this computer?").arg(say(m.name)),
+                         qsTr("You can get it again from More pictures. Themes that show it go back to their own picture."),
+                         qsTr("Remove"), () => {
+                             for (const th of Theme.themeList.map((x) => x.name))
+                                 if ((Appearance.wallpapers || {})[th] === MorePictures.path(m.id, page.styleOf(th))) ControlPanel.setWallpaper(th, "")
+                             if (!MorePictures.remove(m.id)) host.toast(qsTr("That picture couldn't be removed."))
+                         })
+    }
     // index.json's words, in the person's language
     readonly property var words: ({
         "Modern": qsTr("Modern"), "Classic": qsTr("Classic"), "Technology": qsTr("Technology"),
@@ -70,26 +122,38 @@ Column {
         "The Great Wave": qsTr("The Great Wave"), "Evening Snow at Kanbara": qsTr("Evening Snow at Kanbara"), "Wheat Field with Cypresses": qsTr("Wheat Field with Cypresses"),
         "Water Lilies": qsTr("Water Lilies"), "The Oxbow": qsTr("The Oxbow"), "Carpet of vines and blossoms": qsTr("Carpet of vines and blossoms"),
         "Circuit": qsTr("Circuit"), "Wafer": qsTr("Wafer"), "Contours": qsTr("Contours"), "Signal": qsTr("Signal"),
-        "Earthrise": qsTr("Earthrise"), "Earthset": qsTr("Earthset"), "Kashmir or Lahore": qsTr("Kashmir or Lahore")
+        "Earthrise": qsTr("Earthrise"), "Earthset": qsTr("Earthset"), "Kashmir or Lahore": qsTr("Kashmir or Lahore"),
+        "Waves": qsTr("Waves"), "Vestrahorn": qsTr("Vestrahorn"), "Stokksnes, Iceland": qsTr("Stokksnes, Iceland"),
+        "Driving Home the Flock": qsTr("Driving Home the Flock"), "Naples": qsTr("Naples"), "The Severn at Shrewsbury": qsTr("The Severn at Shrewsbury"),
+        "Lake Braies": qsTr("Lake Braies"), "Lago di Braies, Italy": qsTr("Lago di Braies, Italy"),
+        "Hills of Yili": qsTr("Hills of Yili"), "Yili, Xinjiang, China": qsTr("Yili, Xinjiang, China"),
+        "Glenfinnan Viaduct": qsTr("Glenfinnan Viaduct"), "Glenfinnan, Scotland": qsTr("Glenfinnan, Scotland"),
+        "High Coast Bridge": qsTr("High Coast Bridge"), "Högakusten, Sweden": qsTr("Högakusten, Sweden"),
+        "Xinghai Bay Bridge": qsTr("Xinghai Bay Bridge"), "Dalian, China": qsTr("Dalian, China"),
+        "Hills under the stars": qsTr("Hills under the stars"), "Near Mashhad, Iran": qsTr("Near Mashhad, Iran")
     })
     function say(english) { return words[english] || english }
-    // Under a museum's or NASA's picture: who made it, or where
+    // Under a painting's, a photograph's or NASA's picture: who made it, or where
     function byline(p) {
         if (p.maker) return p.maker
         if (p.place) return say(p.place)
+        if (p.photographer) return p.photographer
         if (p.mission) return qsTr("NASA, %1").arg(p.mission)
         return ""
     }
-    function about(p) { aboutSheet.show(p, shown(p.id)) }
+    function about(p) { aboutSheet.show(p, p.dir ? MorePictures.path(p.id, page.style) : shown(p.id)) }
     WallpaperAbout { id: aboutSheet; host: page.host; page: page }
     // From elsewhere: "wallpaper/modern" opens a group (theme, modern, classic,
-    // technology, mine), "wallpaper/great-wave" a picture's group and its About
+    // technology, mine, more), "wallpaper/flock" a picture's group and its
+    // About, "wallpaper/dusk" (on the shelf) the shelf, or its group once fetched
     function openSub(s) {
-        if (s === "theme" || s === "mine" || groups.some((g) => g.id === s)) { group = s; return }
+        if (s === "theme" || s === "mine" || s === "more" || groups.some((g) => g.id === s)) { group = s; return }
         for (const g of groups) {
             const p = g.pictures.find((x) => x.id === s)
             if (p) { group = g.id; if ((p.whole || "") !== "") about(p); return }
         }
+        const m = more.find((x) => x.id === s)
+        if (m) group = m.have ? m.group : "more"
     }
     onHostChanged: if (host && host.subPage) Qt.callLater(() => page.openSub(host.subPage))
     function choose(v) { ControlPanel.setWallpaper(theme, v) }
@@ -413,6 +477,163 @@ Column {
         }
     }
 
+    // One picture on the More pictures shelf: Get it, see it come, or use it
+    component ShelfTile: Rectangle {
+        id: shelf
+        property var pic
+        readonly property bool got: pic.have === true
+        readonly property string step: pic.state || ""          // "" | waiting | getting | failed
+        readonly property bool had: page.hadIn(pic.id).length > 0
+        readonly property string usedAs: got ? MorePictures.path(pic.id, page.style) : ""
+        readonly property bool on: got && usedAs === page.chosen
+        width: (page.width - 32 - (page.columns - 1) * 10) / page.columns
+        height: shelfPic.height + 96
+        radius: page.c.itemRadius
+        color: on ? (page.c.mono ? page.c.bg : Paint.alpha(page.c.accent, page.t.dark ? 0.16 : 0.07))
+                  : shelfMouse.containsMouse && got ? Paint.mix(page.c.mono ? page.c.bg : page.c.card, page.c.text, 0.04) : (page.c.mono ? page.c.bg : page.c.card)
+        border.width: on ? 2 : 1
+        border.color: on ? (page.c.mono ? page.c.text : page.c.accent) : page.c.cardBorder
+        Accessible.role: got ? Accessible.RadioButton : Accessible.Grouping
+        Accessible.name: page.say(pic.name)
+        Accessible.checked: on
+        activeFocusOnTab: got
+        Keys.onReturnPressed: if (got) page.choose(usedAs)
+        Keys.onSpacePressed: if (got) page.choose(usedAs)
+        MouseArea {
+            id: shelfMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: shelf.got ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: if (shelf.got) page.choose(shelf.usedAs)
+        }
+        Item {
+            id: shelfPic
+            x: 6; y: 6; width: parent.width - 12; height: Math.round(width * 0.6)
+            clip: true
+            Image {
+                anchors.fill: parent
+                // Once here, as this theme shows it; until then, the small one in the image
+                source: shelf.got ? "file://" + shelf.usedAs : "file:///usr/share/zirah/wallpapers/more/" + shelf.pic.id + ".webp"
+                sourceSize.width: 480; sourceSize.height: 300
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                opacity: shelf.got ? 1 : 0.92
+            }
+            // It was this theme's (or another's) picture before 0.9.11
+            Rectangle {
+                visible: shelf.had && !shelf.got
+                x: 6; y: 6
+                width: hadText.implicitWidth + 14; height: 20; radius: page.c.square ? 0 : 10
+                color: page.c.mono ? page.c.bg : Qt.rgba(0, 0, 0, 0.55)
+                border.width: page.c.mono ? 1 : 0; border.color: page.c.text
+                Text { id: hadText; anchors.centerIn: parent; text: qsTr("You had this one"); color: page.c.mono ? page.c.text : "#FFFFFF"
+                       font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
+            }
+            // Remove it from this computer (it can be fetched again)
+            Rectangle {
+                id: shelfRemove
+                visible: shelf.got && (shelfMouse.containsMouse || shelfRemoveMouse.containsMouse)
+                anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 6
+                width: 26; height: 26; radius: page.c.square ? 0 : 13
+                color: page.c.mono ? page.c.bg : page.t.dark ? "#26262A" : "#FFFFFF"
+                border.width: 1; border.color: page.c.cardBorder
+                PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.4; path: "M6 6l12 12 M18 6L6 18"; color: page.c.text }
+                MouseArea { id: shelfRemoveMouse; anchors.fill: parent; hoverEnabled: true; onClicked: page.removeShelf(shelf.pic) }
+                HoverTip { target: shelfRemove; hovered: shelfRemoveMouse.containsMouse; text: qsTr("Remove") }
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Remove %1").arg(page.say(shelf.pic.name))
+            }
+        }
+        Column {
+            x: 9; y: shelfPic.y + shelfPic.height + 7
+            width: parent.width - 18
+            spacing: 1
+            Text {
+                width: parent.width
+                elide: Text.ElideRight
+                text: page.say(shelf.pic.name)
+                color: page.c.text
+                font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: shelf.on ? Font.DemiBold : Font.Medium
+            }
+            Text {
+                width: parent.width
+                elide: Text.ElideRight
+                text: page.groupName(shelf.pic.group) + " · " + page.megabytes(shelf.pic.bytes)
+                color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5)
+            }
+        }
+        // What can be done with it now
+        Item {
+            x: 9; width: parent.width - 18
+            y: shelf.height - height - 8
+            height: 30
+            PushButton {
+                id: shelfGet
+                visible: shelf.step === "" && !shelf.got || shelf.step === "failed"
+                anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+                text: shelf.step === "failed" ? qsTr("Try again") : shelf.had ? qsTr("Get it back") : qsTr("Get")
+                primary: shelf.step !== "failed"
+                fontSize: 12; padding: 12
+                onClicked: MorePictures.get(shelf.pic.id)
+                Accessible.name: qsTr("Get %1").arg(page.say(shelf.pic.name))
+            }
+            Text {
+                visible: shelf.step === "failed"
+                anchors.verticalCenter: parent.verticalCenter
+                x: shelfGet.width + 8; width: parent.width - x
+                text: shelf.pic.error || ""
+                color: page.c.bad; font.family: page.t.font; font.pixelSize: Theme.fs(10.5)
+                wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+            }
+            // Coming in (or waiting for the one before it)
+            Row {
+                visible: shelf.step === "getting" || shelf.step === "waiting"
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                spacing: 8
+                Column {
+                    width: parent.width - 34
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    Text {
+                        text: shelf.step === "waiting" ? qsTr("Waiting…")
+                              : qsTr("Getting… %1%").arg(Say.number(shelf.pic.bytes > 0 ? Math.floor(100 * shelf.pic.done / shelf.pic.bytes) : 0))
+                        color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5)
+                    }
+                    ProgressLine {
+                        width: parent.width; height: 6
+                        value: shelf.step === "waiting" ? 0 : shelf.pic.bytes > 0 ? shelf.pic.done / shelf.pic.bytes : -1
+                        name: page.say(shelf.pic.name)
+                    }
+                }
+                Rectangle {
+                    id: stopButton
+                    width: 26; height: 26; radius: page.c.square ? 0 : 13
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: stopMouse.containsMouse ? Paint.mix(page.c.card, page.c.text, 0.08) : "transparent"
+                    border.width: 1; border.color: page.c.cardBorder
+                    PathIcon { anchors.centerIn: parent; size: 11; lineWidth: 2.4; path: "M6 6l12 12 M18 6L6 18"; color: page.c.text }
+                    MouseArea { id: stopMouse; anchors.fill: parent; hoverEnabled: true; onClicked: MorePictures.cancel(shelf.pic.id) }
+                    HoverTip { target: stopButton; hovered: stopMouse.containsMouse; text: qsTr("Stop") }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Stop getting %1").arg(page.say(shelf.pic.name))
+                }
+            }
+            // Here: it's in its group, and a click uses it
+            Row {
+                visible: shelf.got && shelf.step === ""
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                Tick { on: shelf.on; width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: shelf.on ? qsTr("On the desktop") : qsTr("In %1 · click to use").arg(page.groupName(shelf.pic.group))
+                    color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11)
+                }
+            }
+        }
+    }
+
     function addFromPicker() {
         const list = ControlPanel.pictures()
         if (!list.length) { host.toast(qsTr("No pictures in Pictures, Downloads or Desktop yet. You can also drop pictures here.")); return }
@@ -498,12 +719,13 @@ Column {
                 text: {
                     const redrawn = page.style !== ""
                     switch (page.showing) {
-                    case "modern": return redrawn ? qsTr("Zirah’s own pictures of light and colour. They work in every theme; here, redrawn in %1’s colours.").arg(page.theme)
-                                                  : qsTr("Zirah’s own pictures of light and colour. They work in every theme.")
-                    case "classic": return qsTr("Paintings and a carpet that their museums give to everyone. Cropped to fit the screen: About this picture shows the whole work.")
+                    case "modern": return qsTr("Colour and light: Zirah’s Bloom, and pictures their makers shared on Unsplash. They work in every theme.")
+                                          + (redrawn ? " " + qsTr("Here, redrawn in %1’s colours.").arg(page.theme) : "")
+                    case "classic": return qsTr("Villages and the countryside: old watercolours from Birmingham Museums Trust, and photographs, shared on Unsplash. Cropped to fit the screen: About this picture shows the whole picture.")
                                            + (redrawn ? " " + qsTr("Here, redrawn in %1’s colours.").arg(page.theme) : "")
-                    case "technology": return qsTr("Circuits, a silicon wafer, maps and signals, made by Zirah; and the Earth seen from the Moon, by NASA.")
+                    case "technology": return qsTr("Bridges, a viaduct and the night sky, as photographers shared them on Unsplash.")
                                               + (redrawn ? " " + qsTr("Here, redrawn in %1’s colours.").arg(page.theme) : "")
+                    case "more": return qsTr("Pictures that were in Zirah before. Get one and it joins its group. Each comes from zirah.org only when you press Get, and is kept only if it’s exactly the file Zirah expects.")
                     case "mine": return qsTr("Add pictures, or drop them here. They’re copied into your wallpapers, so they keep working if you move the originals. In Files and on the desktop, right-click a picture › Set as Wallpaper.")
                     default: return qsTr("3D renders made for %1 and photographs (in the classic themes, redrawn in that theme’s colours), and the theme’s own pattern.").arg(page.theme)
                     }
@@ -526,10 +748,10 @@ Column {
             width: parent.width
             spacing: 10
             Repeater {
-                model: page.showingGroup ? page.showingGroup.pictures : []
+                model: page.showingGroup ? page.showingGroup.pictures.concat(page.more.filter((m) => m.have && m.group === page.showing)) : []
                 delegate: PictureTile {
                     required property var modelData
-                    value: page.shown(modelData.id)
+                    value: modelData.dir ? MorePictures.path(modelData.id, page.style) : page.shown(modelData.id)
                     name: page.say(modelData.name)
                     // (Zirah's own beside NASA's say so, and every tile in a row is as tall)
                     sub: page.byline(modelData) || (page.showingGroup.pictures.some((x) => page.byline(x) !== "") ? qsTr("Made by Zirah") : "")
@@ -559,6 +781,21 @@ Column {
                 PictureTile { adder: true; name: qsTr("Add pictures…") }
             }
         }
+        // More pictures: the shelf
+        Flow {
+            visible: page.showing === "more"
+            width: parent.width
+            spacing: 10
+            Repeater {
+                model: page.showing === "more" ? page.more : []
+                delegate: ShelfTile { required property var modelData; pic: modelData }
+            }
+        }
+        Small {
+            visible: page.showing === "more"
+            width: parent.width
+            text: qsTr("Zirah’s website learns which picture you get, and your internet address, as any website does. Nothing else is sent.")
+        }
     }
 
     // ---- Change by itself ----------------------------------------------------------------
@@ -568,7 +805,7 @@ Column {
         readonly property string interval: (Appearance.slideshow || {}).interval || ""
         readonly property string slideSource: (Appearance.slideshow || {}).source || "mine"
         // Through one group, yours, or Zirah's for the theme and yours
-        readonly property var sources: page.groupChoices.concat([{ label: qsTr("Zirah’s and yours"), value: "all" }])
+        readonly property var sources: page.groupChoices.filter((o) => o.value !== "more").concat([{ label: qsTr("Zirah’s and yours"), value: "all" }])
         // …as the sentence under the title says it: "Every day, from Modern"
         readonly property string sourceName: slideSource === "theme" ? qsTr("%1’s own pictures").arg(page.theme)
                                            : slideSource === "mine" ? qsTr("your pictures")
@@ -622,6 +859,6 @@ Column {
 
     Small {
         width: parent.width
-        text: qsTr("Each theme keeps its own picture. Modern, Classic and Technology work in every theme (in the classic themes, redrawn in that theme’s colours), and so do your own pictures.")
+        text: qsTr("Each theme keeps its own picture. Modern, Classic and Technology work in every theme (in the classic themes, redrawn in that theme’s colours), and so do your own pictures and those from More pictures.")
     }
 }

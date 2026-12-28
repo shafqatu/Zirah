@@ -66,7 +66,10 @@ How to use it:
 Copies kept unchanged need no decision, and their licences are in `CREDITS.md`:
 TweetNaCl-js (`website/help/`), Sora (`website/fonts/`), Open Screen's
 roots (`src/cast/roots/`), Unicode's emoji data, GeoIP, WordNet and GCIDE,
-and Google Fonts' Caveat, Chivo, IBM Plex Sans, Noto Naskh Arabic, Noto
+the wallpapers' photographs and paintings from Unsplash (`branding/wallpapers/art/`,
+`photos/`, scaled and cropped only) and the More pictures shelf's museum and
+NASA pictures (`website/wallpapers/`, made once in 0.9.11 and kept byte for
+byte, as Zirah checks each one's SHA-256), and Google Fonts' Caveat, Chivo, IBM Plex Sans, Noto Naskh Arabic, Noto
 Nastaliq Urdu, Noto Sans Devanagari and Pixelify Sans. Debian's packages
 could replace the fonts Debian has. ZirahNaskh and ZirahNastaliq are Noto
 with changed metrics (`scripts/letters.py`): Zirah's design, they stay.
