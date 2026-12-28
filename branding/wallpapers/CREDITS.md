@@ -15,11 +15,15 @@ the themes' three photographs are in `photos/`.
 | Sky (Gel) | [A clear blue sky with scattered white clouds](https://unsplash.com/photos/a-clear-blue-sky-with-scattered-white-clouds-CazwetR-sBc) | Iurii Bannov |
 | Waves (Modern) | [Blue and purple waves, a 3D render](https://unsplash.com/photos/E8Ufcyxz514) | Milad Fakurian |
 | Vestrahorn (Modern) | [Vestrahorn, Stokksnes, Iceland](https://unsplash.com/photos/ruWkmt3nU58) | Luca Micheli |
+| Kluane (Modern) | [Snow-capped mountains above a valley and forest, Kluane National Park, Yukon, Canada](https://unsplash.com/photos/Bkci_8qcdvQ) | Kalen Emsley |
+| Ama Dablam (Modern) | [Ama Dablam, Sagarmatha National Park, Nepal](https://unsplash.com/photos/9wg5jCEPBsw) | Rohit Tandon |
+| Boats on Lake Braies (Modern) | [Rowing boats on Lago di Braies, Italy](https://unsplash.com/photos/T7K4aEPoGGk) | Pietro De Grandi |
 | Driving Home the Flock (Classic) | [Driving Home The Flock](https://unsplash.com/photos/herd-of-sheep-on-road-painting-8wcoY3wcbL0), 1812, shared by Birmingham Museums Trust | Robert Hills |
 | Naples (Classic) | [Naples From Sir William Hamilton's Villa](https://unsplash.com/photos/island-painting-nbneQlI2M1A), 1780–82, shared by Birmingham Museums Trust | John Warwick Smith |
 | The Severn at Shrewsbury (Classic) | [The River Severn at Shrewsbury, Shropshire](https://unsplash.com/photos/a-painting-of-people-in-a-boat-on-a-river-HEEvYhNzpEo), 1770, shared by Birmingham Museums Trust | Paul Sandby |
 | Lake Braies (Classic) | [A boathouse on Lago di Braies, Italy](https://unsplash.com/photos/zAjdgNXsMeg) | Luca Bravo |
 | Hills of Yili (Classic) | [Sheep on the hills of Yili, Xinjiang, China](https://unsplash.com/photos/01_igFr7hd4) | Qingbao Meng |
+| Melchsee-Frutt (Classic) | [Houses by the lake at Melchsee-Frutt, Kerns, Obwalden, Switzerland](https://unsplash.com/photos/58uZCE8zrdk) | Ricardo Gomez Angel |
 | Glenfinnan Viaduct (Technology) | [Glenfinnan Viaduct, Scotland](https://unsplash.com/photos/XVoyX7l9ocY) | Jack Anstey |
 | High Coast Bridge (Technology) | [Högakusten Bridge, Sweden](https://unsplash.com/photos/AkUR27wtaxs) | Anders Jildén |
 | Xinghai Bay Bridge (Technology) | [Xinghai Bay Bridge, Dalian, China](https://unsplash.com/photos/LgCj9qcrfhI) | Wade Meng |

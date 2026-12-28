@@ -16,9 +16,13 @@ naples.jpg          naples        0    6    3840 2400  unsplash  https://unsplas
 severn.jpg          severn        0    458  3840 2400  unsplash  https://unsplash.com/photos/a-painting-of-people-in-a-boat-on-a-river-HEEvYhNzpEo  Paul Sandby, The River Severn at Shrewsbury, Shropshire, 1770; Birmingham Museums Trust
 boathouse.jpg       boathouse     0    99   3840 2400  unsplash  https://unsplash.com/photos/zAjdgNXsMeg  Luca Bravo, Lago di Braies, Italy
 yili-hills.jpg      yili-hills    61   0    2477 1548  unsplash  https://unsplash.com/photos/01_igFr7hd4  Qingbao Meng, Yili, Xinjiang, China (2600 pixels wide: scaled up 1.55 times)
+melchsee-frutt.jpg  melchsee-frutt 0  80   3840 2400  unsplash  https://unsplash.com/photos/58uZCE8zrdk  Ricardo Gomez Angel, Melchsee-Frutt, Kerns, Obwalden, Switzerland
 glenfinnan.jpg      glenfinnan    0    24   3727 2329  unsplash  https://unsplash.com/photos/XVoyX7l9ocY  Jack Anstey, Glenfinnan Viaduct, Scotland
 hogakusten.jpg      hogakusten    0    80   3840 2400  unsplash  https://unsplash.com/photos/AkUR27wtaxs  Anders Jildén, Högakusten Bridge, Sweden
 xinghai.jpg         xinghai       0    64   3840 2400  unsplash  https://unsplash.com/photos/LgCj9qcrfhI  Wade Meng, Xinghai Bay Bridge, Dalian, China
 starry-hills.jpg    starry-hills  0    99   3840 2400  unsplash  https://unsplash.com/photos/4wzRuAb-KWs  Mohammad Alizade, near Mashhad, Iran
 waves.jpg           waves         0    258  3840 2400  unsplash  https://unsplash.com/photos/E8Ufcyxz514  Milad Fakurian, a 3D render
 vestrahorn.jpg      vestrahorn    0    88   3840 2400  unsplash  https://unsplash.com/photos/ruWkmt3nU58  Luca Micheli, Vestrahorn, Stokksnes, Iceland
+kluane.jpg          kluane        0    80   3840 2400  unsplash  https://unsplash.com/photos/Bkci_8qcdvQ  Kalen Emsley, Kluane National Park, Yukon, Canada
+ama-dablam.jpg      ama-dablam    0    69   3696 2310  unsplash  https://unsplash.com/photos/9wg5jCEPBsw  Rohit Tandon, Ama Dablam, Sagarmatha National Park, Nepal (3696 pixels wide: scaled up 1.04 times)
+braies-boats.jpg    braies-boats  0    60   3840 2400  unsplash  https://unsplash.com/photos/T7K4aEPoGGk  Pietro De Grandi, rowing boats on Lago di Braies, Italy
