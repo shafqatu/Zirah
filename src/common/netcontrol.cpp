@@ -28,6 +28,11 @@ const QString kIwd = QStringLiteral("net.connman.iwd");
 const QString kWifiHelper = QStringLiteral("/usr/libexec/zirah/zirah-wifi-helper");
 // How long the switch keeps trying (a card restarted takes a few seconds to come back)
 constexpr int kTurnOnFor = 45 * 1000;
+// A card that fell over is restarted unasked at most this often (one that
+// keeps falling over is left to the switch, and to the words when it gives up)
+constexpr int kMendEvery = 2 * 60 * 1000;
+bool s_mends = false;              // this program restarts cards that fell over (the desktop)
+NetControl *s_mender = nullptr;    // and this one of its NetControls does it
 
 QJsonValue prop(const QJsonObject &iface, const char *name) { return iface.value(QLatin1String(name)).toObject().value(QLatin1String("data")); }
 
@@ -128,8 +133,11 @@ NetControl::NetControl(QObject *parent) : QObject(parent)
     refresh();
 }
 
+void NetControl::mendCardsInThisProgram() { s_mends = true; }
+
 NetControl::~NetControl()
 {
+    if (s_mender == this) s_mender = nullptr;
     delete m_linkNotifier;
     if (m_linkFd >= 0) ::close(m_linkFd);
     delete m_rfkillNotifier;
@@ -149,6 +157,7 @@ void NetControl::readObjects(const QByteArray &json)
 {
     const QJsonDocument doc = QJsonDocument::fromJson(json);
     const bool iwdHere = doc.isObject();       // (busctl gives nothing when iwd isn't there)
+    const bool wasOn = m_powered;
     const QJsonObject objects = doc.object().value(QLatin1String("data")).toArray().first().toObject();
     bool anyDevice = false;                    // in any mode: the hotspot's is in "ap"
     m_device.clear(); m_station.clear(); m_iface.clear(); m_connectedPath.clear(); m_adapter.clear();
@@ -209,6 +218,7 @@ void NetControl::readObjects(const QByteArray &json)
     m_cardHere = iwdHere && !anyDevice && (m_soft || m_hard || m_radioCard || m_seenWifi || radioswitch::wifiCardOnPci({}, true));
     if (m_soft || m_hard) m_powered = false;
     if (!m_powered) m_state = QStringLiteral("off");
+    mendIfFallen(wasOn);
     keepTurningOn();
     if (m_station.isEmpty() || !m_powered) {
         m_networks.clear();
@@ -365,6 +375,11 @@ void NetControl::keepTurningOn()
         if (!m_settle.isActive() && !m_poweringUp && !m_restarting) m_settle.start();   // (look again: the key may be pressed)
         return;
     }
+    // A card that lost its settings comes back only set up afresh: restarted at once
+    if (!m_restarted && (!m_device.isEmpty() || m_cardHere) && radioswitch::wifiCardLostSettings()) {
+        restartCard();
+        return;
+    }
     // The card: turned on (twice: iwd may say yes and the card still not
     // come on), then restarted once, then given up on
     if (!m_device.isEmpty()) {
@@ -433,6 +448,26 @@ void NetControl::restartCard()
         giveUp();
     });
     p->start(QStringLiteral("pkexec"), {kWifiHelper, QStringLiteral("restart")});
+}
+
+// Wi-Fi went off without anyone asking, no switch holds it off, and the card
+// lost its settings (it was reset behind its driver's back: the Acer's AX200,
+// docs/design.md "When Wi-Fi stops"). It's turned on again the way the switch
+// does it, which restarts the card first; "Restarting Wi-Fi…" meanwhile
+void NetControl::mendIfFallen(bool wasOn)
+{
+    if (!s_mends || !wasOn || m_powered || m_soft || m_hard || m_wantOn || m_restarting) return;
+    if (!s_mender) s_mender = this;
+    if (s_mender != this) return;
+    if (m_lastMend.isValid() && m_lastMend.elapsed() < kMendEvery) return;
+    if (!radioswitch::wifiCardLostSettings()) return;
+    qInfo().noquote() << "zirah: the Wi-Fi card lost its settings (it was reset behind its driver's back): restarting it";
+    m_lastMend.start();
+    m_wantOn = true;
+    m_restarted = false;
+    m_powerTries = 0;
+    m_wantSince.start();
+    m_error.clear();
 }
 
 void NetControl::giveUp()

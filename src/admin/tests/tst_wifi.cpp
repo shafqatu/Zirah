@@ -145,6 +145,36 @@ class TestWifi : public QObject
         QVERIFY(radioswitch::wifiCardOnPci(root(), true));
     }
 
+    // A card that lost its settings (the Acer's AX200, 28 December: the
+    // command register back at 0, as the kernel dumped it), one that fell off
+    // the bus (all ones), and ones that are fine or not the driver's
+    void cardLostSettings()
+    {
+        const QString dev = "/sys/devices/pci0000:00/0000:00:1d.0/0000:07:00.0";
+        const auto config = [&](const QByteArray &firstEight) {
+            QFile f(at(dev + "/config"));
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write(firstEight + QByteArray(56, '\0'));
+        };
+        pciCard("0000:07:00.0", true);
+        QVERIFY(!radioswitch::wifiCardLostSettings(root()));                    // no settings to read
+        config(QByteArray::fromHex("8680232700001000"));                        // as the Acer's after the fault
+        QVERIFY(!radioswitch::wifiCardLostSettings(root()));                    // no driver: not this
+        put("/sys/bus/pci/drivers/iwlwifi/uevent", "");
+        link("/sys/bus/pci/drivers/iwlwifi", dev + "/driver");
+        QVERIFY(radioswitch::wifiCardLostSettings(root()));
+        config(QByteArray::fromHex("8680232706041000"));                        // memory and bus master on: fine
+        QVERIFY(!radioswitch::wifiCardLostSettings(root()));
+        config(QByteArray::fromHex("ffffffffffffffff"));                        // gone from the bus
+        QVERIFY(radioswitch::wifiCardLostSettings(root()));
+        put(dev + "/power/runtime_status", "suspended");                        // asleep on purpose
+        QVERIFY(!radioswitch::wifiCardLostSettings(root()));
+        put(dev + "/power/runtime_status", "active");
+        QVERIFY(radioswitch::wifiCardLostSettings(root()));
+        put(dev + "/class", "0x020000");                                         // a wired card: not Wi-Fi's business
+        QVERIFY(!radioswitch::wifiCardLostSettings(root()));
+    }
+
     // Bluetooth's switch never counts for Wi-Fi, nor the other way round
     void kindsApart()
     {
