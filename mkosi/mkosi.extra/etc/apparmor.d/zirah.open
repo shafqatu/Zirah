@@ -98,7 +98,7 @@ profile zirah-open /usr/libexec/zirah-open {
   owner @{HOME}/.local/share/zirah/ways/flatpak_*/doing.json r,
 
   # The apps that ask may stop it if it doesn't answer
-  signal (receive) set=(term, kill) peer={zirah-reader,zirah-scan,zirah-mail,zirah-pictures,zirah-video,zirah-audio,zirah-recorder},
+  signal (receive) set=(term, kill) peer={zirah-reader,zirah-scan,zirah-mail,zirah-pictures,zirah-video,zirah-audio,zirah-recorder,zirah-ludo},
 
   # No programs of its own, and nothing written: the only writable paths are
   # the abstractions' /dev/null, the journal and the session bus's socket

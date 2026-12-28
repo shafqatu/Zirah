@@ -6,7 +6,7 @@
 # and the system bus (securityd's Network and LudoHere), and play its sounds.
 # It keeps its settings, its key for encrypted links and this computer's
 # scoreboard; none of your other files, nothing that runs later, no other
-# app's data. It runs no other programs.
+# app's data. It runs no other program but zirah-open (Help).
 abi <abi/4.0>,
 include <tunables/global>
 
@@ -43,6 +43,9 @@ profile zirah-ludo /usr/bin/zirah-ludo {
   /etc/** r,
   /dev/dri/ r,
   /dev/dri/* rw,
+  # Mesa's software drawing hands its pictures to the compositor through
+  # udmabuf (buffers made of its own memory, nothing of anyone else's)
+  /dev/udmabuf rw,
   @{sys}/devices/** r,
   @{sys}/class/** r,
   @{sys}/bus/** r,
@@ -60,16 +63,22 @@ profile zirah-ludo /usr/bin/zirah-ludo {
   owner @{HOME}/.drirc r,
   owner @{HOME}/{.XCompose,.config/XCompose} r,
   # PulseAudio's client library makes ~/.config/pulse for a cookie PipeWire
-  # doesn't need: refused quietly
+  # doesn't need: refused quietly (Ludo gives it one in its own folder
+  # instead, main.cpp, so it doesn't complain at every start)
   deny @{HOME}/.config/pulse/{,**} wl,
 
   # ---- Its own files -----------------------------------------------------
   owner @{HOME}/ r,
-  # Settings (QSettings: the seats, rules and name it had last time)
+  # Settings (QSettings: the seats, rules and name it had last time). Qt
+  # saves through an unnamed file it then names, the #<number>, and locks
+  # with zirah-ludo.conf.lock; a name given more than that file had (k) is
+  # refused, and nothing was ever saved (0.9.11's last check)
   owner @{HOME}/.config/ r,
   owner @{HOME}/.config/Zirah/ rw,
-  owner @{HOME}/.config/Zirah/zirah-ludo.conf{,.lock,.??????} rwkl,
   owner @{HOME}/.config/Zirah/#[0-9]*[0-9] rw,
+  owner @{HOME}/.config/Zirah/zirah-ludo.conf rwl -> @{HOME}/.config/Zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/Zirah/zirah-ludo.conf.?????? rwl -> @{HOME}/.config/Zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/Zirah/zirah-ludo.conf.lock* rwk,
   # Its key and certificate for encrypted links, and this computer's
   # scoreboard (saved through unnamed files, linked in when whole)
   owner @{HOME}/.local/share/ w,
@@ -103,7 +112,11 @@ profile zirah-ludo /usr/bin/zirah-ludo {
   deny @{HOME}/.config/zirah/{passwords.json,mail.json,lockers.json,accounts.json} rwkl,
   deny @{HOME}/.cache/zirah/mail/{,**} rwkl,
 
-  # ---- No other programs -------------------------------------------------
+  # ---- Other programs ----------------------------------------------------
+  # Help (F1, Help › Ludo Help): through zirah-open, which checks the request
+  # and starts Zirah Help in its own profile
+  /usr/libexec/zirah-open Px,
+  signal (send) set=(term, kill) peer=zirah-open,
 
   include if exists <local/zirah.ludo>
 }

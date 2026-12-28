@@ -182,8 +182,10 @@ QJsonObject Service::stateObject() const
         QJsonObject g{{"name", m_playing.name}, {"launcher", m_playing.launcher}, {"key", m_playing.key},
                       {"steamAppId", m_playing.steamAppId}, {"since", m_since}};
         // "Will it play?": what AreWeAntiCheatYet says about it (G9)
-        const AntiCheatGame *a = !m_playing.steamAppId.isEmpty() ? m_list.bySteam(m_playing.steamAppId)
-                               : !m_playing.epicId.isEmpty() ? m_list.byEpic(m_playing.epicId) : m_list.byName(m_playing.name);
+        // (a Steam game by its number; others by their Epic id, else by name)
+        const AntiCheatGame *a = !m_playing.steamAppId.isEmpty() ? m_list.bySteam(m_playing.steamAppId) : nullptr;
+        if (!a && m_playing.steamAppId.isEmpty() && !m_playing.epicId.isEmpty()) a = m_list.byEpic(m_playing.epicId);
+        if (!a && m_playing.steamAppId.isEmpty()) a = m_list.byName(m_playing.name);
         if (a) {
             g.insert("verdict", QJsonObject::fromVariantMap(AntiCheatList::toMap(a)));
             g.insert("warn", AntiCheatList::warnAtStart(a) && settings().value("warn").toBool(true));

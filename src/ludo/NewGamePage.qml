@@ -13,7 +13,8 @@ Item {
     readonly property var seats: win.game.seats || []
     readonly property var rules: win.game.rules || ({})
     readonly property bool anyNearby: seats.some(s => s.kind === "nearby")
-    property bool letNearby: true
+    // As last chosen (saved when the waiting room opens)
+    property bool letNearby: Ludo.door.nearby !== false
 
     function seatValue(s) { return s.kind === "computer" ? "computer" + (s.level ?? 1) : s.kind }
     readonly property var seatOptions: [

@@ -88,6 +88,26 @@ class GamesTests : public QObject
         const QVariantMap m = AntiCheatList::toMap(denied);
         QCOMPARE(m.value("verdict").toString(), QStringLiteral("refused"));
         QVERIFY(m.value("warn").toBool());
+        // Playing, but only as a note says; and a note asking for a newer Linux than this one
+        const AntiCheatGame *fortnite = list.byName(QStringLiteral("Fortnite"));
+        QVERIFY(fortnite);
+        QCOMPARE(fortnite->status, QStringLiteral("Running"));
+        QCOMPARE(AntiCheatList::kernelNumber(QStringLiteral("6.12.57+deb13-arm64")), 6012);
+        QCOMPARE(AntiCheatList::kernelNeeded(fortnite->note), 7003);
+        QCOMPARE(AntiCheatList::verdict(fortnite, QStringLiteral("6.12.57+deb13-arm64")), Verdict::Blocked);
+        QVERIFY(AntiCheatList::warnAtStart(fortnite, QStringLiteral("6.12.57+deb13-arm64")));
+        QCOMPARE(AntiCheatList::verdict(fortnite, QStringLiteral("7.4.1")), Verdict::Depends);
+        QCOMPARE(AntiCheatList::toMap(fortnite, QStringLiteral("7.4.1")).value("verdict").toString(), QStringLiteral("depends"));
+        QVERIFY(!AntiCheatList::warnAtStart(fortnite, QStringLiteral("7.4.1")));
+        QCOMPARE(AntiCheatList::verdict(list.byName(QStringLiteral("Dauntless"))), Verdict::Depends);            // "Requires workaround"
+        QCOMPARE(AntiCheatList::verdict(list.byName(QStringLiteral("Killing Floor 3"))), Verdict::Depends);      // "Unreleased, Speculative"
+        QCOMPARE(AntiCheatList::verdict(list.byName(QStringLiteral("Halo Infinite"))), Verdict::Depends);        // Supported, "Requires Patched Mesa"
+        QCOMPARE(AntiCheatList::verdict(list.byName(QStringLiteral("Genshin Impact"))), Verdict::PlaysThroughProton);   // "Needed … prior to 3.5"
+        QCOMPARE(AntiCheatList::verdict(list.byName(QStringLiteral("Blazing Sails"))), Verdict::PlaysThroughProton);    // "Required EAC files exist"
+        QCOMPARE(AntiCheatList::verdict(list.byName(QStringLiteral("Dead By Daylight"))), Verdict::Plays);
+        // Epic's games by their slug, in any case (Heroic's legendary launches Fortnite as "Fortnite")
+        QCOMPARE(list.byEpic(QStringLiteral("Fortnite")), fortnite);
+        QVERIFY(!list.byEpic(QStringLiteral("{'namespace': 'fn', 'slug': 'fortnite'}")));
     }
 
     void listRefusesWhatIsntOne()

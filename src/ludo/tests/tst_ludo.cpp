@@ -5,6 +5,7 @@
 #include "engine/match.h"
 #include "engine/rules.h"
 #include "identity.h"
+#include "net/finder.h"
 #include "net/host.h"
 #include "net/link.h"
 #include "net/wire.h"
@@ -14,8 +15,11 @@
 #include <QSignalSpy>
 #include <QSslSocket>
 #include <QTcpSocket>
+#include <QNetworkDatagram>
+#include <QNetworkInterface>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUdpSocket>
 
 #include <memory>
 
@@ -757,6 +761,34 @@ private slots:
         QTest::qWait(1200);              // before its next ask: still here, not "went quiet"
         QVERIFY(m.seat(Blue).connected);
         host.close();
+    }
+
+    // Looking for games nearby only listens (Network Monitor showed Ludo
+    // sending with nearby join off): a host's word is still heard
+    void lookingSendsNothing()
+    {
+        const quint16 port = 18150 + quint16(QCoreApplication::applicationPid() % 500);
+        QUdpSocket ear;
+        QVERIFY(ear.bind(QHostAddress::AnyIPv4, port, QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint));
+        bool joined = false;
+        for (const QNetworkInterface &i : QNetworkInterface::allInterfaces())
+            if ((i.flags() & QNetworkInterface::IsUp) && (i.flags() & QNetworkInterface::CanMulticast)) joined = ear.joinMulticastGroup(Finder::group(), i) || joined;
+        if (!joined) QSKIP("no network here that carries multicast");
+        Finder looker;
+        looker.setPort(port);
+        QVERIFY(looker.look());
+        QTest::qWait(4500);   // two of its rounds
+        QVERIFY(!ear.hasPendingDatagrams());
+        Finder host;
+        host.setPort(port);
+        const QString fp(64, u'A');
+        QVERIFY(host.host([&] { return QJsonObject{{"id", "g1"}, {"name", "Rehan"}, {"kind", "classic"}, {"fp", fp}, {"open", 2}, {"port", 8150}}; }));
+        QTRY_VERIFY_WITH_TIMEOUT(ear.hasPendingDatagrams(), 4000);
+        QTRY_COMPARE_WITH_TIMEOUT(looker.games().size(), 1, 4000);
+        QCOMPARE(looker.games().first().name, QStringLiteral("Rehan"));
+        QCOMPARE(looker.games().first().open, 2);
+        host.stop();   // "gone"
+        QTRY_VERIFY_WITH_TIMEOUT(looker.games().isEmpty(), 4000);
     }
 };
 

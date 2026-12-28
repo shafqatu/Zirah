@@ -70,7 +70,10 @@ Column {
                           : qsTr("Your Steam games on Zirah. Windows games too, through Proton, Steam’s own Windows layer. One click; your administrator’s password once.")
                     color: hero.deep.muted; font.family: hero.t.font; font.pixelSize: Theme.fs(13); lineHeight: 1.15
                 }
+                // (on ARM no button: there's nothing to get yet, and the text says
+                // so; the day Flathub has an ARM Steam, Get Steam shows)
                 Row {
+                    visible: !hero.arm
                     spacing: 12
                     topPadding: 4
                     Rectangle {
@@ -87,8 +90,7 @@ Column {
                             Text {
                                 id: steamLabel
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: hero.g.busy ? qsTr("Installing · %1%").arg(hero.g.progress || 0) : hero.g.installed ? qsTr("Open Steam")
-                                      : hero.arm ? qsTr("See if it’s ready") : qsTr("Get Steam")
+                                text: hero.g.busy ? qsTr("Installing · %1%").arg(hero.g.progress || 0) : hero.g.installed ? qsTr("Open Steam") : qsTr("Get Steam")
                                 color: Look.mono ? "#000000" : hero.deep.a; font.family: hero.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                             }
                         }
@@ -106,8 +108,7 @@ Column {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: hero.g.installed ? qsTr("Updates come with your other apps")
-                              : hero.arm ? qsTr("Checks Flathub for an ARM Steam") : qsTr("About 1.1 GB with what it needs · Intel and AMD computers")
+                        text: hero.g.installed ? qsTr("Updates come with your other apps") : qsTr("About 1.1 GB with what it needs · Intel and AMD computers")
                         color: hero.deep.muted; font.family: hero.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }

@@ -4,18 +4,23 @@ import "Paint.js" as Paint
 
 // What AreWeAntiCheatYet's list says about a game, as a chip in its colour:
 // plays (its makers let Linux online), proton (it plays online through
-// Proton), notyet, blocked, refused, unknown (not on the list).
+// Proton), depends (only as the list's note says), notyet, blocked, refused,
+// unknown (not on the list). With arm (an ARM computer), a game that would
+// play on Intel or AMD says that it needs one.
 Rectangle {
     id: chip
     property var page   // (unused: kept so pages can pass themselves)
     property string verdict: ""
+    property bool arm: false
+    readonly property string shown: arm && ["plays", "proton", "depends", "notyet"].includes(verdict) ? "arm" : verdict
     readonly property var c: Theme.c
     readonly property bool mono: c.mono
-    readonly property string tone: verdict === "plays" || verdict === "proton" ? "ok" : verdict === "notyet" ? "warn"
-                                 : verdict === "blocked" || verdict === "refused" ? "bad" : "none"
-    readonly property string words: verdict === "plays" ? qsTr("Online works") : verdict === "proton" ? qsTr("Plays here")
-                                  : verdict === "notyet" ? qsTr("Not yet") : verdict === "blocked" ? qsTr("Online blocked")
-                                  : verdict === "refused" ? qsTr("Online refused") : qsTr("Not on the list")
+    readonly property string tone: shown === "plays" || shown === "proton" ? "ok" : shown === "notyet" || shown === "depends" || shown === "arm" ? "warn"
+                                 : shown === "blocked" || shown === "refused" ? "bad" : "none"
+    readonly property string words: shown === "plays" ? qsTr("Online works") : shown === "proton" ? qsTr("Plays here")
+                                  : shown === "depends" ? qsTr("It depends") : shown === "arm" ? qsTr("Needs Intel or AMD")
+                                  : shown === "notyet" ? qsTr("Not yet") : shown === "blocked" ? qsTr("Online blocked")
+                                  : shown === "refused" ? qsTr("Online refused") : qsTr("Not on the list")
     readonly property string icon: tone === "ok" ? "M5 12.5l4.5 4.5L19 7.5" : tone === "warn" ? "M12 4l9 16H3z M12 10v4 M12 17h.01"
                                  : tone === "bad" ? "M6 6l12 12 M18 6L6 18" : "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 11v6 M12 7.5h.01"
     readonly property color ink: mono ? c.text : tone === "ok" ? (Theme.dark ? Qt.lighter(c.ok, 1.25) : Qt.darker(c.ok, 1.35))

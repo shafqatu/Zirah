@@ -155,10 +155,13 @@ QVariantMap Table::door() const
     if (!m_demo.isEmpty()) return m_demoDoor;
     const bool here = !m_netId.isEmpty() && m_hereNet == m_netId;
     QVariantMap d{{"network", m_netName}, {"trusted", m_trusted}, {"here", here}, {"open", !m_netId.isEmpty() && (m_trusted || here)},
-                  {"securityd", m_securityd}, {"connected", !m_netId.isEmpty() && !m_address.isNull()}};
+                  {"securityd", m_securityd}, {"connected", !m_netId.isEmpty() && !m_address.isNull()},
+                  {"nearby", m_letNearby}};   // "Let people nearby join", as last chosen
     if (m_host) {
         d.insert(QStringLiteral("listening"), m_host->listening());
-        d.insert(QStringLiteral("letting"), m_host->letting() && m_letNearby);
+        // (letting: phones and typed addresses come in whether or not games
+        // nearby show it, so "Stop letting people in" is there either way)
+        d.insert(QStringLiteral("letting"), m_host->letting());
         d.insert(QStringLiteral("address"), m_host->address());
         d.insert(QStringLiteral("code"), m_host->code());
         d.insert(QStringLiteral("url"), m_host->pageUrl());

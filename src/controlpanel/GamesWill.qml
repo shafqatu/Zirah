@@ -29,6 +29,7 @@ Column {
     function why(v) {
         return v === "plays" ? qsTr("Its makers let Linux play online.")
              : v === "proton" ? qsTr("It plays online through Proton, Steam’s Windows layer; nobody stops it.")
+             : v === "depends" ? qsTr("It may play online, but only as its note says: another Proton, a setting, or a part some computers don’t have.")
              : v === "notyet" ? qsTr("Its makers said Linux will come. Online play may not work until then.")
              : v === "blocked" ? qsTr("Its anti-cheat throws Linux out of online play. Offline parts may work.")
              : v === "refused" ? qsTr("Its makers keep Linux out of online play on purpose. Only they can change that.")
@@ -96,8 +97,18 @@ Column {
         Column {
             width: parent.width; spacing: 10
             Text { text: qsTr("What the answers mean"); color: will.c.text; font.family: will.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold }
+            // (on ARM first: what the answers are for)
+            Row {
+                visible: will.arm
+                spacing: 12
+                Item {
+                    width: 130; height: 22
+                    GamesVerdict { page: will.page; verdict: "plays"; arm: true }
+                }
+                Text { anchors.verticalCenter: parent.verticalCenter; width: will.width - 180; wrapMode: Text.Wrap; text: qsTr("Steam’s games are made for Intel and AMD chips; the words under each game say how it plays on one of those."); color: will.c.text; font.family: will.t.font; font.pixelSize: Theme.fs(12) }
+            }
             Repeater {
-                model: ["plays", "proton", "notyet", "blocked", "refused", ""]
+                model: ["plays", "proton", "depends", "notyet", "blocked", "refused", ""]
                 Row {
                     required property string modelData
                     spacing: 12
@@ -161,7 +172,7 @@ Column {
                                 color: will.c.muted; font.family: will.t.font; font.pixelSize: Theme.fs(11.5)
                             }
                         }
-                        GamesVerdict { page: will.page; verdict: row.g.verdict; anchors.verticalCenter: parent.verticalCenter }
+                        GamesVerdict { page: will.page; verdict: row.g.verdict; arm: will.arm; anchors.verticalCenter: parent.verticalCenter }
                     }
                     Text { width: parent.width; wrapMode: Text.Wrap; text: row.g.note ? row.g.note : will.why(row.g.verdict); color: will.c.text; font.family: will.t.font; font.pixelSize: Theme.fs(12) }
                     Text {

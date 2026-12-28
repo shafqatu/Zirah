@@ -6,7 +6,6 @@
 #include <QJsonDocument>
 #include <QNetworkDatagram>
 #include <QNetworkInterface>
-#include <QRandomGenerator>
 #include <QUdpSocket>
 
 namespace ludo
@@ -34,10 +33,7 @@ Finder::Finder(QObject *parent)
 {
     connect(&m_tick, &QTimer::timeout, this, [this] {
         if (m_game) announce();
-        else {
-            send({{"ludo", kVersion}, {"t", "ask"}, {"id", QString::fromLatin1(m_asker)}}, group(), m_port);
-            expire();
-        }
+        else expire();
     });
 }
 
@@ -64,9 +60,6 @@ bool Finder::open()
     if (!joined) joined = m_socket->joinMulticastGroup(group());
     if (!joined) qWarning("ludo: couldn't join the group for finding games");
     connect(m_socket, &QUdpSocket::readyRead, this, &Finder::read);
-    quint32 raw[2];
-    QRandomGenerator::system()->fillRange(raw);
-    m_asker = QByteArray(reinterpret_cast<const char *>(raw), sizeof raw).toHex();
     return true;
 }
 
@@ -80,11 +73,13 @@ bool Finder::host(std::function<QJsonObject()> game)
     return true;
 }
 
+// Only listening: hosts say what they have every few seconds, so a joiner
+// sends nothing at all (nothing leaves this computer until it hosts a game
+// that lets people nearby join)
 bool Finder::look()
 {
     m_game = nullptr;
     if (!open()) return false;
-    send({{"ludo", kVersion}, {"t", "ask"}, {"id", QString::fromLatin1(m_asker)}}, group(), m_port);
     m_tick.start(2000);
     return true;
 }
@@ -133,19 +128,7 @@ void Finder::read()
         const QJsonObject o = QJsonDocument::fromJson(d.data()).object();
         if (o.value(QLatin1String("ludo")).toInt() != kVersion) continue;
         const QString t = o.value(QLatin1String("t")).toString();
-        if (m_game) {
-            // A host answers someone asking (not itself), and not too often
-            if (t != QLatin1String("ask") || o.value(QLatin1String("id")).toString().toLatin1() == m_asker) continue;
-            const qint64 now = nowMs();
-            while (!m_answered.isEmpty() && now - m_answered.first() > 1000) m_answered.removeFirst();
-            if (m_answered.size() >= 20) continue;
-            m_answered.append(now);
-            QJsonObject g = m_game();
-            g.insert(QStringLiteral("ludo"), kVersion);
-            g.insert(QStringLiteral("t"), QStringLiteral("game"));
-            send(g, d.senderAddress(), quint16(d.senderPort()));
-            continue;
-        }
+        if (m_game) continue;   // a host only says what it has
         const QString id = o.value(QLatin1String("id")).toString().left(32);
         if (id.isEmpty()) continue;
         if (t == QLatin1String("gone")) {
