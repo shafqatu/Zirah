@@ -21,6 +21,12 @@ glenfinnan.jpg      glenfinnan    0    24   3727 2329  unsplash  https://unsplas
 hogakusten.jpg      hogakusten    0    80   3840 2400  unsplash  https://unsplash.com/photos/AkUR27wtaxs  Anders Jildén, Högakusten Bridge, Sweden
 xinghai.jpg         xinghai       0    64   3840 2400  unsplash  https://unsplash.com/photos/LgCj9qcrfhI  Wade Meng, Xinghai Bay Bridge, Dalian, China
 starry-hills.jpg    starry-hills  0    99   3840 2400  unsplash  https://unsplash.com/photos/4wzRuAb-KWs  Mohammad Alizade, near Mashhad, Iran
+growtika-desk.jpg   growtika-desk 230  0    3456 2160  unsplash  https://unsplash.com/photos/9WnjxT1NCoY  Growtika, a 3D render (3840 pixels wide at 16:9: scaled up 1.11 times)
+plasma.jpg          plasma        0    80   3840 2400  unsplash  https://unsplash.com/photos/OgvqXGL7XO4  Hal Gatewood, a plasma ball
+leaf.jpg            leaf          0    990  2298 1436  unsplash  https://unsplash.com/photos/EMP0_-qfva8  Olivia Hutcherson, a leaf up close (2298 pixels wide: scaled up 1.67 times)
+oil-drops.jpg       oil-drops     0    2700 3840 2400  unsplash  https://unsplash.com/photos/kYdMZb8BWmw  Shubham Dhage, oil drops, a 3D render (Blender)
+circles.jpg         circles       0    900  3840 2400  unsplash  https://unsplash.com/photos/DxXnmHawU1g  Shubham Dhage, spheres, a 3D render (Blender)
+equation.jpg        equation      0    76   3840 2400  unsplash  https://unsplash.com/photos/5z70PsbFCMM  Bozhin Karaivanov, a printed page of equations
 waves.jpg           waves         0    258  3840 2400  unsplash  https://unsplash.com/photos/E8Ufcyxz514  Milad Fakurian, a 3D render
 vestrahorn.jpg      vestrahorn    0    88   3840 2400  unsplash  https://unsplash.com/photos/ruWkmt3nU58  Luca Micheli, Vestrahorn, Stokksnes, Iceland
 kluane.jpg          kluane        0    80   3840 2400  unsplash  https://unsplash.com/photos/Bkci_8qcdvQ  Kalen Emsley, Kluane National Park, Yukon, Canada

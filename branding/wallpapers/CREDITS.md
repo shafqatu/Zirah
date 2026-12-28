@@ -28,6 +28,12 @@ the themes' three photographs are in `photos/`.
 | High Coast Bridge (Technology) | [Högakusten Bridge, Sweden](https://unsplash.com/photos/AkUR27wtaxs) | Anders Jildén |
 | Xinghai Bay Bridge (Technology) | [Xinghai Bay Bridge, Dalian, China](https://unsplash.com/photos/LgCj9qcrfhI) | Wade Meng |
 | Hills under the stars (Technology) | [Hills near Mashhad, Iran, at night](https://unsplash.com/photos/4wzRuAb-KWs) | Mohammad Alizade |
+| Workstation (Technology) | [A computer with a keyboard and mouse, a 3D render](https://unsplash.com/photos/9WnjxT1NCoY) | Growtika |
+| Plasma ball (Technology) | [Purple and pink plasma ball](https://unsplash.com/photos/OgvqXGL7XO4) | Hal Gatewood |
+| Leaf up close (Technology) | [Green leaf in close-up](https://unsplash.com/photos/EMP0_-qfva8) | Olivia Hutcherson |
+| Green drops (Technology) | [Green oil drops in water, a 3D render](https://unsplash.com/photos/kYdMZb8BWmw) | Shubham Dhage |
+| Blue spheres (Technology) | [Blue and pink spheres, a 3D render](https://unsplash.com/photos/DxXnmHawU1g) | Shubham Dhage |
+| Equations (Technology) | [A printed page of equations, close up](https://unsplash.com/photos/5z70PsbFCMM) | Bozhin Karaivanov |
 
 ## The More pictures shelf
 
