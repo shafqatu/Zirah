@@ -5,6 +5,7 @@
 #include "drivemounts.h"
 #include "foldername.h"
 #include "lendinfo.h"
+#include "typing.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -418,6 +419,9 @@ void LendDesk::statusChanged()
         }
         // Given back (or the time ran out): the lock is up, the sheet has done its part
         if (m_face == QLatin1String("giveback") && state != QLatin1String("lent")) setFace(QString());
+        // Being taken back: the typing helper ends first, the clean way, while
+        // this desktop is still here (zirah-lendd waits a moment for it)
+        if (s.value(QStringLiteral("ending")).toBool() && Typing::instance()) Typing::instance()->finish();
     } else if (m_phase.isEmpty()) {
         // The owner's note, once back (or still waiting from before: backId)
         const QString back = state == QLatin1String("back") && l->owner() ? id : s.value(QStringLiteral("backId")).toString();

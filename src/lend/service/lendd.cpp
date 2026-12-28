@@ -475,6 +475,12 @@ QJsonObject endWork(const QJsonObject &cur)
     // of theirs ended (thawed first if the time was up: a frozen app can't stop)
     setAccountOpen(uid, false);
     freezeApps(uid, false);
+    // Their typing helper (Fcitx) goes first, while their compositor is still
+    // there: their shell ends it the clean way as soon as it reads "ending"
+    // (Fcitx saves its settings and what it learnt of their typing, which a
+    // kept desktop keeps). Ended by the signals that end everything else, at
+    // the moment Wayfire went, it crashed now and then (SIGILL on arm64, 0.9.11)
+    for (int i = 0; i < 30 && programRunning(uid, "fcitx5"); ++i) QThread::msleep(100);
     stopUnit(sessionUnit(user));
     terminateUser(uid);
     for (int i = 0; i < 20 && processesLeft(uid); ++i) QThread::msleep(250);
@@ -678,7 +684,7 @@ void Service::publish()
     if (s != QLatin1String("none")) {
         const Plan plan = Plan::fromJson(m_cur.value(QLatin1String("plan")).toObject());
         for (const char *k : {"id", "user", "uid", "owner", "ownerUid", "ownerName", "since", "space", "spaceBytes", "pin", "returning", "warned", "back",
-                              "asked", "sitesBlocked", "noContinue", "keptId", "thingsLost"})
+                              "asked", "sitesBlocked", "noContinue", "keptId", "thingsLost", "ending"})
             if (m_cur.contains(QLatin1String(k))) o.insert(QLatin1String(k), m_cur.value(QLatin1String(k)));
         o.insert(QStringLiteral("kind"), plan.kind);
         o.insert(QStringLiteral("preset"), plan.preset);

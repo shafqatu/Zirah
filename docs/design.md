@@ -3110,7 +3110,7 @@ One switch hands the computer to someone else. They see nothing of yours. You ge
 - USB answers are never remembered, and every device let in is blocked again afterwards.
 - Updates never restart a lent computer.
 
-**Taking it back.** Your password, on your lock screen ("Taking it back from Alex"), on their lock screen, or at sign-in after a cut. Every process of theirs ends, the walls come down and their account goes. The space closes, and its key is kept until you decide. **Welcome back** then says what happened:
+**Taking it back.** Your password, on your lock screen ("Taking it back from Alex"), on their lock screen, or at sign-in after a cut. Every process of theirs ends (their typing helper first, the clean way, while their desktop is still there), the walls come down and their account goes. A crash in their desktop keeps no copy of its memory (what they typed), and it isn't listed in your Console. The space closes, and its key is kept until you decide. **Welcome back** then says what happened:
 - the apps they used, the devices they plugged in, how much internet they used;
 - what the walls stopped;
 - the checks: keyring untouched, none of your files opened, start-up files and Secure Boot unchanged, nothing new left plugged in.

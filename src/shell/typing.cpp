@@ -352,6 +352,18 @@ void Typing::start()
     ::close(theirs);
 }
 
+void Typing::finish()
+{
+    // The link closing is Fcitx's sign to save and quit (zirahtyping.cpp),
+    // while the compositor is still there; the finished handler tidies up and,
+    // quitting, starts no other. Without this the end of a lent desktop
+    // signalled Fcitx at the moment Wayfire went, and it crashed now and then
+    // (SIGILL on arm64, 0.9.11's check): zirah-lendd waits for it now.
+    if (m_quitting) return;
+    m_quitting = true;
+    linkGone();
+}
+
 void Typing::stopFcitx()
 {
     if (m_fcitx) m_fcitx->disconnect(this);

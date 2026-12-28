@@ -360,6 +360,28 @@ bool processesLeft(uint uid)
     return false;
 }
 
+bool programRunning(uint uid, const QByteArray &name)
+{
+    const QStringList pids = QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QString &pid : pids) {
+        bool num = false;
+        pid.toUInt(&num);
+        if (!num) continue;
+        QFile f(QStringLiteral("/proc/") + pid + QStringLiteral("/status"));
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        bool named = false;
+        for (const QByteArray &line : f.readAll().split('\n')) {
+            if (line.startsWith("Name:")) named = line.mid(5).trimmed() == name;
+            else if (line.startsWith("Uid:")) {
+                const QList<QByteArray> w = line.simplified().split(' ');
+                if (named && w.size() >= 2 && w[1].toUInt() == uid) return true;
+                break;
+            }
+        }
+    }
+    return false;
+}
+
 namespace
 {
 bool unitCall(const QString &method, const QString &unit)
@@ -735,9 +757,15 @@ bool writeDropIns(uint uid, const QString &user, bool homeDevices, bool internet
     // Their service manager starts every app they open (the shell starts apps
     // as its units), the portals, Flatpak and the terminal: there /proc shows
     // only their own processes, not the owner's frozen apps and the files
-    // named in their command lines
+    // named in their command lines. No core files of their crashes either: a
+    // crashed app's memory holds what they typed and saw, and the owner could
+    // read it after they've gone (the journal still names the crash, without
+    // that; Console leaves it out of the owner's list, src/console). The
+    // desktop's own unit says the same (zirah-lent-session@.service), and so
+    // does /etc/security/limits.d/30-zirah-lent.conf, as pam_limits comes after
     const bool a = put(dropIn(QStringLiteral("user@%1.service").arg(uid)),
-                       head + "# Only their own processes in /proc.\n[Service]\nPrivateTmp=yes\nProtectProc=invisible\n" + paths);
+                       head + "# Only their own processes in /proc; no core files (a crashed app's memory, what they typed).\n"
+                              "[Service]\nPrivateTmp=yes\nProtectProc=invisible\nLimitCORE=0\n" + paths);
     // The desktop itself (Wayfire, the shell, the lock and Zirah's helpers)
     // keeps the whole /proc: the kernel hides a setgid program from everyone
     // else there, so Wayfire couldn't know its own shell and lock. Nothing of
