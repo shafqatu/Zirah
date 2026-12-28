@@ -23,13 +23,13 @@ Window {
     width: target ? target.width : 1
     height: target ? target.height : 1
     Component.onCompleted: {
-        Shell.prepareWindow(root)
+        Shell.prepareDesktopWindow(root)
         Layer.setup(root, Layer.Background, Layer.AnchorTop | Layer.AnchorBottom | Layer.AnchorLeft | Layer.AnchorRight,
                     -1, Layer.KeyboardOnDemand, "zirah-background")
         visible = true
     }
 
-    Wallpaper { anchors.fill: parent; opacity: root.width > 1 && root.height > 1 ? 1 : 0 }   // see Popup.qml
+    Wallpaper { anchors.fill: parent; keepOnce: true; opacity: root.width > 1 && root.height > 1 ? 1 : 0 }   // see Popup.qml
     // A lent desktop (lendshell.h): the brass wash over the wallpaper, under the Lent tag
     Loader { anchors.fill: parent; active: Lend.borrower; sourceComponent: LentWash {} }
     // Wayfire 0.9 shows a new lock screen only where something on the output
