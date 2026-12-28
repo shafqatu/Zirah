@@ -270,6 +270,14 @@ qt_add_qml_module(zirah-control-panel
         AccountsParts.js
         # Phones: Zirah Phone's settings (src/phone; canvas board PhoneSettings)
         PhonesPage.qml
+        # Games: controllers, the button test, game mode, Will it play? (zirah-games, src/games; the Gaming board)
+        GamesPage.qml
+        GamesPads.qml
+        GamesPadArt.qml
+        GamesTest.qml
+        GamesMode.qml
+        GamesWill.qml
+        GamesVerdict.qml
     SOURCES
         cpapp.cpp cpapp.h
         # Wallpaper › More pictures: the shelf, fetched from zirah.org (zirah-wallpaper-fetch)
@@ -335,6 +343,8 @@ qt_add_qml_module(zirah-control-panel
         ${CMAKE_SOURCE_DIR}/meaning/client/meaningclient.cpp ${CMAKE_SOURCE_DIR}/meaning/client/meaningclient.h
         # Phones (Zirah Phone's service, org.zirah.Phone)
         phonesettings.cpp phonesettings.h ${CMAKE_SOURCE_DIR}/phone/client/phonebus.h
+        # Games (the person's game service, org.zirah.Games: src/games/service.h)
+        games.cpp games.h
         # Accessibility › Hearing: live captions' speech models and settings
         captionsmodels.cpp captionsmodels.h
         # Voice typing & reading: read aloud's voices, the try-it strip (VoicePage.qml)

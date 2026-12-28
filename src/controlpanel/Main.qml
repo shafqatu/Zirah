@@ -354,7 +354,7 @@ Window {
                                             printers: "PrintersPage.qml", backup: "BackupPage.qml",
                                             webapps: "WebAppsPage.qml", browser: "BrowserPage.qml", ai: "AiPage.qml", accounts: "AccountsPage.qml",
                                             search: "SearchPage.qml", phones: "PhonesPage.qml", travel: "TravelPage.qml",
-                                            widgets: "WidgetsPage.qml" }
+                                            widgets: "WidgetsPage.qml", games: "GamesPage.qml" }
                             // Keyboard & Mouse › Typing: clipboard history and emoji (KeyTypingPage.qml)
                             if (win.page === "input" && win.subPage === "typing") return "KeyTypingPage.qml"
                             // Bluetooth › your earbuds, by their address (BudsPage.qml)
