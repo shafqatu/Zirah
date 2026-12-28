@@ -58,6 +58,7 @@ int main(int argc, char *argv[])
     if (what == QLatin1String("look") && a.size() == 2) return printbox::workLook(a.at(1));
     if (!rootOnly()) return 1;
     if (what == QLatin1String("walls")) return printbox::walls();
+    if (what == QLatin1String("tidy")) return printbox::tidy();
     if (what == QLatin1String("update")) return printbox::workUpdate(a.contains(QLatin1String("--anyway")));
     if (what == QLatin1String("work")) {
         const QString job = a.value(1);

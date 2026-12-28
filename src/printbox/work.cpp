@@ -217,7 +217,14 @@ bool ensureImage()
 {
     if (podman({"image", "exists", QString::fromLatin1(kImage)}).code == 0) return true;
     stage("image", -1, {{"total", 49900000.0}});
+    // The account is walled off like the fetcher: out only while this job pulls (a stand-in image
+    // made inside the test machine hid this; the first real pull was refused)
+    if (!letFetcherOut(true)) {
+        fail("download", QStringLiteral("the firewall didn't let the download out"));
+        return false;
+    }
     const Ran r = podman({"pull", "--quiet", QString::fromLatin1(kImage)}, 30 * 60 * 1000);
+    letFetcherOut(false);
     if (r.code != 0) {
         fail("download", lastWords(r.err));
         return false;
@@ -334,8 +341,11 @@ bool installInBox(const QStringList &what, bool upgrade, const char *key, const 
 // The box's own CUPS starts again (it reads new drivers' file types and backends when it starts)
 void restartBoxCups()
 {
+    // CUPS stops and its start script starts it again; the script is also woken (USR1), for a box
+    // whose CUPS or saned came only now (the first driver, or the first scanner driver)
     inBox(QStringLiteral("[ -s /run/zirah-printbox-cupsd.pid ] && kill \"$(cat /run/zirah-printbox-cupsd.pid)\" 2>/dev/null;"
-                         " for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; [ -S /run/cups/cups.sock ] && lpstat -r >/dev/null 2>&1 && break; done; true"),
+                         " [ -s /run/zirah-printbox-run.pid ] && kill -USR1 \"$(cat /run/zirah-printbox-run.pid)\" 2>/dev/null;"
+                         " for i in $(seq 1 20); do sleep 0.5; [ -S /run/cups/cups.sock ] && lpstat -r >/dev/null 2>&1 && break; done; true"),
           30000);
 }
 
@@ -739,6 +749,27 @@ int walls()
     if (a.ok && chown(rt.constData(), a.uid, a.gid) == 0) chmod(rt.constData(), 0700);
     // Its walls on the network: without them the box doesn't start
     return writeWall(loadRecord().value(QStringLiteral("printers")).toArray()) ? 0 : 1;
+}
+
+// systemd may stop the box behind Podman's back: its memory limit, a stop that took too long, a
+// start that failed during a reload of systemd (QEMU 28 Dec 2026). Podman then still had it as
+// running, couldn't join it, and every start failed ("invalid internal status") until the
+// computer restarted. With nothing of the account running, its records are put as a restart
+// leaves them. Not while anything of it runs (a job's fetcher, Podman's own process)
+int tidy()
+{
+    const Account a = account();
+    if (!a.ok || !QFileInfo::exists(runtimeDir() + QStringLiteral("/libpod"))) return 0;
+    const QStringList pids = QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QString &pid : pids) {
+        bool number = false;
+        pid.toInt(&number);
+        struct stat st;
+        if (number && ::stat(QFile::encodeName(QStringLiteral("/proc/") + pid).constData(), &st) == 0 && st.st_uid == a.uid) return 0;
+    }
+    const Ran r = podman({"system", "migrate"}, 60000);
+    if (r.code != 0) fprintf(stderr, "podman system migrate: %s\n", lastWords(r.err).toUtf8().constData());
+    return 0;
 }
 
 int workInstall(const QString &file, const QString &shownName)

@@ -29,6 +29,10 @@ int workUpdate(bool anyway);
  *  again: the queue door's folder, and the box's walls on the network (the firewall's table
  *  zirah_printbox, with the printers it may reach). Fails when the walls can't be made */
 int walls();
+/** Before the box starts (its unit's ExecStartPre, root): when nothing of the box's account
+ *  runs, Podman's own records of it as a restart of the computer leaves them (podman system
+ *  migrate), so a box systemd stopped behind Podman's back starts again */
+int tidy();
 /** Can it take this driver here? The facts as JSON, as the box's service reads them (for
  *  checks by hand and tests; the Installer reads them itself, src/common/packageinfo.cpp) */
 int workLook(const QString &file);

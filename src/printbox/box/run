@@ -7,7 +7,7 @@
 # own socket and on the queue door (/run/zirah-door/cups.sock, which is
 # /run/cups/zirah-printbox/cups.sock on the computer). Both start again if
 # they stop; the box's service restarts CUPS by its pid file after a driver
-# went in.
+# went in, and wakes this script (USR1) to start what the driver brought.
 here=/usr/local/share/zirah-printbox
 rm -f /run/zirah-printbox.ready
 cp "$here/apt.conf" /etc/apt/apt.conf.d/50zirah-printbox
@@ -35,6 +35,11 @@ stopping=
 cupsd=
 saned=
 trap 'stopping=1; for p in $cupsd $saned; do kill "$p" 2>/dev/null; done' TERM INT
+# Woken by the box's service after a driver went in: the first time, CUPS and saned come only
+# then, and this script was waiting with nothing to wait on (a real debian:13, QEMU 28 Dec 2026);
+# saned also comes later when a second driver brings a scanner
+trap ':' USR1
+echo "$$" > /run/zirah-printbox-run.pid
 
 if [ -f /var/lib/zirah-printbox/services ]; then
     while read -r s; do
@@ -70,7 +75,9 @@ while [ -z "$stopping" ]; do
         [ -z "$stopping" ] && sleep 1
     else
         sleep 3600 &
-        wait $!
+        nap=$!
+        wait "$nap"
+        kill "$nap" 2> /dev/null
     fi
 done
 wait
