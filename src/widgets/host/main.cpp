@@ -139,6 +139,14 @@ int main(int argc, char *argv[])
 
     // Control Panel, which alone uses widgets' keys, is known after an add-on joins /usr too (trust.hpp)
     zirah_trust::remember_system_file(zirah::widgets::WidgetsBus::kControlPanel);
+    // Zirah's own widgets are drawn without the graphics card too, on every
+    // computer as in a virtual machine and as the walled ones always were
+    // (src/widgets/walled/main.cpp): each widget is a window of its own, and
+    // each window drawn by the card got its own setup and drawing thread,
+    // about 40 MB a widget (four widgets 191 MB, in software 16 MB; 28 Dec
+    // 2026). They're small, change a few times a minute and look the same.
+    // QT_QUICK_BACKEND set (even empty, for the card) is kept, for trying.
+    if (!qEnvironmentVariableIsSet("QT_QUICK_BACKEND")) qputenv("QT_QUICK_BACKEND", "software");
     zirah::prepareRendering();
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("zirah-widgets"));
