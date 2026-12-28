@@ -32,13 +32,15 @@ enable zirah-carried.service
 enable iwd.service
 enable bluetooth.service
 # Printing: cupsd starts when something prints or asks, and stops when idle;
-# Avahi starts when something looks for printers (D-Bus), never at boot;
+# Avahi starts when something looks for printers (D-Bus) or looks up a .local
+# name (its socket, which systemd holds: libnss-mdns asks there; a printer
+# added as printer.local prints after a restart), never at boot;
 # scanners on this computer are never shared (saned)
 disable cups.service
 enable cups.socket
 disable cups-browsed.service
 disable avahi-daemon.service
-disable avahi-daemon.socket
+enable avahi-daemon.socket
 disable saned.socket
 # ... and its service, a template: Debian's 90-systemd.preset enables what no
 # preset names, and saned@.service's Also=saned.socket then turned the socket
