@@ -36,6 +36,10 @@ install(FILES zirah-printbox.service zirah-printbox-usb.service zirah-printbox-m
               zirah-printbox-update.service zirah-printbox-update.timer
               zirah-printbox-scan.socket zirah-printbox-scan@.service
         DESTINATION lib/systemd/system)
+# Walled in (0.9.11, docs/design.md "Services walled in")
+foreach(unit zirah-printbox zirah-printbox-usb zirah-printbox-manage zirah-printbox-update zirah-printbox-scan@)
+    install(FILES ${unit}.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/${unit}.service.d)
+endforeach()
 install(FILES org.zirah.PrintBox.conf DESTINATION share/dbus-1/system.d)
 install(FILES org.zirah.PrintBox.service DESTINATION share/dbus-1/system-services)
 install(FILES org.zirah.printbox.policy DESTINATION share/polkit-1/actions)
