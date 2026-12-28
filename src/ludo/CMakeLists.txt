@@ -1,6 +1,6 @@
 # Ludo (0.9.11): Zirah's own small board game, at one computer or with people
 # on the same network. Other Zirah computers find a game by themselves (own
-# UDP ask-and-answer on the LAN, net/finder.h) and join it over TLS pinned to
+# UDP announcements on the LAN, net/finder.h) and join it over TLS pinned to
 # the host's key; phones and any browser join through a page the host serves
 # (net/host.h). The host rolls every dice and checks every move (engine/).
 # Its door, port 8150, is opened by securityd only for /usr/bin/zirah-ludo,

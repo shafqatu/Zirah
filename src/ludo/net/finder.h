@@ -4,11 +4,11 @@
 // listens, it never announces): small UDP messages to a multicast group,
 // port 8150, that never leave the network (TTL 1).
 //
-// A host answers "who's playing?" and says every few seconds, while it lets
-// people in, what game it has: its name, the computer's name, the rules,
-// the seats open, and its certificate's fingerprint, which the joiner's
-// encrypted link then checks. Nothing else is in it: no code word, no
-// addresses but the one it came from.
+// A host says every few seconds, while it lets people nearby in, what game
+// it has: its name, the computer's name, the rules, the seats open, and its
+// certificate's fingerprint, which the joiner's encrypted link then checks.
+// Nothing else is in it: no code word, no addresses but the one it came
+// from. Looking only listens: a joiner sends nothing.
 //
 // The firewall opens port 8150 for Ludo only on a network the person trusts,
 // or while they opened it here for a game (securityd's isLudoDoor).
@@ -43,9 +43,9 @@ public:
     ~Finder() override;
     static QHostAddress group();
 
-    // Hosting: answer and announce this game (what game() gives) until stopped
+    // Hosting: announce this game (what game() gives) every few seconds until stopped
     bool host(std::function<QJsonObject()> game);
-    // Looking for games: ask now and then, keep what's heard
+    // Looking for games: listen, keep what's heard (it sends nothing)
     bool look();
     void stop();
     bool running() const { return m_socket != nullptr; }
@@ -67,8 +67,6 @@ private:
     std::function<QJsonObject()> m_game;
     QHash<QString, FoundGame> m_games;
     QTimer m_tick;
-    QByteArray m_asker;   // our own asks, not answered by ourselves
     quint16 m_port;
-    QList<qint64> m_answered;   // when we answered (at most 20 a second)
 };
 } // namespace ludo

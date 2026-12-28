@@ -29,6 +29,9 @@ Window {
         if (demo !== "") { Ludo.demo(demo); if (demo === "rules") rulesOpen = true }
         else Ludo.look(true)
     }
+    // Games nearby are listened for only while Ludo is in no game of its own
+    // (the start page); it sends nothing while it listens
+    onRoleChanged: if (demo === "") Ludo.look(role === "")
 
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }

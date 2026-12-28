@@ -133,8 +133,11 @@ signals:
     void reacted(int colour, const QString &reaction);
     void asked(const QString &name, int colour);
 
-private:
+private Q_SLOTS:
+    // (a slot: securityd's Changed reaches it over D-Bus)
     void followNetwork();
+
+private:
     void applyDoor();
     QHostAddress lanAddress() const;
     void hostChanged();

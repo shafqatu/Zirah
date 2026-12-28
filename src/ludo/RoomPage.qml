@@ -84,7 +84,8 @@ Item {
                             Words { width: parent.width; text: qsTr("Point its camera at the code, or type the address below, and the game opens in its browser: iPhone, Android, Windows, Mac or Linux. Nothing to install."); size: 12; muted: true }
                             Item { width: 1; height: 6 }
                             Words { width: parent.width; text: qsTr("On another Zirah computer"); size: 13; weight: Font.Bold }
-                            Words { width: parent.width; text: qsTr("Ludo › Games nearby shows it by itself."); size: 12; muted: true }
+                            // (with "Let people nearby join" off it isn't in their Games nearby)
+                            Words { width: parent.width; text: Ludo.door.nearby === false ? qsTr("In Ludo, type the address below.") : qsTr("Ludo › Games nearby shows it by itself."); size: 12; muted: true }
                         }
                     }
                     Column {

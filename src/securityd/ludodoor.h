@@ -3,13 +3,14 @@
 // Ludo's door (src/ludo, 0.9.11). /usr/bin/zirah-ludo listens on port 8150
 // only while it hosts a game (TCP: the game for Zirah computers, over TLS,
 // and the page phones play on; everyone is let in by the host's person) and
-// while its Games nearby looks (UDP: the asks and answers that find games on
-// this network). The door opens on a network the person trusts; on another
-// one only after "Open here for this game" (LudoHere), and only until that
-// game's door closes (Ludo stops listening on TCP) or four hours pass,
-// whichever is first, and only on the network it was opened on. Never to the
-// tailnet: a game nearby is on this Wi-Fi. service.cpp checks that the
-// listener really is Ludo (isLudoDoor: the program, not traced, no LD_*).
+// while its Games nearby looks (UDP: what hosts say to find games on this
+// network; a joiner only listens). The door opens on a network the person
+// trusts; on another one only after "Open here for this game" (LudoHere), and
+// only until that game's door closes (Ludo stops listening on TCP) or four
+// hours pass, whichever is first, and only on the network it was opened on.
+// Never to the tailnet: a game nearby is on this Wi-Fi. service.cpp checks
+// that the listener really is Ludo (isLudoDoor: the program, not traced, no
+// LD_*).
 #include <QPair>
 #include <QString>
 #include <QtGlobal>
