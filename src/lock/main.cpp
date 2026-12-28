@@ -15,6 +15,7 @@
 #include "../capture/capture.h"
 #include "lockscreen.h"
 #include "sessionlock.h"
+#include "texturesheets.h"
 
 #include <QDir>
 #include <QFile>
@@ -194,6 +195,7 @@ int main(int argc, char *argv[])
     else ZirahCapture::connectProtected(ZirahCapture::Protected::Lock);
 
     if (!gpuAccelerated() && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND")) qputenv("QT_QUICK_BACKEND", "software");
+    zirah::smallTextureSheets();
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("zirah-lock"));
     app.setDesktopFileName(QStringLiteral("org.zirah.Lock"));

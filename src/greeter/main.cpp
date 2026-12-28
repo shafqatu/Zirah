@@ -3,6 +3,7 @@
 #include <QTimer>
 // zirah-greeter: the Zirah login screen. Started by greetd inside cage.
 #include "fullframes.h"
+#include "texturesheets.h"
 #include "greeter.h"
 #include "screens.h"
 #include <QDir>
@@ -71,6 +72,7 @@ int main(int argc, char *argv[])
     if (!qEnvironmentVariableIsSet("ZIRAH_SNAPSHOT")) qunsetenv("ZIRAH_LEND_SAMPLE");
     if (!gpuAccelerated() && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND"))
         qputenv("QT_QUICK_BACKEND", "software");
+    zirah::smallTextureSheets();
     if (!qEnvironmentVariableIsSet("QT_SCALE_FACTOR"))
         if (const double s = loginScale(); s > 1.01) qputenv("QT_SCALE_FACTOR", QByteArray::number(s, 'f', 2));
 
