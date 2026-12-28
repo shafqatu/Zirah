@@ -544,6 +544,143 @@ test('passwords are kept as scrypt hashes; the otpauth URI is right for authenti
   assert.equal(uri.searchParams.get('algorithm'), 'SHA1')
 })
 
+// ---------- A check of a computer, and the public list ----------
+
+const check = (over = {}, inner = {}) => ({
+  format: 1, kind: 'check', sentBy: 'person', app: { id: 'org.zirah.Doctor', name: 'Zirah Doctor', version: '0.9.12' },
+  zirah: '0.9.12', arch: 'x86-64', text: 'Zirah check · format 1\nCHECK-TEXT-WORDS', ...over,
+  check: {
+    computer: { maker: 'Acer', model: 'Predator PH16-71', cpu: 'Intel Core i7-13700HX', memory: '16 GB', gpu: ['NVIDIA GeForce RTX 4060 Laptop'], wifi: 'Intel Wi-Fi 6 AX200', chassis: 'laptop' },
+    parts: { wifi: 'works', graphics: 'step', fingerprint: 'notyet', printers: 'untried' },
+    steps: ['addon:nvidia'], list: true, ...inner,
+  },
+})
+async function get(base, pathname, { method = 'GET', headers = {} } = {}) {
+  const address = `198.51.100.${nextAddress++ % 250}`
+  usedAddresses.add(address)
+  const res = await fetch(base + pathname, { method, headers: { 'X-Forwarded-For': `${address}, 10.0.0.1`, ...headers } })
+  const text = await res.text()
+  let json = null
+  try { json = JSON.parse(text) } catch { /* not JSON */ }
+  return { status: res.status, json, headers: res.headers }
+}
+const listOf = base => get(base, '/v1/computers', { headers: { Origin: 'https://zirah.org' } })
+const rowsIn = r => fs.readdirSync(path.join(r.dataDir, 'computers')).sort()
+const del = (base, number, key) => fetch(`${base}/v1/reports/${number}`, { method: 'DELETE', headers: { Authorization: `Key ${key}`, 'X-Forwarded-For': '198.51.100.249, 10.0.0.1' } })
+
+test('a check with the second tick keeps a waiting row apart; the list shows it only after Show; its key removes both', async () => {
+  const r = await start()
+  const sent = await sendReport(r.base, check())
+  assert.equal(sent.status, 201)
+  const { number, key } = sent.json
+  assert.deepEqual(readFile(r, number).check, check().check, 'the check is kept with its report')
+  const file = path.join(r.dataDir, 'computers', `${number}.json`)
+  const row = JSON.parse(fs.readFileSync(file, 'utf8'))
+  assert.deepEqual(row, {
+    number, state: 'waiting', made: new Date(clock).toISOString().slice(0, 7), maker: 'Acer', model: 'Predator PH16-71',
+    cpu: 'Intel Core i7-13700HX', gpu: ['NVIDIA GeForce RTX 4060 Laptop'], wifi: 'Intel Wi-Fi 6 AX200', zirah: '0.9.12', arch: 'x86-64',
+    parts: check().check.parts, keyHash: readFile(r, number).keyHash,
+  }, 'nothing but the row: no text, memory, chassis or steps')
+  const quiet = await sendReport(r.base, check({}, { list: false }))
+  assert.deepEqual(rowsIn(r), [`${number}.json`], 'no row without the second tick')
+
+  let list = await listOf(r.base)
+  assert.deepEqual([list.status, list.json], [200, { format: 1, computers: [] }], 'a waiting row is not public')
+  assert.equal(list.headers.get('access-control-allow-origin'), 'https://zirah.org')
+  assert.equal(list.headers.get('cache-control'), 'public, max-age=300')
+  assert.equal(list.headers.get('content-type'), 'application/json; charset=utf-8')
+  assert.equal(list.headers.get('set-cookie'), null)
+
+  const anon = browser(r.base)
+  assert.deepEqual([(await anon.go('/computers')).status, (await anon.go('/computers')).location], [303, '/'])
+  const b = browser(r.base)
+  assert.match((await signIn(b)).text, /<b>Computers for the list<\/b><\/a>: 1 waiting to be looked at · 0 on the list · 0 left out/)
+  const page = await b.go('/computers')
+  assert.equal(page.status, 200)
+  assert.match(page.text, /<b>Acer Predator PH16-71<\/b>/)
+  assert.match(page.text, new RegExp(`<a href="/report/${number}">${number}</a>`))
+  const csrf = csrfOf(page)
+  assert.equal((await b.go(`/computer/${number}`, { do: 'show' })).status, 403, 'no token')
+  assert.equal((await anon.go(`/computer/${number}`, { do: 'show', csrf: csrfOf(await anon.go('/')) })).location, '/', 'not signed in')
+  assert.equal((await b.go(`/computer/${number}`, { do: 'publish', csrf })).status, 400)
+  assert.equal((await b.go('/computer/R-00000', { do: 'show', csrf })).status, 404)
+  assert.equal((await b.go(`/computer/${quiet.json.number}`, { do: 'show', csrf })).status, 404, 'a check without the tick has no row to show')
+  assert.equal((await listOf(r.base)).json.computers.length, 0)
+
+  assert.equal((await b.go(`/computer/${number}`, { do: 'show', csrf })).location, '/computers')
+  list = await listOf(r.base)
+  assert.deepEqual(list.json.computers, [{
+    made: row.made, maker: 'Acer', model: 'Predator PH16-71', cpu: 'Intel Core i7-13700HX', gpu: ['NVIDIA GeForce RTX 4060 Laptop'],
+    wifi: 'Intel Wi-Fi 6 AX200', zirah: '0.9.12', arch: 'x86-64', parts: check().check.parts,
+  }])
+  await b.go(`/computer/${number}`, { do: 'leave-out', csrf })
+  assert.deepEqual((await listOf(r.base)).json.computers, [], 'left out: off the list')
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).state, 'left-out')
+  await b.go(`/computer/${number}`, { do: 'show', csrf })
+
+  assert.equal((await del(r.base, number, 'x'.repeat(43))).status, 404)
+  assert.equal((await listOf(r.base)).json.computers.length, 1)
+  assert.equal((await del(r.base, number, key)).status, 204)
+  assert.deepEqual(rowsIn(r), [], 'its key removes the row too')
+  assert.deepEqual((await listOf(r.base)).json.computers, [])
+  assert.deepEqual(await statusOf(r.base, [number]), { [number]: { state: 'gone' } })
+})
+
+test('rows outlive their reports only when shown: after 90 days, after the reader’s Delete; then the key, or Leave out, removes them', async () => {
+  const r = await start()
+  const pc = (maker, model) => check({}, { computer: { maker, model } })
+  const shown = (await sendReport(r.base, pc('Acer', 'Swift 3'))).json
+  const waiting = (await sendReport(r.base, pc('Lenovo', 'ThinkPad X13'))).json
+  const left = (await sendReport(r.base, pc('HP', 'EliteBook 840'))).json
+  const b = browser(r.base)
+  await signIn(b)
+  const csrf = csrfOf(await b.go('/computers'))
+  await b.go(`/computer/${shown.number}`, { do: 'show', csrf })
+  await b.go(`/computer/${left.number}`, { do: 'leave-out', csrf })
+
+  clock += 91 * DAY
+  r.purge()
+  assert.deepEqual(Object.values(await statusOf(r.base, [shown.number, waiting.number, left.number])), [{ state: 'gone' }, { state: 'gone' }, { state: 'gone' }])
+  assert.deepEqual(rowsIn(r), [`${shown.number}.json`], 'only the shown row stays')
+  assert.deepEqual((await listOf(r.base)).json.computers.map(c => c.model), ['Swift 3'])
+
+  // The reader deletes a report whose row is on the list: the row stays, said so on the page
+  const second = (await sendReport(r.base, pc('Dell', 'XPS 13'))).json
+  await signIn(b) // (91 days on, the session is long gone)
+  const csrf2 = csrfOf(await b.go('/computers'))
+  await b.go(`/computer/${second.number}`, { do: 'show', csrf: csrf2 })
+  assert.equal((await b.go(`/report/${second.number}`, { do: 'delete', sure: 'yes', csrf: csrf2 })).status, 303)
+  assert.deepEqual((await listOf(r.base)).json.computers.map(c => c.model).sort(), ['Swift 3', 'XPS 13'])
+  assert.match((await b.go('/computers')).text, new RegExp(`${second.number}, gone`))
+  // Left out once its report is gone: nothing keeps it
+  await b.go(`/computer/${second.number}`, { do: 'leave-out', csrf: csrf2 })
+  assert.deepEqual(rowsIn(r), [`${shown.number}.json`])
+
+  // After a restart the rows are read back
+  await r.close()
+  const again = await start({ dataDir: r.dataDir })
+  assert.deepEqual((await listOf(again.base)).json.computers.map(c => c.model), ['Swift 3'])
+  // The key still removes a shown row whose report is gone; a wrong key gets the same 404
+  assert.equal((await del(again.base, shown.number, waiting.key)).status, 404)
+  assert.equal((await del(again.base, shown.number, shown.key)).status, 204)
+  assert.deepEqual(rowsIn(again), [])
+  assert.equal((await del(again.base, shown.number, shown.key)).status, 404, 'and then it is gone')
+})
+
+test('only GET /v1/computers has CORS, for https://zirah.org alone, never what the visitor names', async () => {
+  const r = await start()
+  const evil = await get(r.base, '/v1/computers', { headers: { Origin: 'https://evil.example' } })
+  assert.equal(evil.status, 200)
+  assert.equal(evil.headers.get('access-control-allow-origin'), 'https://zirah.org')
+  for (const [method, p] of [['OPTIONS', '/v1/computers'], ['POST', '/v1/computers'], ['DELETE', '/v1/computers'], ['GET', '/v1/computers/R-00000'], ['GET', '/v1/reports']]) {
+    const res = await get(r.base, p, { method, headers: { Origin: 'https://zirah.org' } })
+    assert.deepEqual([res.status, res.json], [404, { error: 'not found' }], `${method} ${p}`)
+    assert.equal(res.headers.get('access-control-allow-origin'), null, `${method} ${p}`)
+  }
+  const sent = await sendReport(r.base, check(), { headers: { Origin: 'https://zirah.org' } })
+  assert.equal(sent.headers.get('access-control-allow-origin'), null, 'sending has none')
+})
+
 // ---------- Privacy: last, so it sees everything the other tests did ----------
 
 test('no address, address code or report text in logs or files; no CORS headers; no access log', async () => {
@@ -554,16 +691,21 @@ test('no address, address code or report text in logs or files; no CORS headers;
   assert.equal(preflight.headers.get('access-control-allow-origin'), null)
   for (const line of printed) {
     assert.doesNotMatch(line, /127\.0\.0\.1|::1|198\.51\.100\.|203\.0\.113\.|192\.0\.2\./, 'no address in the log')
-    assert.ok(!line.includes('UNIQUE-REPORT-WORDS') && !line.includes('Paint closed'), 'no report text in the log')
+    assert.ok(!line.includes('UNIQUE-REPORT-WORDS') && !line.includes('Paint closed') && !line.includes('CHECK-TEXT-WORDS'), 'no report text in the log')
   }
   // Every file any receiver wrote: no addresses anywhere, and nothing but report files.
   for (const dir of dataDirs) {
     for (const entry of fs.readdirSync(dir, { recursive: true })) {
       const file = path.join(dir, entry)
       if (!fs.statSync(file).isFile()) continue
-      assert.match(entry, /(^config\.json$)|(^reports\/R-[0-9A-Z]{5}\.json$)/)
+      assert.match(entry, /(^config\.json$)|(^(reports|computers)\/R-[0-9A-Z]{5}\.json$)/)
       const text = fs.readFileSync(file, 'utf8')
       for (const address of [...usedAddresses, '127.0.0.1', '192.0.2.77']) assert.ok(!text.includes(address), `${address} in ${entry}`)
+      // A row for the list holds only what the list shows, its state and the key's hash
+      if (entry.startsWith('computers')) {
+        assert.deepEqual(Object.keys(JSON.parse(text)), ['number', 'state', 'made', 'maker', 'model', 'cpu', 'gpu', 'wifi', 'zirah', 'arch', 'parts', 'keyHash'])
+        assert.ok(!text.includes('CHECK-TEXT-WORDS') && !text.includes('16 GB') && !text.includes('addon:'), `report text in ${entry}`)
+      }
     }
   }
 })

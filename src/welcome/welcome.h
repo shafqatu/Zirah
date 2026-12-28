@@ -58,6 +58,10 @@ class Welcome : public QObject
     Q_PROPERTY(QStringList notes READ notes NOTIFY stateChanged)   // what didn't take, but needn't stop anyone
     // What Welcome was doing before it started again with a new keyboard: {step, choices}
     Q_PROPERTY(QVariantMap resumed READ resumed CONSTANT)
+    // On the stick, after Zirah Doctor's check asked it to start again (an add-on tried
+    // from the stick, board PcCheck): {on, language, formats, keyboard, variant, timezone}
+    // of that Try, so Welcome opens the next one by itself and the check goes on
+    Q_PROPERTY(QVariantMap checkResume READ checkResume CONSTANT)
     // The keyboard this session types with: {layout, variant}
     Q_PROPERTY(QVariantMap keyboardNow READ keyboardNow CONSTANT)
     // The language Welcome was started in ("de_DE"; "" for none, as in C.UTF-8):
@@ -102,6 +106,7 @@ class Welcome : public QObject
     QString error() const { return m_error; }
     QStringList notes() const { return m_notes; }
     QVariantMap resumed() const { return m_resumed; }
+    QVariantMap checkResume() const;
     QVariantMap keyboardNow() const;
     QString languageNow() const;
     QVariantMap facts() const { return m_facts; }

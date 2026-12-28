@@ -91,12 +91,26 @@ void remember_system_file(const char *path);
 void pin_system_layers();
 
 /**
- * Code mapped from @path (a /proc/<pid>/maps line's path and its "major:minor"
- * device field, in hex) is the system's: under /usr/, the program file
- * @exe itself, or from a former merge of /usr this process pinned (one it saw,
- * or one root keeps).
+ * This process runs in the computer's own user namespace (the first, which
+ * maps every user id to itself), as a desktop session does: not in one a
+ * process made itself (unshare -U), where it may point its exe link at any
+ * program and hold no group of the system's.
  */
-bool system_code(const std::string& path, const std::string& device, const std::string& exe);
+bool in_initial_user_namespace();
+
+/**
+ * Code mapped from @path (a /proc/<pid>/maps line: its path, its "major:minor"
+ * device field in hex and its inode) is the system's: on a merge of /usr this
+ * process pinned (the one now, an earlier one it saw, one root keeps), the
+ * very file at @path now when that is under /usr/ or is the program file @exe
+ * itself (same device and inode), or on a whole file system mounted at /usr
+ * (the image's own, covered by a merge since). A path alone counts for
+ * nothing (28 Dec 2026): a file mapped from a mount in another namespace,
+ * someone's own, shows that namespace's path, "/usr/lib/…" if they like, and
+ * a file deleted since ("… (deleted)", a development image after a push) is
+ * no longer the one there.
+ */
+bool system_code(const std::string& path, const std::string& device, const std::string& inode, const std::string& exe);
 
 /** The program file a process runs, "" when it can't be read (other user, not dumpable). */
 std::string exe_of(pid_t pid);
@@ -112,9 +126,11 @@ bool traced(pid_t pid);
 
 /**
  * Why a program that runs a trusted file can't be trusted right now, or ""
- * if it can: it runs in another mount namespace, is being traced, was
- * started with variables that make it load code it wasn't built with, or
- * has executable code mapped from outside /usr. Snapshots: they stop the
+ * if it can: it runs in another mount namespace or user namespace than this
+ * process (in one it made itself a process can point its exe link at any
+ * program, 28 Dec 2026), is being traced, was started with variables that
+ * make it load code it wasn't built with, or has executable code mapped from
+ * anything but the system's own files (system_code()). Snapshots: they stop the
  * easy ways of getting code into a trusted program, not a determined
  * attacker running as the same user, which only sandboxing other apps would.
  */

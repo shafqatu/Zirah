@@ -7,6 +7,19 @@
 //   zirah-doctor-helper wait-less MOUNTPOINT    nofail (and x-systemd.device-timeout=10s) on that drive's line
 //   zirah-doctor-helper wait-again MOUNTPOINT   both taken off again
 //
+// On the install stick only (/run/zirah/install-stick; the stick's polkit rule lets Try
+// Zirah's guest run these without a password, src/admin/50-zirah-install-stick.rules),
+// for "Will Zirah work on this computer?" (board PcCheck). The stick's own space is
+// root's, so its guest keeps the check there through these:
+//   zirah-doctor-helper check-id             this computer's id (common/checkid.h), on standard output
+//   zirah-doctor-helper check-keep           the report (JSON, on standard input, 128 KB at most) kept as
+//                                            /var/lib/zirah/checks/<id>.json, for the stick's next start
+//                                            and for Install Zirah to take along
+//   zirah-doctor-helper check-forget         this computer's report off the stick (and its add-on note)
+//   zirah-doctor-helper check-restart ADDON  the next start's guest opens the check where it was
+//                                            (/var/lib/zirah/checks/resume), and Install Zirah takes ADDON
+//                                            along (<id>.addons) when it loaded; "-" for none
+//
 // Only /etc/fstab, only the one line whose mount point is MOUNTPOINT exactly,
 // and only a network drive (nfs, cifs, smb3, sshfs, or _netdev): anything else
 // is refused. Nothing else on the line changes, nor any other line. The file
@@ -16,10 +29,12 @@
 // Exit: 0 done (or nothing to do), 2 bad arguments, 3 no such network drive,
 // 4 the file couldn't be read or written.
 #include "helperutil.h"
+#include "../../common/checkid.h"
 
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -181,6 +196,62 @@ int change(const std::string &verb, const std::string &mount)
     return 0;
 }
 
+// ---- "Will Zirah work on this computer?", on the install stick ----
+
+const char *kChecks = "/var/lib/zirah/checks";
+
+std::string checksDir() { return g_root + kChecks; }
+
+bool onStick()
+{
+    return access((g_root + "/run/zirah/install-stick").c_str(), F_OK) == 0;
+}
+
+bool makeChecksDir()
+{
+    std::string path;
+    for (const std::string &part : {std::string("/var/lib/zirah"), std::string(kChecks)}) {
+        path = g_root + part;
+        if (mkdir(path.c_str(), 0755) != 0 && errno != EEXIST) return false;
+    }
+    struct stat st{};
+    return lstat(checksDir().c_str(), &st) == 0 && S_ISDIR(st.st_mode) && st.st_uid == geteuid();
+}
+
+int check(const std::string &what, const std::string &arg)
+{
+    if (!onStick()) return refuse("Only on the install stick: an installed Zirah keeps the check in your own folder.", 3);
+    const std::string id = zirah::checkid::thisComputer(g_root);
+    if (what == "check-id") { std::printf("%s\n", id.c_str()); return 0; }
+    if (!makeChecksDir()) return refuse("The stick’s folder for checks couldn’t be made.", 4);
+    const std::string file = checksDir() + "/" + id + ".json", addons = checksDir() + "/" + id + ".addons";
+    if (what == "check-keep") {
+        std::string in;
+        char buf[4096];
+        size_t n;
+        while ((n = std::fread(buf, 1, sizeof buf, stdin)) > 0 && in.size() <= zirah::checkid::kReportMost) in.append(buf, n);
+        if (!zirah::checkid::reportOk(in, id)) return refuse("That isn’t a check report of this computer.", 2);
+        if (!writeFile(file, in, 0644)) return refuse("The report couldn’t be kept on the stick.", 4);
+        sync();
+        return 0;
+    }
+    if (what == "check-forget") {
+        unlink(file.c_str());
+        unlink(addons.c_str());
+        sync();
+        return 0;
+    }
+    if (what == "check-restart") {
+        // An add-on's name as zirah-updated knows it, or "-"
+        if (arg != "-" && !zirah::checkid::addonName(arg)) return refuse("That isn’t an add-on.", 2);
+        if (arg != "-" && !writeFile(addons, arg + "\n", 0644)) return refuse("The stick couldn’t note the add-on.", 4);
+        if (!writeFile(checksDir() + "/resume", "id=" + id + "\n", 0644)) return refuse("The stick couldn’t note where the check was.", 4);
+        sync();
+        return 0;
+    }
+    return 2;
+}
+
 }   // namespace
 
 int main(int argc, char **argv)
@@ -189,10 +260,13 @@ int main(int argc, char **argv)
     if (!std::getenv("PKEXEC_UID") && geteuid() != 0)
         if (const char *root = std::getenv("ZIRAH_DOCTOR_TEST_ROOT")) g_root = root;
     if (g_root.empty() && geteuid() != 0) return refuse("Only an administrator can change the list of drives.", 4);
+    if ((a.size() == 1 && (a[0] == "check-id" || a[0] == "check-keep" || a[0] == "check-forget"))
+        || (a.size() == 2 && a[0] == "check-restart"))
+        return check(a[0], a.size() == 2 ? a[1] : std::string());
     if (a.size() == 2 && (a[0] == "wait-less" || a[0] == "wait-again")) {
         if (!mountOk(a[1])) return refuse("That isn’t a mount point.", 2);
         return change(a[0], a[1]);
     }
-    std::fprintf(stderr, "usage: zirah-doctor-helper wait-less|wait-again MOUNTPOINT\n");
+    std::fprintf(stderr, "usage: zirah-doctor-helper wait-less|wait-again MOUNTPOINT | check-id | check-keep | check-forget | check-restart ADDON|-\n");
     return 2;
 }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Problem reports' own parts (../CONTRACT.md): what's taken out of a report,
 // how a crash's steps are read, the choice and its yes, the limits on reports
-// that go by themselves, what's kept and for how long, and the report itself.
+// that go by themselves, what's kept and for how long, and the report itself;
+// Zirah Doctor's check of a computer, read from its file and sent as a report.
 //   make tests APP=problems
 #include "make.h"
 #include "scrub.h"
@@ -287,10 +288,17 @@ class TestProblems : public QObject
         QVERIFY(save(QJsonObject{{"id", "20261201-120000-bb"}, {"made", "2026-12-01T12:00:00"}, {"state", "waiting"}}));  // 20 days, unsent
         QVERIFY(save(QJsonObject{{"id", "20260901-120000-cc"}, {"made", "2026-09-01T12:00:00"}, {"state", "sent"}}));     // 111 days
         QVERIFY(save(QJsonObject{{"id", "20261001-120000-dd"}, {"made", "2026-10-01T12:00:00"}, {"state", "sent"}}));     // 81 days
+        // A check sent for the public list keeps its key here past the 90 days: its row there
+        // stays until the key removes it. One sent without the second tick goes as any other.
+        const QJsonObject listed{{"check", QJsonObject{{"list", true}}}}, quiet{{"check", QJsonObject{{"list", false}}}};
+        QVERIFY(save(QJsonObject{{"id", "20260902-120000-ee"}, {"made", "2026-09-02T12:00:00"}, {"state", "sent"}, {"kind", "check"}, {"body", listed}}));
+        QVERIFY(save(QJsonObject{{"id", "20260903-120000-ff"}, {"made", "2026-09-03T12:00:00"}, {"state", "sent"}, {"kind", "check"}, {"body", quiet}}));
+        QVERIFY(save(QJsonObject{{"id", "20261102-120000-gg"}, {"made", "2026-11-02T12:00:00"}, {"state", "waiting"}, {"kind", "check"}, {"body", listed}}));
         tidy(now);
         QStringList left;
         for (const QJsonObject &r : all()) left << r.value("id").toString();
-        QCOMPARE(left, (QStringList{QStringLiteral("20261201-120000-bb"), QStringLiteral("20261001-120000-dd")}));
+        left.sort();
+        QCOMPARE(left, (QStringList{QStringLiteral("20260902-120000-ee"), QStringLiteral("20261001-120000-dd"), QStringLiteral("20261201-120000-bb")}));
     }
 
     void asks()
@@ -595,6 +603,183 @@ class TestProblems : public QObject
         QVERIFY(t.contains(QStringLiteral("What Files wrote in the last 10 minutes")));
         // Very long words are cut to fit
         d.happened = QString(100000, u'x');
+        QVERIFY(text(d, amina()).size() <= kMaxText);
+    }
+
+    // ---- Zirah Doctor's check of a computer (zirah-problems --check PATH) -------------
+    static QJsonObject aCheck()
+    {
+        QJsonArray parts;
+        const QStringList keys = checkParts(), verdicts = checkVerdicts();
+        for (int i = 0; i < keys.size(); ++i)
+            parts.append(QJsonObject{{"key", keys.at(i)}, {"verdict", verdicts.at(i % verdicts.size())}, {"value", "found"},
+                                     {"detail", "a line\nand another"}, {"step", keys.at(i) == QLatin1String("graphics") ? "addon:nvidia" : ""}});
+        return QJsonObject{{"format", 1}, {"id", "c-3f9a0c21b7d4e8aa"}, {"made", "2026-12-28T10:41:00+05:00"}, {"zirah", "0.9.12"},
+                           {"arch", "x86-64"}, {"fromStick", true}, {"took", 292},
+                           {"computer", QJsonObject{{"maker", "Acer"}, {"model", "Predator PH16-71"}, {"cpu", "Intel Core i7-13700HX"}, {"memory", "16 GB"},
+                                                    {"gpu", QJsonArray{"NVIDIA GeForce RTX 4060 Laptop", "Intel UHD"}}, {"wifi", "Intel AX200"}, {"chassis", "laptop"}}},
+                           {"parts", parts},
+                           {"text", "Zirah check · format 1\nComputer  Acer Predator PH16-71\nWi-Fi  works on Khan family 5G\nHome  /home/amina/Documents/plan.txt\n"}};
+    }
+    static QByteArray json(const QJsonObject &o) { return QJsonDocument(o).toJson(QJsonDocument::Compact); }
+
+    void checkFileRead()
+    {
+        Check c;
+        QCOMPARE(readCheck(json(aCheck()), &c), QString());
+        QCOMPARE(c.id, QStringLiteral("c-3f9a0c21b7d4e8aa"));
+        QCOMPARE(c.maker, QStringLiteral("Acer"));
+        QCOMPARE(c.gpu.size(), qsizetype(2));
+        QCOMPARE(c.parts.size(), qsizetype(14));
+        QCOMPARE(c.parts.at(0).key, QStringLiteral("wifi"));
+        QCOMPARE(c.steps(), QStringList{QStringLiteral("addon:nvidia")});
+        QVERIFY(c.fromStick);
+        QCOMPARE(c.took, 292);
+        QVERIFY(!c.list);   // the second tick is the person's, never the file's
+        // A few parts are enough; what else the file holds is never read
+        QJsonObject few = aCheck();
+        few["parts"] = QJsonArray{QJsonObject{{"key", "disk"}, {"verdict", "works"}}};
+        few["serial"] = "NXA1234";
+        QCOMPARE(readCheck(json(few), &c), QString());
+        QCOMPARE(c.parts.size(), qsizetype(1));
+    }
+
+    void checkFileRefused_data()
+    {
+        QTest::addColumn<QByteArray>("file");
+        QTest::addColumn<QString>("wrong");
+        const auto with = [](const char *key, const QJsonValue &v) { QJsonObject o = aCheck(); o[QLatin1String(key)] = v; return json(o); };
+        const auto computer = [](const char *key, const QJsonValue &v) {
+            QJsonObject o = aCheck(), pc = o.value("computer").toObject(); pc[QLatin1String(key)] = v; o["computer"] = pc; return json(o); };
+        const auto part = [](const char *key, const QJsonValue &v) {
+            QJsonObject o = aCheck(); QJsonArray parts = o.value("parts").toArray(); QJsonObject p = parts.at(0).toObject();
+            p[QLatin1String(key)] = v; parts[0] = p; o["parts"] = parts; return json(o); };
+        QJsonObject twice = aCheck();
+        QJsonArray parts = twice.value("parts").toArray();
+        parts[1] = parts.at(0);
+        twice["parts"] = parts;
+        QTest::newRow("not JSON") << QByteArray("{\"format\":1,") << QStringLiteral("not a JSON object");
+        QTest::newRow("format 2") << with("format", 2) << QStringLiteral("format must be 1");
+        QTest::newRow("no id") << with("id", "../x") << QStringLiteral("id is missing or odd");
+        QTest::newRow("made") << with("made", "yesterday") << QStringLiteral("made must be an ISO date and time");
+        QTest::newRow("zirah") << with("zirah", "0.9 beta") << QStringLiteral("zirah must be a version like 0.9.12");
+        QTest::newRow("arch") << with("arch", "riscv64") << QStringLiteral("arch must be x86-64 or arm64");
+        QTest::newRow("no computer") << with("computer", "Acer") << QStringLiteral("computer must be an object");
+        QTest::newRow("long maker") << computer("maker", QString(81, u'm')) << QStringLiteral("computer.maker must be one line of up to 80 characters");
+        QTest::newRow("two lines") << computer("model", "Predator\nPH16") << QStringLiteral("computer.model must be one line of up to 80 characters");
+        QTest::newRow("turned around") << computer("model", QStringLiteral("Swift \u202e3")) << QStringLiteral("computer.model must be one line of up to 80 characters");
+        QTest::newRow("long memory") << computer("memory", QString(41, u'1')) << QStringLiteral("computer.memory must be one line of up to 40 characters");
+        QTest::newRow("four gpus") << computer("gpu", QJsonArray{"a", "b", "c", "d"}) << QStringLiteral("computer.gpu must be at most 3 names");
+        QTest::newRow("long gpu") << computer("gpu", QJsonArray{QString(81, u'g')}) << QStringLiteral("computer.gpu must be at most 3 names of up to 80 characters");
+        QTest::newRow("no parts") << with("parts", QJsonArray{}) << QStringLiteral("parts must list 1 to 14 parts");
+        QTest::newRow("odd part") << part("key", "gps") << QStringLiteral("there is no part \"gps\"");
+        QTest::newRow("twice") << json(twice) << QStringLiteral("the part \"wifi\" is there twice");
+        QTest::newRow("verdict") << part("verdict", "fine") << QStringLiteral("the verdict of wifi must be one of works, step, notyet, nothere, untried");
+        QTest::newRow("long value") << part("value", QString(121, u'v')) << QStringLiteral("the value of wifi must be one line of up to 120 characters");
+        QTest::newRow("long detail") << part("detail", QString(401, u'd')) << QStringLiteral("the detail of wifi must be up to 400 characters");
+        QTest::newRow("step") << part("step", "Addon NVIDIA") << QStringLiteral("the step of wifi must be like addon:nvidia");
+        QTest::newRow("no text") << with("text", "  ") << QStringLiteral("text must be 1 to 60000 characters");
+        QTest::newRow("long text") << with("text", QString(60001, u't')) << QStringLiteral("text must be 1 to 60000 characters");
+    }
+    void checkFileRefused()
+    {
+        QFETCH(QByteArray, file);
+        QFETCH(QString, wrong);
+        Check c;
+        QCOMPARE(readCheck(file, &c), wrong);
+    }
+
+    // Only a plain file in Doctor's folders, links followed to where they really point, 128 KB at most
+    void checkFileOnlyFromDoctor()
+    {
+        QTemporaryDir root;
+        const QString checks = root.path() + QStringLiteral("/checks"), mine = root.path() + QStringLiteral("/state/zirah/doctor");
+        QVERIFY(QDir().mkpath(checks) && QDir().mkpath(mine) && QDir().mkpath(root.path() + QStringLiteral("/elsewhere")));
+        const QStringList folders{checks, mine};
+        const auto write = [](const QString &path, const QByteArray &data) { QFile f(path); return f.open(QIODevice::WriteOnly) && f.write(data) == data.size(); };
+        QVERIFY(write(checks + QStringLiteral("/c-1.json"), json(aCheck())));
+        QVERIFY(write(mine + QStringLiteral("/c-2.json"), json(aCheck())));
+        QVERIFY(write(root.path() + QStringLiteral("/elsewhere/c-3.json"), json(aCheck())));
+        QVERIFY(write(root.path() + QStringLiteral("/elsewhere/secret.txt"), "my diary"));
+        QVERIFY(QFile::link(root.path() + QStringLiteral("/elsewhere/c-3.json"), checks + QStringLiteral("/link.json")));
+        QVERIFY(QFile::link(checks + QStringLiteral("/c-1.json"), root.path() + QStringLiteral("/elsewhere/in.json")));
+        QVERIFY(write(checks + QStringLiteral("/big.json"), QByteArray(kMaxCheckFile + 1, ' ')));
+
+        Check c;
+        QCOMPARE(loadCheck(checks + QStringLiteral("/c-1.json"), &c, folders), QString());
+        QCOMPARE(c.model, QStringLiteral("Predator PH16-71"));
+        QCOMPARE(loadCheck(mine + QStringLiteral("/c-2.json"), &c, folders), QString());
+        QCOMPARE(checkPath(checks + QStringLiteral("/../checks/c-1.json"), folders), QFileInfo(checks + QStringLiteral("/c-1.json")).canonicalFilePath());
+        const QString refused = QStringLiteral("not a check's file in Zirah Doctor's folders");
+        for (const QString &bad : {root.path() + QStringLiteral("/elsewhere/c-3.json"), root.path() + QStringLiteral("/elsewhere/secret.txt"),
+                                   checks + QStringLiteral("/link.json"), checks + QStringLiteral("/../elsewhere/c-3.json"), checks + QStringLiteral("/big.json"),
+                                   checks, checks + QStringLiteral("/missing.json"), QStringLiteral("checks/c-1.json"), QString()})
+            QVERIFY2(loadCheck(bad, &c, folders) == refused, qPrintable(bad));
+        // A link from elsewhere into Doctor's folder is read where it points: that is Doctor's file
+        QCOMPARE(loadCheck(root.path() + QStringLiteral("/elsewhere/in.json"), &c, folders), QString());
+        // A file of the right place that isn't a check
+        QVERIFY(write(mine + QStringLiteral("/starts.json"), "[]"));
+        QCOMPARE(loadCheck(mine + QStringLiteral("/starts.json"), &c, folders), QStringLiteral("not a JSON object"));
+        // The real folders: Doctor's for the stick, and the person's own
+        QCOMPARE(checkFolders().first(), QStringLiteral("/var/lib/zirah/checks"));
+        QVERIFY(checkFolders().size() < 2 || checkFolders().at(1).endsWith(QStringLiteral("/zirah/doctor")));
+    }
+
+    void checkReportGoes()
+    {
+        Draft d;
+        d.kind = QStringLiteral("check");
+        d.appId = QStringLiteral("org.zirah.Doctor");
+        d.appName = QStringLiteral("Zirah Doctor");
+        QJsonObject file = aCheck();
+        QJsonObject pc = file.value("computer").toObject();
+        pc["model"] = "Predator for Amina Khan";   // what a computer says about itself is cleaned too
+        file["computer"] = pc;
+        QCOMPARE(readCheck(json(file), &d.check), QString());
+        d.facts.zirah = QStringLiteral("0.9.11");
+        d.facts.arch = QStringLiteral("arm64");
+        d.takenOut = {QStringLiteral("plan")};
+
+        // The text is Doctor's, cleaned once more as every report
+        QMap<QString, int> n;
+        const QString t = text(d, amina(), &n);
+        QVERIFY2(t.startsWith(QStringLiteral("Zirah check · format 1\n")), qPrintable(t));
+        QVERIFY2(t.contains(QStringLiteral("works on ‹wifi›")) && t.contains(QStringLiteral("‹home›/Documents/‹file›")), qPrintable(t));
+        QVERIFY(!t.contains(QStringLiteral("Khan family")) && !t.contains(QStringLiteral("amina")));
+        QCOMPARE(n.value("wifi"), 1);
+
+        // The body: Doctor's, Zirah's version from the check, the "check" object; no frames,
+        // signal or problem kind; the list only with the second tick
+        QJsonObject b = body(d, t, amina());
+        QCOMPARE(b.value("kind").toString(), QStringLiteral("check"));
+        QCOMPARE(b.value("sentBy").toString(), QStringLiteral("person"));
+        QCOMPARE(b.value("app").toObject(), (QJsonObject{{"id", "org.zirah.Doctor"}, {"name", "Zirah Doctor"}, {"version", "0.9.12"}}));
+        QCOMPARE(b.value("zirah").toString(), QStringLiteral("0.9.12"));
+        QCOMPARE(b.value("arch").toString(), QStringLiteral("x86-64"));
+        QCOMPARE(b.value("text").toString(), t);
+        for (const char *none : {"signal", "frames", "problemKind", "consent"}) QVERIFY2(!b.contains(QLatin1String(none)), none);
+        const QJsonObject c = b.value("check").toObject();
+        QCOMPARE(c.keys(), (QStringList{"computer", "list", "parts", "steps"}));
+        QCOMPARE(c.value("list").toBool(), false);
+        const QJsonObject computer = c.value("computer").toObject();
+        QCOMPARE(computer.value("maker").toString(), QStringLiteral("Acer"));
+        QCOMPARE(computer.value("model").toString(), QStringLiteral("Predator for ‹you›"));
+        QCOMPARE(computer.value("gpu").toArray().size(), qsizetype(2));
+        QCOMPARE(computer.keys(), (QStringList{"chassis", "cpu", "gpu", "maker", "memory", "model", "wifi"}));
+        const QJsonObject parts = c.value("parts").toObject();
+        QCOMPARE(parts.size(), qsizetype(14));
+        QCOMPARE(parts.value("wifi").toString(), QStringLiteral("works"));
+        QCOMPARE(parts.value("bluetooth").toString(), QStringLiteral("step"));
+        QCOMPARE(c.value("steps").toArray(), QJsonArray{"addon:nvidia"});
+        d.check.list = true;
+        QCOMPARE(body(d, t, amina()).value("check").toObject().value("list").toBool(), true);
+        // Same maker and model, however written: the same check
+        Draft e = d;
+        e.check.maker = QStringLiteral("ACER");
+        QCOMPARE(signature(e), signature(d));
+        QVERIFY(signature(d).startsWith(QStringLiteral("org.zirah.Doctor|check|")));
+        // Kept within what the receiver takes
+        d.check.text = QString(kMaxText, u'x');
         QVERIFY(text(d, amina()).size() <= kMaxText);
     }
 

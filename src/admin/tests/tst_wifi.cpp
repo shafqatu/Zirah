@@ -175,6 +175,38 @@ class TestWifi : public QObject
         QVERIFY(!radioswitch::wifiCardLostSettings(root()));
     }
 
+    // The note a program leaves while it restarts the card: the others see it,
+    // the one that left it doesn't, and only it takes it away; a note of a
+    // program that's gone, or an old one, doesn't count
+    void restartNote()
+    {
+        QTemporaryDir run;
+        const std::string dir = run.path().toStdString(), note = radioswitch::restartNote(dir);
+        QVERIFY(!radioswitch::restartingElsewhere(dir, "cp"));
+        QVERIFY(radioswitch::writeRestartNote(dir, "shell"));
+        QVERIFY(radioswitch::restartingElsewhere(dir, "cp"));
+        QVERIFY(!radioswitch::restartingElsewhere(dir, "shell"));
+        QVERIFY(!QFile::exists(QString::fromStdString(note + ".part")));
+        radioswitch::removeRestartNote(dir, "cp");                              // not cp's
+        QVERIFY(radioswitch::restartingElsewhere(dir, "cp"));
+        QVERIFY(!radioswitch::restartingElsewhere(dir, "cp", -1));              // older than allowed
+        radioswitch::removeRestartNote(dir, "shell");
+        QVERIFY(!QFile::exists(QString::fromStdString(note)));
+        QVERIFY(!radioswitch::restartingElsewhere(dir, "cp"));
+        // A program that's gone: pid_max itself is never a program's number
+        const QByteArray gone = QByteArray::fromStdString(radioswitch::firstLine("/proc/sys/kernel/pid_max"));
+        QVERIFY(gone.toLong() > 0);
+        QFile f(QString::fromStdString(note));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(gone + " shell\n");
+        f.close();
+        QVERIFY(!radioswitch::restartingElsewhere(dir, "cp"));
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write("shell\n");                                                      // no program in it
+        f.close();
+        QVERIFY(!radioswitch::restartingElsewhere(dir, "cp"));
+    }
+
     // Bluetooth's switch never counts for Wi-Fi, nor the other way round
     void kindsApart()
     {

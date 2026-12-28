@@ -23,10 +23,14 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <linux/rfkill.h>
+#include <signal.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <cstdio>
+#include <cstdlib>
+#include <ctime>
 #include <string>
 
 namespace radioswitch {
@@ -168,6 +172,50 @@ inline bool unblock(Kind kind)
     const bool ok = ::write(fd, &ev, sizeof ev) == ssize_t(sizeof ev);
     ::close(fd);
     return ok;
+}
+
+// While a program restarts the Wi-Fi card (zirah-wifi-helper restart) it
+// leaves a note in the person's runtime folder, so the desktop's menu and
+// Control Panel both say "Restarting Wi-Fi…", whichever of them restarts it
+// (the desktop does it unasked when the card falls over). The note holds
+// "<pid> <who>": it counts while that program lives, for a minute at most
+inline std::string restartNote(const std::string &runtimeDir) { return runtimeDir + "/zirah-wifi/restarting"; }
+
+inline bool writeRestartNote(const std::string &runtimeDir, const std::string &who)
+{
+    const std::string dir = runtimeDir + "/zirah-wifi", note = restartNote(runtimeDir), part = note + ".part";
+    ::mkdir(dir.c_str(), 0700);
+    FILE *f = std::fopen(part.c_str(), "we");
+    if (!f) return false;
+    const bool ok = std::fprintf(f, "%d %s\n", int(::getpid()), who.c_str()) > 0;
+    if (std::fclose(f) != 0 || !ok || std::rename(part.c_str(), note.c_str()) != 0) {
+        ::unlink(part.c_str());
+        return false;
+    }
+    return true;
+}
+
+// Taken away only by the one that left it
+inline void removeRestartNote(const std::string &runtimeDir, const std::string &who)
+{
+    const std::string note = restartNote(runtimeDir), line = firstLine(note);
+    const size_t sp = line.find(' ');
+    if (sp != std::string::npos && line.compare(sp + 1, std::string::npos, who) == 0) ::unlink(note.c_str());
+}
+
+// Someone else (not `who`) restarting the card right now
+inline bool restartingElsewhere(const std::string &runtimeDir, const std::string &who, int maxAgeSeconds = 60)
+{
+    const std::string note = restartNote(runtimeDir), line = firstLine(note);
+    struct stat st;
+    const size_t sp = line.find(' ');
+    if (sp == std::string::npos || ::stat(note.c_str(), &st) != 0) return false;
+    if (line.compare(sp + 1, std::string::npos, who) == 0) return false;
+    if (::time(nullptr) - st.st_mtime > maxAgeSeconds) return false;
+    char *end = nullptr;
+    const long pid = std::strtol(line.c_str(), &end, 10);
+    if (end != line.c_str() + sp || pid <= 0) return false;
+    return ::kill(pid_t(pid), 0) == 0 || errno == EPERM;
 }
 
 }   // namespace radioswitch

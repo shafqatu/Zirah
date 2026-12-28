@@ -100,6 +100,15 @@ public:
     QString stateJson() const;
     /** Ask Fcitx again what it has (an add-on with an input method came). */
     void refresh();
+    /** This desktop is ending for good (a lending being taken back, logging
+        out): Fcitx quits the clean way, as when the shell restarts, and isn't
+        started again. */
+    void finish();
+    /** finish(), then @p done once Fcitx has quit, or after @p ms all the
+        same if it doesn't (logging out never waits longer for it) */
+    void finish(int ms, std::function<void()> done);
+    /** The desktop stays after all (logging out was refused): Fcitx again */
+    void resume();
 
     /** Put text where the cursor is, as if typed: through Fcitx into the text
         box that has the focus. A shell panel (Super+V, the emoji picker) that

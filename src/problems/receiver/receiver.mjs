@@ -5,6 +5,8 @@
 // said yes. Each report is kept as one JSON file for 90 days. The sender can ask
 // for a report's state and delete it with its key. The project owner reads the
 // reports on a private page behind a password and a 6-digit code.
+// A check of a computer may also ask for a row on the public list of computers
+// (GET /v1/computers, read by zirah.org): kept apart, one small file per row.
 // No IP addresses are kept, nothing is logged per request. Built-in modules only.
 // The rules are in rules.mjs and the pages in pages.mjs, which worker.js (the coat for
 // Cloudflare's Workers) uses too.
@@ -21,10 +23,11 @@ import {
   LIMITS, MINUTE, HOUR, HttpError, NUMBER_RE, checkReport, groupOf, newNumber, newKey, hashKey,
   keyFromHeader, keyMatches, makeRecord, checkStatusAsk, statusOf, isExpired, planAction, changeFor, applyChange,
   newestFirst, buildGroups, groupsView, makeFloodCounter, isJsonType, isFormType, wrongType, tooLarge, utf8, parseJson,
-  pickedFrom, downloadFile, forReader,
+  pickedFrom, downloadFile, forReader, wantsRow, listRow, computersFile, planRowAction, rowStays, rowsNewestFirst,
+  ROW_STATES, LIST_HEADERS,
 } from './rules.mjs'
 import {
-  SECURITY_HEADERS, problemPage, signInPage, tooManyTries, groupsPage, groupPage, reportPage,
+  SECURITY_HEADERS, problemPage, signInPage, tooManyTries, groupsPage, groupPage, reportPage, computersPage,
 } from './pages.mjs'
 
 export { checkReport }
@@ -172,6 +175,34 @@ function openStore(dataDir) {
   }
 }
 
+// The rows for the public list of computers: one small JSON file each in dataDir/computers,
+// all of them in memory (a row is a few hundred bytes). The list itself is made again only
+// when a row changes.
+function openRows(dataDir) {
+  const dir = path.join(dataDir, 'computers')
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+  const fileOf = number => path.join(dir, `${number}.json`)
+  const rows = new Map()
+  let list = null
+  for (const name of fs.readdirSync(dir)) {
+    if (name.endsWith('.tmp')) { fs.rmSync(path.join(dir, name), { force: true }); continue }
+    const number = name.replace(/\.json$/, '')
+    if (!NUMBER_RE.test(number) || name !== `${number}.json`) continue
+    try {
+      const w = JSON.parse(fs.readFileSync(fileOf(number), 'utf8'))
+      if (w.number === number && ROW_STATES.includes(w.state)) rows.set(number, w)
+    } catch { console.error(`receiver: skipped an unreadable file, computers/${name}`) }
+  }
+  return {
+    rows,
+    write(w) { writeAtomic(fileOf(w.number), JSON.stringify(w, null, 1) + '\n'); rows.set(w.number, w); list = null },
+    remove(number) { if (!rows.has(number)) return; fs.rmSync(fileOf(number), { force: true }); rows.delete(number); list = null },
+    // When a report goes: its row too, unless it is on the list (and the key didn't remove it)
+    reportGone(number, byKey) { if (rows.has(number) && !rowStays(rows.get(number), byKey)) this.remove(number) },
+    list() { return (list ??= JSON.stringify(computersFile(rows.values()))) },
+  }
+}
+
 // Writes a temp file next to the target, flushes it, then renames it over the target,
 // so a crash never leaves half a file.
 function writeAtomic(file, data) {
@@ -183,11 +214,12 @@ function writeAtomic(file, data) {
   } catch (err) { fs.rmSync(tmp, { force: true }); throw err }
 }
 
-// Deletes reports received more than 90 days ago (or with an unreadable date).
-function purgeOld(store, now) {
+// Deletes reports received more than 90 days ago (or with an unreadable date), and their
+// rows for the list unless they are on it.
+function purgeOld(store, rows, now) {
   let removed = 0
   for (const [number, r] of store.index) {
-    if (isExpired(r.received, now())) { store.remove(number); removed++ }
+    if (isExpired(r.received, now())) { rows.reportGone(number, false); store.remove(number); removed++ }
   }
   if (removed) console.log(`receiver: removed ${removed} report(s) older than ${LIMITS.keepDays} days`)
   return removed
@@ -321,8 +353,12 @@ async function postReport(ctx, req, res) {
   const key = newKey()
   const [keyHash, group] = await Promise.all([hashKey(key), groupOf(body)])
   if (ctx.store.index.size >= LIMITS.maxReports) return sendJson(res, 503, { error: 'the receiver is full; try again later' })
-  const number = newNumber(n => ctx.store.index.has(n))
-  ctx.store.write(makeRecord(number, ctx.now(), body, keyHash, group))
+  // (never a number a shown row still has, whose report is gone)
+  const number = newNumber(n => ctx.store.index.has(n) || ctx.rows.rows.has(n))
+  const now = ctx.now()
+  // The row first: a report is never kept without the row it asked for
+  if (wantsRow(body)) ctx.rows.write(listRow(number, now, body, keyHash))
+  ctx.store.write(makeRecord(number, now, body, keyHash, group))
   sendJson(res, 201, { number, key })
 }
 
@@ -338,14 +374,24 @@ async function postStatus(ctx, req, res) {
   sendJson(res, 200, { statuses })
 }
 
+// The report and its row on the list; a shown row whose report is gone, by the row's own key.
 async function deleteReport(ctx, req, res, number) {
   const given = keyFromHeader(req.headers.authorization)
-  const r = NUMBER_RE.test(number) ? ctx.store.index.get(number) : undefined
+  const r = NUMBER_RE.test(number) ? ctx.store.index.get(number) ?? ctx.rows.rows.get(number) : undefined
   // the same answer for a wrong key and an unknown number
   if (!await keyMatches(given, r?.keyHash) || !r) return sendJson(res, 404, { error: 'not found' })
+  ctx.rows.reportGone(number, true)
   ctx.store.remove(number)
   res.writeHead(204, SECURITY_HEADERS)
   res.end()
+}
+
+// The public list of computers, for zirah.org's page: the one answer with CORS.
+async function listComputers(ctx, req, res) {
+  if (!await ctx.listLimiter.take(clientAddress(ctx.cfg, req))) {
+    return sendJson(res, 429, { error: 'too many questions from here; try again in an hour' }, { 'Retry-After': '3600', ...LIST_HEADERS, 'Cache-Control': 'no-store' })
+  }
+  send(res, 200, 'application/json; charset=utf-8', ctx.rows.list(), LIST_HEADERS)
 }
 
 // ---------- The reading page: sign-in, pages, actions ----------
@@ -377,7 +423,9 @@ function home(ctx, req, res, url) {
   if (ctx.sessions.get(id, 'in')) {
     const groups = buildGroups(ctx.store.index.values())
     const app = url.searchParams.get('app') ?? '', state = url.searchParams.get('state') ?? ''
-    const view = { ...groupsView(groups, { app, state }), totalReports: ctx.store.index.size, totalGroups: groups.length, app, state }
+    const computers = Object.fromEntries(ROW_STATES.map(s => [s, 0]))
+    for (const w of ctx.rows.rows.values()) computers[w.state]++
+    const view = { ...groupsView(groups, { app, state }), totalReports: ctx.store.index.size, totalGroups: groups.length, app, state, computers }
     return sendHtml(res, 200, groupsPage(view, { csrf: csrfFor(ctx, id) }))
   }
   if (ctx.sessions.get(id, 'code')) return sendHtml(res, 200, signInPage(csrfFor(ctx, id), 'code'))
@@ -432,7 +480,7 @@ function applyAction(ctx, numbers, form, single) {
   const plan = planAction(form)
   const change = changeFor(plan, single)
   for (const n of numbers) {
-    if (change.remove) { ctx.store.remove(n); continue }
+    if (change.remove) { ctx.rows.reportGone(n, false); ctx.store.remove(n); continue }
     const r = ctx.store.read(n)
     if (applyChange(r, change)) ctx.store.write(r)
   }
@@ -455,6 +503,30 @@ async function groupAction(ctx, req, res, groupId) {
   const numbers = [...ctx.store.index.values()].filter(r => r.group === groupId).map(r => r.number)
   if (!numbers.length) throw new HttpError(404, 'That group is gone.')
   redirect(res, applyAction(ctx, numbers, form, false) === 'delete' ? '/' : `/group/${groupId}`)
+}
+
+// The rows for the list, by state, newest first; Show / Leave out.
+function computersView(ctx, csrf) {
+  const view = { counts: Object.fromEntries(ROW_STATES.map(s => [s, 0])) }
+  for (const state of ROW_STATES) view[state] = []
+  for (const w of [...ctx.rows.rows.values()].sort(rowsNewestFirst)) {
+    view.counts[w.state]++
+    const { keyHash, ...row } = w
+    if (view[w.state].length < 500) view[w.state].push({ ...row, report: ctx.store.index.has(w.number) })
+  }
+  return computersPage(view, { csrf })
+}
+
+async function computerAction(ctx, req, res, number) {
+  const { id, form } = await readForm(ctx, req)
+  if (!ctx.sessions.get(id, 'in')) return redirect(res, '/')
+  const w = ctx.rows.rows.get(number)
+  if (!w) throw new HttpError(404, 'That computer is gone from the list.')
+  const state = planRowAction(form)
+  // Left out with its report gone: nothing keeps it any more
+  if (state === 'left-out' && !ctx.store.index.has(number)) ctx.rows.remove(number)
+  else ctx.rows.write({ ...w, state })
+  redirect(res, '/computers')
 }
 
 function groupView(ctx, groupId, csrf) {
@@ -494,6 +566,7 @@ async function route(ctx, req, res) {
   if (p === '/v1/reports' && m === 'POST') return postReport(ctx, req, res)
   if (p === '/v1/status' && m === 'POST') return postStatus(ctx, req, res)
   if ((hit = /^\/v1\/reports\/([^/]+)$/.exec(p)) && m === 'DELETE') return deleteReport(ctx, req, res, hit[1])
+  if (p === '/v1/computers' && m === 'GET') return listComputers(ctx, req, res)
   if (p.startsWith('/v1/')) return sendJson(res, 404, { error: 'not found' })
 
   if (p === '/' && m === 'GET') return home(ctx, req, res, url)
@@ -501,6 +574,8 @@ async function route(ctx, req, res) {
   if (p === '/sign-in/code' && m === 'POST') return signInCode(ctx, req, res)
   if (p === '/sign-out' && m === 'POST') return signOut(ctx, req, res)
   if (p === '/download' && m === 'GET') return download(ctx, req, res, url)
+  if (p === '/computers' && m === 'GET') return readerPage(ctx, req, res, csrf => computersView(ctx, csrf))
+  if ((hit = /^\/computer\/(R-[0-9A-Z]{5})$/.exec(p)) && NUMBER_RE.test(hit[1]) && m === 'POST') return computerAction(ctx, req, res, hit[1])
   if ((hit = /^\/group\/([0-9a-f]{16})$/.exec(p))) {
     if (m === 'GET') return readerPage(ctx, req, res, csrf => groupView(ctx, hit[1], csrf))
     if (m === 'POST') return groupAction(ctx, req, res, hit[1])
@@ -528,16 +603,18 @@ export async function startReceiver(options = {}) {
     cfg, now, secure,
     cookieName: secure ? '__Host-session' : 'session',
     store: openStore(path.resolve(HERE, cfg.dataDir)),
+    rows: openRows(path.resolve(HERE, cfg.dataDir)),
     limiter: makeFloodCounter(now, LIMITS.reportsPerHour),
     statusLimiter: makeFloodCounter(now, LIMITS.statusPerHour),
+    listLimiter: makeFloodCounter(now, LIMITS.statusPerHour), // the public list: as many, counted apart
     guard: makeSignInGuard(now),
     sessions: makeSessions(now),
     formSecret: crypto.randomBytes(32), // signs the sign-in form's token; memory only
     lastCodeStep: -Infinity,
   }
-  const purge = () => purgeOld(ctx.store, now)
+  const purge = () => purgeOld(ctx.store, ctx.rows, now)
   purge()
-  const hourly = setInterval(() => { purge(); ctx.limiter.rotate(); ctx.statusLimiter.rotate(); ctx.guard.sweep(); ctx.sessions.sweep() }, HOUR)
+  const hourly = setInterval(() => { purge(); ctx.limiter.rotate(); ctx.statusLimiter.rotate(); ctx.listLimiter.rotate(); ctx.guard.sweep(); ctx.sessions.sweep() }, HOUR)
   hourly.unref()
 
   const server = http.createServer((req, res) => { route(ctx, req, res).catch(err => fail(req, res, err)) })

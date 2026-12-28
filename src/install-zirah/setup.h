@@ -86,6 +86,10 @@ class Setup : public QObject
     Q_PROPERTY(bool bringWifi READ bringWifi WRITE setBringWifi NOTIFY wifiChanged)
     // After the install: what went, {items: [language, keyboard, timezone, wifi], wifi: NAME}
     Q_PROPERTY(QVariantMap carried READ carried NOTIFY runChanged)
+    // Zirah Doctor's check of this computer kept on the stick ("Will Zirah work on this
+    // computer?"): {found, made, works, step, notyet, untried, verdicts:[…], steps:[…]}
+    // read through the helper (it knows which computer this is); the install takes it along
+    Q_PROPERTY(QVariantMap check READ check NOTIFY checkChanged)
 
   public:
     explicit Setup(QObject *parent = nullptr);
@@ -124,8 +128,11 @@ class Setup : public QObject
     bool bringWifi() const { return m_bringWifi; }
     void setBringWifi(bool on);
     QVariantMap carried() const { return m_carried; }
+    QVariantMap check() const { return m_check; }
 
     Q_INVOKABLE void refresh();
+    /** Zirah Doctor's This computer, its check started when there's none yet (Try Zirah's desktop) */
+    Q_INVOKABLE void openCheck();
     Q_INVOKABLE void install(const QString &disk, const QString &mode, double bytesForZirah, double swapBytes = -1);
     /** "Choose my own": LINES are remove=N, shrink=N BYTES, room=BYTES, format=…, files=BYTES and
         place=KIND BYTES NAME (the helper checks each again); what goes to the computer follows them */
@@ -153,9 +160,11 @@ class Setup : public QObject
     void factsChanged();
     void runChanged();
     void wifiChanged();
+    void checkChanged();
 
   private:
     void readFacts();
+    void readCheck();
     void readCarry();
     void findWifi();
     void loadDemo();
@@ -170,7 +179,7 @@ class Setup : public QObject
     QString m_code;
     QString m_runKind, m_stage, m_message, m_error, m_version, m_mok, m_errorKind;
     QVariantMap m_copied, m_room, m_shrunk;
-    QVariantMap m_carry, m_carried;
+    QVariantMap m_carry, m_carried, m_check;
     QString m_wifiName;
     bool m_bringWifi = true;
     bool m_running = false, m_finished = false;

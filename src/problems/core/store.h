@@ -84,7 +84,8 @@ void itselfSent(const QString &signature);
 QDate lastChecked();
 void checked();
 
-/** Unsent reports older than kKeepWaitingDays and sent ones older than kKeepDays go. */
+/** Unsent reports older than kKeepWaitingDays and sent ones older than kKeepDays go; but not a
+ *  check sent for the public list (its key removes its row there, which outlives the report). */
 void tidy(const QDateTime &now = QDateTime::currentDateTime());
 
 // ---- A crash the desktop noticed ----------------------------------------------

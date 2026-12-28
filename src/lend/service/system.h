@@ -44,6 +44,7 @@ bool unlockSession(const QString &id);
 bool terminateUser(uint uid);
 bool killUser(uint uid, int signal);
 bool processesLeft(uint uid);
+bool programRunning(uint uid, const QByteArray &name);   // a process of theirs of that name (its comm)
 bool anyLentProcess();   // a process of any lent account, 59000–59099
 bool startUnit(const QString &unit);
 bool stopUnit(const QString &unit);

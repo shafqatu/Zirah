@@ -137,6 +137,8 @@ void wordsTests()
     check(placeholders, "each placeholder as the core writes it");
     check(w.value("2").toString() == QLatin1String("Me") && w.value("84").toString() == QLatin1String("%1$s"),
           "the person's own name and a forwarded message's sender");
+    // the donation request in Zirah's words, with Delta Chat's own link
+    check(w.value("193").toString().endsWith(QLatin1String("\n\nhttps://delta.chat/donate")), "the donation request keeps its link");
 }
 
 int main(int argc, char **argv)

@@ -1,0 +1,25 @@
+# The check of this computer the install stick carried (Zirah Doctor's "Will
+# Zirah work on this computer?", board PcCheck): its report and an add-on
+# tried with it from the stick (NVIDIA's), which Install Zirah left beside the
+# install mark (/loader/zirah/check.json, /loader/zirah/addons) and the initrd
+# noted in /run/zirah-start (zirah-start-files). At the computer's first
+# start, before this start's add-ons are linked: moved into /var/lib/zirah,
+# so Doctor › This computer shows the report and the add-on comes in now
+# (zirah-addons-link checks its signatures). See zirah-welcome-helper
+# carried-check (src/admin/welcome-helper.cpp).
+[Unit]
+Description=Zirah: the check of this computer the install stick carried
+DefaultDependencies=no
+ConditionPathExists=|/run/zirah-start/check.json
+ConditionPathExists=|/run/zirah-start/addons
+After=local-fs.target
+Before=zirah-addons-link.service systemd-sysext.service sysinit.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/zirah/zirah-welcome-helper carried-check
+
+[Install]
+WantedBy=sysinit.target

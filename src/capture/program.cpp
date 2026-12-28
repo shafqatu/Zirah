@@ -195,6 +195,10 @@ std::string sessionCompositor(int fd)
     socklen_t len = sizeof(cred);
     if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0 || cred.pid <= 0) return "the compositor can't be identified";
     if (cred.uid != getuid()) return "the compositor runs as someone else";
+    // In the session's own user namespace, the computer's first: in one made
+    // by a process (unshare -U), it could point its exe link at any program
+    // (trust.hpp); distrust() then also finds the compositor in this one
+    if (!zirah_trust::in_initial_user_namespace()) return "this program runs in a user namespace of its own";
     const char *wayfire = "/usr/bin/wayfire";
     if (!zirah_trust::runs(cred.pid, wayfire)) return "the compositor isn't Wayfire";
     const std::string why = zirah_trust::distrust(cred.pid, wayfire);
@@ -387,7 +391,7 @@ QString foreignCode()
         if (perms.size() < 3 || perms[2] != 'x' || file.empty() || file[0] != '/') continue;
         // The QML engine's compiled JavaScript (see trust.cpp)
         if (file == "/memfd:JITCode:QtQml (deleted)" || file == "/memfd:JITCode:QtQml") continue;
-        if (!zirah_trust::system_code(file, dev, exe)) return QString::fromStdString(file);
+        if (!zirah_trust::system_code(file, dev, inode, exe)) return QString::fromStdString(file);
     }
     return {};
 }

@@ -48,6 +48,10 @@ Window {
     // usual steps, "full"); elsewhere the usual steps
     property string mode: Welcome.stick ? "stick" : "full"
     property string intent: "install"      // on the stick: install or try
+    // On the stick: Try Zirah, and Zirah Doctor's "Will Zirah work on this computer?" once the desktop is up
+    property bool checkFirst: false
+    // …and it goes on after the stick started again for it (the first screen says so while Try opens)
+    property bool checkGoesOn: false
     readonly property var fullSteps: ["welcome", "region", "account", "security", "key", "look", "browser", "privacy", "updates", "ai", "done"]
     readonly property var stickSteps: ["choice", "stickregion", "install", "restart"]
     readonly property var steps: mode === "stick" ? stickSteps : fullSteps
@@ -198,7 +202,8 @@ Window {
                  level: level, theme: theme, dark: dark, accent: accent, camera: camera, mic: mic, firmware: firmware, updates: updates,
                  problems: problems,
                  ai: aiOn && aiModel !== "", aiModel: aiModel, aiModelName: aiModelName, reached: reached,
-                 browser: browser, webApps: webApps, mode: mode, intent: intent, zonePicked: zonePicked, zoneGuessed: zoneGuessed }
+                 browser: browser, webApps: webApps, mode: mode, intent: intent, zonePicked: zonePicked, zoneGuessed: zoneGuessed,
+                 check: intent === "try" && checkFirst }
     }
     function restore(c) {
         if (!c) return
@@ -219,6 +224,7 @@ Window {
         webApps = c.webApps !== false
         if (c.mode === "stick" || c.mode === "full") mode = c.mode
         intent = c.intent === "try" ? "try" : "install"
+        checkFirst = c.check === true
         zonePicked = c.zonePicked === true
         zoneGuessed = c.zoneGuessed === true
         reached = Math.max(reached, c.reached || 1)
@@ -261,7 +267,9 @@ Window {
         if (Welcome.state !== "" || Welcome.installerRunning) return
         if (what === "keep") { mode = "full"; step = "welcome"; reached = 1; return }
         if (what === "repair") { Welcome.runInstaller({}, true); return }
-        intent = what === "try" ? "try" : "install"
+        // "Check this computer": Try Zirah, with the check open on the desktop
+        checkFirst = what === "check"
+        intent = what === "try" || what === "check" ? "try" : "install"
         reached = Math.max(reached, 2)
         step = "stickregion"
     }
@@ -356,6 +364,20 @@ Window {
         if (!fromStick && !(r && r.choices) && own && languageList.some(o => o.value === own)) language = own
         if (mode === "stick" && !(r && r.choices)) guessZone()
         if (r && r.choices) restore(r.choices)
+        // The stick started again for Zirah Doctor's check (an add-on tried from the stick):
+        // Try Zirah opens by itself, in that Try's language, and the check goes on
+        const cr = Welcome.checkResume
+        if (mode === "stick" && cr.on && !(r && r.choices)) {
+            if (cr.language && languageList.some(o => o.value === cr.language)) language = cr.language
+            if (cr.formats && regionList.some(o => o.value === cr.formats)) formats = cr.formats
+            if (cr.keyboard && layoutList.some(o => o.value === cr.keyboard)) { keyboard = cr.keyboard; variant = cr.variant || "" }
+            const cz = cr.timezone ? zoneOf(cr.timezone) : null
+            if (cz) zone = cz
+            intent = "try"
+            checkFirst = true
+            checkGoesOn = true
+            Qt.callLater(() => { if (Welcome.state === "" && !Welcome.installerRunning) Welcome.tryZirah(choices()) })
+        }
         let s = r && r.step ? r.step : Welcome.startStep
         if (s && steps.indexOf(s) >= 0) {
             // Pictures of a later step: as if the steps before were done (Alex, in London)

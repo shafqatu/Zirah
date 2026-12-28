@@ -233,7 +233,7 @@ next starts the computer".
               "tests": false, "addons": false, "firmware": false},
  "share": "Photos", "space": "swap|memory|kept", "spaceBytes": 12000000000,
  "note": "Some keys stick.", "pin": false, "returning": false,
- "warned": 0, "backId": "", "asked": "back|time", "sitesBlocked": false, "noContinue": false, "thingsLost": false,
+ "warned": 0, "backId": "", "asked": "back|time", "sitesBlocked": false, "noContinue": false, "thingsLost": false, "ending": false,
  "switching": false, "keptId": ""}
 ```
 
@@ -260,8 +260,15 @@ account left over is removed at start-up.
 
 ## Taking it back
 
-1. `ending` written down. The borrower's session stopped, every process of the
-   uid ended (`loginctl terminate-user`, then SIGKILL after 5 s).
+1. `ending` written down and published. The borrower's shell, reading it, ends
+   their typing helper (Fcitx) the clean way while their compositor is still
+   there (it saves its settings and history); zirah-lendd waits up to 3 s for
+   it. Then the borrower's session stopped, every process of the uid ended
+   (`loginctl terminate-user`, then SIGKILL after 5 s). No core files of their
+   crashes (`LimitCORE=0` in both units, and `@zirah-lent - core 0` in
+   `/etc/security/limits.d/30-zirah-lent.conf`, since Debian's pam_limits line
+   for `*` would allow them again); the journal still names a crash, and Console
+   leaves those of uids 59000–59099 out of the owner's list.
 2. The record's last readings; fanotify, the firewall table and Partner's share
    go; the space is unmounted and closed (its key kept until the owner decides).
 3. The account removed. USB devices allowed while lent are blocked again.

@@ -4,18 +4,21 @@
 #include "store.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJSEngine>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QLocale>
 #include <QPointer>
 #include <QProcess>
 #include <QThread>
 #include <QUrl>
 
+#include <cstdio>
 #include <utility>
 
 namespace
@@ -63,6 +66,18 @@ QString when(const QString &iso)
 }
 
 QString kb(qint64 bytes) { return QLocale().toString(qMax(0.1, bytes / 1024.0), 'f', 1) + QStringLiteral(" KB"); }
+
+// A kept report's title, as the waiting list and the report's own page show it
+QString titleOf(const QJsonObject &r)
+{
+    const QString name = r.value(QLatin1String("appName")).toString(), kind = r.value(QLatin1String("kind")).toString();
+    const QString summary = r.value(QLatin1String("summary")).toString();
+    if (kind == QLatin1String("crash")) return ProblemsApp::tr("%1 stopped").arg(name);
+    // (a check's summary is the computer's maker and model)
+    if (kind == QLatin1String("check"))
+        return summary.isEmpty() ? ProblemsApp::tr("Your check of this computer") : ProblemsApp::tr("Your check of %1", "a computer's maker and model").arg(summary);
+    return name + QStringLiteral(": ") + summary;
+}
 }   // namespace
 
 ProblemsApp::ProblemsApp(QObject *parent) : QObject(parent) { s_instance = this; }
@@ -159,14 +174,38 @@ QVariantList ProblemsApp::waitingList() const
 {
     QVariantList out;
     for (const QJsonObject &r : problems::waiting()) {
-        const QString name = r.value(QLatin1String("appName")).toString();
-        const QString title = r.value(QLatin1String("kind")).toString() == QLatin1String("crash")
-                                  ? tr("%1 stopped").arg(name)
-                                  : name + QStringLiteral(": ") + r.value(QLatin1String("summary")).toString();
-        out << QVariantMap{{"id", r.value(QLatin1String("id")).toString()}, {"appId", r.value(QLatin1String("appId")).toString()}, {"title", title},
+        out << QVariantMap{{"id", r.value(QLatin1String("id")).toString()}, {"appId", r.value(QLatin1String("appId")).toString()}, {"title", titleOf(r)},
                            {"line", tr("Waiting since %1 · %2").arg(when(r.value(QLatin1String("made")).toString()), kb(r.value(QLatin1String("size")).toInt()))}};
     }
     return out;
+}
+
+QVariantMap ProblemsApp::check() const
+{
+    if (m_draft.kind != QLatin1String("check")) return {};
+    // The row exactly as it would go: from the body, so cleaned as it is sent
+    const QJsonObject c = problems::body(m_draft, m_paper, m_scrubber).value(QLatin1String("check")).toObject();
+    const QJsonObject pc = c.value(QLatin1String("computer")).toObject(), verdicts = c.value(QLatin1String("parts")).toObject();
+    QStringList chips{pc.value(QLatin1String("cpu")).toString()};
+    for (const QJsonValue &g : pc.value(QLatin1String("gpu")).toArray()) chips << g.toString();
+    chips << pc.value(QLatin1String("wifi")).toString();
+    chips.removeAll(QString());
+    QVariantList parts;
+    for (const QString &key : problems::checkParts())
+        parts << QVariantMap{{"key", key}, {"verdict", verdicts.value(key).toString(QStringLiteral("untried"))}};
+    const QString name = (pc.value(QLatin1String("maker")).toString() + u' ' + pc.value(QLatin1String("model")).toString()).simplified();
+    return {{"list", m_draft.check.list}, {"name", name}, {"chips", chips.join(QStringLiteral(" · "))},
+            {"zirah", m_draft.check.zirah}, {"arch", m_draft.check.arch},
+            // (the receiver writes the month it arrives: this one, unless it waits for a connection)
+            {"month", QLocale().toString(QDate::currentDate(), QStringLiteral("MMMM yyyy"))},
+            {"parts", parts}, {"steps", int(m_draft.check.steps().size())}};
+}
+
+void ProblemsApp::setList(bool on)
+{
+    if (m_draft.kind != QLatin1String("check") || m_draft.check.list == on) return;
+    m_draft.check.list = on;
+    emit changed();
 }
 
 void ProblemsApp::setWords(const QString &w) { if (w == m_draft.words) return; m_draft.words = w.left(2000); remake(); }
@@ -215,8 +254,10 @@ void ProblemsApp::send()
 {
     if (m_busy || !problems::available()) return;
     remake();
-    // (the list's line in Control Panel: what happened, or the line of the log reported)
-    QString summary = m_draft.about == QLatin1String("log") ? m_draft.picked.line.section(QStringLiteral("  "), 1).trimmed()
+    // (the list's line in Control Panel: what happened, the line of the log reported, or the
+    // computer a check is of)
+    QString summary = m_draft.kind == QLatin1String("check") ? check().value(QLatin1String("name")).toString()
+                    : m_draft.about == QLatin1String("log") ? m_draft.picked.line.section(QStringLiteral("  "), 1).trimmed()
                                                             : m_draft.happened.trimmed().section(u'\n', 0, 0);
     if (summary.size() > 60) summary = summary.left(59) + u'…';
     const QJsonObject b = problems::body(m_draft, m_paper, m_scrubber);
@@ -237,6 +278,8 @@ void ProblemsApp::send()
                  const problems::Answer &a = done.first;
                  if (a.ok) {
                      m_result = {{"number", done.second.value(QLatin1String("number")).toString()}, {"when", when(done.second.value(QLatin1String("sentAt")).toString())}};
+                     if (m_draft.kind == QLatin1String("check") && m_draft.check.list)
+                         keepListedOnStick(done.second.value(QLatin1String("number")).toString(), done.second.value(QLatin1String("key")).toString());
                      go(QStringLiteral("sent"));
                  } else if (a.error == QLatin1String("refused")) {
                      m_result = {{"error", tr("Zirah’s report server didn’t take this report (%1). It’s kept here; you can delete it in Control Panel › Privacy.")
@@ -247,6 +290,26 @@ void ProblemsApp::send()
                      go(QStringLiteral("waiting"));
                  }
              });
+}
+
+// A check sent for the public list from the install stick: this copy (in the guest's home,
+// in memory) is gone at the stick's next start, and the row's key with it. So the number
+// and key go into the check Doctor kept on the stick too (zirah-doctor-helper check-keep:
+// the stick's polkit rule lets Try Zirah's guest), which Install Zirah takes along
+void ProblemsApp::keepListedOnStick(const QString &number, const QString &key)
+{
+    if (number.isEmpty() || key.isEmpty() || !m_checkFile.startsWith(QLatin1String("/var/lib/zirah/checks/c-"))) return;
+    QFile f(m_checkFile);
+    if (!f.open(QIODevice::ReadOnly) || f.size() > 120 * 1024) return;
+    QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    if (o.value(QLatin1String("format")).toInt() != 1) return;
+    o.insert(QStringLiteral("listed"), QJsonObject{{"number", number.left(40)}, {"key", key.left(200)}, {"when", QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}});
+    auto *p = new QProcess(this);
+    const QByteArray json = QJsonDocument(o).toJson(QJsonDocument::Compact);
+    connect(p, &QProcess::started, p, [p, json] { p->write(json); p->closeWriteChannel(); });
+    connect(p, &QProcess::finished, p, &QObject::deleteLater);
+    connect(p, &QProcess::errorOccurred, p, [p](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) p->deleteLater(); });
+    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/zirah/zirah-doctor-helper"), QStringLiteral("check-keep")});
 }
 
 void ProblemsApp::dontSend(const QString &id)
@@ -423,17 +486,53 @@ void ProblemsApp::loadProblem(const QString &appId, qint64 pid)
              });
 }
 
+void ProblemsApp::loadCheck(const QString &path)
+{
+    // Zirah Doctor's "Will Zirah work on this computer?", from the install stick: the file
+    // Doctor wrote, read only from Doctor's own folders. Its text is what goes, cleaned once
+    // more; nothing goes without Send, and the public list only with the second tick
+    m_draft = problems::Draft();
+    m_draft.kind = QStringLiteral("check");
+    m_draft.appId = QStringLiteral("org.zirah.Doctor");
+    m_draft.appName = desktopName(m_draft.appId);
+    if (m_draft.appName.isEmpty()) m_draft.appName = QStringLiteral("Zirah Doctor");
+    m_busy = true;
+    go(QStringLiteral("loading"));
+    inThread(this, [path]() {
+                 problems::Check c;
+                 const QString wrong = problems::loadCheck(path, &c);
+                 return std::make_tuple(wrong, c, problems::Scrubber::here(), problems::facts());
+             },
+             [this](const std::tuple<QString, problems::Check, problems::Scrubber, problems::Facts> &got) {
+                 m_busy = false;
+                 if (!std::get<0>(got).isEmpty()) {
+                     std::fprintf(stderr, "zirah-problems: the check can't be read: %s\n", qPrintable(std::get<0>(got)));
+                     go(QStringLiteral("gone"));
+                     return;
+                 }
+                 m_draft.check = std::get<1>(got);
+                 m_draft.check.list = false;   // the second tick is the person's, off at the start
+                 m_scrubber = std::get<2>(got);
+                 m_draft.facts = std::get<3>(got);
+                 m_draft.appVersion = m_draft.check.zirah;
+                 m_draft.withFrames = m_draft.withLog = false;
+                 remake();
+                 go(QStringLiteral("check"));
+             });
+}
+
 void ProblemsApp::see(const QString &id)
 {
     const QJsonObject r = problems::load(id);
     if (r.isEmpty()) { go(QStringLiteral("gone")); return; }
-    const QString name = r.value(QLatin1String("appName")).toString();
-    m_seen = {{"id", id}, {"appId", r.value(QLatin1String("appId")).toString()},
-              {"title", r.value(QLatin1String("kind")).toString() == QLatin1String("crash") ? tr("%1 stopped").arg(name) : name + QStringLiteral(": ") + r.value(QLatin1String("summary")).toString()},
+    const QJsonObject b = r.value(QLatin1String("body")).toObject();
+    m_seen = {{"id", id}, {"appId", r.value(QLatin1String("appId")).toString()}, {"title", titleOf(r)},
+              {"kind", r.value(QLatin1String("kind")).toString()},
+              {"listed", b.value(QLatin1String("check")).toObject().value(QLatin1String("list")).toBool()},
               {"number", r.value(QLatin1String("number")).toString()}, {"state", r.value(QLatin1String("state")).toString()},
               {"status", r.value(QLatin1String("status")).toString()}, {"fixedIn", r.value(QLatin1String("fixedIn")).toString()},
               {"sentBy", r.value(QLatin1String("sentBy")).toString()}, {"made", when(r.value(QLatin1String("made")).toString())},
-              {"text", r.value(QLatin1String("body")).toObject().value(QLatin1String("text")).toString()}};
+              {"text", b.value(QLatin1String("text")).toString()}};
     go(QStringLiteral("see"));
 }
 
@@ -442,7 +541,7 @@ void ProblemsApp::start(const QStringList &args)
     if (!problems::available()) { go(QStringLiteral("off")); return; }
     problems::makeFolders();     // only the person's, an older one's mode put right
     qint64 pid = 0, oom = 0, at = 0;
-    QString appId, name, crash, seeId, logLine;
+    QString appId, name, crash, seeId, logLine, checkFile;
     QString page;
     for (qsizetype i = 0; i < args.size(); ++i) {
         const QString &a = args.at(i);
@@ -455,6 +554,7 @@ void ProblemsApp::start(const QStringList &args)
         else if (a == QLatin1String("--oom")) { oom = next.toLongLong(); ++i; }
         else if (a == QLatin1String("--at")) { at = next.toLongLong(); ++i; }
         else if (a == QLatin1String("--log")) { logLine = next; ++i; }
+        else if (a == QLatin1String("--check")) { checkFile = next; ++i; m_checkFile = next; }
         else if (a == QLatin1String("--privacy")) page = QStringLiteral("privacy");
         else if (a == QLatin1String("--how")) page = QStringLiteral("how");
         else if (a == QLatin1String("--waiting")) page = QStringLiteral("waiting");
@@ -466,6 +566,7 @@ void ProblemsApp::start(const QStringList &args)
     else if (!crash.isEmpty()) loadCrash(crash.toLongLong(), appId, name);
     else if (oom > 0) loadOutOfMemory(oom, QDateTime::fromMSecsSinceEpoch(at), appId, name);
     else if (!logLine.isEmpty()) loadLogLine(logLine);
+    else if (!checkFile.isEmpty()) loadCheck(checkFile);
     else loadProblem(appId, pid);
 }
 
@@ -473,7 +574,8 @@ void ProblemsApp::Show(const QStringList &args, const QString &token)
 {
     if (!token.isEmpty()) qputenv("XDG_ACTIVATION_TOKEN", token.toLatin1());
     // A report being written isn't thrown away for another one
-    const bool writing = m_page == QLatin1String("problem") || m_page == QLatin1String("look") || m_page == QLatin1String("crash");
+    const bool writing = m_page == QLatin1String("problem") || m_page == QLatin1String("look") || m_page == QLatin1String("crash")
+                         || m_page == QLatin1String("check");
     if (!writing || args.contains(QStringLiteral("--privacy")) || args.contains(QStringLiteral("--how"))) {
         if (writing) { if (args.contains(QStringLiteral("--privacy"))) go(QStringLiteral("privacy")); else go(QStringLiteral("how")); }
         else start(args);

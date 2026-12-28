@@ -13,10 +13,14 @@
 #include <QSysInfo>
 
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 #include <cstdlib>
 #include <cxxabi.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
+#include <utility>
 
 namespace problems
 {
@@ -448,8 +452,176 @@ Then versionsAt(const Crash &c, const QString &appId)
     return versionsAt(c, ownProgram(exe, appId), thisStart(), [&]() { return appVersion(exe, appId); });
 }
 
+// ---- A check of a computer ---------------------------------------------------------
+
+const QStringList &checkParts()
+{
+    static const QStringList parts{"wifi", "bluetooth", "speakers", "mic", "camera", "graphics", "touchpad",
+                                   "keys", "sleep", "battery", "fingerprint", "disk", "secureboot", "printers"};
+    return parts;
+}
+
+const QStringList &checkVerdicts()
+{
+    static const QStringList verdicts{"works", "step", "notyet", "nothere", "untried"};
+    return verdicts;
+}
+
+QStringList Check::steps() const
+{
+    QStringList out;
+    for (const CheckPart &p : parts)
+        if (!p.step.isEmpty() && !out.contains(p.step)) out << p.step;
+    return out;
+}
+
+QStringList checkFolders()
+{
+    QStringList out{QStringLiteral("/var/lib/zirah/checks")};
+    const QString state = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation);
+    if (state.startsWith(u'/')) out << state + QStringLiteral("/zirah/doctor");   // Doctor's own, as starts.json
+    return out;
+}
+
+QString checkPath(const QString &path, const QStringList &folders)
+{
+    if (!path.startsWith(u'/')) return {};
+    const QFileInfo fi(path);
+    const QString real = fi.canonicalFilePath();   // every link followed; "" when it isn't there
+    if (real.isEmpty()) return {};
+    const QFileInfo target(real);
+    if (!target.isFile() || target.isSymLink() || target.size() > kMaxCheckFile) return {};
+    for (const QString &folder : folders) {
+        const QString top = QFileInfo(folder).canonicalFilePath();
+        if (!top.isEmpty() && top != QLatin1String("/") && real.startsWith(top + u'/')) return real;
+    }
+    return {};
+}
+
+namespace
+{
+// One line of at most `most` characters, nothing a terminal or a page would act on
+bool oneLine(const QJsonValue &v, int most, bool lines = false)
+{
+    if (!v.isString()) return false;
+    const QString s = v.toString();
+    if (s.size() > most || !s.isValidUtf16()) return false;
+    for (const QChar c : s) {
+        if (lines && (c == u'\n' || c == u'\t')) continue;
+        // (also no marks that turn text around or hide in it: a row is shown on zirah.org)
+        if (c.category() == QChar::Other_Control || c.category() == QChar::Other_Format || c == QChar(0x2028) || c == QChar(0x2029)) return false;
+    }
+    return true;
+}
+}   // namespace
+
+QString readCheck(const QByteArray &json, Check *into)
+{
+    QJsonParseError err;
+    const QJsonDocument doc = QJsonDocument::fromJson(json, &err);
+    if (err.error != QJsonParseError::NoError || !doc.isObject()) return QStringLiteral("not a JSON object");
+    const QJsonObject o = doc.object();
+    if (o.value(QLatin1String("format")) != QJsonValue(1)) return QStringLiteral("format must be 1");
+    static const QRegularExpression idOk(QStringLiteral("^[A-Za-z0-9._-]{1,64}$"));
+    static const QRegularExpression versionOk(QStringLiteral("^[0-9A-Za-z][0-9A-Za-z.+~:_-]{0,63}$"));   // as the receiver's
+    static const QRegularExpression stepOk(QStringLiteral("^[a-z0-9:+._-]{1,40}$"));
+    Check c;
+    c.id = o.value(QLatin1String("id")).toString();
+    if (!idOk.match(c.id).hasMatch()) return QStringLiteral("id is missing or odd");
+    c.made = o.value(QLatin1String("made")).toString();
+    if (c.made.size() > 40 || !QDateTime::fromString(c.made, Qt::ISODate).isValid()) return QStringLiteral("made must be an ISO date and time");
+    c.zirah = o.value(QLatin1String("zirah")).toString();
+    if (!versionOk.match(c.zirah).hasMatch()) return QStringLiteral("zirah must be a version like 0.9.12");
+    c.arch = o.value(QLatin1String("arch")).toString();
+    if (c.arch != QLatin1String("x86-64") && c.arch != QLatin1String("arm64")) return QStringLiteral("arch must be x86-64 or arm64");
+    const QJsonValue stick = o.value(QLatin1String("fromStick")), took = o.value(QLatin1String("took"));
+    if (!stick.isUndefined() && !stick.isBool()) return QStringLiteral("fromStick must be true or false");
+    c.fromStick = stick.toBool();
+    if (!took.isUndefined() && (!took.isDouble() || took.toDouble() < 0 || took.toDouble() > 86400)) return QStringLiteral("took must be seconds");
+    c.took = took.toInt();
+
+    // The computer: what it says about itself (only these fields are ever read)
+    const QJsonValue pcValue = o.value(QLatin1String("computer"));
+    if (!pcValue.isObject()) return QStringLiteral("computer must be an object");
+    const QJsonObject pc = pcValue.toObject();
+    const struct { const char *name; int most; QString *to; } fields[] = {
+        {"maker", 80, &c.maker}, {"model", 80, &c.model}, {"cpu", 80, &c.cpu}, {"wifi", 80, &c.wifi}, {"memory", 40, &c.memory}, {"chassis", 40, &c.chassis}};
+    for (const auto &f : fields) {
+        const QJsonValue v = pc.value(QLatin1String(f.name));
+        if (v.isUndefined() || v.isNull()) continue;
+        if (!oneLine(v, f.most)) return QStringLiteral("computer.%1 must be one line of up to %2 characters").arg(QLatin1String(f.name)).arg(f.most);
+        *f.to = v.toString().trimmed();
+    }
+    const QJsonValue gpu = pc.value(QLatin1String("gpu"));
+    if (!gpu.isUndefined() && !gpu.isNull()) {
+        if (!gpu.isArray() || gpu.toArray().size() > 3) return QStringLiteral("computer.gpu must be at most 3 names");
+        for (const QJsonValue &g : gpu.toArray()) {
+            if (!oneLine(g, 80)) return QStringLiteral("computer.gpu must be at most 3 names of up to 80 characters");
+            if (!g.toString().trimmed().isEmpty()) c.gpu << g.toString().trimmed();
+        }
+    }
+
+    // The parts: only the 14, each once, each with a verdict
+    const QJsonValue partsValue = o.value(QLatin1String("parts"));
+    if (!partsValue.isArray() || partsValue.toArray().isEmpty() || partsValue.toArray().size() > checkParts().size())
+        return QStringLiteral("parts must list 1 to 14 parts");
+    for (const QJsonValue &v : partsValue.toArray()) {
+        if (!v.isObject()) return QStringLiteral("each part must be an object");
+        const QJsonObject po = v.toObject();
+        CheckPart part;
+        part.key = po.value(QLatin1String("key")).toString();
+        if (!checkParts().contains(part.key)) return QStringLiteral("there is no part \"%1\"").arg(part.key.left(40));
+        for (const CheckPart &had : std::as_const(c.parts))
+            if (had.key == part.key) return QStringLiteral("the part \"%1\" is there twice").arg(part.key);
+        part.verdict = po.value(QLatin1String("verdict")).toString();
+        if (!checkVerdicts().contains(part.verdict)) return QStringLiteral("the verdict of %1 must be one of %2").arg(part.key, checkVerdicts().join(QStringLiteral(", ")));
+        const QJsonValue value = po.value(QLatin1String("value")), detail = po.value(QLatin1String("detail")), step = po.value(QLatin1String("step"));
+        if (!value.isUndefined() && !value.isNull() && !oneLine(value, 120)) return QStringLiteral("the value of %1 must be one line of up to 120 characters").arg(part.key);
+        if (!detail.isUndefined() && !detail.isNull() && !oneLine(detail, 400, true)) return QStringLiteral("the detail of %1 must be up to 400 characters").arg(part.key);
+        if (!step.isUndefined() && !step.isNull() && !(step.isString() && (step.toString().isEmpty() || stepOk.match(step.toString()).hasMatch())))
+            return QStringLiteral("the step of %1 must be like addon:nvidia").arg(part.key);
+        part.value = value.toString();
+        part.detail = detail.toString();
+        part.step = step.toString();
+        c.parts << part;
+    }
+
+    // The text the person reads and sends
+    const QJsonValue text = o.value(QLatin1String("text"));
+    if (!text.isString() || text.toString().trimmed().isEmpty() || text.toString().size() > kMaxText || text.toString().contains(QChar(0)))
+        return QStringLiteral("text must be 1 to %1 characters").arg(kMaxText);
+    c.text = text.toString();
+    if (into) *into = c;
+    return {};
+}
+
+QString loadCheck(const QString &path, Check *into, const QStringList &folders)
+{
+    const QString real = checkPath(path, folders);
+    if (real.isEmpty()) return QStringLiteral("not a check's file in Zirah Doctor's folders");
+    // Opened as it was checked: never through a link put there in between, only a plain file
+    const int fd = ::open(QFile::encodeName(real).constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK);
+    if (fd < 0) return QStringLiteral("it can't be opened");
+    struct stat st {};
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size > kMaxCheckFile) { ::close(fd); return QStringLiteral("not a check's file in Zirah Doctor's folders"); }
+    QByteArray data;
+    char buf[16384];
+    for (;;) {
+        const ssize_t n = ::read(fd, buf, sizeof buf);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        data.append(buf, n);
+        if (data.size() > kMaxCheckFile) break;
+    }
+    ::close(fd);
+    if (data.size() > kMaxCheckFile) return QStringLiteral("it is bigger than 128 KB");
+    return readCheck(data, into);
+}
+
 QString signature(const Draft &d)
 {
+    if (d.kind == QLatin1String("check"))
+        return QStringList{QStringLiteral("org.zirah.Doctor"), QStringLiteral("check"), d.check.maker.toLower().simplified(), d.check.model.toLower().simplified()}.join(u'|');
     QStringList parts{d.appId.isEmpty() ? d.crash.exe.section(u'/', -1) : d.appId};
     if (d.kind == QLatin1String("crash")) {
         parts << signalName(d.crash.signal);
@@ -486,8 +658,26 @@ QString receiverAppId(const QString &id)
     return out.isEmpty() ? QStringLiteral("unknown") : out;
 }
 
+namespace
+{
+// The last of a report's text: cleaned, what the person took out taken out, cut to size
+QString finished(const Draft &d, const QString &t, const Scrubber &scrubber, QMap<QString, int> *counts)
+{
+    QString out = scrubber.clean(t, counts);
+    for (const QString &part : d.takenOut) {
+        int n = 0;
+        out = takeOut(out, part, &n);
+        if (counts && n) (*counts)[QStringLiteral("taken")] += n;
+    }
+    if (out.size() > kMaxText) out = out.left(kMaxText - 40) + QStringLiteral("\n(the rest was cut: too long)\n");
+    return out;
+}
+}   // namespace
+
 QString text(const Draft &d, const Scrubber &scrubber, QMap<QString, int> *counts)
 {
+    // A check of a computer: Doctor wrote it; here it is cleaned once more, as every report
+    if (d.kind == QLatin1String("check")) return finished(d, d.check.text, scrubber, counts);
     const bool crash = d.kind == QLatin1String("crash");
     const bool oom = crash && d.about == QLatin1String("oom");
     const bool picked = !crash && d.about == QLatin1String("log");
@@ -565,18 +755,43 @@ QString text(const Draft &d, const Scrubber &scrubber, QMap<QString, int> *count
                    : QStringLiteral("\nWhat %1 wrote in the last %2 minutes\n").arg(name).arg(d.logMinutes);
         t += log.join(u'\n') + u'\n';
     }
-    QString out = scrubber.clean(t, counts);
-    for (const QString &part : d.takenOut) {
-        int n = 0;
-        out = takeOut(out, part, &n);
-        if (counts && n) (*counts)[QStringLiteral("taken")] += n;
-    }
-    if (out.size() > kMaxText) out = out.left(kMaxText - 40) + QStringLiteral("\n(the rest was cut: too long)\n");
-    return out;
+    return finished(d, t, scrubber, counts);
 }
+
+namespace
+{
+// A check's "check" object (receiver/README.md): the computer's facts cleaned like the text,
+// each part's verdict, the steps, and whether it may go on the public list
+QJsonObject checkObject(const Check &c, const Scrubber &scrubber)
+{
+    const auto one = [&](const QString &s, int most) { return scrubber.clean(s).simplified().left(most); };
+    QJsonObject pc;
+    const struct { const char *name; const QString &value; int most; } fields[] = {
+        {"maker", c.maker, 80}, {"model", c.model, 80}, {"cpu", c.cpu, 80}, {"memory", c.memory, 40}, {"wifi", c.wifi, 80}, {"chassis", c.chassis, 40}};
+    for (const auto &f : fields)
+        if (!f.value.isEmpty()) pc[QLatin1String(f.name)] = one(f.value, f.most);
+    QJsonArray gpu;
+    for (const QString &g : c.gpu)
+        if (gpu.size() < 3 && !one(g, 80).isEmpty()) gpu.append(one(g, 80));
+    if (!gpu.isEmpty()) pc["gpu"] = gpu;
+    QJsonObject parts;
+    for (const CheckPart &p : c.parts) parts[p.key] = p.verdict;
+    QJsonArray steps;
+    for (const QString &s : c.steps().mid(0, int(checkParts().size()))) steps.append(s);
+    return QJsonObject{{"computer", pc}, {"parts", parts}, {"steps", steps}, {"list", c.list}};
+}
+}   // namespace
 
 QJsonObject body(const Draft &d, const QString &text, const Scrubber &scrubber)
 {
+    if (d.kind == QLatin1String("check")) {
+        // Zirah Doctor's, with Zirah's version: only ever with the person's Send
+        const QString zirah = d.check.zirah.isEmpty() ? d.facts.zirah : d.check.zirah;
+        const QString arch = d.check.arch.isEmpty() ? d.facts.arch : d.check.arch;
+        return QJsonObject{{"format", 1}, {"kind", "check"}, {"sentBy", "person"},
+                           {"app", QJsonObject{{"id", "org.zirah.Doctor"}, {"name", "Zirah Doctor"}, {"version", zirah}}},
+                           {"zirah", zirah}, {"arch", arch}, {"text", text}, {"check", checkObject(d.check, scrubber)}};
+    }
     const QString id = receiverAppId(d.appId.isEmpty() ? d.crash.exe.section(u'/', -1) : d.appId);
     QString name = reportName(d).simplified().left(100);
     if (name.isEmpty()) name = id.left(100);

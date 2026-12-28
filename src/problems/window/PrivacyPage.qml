@@ -4,7 +4,7 @@ import Zirah.Ui
 import Zirah.App
 
 // Problem reports: what we keep, and why (the board "Privacy page"): the
-// twelve answers are ../shared/ReportsPrivacy.qml.
+// fourteen answers are ../shared/ReportsPrivacy.qml.
 PageBody {
     id: page
     link: qsTr("How a report travels")

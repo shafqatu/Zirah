@@ -79,7 +79,7 @@ Item {
         id: cards
         y: head.height + 18
         width: parent.width
-        height: parent.height - y - 18 - (repairLine.visible ? repairLine.height + 18 : 0) - 47
+        height: parent.height - y - 18 - checkLine.height - 12 - (repairLine.visible ? repairLine.height + 12 : 0) - 47
         spacing: 16
         readonly property real half: (width - 16) / 2
 
@@ -216,11 +216,63 @@ Item {
         }
     }
 
+    // ---- will Zirah work here? Zirah Doctor's check, from the stick (board PcCheck, door A) ----
+    // Try Zirah, with "Will Zirah work on this computer?" open on the desktop:
+    // it looks at each part for a minute, then asks for six short tries
+    Rectangle {
+        id: checkLine
+        readonly property var h: Look.hue("#0D9488")
+        y: cards.y + cards.height + 18
+        width: parent.width
+        height: 42
+        radius: page.k.r
+        color: checkMouse.containsMouse ? Look.alpha(page.k.acc, 0.06) : h.wash
+        border.width: 1; border.color: h.line
+        PathIcon {
+            x: 14; anchors.verticalCenter: parent.verticalCenter
+            size: 18; lineWidth: 2
+            path: "M5 5h14v10H5z M3 19h18 M9 10l2 2 4-4"
+            color: checkLine.h.ink
+        }
+        Text {
+            x: 44; anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - x - checkText.width - 28
+            elide: Text.ElideRight
+            textFormat: Text.StyledText
+            text: page.host && page.host.checkGoesOn ? qsTr("<b>The check goes on.</b> The stick started again for it: Try Zirah opens by itself, and Zirah Doctor carries on where it was.")
+                                                    : qsTr("<b>Will Zirah work on this computer?</b> Try it, and Zirah Doctor looks at each part. About five minutes.")
+            color: page.k.text
+            font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
+        }
+        Text {
+            id: checkText
+            anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+            text: page.host && page.host.checkGoesOn ? qsTr("Opening…") : qsTr("Check this computer…")
+            color: page.k.acc
+            font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
+            font.underline: checkMouse.containsMouse
+        }
+        MouseArea {
+            id: checkMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            enabled: Welcome.state === ""
+            onClicked: page.host.stickChoose("check")
+        }
+        activeFocusOnTab: true
+        Keys.onReturnPressed: page.host.stickChoose("check")
+        Keys.onSpacePressed: page.host.stickChoose("check")
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Check this computer")
+        Accessible.description: qsTr("Will Zirah work on this computer? Try it, and Zirah Doctor looks at each part.")
+    }
+
     // ---- a Zirah on a disk here already ----
     Rectangle {
         id: repairLine
         visible: page.found.found === true
-        y: cards.y + cards.height + 18
+        y: checkLine.y + checkLine.height + 12
         width: parent.width
         height: 42
         radius: page.k.r

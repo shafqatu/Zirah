@@ -1106,3 +1106,29 @@ footer .credit { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid v
 .mock.wkey .kept { gap: 10px; padding: 0 4px }
 .mock.wkey .kept i { flex: none; width: 30px; height: 30px; border-radius: 9px; background: radial-gradient(circle at 36% 50%, transparent 0 4px, #a86a05 4.5px 8.5px, transparent 9px), linear-gradient(#a86a05, #a86a05) 70% 50% / 42% 3px no-repeat, #fff3d4 }
 .mock.wkey .kept > span { display: grid; gap: 1px } .mock.wkey .kept b { font-size: 14px } .mock.wkey .kept small { font-size: 12.5px; color: var(--muted) }
+/* Computers people tried Zirah on (computers.html, computers.js) */
+.pc-list { padding-block: 12px clamp(40px, 5vw, 64px); display: grid; gap: 18px }
+.pc-state { padding: clamp(28px, 4vw, 48px); border-radius: var(--big); background: var(--bg2); border: 1px solid var(--line); display: grid; gap: 8px; justify-items: start }
+.pc-state h3 { font: 600 clamp(22px, 2.2vw, 28px)/1.2 Sora, Inter, sans-serif; letter-spacing: -.025em }
+.pc-state p { color: var(--muted); max-width: 64ch }
+.pc-legend { display: grid; gap: 6px }
+.pc-keys { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 15px; font-weight: 500; color: var(--head) }
+.pc-keys span { display: inline-flex; align-items: center; gap: 8px }
+.pc-order { font-size: 14px; color: var(--muted) }
+.pc-dots { display: inline-grid; grid-template-columns: repeat(7, 11px); gap: 5px 6px; padding-top: 5px }
+.pc-dot { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: #9aa6c2 }
+.pc-dot.v-works { background: #16a34a }
+.pc-dot.v-step { background: #e8a317 }
+.pc-dot.v-notyet { background: #dc2626 }
+.pc-dot.v-nothere { background: #9aa6c2 }
+.pc-dot.v-untried { background: transparent; box-shadow: inset 0 0 0 1.5px #9aa6c2 }
+.pc-rows { font-size: 15.5px }
+@media (min-width: 721px) { .pc-rows tbody th { width: 26% } }
+.pc-rows thead th:first-child { padding-left: 0 }
+.pc-rows tbody td { color: var(--muted) }
+.pc-rows tbody td:nth-child(3), .pc-rows tbody td:nth-child(4) { white-space: nowrap }
+.pc-about { padding-bottom: clamp(64px, 8vw, 110px) }
+.pc-about .wrap { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.pc-card-go .pv-tag { color: #1d46b0 }
+@media (max-width: 1000px) { .pc-about .wrap { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 720px) { .pc-rows tbody td:nth-child(3), .pc-rows tbody td:nth-child(4) { white-space: normal } }

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The list is read from Zirah's report receiver (GET /v1/computers, src/problems/receiver/README.md),
+     in the visitor's browser, without cookies: that one address and nothing else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://reports.zirah.org; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Computers people tried Zirah on · Zirah</title>
+<meta name="claude:search" content="A public list of computers people checked with Zirah Doctor from the install stick, before installing Zirah: the maker and model, the chips, the Zirah version, the month, and whether Wi-Fi, sound, the camera, sleep, the battery and the rest worked. Searchable by maker, model or chip, with filters and a dot for each part.">
+<meta name="description" content="Computers people checked with Zirah Doctor from the install stick: maker, model, chips, Zirah version and what worked, part by part. Each row is sent by choice and looked at before it goes up.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Computers people tried Zirah on">
+<meta property="og:description" content="What worked on each computer, part by part, checked from the install stick.">
+<meta property="og:image" content="{{base_url}}img/og.jpg">
+<meta property="og:url" content="{{base_url}}computers.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+{{nav}}
+
+<main id="main" data-pc-from="https://reports.zirah.org/v1/computers">
+<section class="page-top" aria-labelledby="pc-h">
+  <div class="wrap">
+    <h1 id="pc-h">Computers people tried Zirah on</h1>
+    <p class="lead">Zirah Doctor can check a computer from the install stick, before anything is installed: Wi-Fi, sound, the camera, sleep, the battery and the rest, one part at a time. The rows here come from people who sent their check and ticked a second box to add their computer to this list. We look at each row before it goes up.</p>
+    <div class="find pc-find" hidden>
+      <label><span class="sr">Find a computer</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><input type="search" data-pc-find placeholder="Find a maker, model or chip, such as “ThinkPad” or “AX200”" autocomplete="off"></label>
+      <button type="button" data-pc-only="" aria-pressed="true">All</button>
+      <button type="button" data-pc-only="works" aria-pressed="false">Works</button>
+      <button type="button" data-pc-only="step" aria-pressed="false">After a step</button>
+      <button type="button" data-pc-only="notyet" aria-pressed="false">Not yet</button>
+      <span class="sr" data-pc-count aria-live="polite"></span>
+    </div>
+  </div>
+</section>
+
+<section class="wrap pc-list" aria-labelledby="pc-list-h">
+  <h2 id="pc-list-h" class="sr">The list</h2>
+  <noscript><p class="pc-state">The list needs JavaScript: this page reads it from Zirah's report server when it opens. Everything else on this page works without it.</p></noscript>
+  <div class="pc-state" data-pc-state hidden>
+    <h3 data-pc-state-h>Reading the list…</h3>
+    <p data-pc-state-p></p>
+  </div>
+  <div class="pc-legend" data-pc-legend hidden>
+    <p class="pc-keys"><span><i class="pc-dot v-works"></i>Works</span><span><i class="pc-dot v-step"></i>Works after a step</span><span><i class="pc-dot v-notyet"></i>Not yet</span><span><i class="pc-dot v-nothere"></i>This computer has none</span><span><i class="pc-dot v-untried"></i>Not tried</span></p>
+    <p class="pc-order">The dots, in order: Wi-Fi, Bluetooth, speakers, microphone, camera, graphics, touchpad, keys, sleep, battery, fingerprint reader, disk, Secure Boot, printers.</p>
+  </div>
+  <table class="stack-sm pc-rows" data-pc-table hidden>
+    <thead><tr><th scope="col">Computer</th><th scope="col">Chips</th><th scope="col">Zirah</th><th scope="col">Month</th><th scope="col">Parts</th></tr></thead>
+    <tbody data-pc-rows></tbody>
+  </table>
+  <p class="none" data-pc-none hidden>No computer here by that name. Try another word, or another filter.</p>
+</section>
+
+<section class="pv-glance pc-about" aria-label="About the rows">
+  <div class="wrap">
+    <div class="pv-card stay">
+      <h2 class="pv-tag">What a row holds</h2>
+      <ul class="pv-list">
+        <li>The computer's maker and model, as the computer names itself</li>
+        <li>Its processor, graphics and Wi-Fi chip</li>
+        <li>The Zirah version that checked it, and the month</li>
+        <li>For each of 14 parts: works, works after a step, not yet, none, or not tried</li>
+      </ul>
+    </div>
+    <div class="pv-card dont">
+      <h2 class="pv-tag">What it never holds</h2>
+      <ul class="pv-list">
+        <li>Your name, or anything that says who sent it</li>
+        <li>Your files, networks or where you are</li>
+        <li>The computer's serial number</li>
+        <li>The report it came with: that stays with us, and goes after 90 days</li>
+      </ul>
+    </div>
+    <div class="pv-card go pc-card-go">
+      <h2 class="pv-tag">How a row comes and goes</h2>
+      <ul class="pv-list">
+        <li>Only when you tick "Also add this computer to the public list" before you send a check</li>
+        <li>We look at each row before it goes up, and may leave it out</li>
+        <li>It stays until it's removed: by Zirah, with the report's key (Control Panel › Privacy › Ask to delete), or by us when you write with the report's number</li>
+        <li>More in <a href="privacy.html#reports">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+{{footer}}
+<script src="site.js" defer></script>
+<script src="computers.js" defer></script>
+</body>
+</html>

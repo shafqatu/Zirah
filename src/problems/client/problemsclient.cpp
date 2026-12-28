@@ -63,8 +63,11 @@ void ProblemsClient::refresh()
         const QString state = r.value(QLatin1String("state")).toString();
         const QString status = r.value(QLatin1String("status")).toString();
         const QString name = r.value(QLatin1String("appName")).toString();
-        const QString title = r.value(QLatin1String("kind")).toString() == QLatin1String("crash") ? tr("%1 stopped").arg(name)
-                                                                                                     : name + QStringLiteral(": ") + r.value(QLatin1String("summary")).toString();
+        const QString kind = r.value(QLatin1String("kind")).toString(), summary = r.value(QLatin1String("summary")).toString();
+        // (a check of a computer, from Zirah Doctor: its summary is the computer's maker and model)
+        const QString title = kind == QLatin1String("crash") ? tr("%1 stopped").arg(name)
+                            : kind == QLatin1String("check") ? (summary.isEmpty() ? tr("Your check of this computer") : tr("Your check of %1", "a computer's maker and model").arg(summary))
+                                                             : name + QStringLiteral(": ") + summary;
         const QDateTime made = QDateTime::fromString(r.value(QLatin1String("made")).toString(), Qt::ISODate).toLocalTime();
         const QDateTime sent = QDateTime::fromString(r.value(QLatin1String("sentAt")).toString(), Qt::ISODate).toLocalTime();
         const QString time = QLocale().toString(made.time(), QLocale::ShortFormat);

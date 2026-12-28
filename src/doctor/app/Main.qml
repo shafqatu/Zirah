@@ -350,7 +350,8 @@ Window {
                 source: ({ checkup: "CheckupPage.qml", monthly: "MonthlyPage.qml", speed: "SpeedPage.qml", startup: "StartupPage.qml",
                            space: "SpacePage.qml", copies: "CopiesPage.qml", temps: "TempsPage.qml", log: "LogPage.qml",
                            safety: "SafetyPage.qml", repair: "RepairPage.qml", health: "HealthPage.qml", net: "InternetPage.qml",
-                           hardware: "HardwarePage.qml", drivers: "DriversPage.qml", firmware: "FirmwarePage.qml" })[win.page] || ""
+                           hardware: "HardwarePage.qml", drivers: "DriversPage.qml", firmware: "FirmwarePage.qml",
+                           computer: "ComputerPage.qml" })[win.page] || ""
                 onLoaded: item.focus = true
             }
             // While a friend looks: a band at the foot says names are hidden
