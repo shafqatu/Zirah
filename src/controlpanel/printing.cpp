@@ -1719,12 +1719,9 @@ QString Printing::uriFor(const QString &text, QString *why) const
         *why = tr("That isn’t an address. It’s a name like printer.local, or numbers like 192.168.1.20.");
         return {};
     }
-    // A .local name only Avahi knows: use the address it found (cupsd can't look .local names up)
-    QString host = s.section(u':', 0, 0).toLower();
-    if (host.endsWith(u'.')) host.chop(1);
-    for (const Service &svc : m_services)
-        if (svc.resolved && svc.host == host && !svc.address.isEmpty() && !svc.address.contains(u':'))
-            return QStringLiteral("ipp://%1%2/ipp/print").arg(svc.address, s.contains(u':') ? QStringLiteral(":") + s.section(u':', 1) : QString());
+    // A printer.local name stays a name: CUPS looks it up through Avahi each time
+    // (libnss-mdns), so the queue keeps working when the router gives the
+    // printer another address
     return QStringLiteral("ipp://") + s + QStringLiteral("/ipp/print");
 }
 
