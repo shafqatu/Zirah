@@ -641,6 +641,11 @@ void Service::pump()
     }
     if (m_queue.isEmpty()) m_queue = m_index.pending(40);
     if (m_queue.isEmpty()) {
+        // Nothing left to read: the sealed reader goes until files change again.
+        // It stayed for good after its last file, 47 MB that nobody used
+        // (docs/design.md, "Less power and less memory"); a new one starts in a
+        // moment when the next file comes.
+        m_reader.stop();
         m_meaning->filesChanged();
         changedSoon();
         return;

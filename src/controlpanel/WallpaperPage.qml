@@ -124,13 +124,19 @@ Column {
         "Circuit": qsTr("Circuit"), "Wafer": qsTr("Wafer"), "Contours": qsTr("Contours"), "Signal": qsTr("Signal"),
         "Earthrise": qsTr("Earthrise"), "Earthset": qsTr("Earthset"), "Kashmir or Lahore": qsTr("Kashmir or Lahore"),
         "Waves": qsTr("Waves"), "Vestrahorn": qsTr("Vestrahorn"), "Stokksnes, Iceland": qsTr("Stokksnes, Iceland"),
+        "Kluane": qsTr("Kluane"), "Kluane National Park, Yukon, Canada": qsTr("Kluane National Park, Yukon, Canada"),
+        "Ama Dablam": qsTr("Ama Dablam"), "Sagarmatha National Park, Nepal": qsTr("Sagarmatha National Park, Nepal"),
+        "Boats on Lake Braies": qsTr("Boats on Lake Braies"),
         "Driving Home the Flock": qsTr("Driving Home the Flock"), "Naples": qsTr("Naples"), "The Severn at Shrewsbury": qsTr("The Severn at Shrewsbury"),
         "Lake Braies": qsTr("Lake Braies"), "Lago di Braies, Italy": qsTr("Lago di Braies, Italy"),
         "Hills of Yili": qsTr("Hills of Yili"), "Yili, Xinjiang, China": qsTr("Yili, Xinjiang, China"),
+        "Melchsee-Frutt": qsTr("Melchsee-Frutt"), "Obwalden, Switzerland": qsTr("Obwalden, Switzerland"),
         "Glenfinnan Viaduct": qsTr("Glenfinnan Viaduct"), "Glenfinnan, Scotland": qsTr("Glenfinnan, Scotland"),
         "High Coast Bridge": qsTr("High Coast Bridge"), "Högakusten, Sweden": qsTr("Högakusten, Sweden"),
         "Xinghai Bay Bridge": qsTr("Xinghai Bay Bridge"), "Dalian, China": qsTr("Dalian, China"),
-        "Hills under the stars": qsTr("Hills under the stars"), "Near Mashhad, Iran": qsTr("Near Mashhad, Iran")
+        "Hills under the stars": qsTr("Hills under the stars"), "Near Mashhad, Iran": qsTr("Near Mashhad, Iran"),
+        "Workstation": qsTr("Workstation"), "Plasma ball": qsTr("Plasma ball"), "Leaf up close": qsTr("Leaf up close"),
+        "Green drops": qsTr("Green drops"), "Blue spheres": qsTr("Blue spheres"), "Equations": qsTr("Equations")
     })
     function say(english) { return words[english] || english }
     // Under a painting's, a photograph's or NASA's picture: who made it, or where
@@ -723,7 +729,7 @@ Column {
                                           + (redrawn ? " " + qsTr("Here, redrawn in %1’s colours.").arg(page.theme) : "")
                     case "classic": return qsTr("Villages and the countryside: old watercolours from Birmingham Museums Trust, and photographs, shared on Unsplash. Cropped to fit the screen: About this picture shows the whole picture.")
                                            + (redrawn ? " " + qsTr("Here, redrawn in %1’s colours.").arg(page.theme) : "")
-                    case "technology": return qsTr("Bridges, a viaduct and the night sky, as photographers shared them on Unsplash.")
+                    case "technology": return qsTr("Bridges, the night sky and science up close, as photographers and 3D artists shared them on Unsplash.")
                                               + (redrawn ? " " + qsTr("Here, redrawn in %1’s colours.").arg(page.theme) : "")
                     case "more": return qsTr("Pictures that were in Zirah before. Get one and it joins its group. Each comes from zirah.org only when you press Get, and is kept only if it’s exactly the file Zirah expects.")
                     case "mine": return qsTr("Add pictures, or drop them here. They’re copied into your wallpapers, so they keep working if you move the originals. In Files and on the desktop, right-click a picture › Set as Wallpaper.")

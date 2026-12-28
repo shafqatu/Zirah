@@ -24,7 +24,7 @@ Sheet {
             FxIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 52; iconId: "pdf"; opacity: 0.55 }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Zirah PDF"; font.strikeout: true; color: Theme.t.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10) }
         }
-        PathIcon { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -8; size: 26; path: "M4 12h15 M14 7l5 5-5 5"; color: Theme.c.accent }
+        PathIcon { lineWidth: Icons.stroke(size); anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -8; size: 26; path: "M4 12h15 M14 7l5 5-5 5"; color: Theme.c.accent }
         Column {
             spacing: 4
             FxIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 52; iconId: "reader" }
@@ -65,7 +65,7 @@ Sheet {
                     delegate: Row {
                         required property var modelData
                         spacing: 6
-                        PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 13; path: Icons.check; color: Theme.c.ok }
+                        PathIcon { lineWidth: Icons.stroke(size); anchors.verticalCenter: parent.verticalCenter; size: 13; path: Icons.check; color: Theme.c.ok }
                         Text { text: parent.modelData; color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
                     }
                 }

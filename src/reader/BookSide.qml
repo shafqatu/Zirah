@@ -77,7 +77,7 @@ Rectangle {
                 anchors.right: parent.right; anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(14, minText.implicitWidth); height: 16
-                PathIcon { visible: ch.done; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; size: 13; path: Icons.check; color: side.c.ok }
+                PathIcon { lineWidth: Icons.stroke(size); visible: ch.done; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; size: 13; path: Icons.check; color: side.c.ok }
                 Text {
                     id: minText
                     visible: !ch.done
@@ -132,7 +132,7 @@ Rectangle {
             width: marksList.width - 12; x: 6; height: 44
             radius: side.c.itemRadius
             color: bm.containsMouse ? side.t.sideHover : "transparent"
-            PathIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.bookmark; color: side.c.mono ? side.t.sideText : "#F59E0B" }
+            PathIcon { lineWidth: Icons.stroke(size); x: 8; anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.bookmark; color: side.c.mono ? side.t.sideText : "#F59E0B" }
             Column {
                 x: 30; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 60
@@ -146,14 +146,19 @@ Rectangle {
             }
             MouseArea { id: bm; anchors.fill: parent; anchors.rightMargin: 30; hoverEnabled: true; onClicked: side.view.goToPlace(parent.modelData.chapter, parent.modelData.char, true) }
         }
-        Text {
+        Column {
             anchors.centerIn: parent
             width: parent.width - 32
             visible: marksList.count === 0
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            text: qsTr("No bookmarks yet. The ribbon at the top marks a page.")
-            color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11.5)
+            spacing: 10
+            IconTile { anchors.horizontalCenter: parent.horizontalCenter; size: 48; path: Icons.bookmark; fg: "#D97706"; bg: "#FEF3C7" }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: qsTr("No bookmarks yet. The ribbon at the top marks a page.")
+                color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11.5)
+            }
         }
     }
 
@@ -273,7 +278,7 @@ Rectangle {
                         visible: (card.modelData.note || "").trim() !== ""
                         width: parent.width
                         spacing: 5
-                        PathIcon { size: 12; path: Icons.note; color: side.c.muted }
+                        PathIcon { lineWidth: Icons.stroke(size); size: 12; path: Icons.note; color: side.c.muted }
                         Text { width: parent.width - 17; text: card.modelData.note || ""; wrapMode: Text.Wrap; color: side.c.text; font.family: side.t.font; font.pixelSize: Theme.fs(11) }
                     }
                     Text {
@@ -308,7 +313,7 @@ Rectangle {
                 Row {
                     anchors.centerIn: parent
                     spacing: 6
-                    PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 13; path: Icons.exportFile; color: side.c.text }
+                    PathIcon { lineWidth: Icons.stroke(size); anchors.verticalCenter: parent.verticalCenter; size: 13; path: Icons.exportFile; color: side.c.text }
                     Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Export as Markdown…"); color: side.c.text; font.family: side.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
                 MouseArea { id: em; anchors.fill: parent; hoverEnabled: true; onClicked: side.win.exportBookNotes() }

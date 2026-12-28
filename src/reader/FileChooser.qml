@@ -174,7 +174,7 @@ Item {
                 opacity: dir.canGoUp ? 1 : 0.4
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Up")
-                PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.2; path: Icons.up; color: dialog.t.text }
+                PathIcon { anchors.centerIn: parent; size: 16; lineWidth: Icons.stroke(size); path: Icons.up; color: dialog.t.text }
                 MouseArea { id: um; anchors.fill: parent; hoverEnabled: true; enabled: dir.canGoUp; onClicked: { dir.up(); dialog.chosen = [] } }
                 HoverTip { target: upButton; hovered: um.containsMouse; text: qsTr("Up") + " (Backspace)" }
             }
@@ -233,7 +233,7 @@ Item {
                     Accessible.selected: current
                     PathIcon {
                         x: 8; anchors.verticalCenter: parent.verticalCenter
-                        size: 16; lineWidth: 1.8
+                        size: 16; lineWidth: Icons.stroke(size)
                         path: row.isDir ? Icons.folder : (row.kind === "markdown" ? Icons.markdown : (row.kind === "image" ? Icons.picture : row.kind === "book" ? Icons.book : Icons.doc))
                         color: row.current ? dialog.t.cSelText : (row.isDir ? dialog.t.folderC1 : dialog.t.cMuted)
                         opacity: row.dim ? 0.5 : 1

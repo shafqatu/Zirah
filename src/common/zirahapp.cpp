@@ -4,6 +4,7 @@
 #include "helpmark.h"
 #include "passwordboxes.h"
 #include "themeicon.h"
+#include "texturesheets.h"
 #include "tipwatch.h"
 #include <algorithm>
 #include <QDir>
@@ -54,6 +55,7 @@ void prepareRendering()
 {
     if (!gpuAccelerated() && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND"))
         qputenv("QT_QUICK_BACKEND", "software");
+    smallTextureSheets();
     // Two of the C library's memory pools instead of one for each thread that
     // allocates (up to 8 per processor), which keep what was freed in them for
     // later: with a graphics card an app's drawing threads filled 11 to 16

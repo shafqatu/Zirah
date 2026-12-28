@@ -175,7 +175,7 @@ Grid {
             if (!NetExtras.present) return qsTr("Zirah’s security service isn’t answering.")
             if (!sum.net.id || sum.net.id === "none") return qsTr("Not on a network now. Phones’ hotspots are noticed by themselves; others you can mark.")
             if (sum.net.metered) return qsTr("%1 is metered: updates, downloads and backups wait while you’re on it.").arg(sum.net.name)
-            return qsTr("%1 isn’t metered: nothing waits. %2 networks known.").arg(sum.net.name).arg(sum.known.length)
+            return qsTr("%1 isn’t metered: nothing waits. %n network(s) known.", "", sum.known.length).arg(sum.net.name)
         }
         Flow {
             spacing: 6

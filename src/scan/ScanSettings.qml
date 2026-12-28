@@ -64,7 +64,7 @@ Item {
                         model: [{ id: "glass", label: qsTr("Glass"), d: Icons.glass, ok: Scanner.options.glass !== false },
                                 { id: "feeder", label: qsTr("Feeder"), d: Icons.feeder, ok: Scanner.options.feeder === true },
                                 { id: "both", label: qsTr("Both sides"), d: Icons.both, ok: Scanner.options.duplex === true },
-                                { id: "phone", label: qsTr("Phone"), d: Icons.phone, ok: true }]
+                                { id: "phone", label: qsTr("Phone"), d: Icons.phoneCam, ok: true }]
                         ScanTile {
                             required property var modelData
                             width: (col.width - 18) / 4
@@ -72,7 +72,7 @@ Item {
                             on: set.scan.source === modelData.id
                             enabled: (modelData.ok || modelData.id === "glass") && set.scan.stage !== "saved"
                             onClicked: set.win.run("source:" + modelData.id)
-                            PathIcon { size: 22; lineWidth: 1.7; path: modelData.d; color: parent.on && !set.c.mono ? set.c.accent : set.c.text }
+                            PathIcon { size: 22; lineWidth: Icons.stroke(size); path: modelData.d; color: parent.on && !set.c.mono ? set.c.accent : set.c.text }
                         }
                     }
                 }
@@ -93,7 +93,7 @@ Item {
                     spacing: 8
                     Row {
                         spacing: 8
-                        PathIcon { size: 18; lineWidth: 1.9; path: Icons.phone; color: set.c.text }
+                        PathIcon { size: 18; lineWidth: Icons.stroke(size); path: Icons.phone; color: set.c.text }
                         Text {
                             text: set.win.phone.joinedName !== "" ? set.win.phone.joinedName : qsTr("Your phone")
                             color: set.c.text; font.family: set.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
@@ -115,7 +115,7 @@ Item {
                         Row {
                             required property var modelData
                             spacing: 8
-                            PathIcon { size: 15; lineWidth: 2; path: modelData.d; color: set.c.muted }
+                            PathIcon { size: 15; lineWidth: Icons.stroke(size); path: modelData.d; color: set.c.muted }
                             Column {
                                 width: phoneCol.width - 24
                                 Text { width: parent.width; wrapMode: Text.Wrap; text: modelData.title; color: set.c.text; font.family: set.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }

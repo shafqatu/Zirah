@@ -22,6 +22,8 @@
 #include "voicetyping.h"
 #include "readaloud.h"
 #include "fullframes.h"
+#include "texturesheets.h"
+#include "wallpaperonce.h"
 #include "iconprovider.h"
 #include "shell.h"
 #include "professoracts.h"
@@ -532,6 +534,8 @@ int main(int argc, char *argv[])
     LayerShellQt::Shell::useLayerShell();
     if (!gpuAccelerated() && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND"))
         qputenv("QT_QUICK_BACKEND", "software");
+    // Kept for the programs started from here too: Zirah's own set the same
+    zirah::smallTextureSheets();
 
     QGuiApplication app(argc, argv);
     app.installEventFilter(new OwnSettings(&app));
@@ -605,6 +609,8 @@ int main(int argc, char *argv[])
     engine.addImageProvider("themeicon", new IconProvider);
     // Clipboard history's pictures (clipboard.h)
     engine.addImageProvider("clipboard", new ClipboardImages);
+    // Each screen's wallpaper, kept only on the graphics card (wallpaperonce.h)
+    engine.addImageProvider("wallpaper", new zirah::WallpaperImages);
 
     // One controller for the whole shell.
     ShellController *controller = nullptr;

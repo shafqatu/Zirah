@@ -35,7 +35,7 @@ Glass {
         color: on ? (pop.c.mono ? pop.t.text : Qt.rgba(pop.c.accent.r, pop.c.accent.g, pop.c.accent.b, 0.16)) : (cm.containsMouse ? pop.t.hover : "transparent")
         border.width: on ? 1.5 : 1
         border.color: on ? pop.c.accent : pop.c.divider
-        PathIcon { anchors.centerIn: parent; size: 15; path: parent.icon; color: parent.on && pop.c.mono ? pop.t.popSolid : pop.t.text }
+        PathIcon { lineWidth: Icons.stroke(size); anchors.centerIn: parent; size: 15; path: parent.icon; color: parent.on && pop.c.mono ? pop.t.popSolid : pop.t.text }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: parent.picked() }
         HoverTip { target: choice; hovered: cm.containsMouse; text: choice.tip }
         Accessible.role: Accessible.RadioButton
@@ -113,7 +113,7 @@ Glass {
                     width: parent.width; height: 26
                     radius: pop.c.itemRadius
                     color: on ? pop.t.cSelBg : (fm.containsMouse ? pop.t.hover : "transparent")
-                    PathIcon { visible: parent.on; x: 6; anchors.verticalCenter: parent.verticalCenter; size: 12; path: Icons.check; color: pop.t.cSelText }
+                    PathIcon { lineWidth: Icons.stroke(size); visible: parent.on; x: 6; anchors.verticalCenter: parent.verticalCenter; size: 12; path: Icons.check; color: pop.t.cSelText }
                     Text {
                         x: 24; anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData.id === "book" ? qsTr("As the book was made") : qsTr("The ferry left at ten")

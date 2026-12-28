@@ -192,13 +192,14 @@ Item {
         anchors.centerIn: parent
         width: parent.width - 40
         spacing: 12
-        readonly property var a: pane.row && pane.row.app ? pane.row.app : null
+        // only an app row's app: a Control Panel tile's row has its app as a name ("app": "org.zirah.X")
+        readonly property var a: pane.kind === "app" && pane.row && pane.row.app ? pane.row.app : null
         AppTile {
             anchors.horizontalCenter: parent.horizontalCenter
             appId: parent.a ? (parent.a.id || "") : ""; icon: parent.a ? (parent.a.icon || "") : ""; size: 72
             badge: parent.a ? (parent.a.boxLetter || "") : ""; badgeColor: parent.a ? (parent.a.boxHue || "#64748B") : "#64748B"
         }
-        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.a ? parent.a.name : ""; color: pane.t.text; font.family: pane.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
+        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.a ? (parent.a.name || "") : ""; color: pane.t.text; font.family: pane.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
         Body { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.a ? (parent.a.comment || "") : ""; color: pane.t.muted }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter

@@ -40,6 +40,8 @@ Rectangle {
                         color: rail.c.divider
                     }
                     ToolButton {
+                        // Strikethrough's S is a letter: the right way round in Urdu too
+                        property bool upright: slot.modelData.id === "strike"
                         visible: !slot.modelData.sep
                         anchors.fill: parent
                         icon: slot.modelData.icon || ""

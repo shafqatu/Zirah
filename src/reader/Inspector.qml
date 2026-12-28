@@ -39,7 +39,7 @@ Rectangle {
         opacity: enabled ? 1 : 0.4
         Accessible.role: Accessible.Button
         Accessible.name: label !== "" ? label : name
-        PathIcon { visible: sb.icon !== ""; anchors.centerIn: parent; size: 14; lineWidth: 2.2; path: sb.icon; color: insp.c.text }
+        PathIcon { visible: sb.icon !== ""; anchors.centerIn: parent; size: 14; lineWidth: Icons.stroke(size); path: sb.icon; color: insp.c.text }
         Text {
             id: lab
             visible: sb.label !== ""
@@ -265,7 +265,7 @@ Rectangle {
                         color: dm.containsMouse ? Qt.rgba(0, 0, 0, 0.08) : "transparent"
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Delete signature")
-                        PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 2.4; path: Icons.close; color: "#475569" }
+                        PathIcon { anchors.centerIn: parent; size: 12; lineWidth: Icons.stroke(size); path: Icons.close; color: "#475569" }
                         MouseArea {
                             id: dm
                             anchors.fill: parent
@@ -276,6 +276,7 @@ Rectangle {
                     }
                 }
             }
+            IconTile { visible: insp.pdf && insp.win.mode === "sign" && PdfApp.signatures.length === 0; size: 40; path: Icons.sign; fg: "#2563EB"; bg: "#DBEAFE" }
             Para {
                 visible: insp.pdf && insp.win.mode === "sign"
                 text: PdfApp.signatures.length === 0 ? qsTr("No signatures yet. They're kept on this computer only.")
@@ -327,6 +328,7 @@ Rectangle {
             // ---- comments ----------------------------------------------------------------------------
             Item { width: 1; height: 4; visible: insp.pdf }
             SectionLabel { visible: insp.pdf; text: qsTr("Comments · %1").arg(insp.comments.length) }
+            IconTile { visible: insp.pdf && insp.comments.length === 0; size: 40; path: Icons.note; fg: "#0D9488"; bg: "#CCFBF1" }
             Para {
                 visible: insp.pdf && insp.comments.length === 0
                 text: qsTr("Highlights, notes and drawings you add are listed here.")

@@ -174,17 +174,26 @@ Rectangle {
                     }
                 }
             }
-            Text {
+            Column {
                 visible: Scanner.preview === ""
                 anchors.centerIn: parent
                 width: parent.width - 40
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                text: Scanner.state === "previewing" ? qsTr("Taking a quick look at the glass…")
-                    : Scanner.state === "listing" ? qsTr("Looking for scanners…")
-                    : Scanner.device === "" ? qsTr("No scanner yet. Turn it on, or pick Phone to scan with a phone.")
-                    : qsTr("Put a page face down on the glass, against the corner.")
-                color: "#E2E8F0"; font.family: view.t.font; font.pixelSize: Theme.fs(13)
+                spacing: 12
+                IconTile {
+                    visible: Scanner.device === "" && Scanner.state !== "listing" && Scanner.state !== "previewing"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    size: 56; path: Icons.glass; fg: "#475569"; bg: "#E2E8F0"
+                }
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: Scanner.state === "previewing" ? qsTr("Taking a quick look at the glass…")
+                        : Scanner.state === "listing" ? qsTr("Looking for scanners…")
+                        : Scanner.device === "" ? qsTr("No scanner yet. Turn it on, or pick Phone to scan with a phone.")
+                        : qsTr("Put a page face down on the glass, against the corner.")
+                    color: "#E2E8F0"; font.family: view.t.font; font.pixelSize: Theme.fs(13)
+                }
             }
         }
     }
@@ -205,7 +214,7 @@ Rectangle {
                 spacing: 6
                 Row {
                     spacing: 6
-                    PathIcon { size: 15; lineWidth: 2; path: Icons.corners; color: view.c.ok; anchors.verticalCenter: parent.verticalCenter }
+                    PathIcon { size: 15; lineWidth: Icons.stroke(size); path: Icons.corners; color: view.c.ok; anchors.verticalCenter: parent.verticalCenter }
                     Text {
                         text: view.scan.separate ? (Scanner.items.length > 0 ? (Scanner.items.length === 1 ? qsTr("Found 1 thing") : qsTr("Found %1 things").arg(Scanner.items.length)) : qsTr("Nothing separate found"))
                             : view.dragged ? qsTr("Your corners") : (view.scan.paper === "find" && Scanner.paper.corners ? qsTr("Found the page") : qsTr("The whole glass"))
@@ -283,7 +292,7 @@ Rectangle {
         }
         PushButton {
             width: parent.width
-            icon: Icons.refresh
+            icon: Icons.eye
             text: qsTr("Look again")
             enabled: !view.busy && Scanner.device !== ""
             property string command: "lookAgain"

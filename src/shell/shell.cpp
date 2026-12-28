@@ -56,8 +56,10 @@
 #include <QTimer>
 #include <QGuiApplication>
 #include <QWindow>
+#include <QQuickGraphicsConfiguration>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QSurfaceFormat>
 #include <QSGRendererInterface>
 #include <QImage>
 #include <QJsonArray>
@@ -1481,6 +1483,25 @@ void ShellController::applyMirror(bool on, const QString &main, const QStringLis
 void ShellController::prepareWindow(QObject *window)
 {
     if (auto *w = qobject_cast<QQuickWindow *>(window)) zirah::paintWholeFrames(w);
+}
+
+void ShellController::prepareDesktopWindow(QObject *window)
+{
+    auto *w = qobject_cast<QQuickWindow *>(window);
+    if (!w) return;
+    prepareWindow(w);
+    // Only before Qt has made the window's surface and its drawing: both are read then
+    if (w->handle() || w->isSceneGraphInitialized()) return;
+    // The scene graph uses depth only to draw what's opaque front to back first, and
+    // stencil only to clip a turned item (rotation with clip: true). The wallpaper and
+    // the desktop's icons are drawn back to front instead, the same pixels.
+    QSurfaceFormat format = w->requestedFormat();
+    format.setDepthBufferSize(0);
+    format.setStencilBufferSize(0);
+    w->setFormat(format);
+    QQuickGraphicsConfiguration config = w->graphicsConfiguration();
+    config.setDepthBufferFor2D(false);
+    w->setGraphicsConfiguration(config);
 }
 
 void ShellController::polishNow(QObject *window)

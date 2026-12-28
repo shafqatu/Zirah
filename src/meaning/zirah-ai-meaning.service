@@ -44,6 +44,11 @@ LimitCORE=0
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX
 IPAddressDeny=any
+# The system's own local sockets out of sight: the message bus, the printers'
+# and Avahi's (.local names) are open to every user, and AppArmor's
+# "network unix stream" lets the engine make Unix sockets (zirah-ai-wallcheck
+# tries to reach each before the start)
+InaccessiblePaths=-/run/dbus -/run/avahi-daemon -/run/cups
 PrivateDevices=yes
 ProtectHome=yes
 ProtectSystem=strict

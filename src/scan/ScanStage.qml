@@ -132,11 +132,13 @@ Item {
             width: parent.width - 44
             height: 70
             radius: stage.c.radius
-            color: stage.c.mono ? "#FFFFFF" : Qt.rgba(stage.c.accent.r, stage.c.accent.g, stage.c.accent.b, 0.08)
+            // Mono: the card's paper and a line in its ink (black on white, white on black in the dark look)
+            color: stage.c.mono ? stage.c.card : Qt.rgba(stage.c.accent.r, stage.c.accent.g, stage.c.accent.b, 0.08)
             border.width: 1
-            border.color: stage.c.mono ? "#000000" : Qt.rgba(stage.c.accent.r, stage.c.accent.g, stage.c.accent.b, 0.3)
+            border.color: stage.c.mono ? stage.c.text : Qt.rgba(stage.c.accent.r, stage.c.accent.g, stage.c.accent.b, 0.3)
+            IconTile { x: 15; anchors.verticalCenter: parent.verticalCenter; size: 40; path: stage.scan.source === "both" ? Icons.both : Icons.feeder; fg: "#7C3AED"; bg: "#EDE9FE" }
             Row {
-                x: 18; y: 14
+                x: 68; y: 14
                 spacing: 10
                 Text {
                     text: Scanner.state === "scanning" ? (stage.scan.source === "both" ? qsTr("Scanning both sides") : qsTr("Scanning from the feeder"))
@@ -151,8 +153,8 @@ Item {
                 }
             }
             Rectangle {
-                x: 18; y: 46
-                width: parent.width - 36; height: 7; radius: 4
+                x: 68; y: 46
+                width: parent.width - 86; height: 7; radius: 4
                 color: stage.c.tOff
                 Rectangle {
                     width: parent.width * (Scanner.state === "scanning" ? Math.max(0.03, Scanner.progress) : ScanSession.count > 0 ? 1 : 0)
@@ -200,7 +202,7 @@ Item {
                 id: noteRow
                 x: 14; anchors.verticalCenter: parent.verticalCenter
                 spacing: 10
-                PathIcon { size: 15; lineWidth: 2; path: Icons.pause; color: stage.c.muted; anchors.verticalCenter: parent.verticalCenter }
+                PathIcon { size: 15; lineWidth: Icons.stroke(size); path: Icons.pause; color: stage.c.muted; anchors.verticalCenter: parent.verticalCenter }
                 Text {
                     width: feedNote.width - 54
                     wrapMode: Text.Wrap
@@ -222,6 +224,11 @@ Item {
             x: 22; y: 16
             text: ScanSession.count === 0 ? qsTr("No pages yet: scan some first.") : qsTr("Drag a page to change the order. Point at a page for its buttons.")
             color: stage.c.muted; font.family: stage.t.font; font.pixelSize: Theme.fs(12)
+        }
+        IconTile {
+            visible: ScanSession.count === 0
+            anchors.centerIn: parent
+            size: 64; path: Icons.scan; fg: "#2563EB"; bg: "#DBEAFE"
         }
         GridView {
             id: table
@@ -266,13 +273,13 @@ Item {
                             Repeater {
                                 model: [{ d: Icons.rotateLeft, tip: qsTr("Turn left"), go: () => ScanSession.turn(tcell.index, -90) },
                                         { d: Icons.rotate, tip: qsTr("Turn right"), go: () => ScanSession.turn(tcell.index, 90) },
-                                        { d: Icons.refresh, tip: qsTr("Scan again"), go: () => stage.win.scanAgain(tcell.index) },
+                                        { d: Icons.scanAgain, tip: qsTr("Scan again"), go: () => stage.win.scanAgain(tcell.index) },
                                         { d: Icons.trash, tip: qsTr("Delete"), go: () => { ScanSession.remove(tcell.index); stage.scan.picked = -1 } }]
                                 Item {
                                     id: tool
                                     required property var modelData
                                     width: 24; height: 24
-                                    PathIcon { anchors.centerIn: parent; size: 15; lineWidth: 2; path: modelData.d; color: stage.c.mono ? "#000000" : "#FFFFFF" }
+                                    PathIcon { anchors.centerIn: parent; size: 15; lineWidth: Icons.stroke(size); path: modelData.d; color: stage.c.mono ? "#000000" : "#FFFFFF" }
                                     MouseArea { anchors.fill: parent; onClicked: modelData.go(); Accessible.role: Accessible.Button; Accessible.name: modelData.tip }
                                     // (a passive hover: the page's own keeps these tools shown)
                                     HoverHandler { id: toolHover }
@@ -300,7 +307,7 @@ Item {
                     PathIcon {
                         id: sourceMark
                         anchors.verticalCenter: parent.verticalCenter
-                        size: 13; lineWidth: 2
+                        size: 13; lineWidth: Icons.stroke(size)
                         path: tcell.source === "phone" ? Icons.phone : tcell.source === "glass" ? Icons.glass : Icons.feeder
                         color: stage.c.muted
                         Accessible.name: tcell.source === "phone" ? qsTr("From the phone") : tcell.source === "glass" ? qsTr("From the glass") : qsTr("From the feeder")

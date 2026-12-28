@@ -194,6 +194,36 @@
           "url": "https://unsplash.com/photos/ruWkmt3nU58",
           "whole": "vestrahorn-whole",
           "focus": 0.55
+        },
+        {
+          "id": "kluane",
+          "name": "Kluane",
+          "photographer": "Kalen Emsley",
+          "place": "Kluane National Park, Yukon, Canada",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/Bkci_8qcdvQ",
+          "whole": "kluane-whole",
+          "focus": 0.5
+        },
+        {
+          "id": "ama-dablam",
+          "name": "Ama Dablam",
+          "photographer": "Rohit Tandon",
+          "place": "Sagarmatha National Park, Nepal",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/9wg5jCEPBsw",
+          "whole": "ama-dablam-whole",
+          "focus": 0.45
+        },
+        {
+          "id": "braies-boats",
+          "name": "Boats on Lake Braies",
+          "photographer": "Pietro De Grandi",
+          "place": "Lago di Braies, Italy",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/T7K4aEPoGGk",
+          "whole": "braies-boats-whole",
+          "focus": 0.45
         }
       ]
     },
@@ -256,6 +286,16 @@
           "url": "https://unsplash.com/photos/01_igFr7hd4",
           "whole": "yili-hills-whole",
           "focus": 0.45
+        },
+        {
+          "id": "melchsee-frutt",
+          "name": "Melchsee-Frutt",
+          "photographer": "Ricardo Gomez Angel",
+          "place": "Obwalden, Switzerland",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/58uZCE8zrdk",
+          "whole": "melchsee-frutt-whole",
+          "focus": 0.62
         }
       ]
     },
@@ -302,6 +342,60 @@
           "url": "https://unsplash.com/photos/4wzRuAb-KWs",
           "whole": "starry-hills-whole",
           "focus": 0.52
+        },
+        {
+          "id": "growtika-desk",
+          "name": "Workstation",
+          "maker": "Growtika",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/9WnjxT1NCoY",
+          "whole": "growtika-desk-whole",
+          "focus": 0.55
+        },
+        {
+          "id": "plasma",
+          "name": "Plasma ball",
+          "photographer": "Hal Gatewood",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/OgvqXGL7XO4",
+          "whole": "plasma-whole",
+          "focus": 0.48
+        },
+        {
+          "id": "leaf",
+          "name": "Leaf up close",
+          "photographer": "Olivia Hutcherson",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/EMP0_-qfva8",
+          "whole": "leaf-whole",
+          "focus": 0.5
+        },
+        {
+          "id": "oil-drops",
+          "name": "Green drops",
+          "maker": "Shubham Dhage",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/kYdMZb8BWmw",
+          "whole": "oil-drops-whole",
+          "focus": 0.62
+        },
+        {
+          "id": "circles",
+          "name": "Blue spheres",
+          "maker": "Shubham Dhage",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/DxXnmHawU1g",
+          "whole": "circles-whole",
+          "focus": 0.45
+        },
+        {
+          "id": "equation",
+          "name": "Equations",
+          "photographer": "Bozhin Karaivanov",
+          "licence": "unsplash",
+          "url": "https://unsplash.com/photos/5z70PsbFCMM",
+          "whole": "equation-whole",
+          "focus": 0.45
         }
       ]
     }

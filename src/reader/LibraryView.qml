@@ -81,7 +81,7 @@ Item {
                 radius: lib.c.fieldRadius
                 color: lib.c.fieldBg
                 border.width: 1; border.color: q.activeFocus ? lib.c.accent : lib.c.fieldBorder
-                PathIcon { x: 9; anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.search; color: lib.c.muted }
+                PathIcon { lineWidth: Icons.stroke(size); x: 9; anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.search; color: lib.c.muted }
                 TextInput {
                     id: q
                     x: 30; width: parent.width - 38
@@ -104,9 +104,9 @@ Item {
                 id: viewChoice
                 visible: lib.booksFilter
                 anchors.verticalCenter: parent.verticalCenter
-                // its two signs in words, as tips and for screen readers (View › Books as a List)
-                options: [{ label: "▦", value: false, name: qsTr("Books as Covers"), tip: qsTr("Books as Covers") },
-                          { label: "≣", value: true, name: qsTr("Books as a List"), tip: qsTr("Books as a List") }]
+                // two pictures, in words as tips and for screen readers (View › Books as a List)
+                options: [{ icon: Icons.covers, value: false, name: qsTr("Books as Covers"), tip: qsTr("Books as Covers") },
+                          { icon: Icons.listView, value: true, name: qsTr("Books as a List"), tip: qsTr("Books as a List") }]
                 current: lib.listMode
                 onPicked: (v) => lib.win.libraryList = v
             }
@@ -189,7 +189,7 @@ Item {
                             id: contRow
                             anchors.centerIn: parent
                             spacing: 6
-                            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.book; color: lib.mono ? "#000000" : Qt.darker(lib.c.accent, 1.4) }
+                            PathIcon { lineWidth: Icons.stroke(size); anchors.verticalCenter: parent.verticalCenter; size: 14; path: Icons.book; color: lib.mono ? "#000000" : Qt.darker(lib.c.accent, 1.4) }
                             Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Continue"); color: lib.mono ? "#000000" : Qt.darker(lib.c.accent, 1.4); font.family: lib.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                         }
                         MouseArea { anchors.fill: parent; onClicked: lib.win.openFiles([hero.b.path]) }
@@ -260,7 +260,7 @@ Item {
                                 anchors.right: parent.right
                                 spacing: 3
                                 ProgressRing { visible: cell.modelData.started && !cell.modelData.finished && !cell.modelData.locked; anchors.verticalCenter: parent.verticalCenter; value: cell.modelData.progress }
-                                PathIcon { visible: cell.modelData.finished; anchors.verticalCenter: parent.verticalCenter; size: 11; path: Icons.check; color: lib.c.ok }
+                                PathIcon { lineWidth: Icons.stroke(size); visible: cell.modelData.finished; anchors.verticalCenter: parent.verticalCenter; size: 11; path: Icons.check; color: lib.c.ok }
                                 Rectangle {
                                     visible: !cell.modelData.started && !cell.modelData.locked
                                     width: newText.implicitWidth + 8; height: 14; radius: lib.c.square ? 0 : 7
@@ -327,7 +327,20 @@ Item {
                 width: parent.width
                 topPadding: 40
                 spacing: 10
-                FxIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 64; iconId: "reader" }
+                // Empty library: Reader's own picture; a search or a list with nothing in it: its tile
+                Item {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 64; height: 64
+                    readonly property bool searching: lib.all.length > 0 && lib.query !== ""
+                    FxIcon { id: emptyShelf; visible: lib.all.length === 0; anchors.fill: parent; size: 64; iconId: "reader" }
+                    IconTile {
+                        visible: lib.all.length > 0 || !emptyShelf.available
+                        anchors.fill: parent; size: 64
+                        path: parent.searching ? Icons.search : Icons.library
+                        fg: parent.searching ? "#475569" : "#4F46E5"
+                        bg: parent.searching ? "#F1F5F9" : "#E0E7FF"
+                    }
+                }
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
@@ -394,11 +407,16 @@ Item {
             Accessible.role: Accessible.ListItem
             Accessible.name: modelData.name
         }
-        Text {
+        Column {
             anchors.centerIn: parent
             visible: docs.count === 0
-            text: lib.filter === "recent" ? qsTr("Nothing opened yet") : qsTr("None in Documents")
-            color: lib.c.muted; font.family: lib.t.font; font.pixelSize: Theme.fs(12.5)
+            spacing: 10
+            IconTile { anchors.horizontalCenter: parent.horizontalCenter; size: 56; path: Icons.doc; fg: "#DC2626"; bg: "#FEE2E2" }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: lib.filter === "recent" ? qsTr("Nothing opened yet") : qsTr("None in Documents")
+                color: lib.c.muted; font.family: lib.t.font; font.pixelSize: Theme.fs(12.5)
+            }
         }
         ScrollBar { flickable: docs; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom }
     }
@@ -475,7 +493,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 46; height: 46; radius: lib.c.square ? 0 : 23
                 color: lib.mono ? "#000000" : lib.c.accent
-                PathIcon { anchors.centerIn: parent; size: 22; path: Icons.save; color: "#FFFFFF" }
+                PathIcon { lineWidth: Icons.stroke(size); anchors.centerIn: parent; size: 22; path: Icons.drop; color: "#FFFFFF" }
             }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: lib.n(lib.dropping, qsTr("Drop to add %1 book"), qsTr("Drop to add %1 books")); color: lib.c.text; font.family: lib.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
             Text {
@@ -505,8 +523,10 @@ Item {
             Item {
                 width: parent.width; height: 18
                 Text { text: qsTr("Adding to your library"); color: lib.t.text; font.family: lib.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                Text {
-                    anchors.right: parent.right; text: "×"; color: lib.t.muted; font.pixelSize: 16
+                Item {
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    width: 14; height: 14
+                    PathIcon { anchors.fill: parent; size: 14; lineWidth: Icons.stroke(size); path: Icons.close; color: lib.t.muted }
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Close")
                     MouseArea { id: addingClose; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: lib.addingItems = [] }
@@ -524,6 +544,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         color: modelData.status === "added" ? lib.c.ok : modelData.status === "locked" ? "#F59E0B" : modelData.status === "failed" ? lib.c.bad : lib.c.accent
                         PathIcon {
+                            lineWidth: Icons.stroke(size)
                             anchors.centerIn: parent; size: 11; color: "#FFFFFF"
                             path: parent.parent.modelData.status === "added" ? Icons.check : parent.parent.modelData.status === "locked" ? Icons.lock
                                 : parent.parent.modelData.status === "failed" ? Icons.close : Icons.book
