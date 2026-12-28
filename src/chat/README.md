@@ -55,8 +55,6 @@ it them in the person's language and Zirah's words when it starts
   the sealed window has no sound or camera.
 * Messages the core wrote before (the first welcome, older notes) stay in the
   language they were written in; only new ones follow the person's language.
-* The core's request for donations to Delta Chat's makers stays in its own
-  English (`corewords.cpp` leaves it out).
 
 ## Tests
 

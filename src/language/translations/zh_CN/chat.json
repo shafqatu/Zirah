@@ -300,5 +300,6 @@
  "yourself": "自己",
  "ℹ️ Your chats are on your other device now too.": "ℹ️ 你的聊天现在也在你的另一台设备上了。",
  "⚠️ Chat on this computer may be out of date.\n\nPeople you chat with may have newer versions, with things yours can’t do yet. Zirah’s updates bring Chat’s new versions: look in Control Panel › Updates & Recovery.": "⚠️ 这台电脑上的“聊天”可能已经过时。\n\n和你聊天的人可能在用更新的版本，有些功能你的版本还用不了。“聊天”的新版本随 Zirah 的更新一起提供：去“控制面板” › “更新与恢复”中看看。",
- "⚠️ This computer’s date or time seems to be wrong (%1$s).\n\nPut the clock right in Control Panel, so your messages arrive in the right order.": "⚠️ 这台电脑的日期或时间似乎不对（%1$s）。\n\n在“控制面板”中把时钟调准，这样你的消息才能按正确的顺序到达。"
+ "⚠️ This computer’s date or time seems to be wrong (%1$s).\n\nPut the clock right in Control Panel, so your messages arrive in the right order.": "⚠️ 这台电脑的日期或时间似乎不对（%1$s）。\n\n在“控制面板”中把时钟调准，这样你的消息才能按正确的顺序到达。",
+ "❤️ Enjoying Chat?\n\nChat runs on Delta Chat, which is free and open source, but making it costs money. To help Delta Chat’s makers keep it free and independent for everyone, you can donate here:\n\nhttps://delta.chat/donate": "❤️ 喜欢“聊天”吗？\n\n“聊天”基于 Delta Chat，它免费且开源，但开发它需要花钱。如果你想帮助 Delta Chat 的开发者让它对所有人保持免费和独立，可以在这里捐款：\n\nhttps://delta.chat/donate"
 }
