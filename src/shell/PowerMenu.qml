@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Zirah.Ui
 import Zirah.Shell
 
@@ -80,12 +81,18 @@ Item {
         x: 8; y: 8
         width: parent.width - 16
         spacing: 2
-        // Who is signed in
+        // Who is signed in, and across from them Zirah's crest, the shield
+        // with the helmet, as big as their picture (the user, 28 Dec 2026:
+        // "opposite to user, where the shutdown and restart buttons are").
+        // It is still: no shine here. A long name is cut short with "…"
+        // before it reaches the crest. Read from the right (Urdu, Arabic)
+        // the row turns round: the person at the right, the crest at the left
         Row {
             width: parent.width
             spacing: 12
-            leftPadding: 8; topPadding: 6; bottomPadding: 10
+            leftPadding: 8; rightPadding: 8; topPadding: 6; bottomPadding: 10
             Avatar {
+                id: avatar
                 anchors.verticalCenter: parent.verticalCenter
                 size: 40
                 name: Shell.fullName || Shell.userName
@@ -93,12 +100,32 @@ Item {
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - parent.leftPadding - parent.rightPadding - avatar.width - crest.width - 2 * parent.spacing
                 spacing: 2
-                Text { text: Shell.fullName || Shell.userName; color: menu.t.text; font.family: menu.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-                Text { text: menu.lent ? qsTr("Lent to you by %1").arg(Lend.ownerFirst)
+                Text { width: parent.width; elide: Text.ElideRight
+                       text: Shell.fullName || Shell.userName; color: menu.t.text; font.family: menu.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
+                Text { width: parent.width; elide: Text.ElideRight
+                       text: menu.lent ? qsTr("Lent to you by %1").arg(Lend.ownerFirst)
                            : menu.guest ? qsTr("Trying Zirah · nothing is kept")
                            : Shell.userName + " · " + (Shell.isAdmin ? qsTr("administrator") : qsTr("standard account"))
                        color: menu.t.muted; font.family: menu.t.font; font.pixelSize: Theme.fs(12) }
+            }
+            // F, the crest (branding/mark.py), drawn from its SVG at the
+            // screen's own pixels (Qt multiplies sourceSize by the scale), so
+            // it stays sharp at 1.25, 1.5 or 2.25
+            Image {
+                id: crest
+                anchors.verticalCenter: parent.verticalCenter
+                width: avatar.width; height: avatar.width
+                source: "file:///usr/share/zirah/zirah-crest.svg"
+                sourceSize: Qt.size(width, height)
+                smooth: true
+                Accessible.ignored: true
+                // Mono is black and white: the crest too, as app icons are
+                // there (AppIcon.qml). Drawn without a graphics chip, effects
+                // leave nothing at all: its own colours then
+                layer.enabled: menu.t.style === "mono" && GraphicsInfo.api !== GraphicsInfo.Software
+                layer.effect: MultiEffect { saturation: -1; contrast: 0.55 }
             }
         }
         Rectangle { width: parent.width - 8; x: 4; height: 1; color: menu.t.divider }
