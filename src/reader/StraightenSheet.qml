@@ -108,8 +108,8 @@ Sheet {
             id: minus
             anchors.left: angleLabel.right; anchors.leftMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            text: "−"
-            padding: 10
+            implicitWidth: 34
+            PathIcon { anchors.centerIn: parent; size: 14; lineWidth: Icons.stroke(size); path: Icons.minus; color: parent.t.sText }
             Accessible.name: qsTr("Turn clockwise by a tenth of a degree")
             onClicked: sheet.setDegrees(sheet.degrees - 0.1)
         }
@@ -128,8 +128,8 @@ Sheet {
             id: plus
             anchors.right: value.left; anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
-            text: "+"
-            padding: 10
+            implicitWidth: 34
+            PathIcon { anchors.centerIn: parent; size: 14; lineWidth: Icons.stroke(size); path: Icons.plus; color: parent.t.sText }
             Accessible.name: qsTr("Turn anticlockwise by a tenth of a degree")
             onClicked: sheet.setDegrees(sheet.degrees + 0.1)
         }

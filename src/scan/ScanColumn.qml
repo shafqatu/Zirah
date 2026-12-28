@@ -82,7 +82,7 @@ Item {
                     width: 18; height: 18; radius: 9
                     color: col.c.mono ? "#000000" : col.c.ok
                     border.width: 2; border.color: "#FFFFFF"
-                    PathIcon { anchors.centerIn: parent; size: 10; lineWidth: 3; path: Icons.check; color: "#FFFFFF" }
+                    PathIcon { anchors.centerIn: parent; size: 10; lineWidth: Icons.stroke(size); path: Icons.check; color: "#FFFFFF" }
                 }
             }
             Row {
@@ -103,7 +103,7 @@ Item {
                 PathIcon {
                     id: sourceMark
                     anchors.verticalCenter: parent.verticalCenter
-                    size: 13; lineWidth: 2
+                    size: 13; lineWidth: Icons.stroke(size)
                     path: col.sourceIcon(cell.source)
                     color: col.c.muted
                     Accessible.name: col.sourceName(cell.source)

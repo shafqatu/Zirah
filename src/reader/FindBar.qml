@@ -39,7 +39,7 @@ Rectangle {
         x: 12
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
-        PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 16; path: Icons.search; color: bar.c.muted }
+        PathIcon { lineWidth: Icons.stroke(size); anchors.verticalCenter: parent.verticalCenter; size: 16; path: Icons.search; color: bar.c.muted }
         Field {
             id: field
             width: Math.min(320, bar.width - 360)

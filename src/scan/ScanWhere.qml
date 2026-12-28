@@ -54,7 +54,8 @@ Column {
                 spacing: 2
                 PushButton {
                     id: lessButton
-                    text: "−"; padding: 8; enabled: choice.on && box.scan.wherePage > 1; onClicked: box.scan.wherePage--
+                    padding: 8; implicitWidth: 30; enabled: choice.on && box.scan.wherePage > 1; onClicked: box.scan.wherePage--
+                    PathIcon { anchors.centerIn: parent; size: 14; lineWidth: Icons.stroke(size); path: Icons.minus; color: parent.c.sText }
                     Accessible.name: qsTr("Previous")
                     HoverHandler { id: lessHover }
                     HoverTip { target: lessButton; hovered: lessHover.hovered && lessButton.enabled; text: qsTr("Previous") }
@@ -67,7 +68,8 @@ Column {
                 }
                 PushButton {
                     id: moreButton
-                    text: "+"; padding: 8; enabled: choice.on && box.scan.wherePage < box.pages; onClicked: box.scan.wherePage++
+                    padding: 8; implicitWidth: 30; enabled: choice.on && box.scan.wherePage < box.pages; onClicked: box.scan.wherePage++
+                    PathIcon { anchors.centerIn: parent; size: 14; lineWidth: Icons.stroke(size); path: Icons.plus; color: parent.c.sText }
                     Accessible.name: qsTr("Next")
                     HoverHandler { id: moreHover }
                     HoverTip { target: moreButton; hovered: moreHover.hovered && moreButton.enabled; text: qsTr("Next") }
@@ -129,7 +131,7 @@ Column {
                         PathIcon {
                             visible: modelData.kind === "new"
                             anchors.centerIn: parent
-                            size: 12; lineWidth: 2.4; path: Icons.plus; color: "#FFFFFF"
+                            size: 12; lineWidth: Icons.stroke(size); path: Icons.plus; color: "#FFFFFF"
                         }
                     }
                     Text {

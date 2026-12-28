@@ -45,7 +45,7 @@ Sheet {
             width: parent.width; height: tipCol.height + 16
             radius: Theme.c.radius
             color: Theme.c.card; border.width: 1; border.color: Theme.c.cardBorder
-            PathIcon { x: 12; y: 10; size: 16; path: parent.modelData.d; color: Theme.c.accent }
+            PathIcon { lineWidth: Icons.stroke(size); x: 12; y: 10; size: 16; path: parent.modelData.d; color: Theme.c.accent }
             Column {
                 id: tipCol
                 x: 40; y: 8

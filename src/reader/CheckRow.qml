@@ -1,5 +1,6 @@
 import QtQuick
 import Zirah.Ui
+import "Icons.js" as Icons
 
 // A check box with a label and a line of help under it (Finalize for sharing).
 Item {
@@ -32,7 +33,7 @@ Item {
         PathIcon {
             anchors.centerIn: parent
             visible: row.checked
-            size: 12; lineWidth: 3
+            size: 12; lineWidth: Icons.stroke(size)
             path: "M5 12l5 5 9-10"
             color: "#FFFFFF"
         }

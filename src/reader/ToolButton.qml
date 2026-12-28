@@ -1,5 +1,6 @@
 import QtQuick
 import Zirah.Ui
+import "Icons.js" as Icons
 
 // A button of the document toolbar: an icon over a short label (the
 // design's toolbar), or an icon alone (the tool rail, small actions). Its tip
@@ -44,6 +45,7 @@ Item {
     }
     PathIcon {
         id: glyph
+        lineWidth: Icons.stroke(size)
         anchors.horizontalCenter: parent.horizontalCenter
         y: button.labelled ? 5 : (parent.height - height) / 2
         size: button.iconSize
