@@ -14,7 +14,10 @@ FocusScope {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property string name: info.name || ""
-    readonly property bool boxed: info.kind === "deb" || info.kind === "rpm" || info.kind === "appimage"
+    // A maker's driver put in the printer box (src/printbox): its printers, not an app
+    readonly property bool printBox: info.box === "printer"
+    readonly property var printDone: Installer.printDone || ({})
+    readonly property bool boxed: !printBox && (info.kind === "deb" || info.kind === "rpm" || info.kind === "appimage")
     // A Windows program: an ordinary app (no box badge); an installer may have added several
     readonly property bool windows: info.kind === "windows"
     readonly property bool canOpen: Installer.doneApps.length > 0
@@ -22,8 +25,8 @@ FocusScope {
     function iconOf(app) { const i = (app || {}).icon || ""; return i.startsWith("/") ? "file://" + i : i }
     implicitHeight: col.implicitHeight + 20 + 16
     focus: true
-    Keys.onReturnPressed: if (canOpen) view.openRequested()
-    Keys.onEnterPressed: if (canOpen) view.openRequested()
+    Keys.onReturnPressed: if (canOpen || printBox) view.openRequested()
+    Keys.onEnterPressed: if (canOpen || printBox) view.openRequested()
     Keys.onEscapePressed: view.closeRequested()
 
     Column {
@@ -37,17 +40,24 @@ FocusScope {
             spacing: 12
             Item {
                 width: 44; height: 44
-                PackageIcon { anchors.fill: parent; size: 44; source: view.windows ? view.iconOf(Installer.doneApps[0]) || view.info.icon || "" : view.info.icon || "" }
+                PackageIcon { visible: !view.printBox; anchors.fill: parent; size: 44; source: view.windows ? view.iconOf(Installer.doneApps[0]) || view.info.icon || "" : view.info.icon || "" }
+                BoxTag { visible: view.printBox; anchors.fill: parent; size: 44; letter: "P"; hue: "#0F766E"; name: qsTr("The printer box") }
                 BoxTag { visible: view.boxed; x: 44 - 15; y: 44 - 15; size: 18; letter: view.box.letter || "D"; hue: view.box.hue || "#BE123C"; name: view.box.title || qsTr("Debian apps box") }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 56
                 spacing: 2
-                Text { width: parent.width; wrapMode: Text.Wrap; text: view.windows && Installer.windowsAction === "keep" ? qsTr("%1 is in Applications").arg(view.name) : qsTr("%1 is installed").arg(view.name); color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
+                Text { width: parent.width; wrapMode: Text.Wrap; text: view.printBox ? qsTr("%1 is in the printer box").arg(view.name) : view.windows && Installer.windowsAction === "keep" ? qsTr("%1 is in Applications").arg(view.name) : qsTr("%1 is installed").arg(view.name); color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: view.windows ? (view.several ? qsTr("It added %1 apps to Applications, search and the dock.").arg(Installer.doneApps.length)
+                    text: view.printBox ? ((view.printDone.added || []).length > 0
+                                               ? qsTr("Added: %1. Your apps print to it as to any printer.").arg((view.printDone.added || []).join(", "))
+                                               : view.printDone.models === 1 ? qsTr("It knows 1 printer. Add yours in Printers & Scanners: it’s offered there when it’s found.")
+                                               : view.printDone.models > 1 ? qsTr("It knows %n printers. Add yours in Printers & Scanners: it’s offered there when it’s found.", "", view.printDone.models)
+                                               : view.printDone.scanner ? qsTr("Zirah Scan finds its scanners.")
+                                               : qsTr("Add your printer in Printers & Scanners."))
+                        : view.windows ? (view.several ? qsTr("It added %1 apps to Applications, search and the dock.").arg(Installer.doneApps.length)
                                                        : view.canOpen ? qsTr("In Applications, search and the dock.")
                                                        : qsTr("Its installer added nothing to open. Its C: drive is in Control Panel › Software."))
                         : !view.canOpen && view.boxed ? (Installer.doneCommands.length ? qsTr("It has no window of its own: type %1 in Zirah Terminal.").arg(Installer.doneCommands.join(", "))
@@ -160,11 +170,14 @@ FocusScope {
         }
 
         Column {
-            visible: view.boxed || view.windows
+            visible: view.boxed || view.windows || view.printBox
             width: parent.width
             spacing: 9
             Repeater {
-                model: view.windows ? [{ d: Look.icons.window, hue: "#2563EB", title: qsTr("In a C: drive of its own"), text: qsTr("Walled: it sees your visible folders, never your hidden settings or other apps.") },
+                model: view.printBox ? [{ d: Look.icons.box, hue: "#0F766E", title: qsTr("Lives in the printer box"), text: qsTr("Walled: it reaches only its printers, never the internet or anyone’s files.") },
+                                        { d: Look.icons.refresh, hue: "#059669", title: qsTr("Updated every day"), text: qsTr("Zirah brings Debian’s security updates into the box.") },
+                                        { d: Look.icons.trash, hue: "#64748B", title: qsTr("Removed in Printers & Scanners"), text: qsTr("With its printers, or the whole box with every driver in it.") }]
+                     : view.windows ? [{ d: Look.icons.window, hue: "#2563EB", title: qsTr("In a C: drive of its own"), text: qsTr("Walled: it sees your visible folders, never your hidden settings or other apps.") },
                                        { d: Look.icons.gear, hue: "#7C3AED", title: qsTr("Its Windows settings"), text: qsTr("In Control Panel › Software: its folders, drives, network and how it’s drawn.") },
                                        { d: Look.icons.trash, hue: "#64748B", title: qsTr("Goes with a drag to the Trash"), text: qsTr("Zirah removes it with its drive.") }]
                     : [{ d: Look.icons.box, hue: view.box.hue || "#BE123C", title: qsTr("Lives in the %1").arg(view.box.title || ""), text: qsTr("Walled from the system. It sees your visible folders only.") },
@@ -197,6 +210,7 @@ FocusScope {
                 spacing: 8
                 PushButton { text: qsTr("Close"); onClicked: view.closeRequested() }
                 PushButton { visible: view.canOpen && !view.several; text: qsTr("Open"); primary: true; onClicked: view.openRequested() }
+                PushButton { visible: view.printBox; text: qsTr("Open Printers & Scanners"); primary: true; onClicked: view.openRequested() }
             }
         }
         Text {

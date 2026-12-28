@@ -1,0 +1,23 @@
+# The printer box's scanner door (src/printbox/door.c; the board's pick P7): SANE's
+# port and saned's data ports on this computer's 127.0.0.1, one door per connection.
+# Only Zirah Scan's walled helper gets through, into the box, where saned listens.
+# On while the box has a scanner driver (the box's service turns it on and off).
+[Unit]
+Description=Zirah's printer box: the scanner door
+
+[Socket]
+ListenStream=127.0.0.1:6566
+ListenStream=127.0.0.1:6567
+ListenStream=127.0.0.1:6568
+ListenStream=127.0.0.1:6569
+ListenStream=127.0.0.1:6570
+ListenStream=127.0.0.1:6571
+ListenStream=127.0.0.1:6572
+ListenStream=127.0.0.1:6573
+ListenStream=127.0.0.1:6574
+Accept=yes
+MaxConnections=16
+MaxConnectionsPerSource=16
+
+[Install]
+WantedBy=sockets.target

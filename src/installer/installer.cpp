@@ -10,9 +10,13 @@
 #include "opener.h"
 #include "packageinfo.h"
 #include "packagekind.h"
+#include "../printbox/paths.h"
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusUnixFileDescriptor>
+#include <QHash>
+#include <QSysInfo>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
@@ -246,8 +250,11 @@ void Installer::lookUpBox()
 {
     const QString system = m_box.value(QStringLiteral("system")).toString();
     auto *p = new QProcess(this);
-    connect(p, &QProcess::finished, this, [this, p] {
+    connect(p, &QProcess::finished, this, [this, p, system] {
         p->deleteLater();
+        // (a maker's printer driver turns out to go into the printer box: this box's answer, often
+        // later, isn't for the window any more; it overwrote the printer box's title and size)
+        if (m_box.value(QStringLiteral("system")).toString() != system) return;
         const QJsonObject o = QJsonDocument::fromJson(p->readAllStandardOutput().split('\n').value(0)).object();
         if (o.isEmpty()) return;
         for (auto it = o.begin(); it != o.end(); ++it) m_box.insert(it.key(), it.value().toVariant());
@@ -262,6 +269,7 @@ void Installer::lookUpBox()
     auto *d = new QProcess(this);
     connect(d, &QProcess::finished, this, [this, d] {
         d->deleteLater();
+        if (m_box.value(QStringLiteral("system")).toString() != QLatin1String("fedora")) return;
         const QJsonObject o = QJsonDocument::fromJson(d->readAllStandardOutput().split('\n').value(0)).object();
         m_box.insert(QStringLiteral("debianHere"), o.value(QStringLiteral("here")).toBool());
         m_box.insert(QStringLiteral("debianApps"), o.value(QStringLiteral("apps")).toInt());
@@ -278,8 +286,13 @@ void Installer::afterChecked()
     const QString kind = m_info.value(QStringLiteral("kind")).toString();
     const bool boxKind = kind == QStringLiteral("deb") || kind == QStringLiteral("rpm") || kind == QStringLiteral("appimage")
                          || kind == QStringLiteral("windows");
+    const bool printBox = m_info.value(QStringLiteral("box")).toString() == QStringLiteral("printer");
+    if (printBox) lookUpPrintBox();
     if (boxKind && !m_info.value(QStringLiteral("canInstall")).toBool() && (m_state == QStringLiteral("package") || m_state == QStringLiteral("ask"))) {
         m_state = QStringLiteral("cant");
+    } else if (printBox && (m_state == QStringLiteral("package") || m_state == QStringLiteral("ask") || m_state == QStringLiteral("store"))) {
+        // A maker's driver: no store copy, no apps box; the printer box's question (the board's step 5)
+        m_state = QStringLiteral("printbox");
     } else if (!m_store.isEmpty() && (m_state == QStringLiteral("package") || m_state == QStringLiteral("ask"))) {
         m_state = QStringLiteral("store");
     }
@@ -486,7 +499,8 @@ void Installer::boxEvent(const QVariantMap &e)
 void Installer::install()
 {
     if (!lentOff().isEmpty()) return;   // (lent: src/lend)
-    if ((m_state != QStringLiteral("ask") && m_state != QStringLiteral("package") && m_state != QStringLiteral("store"))
+    if ((m_state != QStringLiteral("ask") && m_state != QStringLiteral("package") && m_state != QStringLiteral("store")
+         && m_state != QStringLiteral("printbox"))
         || !m_info.value(QStringLiteral("checked")).toBool() || !m_info.value(QStringLiteral("canInstall")).toBool())
         return;
     const QString kind = m_info.value(QStringLiteral("kind")).toString();
@@ -501,6 +515,10 @@ void Installer::install()
     m_error.clear();
     m_once = false;
     m_windowsAction.clear();
+    if (m_info.value(QStringLiteral("box")).toString() == QStringLiteral("printer")) {
+        printBoxInstall();
+        return;
+    }
     if (kind == QStringLiteral("flatpak")) {
         m_process = new QProcess(this);
         m_process->setProcessChannelMode(QProcess::MergedChannels);
@@ -636,7 +654,10 @@ void Installer::finished(bool ok, const QString &message)
         const QString icon = m_doneApps.isEmpty() ? QString() : m_doneApps.first().toMap().value(QStringLiteral("icon")).toString();
         if (!icon.isEmpty() && QFileInfo(icon).isFile()) m_info.insert(QStringLiteral("icon"), QStringLiteral("file://") + icon);
         setState(QStringLiteral("done"));
-        if (m_hidden) {
+        if (m_hidden && !m_printDone.isEmpty()) {
+            notify(tr("%1 is in the printer box").arg(name), tr("Its printers are in Control Panel › Printers & Scanners."));
+            QCoreApplication::quit();
+        } else if (m_hidden) {
             notify(tr("%1 is ready").arg(name), tr("In Apps, search and the dock."));
             QCoreApplication::quit();
         }
@@ -659,13 +680,160 @@ void Installer::finished(bool ok, const QString &message)
             }
             return;
         }
+        if (m_info.value(QStringLiteral("box")).toString() == QStringLiteral("printer")) {
+            setState(QStringLiteral("printbox"), message);
+            return;
+        }
         setState(kind == QStringLiteral("appimage") ? QStringLiteral("package") : QStringLiteral("ask"), message);
     }
+}
+
+// ---- The printer box (src/printbox; docs/design.md, "The printer box") ----------------------
+// A maker's printer or scanner driver goes into the computer's printer box, not into the
+// person's apps box: its service (org.zirah.PrintBox, root) asks polkit for an administrator's
+// password, makes the box the first time and says each step as a line (src/printbox/work.h)
+namespace
+{
+QString printBoxWords(const QString &code, const QString &detail, const QString &name)
+{
+    if (code == QLatin1String("denied")) return Installer::tr("It wasn’t put in the printer box: an administrator’s password is needed.");
+    if (code == QLatin1String("notdriver")) return Installer::tr("%1 has no printer or scanner driver in it, so the printer box can’t take it.").arg(name);
+    if (code == QLatin1String("damaged")) return Installer::tr("This software package is damaged, so it can’t be installed.");
+    if (code == QLatin1String("kernel")) return Installer::tr("%1 adds its own driver for the system’s core, which no box can hold.").arg(name);
+    if (code == QLatin1String("chip")) return Installer::tr("%1 is made for another kind of computer, so it can’t work here, even in the printer box.").arg(name);
+    if (code == QLatin1String("space")) return Installer::tr("There isn’t enough room on this computer’s disk for the printer box.");
+    if (code == QLatin1String("download")) return Installer::tr("Debian’s printing service couldn’t be downloaded for the box. Check the internet connection and try again.");
+    if (code == QLatin1String("driver")) return Installer::tr("%1 didn’t install in the printer box: %2").arg(name, detail);
+    if (code == QLatin1String("busy")) return Installer::tr("The printer box is busy with something else. Try again in a minute.");
+    if (code == QLatin1String("missing")) return Installer::tr("The printer box isn’t part of this copy of Zirah.");
+    return Installer::tr("The printer box couldn’t be made ready: %1").arg(detail.isEmpty() ? code : detail);
+}
+}   // namespace
+
+void Installer::lookUpPrintBox()
+{
+    QFile f(QString::fromLatin1(printbox::kRecord));
+    const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.read(4 * 1024 * 1024)).object() : QJsonObject();
+    const bool here = o.contains(QStringLiteral("made"));
+    // Not here yet: the plain Debian 13 image and its printing service, measured 28 Dec 2026 (MB)
+    const bool arm = QSysInfo::currentCpuArchitecture() == QLatin1String("arm64");
+    const bool scanner = m_info.value(QStringLiteral("needs")).toStringList().contains(QStringLiteral("scanner"));
+    const double getting = here ? 0 : (arm ? (scanner ? 153 : 124) : (scanner ? 158 : 127)) * 1e6;
+    m_box = {{"system", "printer"}, {"title", tr("printer box")}, {"os", tr("Debian 13")}, {"letter", "P"}, {"hue", "#0F766E"},
+             {"here", here}, {"size", getting}, {"sizeText", here ? QString() : niceSize(getting)},
+             {"drivers", o.value(QStringLiteral("drivers")).toArray().size()}, {"printers", o.value(QStringLiteral("printers")).toArray().size()},
+             {"chip", arm ? tr("ARM") : tr("Intel/AMD")}};
+    const QString made = o.value(QStringLiteral("made")).toString();
+    if (!made.isEmpty()) m_box.insert(QStringLiteral("madeText"), QLocale().toString(QDateTime::fromString(made.left(19), Qt::ISODate).date(), QStringLiteral("d MMM")));
+    if (o.contains(QStringLiteral("sizeBytes"))) m_box.insert(QStringLiteral("boxSizeText"), niceSize(o.value(QStringLiteral("sizeBytes")).toDouble()));
+    emit changed();
+}
+
+void Installer::printBoxInstall()
+{
+    const QString name = m_info.value(QStringLiteral("name")).toString();
+    const bool making = !m_box.value(QStringLiteral("here")).toBool();
+    m_making = making;
+    m_waitingForPassword = true;
+    m_printDone.clear();
+    m_doneApps.clear();
+    m_doneCommands.clear();
+    m_stages = {QVariantMap{{"key", "image"}, {"label", tr("Debian 13")}, {"sub", m_box.value(QStringLiteral("sizeText")).toString()}, {"state", "wait"}},
+                QVariantMap{{"key", "walls"}, {"label", tr("Printing service")}, {"sub", tr("Its own CUPS")}, {"state", "wait"}},
+                QVariantMap{{"key", "package"}, {"label", name}, {"sub", QString()}, {"state", "wait"}},
+                QVariantMap{{"key", "apps"}, {"label", tr("Your printers")}, {"sub", tr("Printers & Scanners")}, {"state", "wait"}}};
+    m_progress = tr("Waiting for an administrator’s password…");
+    m_fraction = -1;
+    m_timeLeft.clear();
+    m_clock.start();
+    setState(QStringLiteral("busy"));
+    QFile *file = new QFile(m_path, this);
+    if (!file->open(QIODevice::ReadOnly)) {
+        delete file;
+        finished(false, printBoxWords(QStringLiteral("damaged"), {}, name));
+        return;
+    }
+    QDBusConnection bus = QDBusConnection::systemBus();
+    bus.connect(QString::fromLatin1(printbox::kService), QString::fromLatin1(printbox::kPath), QString::fromLatin1(printbox::kInterface),
+                QStringLiteral("Progress"), this, SLOT(printBoxProgress(QString,QString)));
+    QDBusMessage call = QDBusMessage::createMethodCall(QString::fromLatin1(printbox::kService), QString::fromLatin1(printbox::kPath),
+                                                       QString::fromLatin1(printbox::kInterface), QStringLiteral("Install"));
+    call << QVariant::fromValue(QDBusUnixFileDescriptor(file->handle())) << name;
+    auto *w = new QDBusPendingCallWatcher(bus.asyncCall(call, 60000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, file, name] {
+        w->deleteLater();
+        file->deleteLater();
+        const QDBusPendingReply<QString> r = *w;
+        if (r.isError()) {
+            const bool missing = r.error().type() == QDBusError::ServiceUnknown;
+            finished(false, missing ? printBoxWords(QStringLiteral("missing"), {}, name)
+                         : r.error().type() == QDBusError::LimitsExceeded ? printBoxWords(QStringLiteral("busy"), {}, name)
+                                                                           : printBoxWords(QStringLiteral("box"), r.error().message(), name));
+            return;
+        }
+        m_printJob = r.value();
+    });
+}
+
+void Installer::printBoxProgress(const QString &job, const QString &line)
+{
+    if (job.isEmpty() || job != m_printJob || m_state != QStringLiteral("busy")) return;
+    const QVariantMap e = QJsonDocument::fromJson(line.toUtf8()).object().toVariantMap();
+    const QString name = m_info.value(QStringLiteral("name")).toString();
+    m_waitingForPassword = false;
+    if (e.contains(QStringLiteral("error"))) {
+        m_printJob.clear();
+        finished(false, printBoxWords(e.value(QStringLiteral("error")).toString(), e.value(QStringLiteral("detail")).toString(), name));
+        return;
+    }
+    if (e.value(QStringLiteral("done")).toBool()) {
+        m_printJob.clear();
+        m_printDone = e;
+        for (const char *k : {"image", "walls", "package", "apps"}) setStage(QLatin1String(k), QStringLiteral("done"));
+        m_fraction = 1;
+        finished(true, {});
+        return;
+    }
+    // The worker's stages, as the window's four steps
+    const QString stage = e.value(QStringLiteral("stage")).toString();
+    const double p = e.value(QStringLiteral("progress"), -1).toDouble();
+    static const QHash<QString, QString> step{{"check", "image"}, {"image", "image"}, {"box", "image"}, {"lists", "walls"}, {"fetch", "walls"},
+                                              {"install", "walls"}, {"driver", "package"}, {"models", "package"}, {"printers", "apps"}};
+    const QString key = step.value(stage);
+    if (key.isEmpty()) return;
+    setStage(key, QStringLiteral("now"));
+    m_progress = stage == QLatin1String("check") ? tr("Looking at %1…").arg(name)
+               : stage == QLatin1String("image") ? tr("Downloading Debian 13 for the printer box…")
+               : stage == QLatin1String("box") ? (m_making ? tr("Making the printer box…") : tr("Starting the printer box…"))
+               : stage == QLatin1String("lists") ? tr("Looking for Debian’s newest packages…")
+               : stage == QLatin1String("fetch") ? tr("Downloading the printing service and what %1 needs…").arg(name)
+               : stage == QLatin1String("install") ? tr("Setting up the printing service in the box…")
+               : stage == QLatin1String("driver") ? tr("Installing %1 in the box…").arg(name)
+               : stage == QLatin1String("models") ? tr("Finding the printers it knows…")
+               : tr("Adding the printers that are plugged in…");
+    static const QHash<QString, QPair<double, double>> making{{"check", {0, 0.02}}, {"image", {0.02, 0.4}}, {"box", {0.4, 0.45}}, {"lists", {0.45, 0.5}},
+                                                              {"fetch", {0.5, 0.72}}, {"install", {0.72, 0.85}}, {"driver", {0.85, 0.95}},
+                                                              {"models", {0.95, 0.97}}, {"printers", {0.97, 1}}};
+    static const QHash<QString, QPair<double, double>> here{{"check", {0, 0.05}}, {"box", {0.05, 0.1}}, {"lists", {0.1, 0.25}}, {"fetch", {0.25, 0.5}},
+                                                            {"install", {0.5, 0.6}}, {"driver", {0.6, 0.9}}, {"models", {0.9, 0.95}}, {"printers", {0.95, 1}}};
+    const auto span = (m_making ? making : here).value(stage, {0, 0});
+    if (p >= 0) m_fraction = qMax(m_fraction, span.first + (span.second - span.first) * p);
+    if (m_fraction > 0.08 && m_clock.elapsed() > 8000) {
+        const double left = m_clock.elapsed() * (1 - m_fraction) / m_fraction / 1000.0;
+        const int minutes = qMax(1, int(left / 60 + 0.5));
+        m_timeLeft = left < 50 ? tr("Less than a minute left.") : minutes == 1 ? tr("About a minute left.") : tr("About %1 minutes left.").arg(minutes);
+    }
+    emit changed();
 }
 
 bool Installer::openApp()
 {
     if (!m_windowsId.isEmpty()) return openWindowsApp(0);
+    if (m_info.value(QStringLiteral("box")).toString() == QStringLiteral("printer")) {
+        const bool ok = startDesktopApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("printers")});
+        if (ok) QCoreApplication::quit();
+        return ok;
+    }
     const QString id = m_doneApps.isEmpty() ? QString() : m_doneApps.first().toMap().value(QStringLiteral("id")).toString();
     if (id.isEmpty()) return false;
     return startDesktopApp(id);

@@ -37,10 +37,13 @@ FocusScope {
     readonly property var way: ({
         vpn: { d: Look.icons.vpn, title: qsTr("Network › VPN"), button: qsTr("Open Network › VPN"),
                text: qsTr("Zirah connects to WireGuard and OpenVPN servers itself. Ask %1’s makers for a WireGuard or OpenVPN file, then open it.").arg(view.name) },
+        // (a maker's .rpm: its .deb goes into the printer box, src/printbox)
         printer: { d: Look.icons.printer, title: qsTr("Printers & Scanners"), button: qsTr("Open Printers & Scanners"),
-                   text: qsTr("Most printers made in the last ten years print without a driver. Add yours in Printers & Scanners.") },
+                   text: view.info.kind === "rpm" ? qsTr("If the maker has a .deb of this driver (for Debian or Ubuntu), open that one: it goes into Zirah’s printer box. Most printers print without any driver, and Printers & Scanners finds yours.")
+                                                  : qsTr("Most printers print without a driver, and Zirah’s own free Printer drivers know most of the rest. Printers & Scanners finds yours and offers the driver it needs.") },
         scanner: { d: Look.icons.printer, title: qsTr("Printers & Scanners"), button: qsTr("Open Printers & Scanners"),
-                   text: qsTr("Most network and USB scanners work without a driver. Add yours in Printers & Scanners.") },
+                   text: view.info.kind === "rpm" ? qsTr("If the maker has a .deb of this driver (for Debian or Ubuntu), open that one: it goes into Zirah’s printer box. Most scanners work without any driver; find yours in Printers & Scanners.")
+                                                  : qsTr("Most network and USB scanners work without a driver, and Zirah’s free Printer drivers bring HP’s scanner part. Find yours in Printers & Scanners.") },
         graphics: { d: Look.icons.drivers, title: qsTr("Drivers"), button: qsTr("Open Drivers"),
                     text: qsTr("Graphics drivers come as Zirah’s own signed add-ons, made for each Zirah version.") },
         drivers: { d: Look.icons.drivers, title: qsTr("Drivers"), button: qsTr("Open Drivers"),
@@ -113,7 +116,7 @@ FocusScope {
         Item {
             visible: view.pieces.length > 0
             width: parent.width
-            height: Math.max(64, view.pieces.length * 30 + 4)
+            height: Math.max(64, view.pieces.length * 30 + 4, sys.height + 10)
             Column {
                 id: piecesCol
                 anchors.verticalCenter: parent.verticalCenter
@@ -162,7 +165,8 @@ FocusScope {
             Rectangle {
                 id: sys
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                width: 142; height: 54
+                // as tall as its words (a two-line "Sealed and checked at every start" was cut off)
+                width: 142; height: Math.max(54, sysWords.implicitHeight + 14)
                 radius: view.c.square ? 0 : 9
                 gradient: Gradient {
                     GradientStop { position: 0; color: Look.mono ? Look.ink : view.t.dark ? "#3F3F46" : "#475569" }
@@ -170,6 +174,7 @@ FocusScope {
                 }
                 PathIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 17; lineWidth: 2; path: view.winPiece ? Look.icons.window : Look.icons.lock; color: Look.mono ? Look.paper : "#FFFFFF" }
                 Column {
+                    id: sysWords
                     x: 34; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 42
                     Text { text: view.winPiece ? view.winPiece.sys : qsTr("Zirah’s system"); color: Look.mono ? Look.paper : "#FFFFFF"; font.family: view.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
@@ -219,7 +224,7 @@ FocusScope {
             columns: 2
             columnSpacing: 12; rowSpacing: 6
             Repeater {
-                model: [{ d: Look.icons.printer, what: qsTr("Printer drivers"), go: qsTr("most need none") },
+                model: [{ d: Look.icons.printer, what: qsTr("Printer drivers"), go: qsTr("Printers & Scanners") },
                         { d: Look.icons.drivers, what: qsTr("Graphics drivers"), go: qsTr("Drivers’ add-ons") },
                         { d: Look.icons.box, what: qsTr("Virtual machines"), go: qsTr("Lockers") },
                         { d: Look.icons.box, what: qsTr("Server tools"), go: qsTr("a box in Lockers") }]

@@ -60,6 +60,9 @@ profile zirah-installer /usr/bin/zirah-installer {
   # child or a lending without them)
   @{run}/zirah/ r,
   @{run}/zirah/lend.json r,
+  # The printer box: what's in it (src/printbox; the package goes to its
+  # service as an open file, over the system bus)
+  /var/lib/zirah/printbox/box.json r,
   # Opening the installed app: a user service asked of systemd --user over
   # the session bus (src/open/launch.cpp), so no rule to run anything here
 

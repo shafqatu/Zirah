@@ -32,18 +32,28 @@ enable zirah-carried.service
 enable iwd.service
 enable bluetooth.service
 # Printing: cupsd starts when something prints or asks, and stops when idle;
-# Avahi starts when something looks for printers (D-Bus), never at boot;
+# Avahi starts when something looks for printers (D-Bus) or looks up a .local
+# name (its socket, which systemd holds: libnss-mdns asks there; a printer
+# added as printer.local prints after a restart), never at boot;
 # scanners on this computer are never shared (saned)
 disable cups.service
 enable cups.socket
 disable cups-browsed.service
 disable avahi-daemon.service
-disable avahi-daemon.socket
+enable avahi-daemon.socket
 disable saned.socket
 # ... and its service, a template: Debian's 90-systemd.preset enables what no
 # preset names, and saned@.service's Also=saned.socket then turned the socket
 # on again, listening on port 6566 for anyone (in 0.9.7; scripts/release-ports.sh)
 disable saned@.service
+# Zirah's printer box (src/printbox): off until a maker's driver goes in; its
+# service turns them on then, and off again when the box is removed (the
+# scanner door would otherwise listen on 127.0.0.1:6566 with no box behind it)
+disable zirah-printbox.service
+disable zirah-printbox-usb.service
+disable zirah-printbox-update.timer
+disable zirah-printbox-scan.socket
+disable zirah-printbox-scan@.service
 # Start in recovery mode once, when Control Panel › Updates & Recovery asked
 enable zirah-recovery.service
 # Zirah Store: Flathub (checked publishers) for every account, set up at

@@ -1,0 +1,4 @@
+# Zirah: HP's free scanner backend, in the Printer drivers add-on (libsane-hpaio
+# puts this file in /etc, which an add-on can't bring). Without the add-on
+# SANE finds no libsane-hpaio and goes on without it.
+hpaio

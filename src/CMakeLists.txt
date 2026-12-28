@@ -116,6 +116,9 @@ set(ZIRAH_PROGRAMS
                     # Lockers: containers and Linux boxes (Podman, rootless); builds Zirah
                     # Terminal's view in, so after terminal
                     lockers
+                    # The printer box: makers' own printer and scanner drivers in one walled Debian
+                    # box of the computer's, with its own CUPS (reuses Lockers' nsbind, so after it)
+                    printbox
                     # Zirah Pictures: the picture viewer and editor; its mark-up
                     # reuses Zirah.Draw, so after draw
                     pictures

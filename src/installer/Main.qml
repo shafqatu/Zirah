@@ -25,6 +25,7 @@ Window {
                                      : step === "package" ? (windows ? windowsView.implicitHeight : packageView.implicitHeight)
                                      : step === "store" ? storeView.implicitHeight
                                      : step === "ask" ? askView.implicitHeight
+                                     : step === "printbox" ? printBoxView.implicitHeight
                                      : step === "cant" ? cantView.implicitHeight
                                      : step === "virus" || step === "away" ? virusView.implicitHeight
                                      : step === "locked" ? lockedView.implicitHeight
@@ -82,6 +83,7 @@ Window {
         // (a single-file app kept in Apps: its own window was the question)
         case "install":
             if (step === "ask") { if (askView.can && !askView.busy) Installer.install() }
+            else if (step === "printbox") Installer.install()
             else if (info.kind === "appimage") Installer.install()
             else Installer.ask()
             break
@@ -217,6 +219,17 @@ Window {
                 if (win.info.checked && !win.info.canInstall) win.close()
                 else Installer.back()
             }
+            onInstallRequested: win.run("install")
+        }
+
+        PrintBoxView {
+            id: printBoxView
+            visible: win.step === "printbox" && !win.lentOff
+            focus: visible
+            width: parent.width
+            info: win.info
+            box: Installer.box
+            onCancelRequested: win.close()
             onInstallRequested: win.run("install")
         }
 

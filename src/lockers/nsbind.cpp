@@ -207,7 +207,8 @@ bool managedPath(const std::string &path)
 {
     auto starts = [&](const char *p) { return path.rfind(p, 0) == 0 && path.size() > strlen(p); };
     if (path.find("/..") != std::string::npos || path.find("//") != std::string::npos) return false;
-    return starts("/dev/ttyUSB") || starts("/dev/ttyACM") || starts("/dev/hidraw") || starts("/dev/bus/usb/");
+    // (/dev/usb/lp*: the kernel's printer files, for the printer box, src/printbox/usbagent.cpp)
+    return starts("/dev/ttyUSB") || starts("/dev/ttyACM") || starts("/dev/hidraw") || starts("/dev/bus/usb/") || starts("/dev/usb/lp");
 }
 
 std::vector<int> run(pid_t conmonPid, pid_t boxPid, const std::vector<Op> &ops, std::string *error)

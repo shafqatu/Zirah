@@ -70,7 +70,11 @@ struct PackageInfo
     QStringList needs;
     QString needsWhat;
     QStringList needsDetails;   // a few of the paths or lines that showed it
-    QString box;                // where it goes: "debian", "fedora" or "windows" (after check())
+    QString box;                // where it goes: "debian", "fedora", "windows" or "printer" (the printer box,
+                                // src/printbox: a maker's printer or scanner driver) (after check())
+    QStringList elfArches;      // the chips its programs and libraries are made for (amd64, arm64, i386, armhf, unknown)
+    QString printBlock;         // a printer driver the printer box can't take on this chip: "intel", "arm",
+                                // "arm32" or "other" (src/printbox/fits.h)
 
     // From check(): can it be installed here, for whom, and if not, why
     bool checked = false;

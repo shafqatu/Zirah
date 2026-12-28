@@ -1,0 +1,12 @@
+# Zirah's printer box: Debian's updates once a day (zirah-printbox-update.service)
+[Unit]
+Description=Zirah's printer box: daily updates
+ConditionPathExists=/var/lib/zirah/printbox/box.json
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=3h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

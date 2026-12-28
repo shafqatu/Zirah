@@ -11,6 +11,9 @@ import "Paint.js" as Paint
 // in by USB, most needing no driver (IPP Everywhere, AirPrint, eSCL). Looking
 // only listens; this computer never announces itself. Scanning is Zirah
 // Scan's: Scan… opens it, with that scanner picked on a scanner's card.
+// A printer that needs a driver one of Zirah's free drivers knows (the canvas
+// board "Printer drivers") offers the Printer drivers add-on on its card, and
+// is added with that driver once the add-on has joined the system.
 Column {
     id: page
     property var host
@@ -20,8 +23,18 @@ Column {
     readonly property var hue: Paint.hue("#78716C", t, c)   // the page's stone
     readonly property bool dark: Paint.isDark(c)
     readonly property bool classic: t.style === "unix" || t.style === "gray"
-    property string dialog: ""          // address
+    property string dialog: ""          // address | maker (a printer no driver here knows: its maker's, into the printer box)
+    property var makerFor: ({})         // the found printer the maker sheet is about
     property string menuFor: ""         // the printer whose "…" menu is open
+    // The Printer drivers add-on, and the found printer to add once it's here
+    readonly property var drivers: Addons.get("printer-drivers")
+    readonly property bool gettingDrivers: Addons.pending === "install:printer-drivers" || page.drivers.state === "installing"
+    property string addAfterDrivers: ""
+    function getDrivers(key) {
+        page.addAfterDrivers = key || ""
+        Addons.clearError()
+        Addons.install("printer-drivers")
+    }
 
     readonly property string printerPath: "M7 8V3h10v5 M5 8h14a2 2 0 0 1 2 2v6h-4 M3 16v-6a2 2 0 0 1 2-2 M7 14h10v7H7z"
     readonly property string scannerPath: "M4 14h16v5H4z M4 14l2-8h12l2 8 M8 17h3"
@@ -30,6 +43,26 @@ Column {
     Component.onCompleted: Printing.active = true
     Component.onDestruction: Printing.active = false
 
+    // The drivers came: add the printer they were fetched for
+    Connections {
+        target: Printing
+        function onChanged() {
+            if (!Printing.driversHere || page.addAfterDrivers === "" || Printing.working !== "") return
+            const key = page.addAfterDrivers
+            page.addAfterDrivers = ""
+            if (Printing.found.some((f) => f.key === key)) Printing.add(key)
+        }
+    }
+    Connections {
+        target: Addons
+        function onChanged() {
+            // Didn't come (refused, offline): don't add later out of the blue
+            if (page.addAfterDrivers !== "" && Addons.error !== "" && Addons.pending === "") {
+                page.addAfterDrivers = ""
+                if (page.host) page.host.toast(Addons.error)
+            }
+        }
+    }
     Connections {
         target: Printing
         function onDone(what, ok, message) {
@@ -310,6 +343,19 @@ Column {
                         Text { width: parent.width - 19; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                text: pc.p.line || ""; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                     }
+                    // Printed with its maker's own driver, in the printer box (src/printbox)
+                    Rectangle {
+                        visible: pc.p.inBox === true
+                        width: Math.min(parent.width, boxChip.implicitWidth + 30); height: 22
+                        radius: page.c.square ? 0 : 11
+                        color: page.c.mono ? "transparent" : Qt.rgba(0.06, 0.46, 0.43, page.dark ? 0.22 : 0.10)
+                        border.width: 1; border.color: page.c.mono ? page.c.text : Qt.rgba(0.06, 0.46, 0.43, 0.45)
+                        PathIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 11; lineWidth: 2.2; color: page.c.mono ? page.c.text : "#0F766E"
+                                   path: "M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8" }
+                        Text { id: boxChip; x: 23; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 30; elide: Text.ElideRight
+                               text: pc.p.boxWords || ""; color: page.c.mono ? page.c.text : page.dark ? "#5EEAD4" : "#0F766E"
+                               font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Medium }
+                    }
                 }
             }
             // Toner or ink, one bar each
@@ -414,7 +460,13 @@ Column {
         id: fc
         property var f: ({})
         readonly property bool adding: Printing.working === "add:" + f.key
-        height: 64
+        // A free driver knows it, but the Printer drivers aren't here yet: the
+        // button that gets them goes under the words, which keep the width
+        readonly property bool needsGet: f.canPrint === true && f.driver === "free" && !Printing.driversHere
+        // No driver here knows it: its maker's own, into the printer box (the board's step 4), under the words too
+        readonly property bool needsMaker: f.canPrint === true && f.driver === "none"
+        implicitHeight: Math.max(64, fcText.implicitHeight + 24)
+        height: implicitHeight
         radius: page.c.radius
         color: page.c.card
         border.width: 1; border.color: page.c.cardBorder
@@ -430,17 +482,56 @@ Column {
             PathIcon { anchors.centerIn: parent; size: 21; color: page.hue.ink; path: fc.f.canPrint ? page.printerPath : page.scannerPath }
         }
         Column {
+            id: fcText
             x: 66; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 66 - fcButtons.width - 26
             spacing: 2
             Text { width: parent.width; elide: Text.ElideRight; text: fc.f.name || ""; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
             Text { width: parent.width; elide: Text.ElideRight; text: fc.f.sub || ""; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
             Row {
+                id: fcState
+                width: parent.width
                 spacing: 4
-                readonly property color inkC: page.ink(fc.f.driverless === false ? page.c.warn : page.c.ok)
-                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 11; lineWidth: 3; color: parent.inkC
-                           path: fc.f.driverless === false ? "M12 7v6 M12 17h.01" : "M5 12.5l4.5 4.5L19 7.5" }
-                Text { text: fc.f.driverless === false ? qsTr("May need a driver") : qsTr("No driver needed"); color: parent.inkC; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                // No driver needed; a free driver that's here (ok) or still to get (warn); none knows it (bad)
+                readonly property string kind: fc.f.driverless !== false ? "ok"
+                                             : fc.f.driver === "free" ? (Printing.driversHere ? "ok" : "warn")
+                                             : fc.f.driver === "box" ? "ok"
+                                             : fc.f.driver === "none" ? "bad" : "warn"
+                readonly property color inkC: page.ink(kind === "ok" ? page.c.ok : kind === "bad" ? page.c.bad : page.c.warn)
+                // Beside the first line: the words may take two
+                PathIcon { id: fcStateIcon; y: Math.max(0, Math.round((fcStateText.font.pixelSize * 1.3 - size) / 2)); size: 11; lineWidth: 3; color: parent.inkC
+                           path: fcState.kind === "ok" ? "M5 12.5l4.5 4.5L19 7.5" : "M12 7v6 M12 17h.01" }
+                Text {
+                    id: fcStateText
+                    width: parent.width - fcStateIcon.width - 4
+                    wrapMode: Text.Wrap; maximumLineCount: 2
+                    elide: Text.ElideRight
+                    text: fc.f.driverless !== false ? qsTr("No driver needed")
+                        : fc.f.driver === "free" ? (Printing.driversHere ? qsTr("Driver: %1, from Printer drivers").arg(fc.f.driverName)
+                                                                         : qsTr("Needs a driver: %1, in Printer drivers").arg(fc.f.driverName))
+                        : fc.f.driver === "box" ? qsTr("Driver: %1’s own, in the printer box").arg(fc.f.maker || qsTr("its maker"))
+                        : fc.f.driver === "none" ? qsTr("Needs its maker’s driver: no free driver knows it")
+                        : qsTr("May need a driver")
+                    color: parent.inkC; font.family: page.t.font; font.pixelSize: Theme.fs(11)
+                }
+            }
+            Item { visible: fc.needsGet || fc.needsMaker; width: 1; height: 4 }
+            PushButton {
+                readonly property bool waiting: page.addAfterDrivers === fc.f.key
+                visible: fc.needsGet
+                height: 28; fontSize: 12.5; padding: 14
+                primary: true
+                text: page.gettingDrivers ? (waiting && page.drivers.progress > 0 ? qsTr("Getting… %1%").arg(page.drivers.progress) : qsTr("Getting…"))
+                    : page.drivers.downloadSize > 0 ? qsTr("Get Printer drivers · %1").arg(Addons.bytes(page.drivers.downloadSize))
+                    : qsTr("Get Printer drivers")
+                enabled: !page.gettingDrivers && Addons.pending === ""
+                onClicked: page.getDrivers(fc.f.key)
+            }
+            PushButton {
+                visible: fc.needsMaker
+                height: 28; fontSize: 12.5; padding: 14
+                text: fc.f.maker ? qsTr("Use %1’s driver…").arg(fc.f.maker) : qsTr("Use its maker’s driver…")
+                onClicked: { page.makerFor = fc.f; page.dialog = "maker" }
             }
         }
         Row {
@@ -455,7 +546,7 @@ Column {
                 onClicked: page.scan(fc.f.scanName || fc.f.name)
             }
             PushButton {
-                visible: fc.f.canPrint === true
+                visible: fc.f.canPrint === true && fc.f.driver !== "none" && (fc.f.driver !== "free" || Printing.driversHere)
                 height: 28; fontSize: 12.5; padding: 14
                 text: fc.adding ? qsTr("Adding…") : qsTr("Add")
                 enabled: Printing.working === ""
@@ -741,8 +832,111 @@ Column {
                     readonly property var second: Printing.found[index * 2 + 1] || null
                     width: parent.width
                     spacing: 12
-                    FoundCard { f: Printing.found[foundPair.index * 2] || ({}); width: (foundPair.width - 12) / 2 }
-                    FoundCard { visible: foundPair.second !== null; f: foundPair.second || ({}); width: (foundPair.width - 12) / 2 }
+                    // Both of a row as tall as the taller one
+                    FoundCard { id: foundA; f: Printing.found[foundPair.index * 2] || ({}); width: (foundPair.width - 12) / 2
+                                height: Math.max(implicitHeight, foundB.visible ? foundB.implicitHeight : 0) }
+                    FoundCard { id: foundB; visible: foundPair.second !== null; f: foundPair.second || ({}); width: (foundPair.width - 12) / 2
+                                height: Math.max(implicitHeight, foundA.implicitHeight) }
+                }
+            }
+        }
+        // The Printer drivers are here: what they are, and where they're kept
+        Rectangle {
+            visible: Printing.driversHere
+            width: parent.width
+            height: driversRow.implicitHeight + 20
+            radius: page.c.radius
+            color: page.c.card
+            border.width: 1; border.color: page.c.cardBorder
+            Row {
+                id: driversRow
+                x: 14; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 28
+                spacing: 12
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 30; height: 30; radius: page.c.square ? 0 : 15
+                    color: page.soft(page.c.ok)
+                    border.width: page.c.mono ? 1 : 0; border.color: page.c.text
+                    PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2; color: page.ink(page.c.ok); path: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z M9 12l2 2 4-4" }
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 30 - 12 - softwareLink.width - 12
+                    spacing: 2
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Printer drivers are on this computer")
+                           color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap
+                           text: qsTr("Free drivers from Debian, checked and signed by Zirah, which come again with every update. Software lists them; removing them there takes them away at the next restart.")
+                           color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                }
+                LinkText {
+                    id: softwareLink
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: Theme.fs(12)
+                    text: qsTr("Open Software")
+                    onClicked: if (page.host) page.host.open("software")
+                }
+            }
+        }
+        // The printer box: makers' own drivers, in one walled box of the computer's (src/printbox)
+        Rectangle {
+            id: printBoxCard
+            visible: Printing.printBox.here === true
+            width: parent.width
+            height: printBoxRow.implicitHeight + 20
+            radius: page.c.radius
+            color: page.c.card
+            border.width: 1; border.color: page.c.cardBorder
+            readonly property var drivers: Printing.printBox.drivers || []
+            property bool confirming: false
+            Row {
+                id: printBoxRow
+                x: 14; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 28
+                spacing: 12
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 30; height: 30; radius: page.c.square ? 0 : 7
+                    color: page.c.mono ? "transparent" : "#0F766E"
+                    border.width: page.c.mono ? 1 : 0; border.color: page.c.text
+                    Text { anchors.centerIn: parent; text: "P"; color: page.c.mono ? page.c.text : "#FFFFFF"; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.Bold }
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 30 - 12 - boxButtons.width - 12
+                    spacing: 2
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("The printer box")
+                           color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap
+                           text: [Printing.printBox.os || "", printBoxCard.drivers.map((d) => d.name).join(", "), Printing.printBox.sizeText || "",
+                                  Printing.printBox.updatedText ? qsTr("updated %1").arg(Printing.printBox.updatedText) : ""].filter((x) => x !== "").join(" · ")
+                           color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                    Text { width: parent.width; wrapMode: Text.Wrap
+                           text: printBoxCard.confirming ? qsTr("Remove the printer box? Its drivers and its printers go with it. Their makers’ files stay where you downloaded them.")
+                                                         : qsTr("Makers’ own drivers, walled in a box of their own: it reaches only its printers, never the internet or anyone’s files, and Zirah updates it every day.")
+                           color: printBoxCard.confirming ? page.c.bad : page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                }
+                Row {
+                    id: boxButtons
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    PushButton {
+                        visible: printBoxCard.confirming
+                        height: 28; fontSize: 12.5; padding: 14
+                        text: qsTr("Keep it")
+                        onClicked: printBoxCard.confirming = false
+                    }
+                    PushButton {
+                        height: 28; fontSize: 12.5; padding: 14
+                        text: Printing.working === "removebox" ? qsTr("Removing…") : printBoxCard.confirming ? qsTr("Remove it") : qsTr("Remove…")
+                        enabled: Printing.working === ""
+                        onClicked: {
+                            if (!printBoxCard.confirming) { printBoxCard.confirming = true; return }
+                            printBoxCard.confirming = false
+                            Printing.removePrintBox()
+                        }
+                    }
                 }
             }
         }
@@ -789,7 +983,7 @@ Column {
                 Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Add a printer by its address")
                        color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
                 Text { width: parent.width; wrapMode: Text.Wrap
-                       text: qsTr("The printer shows its address on its own screen, or on a network page it prints. It has to print without a driver (IPP Everywhere or AirPrint), as most do.")
+                       text: qsTr("The printer shows its address on its own screen, or on a network page it prints. Most print without a driver; for one that needs a driver, Zirah offers its free Printer drivers.")
                        color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
                 Field {
                     id: addressField
@@ -813,12 +1007,143 @@ Column {
                 Row {
                     anchors.right: parent.right
                     spacing: 8
+                    // The printer there needs one of the free drivers, which aren't here yet
+                    PushButton {
+                        visible: Printing.addressNeeds !== "" && !Printing.driversHere
+                        primary: true
+                        text: page.gettingDrivers ? qsTr("Getting…")
+                            : page.drivers.downloadSize > 0 ? qsTr("Get Printer drivers · %1").arg(Addons.bytes(page.drivers.downloadSize))
+                            : qsTr("Get Printer drivers")
+                        enabled: !page.gettingDrivers && Addons.pending === ""
+                        onClicked: page.getDrivers("")
+                    }
                     PushButton { text: qsTr("Cancel"); enabled: !addressDialog.adding; onClicked: page.dialog = "" }
                     PushButton {
-                        primary: true
+                        primary: Printing.addressNeeds === "" || Printing.driversHere
                         text: addressDialog.adding ? qsTr("Adding…") : qsTr("Add")
                         enabled: !addressDialog.adding && addressField.text.trim() !== "" && addressDialog.why === "" && Printing.working === ""
                         onClicked: addressDialog.go()
+                    }
+                }
+            }
+        }
+    }
+
+    // ================= Its maker's driver, into the printer box (the board's step 4) =================
+    Item {
+        id: makerDialog
+        parent: page.host ? page.host.menu.parent : null
+        x: 0; y: 0
+        width: parent ? parent.width : 0
+        height: parent ? parent.height : 0
+        z: 90
+        visible: page.dialog === "maker"
+        readonly property var f: page.makerFor || ({})
+        readonly property string maker: f.maker || ""
+                onVisibleChanged: if (visible) { Printing.clearError(); Qt.callLater(() => makerCard.forceActiveFocus()) }
+
+        Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.25) }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // modal
+        Glass {
+            id: makerCard
+            kind: "menu"
+            anchors.centerIn: parent
+            width: Math.min(540, makerDialog.width - 40)
+            height: makerCol.implicitHeight + 44
+            focus: true
+            Keys.onShortcutOverride: (event) => event.accepted = event.key === Qt.Key_Escape
+            Keys.onEscapePressed: page.dialog = ""
+            Accessible.role: Accessible.Dialog
+            Accessible.name: makerTitle.text
+            Column {
+                id: makerCol
+                x: 24; y: 22
+                width: parent.width - 48
+                spacing: 12
+                Text { id: makerTitle; width: parent.width; wrapMode: Text.Wrap; text: qsTr("No free driver knows the %1").arg(makerDialog.f.name || qsTr("printer"))
+                       color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
+                Text { width: parent.width; wrapMode: Text.Wrap
+                       text: makerDialog.maker ? qsTr("%1’s own Linux driver can print to it. Zirah’s system is sealed, so the driver goes into the printer box: one walled box for the whole computer, with its own printing service.").arg(makerDialog.maker)
+                                               : qsTr("Its maker’s own Linux driver can print to it. Zirah’s system is sealed, so the driver goes into the printer box: one walled box for the whole computer, with its own printing service.")
+                       color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
+                // What the box may reach
+                Grid {
+                    id: makerWalls
+                    width: parent.width
+                    columns: 2
+                    rowSpacing: 6; columnSpacing: 12
+                    Repeater {
+                        model: [{ ok: true, text: qsTr("Only this printer") }, { ok: true, text: qsTr("Printers on this network") },
+                                { ok: false, text: qsTr("Anyone’s files") }, { ok: false, text: qsTr("The internet") }]
+                        delegate: Row {
+                            required property var modelData
+                            width: (makerWalls.width - makerWalls.columnSpacing) / 2
+                            spacing: 7
+                            readonly property color inkC: page.ink(modelData.ok ? page.c.ok : page.c.bad)
+                            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 12; lineWidth: 2.6; color: parent.inkC
+                                       path: modelData.ok ? "M5 12.5l4.5 4.5L19 7.5" : "M6 6l12 12 M18 6L6 18" }
+                            Text { width: parent.width - 19; elide: Text.ElideRight; text: modelData.text; color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                        }
+                    }
+                }
+                // The three steps
+                Column {
+                    width: parent.width
+                    spacing: 8
+                    Repeater {
+                        model: [makerDialog.maker ? qsTr("Download %1’s Linux driver for it: the .deb file (for Debian or Ubuntu).").arg(makerDialog.maker)
+                                                  : qsTr("Download its maker’s Linux driver for it: the .deb file (for Debian or Ubuntu)."),
+                                qsTr("Open the file: the Installer puts it in the printer box, with an administrator’s password."),
+                                qsTr("Come back here: the printer is offered with its driver. A USB printer plugged in is added at once.")]
+                        delegate: Row {
+                            required property string modelData
+                            required property int index
+                            width: makerCol.width
+                            spacing: 10
+                            Rectangle {
+                                width: 22; height: 22; radius: page.c.square ? 0 : 11
+                                color: page.c.mono ? "transparent" : page.soft(page.c.accent)
+                                border.width: page.c.mono ? 1 : 0; border.color: page.c.text
+                                Text { anchors.centerIn: parent; text: index + 1; color: page.c.mono ? page.c.text : page.c.accent; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.Bold }
+                            }
+                            Text { width: parent.width - 32; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; text: modelData
+                                   color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
+                        }
+                    }
+                }
+                // What it takes, and on ARM what to look for
+                Rectangle {
+                    width: parent.width
+                    height: amberText.implicitHeight + 16
+                    radius: page.c.square ? 0 : 8
+                    color: page.c.mono ? "transparent" : page.soft(page.c.warn)
+                    border.width: 1; border.color: page.c.mono ? page.c.text : Qt.rgba(0.85, 0.47, 0.02, 0.35)
+                    Text {
+                        id: amberText
+                        x: 12; y: 8; width: parent.width - 24; wrapMode: Text.Wrap
+                        text: (Printing.printBox.here ? qsTr("The printer box is here already: only the driver is downloaded.")
+                                                      : qsTr("The first time, the box takes about %1 (Debian 13 and its printing service).").arg(Printing.arm ? "125 MB" : "130 MB"))
+                              + (Printing.arm ? " " + qsTr("This computer is ARM: many makers’ drivers are made only for Intel and AMD PCs. Look for one marked arm64 or aarch64; the Installer says so if it can’t work here.") : "")
+                        color: page.ink(page.c.warn); font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
+                    }
+                }
+                Text {
+                    visible: Printing.error !== ""
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: Printing.error
+                    color: page.c.bad; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
+                }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 8
+                    PushButton { text: qsTr("Close"); onClicked: page.dialog = "" }
+                    PushButton {
+                        primary: true
+                        text: makerDialog.maker ? qsTr("Open %1’s page").arg(makerDialog.maker) : qsTr("How to find it")
+                        onClicked: {
+                            const why = Printing.openMakerPage(makerDialog.maker)
+                            if (why !== "" && page.host) page.host.toast(why)
+                        }
                     }
                 }
             }

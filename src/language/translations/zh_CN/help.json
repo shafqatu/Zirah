@@ -295,6 +295,7 @@
  "It shares a network cable, or a phone plugged in by USB. Online over Wi-Fi alone, it can’t start.": "它共享的是网线连接，或通过 USB 连接的手机网络。如果只通过 Wi-Fi 上网，则无法启动。",
  "It shows only what is worth a look, each with one fix. Nothing goes before you see it.": "它只显示值得关注的问题，每个都附有一种修复方法。在你看到之前，什么都不会删除。",
  "It shows up once it’s on and on the same Wi-Fi.": "打印机开机并连在同一个 Wi-Fi 后，它就会出现。",
+ "It shows up once it’s on and on the same Wi-Fi. If its card says it needs a driver, press Get Printer drivers, then Add.": "打印机开机并连在同一个 Wi-Fi 后，它就会出现。如果它的卡片显示需要驱动，请点击“获取打印机驱动”，然后点击“添加”。",
  "It then shows beside the clock. Desktop & Dock in Control Panel can hide it there.": "之后它会显示在时钟旁边。控制面板中的“桌面与程序坞”可以在那里把它隐藏。",
  "It waits in the Trash until you empty that, so you can still put it back.": "在你清空回收站之前，它会一直留在那里，所以你仍可以把它放回去。",
  "It works for deleting, moving, copying, renaming and zips.": "它适用于删除、移动、复制、重命名和压缩。",

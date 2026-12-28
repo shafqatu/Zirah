@@ -85,7 +85,7 @@ struct Mount
     bool deleted = false;  // that file is gone from the host (unplugged): the bind is stale
 };
 /** The binds of devtmpfs files in a box at paths Zirah manages (/dev/ttyUSB*,
- *  /dev/ttyACM*, /dev/hidraw*, /dev/bus/usb/*). Others (/dev/null, /dev/dri…)
+ *  /dev/ttyACM*, /dev/hidraw*, /dev/bus/usb/*, and the printer box's /dev/usb/lp*). Others (/dev/null, /dev/dri…)
  *  are Podman's and are left alone. */
 std::vector<Mount> managedMounts(pid_t boxPid, bool *ok);
 /** Whether a path in a box is one Zirah manages. */

@@ -1,0 +1,22 @@
+# Zirah's printer box: puts the USB printers handed to it into the box while
+# it runs, and takes them out again (src/printbox/usbagent.cpp). As the box's
+# account: it can give the box only what udev gave that account.
+[Unit]
+Description=Zirah's printer box: its USB printers
+BindsTo=zirah-printbox.service
+After=zirah-printbox.service
+
+[Service]
+User=zirah-printbox
+Group=zirah-printbox
+WorkingDirectory=/var/lib/zirah-printbox
+Environment=HOME=/var/lib/zirah-printbox LANG=C.UTF-8
+Environment=CONTAINERS_CONF_OVERRIDE=/usr/share/zirah/printbox/containers.conf
+ExecStart=/usr/libexec/zirah/zirah-printbox usb-agent
+Restart=on-failure
+RestartSec=5
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+# People's homes out of reach (ProtectHome= would hide /run/user too, and Podman
+# keeps the box account's state in /run/user/<uid>: src/printbox/common.h runtimeDir)
+InaccessiblePaths=-/home -/root
+PrivateTmp=yes

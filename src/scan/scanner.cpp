@@ -378,6 +378,7 @@ void Scanner::listDevices()
         {
             QString device, name, ip;
             bool network = false, escl = false;
+            QString vendor;
         };
         QList<Found> found;
         for (const QString &line : out.split(u'\n', Qt::SkipEmptyParts)) {
@@ -386,6 +387,7 @@ void Scanner::listDevices()
             Found s;
             s.device = f.at(0);
             const QString vendor = f.at(1).trimmed();
+            s.vendor = vendor;
             QString model = f.at(2).trimmed();
             const QRegularExpressionMatch ip = ipField.match(model);
             if (ip.hasMatch()) s.ip = ip.captured(1);
@@ -408,6 +410,14 @@ void Scanner::listDevices()
         QVariantList list;
         for (const Found &s : std::as_const(found)) {
             if (s.escl && !s.ip.isEmpty() && std::any_of(found.begin(), found.end(), [&](const Found &o) { return !o.escl && o.ip == s.ip; })) continue;
+            // A maker's own driver in the printer box (src/printbox): SANE's net backend reaches it
+            // through the box's scanner door on this computer's 127.0.0.1
+            if (s.device.startsWith(QLatin1String("net:127.0.0.1:"))) {
+                const QString maker = s.vendor.isEmpty() ? s.name.section(u' ', 0, 0) : s.vendor;
+                list << QVariantMap{{"device", s.device}, {"name", s.name}, {"network", false}, {"printBox", true},
+                                    {"label", s.name + QStringLiteral(" · ") + tr("%1’s driver · in the printer box").arg(maker)}};
+                continue;
+            }
             list << QVariantMap{{"device", s.device}, {"name", s.name}, {"network", s.network},
                                 {"label", s.name + QStringLiteral(" · ") + (s.network ? tr("on this network") : tr("plugged in"))}};
         }
