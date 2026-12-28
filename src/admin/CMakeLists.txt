@@ -37,6 +37,20 @@ install(FILES zirah-recovery.service DESTINATION lib/systemd/system)
 install(FILES zirah-recovery.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-recovery.service.d)
 install(FILES rescue.service.d/zirah.conf DESTINATION lib/systemd/system/rescue.service.d)
 
+# The Wi-Fi switch (Quick settings, Control Panel › Network): a radio's
+# software block lifted when the desktop can't, and a Wi-Fi card that stopped
+# answering restarted. No password for the person at the computer
+add_executable(zirah-wifi-helper wifi-helper.cpp helperutil.h ${CMAKE_SOURCE_DIR}/common/radioswitch.h)
+target_include_directories(zirah-wifi-helper PRIVATE ${CMAKE_SOURCE_DIR}/common)
+install(TARGETS zirah-wifi-helper RUNTIME DESTINATION libexec/zirah)
+install(FILES org.zirah.wifi.policy DESTINATION share/polkit-1/actions)
+# The helper and src/common/radioswitch.h on made-up computers (make tests APP=wifi)
+add_executable(zirah-wifi-tests EXCLUDE_FROM_ALL tests/tst_wifi.cpp)
+add_dependencies(zirah-wifi-tests zirah-wifi-helper)
+target_include_directories(zirah-wifi-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_compile_definitions(zirah-wifi-tests PRIVATE ZIRAH_WIFI_HELPER="$<TARGET_FILE:zirah-wifi-helper>")
+target_link_libraries(zirah-wifi-tests PRIVATE Qt6::Core Qt6::Test)
+
 # Files > Network: Windows/Samba shared folders (mount.cifs needs root);
 # no password for the person at the computer, as with a stick
 add_executable(zirah-netmount-helper netmount-helper.cpp helperutil.h)

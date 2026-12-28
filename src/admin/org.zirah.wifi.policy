@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- The Wi-Fi switch (Quick settings, Control Panel › Network; zirah-wifi-helper): turning a
+     radio back on and restarting a Wi-Fi card that stopped answering need no password, like
+     the switch itself. -->
+<policyconfig>
+  <vendor>Zirah</vendor>
+  <action id="org.zirah.wifi.unblock">
+    <description>Turn a radio back on</description>
+    <message>Turning a radio back on.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-wifi-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">unblock</annotate>
+  </action>
+  <action id="org.zirah.wifi.restart">
+    <description>Restart the Wi-Fi card</description>
+    <message>Restarting the Wi-Fi card.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-wifi-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">restart</annotate>
+  </action>
+</policyconfig>

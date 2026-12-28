@@ -297,14 +297,16 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 12
                     Item {
-                        width: parent.width; height: 64
+                        width: parent.width; height: Math.max(64, wifiWords.implicitHeight)
                         Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
                             width: 64; height: 64; radius: page.c.square ? 0 : 32
                             color: page.c.mono ? page.c.bg : page.c.card
                             border.width: page.c.mono ? 1 : 2; border.color: page.c.mono ? page.c.text : page.hue.line
                             Fan { anchors.centerIn: parent; anchors.verticalCenterOffset: -2; size: 38; bars: page.powered ? (page.hereName ? (page.current.bars || 0) : 0) : 0 }
                         }
                         Column {
+                            id: wifiWords
                             x: 80; anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 80 - wifiSwitch.width - 12
                             spacing: 2
@@ -314,9 +316,11 @@ Column {
                                 text: !page.powered ? qsTr("Off") : page.hereName ? page.hereName : Network.state === "connecting" ? qsTr("Joining…") : qsTr("Not connected")
                                 color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(21); font.weight: Font.DemiBold
                             }
+                            // Off: a card being restarted, or the computer's own key to press (Fn+F3), says so
                             Text {
                                 width: parent.width; elide: Text.ElideRight
-                                text: !page.powered ? qsTr("Turn it on to see the networks nearby")
+                                wrapMode: Text.Wrap; maximumLineCount: 3
+                                text: !page.powered ? (Network.busy || Network.blockedWords || qsTr("Turn it on to see the networks nearby"))
                                     : page.hereName ? qsTr("Connected · %1").arg(page.strength(page.current.bars || 0))
                                     : qsTr("On · %1 networks nearby").arg(page.nets.length)
                                 color: page.hereName ? page.c.ok : page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Medium

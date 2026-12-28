@@ -6,6 +6,14 @@
 // Joining a network that needs a password asks through the shell, which is
 // iwd's agent (src/shell/wifiagent.cpp), so the question looks the same from
 // Control Panel, Quick settings or anywhere else.
+//
+// Turning Wi-Fi on does what it takes (docs/design.md, "When Wi-Fi stops"):
+// it lifts a soft block of the radio (rfkill: the aeroplane key the kernel
+// answers, Fn+F3 on an Acer, or a program), turns the card on (iwd), and
+// restarts a card that stopped answering (zirah-wifi-helper restart). For a
+// hard block, which only the computer's own key or switch can lift, it says
+// so plainly (blockedWords) instead of doing nothing.
+#include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
@@ -38,15 +46,26 @@ class NetControl : public QObject
     Q_PROPERTY(QString error READ error NOTIFY changed)
     // A network being joined now (its path), for a spinner
     Q_PROPERTY(QString joining READ joining NOTIFY changed)
+    // Why the radio is off when it isn't Zirah's switch (rfkill, src/common/radioswitch.h):
+    // "" (it isn't), "soft" (the switch lifts it), "hard" (only the computer's own key or switch can)
+    Q_PROPERTY(QString blocked READ blocked NOTIFY changed)
+    // For a hard block, what to do, in plain words ("Press Fn+F3…"); "" otherwise
+    Q_PROPERTY(QString blockedWords READ blockedWords NOTIFY changed)
+    // "Restarting Wi-Fi…" while the switch restarts a card that stopped answering; "" otherwise
+    Q_PROPERTY(QString busy READ busy NOTIFY changed)
 
 public:
     explicit NetControl(QObject *parent = nullptr);
     ~NetControl() override;
 
     // By the device: iwd takes the station away while Wi-Fi is off, and the
-    // switch that turns it on again has to stay
-    bool wifiPresent() const { return !m_device.isEmpty(); }
+    // switch that turns it on again has to stay. Also while a radio switch
+    // holds the card off, or the card is in the computer but stopped answering
+    bool wifiPresent() const { return !m_device.isEmpty() || m_cardHere; }
     bool powered() const { return m_powered; }
+    QString blocked() const;
+    QString blockedWords() const;
+    QString busy() const;
     bool scanning() const { return m_scanning; }
     QString state() const { return m_state; }
     QVariantList networks() const { return m_networks; }
@@ -82,7 +101,13 @@ private:
     void readObjects(const QByteArray &json);
     void readOrder(const QByteArray &json);
     void readWired();
+    void readRadio();
     void setError(const QString &e);
+    // Turning on, one step at a time, until it's on, or there's nothing more the switch can do
+    void keepTurningOn();
+    void powerUp();
+    void restartCard();
+    void giveUp();
     QString knownPath(const QString &name) const;
 
     QTimer m_debounce, m_poll;
@@ -90,6 +115,7 @@ private:
     int m_linkFd = -1;                     // rtnetlink, for those changes
     QSocketNotifier *m_linkNotifier = nullptr;
     QString m_device, m_station;          // object paths (the same object in iwd)
+    QString m_adapter;                    // iwd's for the card (its radio switch)
     QString m_iface, m_connectedPath, m_state = QStringLiteral("off");
     bool m_powered = false, m_scanning = false;
     QVariantMap m_networkInfo;            // path → {name, type, known, connected}
@@ -97,4 +123,15 @@ private:
     QVariantList m_networks, m_saved;
     QVariantMap m_wired;
     QString m_error, m_joining;
+    // The radio's switches (rfkill), and their changes as /dev/rfkill tells them
+    bool m_soft = false, m_hard = false, m_anySoft = false, m_radioCard = false, m_cardHere = false;
+    bool m_seenWifi = false;               // Wi-Fi had a device since this program started
+    int m_rfkillFd = -1;
+    QSocketNotifier *m_rfkillNotifier = nullptr;
+    // Turning on: asked when (m_wantOn), the soft block just lifted (m_settle:
+    // iwd needs a moment), the card being turned on or restarted
+    bool m_wantOn = false, m_poweringUp = false, m_restarted = false, m_restarting = false;
+    int m_powerTries = 0;
+    QElapsedTimer m_wantSince;
+    QTimer m_settle;
 };

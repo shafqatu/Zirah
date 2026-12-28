@@ -1,0 +1,139 @@
+#pragma once
+// The radio switches (rfkill) of Wi-Fi and Bluetooth as the kernel keeps them
+// (/sys/class/rfkill), and lifting a software block (/dev/rfkill). Free of Qt:
+// Control Panel and the desktop (NetControl, BtControl) use it, and so does
+// the root helper zirah-wifi-helper (src/admin).
+//
+// A radio can be off two ways ("rfkill list" shows both):
+//   soft: a program turned it off, or a key the kernel answers itself (a
+//         laptop's aeroplane key, Fn+F3 on an Acer, goes through the kernel's
+//         rfkill-input, which turns every radio off or on). Zirah lifts it.
+//         systemd-rfkill keeps it from one start to the next, so a restart
+//         alone doesn't bring Wi-Fi back.
+//   hard: the computer itself turned it off: a switch on its side, its own
+//         key wired to the card, or its firmware. Only that key or switch
+//         lifts it.
+// There are two kinds of switch: the card's own (cfg80211's "phy0",
+// Bluetooth's "hci0"), and the laptop's own (acer-wireless, ideapad_wlan, …),
+// through which the firmware can cut the card. The card's own switch says
+// whether the radio really is off. Some laptops' own switches report
+// "blocked" all the time while the card works (acer-wmi on some Acers), so
+// the laptop's own switch counts only when no card has a switch (the card is
+// gone from the computer, or its driver didn't load).
+#include <dirent.h>
+#include <fcntl.h>
+#include <linux/rfkill.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <cstdio>
+#include <string>
+
+namespace radioswitch {
+
+enum class Kind { Wifi, Bluetooth };
+
+struct State
+{
+    bool card = false;                 // a card's own switch is there
+    bool soft = false, hard = false;   // what counts (above)
+    bool anySoft = false;              // any switch of the kind is soft-blocked: lifting them all can lift a hard block too
+};
+
+inline std::string firstLine(const std::string &path)
+{
+    std::string s;
+    if (FILE *f = std::fopen(path.c_str(), "re")) {
+        char buf[256];
+        if (std::fgets(buf, sizeof buf, f)) s = buf;
+        std::fclose(f);
+    }
+    while (!s.empty() && (s.back() == '\n' || s.back() == ' ')) s.pop_back();
+    return s;
+}
+
+inline bool exists(const std::string &path)
+{
+    struct stat st;
+    return ::stat(path.c_str(), &st) == 0;
+}
+
+// The last word of where a sysfs "subsystem" link points: ieee80211, bluetooth, pci, usb…
+inline std::string subsystem(const std::string &device)
+{
+    char link[512];
+    const ssize_t n = ::readlink((device + "/subsystem").c_str(), link, sizeof link - 1);
+    if (n <= 0) return {};
+    const std::string s(link, size_t(n));
+    return s.substr(s.rfind('/') + 1);
+}
+
+// root: tests only, a folder with a made-up /sys
+inline State read(Kind kind, const std::string &root = {})
+{
+    State s;
+    bool otherSoft = false, otherHard = false;
+    const char *type = kind == Kind::Wifi ? "wlan" : "bluetooth";
+    const std::string dir = root + "/sys/class/rfkill";
+    if (DIR *d = ::opendir(dir.c_str())) {
+        while (const dirent *e = ::readdir(d)) {
+            const std::string at = dir + "/" + e->d_name;
+            if (std::string(e->d_name).rfind("rfkill", 0) != 0 || firstLine(at + "/type") != type) continue;
+            const std::string name = firstLine(at + "/name");
+            const bool soft = firstLine(at + "/soft") == "1", hard = firstLine(at + "/hard") == "1";
+            // The card's own: named after it (phy0, hci0), and hanging under it
+            const std::string cls = kind == Kind::Wifi ? "ieee80211" : "bluetooth";
+            const bool own = (!name.empty() && exists(root + "/sys/class/" + cls + "/" + name)) || subsystem(at + "/device") == cls;
+            if (own) {
+                s.card = true;
+                s.soft = s.soft || soft;
+                s.hard = s.hard || hard;
+            } else {
+                otherSoft = otherSoft || soft;
+                otherHard = otherHard || hard;
+            }
+            s.anySoft = s.anySoft || soft;
+        }
+        ::closedir(d);
+    }
+    if (!s.card) {
+        s.soft = otherSoft;
+        s.hard = otherHard;
+    }
+    return s;
+}
+
+// A Wi-Fi card in a PCI slot (class 0x0280: "network controller, other",
+// which is what Wi-Fi cards say they are). withDriver: only one a driver took
+// (one Linux has no driver for can't be brought back by restarting it)
+inline bool wifiCardOnPci(const std::string &root = {}, bool withDriver = false)
+{
+    bool found = false;
+    const std::string dir = root + "/sys/bus/pci/devices";
+    if (DIR *d = ::opendir(dir.c_str())) {
+        while (const dirent *e = ::readdir(d)) {
+            const std::string at = dir + "/" + e->d_name;
+            if (e->d_name[0] != '.' && firstLine(at + "/class").rfind("0x0280", 0) == 0 && (!withDriver || exists(at + "/driver"))) found = true;
+        }
+        ::closedir(d);
+    }
+    return found;
+}
+
+// Lifts every software block of the kind, as "rfkill unblock wlan" does: the
+// cards' own and the laptop's own. Needs /dev/rfkill open for writing, which
+// the person at the computer has (systemd's uaccess) and root has
+inline bool unblock(Kind kind)
+{
+    const int fd = ::open("/dev/rfkill", O_WRONLY | O_CLOEXEC | O_NONBLOCK);
+    if (fd < 0) return false;
+    rfkill_event ev{};
+    ev.op = RFKILL_OP_CHANGE_ALL;
+    ev.type = kind == Kind::Wifi ? RFKILL_TYPE_WLAN : RFKILL_TYPE_BLUETOOTH;
+    ev.soft = 0;
+    const bool ok = ::write(fd, &ev, sizeof ev) == ssize_t(sizeof ev);
+    ::close(fd);
+    return ok;
+}
+
+}   // namespace radioswitch
