@@ -6,7 +6,8 @@ you with your invitation, a QR code or a link; you need no phone number and no
 e-mail address. Chat talks with Delta Chat on phones and other computers.
 
 Designed on the canvas boards ChatStart, ChatMain and ChatAdd (28 Dec 2026, all
-seven picks as recommended: layout A, two panes; calls in 0.9.12).
+seven picks as recommended: layout A, two panes; calls were planned for 0.9.12
+and come in a later version).
 
 ## Parts
 
@@ -50,7 +51,8 @@ it them in the person's language and Zirah's words when it starts
 
 ## What isn't there yet
 
-* Calls (0.9.12): a call that comes says so in a notification.
+* Calls (a later version, not 0.9.12): a call that comes says so in a
+  notification, and to answer on a phone.
 * Voice messages and video play by opening the file (copied to Downloads);
   the sealed window has no sound or camera.
 * Messages the core wrote before (the first welcome, older notes) stay in the

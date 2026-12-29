@@ -467,7 +467,7 @@ void Service::notifyCall(int account, int chat, int msg, bool video)
         QDBusMessage m = QDBusMessage::createMethodCall(QString::fromLatin1(kNotify), QString::fromLatin1(kNotifyPath),
                                                         QString::fromLatin1(kNotify), QStringLiteral("Notify"));
         const QString title = video ? tr("Video call from %1").arg(who) : tr("Call from %1").arg(who);
-        const QString body = tr("Calls come to Zirah Chat with the next update. Answer on your phone if Chat is on it too.");
+        const QString body = tr("Calls come to Zirah Chat in a later update. Answer on your phone if Chat is on it too.");
         m << QStringLiteral("Zirah Chat") << uint(0) << QStringLiteral("org.zirah.Chat") << title << body
           << QStringList{QStringLiteral("default"), tr("Open")}
           << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Chat")}, {QStringLiteral("category"), QStringLiteral("im")}}

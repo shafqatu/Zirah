@@ -5,3 +5,13 @@
 # with it) and cupsd falls back to a size from its language, Letter under
 # C.UTF-8 (0.9.11).
 /etc/paperspecs r,
+#
+# Two asks for a bigger socket buffer than the system's limit, which takes
+# CAP_NET_ADMIN: systemd's library raises its notify socket's send buffer to
+# 8 MiB when cupsd says it's ready (SO_SNDBUFFORCE), and the usb backend's
+# udev monitor (libusb, through libudev) its receive buffer to 128 MiB
+# (SO_RCVBUFFORCE). Refused, each keeps the normal size, which is plenty for
+# one "ready" and for the printers plugged in. The right to change the
+# network's settings would be far more than either needs: refused quietly,
+# instead of a DENIED line at every start (the Acer, 29 Dec 2026)
+deny capability net_admin,

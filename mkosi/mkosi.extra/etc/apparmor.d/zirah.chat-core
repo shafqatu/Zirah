@@ -41,6 +41,12 @@ profile zirah-chat-core /usr/libexec/zirah/deltachat-rpc-server {
   @{PROC}/@{pid}/** r,
   @{PROC}/sys/net/** r,
   @{PROC}/net/** r,
+  # What kind of connection each network interface is and how fast
+  # (/sys/class/net/<name>/type and speed, read by the netdev crate the
+  # core's network watcher lists them with): two numbers that any program on
+  # the computer may read, far less than the netlink and /proc/net it has.
+  # Refused, each look was a DENIED line (the Acer, 29 Dec 2026)
+  @{sys}/devices/**/net/*/{type,speed} r,
   @{sys}/devices/system/cpu/** r,
   @{sys}/fs/cgroup/** r,
   /dev/urandom r,

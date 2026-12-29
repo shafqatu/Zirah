@@ -339,8 +339,8 @@ void Scanner::findUsbScanners()
     }
 }
 
-// sane-airscan's settings for Zirah Scan's own scanimage, read before
-// /etc/sane.d's (SANE_CONFIG_DIR). WS-Discovery is off: the answers to its
+// sane-airscan's settings for Zirah Scan's own scanimage, and the webcam
+// part's list of cameras, read before /etc/sane.d's (SANE_CONFIG_DIR). WS-Discovery is off: the answers to its
 // question come back to a port of their own, which the firewall drops (they
 // don't answer a connection this computer made), so all it did was ask, on
 // the first search, whether scanimage may accept connections on UDP 3702.
@@ -361,6 +361,15 @@ void Scanner::writeSaneConfig()
     for (const auto &[port, model] : std::as_const(m_usb))
         text += QStringLiteral("\"%1 (USB)\" = http://localhost:%2/eSCL, eSCL\n").arg(QString(model).remove(u'"'), QString::number(port));
     QDir().mkpath(dir);
+    // SANE's webcam part (v4l) opens the cameras in its list, /dev/video0 in
+    // Debian's, to offer them as scanners. A camera isn't a scanner, and the
+    // helper's wall keeps it from cameras (the Acer's journal, 29 Dec 2026):
+    // its list here is empty
+    QSaveFile cameras(dir + QStringLiteral("/v4l.conf"));
+    if (cameras.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        cameras.write("# Zirah Scan: no cameras (src/scan/scanner.cpp)\n");
+        cameras.commit();
+    }
     QSaveFile f(file);
     if (f.open(QIODevice::WriteOnly | QIODevice::Text) && f.write(text.toUtf8()) >= 0 && f.commit()) m_saneDir = dir;
 }

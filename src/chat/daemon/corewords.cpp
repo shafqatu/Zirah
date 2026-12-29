@@ -152,7 +152,7 @@ const Word kWords[] = {
     W(158, "You set messages to disappear after 1 year."),
     W(159, "%1$s set messages to disappear after 1 year."),
 
-    // Calls (from Delta Chat on a phone; Chat answers calls from 0.9.12)
+    // Calls (from Delta Chat on a phone; Chat answers calls in a later version)
     W(196, "Declined call"),
     W(197, "Cancelled call"),
     W(198, "Missed call"),
