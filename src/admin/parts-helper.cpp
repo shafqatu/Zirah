@@ -51,7 +51,8 @@
 //       At start-up and shutdown (zirah-swap.service; polkit has no action
 //       for them): Zirah's own swap part (see "Swap" below) encrypted with a
 //       new random key and made swap (swap-start), then turned on below zram
-//       (swap-on, outside the service's wall); or off and closed.
+//       (swap-on, zirah-swap-on.service, outside zirah-swap's wall); or
+//       off and closed.
 //   lend-space-make [FILE BYTES] | lend-space-open [FILE] | lend-space-close | lend-space-wipe [FILE]
 //       Root only (zirah-lendd, src/lend; never through pkexec): the space of
 //       someone this computer is lent to. Without FILE, Zirah's swap part:
@@ -1963,11 +1964,12 @@ void turnSwapOn()
 }
 
 // The part encrypted with a new key (64 random bytes: AES-256 in XTS), made swap and, with
-// `turnOn`, turned on. zirah-swap.service turns it on in a step of its own (swap-on), outside
-// its wall: Linux keeps the path swap was turned on by as it looked where that was done, and
-// from inside the service's own copy of the mounts every other program read "/dm-6" in
-// /proc/swaps, which isn't there (udisks warned about it at each change, the Acer's Console,
-// 29 Dec 2026), and swapUsed() couldn't tell Zirah's swap was on.
+// `turnOn`, turned on. At start-up a unit of its own turns it on (swap-on,
+// zirah-swap-on.service), outside zirah-swap.service's wall: Linux keeps the path swap was
+// turned on by as it looked where that was done, and from inside the service's own copy of
+// the mounts every other program read "/dm-6" in /proc/swaps, which isn't there (udisks
+// warned about it at each change, the Acer's Console, 29 Dec 2026), and swapUsed() couldn't
+// tell Zirah's swap was on. (A "+" step doesn't get out: systemd runs it in the namespace.)
 struct PlainParams { const char *hash; uint64_t offset, skip, size; uint32_t sectorSize; };
 void swapOn(const SwapHere &h, bool turnOn = true)
 {

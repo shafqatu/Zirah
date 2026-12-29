@@ -634,7 +634,8 @@ def checks(m, R, version, known_failed, after_update=False, addon=None):
     # Zirah's /etc/alternatives links make regulatory.db readable: 0.9.11 had none)
     out = m.run('journalctl -b -k -q --no-pager -o cat | grep -c "firmware load for regulatory.db failed"', 60)
     R.check(out is not None and out.strip().splitlines()[-1:] == ['0'], 'Wi-Fi rules', 'regulatory.db read', 'regulatory.db not read at the start')
-    # Swap as /dev/...: turned on inside zirah-swap.service's wall, /proc/swaps said "/dm-6" (0.9.11)
+    # Swap as /dev/...: turned on inside zirah-swap.service's wall, /proc/swaps said "/dm-6" (0.9.11);
+    # zirah-swap-on.service turns it on with no mount namespace
     out = m.run("awk 'NR > 1 && $1 !~ /^\\/dev\\// {print $1}' /proc/swaps", 30)
     R.check(out is not None and not out.strip(), 'swap paths', 'all under /dev', (out or 'no answer').strip().replace('\n', ' '))
     out = m.run('journalctl -b -p err -q --no-pager -o cat | grep -v -i -E "^(audit|kernel)" | sort | uniq -c | sort -rn | head -8', 90)

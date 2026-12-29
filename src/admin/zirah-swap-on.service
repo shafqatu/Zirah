@@ -1,0 +1,16 @@
+[Unit]
+Description=Zirah's swap part turned on
+# zirah-swap.service (swap-start) encrypts the swap part with a new key and
+# makes it swap, inside its wall; this only turns it on (swap-on), with no
+# mount namespace of its own. Linux keeps the path swap was turned on by as it
+# looked there, and from inside the wall's own copy of the mounts every other
+# program read "/dm-6" in /proc/swaps (udisks warned about it, 0.9.11). A "+"
+# step in zirah-swap.service isn't enough: systemd runs it in that unit's
+# namespace too (systemd 257, tested 29 Dec 2026).
+After=zirah-swap.service
+# Only when swap-start made it (not when it was left off, or on the stick)
+ConditionPathExists=/dev/mapper/zirah-swap
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-parts-helper swap-on

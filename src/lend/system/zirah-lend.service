@@ -7,7 +7,7 @@ Documentation=file:///usr/share/doc/zirah/design.md
 # and the firewall.
 Before=greetd.service
 # (and after the app firewall's engine, whose rules for a child go in at once)
-After=zirah-swap.service nftables.service usbguard.service opensnitch.service systemd-logind.service dbus.service local-fs.target
+After=zirah-swap.service zirah-swap-on.service nftables.service usbguard.service opensnitch.service systemd-logind.service dbus.service local-fs.target
 Wants=dbus.service
 
 [Service]
