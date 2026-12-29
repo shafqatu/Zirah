@@ -6,6 +6,7 @@
 #include "gguf.h"
 #include "hfpage.h"
 #include "memshare.h"
+#include "trouble.h"
 #include "wishes.h"
 
 #include <QBuffer>
@@ -433,6 +434,41 @@ private slots:
         QCOMPARE(gguf::memoryFor(3), 4);
         QCOMPARE(gguf::memoryFor(6), 12);
         QCOMPARE(gguf::memoryFor(13), 24);
+    }
+    // llama-server's own words, sorted (29 Dec 2026: Muse Glimmer 1.5 failed every
+    // question on the Acer's graphics chip with the catch-all words)
+    void sortsTheEnginesWords()
+    {
+        using aitrouble::Trouble;
+        QCOMPARE(aitrouble::of(QStringLiteral("the request exceeds the available context size, try increasing it")), Trouble::TooLong);
+        QCOMPARE(aitrouble::of(QStringLiteral("Context size has been exceeded.")), Trouble::TooLong);
+        QCOMPARE(aitrouble::of(QStringLiteral("Failed to parse input at pos 112: <|channel|>")), Trouble::Garbled);
+        QCOMPARE(aitrouble::of(QStringLiteral("Compute error.")), Trouble::Compute);
+        QCOMPARE(aitrouble::of(QStringLiteral("Invalid input batch.")), Trouble::Compute);
+        QCOMPARE(aitrouble::of(QStringLiteral("got exception: vk::Queue::submit: ErrorDeviceLost")), Trouble::Compute);
+        QCOMPARE(aitrouble::of(QStringLiteral("got exception: vk::Device::allocateMemory: ErrorOutOfDeviceMemory")), Trouble::Compute);
+        QCOMPARE(aitrouble::of(QStringLiteral("The engine stopped answering.")), Trouble::Other);
+        QCOMPARE(aitrouble::of(QStringLiteral("got exception: Invalid diff: now finding less tool calls!")), Trouble::Other);
+        QCOMPARE(aitrouble::of(QString()), Trouble::Other);
+    }
+    void sameModelFailingAgainAndAgain()
+    {
+        aitrouble::FailRun run;
+        QCOMPARE(run.add(QStringLiteral("muse")), 1);
+        QVERIFY(run.count < aitrouble::kFailsToSay);       // the first: "Ask again in a moment"
+        QCOMPARE(run.add(QStringLiteral("muse")), aitrouble::kFailsToSay);
+        QCOMPARE(run.add(QStringLiteral("muse")), 3);
+        // Another model starts a run of its own
+        QCOMPARE(run.add(QStringLiteral("gpt-oss")), 1);
+        // An answer that comes through ends it
+        run.add(QStringLiteral("gpt-oss"));
+        run.clear();
+        QCOMPARE(run.add(QStringLiteral("gpt-oss")), 1);
+        const QString said = aitrouble::keepsFailing(QStringLiteral("Muse Glimmer 1.5 30B INT4 (Q4_K)"));
+        QVERIFY(said.contains(QLatin1String("Muse Glimmer 1.5 30B INT4 (Q4_K)")));
+        QVERIFY(said.contains(QLatin1String("Models menu")));
+        QVERIFY(!said.contains(QLatin1String("Ask again")));
+        QVERIFY(aitrouble::keepsFailing(QStringLiteral("  ")).contains(QLatin1String("with this model")));
     }
 };
 

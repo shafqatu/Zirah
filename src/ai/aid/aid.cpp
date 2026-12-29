@@ -2518,6 +2518,7 @@ void AiService::finish(const QString &idRef, const QJsonObject &extra)
     for (int i = 0; i < m_queue.size(); ++i) {
         if (m_queue[i].id != id) continue;
         Request r = m_queue.takeAt(i);
+        m_failRun.clear();     // the model answers
         if (!r.paintFor.isEmpty()) {
             // The words for a picture: to the painting, not to anyone on the bus
             if (i == 0) m_answering = false;
@@ -2605,6 +2606,17 @@ void AiService::engineFailed(const QString &id, const QString &why)
                     said = kWentAway;
                     again = true;
                 }
+            } else if (trouble == Engine::Trouble::Compute && unit == kUnitGpu && !m_gpuFailed) {
+                // Up, but the graphics chip's driver couldn't work a step of this
+                // model out ("Compute error.": the model loads, llama-server's
+                // warm-up passes over the failure, then every question fails;
+                // 29 Dec 2026, Muse Glimmer 1.5 on the Acer's Intel chip): the
+                // processor from now on, and once more by itself
+                qWarning("zirah-aid: the graphics chip couldn't run the model; the processor from now on");
+                m_gpuFailed = true;
+                logEntry({{"event", QStringLiteral("gpu-failed")}});
+                stopEngine();
+                again = true;
             } else if (trouble == Engine::Trouble::Other && (why.contains(QLatin1String("stopped answering")))) {
                 // Cut off with the engine still there: as if it went away
                 said = kWentAway;
@@ -2624,6 +2636,15 @@ void AiService::engineFailed(const QString &id, const QString &why)
                     return;
                 }
                 break;
+            }
+        }
+        // The same model failing again and again: no point asking again in a
+        // moment; say what to do instead
+        if (said == kCouldnt || said == kWentAway) {
+            const QString modelId = m_state.value(QLatin1String("model")).toString();
+            if (m_failRun.add(modelId) >= aitrouble::kFailsToSay) {
+                qWarning("zirah-aid: %s failed %d times in a row", qPrintable(modelId.left(80)), m_failRun.count);
+                said = aitrouble::keepsFailing(model(modelId).value(QLatin1String("name")).toString());
             }
         }
         fail(id, said);

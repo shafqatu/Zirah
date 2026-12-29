@@ -12,6 +12,8 @@
 
 #include <functional>
 
+#include "trouble.h"
+
 class Engine : public QObject
 {
     Q_OBJECT
@@ -32,11 +34,12 @@ public:
     // The last request failed because the engine went silent (no word within
     // the time limits below), not because it said no or went away
     bool timedOut() const { return m_timedOut; }
-    // What a `failed` reason is: too long for the model, the model's output
-    // unreadable in its own chat format (the engine is fine), or anything else.
-    // The reasons are llama-server's own English, for the journal only.
-    enum class Trouble { TooLong, Garbled, Other };
-    static Trouble troubleOf(const QString &why);
+    // What a `failed` reason is (trouble.h): too long for the model, the model's
+    // output unreadable in its own chat format (the engine is fine), a step the
+    // engine couldn't work out on its device, or anything else. The reasons are
+    // llama-server's own English, for the journal only.
+    using Trouble = aitrouble::Trouble;
+    static Trouble troubleOf(const QString &why) { return aitrouble::of(why); }
     // The tools the last streamed answer called ([{id, type, function: {name,
     // arguments}}], the arguments as the model wrote them), gathered from its
     // pieces; a few at most, each kept small

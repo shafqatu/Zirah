@@ -10,20 +10,6 @@ constexpr int kFirstWordMs = 10 * 60 * 1000;   // an 8,192-piece question on a s
 constexpr int kNextWordMs = 2 * 60 * 1000;
 }
 
-// llama-server's own words for what went wrong, sorted for zirah-aid
-Engine::Trouble Engine::troubleOf(const QString &why)
-{
-    const QString low = why.toLower();
-    if (low.contains(QLatin1String("context")) && (low.contains(QLatin1String("exceed")) || low.contains(QLatin1String("too long")) || low.contains(QLatin1String("n_ctx"))))
-        return Trouble::TooLong;
-    // The model wrote something its chat format can't hold (gpt-oss calling a
-    // tool it hasn't got, or its thinking cut off at the length limit): the
-    // engine itself is fine
-    if (low.contains(QLatin1String("does not match the expected")) || low.contains(QLatin1String("failed to parse")))
-        return Trouble::Garbled;
-    return Trouble::Other;
-}
-
 Engine::Engine(const QString &socketPath, QObject *parent)
     : QObject(parent), m_path(socketPath)
 {

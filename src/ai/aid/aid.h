@@ -38,6 +38,8 @@
 
 #include <functional>
 
+#include "trouble.h"
+
 class Engine;
 class Painter;
 namespace aicalc { class Client; }
@@ -302,6 +304,7 @@ private:
     bool m_checking = false;       // an answer failed: looking whether the engine is gone
     bool m_answering = false;      // a question is with the engine (not a start-up health check)
     bool m_gpuFailed = false;      // the graphics chip failed the engine since this service started: the processor only
+    aitrouble::FailRun m_failRun;  // the model in use failing question after question (trouble.h)
     // What the engine started with (0.9.11): its model, ceiling and context,
     // and whether a new amount of memory waits for it to start afresh
     QString m_engineModel;
