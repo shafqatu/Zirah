@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Build Zirah's cage, the sign-in screen's compositor, from Debian 13's own
-# cage source with Zirah's one patch (mkosi/cage/zirah-output-power.patch:
+# cage source with Zirah's two patches (mkosi/cage/zirah-output-power.patch:
 # screen off and on through wlroots' output power protocol, for the sign-in
-# screen's rest, src/greeter/rest.h), into a Debian package for one
-# architecture, kept in out/prebuilt/ (today):
-#   out/prebuilt/cage_0.2.0-2+zirah1_<arm64|amd64>.deb
+# screen's rest, src/greeter/rest.h; mkosi/cage/zirah-steel-ground.patch: the
+# start-up screen's steel, not black, while no window is there), into a
+# Debian package for one architecture, kept in out/prebuilt/ (today):
+#   out/prebuilt/cage_0.2.0-2+zirah2_<arm64|amd64>.deb
 # scripts/build.sh adds it to Zirah's own package repository when it's there,
 # where its version wins over Debian's (it never builds it: run this by hand,
 # once per architecture). Without it, or once Debian ships a newer cage (a
@@ -95,15 +96,15 @@ limactl shell "$VM" -- sudo bash -euo pipefail -c "
     apt-get \$A -qq download cage=\$VERSION
     dpkg-deb -f cage_*_$DEBARCH.deb Depends > '$W/$ARCH/src/zirah/debian-depends'
     echo \"Debian's cage needs: \$(cat '$W/$ARCH/src/zirah/debian-depends')\"
-    cp '$ROOT/mkosi/cage/zirah-output-power.patch' '$ROOT/mkosi/cage/wlr-output-power-management-unstable-v1.xml' '$W/$ARCH/src/zirah/'
+    cp '$ROOT/mkosi/cage/zirah-output-power.patch' '$ROOT/mkosi/cage/zirah-steel-ground.patch' '$ROOT/mkosi/cage/wlr-output-power-management-unstable-v1.xml' '$W/$ARCH/src/zirah/'
     mkosi -C '$ROOT/mkosi/cage' --architecture='$ARCH' \
         --build-sources='$W/$ARCH/src/cage:cage,$W/$ARCH/src/zirah:zirah' \
         --workspace-directory='$W/$ARCH/workspace' --cache-directory='$W/cache' \
         --build-directory='$W/$ARCH/build' --output-directory='$W/$ARCH/out' -f build
-    deb=\$(find '$W/$ARCH/build' -path '*/deb/*' -name \"cage_\${VERSION}+zirah1_$DEBARCH.deb\" | head -n 1)
+    deb=\$(find '$W/$ARCH/build' -path '*/deb/*' -name \"cage_\${VERSION}+zirah2_$DEBARCH.deb\" | head -n 1)
     [ -n \"\$deb\" ] || { echo 'No cage package made' >&2; exit 1; }
     cp \"\$deb\" '$OUT/.cage-$DEBARCH.part'
-    rm -f '$OUT'/cage_*+zirah1_$DEBARCH.deb
+    rm -f '$OUT'/cage_*+zirah[0-9]*_$DEBARCH.deb
     mv -f '$OUT/.cage-$DEBARCH.part' '$OUT/'\"\$(basename \"\$deb\")\"
 "
 # The unpacked source and the build's own root aren't needed again (the .dsc
@@ -111,4 +112,4 @@ limactl shell "$VM" -- sudo bash -euo pipefail -c "
 # architecture)
 limactl shell "$VM" -- sudo rm -rf --one-file-system "$W/$ARCH"
 limactl shell "$VM" -- sudo fstrim / > /dev/null 2>&1 || true
-ls -l "$OUT"/cage_*+zirah1_"$DEBARCH".deb
+ls -l "$OUT"/cage_*+zirah2_"$DEBARCH".deb

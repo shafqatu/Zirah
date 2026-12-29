@@ -48,10 +48,12 @@
 #include <QDateTime>
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
+#include <QLocalSocket>
 #include <QSaveFile>
 #include <QSet>
 #include <QTimer>
@@ -1985,6 +1987,9 @@ static constexpr int kGoodbyeWait = 12000, kGoodbyeMost = 30000;
 // The most the typing helper is waited for when logging out (it quits in a few
 // milliseconds; one that doesn't answer doesn't keep the session)
 static constexpr int kTypingWait = 3000;
+// The most the login screen's picture is waited for (zirah-leaving.socket: it
+// answers in a moment, the picture itself takes some 40 ms)
+static constexpr int kPictureWait = 2000;
 void ShellController::logOut()
 {
     if (lentHere()) return;
@@ -2018,6 +2023,29 @@ void ShellController::logOut()
     } else {
         m_typingGone = true;
     }
+    // The login screen's first picture on the kernel's own screen meanwhile
+    // (zirah-wait-screen --leaving, as root, when this connects to
+    // zirah-leaving.socket): that screen is up between Wayfire going and the
+    // login screen's compositor having its first picture, and the text
+    // console drew it black there (0.3 s in QEMU, 29 Dec 2026). The session
+    // ends once the helper has answered, or kPictureWait from now at most:
+    // logging out never waits longer for it, and a black moment is all that
+    // comes of its not being there.
+    m_pictureIn = false;
+    auto *picture = new QLocalSocket(this);
+    auto settled = std::make_shared<bool>(false);
+    auto settle = [this, picture, settled] {
+        if (*settled) return;
+        *settled = true;
+        picture->deleteLater();
+        m_pictureIn = true;
+        if (m_leaveWanted) leaveNow();
+    };
+    connect(picture, &QLocalSocket::readyRead, this, settle);
+    connect(picture, &QLocalSocket::disconnected, this, settle);
+    connect(picture, &QLocalSocket::errorOccurred, this, settle);
+    QTimer::singleShot(kPictureWait, picture, settle);
+    picture->connectToServer(QStringLiteral("/run/zirah-leaving.sock"));
     // Should the screen stop getting anywhere, the session ends all the same:
     // kGoodbyeWait after asking for it or after its last frame. A slow
     // computer is given its time, frame by frame (an emulated x86-64 one drew
@@ -2061,6 +2089,7 @@ void ShellController::leaveNow()
     if (!m_leaving || m_leaveSent || m_leaveArgv.isEmpty()) return;   // (sampleLeaving: only pictures)
     m_leaveWanted = true;
     if (!m_typingGone) return;   // (Fcitx's going calls this again, or its time being up)
+    if (!m_pictureIn) return;    // (the picture's helper answering does, or its time being up)
     m_leaveSent = true;
     runDetached(m_leaveArgv);
     QTimer::singleShot(15000, this, [this] {

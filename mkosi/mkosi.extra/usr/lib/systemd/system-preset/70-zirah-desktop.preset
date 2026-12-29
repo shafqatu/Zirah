@@ -67,6 +67,9 @@ enable zirah-aid-resume.service
 # Ask Professor works sums out with the Calculator, walled off, one for each
 # question that has sums (src/ai/zirah-ai-calculator@.service)
 enable zirah-ai-calculator.socket
+# Logging out shows the login screen's picture, not black, between the
+# desktop and the login screen (zirah-leaving@.service, when the shell asks)
+enable zirah-leaving.socket
 # "Check for viruses" (src/viruscheck): the checker starts when a program hands
 # it a file (its socket; the checker itself is an add-on), and what's locked
 # away is deleted after its 30 days

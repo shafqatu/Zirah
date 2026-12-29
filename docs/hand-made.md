@@ -122,7 +122,7 @@ Debian packages rebuilt here. Debian's version is followed, but each needs a
 |---|---|---|---|
 | MuPDF (`+zirah1`) | lean, without the fonts it carries | `scripts/build-mupdf.sh`, `mkosi/mupdf/` | Debian ships a lean mupdf |
 | obexd (`+0zirah1`) | without Evolution's libraries. Debian's next security update replaces it until this runs again | `scripts/build-obexd.sh`, `mkosi/obexd/` | Debian ships obexd without Evolution |
-| cage (`+zirah1`) | screen off for the sign-in screen: wlroots' output power protocol, which cage 0.2.0 lacks (`mkosi/cage/zirah-output-power.patch`, its protocol file from wlr-protocols beside it). Without it the sign-in screen still goes darker and sleeps, but the screen stays lit | `scripts/build-cage.sh`, `mkosi/cage/` | a Debian cage that offers the protocol itself |
+| cage (`+zirah2`) | screen off for the sign-in screen: wlroots' output power protocol, which cage 0.2.0 lacks (`mkosi/cage/zirah-output-power.patch`, its protocol file from wlr-protocols beside it); and the start-up screen's steel, not black, while no window is there (`mkosi/cage/zirah-steel-ground.patch`). Without it the sign-in screen still goes darker and sleeps, but the screen stays lit, and a moment of black shows before the login screen | `scripts/build-cage.sh`, `mkosi/cage/` | a Debian cage that offers the protocol itself |
 | PipeWire's AAC codec | Debian leaves it out (licence) | `scripts/build-aac.sh`, `mkosi/aac/` | unlikely |
 
 Pinned downloads Debian can't replace: GeoNames (`scripts/build-places.sh`),

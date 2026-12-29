@@ -1,0 +1,210 @@
+Description: Zirah's steel, not black, while no window is there
+ Cage's empty scene is black, and so is the first picture wlroots gives an
+ output it turns on: a black moment between Zirah's start-up or desktop and
+ its login screen (before the login screen's first window has its first
+ picture), and after signing in (when the login screen's window has gone and
+ cage hasn't yet). This puts the start-up screen's steel under everything,
+ #7E8691 at the top to #636A74 at the bottom in 32 bands on each output,
+ shown only while no window is mapped (so the login screen itself is drawn as
+ before), and makes an output's first picture the scene's.
+Author: Zirah developers
+Forwarded: not-needed
+Last-Update: 2026-12-29
+---
+diff -u a/cage.c b/cage.c
+--- a/cage.c
++++ b/cage.c
+@@ -362,6 +362,14 @@
+ 	}
+ 
+ 	server.scene_output_layout = wlr_scene_attach_output_layout(server.scene, server.output_layout);
++
++	/* Zirah: made first, it stays under every window */
++	server.ground = wlr_scene_tree_create(&server.scene->tree);
++	if (!server.ground) {
++		wlr_log(WLR_ERROR, "Unable to create the ground");
++		ret = 1;
++		goto end;
++	}
+ 
+ 	struct wlr_compositor *compositor = wlr_compositor_create(server.wl_display, 6, server.renderer);
+ 	if (!compositor) {
+diff -u a/output.c b/output.c
+--- a/output.c
++++ b/output.c
+@@ -68,6 +68,71 @@
+ 	wlr_output_manager_v1_set_configuration(server->output_manager_v1, config);
+ }
+ 
++/* Zirah: the start-up screen's steel, as zirah-wait-screen paints it
++ * (#7E8691 at the top to #636A74 at the bottom), in bands under everything
++ * while no window is there: before the first window's first picture, between
++ * two windows and after the last has gone. Cage's empty scene was black, and
++ * so was wlroots' own first picture when an output is turned on: a black
++ * moment between Zirah's start-up or desktop and its login screen, and after
++ * signing in. Each output has its own bands, placed where it is. */
++#define ZIRAH_GROUND_BANDS (int)(sizeof(((struct cg_output *)0)->ground_band) / sizeof(struct wlr_scene_rect *))
++
++static void
++output_ground_create(struct cg_output *output)
++{
++	output->ground = wlr_scene_tree_create(output->server->ground);
++	if (!output->ground) {
++		return;
++	}
++	for (int i = 0; i < ZIRAH_GROUND_BANDS; i++) {
++		const float t = (i + 0.5f) / ZIRAH_GROUND_BANDS;
++		const float color[4] = {
++			(0x7E + (0x63 - 0x7E) * t) / 255.0f,
++			(0x86 + (0x6A - 0x86) * t) / 255.0f,
++			(0x91 + (0x74 - 0x91) * t) / 255.0f,
++			1.0f,
++		};
++		output->ground_band[i] = wlr_scene_rect_create(output->ground, 0, 0, color);
++	}
++	wlr_scene_node_set_enabled(&output->ground->node, false);
++}
++
++static void
++output_ground_place(struct cg_output *output, int x, int y, int width, int height)
++{
++	if (!output->ground) {
++		return;
++	}
++	if (width <= 0 || height <= 0) {
++		wlr_scene_node_set_enabled(&output->ground->node, false);
++		return;
++	}
++	wlr_scene_node_set_position(&output->ground->node, x, y);
++	for (int i = 0; i < ZIRAH_GROUND_BANDS; i++) {
++		if (!output->ground_band[i]) {
++			continue;
++		}
++		const int top = height * i / ZIRAH_GROUND_BANDS, bottom = height * (i + 1) / ZIRAH_GROUND_BANDS;
++		wlr_scene_node_set_position(&output->ground_band[i]->node, 0, top);
++		wlr_scene_rect_set_size(output->ground_band[i], width, bottom - top);
++	}
++	wlr_scene_node_set_enabled(&output->ground->node, true);
++}
++
++/* Each output's bands where the layout has it (none for one it left off) */
++static void
++output_ground_place_all(struct cg_server *server)
++{
++	struct cg_output *output;
++	wl_list_for_each (output, &server->outputs, link) {
++		struct wlr_box box = {0};
++		if (output->wlr_output->enabled) {
++			wlr_output_layout_get_box(server->output_layout, output->wlr_output, &box);
++		}
++		output_ground_place(output, box.x, box.y, box.width, box.height);
++	}
++}
++
+ static inline void
+ output_layout_add_auto(struct cg_output *output)
+ {
+@@ -204,6 +269,7 @@
+ {
+ 	struct cg_server *server = wl_container_of(listener, server, output_layout_change);
+ 
++	output_ground_place_all(server);
+ 	view_position_all(server);
+ 	update_output_manager_config(server);
+ }
+@@ -230,6 +296,11 @@
+ 
+ 	output->wlr_output->data = NULL;
+ 
++	if (output->ground) {
++		wlr_scene_node_destroy(&output->ground->node);
++		output->ground = NULL;
++	}
++
+ 	wl_list_remove(&output->destroy.link);
+ 	wl_list_remove(&output->commit.link);
+ 	wl_list_remove(&output->request_state.link);
+@@ -326,10 +397,34 @@
+ 			wlr_output->scale);
+ 	}
+ 
++	/* Zirah: its first picture is the scene's, the steel (no window can be
++	 * there yet), not the black one wlroots would give it; at the origin,
++	 * where the output still is, the size it is getting */
++	output_ground_create(output);
++	if (output->ground && wl_list_empty(&server->views)) {
++		int width = wlr_output->width, height = wlr_output->height;
++		if (state.committed & WLR_OUTPUT_STATE_MODE) {
++			if (state.mode_type == WLR_OUTPUT_STATE_MODE_FIXED && state.mode) {
++				width = state.mode->width;
++				height = state.mode->height;
++			} else if (state.mode_type == WLR_OUTPUT_STATE_MODE_CUSTOM) {
++				width = state.custom_mode.width;
++				height = state.custom_mode.height;
++			}
++		}
++		const float scale = wlr_output->scale > 0 ? wlr_output->scale : 1;
++		output_ground_place(output, 0, 0, (int)(width / scale + 0.5f), (int)(height / scale + 0.5f));
++		if (!wlr_scene_output_build_state(output->scene_output, &state, NULL)) {
++			wlr_log(WLR_DEBUG, "No steel first picture for output %s", wlr_output->name);
++		}
++	}
++
+ 	wlr_log(WLR_DEBUG, "Enabling new output %s", wlr_output->name);
+ 	if (wlr_output_commit_state(wlr_output, &state)) {
+ 		output_layout_add_auto(output);
+ 	}
++	/* Zirah: (the picture it holds now) */
++	wlr_output_state_finish(&state);
+ 
+ 	view_position_all(output->server);
+ 	update_output_manager_config(output->server);
+diff -u a/output.h b/output.h
+--- a/output.h
++++ b/output.h
+@@ -11,6 +11,9 @@
+ 	struct cg_server *server;
+ 	struct wlr_output *wlr_output;
+ 	struct wlr_scene_output *scene_output;
++	/* Zirah: its share of the server's ground, the steel in bands */
++	struct wlr_scene_tree *ground;
++	struct wlr_scene_rect *ground_band[32];
+ 
+ 	struct wl_listener commit;
+ 	struct wl_listener request_state;
+diff -u a/server.h b/server.h
+--- a/server.h
++++ b/server.h
+@@ -38,6 +38,9 @@
+ 	struct wlr_scene_output_layout *scene_output_layout;
+ 
+ 	struct wlr_scene *scene;
++	/* Zirah: under everything, the start-up screen's steel, shown while no
++	 * window is (output.c) */
++	struct wlr_scene_tree *ground;
+ 	/* Includes disabled outputs; depending on the output_mode
+ 	 * some outputs may be disabled. */
+ 	struct wl_list outputs; // cg_output::link
+diff -u a/view.c b/view.c
+--- a/view.c
++++ b/view.c
+@@ -114,6 +114,10 @@
+ view_unmap(struct cg_view *view)
+ {
+ 	wl_list_remove(&view->link);
++	/* Zirah: the last window gone, the steel is back (not black) */
++	if (wl_list_empty(&view->server->views)) {
++		wlr_scene_node_set_enabled(&view->server->ground->node, true);
++	}
+ 
+ 	wlr_scene_node_destroy(&view->scene_tree->node);
+ 
+@@ -144,6 +148,8 @@
+ 	}
+ 
+ 	wl_list_insert(&view->server->views, &view->link);
++	/* Zirah: a window there, the steel goes (in the same picture) */
++	wlr_scene_node_set_enabled(&view->server->ground->node, false);
+ 	seat_set_focus(view->server->seat, view);
+ }
+ 
