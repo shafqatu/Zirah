@@ -66,9 +66,11 @@ public:
     QString again();
     void stop();   // the host ended it
 
-    // A player's device asks (the host checks): true when it was allowed
+    // A player's device asks (the host checks): true when it was allowed.
+    // roll: which of the turn's rolls the move uses (rolls()); -1, or one
+    // that's gone: the first that moves anything (as older devices ask)
     bool roll(int colour);
-    bool move(int colour, int piece);
+    bool move(int colour, int piece, int roll = -1);
     // A nearby player's device went quiet, or came back
     void setConnected(int colour, bool on);
     // Wait for someone who dropped (no turns while it's paused), or go on
@@ -87,10 +89,13 @@ public:
     int slowLeftMs() const { return m_slow.isActive() ? m_slow.remainingTime() : -1; }
 
     // waiting | roll | move | pass (nothing can move, or the third 6: the
-    // dice stays a moment, then the turn passes by itself) | over
+    // dice stays a moment, then the turn passes by itself) | over. With
+    // Rules::sixesFirst a 6 is a roll again before any move, and the turn
+    // then moves once with each of its rolls (rolls(), in any order)
     QString phase() const { return m_phase; }
     int turn() const { return m_turn; }
     int dice() const { return m_dice; }
+    QList<int> rolls() const { return m_rolls; }   // the turn's rolls not used yet
     int winner() const { return m_game.winner(); }
     const Game &game() const { return m_game; }
     QList<int> ranking() const;
@@ -106,6 +111,9 @@ signals:
 private:
     void next();
     void pass(const QString &why);
+    bool stacking() const { return m_rules.sixAgain && m_rules.sixesFirst; }
+    int usable() const;   // the first of m_rolls that moves a piece, or -1
+    void moveOn(bool moved);
     void autoWait();
     void log(const QString &kind, int colour, int other = -1, bool computer = false);
     void touch();
@@ -117,8 +125,9 @@ private:
     Game m_game;
     QString m_phase = QStringLiteral("waiting");
     int m_turn = 0, m_dice = 0, m_sixRun = 0;
+    QList<int> m_rolls;   // the turn's rolls not used yet
     bool m_paused = false;
-    QString m_passWhy;        // none | three, while the turn passes
+    QString m_passWhy;        // none | three | left (rolls no piece can use), while the turn passes
     bool m_slowNow = false;   // the computer moves for the one whose turn it is (they waited too long)
     QString m_slowKey;        // which roll or move m_slow waits on
     qint64 m_slowUntil = 0;   // when that wait runs out (ms since the epoch)

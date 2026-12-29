@@ -64,25 +64,35 @@ Item {
             if (m) Ludo.handOver(Number(m[2]), m[1] === "hand")
         }
     }
+    // "Roll all your 6s first": a 6 rolls again before any move, then each of
+    // the turn's rolls (win.rolls) moves a piece, in the order the player picks
+    readonly property bool stacking: (game.rules || {}).sixAgain !== false && (game.rules || {}).sixesFirst === true
+    readonly property int rollCount: win.rolls.length
     readonly property var turnWords: {
         const dice = game.dice || 0, name = win.seatName(turn), colour = win.colourName(turn)
-        const n = (game.movable || []).length
+        const n = win.movable.length
+        const many = rollCount > 1
         if (game.paused) return [qsTr("The game waits for %1").arg(name), qsTr("%1 opens the same page again to take the seat back.").arg(name)]
         // Nothing to do with this dice: it stays a moment, then the next player
-        if (win.phase === "pass") return [game.pass === "three" ? qsTr("%1 rolled three 6s").arg(name) : qsTr("%1 rolled %2: no piece can move").arg(name).arg(dice),
+        if (win.phase === "pass") return [game.pass === "three" ? qsTr("%1 rolled three 6s").arg(name)
+                                          : game.pass === "left" ? qsTr("No piece can move with what’s left")
+                                          : qsTr("%1 rolled %2: no piece can move").arg(name).arg(dice),
                                           qsTr("The turn passes to the next player.")]
         if (game.computer && turnSeat.handed) return [qsTr("%1’s turn: the computer, for %2").arg(colour).arg(name),
                                                      Ludo.you.indexOf(turn) >= 0 ? qsTr("Click Play again to take your seat back.") : qsTr("%1 can take the seat back at any time.").arg(name)]
         if (Ludo.myTurn) {
             const who = win.role !== "guest" && turnSeat.kind === "here" ? qsTr("%1’s turn").arg(name) : qsTr("Your turn")
+            if (win.phase === "roll" && stacking && rollCount > 0) return [qsTr("%1: a 6, roll again").arg(who), qsTr("You move once the rolling is over.")]
             if (win.phase === "roll") return [qsTr("%1: roll the dice").arg(who), qsTr("Press Space, or click Roll.")]
+            if (many) return [qsTr("%1: %n rolls to use", "", rollCount).arg(who), qsTr("Click a dice, then a piece. D picks the next dice.")]
             return [qsTr("%1: you rolled %2").arg(who).arg(dice),
                     n > 1 ? qsTr("%n pieces can move. Click one, or use the arrow keys and Enter.", "", n) : qsTr("One piece can move: click it, or press Enter.")]
         }
         if (game.computer && away) return [qsTr("%1’s turn: the computer, for %2").arg(colour).arg(name), dice ? qsTr("It rolled %1 and moves a piece along.").arg(dice) : qsTr("It rolls for %1.").arg(name)]
         if (game.computer && game.slow) return [qsTr("%1’s turn: the computer, for %2").arg(colour).arg(name), qsTr("%1 waited too long, so the computer moves this once.").arg(name)]
         if (turnSeat.kind === "computer") return [qsTr("%1’s turn: the computer").arg(colour), dice ? qsTr("It rolled %1.").arg(dice) : qsTr("It’s thinking.")]
-        return [qsTr("%1’s turn").arg(name), win.phase === "roll" ? qsTr("Waiting for %1 to roll.").arg(name) : qsTr("%1 rolled %2 and picks a piece.").arg(name).arg(dice)]
+        return [qsTr("%1’s turn").arg(name), win.phase === "roll" ? qsTr("Waiting for %1 to roll.").arg(name)
+                                             : many ? qsTr("%1 has %n rolls to use.", "", rollCount).arg(name) : qsTr("%1 rolled %2 and picks a piece.").arg(name).arg(dice)]
     }
 
     // The side's width at every window size: room for a player's row and the
@@ -107,8 +117,10 @@ Item {
                     game: page.game
                     lu: page.lu
                     interactive: Ludo.myTurn && page.win.phase === "move"
+                    movable: page.win.movable
+                    targets: page.win.targets
                     lit: page.win.lit
-                    onPick: (piece) => Ludo.move(piece)
+                    onPick: (piece) => page.win.moveWith(piece)
                 }
                 // The game is over: the board dims, shapes fly, the card says who won
                 Rectangle { anchors.fill: parent; visible: page.over; radius: board.corner; color: page.lu.scrim }
@@ -157,28 +169,73 @@ Item {
                     width: parent.width
                     spacing: 9
 
-                    // Whose turn: the dice, the words, and under them the button
+                    // Whose turn: the dice, the words, and under them the button. With
+                    // two rolls or three (6s first), the dice in a row above the words
                     Rectangle {
+                        id: turnCard
                         visible: !page.over
                         width: parent.width
-                        height: visible ? Math.max(84, turnText.implicitHeight + 26) : 0
+                        readonly property bool many: page.rollCount > 1
+                        height: visible ? (many ? rollRow.y + rollRow.height + 10 + turnText.implicitHeight + 13 : Math.max(84, turnText.implicitHeight + 26)) : 0
                         readonly property string hue: page.away || page.game.paused ? "amber" : "red"
                         radius: Theme.c.radius + 4
                         color: page.lu.fx[hue].hero
                         border.color: page.lu.fx[hue].line
                         Dice {
                             id: dice
+                            visible: !turnCard.many
                             x: 14
                             anchors.verticalCenter: parent.verticalCenter
                             size: 56
                             lu: page.lu
                             value: page.game.dice || 0
                         }
+                        // The turn's rolls: a click picks the one the next move uses
+                        Row {
+                            id: rollRow
+                            visible: turnCard.many
+                            x: 14; y: 13
+                            spacing: 12
+                            Repeater {
+                                model: turnCard.many ? page.win.rolls : []
+                                delegate: Item {
+                                    id: rollItem
+                                    required property int index
+                                    required property var modelData
+                                    readonly property bool mine: Ludo.myTurn && page.win.phase === "move"
+                                    readonly property bool usable: mine && page.win.canUse(index)
+                                    width: 46; height: 46
+                                    opacity: !mine || usable ? 1 : 0.4
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.margins: -4
+                                        visible: rollItem.mine && page.win.rollInUse === rollItem.index
+                                        radius: Theme.c.square ? 0 : 13
+                                        color: page.lu.hiWash
+                                        border.color: page.lu.hi
+                                        border.width: 2.5
+                                    }
+                                    Dice { anchors.centerIn: parent; size: 44; lu: page.lu; value: rollItem.modelData }
+                                    MouseArea {
+                                        id: rollMouse
+                                        anchors.fill: parent
+                                        enabled: rollItem.usable
+                                        hoverEnabled: true
+                                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: page.win.pickRoll(rollItem.index)
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: qsTr("Move with the %1", "Ludo: one of the turn's rolls, %1 its number").arg(rollItem.modelData)
+                                        Accessible.onPressAction: page.win.pickRoll(rollItem.index)
+                                    }
+                                    HoverTip { target: rollItem; hovered: rollMouse.containsMouse && rollItem.usable; text: qsTr("Move with the %1", "Ludo: one of the turn's rolls, %1 its number").arg(rollItem.modelData) }
+                                }
+                            }
+                        }
                         Column {
                             id: turnText
-                            x: dice.x + dice.width + 12
+                            x: turnCard.many ? 14 : dice.x + dice.width + 12
+                            y: turnCard.many ? rollRow.y + rollRow.height + 10 : (parent.height - height) / 2
                             width: parent.width - x - 14
-                            anchors.verticalCenter: parent.verticalCenter
                             spacing: 3
                             Words { width: parent.width; text: page.turnWords[0]; size: 15; weight: Font.Bold }
                             Words { width: parent.width; text: page.turnWords[1]; size: 12; muted: true }

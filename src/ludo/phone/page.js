@@ -17,6 +17,10 @@
   let polling = false;
   let failures = 0;
   let hostName = "";
+  // "Roll all your 6s first": the turn's rolls are used in any order; the one
+  // the next move uses (an index into the state's rolls)
+  let pick = 0;
+  let rollsSeen = "";
 
   // ---- the board's geometry (as Zirah's Ludo draws it) ----
   const TRACK = (() => {
@@ -107,8 +111,10 @@
     el("path", { d: "M240 360L360 360L300 300z", class: "c3" }, svg);
     if (!st) return;
     const places = st.place || [], seats = st.seats || [], n = st.pieces || 4;
-    const movable = mine && st.phase === "move" ? (st.movable || []) : [];
-    const targets = st.targets || [];
+    // What the picked roll moves (from a host without rolls: its one dice's)
+    const opt = (st.options || [])[pick];
+    const movable = mine && st.phase === "move" ? ((opt ? opt.movable : st.movable) || []) : [];
+    const targets = (opt ? opt.targets : st.targets) || [];
     // Where each move lands
     movable.forEach((p, i) => {
       const w = where(st.mover, p, targets[i]);
@@ -139,19 +145,38 @@
         tok.setAttribute("aria-label", t("Move this piece"));
         // A bigger place to tap than the piece itself
         el("circle", { cx: it.w.x + shift, cy: it.w.y, r: 26, fill: "transparent" }, tok);
-        const go = () => act({ a: "move", piece: it.p });
+        const go = () => act({ a: "move", piece: it.p, roll: (st.options || []).length ? pick : -1 });
         tok.addEventListener("click", go);
         tok.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
       }
     }));
     el("rect", { width: 600, height: 600, rx: 16, class: "frame" }, svg);
   }
-  function drawDie(n) {
-    const d = $("die");
+  function pips(d, n) {
     while (d.firstChild) d.removeChild(d.firstChild);
-    const pips = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]],
-                   5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[28, 26], [72, 26], [28, 50], [72, 50], [28, 74], [72, 74]] }[n] || [];
-    pips.forEach((p) => { const i = document.createElement("i"); i.style.left = p[0] + "%"; i.style.top = p[1] + "%"; d.appendChild(i); });
+    const at = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+                 5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[28, 26], [72, 26], [28, 50], [72, 50], [28, 74], [72, 74]] }[n] || [];
+    at.forEach((p) => { const i = document.createElement("i"); i.style.left = p[0] + "%"; i.style.top = p[1] + "%"; d.appendChild(i); });
+  }
+  function drawDie(n) { pips($("die"), n); }
+  // Two rolls or three: a dice each; a tap picks the one the next move uses
+  function drawRolls(st, rolls, active, canUse) {
+    const box = $("rolls");
+    while (box.firstChild) box.removeChild(box.firstChild);
+    box.classList.toggle("idle", !active);   // still rolling, or someone else's: shown, not faded
+    rolls.forEach((n, i) => {
+      const b = document.createElement("button");
+      b.className = active && i === pick ? "picked" : "";
+      b.disabled = !(active && canUse(i));
+      b.setAttribute("aria-label", t("Move with the %1", n));
+      if (active) b.setAttribute("aria-pressed", String(i === pick));
+      const d = document.createElement("div");
+      d.className = "die";
+      pips(d, n);
+      b.appendChild(d);
+      b.addEventListener("click", () => { pick = i; if (view) show(view); });
+      box.appendChild(b);
+    });
   }
 
   // ---- talking to the host ----
@@ -276,7 +301,18 @@
     const handed = !!((st.seats || [])[v.you] || {}).handed;
     $("back").hidden = !(handed && st.phase !== "over");
     $("turn").classList.toggle("mine", mine);
+    const rolls = st.rolls || [], options = st.options || [];
+    const canUse = (i) => ((options[i] || {}).movable || []).length > 0;
+    const first = () => Math.max(0, options.findIndex((o, i) => canUse(i)));
+    const seen = JSON.stringify(rolls) + "/" + st.turn + "/" + ((st.stats || {}).rolled || 0) + "/" + st.phase;
+    if (seen !== rollsSeen) { rollsSeen = seen; pick = first(); }
+    if (options.length && !canUse(pick)) pick = first();
+    const many = rolls.length > 1;
+    const stacking = (st.rules || {}).sixAgain !== false && (st.rules || {}).sixesFirst === true;
+    $("die").hidden = many;
+    $("rolls").hidden = !many;
     drawDie(st.dice || 0);
+    drawRolls(st, many ? rolls : [], mine && st.phase === "move", canUse);
     $("roll").hidden = !(mine && st.phase === "roll");
     if (st.phase === "waiting") {
       $("turnTitle").textContent = t("You’re in. %1 starts the game when everyone is there.", host);
@@ -288,13 +324,15 @@
     } else if (st.phase === "pass") {
       // Nothing to do with this dice: it stays a moment, then the next player
       const who = st.turn === v.you ? t("You") : seatName(st, st.turn);
-      $("turnTitle").textContent = st.pass === "three" ? t("%1 rolled three 6s", who) : t("%1 rolled %2: no piece can move", who, st.dice);
+      $("turnTitle").textContent = st.pass === "three" ? t("%1 rolled three 6s", who) : st.pass === "left" ? t("No piece can move with what’s left")
+                                   : t("%1 rolled %2: no piece can move", who, st.dice);
       $("turnSub").textContent = t("The turn passes to the next player.");
     } else if (handed) {
       $("turnTitle").textContent = t("The computer is playing for you");
       $("turnSub").textContent = t("Tap Play again to take your seat back.");
     } else if (mine) {
-      $("turnTitle").textContent = st.phase === "roll" ? t("Your turn: roll the dice") : t("You rolled %1: tap a piece with a ring", st.dice);
+      $("turnTitle").textContent = st.phase === "roll" ? (stacking && rolls.length ? t("You rolled a 6: roll again") : t("Your turn: roll the dice"))
+                                   : many ? t("Tap a dice, then a piece with a ring") : t("You rolled %1: tap a piece with a ring", st.dice);
       $("turnSub").textContent = lastMove(st);
     } else {
       $("turnTitle").textContent = t("%1’s turn", seatName(st, st.turn));

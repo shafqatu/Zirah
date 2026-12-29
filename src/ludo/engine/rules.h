@@ -32,6 +32,9 @@ struct Rules
 {
     bool sixToLeave = true;    // a 6 to leave the yard (else a 1 or a 6)
     bool sixAgain = true;      // a 6 rolls again; the third 6 in a row passes the turn
+    bool sixesFirst = true;    // with sixAgain: all the 6s are rolled first, then each roll
+                               // moves a piece, in the order the player picks (the user,
+                               // 29 Dec 2026: on unless the host turns it off)
     bool safeSquares = true;   // stars and start squares: nobody is sent home there
     bool capture = true;       // landing on someone sends them home
     bool blocks = false;       // two pieces of one colour on a square: nobody passes
@@ -101,4 +104,8 @@ enum class Level { Easy = 0, Normal = 1, Clever = 2 };
 // a number 0..1 the caller gives (the host's own random numbers), so the
 // tests can repeat a choice
 int choose(const Game &g, int colour, int dice, Level level, double random);
+// With the rolls a turn has (all the 6s first): which roll the computer moves
+// with, and which piece (-1, -1 when no roll moves anything)
+struct RollPick { int roll = -1, piece = -1; };
+RollPick chooseRoll(const Game &g, int colour, const std::vector<int> &rolls, Level level, double random);
 } // namespace ludo

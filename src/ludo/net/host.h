@@ -114,7 +114,8 @@ private:
     bool tooMany(const QHostAddress &peer);
     void handle(Conn *c, const QJsonObject &m);   // from a Zirah link
     QString hello(Visitor *v, const QJsonObject &m, const QHostAddress &peer, bool *reclaimed);
-    void act(Visitor *v, const QString &a, int piece, const QString &reaction);
+    // roll: which of the turn's rolls a move uses (-1: the first that moves anything)
+    void act(Visitor *v, const QString &a, int piece, const QString &reaction, int roll = -1);
     QJsonObject phoneView(const Visitor *v) const;
     void pushSoon();
     void push();
