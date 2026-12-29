@@ -5,7 +5,10 @@ import "icons.js" as I
 
 // Playing (step 4), someone dropping off (5) and the game won (7): the board
 // and the bar under it on the left; whose turn, the players, reactions, the
-// last moves and the door on the right.
+// last moves and the door in a narrow side on the right. The board takes all
+// the room the side leaves (the user, 29 Dec 2026: "the sidebar should be
+// small and the main board should take more space"); in a window wider than
+// that, the two stay together in the middle.
 Item {
     id: page
     property var win
@@ -82,17 +85,22 @@ Item {
         return [qsTr("%1’s turn").arg(name), win.phase === "roll" ? qsTr("Waiting for %1 to roll.").arg(name) : qsTr("%1 rolled %2 and picks a piece.").arg(name).arg(dice)]
     }
 
+    // The side's width at every window size: room for a player's row and the
+    // turn card's words, no more
+    readonly property real sideWidth: 300
+
     Row {
-        anchors.fill: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: parent.height
         spacing: 22
 
-        // ---- the board, and the bar under it ----
-        Column {
+        // ---- the board: as big as the page lets it be beside the side ----
+        Item {
             id: boardSide
-            spacing: 12
-            readonly property real side: Math.min(page.height - underBar.height - 12, page.width * 0.58)
+            readonly property real edge: Math.floor(Math.min(page.height, page.width - page.sideWidth - 22))
+            width: boardSide.edge; height: boardSide.edge   // (qualified: "side" is the side's Column)
             Item {
-                width: boardSide.side; height: boardSide.side
+                anchors.fill: parent
                 Board {
                     id: board
                     anchors.fill: parent
@@ -132,265 +140,284 @@ Item {
                     colour: page.dropped.length ? page.dropped[0] : -1
                 }
             }
-            Row {
-                id: underBar
-                width: boardSide.side
-                height: 30
-                spacing: 10
-                Tag {
-                    anchors.verticalCenter: parent.verticalCenter
-                    lu: page.lu
-                    text: page.over ? qsTr("Game over") : qsTr("Turn %1").arg((page.stats.turns || 0) + 1)
-                }
-                Words {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - x - soundLink.width - rulesLink.width - endButton.width - 60
-                    wrapMode: Text.NoWrap
-                    size: 12; muted: true
-                    text: qsTr("%n min", "minutes played", page.minutes()) + " · " + page.win.kindName((page.game.rules || {}).kind)
-                }
-                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 15; path: Ludo.sound ? I.P.sound : I.P.mute; color: Theme.c.muted }
-                LinkText { id: soundLink; anchors.verticalCenter: parent.verticalCenter; text: Ludo.sound ? qsTr("Sound on") : qsTr("Sound off"); onClicked: Ludo.sound = !Ludo.sound }
-                LinkText { id: rulesLink; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Rules"); onClicked: page.win.rulesOpen = true }
-                PushButton {
-                    id: endButton
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !page.over
-                    width: visible ? implicitWidth : 0
-                    text: page.win.role === "guest" ? qsTr("Leave") : qsTr("End game")
-                    onClicked: page.win.endAsk()
-                }
-            }
         }
 
-        // ---- the side ----
-        Flickable {
-            width: parent.width - boardSide.width - 22
+        // ---- the side, and at its foot the game's own links ----
+        Item {
+            width: page.sideWidth
             height: parent.height
-            contentHeight: side.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            Column {
-                id: side
+            Flickable {
                 width: parent.width
-                spacing: 9
-
-                // Whose turn
-                Rectangle {
-                    visible: !page.over
+                height: parent.height - foot.height - 12
+                contentHeight: side.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: side
                     width: parent.width
-                    height: visible ? Math.max(92, turnText.implicitHeight + 28) : 0
-                    readonly property string hue: page.away || page.game.paused ? "amber" : "red"
-                    radius: Theme.c.radius + 4
-                    color: page.lu.fx[hue].hero
-                    border.color: page.lu.fx[hue].line
-                    Dice {
-                        id: dice
-                        x: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: 64
-                        lu: page.lu
-                        value: page.game.dice || 0
+                    spacing: 9
+
+                    // Whose turn: the dice, the words, and under them the button
+                    Rectangle {
+                        visible: !page.over
+                        width: parent.width
+                        height: visible ? Math.max(84, turnText.implicitHeight + 26) : 0
+                        readonly property string hue: page.away || page.game.paused ? "amber" : "red"
+                        radius: Theme.c.radius + 4
+                        color: page.lu.fx[hue].hero
+                        border.color: page.lu.fx[hue].line
+                        Dice {
+                            id: dice
+                            x: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 56
+                            lu: page.lu
+                            value: page.game.dice || 0
+                        }
+                        Column {
+                            id: turnText
+                            x: dice.x + dice.width + 12
+                            width: parent.width - x - 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 3
+                            Words { width: parent.width; text: page.turnWords[0]; size: 15; weight: Font.Bold }
+                            Words { width: parent.width; text: page.turnWords[1]; size: 12; muted: true }
+                            Item { width: 1; height: 5; visible: turnButtons.visible }
+                            Row {
+                                id: turnButtons
+                                visible: rollButton.visible || playAgain.visible || goOn.visible
+                                spacing: 8
+                                PushButton {
+                                    id: rollButton
+                                    visible: Ludo.myTurn && page.win.phase === "roll"
+                                    text: qsTr("Roll")
+                                    primary: true
+                                    icon: I.P.dice
+                                    onClicked: Ludo.roll()
+                                }
+                                PushButton {
+                                    id: playAgain
+                                    visible: !page.over && page.turnSeat.handed === true && Ludo.you.indexOf(page.turn) >= 0
+                                    text: qsTr("Play again", "Ludo: take your seat back from the computer")
+                                    primary: true
+                                    onClicked: Ludo.handOver(page.turn, false)
+                                }
+                                PushButton {
+                                    id: goOn
+                                    visible: page.game.paused === true && page.win.role !== "guest"
+                                    text: qsTr("Keep going")
+                                    primary: true
+                                    onClicked: Ludo.keepGoing(page.turn)
+                                }
+                            }
+                        }
                     }
                     Column {
-                        id: turnText
-                        x: dice.x + dice.width + 14
-                        width: parent.width - x - 16 - (rollButton.visible ? rollButton.width + 10 : 0) - (goOn.visible ? goOn.width + 10 : 0) - (playAgain.visible ? playAgain.width + 10 : 0)
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 3
-                        Words { width: parent.width; text: page.turnWords[0]; size: 15; weight: Font.Bold }
-                        Words { width: parent.width; text: page.turnWords[1]; size: 12; muted: true }
+                        visible: page.over
+                        width: parent.width
+                        spacing: 2
+                        Words { text: qsTr("Game over"); size: 17; weight: Font.Bold }
+                        Words { width: parent.width; text: qsTr("Scores stay on this computer only, if you keep them."); size: 12.5; muted: true }
                     }
-                    PushButton {
-                        id: rollButton
-                        visible: Ludo.myTurn && page.win.phase === "roll"
-                        anchors.right: parent.right
-                        anchors.rightMargin: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Roll")
-                        primary: true
-                        icon: I.P.dice
-                        onClicked: Ludo.roll()
-                    }
-                    PushButton {
-                        id: playAgain
-                        visible: !page.over && page.turnSeat.handed === true && Ludo.you.indexOf(page.turn) >= 0
-                        anchors.right: parent.right
-                        anchors.rightMargin: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Play again", "Ludo: take your seat back from the computer")
-                        primary: true
-                        onClicked: Ludo.handOver(page.turn, false)
-                    }
-                    PushButton {
-                        id: goOn
-                        visible: page.game.paused === true && page.win.role !== "guest"
-                        anchors.right: parent.right
-                        anchors.rightMargin: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Keep going")
-                        primary: true
-                        onClicked: Ludo.keepGoing(page.turn)
-                    }
-                }
-                Column {
-                    visible: page.over
-                    width: parent.width
-                    spacing: 2
-                    Words { text: qsTr("Game over"); size: 17; weight: Font.Bold }
-                    Words { width: parent.width; text: qsTr("Scores stay on this computer only, if you keep them."); size: 12.5; muted: true }
-                }
 
-                Section {
-                    width: parent.width
-                    text: qsTr("Players")
-                    note: page.shared && !page.over ? qsTr("the host rolls every dice") : ""
-                }
-                Repeater {
-                    model: page.over ? (page.game.ranking || []) : [0, 1, 2, 3].filter(c => page.playing(c))
-                    delegate: PlayerRow {
-                        required property var modelData
-                        width: side.width
-                        win: page.win
-                        colour: modelData
-                        seat: page.seats[modelData] || ({})
-                        places: (page.game.place || [])[modelData] || []
-                        count: page.game.pieces || 4
-                        now: !page.over && modelData === page.turn
-                        note: page.bubbles[modelData] !== undefined ? "“" + page.win.reactionText(page.bubbles[modelData]) + "”"
-                            : seat.kind === "nearby" && seat.connected === false && seat.away ? qsTr("away %1 · the computer plays for now").arg(page.clockText(seat.away))
-                            : seat.handed === true ? qsTr("the computer plays for now") : ""
-                        choosable: page.choices(modelData).length > 0
-                        onPicked: (x, y) => {
-                            const p = mapToItem(page.win.menu, x, y)
-                            page.win.menu.openAt(p.x, p.y, page.choices(modelData))
-                        }
+                    Section {
+                        width: parent.width
+                        text: qsTr("Players")
+                        note: page.shared && !page.over ? qsTr("the host rolls every dice") : ""
                     }
-                }
-
-                // Reactions only (no typed chat)
-                Section { visible: page.shared && !page.over && Ludo.you.length > 0; width: parent.width; text: qsTr("Say something") }
-                Flow {
-                    visible: page.shared && !page.over && Ludo.you.length > 0
-                    width: parent.width
-                    spacing: 6
                     Repeater {
-                        model: [{ r: "nice", icon: I.P.smile }, { r: "luck", icon: I.P.star }, { r: "oops", icon: I.P.refresh }, { r: "played", icon: I.P.trophy }]
-                        delegate: Rectangle {
-                            id: react
+                        model: page.over ? (page.game.ranking || []) : [0, 1, 2, 3].filter(c => page.playing(c))
+                        delegate: PlayerRow {
                             required property var modelData
-                            width: reactRow.implicitWidth + 22
-                            height: 28
-                            radius: Theme.c.square ? 0 : Theme.c.chipRadius
-                            color: reactArea.containsMouse ? Theme.c.hover : Theme.c.card
-                            border.color: Theme.c.cardBorder
-                            activeFocusOnTab: true
-                            Accessible.role: Accessible.Button
-                            Accessible.name: page.win.reactionText(modelData.r)
-                            Accessible.onPressAction: Ludo.say(modelData.r)
-                            Keys.onReturnPressed: Ludo.say(modelData.r)
-                            Row {
-                                id: reactRow
-                                anchors.centerIn: parent
-                                spacing: 5
-                                PathIcon { size: 13; path: react.modelData.icon; color: Theme.c.muted; anchors.verticalCenter: parent.verticalCenter }
-                                Words { text: page.win.reactionText(react.modelData.r); size: 12; weight: Font.DemiBold; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+                            width: side.width
+                            win: page.win
+                            colour: modelData
+                            seat: page.seats[modelData] || ({})
+                            places: (page.game.place || [])[modelData] || []
+                            count: page.game.pieces || 4
+                            now: !page.over && modelData === page.turn
+                            note: page.bubbles[modelData] !== undefined ? "“" + page.win.reactionText(page.bubbles[modelData]) + "”"
+                                : seat.kind === "nearby" && seat.connected === false && seat.away ? qsTr("away %1 · the computer plays for now").arg(page.clockText(seat.away))
+                                : seat.handed === true ? qsTr("the computer plays for now") : ""
+                            choosable: page.choices(modelData).length > 0
+                            onPicked: (x, y) => {
+                                const p = mapToItem(page.win.menu, x, y)
+                                page.win.menu.openAt(p.x, p.y, page.choices(modelData))
                             }
-                            MouseArea { id: reactArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ludo.say(react.modelData.r) }
                         }
                     }
-                }
 
-                // When someone drops off, what happens next
-                FactCard {
-                    visible: !page.over && page.seats.some(s => s.kind === "nearby" && s.connected === false)
-                    width: parent.width
-                    lu: page.lu
-                    icon: I.P.refresh
-                    title: qsTr("Coming back")
-                    text: qsTr("Same browser or the same Zirah computer gets the seat back, pieces and all, for as long as this game lasts.")
-                }
-                FactCard {
-                    visible: !page.over && page.seats.some(s => s.kind === "nearby" && s.connected === false)
-                    width: parent.width
-                    lu: page.lu
-                    icon: I.P.clock
-                    hue: "stone"
-                    title: qsTr("Too slow?")
-                    text: (page.game.rules || {}).wait > 0 ? qsTr("After %1 s the computer moves for anyone who waits too long.").arg((page.game.rules || {}).wait)
-                                                         : qsTr("No timer unless the host sets one in Rules: then the computer moves for anyone who waits too long.")
-                }
-
-                Section { visible: !page.over && (page.game.log || []).length > 0; width: parent.width; text: qsTr("Last moves") }
-                Repeater {
-                    model: page.over ? [] : (page.game.log || []).filter(l => page.win.logText(l) !== "").slice(-4).reverse()
-                    delegate: Row {
-                        required property var modelData
-                        width: side.width
-                        spacing: 7
-                        Token { colour: modelData.c ?? 0; lu: page.lu; r: 7; anchors.verticalCenter: parent.verticalCenter; visible: modelData.c >= 0 }
-                        Words { width: parent.width - 30 - agoText.width - 14; text: page.win.logText(modelData); size: 12; anchors.verticalCenter: parent.verticalCenter }
-                        Words { id: agoText; text: page.win.ago(modelData.t); size: 11; muted: true; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+                    // Reactions only (no typed chat)
+                    Section { visible: page.shared && !page.over && Ludo.you.length > 0; width: parent.width; text: qsTr("Say something") }
+                    Flow {
+                        visible: page.shared && !page.over && Ludo.you.length > 0
+                        width: parent.width
+                        spacing: 6
+                        Repeater {
+                            model: [{ r: "nice", icon: I.P.smile }, { r: "luck", icon: I.P.star }, { r: "oops", icon: I.P.refresh }, { r: "played", icon: I.P.trophy }]
+                            delegate: Rectangle {
+                                id: react
+                                required property var modelData
+                                width: reactRow.implicitWidth + 22
+                                height: 28
+                                radius: Theme.c.square ? 0 : Theme.c.chipRadius
+                                color: reactArea.containsMouse ? Theme.c.hover : Theme.c.card
+                                border.color: Theme.c.cardBorder
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: page.win.reactionText(modelData.r)
+                                Accessible.onPressAction: Ludo.say(modelData.r)
+                                Keys.onReturnPressed: Ludo.say(modelData.r)
+                                Row {
+                                    id: reactRow
+                                    anchors.centerIn: parent
+                                    spacing: 5
+                                    PathIcon { size: 13; path: react.modelData.icon; color: Theme.c.muted; anchors.verticalCenter: parent.verticalCenter }
+                                    Words { text: page.win.reactionText(react.modelData.r); size: 12; weight: Font.DemiBold; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                MouseArea { id: reactArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ludo.say(react.modelData.r) }
+                            }
+                        }
                     }
-                }
 
-                // The scoreboard, kept on this computer only
-                Section {
-                    visible: page.over && Ludo.scores.length > 0
-                    width: parent.width
-                    text: qsTr("This computer’s scoreboard")
-                    link: qsTr("Forget it")
-                    onLinkClicked: page.win.run("scores")
-                }
-                Repeater {
-                    model: page.over ? Ludo.scores.slice(0, 6) : []
-                    delegate: Row {
-                        id: score
-                        required property var modelData
-                        required property int index
-                        readonly property int most: Math.max(1, ...Ludo.scores.map(s => s.wins))
-                        width: side.width
-                        spacing: 8
-                        Words { width: 120; text: score.modelData.computer ? qsTr("The computer") : score.modelData.name; size: 12.5; weight: Font.DemiBold; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
-                        Rectangle {
-                            width: parent.width - 120 - 26 - 16
-                            height: 8
-                            radius: 4
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.c.segBg
+                    // When someone drops off, what happens next
+                    FactCard {
+                        visible: !page.over && page.seats.some(s => s.kind === "nearby" && s.connected === false)
+                        width: parent.width
+                        lu: page.lu
+                        icon: I.P.refresh
+                        title: qsTr("Coming back")
+                        text: qsTr("Same browser or the same Zirah computer gets the seat back, pieces and all, for as long as this game lasts.")
+                    }
+                    FactCard {
+                        visible: !page.over && page.seats.some(s => s.kind === "nearby" && s.connected === false)
+                        width: parent.width
+                        lu: page.lu
+                        icon: I.P.clock
+                        hue: "stone"
+                        title: qsTr("Too slow?")
+                        text: (page.game.rules || {}).wait > 0 ? qsTr("After %1 s the computer moves for anyone who waits too long.").arg((page.game.rules || {}).wait)
+                                                             : qsTr("No timer unless the host sets one in Rules: then the computer moves for anyone who waits too long.")
+                    }
+
+                    // Where the game is played, and the door (above the last moves: the door matters more)
+                    FactCard {
+                        visible: !page.over && win.role === "host"
+                        width: parent.width
+                        lu: page.lu
+                        icon: I.P.wifi
+                        hue: Ludo.door.listening ? "green" : "stone"
+                        below: true   // the side is narrow: the link under the words
+                        title: qsTr("Hosting on %1").arg(Ludo.door.network || qsTr("this network"))
+                        text: Ludo.door.listening
+                              ? qsTr("%n joined", "", Ludo.door.joined || 0) + " · " + qsTr("Port %1 open on %2").arg(Ludo.door.port || 8150).arg(Ludo.door.network) + " · " + qsTr("nothing to the internet")
+                              : qsTr("%n joined", "", Ludo.door.joined || 0) + " · " + qsTr("the door is shut: nobody new can join")
+                        LinkText { visible: Ludo.door.letting === true; text: qsTr("Stop letting people in"); onClicked: Ludo.stopLetting() }
+                    }
+                    FactCard {
+                        visible: !page.over && win.role === "guest"
+                        width: parent.width
+                        lu: page.lu
+                        icon: I.P.lock
+                        hue: "green"
+                        title: qsTr("Playing on %1’s computer").arg(Ludo.join.host || "")
+                        text: qsTr("the link is encrypted · only moves and reactions go over it")
+                    }
+                    Section { visible: !page.over && (page.game.log || []).length > 0; width: parent.width; text: qsTr("Last moves") }
+                    Repeater {
+                        model: page.over ? [] : (page.game.log || []).filter(l => page.win.logText(l) !== "").slice(-4).reverse()
+                        delegate: Row {
+                            required property var modelData
+                            width: side.width
+                            spacing: 7
+                            Token { colour: modelData.c ?? 0; lu: page.lu; r: 7; anchors.verticalCenter: parent.verticalCenter; visible: modelData.c >= 0 }
+                            Words { width: parent.width - 30 - agoText.width - 14; text: page.win.logText(modelData); size: 12; anchors.verticalCenter: parent.verticalCenter }
+                            Words { id: agoText; text: page.win.ago(modelData.t); size: 11; muted: true; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+                        }
+                    }
+
+                    // The scoreboard, kept on this computer only
+                    Section {
+                        visible: page.over && Ludo.scores.length > 0
+                        width: parent.width
+                        text: qsTr("This computer’s scoreboard")
+                        link: qsTr("Forget it")
+                        onLinkClicked: page.win.run("scores")
+                    }
+                    Repeater {
+                        model: page.over ? Ludo.scores.slice(0, 6) : []
+                        delegate: Row {
+                            id: score
+                            required property var modelData
+                            required property int index
+                            readonly property int most: Math.max(1, ...Ludo.scores.map(s => s.wins))
+                            width: side.width
+                            spacing: 8
+                            Words { width: 120; text: score.modelData.computer ? qsTr("The computer") : score.modelData.name; size: 12.5; weight: Font.DemiBold; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
                             Rectangle {
-                                width: parent.width * score.modelData.wins / score.most
-                                height: parent.height
+                                width: parent.width - 120 - 26 - 16
+                                height: 8
                                 radius: 4
-                                color: page.lu.fx[["green", "red", "amber", "blue", "violet", "stone"][score.index % 6]].mid
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: Theme.c.segBg
+                                Rectangle {
+                                    width: parent.width * score.modelData.wins / score.most
+                                    height: parent.height
+                                    radius: 4
+                                    color: page.lu.fx[["green", "red", "amber", "blue", "violet", "stone"][score.index % 6]].mid
+                                }
                             }
+                            Words { width: 26; horizontalAlignment: Text.AlignRight; text: score.modelData.wins; size: 12; weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
                         }
-                        Words { width: 26; horizontalAlignment: Text.AlignRight; text: score.modelData.wins; size: 12; weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                    }
+
+                }
+            }
+            // At the side's foot: the turn, how long, the kind of game; the
+            // sound, the rules and the way out (under the board until 0.9.12)
+            Column {
+                id: foot
+                anchors.bottom: parent.bottom
+                width: parent.width
+                spacing: 6
+                Row {
+                    width: parent.width
+                    height: 26
+                    spacing: 10
+                    Tag {
+                        id: turnTag
+                        anchors.verticalCenter: parent.verticalCenter
+                        lu: page.lu
+                        text: page.over ? qsTr("Game over") : qsTr("Turn %1").arg((page.stats.turns || 0) + 1)
+                    }
+                    Words {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - turnTag.width - 10
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideRight
+                        size: 12; muted: true
+                        text: qsTr("%n min", "minutes played", page.minutes()) + " · " + page.win.kindName((page.game.rules || {}).kind)
                     }
                 }
-
-                Item { width: 1; height: 6 }
-                // Where the game is played, and the door
-                FactCard {
-                    visible: !page.over && win.role === "host"
+                Row {
                     width: parent.width
-                    lu: page.lu
-                    icon: I.P.wifi
-                    hue: Ludo.door.listening ? "green" : "stone"
-                    title: qsTr("Hosting on %1").arg(Ludo.door.network || qsTr("this network"))
-                    text: Ludo.door.listening
-                          ? qsTr("%n joined", "", Ludo.door.joined || 0) + " · " + qsTr("Port %1 open on %2").arg(Ludo.door.port || 8150).arg(Ludo.door.network) + " · " + qsTr("nothing to the internet")
-                          : qsTr("%n joined", "", Ludo.door.joined || 0) + " · " + qsTr("the door is shut: nobody new can join")
-                    LinkText { visible: Ludo.door.letting === true; text: qsTr("Stop letting people in"); onClicked: Ludo.stopLetting() }
-                }
-                FactCard {
-                    visible: !page.over && win.role === "guest"
-                    width: parent.width
-                    lu: page.lu
-                    icon: I.P.lock
-                    hue: "green"
-                    title: qsTr("Playing on %1’s computer").arg(Ludo.join.host || "")
-                    text: qsTr("the link is encrypted · only moves and reactions go over it")
+                    height: 30
+                    spacing: 10
+                    PathIcon { id: soundIcon; anchors.verticalCenter: parent.verticalCenter; size: 15; path: Ludo.sound ? I.P.sound : I.P.mute; color: Theme.c.muted }
+                    LinkText { id: soundLink; anchors.verticalCenter: parent.verticalCenter; text: Ludo.sound ? qsTr("Sound on") : qsTr("Sound off"); onClicked: Ludo.sound = !Ludo.sound }
+                    LinkText { id: rulesLink; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Rules"); onClicked: page.win.rulesOpen = true }
+                    // (the button keeps to the side's right edge)
+                    Item {
+                        width: Math.max(0, parent.width - soundIcon.width - soundLink.width - rulesLink.width - (endButton.visible ? endButton.width + 40 : 30))
+                        height: 1
+                    }
+                    PushButton {
+                        id: endButton
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !page.over
+                        text: page.win.role === "guest" ? qsTr("Leave") : qsTr("End game")
+                        onClicked: page.win.endAsk()
+                    }
                 }
             }
         }
