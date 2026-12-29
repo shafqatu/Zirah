@@ -14,8 +14,9 @@ namespace
 QString tr(const char *s) { return QCoreApplication::translate("Explain", s); }
 
 // startUp: 1 only for a line from the first seconds of the start (the initrd),
-// -1 only for one from the running system, 0 either
-struct Rule { QRegularExpression source, message; const char *text; int startUp = 0; };
+// -1 only for one from the running system, 0 either. level: only for a line of
+// that priority (4: a warning), 0 any
+struct Rule { QRegularExpression source, message; const char *text; int startUp = 0; int level = 0; };
 const QList<Rule> &rules()
 {
     static const QList<Rule> list{
@@ -56,6 +57,45 @@ const QList<Rule> &rules()
          QT_TRANSLATE_NOOP("Explain", "Linux's list of drivers names a file that isn't on the disk, so this driver didn't load. If a device doesn't work, this is why: please send a problem report."), -1},
         {QRegularExpression("^kernel$"), QRegularExpression("SGX disabled or unsupported by BIOS", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "This processor's SGX feature (walled-off memory for special programs) is switched off in the computer's firmware. Zirah doesn't use it. Nothing is wrong.")},
+        // More of the Acer's (0.9.11, 29 Dec 2026). PCIe's corrected errors: three lines each,
+        // all warnings (an uncorrectable one is an error, and keeps the general words)
+        {QRegularExpression("^kernel$"), QRegularExpression("PCIe Bus Error: severity=Correct|\\] (RxErr|BadTLP|BadDLLP|Rollover|Timeout|NonFatalErr|CorrIntErr|HeaderOF)\\b|device \\[[0-9a-f]{4}:[0-9a-f]{4}\\] error status/mask="),
+         QT_TRANSLATE_NOOP("Explain", "A connection between two parts inside the computer had a small hiccup, which they corrected themselves by sending the data again. Harmless unless something stops working."), 0, 4},
+        // acer-wmi: an event number this kernel doesn't know (about once a minute on the Acer)
+        {QRegularExpression("^kernel$"), QRegularExpression("acer_wmi: Unknown function number"),
+         QT_TRANSLATE_NOOP("Explain", "This laptop's firmware sent Linux a kind of note this version of Linux doesn't know yet (Acer's gaming laptops send them often). Linux leaves it be. Harmless.")},
+        // The NVIDIA card's own USB-C controller (01:00.2 on the Acer), set up again as the card wakes
+        {QRegularExpression("^kernel$"), QRegularExpression("xHC error in resume.*Reinit"),
+         QT_TRANSLATE_NOOP("Explain", "A USB controller lost its settings while it slept and was set up again. On laptops with an NVIDIA card it's often the card's own USB-C controller, waking up with the card. Harmless.")},
+        // zirah-versiond's gate (src/versions/service/gate.h): FAN_OPEN_PERM
+        {QRegularExpression("^kernel$"), QRegularExpression("^zirah-versiond \\([0-9]+\\): Using fanotify permission checks"),
+         QT_TRANSLATE_NOOP("Explain", "Zirah's file versions hold a file for a moment when an app opens it to change it, to copy the earlier version first. Linux notes such holds as \"tainted\", as a stuck hold could make apps wait; Zirah lets every file go within 3 seconds. Nothing is wrong.")},
+        {QRegularExpression("^kernel$"), QRegularExpression("taints kernel|Disabling lock debugging due to kernel taint|NVRM: loading NVIDIA"),
+         QT_TRANSLATE_NOOP("Explain", "Linux marks itself \"tainted\" when a driver that isn't part of Linux loads, such as NVIDIA's: it's a note for Linux's developers when they look into problems. The driver works as it should. Nothing is wrong.")},
+        // MDS, MMIO Stale Data, VMSCAPE … with Hyper-Threading on
+        {QRegularExpression("^kernel$"), QRegularExpression("CPU bug present and SMT on|SMT on, STIBP is required"),
+         QT_TRANSLATE_NOOP("Explain", "This processor has known design flaws that could let one program read another's data while both run on the same core (Hyper-Threading). Linux guards against most of it; what's left matters mostly on computers that run other people's virtual machines. Switching Hyper-Threading off in the firmware closes it, but makes the computer slower.")},
+        // Intel RST ("RAID") hides NVMe drives behind the SATA controller
+        {QRegularExpression("^kernel$"), QRegularExpression("remapped NVMe devices|Switch your BIOS from RAID to AHCI"),
+         QT_TRANSLATE_NOOP("Explain", "This computer's firmware has its disks set to RAID (Intel RST), which hides an NVMe drive from Linux, so Zirah can't use that drive. Setting the firmware's disk mode to AHCI shows it. Careful: if Windows is on this computer, prepare Windows for the change first, or it won't start.")},
+        {QRegularExpression("^kernel$"), QRegularExpression("^ata[0-9.]+: (supports DRM functions|Model .* applying quirks)"),
+         QT_TRANSLATE_NOOP("Explain", "Linux noted something about this disk: that it has a copy-protection feature Linux doesn't use, or that Linux talks to this model a little differently, as it knows to. Nothing is wrong.")},
+        {QRegularExpression("^kernel$"), QRegularExpression("^ENERGY_PERF_BIAS: |CONFIG_IMA_DISABLE_HTABLE is disabled|PS/2 appears to have AUX port disabled|LE Coded PHY feature bit is set"),
+         QT_TRANSLATE_NOOP("Explain", "A note Linux makes as it starts, about this computer's parts or its own settings. Nothing to do.")},
+        // Audit records without an audit daemon go to the kernel's log, rate-limited
+        {QRegularExpression("^kernel$"), QRegularExpression("kauditd_printk_skb: [0-9]+ callbacks suppressed"),
+         QT_TRANSLATE_NOOP("Explain", "Linux's security log (AppArmor's notes, among others) had more lines at once than it writes here, so it left some out. At start-up these are mostly apps' rules being loaded. Nothing to do.")},
+        // DNSOverTLS=opportunistic (Security's Standard level) and a router without DNS over TLS
+        {QRegularExpression("^systemd-resolved$"), QRegularExpression("Using degraded feature set .* instead of TLS"),
+         QT_TRANSLATE_NOOP("Explain", "This network's name server (usually the router) doesn't take encrypted lookups, so names are looked up unencrypted with it, as Security Center's Standard level allows. Its Strict level looks them up encrypted, or not at all.")},
+        // PipeWire's Bluetooth part tells headsets the computer's battery (HFP), from UPower
+        {QRegularExpression("^wireplumber$"), QRegularExpression("Failed to get percentage from UPower"),
+         QT_TRANSLATE_NOOP("Explain", "The sound service looked for the battery level, to pass it on to Bluetooth headsets as a phone does. Zirah reads the battery its own way and has no UPower, so headsets don't see it. Harmless.")},
+        {QRegularExpression("^wireplumber$"), QRegularExpression("GattManager1\\.RegisterApplication\\(\\) failed: .*AlreadyExists"),
+         QT_TRANSLATE_NOOP("Explain", "The sound service's Bluetooth MIDI part (for music keyboards) was already set up with Bluetooth, so setting it up a second time was refused. Harmless.")},
+        // monitor-utils.lua: a UVC camera libcamera also offers, already there through V4L2
+        {QRegularExpression("^wireplumber$"), QRegularExpression("skipping device libcamera:"),
+         QT_TRANSLATE_NOOP("Explain", "The sound and video service left out a camera it already reaches another way. Harmless.")},
         // (before the general "Failed to start": run0 says that too when it wasn't allowed)
         {QRegularExpression("^run0$"), QRegularExpression("Access denied|authentication required", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "A sudo command (run0 on Zirah) didn't run: its question was cancelled, or not answered with the right password or finger.")},
@@ -65,7 +105,7 @@ const QList<Rule> &rules()
          QT_TRANSLATE_NOOP("Explain", "The disk couldn't read or write somewhere. Once is chance; if it repeats, back up your files soon, as the disk may be failing.")},
         {QRegularExpression("^kernel$"), QRegularExpression("EXT4-fs error|BTRFS error|XFS .*corrupt", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "The file system found damage. Zirah will check it at the next start; back up anything important.")},
-        {QRegularExpression("^kernel$"), QRegularExpression("ACPI.*(BIOS|firmware) bug|ACPI Error|ACPI BIOS Error", QRegularExpression::CaseInsensitiveOption),
+        {QRegularExpression("^kernel$"), QRegularExpression("ACPI.*(BIOS|firmware) bug|ACPI Error|ACPI BIOS Error|\\[Firmware Bug\\]|port power management may be unreliable", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "A small mistake in this computer's firmware that Linux works around. Usually harmless.")},
         {QRegularExpression("^kernel$"), QRegularExpression("Direct firmware load .* failed|firmware: failed to load", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "A device asked for firmware that isn't installed. It may work without it, or need it: Control Panel › Drivers lists what this computer needs.")},
@@ -110,6 +150,7 @@ QString explain(const QString &source, const QString &message, int priority, boo
 {
     for (const Rule &r : rules()) {
         if (r.startUp && (r.startUp > 0) != startUp) continue;
+        if (r.level && priority != r.level) continue;
         if (!r.source.pattern().isEmpty() && !r.source.match(source).hasMatch()) continue;
         if (!r.message.pattern().isEmpty() && !r.message.match(message).hasMatch()) continue;
         return QCoreApplication::translate("Explain", r.text);

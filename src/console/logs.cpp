@@ -142,6 +142,9 @@ QVariantMap JournalView::parse(const QByteArray &line)
             heard = QStringLiteral("dumped core");    // (as its own words would have it)
         }
     }
+    // A line with nothing in it says nothing (the NVIDIA driver prints an empty error as it loads:
+    // the Acer's Console, 29 Dec 2026)
+    if (message.isEmpty()) return {};
     const bool today = when.date() == QDate::currentDate();
     return {{"key", o.value("__CURSOR").toString()},
             {"time", today ? QLocale().toString(when.time(), "HH:mm:ss") : QLocale().toString(when, "ddd HH:mm")},
