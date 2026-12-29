@@ -9,6 +9,8 @@
 #   scripts/dev.sh status                what's built, what's out of date, what's running
 #   scripts/dev.sh doctor                is this Mac and the build VM ready
 #   scripts/dev.sh space                 free space, and what takes it
+#   scripts/dev.sh iso TARGET VERSION    out/TARGET/zirah_VERSION_<arch>.iso from that
+#                                        sealed build's stick image (scripts/iso-pack.py)
 #
 # compile and tests are the quick loop: an image build (scripts/build.sh) takes
 # 10 minutes or more, compiling one app after a change a minute or two. They
@@ -308,8 +310,19 @@ space() {
   fi
 }
 
+iso() {   # TARGET VERSION
+  local t=$1 v=$2 a raw
+  [ -n "$t" ] && [ -n "$v" ] || { echo "make iso TARGET=arm64-sealed VERSION=0.9.12"; exit 1; }
+  case "$t" in arm64*) a=arm64 ;; x86-64*) a=x86-64 ;; *) echo "TARGET: a sealed target in out/ (arm64-sealed, x86-64-sealed-hardware…)"; exit 1 ;; esac
+  raw="$ROOT/out/$t/zirah_$v.raw"
+  [ -f "$raw" ] || { echo "No $raw: make image-sealed VERSION=$v first"; exit 1; }
+  need_vm
+  limactl shell "$VM" -- python3 -I "$ROOT/scripts/iso-pack.py" pack "$raw" "$ROOT/out/$t/zirah_${v}_$a.iso" "$v" "$a" "$(stat -f %m "$raw")" < /dev/null
+}
+
 case "${1:-}" in
   compile|tests) in_vm "$@" ;;
+  iso) iso "${2:-}" "${3:-}" ;;
   clean)
     need_vm
     printf 'Delete the quick-check build folders %s and %s-hooks in the build VM? The next make compile builds everything again. [y/N] ' "$DEV" "$DEV"
@@ -318,5 +331,5 @@ case "${1:-}" in
   status) status ;;
   doctor) doctor ;;
   space) space ;;
-  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
