@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
+#include <mutex>
 #include <sqlite3.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -24,18 +25,70 @@ namespace versions
 {
 namespace
 {
-// A prepared statement that binds by position and finalizes itself
+// Statements are prepared once for each database and used again: preparing
+// is most of what a small query costs, and keeping one version asks about a
+// dozen. One that's in use already (asked again inside its own loop) gets a
+// new one of its own, finalized after.
+struct Prepared
+{
+    sqlite3_stmt *st = nullptr;
+    bool busy = false;
+};
+std::mutex g_preparedLock;
+QHash<std::pair<sqlite3 *, QByteArray>, Prepared *> g_prepared;
+
+void forgetPrepared(sqlite3 *db)
+{
+    std::lock_guard l(g_preparedLock);
+    for (auto it = g_prepared.begin(); it != g_prepared.end();) {
+        if (it.key().first != db) {
+            ++it;
+            continue;
+        }
+        sqlite3_finalize((*it)->st);
+        delete *it;
+        it = g_prepared.erase(it);
+    }
+}
+
+// A prepared statement that binds by position and is put back (or finalized) after
 class Q
 {
   public:
     Q(sqlite3 *db, const char *sql) : m_db(db)
     {
+        {
+            std::lock_guard l(g_preparedLock);
+            const auto it = g_prepared.constFind({db, QByteArray::fromRawData(sql, qsizetype(qstrlen(sql)))});
+            if (it != g_prepared.constEnd() && !(*it)->busy) {
+                m_kept = *it;
+                m_kept->busy = true;
+                m_st = m_kept->st;
+                return;
+            }
+        }
         if (sqlite3_prepare_v2(db, sql, -1, &m_st, nullptr) != SQLITE_OK) {
             qWarning("older versions: %s: %s", sql, sqlite3_errmsg(db));
             m_st = nullptr;
+            return;
         }
+        std::lock_guard l(g_preparedLock);
+        Prepared *&kept = g_prepared[{db, QByteArray(sql)}];
+        if (!kept) m_kept = kept = new Prepared{m_st, true};
     }
-    ~Q() { if (m_st) sqlite3_finalize(m_st); }
+    ~Q()
+    {
+        if (!m_st) return;
+        if (!m_kept) {
+            sqlite3_finalize(m_st);
+            return;
+        }
+        // As a new one would be: not stepped (no read left open), nothing bound
+        sqlite3_reset(m_st);
+        sqlite3_clear_bindings(m_st);
+        std::lock_guard l(g_preparedLock);
+        m_kept->busy = false;
+    }
     Q(const Q &) = delete;
     Q &operator=(const Q &) = delete;
     Q &b(const QByteArray &bytes)
@@ -63,6 +116,7 @@ class Q
   private:
     sqlite3 *m_db;
     sqlite3_stmt *m_st = nullptr;
+    Prepared *m_kept = nullptr;
     int m_i = 0;
 };
 
@@ -100,7 +154,9 @@ Store::Store(const QString &folder) : m_folder(folder) {}
 
 Store::~Store()
 {
-    if (m_db) sqlite3_close(m_db);
+    if (!m_db) return;
+    forgetPrepared(m_db);
+    sqlite3_close(m_db);
 }
 
 bool Store::exec(const char *sql)
@@ -124,6 +180,7 @@ bool Store::open(QString *why)
     if (sqlite3_open_v2(QFile::encodeName(db).constData(), &m_db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nullptr) != SQLITE_OK
         || !exec(kSchema)) {
         if (why) *why = QStringLiteral("%1: %2").arg(db, QString::fromUtf8(m_db ? sqlite3_errmsg(m_db) : "no memory"));
+        forgetPrepared(m_db);
         sqlite3_close(m_db);
         m_db = nullptr;
         return false;
