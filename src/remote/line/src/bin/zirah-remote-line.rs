@@ -1,8 +1,8 @@
 //! zirah-remote-line: Zirah Remote's door on the Zirah (CONTRACT.md). The
 //! shell starts it behind zirah-seal's walls (spec "remote-line": the network
 //! and nothing else) while Zirah Remote is on, with its line to the shell on
-//! fd 3 (a SOCK_SEQPACKET socket, one message a packet: its kind, a space,
-//! JSON). The screen's program's socket for each connection comes on that
+//! stdin (a SOCK_SEQPACKET socket, one message a packet: its kind, a space,
+//! JSON; zirah-seal lets nothing above fd 2 through). The screen's program's socket for each connection comes on that
 //! line too (SCM_RIGHTS, with "media").
 //!
 //!   zirah-remote-line            the door (the shell starts it)
@@ -133,18 +133,34 @@ fn main() {
     if args.iter().any(|a| a == "--check") {
         std::process::exit(rt.block_on(check()));
     }
-    // The line to the shell
-    if unsafe { libc::fcntl(3, libc::F_GETFD) } < 0 {
-        eprintln!("zirah-remote-line: the shell starts this, with its line on fd 3");
+    // The line to the shell: stdin, a SOCK_SEQPACKET socket
+    let mut kind: libc::c_int = 0;
+    let mut len = std::mem::size_of::<libc::c_int>() as libc::socklen_t;
+    let seqpacket = unsafe { libc::getsockopt(0, libc::SOL_SOCKET, libc::SO_TYPE, (&mut kind as *mut libc::c_int).cast(), &mut len) } == 0
+        && kind == libc::SOCK_SEQPACKET;
+    if !seqpacket {
+        eprintln!("zirah-remote-line: the shell starts this, with its line on stdin");
         std::process::exit(2);
     }
-    unsafe { libc::fcntl(3, libc::F_SETFD, libc::FD_CLOEXEC) };
+    let line_fd = unsafe { libc::fcntl(0, libc::F_DUPFD_CLOEXEC, 3) };
+    if line_fd < 0 {
+        std::process::exit(2);
+    }
+    // (stdin itself: nothing from now on)
+    unsafe {
+        let null = libc::open(c"/dev/null".as_ptr(), libc::O_RDONLY | libc::O_CLOEXEC);
+        if null >= 0 {
+            libc::dup2(null, 0);
+            libc::close(null);
+        }
+        libc::fcntl(line_fd, libc::F_SETFL, libc::fcntl(line_fd, libc::F_GETFL) | libc::O_NONBLOCK);
+    }
     let code = rt.block_on(async {
         #[allow(deprecated)]
-        let line = AsyncFd::new(unsafe { OwnedFd::from_raw_fd(3) }).expect("fd 3");
+        let line = AsyncFd::new(unsafe { OwnedFd::from_raw_fd(line_fd) }).expect("its line");
         // First the shell's "start"
         let start = loop {
-            let mut g = line.readable().await.expect("fd 3");
+            let mut g = line.readable().await.expect("its line");
             match g.try_io(|f| recv_packet(f.get_ref().as_raw_fd())) {
                 Ok(Ok((p, _))) if p.is_empty() => return 0,
                 Ok(Ok((p, _))) => break p,

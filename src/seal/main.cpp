@@ -206,6 +206,9 @@ const std::vector<Spec> &specs()
         // (nothing at all): bytes in on stdin, out on stdout
         {"friend-line", "/usr/libexec/zirah/zirah-friend-line", false, true, {}},
         {"friend-view", "/usr/libexec/zirah/zirah-friend-view", false, false, {}},
+        // Zirah Remote's door (src/remote/line): the network and nothing else; its
+        // line to the shell is stdin, and each person's screen comes over it
+        {"remote-line", "/usr/libexec/zirah/zirah-remote-line", false, true, {}},
     };
     return all;
 }

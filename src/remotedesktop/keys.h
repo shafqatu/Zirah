@@ -1,0 +1,39 @@
+#pragma once
+// Keys from the app (Zirah Remote, src/remote/CONTRACT.md): it sends where a
+// key is on the keyboard, as a Linux key code, not what it types; this
+// computer's own layout (Control Panel › Keyboard, which the shell passes)
+// says what each one types here.
+#include <cstdint>
+#include <string>
+
+struct xkb_context;
+struct xkb_keymap;
+struct xkb_state;
+
+namespace zrd
+{
+class Keys
+{
+public:
+    Keys();
+    ~Keys();
+    Keys(const Keys &) = delete;
+    Keys &operator=(const Keys &) = delete;
+
+    // The layout and variant as XKB names them ("us", "de" + "nodeadkeys"); false: not known
+    bool load(const std::string &layout, const std::string &variant, const std::string &options);
+    std::string keymapText() const;   // for the virtual keyboard
+
+    // A key went down or up: the modifiers that are now down, latched, locked, and the group
+    struct Mods { uint32_t depressed = 0, latched = 0, locked = 0, group = 0; };
+    Mods press(uint32_t evdev, bool down);
+    Mods mods() const;
+    // Turn off every modifier (the app went away with Shift held)
+    void reset();
+
+private:
+    xkb_context *m_ctx = nullptr;
+    xkb_keymap *m_map = nullptr;
+    xkb_state *m_state = nullptr;
+};
+}

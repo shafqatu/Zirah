@@ -17,9 +17,10 @@ numbers are in `line/src/wire.rs`, `line/src/media.rs` and
 The line and the screen's program never meet except through a socket pair
 the shell makes for each person let in. It passes one end to each.
 
-## Shell ↔ line (fd 3)
+## Shell ↔ line (stdin)
 
-The line gets a `SOCK_SEQPACKET` socket on fd 3. Each packet is one message:
+The line gets a `SOCK_SEQPACKET` socket as its stdin (zirah-seal lets
+nothing above fd 2 through). Each packet is one message:
 its kind, a space, then JSON. If the shell closes it, the line stops.
 
 The shell sends:

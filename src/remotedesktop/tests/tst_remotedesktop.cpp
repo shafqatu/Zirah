@@ -1,0 +1,137 @@
+// The keyboard here, which parts of the screen go again exactly, the media
+// line's framing, and that H.264 and the PNG tiles come out (make tests APP=remotedesktop)
+#include "encoder.h"
+#include "keys.h"
+#include "media.h"
+#include "tilepng.h"
+#include "tiles.h"
+
+#include <QTest>
+#include <cstring>
+#include <linux/input-event-codes.h>
+#include <png.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+class TestRemoteDesktop : public QObject
+{
+    Q_OBJECT
+private slots:
+    void layoutTypes()
+    {
+        zrd::Keys keys;
+        QVERIFY(keys.load("de", "", ""));
+        QVERIFY(!keys.keymapText().empty());
+        // Shift down and up: the modifiers the virtual keyboard is told
+        QVERIFY(keys.press(KEY_LEFTSHIFT, true).depressed != 0);
+        QCOMPARE(keys.press(KEY_LEFTSHIFT, false).depressed, uint32_t(0));
+        keys.press(KEY_CAPSLOCK, true);
+        keys.press(KEY_CAPSLOCK, false);
+        QVERIFY(keys.mods().locked != 0);
+        keys.reset();
+        QCOMPARE(keys.mods().locked, uint32_t(0));
+    }
+
+    void tiles()
+    {
+        zrd::Tiles t;
+        t.reset(200, 130);   // 4 × 3 tiles, the last ones cut short
+        t.touch(zrd::Rect{10, 10, 5, 5}, 1000);
+        t.sentLossy(zrd::Rect{10, 10, 5, 5});
+        QVERIFY(t.anyLossy());
+        QVERIFY(t.settled(1100, 200).empty());   // not still long enough
+        const auto settled = t.settled(1300, 200);
+        QCOMPARE(int(settled.size()), 1);
+        QCOMPARE(settled[0].w, 64);
+        t.sentLossless(settled[0]);
+        QVERIFY(!t.anyLossy());
+        // Two rows of the same run join; the last column is cut to the screen
+        t.sentLossy(zrd::Rect{150, 0, 50, 130});
+        const auto column = t.settled(5000, 200);
+        QCOMPARE(int(column.size()), 1);
+        QCOMPARE(column[0].x, 128);
+        QCOMPARE(column[0].w, 72);
+        QCOMPARE(column[0].h, 130);
+    }
+
+    void simplify()
+    {
+        std::vector<zrd::Rect> many;
+        for (int i = 0; i < 40; ++i) many.push_back(zrd::Rect{i * 4, 0, 2, 2});
+        const auto merged = zrd::simplify(many, 640, 480, 16);
+        QCOMPARE(int(merged.size()), 1);   // all in the first row of tiles
+        QCOMPARE(merged[0].h, 64);
+        const auto few = zrd::simplify({zrd::Rect{-5, -5, 20, 20}, zrd::Rect{700, 0, 10, 10}}, 640, 480);
+        QCOMPARE(int(few.size()), 1);      // clipped, and the one off the screen gone
+        QCOMPARE(few[0].w, 15);
+    }
+
+    void framing()
+    {
+        int sv[2];
+        QVERIFY(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
+        zrd::media::Link a(sv[0]), b(sv[1]);
+        std::vector<uint8_t> big(300000, 7);
+        a.send(zrd::media::kFrame, big);
+        a.send(zrd::media::kCredit, std::vector<uint8_t>{0, 2});
+        std::vector<zrd::media::Message> got;
+        for (int i = 0; i < 200 && got.size() < 2; ++i) {
+            a.flush();
+            QVERIFY(b.read(got));
+        }
+        QCOMPARE(int(got.size()), 2);
+        QCOMPARE(got[0].kind, zrd::media::kFrame);
+        QCOMPARE(got[0].body.size(), big.size());
+        QCOMPARE(zrd::media::get16(got[1].body.data()), uint16_t(2));
+        ::close(sv[0]);
+        ::close(sv[1]);
+    }
+
+    void pngExact()
+    {
+        // A part of a BGRX picture, read back exactly
+        const int w = 37, h = 21;
+        std::vector<uint8_t> px(size_t(w) * h * 4);
+        for (size_t i = 0; i < px.size(); ++i) px[i] = uint8_t(i * 13 % 251);
+        zrd::Frame f;
+        f.data = px.data();
+        f.width = w;
+        f.height = h;
+        f.stride = w * 4;
+        f.format = zrd::kBGRX;
+        std::vector<uint8_t> out;
+        const zrd::Rect r{3, 2, 30, 15};
+        QVERIFY(zrd::png(f, r, out));
+        png_image image;
+        memset(&image, 0, sizeof image);
+        image.version = PNG_IMAGE_VERSION;
+        QVERIFY(png_image_begin_read_from_memory(&image, out.data(), out.size()));
+        image.format = PNG_FORMAT_BGRA;
+        std::vector<uint8_t> back(PNG_IMAGE_SIZE(image));
+        QVERIFY(png_image_finish_read(&image, nullptr, back.data(), 0, nullptr));
+        QCOMPARE(int(image.width), r.w);
+        for (int y = 0; y < r.h; ++y)
+            for (int x = 0; x < r.w; ++x)
+                for (int c = 0; c < 3; ++c)
+                    QCOMPARE(back[(size_t(y) * r.w + x) * 4 + c], px[(size_t(r.y + y) * w + r.x + x) * 4 + c]);
+    }
+
+    void h264()
+    {
+        qputenv("ZIRAH_RD_ENCODER", "x264");
+        zrd::H264 enc;
+        QVERIFY(enc.open(640, 360, 30, 1500));
+        QCOMPARE(QString::fromLatin1(enc.name()), QStringLiteral("x264"));
+        std::vector<uint8_t> px(640 * 360 * 4, 0x40), bits;
+        QVERIFY(enc.encode(px.data(), 640 * 4, zrd::kBGRX, true, bits));
+        // Annex B, starting with a start code and the sequence's parameters
+        QVERIFY(bits.size() > 4 && bits[0] == 0 && bits[1] == 0 && (bits[2] == 1 || (bits[2] == 0 && bits[3] == 1)));
+        QVERIFY(!enc.setRate(300, 0));   // x264 takes it as it is
+        px.assign(px.size(), 0x90);
+        QVERIFY(enc.encode(px.data(), 640 * 4, zrd::kBGRX, false, bits));
+        QVERIFY(enc.codec().rfind("avc1.4d00", 0) == 0);
+    }
+};
+
+QTEST_GUILESS_MAIN(TestRemoteDesktop)
+#include "tst_remotedesktop.moc"
