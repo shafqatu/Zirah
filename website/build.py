@@ -44,7 +44,8 @@ it already lives in the repository, so nothing is kept twice:
     SourceForge").
     Descriptions without "iso" (0.9.11 and older) give the .raw.zst or its
     parts, as before. And USB Maker's builds and Zirah for Mac's zip from their
-    own newest releases (usb-maker-v…, mac-v…, from 0.9.9), or from the
+    own newest releases (usb-maker-v…, mac-v…, from 0.9.9; Zirah Remote's
+    remote-v…, from 0.9.12), or from the
     newest image release that still carries them (0.9.8 and older did).
     Drafts and pre-releases are never shown. --offline leaves it out (the
     page then says no release is out yet); --releases FILE reads the API's
@@ -88,10 +89,13 @@ FONT_LICENCES = [f"{FONTS}/Inter-copyright.txt", f"{FONTS}/PixelifySans-OFL.txt"
 
 USB_MAKER = re.compile(r"^Zirah-USB-Maker-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$")
 MAC = re.compile(r"^Zirah-for-Mac-([0-9][0-9.]*)\.zip$")
+# The Zirah Remote app (from 0.9.12; scripts/publish.sh remote), the same five systems as USB Maker
+REMOTE = re.compile(r"^Zirah-Remote-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$")
 IMAGE_JSON = re.compile(r"^zirah_([0-9][0-9.]*)_(x86-64|arm64)\.json$")
 # The tools' own releases (scripts/publish.sh usb-maker, mac), never "latest"
 USB_MAKER_TAG = re.compile(r"^usb-maker-v([0-9]+(?:\.[0-9]+)*)$")
 MAC_TAG = re.compile(r"^mac-v([0-9]+(?:\.[0-9]+)*)$")
+REMOTE_TAG = re.compile(r"^remote-v([0-9]+(?:\.[0-9]+)*)$")
 # A file in a release's folder on SourceForge's mirror (docs/design.md, ".iso downloads", 3)
 SF_FILE = re.compile(r"^https://downloads\.sourceforge\.net/project/([a-z0-9-]+)/v([0-9][0-9.]*)/([^/?#]+)$")
 # The folder itself, as a description's "mirror" names it (scripts/image-pack.py)
@@ -299,8 +303,9 @@ def release(repo, listing, token):
     if best is None:
         return None
     um_found, mac_found = tool(listing, USB_MAKER, USB_MAKER_TAG), tool(listing, MAC, MAC_TAG)
-    assets = {n: a for n, a in uploaded(best).items() if not (USB_MAKER.match(n) or MAC.match(n))}
-    for found in (um_found, mac_found):
+    rm_found = tool(listing, REMOTE, REMOTE_TAG)
+    assets = {n: a for n, a in uploaded(best).items() if not (USB_MAKER.match(n) or MAC.match(n) or REMOTE.match(n))}
+    for found in (um_found, mac_found, rm_found):
         if found:
             assets.update(found[2])
     url = lambda n: assets[n]["browser_download_url"]
@@ -372,7 +377,15 @@ def release(repo, listing, token):
         m = MAC.match(n)
         if m:
             mac = {"version": m.group(1), "name": n, "size": assets[n]["size"], "url": url(n)}
-    for what, found in (("USB Maker", um_found), ("Zirah for Mac", mac_found)):
+    # Zirah Remote, from its newest release (remote-v...): one line for each system, as USB Maker
+    rm, rm_version = [], None
+    for n in sorted(assets):
+        m = REMOTE.match(n)
+        if m:
+            rm_version = rm_version or m.group(1)
+            rm.append({"system": m.group(2), "kind": "setup" if m.group(3) else m.group(4),
+                       "name": n, "size": assets[n]["size"], "url": url(n)})
+    for what, found in (("USB Maker", um_found), ("Zirah for Mac", mac_found), ("Zirah Remote", rm_found)):
         print(f"build.py: {what} {found[0]} from {found[1]['tag_name']}" if found else f"build.py: no {what} in any release")
     if mirror:
         print(f"build.py: mirror on SourceForge ({mirror[0]}, v{mirror[1]})" + (f"; only there: {', '.join(sorted(elsewhere))}" if elsewhere else ""))
@@ -389,6 +402,7 @@ def release(repo, listing, token):
         "published": best["published_at"], "url": best["html_url"], "images": images,
         "usbMaker": {"version": um_version, "files": um},
         "mac": mac,
+        "remote": {"version": rm_version, "files": rm},
         "mirror": f"https://sourceforge.net/projects/{mirror[0]}/files/v{mirror[1]}/" if mirror else None,
         "files": sorted(files, key=lambda f: f["name"]),
     }
