@@ -246,7 +246,9 @@ private slots:
     {
         // Four computers, each level, every kind of game: a game always ends
         // with a winner, and the order puts the winner first
-        for (const Rules &r : {Rules::classic(), Rules::quickGame(), Rules::teamGame()})
+        Rules eachSix = Rules::classic();
+        eachSix.sixesFirst = false;   // a move after each 6, as before "Roll all your 6s first"
+        for (const Rules &r : {Rules::classic(), eachSix, Rules::quickGame(), Rules::teamGame()})
             for (Level l : {Level::Easy, Level::Normal, Level::Clever}) {
                 Match m;
                 m.setPace(0);
@@ -275,6 +277,9 @@ private slots:
     {
         Match m;
         m.setPace(0);
+        Rules eachSix = Rules::classic();
+        eachSix.sixesFirst = false;   // a move after each 6 (sixesFirst() has the rolls first)
+        m.setRules(eachSix);
         Dice d;
         m.setRandom(d.fn());
         m.setSeat(Red, seat("you"));
@@ -312,6 +317,121 @@ private slots:
         QCOMPARE(m.state().value(QLatin1String("stats")).toObject().value(QLatin1String("sixes")).toInt(), 3);
         // Someone at this computer is never moved by the computer
         QVERIFY(!m.tick());
+    }
+
+    // "Roll all your 6s first" (on unless the host turns it off): a 6 rolls
+    // again before any move; then each roll moves a piece, in the order the
+    // player picks; the third 6 still passes the turn
+    void sixesFirst()
+    {
+        QVERIFY(Rules::classic().sixesFirst);
+        QVERIFY(rulesFrom(QJsonObject()).sixesFirst);   // rules kept from before it was there: on
+        Rules off = Rules::classic();
+        off.sixesFirst = false;
+        QVERIFY(!rulesFrom(rulesJson(off)).sixesFirst);
+
+        Match m;
+        m.setPace(0);
+        Dice d;
+        m.setRandom(d.fn());
+        m.setSeat(Red, seat("you"));
+        m.setSeat(Green, seat("here"));
+        QCOMPARE(m.start(), QString());
+        d.set({6, 6, 4});
+        QVERIFY(m.roll(Red));
+        QCOMPARE(m.phase(), QStringLiteral("roll"));   // no move yet
+        QVERIFY(!m.move(Red, 0));
+        QVERIFY(m.roll(Red));
+        QCOMPARE(m.phase(), QStringLiteral("roll"));
+        QVERIFY(m.roll(Red));                          // the 4: the rolling is over
+        QCOMPARE(m.phase(), QStringLiteral("move"));
+        QCOMPARE(m.rolls(), (QList<int>{6, 6, 4}));
+        const QJsonObject st = m.state();
+        QCOMPARE(st.value(QLatin1String("rolls")).toArray(), (QJsonArray{6, 6, 4}));
+        const QJsonArray options = st.value(QLatin1String("options")).toArray();
+        QCOMPARE(options.size(), 3);
+        QCOMPARE(options.at(0).toObject().value(QLatin1String("movable")).toArray(), (QJsonArray{0, 1, 2, 3}));
+        QVERIFY(options.at(2).toObject().value(QLatin1String("movable")).toArray().isEmpty());   // a 4 can't leave the yard
+        QCOMPARE(st.value(QLatin1String("dice")).toInt(), 6);   // what movable is for, as older devices read it
+        QVERIFY(!m.move(Red, 0, 2));                   // the 4 can't bring a piece out
+        QVERIFY(m.move(Red, 0, 1));                    // the second 6 first: piece 0 out
+        QCOMPARE(m.rolls(), (QList<int>{6, 4}));
+        QVERIFY(m.move(Red, 0, 1));                    // then the 4, for it
+        QCOMPARE(m.game().place[Red][0], 4);
+        QCOMPARE(m.turn(), int(Red));
+        QVERIFY(m.move(Red, 1, 7));                    // a roll that isn't there: the first that moves anything
+        QCOMPARE(m.game().place[Red][1], 0);
+        QCOMPARE(m.turn(), int(Green));                // every roll used: the next player
+        QCOMPARE(m.phase(), QStringLiteral("roll"));
+        QVERIFY(m.rolls().isEmpty());
+        // Three 6s: the turn passes, no move with any of them
+        d.set({6, 6, 6});
+        QVERIFY(m.roll(Green));
+        QVERIFY(m.roll(Green));
+        QVERIFY(m.roll(Green));
+        QCOMPARE(m.phase(), QStringLiteral("pass"));
+        QCOMPARE(m.state().value(QLatin1String("pass")).toString(), QStringLiteral("three"));
+        QVERIFY(m.tick());
+        QCOMPARE(m.turn(), int(Red));
+        QCOMPARE(m.game().out(Green), 0);
+        // No 6 and nothing can move: the turn passes, as ever
+        d.set({3});
+        QVERIFY(m.roll(Red));
+        QVERIFY(m.move(Red, 0));
+        d.set({2});
+        QVERIFY(m.roll(Green));
+        QCOMPARE(m.state().value(QLatin1String("pass")).toString(), QStringLiteral("none"));
+        QVERIFY(m.tick());
+
+        // A roll left that no piece can use (a 6 with one piece in its lane,
+        // the other home): it passes after the move with the other
+        Match q;
+        q.setPace(0);
+        q.setRules(Rules::quickGame());   // two pieces each, one starts out
+        Dice e;
+        q.setRandom(e.fn());
+        q.setSeat(Red, seat("you"));
+        q.setSeat(Green, seat("computer"));
+        QCOMPARE(q.start(), QString());
+        const auto red = [&](const QList<int> &rolls, int piece) {
+            e.set(rolls);
+            for (int i = 0; i < rolls.size(); ++i) QVERIFY(q.roll(Red));
+            while (q.turn() == Red && q.phase() == QLatin1String("move")) QVERIFY(q.move(Red, piece));
+        };
+        const auto green = [&] {
+            e.set({1, 1, 1});
+            for (int i = 0; i < 6 && q.turn() == Green; ++i) QVERIFY(q.tick());
+            QCOMPARE(q.turn(), int(Red));
+        };
+        for (int i = 0; i < 11; ++i) { red({5}, 0); green(); }
+        red({1}, 0);
+        QCOMPARE(q.game().place[Red][0], kHome);
+        green();
+        red({6, 2}, 1);                                // piece 1 out, and 2 on
+        QCOMPARE(q.game().place[Red][1], 2);
+        green();
+        for (int i = 0; i < 10; ++i) { red({5}, 1); green(); }
+        QCOMPARE(q.game().place[Red][1], 52);          // in its lane: a 6 is too many
+        e.set({6, 3});
+        QVERIFY(q.roll(Red));
+        QVERIFY(q.roll(Red));
+        QCOMPARE(q.phase(), QStringLiteral("move"));
+        QVERIFY(!q.move(Red, 1, 0));
+        QVERIFY(q.move(Red, 1, 1));
+        QCOMPARE(q.game().place[Red][1], 55);
+        QCOMPARE(q.phase(), QStringLiteral("pass"));
+        QCOMPARE(q.state().value(QLatin1String("pass")).toString(), QStringLiteral("left"));
+        QCOMPARE(q.state().value(QLatin1String("rolls")).toArray(), (QJsonArray{6}));
+        QVERIFY(q.tick());
+        QCOMPARE(q.turn(), int(Green));
+
+        // The computer picks the roll too: one that moves something
+        Game g;
+        g.start(Rules::classic(), {true, true, false, false});
+        QCOMPARE(chooseRoll(g, Red, {3, 6}, Level::Normal, 0.5).roll, 1);
+        QCOMPARE(chooseRoll(g, Red, {3, 6}, Level::Easy, 0.9).roll, 1);
+        QCOMPARE(chooseRoll(g, Red, {3, 4}, Level::Clever, 0.5).roll, -1);
+        QVERIFY(chooseRoll(g, Red, {6, 6, 2}, Level::Clever, 0.5).piece >= 0);
     }
 
     void dropAndCome()
@@ -371,10 +491,15 @@ private slots:
         m.setSeat(Green, seat("computer"));
         m.start();
         d.set({6, 2});
-        QVERIFY(m.tick(true));   // red waited too long: the computer rolls for them
+        QVERIFY(m.tick(true));   // red waited too long: the computer rolls for them, a 6: again
+        QCOMPARE(m.phase(), QStringLiteral("roll"));
+        QVERIFY(m.tick());       // the 2
         QCOMPARE(m.phase(), QStringLiteral("move"));
-        QVERIFY(m.tick());       // and moves
+        QVERIFY(m.tick());       // and moves: the 6 first, as the 2 moves nothing yet
         QCOMPARE(m.game().place[Red][0], 0);
+        QVERIFY(m.tick());       // then the 2, with the piece the 6 brought out
+        QCOMPARE(m.game().place[Red][0], 2);
+        QCOMPARE(m.turn(), int(Green));
         const auto rules = rulesFrom(rulesJson(r));
         QCOMPARE(rules.waitSeconds, 30);
         QJsonObject odd = rulesJson(r);
@@ -562,24 +687,33 @@ private slots:
         Dice d;
         m.setRandom(d.fn());
         d.set({6, 6});
+        m.roll(Red);   // two 6s: red rolls on before any move
         m.roll(Red);
-        m.move(Red, 0);
-        m.roll(Red);
-        m.move(Red, 0);
-        QTRY_COMPARE_WITH_TIMEOUT(link.state().value(QLatin1String("phase")).toString(), QStringLiteral("roll"), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(link.state().value(QLatin1String("rolls")).toArray().size(), 2, 5000);
+        QCOMPARE(link.state().value(QLatin1String("phase")).toString(), QStringLiteral("roll"));
         d.set({2});
         link.roll();   // not green's turn yet: the host says no
         QTest::qWait(300);
         QCOMPARE(m.turn(), int(Red));
-        QVERIFY(m.roll(Red));   // red rolls the 2
+        QVERIFY(m.roll(Red));   // red rolls the 2: a move with each roll now
         QCOMPARE(m.phase(), QStringLiteral("move"));
-        QVERIFY(m.move(Red, 0));
+        QVERIFY(m.move(Red, 0, 0));
+        QVERIFY(m.move(Red, 1, 0));
+        QVERIFY(m.move(Red, 0, 0));
         QCOMPARE(m.turn(), int(Green));
-        d.set({6});
+        d.set({6, 3});
+        link.roll();
+        QTRY_COMPARE_WITH_TIMEOUT(m.rolls().size(), 1, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(link.state().value(QLatin1String("rolls")).toArray().size(), 1, 5000);
         link.roll();
         QTRY_COMPARE_WITH_TIMEOUT(m.phase(), QStringLiteral("move"), 5000);
-        link.move(0);
+        link.move(0, 1);   // the 3 can't bring a piece out: the host says no
+        QTest::qWait(300);
+        QCOMPARE(m.rolls(), (QList<int>{6, 3}));
+        link.move(0, 0);   // the 6 can
         QTRY_COMPARE_WITH_TIMEOUT(m.game().place[Green][0], 0, 5000);
+        link.move(0);      // and the roll left, the 3, moves it on
+        QTRY_COMPARE_WITH_TIMEOUT(m.game().place[Green][0], 3, 5000);
         // A reaction goes round; typed words don't
         link.say(QStringLiteral("nice"));
         QTRY_COMPARE_WITH_TIMEOUT(host.says().size(), 1, 5000);
@@ -662,13 +796,20 @@ private slots:
         QVERIFY(m.roll(Red));
         QVERIFY(m.tick());
         QCOMPARE(m.turn(), int(Yellow));
-        d.set({6});
+        d.set({6, 4});
         auto rolled = run(post("/api/act", port, {{"id", token}, {"a", "roll"}}));
         QCOMPARE(rolled->status(), 200);
+        QCOMPARE(m.phase(), QStringLiteral("roll"));   // a 6: again, before any move
+        rolled = run(post("/api/act", port, {{"id", token}, {"a", "roll"}}));
         QCOMPARE(m.phase(), QStringLiteral("move"));
-        QCOMPARE(rolled->json().value(QLatin1String("state")).toObject().value(QLatin1String("dice")).toInt(), 6);
-        QCOMPARE(run(post("/api/act", port, {{"id", token}, {"a", "move"}, {"piece", 0}}))->status(), 200);
+        const QJsonObject seen = rolled->json().value(QLatin1String("state")).toObject();
+        QCOMPARE(seen.value(QLatin1String("rolls")).toArray(), (QJsonArray{6, 4}));
+        QCOMPARE(seen.value(QLatin1String("dice")).toInt(), 6);
+        QCOMPARE(run(post("/api/act", port, {{"id", token}, {"a", "move"}, {"piece", 0}, {"roll", 1}}))->status(), 200);
+        QCOMPARE(m.game().place[Yellow][0], kYard);    // the 4 can't bring it out
+        QCOMPARE(run(post("/api/act", port, {{"id", token}, {"a", "move"}, {"piece", 0}, {"roll", 0}}))->status(), 200);
         QCOMPARE(m.game().place[Yellow][0], 0);
+        QCOMPARE(m.rolls(), (QList<int>{4}));          // still Yellow's turn, the 4 to use
         QVERIFY(m.setHanded(Yellow, true));
         QVERIFY(m.computerTurn());
         QCOMPARE(run(post("/api/act", port, {{"id", token}, {"a", "back"}}))->status(), 200);

@@ -263,4 +263,27 @@ int choose(const Game &g, int colour, int dice, Level level, double random)
     }
     return best;
 }
+
+RollPick chooseRoll(const Game &g, int colour, const std::vector<int> &rolls, Level level, double random)
+{
+    std::vector<int> usable;
+    for (size_t i = 0; i < rolls.size(); ++i)
+        if (!g.movable(colour, rolls[i]).empty()) usable.push_back(int(i));
+    if (usable.empty()) return {};
+    random = std::clamp(random, 0.0, 0.999999);
+    if (level == Level::Easy) {
+        const int i = usable[size_t(random * double(usable.size()))];
+        return {i, choose(g, colour, rolls[size_t(i)], level, random)};
+    }
+    // The roll whose best move is worth most; on a tie the earlier roll (a 6
+    // first: a piece out, then the small roll may move it)
+    RollPick best;
+    double bestScore = -1e9;
+    for (const int i : usable) {
+        const int piece = choose(g, colour, rolls[size_t(i)], level, random);
+        const double s = score(g, colour, piece, rolls[size_t(i)], level);
+        if (s > bestScore) { bestScore = s; best = {i, piece}; }
+    }
+    return best;
+}
 } // namespace ludo

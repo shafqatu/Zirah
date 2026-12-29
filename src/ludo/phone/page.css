@@ -65,6 +65,13 @@ button:disabled { opacity: 0.45; }
 .turnText { flex: 1 1 auto; min-width: 0; }
 .die { width: 48px; height: 48px; flex: none; border-radius: 10px; background: #FFFFFF; border: 1.5px solid rgba(15, 23, 42, 0.25); position: relative; }
 .die i { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #1E293B; margin: -4.5px 0 0 -4.5px; }
+/* The turn's rolls (all the 6s first): the picked one has a ring */
+.rolls { display: flex; gap: 10px; flex: none; }
+.rolls button { min-height: 0; padding: 3px; border: 2.5px solid transparent; border-radius: 13px; background: transparent; }
+.rolls button.picked { border-color: var(--hi); }
+.rolls.idle button:disabled { opacity: 1; }
+.rolls .die { width: 40px; height: 40px; }
+.rolls .die i { width: 8px; height: 8px; margin: -4px 0 0 -4px; }
 /* square without aspect-ratio, for older phones' browsers too */
 .board { width: 100%; position: relative; }
 .board::before { content: ""; display: block; padding-top: 100%; }

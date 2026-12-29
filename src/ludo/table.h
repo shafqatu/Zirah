@@ -95,7 +95,7 @@ public:
 
     // The seat at this computer whose turn it is
     Q_INVOKABLE void roll();
-    Q_INVOKABLE void move(int piece);
+    Q_INVOKABLE void move(int piece, int roll = -1);   // roll: which of the turn's rolls (state's rolls)
     Q_INVOKABLE void say(const QString &reaction);
     // Someone dropped off: wait for them, or go on with the computer
     Q_INVOKABLE void waitFor(int colour);

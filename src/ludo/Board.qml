@@ -23,8 +23,9 @@ Item {
     readonly property real corner: lu ? lu.boardR * f : 0
     readonly property int turn: game.turn !== undefined ? game.turn : -1
     readonly property int mover: game.mover !== undefined ? game.mover : turn
-    readonly property var movable: game.movable || []
-    readonly property var targets: game.targets || []
+    // What can move, and where to: the one dice's, or the picked roll's (Main.qml)
+    property var movable: game.movable || []
+    property var targets: game.targets || []
     readonly property var place: game.place || [[-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]]
     readonly property var seats: game.seats || []
     readonly property int count: game.pieces || 4

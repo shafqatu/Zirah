@@ -29,7 +29,7 @@ Item {
         if (r.kind === "quick") return qsTr("two pieces each, one starts out")
         if (r.kind === "teams") return qsTr("Red with Yellow, Green with Blue")
         const parts = [r.sixToLeave !== false ? qsTr("a 6 leaves home") : qsTr("any roll leaves home"),
-                       r.sixAgain !== false ? qsTr("a 6 rolls again") : qsTr("a 6 is just a 6"),
+                       r.sixAgain === false ? qsTr("a 6 is just a 6") : r.sixesFirst === true ? qsTr("all 6s are rolled first") : qsTr("a 6 rolls again"),
                        r.safe !== false ? qsTr("stars are safe") : qsTr("no safe squares")]
         return parts.join(" · ")
     }

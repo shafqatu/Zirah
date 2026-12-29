@@ -30,7 +30,8 @@ public:
     // Ask for a seat (after the room came)
     void ask(const QString &name, int seat, const QString &code, const QString &device);
     void roll() { send({{"t", "roll"}}); }
-    void move(int piece) { send({{"t", "move"}, {"piece", piece}}); }
+    // roll: which of the turn's rolls (Match::rolls()); -1, the first that moves anything
+    void move(int piece, int roll = -1) { send({{"t", "move"}, {"piece", piece}, {"roll", roll}}); }
     void say(const QString &reaction) { send({{"t", "say"}, {"r", reaction}}); }
     void takeBack() { send({{"t", "back"}}); }   // the host let the computer play for us: ours again
     void leave();

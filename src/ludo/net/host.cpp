@@ -379,7 +379,7 @@ void Host::handle(Conn *c, const QJsonObject &m)
         c->socket->disconnectFromHost();
         return;
     }
-    act(v, t, m.value(QLatin1String("piece")).toInt(-1), m.value(QLatin1String("r")).toString());
+    act(v, t, m.value(QLatin1String("piece")).toInt(-1), m.value(QLatin1String("r")).toString(), m.value(QLatin1String("roll")).toInt(-1));
 }
 
 // Someone asks for a seat (or comes back to theirs): "" or why not
@@ -454,7 +454,7 @@ void Host::answer(quint64 id, bool yes)
     pushSoon();
 }
 
-void Host::act(Visitor *v, const QString &a, int piece, const QString &reaction)
+void Host::act(Visitor *v, const QString &a, int piece, const QString &reaction, int roll)
 {
     if (v->status != QLatin1String("in") || v->colour < 0) {
         if (a == QLatin1String("leave") && v->status == QLatin1String("asking")) {
@@ -467,7 +467,7 @@ void Host::act(Visitor *v, const QString &a, int piece, const QString &reaction)
     const int colour = v->colour;
     if (a == QLatin1String("back")) m_match->setHanded(colour, false);   // the computer played for them: theirs again
     else if (a == QLatin1String("roll")) m_match->roll(colour);
-    else if (a == QLatin1String("move")) m_match->move(colour, piece);
+    else if (a == QLatin1String("move")) m_match->move(colour, piece, roll);
     else if (a == QLatin1String("say")) {
         const qint64 now = nowMs();
         if (now - v->lastSay < 1500 || !isReaction(reaction)) return;
@@ -626,7 +626,8 @@ void Host::route(Conn *c)
         if (v->status == QLatin1String("in") && running(m_match) && !m_match->seat(v->colour).connected) m_match->setConnected(v->colour, true);
         if (post) {
             const quint64 id = v->id;
-            act(v, body.value(QLatin1String("a")).toString(), body.value(QLatin1String("piece")).toInt(-1), body.value(QLatin1String("r")).toString());
+            act(v, body.value(QLatin1String("a")).toString(), body.value(QLatin1String("piece")).toInt(-1), body.value(QLatin1String("r")).toString(),
+                body.value(QLatin1String("roll")).toInt(-1));
             replyJson(c, 200, m_visitors.contains(id) ? phoneView(&m_visitors[id]) : QJsonObject{{"status", "left"}});
             return;
         }
