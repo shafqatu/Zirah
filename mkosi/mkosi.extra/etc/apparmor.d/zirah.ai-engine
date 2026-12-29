@@ -105,5 +105,10 @@ profile zirah.ai-engine /usr/libexec/zirah/{llama-server,zirah-ai-wallcheck} {
   deny /etc/** wl,
   deny /var/lib/zirah-ai/models/** wl,
 
+  # Its own abort() (an assert in ggml, an error nobody caught: Intel's
+  # vk::DeviceLostError on the Acer, 29 Dec 2026) sends SIGABRT to itself.
+  # Refused, glibc fell back to a faulting instruction, and the crash showed
+  # as another signal, with a DENIED line for each try
+  signal (send, receive) set=(abrt) peer=zirah.ai-engine,
   signal (receive) peer=unconfined,
 }

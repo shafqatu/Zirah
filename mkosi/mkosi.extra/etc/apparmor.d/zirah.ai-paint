@@ -84,5 +84,6 @@ profile zirah.ai-paint /usr/libexec/zirah/zirah-ai-paint {
 
   signal (receive) peer=unconfined,
   # Being stopped: it passes the signal on to itself
-  signal (send, receive) set=(term, int, kill) peer=zirah.ai-paint,
+  # abrt: its own abort() (as the engine's, zirah.ai-engine)
+  signal (send, receive) set=(term, int, kill, abrt) peer=zirah.ai-paint,
 }
