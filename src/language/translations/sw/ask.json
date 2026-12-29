@@ -130,6 +130,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Mazungumzo ya zamani kuliko hapo yanafutwa sasa. Yaliyotiwa nyota na yaliyo kwenye mradi yanabaki.",
  "Choose %1": "Chagua %1",
  "Choose a .gguf file…": "Chagua faili ya .gguf…",
+ "Choose a faster model": "Chagua modeli yenye kasi zaidi",
  "Choose the model": "Chagua modeli",
  "Clear the search": "Futa utafutaji",
  "Close the side sheet": "Funga karatasi ya pembeni",
@@ -439,6 +440,11 @@
  "This file couldn’t be read: it may be damaged.": "Faili hii haikuweza kusomwa: huenda imeharibika.",
  "This file is too big to read here (over 200 MB).": "Faili hii ni kubwa mno kusomwa hapa (zaidi ya 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Modeli hii haiwezi kufikiri kwa kina kwanza. Qwen3 na gpt-oss zinaweza.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Modeli hii ni ya polepole kwenye kompyuta hii: jibu hili litachukua takriban dakika %n zaidi. Modeli ndogo zaidi hujibu mapema.",
+  "Modeli hii ni ya polepole kwenye kompyuta hii: jibu hili litachukua takriban dakika %n zaidi. Modeli ndogo zaidi hujibu mapema."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Modeli hii ni ya polepole kwenye kompyuta hii: jibu hili litachukua takriban dakika 1 zaidi. Modeli ndogo zaidi hujibu mapema.",
  "Thought for %1 s": "Alifikiri kwa sekunde %1",
  "Twelve files at a time is the most.": "Upeo ni faili kumi na mbili kwa wakati mmoja.",
  "Unstar": "Ondoa nyota",

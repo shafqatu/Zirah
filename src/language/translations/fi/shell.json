@@ -437,6 +437,7 @@
  "Checked just now": "Tarkistettu juuri nyt",
  "Checked when it came back": "Tarkistettu, kun se palasi",
  "Checking the password…": "Tarkistetaan salasanaa…",
+ "Choose a faster model": "Valitse nopeampi malli",
  "Clear all": "Tyhjennä kaikki",
  "Clear all notifications": "Tyhjennä kaikki ilmoitukset",
  "Clear the history (pins stay)": "Tyhjennä historia (kiinnitetyt säilyvät)",
@@ -1337,6 +1338,11 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Tämä tietokone käyttää yksityistä laiteosoitetta jokaisessa verkossa, jotta verkot eivät voi seurata sitä paikasta toiseen. Wi-Fi-palvelu säilyttää salasanan, ja vain järjestelmä voi lukea sen.",
  "This game": "Tämä peli",
  "This is how I sound when I read to you.": "Tältä kuulostan, kun luen sinulle.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Tämä malli on hidas tällä tietokoneella: tähän vastaukseen menee vielä noin %n minuutti. Pienempi malli vastaa nopeammin.",
+  "Tämä malli on hidas tällä tietokoneella: tähän vastaukseen menee vielä noin %n minuuttia. Pienempi malli vastaa nopeammin."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Tämä malli on hidas tällä tietokoneella: tähän vastaukseen menee vielä noin 1 minuutti. Pienempi malli vastaa nopeammin.",
  "This network is metered": "Tämä verkko on käytön mukaan laskutettava",
  "This network is metered: uploads wait for another one.": "Tämä verkko on käytön mukaan laskutettava: lähetykset odottavat toista verkkoa.",
  "This one": "Tämä",

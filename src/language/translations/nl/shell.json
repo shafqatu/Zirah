@@ -437,6 +437,7 @@
  "Checked just now": "Zojuist gecontroleerd",
  "Checked when it came back": "Gecontroleerd toen hij terugkwam",
  "Checking the password…": "Het wachtwoord controleren…",
+ "Choose a faster model": "Een sneller model kiezen",
  "Clear all": "Alles wissen",
  "Clear all notifications": "Alle meldingen wissen",
  "Clear the history (pins stay)": "De geschiedenis wissen (vastgemaakte blijven)",
@@ -1337,6 +1338,11 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Deze computer gebruikt op elk netwerk een privé-hardwareadres, zodat netwerken hem niet van plaats naar plaats kunnen volgen. De Wi-Fi-service bewaart het wachtwoord, alleen leesbaar voor het systeem.",
  "This game": "Deze game",
  "This is how I sound when I read to you.": "Zo klink ik als ik je voorlees.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Dit model is traag op deze computer: nog ongeveer %n minuut voor dit antwoord. Een kleiner model antwoordt sneller.",
+  "Dit model is traag op deze computer: nog ongeveer %n minuten voor dit antwoord. Een kleiner model antwoordt sneller."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Dit model is traag op deze computer: nog ongeveer 1 minuut voor dit antwoord. Een kleiner model antwoordt sneller.",
  "This network is metered": "Dit netwerk heeft een datalimiet",
  "This network is metered: uploads wait for another one.": "Dit netwerk heeft een datalimiet: uploads wachten op een ander netwerk.",
  "This one": "Dit ene",

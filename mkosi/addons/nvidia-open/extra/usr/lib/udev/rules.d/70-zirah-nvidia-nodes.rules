@@ -1,0 +1,4 @@
+# NVIDIA's device files (/dev/nvidiactl, /dev/nvidia0…), made when its driver
+# takes a card: at start-up, and when the add-on's driver loads later
+# (zirah-nvidia-nodes; 0.9.12). NVIDIA's driver makes none itself.
+ACTION=="add|bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000|0x030200", DRIVER=="nvidia", RUN+="/usr/libexec/zirah/zirah-nvidia-nodes"

@@ -12,6 +12,9 @@
 
 #include <functional>
 
+#include "pace.h"
+#include "trouble.h"
+
 class Engine : public QObject
 {
     Q_OBJECT
@@ -24,19 +27,22 @@ public:
     // chat_template_caps.supports_tool_calls (can its chat format call tools?)
     void props(const std::function<void(const QJsonObject &)> &then);
     // POST /v1/chat/completions; stream: tokens through `token`, then `done`
-    // firstWordMs: how long the engine may take before its first word (0: the
-    // default, for a long question on a slow processor)
-    void chat(const QJsonObject &body, bool stream, int firstWordMs = 0);
+    // firstWordMs: how long the engine may take before its first sign of life
+    // (0: the default, for a long question on a slow processor); readTps: how
+    // fast this model was seen reading here (pace.h; 0: not known), for how
+    // long it may stay quiet while it reads
+    void chat(const QJsonObject &body, bool stream, int firstWordMs = 0, double readTps = 0);
     void cancel();
     bool busy() const { return m_sock != nullptr; }
     // The last request failed because the engine went silent (no word within
     // the time limits below), not because it said no or went away
     bool timedOut() const { return m_timedOut; }
-    // What a `failed` reason is: too long for the model, the model's output
-    // unreadable in its own chat format (the engine is fine), or anything else.
-    // The reasons are llama-server's own English, for the journal only.
-    enum class Trouble { TooLong, Garbled, Other };
-    static Trouble troubleOf(const QString &why);
+    // What a `failed` reason is (trouble.h): too long for the model, the model's
+    // output unreadable in its own chat format (the engine is fine), a step the
+    // engine couldn't work out on its device, or anything else. The reasons are
+    // llama-server's own English, for the journal only.
+    using Trouble = aitrouble::Trouble;
+    static Trouble troubleOf(const QString &why) { return aitrouble::of(why); }
     // The tools the last streamed answer called ([{id, type, function: {name,
     // arguments}}], the arguments as the model wrote them), gathered from its
     // pieces; a few at most, each kept small
@@ -49,6 +55,12 @@ signals:
     // the whole reply (non-streamed: the JSON; streamed: the last chunk's usage)
     void done(const QJsonObject &reply);
     void failed(const QString &why);
+    // Reading the question (llama-server's prompt_progress, asked for with
+    // return_progress): pieces read so far (kept ones included), of how many,
+    // how many were kept from the last question, and the time so far. A sign
+    // of life, not a word: the engine may then stay quiet for a few batches'
+    // time at the pace seen (pace.h), never just the two minutes between words.
+    void reading(int processed, int total, int cache, qint64 ms);
 
 private:
     void send(const QByteArray &method, const QByteArray &path, const QByteArray &body);
@@ -82,5 +94,6 @@ private:
     bool m_gotData = false;
     bool m_timedOut = false;
     int m_firstWordMs = 0;
+    double m_readTps = 0;   // the reading pace: as measured now, else as known before
     QString m_streamError;  // an error the engine sent inside the stream
 };

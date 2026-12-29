@@ -506,6 +506,7 @@
  "Chinese (Simplified)": "چینی (آسان)",
  "Chinese (Traditional)": "چینی (روایتی)",
  "Choose": "چنیں",
+ "Choose a faster model": "تیز ماڈل چنیں",
  "Choose…": "چنیں…",
  "Clear all": "سب صاف کریں",
  "Clear all notifications": "تمام اطلاعات صاف کریں",
@@ -1602,6 +1603,11 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "یہ کمپیوٹر ہر نیٹ ورک پر الگ نجی ہارڈ ویئر ایڈریس استعمال کرتا ہے، اس لیے نیٹ ورک جگہ جگہ اس کا پیچھا نہیں کر سکتے۔ پاس ورڈ وائی فائی سروس کے پاس رہتا ہے، اور اسے صرف سسٹم پڑھ سکتا ہے۔",
  "This game": "یہ گیم",
  "This is how I sound when I read to you.": "پڑھ کر سناتے وقت میری آواز ایسی ہوتی ہے۔",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "یہ ماڈل اس کمپیوٹر پر سست ہے: اس جواب میں تقریباً %n منٹ اور لگے گا۔ چھوٹا ماڈل جلدی جواب دیتا ہے۔",
+  "یہ ماڈل اس کمپیوٹر پر سست ہے: اس جواب میں تقریباً %n منٹ اور لگیں گے۔ چھوٹا ماڈل جلدی جواب دیتا ہے۔"
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "یہ ماڈل اس کمپیوٹر پر سست ہے: اس جواب میں تقریباً 1 منٹ اور لگے گا۔ چھوٹا ماڈل جلدی جواب دیتا ہے۔",
  "This month": "اس مہینے",
  "This network is metered": "یہ نیٹ ورک محدود ڈیٹا والا ہے",
  "This network is metered: uploads wait for another one.": "یہ نیٹ ورک محدود ڈیٹا والا ہے: اپ لوڈ کسی دوسرے نیٹ ورک کا انتظار کریں گے۔",

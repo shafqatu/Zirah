@@ -459,6 +459,7 @@
  "Checked just now": "Upravo provjereno",
  "Checked when it came back": "Provjereno pri povratku",
  "Checking the password…": "Provjera lozinke…",
+ "Choose a faster model": "Odaberi brži model",
  "Clear all": "Očisti sve",
  "Clear all notifications": "Očisti sve obavijesti",
  "Clear the history (pins stay)": "Očisti povijest (prikvačeno ostaje)",
@@ -1362,6 +1363,12 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Ovo računalo na svakoj mreži koristi privatnu hardversku adresu, pa ga mreže ne mogu pratiti s mjesta na mjesto. Wi-Fi usluga čuva lozinku, čitljivu samo sustavu.",
  "This game": "Ova igra",
  "This is how I sound when I read to you.": "Ovako zvučim kad vam čitam.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Ovaj model je spor na ovom računalu: ovaj odgovor trajat će još oko %n minutu. Manji model odgovara brže.",
+  "Ovaj model je spor na ovom računalu: ovaj odgovor trajat će još oko %n minute. Manji model odgovara brže.",
+  "Ovaj model je spor na ovom računalu: ovaj odgovor trajat će još oko %n minuta. Manji model odgovara brže."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Ovaj model je spor na ovom računalu: ovaj odgovor trajat će još oko 1 minutu. Manji model odgovara brže.",
  "This network is metered": "Ova mreža ima ograničen promet",
  "This network is metered: uploads wait for another one.": "Ova mreža ima ograničen promet: slanja čekaju drugu.",
  "This one": "Ova",

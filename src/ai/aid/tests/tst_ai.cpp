@@ -6,6 +6,8 @@
 #include "gguf.h"
 #include "hfpage.h"
 #include "memshare.h"
+#include "pace.h"
+#include "trouble.h"
 #include "wishes.h"
 
 #include <QBuffer>
@@ -433,6 +435,88 @@ private slots:
         QCOMPARE(gguf::memoryFor(3), 4);
         QCOMPARE(gguf::memoryFor(6), 12);
         QCOMPARE(gguf::memoryFor(13), 24);
+    }
+    // llama-server's own words, sorted (29 Dec 2026: Muse Glimmer 1.5 failed every
+    // question on the Acer's graphics chip with the catch-all words)
+    void sortsTheEnginesWords()
+    {
+        using aitrouble::Trouble;
+        QCOMPARE(aitrouble::of(QStringLiteral("the request exceeds the available context size, try increasing it")), Trouble::TooLong);
+        QCOMPARE(aitrouble::of(QStringLiteral("Context size has been exceeded.")), Trouble::TooLong);
+        QCOMPARE(aitrouble::of(QStringLiteral("Failed to parse input at pos 112: <|channel|>")), Trouble::Garbled);
+        QCOMPARE(aitrouble::of(QStringLiteral("Compute error.")), Trouble::Compute);
+        QCOMPARE(aitrouble::of(QStringLiteral("Invalid input batch.")), Trouble::Compute);
+        QCOMPARE(aitrouble::of(QStringLiteral("got exception: vk::Queue::submit: ErrorDeviceLost")), Trouble::Compute);
+        QCOMPARE(aitrouble::of(QStringLiteral("got exception: vk::Device::allocateMemory: ErrorOutOfDeviceMemory")), Trouble::Compute);
+        QCOMPARE(aitrouble::of(QStringLiteral("The engine stopped answering.")), Trouble::Other);
+        QCOMPARE(aitrouble::of(QStringLiteral("got exception: Invalid diff: now finding less tool calls!")), Trouble::Other);
+        QCOMPARE(aitrouble::of(QString()), Trouble::Other);
+    }
+    void sameModelFailingAgainAndAgain()
+    {
+        aitrouble::FailRun run;
+        QCOMPARE(run.add(QStringLiteral("muse")), 1);
+        QVERIFY(run.count < aitrouble::kFailsToSay);       // the first: "Ask again in a moment"
+        QCOMPARE(run.add(QStringLiteral("muse")), aitrouble::kFailsToSay);
+        QCOMPARE(run.add(QStringLiteral("muse")), 3);
+        // Another model starts a run of its own
+        QCOMPARE(run.add(QStringLiteral("gpt-oss")), 1);
+        // An answer that comes through ends it
+        run.add(QStringLiteral("gpt-oss"));
+        run.clear();
+        QCOMPARE(run.add(QStringLiteral("gpt-oss")), 1);
+        const QString said = aitrouble::keepsFailing(QStringLiteral("Muse Glimmer 1.5 30B INT4 (Q4_K)"));
+        QVERIFY(said.contains(QLatin1String("Muse Glimmer 1.5 30B INT4 (Q4_K)")));
+        QVERIFY(said.contains(QLatin1String("Models menu")));
+        QVERIFY(!said.contains(QLatin1String("Ask again")));
+        QVERIFY(aitrouble::keepsFailing(QStringLiteral("  ")).contains(QLatin1String("with this model")));
+    }
+    // How fast a model is here (pace.h), with the Acer's numbers (29 Dec 2026:
+    // Muse Glimmer 30B on an i7-9750H read 6.28 then 5.70 pieces a second)
+    void paceOfReading()
+    {
+        // From a progress report: only what was read for this question counts
+        QCOMPARE(aipace::readSpeed(0, 0, 0), 0.0);               // the first report, at the start
+        QCOMPARE(aipace::readSpeed(60, 0, 10000), 0.0);          // too little to tell
+        QCOMPARE(aipace::readSpeed(512, 0, 400), 0.0);           // too short a time
+        QVERIFY(qAbs(aipace::readSpeed(512, 0, 89800) - 5.70) < 0.01);
+        QVERIFY(qAbs(aipace::readSpeed(1536, 1024, 89800) - 5.70) < 0.01);   // 1,024 kept from the last question
+        // How long it may stay quiet while reading: four batches at the pace
+        // seen; it never was the two minutes between words (the Acer's answer
+        // was cut off there, one batch of 2,048 taking six minutes)
+        QCOMPARE(aipace::readingLimitMs(0), 10 * 60 * 1000);
+        QVERIFY(aipace::readingLimitMs(5.70) > 4 * aipace::kBatch / 5.70 * 1000 - 1);
+        QVERIFY(aipace::readingLimitMs(5.70) > 2 * 60 * 1000);
+        QCOMPARE(aipace::readingLimitMs(2000), 2 * 60 * 1000);    // a graphics card: still two minutes at the least
+        QCOMPARE(aipace::readingLimitMs(0.1), 30 * 60 * 1000);    // half an hour at the most
+        QCOMPARE(aipace::piecesOf(0), 0);
+        QCOMPARE(aipace::piecesOf(3500), 1000);
+    }
+    void slowModelHere()
+    {
+        const QJsonObject speeds{{"muse|cpu", QJsonObject{{"read", 5.7}, {"write", 1.9}}},
+                                 {"qwen|gpu", QJsonObject{{"read", 900.0}, {"write", 45.0}}}};
+        const aipace::Speed muse = aipace::speedOf(speeds, aipace::key(QStringLiteral("muse"), false));
+        QVERIFY(muse.known());
+        QCOMPARE(muse.read, 5.7);
+        QVERIFY(!aipace::speedOf(speeds, aipace::key(QStringLiteral("muse"), true)).known());   // on the chip: not measured
+        const aipace::Speed qwen = aipace::speedOf(speeds, aipace::key(QStringLiteral("qwen"), true));
+        // A 1,500-piece question and a usual answer: over six minutes for Muse here, seconds for Qwen on the chip
+        const double museSecs = aipace::secsFor(muse, 1500, aipace::kAnswerPieces);
+        QVERIFY(museSecs > 6 * 60);
+        QVERIFY(aipace::secsFor(qwen, 1500, aipace::kAnswerPieces) < 10);
+        QCOMPARE(aipace::secsFor(aipace::Speed{}, 1500, 300), 0.0);        // not known: nothing said
+        // Writing not measured yet: a third of the reading pace
+        QCOMPARE(aipace::secsFor(aipace::Speed{6, 0}, 600, 20), 100.0 + 10.0);
+        // What the person is told: the minutes still to come, once the whole wait passes 90 s
+        QCOMPARE(aipace::slowMinutes(0, museSecs), int(std::ceil(museSecs / 60)));
+        QCOMPARE(aipace::slowMinutes(0, 60), 0);
+        QCOMPARE(aipace::slowMinutes(80, 20), 1);
+        QCOMPARE(aipace::slowMinutes(300, 0), 0);           // nothing still to come
+        // Choosing what to do first: left out when it would take long here
+        QVERIFY(aipace::tooSlowToChoose(muse, 800));
+        QVERIFY(!aipace::tooSlowToChoose(qwen, 800));
+        QVERIFY(!aipace::tooSlowToChoose(aipace::Speed{}, 800));   // not known yet: it chooses (and two minutes cut it short)
     }
 };
 

@@ -77,7 +77,7 @@ install(CODE "
     endforeach()")
 
 # ---- the service and the wall check
-add_executable(zirah-aid aid/main.cpp aid/aid.cpp aid/aid.h aid/engine.cpp aid/engine.h aid/painter.cpp aid/painter.h
+add_executable(zirah-aid aid/main.cpp aid/aid.cpp aid/aid.h aid/engine.cpp aid/engine.h aid/pace.h aid/trouble.h aid/painter.cpp aid/painter.h
                aid/wishes.h aid/gguf.h aid/hfpage.h aid/memshare.h
                # Ask Professor's sums, worked out by the Calculator (zirah-ai-calculator@.service)
                aid/calculator.cpp aid/calculator.h
@@ -94,7 +94,7 @@ install(TARGETS zirah-aid zirah-ai-wallcheck RUNTIME DESTINATION ${CMAKE_INSTALL
 # scripts/dev.sh --in-vm tests ai
 find_package(Qt6 6.8 QUIET COMPONENTS Test)
 if(Qt6Test_FOUND)
-    qt_add_executable(zirah-ai-tests aid/tests/tst_ai.cpp aid/wishes.h aid/gguf.h aid/hfpage.h aid/memshare.h)
+    qt_add_executable(zirah-ai-tests aid/tests/tst_ai.cpp aid/wishes.h aid/gguf.h aid/hfpage.h aid/memshare.h aid/pace.h aid/trouble.h)
     set_target_properties(zirah-ai-tests PROPERTIES EXCLUDE_FROM_ALL TRUE)
     target_include_directories(zirah-ai-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/aid)
     target_link_libraries(zirah-ai-tests PRIVATE Qt6::Core Qt6::Test)

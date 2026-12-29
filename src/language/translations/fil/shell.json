@@ -437,6 +437,7 @@
  "Checked just now": "Sinuri ngayon lang",
  "Checked when it came back": "Sinuri nang bumalik ito",
  "Checking the password…": "Sinusuri ang password…",
+ "Choose a faster model": "Pumili ng mas mabilis na model",
  "Clear all": "I-clear lahat",
  "Clear all notifications": "I-clear ang lahat ng notification",
  "Clear the history (pins stay)": "I-clear ang history (mananatili ang mga pin)",
@@ -1343,6 +1344,11 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Gumagamit ang computer na ito ng pribadong hardware address sa bawat network, kaya hindi ito masusundan ng mga network mula lugar hanggang lugar. Itinatabi ng Wi-Fi service ang password, na nababasa lang ng system.",
  "This game": "larong ito",
  "This is how I sound when I read to you.": "Ganito ang boses ko kapag binabasahan kita.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Mabagal ang model na ito sa computer na ito: mga %n minuto pa para sa sagot na ito. Mas mabilis sumagot ang mas maliit na model.",
+  "Mabagal ang model na ito sa computer na ito: mga %n minuto pa para sa sagot na ito. Mas mabilis sumagot ang mas maliit na model."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Mabagal ang model na ito sa computer na ito: mga 1 minuto pa para sa sagot na ito. Mas mabilis sumagot ang mas maliit na model.",
  "This network is metered": "Metered ang network na ito",
  "This network is metered: uploads wait for another one.": "Metered ang network na ito: maghihintay ang mga upload ng ibang network.",
  "This one": "Ang isang ito",

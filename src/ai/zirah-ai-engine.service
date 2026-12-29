@@ -13,6 +13,12 @@
 # slot still reuses the last question's start), and zirah-aid sets a ceiling
 # (MemoryMax) from the model's need at each start: past it the kernel stops the
 # engine, zirah-aid tells the person, and the rest of the computer goes on.
+#
+# It reads a question 512 pieces at a time (--batch-size; llama.cpp's own is
+# 2,048): it reports how far it has got after each batch, which is how
+# zirah-aid knows a slow processor is still reading (0.9.12), and it can only
+# stop, or hear that the asker left, between batches. No fitting to a
+# graphics chip's memory on the processor (--fit off).
 [Unit]
 Description=Zirah AI engine
 Documentation=file:///usr/share/doc/zirah/design.md
@@ -22,7 +28,7 @@ Type=exec
 EnvironmentFile=/run/zirah-ai/engine.env
 ExecStartPre=/usr/libexec/zirah/zirah-ai-wallcheck
 ExecStart=/usr/libexec/zirah/llama-server --model ${ZIRAH_AI_MODEL} --host /run/zirah-ai-engine/engine.sock \
-    --offline --no-ui --no-ui-mcp-proxy --device none --n-gpu-layers 0 \
+    --offline --no-ui --no-ui-mcp-proxy --device none --n-gpu-layers 0 --fit off --batch-size 512 \
     --threads ${ZIRAH_AI_THREADS} --ctx-size ${ZIRAH_AI_CTX} --parallel 1 --jinja --cache-ram 0
 TimeoutStartSec=30
 TimeoutStopSec=10

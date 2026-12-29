@@ -2,6 +2,14 @@
 # chip's render device (and only that) let in, through Vulkan. zirah-aid
 # starts this one when the computer has a real graphics chip; it names that
 # chip's Vulkan driver (VK_DRIVER_FILES), never the processor's stand-in.
+# With the NVIDIA add-on, NVIDIA's card and its driver alone (0.9.12): the
+# add-on lets its devices in here (zirah-ai-engine-gpu.service.d/zirah-nvidia.conf).
+#
+# On the chip go as many of the model's layers as fit in its memory, the rest
+# on the processor (--n-gpu-layers auto: llama.cpp's fitting, a gigabyte left
+# free). Before 0.9.12 all of them went (999), and fitting was off: Muse
+# Glimmer 30B filled an Intel chip's 15.4 GB and lost the device at its first
+# step. Batches of 512 as on the processor (zirah-ai-engine.service).
 #
 # The walls: a network space of its own with no devices in it; the kernel
 # refuses it every network socket (only the unix socket it answers on); a
@@ -22,7 +30,7 @@ Type=exec
 EnvironmentFile=/run/zirah-ai/engine.env
 ExecStartPre=/usr/libexec/zirah/zirah-ai-wallcheck
 ExecStart=/usr/libexec/zirah/llama-server --model ${ZIRAH_AI_MODEL} --host /run/zirah-ai-engine/engine.sock \
-    --offline --no-ui --no-ui-mcp-proxy --n-gpu-layers 999 \
+    --offline --no-ui --no-ui-mcp-proxy --n-gpu-layers auto --batch-size 512 \
     --threads ${ZIRAH_AI_THREADS} --ctx-size ${ZIRAH_AI_CTX} --parallel 1 --jinja --cache-ram 0
 TimeoutStartSec=30
 TimeoutStopSec=10

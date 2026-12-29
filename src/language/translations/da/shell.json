@@ -437,6 +437,7 @@
  "Checked just now": "Tjekket lige nu",
  "Checked when it came back": "Tjekket, da den kom tilbage",
  "Checking the password…": "Tjekker adgangskoden…",
+ "Choose a faster model": "Vælg en hurtigere model",
  "Clear all": "Ryd alle",
  "Clear all notifications": "Ryd alle notifikationer",
  "Clear the history (pins stay)": "Ryd historikken (fastgjorte bliver)",
@@ -1337,6 +1338,11 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Denne computer bruger en privat hardwareadresse på hvert netværk, så netværk ikke kan følge den fra sted til sted. Wi-Fi-tjenesten gemmer adgangskoden, og kun systemet kan læse den.",
  "This game": "Dette spil",
  "This is how I sound when I read to you.": "Sådan lyder jeg, når jeg læser for dig.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Denne model er langsom på denne computer: omkring %n minut mere til dette svar. En mindre model svarer hurtigere.",
+  "Denne model er langsom på denne computer: omkring %n minutter mere til dette svar. En mindre model svarer hurtigere."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Denne model er langsom på denne computer: omkring 1 minut mere til dette svar. En mindre model svarer hurtigere.",
  "This network is metered": "Dette netværk er forbrugsafregnet",
  "This network is metered: uploads wait for another one.": "Dette netværk er forbrugsafregnet: uploads venter på et andet.",
  "This one": "Dette",

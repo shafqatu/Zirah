@@ -194,6 +194,7 @@ AiClient::AiClient(QObject *parent)
     bus.connect(kService, kPath, kIface, QStringLiteral("Done"), this, SLOT(onDone(QString,QString)));
     bus.connect(kService, kPath, kIface, QStringLiteral("Failed"), this, SLOT(onFailed(QString,QString)));
     bus.connect(kService, kPath, kIface, QStringLiteral("Chose"), this, SLOT(onChose(QString,QString)));
+    bus.connect(kService, kPath, kIface, QStringLiteral("Slow"), this, SLOT(onSlow(QString,int)));
     bus.connect(kService, kPath, kIface, QStringLiteral("PaintProgress"), this, SLOT(onPaintProgress(QString,QString,int,int)));
     bus.connect(kService, kPath, kIface, QStringLiteral("Painted"), this, SLOT(onPainted(QString,QByteArray,QString)));
     bus.connect(kService, kPath, kIface, QStringLiteral("PaintFailed"), this, SLOT(onPaintFailed(QString,QString)));
@@ -334,6 +335,7 @@ QString AiClient::ask(const QVariantMap &request)
             else if (kind == QLatin1String("D")) { QVariantMap d = parse(rest); d.insert(QStringLiteral("ref"), r.value()); emit done(local, d); m_ids.remove(r.value()); }
             else if (kind == QLatin1String("F")) { emit failed(local, rest); m_ids.remove(r.value()); }
             else if (kind == QLatin1String("C")) emit chose(local, parse(rest));
+            else if (kind == QLatin1String("S")) emit slow(local, rest.toInt());
         }
     });
     return local;
@@ -363,6 +365,12 @@ void AiClient::onChose(const QString &id, const QString &json)
 {
     if (!m_ids.contains(id)) { m_early[id].append(QStringLiteral("C\t") + json); return; }
     emit chose(m_ids.value(id), parse(json));
+}
+
+void AiClient::onSlow(const QString &id, int minutes)
+{
+    if (!m_ids.contains(id)) { m_early[id].append(QStringLiteral("S\t") + QString::number(minutes)); return; }
+    emit slow(m_ids.value(id), minutes);
 }
 
 void AiClient::onFailed(const QString &id, const QString &why)

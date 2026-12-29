@@ -437,6 +437,7 @@
  "Checked just now": "Imekaguliwa sasa hivi",
  "Checked when it came back": "Ilikaguliwa iliporudi",
  "Checking the password…": "Inakagua nenosiri…",
+ "Choose a faster model": "Chagua modeli yenye kasi zaidi",
  "Clear all": "Futa zote",
  "Clear all notifications": "Futa arifa zote",
  "Clear the history (pins stay)": "Futa historia (zilizobanwa hubaki)",
@@ -1343,6 +1344,11 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Kompyuta hii hutumia anwani ya maunzi ya faragha kwenye kila mtandao, hivyo mitandao haiwezi kuifuata kutoka mahali hadi mahali. Huduma ya Wi-Fi huhifadhi nenosiri, linalosomeka na mfumo tu.",
  "This game": "Mchezo huu",
  "This is how I sound when I read to you.": "Hivi ndivyo sauti yangu ilivyo ninapokusomea.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Modeli hii ni ya polepole kwenye kompyuta hii: jibu hili litachukua takriban dakika %n zaidi. Modeli ndogo zaidi hujibu mapema.",
+  "Modeli hii ni ya polepole kwenye kompyuta hii: jibu hili litachukua takriban dakika %n zaidi. Modeli ndogo zaidi hujibu mapema."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Modeli hii ni ya polepole kwenye kompyuta hii: jibu hili litachukua takriban dakika 1 zaidi. Modeli ndogo zaidi hujibu mapema.",
  "This network is metered": "Mtandao huu unapima data",
  "This network is metered: uploads wait for another one.": "Mtandao huu unapima data: upakiaji husubiri mwingine.",
  "This one": "Hii",

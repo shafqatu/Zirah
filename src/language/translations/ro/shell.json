@@ -459,6 +459,7 @@
  "Checked just now": "Verificat chiar acum",
  "Checked when it came back": "Verificat când a revenit",
  "Checking the password…": "Se verifică parola…",
+ "Choose a faster model": "Alege un model mai rapid",
  "Clear all": "Șterge tot",
  "Clear all notifications": "Șterge toate notificările",
  "Clear the history (pins stay)": "Golește istoricul (fixările rămân)",
@@ -1362,6 +1363,12 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Acest computer folosește o adresă hardware privată în fiecare rețea, așa că rețelele nu îl pot urmări dintr-un loc în altul. Serviciul Wi-Fi păstrează parola, care poate fi citită doar de sistem.",
  "This game": "Acest joc",
  "This is how I sound when I read to you.": "Așa sun când vă citesc.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Acest model este lent pe acest computer: mai durează aproximativ %n minut pentru acest răspuns. Un model mai mic răspunde mai repede.",
+  "Acest model este lent pe acest computer: mai durează aproximativ %n minute pentru acest răspuns. Un model mai mic răspunde mai repede.",
+  "Acest model este lent pe acest computer: mai durează aproximativ %n de minute pentru acest răspuns. Un model mai mic răspunde mai repede."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Acest model este lent pe acest computer: mai durează aproximativ 1 minut pentru acest răspuns. Un model mai mic răspunde mai repede.",
  "This network is metered": "Această rețea este contorizată",
  "This network is metered: uploads wait for another one.": "Această rețea este contorizată: încărcările așteaptă o altă rețea.",
  "This one": "Aceasta",

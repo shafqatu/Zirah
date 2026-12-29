@@ -466,7 +466,8 @@ Column {
                     { d: page.ic.gpu, value: page.gpu.name ? page.gpuShort(page.gpu.name) : qsTr("No graphics chip"),
                       label: !page.gpu.name ? qsTr("Answers come from the processor")
                            : !page.gpu.usable ? qsTr("Graphics, not used for answers")
-                           : page.gpu.vramGB > 0 ? qsTr("Graphics, %1 of its own").arg(AiPaint.gb(page.gpu.vramGB)) : qsTr("Graphics, shares the memory") },
+                           : page.gpu.vramGB > 0 ? qsTr("Graphics, %1 of its own").arg(AiPaint.gb(page.gpu.vramGB))
+                           : page.gpu.nvidia ? qsTr("Graphics, with memory of its own") : qsTr("Graphics, shares the memory") },
                     { d: page.ic.cpu, value: qsTr("%1 cores").arg(page.hw.cores || "?"), label: qsTr("Processor") }]
                 delegate: Rectangle {
                     required property var modelData
@@ -1354,21 +1355,26 @@ Column {
                 // The graphics chip, when there's one it can use
                 Item {
                     visible: page.gpu.usable === true
-                    width: parent.width; height: visible ? 50 : 0
+                    width: parent.width; height: visible ? Math.max(50, gpuWords.implicitHeight + 16) : 0
                     Rectangle { width: parent.width; height: 1; color: page.c.divider }
                     IconSquare { id: gpuIcon; x: 14; anchors.verticalCenter: parent.verticalCenter; path: page.ic.gpu }
                     Column {
+                        id: gpuWords
                         anchors.left: gpuIcon.right; anchors.leftMargin: 11
                         anchors.right: gpuToggle.left; anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                         Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Use the graphics chip"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
-                        Text { width: parent.width; elide: Text.ElideRight; text: qsTr("%1: quicker answers").arg(page.gpuShort(page.gpu.name)); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                        // It failed the model (0.9.12): off until turned on again, which tries it again
+                        Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                               color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11)
+                               text: page.s.gpuFailed === true ? qsTr("It couldn’t run the model, so the processor answers. Turn on to try again.")
+                                                               : qsTr("%1: quicker answers").arg(page.gpuShort(page.gpu.name)) }
                     }
                     Toggle {
                         id: gpuToggle
                         anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                         name: qsTr("Use the graphics chip")
-                        checked: page.s.gpu !== "off"
+                        checked: page.s.gpu !== "off" && page.s.gpuFailed !== true
                         onToggled: (on) => Ai.setGpu(on ? "auto" : "off")
                     }
                 }

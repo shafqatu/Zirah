@@ -140,6 +140,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Staršie chaty sa teraz odstránia. Chaty s hviezdičkou a chaty v projekte zostanú.",
  "Choose %1": "Vybrať: %1",
  "Choose a .gguf file…": "Vybrať súbor .gguf…",
+ "Choose a faster model": "Vybrať rýchlejší model",
  "Choose the model": "Vybrať model",
  "Clear the search": "Vymazať hľadanie",
  "Close the side sheet": "Zavrieť bočný hárok",
@@ -449,6 +450,12 @@
  "This file couldn’t be read: it may be damaged.": "Tento súbor sa nepodarilo prečítať: môže byť poškodený.",
  "This file is too big to read here (over 200 MB).": "Tento súbor je príliš veľký na čítanie tu (viac ako 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Tento model nevie najprv premyslieť odpoveď. Qwen3 a gpt-oss to vedia.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Tento model je na tomto počítači pomalý: táto odpoveď potrvá ešte asi %n minútu. Menší model odpovie skôr.",
+  "Tento model je na tomto počítači pomalý: táto odpoveď potrvá ešte asi %n minúty. Menší model odpovie skôr.",
+  "Tento model je na tomto počítači pomalý: táto odpoveď potrvá ešte asi %n minút. Menší model odpovie skôr."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Tento model je na tomto počítači pomalý: táto odpoveď potrvá ešte asi 1 minútu. Menší model odpovie skôr.",
  "Thought for %1 s": "Premýšľanie: %1 s",
  "Twelve files at a time is the most.": "Naraz sa dá odovzdať najviac dvanásť súborov.",
  "Unstar": "Odstrániť hviezdičku",

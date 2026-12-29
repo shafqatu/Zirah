@@ -415,6 +415,7 @@
  "Checked just now": "刚刚检查",
  "Checked when it came back": "电脑回来时检查",
  "Checking the password…": "正在检查密码…",
+ "Choose a faster model": "选择更快的模型",
  "Clear all": "全部清除",
  "Clear all notifications": "清除所有通知",
  "Clear the history (pins stay)": "清除历史记录（固定项保留）",
@@ -1318,6 +1319,10 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "这台计算机在每个网络上使用私有硬件地址，因此各网络无法跟踪它的行踪。Wi-Fi 服务会保管密码，只有系统可以读取。",
  "This game": "这款游戏",
  "This is how I sound when I read to you.": "我给你朗读时就是这个声音。",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "这个模型在这台电脑上很慢：这个回答大约还要 %n 分钟。较小的模型回答得更快。"
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "这个模型在这台电脑上很慢：这个回答大约还要 1 分钟。较小的模型回答得更快。",
  "This network is metered": "此网络按流量计费",
  "This network is metered: uploads wait for another one.": "此网络按流量计费：上传会等待另一个网络。",
  "This one": "这一张",

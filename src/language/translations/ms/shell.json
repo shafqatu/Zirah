@@ -415,6 +415,7 @@
  "Checked just now": "Disemak sebentar tadi",
  "Checked when it came back": "Disemak semasa ia kembali",
  "Checking the password…": "Menyemak kata laluan…",
+ "Choose a faster model": "Pilih model yang lebih pantas",
  "Clear all": "Kosongkan semua",
  "Clear all notifications": "Kosongkan semua pemberitahuan",
  "Clear the history (pins stay)": "Kosongkan sejarah (semat kekal)",
@@ -1318,6 +1319,10 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Komputer ini menggunakan alamat perkakasan persendirian pada setiap rangkaian, supaya rangkaian tidak dapat mengikutinya dari satu tempat ke tempat lain. Perkhidmatan Wi-Fi menyimpan kata laluan, hanya boleh dibaca oleh sistem.",
  "This game": "Permainan ini",
  "This is how I sound when I read to you.": "Beginilah bunyi suara saya apabila saya membaca untuk anda.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Model ini perlahan pada komputer ini: jawapan ini mengambil masa kira-kira %n minit lagi. Model yang lebih kecil menjawab lebih cepat."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Model ini perlahan pada komputer ini: jawapan ini mengambil masa kira-kira 1 minit lagi. Model yang lebih kecil menjawab lebih cepat.",
  "This network is metered": "Rangkaian ini bermeter",
  "This network is metered: uploads wait for another one.": "Rangkaian ini bermeter: muat naik menunggu rangkaian lain.",
  "This one": "Yang ini",

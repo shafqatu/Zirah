@@ -415,6 +415,7 @@
  "Checked just now": "Baru saja diperiksa",
  "Checked when it came back": "Diperiksa saat kembali",
  "Checking the password…": "Memeriksa kata sandi…",
+ "Choose a faster model": "Pilih model yang lebih cepat",
  "Clear all": "Hapus semua",
  "Clear all notifications": "Hapus semua notifikasi",
  "Clear the history (pins stay)": "Hapus riwayat (sematan tetap)",
@@ -1318,6 +1319,10 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Komputer ini memakai alamat perangkat keras pribadi di setiap jaringan, sehingga jaringan tidak dapat melacaknya dari satu tempat ke tempat lain. Layanan Wi-Fi menyimpan kata sandi, hanya dapat dibaca oleh sistem.",
  "This game": "Game ini",
  "This is how I sound when I read to you.": "Beginilah suara saya saat membacakan untuk Anda.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Model ini lambat di komputer ini: jawaban ini butuh sekitar %n menit lagi. Model yang lebih kecil menjawab lebih cepat."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Model ini lambat di komputer ini: jawaban ini butuh sekitar 1 menit lagi. Model yang lebih kecil menjawab lebih cepat.",
  "This network is metered": "Jaringan ini terukur",
  "This network is metered: uploads wait for another one.": "Jaringan ini terukur: unggahan menunggu jaringan lain.",
  "This one": "Yang ini",

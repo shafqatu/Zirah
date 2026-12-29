@@ -481,6 +481,7 @@
  "Checked just now": "Pravkar preverjeno",
  "Checked when it came back": "Preverjeno ob vrnitvi",
  "Checking the password…": "Preverjanje gesla …",
+ "Choose a faster model": "Izberi hitrejši model",
  "Clear all": "Počisti vse",
  "Clear all notifications": "Počisti vsa obvestila",
  "Clear the history (pins stay)": "Počisti zgodovino (pripeto ostane)",
@@ -1393,6 +1394,13 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Ta računalnik v vsakem omrežju uporablja zasebni strojni naslov, zato mu omrežja ne morejo slediti od kraja do kraja. Storitev Wi-Fi hrani geslo, berljivo samo za sistem.",
  "This game": "Ta igra",
  "This is how I sound when I read to you.": "Tako zvenim, ko vam berem.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Ta model je na tem računalniku počasen: ta odgovor bo trajal še približno %n minuto. Manjši model odgovori prej.",
+  "Ta model je na tem računalniku počasen: ta odgovor bo trajal še približno %n minuti. Manjši model odgovori prej.",
+  "Ta model je na tem računalniku počasen: ta odgovor bo trajal še približno %n minute. Manjši model odgovori prej.",
+  "Ta model je na tem računalniku počasen: ta odgovor bo trajal še približno %n minut. Manjši model odgovori prej."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Ta model je na tem računalniku počasen: ta odgovor bo trajal še približno 1 minuto. Manjši model odgovori prej.",
  "This network is metered": "To omrežje je merjeno",
  "This network is metered: uploads wait for another one.": "To omrežje je merjeno: nalaganja počakajo na drugo.",
  "This one": "Ta",

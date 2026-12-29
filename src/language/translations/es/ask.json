@@ -130,6 +130,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Los chats más antiguos se eliminan ahora. Los destacados y los de un proyecto se quedan.",
  "Choose %1": "Elegir %1",
  "Choose a .gguf file…": "Elegir un archivo .gguf…",
+ "Choose a faster model": "Elegir un modelo más rápido",
  "Choose the model": "Elegir el modelo",
  "Clear the search": "Borrar la búsqueda",
  "Close the side sheet": "Cerrar el panel lateral",
@@ -439,6 +440,11 @@
  "This file couldn’t be read: it may be damaged.": "No se ha podido leer este archivo: puede que esté dañado.",
  "This file is too big to read here (over 200 MB).": "Este archivo es demasiado grande para leerlo aquí (más de 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Este modelo no puede pensarlo bien antes de responder. Qwen3 y gpt-oss sí.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Este modelo es lento en este ordenador: falta aproximadamente %n minuto para esta respuesta. Un modelo más pequeño responde antes.",
+  "Este modelo es lento en este ordenador: faltan aproximadamente %n minutos para esta respuesta. Un modelo más pequeño responde antes."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Este modelo es lento en este ordenador: falta aproximadamente 1 minuto para esta respuesta. Un modelo más pequeño responde antes.",
  "Thought for %1 s": "Lo pensó durante %1 s",
  "Twelve files at a time is the most.": "Doce archivos a la vez es el máximo.",
  "Unstar": "Dejar de destacar",

@@ -3,7 +3,8 @@
 # The engine reads a model file (made by others: a booby-trapped one would aim
 # at its file reader), so this profile assumes it has been taken over: it may
 # read its libraries, the model files, what the processor and the graphics chip
-# tell about themselves, and talk on its one socket; nothing else. No network,
+# tell about themselves (NVIDIA's card too, with its add-on: 0.9.12), and talk
+# on its one socket; nothing else. No network,
 # no home folders, no programs to start, nothing to write but its socket.
 # systemd's walls (zirah-ai-engine*.service) hold it as well: a network space
 # with no devices, no network sockets at all, a throwaway user, an empty /var.
@@ -70,6 +71,24 @@ profile zirah.ai-engine /usr/libexec/zirah/{llama-server,zirah-ai-wallcheck} {
   /sys/kernel/mm/transparent_hugepage/** r,
   /dev/dri/ r,
   /dev/dri/* rw,
+  # NVIDIA's card (0.9.12), with the NVIDIA add-on, for the graphics-chip unit
+  # only: its device list lets these in (the add-on's
+  # zirah-ai-engine-gpu.service.d/zirah-nvidia.conf), the other units' don't.
+  # The driver's own files: the card, its control file, mode setting, what
+  # the driver says about itself and its settings. Never CUDA's nvidia-uvm,
+  # and never nvidia-modprobe: the add-on makes the device files at start-up.
+  /dev/nvidiactl rw,
+  /dev/nvidia[0-9]* rw,
+  /dev/nvidia-modeset rw,
+  @{PROC}/devices r,
+  @{PROC}/driver/nvidia/ r,
+  @{PROC}/driver/nvidia/** r,
+  @{PROC}/@{pid}/cmdline r,
+  /sys/module/nvidia*/** r,
+  /usr/share/nvidia/** r,
+  /etc/nvidia/** r,
+  deny /dev/nvidia-uvm* rw,
+  deny /usr/bin/nvidia-modprobe x,
   /sys/class/drm/ r,
   /sys/bus/pci/devices/ r,
   /sys/devices/** r,

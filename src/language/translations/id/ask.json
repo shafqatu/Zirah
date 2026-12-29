@@ -120,6 +120,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Obrolan yang lebih lama dari itu dihapus sekarang. Obrolan berbintang dan obrolan di proyek tetap ada.",
  "Choose %1": "Pilih %1",
  "Choose a .gguf file…": "Pilih file .gguf…",
+ "Choose a faster model": "Pilih model yang lebih cepat",
  "Choose the model": "Pilih model",
  "Clear the search": "Hapus pencarian",
  "Close the side sheet": "Tutup lembar samping",
@@ -429,6 +430,10 @@
  "This file couldn’t be read: it may be damaged.": "File ini tidak dapat dibaca: mungkin rusak.",
  "This file is too big to read here (over 200 MB).": "File ini terlalu besar untuk dibaca di sini (lebih dari 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Model ini tidak dapat berpikir mendalam dulu. Qwen3 dan gpt-oss bisa.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Model ini lambat di komputer ini: jawaban ini butuh sekitar %n menit lagi. Model yang lebih kecil menjawab lebih cepat."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Model ini lambat di komputer ini: jawaban ini butuh sekitar 1 menit lagi. Model yang lebih kecil menjawab lebih cepat.",
  "Thought for %1 s": "Berpikir selama %1 dtk",
  "Twelve files at a time is the most.": "Maksimal dua belas file sekaligus.",
  "Unstar": "Hapus bintang",

@@ -130,6 +130,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Vanemad vestlused kustutatakse nüüd. Tähistatud ja projektides olevad vestlused jäävad alles.",
  "Choose %1": "Vali „%1”",
  "Choose a .gguf file…": "Vali .gguf-fail…",
+ "Choose a faster model": "Vali kiirem mudel",
  "Choose the model": "Vali mudel",
  "Clear the search": "Tühjenda otsing",
  "Close the side sheet": "Sulge külgleht",
@@ -439,6 +440,11 @@
  "This file couldn’t be read: it may be damaged.": "Seda faili ei õnnestunud lugeda: see võib olla kahjustatud.",
  "This file is too big to read here (over 200 MB).": "See fail on siin lugemiseks liiga suur (üle 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "See mudel ei oska enne põhjalikult mõelda. Qwen3 ja gpt-oss oskavad.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "See mudel on selles arvutis aeglane: selle vastuseni kulub veel umbes %n minut. Väiksem mudel vastab kiiremini.",
+  "See mudel on selles arvutis aeglane: selle vastuseni kulub veel umbes %n minutit. Väiksem mudel vastab kiiremini."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "See mudel on selles arvutis aeglane: selle vastuseni kulub veel umbes 1 minut. Väiksem mudel vastab kiiremini.",
  "Thought for %1 s": "Mõtles %1 s",
  "Twelve files at a time is the most.": "Korraga saab anda kuni kaksteist faili.",
  "Unstar": "Eemalda tähistus",
