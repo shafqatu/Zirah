@@ -124,7 +124,7 @@ final class SetupController: NSWindowController, NSWindowDelegate {
 
     private func download() {
         if HostInfo.freeBytes() < needBytes { push(["step": "noSpace"]); return }
-        push(["step": "downloading", "stage": "list", "done": 0, "total": 0, "rate": 0])
+        push(["step": "downloading", "stage": "list", "done": 0, "total": 0, "rate": 0, "from": "", "fromWhy": ""])
         let dl = Fetch(["download", Paths.download.path])
         dl.onEvent = { [weak self] e in
             guard let self else { return }
@@ -132,6 +132,8 @@ final class SetupController: NSWindowController, NSWindowDelegate {
             case "stage": self.push(["stage": e["stage"] ?? ""])
             case "progress": self.push(["done": e["done"] ?? 0, "total": e["total"] ?? 0, "rate": e["rate"] ?? 0])
             case "release": self.push(["name": e["name"] ?? "Zirah"])
+            // Where the download comes from: GitHub, or SourceForge when GitHub doesn't answer
+            case "source": self.push(["from": e["words"] ?? "", "fromWhy": e["why"] ?? ""])
             case "done":
                 if let p = e["path"] as? String {
                     self.image = URL(fileURLWithPath: p)
@@ -147,10 +149,10 @@ final class SetupController: NSWindowController, NSWindowDelegate {
         dl.run()
     }
 
-    /// "Use a file you have…": a Zirah image for arm64 (.raw, or packed .zst/.xz)
+    /// "Use a file you have…": a Zirah image for arm64 (.iso, .raw, or packed .zst/.xz)
     private func chooseFile() {
         let panel = NSOpenPanel()
-        panel.message = "Choose a Zirah image for Apple silicon (arm64): a .raw file, or a packed .raw.zst"
+        panel.message = "Choose a Zirah image for Apple silicon (arm64): an .iso, a .raw file, or a packed .raw.zst"
         panel.prompt = "Use This File"
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false

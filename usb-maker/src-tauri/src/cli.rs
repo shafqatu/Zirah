@@ -180,9 +180,18 @@ fn latest_cmd() -> i32 {
                 Some("rc") => println!("  A release candidate: nearly finished, but things may still change."),
                 _ => {}
             }
+            if r.from.why != download::Why::Release {
+                println!("  {}.", r.from.words);
+            }
             for i in &r.images {
-                let parts = if i.parts.is_empty() { "one file".to_string() } else { format!("{} parts", i.parts.len()) };
-                println!("  {:<7} {} to download ({parts}), {} on the stick", i.arch, human_size(i.zst.size), human_size(i.raw.size));
+                let files = i.files();
+                let what = if i.iso.is_some() { "an .iso" } else if files.len() > 1 { "split" } else { "one file" };
+                let what = if files.len() > 1 { format!("{what}, {} parts", files.len()) } else { what.to_string() };
+                let size: u64 = files.iter().map(|e| e.size).sum();
+                println!("  {:<7} {} to download ({what}), {} on the stick", i.arch, human_size(size), human_size(i.image_size()));
+                if let Some(p) = r.sources.get(&i.arch).filter(|p| p.why != download::Why::Release) {
+                    println!("          {}", p.words);
+                }
             }
             0
         }
@@ -222,6 +231,7 @@ fn download_cmd(args: &[String]) -> i32 {
             print!("\rChecking every part against Zirah’s signed list…                                  ");
             let _ = std::io::stdout().flush();
         }
+        D::Source(p) => println!("\r{}.                                                            ", p.words),
         _ => {}
     };
     match download::download(&src, &rel, &arch, &root, &AtomicBool::new(false), &mut emit) {

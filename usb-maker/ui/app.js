@@ -328,7 +328,8 @@ function imageTile(k, size, img) {
 
 // What goes on the stick: Zirah, another system's ISO, or some other disk
 // image. The words on every screen after the image follow it.
-const kindOf = (img) => (!img ? 'zirah' : img.iso ? 'iso' : img.zirah ? 'zirah' : 'other');
+// A Zirah .iso is Zirah: its start-up steps, Secure Boot card and slideshow.
+const kindOf = (img) => (!img ? 'zirah' : img.zirah ? 'zirah' : img.iso ? 'iso' : 'other');
 // A release's image goes by its name ("Zirah 0.9 Beta").
 const what = (img, capital) => (img && img.listed && img.listed.name) || ({ zirah: 'Zirah', iso: 'the ISO', other: 'the image' })[kindOf(img)].replace(/^t/, capital ? 'T' : 't');
 // What a beta or release candidate says about itself, as the installer does.
@@ -488,6 +489,8 @@ function screenImage(k) {
   const R = S.dl;
   const sizes = R && R.sizes[S.dlArch];
   const archName = S.dlArch === 'arm64' ? 'ARM computers' : '64-bit PCs';
+  // Where it comes from, when that isn't Zirah's releases on GitHub.
+  const fromNote = sizes && sizes.from && sizes.from.why !== 'release' ? ` ${esc(sizes.from.words)}.` : '';
   const dlCard = !R ? null : R.state === 'resume'
     ? card(k, `${tile(k, ICON.download, 38, 20)}
       <span style="display:flex;flex-direction:column;gap:5px;flex:1;min-width:0;">
@@ -499,7 +502,7 @@ function screenImage(k) {
     : card(k, `${tile(k, ICON.download, 38, 20)}
       <span style="display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;">
         <span style="font-weight:600;">Download ${esc(R.name)} <span style="font-weight:400;color:${c.muted};">· built ${esc(fmtDate(R.built).replace(/ at .*/, ''))}</span></span>
-        <span style="font-size:12px;line-height:1.45;color:${c.muted};">${R.relStage ? esc(stageNote(R.relStage, true)) + ' ' : ''}${sizes ? `${fmtSize(sizes.zst)} to download, ${fmtSize(sizes.raw)} on the stick. Checked against Zirah’s two signatures before it’s used.` : `This release has no image for ${archName} yet.`}</span>
+        <span style="font-size:12px;line-height:1.45;color:${c.muted};">${R.relStage ? esc(stageNote(R.relStage, true)) + ' ' : ''}${sizes ? sizes.iso ? `An .iso of ${fmtSize(sizes.dl)}, written to the stick as it is. Checked against Zirah’s two signatures before it’s used.${fromNote}` : `${fmtSize(sizes.dl)} to download, ${fmtSize(sizes.raw)} on the stick. Checked against Zirah’s two signatures before it’s used.${fromNote}` : `This release has no image for ${archName} yet.`}</span>
         <span style="display:flex;align-items:center;gap:10px;margin-top:7px;">${segmented(k, [['x86-64', '64-bit PC (Intel, AMD)'], ['arm64', 'ARM computer']], S.dlArch, 'dlArch')}<span style="flex:1"></span>${button(k, 'Download', 'dlStart', 'primary', { small: true, disabled: !sizes })}</span>
       </span>`, 'display:flex;align-items:flex-start;gap:14px;padding:12px 14px;flex-shrink:0;', 'Download Zirah');
   const err = S.imageError ? banner(k, 'danger', S.imageError.message, S.imageError.detail || '') : '';
@@ -522,7 +525,7 @@ function screenImage(k) {
 }
 
 function archLabel(img) {
-  if (img.iso) return img.iso.label ? `An ISO · ${img.iso.label}` : 'An ISO image';
+  if (img.iso && !img.zirah) return img.iso.label ? `An ISO · ${img.iso.label}` : 'An ISO image';
   const name = img.listed ? img.listed.name : 'Zirah';
   if (img.arch === 'x86_64') return `${name} for 64-bit PCs with UEFI`;
   if (img.arch === 'arm64') return `${name} for 64-bit ARM computers with UEFI`;
@@ -533,7 +536,8 @@ function screenReady(k) {
   const { c } = k;
   const img = S.image;
   const checks = [];
-  if (img.iso) {
+  if (img.zirah && img.iso) checks.push('A Zirah .iso: a startup (EFI) partition and a Zirah system, written to the stick byte for byte');
+  else if (img.iso) {
     checks.push('An ISO that can start a PC from a USB stick: it has a partition table of its own');
     if (img.iso.uefi) checks.push('A startup (EFI) partition, for PCs that start the UEFI way');
   } else if (img.zirah) checks.push('A Zirah disk image: a startup (EFI) partition and a Zirah system');
@@ -541,14 +545,16 @@ function screenReady(k) {
   else if (img.listed) checks.unshift(`Described by the file beside it (${img.listed.version ? 'Zirah ' + esc(img.listed.version) : 'its parts'}): no signed list with it, so it’s read through before anything is erased`);
   if (img.parts && img.parts.length > 1) checks.push(`Packed with zstd in ${img.parts.length} parts (${img.parts.map((p) => (p.size / 1e9).toFixed(1)).join(' + ')} GB), joined and unpacked as it’s written`);
   else if (img.compression !== 'none') checks.push(`Packed with ${img.compression === 'zstd' ? 'zstd' : 'xz'} (${fmtSize(img.fileSize)}): unpacked as it’s written`);
-  if (!img.incomplete) checks.push(`Fits on sticks of ${stickFor(img.size)} or more`);
+  if (!img.incomplete) checks.push(`Fits on sticks of ${stickFor(stickNeed(img))} or more`);
   let notes = '';
   if (img.incomplete && img.iso) {
-    notes += banner(k, 'danger', 'This ISO looks incomplete', `It says it holds ${fmtSize(img.iso.volumeBytes)} but the file holds ${fmtSize(img.size)}. The download may have stopped early: download it again.`);
+    // A Zirah .iso's partition table must fit in the file too.
+    const says = img.zirah ? Math.max(img.iso.volumeBytes, img.gpt ? img.gpt.diskBytes : 0) : img.iso.volumeBytes;
+    notes += banner(k, 'danger', `This ${img.zirah ? '.iso' : 'ISO'} looks incomplete`, `It says it holds ${fmtSize(says)} but the file holds ${fmtSize(img.size)}. The download may have stopped early: download it again.`);
   } else if (img.incomplete) {
     const table = img.gpt ? img.gpt.diskBytes : 0;
     notes += banner(k, 'danger', 'This image looks incomplete, or is still being built', `Its partition table describes ${fmtSize(table)} but the file holds ${fmtSize(img.size)}. Wait for the build to finish, or build it again.`);
-  } else if (img.iso && !img.iso.uefi) {
+  } else if (kindOf(img) === 'iso' && !img.iso.uefi) {
     notes += banner(k, 'warn', 'This ISO starts PCs only the older (BIOS) way', 'Most PCs made in the last ten years start the UEFI way. On those, turn on “Legacy” or “CSM” start-up in the PC’s firmware settings first. It can still be written.');
   } else if (!img.zirah && !img.iso) {
     notes += banner(k, 'warn', 'This doesn’t look like a Zirah image', 'It has no startup (EFI) partition with a Zirah system next to it. It can still be written, if you’re sure it’s the right file.');
@@ -558,7 +564,7 @@ function screenReady(k) {
     notes += banner(k, 'warn', 'A newer Zirah build is next to this one', `${where} was built ${fmtDate(img.newerBuild.built)}, after this image, so this one may be missing recent work. Build a fresh USB image first, or write this one anyway.`);
   }
   const arch = img.arch === 'x86_64' ? 'x86_64' : img.arch === 'arm64' ? 'arm64' : '';
-  const peek = notes ? '' : img.iso ? `
+  const peek = notes ? '' : kindOf(img) === 'iso' ? `
     <span style="flex-grow:1"></span>
     ${card(k, `${tile(k, ICON.disc, 38, 20)}
       <span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;">
@@ -581,7 +587,7 @@ function screenReady(k) {
       <span style="display:flex;flex-direction:column;gap:6px;flex-grow:1;min-width:0;">
         <span style="font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(img.path)}">${esc(img.fileName)}</span>
         <span style="color:${c.muted};">${esc(archLabel(img))}</span>
-        <span style="display:flex;gap:6px;flex-wrap:wrap;">${chip(k, esc(fmtSize(img.size)))}${arch ? chip(k, esc(arch), `font-family:${c.monoFont};font-size:11px;`) : ''}${img.iso ? chip(k, 'ISO', `font-family:${c.monoFont};font-size:11px;`) : ''}${chip(k, 'Built ' + esc(fmtAgo(img.built)), '', '')}</span>
+        <span style="display:flex;gap:6px;flex-wrap:wrap;">${chip(k, esc(fmtSize(img.size)))}${arch ? chip(k, esc(arch), `font-family:${c.monoFont};font-size:11px;`) : ''}${img.iso ? chip(k, img.zirah ? '.iso' : 'ISO', `font-family:${c.monoFont};font-size:11px;`) : ''}${chip(k, 'Built ' + esc(fmtAgo(img.built)), '', '')}</span>
       </span>
       ${button(k, 'Choose another…', 'choose', 'secondary', { style: 'flex-shrink:0;align-self:flex-start', small: true })}`, 'display:flex;align-items:center;gap:16px;padding:16px;flex-shrink:0;', 'Image')}
     <ul aria-label="What was checked" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;flex-shrink:0;">
@@ -635,6 +641,7 @@ function screenDownloading(k) {
         <span style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;">
           <h2 style="font-size:20px;line-height:1.2;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.012em'};">Downloading ${esc(R.name)} for ${S.dlArch === 'arm64' ? 'ARM computers' : '64-bit PCs'}</h2>
           <span id="dl-line" style="color:${c.muted};font-size:12.5px;font-variant-numeric:tabular-nums;">${esc(line)}</span>
+          ${R.from && R.from.why !== 'release' ? `<span style="color:${c.muted};font-size:12px;">${esc(R.from.words)}. Every byte is still checked against Zirah’s signatures.</span>` : ''}
         </span>
         <span id="dl-pct" style="font-size:34px;line-height:1;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.02em'};font-variant-numeric:tabular-nums;">${pct}%</span>
       </div>
@@ -808,7 +815,7 @@ function screenDone(k) {
       <span style="font-size:12.5px;line-height:1.55;color:${c.muted};">Its blue screen asks once to trust Zirah’s key, which is on the stick.</span>
       <span style="display:flex;align-items:center;gap:10px;margin-top:4px;">${button(k, 'Show me how', 'sbGuide', 'secondary', { small: true })}<span style="width:62px;flex-shrink:0;">${mokScreen(k, { tiny: true })}</span></span>
     </span>`, 'display:flex;gap:12px;align-items:flex-start;padding:15px 15px 16px;', 'If this PC uses Secure Boot');
-  const bios = S.image && S.image.iso && !S.image.iso.uefi;
+  const bios = kindOf(S.image) === 'iso' && !S.image.iso.uefi;
   const steps = zirah ? `
       ${secureBoot}
       ${step(2, 'Open the boot menu', bootMenu)}
@@ -837,7 +844,7 @@ function screenDone(k) {
     ${winNote}
     <span style="flex-grow:1"></span>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:${c.muted};flex-shrink:0;">
-      ${S.dlDeleted ? '<span>The download was deleted from Downloads › Zirah.</span>' : S.image && S.image.downloaded ? `<span style="display:flex;align-items:center;gap:10px;">The download (${fmtSize(S.image.fileSize)}) stays in Downloads › Zirah for the next stick.<button type="button" data-act="dlDelete" style="padding:0;border:none;background:none;color:${c.accentText || c.accent};font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;">Delete it</button></span>` : zirah ? `<span>Test builds sign in as <span style="font-family:${c.monoFont};color:${c.text};">dev</span>, password <span style="font-family:${c.monoFont};color:${c.text};">zirah</span>, which everyone knows.</span>` : ''}
+      ${S.dlDeleted ? '<span>The download was deleted from Downloads › Zirah.</span>' : S.image && S.image.downloaded ? `<span style="display:flex;align-items:center;gap:10px;">The download (${fmtSize(S.image.fileSize)}) stays in Downloads › Zirah for the next stick.<button type="button" data-act="dlDelete" style="padding:0;border:none;background:none;color:${c.accentText || c.accent};font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;">Delete it</button></span>` : zirah && !(S.image && S.image.signed) ? `<span>Test builds sign in as <span style="font-family:${c.monoFont};color:${c.text};">dev</span>, password <span style="font-family:${c.monoFont};color:${c.text};">zirah</span>, which everyone knows.</span>` : ''}
       <span style="flex:1"></span>
       <span style="font-family:${c.monoFont};font-size:11px;-webkit-user-select:text;user-select:text;" title="${esc(s.sha256 || '')}">SHA-256 ${esc(sha(s.sha256))}</span>
     </div>`;
@@ -1240,7 +1247,13 @@ function dlFrom(info) {
   const rel = info && info.release;
   if (!rel) return null;
   const sizes = {};
-  for (const i of rel.images) sizes[i.arch] = { zst: i.zst.size, raw: i.raw.size, parts: i.parts.length || 1 };
+  // An .iso when the description has one (0.9.12 on), else the .raw.zst or its parts.
+  for (const i of rel.images) {
+    const from = (rel.sources || {})[i.arch] || null;
+    sizes[i.arch] = i.iso
+      ? { iso: true, dl: i.iso.size, raw: i.iso.size, parts: 1, from }
+      : { iso: false, dl: i.zst.size, raw: i.raw.size, parts: i.parts.length || 1, from };
+  }
   const p = (info.pending || []).find((x) => x.version === rel.version && sizes[x.arch]);
   if (p) S.dlArch = p.arch;
   return { state: p ? 'resume' : 'offer', version: rel.version, name: rel.name || 'Zirah ' + rel.version, relStage: rel.stage || null, built: rel.built, sizes, done: p ? p.done : 0, total: p ? p.total : 0, part: 1, parts: 1, rate: 0, stage: 'list' };
@@ -1271,6 +1284,10 @@ function onDownloadEvent(e) {
   if (e.type === 'stage') {
     R.stage = e.stage;
     if (S.step === 'Downloading') render();
+  } else if (e.type === 'source') {
+    R.from = { name: e.name, why: e.why, words: e.words };
+    if (S.step === 'Downloading') render();
+    if (e.why !== 'release') announce(e.words);
   } else if (e.type === 'progress') {
     Object.assign(R, { done: e.done, total: e.total, rate: e.rate, part: e.part, parts: e.parts });
     const el = document.getElementById('dl-pct');
@@ -1342,7 +1359,7 @@ const ACT = {
     const R = S.dl;
     if (!R || S.downloading || !R.sizes[S.dlArch]) return;
     const sz = R.sizes[S.dlArch];
-    Object.assign(R, { stage: 'list', done: R.state === 'resume' ? R.done : 0, total: sz.zst, part: 1, parts: sz.parts, rate: 0 });
+    Object.assign(R, { stage: 'list', done: R.state === 'resume' ? R.done : 0, total: sz.dl, part: 1, parts: sz.parts, rate: 0, from: null });
     S.imageError = null;
     S.downloading = true;
     go('Downloading');

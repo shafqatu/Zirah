@@ -179,7 +179,7 @@ function setupWelcome(k) {
   const r = S.releaseInfo || {};
   const status = {
     looking: [spinner(16, c.accent, 3), 'Looking for the newest Zirah…', 'On Zirah’s GitHub page, checked against its two signatures.'],
-    ready: [mark(k, 38), releaseName(), `${r.built ? 'Built ' + fmtDate(r.built) + ' · ' : ''}signed by Zirah`],
+    ready: [mark(k, 38), releaseName(), `${r.built ? 'Built ' + fmtDate(r.built) + ' · ' : ''}signed by Zirah${r.from && r.from.why !== 'release' ? ' · ' + r.from.words : ''}`],
     none: [svg(ICON.info, 24, c.muted, 2), 'Not published yet', 'Zirah for Apple silicon isn’t on the download page yet. If you have a Zirah image for arm64, use it below.'],
     noMac: [svg(ICON.info, 24, c.muted, 2), `${releaseName()} has no Apple-silicon version`, 'The newest release is for Intel and AMD PCs only. Try again when the next one is out, or use a file you have.'],
     offline: [svg(ICON.warn, 24, c.warn.icon, 2), 'Couldn’t reach Zirah’s download page', S.why || 'Check the Mac is online, then try again.']
@@ -204,7 +204,10 @@ function setupDownloading(k) {
   const line = at === 0 ? 'Fetching the signed list of files…'
     : at === 2 ? 'Checking each file against the signed list…'
       : total ? `${gb(done)} of ${gb(total)}${S.rate ? ' · ' + fmtRate(S.rate) + ' · ' + fmtLeft(total - done, S.rate) : ''}` : 'Starting…';
+  // Where it comes from, when that isn't Zirah's releases on GitHub
+  const from = S.from && S.fromWhy !== 'release' ? muted(k, `${S.from}. Every byte is still checked against Zirah’s signatures.`, 'font-size:12px;line-height:1.5;flex-shrink:0;') : '';
   return `${bigProgress(k, `Downloading ${releaseName()}`, line, pct, stages(k, at, ['Signed list', 'Downloading', 'Checked']))}
+    ${from}
     ${showcase(k)}
     ${muted(k, 'Deleted once Zirah is set up. If the download stops, even after a restart, it carries on where it left off.', 'font-size:12px;line-height:1.5;flex-shrink:0;')}`;
 }
@@ -244,18 +247,18 @@ function setupFromMac(k) {
 
 function setupSettingUp(k) {
   const { c } = k;
-  const at = { checking: 0, unpacking: 1, starting: 2 }[S.stage] ?? 0;
+  const at = { checking: 0, unpacking: 1, copying: 1, starting: 2 }[S.stage] ?? 0;
   const total = S.total || 0, done = S.done || 0;
   const pct = at === 2 ? 100 : total ? Math.floor((done / total) * 100) : null;
   const line = at === 0 ? 'Checking the image against Zirah’s signatures…'
-    : at === 1 ? `Unpacking Zirah onto its own disk${total ? ` · ${gb(done)} of ${gb(total)}` : ''}` : 'Starting Zirah…';
-  return `${bigProgress(k, 'Setting up Zirah', line, pct, stages(k, at, ['Check', 'Unpack', 'First start']))}
+    : at === 1 ? `${S.stage === 'copying' ? 'Copying' : 'Unpacking'} Zirah onto its own disk${total ? ` · ${gb(done)} of ${gb(total)}` : ''}` : 'Starting Zirah…';
+  return `${bigProgress(k, 'Setting up Zirah', line, pct, stages(k, at, ['Check', S.stage === 'copying' ? 'Copy' : 'Unpack', 'First start']))}
     <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:22px;">
       ${macMini(k, firstLook(k), 330, 216, 'opacity:0.55;')}
       <span style="display:flex;flex-direction:column;gap:8px;max-width:240px;">
         <span style="font-size:15px;font-weight:600;">Zirah opens in its own window</span>
         <span style="font-size:12.5px;line-height:1.5;color:${c.muted};">Welcome then asks your name and a password, and you’re in. Your Mac stays usable meanwhile.</span>
-        <span style="font-size:12px;line-height:1.5;color:${c.muted};">Nothing is unpacked before the image passes its checks.</span>
+        <span style="font-size:12px;line-height:1.5;color:${c.muted};">Nothing is ${S.stage === 'copying' ? 'copied' : 'unpacked'} before the image passes its checks.</span>
       </span>
     </div>`;
 }

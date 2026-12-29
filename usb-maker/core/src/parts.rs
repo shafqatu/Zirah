@@ -167,8 +167,8 @@ fn not_signed(why: impl Into<String>) -> Failure {
         .detail(format!("{}. None of it was used and nothing was erased. Someone may be handing out a copy that isn’t Zirah’s.", why.into()))
 }
 
-/// The description beside an image (`chosen`: the .zst or its parts), checked
-/// against them. None when there is no description beside it.
+/// The description beside an image (`chosen`: the .iso, the .zst or its
+/// parts), checked against them. None when there is no description beside it.
 pub fn listing(chosen: &[PathBuf], keys: &Keys) -> Result<Option<Listed>, Failure> {
     let first = &chosen[0];
     let dir = first.parent().unwrap_or(Path::new("."));
@@ -201,7 +201,7 @@ pub fn listing(chosen: &[PathBuf], keys: &Keys) -> Result<Option<Listed>, Failur
             Some(_) => return Err(not_signed(format!("{json_name} isn’t the one its signed list names"))),
             None => return Err(not_signed(format!("its signed list doesn’t name {json_name}"))),
         }
-        for e in list.files() {
+        for e in list.named() {
             if let Some((_, s)) = lines.iter().find(|(n, _)| *n == e.name) {
                 if *s != e.sha256 {
                     return Err(not_signed(format!("{} has two different fingerprints in its lists", e.name)));
@@ -211,24 +211,33 @@ pub fn listing(chosen: &[PathBuf], keys: &Keys) -> Result<Option<Listed>, Failur
         signed = true;
     }
 
-    // The chosen files against the description.
+    // The chosen files against the description: the .iso, or the .zst (whole
+    // or in parts). What goes on the stick is the .iso itself, or the .zst
+    // unpacked.
     let names: Vec<String> = chosen.iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
-    let expect: Vec<&signed::Entry> = if names.len() == 1 && names[0] == list.zst.name {
-        vec![&list.zst]
-    } else {
-        list.parts.iter().collect()
+    let other = |describes: &str| {
+        Failure::new(FailCode::ImageUnreadable, "This file isn’t the one its description names.").detail(format!("{json_name} describes {describes}"))
     };
-    if expect.is_empty() || (names.len() == 1 && names[0] != list.zst.name && list.parts.is_empty()) {
-        return Err(Failure::new(FailCode::ImageUnreadable, "This file isn’t the one its description names.")
-            .detail(format!("{json_name} describes {}", list.zst.name)));
-    }
-    let want: Vec<&str> = expect.iter().map(|e| e.name.as_str()).collect();
-    if names.iter().map(String::as_str).collect::<Vec<_>>() != want {
-        let have: Vec<u32> = names.iter().filter_map(|n| part_number(n).map(|(_, k)| k)).collect();
-        let gone: Vec<u32> = want.iter().filter(|w| !names.iter().any(|n| n == *w)).filter_map(|w| part_number(w).map(|(_, k)| k)).collect();
-        let base = format!("{}.", list.zst.name);
-        return Err(missing(&have, &gone, base.trim_end_matches('.'), dir));
-    }
+    let described = list.iso.as_ref().map(|i| i.name.clone()).or(list.zst.as_ref().map(|z| z.name.clone())).unwrap_or_default();
+    let (expect, raw): (Vec<signed::Entry>, signed::Entry) = if names.len() == 1 && names[0].ends_with(".iso") {
+        match list.iso.as_ref().filter(|i| i.name == names[0]) {
+            Some(i) => (vec![i.entry()], i.entry()),
+            None => return Err(other(&described)),
+        }
+    } else {
+        let (Some(zst), Some(raw)) = (list.zst.as_ref(), list.raw.as_ref()) else { return Err(other(&described)) };
+        let expect = if names.len() == 1 && names[0] == zst.name { vec![zst.clone()] } else { list.parts.clone() };
+        if expect.is_empty() || (names.len() == 1 && names[0] != zst.name && list.parts.is_empty()) {
+            return Err(other(&zst.name));
+        }
+        let want: Vec<&str> = expect.iter().map(|e| e.name.as_str()).collect();
+        if names.iter().map(String::as_str).collect::<Vec<_>>() != want {
+            let have: Vec<u32> = names.iter().filter_map(|n| part_number(n).map(|(_, k)| k)).collect();
+            let gone: Vec<u32> = want.iter().filter(|w| !names.iter().any(|n| n == *w)).filter_map(|w| part_number(w).map(|(_, k)| k)).collect();
+            return Err(missing(&have, &gone, &zst.name, dir));
+        }
+        (expect, raw.clone())
+    };
     let mut files = vec![];
     for (p, e) in chosen.iter().zip(&expect) {
         let size = std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
@@ -246,8 +255,8 @@ pub fn listing(chosen: &[PathBuf], keys: &Keys) -> Result<Option<Listed>, Failur
         arch: list.arch,
         built: list.built,
         signed,
-        raw_size: list.raw.size,
-        raw_sha256: list.raw.sha256,
+        raw_size: raw.size,
+        raw_sha256: raw.sha256,
         files,
     }))
 }
