@@ -21,6 +21,10 @@ limactl shell "$VM" -- bash -euo pipefail -c "
   rsvg-convert -o '$THEME/bar-trough.png' bar-trough.svg
   rsvg-convert -o '$THEME/bar-block.png' bar-block.svg
   rsvg-convert -o '$THEME/background.png' startup-bg.svg
+  # The soft shadow under the crest (Night steel): the start-up screen's
+  # 240-px crest, and the login screen's, which scales it to its crest
+  rsvg-convert -w 298 -h 298 -o '$THEME/crest-shadow.png' crest-shadow.svg
+  rsvg-convert -o '$SHARE/crest-shadow.png' crest-shadow.svg
   python3 -I boot-splash.py '$THEME' '$ROOT/mkosi/mkosi.sandbox/etc/zirah/boot-splash.bmp'
   rsvg-convert -o '$THEME/entry.png' entry.svg
   rsvg-convert -o '$THEME/bullet.png' bullet.svg

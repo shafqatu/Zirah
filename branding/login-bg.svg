@@ -1,10 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1600" viewBox="0 0 2560 1600">
-  <!-- Login and lock background, Morning steel (10 Dec 2026): white light
-       falling from above on pale brushed steel. -->
+  <!-- Login and lock background, Night steel (29 Dec 2026, the user's pick
+       "H" of eight darker steels; Morning steel's pale white steel until then
+       was "too much at the night time"): mid steel grey, brushed, a faint
+       light from above. The words on it are white with a faint shadow, and
+       the crest sits on a soft shadow of its own (crest-shadow.svg), so its
+       light steel rim stays clear of the steel around it. -->
   <defs>
-    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F8FB"/><stop offset="1" stop-color="#DFE7F1"/></linearGradient>
-    <radialGradient id="light" cx="0.5" cy="0.18" r="0.62"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
-    <pattern id="brush" width="2560" height="3" patternUnits="userSpaceOnUse"><rect width="2560" height="1" fill="#1B2633" opacity="0.012"/></pattern>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7E8691"/><stop offset="1" stop-color="#636A74"/></linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.18" r="0.62"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.04"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <pattern id="brush" width="2560" height="3" patternUnits="userSpaceOnUse"><rect width="2560" height="1" fill="#FFFFFF" opacity="0.016"/></pattern>
     <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 0.025"/></feComponentTransfer></filter>
   </defs>
   <rect width="2560" height="1600" fill="url(#steel)"/>

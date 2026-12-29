@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 124 124">
+  <!-- The soft shadow the crest sits on (Night steel, 29 Dec 2026): on mid
+       steel grey the crest's lower, darker rim would melt into the steel, so
+       a shadow 1.24 times the crest's size goes under it, its middle 2.5% of
+       the crest's size lower than the crest's middle. Only its edge shows,
+       round the rim. In units of the crest's size (100): r 62, dark to r 47,
+       gone at r 62. Rendered twice by scripts/branding.sh: 512 px for the
+       login screen (scaled to the crest) and 298 px for the start-up
+       screen's 240-px crest. -->
+  <defs>
+    <radialGradient id="shade" cx="62" cy="62" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0B0F16" stop-opacity="0.56"/>
+      <stop offset="0.76" stop-color="#0B0F16" stop-opacity="0.56"/>
+      <stop offset="0.88" stop-color="#0B0F16" stop-opacity="0.196"/>
+      <stop offset="1" stop-color="#0B0F16" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="62" cy="62" r="62" fill="url(#shade)"/>
+</svg>

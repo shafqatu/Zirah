@@ -22,7 +22,7 @@ QString kindName(const Rules &r)
 
 QJsonObject rulesJson(const Rules &r)
 {
-    return {{"kind", kindName(r)}, {"sixToLeave", r.sixToLeave}, {"sixAgain", r.sixAgain}, {"safe", r.safeSquares}, {"capture", r.capture},
+    return {{"kind", kindName(r)}, {"sixToLeave", r.sixToLeave}, {"sixAgain", r.sixAgain}, {"sixesFirst", r.sixesFirst}, {"safe", r.safeSquares}, {"capture", r.capture},
             {"blocks", r.blocks}, {"exactHome", r.exactHome}, {"wait", r.waitSeconds}, {"waitPicked", r.waitPicked}};
 }
 
@@ -32,6 +32,7 @@ Rules rulesFrom(const QJsonObject &o)
     Rules r = kind == QLatin1String("quick") ? Rules::quickGame() : kind == QLatin1String("teams") ? Rules::teamGame() : Rules::classic();
     r.sixToLeave = o.value(QLatin1String("sixToLeave")).toBool(true);
     r.sixAgain = o.value(QLatin1String("sixAgain")).toBool(true);
+    r.sixesFirst = o.value(QLatin1String("sixesFirst")).toBool(true);   // on, also in rules kept from before it was there
     r.safeSquares = o.value(QLatin1String("safe")).toBool(true);
     r.capture = o.value(QLatin1String("capture")).toBool(true);
     r.blocks = o.value(QLatin1String("blocks")).toBool(false);
@@ -111,6 +112,7 @@ QString Match::start()
     m_turn = 0;
     while (!on[size_t(m_turn)]) ++m_turn;
     m_dice = m_sixRun = 0;
+    m_rolls.clear();
     m_paused = m_slowNow = false;
     m_log = {};
     m_stats = {};
@@ -148,9 +150,24 @@ bool Match::roll(int colour)
     ++m_stats.rolled;
     if (d == 6) ++m_stats.sixes;
     m_sixRun = d == 6 ? m_sixRun + 1 : 0;
+    const bool stack = stacking();
+    if (stack) m_rolls.append(d);
+    else m_rolls = {d};
     if (m_rules.sixAgain && d == 6 && m_sixRun == 3) {
         log(QStringLiteral("three"), colour, -1, computerTurn());
         pass(QStringLiteral("three"));
+        return true;
+    }
+    if (stack) {
+        // A 6: roll again before any move; else the rolling is over, and each roll moves a piece
+        if (d == 6) {
+            log(QStringLiteral("six"), colour, -1, computerTurn());
+            m_phase = QStringLiteral("roll");
+            touch();
+            schedule();
+        } else {
+            moveOn(false);
+        }
         return true;
     }
     if (m_game.movable(colour, d).empty()) {
@@ -168,14 +185,45 @@ bool Match::roll(int colour)
     return true;
 }
 
-bool Match::move(int colour, int piece)
+int Match::usable() const
+{
+    for (int i = 0; i < m_rolls.size(); ++i)
+        if (!m_game.movable(m_turn, m_rolls.at(i)).empty()) return i;
+    return -1;
+}
+
+// Rules::sixesFirst, the rolling over: a move with each roll while one moves
+// anything; then the turn passes (moved: some roll was used already)
+void Match::moveOn(bool moved)
+{
+    const int i = usable();
+    if (i >= 0) {
+        m_dice = m_rolls.at(i);   // what movable and targets in state() are for, as older devices read them
+        m_phase = QStringLiteral("move");
+        touch();
+        schedule();
+        return;
+    }
+    if (moved && m_rolls.isEmpty()) {
+        next();
+        return;
+    }
+    if (!moved) log(QStringLiteral("none"), m_turn, -1, computerTurn());
+    pass(moved ? QStringLiteral("left") : QStringLiteral("none"));
+}
+
+bool Match::move(int colour, int piece, int roll)
 {
     if (m_phase != QLatin1String("move") || colour != m_turn || m_paused) return false;
+    const int i = roll >= 0 && roll < m_rolls.size() ? roll : usable();
+    if (i < 0) return false;
+    const int d = m_rolls.at(i);
     const int who = m_game.mover(colour);
     const int from = piece >= 0 && piece < 4 ? m_game.place[size_t(who)][size_t(piece)] : kYard;
     const bool computer = computerTurn();
-    const MoveResult r = m_game.move(colour, piece, m_dice);
+    const MoveResult r = m_game.move(colour, piece, d);
     if (!r.ok) return false;
+    m_rolls.removeAt(i);
     if (from == kYard) log(QStringLiteral("out"), colour, who != colour ? who : -1, computer);
     for (const Captured &x : r.sent) {
         ++m_stats.sent;
@@ -196,7 +244,11 @@ bool Match::move(int colour, int piece)
         emit ended(won);
         return true;
     }
-    if (m_dice == 6 && m_rules.sixAgain) {
+    if (stacking()) {
+        moveOn(true);
+        return true;
+    }
+    if (d == 6 && m_rules.sixAgain) {
         log(QStringLiteral("six"), colour, -1, computer);
         m_phase = QStringLiteral("roll");
         touch();
@@ -228,6 +280,7 @@ void Match::next()
     }
     m_turn = c;
     m_dice = 0;
+    m_rolls.clear();
     ++m_stats.turns;
     m_phase = QStringLiteral("roll");
     touch();
@@ -300,8 +353,9 @@ bool Match::tick(bool slow)
     if (roll) return this->roll(m_turn);
     const Seat &s = m_seats.at(m_turn);
     const Level level = s.computer() ? s.level : Level::Normal;
-    const int piece = choose(m_game, m_turn, m_dice, level, double(random(1000000)) / 1e6);
-    return move(m_turn, piece);
+    const std::vector<int> rolls(m_rolls.cbegin(), m_rolls.cend());
+    const RollPick pick = chooseRoll(m_game, m_turn, rolls, level, double(random(1000000)) / 1e6);
+    return move(m_turn, pick.piece, pick.roll);
 }
 
 void Match::schedule()
@@ -310,7 +364,7 @@ void Match::schedule()
     m_pass.stop();
     // The wait for someone thinking runs from the start of their roll or move:
     // a reaction, someone joining or a phone coming back doesn't start it again
-    const QString slowKey = QStringLiteral("%1/%2/%3/%4").arg(m_stats.turns).arg(m_turn).arg(m_phase).arg(m_stats.rolled);
+    const QString slowKey = QStringLiteral("%1/%2/%3/%4/%5").arg(m_stats.turns).arg(m_turn).arg(m_phase).arg(m_stats.rolled).arg(m_rolls.size());
     const bool slowWas = m_slow.isActive() && slowKey == m_slowKey;
     m_slow.stop();
     if (m_phase == QLatin1String("pass") && !m_paused && m_pace > 0) m_pass.start(std::max(kPassMs, m_pace));
@@ -376,10 +430,23 @@ QJsonObject Match::state() const
             movable.append(p);
             targets.append(m_game.target(m_turn, p, m_dice));
         }
+    // The turn's rolls, and what each would move (the player's device picks a roll, then a piece)
+    QJsonArray rolls, options;
+    if (running || m_phase == QLatin1String("roll") || m_phase == QLatin1String("pass"))
+        for (int d : m_rolls) {
+            rolls.append(d);
+            QJsonArray m, t;
+            if (running)
+                for (int p : m_game.movable(m_turn, d)) {
+                    m.append(p);
+                    t.append(m_game.target(m_turn, p, d));
+                }
+            options.append(QJsonObject{{"movable", m}, {"targets", t}});
+        }
     if (m_phase != QLatin1String("waiting"))
         for (int c : ranking()) ranks.append(c);
     return {{"v", m_serial}, {"phase", m_phase}, {"turn", m_turn}, {"dice", m_dice}, {"mover", m_game.mover(m_turn)},
-            {"movable", movable}, {"targets", targets}, {"sixRun", m_sixRun}, {"paused", m_paused}, {"computer", computerTurn()},
+            {"movable", movable}, {"targets", targets}, {"rolls", rolls}, {"options", options}, {"sixRun", m_sixRun}, {"paused", m_paused}, {"computer", computerTurn()},
             {"slow", m_slowNow}, {"pass", m_passWhy}, {"rules", rulesJson(m_phase == QLatin1String("waiting") ? m_rules : m_game.rules)}, {"seats", seats},
             {"place", place}, {"pieces", m_phase == QLatin1String("waiting") ? (m_rules.quick ? 2 : 4) : m_game.rules.pieces},
             {"log", m_log}, {"winner", m_phase == QLatin1String("over") ? m_game.winner() : -1}, {"ranking", ranks},

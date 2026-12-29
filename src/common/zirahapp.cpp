@@ -2,6 +2,7 @@
 #include "caretrest.h"
 #include "commandbridge.h"
 #include "helpmark.h"
+#include "nvidiaout.h"
 #include "passwordboxes.h"
 #include "themeicon.h"
 #include "texturesheets.h"
@@ -55,6 +56,9 @@ void prepareRendering()
 {
     if (!gpuAccelerated() && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND"))
         qputenv("QT_QUICK_BACKEND", "software");
+    // A walled app that may not use the NVIDIA card never loads NVIDIA's
+    // drivers, whose failed tries made a crash report each (nvidiaout.h)
+    keepNvidiaOut();
     smallTextureSheets();
     // Two of the C library's memory pools instead of one for each thread that
     // allocates (up to 8 per processor), which keep what was freed in them for

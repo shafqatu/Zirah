@@ -1,20 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="300" height="356" viewBox="0 0 300 356">
   <!-- Startup screen: F, the crest (the round steel shield with the helmet in
        front, 0.9.7; the door shield until then, the steel-and-gold vault door
-       until 21 Dec 2026), the name in dark steel below it, and a steel-blue
-       hairline (Morning steel). shine.py draws the field's shine to match.
+       until 21 Dec 2026), the name below it and a hairline under that.
+       Since 29 Dec 2026 (Night steel, on mid steel grey) the name is white
+       steel with a faint shadow and the hairline light steel-blue (dark
+       steel and steel-blue on Morning steel's white until then). shine.py
+       draws the field's shine to match.
        The crest is 240 px since 0.9.8 (the user, 24 Dec 2026: "30% more
        bigger"; 184 until then), its middle where it was: shine.py,
        boot-splash.py, zirah.script and GoodbyeScreen.qml follow it. -->
   <defs>
     <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4A5B70"/><stop offset="1" stop-color="#26323F"/>
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E2E7EC"/>
     </linearGradient>
     <linearGradient id="hair" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#2B5A8A" stop-opacity="0"/><stop offset="0.5" stop-color="#2B5A8A"/><stop offset="1" stop-color="#2B5A8A" stop-opacity="0"/>
+      <stop offset="0" stop-color="#A8C8EF" stop-opacity="0"/><stop offset="0.5" stop-color="#A8C8EF"/><stop offset="1" stop-color="#A8C8EF" stop-opacity="0"/>
     </linearGradient>
+    <filter id="lift" x="-10%" y="-30%" width="120%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="1.1" flood-color="#0B0F16" flood-opacity="0.5"/></filter>
   </defs>
   <image x="30" y="8" width="240" height="240" xlink:href="zirah-crest.svg"/>
-  <text x="150" y="308" text-anchor="middle" font-family="Sora" font-weight="600" font-size="38" letter-spacing="2.5" fill="url(#silver)">ZIRAH</text>
+  <text x="150" y="308" text-anchor="middle" font-family="Sora" font-weight="600" font-size="38" letter-spacing="2.5" fill="url(#silver)" filter="url(#lift)">ZIRAH</text>
   <rect x="90" y="332" width="120" height="1.5" fill="url(#hair)"/>
 </svg>

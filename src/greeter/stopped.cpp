@@ -365,7 +365,9 @@ const wl_registry_listener registryListener = {global, globalGone};
 int stoppedStrip()
 {
     Strip s;
-    s.mark = cairo_image_surface_create_from_png("/usr/share/plymouth/themes/zirah/splash.png");
+    // The crest alone: splash.png's name is white steel since Night steel (29
+    // Dec 2026), made for the start-up screen's mid steel, not this white strip
+    s.mark = cairo_image_surface_create_from_png("/usr/share/plymouth/themes/zirah/splash-door.png");
     if (cairo_surface_status(s.mark) != CAIRO_STATUS_SUCCESS) { cairo_surface_destroy(s.mark); s.mark = nullptr; }
     s.width = WIDTH + 2 * SHADOW;
     choose(s, 0);

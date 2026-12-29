@@ -19,6 +19,11 @@ Type=exec
 EnvironmentFile=/run/zirah-ai/meaning.env
 # Where a picture goes in a text: fixed, instead of a new one at each start
 Environment="LLAMA_MEDIA_MARKER=<__media__>"
+# ggml starts Vulkan even with no card in use (PrivateDevices): NVIDIA's
+# driver, unable to open its card here, would fork to run nvidia-modprobe,
+# which the wall refuses, and the copy hangs in the engine's exit handlers
+# with the engine waiting on it (src/common/nvidiaout.h)
+Environment=VK_LOADER_DRIVERS_DISABLE=*nvidia*
 ExecStartPre=/usr/libexec/zirah/zirah-ai-wallcheck
 ExecStart=/usr/libexec/zirah/llama-server --model ${ZIRAH_MEANING_MODEL} $ZIRAH_MEANING_EYES --no-mmproj-offload \
     --host /run/zirah-ai-meaning/engine.sock --offline --no-ui --no-ui-mcp-proxy --device none --n-gpu-layers 0 \

@@ -438,7 +438,7 @@ static const zwlr_layer_surface_v1_listener layerListener = {layerConfigure, lay
 // ---------- the picture --------------------------------------------------------------
 
 struct Pictures {
-    cairo_surface_t *background = nullptr, *mark = nullptr, *trough = nullptr, *block = nullptr;
+    cairo_surface_t *background = nullptr, *mark = nullptr, *trough = nullptr, *block = nullptr, *shade = nullptr;
 };
 
 static cairo_surface_t *picture(const char *name)
@@ -478,12 +478,14 @@ static Layout layoutFor(const Pictures &pics, double w, double h, double scale)
     return l;
 }
 
-// Everything but the bar: the start-up screen's colours, its background and the mark
+// Everything but the bar: the start-up screen's colours (Night steel since 29
+// Dec 2026: background.png's own #7E8691 to #636A74), its background, the
+// crest's shadow and the mark
 static void paintBase(cairo_t *cr, const Pictures &pics, double w, double h, const Layout &l)
 {
     cairo_pattern_t *sky = cairo_pattern_create_linear(0, 0, 0, h);
-    cairo_pattern_add_color_stop_rgb(sky, 0, 0.965, 0.973, 0.984);
-    cairo_pattern_add_color_stop_rgb(sky, 1, 0.875, 0.906, 0.945);
+    cairo_pattern_add_color_stop_rgb(sky, 0, 0x7E / 255.0, 0x86 / 255.0, 0x91 / 255.0);
+    cairo_pattern_add_color_stop_rgb(sky, 1, 0x63 / 255.0, 0x6A / 255.0, 0x74 / 255.0);
     cairo_set_source(cr, sky);
     cairo_paint(cr);
     cairo_pattern_destroy(sky);
@@ -499,21 +501,35 @@ static void paintBase(cairo_t *cr, const Pictures &pics, double w, double h, con
         cairo_save(cr);
         cairo_scale(cr, l.scale, l.scale);
         const double markH = ph(pics.mark);
+        // the crest's shadow, as zirah.script places it: its middle 6 below the
+        // crest's (splash.png's 150, 128)
+        if (pics.shade) {
+            cairo_set_source_surface(cr, pics.shade, std::floor(l.cx - pw(pics.shade) / 2.0),
+                                     l.barY - 40 - markH + 128 + 6 - ph(pics.shade) / 2.0);
+            cairo_paint(cr);
+        }
         cairo_set_source_surface(cr, pics.mark, std::floor(l.cx - pw(pics.mark) / 2.0), l.barY - 40 - markH);
         cairo_paint(cr);
         cairo_restore(cr);
     }
 }
 
-// Pango text at the start-up screen's small style (Sora 14 px, #5A6880), its
-// baseline at y
+// Pango text at the start-up screen's small style (Sora 14 px, #F3F5F8 since
+// Night steel, #5A6880 until then), its baseline at y, over a faint shadow
+// one pixel down (branding/startup-text.py's: the words are light on mid steel)
 static void showText(cairo_t *cr, PangoLayout *layout, const std::string &text, double x, double baseline, bool centred)
 {
     pango_layout_set_text(layout, text.c_str(), -1);
     int tw, th;
     pango_layout_get_pixel_size(layout, &tw, &th);
     const double b = pango_layout_get_baseline(layout) / double(PANGO_SCALE);
-    cairo_move_to(cr, centred ? std::floor(x - tw / 2.0) : x, std::round(baseline - b));
+    const double tx = centred ? std::floor(x - tw / 2.0) : x, ty = std::round(baseline - b);
+    cairo_save(cr);
+    cairo_set_source_rgba(cr, 0x0B / 255.0, 0x0F / 255.0, 0x16 / 255.0, 0.35);
+    cairo_move_to(cr, tx, ty + 1);
+    pango_cairo_show_layout(cr, layout);
+    cairo_restore(cr);
+    cairo_move_to(cr, tx, ty);
     pango_cairo_show_layout(cr, layout);
 }
 
@@ -528,9 +544,9 @@ static void paintBar(cairo_t *cr, const Pictures &pics, const Layout &l, int per
         cairo_paint(cr);
     } else {
         cairo_rectangle(cr, l.barX + 0.5, l.barY + 0.5, TROUGH_W - 1, TROUGH_H - 1);
-        cairo_set_source_rgb(cr, 0xF7 / 255.0, 0xF9 / 255.0, 0xFC / 255.0);
+        cairo_set_source_rgb(cr, 0x3F / 255.0, 0x45 / 255.0, 0x4D / 255.0);
         cairo_fill_preserve(cr);
-        cairo_set_source_rgb(cr, 0xB7 / 255.0, 0xC2 / 255.0, 0xD0 / 255.0);
+        cairo_set_source_rgb(cr, 0x98 / 255.0, 0xA1 / 255.0, 0xAC / 255.0);
         cairo_set_line_width(cr, 1);
         cairo_stroke(cr);
     }
@@ -541,7 +557,7 @@ static void paintBar(cairo_t *cr, const Pictures &pics, const Layout &l, int per
             cairo_set_source_surface(cr, pics.block, x, y);
             cairo_paint(cr);
         } else {
-            cairo_set_source_rgb(cr, 0x3D / 255.0, 0x6F / 255.0, 0xA8 / 255.0);
+            cairo_set_source_rgb(cr, 0x9C / 255.0, 0xC0 / 255.0, 0xEC / 255.0);
             cairo_rectangle(cr, x, y, BLOCK_W, BLOCK_H);
             cairo_fill(cr);
         }
@@ -553,7 +569,7 @@ static void paintBar(cairo_t *cr, const Pictures &pics, const Layout &l, int per
         PangoFontDescription *font = pango_font_description_from_string("Sora");
         pango_font_description_set_absolute_size(font, 14 * PANGO_SCALE);
         pango_layout_set_font_description(layout, font);
-        cairo_set_source_rgb(cr, 0x5A / 255.0, 0x68 / 255.0, 0x80 / 255.0);
+        cairo_set_source_rgb(cr, 0xF3 / 255.0, 0xF5 / 255.0, 0xF8 / 255.0);
         char pct[16];
         snprintf(pct, sizeof pct, "%d%%", percent);
         // (the start-up screen's digits: 22 high, centred on the bar, baseline 16 in)
@@ -712,7 +728,7 @@ static int run(Mode mode, int shown, const char *english, const char *key)
     }
     wl_surface_commit(s.surface);
 
-    Pictures pics{picture("background.png"), picture("splash.png"), picture("bar-trough.png"), picture("bar-block.png")};
+    Pictures pics{picture("background.png"), picture("splash.png"), picture("bar-trough.png"), picture("bar-block.png"), picture("crest-shadow.png")};
     const double expected = lastTime(key, mode == Mode::Login ? 15 : 12);
     const double longest = mode == Mode::Login ? LONGEST : LONGEST_DESKTOP;
     const std::string text = translated(english);
@@ -1030,7 +1046,7 @@ static bool paint()
     std::vector<unsigned char> pixels(size_t(stride) * size_t(h));
     cairo_surface_t *target = cairo_image_surface_create_for_data(pixels.data(), CAIRO_FORMAT_RGB24, w, h, stride);
     cairo_t *cr = cairo_create(target);
-    Pictures pics{picture("background.png"), picture("splash.png"), picture("bar-trough.png"), picture("bar-block.png")};
+    Pictures pics{picture("background.png"), picture("splash.png"), picture("bar-trough.png"), picture("bar-block.png"), picture("crest-shadow.png")};
     // (as the login screen's wait: doubled on dense screens)
     const double scale = h >= 1200 && int(var.height) > 0 && h / (var.height / 25.4) > 192 ? 2 : 1;
     const Layout l = layoutFor(pics, w, h, scale);
@@ -1039,7 +1055,7 @@ static bool paint()
     cairo_destroy(cr);
     cairo_surface_flush(target);
     cairo_surface_destroy(target);
-    for (cairo_surface_t *pic : {pics.background, pics.mark, pics.trough, pics.block})
+    for (cairo_surface_t *pic : {pics.background, pics.mark, pics.trough, pics.block, pics.shade})
         if (pic) cairo_surface_destroy(pic);
     // (written, not mapped: the kernel then sends it on to the graphics itself)
     const off_t at = off_t(var.yoffset) * stride;

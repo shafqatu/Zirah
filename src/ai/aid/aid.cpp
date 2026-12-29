@@ -1189,7 +1189,11 @@ void AiService::startEngine()
     const memshare::Limits limit = gpu ? memshare::limits(need, m.value(QLatin1String("ctx")).toInt(8192), hw.value(QLatin1String("memGB")).toDouble(), 0)
                                        : memshare::limits(need, m.value(QLatin1String("ctx")).toInt(8192), hw.value(QLatin1String("memGB")).toDouble(), chosenGB());
     // What the engine starts with (zirah-ai-engine*.service reads it); with the
-    // graphics chip, only its own Vulkan driver, never the processor's stand-in
+    // graphics chip, only its own Vulkan driver, never the processor's stand-in.
+    // NVIDIA's never: neither unit lets in the card's devices, and NVIDIA's
+    // driver, unable to open them, forks to run nvidia-modprobe, which the
+    // wall refuses, and the copy runs the engine's exit handlers
+    // (src/common/nvidiaout.h)
     const int threads = qBound(1, QThread::idealThreadCount() - 1, 8);
     QByteArray env = "ZIRAH_AI_MODEL=" + QFile::encodeName(kModels + QLatin1Char('/') + m.value(QLatin1String("file")).toString()) + '\n'
                      + "ZIRAH_AI_THREADS=" + QByteArray::number(threads) + '\n'
@@ -1197,9 +1201,12 @@ void AiService::startEngine()
     if (gpu) {
         QStringList icds;
         for (const QFileInfo &fi : QDir(QStringLiteral("/usr/share/vulkan/icd.d")).entryInfoList({QStringLiteral("*.json")}, QDir::Files))
-            if (!fi.fileName().startsWith(QLatin1String("lvp_")) && !fi.fileName().startsWith(QLatin1String("virtio_"))) icds << fi.absoluteFilePath();
+            if (!fi.fileName().startsWith(QLatin1String("lvp_")) && !fi.fileName().startsWith(QLatin1String("virtio_"))
+                && !fi.fileName().contains(QLatin1String("nvidia")))
+                icds << fi.absoluteFilePath();
         env += "VK_DRIVER_FILES=" + icds.join(QLatin1Char(':')).toUtf8() + '\n';
     }
+    env += "VK_LOADER_DRIVERS_DISABLE=*nvidia*\n";
     QDir().mkpath(kRun);
     writeFile(kRun + QStringLiteral("/engine.env"), env, 0644);
     m_engineUnit = gpu ? kUnitGpu : kUnitCpu;
@@ -3136,12 +3143,16 @@ void AiService::startPainter()
     env += "ZIRAH_PAINT_TEXT=" + path(model(list.value(QLatin1String("text")).toString())) + '\n';
     env += "ZIRAH_PAINT_THREADS=" + QByteArray::number(paintThreads()) + '\n';
     const bool gpu = paintOnGpu();
+    // As for the engine: NVIDIA's Vulkan driver never (src/common/nvidiaout.h)
     if (gpu) {
         QStringList icds;
         for (const QFileInfo &fi : QDir(QStringLiteral("/usr/share/vulkan/icd.d")).entryInfoList({QStringLiteral("*.json")}, QDir::Files))
-            if (!fi.fileName().startsWith(QLatin1String("lvp_")) && !fi.fileName().startsWith(QLatin1String("virtio_"))) icds << fi.absoluteFilePath();
+            if (!fi.fileName().startsWith(QLatin1String("lvp_")) && !fi.fileName().startsWith(QLatin1String("virtio_"))
+                && !fi.fileName().contains(QLatin1String("nvidia")))
+                icds << fi.absoluteFilePath();
         env += "VK_DRIVER_FILES=" + icds.join(QLatin1Char(':')).toUtf8() + '\n';
     }
+    env += "VK_LOADER_DRIVERS_DISABLE=*nvidia*\n";
     QDir().mkpath(kRun);
     writeFile(kRun + QStringLiteral("/paint.env"), env, 0644);
     m_paintUnit = gpu ? kUnitPaintGpu : kUnitPaintCpu;

@@ -327,6 +327,11 @@ QJsonObject Table::phoneWords() const
         tr("The computer plays for %1 now"),
         tr("Play again", "Ludo: take your seat back from the computer"),
         tr("the computer plays for now"),
+        // "Roll all your 6s first": the turn's rolls, used in any order
+        tr("You rolled a 6: roll again"),
+        tr("Tap a dice, then a piece with a ring"),
+        tr("No piece can move with what’s left"),
+        tr("Move with the %1", "Ludo: one of the turn's rolls, %1 its number"),
     };
     static const char *const keys[] = {
         "%1 (you)",
@@ -401,8 +406,12 @@ QJsonObject Table::phoneWords() const
         "The computer plays for %1 now",
         "Play again",
         "the computer plays for now",
+        "You rolled a 6: roll again",
+        "Tap a dice, then a piece with a ring",
+        "No piece can move with what’s left",
+        "Move with the %1",
     };
-    static_assert(sizeof(keys) / sizeof(keys[0]) == 72, "every phone word has its key");
+    static_assert(sizeof(keys) / sizeof(keys[0]) == 76, "every phone word has its key");
     QJsonObject out;
     for (qsizetype i = 0; i < words.size() && i < qsizetype(sizeof(keys) / sizeof(keys[0])); ++i) out.insert(QString::fromUtf8(keys[i]), words.at(i));
     out.insert(QStringLiteral("@dir"), QLocale().textDirection() == Qt::RightToLeft ? QStringLiteral("rtl") : QStringLiteral("ltr"));
@@ -521,8 +530,14 @@ void Table::setRules(const QVariantMap &rules)
 
 QVariantMap Table::rules() const
 {
-    QVariantMap r = toMap(rulesJson(m_role == QLatin1String("guest") ? rulesFrom(m_link ? m_link->state().value(QLatin1String("rules")).toObject() : QJsonObject())
-                                                                     : m_match->rules()));
+    Rules rules = m_match->rules();
+    if (m_role == QLatin1String("guest")) {
+        const QJsonObject host = m_link ? m_link->state().value(QLatin1String("rules")).toObject() : QJsonObject();
+        rules = rulesFrom(host);
+        // A host from before "Roll all your 6s first" plays without it
+        if (!host.contains(QLatin1String("sixesFirst"))) rules.sixesFirst = false;
+    }
+    QVariantMap r = toMap(rulesJson(rules));
     r.insert(QStringLiteral("wooden"), m_wooden);
     return r;
 }
@@ -736,12 +751,12 @@ void Table::roll()
     else m_match->roll(c);
 }
 
-void Table::move(int piece)
+void Table::move(int piece, int roll)
 {
     const int c = localTurn();
     if (c < 0) return;
-    if (m_role == QLatin1String("guest")) m_link->move(piece);
-    else m_match->move(c, piece);
+    if (m_role == QLatin1String("guest")) m_link->move(piece, roll);
+    else m_match->move(c, piece, roll);
 }
 
 void Table::say(const QString &reaction)
@@ -1145,6 +1160,13 @@ void Table::demo(const QString &view)
                 break;
             }
         }
+        m_match->roll(0);
+    }
+    if (view == QLatin1String("sixes")) {
+        // Red's turn: a 6, then a 3, and a move with each in either order (Rules::sixesFirst)
+        auto rolled = std::make_shared<int>(0);
+        m_match->setRandom([rolled](quint32) { return (*rolled)++ == 0 ? 5u : 2u; });
+        m_match->roll(0);
         m_match->roll(0);
     }
     if (view == QLatin1String("drop")) {

@@ -19,6 +19,7 @@
 // start hands its documents to the first through. The settings Zirah locks
 // (macros never run, nothing fetched) come with the add-on
 // (share/registry/zirah.xcd). Exit 3: no editor yet.
+#include "nvidiaout.h"
 #include "seal.h"
 
 #include <cerrno>
@@ -243,6 +244,8 @@ int main(int argc, char **argv)
     ::unsetenv("SAL_ENABLE_JAVA");
     ::unsetenv("LD_PRELOAD");
     ::unsetenv("LD_LIBRARY_PATH");
+    // NVIDIA's card isn't LibreOffice's here: its drivers stay out (nvidiaout.h)
+    zirah::keepNvidiaOut();
     std::vector<char *> argvOut;
     for (std::string &a : args) argvOut.push_back(a.data());
     argvOut.push_back(nullptr);

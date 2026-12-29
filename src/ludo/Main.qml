@@ -63,6 +63,27 @@ Window {
                                   : role === "guest" && phase === "waiting" ? "start" : "play"
     property bool rulesOpen: false
     property int lit: -1                 // the piece the keys are on
+    // The roll the next move uses: with "Roll all your 6s first" a turn has
+    // up to three (6, 6 and one more), used in any order; an index into them
+    property int pick: 0
+    readonly property var rolls: game.rolls || []
+    readonly property var options: game.options || []
+    function usableIn(opts, i) { return i >= 0 && i < opts.length && ((opts[i] || {}).movable || []).length > 0 }
+    function firstIn(opts) { for (let i = 0; i < opts.length; ++i) if (usableIn(opts, i)) return i; return 0 }
+    function canUse(i) { return usableIn(options, i) }
+    // The roll the next move uses: the picked one while it moves anything,
+    // else the first that does (a binding, so it's never one that's gone)
+    readonly property int rollInUse: usableIn(options, pick) ? pick : firstIn(options)
+    // What that roll moves (from a host without rolls: its one dice's)
+    readonly property var movable: options.length ? ((options[rollInUse] || {}).movable || []) : (game.movable || [])
+    readonly property var targets: options.length ? ((options[rollInUse] || {}).targets || []) : (game.targets || [])
+    function pickRoll(i) {
+        if (!canUse(i)) return
+        pick = i
+        lit = movable.length ? movable[0] : -1
+    }
+    function moveWith(piece) { Ludo.move(piece, options.length ? rollInUse : -1) }
+    property string rollsSeen: ""
 
     // ---- words ----
     function colourName(i) { return [qsTr("Red"), qsTr("Green"), qsTr("Yellow"), qsTr("Blue")][i] || "" }
@@ -150,13 +171,21 @@ Window {
     SoundEffect { id: sentSound; source: "sounds/sent.wav"; volume: 0.6 }
     SoundEffect { id: homeSound; source: "sounds/home.wav"; volume: 0.6 }
     SoundEffect { id: winSound; source: "sounds/win.wav"; volume: 0.7 }
-    property int lastDice: 0
+    property int lastRolled: 0
     onGameChanged: {
-        const d = game.dice || 0
-        if (d > 0 && d !== lastDice && Ludo.sound) rollSound.play()
-        lastDice = d
+        // Each roll sounds, two 6s in a row too
+        const rolled = (game.stats || {}).rolled || 0
+        if (rolled > 0 && rolled !== lastRolled && (game.dice || 0) > 0 && Ludo.sound) rollSound.play()
+        lastRolled = rolled
+        // New rolls: the first that moves anything is picked. Read from game
+        // itself: in this handler the bindings on it may not have caught up
+        // yet (found in QEMU: a pick left on a roll that was used)
+        const opts = game.options || []
+        const seen = JSON.stringify(game.rolls || []) + "/" + game.turn + "/" + rolled + "/" + game.phase
+        if (seen !== rollsSeen) { rollsSeen = seen; pick = firstIn(opts) }
         // A move that's no longer there: the keys start again
-        if ((game.movable || []).indexOf(lit) < 0) lit = (game.movable || []).length ? game.movable[0] : -1
+        const mv = opts.length ? ((opts[usableIn(opts, pick) ? pick : firstIn(opts)] || {}).movable || []) : (game.movable || [])
+        if (mv.indexOf(lit) < 0) lit = mv.length ? mv[0] : -1
     }
     Connections {
         target: Ludo
@@ -223,17 +252,24 @@ Window {
     }
     Shortcut { sequence: "Ctrl+N"; onActivated: root.run("newGame") }
 
-    // The keys on the playing page: Space rolls, the arrows pick a piece, Enter moves it
+    // The keys on the playing page: Space rolls, the arrows pick a piece, Enter
+    // moves it, D picks the next of the turn's rolls
     function key(event) {
         if (page !== "play" || rulesOpen) return
-        const movable = game.movable || []
+        const movable = root.movable
         if ((event.key === Qt.Key_Space || event.key === Qt.Key_R) && Ludo.myTurn && phase === "roll") { Ludo.roll(); event.accepted = true; return }
         if (!Ludo.myTurn || phase !== "move" || !movable.length) return
+        if (event.key === Qt.Key_D && options.length > 1) {
+            for (let k = 1; k < options.length; ++k)
+                if (canUse((rollInUse + k) % options.length)) { pickRoll((rollInUse + k) % options.length); break }
+            event.accepted = true
+            return
+        }
         let i = movable.indexOf(lit)
         if (event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab) { lit = movable[(i + 1) % movable.length]; event.accepted = true }
         else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) { lit = movable[(i - 1 + movable.length) % movable.length]; event.accepted = true }
-        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { Ludo.move(lit >= 0 ? lit : movable[0]); event.accepted = true }
-        else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_4 && movable.indexOf(event.key - Qt.Key_1) >= 0) { Ludo.move(event.key - Qt.Key_1); event.accepted = true }
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { moveWith(lit >= 0 ? lit : movable[0]); event.accepted = true }
+        else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_4 && movable.indexOf(event.key - Qt.Key_1) >= 0) { moveWith(event.key - Qt.Key_1); event.accepted = true }
     }
 
     Item {

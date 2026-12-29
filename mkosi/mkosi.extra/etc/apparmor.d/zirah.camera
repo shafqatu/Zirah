@@ -35,6 +35,9 @@ profile zirah-camera /usr/bin/zirah-camera {
   /etc/** r,
   /dev/dri/ r,
   /dev/dri/* rw,
+  # NVIDIA's card isn't this app's: refused quietly, and the app keeps
+  # NVIDIA's drivers out (src/common/nvidiaout.h)
+  deny /dev/nvidia* rw,
   # The camera only through PipeWire
   deny /dev/video* rw,
   deny /dev/media* rw,
