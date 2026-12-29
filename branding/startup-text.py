@@ -21,12 +21,16 @@
 import os, struct, subprocess, sys, tempfile, zlib
 
 OUT = sys.argv[1]
+# Night steel (29 Dec 2026): light words with a faint shadow under them, on
+# mid steel grey (dark steel words on Morning steel's white until then)
 STYLES = {   # name: (size px, weight, colour, canvas height, baseline)
-    "big": (22, 600, "#1B2633", 34, 25),
-    "gold": (22, 600, "#2B5A8A", 34, 25),
-    "small": (14, 400, "#5A6880", 22, 16),
-    "warn": (14, 600, "#B45309", 22, 16),
+    "big": (22, 600, "#FFFFFF", 34, 25),
+    "gold": (22, 600, "#DCEBFC", 34, 25),
+    "small": (14, 400, "#F3F5F8", 22, 16),
+    "warn": (14, 600, "#FFE2BD", 22, 16),
 }
+LIFT = ('<defs><filter id="lift" x="-5%" y="-30%" width="110%" height="170%"><feDropShadow dx="0" dy="1" '
+        'stdDeviation="1.1" flood-color="#0B0F16" flood-opacity="0.5"/></filter></defs>')
 PIECES = {
     "big": {"starting": "Starting Zirah", "switching": "Switching to Zirah", "zirah": "Zirah",
             "didnt": "didn’t start, so this computer is starting", "again": "again.",
@@ -111,8 +115,8 @@ def png_write(path, w, h, rows):
 def render(style, text, name):
     size, weight, colour, height, base = STYLES[style]
     esc = text.replace("&", "&amp;").replace("<", "&lt;")
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="{height}">'
-           f'<text x="8" y="{base}" font-family="Sora" font-size="{size}" font-weight="{weight}" fill="{colour}">{esc}</text></svg>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="{height}">{LIFT}'
+           f'<text x="8" y="{base}" font-family="Sora" font-size="{size}" font-weight="{weight}" fill="{colour}" filter="url(#lift)">{esc}</text></svg>')
     with tempfile.TemporaryDirectory() as tmp:
         src, png = os.path.join(tmp, "t.svg"), os.path.join(tmp, "t.png")
         open(src, "w").write(svg)
@@ -131,9 +135,9 @@ for style, chars in CHARS.items():
         render(style, ch, f"{style}-{ {'.': 'period', '%': 'pct'}.get(ch, ch) }")
 
 # The tries, as dots: one that didn't start, the one starting now, one to come
-DOTS = {"failed": '<circle cx="7" cy="7" r="5" fill="none" stroke="#B45309" stroke-width="2"/><path d="M4.8 4.8l4.4 4.4M9.2 4.8l-4.4 4.4" stroke="#B45309" stroke-width="1.6"/>',
-        "now": '<circle cx="7" cy="7" r="6" fill="#2B5A8A"/>',
-        "next": '<circle cx="7" cy="7" r="5" fill="none" stroke="#8FA3BA" stroke-width="2"/>'}
+DOTS = {"failed": '<circle cx="7" cy="7" r="5" fill="none" stroke="#FFD29A" stroke-width="2"/><path d="M4.8 4.8l4.4 4.4M9.2 4.8l-4.4 4.4" stroke="#FFD29A" stroke-width="1.6"/>',
+        "now": '<circle cx="7" cy="7" r="6" fill="#DCEBFC"/>',
+        "next": '<circle cx="7" cy="7" r="5" fill="none" stroke="#C9D0D8" stroke-width="2"/>'}
 for name, body in DOTS.items():
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "d.svg")

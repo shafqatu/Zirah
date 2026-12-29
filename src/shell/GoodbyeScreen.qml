@@ -3,7 +3,8 @@ import QtQuick.Window
 import Zirah.Ui
 import Zirah.Shell
 
-// Logging out (22 Dec 2026, the user: "O1 · Lit steel", branding first): once
+// Logging out (22 Dec 2026, the user: "O1 · Lit steel", branding first; in
+// Night steel since 29 Dec 2026, mid steel grey, white words): once
 // every app has closed, the whole screen shows what shutting down and
 // restarting show (the start-up theme, zirah.script): the lit steel, the
 // crest with its name, its field shining, and "Logging out…" where "Shutting down…" stands,
@@ -14,7 +15,7 @@ import Zirah.Shell
 // takes every click and key, so nothing starts in a desktop that's going.
 Window {
     id: win
-    color: "#E8EDF3"
+    color: "#717883"
     flags: Qt.FramelessWindowHint
     visible: false
     width: Screen.width; height: Screen.height
@@ -75,6 +76,15 @@ Window {
             smooth: true
             asynchronous: false
         }
+        // The crest's soft shadow (crest-shadow.png, 298 px, as zirah.script
+        // puts it: its middle 6 px under the crest's, at 128 in splash.png)
+        Image {
+            x: splash.x + 150 - 149; y: splash.y + 128 + 6 - 149
+            width: 298; height: 298
+            source: win.theme + "crest-shadow.png"
+            smooth: true
+            asynchronous: false
+        }
         // The crest, ZIRAH and the thin line under it
         Image {
             id: splash
@@ -91,7 +101,7 @@ Window {
             anchors.horizontalCenter: parent.horizontalCenter
             y: win.top + 356 + 40
             text: qsTr("Logging out…")
-            color: "#1B2633"
+            color: "#FFFFFF"; style: Text.Raised; styleColor: Qt.rgba(11 / 255, 15 / 255, 22 / 255, 0.45)
             font.family: "Sora"; font.weight: Font.DemiBold; font.pixelSize: 22
             Accessible.role: Accessible.StaticText
             Accessible.name: text

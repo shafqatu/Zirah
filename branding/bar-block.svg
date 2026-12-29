@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
-  <!-- One of the start-up progress bar's 24 blocks (bar-trough.svg) -->
-  <rect width="12" height="8" rx="1" fill="#3D6FA8"/>
+  <!-- One of the start-up progress bar's 24 blocks (bar-trough.svg); light
+       steel-blue since Night steel (29 Dec 2026), #3D6FA8 until then -->
+  <rect width="12" height="8" rx="1" fill="#9CC0EC"/>
 </svg>
