@@ -30,6 +30,12 @@
 //       screen, where the text console drew a black screen with a cursor (and
 //       on a development image the kernel's messages) for 0.4 s before
 //       "Getting your desktop ready" (the combined check of 0.9.10 Beta).
+//   zirah-wait-screen --leaving
+//       as root, for the shell just before it ends the session (logging
+//       out; zirah-leaving.socket, its connection): the same the other way
+//       round, until the login screen's compositor has the screen. Black
+//       there for 0.3 s otherwise, between "Logging out…" and the login
+//       screen's wait (QEMU, 29 Dec 2026).
 //   zirah-wait-screen --warm-up
 //       during the start (zirah-gpu-warm-up.service), no window: loads the
 //       graphics driver and draws one picture off the screen with it, as the
@@ -72,9 +78,11 @@
 #include <string>
 #include <linux/fb.h>
 #include <linux/kd.h>
+#include <linux/vt.h>
 #include <sys/inotify.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -1027,9 +1035,10 @@ static bool writeSmall(const std::string &path, const char *text)
 }
 
 // The desktop wait screen's first picture (the start-up screen's, its bar
-// empty, no words yet) into the kernel's frame buffer, which is on the screen
-// once the login screen's compositor has closed. Only the usual 32-bit
-// pixels (XRGB, as Cairo's RGB24).
+// empty, no words yet; the login screen's wait starts from the same) into the
+// kernel's frame buffer, which is on the screen once a compositor has closed
+// and until the next has its first picture. Only the usual 32-bit pixels
+// (XRGB, as Cairo's RGB24).
 static bool paint()
 {
     const int fd = open("/dev/fb0", O_RDWR | O_CLOEXEC);
@@ -1075,6 +1084,44 @@ static int screenMode()
     return mode;
 }
 
+// The terminal on the screen (1 for the login screen and the desktop), or 0
+static int activeTerminal()
+{
+    const int fd = open("/dev/tty0", O_RDONLY | O_NOCTTY | O_CLOEXEC);
+    if (fd < 0) return 0;
+    vt_stat state{};
+    const int vt = ioctl(fd, VT_GETSTATE, &state) < 0 ? 0 : state.v_active;
+    close(fd);
+    return vt;
+}
+
+// The text console back on the screen once the next compositor has it (the
+// screen went to text, or was in text already, then to graphics), at once
+// when someone has gone to another terminal's text login meanwhile
+// (Ctrl+Alt+F2), or after a minute whatever happened; then this process is
+// done
+[[noreturn]] static void giveBack(const std::string &console, bool held)
+{
+    const double started = now();
+    const int terminal = activeTerminal();
+    bool text = false;
+    while (now() - started < 60) {
+        const int mode = screenMode();
+        if (mode == KD_TEXT) {
+            text = true;
+            if (terminal > 0 && activeTerminal() != terminal) break;
+        } else if (text && mode == KD_GRAPHICS) {
+            break;
+        }
+        usleep(20000);
+    }
+    if (held) writeSmall(console + "/bind", "1");
+    // (started with fbcon=map:9, it is put on the screen here the first time
+    // when the start-up's hand-over hasn't yet: zirah-console-on)
+    execl("/usr/libexec/zirah/zirah-console-on", "zirah-console-on", static_cast<char *>(nullptr));
+    _exit(0);
+}
+
 static int run()
 {
     // Only for a person signing in, not for the login screen's own account
@@ -1105,19 +1152,56 @@ static int run()
     const pid_t child = fork();
     if (child != 0) return 0;
     setsid();
-    const double started = now();
-    bool text = false;
-    while (now() - started < 60) {
-        const int mode = screenMode();
-        if (mode == KD_TEXT) text = true;
-        else if (text && mode == KD_GRAPHICS) break;
-        usleep(20000);
+    giveBack(console, held);
+}
+
+// The person at the computer: the user of seat0's active session (logind's
+// own note of it), or none
+static bool atSeat(uid_t uid)
+{
+    const std::string seat = readFile("/run/systemd/seats/seat0", 16 << 10);
+    const size_t at = seat.find("\nACTIVE_UID=");
+    if (at == std::string::npos) return false;
+    char *end = nullptr;
+    const unsigned long active = strtoul(seat.c_str() + at + 12, &end, 10);
+    return end != seat.c_str() + at + 12 && (*end == '\n' || !*end) && active == uid;
+}
+
+// Logging out: the shell asks just before it ends the session (its
+// connection to zirah-leaving.socket, file descriptor 3 here: Accept=yes).
+// Signing in the other way round: once the desktop's compositor has gone, the
+// kernel's own screen is up until the login screen's compositor has its first
+// picture, and the text console drew it black there (0.3 s in QEMU, 29 Dec
+// 2026). So, while the desktop is still on the screen, the console comes off
+// the kernel's screen and the picture goes in; the console comes back once the
+// login screen's compositor has the screen. Only for the person at the
+// computer and while a compositor has the screen (graphics mode). The answer
+// is a line: 1, the picture is in (the shell ends the session then), or 0.
+static int leaving()
+{
+    const char *fds = getenv("LISTEN_FDS");
+    if (!fds || strcmp(fds, "1")) return 2;
+    const int conn = 3;
+    auto answer = [conn](const char *line) {
+        if (write(conn, line, strlen(line)) < 0) {}
+        close(conn);
+    };
+    ucred peer{};
+    socklen_t size = sizeof peer;
+    if (geteuid() != 0 || getsockopt(conn, SOL_SOCKET, SO_PEERCRED, &peer, &size) < 0 || size != sizeof peer
+        || (peer.uid != 0 && !atSeat(peer.uid)) || screenMode() != KD_GRAPHICS) {
+        answer("0\n");
+        return 0;
     }
-    if (held) writeSmall(console + "/bind", "1");
-    // (started with fbcon=map:9, it is put on the screen here the first time
-    // when the start-up's hand-over hasn't yet: zirah-console-on)
-    execl("/usr/libexec/zirah/zirah-console-on", "zirah-console-on", static_cast<char *>(nullptr));
-    _exit(0);
+    const std::string console = textConsole();
+    const bool held = !console.empty() && readFile(console + "/bind", 16).compare(0, 1, "1") == 0 && writeSmall(console + "/bind", "0");
+    if (!paint()) {
+        if (held) writeSmall(console + "/bind", "1");
+        answer("0\n");
+        return 0;
+    }
+    answer("1\n");
+    giveBack(console, held);
 }
 } // namespace handover
 
@@ -1127,6 +1211,7 @@ int main(int argc, char **argv)
     execAt = processStart();
     if (argc >= 2 && !strcmp(argv[1], "--warm-up")) return warm::run();
     if (argc >= 2 && !strcmp(argv[1], "--hand-over")) return handover::run();
+    if (argc >= 2 && !strcmp(argv[1], "--leaving")) return handover::leaving();
     if (argc >= 2 && !strcmp(argv[1], "--stopped")) return stoppedStrip();
     if (argc >= 2 && !strcmp(argv[1], "--desktop")) return run(Mode::Desktop, -1, DESKTOP_READY, "wait-desktop");
     const bool welcome = argc >= 2 && !strcmp(argv[1], "--welcome");
@@ -1163,6 +1248,6 @@ int main(int argc, char **argv)
         perror(argv[3]);
         return 127;
     }
-    fprintf(stderr, "Usage: zirah-wait-screen --login|--welcome -- PROGRAM [ARG...] | --desktop | --stopped | --hand-over\n");
+    fprintf(stderr, "Usage: zirah-wait-screen --login|--welcome -- PROGRAM [ARG...] | --desktop | --stopped | --hand-over | --leaving\n");
     return 2;
 }

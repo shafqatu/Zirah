@@ -1,0 +1,19 @@
+# Logging out without a black screen (docs/design.md, "Start-up on slow
+# disks"): the shell connects here just before it ends the session, and
+# zirah-leaving@.service puts the login screen's first picture on the
+# kernel's own screen meanwhile, which is up between the desktop's compositor
+# going and the login screen's having its first picture. Nothing runs until
+# then; it answers only the person at the computer.
+[Unit]
+Description=Zirah: the login screen's picture when logging out
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Socket]
+ListenStream=/run/zirah-leaving.sock
+SocketMode=0666
+Accept=yes
+MaxConnections=2
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

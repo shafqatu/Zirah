@@ -443,6 +443,7 @@ private:
     bool m_goodbyeUp = false;   // (the goodbye screen said it's whole on the screen)
     bool m_leaveWanted = false; // (leaveNow came: the goodbye screen has done its part)
     bool m_typingGone = false;  // (Fcitx quit, or was given its time)
+    bool m_pictureIn = false;   // (the login screen's picture is on the kernel's screen, or was given its time)
     QTimer *m_goodbyeWatch = nullptr;   // (logOut: the goodbye screen got no further)
     QElapsedTimer m_goodbyeSince;
     QStringList m_leaveArgv;

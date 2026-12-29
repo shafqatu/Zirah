@@ -1,0 +1,53 @@
+# The login screen's picture when logging out: zirah-wait-screen --leaving on
+# the shell's connection (its file descriptor 3, zirah-leaving.socket). It
+# checks the caller is the person at the computer (seat0's active session),
+# takes the text console off the kernel's screen, puts the picture there and
+# answers; the console comes back once the login screen's compositor has the
+# screen, or after a minute. Root for the console and the frame buffer only:
+# no capabilities, nothing written but the console's "bind" switch.
+[Unit]
+Description=Zirah: the login screen's picture when logging out
+Documentation=file:///usr/share/doc/zirah/design.md
+CollectMode=inactive-or-failed
+ConditionPathExists=/dev/fb0
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/zirah-wait-screen --leaving
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+RuntimeMaxSec=90
+TimeoutStopSec=5
+UMask=0077
+DevicePolicy=closed
+DeviceAllow=/dev/fb0 rw
+DeviceAllow=/dev/tty0 r
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ProtectHome=yes
+ProtectSystem=strict
+# The console's switch only (the rest of /sys stays read only)
+ProtectKernelTunables=yes
+ReadWritePaths=/sys/devices/virtual/vtconsole
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+PrivateTmp=yes
+PrivateIPC=yes
+InaccessiblePaths=-/media -/mnt -/srv -/opt -/boot -/efi
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @clock @cpu-emulation @obsolete @raw-io
+SystemCallErrorNumber=EPERM
