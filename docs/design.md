@@ -581,7 +581,37 @@ The build VM is a vz VM on an Apple-silicon Mac, so Lima can give it Apple's Ros
 - **The three ways.** Native tools under Rosetta: 72 min, the way kept (28 Dec 2026). The image's own compiler under Rosetta: 113 min, with nothing swapped and the same bytes as the old all-emulated way. Native tools under qemu-user: 113 min, without Rosetta. With Rosetta on, `ZIRAH_X86_EMULATED=1` (the way back for a release) takes 113 min instead of 450. Rosetta needs a vz VM (not Lima's QEMU type) on an Apple-silicon Mac with Rosetta installed (`softwareupdate --install-rosetta`).
 
 
-### .iso downloads (proposed 29 Dec 2026 for 0.9.12, not built)
+### .iso downloads (29 Dec 2026, built for 0.9.12)
+
+**Decided 29 Dec 2026: "Build as recommended"**, so picks 1 A, 2 A, 3 A, 4 A, 5 A, 6 A, 7 A and 8 A. The proposal below is kept as written. Where the build differs from it, this list is what's true:
+
+- **The layout in the file.** Partitions go ESP, `verity_sig`, `verity`, then `/usr` last. `/usr` is at its real size in the table too, not 4 GiB: no partition reaches past the file's end, so a disc needs no zeros after it (no `dm-zero`, no `linear` table).
+  - The stick's first start grows slot A to 4 GiB (`repart.d/20-usr-a.conf` keeps `SizeMinBytes=4G`). It then adds the 512 MiB start-up partition (XBOOTLDR, `repart.d/stick/25-boot.conf`, `Priority=1`) and slot B, as point 1b says.
+  - `verity` is 33 MiB in the file (`mkosi.repart/05-usr-verity.conf`): enough for a full 4 GiB slot's hashes, so an update's verity file always fits slot A. The hashes themselves cover only the erofs, as point 1a says.
+  - `mkosi.repart/` is renumbered (04 signature, 05 verity, 10 `/usr`) so `/usr` is last.
+- **`scripts/iso-pack.py`** makes the .iso in the build VM from a built stick image: `pack RAW ISO VERSION ARCH BUILT`, and `check ISO [RAW]`.
+  - xorriso adds two GPT entries of its own (the ISO 9660 area and a gap). iso-pack.py rebuilds the table with only Zirah's four, with their types, UUIDs, labels and flags, and writes both copies with their checksums.
+  - `check` reads it back: the BIOS message, both GPTs, the El Torito entries, the Ventoy mark, and every partition against the stick image byte for byte.
+  - The volume descriptors' size is set to the whole file. xorriso counts only the ISO 9660 area, and UEFI firmware (EDK II) takes an El Torito entry of 0 sectors to run to the end of the volume: the ESP then has no sectors, and the DVD doesn't start (seen in arm64 QEMU).
+  - `make iso TARGET=arm64-sealed VERSION=…` runs it by hand. `publish.sh image` and `release.sh` (step `iso-ARCH`) run it for a release.
+- **Starting from a disc** (`zirah-medium-generator`, `zirah-medium.service`, `zirah-medium` in the initrd):
+  - Linux's `loop` takes 512-byte sectors over the 2048-byte `sr0` itself (`losetup --sector-size 512 --partscan`), so nothing else is needed.
+  - `zirah-usr-device` checks the EFI variables, so it works before anything is written. On a disc or Ventoy start it names only the loop device's partitions, whatever other disks hold.
+  - The start-up screen warns when there's less than 4 GB of memory: "This computer has less than 4 GB of memory".
+- **Modules added to the initrd:** `sr_mod`, `ata_piix`, `hv_storvsc`, `vmw_pvscsi`, `mptspi`, and for Ventoy's partitions `exfat`, `ntfs3`, `udf` (`xfs` is in mkosi's own set). `dm-zero` isn't needed.
+  - One pattern a `KernelModulesInitrdInclude=` line: mkosi takes several on one line as one pattern, which matches nothing.
+  - /usr's verity device waits up to 240 s, like the two devices it's made from (systemd's 90 s ran out while the disc was still being looked for).
+  - The installed system's own `systemd-repart` stays off on a disc or Ventoy start: it would take the loop device for the root disk and fail.
+- **Ventoy, as found in Ventoy's source:**
+  - The mark is `VENTOY COMPATIBLE` in the ISO 9660 application field (Ventoy reads bytes 318–702 of the volume descriptor).
+  - Ventoy's note is the EFI variable `VentoyOsParam-77772020-2e77-6576-6e74-6f792e6e6574`: 512 bytes with a checksum, the disk's GUID and size, the partition, its file system and the .iso's path.
+  - `zirah-medium` finds the disk by its size and the GUID at byte 384 of its first sector.
+- **The words for a read-only start** are as point 4's table. The Doctor's NVIDIA line says "the driver" (it is any add-on tried from the stick).
+- **The mirror** is `Mirror=sourceforge:zirah` in `scripts/release.conf`.
+  - Its commands are `publish.sh mirror VERSION` and `publish.sh mirror-check VERSION`. The check tries for up to 30 minutes.
+  - A description names the mirror's folder as `"mirror"`. The website and USB Maker read it.
+  - `release-github.sh` and `publish.sh how github` never send GitHub a file of 2 GiB or more.
+
 
 Asked 29 Dec 2026: "people usually like .iso file instead of zst, what will it take to upload .iso files instead of zst and write .iso using usb maker". Today each chip's download is `zirah_VERSION_ARCH.raw.zst`, a packed disk image: only USB Maker (or `zstd -d` and `dd`) can use it. An .iso is the shape people know. Etcher, Rufus, `dd`, Windows and macOS, every virtual machine program and every disc burner take it. This proposes **one real .iso per chip** in place of the .raw.zst. The same file can be:
 
