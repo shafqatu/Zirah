@@ -412,6 +412,21 @@ def page(m, R, name, xy, wait=20, settle=True, box=None):
     return changed
 
 
+def erase(m, R, target):
+    """Click "Erase and install", and again while the target disk isn't being written: a
+    click can be lost on a slow machine (x86-64 under emulation, 0.9.12; the button's own
+    pressed look changes the screen, so the screen doesn't tell)."""
+    size = os.path.getsize(target)
+    for n in range(3):
+        m.click(*INSTALL['erase'])
+        end = time.time() + 90 * m.slow
+        while time.time() < end and m.running() and os.path.getsize(target) == size:
+            time.sleep(2)
+        if not m.running() or os.path.getsize(target) != size:
+            return
+        R.add('NOTE', 'erase', 'nothing written to the disk after the click: clicking again')
+
+
 def pixel(f, x, y):
     """(r, g, b) at x, y of a frame from Machine.frame()."""
     if f is None or y >= len(f) or 3 * x + 3 > len(f[y]):
@@ -971,7 +986,7 @@ def cmd_fresh(arch, image, d, version, dev, known, dvd=False):
     page(m, R, 'before', INSTALL['where_next'])
     page(m, R, 'install-page', INSTALL['before'])
     t0 = time.time()
-    m.click(*INSTALL['erase'])
+    erase(m, R, target)
     # the installed page restarts by itself; -no-reboot makes QEMU quit (the stick is out)
     n = 0
     while m.running() and time.time() - t0 < 60 * 60:
