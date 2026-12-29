@@ -5,7 +5,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod clip;
+mod signed;
 mod store;
+mod update;
 mod words;
 
 use line::app::{Event, Input, Session};
@@ -221,6 +223,74 @@ fn app_info(app: AppHandle, st: State<'_, App>) -> AppInfo {
         crypto: line::ossl::version().0,
         mock: std::env::var("ZIRAH_REMOTE_MOCK").ok(),
     }
+}
+
+/// A newer Zirah Remote for this computer, signed by Zirah (update.rs): GitHub
+/// is asked at most once a day, unless `again`. None: up to date.
+#[tauri::command]
+async fn update_check(app: AppHandle, st: State<'_, App>, again: bool) -> Result<Option<update::Offer>, Failure> {
+    let mine = app.package_info().version.to_string();
+    let seen = st.store.update_seen();
+    let now = store::now();
+    if !again && seen.by == mine && now >= seen.checked && now - seen.checked < 20 * 3600 {
+        return Ok(seen.offer.filter(|o| update::newer(&o.version, &mine)));
+    }
+    let asked = mine.clone();
+    let found = tauri::async_runtime::spawn_blocking(move || update::check(&update::Source::github(), &asked, &update::Here::now()))
+        .await
+        .map_err(|e| Failure::new("update", "Newer versions couldn’t be asked for", e.to_string()))?
+        .map_err(|e| Failure::new("update", "Newer versions couldn’t be asked for", e))?;
+    let _ = st.store.save_update_seen(&store::UpdateSeen { checked: now, by: mine, offer: found.clone() });
+    Ok(found)
+}
+
+/// Downloads this computer's file of the newer version, checks both of
+/// Zirah's signatures and its SHA-256, and puts it to use (update.rs). After
+/// Replace the new app starts and this one quits; after Installer this one
+/// quits so the installer can replace it.
+#[tauri::command]
+async fn update_install(app: AppHandle, st: State<'_, App>) -> Result<update::Done, Failure> {
+    if st.live.lock().await.is_some() || st.pairing.lock().await.is_some() {
+        return Err(Failure::new("update-busy", "Disconnect first", "Zirah Remote updates itself while it isn’t connected to a Zirah."));
+    }
+    // one at a time (a second press waits for nothing: it's refused)
+    static UPDATING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if UPDATING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return Err(Failure::new("update-busy", "It’s being updated already", ""));
+    }
+    struct Done(());
+    impl Drop for Done {
+        fn drop(&mut self) {
+            UPDATING.store(false, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+    let _done = Done(());
+    let mine = app.package_info().version.to_string();
+    let work = st.store.update_folder();
+    let (done, again) = tauri::async_runtime::spawn_blocking(move || {
+        let r = update::install(&update::Source::github(), &mine, &update::Here::now(), &work);
+        // What's left of the download (an Open's file went to Downloads),
+        // but not the installer that runs from it now
+        if !matches!(&r, Ok((d, _)) if d.way == update::Way::Installer) {
+            let _ = std::fs::remove_dir_all(&work);
+        }
+        r
+    })
+    .await
+    .map_err(|e| Failure::new("update", "The update wasn’t installed", e.to_string()))?
+    .map_err(|e| Failure::new("update", "The update wasn’t installed", e))?;
+    if done.way != update::Way::Open {
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            // the page shows what happens first
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            if let Some(mut c) = again {
+                let _ = c.spawn();
+            }
+            app.exit(0);
+        });
+    }
+    Ok(done)
 }
 
 #[tauri::command]
@@ -590,6 +660,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info,
+            update_check,
+            update_install,
             set_theme,
             list_zirahs,
             forget,

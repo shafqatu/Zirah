@@ -26,7 +26,10 @@ const S = {
   find: { stage: 'find', looking: false, looked: false, found: [], address: '', target: null, digits: '', error: null, words: null, deadline: 0, paired: null },
   conn: null,
   full: false,
-  max: false
+  max: false,
+  // A newer Zirah Remote (src-tauri/src/update.rs): the offer, then
+  // stage working|done|failed, what was done, or why not
+  update: { offer: null, stage: null, done: null, error: null }
 };
 // A connection: { zirah (as saved), stage: reaching|password|checking|waiting|live|failed,
 //   info (from connect), left, wrong, deadline, error, ended, go, stats, hist, panel, motion, problem, engine }
@@ -94,7 +97,8 @@ const ICON = {
   refresh: 'M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6',
   text: 'M5 6h14 M12 6v13 M8.5 19h7',
   motion: 'M4 12h4l2-5l4 10l2-5h4',
-  clip: 'M9 4h6v3H9z M7 5.5H5v14.5h14V5.5h-2'
+  clip: 'M9 4h6v3H9z M7 5.5H5v14.5h14V5.5h-2',
+  down: 'M12 4v11 M7 10l5 5l5-5 M5 20h14'
 };
 
 // ---------------------------------------------------------------- pieces
@@ -255,6 +259,7 @@ function rail(k) {
       ${conn && S.page === 'Connect' ? navItem('Connect', ICON.link, conn.zirah.name, connSub, true) : ''}
     </nav>
     <span style="flex-grow:1"></span>
+    ${updateCard(k)}
     <section aria-label="This computer" style="display:flex;flex-direction:column;gap:7px;padding:11px 12px;border-radius:${c.cr}px;background:${c.cardBg};border:${c.cardBorder};box-shadow:${c.cardShadow};">
       <span style="display:flex;align-items:center;gap:8px;min-width:0;">${svg(ICON.laptop, 16, c.mono ? '#000000' : c.accent, 2)}<span style="font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(S.info.name)}</span></span>
       <span style="font-size:11px;color:${c.muted};line-height:1.4;">Its key, as the Zirah lists it<br><span style="font-family:${c.monoFont};font-size:11.5px;color:${c.text};letter-spacing:0.02em;">${esc(print || '…')}</span></span>
@@ -265,6 +270,52 @@ function rail(k) {
       <div role="group" aria-label="This window’s look" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">${looks}</div>
     </div>
   </aside>`;
+}
+
+// A newer Zirah Remote, in the side panel: what it is, and the one button
+// that downloads it, checks Zirah's two signatures and puts it to use
+function updateCard(k) {
+  const { c } = k;
+  const U = S.update;
+  if (!U.offer) return '';
+  const v = U.offer.version;
+  const linux = S.info.computer === 'Linux';
+  const press = { replace: 'Update and restart', installer: 'Update', open: mac() ? 'Download the .dmg' : 'Download the .deb' }[U.offer.way] || 'Update';
+  let body;
+  if (U.stage === 'working') {
+    body = `<span style="font-size:11.5px;line-height:1.45;color:${c.muted};">Downloading ${esc(v)} and checking Zirah’s signatures…</span>`;
+  } else if (U.stage === 'done') {
+    const d = U.done || {};
+    const said = d.way === 'replace' ? `Restarting with ${v}…`
+      : d.way === 'installer' ? 'The installer is starting. Zirah Remote closes so it can be replaced.'
+      : mac() ? 'It’s in Downloads, and open: drag Zirah Remote into Applications, in place of this one.'
+      : linux ? 'It’s in Downloads, and open in your software installer. Install it, then start Zirah Remote again.'
+      : 'It’s in Downloads.';
+    body = `<span role="status" style="font-size:11.5px;line-height:1.45;">${esc(said)}</span>`;
+  } else {
+    const e = U.stage === 'failed' && U.error
+      ? `<span role="alert" style="font-size:11.5px;line-height:1.45;color:${c.mono ? '#000000' : c.dz.text};"><b style="font-weight:600;">${esc(U.error.message)}</b>${U.error.detail ? `<br>${esc(U.error.detail)}` : ''}</span>` : '';
+    body = `<span style="font-size:11px;line-height:1.4;color:${c.muted};">Used only once both of Zirah’s signatures check out.</span>
+      ${e}
+      <span>${button(k, U.stage === 'failed' ? 'Try again' : press, 'update', 'primary', { small: true, icon: ICON.down })}</span>`;
+  }
+  return `<section aria-label="A newer Zirah Remote" style="display:flex;flex-direction:column;gap:7px;padding:11px 12px;border-radius:${c.cr}px;background:${c.cardBg};border:${c.cardBorder};box-shadow:${c.cardShadow};">
+      <span style="display:flex;align-items:center;gap:8px;min-width:0;">${svg(ICON.down, 16, c.mono ? '#000000' : c.accent, 2.2)}<span style="font-weight:600;font-size:12.5px;">Zirah Remote ${esc(v)} is out</span></span>
+      ${body}
+    </section>`;
+}
+
+async function checkUpdate(again) {
+  try {
+    const offer = await api.invoke('update_check', { again });
+    if (offer || again) {
+      S.update.offer = offer || null;
+      render();
+    }
+  } catch (e) {
+    // Not now (offline, GitHub busy): asked again at the next start
+    console.warn(e);
+  }
 }
 
 // ---------------------------------------------------------------- page: Your Zirahs
@@ -960,6 +1011,22 @@ async function stopLive() {
 
 // ---------------------------------------------------------------- actions
 const ACT = {
+  update: async () => {
+    const U = S.update;
+    if (!U.offer || U.stage === 'working' || U.stage === 'done') return;
+    U.stage = 'working';
+    U.error = null;
+    render();
+    announce(`Downloading Zirah Remote ${U.offer.version}`);
+    try {
+      U.done = await api.invoke('update_install');
+      U.stage = 'done';
+    } catch (e) {
+      U.error = failureOf(e);
+      U.stage = 'failed';
+    }
+    render();
+  },
   nav: (page) => {
     if (S.conn && (page === 'Zirahs' || page === 'Find')) stopLive().then(() => nav(page));
     else nav(page);
@@ -1159,5 +1226,6 @@ window.addEventListener('focus', () => {
   if (!THEMES[S.info.theme]) S.info.theme = 'Frosted';
   await loadZirahs();
   render();
+  checkUpdate(false);
   if (api.demo) api.demo({ S, ACT, render, nav, connect, pickTarget, pairGo, lookAround });
 })();

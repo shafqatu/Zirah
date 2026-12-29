@@ -10,10 +10,10 @@ name: Zirah Remote
 on:
   push:
     branches: [main]
-    paths: ['remote-app/**', 'src/remote/**', 'scripts/notices/**', '.github/workflows/zirah-remote.yml']
+    paths: ['remote-app/**', 'src/remote/**', 'scripts/notices/**', 'keys/release/**', '.github/workflows/zirah-remote.yml']
     tags: ['remote-v*']
   pull_request:
-    paths: ['remote-app/**', 'src/remote/**', 'scripts/notices/**', '.github/workflows/zirah-remote.yml']
+    paths: ['remote-app/**', 'src/remote/**', 'scripts/notices/**', 'keys/release/**', '.github/workflows/zirah-remote.yml']
   workflow_dispatch:
 
 permissions:
@@ -55,6 +55,7 @@ jobs:
             remote-app
             src/remote
             scripts/notices
+            keys/release
           sparse-checkout-cone-mode: true
 
       - uses: actions/setup-node@v7

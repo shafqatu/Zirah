@@ -55,6 +55,21 @@ window.ZirahMock = (function () {
         print: '1A2B 3C4D 5E6F 7A8B', protocol: 1, crypto: 'stand-in', mock: null
       }),
       set_theme: () => null,
+      // ?update=1 (replace), dmg, deb, fail: a newer version to look at
+      update_check: () => {
+        const u = q.get('update');
+        if (!u) return null;
+        const way = computer === 'Windows' ? 'installer' : u === 'dmg' || u === 'deb' ? 'open' : 'replace';
+        const sys = computer === 'Windows' ? 'windows-x64' : computer === 'Linux' ? 'linux-x86_64' : 'macos-universal';
+        const ext = computer === 'Windows' ? '-setup.exe' : computer === 'Linux' ? (u === 'deb' ? '.deb' : '.AppImage') : (u === 'dmg' ? '.dmg' : '.app.zip');
+        return { version: '0.1.1', tag: 'remote-v0.1.1', file: `Zirah-Remote-0.1.1-${sys}${ext}`, sha256: 'ab'.repeat(32), way };
+      },
+      update_install: async () => {
+        await wait(2500);
+        if (q.get('update') === 'fail') throw { code: 'update', message: 'The update wasn’t installed', detail: 'Zirah-Remote-0.1.1-macos-universal.app.zip isn’t the file Zirah signed, so it isn’t used' };
+        const o = handlers.update_check();
+        return { way: o.way, version: '0.1.1', saved: o.way === 'open' ? '~/Downloads/' + o.file : null };
+      },
       list_zirahs: () => zirahs.slice(),
       forget: ({ id }) => {
         zirahs = zirahs.filter((z) => z.id !== id);

@@ -65,6 +65,18 @@ pub struct Settings {
     pub theme: String,
 }
 
+/// When newer versions of this app were last asked for, by which version,
+/// and what was found (update.rs; asked at most once a day)
+#[derive(Serialize, Deserialize, Default, Clone)]
+pub struct UpdateSeen {
+    #[serde(default)]
+    pub checked: u64,
+    #[serde(default)]
+    pub by: String,
+    #[serde(default)]
+    pub offer: Option<crate::update::Offer>,
+}
+
 pub struct Store {
     dir: PathBuf,
 }
@@ -151,6 +163,20 @@ impl Store {
     pub fn save_settings(&self, s: &Settings) -> Result<(), String> {
         let text = serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?;
         write_private(&self.path("settings.json"), &text).map_err(|e| e.to_string())
+    }
+
+    pub fn update_seen(&self) -> UpdateSeen {
+        std::fs::read_to_string(self.path("update.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    }
+
+    pub fn save_update_seen(&self, u: &UpdateSeen) -> Result<(), String> {
+        let text = serde_json::to_vec_pretty(u).map_err(|e| e.to_string())?;
+        write_private(&self.path("update.json"), &text).map_err(|e| e.to_string())
+    }
+
+    /// Where an update is downloaded and unpacked (emptied after each)
+    pub fn update_folder(&self) -> PathBuf {
+        self.path("update")
     }
 }
 

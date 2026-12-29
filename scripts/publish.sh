@@ -511,7 +511,7 @@ tool_paths() {
     case "$1" in
     usb-maker) echo "usb-maker scripts/notices keys/release :(exclude)usb-maker/README.md :(exclude)usb-maker/core/tests :(exclude)keys/release/README.md" ;;
     mac) echo "mac usb-maker/core usb-maker/ui usb-maker/src-tauri/icons keys/release :(exclude)mac/README.md :(exclude)usb-maker/core/tests :(exclude)keys/release/README.md" ;;
-    remote) echo "remote-app src/remote/line scripts/notices :(exclude)remote-app/README.md :(exclude)remote-app/src-tauri/tests :(exclude)src/remote/line/debian-cargo.toml :(exclude)src/remote/line/examples" ;;
+    remote) echo "remote-app src/remote/line scripts/notices keys/release :(exclude)keys/release/README.md :(exclude)remote-app/README.md :(exclude)remote-app/src-tauri/tests :(exclude)src/remote/line/debian-cargo.toml :(exclude)src/remote/line/examples" ;;
     esac
 }
 # Where its releases go: the repository USB Maker and Zirah for Mac download Zirah from

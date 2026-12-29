@@ -56,6 +56,10 @@ target/
 # .key, .asc, keyring or disk image in the repository at all, and a TEST
 # RELEASE key set's public parts aren't committed either.
 !/keys/release/*.pem
+# ... and the development keys' public ML-DSA key the signature tests read
+# (with the signatures it checks; see their README.md)
+!/usb-maker/core/tests/fixtures/dev-mldsa.pem
+!/remote-app/src-tauri/tests/fixtures/dev-mldsa.pem
 /keys/release-test/
 *.asc
 secring.*

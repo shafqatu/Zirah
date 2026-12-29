@@ -1,6 +1,8 @@
 //! OpenSSL 3.5's libcrypto, for the two things rustls and ring don't do:
 //! the hybrid key exchange X25519MLKEM768 (TLS's group 0x11EC, OpenSSL's
 //! own KEM of that name, with TLS's own encoding) and ML-DSA-65 signatures.
+//! The app also checks Zirah's signed release lists with it (Ed25519, the
+//! SHA-2 hashes, ML-DSA-65 with a context string; remote-app's signed.rs).
 //! Only the few calls needed, declared here (no bindgen, no openssl crate).
 #![allow(non_camel_case_types)]
 
@@ -74,6 +76,15 @@ extern "C" {
         params: *const OSSL_PARAM,
     ) -> c_int;
     fn EVP_DigestVerify(ctx: *mut EVP_MD_CTX, sig: *const u8, siglen: usize, tbs: *const u8, tbslen: usize) -> c_int;
+    fn EVP_Q_digest(
+        libctx: *mut OSSL_LIB_CTX,
+        name: *const c_char,
+        propq: *const c_char,
+        data: *const c_void,
+        datalen: usize,
+        md: *mut u8,
+        mdlen: *mut usize,
+    ) -> c_int;
     fn CRYPTO_free(ptr: *mut c_void, file: *const c_char, line: c_int);
     fn ERR_clear_error();
     fn OpenSSL_version(t: c_int) -> *const c_char;
@@ -82,6 +93,11 @@ extern "C" {
 
 const HYBRID: &CStr = c"X25519MLKEM768";
 const MLDSA: &CStr = c"ML-DSA-65";
+const ED25519: &CStr = c"ED25519";
+/// OSSL_SIGNATURE_PARAM_CONTEXT_STRING, an octet string (OSSL_PARAM_OCTET_STRING)
+const CONTEXT_STRING: &CStr = c"context-string";
+const OSSL_PARAM_OCTET_STRING: c_uint = 5;
+const OSSL_PARAM_UNMODIFIED: usize = usize::MAX;
 
 /// Sizes of X25519MLKEM768 (draft-ietf-tls-ecdhe-mlkem): the app's share,
 /// the Zirah's answer, the secret
@@ -286,10 +302,26 @@ impl MlDsaKey {
     }
 
     pub fn sign(&self, message: &[u8]) -> Result<Vec<u8>, Error> {
+        self.sign_in(message, None)
+    }
+
+    /// The same with a context string (FIPS 204's ctx), as Zirah's release
+    /// lists are signed ("zirah-images"): a signature for one context never
+    /// passes for another
+    pub fn sign_with_context(&self, message: &[u8], context: &[u8]) -> Result<Vec<u8>, Error> {
+        if context.len() > 255 {
+            return fail("an ML-DSA context string is 255 bytes at most");
+        }
+        self.sign_in(message, Some(context))
+    }
+
+    fn sign_in(&self, message: &[u8], context: Option<&[u8]>) -> Result<Vec<u8>, Error> {
+        let params = context.map(context_params);
+        let params_ptr = params.as_ref().map_or(ptr::null(), |p| p.as_ptr());
         unsafe {
             let md = MdCtx(EVP_MD_CTX_new());
             if md.0.is_null()
-                || EVP_DigestSignInit_ex(md.0, ptr::null_mut(), ptr::null(), ptr::null_mut(), ptr::null(), self.key.0, ptr::null()) != 1
+                || EVP_DigestSignInit_ex(md.0, ptr::null_mut(), ptr::null(), ptr::null_mut(), ptr::null(), self.key.0, params_ptr) != 1
             {
                 return fail("can't sign with ML-DSA-65");
             }
@@ -332,20 +364,101 @@ fn raw(key: &Pkey, private: bool, want: usize) -> Result<Vec<u8>, Error> {
     }
 }
 
+/// OSSL_PARAMs holding a context string: the string, then the end marker.
+/// The string must outlive their use (it's borrowed, not copied).
+fn context_params(context: &[u8]) -> [OSSL_PARAM; 2] {
+    [
+        OSSL_PARAM {
+            key: CONTEXT_STRING.as_ptr(),
+            data_type: OSSL_PARAM_OCTET_STRING,
+            data: context.as_ptr() as *mut c_void,
+            data_size: context.len(),
+            return_size: OSSL_PARAM_UNMODIFIED,
+        },
+        OSSL_PARAM { key: ptr::null(), data_type: 0, data: ptr::null_mut(), data_size: 0, return_size: 0 },
+    ]
+}
+
 /// Whether `signature` is ML-DSA-65's signature of `message` by `public`
 pub fn mldsa_verify(public: &[u8], message: &[u8], signature: &[u8]) -> bool {
-    if public.len() != MLDSA_PUBLIC || signature.len() != MLDSA_SIGNATURE {
+    verify(MLDSA, MLDSA_PUBLIC, MLDSA_SIGNATURE, public, message, signature, None)
+}
+
+/// The same for a signature made with a context string (FIPS 204's ctx,
+/// 255 bytes at most): Zirah's release lists ("zirah-images")
+pub fn mldsa_verify_with_context(public: &[u8], message: &[u8], signature: &[u8], context: &[u8]) -> bool {
+    context.len() <= 255 && verify(MLDSA, MLDSA_PUBLIC, MLDSA_SIGNATURE, public, message, signature, Some(context))
+}
+
+/// Whether `signature` is the Ed25519 signature (RFC 8032, pure) of
+/// `message` by the 32-byte key `public`
+pub fn ed25519_verify(public: &[u8], message: &[u8], signature: &[u8]) -> bool {
+    verify(ED25519, 32, 64, public, message, signature, None)
+}
+
+/// An Ed25519 signature of `message` by the key made from `seed`, and that
+/// key's public half (for tests of signed lists: Zirah's own are made with GnuPG)
+pub fn ed25519_sign(seed: &[u8; 32], message: &[u8]) -> Result<([u8; 32], [u8; 64]), Error> {
+    unsafe {
+        let k = EVP_PKEY_new_raw_private_key_ex(ptr::null_mut(), ED25519.as_ptr(), ptr::null(), seed.as_ptr(), seed.len());
+        if k.is_null() {
+            return fail("not an Ed25519 key");
+        }
+        let k = Pkey(k);
+        let mut public = [0u8; 32];
+        let mut n = public.len();
+        if EVP_PKEY_get_raw_public_key(k.0, public.as_mut_ptr(), &mut n) != 1 || n != 32 {
+            return fail("can't read the Ed25519 key");
+        }
+        let md = MdCtx(EVP_MD_CTX_new());
+        if md.0.is_null() || EVP_DigestSignInit_ex(md.0, ptr::null_mut(), ptr::null(), ptr::null_mut(), ptr::null(), k.0, ptr::null()) != 1 {
+            return fail("can't sign with Ed25519");
+        }
+        let mut sig = [0u8; 64];
+        let mut n = sig.len();
+        if EVP_DigestSign(md.0, sig.as_mut_ptr(), &mut n, message.as_ptr(), message.len()) != 1 || n != 64 {
+            return fail("signing failed");
+        }
+        Ok((public, sig))
+    }
+}
+
+/// A SHA-2 hash of `data`: `name` is "SHA256", "SHA384" or "SHA512"
+pub fn sha2(name: &str, data: &[u8]) -> Option<Vec<u8>> {
+    let (alg, len): (&CStr, usize) = match name {
+        "SHA256" => (c"SHA256", 32),
+        "SHA384" => (c"SHA384", 48),
+        "SHA512" => (c"SHA512", 64),
+        _ => return None,
+    };
+    let mut md = vec![0u8; 64];
+    let mut n = 0usize;
+    let ok = unsafe { EVP_Q_digest(ptr::null_mut(), alg.as_ptr(), ptr::null(), data.as_ptr() as *const c_void, data.len(), md.as_mut_ptr(), &mut n) };
+    if ok != 1 || n != len {
+        unsafe { ERR_clear_error() };
+        return None;
+    }
+    md.truncate(n);
+    Some(md)
+}
+
+/// One public-key signature check of `kind`, with its key and signature
+/// sizes, and a context string where one was signed with
+fn verify(kind: &CStr, public_len: usize, signature_len: usize, public: &[u8], message: &[u8], signature: &[u8], context: Option<&[u8]>) -> bool {
+    if public.len() != public_len || signature.len() != signature_len {
         return false;
     }
+    let params = context.map(context_params);
+    let params_ptr = params.as_ref().map_or(ptr::null(), |p| p.as_ptr());
     unsafe {
-        let k = EVP_PKEY_new_raw_public_key_ex(ptr::null_mut(), MLDSA.as_ptr(), ptr::null(), public.as_ptr(), public.len());
+        let k = EVP_PKEY_new_raw_public_key_ex(ptr::null_mut(), kind.as_ptr(), ptr::null(), public.as_ptr(), public.len());
         if k.is_null() {
             ERR_clear_error();
             return false;
         }
         let k = Pkey(k);
         let md = MdCtx(EVP_MD_CTX_new());
-        if md.0.is_null() || EVP_DigestVerifyInit_ex(md.0, ptr::null_mut(), ptr::null(), ptr::null_mut(), ptr::null(), k.0, ptr::null()) != 1 {
+        if md.0.is_null() || EVP_DigestVerifyInit_ex(md.0, ptr::null_mut(), ptr::null(), ptr::null_mut(), ptr::null(), k.0, params_ptr) != 1 {
             ERR_clear_error();
             return false;
         }
@@ -373,6 +486,49 @@ mod tests {
         assert!(hybrid_answer(&[0u8; 32]).is_err());
         let offer = HybridOffer::new().unwrap();
         assert!(offer.finish(&[0u8; 1088]).is_err());
+    }
+
+    #[test]
+    fn ed25519_signs_and_checks() {
+        let (public, sig) = ed25519_sign(&[7u8; 32], b"zirah").unwrap();
+        assert!(ed25519_verify(&public, b"zirah", &sig));
+        assert!(!ed25519_verify(&public, b"zirax", &sig));
+        let mut bent = sig;
+        bent[10] ^= 1;
+        assert!(!ed25519_verify(&public, b"zirah", &bent));
+        assert!(!ed25519_verify(&public[..31], b"zirah", &sig));
+        // RFC 8032's first test vector (an empty message)
+        let seed: [u8; 32] = unhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60").try_into().unwrap();
+        let (p, s) = ed25519_sign(&seed, b"").unwrap();
+        assert_eq!(p.to_vec(), unhex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"));
+        assert_eq!(s.to_vec(), unhex("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"));
+    }
+
+    #[test]
+    fn mldsa_context_strings_are_kept_apart() {
+        let k = MlDsaKey::generate().unwrap();
+        let public = k.public().unwrap();
+        let sig = k.sign_with_context(b"list", b"zirah-images").unwrap();
+        assert!(mldsa_verify_with_context(&public, b"list", &sig, b"zirah-images"));
+        assert!(!mldsa_verify_with_context(&public, b"list", &sig, b"zirah-updates"));
+        assert!(!mldsa_verify(&public, b"list", &sig));
+        assert!(!mldsa_verify_with_context(&public, b"lisT", &sig, b"zirah-images"));
+        // No context string is the empty one
+        let plain = k.sign(b"list").unwrap();
+        assert!(mldsa_verify_with_context(&public, b"list", &plain, b""));
+        assert!(k.sign_with_context(b"list", &[0u8; 256]).is_err());
+    }
+
+    #[test]
+    fn sha2_hashes() {
+        assert_eq!(sha2("SHA256", b"abc").unwrap(), unhex("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+        assert_eq!(sha2("SHA384", b"abc").unwrap().len(), 48);
+        assert_eq!(sha2("SHA512", b"abc").unwrap()[..4], unhex("ddaf35a1")[..]);
+        assert!(sha2("MD5", b"abc").is_none());
+    }
+
+    fn unhex(h: &str) -> Vec<u8> {
+        (0..h.len()).step_by(2).map(|i| u8::from_str_radix(&h[i..i + 2], 16).unwrap()).collect()
     }
 
     #[test]
