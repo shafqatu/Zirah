@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="340" height="14" viewBox="0 0 340 14">
   <!-- Start-up progress bar (board "Start-up screens", style B "blocks"): the
-       empty trough, 24 blocks fill it (bar-block.svg, 2 px apart, 3 px in) -->
-  <rect x="0.5" y="0.5" width="339" height="13" rx="3" fill="#F7F9FC" stroke="#B7C2D0"/>
+       empty trough, 24 blocks fill it (bar-block.svg, 2 px apart, 3 px in).
+       Night steel (29 Dec 2026): a dark steel trough on the mid steel grey. -->
+  <rect x="0.5" y="0.5" width="339" height="13" rx="3" fill="#3F454D" stroke="#98A1AC"/>
 </svg>

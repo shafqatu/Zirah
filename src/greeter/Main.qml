@@ -3,16 +3,19 @@ import QtQuick.Window
 import Zirah.Ui
 import Zirah.Greeter
 
-// The login screen in Morning steel (until 10 Dec 2026 dark steel and gold):
-// white light falling on brushed steel, a large clock in dark steel, and a
-// white card with a steel-blue ring around the person's picture, a white
-// password field and a steel-blue Sign in button. The same in every theme:
-// it shows before one loads.
+// The login screen in Night steel (since 29 Dec 2026, the user's pick "H":
+// Morning steel's white light on pale steel was "too much at the night time";
+// dark steel and gold until 10 Dec 2026): mid steel grey, brushed, the crest
+// on a soft shadow of its own, a large white clock, and a darker steel card
+// with a light steel-blue ring around the person's picture, a dark password
+// field and a steel-blue Sign in button. Words straight on the steel are
+// white with a faint shadow (Text.Raised). The same in every theme: it shows
+// before one loads.
 Window {
     id: win
     visible: true
     visibility: Window.FullScreen
-    color: "#EEF2F7"
+    color: "#717883"
     title: "Log in"
     readonly property var t: Theme.t
     property bool largeText: false
@@ -22,17 +25,25 @@ Window {
     readonly property var user: Greeter.users[userIndex] || { name: "", fullName: qsTr("No accounts yet") }
     readonly property real textScale: largeText ? 1.12 : 1
 
-    // Morning steel (10 Dec 2026, the person's pick of four light looks):
-    // white light on brushed steel, dark steel ink, a steel-blue accent
-    readonly property color ink: "#1B2633"
-    readonly property color inkMuted: highContrast ? "#1B2633" : "#5A6880"
-    readonly property color rule: "#D3DCE8"
-    readonly property color chip: Qt.rgba(1, 1, 1, 0.72)
+    // Night steel (29 Dec 2026): white ink, light steel-blue edges, the
+    // steel-blue Sign in button of Morning steel (10 Dec 2026) kept
+    readonly property color ink: "#FFFFFF"
+    readonly property color inkMuted: highContrast ? "#FFFFFF" : "#EEF1F4"
+    readonly property color rule: "#8C95A1"
+    readonly property color chip: Qt.rgba(46 / 255, 51 / 255, 58 / 255, 0.45)
+    readonly property color chipHover: Qt.rgba(46 / 255, 51 / 255, 58 / 255, 0.72)
+    readonly property color plateTop: "#626A74"         // the card, a darker steel plate
+    readonly property color plateBottom: "#5A616B"
+    readonly property color well: "#3F454D"             // fields, the switch's track
+    readonly property color blueEdge: "#9CC0EC"         // light steel-blue: field edges, rings, the finger
+    readonly property color picked: Qt.rgba(156 / 255, 192 / 255, 236 / 255, 0.28)
+    readonly property color hover: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color lift: Qt.rgba(11 / 255, 15 / 255, 22 / 255, 0.45)   // the faint shadow under words on the steel
     readonly property color accent: "#2B5A8A"
     readonly property color accentLight: "#3E73A8"
     readonly property color accentDark: "#1E4266"
     readonly property color accentInk: "#FFFFFF"
-    readonly property color warn: "#B45309"
+    readonly property color warn: "#FFD29A"
     readonly property string displayFont: "Sora"
     // The logo over the clock: 120 px on a tall screen, smaller on a short one,
     // so the clock and the sign-in card still fit under it
@@ -94,7 +105,7 @@ Window {
     // the badge and the line under Sign in
     readonly property bool fingerOn: Greeter.finger !== "" && Greeter.finger !== "password"
     readonly property color fingerInk: Greeter.finger === "missed" || Greeter.finger === "retry" ? win.warn
-                                     : (Greeter.finger === "matched" ? "#15803D" : accent)
+                                     : (Greeter.finger === "matched" ? "#86EFAC" : blueEdge)
     readonly property string fingerPath: "M12 10.8v4.2 M9.2 9.6a2.9 2.9 0 0 1 5.6 0v6.2 M14.8 18.6a6.6 6.6 0 0 1-.7 1.7 M6.6 15.2V9.8a5.4 5.4 0 0 1 10.8 0v2.4 M9.2 13.4v2.8a5 5 0 0 0 1.4 3.4 M4 12.4V9.8a8 8 0 0 1 16 0v3 M5.8 4.6a10.2 10.2 0 0 1 12.4 0"
     readonly property string fingerLine: {
         const f = Greeter.finger
@@ -122,7 +133,8 @@ Window {
         // Decoded at the screen's own pixels, so it stays sharp at 200%
         sourceSize.width: Math.round(win.width * Screen.devicePixelRatio); sourceSize.height: Math.round(win.height * Screen.devicePixelRatio)
     }
-    Rectangle { anchors.fill: parent; visible: win.highContrast; color: Qt.rgba(1, 1, 1, 0.6) }
+    // High contrast: the steel darker behind the white words
+    Rectangle { anchors.fill: parent; visible: win.highContrast; color: Qt.rgba(11 / 255, 15 / 255, 22 / 255, 0.55) }
 
     // Click anywhere else closes the menus.
     MouseArea { anchors.fill: parent; onClicked: win.menu = "" }
@@ -135,13 +147,28 @@ Window {
         spacing: Math.round(win.brandSize * 0.06)
         Accessible.role: Accessible.StaticText
         Accessible.name: "Zirah"
-        // F, the crest, its blue field shining now and then (CrestMark.qml)
-        CrestMark { id: crest; anchors.horizontalCenter: parent.horizontalCenter; size: win.crestSize }
+        // F, the crest, its blue field shining now and then (CrestMark.qml), on
+        // its soft shadow (Night steel: branding/crest-shadow.svg, 1.24 times
+        // the crest, its middle 2.5% of the crest lower), so the rim's darker
+        // lower side doesn't melt into the steel
+        CrestMark {
+            id: crest
+            anchors.horizontalCenter: parent.horizontalCenter; size: win.crestSize
+            Image {
+                z: -1
+                width: Math.round(parent.width * 1.24); height: width
+                anchors.centerIn: parent; anchors.verticalCenterOffset: Math.round(parent.height * 0.025)
+                source: "file:///usr/share/zirah/crest-shadow.png"
+                sourceSize: Qt.size(512, 512)
+                smooth: true
+                asynchronous: false
+            }
+        }
         // The wordmark: Latin in every language, as on the start-up screen
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "ZIRAH"
-            color: win.ink
+            color: win.ink; style: Text.Raised; styleColor: win.lift
             font.family: win.displayFont; font.weight: Font.DemiBold
             font.pixelSize: Math.round(win.brandSize * 0.2); font.letterSpacing: Math.round(win.brandSize * 0.035)
         }
@@ -153,8 +180,8 @@ Window {
         anchors { horizontalCenter: parent.horizontalCenter; top: brand.bottom; topMargin: Math.round(win.brandSize * 0.12) }
         spacing: 4
         scale: win.textScale; transformOrigin: Item.Top
-        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Greeter.timeText; color: win.ink; font.family: win.displayFont; font.pixelSize: Theme.fs(72); font.weight: Font.Medium; font.letterSpacing: -1 }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Greeter.dateText; color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(18) }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Greeter.timeText; color: win.ink; style: Text.Raised; styleColor: win.lift; font.family: win.displayFont; font.pixelSize: Theme.fs(72); font.weight: Font.Medium; font.letterSpacing: -1 }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Greeter.dateText; color: win.inkMuted; style: Text.Raised; styleColor: win.lift; font.family: win.t.font; font.pixelSize: Theme.fs(18) }
     }
 
     // ---- top right: network and battery -------------------------------------------
@@ -168,17 +195,17 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: Greeter.battery.present === true
                 text: Say.digits((Greeter.battery.percent || 0) + "%")
-                color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(13)
+                color: win.inkMuted; style: Text.Raised; styleColor: win.lift; font.family: win.t.font; font.pixelSize: Theme.fs(13)
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Greeter.network.up ? qsTr("Online") : qsTr("Offline")
-                color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(13)
+                color: win.inkMuted; style: Text.Raised; styleColor: win.lift; font.family: win.t.font; font.pixelSize: Theme.fs(13)
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Greeter.keyboardLayout
-                color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
+                color: win.inkMuted; style: Text.Raised; styleColor: win.lift; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
             }
         }
     }
@@ -236,11 +263,12 @@ Window {
         height: cardColumn.implicitHeight + 48
         radius: 16
         gradient: Gradient {
-            GradientStop { position: 0; color: "#FFFFFF" }
-            GradientStop { position: 1; color: "#FBFCFE" }
+            GradientStop { position: 0; color: win.plateTop }
+            GradientStop { position: 1; color: win.plateBottom }
         }
         border.width: 1; border.color: win.rule
-        Rectangle { anchors.fill: parent; anchors.margins: 1; radius: 15; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0) }
+        // its top edge catching the light
+        Rectangle { x: 16; y: 1; width: parent.width - 32; height: 1; color: Qt.rgba(1, 1, 1, 0.10) }
         MouseArea { anchors.fill: parent }   // clicks on the card stay on it
 
         Column {
@@ -260,8 +288,8 @@ Window {
                         required property var modelData
                         required property int index
                         height: 26; width: personText.implicitWidth + 20; radius: 13
-                        color: index === win.userIndex ? Qt.rgba(43 / 255, 90 / 255, 138 / 255, 0.22) : win.chip
-                        border.width: 1; border.color: index === win.userIndex ? win.accent : win.rule
+                        color: index === win.userIndex ? win.picked : win.chip
+                        border.width: 1; border.color: index === win.userIndex ? win.blueEdge : win.rule
                         Text { id: personText; anchors.centerIn: parent; text: modelData.fullName; color: win.ink; font.family: win.t.font; font.pixelSize: Theme.fs(12) }
                         MouseArea { anchors.fill: parent; onClicked: { win.userIndex = index; Greeter.cancel(); password.text = ""; Greeter.prepare(win.user.name); password.forceActiveFocus() } }
                         Accessible.role: Accessible.RadioButton
@@ -296,16 +324,16 @@ Window {
                 width: 84; height: 84; radius: 42
                 gradient: Gradient {
                     orientation: Gradient.Vertical
-                    GradientStop { position: 0; color: win.accentLight }
-                    GradientStop { position: 0.55; color: "#285484" }
-                    GradientStop { position: 1; color: win.accentDark }
+                    GradientStop { position: 0; color: "#A8C8EF" }
+                    GradientStop { position: 0.55; color: "#5B8BC4" }
+                    GradientStop { position: 1; color: "#2F6296" }
                 }
                 Rectangle {
                     anchors.centerIn: parent
                     width: 76; height: 76; radius: 38
                     gradient: Gradient {
-                        GradientStop { position: 0; color: "#EEF2F7" }
-                        GradientStop { position: 1; color: "#D7E0EB" }
+                        GradientStop { position: 0; color: "#757E89" }
+                        GradientStop { position: 1; color: "#616973" }
                     }
                     Text {
                         anchors.centerIn: parent
@@ -330,12 +358,12 @@ Window {
                     visible: win.fingerOn || Greeter.fingerNote !== ""
                     x: 72; y: 72
                     width: 28; height: 28; radius: 14
-                    color: win.fingerOn ? win.fingerInk : "#E6ECF3"
-                    border.width: 2; border.color: "#FFFFFF"
+                    color: win.fingerOn ? win.fingerInk : win.well
+                    border.width: 2; border.color: win.plateTop
                     PathIcon {
                         anchors.centerIn: parent; size: 16; lineWidth: 2
                         path: win.fingerOn ? win.fingerPath : "M7 11h10v8H7z M9 11V8a3 3 0 0 1 6 0v3"
-                        color: win.fingerOn ? win.accentInk : win.inkMuted
+                        color: win.fingerOn ? win.well : win.inkMuted
                     }
                 }
             }
@@ -350,9 +378,9 @@ Window {
                 id: field
                 width: parent.width; height: 42
                 radius: 9
-                color: "#FFFFFF"
-                border.width: 1; border.color: win.accent
-                Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 13; color: "transparent"; border.width: 3; border.color: Qt.rgba(43 / 255, 90 / 255, 138 / 255, password.activeFocus ? 0.22 : 0) }
+                color: win.well
+                border.width: 1; border.color: win.blueEdge
+                Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 13; color: "transparent"; border.width: 3; border.color: Qt.rgba(156 / 255, 192 / 255, 236 / 255, password.activeFocus ? 0.30 : 0) }
                 // Shake on a wrong password
                 SequentialAnimation on x {
                     id: shake
@@ -365,7 +393,7 @@ Window {
                     verticalAlignment: TextInput.AlignVCenter
                     echoMode: Greeter.state === "prompt" && Greeter.prompt !== "" ? TextInput.Normal : TextInput.Password
                     passwordCharacter: "•"
-                    color: win.ink; selectionColor: win.accent; selectedTextColor: win.accentInk
+                    color: win.ink; selectionColor: win.accentLight; selectedTextColor: win.accentInk
                     font.family: win.t.font; font.pixelSize: Theme.fs(15)
                     focus: true
                     enabled: Greeter.state !== "busy" && Greeter.state !== "starting" && Greeter.users.length > 0
@@ -446,7 +474,7 @@ Window {
                         width: 10; height: 10; radius: 5
                         color: index < Greeter.fingerTries ? win.warn : "transparent"
                         border.width: index < Greeter.fingerTries ? 0 : 1.5
-                        border.color: "#94A3B8"
+                        border.color: win.rule
                     }
                 }
                 Text { text: qsTr("tries on this screen"); color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(11) }
@@ -467,7 +495,7 @@ Window {
         height: 36; radius: 9
         border.width: 1; border.color: filled ? win.accentDark : win.rule
         opacity: active ? 1 : 0.6
-        color: filled ? win.accent : (sbMouse.containsMouse ? Qt.rgba(43 / 255, 90 / 255, 138 / 255, 0.08) : "#FFFFFF")
+        color: filled ? win.accent : (sbMouse.containsMouse ? win.chipHover : win.chip)
         gradient: filled ? steelBlue : null
         Gradient {
             id: steelBlue
@@ -492,16 +520,16 @@ Window {
         property string placeholder: ""
         signal accepted()
         height: 40; radius: 9
-        color: "#FFFFFF"
-        border.width: 1; border.color: win.accent
-        Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 13; color: "transparent"; border.width: 3; border.color: Qt.rgba(43 / 255, 90 / 255, 138 / 255, sfInput.activeFocus ? 0.22 : 0) }
+        color: win.well
+        border.width: 1; border.color: win.blueEdge
+        Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 13; color: "transparent"; border.width: 3; border.color: Qt.rgba(156 / 255, 192 / 255, 236 / 255, sfInput.activeFocus ? 0.30 : 0) }
         TextInput {
             id: sfInput
             anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
             verticalAlignment: TextInput.AlignVCenter
             echoMode: TextInput.Password
             passwordCharacter: "•"
-            color: win.ink; selectionColor: win.accent; selectedTextColor: win.accentInk
+            color: win.ink; selectionColor: win.accentLight; selectedTextColor: win.accentInk
             font.family: win.t.font; font.pixelSize: Theme.fs(15)
             enabled: Greeter.state !== "busy" && Greeter.state !== "starting"
             onAccepted: sf.accepted()
@@ -565,8 +593,8 @@ Window {
         height: lentColumn.implicitHeight + 40
         radius: 16
         gradient: Gradient {
-            GradientStop { position: 0; color: "#FFFFFF" }
-            GradientStop { position: 1; color: "#FBFCFE" }
+            GradientStop { position: 0; color: win.plateTop }
+            GradientStop { position: 1; color: win.plateBottom }
         }
         border.width: 1; border.color: win.rule
         MouseArea { anchors.fill: parent }
@@ -651,7 +679,7 @@ Window {
         Row {
             id: buildRow
             anchors.centerIn: parent; spacing: 8
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: Greeter.developmentBuild ? win.warn : "#15803D" }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: Greeter.developmentBuild ? win.warn : "#4ADE80" }
             Text { text: Greeter.developmentBuild ? Greeter.version + " · " + qsTr("test account enabled") : Greeter.version; color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12) }
         }
     }
@@ -665,8 +693,8 @@ Window {
         property bool on: false
         signal clicked()
         width: 40; height: 40; radius: 20
-        color: on ? Qt.rgba(43 / 255, 90 / 255, 138 / 255, 0.22) : (rbMouse.containsMouse ? "#FFFFFF" : win.chip)
-        border.width: 1; border.color: on ? win.accent : win.rule
+        color: on ? win.picked : (rbMouse.containsMouse ? win.chipHover : win.chip)
+        border.width: 1; border.color: on ? win.blueEdge : win.rule
         PathIcon { anchors.centerIn: parent; size: 18; lineWidth: 2; path: rb.icon; color: win.ink }
         MouseArea { id: rbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: rb.clicked() }
         HoverTip { target: rb; hovered: rbMouse.containsMouse; text: rb.tip }
@@ -693,7 +721,7 @@ Window {
     // Menus in dark steel
     component SteelPanel: Rectangle {
         radius: 12
-        color: "#FFFFFF"
+        color: "#4A515A"
         border.width: 1; border.color: win.rule
         MouseArea { anchors.fill: parent }
     }
@@ -708,7 +736,7 @@ Window {
                 delegate: Rectangle {
                     required property var modelData
                     width: parent.width; height: 36; radius: 7
-                    color: pm.containsMouse ? Qt.rgba(43 / 255, 90 / 255, 138 / 255, 0.08) : "transparent"
+                    color: pm.containsMouse ? win.hover : "transparent"
                     Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: modelData.label; color: win.ink; font.family: win.t.font; font.pixelSize: Theme.fs(14) }
                     MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.menu = ""; modelData.act() } }
                 }
@@ -738,8 +766,9 @@ Window {
                     Rectangle {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         width: 40; height: 22; radius: 11
-                        color: a11yRow.on ? win.accent : "#CBD5E1"
-                        Rectangle { width: 16; height: 16; radius: 8; y: 3; x: a11yRow.on ? 21 : 3; color: a11yRow.on ? win.accentInk : win.ink }
+                        color: a11yRow.on ? win.accentLight : win.well
+                        border.width: 1; border.color: a11yRow.on ? win.blueEdge : win.rule
+                        Rectangle { width: 16; height: 16; radius: 8; y: 3; x: a11yRow.on ? 21 : 3; color: a11yRow.on ? win.accentInk : "#C9D0D8" }
                         MouseArea {
                             anchors.fill: parent
                             onClicked: { if (a11yRow.modelData.key === "large") win.largeText = !win.largeText; else win.highContrast = !win.highContrast }

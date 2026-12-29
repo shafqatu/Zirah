@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="40" viewBox="0 0 100 40">
   <!-- The group being typed: white, a steel-blue edge with a soft glow. -->
-  <rect x="2" y="2" width="96" height="36" rx="7" fill="none" stroke="#2B5A8A" stroke-opacity="0.2" stroke-width="4"/>
-  <rect x="2.5" y="2.5" width="95" height="35" rx="6.5" fill="#FFFFFF" stroke="#2B5A8A" stroke-width="1"/>
+  <rect x="2" y="2" width="96" height="36" rx="7" fill="none" stroke="#9CC0EC" stroke-opacity="0.25" stroke-width="4"/>
+  <rect x="2.5" y="2.5" width="95" height="35" rx="6.5" fill="#3F454D" stroke="#9CC0EC" stroke-width="1"/>
 </svg>

@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="240" height="44" viewBox="0 0 240 44">
-  <!-- The disk PIN field on the startup screen: white with a steel-blue edge. -->
-  <rect x="3" y="3" width="234" height="38" rx="8" fill="none" stroke="#2B5A8A" stroke-opacity="0.18" stroke-width="6"/>
-  <rect x="3.5" y="3.5" width="233" height="37" rx="8" fill="#FFFFFF" stroke="#2B5A8A" stroke-width="1"/>
+  <!-- The disk PIN field on the startup screen: dark steel with a light
+       steel-blue edge (Night steel, 29 Dec 2026; white until then). -->
+  <rect x="3" y="3" width="234" height="38" rx="8" fill="none" stroke="#9CC0EC" stroke-opacity="0.25" stroke-width="6"/>
+  <rect x="3.5" y="3.5" width="233" height="37" rx="8" fill="#3F454D" stroke="#9CC0EC" stroke-width="1"/>
 </svg>

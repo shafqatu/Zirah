@@ -1,8 +1,11 @@
-# Zirah startup screen (Plymouth script theme), in Morning steel (until
-# 10 Dec 2026 dark steel and gold): pale brushed steel lit white behind the
-# mark (background.png), the crest in shiny steel, the round shield with the
-# helmet in front (0.9.7; the door shield until then, the steel-and-gold vault
-# door until 21 Dec 2026), with "ZIRAH" in dark steel (splash.png), and under it a progress bar of 24 blocks with its
+# Zirah startup screen (Plymouth script theme), in Night steel (since 29 Dec
+# 2026, the user's pick "H": Morning steel's pale white steel was "too much at
+# the night time"; dark steel and gold until 10 Dec 2026): mid steel grey,
+# brushed (background.png), the crest in shiny steel on a soft shadow of its
+# own (crest-shadow.png, so its darker lower rim doesn't melt into the steel),
+# the round shield with the helmet in front (0.9.7; the door shield until
+# then, the steel-and-gold vault door until 21 Dec 2026), with "ZIRAH" in
+# white steel (splash.png), and under it a progress bar of 24 blocks with its
 # percentage and a line saying what is starting (since 15 Dec 2026; a spinner
 # before). When the disk is encrypted, its PIN, start-up password or recovery
 # key is asked for on the same screen. Images come from branding/*.svg via
@@ -12,7 +15,7 @@
 # "Start-up pictures", A "the door in the dark"): the shield with its glow
 # on black, at the very same pixels as the UKI's splash (branding/
 # boot-splash.py makes both), and then the light comes up from the door into
-# Morning steel, in 0.8 s, while the name and the bar fade in.
+# Night steel, in 0.8 s, while the name and the bar fade in.
 #
 # Since 0.9.7 the crest's blue field shines like labradorite once the light
 # is up (the user, 22 Dec 2026: "it shall also shine when booting"): every
@@ -21,11 +24,11 @@
 # can't move, so it stays plain blue.
 #
 # Shutting down and restarting show this theme too. Since 20 Dec 2026 they say
-# so: Morning steel at once, the mark, "Shutting down…" or "Restarting…", and
+# so: the steel at once, the mark, "Shutting down…" or "Restarting…", and
 # no progress bar (until then: "Starting Zirah…", with the bar filling).
 
-# Black until the light is up, as around the boot file's picture; the pale
-# steel afterwards, for screens the background doesn't cover
+# Black until the light is up, as around the boot file's picture; the steel
+# afterwards, for screens the background doesn't cover
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
 
@@ -55,6 +58,13 @@ mark.sprite.SetPosition(centre_x - mark.image.GetWidth() / 2, top, 2);
 mark.sprite.SetOpacity(0);
 door.sprite = Sprite(Image("splash-door.png"));
 door.sprite.SetPosition(centre_x - mark.image.GetWidth() / 2, top, 1);
+
+# The crest's shadow (Night steel): under the crest, its middle 6 px below
+# the crest's (splash.png's 150, 128), coming up with the steel
+shade.image = Image("crest-shadow.png");
+shade.sprite = Sprite(shade.image);
+shade.sprite.SetPosition(centre_x - shade.image.GetWidth() / 2, top + 128 + 6 - shade.image.GetHeight() / 2, -5);
+shade.sprite.SetOpacity(0);
 
 # The boot file's glow, placed as systemd-stub places its picture: in
 # the middle of the screen, rounded down
@@ -160,9 +170,11 @@ fun light_is_up () {
   glow.sprite.SetOpacity(0);
   door.sprite.SetOpacity(0);
   bg.sprite.SetOpacity(1);
+  shade.sprite.SetOpacity(1);
   mark.sprite.SetOpacity(1);
-  Window.SetBackgroundTopColor(0.965, 0.973, 0.984);
-  Window.SetBackgroundBottomColor(0.875, 0.906, 0.945);
+  # background.png's own top and bottom, #7E8691 and #636A74
+  Window.SetBackgroundTopColor(0.494, 0.525, 0.569);
+  Window.SetBackgroundBottomColor(0.388, 0.416, 0.455);
 }
 
 # Shutting down or restarting (plymouth-poweroff.service, plymouth-reboot.
@@ -301,6 +313,7 @@ fun refresh_callback () {
     light1.sprite.SetOpacity(ease(t, 0.04, 0.32));
     light2.sprite.SetOpacity(ease(t, 0.16, 0.52));
     bg.sprite.SetOpacity(ease(t, 0.3, 0.8));
+    shade.sprite.SetOpacity(ease(t, 0.3, 0.8));
     glow.sprite.SetOpacity(1 - ease(t, 0.04, 0.42));
     mark.sprite.SetOpacity(opacity);
     if (t >= 0.8) light_is_up();

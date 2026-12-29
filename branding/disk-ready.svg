@@ -2,31 +2,33 @@
   <!-- First start on a disk Install Zirah set up (board "Start-up screens",
        step 7): the encrypted part of the disk is made and locked to this
        computer's security chip. One picture (the start-up screen has no text
-       renderer; the build renders this with the Sora font). -->
-  <text x="340" y="24" text-anchor="middle" font-family="Sora" font-size="22" font-weight="600" fill="#1B2633">Getting the disk ready</text>
+       renderer; the build renders this with the Sora font). Night steel since
+       29 Dec 2026: light words with a faint shadow on mid steel grey. -->
+  <defs><filter id="lift" x="-5%" y="-30%" width="110%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="1.1" flood-color="#0B0F16" flood-opacity="0.5"/></filter></defs>
+  <text filter="url(#lift)" x="340" y="24" text-anchor="middle" font-family="Sora" font-size="22" font-weight="600" fill="#FFFFFF">Getting the disk ready</text>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(140 44)">
-    <path d="M70 24h66" stroke="#2B5A8A" stroke-width="2"/>
-    <path d="M226 24h66" stroke="#2B5A8A" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="4 5"/>
+    <path d="M70 24h66" stroke="#DCEBFC" stroke-width="2"/>
+    <path d="M226 24h66" stroke="#DCEBFC" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="4 5"/>
     <!-- the disk -->
-    <rect x="23.5" y="0.5" width="46" height="46" rx="9" fill="#FFFFFF" fill-opacity="0.8" stroke="#2B5A8A" stroke-opacity="0.6"/>
-    <rect x="35" y="16" width="23" height="15" rx="2.5" stroke="#1B2633" stroke-width="1.8"/>
-    <path d="M39 26.5h6" stroke="#1B2633" stroke-width="1.8"/>
+    <rect x="23.5" y="0.5" width="46" height="46" rx="9" fill="#3F454D" fill-opacity="0.8" stroke="#9CC0EC" stroke-opacity="0.7"/>
+    <rect x="35" y="16" width="23" height="15" rx="2.5" stroke="#FFFFFF" stroke-width="1.8"/>
+    <path d="M39 26.5h6" stroke="#FFFFFF" stroke-width="1.8"/>
     <!-- its encrypted part -->
-    <rect x="156.5" y="0.5" width="46" height="46" rx="9" fill="#2B5A8A" fill-opacity="0.12" stroke="#2B5A8A"/>
-    <rect x="170" y="21" width="19" height="14" rx="2.5" stroke="#2B5A8A" stroke-width="1.8"/>
-    <path d="M174 21v-4a5.5 5.5 0 0 1 11 0v4" stroke="#2B5A8A" stroke-width="1.8"/>
+    <rect x="156.5" y="0.5" width="46" height="46" rx="9" fill="#9CC0EC" fill-opacity="0.18" stroke="#9CC0EC"/>
+    <rect x="170" y="21" width="19" height="14" rx="2.5" stroke="#DCEBFC" stroke-width="1.8"/>
+    <path d="M174 21v-4a5.5 5.5 0 0 1 11 0v4" stroke="#DCEBFC" stroke-width="1.8"/>
     <!-- the security chip -->
-    <rect x="292.5" y="0.5" width="46" height="46" rx="9" fill="#FFFFFF" fill-opacity="0.8" stroke="#8FA3BA"/>
-    <rect x="306" y="14" width="19" height="19" rx="2.5" stroke="#5A6880" stroke-width="1.8"/>
-    <path d="M311 10v4M315.5 10v4M320 10v4M311 33v4M315.5 33v4M320 33v4M302 19h4M302 23.5h4M302 28h4M325 19h4M325 23.5h4M325 28h4" stroke="#5A6880" stroke-width="1.6"/>
+    <rect x="292.5" y="0.5" width="46" height="46" rx="9" fill="#3F454D" fill-opacity="0.8" stroke="#B6BEC8"/>
+    <rect x="306" y="14" width="19" height="19" rx="2.5" stroke="#E4E8ED" stroke-width="1.8"/>
+    <path d="M311 10v4M315.5 10v4M320 10v4M311 33v4M315.5 33v4M320 33v4M302 19h4M302 23.5h4M302 28h4M325 19h4M325 23.5h4M325 28h4" stroke="#E4E8ED" stroke-width="1.6"/>
   </g>
-  <g font-family="Sora" font-size="13" text-anchor="middle">
-    <text x="186.5" y="112" fill="#3A4B60">The disk</text>
-    <text x="319.5" y="112" fill="#2B5A8A">Encrypted part</text>
-    <text x="455.5" y="112" fill="#5A6880">Security chip</text>
+  <g filter="url(#lift)" font-family="Sora" font-size="13" text-anchor="middle">
+    <text x="186.5" y="112" fill="#F3F5F8">The disk</text>
+    <text x="319.5" y="112" fill="#DCEBFC">Encrypted part</text>
+    <text x="455.5" y="112" fill="#E4E8ED">Security chip</text>
   </g>
-  <g font-family="Sora" font-size="14" text-anchor="middle">
-    <text x="340" y="152" fill="#3A4B60">Making the encrypted part of the disk and locking it to this computer’s security chip</text>
-    <text x="340" y="178" fill="#6B7A8E">Once, about a minute. Keep the computer on.</text>
+  <g filter="url(#lift)" font-family="Sora" font-size="14" text-anchor="middle">
+    <text x="340" y="152" fill="#F3F5F8">Making the encrypted part of the disk and locking it to this computer’s security chip</text>
+    <text x="340" y="178" fill="#E4E8ED">Once, about a minute. Keep the computer on.</text>
   </g>
 </svg>
