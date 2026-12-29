@@ -600,7 +600,7 @@ Renaming the .raw to .iso isn't enough. A virtual machine's DVD drive and Ventoy
 - **Starting from a disc:** the initrd finds `/usr` on a disc and keeps everything in memory. Features that would write to the stick say what they need instead.
 - **USB Maker 0.3.0:** it knows a Zirah .iso, checks its signatures, writes it and downloads it.
 - The website, the notes and the release scripts move to .iso.
-- **x86-64's .iso is over GitHub's 2 GiB limit even at its smallest**, so it needs a second home. SourceForge, the mirror already planned, is recommended (pick 1).
+- **x86-64's .iso is over GitHub's 2 GiB limit even at its smallest**, so it needs a second home or must be split in two (pick 1). The recommendation is SourceForge, the mirror you said yes to planning (point 3).
 
 #### 1. The file
 
@@ -618,7 +618,7 @@ A hybrid ISO is an ISO 9660 disc and a GPT disk at once, the way Debian's, Fedor
 
 - **The names and numbers stay Zirah's.** Partitions 2–4 keep their partition UUIDs (the halves of the root hash), labels and types. So the UKI, sysupdate, Install Zirah and USB Maker see what they see on a stick today. xorriso can't set those, so `scripts/iso-pack.py` writes them into the GPT after xorriso, with the checksums.
 - **/usr comes last, and its partition is 4 GiB in the table** while the file carries only its 2 GB. On a stick, that space follows anyway, so the stick gets today's 4 GiB slot A and later versions fit in it. The GPT says the disk is at least that big. The first start's systemd-repart puts the backup table at the stick's real end, as it does today.
-- **No splitting**, as asked. A file that would reach 2 GiB stops `publish.sh` with the reason, before any upload.
+- **One file**, unless pick 1 D splits it in two. `publish.sh` never sends GitHub a file of 2 GiB or more.
 - `README.txt` is what Windows and macOS show when someone double-clicks the .iso: "This is Zirah VERSION for PCs (x86-64). Write it to a USB stick with Zirah USB Maker, or attach it to a virtual machine as a DVD", with the download page's address.
 - The volume name is `ZIRAH_0_9_12_X86_64` (`…_ARM64`): what Ventoy's menu, Windows' Explorer and VM programs show.
 
@@ -644,14 +644,14 @@ A hybrid ISO is an ISO 9660 disc and a GPT disk at once, the way Debian's, Fedor
 
 #### 2. GitHub's limit (pick 1)
 
-- **The limit:** a release file must be under 2 GiB (2,147,483,648 bytes). Splitting the .iso isn't an answer: people want one file.
+- **The limit:** a release file must be under 2 GiB (2,147,483,648 bytes).
 - **x86-64 0.9.11:**
   - the .iso at its smallest is 2,148.5 MB, 1.1 MB over;
   - the `/usr` update file is 2,037.1 MB, and its upload failed 11 times on 29 Dec;
   - the .raw.zst was 1,938.1 MB.
 - **arm64 0.9.11:** the .iso would be 1,893.2 MB, 254 MB under.
 - x86-64's `/usr` grows about 20 MB a release: the .raw.zst was 1.84 GB in 0.9.6 and 1.94 GB in 0.9.11.
-- So x86-64's .iso can't go on GitHub. **The update file reaches the same wall in about five releases, whatever the .iso does.** The update channels aren't changed here. That needs a design of its own (at the end).
+- So x86-64's .iso can't go on GitHub whole. **The update file reaches the same wall in about five releases, whatever the .iso does.** The update channels aren't changed here. That needs a design of its own (at the end).
 
 Measured 29 Dec 2026 on 0.9.11's x86-64 `/usr`, packed again with the image's settings (`mkfs.erofs -zzstd,level=12 -C65536`). Packing the whole `/usr` this way gave exactly the real 2,037,059,584 bytes:
 
@@ -671,16 +671,13 @@ x86-64's .iso would then be:
 | with tail packing | 2,085.1 MB | 62.4 MB | about 3 |
 | with tail packing and the Windows add-on | 1,743.8 MB | 403.7 MB | about 20 |
 
-**The picks:**
-- **A (recommended): SourceForge**, the mirror you said yes to planning on 29 Dec.
-  - GitHub keeps every file that fits: the arm64 .iso, the descriptions, SHA256SUMS and its signatures, and the updates.
-  - SourceForge (project `zirah`) carries both .iso files, SHA256SUMS and its signatures. While x86-64's .iso is over 2 GiB, it is there only.
-  - Uploads use `rsync` over SSH, already on the Mac, so nothing is installed. A dropped line picks up where it stopped (`--partial`). SourceForge's web form stops at 477 MB, but uploads over SSH take files of several GB.
-  - The signed description names both addresses. USB Maker and the website try GitHub first, then SourceForge. Either way the file must match the signed SHA-256, so a mirror can't hand out anything else.
-  - It counts downloads per file, which you wanted.
-  - A failed SourceForge upload stops the release while x86-64's .iso has no other home. Otherwise it only warns.
-  - **Your part:** the SourceForge account and the project `zirah`, and the upload key's public half added there. Making the key pair needs your OK.
-  - **Against:** downloads come from SourceForge's mirrors, whose speed varies. In a browser, SourceForge may show its own download page, with its ads, before the file starts.
+**The picks.** The mirror of point 3 comes with each of them:
+- **A (recommended): x86-64's .iso on SourceForge only**, for as long as it's over 2 GiB. arm64's .iso is on both.
+  - Everyone gets one whole file, and its upload resumes.
+  - **Against:**
+    - The mirror then holds a file GitHub can't, so a failed SourceForge upload stops the release.
+    - USB Maker downloads x86-64's .iso from SourceForge's mirrors, whose speed varies.
+    - In a browser, SourceForge may show its own download page, with its ads, first.
 - **B: Cloudflare R2** at `downloads.zirah.org`.
   - Cloudflare's own network, Zirah's own address, no ads. There is no size limit. Storage is free up to 10 GB (two releases of both chips come to about 8 GB), and downloads are never charged.
   - Uploads use `curl`, already on the Mac, which signs R2's requests itself. It sends 100 MB parts, so a dropped line resends one part.
@@ -688,8 +685,44 @@ x86-64's .iso would then be:
   - **Your part:** turn R2 on in Cloudflare (it asks for a card even on the free tier), make a bucket and connect `downloads.zirah.org`, and make an API token, kept on the key disk with the other secrets.
 - **C: everything stays on GitHub.** The Windows runtime becomes an add-on and small-file tails are packed: x86-64's .iso is 1,743.8 MB, with room for about 20 releases.
   - This reverses the 11 Dec choice. The add-on would need a design of its own: where the first-use download is asked, offline, on a stick. It would go on the canvas first.
+- **D: two parts on GitHub.** x86-64's .iso goes to GitHub as `zirah_V_x86-64.iso.part1` and `.part2`, about 1.07 GB each, and to SourceForge whole.
+  - USB Maker joins the parts by itself. It already does this for split .raw.zst files. It never needs SourceForge.
+  - SourceForge is then only a mirror, and a failed upload there only warns.
+  - The parts upload one at a time, so a failure resends half.
+  - **Against:**
+    - Anyone who downloads from GitHub in a browser must join the parts before Rufus, Etcher, a virtual machine or Ventoy can use them: `copy /b` on Windows, `cat` on a Mac or Linux. The download page gives both.
+    - x86-64's .iso is uploaded twice: about 2.1 GB and an hour more each release.
 
-#### 3. Starting from a DVD, or a VM's DVD drive
+#### 3. The SourceForge mirror (you said "Yes, plan it" on 29 Dec)
+
+- **What it carries:** each release's stick downloads, that is, the .iso files and the .raw.zst while pick 3 keeps it. Also their descriptions `zirah_V_ARCH.json`, and SHA256SUMS with its `.gpg` and `.mldsa` signatures.
+  - They go in a folder `vV/` in the project `zirah`.
+  - A folder `latest/` holds a copy of the newest SHA256SUMS and its signatures.
+- **What it doesn't carry:** updates and add-ons stay on GitHub only. SourceForge's links hand each download to a changing mirror, and Zirah's smaller updates read byte ranges from one file.
+- GitHub stays the main home. SourceForge is the second home, and with pick 1 A the only one for x86-64's .iso while that is over 2 GiB.
+- **Uploading:** a new `mirror` step in `scripts/release.sh`, after `images`, runs `publish.sh mirror`.
+  - It sends the files with `rsync --partial` over SSH to `frs.sourceforge.net:/home/frs/project/zirah/vV/`. A dropped line picks up where it stopped. rsync and ssh are already on the Mac, so nothing is installed.
+  - The upload key is an ed25519 key pair, made only with your OK. Its private half is kept on the key disk with the release keys, never in git. You add its public half to your SourceForge account.
+  - A failed upload warns and the release goes on. The exception is when SourceForge holds a file GitHub can't (pick 1 A's x86-64 .iso). Then the release stops before the website and the notes name the version.
+- **The check (`publish.sh mirror check`):**
+  - It downloads SHA256SUMS and both signatures through SourceForge's public address, as a visitor would, and compares them byte for byte with GitHub's.
+  - It then compares every file's size.
+  - Mirrors take a while to catch up, so it tries again for up to an hour before it fails.
+  - The .iso isn't downloaded again, since rsync checks each file it sends.
+- **The website:** `download.html` gets "Mirror: SourceForge" beside each version's files, linking `https://sourceforge.net/projects/zirah/files/vV/`. `build.py` writes the link from the release's description, so a release without a mirror shows none.
+- **USB Maker falls back to it (recommended):**
+  - If GitHub doesn't answer, or fails part-way, USB Maker reads `latest/SHA256SUMS` from SourceForge and checks both signatures, as it does GitHub's. Then it downloads from there.
+  - A mirror can't pass off another file, because every byte must match the signed SHA-256.
+  - The window says where the file comes from: "From SourceForge, as GitHub didn't answer".
+  - It's a small change: the same download code with a second address.
+- **Privacy:** yes, `website/privacy.html` changes.
+  - Today it says "Zirah's downloads come straight from GitHub."
+  - It would say that downloads can also come from SourceForge (Slashdot Media) and from the mirror SourceForge hands each download to. Both see the downloader's internet address. In a browser, SourceForge's own download page shows ads and may set cookies, under SourceForge's privacy policy.
+  - Zirah sees only SourceForge's download counts per file and country.
+  - USB Maker never opens SourceForge's pages, only its files. It uses SourceForge only when GitHub fails or doesn't carry the file.
+  - The page's date line names the change. The legal check reads the new words before they're published.
+
+#### 4. Starting from a DVD, or a VM's DVD drive
 
 **Getting to Linux.**
 - The firmware starts the El Torito entry. With the catalogue's sector count at 0, UEFI reads the FAT to the end of the disc, so a 90 MiB image is fine. That's how xorriso writes images over 32 MiB, as Arch's ISO does.
@@ -716,7 +749,7 @@ x86-64's .iso would then be:
   They come to well under 1 MB. Today's initrd has `cdrom` and `loop` but not `sr_mod`. Without `hv_storvsc`, Zirah installed in Hyper-V couldn't find its own disk either.
 
 **Everything in memory.**
-- A disc has no room for the data partition. So when `LoaderDevicePartUUID` is missing, or Ventoy's note is there (point 4), a small generator in the initrd mounts `/` as a tmpfs (half the memory, at most).
+- A disc has no room for the data partition. So when `LoaderDevicePartUUID` is missing, or Ventoy's note is there (point 5), a small generator in the initrd mounts `/` as a tmpfs (half the memory, at most).
 - `zirah-data-partition` is skipped, and `/etc`'s overlay lives on the tmpfs.
 - `/run/zirah/read-only-start` says so to the rest of the system. The install-stick mark is written as on a stick, so Try Zirah and Install Zirah work as there.
 - Nothing is kept after turning off, which is what Try Zirah promises anyway. A DVD start needs **4 GB of memory**: the download page and the start-up screen say so when there's less.
@@ -746,7 +779,7 @@ x86-64's .iso would then be:
 
 Each needs 4 GB of memory for the DVD start and a 40 GB disk to install on (Install Zirah's least).
 
-#### 4. Ventoy (pick 5)
+#### 5. Ventoy (pick 5)
 
 - Ventoy puts many .iso files on one stick and starts the one chosen. It normally adds its own hooks to a system's initrd so that system can find its .iso. It can't add them to Zirah's, which is inside the signed UKI. KDE Linux, which also uses a UKI and erofs, hangs on Ventoy for this reason (their forum, August 2026).
 - **Proposed:**
@@ -758,16 +791,16 @@ Each needs 4 GB of memory for the DVD start and a 40 GB disk to install on (Inst
 - **Not known:** Secure Boot through Ventoy. Ventoy has its own key and lets the next start file through. Zirah's key would still be needed for the UKI.
 - **The other way:** no Ventoy support. The download page then says "Ventoy can't start Zirah: write the .iso to a stick of its own."
 
-#### 5. USB Maker 0.3.0 and Zirah for Mac
+#### 6. USB Maker 0.3.0 and Zirah for Mac
 
 - **Knows a Zirah .iso as Zirah.**
   - `image.rs` already finds the GPT inside an ISO, but the window shows "An ISO" first (`ui/app.js`). It now puts Zirah first, with Zirah's start-up steps and the Secure Boot card.
   - It accepts a GPT whose last partition reaches past the file only for a Zirah .iso: that partition is `/usr`, and the rest is the stick's own room. The stick still needs the table's end plus 1 GiB (`stick_need`), which comes to about 5.5 GB: any 8 GB stick.
 - **Checks the signatures:**
-  - The description `zirah_V_ARCH.json` gains `"iso": {name, size, sha256, urls}`. `urls` is empty when the file is in the release itself, and otherwise names pick 1's addresses. `signed.rs` matches `.iso` names as it matches `.raw.zst` today.
+  - The description `zirah_V_ARCH.json` gains `"iso": {name, size, sha256, urls, parts}`. `urls` is empty when the file is in the release itself, and otherwise names pick 1's addresses. `parts` lists pick 1 D's two parts, as `.raw.zst` descriptions do today. `signed.rs` matches `.iso` names as it matches `.raw.zst` today.
   - Before erasing, it checks the SHA-256 against the signed description. This takes seconds, since there's nothing to unpack. Unsigned .iso files are written after the same "not signed by Zirah" note as today.
 - **Writes** the file byte for byte and reads it back, about 2.1 GB where today's raw image was 4.9 GB. A stick takes about half the time.
-- **Downloads** the .iso from the signed list, as it downloads the .raw.zst today: the same resume, folder and Delete it. It tries GitHub first, then the description's other addresses, following SourceForge's hand-over to a mirror. Only `https://` addresses are taken.
+- **Downloads** the .iso from the signed list, as it downloads the .raw.zst today: the same resume, folder and Delete it. It tries GitHub first, then the description's other addresses, then the SourceForge mirror (point 3). It follows SourceForge's hand-over to a mirror. Only `https://` addresses are taken. With pick 1 D, it joins the two parts, as it joins split .raw.zst files today.
 - **Zirah for Mac** (`mac/fetch`, on the same engine) downloads the arm64 .iso. It makes its disk as USB Maker makes a stick: the .iso's bytes, then the room after them. Its first start then works as a stick's.
 - **Both get releases of their own:** `usb-maker-v0.3.0`, and `mac-v0.9.12` because its engine changed. The pictures don't need retaking.
 
@@ -776,13 +809,14 @@ Each needs 4 GB of memory for the DVD start and a 40 GB disk to install on (Inst
 - With only .iso files there, its check fails. It then shows "The newest release didn't pass the check of Zirah's two signatures" and "Someone may be handing out a copy that isn't Zirah's". That's false and alarming, and nothing can change it in copies already out there.
 - They still write a Zirah .iso chosen by hand, as "An ISO" without Zirah's steps.
 
-#### 6. The website, the notes and the release scripts
+#### 7. The website, the notes and the release scripts
 
 - **`website/download.html`, `site.js`, `build.py`:**
-  - The cards offer `zirah_V_x86-64.iso` and `…_arm64.iso` with their sizes ("2.0 GB, also a DVD"). Each links its first address, with "or from SourceForge" beneath it where there are two.
+  - The cards offer `zirah_V_x86-64.iso` and `…_arm64.iso` with their sizes ("2.0 GB, also a DVD"). Each links its first address, with "or from SourceForge" beneath it where there are two. With pick 1 D, x86-64's card links SourceForge's whole file first, and GitHub's two parts beneath it with the joining commands.
   - "Put it on a USB stick" names USB Maker first, then "or any program that writes an .iso to a stick (Etcher; Rufus in DD Image mode)".
-  - A new part, "In a virtual machine or on a DVD", has point 3's table.
-  - The checking commands name the .iso. "Every file" lists it.
+  - A new part, "In a virtual machine or on a DVD", has point 4's table.
+  - The checking commands name the .iso. "Every file" lists it, with "Mirror: SourceForge" (point 3).
+  - `privacy.html` names SourceForge (point 3).
   - `build.py` reads `iso` from the descriptions, and still reads `raw.zst` and parts for older releases on the releases page.
 - **Release notes:** a line in 0.9.12's notes: "The download is now an .iso: write it to a stick with USB Maker 0.3, or attach it to a virtual machine as a DVD." If pick 3 keeps the .raw.zst, add: "The .raw.zst is here once more for older USB Makers".
 - **`scripts/iso-pack.py`** (new, beside `image-pack.py`):
@@ -790,10 +824,9 @@ Each needs 4 GB of memory for the DVD start and a 40 GB disk to install on (Inst
   - `check` reads it back, as `image-pack.py check` does: table, UUIDs and labels, El Torito, sizes, SHA-256, the Ventoy mark, under 2 GiB.
   - With pick 3's .raw.zst, it is made from the .iso, extended to the table's end, so both make the same stick.
 - **`scripts/publish.sh image`:** `zirah_V_ARCH.iso` + `.json`, in the same `images/vV/`, SHA256SUMS and signatures as now.
-  - It never sends GitHub a file of 2 GiB or more: such a file goes only to pick 1's second home, and the description says so.
-  - **`publish.sh mirror`** (pick 1 A) sends the .iso files, SHA256SUMS and its signatures to `frs.sourceforge.net:/home/frs/project/zirah/vV/` with `rsync --partial`, then reads back their sizes.
-  - With pick 1 B, the same step uses `curl --aws-sigv4` in 100 MB parts.
-- **`scripts/release.sh`:** its `images` step runs `iso-pack.py`.
+  - It never sends GitHub a file of 2 GiB or more. Such a file goes only to pick 1's second home, or in two parts with pick 1 D, and the description says which.
+  - With pick 1 B, the upload uses `curl --aws-sigv4` in 100 MB parts.
+- **`scripts/release.sh`:** its `images` step runs `iso-pack.py`. The new `mirror` step follows it (point 3).
 - **`scripts/release-test.py`:** `fresh-ARCH` boots the .iso twice.
   - **As a stick:** an APFS clone made 16 GB and attached as `usb-storage`. Try Zirah, then Install Zirah onto a blank disk and the first start from that disk.
   - **As a DVD:** `-cdrom` on x86-64. On arm64, a `scsi-cd` on virtio-scsi, since `virt` has no IDE. The same steps, plus a check that nothing tried to write to the medium.
@@ -804,15 +837,15 @@ Each needs 4 GB of memory for the DVD start and a 40 GB disk to install on (Inst
 - installed computers;
 - sticks made before 0.9.12: they keep their layout and update as before, and the new repart definition drops itself on them.
 
-#### 7. How it would be built and tested
+#### 8. How it would be built and tested
 
 - **Order:**
   1. 1a and 1b in the sealed profile;
   2. `zirah-medium`, the tmpfs generator and the initrd modules;
   3. the DVD words in Welcome, Doctor and Install Zirah;
-  4. `iso-pack.py` and the `publish`/`release` steps;
+  4. `iso-pack.py`, the `publish`/`release` steps, and the mirror step and its check;
   5. USB Maker and `mac/fetch`;
-  6. the website.
+  6. the website and `privacy.html`.
 
   Each step is compiled through `out/vm-slot.sh`. Image builds use `make … BY=iso-0912`, one at a time.
 - **QEMU, on both chips:**
@@ -826,9 +859,10 @@ Each needs 4 GB of memory for the DVD start and a 40 GB disk to install on (Inst
 #### The picks (the recommendation first)
 
 1. **Where x86-64's .iso lives**, since it is over GitHub's limit:
-   - **A:** SourceForge, as the planned mirror. Both .iso files go there, and everything that fits stays on GitHub too. Your part: the account, the project, and the upload key.
+   - **A:** SourceForge only, while it's over 2 GiB. Everything that fits is on GitHub as well. Your part: the account, the project, and the upload key.
    - **B:** Cloudflare R2 at `downloads.zirah.org`. Your part: a card, a bucket, the address and a token.
    - **C:** stay on GitHub by making the Windows runtime an add-on. This reverses the 11 Dec choice.
+   - **D:** two parts on GitHub, which USB Maker joins by itself. Anyone downloading in a browser must join them first. SourceForge carries it whole.
 2. **Room for later start files on sticks made from the .iso:**
    - **A:** a 90 MiB ESP in the file, and a 512 MiB start-up partition made at the stick's first start.
    - **B:** a 256 MiB ESP in the file (174 MB more to download), with no new partition.
@@ -847,10 +881,15 @@ Each needs 4 GB of memory for the DVD start and a 40 GB disk to install on (Inst
 7. **Tail packing in `/usr`** (63 MB less in every .iso, stick and update; nothing a person sees):
    - **A:** yes. Update sizes are measured once before it ships;
    - **B:** no.
+8. **USB Maker falls back to the SourceForge mirror** when GitHub doesn't answer (point 3):
+   - **A:** yes, and the window says where the file comes from;
+   - **B:** no. It uses SourceForge only for a file that isn't on GitHub.
 
 #### Not in this design: the update file's wall
 
-The update channels stay as they are. But x86-64's `/usr` update file (2,037.1 MB) is about 110 MB under GitHub's limit: about five releases at today's growth, or eight with tail packing. SourceForge can't carry updates, because its mirrors change and the smaller updates read byte ranges. That needs a design of its own before then. The choices would be R2 for the update files, the Windows add-on, or a smaller `/usr` some other way.
+The update channels stay as they are. But x86-64's `/usr` update file (2,037.1 MB) is about 110 MB under GitHub's limit: about five releases at today's growth, or eight with tail packing. SourceForge can't carry updates, because its mirrors change and the smaller updates read byte ranges. That needs a design of its own before then. The choices would be R2 for the update files, the Windows add-on, a smaller `/usr` some other way, or splitting the update file in two.
+
+Splitting has a cost of its own. 0.9.10's updater reads one file per version. A split update file works only once an updater that can join the parts is already on people's computers. That updater has to ship at least one release before the file passes 2 GiB.
 
 ## Security
 
