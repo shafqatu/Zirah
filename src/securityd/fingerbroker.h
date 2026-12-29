@@ -69,7 +69,9 @@ class FingerBroker : public QObject, protected QDBusContext
 
 public:
     using LevelFn = std::function<QString()>;
-    explicit FingerBroker(LevelFn level, QObject *parent = nullptr);
+    // remote: someone sees this screen from another computer now (Zirah Remote, remote.h)
+    using RemoteFn = std::function<bool()>;
+    explicit FingerBroker(LevelFn level, RemoteFn remote, QObject *parent = nullptr);
     // Travel mode's lock: passwords only for this person, sign-in and lock screen too
     std::function<bool(uint)> rests;
     ~FingerBroker() override;
@@ -188,6 +190,7 @@ private:
     void authorize(const QString &action, bool passwordOnly, std::function<void()> then, const QVariantList &reply = {});
 
     LevelFn m_level;
+    RemoteFn m_remote;
     FingerMethod *m_finger = nullptr;
     QuickMethod *m_method = nullptr;      // the one kind there is today
     QLocalServer m_server;

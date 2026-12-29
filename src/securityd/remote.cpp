@@ -2,21 +2,43 @@
 #include "remote.h"
 
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QNetworkInterface>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QSaveFile>
 
 #include <pwd.h>
+#include <sys/stat.h>
 
 #include <algorithm>
 
 namespace {
 const QString kSshChoices = QStringLiteral("/etc/ssh/sshd_config.d/50-zirah-choices.conf");
 constexpr quint16 kSshPort = 22;
-constexpr quint16 kVncPort = 5900;
+constexpr quint16 kDesktopPort = 4741;   // Zirah Remote, UDP (the shell's door, src/shell/remotedesktop.h)
+constexpr int kPairSeconds = 300;
+// A paired app unused this long is forgotten by itself (the Zirah Remote boards: 6 months)
+constexpr qint64 kUnusedSeconds = 183LL * 24 * 3600;
+const QString kKeys = QStringLiteral("/var/lib/zirah-security/remote");   // <uid>.json: this computer's keys for Zirah Remote
+
+// An app's own name for itself, as the shell passed it on: shown, so letters,
+// digits and a few marks only
+QString plain(QString s)
+{
+    static const QRegularExpression other(QStringLiteral("[^\\p{L}\\p{N} ._'’()-]"));
+    s.remove(other);
+    return s.left(40).trimmed();
+}
+
+bool hexOf(const QString &s, int bytes)
+{
+    static const QRegularExpression hex(QStringLiteral("^[0-9a-f]+$"));
+    return s.size() == bytes * 2 && hex.match(s).hasMatch();
+}
 
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
 
@@ -79,6 +101,7 @@ void RemoteAccess::load(const QJsonObject &saved)
     }
     const QJsonObject trusted = saved.value(QLatin1String("trusted")).toObject();
     for (auto it = trusted.begin(); it != trusted.end(); ++it) m_trusted.insert(it.key(), it.value());
+    m_apps = saved.value(QLatin1String("apps")).toObject();
 }
 
 QJsonObject RemoteAccess::saved() const
@@ -86,7 +109,7 @@ QJsonObject RemoteAccess::saved() const
     return QJsonObject{
         {"login", partJson(m_login.on, m_login.owner, m_login.until, m_login.hours, m_login.where, m_login.networks, m_login.choices)},
         {"desktop", partJson(m_desktop.on, m_desktop.owner, m_desktop.until, m_desktop.hours, m_desktop.where, m_desktop.networks, m_desktop.choices)},
-        {"trusted", m_trusted}, {"held", m_held}};
+        {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}};
 }
 
 void RemoteAccess::applyAtStart(bool strict)
@@ -134,23 +157,23 @@ QJsonObject RemoteAccess::status(const QString &networkId, const QString &networ
         {"desktop", QJsonObject{
             {"on", m_desktop.on}, {"until", m_desktop.until}, {"hours", m_desktop.hours}, {"where", m_desktop.where},
             {"here", reachable(m_desktop, networkId)}, {"owner", userName(m_desktop.owner)}, {"ownerUid", qint64(m_desktop.owner)},
-            {"ask", dc.value(QLatin1String("ask")).toBool(true)}, {"can", dc.value(QLatin1String("can")).toString(QStringLiteral("use"))},
-            {"port", kVncPort}}}};
-}
-
-bool RemoteAccess::ownsListener(const QString &proto, quint16 port, uint uid) const
-{
-    // The shell's door for remote desktop: asked about per connection, not as
-    // an app. Also for a moment after it's turned off, until the shell closes
-    // it; the firewall opens the port only while remote desktop is on anyway.
-    return proto == QLatin1String("tcp") && port == kVncPort && m_desktop.owner != 0 && uid == m_desktop.owner;
+            {"can", dc.value(QLatin1String("can")).toString(QStringLiteral("use"))},
+            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(appsOf(m_desktop.owner))},
+            {"pairing", QJsonObject{{"open", m_pairUntil > now()}, {"until", m_pairUntil}, {"may", m_pairMay}}},
+            {"print", m_door.value(QLatin1String("print"))}, {"sessions", m_door.value(QLatin1String("sessions")).toArray()}}}};
 }
 
 QList<quint16> RemoteAccess::ports(const QString &networkId) const
 {
     QList<quint16> out;
     if (reachable(m_login, networkId)) out << kSshPort;
-    if (reachable(m_desktop, networkId)) out << kVncPort;
+    return out;
+}
+
+QList<quint16> RemoteAccess::portsUdp(const QString &networkId) const
+{
+    QList<quint16> out;
+    if (reachable(m_desktop, networkId)) out << kDesktopPort;
     return out;
 }
 
@@ -158,7 +181,13 @@ QList<quint16> RemoteAccess::portsTrusted() const
 {
     QList<quint16> out;
     if (m_login.on) out << kSshPort;
-    if (m_desktop.on) out << kVncPort;
+    return out;
+}
+
+QList<quint16> RemoteAccess::portsTrustedUdp() const
+{
+    QList<quint16> out;
+    if (m_desktop.on) out << kDesktopPort;
     return out;
 }
 
@@ -245,6 +274,8 @@ QString RemoteAccess::setDesktop(bool on, const QJsonObject &choices, uint uid, 
     if (!on) {
         if (m_desktop.on) {
             m_desktop.on = false;
+            m_pairUntil = 0;
+            m_door = {};
             emit logged(QStringLiteral("remote"), QStringLiteral("Remote desktop turned off by %1").arg(userName(uid)));
             emit changed();
         }
@@ -253,9 +284,10 @@ QString RemoteAccess::setDesktop(bool on, const QJsonObject &choices, uint uid, 
     if (strict) return QStringLiteral("Strict keeps remote access off. Choose Standard in Security Center first.");
     m_desktop = partFrom(choices, uid, networkId);
     if (m_desktop.where == QLatin1String("trusted")) setTrusted(networkId, networkName, true);
-    const bool ask = choices.value(QLatin1String("ask")).toBool(true);
+    // (Zirah Remote: only paired apps, each with the password; no question on the screen)
     emit logged(QStringLiteral("remote"), QStringLiteral("Remote desktop turned on by %1").arg(userName(uid)) + describe(m_desktop, networkName)
-                                              + (ask ? QStringLiteral(", asking before each connection") : QStringLiteral(", letting in anyone with the password")));
+                                              + (m_desktop.choices.value(QLatin1String("can")).toString() == QLatin1String("see") ? QStringLiteral(", for paired apps to see the screen")
+                                                                                       : QStringLiteral(", for paired apps to see and use the screen")));
     emit changed();
     return {};
 }
@@ -287,6 +319,8 @@ void RemoteAccess::allOff(const QString &why)
     if (m_login.on) stopLogin(why);
     if (m_desktop.on) {
         m_desktop.on = false;
+        m_pairUntil = 0;
+        m_door = {};
         emit logged(QStringLiteral("remote"), QStringLiteral("Remote desktop turned off ") + why);
         emit changed();
     }
@@ -386,8 +420,196 @@ void RemoteAccess::tick()
     if (m_login.on && m_login.until > 0 && t >= m_login.until) stopLogin(QStringLiteral("by itself"));
     if (m_desktop.on && m_desktop.until > 0 && t >= m_desktop.until) {
         m_desktop.on = false;
+        m_pairUntil = 0;
+        m_door = {};
         emit logged(QStringLiteral("remote"), QStringLiteral("Remote desktop turned off by itself"));
         emit changed();
     }
+    if (m_pairUntil > 0 && t >= m_pairUntil) closePairing(QStringLiteral("time"));
+    forgetUnused(t);
     if (m_login.on || !m_sessions.isEmpty()) refreshSessions();
+}
+
+void RemoteAccess::forgetUnused(qint64 t)
+{
+    // Paired apps nobody used for 6 months (since pairing, or since they last
+    // connected) are forgotten by themselves; one connected now never is
+    bool any = false;
+    for (auto it = m_apps.begin(); it != m_apps.end(); ++it) {
+        QJsonArray apps = it.value().toArray();
+        for (qsizetype i = apps.size() - 1; i >= 0; --i) {
+            const QJsonObject a = apps.at(i).toObject();
+            const qint64 last = std::max(a.value(QLatin1String("since")).toInteger(), a.value(QLatin1String("used")).toInteger());
+            if (t - last < kUnusedSeconds) continue;
+            bool connected = false;
+            for (const QJsonValue &s : m_door.value(QLatin1String("sessions")).toArray())
+                connected = connected || s.toObject().value(QLatin1String("key")).toString() == a.value(QLatin1String("ed25519")).toString();
+            if (connected) continue;
+            apps.removeAt(i);
+            any = true;
+            emit logged(QStringLiteral("remote"), QStringLiteral("Forgot %1: unused for 6 months, it can't connect with Zirah Remote any more")
+                                                      .arg(a.value(QLatin1String("name")).toString()));
+        }
+        *it = apps;
+    }
+    if (any) emit changed();
+}
+
+// ---- Zirah Remote ------------------------------------------------------------------
+
+QJsonArray RemoteAccess::publicApps(const QJsonArray &apps)
+{
+    // For Control Panel: who, not their ML-DSA keys (long, and only the door needs them)
+    QJsonArray out;
+    for (const QJsonValue &v : apps) {
+        const QJsonObject a = v.toObject();
+        out.append(QJsonObject{{"key", a.value(QLatin1String("ed25519"))}, {"name", a.value(QLatin1String("name"))},
+                               {"system", a.value(QLatin1String("system"))}, {"may", a.value(QLatin1String("may"))},
+                               {"since", a.value(QLatin1String("since"))}, {"used", a.value(QLatin1String("used"))}});
+    }
+    return out;
+}
+
+QString RemoteAccess::openPairing(uint uid, const QString &may)
+{
+    if (!m_desktop.on || uid != m_desktop.owner) return QStringLiteral("Turn on remote desktop first.");
+    m_pairUntil = now() + kPairSeconds;
+    m_pairMay = may == QLatin1String("see") ? QStringLiteral("see") : QStringLiteral("use");
+    emit logged(QStringLiteral("remote"), QStringLiteral("Pairing an app with Zirah Remote opened by %1 for 5 minutes (%2)")
+                                              .arg(userName(uid), m_pairMay == QLatin1String("see") ? QStringLiteral("it may only see the screen")
+                                                                                                    : QStringLiteral("it may see and use the screen")));
+    emit changed();
+    return {};
+}
+
+void RemoteAccess::closePairing(const QString &why)
+{
+    if (m_pairUntil == 0) return;
+    m_pairUntil = 0;
+    if (why == QLatin1String("time")) emit logged(QStringLiteral("remote"), QStringLiteral("Pairing closed: no app paired in 5 minutes"));
+    else if (why == QLatin1String("tries")) emit logged(QStringLiteral("remote"), QStringLiteral("Pairing closed: the six numbers were typed wrong 3 times"));
+    emit changed();
+}
+
+QString RemoteAccess::paired(uint uid, const QJsonObject &app)
+{
+    if (m_pairUntil <= now() || !m_desktop.on || uid != m_desktop.owner) return QStringLiteral("Pairing isn't open.");
+    const QString ed = app.value(QLatin1String("ed25519")).toString(), mldsa = app.value(QLatin1String("mldsa")).toString();
+    // (Ed25519: 32 bytes; ML-DSA-65's public key: 1952)
+    if (!hexOf(ed, 32) || !hexOf(mldsa, 1952)) return QStringLiteral("That isn't an app's key.");
+    const QString name = plain(app.value(QLatin1String("name")).toString()), system = plain(app.value(QLatin1String("system")).toString());
+    QJsonArray apps = appsOf(uid);
+    for (qsizetype i = apps.size() - 1; i >= 0; --i)
+        if (apps.at(i).toObject().value(QLatin1String("ed25519")).toString() == ed) apps.removeAt(i);
+    apps.append(QJsonObject{{"ed25519", ed}, {"mldsa", mldsa}, {"name", name.isEmpty() ? QStringLiteral("An app") : name}, {"system", system},
+                            {"may", m_pairMay}, {"since", now()}});
+    m_apps.insert(QString::number(uid), apps);
+    m_pairUntil = 0;
+    emit logged(QStringLiteral("remote"), QStringLiteral("Paired %1%2 with Zirah Remote; %3")
+                                              .arg(name.isEmpty() ? QStringLiteral("an app") : name,
+                                                   system.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(system),
+                                                   m_pairMay == QLatin1String("see") ? QStringLiteral("it may only see the screen")
+                                                                                     : QStringLiteral("it may see and use the screen")));
+    emit changed();
+    return {};
+}
+
+bool RemoteAccess::forgetApp(const QString &key)
+{
+    for (auto it = m_apps.begin(); it != m_apps.end(); ++it) {
+        QJsonArray apps = it.value().toArray();
+        for (qsizetype i = 0; i < apps.size(); ++i) {
+            const QJsonObject a = apps.at(i).toObject();
+            if (a.value(QLatin1String("ed25519")).toString() != key) continue;
+            apps.removeAt(i);
+            *it = apps;
+            emit logged(QStringLiteral("remote"), QStringLiteral("Forgot %1: it can't connect with Zirah Remote any more").arg(a.value(QLatin1String("name")).toString()));
+            emit changed();
+            return true;
+        }
+    }
+    return false;
+}
+
+bool RemoteAccess::setAppMay(const QString &key, const QString &may)
+{
+    const QString m = may == QLatin1String("see") ? QStringLiteral("see") : QStringLiteral("use");
+    for (auto it = m_apps.begin(); it != m_apps.end(); ++it) {
+        QJsonArray apps = it.value().toArray();
+        for (qsizetype i = 0; i < apps.size(); ++i) {
+            QJsonObject a = apps.at(i).toObject();
+            if (a.value(QLatin1String("ed25519")).toString() != key) continue;
+            if (a.value(QLatin1String("may")).toString() == m) return true;
+            a.insert(QStringLiteral("may"), m);
+            apps.replace(i, a);
+            *it = apps;
+            emit logged(QStringLiteral("remote"), m == QLatin1String("see") ? QStringLiteral("%1 may now only see the screen").arg(a.value(QLatin1String("name")).toString())
+                                                                            : QStringLiteral("%1 may now see and use the screen").arg(a.value(QLatin1String("name")).toString()));
+            emit changed();
+            return true;
+        }
+    }
+    return false;
+}
+
+QByteArray RemoteAccess::keys(uint uid) const
+{
+    QFile f(kKeys + u'/' + QString::number(uid) + QStringLiteral(".json"));
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+bool RemoteAccess::saveKeys(uint uid, const QByteArray &json)
+{
+    // (once: the door made them; a second set would leave every paired app unable to connect)
+    if (json.size() > 64 * 1024 || !QJsonDocument::fromJson(json).isObject() || !keys(uid).isEmpty()) return false;
+    QDir().mkpath(kKeys);
+    ::chmod(kKeys.toLocal8Bit().constData(), 0700);
+    QSaveFile f(kKeys + u'/' + QString::number(uid) + QStringLiteral(".json"));
+    if (!f.open(QIODevice::WriteOnly)) return false;
+    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    f.write(json);
+    return f.commit();
+}
+
+void RemoteAccess::doorState(uint uid, const QJsonObject &state)
+{
+    if (uid != m_desktop.owner) return;
+    static const QRegularExpression address(QStringLiteral("[^0-9A-Fa-f.:\\[\\]%]"));
+    QJsonArray sessions;
+    for (const QJsonValue &v : state.value(QLatin1String("sessions")).toArray()) {
+        const QJsonObject s = v.toObject();
+        const QString key = s.value(QLatin1String("key")).toString();
+        sessions.append(QJsonObject{{"name", plain(s.value(QLatin1String("name")).toString())}, {"system", plain(s.value(QLatin1String("system")).toString())},
+                                    {"address", s.value(QLatin1String("address")).toString().remove(address).left(64)}, {"since", s.value(QLatin1String("since")).toInteger()},
+                                    {"can", s.value(QLatin1String("can")).toString() == QLatin1String("see") ? "see" : "use"},
+                                    {"key", hexOf(key, 32) ? key : QString()}});
+        if (sessions.size() >= 8) break;
+    }
+    // When each paired app was last used (kept to the hour: no save each second)
+    bool used = false;
+    QJsonArray apps = appsOf(uid);
+    for (qsizetype i = 0; i < apps.size(); ++i) {
+        QJsonObject a = apps.at(i).toObject();
+        for (const QJsonValue &s : std::as_const(sessions)) {
+            if (s.toObject().value(QLatin1String("key")).toString() != a.value(QLatin1String("ed25519")).toString()) continue;
+            if (now() - a.value(QLatin1String("used")).toInteger() < 3600) break;
+            a.insert(QStringLiteral("used"), now());
+            apps.replace(i, a);
+            used = true;
+            break;
+        }
+    }
+    if (used) m_apps.insert(QString::number(uid), apps);
+    static const QRegularExpression print(QStringLiteral("^[0-9A-Za-z :-]{0,80}$"));
+    const QString p = state.value(QLatin1String("print")).toString();
+    const QJsonObject door{{"print", print.match(p).hasMatch() ? p : QString()}, {"sessions", sessions}};
+    if (door == m_door && !used) return;
+    m_door = door;
+    emit changed();
+}
+
+void RemoteAccess::doorLog(uint uid, const QString &text)
+{
+    if (uid != m_desktop.owner || text.isEmpty()) return;
+    emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: ") + plain(text.left(200)));
 }

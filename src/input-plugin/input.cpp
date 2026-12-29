@@ -11,7 +11,7 @@
 //   work everywhere except where the person themself must answer: their keys,
 //   clicks and moves are dropped while the screen is locked and while the
 //   shell shows a password card or a security question (guard_made, set by
-//   the shell). Wayland's virtual keyboards (help from a friend, wayvnc) are
+//   the shell). Wayland's virtual keyboards (help from a friend, remote desktop) are
 //   not libinput's and keep their own rules.
 //   zirah-input/idle says how long ago any key, click or move came (the
 //   shell's game mode locks after so many minutes untouched, G7).

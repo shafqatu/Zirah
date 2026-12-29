@@ -77,6 +77,8 @@ profile zirah-seal /usr/libexec/zirah-seal {
   # Help from a friend (src/friend): the line to the other computer, and its pictures
   /usr/libexec/zirah/zirah-friend-line px,
   /usr/libexec/zirah/zirah-friend-view px,
+  # Zirah Remote's door on UDP (src/remote/line), the shell's
+  /usr/libexec/zirah/zirah-remote-line px,
 
   # Zirah Office's editor (LibreOffice) and its exact pages, each in its own profile
   /usr/libexec/zirah-office-edit px,

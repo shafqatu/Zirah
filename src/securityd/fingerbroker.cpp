@@ -188,7 +188,7 @@ QString placeName(const QString &place)
 }
 }   // namespace
 
-FingerBroker::FingerBroker(LevelFn level, QObject *parent) : QObject(parent), m_level(std::move(level))
+FingerBroker::FingerBroker(LevelFn level, RemoteFn remote, QObject *parent) : QObject(parent), m_level(std::move(level)), m_remote(std::move(remote))
 {
     m_finger = new FingerMethod(this);
     m_method = m_finger;
@@ -538,23 +538,11 @@ void FingerBroker::checkShadow()
 }
 
 // Someone watches or controls this screen from another computer (Control
-// Panel › Sharing: the door on 5900, wayvnc on 5901/5902): a finger at the
-// desk must never say yes for them
+// Panel › Sharing: Zirah Remote, whose sessions the shell's door reports to
+// the security service): a finger at the desk must never say yes for them
 bool FingerBroker::remoteViewing() const
 {
-    for (const QString &file : {QStringLiteral("/proc/net/tcp"), QStringLiteral("/proc/net/tcp6")}) {
-        QFile f(file);
-        if (!f.open(QIODevice::ReadOnly)) continue;
-        const QList<QByteArray> lines = f.readAll().split('\n');
-        for (int i = 1; i < lines.size(); ++i) {
-            const QList<QByteArray> col = lines.at(i).simplified().split(' ');
-            if (col.size() < 4 || col.at(3) != "01") continue;   // ESTABLISHED
-            const QByteArray local = col.at(1);
-            const int port = local.mid(local.lastIndexOf(':') + 1).toInt(nullptr, 16);
-            if (port >= 5900 && port <= 5902) return true;
-        }
-    }
-    return false;
+    return m_remote && m_remote();
 }
 
 bool FingerBroker::lidClosed() const

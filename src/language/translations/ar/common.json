@@ -7282,6 +7282,7 @@
  "Stop ends it at once. Remote desktop stays on for the next connection, which asks first; turn it off in Sharing.": "يُنهيه الإيقاف فورا. يبقى سطح المكتب البعيد قيد التشغيل للاتصال التالي، الذي يسأل أولا؛ أوقفه من المشاركة.",
  "Stop it if it runs longer than": "إيقافها إذا استغرقت أكثر من",
  "Stop keeps the recording and opens it, so you can trim it before saving.": "يحتفظ الإيقاف بالتسجيل ويفتحه، لتتمكن من اقتطاعه قبل الحفظ.",
+ "Stop pairing": "إيقاف الاقتران",
  "Stop recording": "إيقاف التسجيل",
  "Stop ringing": "إيقاف الرنين",
  "Stop scrolling": "إيقاف التمرير",

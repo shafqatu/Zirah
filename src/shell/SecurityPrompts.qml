@@ -128,6 +128,9 @@ Window {
     function title(q) {
         if (q.source === "give") return qsTr("Give “%1” to %2?").arg(q.name || qsTr("this USB device")).arg(q.box ? "“" + q.box + "”" : qsTr("a virtual machine"))
         if (q.source === "screen") return q.can === "see" ? qsTr("Someone wants to see your screen") : qsTr("Someone wants to use your screen")
+        // Zirah Remote's pairing (src/shell/remotedesktop.h): the six numbers, then the question
+        if (q.source === "pair-code") return qsTr("Pair an app with Zirah Remote")
+        if (q.source === "pair") return qsTr("Pair “%1” with this computer?").arg(q.name || qsTr("an app"))
         if (q.source === "usb") {
             // (lent: the borrower's words, the board LendDesktop)
             if (Lend.borrower && q.kind === "storage") return qsTr("A USB stick was plugged in")
@@ -148,6 +151,8 @@ Window {
         if (q.source === "give") return q.sensitive ? qsTr("Your password comes next: in the box it could type or sign in as you")
                                                     : qsTr("Say Give only if you just asked for this in Lockers")
         if (q.source === "screen") return qsTr("Remote desktop · from %1").arg(q.address)
+        if (q.source === "pair-code") return qsTr("Type these numbers in the Zirah Remote app")
+        if (q.source === "pair") return qsTr("Zirah Remote · from %1").arg(q.address)
         if (q.source === "usb") {
             if (Lend.borrower && q.kind === "storage" && q.name) return qsTr("“%1”, a storage stick").arg(q.name)
             // (the only keyboard: let in so the password could be typed, onlykeyboard.h)
@@ -167,15 +172,25 @@ Window {
         return q.app.origin || qsTr("Going online for the first time")
     }
     function lines(q) {
+        if (q.source === "pair-code") return [
+            { k: qsTr("Then"), v: q.may === "see" ? qsTr("The app may see your screen after signing in with this account’s password.")
+                                                  : qsTr("The app may see and use your screen after signing in with this account’s password.") }
+        ]
+        if (q.source === "pair") return [
+            { k: qsTr("App"), v: (q.name || qsTr("An app")) + (q.system ? " · " + q.system : "") },
+            { k: qsTr("Words"), v: (q.words || []).join(" · ") },
+            { k: qsTr("Check"), v: qsTr("Pair only if the app shows these same four words.") }
+        ]
         // Lockers giving a USB device to a virtual machine (src/lockers/vmusb.cpp)
         if (q.source === "give") return [
             { k: qsTr("Device"), v: (q.name || qsTr("A device that doesn’t give its name")) + (q.maker ? " · " + q.maker : "") },
             { k: qsTr("Meanwhile"), v: q.sensitive ? qsTr("A keyboard, mouse, security key or card reader in a virtual machine can type or sign in as you there, and this computer can’t use it until it’s back. If it’s your only keyboard or mouse, you may not get it back until the machine stops.")
                                                    : qsTr("This computer can’t use it until the box gives it back or it’s unplugged.") }
         ]
+        // (the password was right: remote desktop asks only then, src/shell/remotedesktop.h)
         if (q.source === "screen") return [
-            { k: qsTr("From"), v: qsTr("%1, on %2").arg(q.address).arg(q.network || qsTr("this network")) },
-            { k: qsTr("Then"), v: qsTr("They still need this account’s password to sign in.") }
+            { k: qsTr("From"), v: qsTr("%1, on %2").arg((q.client ? q.client + " · " : "") + q.address).arg(q.network || qsTr("this network")) },
+            { k: qsTr("Signed in"), v: qsTr("With this account’s password. Say no if it isn’t someone you expect.") }
         ]
         if (q.source === "usb") {
             const out = [{ k: qsTr("Device"), v: q.name || qsTr("A device that doesn’t give its name") }]
@@ -238,6 +253,8 @@ Window {
                     readonly property bool usb: q.source === "usb"
                     readonly property bool give: q.source === "give"
                     readonly property bool screen: q.source === "screen"
+                    readonly property bool pairCode: q.source === "pair-code"
+                    readonly property bool pair: q.source === "pair"
                     property string can: q.can === "see" ? "see" : "use"
                     readonly property bool changed: q.kind === "changed"
                     readonly property bool incoming: q.kind === "in"
@@ -249,10 +266,10 @@ Window {
                     readonly property bool lent: usb && Lend.borrower
                     property bool remember: !lent
                     // Never more than it was given: the computer's clock can be set right meanwhile
-                    readonly property int secondsGiven: card.screen ? 30 : card.give ? (q.seconds || 60) : 24
+                    readonly property int secondsGiven: card.screen || card.pair ? 30 : card.pairCode ? (q.seconds || 300) : card.give ? (q.seconds || 60) : 24
                     readonly property real secondsLeft: q.deadline ? Math.min(secondsGiven, Math.max(0, q.deadline - win.now)) : -1
                     // Explain this request: app-going-online questions only
-                    readonly property bool goingOnline: !usb && !give && !screen && !changed && !incoming
+                    readonly property bool goingOnline: !usb && !give && !screen && !pairCode && !pair && !changed && !incoming
                     readonly property bool explaining: SecurityExplain.questionId !== "" && SecurityExplain.questionId === q.id
                     readonly property bool held: q.held === true
 
@@ -278,7 +295,7 @@ Window {
                             Rectangle {
                                 width: 46; height: 46
                                 radius: win.square ? 0 : 11
-                                readonly property bool hasApp: !card.usb && !card.give && !card.screen && card.q.app && (card.q.app.kind === "app" || card.q.app.kind === "container" || card.q.app.kind === "flatpak" || card.q.app.kind === "once")
+                                readonly property bool hasApp: !card.usb && !card.give && !card.screen && !card.pairCode && !card.pair && card.q.app && (card.q.app.kind === "app" || card.q.app.kind === "container" || card.q.app.kind === "flatpak" || card.q.app.kind === "once")
                                 color: hasApp ? "transparent" : Qt.alpha(win.t.text, 0.07)
                                 border.width: win.square && !hasApp ? 1 : 0
                                 border.color: win.t.popBorder
@@ -298,6 +315,7 @@ Window {
                                     size: 26
                                     color: win.t.text
                                     path: card.screen ? "M3 4h18v12H3z M8 20h8 M12 16v4"
+                                        : card.pairCode || card.pair ? "M2 5h12v9H2z M5 18h6 M8 14v4 M16 8h6v12h-6z M18.5 17h1"
                                         : card.usb || card.give ? (card.q.kind === "keyboard" ? "M3 7h18v10H3z M6.5 10.5h.01 M9.5 10.5h.01 M12.5 10.5h.01 M15.5 10.5h.01 M18 10.5h.01 M7.5 14h9"
                                                       : card.q.kind === "pad" ? "M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.6 3a2.4 2.4 0 0 1-4.2 1L15 15.5H9l-1.6 1.9a2.4 2.4 0 0 1-4.2-1l-.6-3A4.5 4.5 0 0 1 7 8z M7.5 10.5v3 M6 12h3 M15.5 11h.01 M17.5 13h.01"
                                                       : card.q.kind === "network" ? "M5 3h14v12H5z M9 19h6 M12 15v4 M8 7h8 M8 11h5"
@@ -422,6 +440,16 @@ Window {
                             }
                         }
 
+                        // The six numbers (pairing): big, in two threes, as the app asks for them
+                        Text {
+                            visible: card.pairCode
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: (card.q.code || "").slice(0, 3) + " " + (card.q.code || "").slice(3)
+                            color: win.t.text
+                            font.family: win.t.font; font.pixelSize: Theme.fs(34); font.weight: Font.DemiBold; font.letterSpacing: 4
+                            Accessible.name: (card.q.code || "").split("").join(" ")
+                        }
                         // Where and for how long (going online)
                         // What they may do (remote desktop)
                         Row {
@@ -437,7 +465,7 @@ Window {
                             }
                         }
                         Row {
-                            visible: !card.usb && !card.give && !card.screen && !card.changed && !card.incoming
+                            visible: card.goingOnline
                             width: parent.width
                             spacing: 10
                             Text { width: 70; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Allow"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5) }
@@ -450,7 +478,7 @@ Window {
                             }
                         }
                         Row {
-                            visible: !card.usb && !card.give && !card.screen && !card.changed && !card.incoming
+                            visible: card.goingOnline
                             width: parent.width
                             spacing: 10
                             Text { width: 70; anchors.verticalCenter: parent.verticalCenter; text: qsTr("For"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5) }
@@ -495,7 +523,7 @@ Window {
                             width: parent.width
                             spacing: 8
                             Column {
-                                width: parent.width - blockButton.width - allowButton.width - 16
+                                width: parent.width - blockButton.width - (allowButton.visible ? allowButton.width + 8 : 0) - 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 5
                                 Text {
@@ -503,7 +531,8 @@ Window {
                                     wrapMode: Text.Wrap
                                     color: win.t.muted
                                     font.family: win.t.font; font.pixelSize: Theme.fs(11.5)
-                                    text: card.screen || card.give ? (card.secondsLeft >= 0 ? qsTr("No answer in %1 s means no").arg(Math.ceil(card.secondsLeft)) : "")
+                                    text: card.pairCode ? (card.secondsLeft >= 0 ? qsTr("Open for %1:%2").arg(Math.floor(card.secondsLeft / 60)).arg(("0" + Math.floor(card.secondsLeft % 60)).slice(-2)) : "")
+                                        : card.screen || card.give || card.pair ? (card.secondsLeft >= 0 ? qsTr("No answer in %1 s means no").arg(Math.ceil(card.secondsLeft)) : "")
                                         : card.usb ? (card.q.typing ? qsTr("It works until you answer") : qsTr("It stays blocked until you answer"))
                                         : card.incoming ? qsTr("It stays closed until you answer")
                                         : card.held ? qsTr("Timer stopped: take your time")
@@ -518,14 +547,15 @@ Window {
                             }
                             PushButton {
                                 id: blockButton
-                                text: card.screen ? qsTr("Turn away") : card.give ? qsTr("Don’t give") : card.changed ? qsTr("Keep offline") : qsTr("Block")
+                                text: card.pairCode ? qsTr("Stop pairing") : card.pair ? qsTr("Don’t pair") : card.screen ? qsTr("Turn away") : card.give ? qsTr("Don’t give") : card.changed ? qsTr("Keep offline") : qsTr("Block")
                                 onClicked: Security.answer(card.q.id, { verdict: "deny", scope: card.scope, duration: card.duration, network: card.network, remember: card.remember, can: card.can })
                             }
                             PushButton {
                                 id: allowButton
                                 primary: true
+                                visible: !card.pairCode
                                 // A long name ("python3 running backup.py") would squeeze the countdown
-                                text: card.give ? qsTr("Give") : card.lent ? qsTr("Allow this time") : card.changed ? (win.appName(card.q).length <= 16 ? qsTr("Allow new %1").arg(win.appName(card.q)) : qsTr("Allow the new one")) : qsTr("Allow")
+                                text: card.pair ? qsTr("Pair") : card.give ? qsTr("Give") : card.lent ? qsTr("Allow this time") : card.changed ? (win.appName(card.q).length <= 16 ? qsTr("Allow new %1").arg(win.appName(card.q)) : qsTr("Allow the new one")) : qsTr("Allow")
                                 onClicked: Security.answer(card.q.id, { verdict: "allow", scope: card.scope, duration: card.duration, network: card.network, remember: card.remember, can: card.can })
                             }
                         }
@@ -534,12 +564,13 @@ Window {
                         Rectangle { visible: details.visible; width: parent.width; height: 1; color: win.t.divider !== undefined ? win.t.divider : Qt.alpha(win.t.text, 0.12) }
                         Text {
                             id: details
-                            visible: !card.usb && !card.give && !card.incoming && !card.changed
+                            visible: !card.usb && !card.give && !card.incoming && !card.changed && !card.pairCode
                             width: parent.width
                             wrapMode: Text.Wrap
                             color: win.t.muted
                             font.family: win.t.font; font.pixelSize: Theme.fs(11)
-                            text: card.screen ? qsTr("This question never takes the keyboard, so nobody can answer it by typing from the other computer. While they’re connected, the top bar says Screen shared.")
+                            text: card.pair ? qsTr("The four words come from the six numbers and both apps’ keys, so someone in between can’t make them match. This question never takes the keyboard.")
+                                : card.screen ? qsTr("This question never takes the keyboard, so nobody can answer it by typing from the other computer. While they’re connected, the top bar says Screen shared.")
                                 : card.q.app ? qsTr("Details: %1 · %2, port %3, %4 · Change your answer later in Security Center.")
                                                    .arg(card.q.app.file || card.q.app.name).arg(card.q.ip || "").arg(card.q.port).arg((card.q.proto || "").toUpperCase()) : ""
                         }
