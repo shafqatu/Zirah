@@ -238,6 +238,7 @@ Window {
     Component {
         id: stickSide
         StickSteps {
+            medium: Setup.medium
             readonly property var c: Setup.carry || ({})
             readonly property bool done: win.step === "restart"
             at: done ? 4 : 3
@@ -252,7 +253,7 @@ Window {
             canOpen: (n) => n <= 2 && !Setup.running && !Setup.finished
             onOpened: (n) => Setup.leave(n === 2 ? 10 : 11)
             footDone: done
-            footTitle: done && win.disk ? qsTr("Zirah is on %1").arg(win.disk.model) : qsTr("From the USB stick")
+            footTitle: done && win.disk ? qsTr("Zirah is on %1").arg(win.disk.model) : Setup.medium === "disc" ? qsTr("From the DVD") : qsTr("From the USB stick")
             footSub: done ? [qsTr("Zirah %1").arg(Setup.version || Setup.facts.version || ""),
                              win.mode === "beside" ? qsTr("beside Windows") : win.ownMode ? qsTr("your own parts") : qsTr("the whole disk")].join(" · ")
                           : [Setup.facts.version ? qsTr("Zirah %1").arg(Setup.facts.version) : "", Setup.running ? qsTr("installing") : qsTr("nothing changed yet")].filter(s => s !== "").join(" · ")

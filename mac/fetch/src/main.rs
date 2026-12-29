@@ -5,13 +5,20 @@
 //!   zirah-mac-fetch download <folder>            its Apple-silicon image, carrying on
 //!                                                 from what's there (lines as it goes)
 //!   zirah-mac-fetch inspect <file>               what a file is (one line)
-//!   zirah-mac-fetch unpack <file> <disk> <GiB>   checks the image, then unpacks it
-//!                                                 into a new disk file that size
+//!   zirah-mac-fetch unpack <file> <disk> <GiB>   checks the image, then copies (an
+//!                                                 .iso, a .raw) or unpacks it (.zst,
+//!                                                 .xz) into a new disk file that size
+//!
+//! From 0.9.12 the download is Zirah's arm64 .iso (before, a .raw.zst). Its
+//! disk is made as USB Maker makes a stick: the image's bytes, then empty
+//! room after them up to the disk's size, left as a hole in the file. Zirah
+//! grows into it at its first start.
 //!
 //! Every line on stdout is JSON with its kind in "type": stage, progress,
-//! release, image, done, failed ({code, message, detail}). The app stops a
-//! job by closing stdin (or ending the program): a download carries on later
-//! from where it was; an unpacked disk that isn't finished is deleted.
+//! release, source (where the download comes from: {name, why, words}),
+//! image, done, failed ({code, message, detail}). The app stops a job by
+//! closing stdin (or ending the program): a download carries on later from
+//! where it was; a disk that isn't finished is deleted.
 use zirah_usb_core::{download, image, precheck, signed::Keys, FailCode, Failure};
 use serde_json::{json, Value};
 use std::fs::{self, File};
@@ -77,9 +84,12 @@ fn latest() -> i32 {
         Ok(Some(rel)) => {
             let img = rel.image(ARCH);
             say(json!({"type": "release", "version": rel.version, "name": rel.name, "stage": rel.stage, "built": rel.built,
+                       "from": rel.from,
                        "image": img.map(|i| json!({
                            "download": i.files().iter().map(|e| e.size).sum::<u64>(),
-                           "size": i.raw.size,
+                           "size": i.image_size(),
+                           "iso": i.iso.is_some(),
+                           "from": rel.sources.get(ARCH),
                        }))}));
             0
         }
@@ -125,7 +135,9 @@ fn describe(info: &image::ImageInfo) -> Value {
     let mut v = serde_json::to_value(info).unwrap_or(Value::Null);
     if let Some(o) = v.as_object_mut() {
         o.insert("type".into(), json!("image"));
-        o.insert("signed".into(), json!(info.listed.is_some()));
+        // Signed: a signed list beside it names it. (A description alone,
+        // without the list, says what the file should be, not who made it.)
+        o.insert("signed".into(), json!(info.listed.as_ref().is_some_and(|l| l.signed)));
         o.insert("usable".into(), json!(info.zirah && info.arch.as_deref() == Some(ARCH) && !info.incomplete));
     }
     v
@@ -171,6 +183,11 @@ fn unpack(file: &Path, disk: &Path, gib: u64) -> i32 {
         if info.incomplete {
             return Err(Failure::new(FailCode::ImageUnreadable, "Some of this image’s parts are missing."));
         }
+        // As on a stick: room for /usr to grow, and for the data partition.
+        if info.stick_need > gib << 30 {
+            return Err(Failure::new(FailCode::TooSmall, "Zirah’s disk would be too small for this image.")
+                .detail(format!("It needs {}; the disk is {gib} GiB.", zirah_usb_core::human_size(info.stick_need))));
+        }
         // First the image's own checks (each part's SHA-256, or zstd's), so a
         // damaged download never becomes a disk
         let total = precheck::total(&info);
@@ -184,7 +201,9 @@ fn unpack(file: &Path, disk: &Path, gib: u64) -> i32 {
                 }
             })?;
         }
-        say(json!({"type": "stage", "stage": "unpacking"}));
+        // An .iso or a .raw is copied as it is; a .zst or .xz is unpacked.
+        let stage = if info.compression == image::Compression::None { "copying" } else { "unpacking" };
+        say(json!({"type": "stage", "stage": stage}));
         let io_err = |what: &str, e: io::Error| Failure::new(FailCode::Io, format!("Zirah’s disk couldn’t be {what}")).detail(e.to_string());
         let mut src = image::open_reader(&info).map_err(|e| io_err("read", e))?;
         let mut out = File::create(&part).map_err(|e| io_err("made", e))?;
@@ -208,14 +227,15 @@ fn unpack(file: &Path, disk: &Path, gib: u64) -> i32 {
             done += n as u64;
             if last.elapsed().as_millis() >= 250 {
                 last = Instant::now();
-                say(json!({"type": "progress", "stage": "unpacking", "done": done, "total": info.size}));
+                say(json!({"type": "progress", "stage": stage, "done": done, "total": info.size}));
             }
         }
         if info.size > 0 && done != info.size {
             return Err(Failure::new(FailCode::ImageUnreadable, "The image ended early.")
                 .detail(format!("{done} of {} bytes", info.size)));
         }
-        // Room to grow: Zirah widens its own partition to the end at its first start
+        // Room to grow, as a hole: Zirah's first start grows /usr's slot and
+        // makes its data partition in it
         out.set_len(done.max(gib << 30)).map_err(|e| io_err("made", e))?;
         out.sync_all().map_err(|e| io_err("saved", e))?;
         drop(out);

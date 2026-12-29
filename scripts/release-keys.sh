@@ -16,6 +16,10 @@
 #   scripts/release-keys.sh backup [COPY]
 #                                      how to copy the image to a USB stick; with
 #                                      the path of such a copy, checks it
+#   scripts/release-keys.sh sourceforge-key
+#                                      add the download mirror's upload key to an
+#                                      image made before it (create makes it too)
+#                                      and show its public half
 #
 # --test (any command) works on a TEST RELEASE image instead (~/Zirah TEST
 # RELEASE keys.dmg, public parts in keys/release-test/, never committed): keys
@@ -39,7 +43,7 @@ args=()
 for a in "$@"; do
     case "$a" in
         --test) KIND=test ;;
-        -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d'; exit 0 ;;
         *) args+=("$a") ;;
     esac
 done
@@ -88,6 +92,24 @@ show_fprs() {   # FINGERPRINTS file
     echo "  Chip PCR key (RSA):      $(fx_fpr "$f" PCR_SHA256)"
     echo "  Update key (GnuPG):      $(fx_fpr "$f" GPG_FPR)"
     echo "  ML-DSA-65 key:           $(fx_fpr "$f" MLDSA_SHA256)"
+}
+
+# The download mirror's upload key (scripts/publish.sh mirror): an SSH key,
+# ed25519, without a passphrase (the image's encryption guards it), in
+# sourceforge/ beside keys/. Only its public half leaves the image: you paste
+# it into your SourceForge account's SSH settings. Never exported to
+# keys/release/: it signs nothing anyone checks.
+make_sf_key() {   # VOLUME
+    local d="$1/sourceforge" c=zirah-sourceforge-upload
+    [ "$KIND" = test ] && c="$c-TEST-RELEASE"
+    ( umask 077; mkdir -p "$d" )
+    ssh-keygen -q -t ed25519 -N '' -C "$c" -f "$d/upload_ed25519" < /dev/null || fx_die "ssh-keygen couldn't make the SourceForge upload key"
+    chmod 600 "$d/upload_ed25519"; chmod 644 "$d/upload_ed25519.pub"
+}
+show_sf_key() {   # VOLUME
+    local k="$1/sourceforge/upload_ed25519.pub"
+    if [ -f "$k" ]; then echo "  SourceForge upload key:  $(ssh-keygen -lf "$k" | awk '{print $2}') ($(awk '{print $3}' "$k"))"
+    else echo "  SourceForge upload key:  none (scripts/release-keys.sh$TFLAG sourceforge-key)"; fi
 }
 
 # The public parts, into keys/release/ (committed) or keys/release-test/
@@ -212,17 +234,24 @@ EOF
     } > FINGERPRINTS
     cd "$VOL"
     mv "$T" "$VOL/keys"
+    make_sf_key "$VOL"
     cat > "$VOL/README.txt" <<EOF
 $LABEL signing keys (scripts/release-keys.sh in the Zirah repository).
 keys/ holds the private keys: never copy them anywhere but a second copy of
 this whole encrypted image (scripts/release-keys.sh backup). What each one
 signs: docs/design.md, "Release builds, keys and publishing".
+sourceforge/ holds the key that uploads to the download mirror; only its
+.pub goes anywhere (your SourceForge account's SSH settings).
 EOF
     export_public
     fx_check_keys "$VOL/keys" "$PUBDIR"
     echo
     echo "Made the $LABEL keys in $IMG:"
     show_fprs "$VOL/keys/FINGERPRINTS"
+    show_sf_key "$VOL"
+    echo
+    echo "The SourceForge upload key's public half, for your SourceForge account's SSH settings:"
+    cat "$VOL/sourceforge/upload_ed25519.pub"
     cd /
     hdiutil detach "$VOL" 2>&1 | grep -v -i deprecated || true
     [ ! -d "$VOL" ] || fx_die "Couldn't close $VOL; close it with: scripts/release-keys.sh$TFLAG unmount"
@@ -237,6 +266,7 @@ mount)
     attach -readonly
     echo "Opened read-only at $VOL"
     show_fprs "$VOL/keys/FINGERPRINTS"
+    show_sf_key "$VOL"
     if [ -d "$PUBDIR" ]; then
         fx_check_keys "$VOL/keys" "$PUBDIR" && echo "  The public parts in ${PUBDIR#"$FX_ROOT"/}/ match."
     fi
@@ -254,7 +284,7 @@ status)
         i=$(fx_image "$k"); v="/Volumes/$(fx_volname "$k")"
         [ -f "$i" ] || [ -d "$v" ] || continue
         echo "$(fx_volname "$k"): $i ($([ -f "$i" ] && du -h "$i" | cut -f1 || echo missing)), $([ -d "$v" ] && echo "open at $v" || echo closed)"
-        if [ -f "$v/keys/FINGERPRINTS" ]; then show_fprs "$v/keys/FINGERPRINTS"
+        if [ -f "$v/keys/FINGERPRINTS" ]; then show_fprs "$v/keys/FINGERPRINTS"; TFLAG=$([ "$k" = test ] && echo " --test"); show_sf_key "$v"
         elif [ -f "$(fx_pubdir "$k")/FINGERPRINTS" ]; then echo "  (closed; the exported public parts say:)"; show_fprs "$(fx_pubdir "$k")/FINGERPRINTS"; fi
     done
     left=$(fx_vm_leftovers || true)
@@ -298,5 +328,29 @@ readable without your passphrase. You do the copying; this only checks it.
 Do this again only if you ever make new keys: the keys never change on their own.
 EOF
     ;;
-*) sed -n '2,30p' "$0" >&2; exit 1 ;;
+sourceforge-key)
+    [ -f "$IMG" ] || fx_die "No $IMG (scripts/release-keys.sh$TFLAG create)"
+    [ ! -d "$VOL" ] || fx_die "Close $VOLNAME first (scripts/release-keys.sh$TFLAG unmount): this opens it writable, for a moment"
+    command -v ssh-keygen > /dev/null || fx_die "missing: ssh-keygen"
+    attach
+    trap 'cd /; hdiutil detach "$VOL" > /dev/null 2>&1 || true' EXIT
+    if [ -f "$VOL/sourceforge/upload_ed25519" ]; then
+        echo "$VOLNAME already has a SourceForge upload key (sourceforge/upload_ed25519): nothing made."
+    else
+        make_sf_key "$VOL"
+        echo "Made the SourceForge upload key in $VOLNAME (sourceforge/upload_ed25519)."
+    fi
+    show_sf_key "$VOL"
+    echo
+    echo "Its public half, for your SourceForge account's SSH settings:"
+    cat "$VOL/sourceforge/upload_ed25519.pub"
+    cd /
+    hdiutil detach "$VOL" 2>&1 | grep -v -i deprecated || true
+    [ ! -d "$VOL" ] || fx_die "Couldn't close $VOL; close it with: scripts/release-keys.sh$TFLAG unmount"
+    trap - EXIT
+    echo
+    echo "The image is closed again. Once the public half is in the account, with the"
+    echo "image open: scripts/publish.sh mirror-login says whether SourceForge takes it."
+    ;;
+*) sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d' >&2; exit 1 ;;
 esac

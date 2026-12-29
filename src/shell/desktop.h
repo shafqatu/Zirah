@@ -25,6 +25,8 @@ class DesktopModel : public QAbstractListModel
     Q_PROPERTY(bool showFiles MEMBER m_showFiles WRITE setShowFiles NOTIFY shownChanged)
     // Try Zirah's guest, on the install stick (zirah-welcome-helper guest)
     Q_PROPERTY(bool trying READ trying CONSTANT)
+    // "disc" or "ventoy" when Zirah started from a DVD or Ventoy, else "" (src/common/onstick.h)
+    Q_PROPERTY(QString medium READ medium CONSTANT)
 
   public:
     enum Roles { NameRole = Qt::UserRole + 1, PathRole, KindRole, SpecialRole, WorkflowRole, TakesRole };
@@ -45,6 +47,7 @@ class DesktopModel : public QAbstractListModel
     int count() const { return m_entries.size(); }
     QString folder() const;
     bool trying() const;
+    QString medium() const;
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE int indexOfPath(const QString &path) const;

@@ -1055,22 +1055,34 @@ Source findSource()
     s.rootHash = sigRootHash(s.sig);
     const std::string fromUuids = uuidHex(s.usr.uuid) + uuidHex(s.verity.uuid);
     if (s.rootHash.empty()) s.rootHash = fromUuids;
-    // Its start file (UKI): EFI/Linux/zirah_<version>.efi, maybe with a boot counter
-    const std::string dir = newDir("source-esp");
-    if (!mountFs(s.esp.path, dir, "vfat", true)) fail("The stick’s start-up partition couldn’t be read.");
-    const std::string linuxDir = findPathCi(dir, {"EFI", "Linux"});
-    std::string best;
-    if (DIR *d = linuxDir.empty() ? nullptr : opendir(linuxDir.c_str())) {
-        const std::regex name("^zirah_" + std::regex_replace(s.version, std::regex("\\."), "\\.") + "(\\+[0-9]+(-[0-9]+)?)?\\.efi$", std::regex::icase);
-        while (dirent *e = readdir(d))
-            if (std::regex_match(e->d_name, name) && (best.empty() || std::strlen(e->d_name) < best.size())) best = e->d_name;
-        closedir(d);
+    // Its start file (UKI): EFI/Linux/zirah_<version>.efi, maybe with a boot
+    // counter, on the ESP or, on a stick made from the .iso that has updated
+    // itself, on the stick's own start-up partition (XBOOTLDR "zirah-boot")
+    const std::regex name("^zirah_" + std::regex_replace(s.version, std::regex("\\."), "\\.") + "(\\+[0-9]+(-[0-9]+)?)?\\.efi$", std::regex::icase);
+    std::vector<const Part *> homes{&s.esp};
+    for (const Part &p : disk.parts)
+        if (p.type == kXbootldr) homes.push_back(&p);
+    bool readAny = false;
+    for (const Part *home : homes) {
+        const std::string dir = newDir("source-boot");
+        if (!mountFs(home->path, dir, "vfat", true)) continue;
+        readAny = true;
+        const std::string linuxDir = findPathCi(dir, {"EFI", "Linux"});
+        std::string best;
+        if (DIR *d = linuxDir.empty() ? nullptr : opendir(linuxDir.c_str())) {
+            while (dirent *e = readdir(d))
+                if (std::regex_match(e->d_name, name) && (best.empty() || std::strlen(e->d_name) < best.size())) best = e->d_name;
+            closedir(d);
+        }
+        if (best.empty()) { unmount(dir); continue; }
+        s.uki = g_work + "/zirah_" + s.version + ".efi";
+        const Result cp = run({"/bin/cp", "--", linuxDir + "/" + best, s.uki});
+        unmount(dir);
+        if (cp.status != 0) fail("The stick’s start file couldn’t be read: " + lastWords(cp));
+        break;
     }
-    if (best.empty()) { unmount(dir); fail("The stick has no start file for Zirah " + s.version + " (EFI/Linux/zirah_" + s.version + ".efi)."); }
-    s.uki = g_work + "/zirah_" + s.version + ".efi";
-    const Result cp = run({"/bin/cp", "--", linuxDir + "/" + best, s.uki});
-    unmount(dir);
-    if (cp.status != 0) fail("The stick’s start file couldn’t be read: " + lastWords(cp));
+    if (!readAny) fail("The stick’s start-up partition couldn’t be read.");
+    if (s.uki.empty()) fail("The stick has no start file for Zirah " + s.version + " (EFI/Linux/zirah_" + s.version + ".efi).");
     struct stat st{};
     stat(s.uki.c_str(), &st);
     s.ukiBytes = u64(st.st_size);

@@ -78,7 +78,8 @@ Item {
                     width: Math.min(parent.width, 560)
                     wrapMode: Text.Wrap
                     lineHeight: 1.3
-                    text: qsTr("Take out the USB stick, then restart. Zirah starts from its own disk and finishes setting up there: your account, how careful it is, your recovery key and your look.")
+                    text: Setup.medium === "disc" ? qsTr("Take out the DVD, then restart. Zirah starts from its own disk and finishes setting up there: your account, how careful it is, your recovery key and your look.")
+                                                : qsTr("Take out the USB stick, then restart. Zirah starts from its own disk and finishes setting up there: your account, how careful it is, your recovery key and your look.")
                     color: page.d.muted
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(14)
                 }
@@ -149,7 +150,7 @@ Item {
                     width: parent.width
                     wrapMode: Text.Wrap
                     text: (page.went.indexOf("wifi") >= 0 ? qsTr("The Wi-Fi password goes with it, and is wiped from the start-up files once the computer has it. Nothing else from the stick is kept.")
-                                                          : qsTr("Nothing else from the stick is kept."))
+                                                          : Setup.medium === "disc" ? qsTr("Nothing else from the DVD’s start is kept.") : qsTr("Nothing else from the stick is kept."))
                           + (page.later.length > 0 ? " " + qsTr("%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.").arg(page.later.map((n) => page.addonWords(n)).join(", ")) : "")
                     color: page.k.muted
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
@@ -227,6 +228,6 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         icon: "M9 3h6v6H9z M7 9h10v9a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"
-        text: qsTr("The stick isn’t needed any more. Keep it for Repair.")
+        text: Setup.medium === "disc" ? qsTr("The DVD isn’t needed any more. Keep it for Repair.") : qsTr("The stick isn’t needed any more. Keep it for Repair.")
     }
 }

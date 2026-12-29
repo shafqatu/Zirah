@@ -23,6 +23,7 @@
 //                  where nothing goes until the person presses Send
 #include "pcdecide.h"
 #include "pcread.h"
+#include "onstick.h"
 
 #include <QDBusVariant>
 #include <QElapsedTimer>
@@ -58,6 +59,8 @@ class ThisComputer : public QObject
     // {name, cpu, memory, gpu, wifi, chassis}
     Q_PROPERTY(QVariantMap computer READ computer NOTIFY changed)
     Q_PROPERTY(bool stick READ stick CONSTANT)
+    // From a DVD ("disc") or Ventoy ("ventoy"): the report lives in memory, and an add-on can't be tried
+    Q_PROPERTY(QString medium READ medium CONSTANT)
     Q_PROPERTY(QVariantMap tried READ tried NOTIFY changed)
     // "Checked 10:41 · 4 min 52 s · 6 of 6 tries done"
     Q_PROPERTY(QString checkedWords READ checkedWords NOTIFY changed)
@@ -92,6 +95,7 @@ public:
     QVariantMap headline() const { return pc::headline(m_parts); }
     QVariantMap computer() const;
     bool stick() const { return m_stick; }
+    QString medium() const { return zirah::readOnlyStart(); }
     QVariantMap tried() const;
     QString checkedWords() const;
     QString reportText() const;

@@ -1,0 +1,172 @@
+#!/bin/sh
+# Sealed Zirah's initrd: Zirah started from a DVD (a real one, or a virtual
+# machine's DVD drive) or from Ventoy. zirah-medium-generator decided which
+# (ZIRAH_MEDIUM=disc or ventoy) and put / in memory (docs/design.md, ".iso
+# downloads").
+#
+# The .iso (scripts/iso-pack.py) is a disc and a GPT disk at once. Linux
+# shows a disc as one device with 2048-byte sectors and no partitions, while
+# the partition table counts in 512-byte sectors. So the disc (or, from
+# Ventoy, the .iso file on Ventoy's stick) goes behind a read-only loop
+# device with 512-byte sectors and partition scanning. Its partitions then
+# show up as a stick's do (loopNp1…p4, with their labels and UUIDs):
+# 61-zirah-usr.rules names /dev/disk/zirah-boot/usr and …/usr-verity
+# (zirah-usr-device, which prefers the medium's), systemd-veritysetup checks
+# /usr against the UKI's usrhash= as always, and dm-verity checks every block
+# read from the disc.
+#
+# A disc of another version or another system is passed over: only a medium
+# whose partitions carry this UKI's two UUIDs (the halves of usrhash=) is kept.
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+kind=${ZIRAH_MEDIUM:-disc}
+say() { echo "zirah-medium: $*" >&2; }
+
+install -d -m 755 /run/zirah
+# For the rest of the start and the running system: no data partition, no
+# updates, nothing written to the medium
+printf '%s\n' "$kind" > /run/zirah/read-only-start
+# Everything lives in memory: under 4 GB (3.6 GiB of it seen by Linux) the
+# start-up screen warns
+mem=$(sed -n 's/^MemTotal: *\([0-9]*\) kB$/\1/p' /proc/meminfo)
+if [ -n "$mem" ] && [ "$mem" -lt 3774873 ] && plymouth --ping 2>/dev/null; then
+    plymouth update --status=zirah-memory-small
+fi
+
+hash=""
+for word in $(cat /proc/cmdline); do
+    case "$word" in usrhash=*) hash=${word#usrhash=} ;; esac
+done
+hash=$(printf '%s' "$hash" | tr 'A-F' 'a-f')
+if [ "${#hash}" -lt 64 ]; then
+    say "no usrhash= on the command line; nothing to look for"
+    exit 1
+fi
+asuuid() {
+    printf '%s-%s-%s-%s-%s' "$(printf '%s' "$1" | cut -c1-8)" "$(printf '%s' "$1" | cut -c9-12)" \
+        "$(printf '%s' "$1" | cut -c13-16)" "$(printf '%s' "$1" | cut -c17-20)" "$(printf '%s' "$1" | cut -c21-32)"
+}
+data=$(asuuid "$(printf '%s' "$hash" | cut -c1-32)")
+verity=$(asuuid "$(printf '%s' "$hash" | cut -c$(( ${#hash} - 31 ))-${#hash})")
+
+# Does this loop device's partition table carry both of this start's UUIDs?
+holds() {
+    uuids=$(partx -g -o UUID "$1" 2>/dev/null | tr 'A-F' 'a-f')
+    printf '%s\n' "$uuids" | grep -qx "$data" && printf '%s\n' "$uuids" | grep -qx "$verity"
+}
+# Put SOURCE (a disc or an .iso file) behind a loop device; keep it if it's
+# this start's medium
+attach() {
+    loop=$(losetup --read-only --sector-size 512 --partscan --find --show "$1" 2>/dev/null) || return 1
+    if holds "$loop"; then
+        printf '%s %s %s\n' "$kind" "$1" "$loop" > /run/zirah/medium
+        say "Zirah's system is on $1 (as $loop)"
+        udevadm settle --timeout=30 2>/dev/null
+        return 0
+    fi
+    losetup -d "$loop" 2>/dev/null
+    return 1
+}
+
+if [ "$kind" = disc ]; then
+    # DVD drives: sr0, sr1…, as their discs become readable (a real drive
+    # takes a few seconds to spin up)
+    i=0
+    while [ "$i" -lt 180 ]; do
+        for d in /dev/sr*; do
+            [ -b "$d" ] || continue
+            attach "$d" && exit 0
+        done
+        sleep 1
+        i=$((i + 1))
+    done
+    say "no DVD with Zirah $hash's system was found"
+    exit 1
+fi
+
+# Ventoy: its note, an EFI variable (ventoy_os_param, 512 bytes after four
+# bytes of attributes): the stick's GUID (16 bytes at 17, also at 0x180 of
+# the stick itself) and size (8 at 33), the partition (2 at 41, from 1), its
+# file system (2 at 43) and the .iso's path on it (at 45, up to 384, ending
+# in a 0 byte). All numbers little-endian.
+var=/sys/firmware/efi/efivars/VentoyOsParam-77772020-2e77-6576-6e74-6f792e6e6574
+note=/run/zirah/ventoy-note
+# efivarfs files can't seek: copied whole, then read
+cat "$var" > "$note" 2>/dev/null
+if [ "$(stat -c %s "$note" 2>/dev/null)" != 516 ]; then
+    say "Ventoy's note is missing or not 512 bytes"
+    exit 1
+fi
+field() { dd if="$note" bs=1 skip=$((4 + $1)) count="$2" 2>/dev/null; }
+hex() { od -An -v -tx1 | tr -d ' \n'; }
+if [ "$(field 0 16 | hex)" != 20207777772e76656e746f792e6e6574 ]; then
+    say "Ventoy's note isn't Ventoy's (wrong signature)"
+    exit 1
+fi
+sum=0
+for b in $(field 0 512 | od -An -v -tu1); do sum=$((sum + b)); done
+if [ $((sum % 256)) != 0 ]; then
+    say "Ventoy's note is damaged (checksum)"
+    exit 1
+fi
+guid=$(field 17 16 | hex)
+size=$(field 33 8 | od -An -tu8 | tr -d ' \n')
+part=$(field 41 2 | od -An -tu2 | tr -d ' \n')
+fs=$(field 43 2 | od -An -tu2 | tr -d ' \n')
+path=$(field 45 384 | tr -d '\000')
+case "$fs" in
+    0) type=exfat ;;
+    1) type=ntfs3 ;;
+    2) type=ext4 ;;
+    3) type=xfs ;;
+    4) type=udf ;;
+    5) type=vfat ;;
+    *) say "Ventoy's stick has a file system Zirah can't read (kind $fs)"; exit 1 ;;
+esac
+case "$path" in
+    /*) ;;
+    *) say "Ventoy's note names no .iso file"; exit 1 ;;
+esac
+say "Ventoy: partition $part ($type) of the stick $guid, file $path"
+
+# The stick: the disk of that size with that GUID at 0x180 (USB sticks can
+# take a while to show up)
+dev=""
+i=0
+while [ -z "$dev" ] && [ "$i" -lt 60 ]; do
+    for s in /sys/block/*; do
+        d=${s##*/}
+        case "$d" in loop*|sr*|ram*|zram*|dm-*|md*) continue ;; esac
+        [ "$(( $(cat "$s/size" 2>/dev/null || echo 0) * 512 ))" = "$size" ] || continue
+        [ "$(dd if="/dev/$d" bs=1 skip=384 count=16 2>/dev/null | hex)" = "$guid" ] || continue
+        if [ -b "/dev/$d$part" ]; then dev=/dev/$d$part
+        elif [ -b "/dev/${d}p$part" ]; then dev=/dev/${d}p$part
+        fi
+        [ -n "$dev" ] && break
+    done
+    [ -n "$dev" ] && break
+    sleep 1
+    i=$((i + 1))
+done
+if [ -z "$dev" ]; then
+    say "Ventoy's stick wasn't found"
+    exit 1
+fi
+# Read-only, where Install Zirah looks for start disks (it never offers one
+# as a place to install)
+live=/run/initramfs/live
+install -d -m 755 "$live"
+if ! mount -t "$type" -o ro,nosuid,nodev,noexec "$dev" "$live"; then
+    say "Ventoy's stick ($dev, $type) couldn't be read"
+    exit 1
+fi
+if [ ! -f "$live$path" ]; then
+    say "$path isn't on Ventoy's stick"
+    umount "$live"
+    exit 1
+fi
+attach "$live$path" && exit 0
+say "$path isn't Zirah $hash's .iso"
+umount "$live"
+exit 1

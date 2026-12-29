@@ -110,6 +110,10 @@ image-sealed: ## Sealed system with updates → out/arm64-sealed (VERSION=0.1.1;
 image-stick: ## Install stick for real PCs: sealed, with firmware → out/x86-64-sealed-hardware (VERSION=)
 	$(BUILD) $(PC_ARCH) sealed,hardware $(VERSION)
 
+iso: ## A sealed build's .iso: a USB stick, a DVD and a VM's disc at once (TARGET=arm64-sealed VERSION=)
+##| out/TARGET/zirah_VERSION_<arch>.iso from out/TARGET/zirah_VERSION.raw (scripts/iso-pack.py, in the build VM)
+	@scripts/dev.sh iso "$(or $(TARGET),$(ARCH)-sealed)" "$(VERSION)"
+
 image-release: ## Release build, signed with the release keys (make keys-mount first)
 ##| VERSION=1.0.0 UPDATE_URL=https://… PROJECT_URL=https://…; ARCH=arm64 for the ARM one
 	$(RELEASE_ENV)$(BUILD) $(PC_ARCH) $(REL_PROFILE) $(VERSION) --release

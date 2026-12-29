@@ -266,6 +266,11 @@ bool DesktopModel::trying() const
     return tryingFromStick();
 }
 
+QString DesktopModel::medium() const
+{
+    return zirah::readOnlyStart();
+}
+
 int DesktopModel::indexOfPath(const QString &path) const
 {
     for (int i = 0; i < m_entries.size(); ++i)

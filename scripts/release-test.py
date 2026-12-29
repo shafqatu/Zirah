@@ -21,10 +21,13 @@ committed: the recovery key pages are marked INTERNAL), and ends with
       files, crashes, open ports, LLMNR, AppArmor's compiled profiles against
       this version's sources, and Zirah Chat (sealed) starting as the dock
       starts it.
-  release-test.py fresh ARCH IMAGE DIR VERSION [--dev] [--known-failed UNIT]...
-      A copy of IMAGE as a 16 GB USB stick, a blank 40 GB disk: Install Zirah
-      (Erase and install), the first start from the disk, the Welcome, the
-      same checks.
+  release-test.py fresh ARCH IMAGE DIR VERSION [--dvd] [--dev] [--known-failed UNIT]...
+      A copy of IMAGE (the .iso from 0.9.12, a stick image before) as a 16 GB
+      USB stick, a blank 40 GB disk: Install Zirah (Erase and install), the
+      first start from the disk, the Welcome, the same checks. --dvd: the
+      .iso as the machine's DVD instead, read-only (x86-64: on its SATA
+      port; arm64: a SCSI CD on virtio-scsi, as virt has no IDE), so Zirah
+      starts from a disc and installs from it.
   release-test.py stop DIR
       Ends that test's machine.
 
@@ -116,7 +119,7 @@ class Machine:
     def running(self):
         return os.path.exists(self.pid_path) and subprocess.run(['pkill', '-0', '-F', self.pid_path], capture_output=True).returncode == 0
 
-    def start(self, disk, stick=None):
+    def start(self, disk, stick=None, dvd=None):
         if self.running():
             raise SystemExit('a machine already runs for ' + self.d)
         fw = subprocess.check_output(['brew', '--prefix', 'qemu'], text=True).strip() + '/share/qemu'
@@ -129,7 +132,14 @@ class Machine:
         # detect-zeroes: blocks of zeros the computer writes (a copied ESP's free room) take no room on the Mac
         common = ['-smp', '4', '-m', '4G', '-device', 'qemu-xhci,id=xhci',
                   '-drive', 'if=none,id=disk,format=%s,file=%s,detect-zeroes=on' % (fmt(disk), disk),
-                  '-device', 'virtio-blk-pci,drive=disk,bootindex=%d' % (1 if stick else 0)]
+                  '-device', 'virtio-blk-pci,drive=disk,bootindex=%d' % (1 if stick or dvd else 0)]
+        if dvd:
+            # the .iso as a disc, read-only; -no-reboot: QEMU quits = the disc is out
+            common += ['-drive', 'if=none,id=dvd,media=cdrom,readonly=on,format=raw,file=%s' % dvd, '-no-reboot']
+            if self.arch == 'arm64':
+                common += ['-device', 'virtio-scsi-pci,id=scsi0', '-device', 'scsi-cd,bus=scsi0.0,drive=dvd,bootindex=0']
+            else:
+                common += ['-device', 'ide-cd,bus=ide.1,drive=dvd,bootindex=0']
         if stick:
             # a USB stick (Install-or-Try comes only from a removable disk); -no-reboot: QEMU quits = the stick is out
             common += ['-drive', 'if=none,id=stick,format=%s,file=%s' % (fmt(stick), stick),
@@ -402,6 +412,21 @@ def page(m, R, name, xy, wait=20, settle=True, box=None):
     if not changed:
         R.add('NOTE', 'page ' + name, 'the screen did not change after two clicks (look at the picture)')
     return changed
+
+
+def erase(m, R, target):
+    """Click "Erase and install", and again while the target disk isn't being written: a
+    click can be lost on a slow machine (x86-64 under emulation, 0.9.12; the button's own
+    pressed look changes the screen, so the screen doesn't tell)."""
+    size = os.path.getsize(target)
+    for n in range(3):
+        m.click(*INSTALL['erase'])
+        end = time.time() + 90 * m.slow
+        while time.time() < end and m.running() and os.path.getsize(target) == size:
+            time.sleep(2)
+        if not m.running() or os.path.getsize(target) != size:
+            return
+        R.add('NOTE', 'erase', 'nothing written to the disk after the click: clicking again')
 
 
 def pixel(f, x, y):
@@ -1040,9 +1065,11 @@ def cmd_update(arch, d, baseurl, version, dev, addon, known):
     R.end()
 
 
-def cmd_fresh(arch, image, d, version, dev, known):
+def cmd_fresh(arch, image, d, version, dev, known, dvd=False):
     if not os.path.isfile(image):
         raise SystemExit('no image ' + image)
+    if dvd and not image.endswith('.iso'):
+        raise SystemExit('--dvd: IMAGE is an .iso')
     os.makedirs(d, exist_ok=True)
     R = Results(d)
     m = Machine(arch, d, dev)
@@ -1053,18 +1080,24 @@ def cmd_fresh(arch, image, d, version, dev, known):
         if os.path.exists(f): os.remove(f)
     shutil.rmtree(os.path.join(m.m, 'tpm'), ignore_errors=True)
     # a stick of 16 GB: under ~8.6 GB the stick's first start can't make its parts (repart) and hangs
-    if sq:
+    what = 'DVD start' if dvd else 'stick start'
+    if dvd:
+        stick = None
+    elif sq:
         subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-b', os.path.abspath(image), '-F', 'qcow2',
                         stick, '16G'], check=True)
     else:
         clone(image, stick)
         os.truncate(stick, 16 * 1024 ** 3)
     subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', target, '40G'], check=True)
-    m.start(target, stick=stick)
+    if dvd:
+        m.start(target, dvd=os.path.abspath(image))
+    else:
+        m.start(target, stick=stick)
     at = m.mark()
     if not m.wait_serial(r'login: ', at, 900 * m.slow):
-        m.shot('stick-no-login'); R.add('FAIL', 'stick start', 'no login on the serial line'); m.stop(); R.end()
-    R.add('PASS', 'stick start', 'up')
+        m.shot(what.replace(' ', '-') + '-no-login'); R.add('FAIL', what, 'no login on the serial line'); m.stop(); R.end()
+    R.add('PASS', what, 'up')
     time.sleep(10 * m.slow)
     m.settle(60 * m.slow)
     m.shot('install-or-try')
@@ -1073,7 +1106,7 @@ def cmd_fresh(arch, image, d, version, dev, known):
     page(m, R, 'before', INSTALL['where_next'])
     page(m, R, 'install-page', INSTALL['before'])
     t0 = time.time()
-    m.click(*INSTALL['erase'])
+    erase(m, R, target)
     # the installed page restarts by itself; -no-reboot makes QEMU quit (the stick is out)
     n = 0
     while m.running() and time.time() - t0 < 60 * 60:
@@ -1088,7 +1121,8 @@ def cmd_fresh(arch, image, d, version, dev, known):
         R.add('FAIL', 'install', 'still running after 60 min'); m.stop(); R.end()
     m.stop()
     R.add('PASS', 'install', 'Erase and install to the restart: %d s' % (time.time() - t0))
-    os.remove(stick)
+    if stick:
+        os.remove(stick)
     m.start(target)
     at = m.mark()
     if not wait_login(m, R, at, 1200 * m.slow):
@@ -1121,6 +1155,8 @@ def main():
     if not a or a[0] in ('-h', '--help'):
         print(__doc__); sys.exit(0 if a else 1)
     dev = '--dev' in a
+    dvd = '--dvd' in a
+    a = [x for x in a if x != '--dvd']
     known, addon, pos, i, baseurl = [], 'dict-deu', [], 0, None
     while i < len(a):
         if a[i] == '--baseurl':
@@ -1144,7 +1180,7 @@ def main():
     elif cmd == 'update' and len(pos) == 5:
         cmd_update(arch, pos[2], pos[3], pos[4], dev, addon, known)
     elif cmd == 'fresh' and len(pos) == 5:
-        cmd_fresh(arch, pos[2], pos[3], pos[4], dev, known)
+        cmd_fresh(arch, pos[2], pos[3], pos[4], dev, known, dvd)
     else:
         print(__doc__); sys.exit(1)
 

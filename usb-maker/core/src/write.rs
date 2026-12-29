@@ -89,15 +89,26 @@ pub fn check(job: &Job) -> Result<ImageInfo, Failure> {
                 (a, b) if a == b => (format!("{} MB", job.disk.size / 1_000_000), format!("{} MB", need.div_ceil(1_000_000))),
                 ab => ab,
             };
+            let detail = if image::usr_grows(info.gpt.as_ref()) {
+                // A Zirah .iso: its system grows to its full room at the first start.
+                format!(
+                    "The stick holds {has}. Zirah itself is {}. When it first starts from the stick, it takes {} for its system, so later versions fit. It also makes a place of at least {} for your files and settings.",
+                    human_size(info.size),
+                    human_size(image::ZIRAH_USR_SLOT),
+                    human_size(image::ZIRAH_DATA_MIN)
+                )
+            } else {
+                format!(
+                    "The stick holds {has}. Zirah itself is {}, and the first time it starts from the stick it makes a place of at least {} there for your files and settings.",
+                    human_size(info.size),
+                    human_size(image::ZIRAH_DATA_MIN)
+                )
+            };
             return Err(Failure::new(
                 FailCode::TooSmall,
                 format!("“{}” is too small for Zirah, which needs {needs} on the stick. Use a stick of {} or more.", job.disk.name, stick_size_for(need)),
             )
-            .detail(format!(
-                "The stick holds {has}. Zirah itself is {}, and the first time it starts from the stick it makes a place of at least {} there for your files and settings.",
-                human_size(info.size),
-                human_size(image::ZIRAH_DATA_MIN)
-            )));
+            .detail(detail));
         }
         return Err(Failure::new(
             FailCode::TooSmall,
@@ -453,7 +464,13 @@ mod tests {
         // start makes: a stick that holds the image but not that is refused,
         // in Zirah's own words, and one of just the right size is fine.
         let sealed = dir.join("zirah_0.9.9.raw");
-        std::fs::write(&sealed, crate::image::tests_support::tiny_sealed_image(9 * 2048 + 3)).unwrap();
+        let mut d = crate::image::tests_support::tiny_sealed_image(9 * 2048 + 3);
+        // /usr not its last partition: the data partition comes after the end.
+        let s = 9 * 2048 + 3u64;
+        d[1024 + 32..1024 + 40].copy_from_slice(&(s - 100).to_le_bytes());
+        d[1024 + 40..1024 + 48].copy_from_slice(&(s - 34).to_le_bytes());
+        d[1024 + 128 + 40..1024 + 128 + 48].copy_from_slice(&(s - 101).to_le_bytes());
+        std::fs::write(&sealed, d).unwrap();
         let need = image::inspect(&sealed).unwrap().stick_need;
         let mut held = disk.clone();
         held.size = need - 4096;
@@ -462,7 +479,20 @@ mod tests {
         assert!(e.message.contains("too small for Zirah") && e.message.contains("stick of 2 GB or more"), "{}", e.message);
         assert!(e.detail.as_deref().unwrap_or("").contains("1.1 GB there for your files"));
         held.size = need;
-        assert!(check(&job(sealed, held)).is_ok());
+        assert!(check(&job(sealed, held.clone())).is_ok());
+
+        // A Zirah .iso (/usr last, at its real size): its system grows to a
+        // 4 GiB slot, so it needs an 8 GB stick, and says why.
+        let iso = dir.join("zirah_0.9.12_x86-64.iso");
+        std::fs::write(&iso, crate::image::tests_support::tiny_zirah_iso(8192, 512)).unwrap();
+        let need = image::inspect(&iso).unwrap().stick_need;
+        held.size = need - 4096;
+        let e = check(&job(iso.clone(), held.clone())).unwrap_err();
+        assert!(e.message.contains("stick of 8 GB or more"), "{}", e.message);
+        let detail = e.detail.unwrap_or_default();
+        assert!(detail.contains("it takes 4.3 GB for its system") && detail.contains("1.1 GB for your files"), "{detail}");
+        held.size = need;
+        assert!(check(&job(iso, held)).is_ok());
         assert_eq!(stick_size_for(7_440_000_000), "8 GB");
         assert_eq!(stick_size_for(7_440_000_001), "16 GB");
 

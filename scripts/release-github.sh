@@ -7,7 +7,9 @@
 #   release-github.sh send TAG DIR [REGEX] [MINBYTES]
 #                                           the files DIR/SHA256SUMS names (matching
 #                                           REGEX, at least MINBYTES) that TAG lacks
-#                                           or has with another digest (not the lists)
+#                                           or has with another digest (not the lists;
+#                                           not a file of 2 GiB or more, which GitHub
+#                                           can't take: the mirror has it)
 #   release-github.sh lists TAG DIR         SHA256SUMS.gpg and .mldsa, then SHA256SUMS
 #                                           (from then on computers see what it names)
 #   release-github.sh missing TAG DIR       the files of DIR/SHA256SUMS TAG lacks
@@ -29,6 +31,7 @@ cmd=${1:-}; shift || true
 
 sha() { shasum -a 256 "$1" | cut -c1-64; }
 size() { stat -f %z "$1"; }
+GITHUB_MAX=2147483647   # GitHub's largest release file (under 2 GiB); bigger ones: the mirror only
 
 # --- the stand-in (--test)
 fake_have() {
@@ -102,6 +105,7 @@ send() {   # TAG DIR [REGEX] [MINBYTES]
         [[ $f =~ $pat ]] || continue
         case "$f" in SHA256SUMS*) continue ;; esac
         [ "$(size "$d/$f")" -ge "$min" ] || continue
+        if [ "$(size "$d/$f")" -gt $GITHUB_MAX ]; then echo "  $t: $f is 2 GiB or more: on the mirror only"; continue; fi
         printf '%s\n' "$h" | grep -qxF "$f sha256:$sum" && continue
         [ "$(size "$d/$f")" -gt 100000000 ] && echo "  $t: $f ($(( $(size "$d/$f") / 1000000 )) MB) $(date +%T)"
         up "$t" "$d/$f" || { echo "FAILED to upload $f to $t"; bad=1; continue; }
@@ -115,6 +119,7 @@ missing() {   # TAG DIR
     h=$(have "$1") || return 1
     while read -r sum f; do
         f=${f#\*}
+        [ "$(size "$2/$f")" -gt $GITHUB_MAX ] && continue   # the mirror's only
         printf '%s\n' "$h" | grep -qxF "$f sha256:$sum" || echo "$f"
     done < "$2/SHA256SUMS"
 }

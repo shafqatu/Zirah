@@ -1,0 +1,71 @@
+#!/bin/sh
+# Sealed Zirah's initrd: did Zirah start from a DVD (or a virtual machine's
+# DVD drive) or from Ventoy? Then there's nowhere to keep anything: / goes in
+# memory, and zirah-medium finds /usr on the medium (docs/design.md, ".iso
+# downloads").
+#
+# - Ventoy leaves a note for the system it starts, the EFI variable
+#   VentoyOsParam: started from Ventoy.
+# - systemd-boot ran (LoaderInfo) but named no partition it started from
+#   (LoaderDevicePartUUID), nor did the UKI's stub (StubDevicePartUUID): a
+#   disc, whose start-up image (El Torito) has no GPT partition in its
+#   device path.
+# Anything else (a stick, an installed disk) is left as it was.
+#
+# Units go in the early folder ($2), which wins over every other generator's:
+# systemd-gpt-auto-generator's root (which, from Ventoy, could name a disk
+# the .iso has no root partition on) gives way to a tmpfs.
+set -u
+[ -e /etc/initrd-release ] || exit 0
+early=${2:-}
+[ -n "$early" ] && [ -d "$early" ] || exit 0
+V=/sys/firmware/efi/efivars
+L=4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+kind=""
+if [ -e "$V/VentoyOsParam-77772020-2e77-6576-6e74-6f792e6e6574" ]; then
+    kind=ventoy
+elif [ -e "$V/LoaderInfo-$L" ] && [ ! -e "$V/LoaderDevicePartUUID-$L" ] && [ ! -e "$V/StubDevicePartUUID-$L" ]; then
+    kind=disc
+fi
+[ -n "$kind" ] || exit 0
+
+# / in memory, at most half of it (Try Zirah keeps nothing after turning off
+# anyway). The data partition's folders come from systemd's mounts and
+# zirah-etc-folders.service, as on a stick's first start.
+cat > "$early/sysroot.mount" <<EOF
+# Made by zirah-medium-generator: Zirah started from a $kind
+[Unit]
+Description=Zirah in memory (started from a $kind)
+DefaultDependencies=no
+Before=initrd-root-fs.target
+
+[Mount]
+What=tmpfs
+Where=/sysroot
+Type=tmpfs
+Options=mode=0755,size=50%
+EOF
+mkdir -p "$early/initrd-root-fs.target.requires"
+ln -sf ../sysroot.mount "$early/initrd-root-fs.target.requires/sysroot.mount"
+# No root partition to wait for: the same name as the drop-in
+# systemd-gpt-auto-generator writes, so this empty one wins
+mkdir -p "$early/initrd-root-device.target.d"
+: > "$early/initrd-root-device.target.d/50-root-device.conf"
+# Nothing to partition, unlock or make on the medium
+for unit in systemd-repart.service systemd-cryptsetup@root.service; do
+    ln -sf /dev/null "$early/$unit"
+done
+# Find the medium: zirah-medium
+mkdir -p "$early/sysinit.target.wants" "$early/zirah-medium.service.d"
+ln -sf /usr/lib/systemd/system/zirah-medium.service "$early/sysinit.target.wants/zirah-medium.service"
+printf '[Service]\nEnvironment=ZIRAH_MEDIUM=%s\n' "$kind" > "$early/zirah-medium.service.d/kind.conf"
+# A disc drive spins up, a Ventoy stick shows up late: /usr's devices may
+# take minutes (zirah-medium gives up after three); and so may the verity
+# device made from them, which /usr's mounts wait for (systemd's 90 s
+# otherwise, measured: the start went to emergency mode while the disc was
+# still being looked for)
+for dev in 'dev-disk-zirah\x2dboot-usr.device' 'dev-disk-zirah\x2dboot-usr\x2dverity.device' 'dev-mapper-usr.device'; do
+    mkdir -p "$early/$dev.d"
+    printf '[Unit]\nJobRunningTimeoutSec=240\n' > "$early/$dev.d/zirah-medium.conf"
+done
+exit 0

@@ -1,4 +1,5 @@
 #include "welcome.h"
+#include "onstick.h"
 
 #include <QCoreApplication>
 #include <QDBusArgument>
@@ -166,6 +167,8 @@ bool Welcome::stick() const
     if (s_demo) return s_stick;
     return session() && QFileInfo::exists(kStickMark) && m_carried.isEmpty();
 }
+
+QString Welcome::medium() const { return zirah::readOnlyStart(); }
 
 QVariantMap Welcome::keyboardNow() const
 {

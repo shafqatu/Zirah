@@ -75,6 +75,8 @@ class Welcome : public QObject
     Q_PROPERTY(QVariantMap mac READ mac NOTIFY macChanged)
     // Started from the install stick (not yet asked what to do)
     Q_PROPERTY(bool stick READ stick CONSTANT)
+    // Started from a DVD ("disc") or Ventoy ("ventoy"): nothing can be kept on it (src/common/onstick.h)
+    Q_PROPERTY(QString medium READ medium CONSTANT)
     // What the stick carried to this computer: {language, keyboard, variant, timezone, wifi (its name)}
     Q_PROPERTY(QVariantMap carried READ carried CONSTANT)
     // A Zirah already on a disk here (the stick's "Repair it…"): {found, disk, model, version, beside}
@@ -111,6 +113,7 @@ class Welcome : public QObject
     QString languageNow() const;
     QVariantMap facts() const { return m_facts; }
     bool stick() const;
+    QString medium() const;
     QVariantMap problemReports() const;
     QVariantMap carried() const { return m_carried; }
     QVariantMap zirahFound() const { return m_zirahFound; }

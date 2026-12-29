@@ -47,9 +47,10 @@ fn pack(dir: &Path, version: &str, part: usize) -> (Vec<u8>, ImageList) {
         version: version.into(),
         arch: "x86-64".into(),
         built: 1_797_300_000,
-        raw: Entry { name: base.clone(), size: raw.len() as u64, sha256: hex(&Sha256::digest(&raw)) },
-        zst: Entry { name: format!("{base}.zst"), size: z.len() as u64, sha256: hex(&Sha256::digest(&z)) },
+        raw: Some(Entry { name: base.clone(), size: raw.len() as u64, sha256: hex(&Sha256::digest(&raw)) }),
+        zst: Some(Entry { name: format!("{base}.zst"), size: z.len() as u64, sha256: hex(&Sha256::digest(&z)) }),
         parts,
+        iso: None,
         name: Some("Zirah 0.22 Beta".into()),
         stage: Some("beta".into()),
     };
@@ -65,8 +66,10 @@ fn write_json(dir: &Path, list: &ImageList) -> Vec<u8> {
 /// SHA256SUMS naming the uploaded files, signed with `s` (or the given
 /// context string).
 fn sign(dir: &Path, list: &ImageList, json: &[u8], s: &TestSigner, context: &[u8]) -> Vec<u8> {
+    // What the release itself carries: the .iso (unless it's kept
+    // elsewhere), and the .zst or its parts.
     let mut text = String::new();
-    for e in list.files() {
+    for e in list.named().iter().filter(|e| list.in_release(&e.name) && !(list.zst.as_ref().is_some_and(|z| z.name == e.name) && !list.parts.is_empty())) {
         text += &format!("{}  {}\n", e.sha256, e.name);
     }
     text += &format!("{}  zirah_{}_{}.json\n", hex(&Sha256::digest(json)), list.version, list.arch);
@@ -102,7 +105,7 @@ fn a_split_image_is_found_joined_and_checked() {
     assert_eq!(info.path, dir.join(&list.parts[0].name).display().to_string());
     assert_eq!(info.file_name, "zirah_0.22.0_x86-64.raw.zst");
     assert_eq!(info.size, raw.len() as u64);
-    assert_eq!(info.file_size, list.zst.size);
+    assert_eq!(info.file_size, list.zst.as_ref().unwrap().size);
     assert!(info.zirah && info.listed.is_none());
     assert_eq!(info.precheck, Precheck::Unpack);
     assert_eq!(read_all(&info), raw);
@@ -146,7 +149,7 @@ fn a_description_beside_it_is_checked() {
     let l = info.listed.clone().expect("described");
     assert!(!l.signed);
     assert_eq!((l.name.as_str(), l.stage.as_deref()), ("Zirah 0.22 Beta", Some("beta")));
-    assert_eq!(l.raw_sha256, list.raw.sha256);
+    assert_eq!(l.raw_sha256, list.raw.as_ref().unwrap().sha256);
     assert_eq!(info.built, 1_797_300_000);
     assert_eq!(info.precheck, Precheck::Hashes);
     check(&info).expect("fingerprints match");
@@ -173,7 +176,7 @@ fn a_description_beside_it_is_checked() {
     std::fs::write(&last, &keep).unwrap();
 
     // The whole .zst (parts joined by hand) with the same description.
-    let whole = dir.join(&list.zst.name);
+    let whole = dir.join(&list.zst.as_ref().unwrap().name);
     let joined: Vec<u8> = list.parts.iter().flat_map(|p| std::fs::read(dir.join(&p.name)).unwrap()).collect();
     std::fs::write(&whole, joined).unwrap();
     let info = image::inspect_with(&whole, &keys).unwrap();
@@ -269,6 +272,87 @@ fn a_split_signed_image_is_written_and_checked() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// A 0.9.12 release's files for one image: a (tiny) Zirah .iso, and for
+/// older USB Makers the .raw.zst made from it, in parts of 1.5 MB, with
+/// `raw` the .iso's own bytes. The description names them all; `urls`: the
+/// .iso's addresses when it isn't in the release. Returns (the .iso, list).
+fn pack_iso(dir: &Path, version: &str, urls: Vec<String>) -> (Vec<u8>, ImageList) {
+    let iso = image::tests_support::tiny_zirah_iso(8192, 512);
+    let (_, mut list) = pack(dir, version, 1_500_000);
+    // pack() made the parts from its own image: these are the .iso's.
+    for p in &list.parts {
+        std::fs::remove_file(dir.join(&p.name)).ok();
+    }
+    let base = format!("zirah_{version}_x86-64.raw");
+    let z = zst(&iso);
+    let mut parts = vec![];
+    for (i, c) in z.chunks(1_500_000).enumerate() {
+        let name = format!("{base}.zst.{:03}", i + 1);
+        std::fs::write(dir.join(&name), c).unwrap();
+        parts.push(Entry { name, size: c.len() as u64, sha256: hex(&Sha256::digest(c)) });
+    }
+    let sum = hex(&Sha256::digest(&iso));
+    let name = format!("zirah_{version}_x86-64.iso");
+    std::fs::write(dir.join(&name), &iso).unwrap();
+    list.raw = Some(Entry { name: base.clone(), size: iso.len() as u64, sha256: sum.clone() });
+    list.zst = Some(Entry { name: format!("{base}.zst"), size: z.len() as u64, sha256: hex(&Sha256::digest(&z)) });
+    list.parts = parts;
+    list.iso = Some(signed::IsoEntry { name, size: iso.len() as u64, sha256: sum, urls });
+    (iso, list)
+}
+
+#[test]
+fn a_zirah_iso_beside_its_signed_description() {
+    let dir = tmp("iso-signed");
+    let (iso, list) = pack_iso(&dir, "0.22.0", vec![]);
+    let json = write_json(&dir, &list);
+    let s = TestSigner::new();
+    sign(&dir, &list, &json, &s, signed::IMAGES);
+    let path = dir.join("zirah_0.22.0_x86-64.iso");
+
+    let info = image::inspect_with(&path, &s.keys).unwrap();
+    assert!(info.zirah && info.iso.is_some(), "Zirah, and an ISO");
+    assert!(info.parts.is_empty());
+    let l = info.listed.as_ref().expect("described");
+    assert!(l.signed);
+    assert_eq!((l.raw_size, l.raw_sha256.as_str()), (iso.len() as u64, hex(&Sha256::digest(&iso)).as_str()));
+    assert_eq!(l.files.len(), 1);
+    // Before erasing: its SHA-256 against the signed description, nothing unpacked.
+    assert_eq!(info.precheck, Precheck::Hashes);
+    check(&info).expect("as signed");
+    assert_eq!(read_all(&info), iso, "written byte for byte");
+
+    // One byte changed: refused before anything is erased.
+    let mut bad = iso.clone();
+    bad[3 << 20] ^= 1;
+    std::fs::write(&path, &bad).unwrap();
+    let info = image::inspect_with(&path, &s.keys).unwrap();
+    assert_eq!(check(&info).unwrap_err().code, FailCode::PartDamaged);
+    std::fs::write(&path, &iso).unwrap();
+
+    // The .raw.zst beside it, as older USB Makers download it: the same stick.
+    let first = dir.join(&list.parts[0].name);
+    let info = image::inspect_with(&first, &s.keys).unwrap();
+    assert_eq!(info.listed.as_ref().unwrap().raw_sha256, hex(&Sha256::digest(&iso)));
+    assert_eq!(read_all(&info), iso);
+
+    // A description without the .iso doesn't describe it.
+    let mut old = list.clone();
+    old.iso = None;
+    let json = write_json(&dir, &old);
+    sign(&dir, &old, &json, &s, signed::IMAGES);
+    let f = image::inspect_with(&path, &s.keys).unwrap_err();
+    assert!(f.message.contains("isn’t the one its description names"), "{f}");
+    // Only the .iso described: the .zst beside it isn't.
+    let mut only = list.clone();
+    (only.raw, only.zst, only.parts) = (None, None, vec![]);
+    let json = write_json(&dir, &only);
+    sign(&dir, &only, &json, &s, signed::IMAGES);
+    assert!(image::inspect_with(&path, &s.keys).unwrap().listed.unwrap().signed);
+    assert!(image::inspect_with(&first, &s.keys).is_err());
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 #[cfg(feature = "download")]
 mod downloads {
     use super::*;
@@ -293,7 +377,7 @@ mod downloads {
         let (files, raw, list) = release(&src_dir, &s, signed::IMAGES);
         // The first answer with a body stops halfway: it carries on from there.
         let server = test_server::start("v0.22.0", files, Some(100_000), true);
-        let src = Source { base: server.base.clone() };
+        let src = Source { base: server.base.clone(), mirror: None };
 
         let rel = download::latest(&src, &s.keys).unwrap().expect("a release");
         assert_eq!((rel.version.as_str(), rel.tag.as_str()), ("0.22.0", "v0.22.0"));
@@ -343,7 +427,7 @@ mod downloads {
         let s = TestSigner::new();
         let (files, raw, _) = release(&src_dir, &s, signed::IMAGES);
         let server = test_server::start("v0.22.0", files, None, false);
-        let src = Source { base: server.base.clone() };
+        let src = Source { base: server.base.clone(), mirror: None };
         let rel = download::latest(&src, &s.keys).unwrap().unwrap();
         let root = tmp("dl-noranges-root");
         let first = download::download(&src, &rel, "x86-64", &root, &AtomicBool::new(false), &mut |_| {}).unwrap();
@@ -358,16 +442,237 @@ mod downloads {
         let s = TestSigner::new();
         let (files, _, _) = release(&src_dir, &s, b"zirah-updates");
         let server = test_server::start("v0.22.0", files, None, true);
-        let src = Source { base: server.base.clone() };
+        let src = Source { base: server.base.clone(), mirror: None };
         assert_eq!(download::latest(&src, &s.keys).unwrap_err().code, FailCode::NotSigned);
         // Signed with keys that aren't the release ones.
         let (files, _, _) = release(&src_dir, &s, signed::IMAGES);
         let server = test_server::start("v0.22.0", files, None, true);
-        let f = download::latest(&Source { base: server.base.clone() }, &Keys::release()).unwrap_err();
+        let f = download::latest(&Source { base: server.base.clone(), mirror: None }, &Keys::release()).unwrap_err();
         assert_eq!(f.code, FailCode::NotSigned);
         // Nothing published yet.
         let server = test_server::start("v0.22.0", HashMap::new(), None, true);
-        assert!(download::latest(&Source { base: server.base.clone() }, &s.keys).unwrap().is_none());
+        assert!(download::latest(&Source { base: server.base.clone(), mirror: None }, &s.keys).unwrap().is_none());
+        std::fs::remove_dir_all(&src_dir).ok();
+    }
+
+    use crate::download::{Why, Release};
+    use test_server::Server;
+
+    /// A 0.9.12 release: the .iso, the .raw.zst parts for older USB Makers,
+    /// the description and the signed list. Returns (every file, the .iso,
+    /// the signed list's three files).
+    fn iso_release(dir: &Path, s: &TestSigner, urls: Vec<String>) -> (HashMap<String, Vec<u8>>, Vec<u8>, HashMap<String, Vec<u8>>) {
+        let (iso, list) = pack_iso(dir, "0.22.0", urls);
+        let json = write_json(dir, &list);
+        sign(dir, &list, &json, s, signed::IMAGES);
+        let mut files = HashMap::new();
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            files.insert(e.file_name().to_string_lossy().into_owned(), std::fs::read(e.path()).unwrap());
+        }
+        let latest = files.iter().filter(|(n, _)| n.starts_with("SHA256SUMS")).map(|(n, d)| (n.clone(), d.clone())).collect();
+        (files, iso, latest)
+    }
+
+    fn sources(events: &[Event]) -> Vec<Why> {
+        events.iter().filter_map(|e| if let Event::Source(p) = e { Some(p.why) } else { None }).collect()
+    }
+
+    fn hits(s: &Server, part: &str) -> usize {
+        s.hits.lock().unwrap().iter().filter(|(p, _)| p.contains(part)).count()
+    }
+
+    fn fetch(src: &Source, rel: &Release, root: &Path) -> (PathBuf, Vec<Event>) {
+        let mut events = vec![];
+        let first = download::download(src, rel, "x86-64", root, &AtomicBool::new(false), &mut |e| events.push(e)).expect("downloaded");
+        (first, events)
+    }
+
+    /// What's in Downloads/Zirah/0.22.0 is a signed Zirah .iso, as it was.
+    fn is_the_iso(first: &Path, iso: &[u8], s: &TestSigner) {
+        assert_eq!(first.file_name().unwrap(), "zirah_0.22.0_x86-64.iso");
+        assert_eq!(std::fs::read(first).unwrap(), iso);
+        let info = image::inspect_with(first, &s.keys).unwrap();
+        assert!(info.zirah && info.iso.is_some() && info.listed.as_ref().unwrap().signed);
+        check(&info).unwrap();
+    }
+
+    #[test]
+    fn downloads_the_iso_when_there_is_one() {
+        let src_dir = tmp("dl-iso");
+        let s = TestSigner::new();
+        let (files, iso, _) = iso_release(&src_dir, &s, vec![]);
+        // Cut once halfway: it carries on from there.
+        let server = test_server::start("v0.22.0", files, Some(100_000), true);
+        let src = Source { base: server.base.clone(), mirror: None };
+        let rel = download::latest(&src, &s.keys).unwrap().unwrap();
+        assert_eq!(rel.from.why, Why::Release);
+        assert_eq!(rel.sources["x86-64"].why, Why::Release);
+        let img = rel.image("x86-64").unwrap();
+        assert!(img.iso.is_some() && !img.parts.is_empty(), "both, as 0.9.12 has them");
+        let root = tmp("dl-iso-root");
+        let (first, events) = fetch(&src, &rel, &root);
+        is_the_iso(&first, &iso, &s);
+        assert!(server.cut.load(std::sync::atomic::Ordering::SeqCst));
+        assert_eq!(sources(&events), [Why::Release]);
+        // Only the .iso: no part of the .raw.zst was asked for.
+        assert_eq!(hits(&server, ".raw.zst"), 0);
+        assert!(!root.join("0.22.0").join(&img.parts[0].name).exists());
+        std::fs::remove_dir_all(&src_dir).ok();
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn falls_back_to_the_mirror_when_github_doesnt_answer() {
+        let src_dir = tmp("dl-sf");
+        let s = TestSigner::new();
+        let (files, iso, latest) = iso_release(&src_dir, &s, vec![]);
+        let mirror = test_server::mirror("0.22.0", latest, files, true);
+        let src = Source { base: test_server::nobody("/owner/repo/releases"), mirror: Some(mirror.base.clone()) };
+        let rel = download::latest(&src, &s.keys).unwrap().expect("from the mirror");
+        assert_eq!(rel.from.why, Why::Fallback);
+        assert_eq!(rel.from.words, format!("From {}, as GitHub didn’t answer", mirror.base.split('/').nth(2).unwrap()));
+        assert_eq!((rel.version.as_str(), rel.tag.as_str()), ("0.22.0", "v0.22.0"));
+        assert_eq!(rel.sources["x86-64"].why, Why::Fallback);
+        // Both signatures were checked on the mirror's copy, and the
+        // description came from the release's own folder, through the mirror's
+        // hand-over (a redirect).
+        assert_eq!(hits(&mirror, "/a-mirror/zirah/latest/SHA256SUMS"), 3);
+        assert_eq!(hits(&mirror, "/a-mirror/zirah/v0.22.0/zirah_0.22.0_x86-64.json"), 1);
+        let root = tmp("dl-sf-root");
+        let (first, events) = fetch(&src, &rel, &root);
+        is_the_iso(&first, &iso, &s);
+        assert_eq!(sources(&events), [Why::Fallback]);
+        // Handed over to a mirror once, with the range asked for again
+        // there; then 4 MiB in 256 KiB pieces, straight from that mirror.
+        assert_eq!(hits(&mirror, "/project/zirah/v0.22.0/zirah_0.22.0_x86-64.iso"), 1);
+        assert_eq!(hits(&mirror, "/a-mirror/zirah/v0.22.0/zirah_0.22.0_x86-64.iso"), 16);
+        assert_eq!(*mirror.ranged.lock().unwrap(), 16);
+
+        // GitHub answers, then fails part-way through the list: its
+        // signature file gives a server error. The mirror's copy is used.
+        let list = std::fs::read(src_dir.join("SHA256SUMS")).unwrap();
+        let github = test_server::serve("/owner/repo/releases", move |r| {
+            if r.path.contains("/latest/download/") {
+                test_server::Reply::Redirect("/owner/repo/releases/download/v0.22.0/SHA256SUMS".into())
+            } else if r.path.ends_with("/SHA256SUMS") {
+                test_server::Reply::File { data: std::sync::Arc::new(list.clone()), ranges: false, cut_after: None }
+            } else {
+                test_server::Reply::Status(503)
+            }
+        });
+        let src = Source { base: github.base.clone(), mirror: Some(mirror.base.clone()) };
+        let rel = download::latest(&src, &s.keys).unwrap().unwrap();
+        assert_eq!(rel.from.why, Why::Fallback);
+        assert_eq!(hits(&github, "SHA256SUMS.gpg"), 1);
+        std::fs::remove_dir_all(&src_dir).ok();
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn moves_to_the_mirror_when_github_fails_part_way() {
+        for ranges in [true, false] {
+            let src_dir = tmp("dl-partway");
+            let s = TestSigner::new();
+            let (files, iso, latest) = iso_release(&src_dir, &s, vec![]);
+            // GitHub cuts every answer for the .iso off after 100 kB.
+            let github = test_server::github("v0.22.0", files.clone(), |name, _| name.ends_with(".iso").then_some(100_000), true);
+            let mirror = test_server::mirror("0.22.0", latest, files, ranges);
+            let src = Source { base: github.base.clone(), mirror: Some(mirror.base.clone()) };
+            let rel = download::latest(&src, &s.keys).unwrap().unwrap();
+            assert_eq!(rel.from.why, Why::Release, "the list came from GitHub");
+            let root = tmp("dl-partway-root");
+            let (first, events) = fetch(&src, &rel, &root);
+            is_the_iso(&first, &iso, &s);
+            assert_eq!(sources(&events), [Why::Release, Why::Fallback]);
+            assert_eq!(hits(&github, "zirah_0.22.0_x86-64.iso"), 3, "three tries at GitHub, then the mirror");
+            let asked = mirror.first_range("zirah_0.22.0_x86-64.iso");
+            if ranges {
+                // It carried on from what GitHub had sent.
+                assert!(asked.is_some_and(|a| a > 0), "asked from {asked:?}");
+            } else {
+                // The mirror sent it whole: taken from the start.
+                assert_eq!(*mirror.ranged.lock().unwrap(), 0);
+            }
+            std::fs::remove_dir_all(&src_dir).ok();
+            std::fs::remove_dir_all(&root).ok();
+        }
+    }
+
+    #[test]
+    fn a_file_github_hasnt_got_comes_from_the_mirror_at_once() {
+        let src_dir = tmp("dl-gone");
+        let s = TestSigner::new();
+        let (mut files, iso, latest) = iso_release(&src_dir, &s, vec![]);
+        let all = files.clone();
+        files.remove("zirah_0.22.0_x86-64.iso");
+        let github = test_server::start("v0.22.0", files, None, true);
+        let mirror = test_server::mirror("0.22.0", latest, all, true);
+        let src = Source { base: github.base.clone(), mirror: Some(mirror.base.clone()) };
+        let rel = download::latest(&src, &s.keys).unwrap().unwrap();
+        let root = tmp("dl-gone-root");
+        let (first, events) = fetch(&src, &rel, &root);
+        is_the_iso(&first, &iso, &s);
+        assert_eq!(sources(&events), [Why::Release, Why::Fallback]);
+        assert_eq!(hits(&github, "zirah_0.22.0_x86-64.iso"), 1, "a 404 isn't asked again");
+        std::fs::remove_dir_all(&src_dir).ok();
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn an_iso_kept_elsewhere_comes_from_its_own_address() {
+        let src_dir = tmp("dl-elsewhere");
+        let s = TestSigner::new();
+        // Where the .iso is kept: its address redirects, as SourceForge's do.
+        let kept: std::sync::Arc<std::sync::Mutex<Vec<u8>>> = Default::default();
+        let k = kept.clone();
+        let host = test_server::serve("/files", move |r| {
+            if r.path == "/files/v0.22.0/zirah_0.22.0_x86-64.iso" {
+                test_server::Reply::Redirect("/dl/zirah_0.22.0_x86-64.iso".into())
+            } else if r.path == "/dl/zirah_0.22.0_x86-64.iso" {
+                test_server::Reply::File { data: std::sync::Arc::new(k.lock().unwrap().clone()), ranges: true, cut_after: None }
+            } else {
+                test_server::Reply::NotFound
+            }
+        });
+        let url = format!("{}/v0.22.0/zirah_0.22.0_x86-64.iso", host.base);
+        let (mut files, iso, _) = iso_release(&src_dir, &s, vec![url.clone()]);
+        *kept.lock().unwrap() = iso.clone();
+        // Not in the GitHub release, and not in its signed list.
+        files.remove("zirah_0.22.0_x86-64.iso");
+        assert!(!String::from_utf8_lossy(&files["SHA256SUMS"]).contains(".iso"));
+        let github = test_server::start("v0.22.0", files, None, true);
+        let src = Source { base: github.base.clone(), mirror: None };
+        let rel = download::latest(&src, &s.keys).unwrap().unwrap();
+        assert_eq!(rel.sources["x86-64"].why, Why::Listed);
+        let root = tmp("dl-elsewhere-root");
+        let (first, events) = fetch(&src, &rel, &root);
+        is_the_iso(&first, &iso, &s);
+        assert_eq!(sources(&events), [Why::Listed]);
+        assert_eq!(hits(&github, ".iso"), 0, "GitHub isn't asked for a file it hasn't got");
+        std::fs::remove_dir_all(&src_dir).ok();
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn a_list_that_isnt_zirahs_is_never_passed_over() {
+        let src_dir = tmp("dl-notsf");
+        let s = TestSigner::new();
+        let (files, _, latest) = iso_release(&src_dir, &s, vec![]);
+        let mirror = test_server::mirror("0.22.0", latest, files.clone(), true);
+        // GitHub's list is signed for updates, not images: told, and the
+        // mirror isn't asked for another copy.
+        let mut bad = files.clone();
+        bad.insert("SHA256SUMS.mldsa".into(), s.mldsa(&files["SHA256SUMS"], b"zirah-updates"));
+        let github = test_server::start("v0.22.0", bad, None, true);
+        let src = Source { base: github.base.clone(), mirror: Some(mirror.base.clone()) };
+        assert_eq!(download::latest(&src, &s.keys).unwrap_err().code, FailCode::NotSigned);
+        assert_eq!(mirror.hits.lock().unwrap().len(), 0);
+        // Neither answers: the connection is told, with both.
+        let src = Source { base: test_server::nobody("/owner/repo/releases"), mirror: Some(test_server::nobody("/project/zirah")) };
+        let f = download::latest(&src, &s.keys).unwrap_err();
+        assert_eq!(f.code, FailCode::Download);
+        let d = f.detail.unwrap();
+        assert!(d.starts_with("GitHub: ") && d.contains(". 127.0.0.1:"), "{d}");
         std::fs::remove_dir_all(&src_dir).ok();
     }
 }

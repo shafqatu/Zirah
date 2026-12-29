@@ -296,7 +296,13 @@ pub fn parse_sums(text: &str) -> Result<Vec<(String, String)>, String> {
 }
 
 /// `zirah_<version>_<arch>.json`: the stick image of a release, as
-/// `scripts/image-pack.py` describes it.
+/// `scripts/image-pack.py` and `scripts/iso-pack.py` describe it.
+///
+/// From 0.9.12 a release's image is an .iso (`iso`), written byte for byte.
+/// While older USB Makers are still served, the same description also
+/// carries `raw`, `zst` and `parts` as before (`raw` is then the .iso's own
+/// bytes, `zst` the .iso packed with zstd); later ones may carry only `iso`.
+/// Unknown keys are passed over, so a newer description still reads.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ImageList {
     pub version: String,
@@ -304,12 +310,19 @@ pub struct ImageList {
     /// When it was built, in seconds since 1970.
     pub built: u64,
     /// The image itself, as it goes on the stick.
-    pub raw: Entry,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raw: Option<Entry>,
     /// The image packed with zstd.
-    pub zst: Entry,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zst: Option<Entry>,
     /// The .zst split into parts, when it's too big for one release file
     /// (empty when it isn't split).
+    #[serde(default)]
     pub parts: Vec<Entry>,
+    /// The image as an .iso: what this USB Maker downloads and writes
+    /// whenever there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub iso: Option<IsoEntry>,
     /// What the release calls itself ("Zirah 0.9 Beta"); older
     /// descriptions have none. Shown through [`release_name`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -350,45 +363,132 @@ pub struct Entry {
     pub sha256: String,
 }
 
+/// The .iso of a release.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct IsoEntry {
+    pub name: String,
+    pub size: u64,
+    pub sha256: String,
+    /// Empty: the .iso is in the release itself, beside the other files.
+    /// Otherwise it isn't there (too big for a GitHub release file), and
+    /// these are its addresses, to try in order (https only).
+    #[serde(default)]
+    pub urls: Vec<String>,
+}
+
+impl IsoEntry {
+    pub fn entry(&self) -> Entry {
+        Entry { name: self.name.clone(), size: self.size, sha256: self.sha256.clone() }
+    }
+}
+
+/// An address a signed description may name for a file: https, or plain
+/// http only to this computer (for tests, as `ZIRAH_USB_RELEASES_URL`).
+pub fn ok_url(u: &str) -> bool {
+    let rest = if let Some(r) = u.strip_prefix("https://") {
+        r
+    } else if let Some(r) = u.strip_prefix("http://127.0.0.1:").or_else(|| u.strip_prefix("http://localhost:")) {
+        r
+    } else {
+        return false;
+    };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    u.len() <= 2048 && !host.is_empty() && !host.contains('@') && !u.contains('\\') && !u.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
+/// A version as release names carry it ("0.9.12"): safe in file names and
+/// addresses.
+pub fn ok_version(v: &str) -> bool {
+    !v.is_empty() && v.len() <= 64 && !v.starts_with('.') && !v.contains("..") && v.bytes().all(|c| c.is_ascii_alphanumeric() || b".-+~".contains(&c))
+}
+
 impl ImageList {
-    /// The files that are published: the parts, or else the whole .zst.
-    pub fn files(&self) -> &[Entry] {
-        if self.parts.is_empty() {
-            std::slice::from_ref(&self.zst)
+    /// The files this USB Maker downloads and reads for the image: the .iso
+    /// when there is one, else the .zst's parts, else the whole .zst.
+    pub fn files(&self) -> Vec<Entry> {
+        if let Some(i) = &self.iso {
+            vec![i.entry()]
+        } else if !self.parts.is_empty() {
+            self.parts.clone()
         } else {
-            &self.parts
+            self.zst.iter().cloned().collect()
         }
+    }
+
+    /// Every file the description names that a release may carry (the .iso,
+    /// the .zst and its parts), to compare with a signed list.
+    pub fn named(&self) -> Vec<Entry> {
+        self.iso.iter().map(IsoEntry::entry).chain(self.zst.iter().cloned()).chain(self.parts.iter().cloned()).collect()
+    }
+
+    /// The bytes that go on the stick: the .iso's, else the unpacked image's.
+    pub fn image_size(&self) -> u64 {
+        self.iso.as_ref().map(|i| i.size).or(self.raw.as_ref().map(|r| r.size)).unwrap_or(0)
+    }
+
+    /// Whether `name` is a file of the release itself (not an .iso kept
+    /// elsewhere, at its own addresses).
+    pub fn in_release(&self, name: &str) -> bool {
+        !self.iso.as_ref().is_some_and(|i| i.name == name && !i.urls.is_empty())
     }
 
     pub fn parse(text: &[u8]) -> Result<ImageList, String> {
         let j: ImageList = serde_json::from_slice(text).map_err(|e| format!("the image description can’t be read: {e}"))?;
-        let base = format!("zirah_{}_{}.raw", j.version, j.arch);
+        let wrong = || "the image description names files it shouldn’t".to_string();
+        if !ok_version(&j.version) || !matches!(j.arch.as_str(), "x86-64" | "arm64") {
+            return Err(wrong());
+        }
+        let stem = format!("zirah_{}_{}", j.version, j.arch);
+        let base = format!("{stem}.raw");
         let ok_name = |n: &str| !n.is_empty() && !n.contains('/') && !n.contains('\\') && n.starts_with("zirah_");
         let ok_sum = |s: &str| s.len() == 64 && unhex(s).is_some();
-        if j.raw.name != base || j.zst.name != format!("{base}.zst") || !ok_sum(&j.raw.sha256) || !ok_sum(&j.zst.sha256) {
-            return Err("the image description names files it shouldn’t".into());
+        match (&j.raw, &j.zst) {
+            (Some(raw), Some(zst)) => {
+                if raw.name != base || zst.name != format!("{base}.zst") || !ok_sum(&raw.sha256) || !ok_sum(&zst.sha256) {
+                    return Err(wrong());
+                }
+                if !j.parts.is_empty() && j.parts.iter().map(|p| p.size).sum::<u64>() != zst.size {
+                    return Err("the image description’s parts don’t add up".into());
+                }
+            }
+            // Only an .iso: nothing packed, nothing in parts.
+            (None, None) if j.iso.is_some() && j.parts.is_empty() => {}
+            _ => return Err(wrong()),
         }
         for (i, p) in j.parts.iter().enumerate() {
             if p.name != format!("{base}.zst.{:03}", i + 1) || !ok_name(&p.name) || !ok_sum(&p.sha256) || p.size == 0 {
-                return Err("the image description names files it shouldn’t".into());
+                return Err(wrong());
             }
         }
-        if !j.parts.is_empty() && j.parts.iter().map(|p| p.size).sum::<u64>() != j.zst.size {
-            return Err("the image description’s parts don’t add up".into());
+        if let Some(iso) = &j.iso {
+            if iso.name != format!("{stem}.iso") || !ok_sum(&iso.sha256) || iso.size == 0 {
+                return Err(wrong());
+            }
+            if let Some(u) = iso.urls.iter().find(|u| !ok_url(u)) {
+                return Err(format!("the image description gives an address that isn’t https: {u}"));
+            }
         }
         Ok(j)
     }
 
     /// `zirah_<version>_<arch>.json`, the file that describes an image file
-    /// of this name (the .zst or one of its parts), if it's a Zirah one.
+    /// of this name (the .iso, the .zst or one of its parts), if it's a
+    /// Zirah one.
     pub fn name_for(image_file: &str) -> Option<String> {
         let stem = image_file.strip_prefix("zirah_")?;
-        let stem = match stem.rsplit_once(".raw.zst") {
-            Some((s, tail)) if tail.is_empty() || (tail.len() == 4 && tail.starts_with('.') && tail[1..].bytes().all(|c| c.is_ascii_digit())) => s,
+        let stem = match (stem.strip_suffix(".iso"), stem.rsplit_once(".raw.zst")) {
+            (Some(s), _) => s,
+            (None, Some((s, tail))) if tail.is_empty() || (tail.len() == 4 && tail.starts_with('.') && tail[1..].bytes().all(|c| c.is_ascii_digit())) => s,
             _ => return None,
         };
         let (version, arch) = stem.rsplit_once('_')?;
-        (matches!(arch, "x86-64" | "arm64") && !version.is_empty()).then(|| format!("zirah_{version}_{arch}.json"))
+        (matches!(arch, "x86-64" | "arm64") && ok_version(version)).then(|| format!("zirah_{version}_{arch}.json"))
+    }
+
+    /// (version, arch) from a description's name, `zirah_<version>_<arch>.json`.
+    pub fn version_of(json_name: &str) -> Option<(&str, &str)> {
+        let (version, arch) = json_name.strip_prefix("zirah_")?.strip_suffix(".json")?.rsplit_once('_')?;
+        (matches!(arch, "x86-64" | "arm64") && ok_version(version)).then_some((version, arch))
     }
 }
 
@@ -547,5 +647,83 @@ pub(crate) mod tests {
         assert_eq!(ImageList::name_for("zirah_0.22.0_arm64.raw.zst").as_deref(), Some("zirah_0.22.0_arm64.json"));
         assert_eq!(ImageList::name_for("zirah_0.22.0_x86-64.raw"), None);
         assert_eq!(ImageList::name_for("other.raw.zst"), None);
+        // .iso files, as 0.9.12 publishes them
+        assert_eq!(ImageList::name_for("zirah_0.9.12_x86-64.iso").as_deref(), Some("zirah_0.9.12_x86-64.json"));
+        assert_eq!(ImageList::name_for("zirah_0.9.12_arm64.iso").as_deref(), Some("zirah_0.9.12_arm64.json"));
+        assert_eq!(ImageList::name_for("zirah_0.9.12_x86-64.iso.zst"), None);
+        assert_eq!(ImageList::name_for("zirah_0.9.12_riscv.iso"), None);
+        assert_eq!(ImageList::name_for("zirah_../x_arm64.iso"), None);
+        assert_eq!(ImageList::version_of("zirah_0.9.12_arm64.json"), Some(("0.9.12", "arm64")));
+        assert_eq!(ImageList::version_of("zirah_0.9/12_arm64.json"), None);
+    }
+
+    const SUM: &str = "abababababababababababababababababababababababababababababababab";
+
+    /// A 0.9.12 description: the .iso, and the .raw/.zst/parts older USB
+    /// Makers read, `raw` being the .iso's own bytes.
+    fn description_0912(urls: &str, extra: &str) -> String {
+        format!(
+            r#"{{"version": "0.9.12", "arch": "x86-64", "built": 1798000000, "name": "Zirah 0.9.12 Beta", "stage": "beta",
+              "raw": {{"name": "zirah_0.9.12_x86-64.raw", "size": 2148500000, "sha256": "{SUM}"}},
+              "zst": {{"name": "zirah_0.9.12_x86-64.raw.zst", "size": 1900000000, "sha256": "{SUM}"}},
+              "parts": [],
+              "iso": {{"name": "zirah_0.9.12_x86-64.iso", "size": 2148500000, "sha256": "{SUM}", "urls": [{urls}]}}{extra}}}"#
+        )
+    }
+
+    #[test]
+    fn reads_an_iso_in_the_description() {
+        let sf = r#""https://downloads.sourceforge.net/project/zirah/v0.9.12/zirah_0.9.12_x86-64.iso""#;
+        let j = ImageList::parse(description_0912(sf, r#", "something": {"new": true}"#).as_bytes()).expect("a 0.9.12 description, with a key it doesn't know");
+        let iso = j.iso.as_ref().unwrap();
+        assert_eq!(iso.urls, vec!["https://downloads.sourceforge.net/project/zirah/v0.9.12/zirah_0.9.12_x86-64.iso".to_string()]);
+        // The .iso is what's downloaded and written, and it isn't on GitHub.
+        assert_eq!(j.files(), vec![iso.entry()]);
+        assert_eq!(j.image_size(), 2148500000);
+        assert!(!j.in_release("zirah_0.9.12_x86-64.iso"));
+        assert!(j.in_release("zirah_0.9.12_x86-64.raw.zst"));
+        assert_eq!(j.named().iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["zirah_0.9.12_x86-64.iso", "zirah_0.9.12_x86-64.raw.zst"]);
+
+        // urls empty (or left out): the .iso is in the release itself.
+        let j = ImageList::parse(description_0912("", "").as_bytes()).unwrap();
+        assert!(j.in_release("zirah_0.9.12_x86-64.iso"));
+        let no_urls = description_0912("", "").replace(r#", "urls": []"#, "");
+        assert!(ImageList::parse(no_urls.as_bytes()).unwrap().iso.unwrap().urls.is_empty());
+
+        // Only the .iso, as later releases may describe it.
+        let only = format!(r#"{{"version": "0.9.13", "arch": "arm64", "built": 1, "iso": {{"name": "zirah_0.9.13_arm64.iso", "size": 5, "sha256": "{SUM}"}}}}"#);
+        let j = ImageList::parse(only.as_bytes()).expect("only an .iso");
+        assert!(j.raw.is_none() && j.zst.is_none() && j.parts.is_empty());
+        assert_eq!(j.files().len(), 1);
+        assert_eq!(j.image_size(), 5);
+        // Written back the same way: no empty raw or zst.
+        let back = serde_json::to_string(&j).unwrap();
+        assert!(!back.contains("\"raw\"") && !back.contains("\"zst\""), "{back}");
+
+        // Refused: an address that isn't https, a wrong name, no image at all,
+        // parts without the .zst they're cut from, half of raw/zst.
+        let http = r#""http://downloads.sourceforge.net/project/zirah/v0.9.12/zirah_0.9.12_x86-64.iso""#;
+        assert!(ImageList::parse(description_0912(http, "").as_bytes()).unwrap_err().contains("isn’t https"));
+        assert!(ImageList::parse(description_0912(r#""https://user@example.com/x.iso""#, "").as_bytes()).is_err());
+        assert!(ImageList::parse(description_0912("", "").replace("x86-64.iso\"", "x86-64.img\"").as_bytes()).is_err());
+        let none = r#"{"version": "0.9.13", "arch": "arm64", "built": 1}"#;
+        assert!(ImageList::parse(none.as_bytes()).is_err());
+        let parts = only.replace(r#""built": 1,"#, &format!(r#""built": 1, "parts": [{{"name": "zirah_0.9.13_arm64.raw.zst.001", "size": 5, "sha256": "{SUM}"}}],"#));
+        assert!(ImageList::parse(parts.as_bytes()).is_err());
+        let half = description_0912("", "").replace(r#""zst": {"name": "zirah_0.9.12_x86-64.raw.zst", "size": 1900000000, "sha256": ""#, r#""zstx": {"name": "x", "size": 1, "sha256": ""#);
+        assert!(ImageList::parse(half.as_bytes()).is_err());
+        // A version that would leave its folder
+        assert!(ImageList::parse(only.replace("0.9.13", "../13").as_bytes()).is_err());
+    }
+
+    #[test]
+    fn local_and_https_addresses() {
+        assert!(ok_url("https://downloads.sourceforge.net/project/zirah/v1/zirah_1_x86-64.iso"));
+        assert!(ok_url("http://127.0.0.1:8080/x.iso"));
+        assert!(!ok_url("http://example.com/x.iso"));
+        assert!(!ok_url("ftp://example.com/x.iso"));
+        assert!(!ok_url("https:///x.iso"));
+        assert!(!ok_url("https://a b/x.iso"));
+        assert!(!ok_url("https://evil.example@github.com/x.iso"));
     }
 }

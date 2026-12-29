@@ -868,6 +868,8 @@ void ThisComputer::doStep(const QString &id)
 {
     if (id.startsWith(QLatin1String("addon:"))) {
         const QString name = id.mid(6);
+        // From a DVD or Ventoy: the add-on needs a restart, which forgets it (ComputerPage says so)
+        if (m_stick && !zirah::readOnlyStart().isEmpty()) return;
         if (!m_stick) {
             DoctorApp::instance()->openSettings(name == QLatin1String("printer-drivers") ? QStringLiteral("printers") : QStringLiteral("drivers"));
             return;

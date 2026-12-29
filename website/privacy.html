@@ -37,7 +37,16 @@
        how to remove it, kept until removed, even after the report's 90 days).
      - #site: the list page, zirah.org/computers.html, reads the list from
        reports.zirah.org in your browser: the website's doing, not Zirah's.
-     - #changes: dated 28 December. -->
+     - #changes: dated 28 December.
+     What changed on 29 Dec 2026 (Zirah 0.9.12), a draft for the legal check, which reads
+     it before it's published (docs/design.md, ".iso downloads", 3):
+     - #site: downloads also come from SourceForge (Slashdot Media) and the mirror it hands
+       each download to; both see the address; SourceForge's download page may show ads and
+       set cookies; we see only its counts per file and country; USB Maker opens only its
+       files, and only when GitHub doesn't answer or doesn't carry the file. Slashdot
+       Media's privacy statement (slashdotmedia.com/privacy-statement/) was looked at on
+       29 Dec 2026: it answers, is dated 16 Dec 2026 and says it covers SourceForge.net.
+     - #changes: dated 29 December. -->
 <main id="main">
 <section class="page-top" aria-labelledby="pv-h">
   <div class="wrap">
@@ -176,7 +185,10 @@
         <p>zirah.org sets no cookies and has no analytics scripts, ads or trackers. Its fonts and pictures come from the site itself, never from other companies. Its help page, zirah.org/help.html, connects to Zirah's meeting point and to Cloudflare's STUN server only while you use it to help a friend.</p>
         <p>Its list of computers, zirah.org/computers.html, asks reports.zirah.org for the list when you open it, straight from your browser and without cookies. That is the only other request it makes. Our receiver doesn't write your address down; Cloudflare sees it, as for every visit (below).</p>
         <p>Visits pass through Cloudflare, which protects the site and counts its visits for us. It sees your internet address, as it does for any site it serves, and keeps what it needs to run and protect its network under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. We see only totals: how many visits, which pages and from which countries, never who.</p>
-        <p>The pages themselves come from GitHub Pages. GitHub may also receive your internet address, and keeps it in its logs for security, under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. Zirah's downloads come straight from GitHub.</p>
+        <p>The pages themselves come from GitHub Pages. GitHub may also receive your internet address, and keeps it in its logs for security, under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+        <p>Zirah's downloads come from GitHub, and from Zirah 0.9.12 also from SourceForge, run by Slashdot Media. The .iso for PCs (x86-64) is too big for GitHub, so for now it comes only from SourceForge.</p>
+        <p>SourceForge hands each download on to one of its mirrors: servers run by others that carry its files. SourceForge and that mirror both see your internet address. If you download in a browser, SourceForge may first show its own download page, which shows ads and may set cookies, under <a href="https://slashdotmedia.com/privacy-statement/">Slashdot Media's privacy statement</a>, which covers SourceForge. We see only SourceForge's counts of downloads for each file and country, never who.</p>
+        <p>Zirah USB Maker downloads Zirah from GitHub. It never opens SourceForge's pages, only its files, and only when GitHub doesn't answer or doesn't carry the file, as for the .iso for PCs.</p>
       </div>
     </section>
 
@@ -191,7 +203,7 @@
     <section class="pv-sec" id="changes" aria-labelledby="ch-h">
       <header><h2 id="ch-h">Changes</h2></header>
       <div class="body">
-        <p>This page is from <time datetime="2026-12-28">28 December 2026</time>, when it added, for Zirah 0.9.11, the check of a computer from the install stick and the public list of computers, that the list's page asks our receiver for it, and the More pictures shelf. On 27 December it came to name every connection Zirah 0.9.10 makes by itself, all that a problem report holds, and that signing in with Google isn't offered yet; the same evening it added that visits to this site pass through Cloudflare, and that the meeting point counts tries by a scrambled code of each address. Changes to it are told in the release notes, and every earlier version is in <a href="{{repo_url}}/commits/main/website/privacy.html">its history on GitHub</a>.</p>
+        <p>This page is from <time datetime="2026-12-29">29 December 2026</time>, when it added, for Zirah 0.9.12, that Zirah's downloads also come from SourceForge and its mirrors, what they see, and when USB Maker uses them. On 28 December it added, for Zirah 0.9.11, the check of a computer from the install stick and the public list of computers, that the list's page asks our receiver for it, and the More pictures shelf. On 27 December it came to name every connection Zirah 0.9.10 makes by itself, all that a problem report holds, and that signing in with Google isn't offered yet; the same evening it added that visits to this site pass through Cloudflare, and that the meeting point counts tries by a scrambled code of each address. Changes to it are told in the release notes, and every earlier version is in <a href="{{repo_url}}/commits/main/website/privacy.html">its history on GitHub</a>.</p>
       </div>
     </section>
 

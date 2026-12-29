@@ -53,6 +53,8 @@ class Setup : public QObject
     Q_PROPERTY(QString code READ code CONSTANT)            // six digits, for the blue screen
     Q_PROPERTY(QString startStep READ startStep CONSTANT)  // --step, for pictures
     Q_PROPERTY(bool demo READ demo CONSTANT)
+    // Started from a DVD ("disc") or Ventoy ("ventoy"), else "" (src/common/onstick.h)
+    Q_PROPERTY(QString medium READ medium CONSTANT)
 
     // The install or repair, once started
     Q_PROPERTY(QString runKind READ runKind NOTIFY runChanged)   // "", install, repair, copy
@@ -106,6 +108,7 @@ class Setup : public QObject
     QString code() const { return m_code; }
     QString startStep() const;
     bool demo() const;
+    QString medium() const;
     QString runKind() const { return m_runKind; }
     bool running() const { return m_running; }
     bool finished() const { return m_finished; }

@@ -928,7 +928,8 @@ tbody th { font-weight: 600; color: var(--head); width: 24%; padding-left: 0 }
 .lap { align-self: start; margin: 4px -4px 0 0; border: 6px solid #3d5287; border-radius: 12px 12px 4px 4px; background: #3d5287; box-shadow: 0 20px 34px -18px rgba(30, 50, 120, .6); position: relative }
 .lap img { width: 100%; border-radius: 6px 6px 0 0 }
 .lap::after { content: ""; position: absolute; left: -9%; right: -9%; bottom: -14px; height: 9px; border-radius: 2px 2px 9px 9px; background: linear-gradient(#b9c8e6, #93a7d0) }
-.get > .btn, .get > .btns, .file { grid-column: 1 / -1 }
+.get > .btn, .get > .btns, .file, .get > .also { grid-column: 1 / -1 }
+.get > .also { margin-top: -12px; font-size: 15px; font-weight: 550 } .get > .also a { color: var(--c) }
 .get .btn.primary { background: var(--c); box-shadow: 0 12px 24px -10px var(--c) }
 .get .btn.primary:hover { filter: brightness(.92) }
 .get > .btn.big { min-height: 60px; font-size: 18.5px }
@@ -994,6 +995,9 @@ main .which > div { max-width: none; padding-bottom: 8px }
 .files table { font-size: 14.5px } .files th, .files td { padding: 10px 16px } .files .n { text-align: right; white-space: nowrap }
 .files tr:first-child td { border-top: 0 }
 .files thead th { position: sticky; top: 0; background: var(--bg2) }
+.vms { font-size: 15.5px } .vms thead th:first-child { padding-left: 0 } .vms tbody td { color: var(--muted) } .vms tbody td b { color: var(--head); font-weight: 600 }
+@media (min-width: 721px) { .vms tbody td:last-child { width: 22% } }
+@media (max-width: 720px) { .vms tbody tr:first-child { border-top: 0; padding-top: 0 } }
 .wait { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 36px; align-items: center; padding: clamp(22px, 3vw, 40px); border-radius: 28px; background: var(--t-sun) }
 .wait .txt { display: grid; gap: 14px }
 @media (max-width: 980px) { .usb, .macbox { grid-template-columns: 1fr } .bootkeys { grid-template-columns: repeat(2, 1fr) } .which ul { grid-template-columns: 1fr } }

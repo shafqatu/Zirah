@@ -20,7 +20,7 @@ Item {
     readonly property string model: host && host.disk ? host.disk.model : ""
     readonly property string version: Setup.version || Setup.facts.version || ""
     readonly property var next: {
-        const out = [["stick", qsTr("Take out the stick"), qsTr("So this computer starts from its own disk.")],
+        const out = [["stick", Setup.medium === "disc" ? qsTr("Take out the DVD") : qsTr("Take out the stick"), qsTr("So this computer starts from its own disk.")],
                      ["restart", qsTr("Restart"), qsTr("Now, or whenever it suits you.")]]
         if (sb) out.push(["mok", qsTr("The blue screen"), qsTr("A key within 10 seconds, then Enroll MOK, Continue, Yes, the code.")])
         if (repaired) out.push(["lock", qsTr("Your files"), qsTr("Unlock as they always did, with the same PIN or key.")])
@@ -76,7 +76,8 @@ Item {
                     width: Math.min(parent.width, 470)
                     wrapMode: Text.Wrap
                     lineHeight: 1.3
-                    text: page.repaired ? qsTr("On %1: Zirah %2 written again from the stick and checked; your files weren’t touched. Restart when you’re ready.").arg(page.model).arg(page.version)
+                    text: page.repaired ? (Setup.medium === "disc" ? qsTr("On %1: Zirah %2 written again from the DVD and checked; your files weren’t touched. Restart when you’re ready.")
+                                                              : qsTr("On %1: Zirah %2 written again from the stick and checked; your files weren’t touched. Restart when you’re ready.")).arg(page.model).arg(page.version)
                                         : qsTr("On %1: Zirah %2, checked, a spare place for updates, and the start-up set. Restart when you’re ready.").arg(page.model).arg(page.version)
                     color: page.deep.muted
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
@@ -261,7 +262,7 @@ Item {
     Footer {
         anchors.bottom: parent.bottom
         width: parent.width
-        text: qsTr("Not ready? Zirah keeps running from the stick until you restart.")
+        text: Setup.medium === "disc" ? qsTr("Not ready? Zirah keeps running from the DVD until you restart.") : qsTr("Not ready? Zirah keeps running from the stick until you restart.")
         Btn { text: qsTr("Restart later"); onClicked: Qt.quit() }
         Btn { text: qsTr("Restart now"); kind: "primary"; onClicked: Setup.restart() }
     }

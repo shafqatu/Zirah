@@ -4,13 +4,18 @@
 //
 //   index.html?theme=Gel&computer=Windows&go=Confirm   (go=Secure%20Boot: the guide after Done)
 //   &iso=1 another system's ISO (UEFI), &iso=bios (BIOS only), &iso=short (cut
-//   short), &iso=dvd (made only for DVDs: refused)
+//   short), &iso=dvd (made only for DVDs: refused), &iso=zirah a Zirah .iso
+//   with its signed list (as 0.9.12 on are), &iso=zirahshort one cut short
 //   Split images and downloads:
 //   &parts=3 a .zst in parts, &signed=1 with Zirah's signed list beside it,
 //   &downloaded=1 in Downloads/Zirah, &pre=0.41 its check held at 41%,
 //   &missing=1 a part missing; &dl=offer|resume|fake (a release to download;
 //   fake: its list isn't signed), &dlgo=0.78 the download held at 78%,
-//   &arch=arm64 this computer's kind, &beta=1 a beta ("Zirah 0.9 Beta")
+//   &arch=arm64 this computer's kind, &beta=1 a beta ("Zirah 0.9 Beta"),
+//   &dlold=1 a release from before the .iso (a .raw.zst in parts),
+//   &from=sf GitHub didn't answer, so everything comes from SourceForge
+//   (else x86-64's .iso is on SourceForge as GitHub can't hold it, arm64's
+//   on GitHub)
 'use strict';
 (function () {
   if (window.__TAURI__) return;
@@ -52,6 +57,24 @@
   const DOWNLOADS = computer === 'Windows' ? 'C:\\Users\\alex\\Downloads\\Zirah' : '/Users/alex/Downloads/Zirah';
   const BETA = !!q.get('beta');
   const V = BETA ? '0.9.0' : '0.22.0';
+  const sep = computer === 'Windows' ? '\\' : '/';
+  // A Zirah .iso: the ISO 9660 part in front of the ESP, /usr last and grown
+  // to 4 GiB on the stick's first start, then 1 GiB or more for the data.
+  function zirahIso(arch, downloaded, short) {
+    const size = arch === 'arm64' ? 1_893_200_000 : 2_148_500_000;
+    const name = `zirah_${V}_${arch}.iso`;
+    const path = (downloaded ? DOWNLOADS + sep + V + sep : computer === 'Windows' ? 'C:\\Users\\alex\\Downloads\\' : '/Users/alex/Downloads/') + name;
+    const has = short ? 1_310_720_000 : size;
+    return {
+      path, fileName: name, compression: 'none', fileSize: has, size: has, stickNeed: 5_465_178_112, built: now - 86400,
+      zirah: true, arch: arch === 'arm64' ? 'arm64' : 'x86_64', incomplete: !!short, newerBuild: null, parts: [],
+      gpt: { sectorSize: 512, diskBytes: size, partitions: [] },
+      iso: { label: `ZIRAH_${V.replace(/\./g, '_')}_${arch.replace('-', '_').toUpperCase()}`, volumeBytes: 96_468_992, usbReady: true, uefi: true },
+      listed: { version: V, name: BETA ? 'Zirah 0.9 Beta' : 'Zirah 0.22', stage: BETA ? 'beta' : null, arch, built: now - 86400, signed: true, rawSize: size, rawSha256: 'c'.repeat(64), files: [{ path, name, size }] },
+      precheck: 'hashes'
+    };
+  }
+  if (isoArg === 'zirah' || isoArg === 'zirahshort') Object.assign(image, zirahIso('x86-64', !!q.get('downloaded'), isoArg === 'zirahshort'));
   const partsArg = q.get('parts');
   if (partsArg) {
     const n = Number(partsArg);
@@ -91,20 +114,30 @@
     ? { code: 'partMissing', message: 'A part of this image is missing', detail: 'Found zirah_0.22.0_x86-64.raw.zst.001 and .003, but not .002. Put all the parts in one folder, then choose the first one again. Nothing was erased.' }
     : null;
   const dlArg = q.get('dl'), dlgo = q.get('dlgo');
+  const OLD = !!q.get('dlold');
+  const SF = q.get('from') === 'sf';
+  const place = (name, why) => ({ name, why, words: { release: `From Zirah’s releases on ${name}`, listed: `From ${name}, where Zirah keeps this file`, fallback: `From ${name}, as GitHub didn’t answer` }[why] });
+  const isoOf = (arch, size, urls) => ({ name: `zirah_${V}_${arch}.iso`, size, sha256: 'c'.repeat(64), urls });
+  const SFURL = `https://downloads.sourceforge.net/project/zirah/v${V}/zirah_${V}_x86-64.iso`;
   const release = {
     version: BETA ? '0.9.0' : '0.22.0', name: BETA ? 'Zirah 0.9 Beta' : 'Zirah 0.22', stage: BETA ? 'beta' : null, tag: BETA ? 'v0.9.0' : 'v0.22.0', built: now - 86400,
+    from: SF ? place('SourceForge', 'fallback') : place('GitHub', 'release'),
+    sources: OLD || SF ? { 'x86-64': SF ? place('SourceForge', 'fallback') : place('GitHub', 'release'), arm64: SF ? place('SourceForge', 'fallback') : place('GitHub', 'release') }
+      : { 'x86-64': place('SourceForge', 'listed'), arm64: place('GitHub', 'release') },
     images: [
-      { version: '0.22.0', arch: 'x86-64', built: now - 86400, raw: { size: 5_838_471_168 }, zst: { size: 1_380_000_000 }, parts: [{ size: 1_073_741_824 }, { size: 306_258_176 }] },
-      { version: '0.22.0', arch: 'arm64', built: now - 86400, raw: { size: 5_100_000_000 }, zst: { size: 1_210_000_000 }, parts: [{ size: 1_073_741_824 }, { size: 136_258_176 }] }
+      { version: '0.22.0', arch: 'x86-64', built: now - 86400, raw: { size: 5_838_471_168 }, zst: { size: 1_380_000_000 }, parts: [{ size: 1_073_741_824 }, { size: 306_258_176 }], iso: OLD ? null : isoOf('x86-64', 2_148_500_000, [SFURL]) },
+      { version: '0.22.0', arch: 'arm64', built: now - 86400, raw: { size: 5_100_000_000 }, zst: { size: 1_210_000_000 }, parts: [{ size: 1_073_741_824 }, { size: 136_258_176 }], iso: OLD ? null : isoOf('arm64', 1_893_200_000, []) }
     ]
   };
   function download(arch) {
     const img = release.images.find((i) => i.arch === arch);
-    const total = img.zst.size;
+    const total = img.iso ? img.iso.size : img.zst.size;
+    const parts = img.iso ? 1 : 2;
     let done = dlArg === 'resume' ? 640_000_000 : 0;
     emit('usb-download', { type: 'stage', stage: 'list' });
     setTimeout(() => {
       emit('usb-download', { type: 'stage', stage: 'downloading' });
+      emit('usb-download', { type: 'source', ...release.sources[arch] });
       const t = setInterval(() => {
         if (dlCancelled) {
           clearInterval(t);
@@ -116,11 +149,13 @@
           clearInterval(t);
           done = at * total;
         }
-        emit('usb-download', { type: 'progress', done, total, rate: 11_800_000, part: done > 1_073_741_824 ? 2 : 1, parts: 2 });
+        emit('usb-download', { type: 'progress', done, total, rate: 11_800_000, part: parts > 1 && done > 1_073_741_824 ? 2 : 1, parts });
         if (done >= total) {
           clearInterval(t);
           emit('usb-download', { type: 'stage', stage: 'checking' });
-          setTimeout(() => emit('usb-download', { type: 'done', path: DOWNLOADS + `/${V}/zirah_${V}_x86-64.raw.zst.001` }), 800);
+          // What was downloaded is then chosen, as in the app.
+          if (img.iso) Object.assign(image, zirahIso(arch, true, false), { downloaded: true });
+          setTimeout(() => emit('usb-download', { type: 'done', path: img.iso ? image.path : DOWNLOADS + `/${V}/zirah_${V}_x86-64.raw.zst.001` }), 800);
         }
       }, 120);
     }, 500);
@@ -172,12 +207,12 @@
   window.ZirahMock = {
     invoke: async (cmd, args) => {
       switch (cmd) {
-        case 'app_info': return { version: '0.2.2', computer, theme: q.get('theme') || 'Frosted', releases: !!(dlArg || dlgo), arch: q.get('arch') || 'x86-64', downloads: DOWNLOADS, autotest: null };
+        case 'app_info': return { version: '0.3.0', computer, theme: q.get('theme') || 'Frosted', releases: !!(dlArg || dlgo), arch: q.get('arch') || 'x86-64', downloads: DOWNLOADS, autotest: null };
         case 'inspect_image': if (dvd) throw dvd; if (missing) throw missing; return JSON.parse(JSON.stringify(image));
         case 'start_precheck': precheck(args.path); return null;
         case 'release_info':
           if (dlArg === 'fake') throw { code: 'notSigned', message: 'This download isn’t signed by Zirah', detail: 'Its list of files doesn’t carry Zirah’s two signatures. None of it was used and nothing was erased. Someone may be handing out a copy that isn’t Zirah’s. Try again later.' };
-          return { release, pending: dlArg === 'resume' ? [{ version: V, arch: q.get('arch') || 'x86-64', done: 640_000_000, total: 1_380_000_000, folder: DOWNLOADS + '/' + V }] : [] };
+          return { release, pending: dlArg === 'resume' ? [{ version: V, arch: q.get('arch') || 'x86-64', done: 640_000_000, total: OLD ? 1_380_000_000 : release.images.find((i) => i.arch === (q.get('arch') || 'x86-64')).iso.size, folder: DOWNLOADS + '/' + V }] : [] };
         case 'start_download': dlCancelled = false; download(args.arch); return null;
         case 'cancel_download': dlCancelled = true; return null;
         case 'delete_download': return null;

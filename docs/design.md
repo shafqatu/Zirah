@@ -582,6 +582,352 @@ The build VM is a vz VM on an Apple-silicon Mac, so Lima can give it Apple's Ros
 - **The three ways.** Native tools under Rosetta: 72 min, the way kept (28 Dec 2026). The image's own compiler under Rosetta: 113 min, with nothing swapped and the same bytes as the old all-emulated way. Native tools under qemu-user: 113 min, without Rosetta. With Rosetta on, `ZIRAH_X86_EMULATED=1` (the way back for a release) takes 113 min instead of 450. Rosetta needs a vz VM (not Lima's QEMU type) on an Apple-silicon Mac with Rosetta installed (`softwareupdate --install-rosetta`).
 
 
+### .iso downloads (29 Dec 2026, built for 0.9.12)
+
+**Decided 29 Dec 2026: "Build as recommended"**, so picks 1 A, 2 A, 3 A, 4 A, 5 A, 6 A, 7 A and 8 A. The proposal below is kept as written. Where the build differs from it, this list is what's true:
+
+- **The layout in the file.** Partitions go ESP, `verity_sig`, `verity`, then `/usr` last. `/usr` is at its real size in the table too, not 4 GiB: no partition reaches past the file's end, so a disc needs no zeros after it (no `dm-zero`, no `linear` table).
+  - The stick's first start grows slot A to 4 GiB (`repart.d/20-usr-a.conf` keeps `SizeMinBytes=4G`). It then adds the 512 MiB start-up partition (XBOOTLDR, `repart.d/stick/25-boot.conf`, `Priority=1`) and slot B, as point 1b says.
+  - `verity` is 33 MiB in the file (`mkosi.repart/05-usr-verity.conf`): enough for a full 4 GiB slot's hashes, so an update's verity file always fits slot A. The hashes themselves cover only the erofs, as point 1a says.
+  - `mkosi.repart/` is renumbered (04 signature, 05 verity, 10 `/usr`) so `/usr` is last.
+- **`scripts/iso-pack.py`** makes the .iso in the build VM from a built stick image: `pack RAW ISO VERSION ARCH BUILT`, and `check ISO [RAW]`.
+  - xorriso adds two GPT entries of its own (the ISO 9660 area and a gap). iso-pack.py rebuilds the table with only Zirah's four, with their types, UUIDs, labels and flags, and writes both copies with their checksums.
+  - `check` reads it back: the BIOS message, both GPTs, the El Torito entries, the Ventoy mark, and every partition against the stick image byte for byte.
+  - The volume descriptors' size is set to the whole file. xorriso counts only the ISO 9660 area, and UEFI firmware (EDK II) takes an El Torito entry of 0 sectors to run to the end of the volume: the ESP then has no sectors, and the DVD doesn't start (seen in arm64 QEMU).
+  - `make iso TARGET=arm64-sealed VERSION=…` runs it by hand. `publish.sh image` and `release.sh` (step `iso-ARCH`) run it for a release.
+- **Starting from a disc** (`zirah-medium-generator`, `zirah-medium.service`, `zirah-medium` in the initrd):
+  - Linux's `loop` takes 512-byte sectors over the 2048-byte `sr0` itself (`losetup --sector-size 512 --partscan`), so nothing else is needed.
+  - `zirah-usr-device` checks the EFI variables, so it works before anything is written. On a disc or Ventoy start it names only the loop device's partitions, whatever other disks hold.
+  - The start-up screen warns when there's less than 4 GB of memory: "This computer has less than 4 GB of memory".
+- **Modules added to the initrd:** `sr_mod`, `ata_piix`, `hv_storvsc`, `vmw_pvscsi`, `mptspi`, and for Ventoy's partitions `exfat`, `ntfs3`, `udf` (`xfs` is in mkosi's own set). `dm-zero` isn't needed.
+  - One pattern a `KernelModulesInitrdInclude=` line: mkosi takes several on one line as one pattern, which matches nothing.
+  - /usr's verity device waits up to 240 s, like the two devices it's made from (systemd's 90 s ran out while the disc was still being looked for).
+  - The installed system's own `systemd-repart` stays off on a disc or Ventoy start: it would take the loop device for the root disk and fail.
+- **Ventoy, as found in Ventoy's source:**
+  - The mark is `VENTOY COMPATIBLE` in the ISO 9660 application field (Ventoy reads bytes 318–702 of the volume descriptor).
+  - Ventoy's note is the EFI variable `VentoyOsParam-77772020-2e77-6576-6e74-6f792e6e6574`: 512 bytes with a checksum, the disk's GUID and size, the partition, its file system and the .iso's path.
+  - `zirah-medium` finds the disk by its size and the GUID at byte 384 of its first sector.
+- **The words for a read-only start** are as point 4's table. The Doctor's NVIDIA line says "the driver" (it is any add-on tried from the stick).
+- **The mirror** is `Mirror=sourceforge:zirah` in `scripts/release.conf`.
+  - Its commands are `publish.sh mirror VERSION` and `publish.sh mirror-check VERSION`. The check tries for up to 30 minutes.
+  - **The upload key** (the user made it on 29 Dec, in their own Terminal) is `sourceforge/upload_ed25519` in the release key image, beside `keys/`: ed25519, no passphrase (the image's encryption guards it). `release-keys.sh create` makes it in every new image, and `release-keys.sh sourceforge-key` adds it to an older one and shows its public half. It's never exported to `keys/release/`.
+  - The account's user name is `SourceForgeUser=` in the main checkout's `out/release-local.conf` (or `ZIRAH_SF_USER`), so it stays out of the public repository.
+  - Uploading reads the key once, on stdin, into an ssh-agent of the run's own, stopped when the run ends. The key is never copied, and the image's owners and permissions don't matter (Finder opens it "noowners"). ssh gets a config of its own, so no path with spaces goes through rsync's `-e`.
+  - SourceForge's host keys are pinned in `scripts/sourceforge-known-hosts`: read with ssh-keyscan on 29 Dec, and all three match the fingerprints SourceForge's documentation lists.
+  - `publish.sh mirror-login` signs in the same way and lists the project: it says whether SourceForge takes the key yet. (SourceForge doesn't say how soon a new key works.)
+  - `release.sh`'s preflight says when the user name or the key is missing. That's a note, not a stop, since a failed upload only warns.
+  - A description names the mirror's folder as `"mirror"`. The website and USB Maker read it.
+  - `release-github.sh` and `publish.sh how github` never send GitHub a file of 2 GiB or more.
+
+
+Asked 29 Dec 2026: "people usually like .iso file instead of zst, what will it take to upload .iso files instead of zst and write .iso using usb maker". Today each chip's download is `zirah_VERSION_ARCH.raw.zst`, a packed disk image: only USB Maker (or `zstd -d` and `dd`) can use it. An .iso is the shape people know. Etcher, Rufus, `dd`, Windows and macOS, every virtual machine program and every disc burner take it. This proposes **one real .iso per chip** in place of the .raw.zst. The same file can be:
+
+1. written to a USB stick byte for byte (USB Maker, Etcher, Rufus in DD mode, `dd`); the stick then works as today's does;
+2. attached as a DVD in a virtual machine (UTM, VirtualBox, VMware, Parallels, Hyper-V Gen 2): Try Zirah, and Install Zirah onto the machine's disk;
+3. burnt to a DVD (it fits a single-layer 4.7 GB disc);
+4. started from Ventoy, where it can (pick 5).
+
+Renaming the .raw to .iso isn't enough. A virtual machine's DVD drive and Ventoy need a real ISO 9660 disc with a UEFI start entry.
+
+**What it takes, in short:**
+- A **hybrid ISO** made with xorriso from the build's own pieces. xorriso needs installing in the build VM: 5 Debian packages, 1.1 MB to download, 2.6 MB installed. It needs your OK.
+- Two changes inside the image:
+  - `/usr`'s check covers only Zirah's own data, not the empty room after it;
+  - the start-up partition in the file holds just what it needs.
+- **Starting from a disc:** the initrd finds `/usr` on a disc and keeps everything in memory. Features that would write to the stick say what they need instead.
+- **USB Maker 0.3.0:** it knows a Zirah .iso, checks its signatures, writes it and downloads it.
+- The website, the notes and the release scripts move to .iso.
+- **x86-64's .iso is over GitHub's 2 GiB limit even at its smallest**, so it needs a second home or must be split in two (pick 1). The recommendation is SourceForge, the mirror you said yes to planning (point 3).
+
+#### 1. The file
+
+A hybrid ISO is an ISO 9660 disc and a GPT disk at once, the way Debian's, Fedora's and Arch's ISOs are. Seen as a disc, it has a small ISO 9660 part and an El Torito UEFI entry that points at the start-up partition. Seen as a disk, the same bytes are a GPT disk with Zirah's partitions. Arch's ISO does the same with systemd-boot, whose start-up files must sit in a FAT partition because it can't read ISO 9660.
+
+| Where | What | x86-64 (0.9.11's sizes) | arm64 |
+|---|---|---|---|
+| first 32 KiB | protective MBR (with pick 6's message), GPT header and entries | | |
+| then | ISO 9660 + Joliet: `README.txt`, the El Torito catalogue, the Ventoy mark | about 1 MiB with the above | the same |
+| partition 1 | ESP (FAT): shim, MokManager, systemd-boot, the UKI, `loader/`, `zirah-mok.der`. Also the El Torito UEFI image | 90 MiB (89.4 MB of files) | 90 MiB (88.6 MB) |
+| partition 2 | `zirah_V_verity_sig` | 16 KiB | 16 KiB |
+| partition 3 | `zirah_V_verity` (point 1b) | 16.1 MB | 14.1 MB |
+| partition 4, last | `zirah_V` (/usr, erofs) | 2,037.1 MB in the file. The table says 4 GiB | 1,783.7 MB |
+| **the .iso** | | **2,148.5 MB: 1.0 MB over GitHub's limit** | **1,893.2 MB: 254 MB under** |
+
+- **The names and numbers stay Zirah's.** Partitions 2–4 keep their partition UUIDs (the halves of the root hash), labels and types. So the UKI, sysupdate, Install Zirah and USB Maker see what they see on a stick today. xorriso can't set those, so `scripts/iso-pack.py` writes them into the GPT after xorriso, with the checksums.
+- **/usr comes last, and its partition is 4 GiB in the table** while the file carries only its 2 GB. On a stick, that space follows anyway, so the stick gets today's 4 GiB slot A and later versions fit in it. The GPT says the disk is at least that big. The first start's systemd-repart puts the backup table at the stick's real end, as it does today.
+- **One file**, unless pick 1 D splits it in two. `publish.sh` never sends GitHub a file of 2 GiB or more.
+- `README.txt` is what Windows and macOS show when someone double-clicks the .iso: "This is Zirah VERSION for PCs (x86-64). Write it to a USB stick with Zirah USB Maker, or attach it to a virtual machine as a DVD", with the download page's address.
+- The volume name is `ZIRAH_0_9_12_X86_64` (`…_ARM64`): what Ventoy's menu, Windows' Explorer and VM programs show.
+
+**1a. `/usr`'s check covers only what's there.**
+- Today the dm-verity hashes cover the whole 4 GiB partition: 2 GB of Zirah, then 2.25 GB of zeros, measured on 0.9.11's images (1,048,576 data blocks).
+- In an .iso the zeros aren't in the file. A stick written from it has whatever was on the stick before in that room. A disc has nothing there. Install Zirah's `veritysetup verify` reads the whole range, so it would fail on such a stick.
+- So `mkosi.repart/10-usr.conf` makes the partition exactly the erofs' size, and the hashes cover that much.
+  - The hashes halve: 16 MB instead of 34 MB. The verity file each update downloads halves too.
+  - Every slot stays 4 GiB: the installer's, the stick's slot B (`repart.d/30`), and slot A in the .iso's table.
+  - `repart.d/20-usr-a.conf` drops `SizeMinBytes` so it keeps a slot A of any size as it is. `SizeMaxBytes=4G` still stops it from growing.
+- Updated slots already work like this today: sysupdate writes a 2 GB file into a 4 GiB slot and leaves the older version's bytes after it.
+
+**1b. The start-up partition in the file holds what it needs.**
+- Today's stick has a 512 MiB ESP with 446 MB free. An update puts the next version's UKI (87 MB) beside the running one, and the free room is for that.
+- In the .iso those empty bytes would cost 442 MB of download, or 174 MB at 256 MiB.
+- So the file's ESP is 90 MiB. A stick made from it gets a **512 MiB Zirah start-up partition (XBOOTLDR) at its first start**, after slot A, made by the same systemd-repart run as slot B and the data partition. Later versions' start files go there.
+  - This is the layout Install Zirah already gives a disk beside Windows: systemd-boot reads both, and sysupdate's `PathRelativeTo=boot` writes there.
+  - It has `Priority=1`, like slot B, so a stick gets both or neither. A stick that is already full drops both. Every stick made before 0.9.12 keeps its 512 MiB ESP, and nothing changes for it. An 8 GB stick has no room for slot B, and it doesn't update today either.
+  - On those sticks the ESP is mounted at `/efi` and the new partition at `/boot`, as on disks beside Windows.
+  - Install Zirah and Repair look for the running UKI in XBOOTLDR too, not only in the ESP (`findSource`).
+  - Once a newer version has started well, `zirah-boot-files` removes the first version's UKI from the ESP, so it can't be picked after its `/usr` is gone.
+- The other way: a 256 MiB ESP in the file and no new partition (pick 2).
+
+#### 2. GitHub's limit (pick 1)
+
+- **The limit:** a release file must be under 2 GiB (2,147,483,648 bytes).
+- **x86-64 0.9.11:**
+  - the .iso at its smallest is 2,148.5 MB, 1.1 MB over;
+  - the `/usr` update file is 2,037.1 MB, and its upload failed 11 times on 29 Dec;
+  - the .raw.zst was 1,938.1 MB.
+- **arm64 0.9.11:** the .iso would be 1,893.2 MB, 254 MB under.
+- x86-64's `/usr` grows about 20 MB a release: the .raw.zst was 1.84 GB in 0.9.6 and 1.94 GB in 0.9.11.
+- So x86-64's .iso can't go on GitHub whole. **The update file reaches the same wall in about five releases, whatever the .iso does.** The update channels aren't changed here. That needs a design of its own (at the end).
+
+Measured 29 Dec 2026 on 0.9.11's x86-64 `/usr`, packed again with the image's settings (`mkfs.erofs -zzstd,level=12 -C65536`). Packing the whole `/usr` this way gave exactly the real 2,037,059,584 bytes:
+
+| Saving | What it changes | Saves |
+|---|---|---|
+| Small files' last pieces packed into the file system's index (`-Eztailpacking`, pick 7) | Nothing a person sees. Update sizes are measured once, since small files move | **63.0 MB** |
+| The Windows apps runtime (`/usr/lib/zirah/windows`, Wine 11.16, 908 MB unpacked) becomes an add-on, downloaded the first time a Windows program is opened | Reverses the 11 Dec choice "in the system image, not an add-on": a download and a restart before the first Windows program | **344.2 MB** |
+| Both of the above | | **401.6 MB** |
+| Firmware files packed one by one with xz, which Debian's kernel reads | Nothing a person sees, but any firmware a program loads itself must be checked | about 44 MB (estimated from each file packed alone) |
+| Small files packed together (`-Efragments`) | Slower first reads of small files; a change anywhere moves the rest, so updates get bigger. Not recommended | 106.5 MB more than tail packing |
+
+x86-64's .iso would then be:
+
+| | .iso | Room under 2 GiB | Releases of room at 20 MB each |
+|---|---|---|---|
+| as now | 2,148.5 MB | none | none |
+| with tail packing | 2,085.1 MB | 62.4 MB | about 3 |
+| with tail packing and the Windows add-on | 1,743.8 MB | 403.7 MB | about 20 |
+
+**The picks.** The mirror of point 3 comes with each of them:
+- **A (recommended): x86-64's .iso on SourceForge only**, for as long as it's over 2 GiB. arm64's .iso is on both.
+  - Everyone gets one whole file, and its upload resumes.
+  - **Against:**
+    - The mirror then holds a file GitHub can't, so a failed SourceForge upload stops the release.
+    - USB Maker downloads x86-64's .iso from SourceForge's mirrors, whose speed varies.
+    - In a browser, SourceForge may show its own download page, with its ads, first.
+- **B: Cloudflare R2** at `downloads.zirah.org`.
+  - Cloudflare's own network, Zirah's own address, no ads. There is no size limit. Storage is free up to 10 GB (two releases of both chips come to about 8 GB), and downloads are never charged.
+  - Uploads use `curl`, already on the Mac, which signs R2's requests itself. It sends 100 MB parts, so a dropped line resends one part.
+  - The same bucket could carry the update files later.
+  - **Your part:** turn R2 on in Cloudflare (it asks for a card even on the free tier), make a bucket and connect `downloads.zirah.org`, and make an API token, kept on the key disk with the other secrets.
+- **C: everything stays on GitHub.** The Windows runtime becomes an add-on and small-file tails are packed: x86-64's .iso is 1,743.8 MB, with room for about 20 releases.
+  - This reverses the 11 Dec choice. The add-on would need a design of its own: where the first-use download is asked, offline, on a stick. It would go on the canvas first.
+- **D: two parts on GitHub.** x86-64's .iso goes to GitHub as `zirah_V_x86-64.iso.part1` and `.part2`, about 1.07 GB each, and to SourceForge whole.
+  - USB Maker joins the parts by itself. It already does this for split .raw.zst files. It never needs SourceForge.
+  - SourceForge is then only a mirror, and a failed upload there only warns.
+  - The parts upload one at a time, so a failure resends half.
+  - **Against:**
+    - Anyone who downloads from GitHub in a browser must join the parts before Rufus, Etcher, a virtual machine or Ventoy can use them: `copy /b` on Windows, `cat` on a Mac or Linux. The download page gives both.
+    - x86-64's .iso is uploaded twice: about 2.1 GB and an hour more each release.
+
+#### 3. The SourceForge mirror (you said "Yes, plan it" on 29 Dec)
+
+- **What it carries:** each release's stick downloads, that is, the .iso files and the .raw.zst while pick 3 keeps it. Also their descriptions `zirah_V_ARCH.json`, and SHA256SUMS with its `.gpg` and `.mldsa` signatures.
+  - They go in a folder `vV/` in the project `zirah`.
+  - A folder `latest/` holds a copy of the newest SHA256SUMS and its signatures.
+- **What it doesn't carry:** updates and add-ons stay on GitHub only. SourceForge's links hand each download to a changing mirror, and Zirah's smaller updates read byte ranges from one file.
+- GitHub stays the main home. SourceForge is the second home, and with pick 1 A the only one for x86-64's .iso while that is over 2 GiB.
+- **Uploading:** a new `mirror` step in `scripts/release.sh`, after `images`, runs `publish.sh mirror`.
+  - It sends the files with `rsync --partial` over SSH to `frs.sourceforge.net:/home/frs/project/zirah/vV/`. A dropped line picks up where it stopped. rsync and ssh are already on the Mac, so nothing is installed.
+  - The upload key is an ed25519 key pair, made only with your OK. Its private half is kept on the key disk with the release keys, never in git. You add its public half to your SourceForge account. (As built: you made it on 29 Dec; see the notes above.)
+  - A failed upload warns and the release goes on. The exception is when SourceForge holds a file GitHub can't (pick 1 A's x86-64 .iso). Then the release stops before the website and the notes name the version.
+- **The check (`publish.sh mirror check`):**
+  - It downloads SHA256SUMS and both signatures through SourceForge's public address, as a visitor would, and compares them byte for byte with GitHub's.
+  - It then compares every file's size.
+  - Mirrors take a while to catch up, so it tries again for up to an hour before it fails.
+  - The .iso isn't downloaded again, since rsync checks each file it sends.
+- **The website:** `download.html` gets "Mirror: SourceForge" beside each version's files, linking `https://sourceforge.net/projects/zirah/files/vV/`. `build.py` writes the link from the release's description, so a release without a mirror shows none.
+- **USB Maker falls back to it (recommended):**
+  - If GitHub doesn't answer, or fails part-way, USB Maker reads `latest/SHA256SUMS` from SourceForge and checks both signatures, as it does GitHub's. Then it downloads from there.
+  - A mirror can't pass off another file, because every byte must match the signed SHA-256.
+  - The window says where the file comes from: "From SourceForge, as GitHub didn't answer".
+  - It's a small change: the same download code with a second address.
+- **Privacy:** yes, `website/privacy.html` changes.
+  - Today it says "Zirah's downloads come straight from GitHub."
+  - It would say that downloads can also come from SourceForge (Slashdot Media) and from the mirror SourceForge hands each download to. Both see the downloader's internet address. In a browser, SourceForge's own download page shows ads and may set cookies, under SourceForge's privacy policy.
+  - Zirah sees only SourceForge's download counts per file and country.
+  - USB Maker never opens SourceForge's pages, only its files. It uses SourceForge only when GitHub fails or doesn't carry the file.
+  - The page's date line names the change. The legal check reads the new words before they're published.
+
+#### 4. Starting from a DVD, or a VM's DVD drive
+
+**Getting to Linux.**
+- The firmware starts the El Torito entry. With the catalogue's sector count at 0, UEFI reads the FAT to the end of the disc, so a 90 MiB image is fine. That's how xorriso writes images over 32 MiB, as Arch's ISO does.
+- shim, then systemd-boot, then the UKI follow, as from a stick. Secure Boot behaves the same: Zirah's key is enrolled from `zirah-mok.der` on the same FAT.
+- systemd-boot sets no `LoaderDevicePartUUID`, because a CD has no GPT partition in its device path. That missing variable is how the initrd knows it started from a disc.
+
+**Finding `/usr` (the initrd, new: `zirah-medium`):**
+1. Linux shows no partitions on a CD (`sr0`), and its sectors are 2048 bytes where the GPT counts in 512. So `zirah-medium` reads the disc's GPT itself, checks its checksums, and looks for the two partition UUIDs this UKI's `usrhash=` names. A disc of another version or another system is passed over.
+2. It makes the disc look like the stick it would be:
+   - a device-mapper device: the disc, then zeros up to the table's end (`linear` + `zero`);
+   - a read-only loop device over that, with 512-byte sectors and partition scanning on.
+   Linux then shows `loop0p1`…`p4`, with their labels and UUIDs.
+3. From there everything is a stick's: `61-zirah-usr.rules` names `/dev/disk/zirah-boot/usr`, systemd-veritysetup checks it, and `/usr` mounts.
+   - Without `LoaderDevicePartUUID`, a same-version stick or disk would match the rule too. So the medium's partitions get `link_priority=100`.
+   - dm-verity still checks every block read, whatever device it comes from.
+- **Added to the initrd's modules:**
+  - `sr_mod`: CD and DVD drives;
+  - `ata_piix`: VirtualBox's DVD drive;
+  - `hv_storvsc`: Hyper-V's disks and DVD;
+  - `vmw_pvscsi` and `mptspi`: VMware's disks;
+  - `dm-zero`;
+  - `exfat` and `ntfs3`: Ventoy.
+
+  They come to well under 1 MB. Today's initrd has `cdrom` and `loop` but not `sr_mod`. Without `hv_storvsc`, Zirah installed in Hyper-V couldn't find its own disk either.
+
+**Everything in memory.**
+- A disc has no room for the data partition. So when `LoaderDevicePartUUID` is missing, or Ventoy's note is there (point 5), a small generator in the initrd mounts `/` as a tmpfs (half the memory, at most).
+- `zirah-data-partition` is skipped, and `/etc`'s overlay lives on the tmpfs.
+- `/run/zirah/read-only-start` says so to the rest of the system. The install-stick mark is written as on a stick, so Try Zirah and Install Zirah work as there.
+- Nothing is kept after turning off, which is what Try Zirah promises anyway. A DVD start needs **4 GB of memory**: the download page and the start-up screen say so when there's less.
+- **Updates are off** on such a start (zirah-updated: no slots). Today, with `/` on a tmpfs, it would count every disk's `/usr` partitions as its own.
+
+**What changes for a DVD start.** The words follow the medium: "FROM THE DVD" where the stick's say "FROM THE USB STICK", "this DVD" for "this stick".
+
+| Today on the stick | On a DVD or Ventoy |
+|---|---|
+| Install Zirah | The same. Its source is the loop's partitions (`findSource` follows the loop to `sr0`). The ESP is mounted read-only from `loop0p1`. A disc is never offered as a target (loop devices and `rom` are left out already). A real 8× DVD reads the 2 GB in about 3–4 minutes, a little longer than a stick |
+| Try Zirah | The same |
+| Keep Zirah on this stick… | Replaced by one line: "To keep Zirah with you, put it on a USB stick: USB Maker writes this same file." |
+| The PC check's report, kept on the stick for Install Zirah | Kept in memory until turning off. Install Zirah in the same start takes it as from a stick. Doctor says "The report stays until you turn the computer off. Install Zirah now to take it along." |
+| The NVIDIA driver tried from the stick (needs a restart) | Not offered. Doctor says: "Trying the NVIDIA driver needs a restart, and a DVD forgets it. Use a USB stick to try it." |
+| Repair Zirah (the start menu's second entry) | The same entry, on the same FAT |
+| Updates of the stick itself | None (above) |
+
+**Virtual machines.** Each program's settings, as the download page will give them. UEFI is always needed (pick 6 covers the BIOS ones):
+
+| Program | Needs | Secure Boot |
+|---|---|---|
+| UTM (Mac) | "Virtualize" for arm64 on Apple chips, "Emulate" for x86-64 (slow); the .iso as the CD/DVD | off by default |
+| VirtualBox 7 | System › "Enable EFI" (off by default for Linux); the .iso in the optical drive | optional |
+| VMware Workstation / Fusion | Firmware: UEFI; on Apple chips, Fusion runs the arm64 .iso | optional |
+| Parallels Desktop | the arm64 .iso on Apple chips, x86-64 on Intel Macs | off |
+| Hyper-V (Generation 2) | Security › template "Microsoft UEFI Certificate Authority" (the default Windows template doesn't trust shim), or Secure Boot off | with that template |
+
+Each needs 4 GB of memory for the DVD start and a 40 GB disk to install on (Install Zirah's least).
+
+#### 5. Ventoy (pick 5)
+
+- Ventoy puts many .iso files on one stick and starts the one chosen. It normally adds its own hooks to a system's initrd so that system can find its .iso. It can't add them to Zirah's, which is inside the signed UKI. KDE Linux, which also uses a UKI and erofs, hangs on Ventoy for this reason (their forum, August 2026).
+- **Proposed:**
+  - The .iso says it is "Ventoy compatible": `VENTOY COMPATIBLE` in its ISO 9660 application field, Ventoy's documented mark. Ventoy then starts Zirah's own start-up files without hooks.
+  - `zirah-medium` reads Ventoy's note: the EFI variable `VentoyOsParam`, with the disk, partition, file system and path of the .iso.
+  - It mounts that partition read-only at `/run/initramfs/live`. That's where Install Zirah already looks for start disks, so the Ventoy stick is never offered as a target.
+  - It loop-mounts the .iso file and carries on as for a DVD.
+- **Tested:** with Secure Boot off, in QEMU. Ventoy's Linux package (about 20 MB, GPL) needs your OK to download. It would run only inside a throwaway QEMU machine, never in the build VM.
+- **Not known:** Secure Boot through Ventoy. Ventoy has its own key and lets the next start file through. Zirah's key would still be needed for the UKI.
+- **The other way:** no Ventoy support. The download page then says "Ventoy can't start Zirah: write the .iso to a stick of its own."
+
+#### 6. USB Maker 0.3.0 and Zirah for Mac
+
+- **Knows a Zirah .iso as Zirah.**
+  - `image.rs` already finds the GPT inside an ISO, but the window shows "An ISO" first (`ui/app.js`). It now puts Zirah first, with Zirah's start-up steps and the Secure Boot card.
+  - It accepts a GPT whose last partition reaches past the file only for a Zirah .iso: that partition is `/usr`, and the rest is the stick's own room. The stick still needs the table's end plus 1 GiB (`stick_need`), which comes to about 5.5 GB: any 8 GB stick.
+- **Checks the signatures:**
+  - The description `zirah_V_ARCH.json` gains `"iso": {name, size, sha256, urls, parts}`. `urls` is empty when the file is in the release itself, and otherwise names pick 1's addresses. `parts` lists pick 1 D's two parts, as `.raw.zst` descriptions do today. `signed.rs` matches `.iso` names as it matches `.raw.zst` today.
+  - Before erasing, it checks the SHA-256 against the signed description. This takes seconds, since there's nothing to unpack. Unsigned .iso files are written after the same "not signed by Zirah" note as today.
+- **Writes** the file byte for byte and reads it back, about 2.1 GB where today's raw image was 4.9 GB. A stick takes about half the time.
+- **Downloads** the .iso from the signed list, as it downloads the .raw.zst today: the same resume, folder and Delete it. It tries GitHub first, then the description's other addresses, then the SourceForge mirror (point 3). It follows SourceForge's hand-over to a mirror. Only `https://` addresses are taken. With pick 1 D, it joins the two parts, as it joins split .raw.zst files today.
+- **Zirah for Mac** (`mac/fetch`, on the same engine) downloads the arm64 .iso. It makes its disk as USB Maker makes a stick: the .iso's bytes, then the room after them. Its first start then works as a stick's.
+- **Both get releases of their own:** `usb-maker-v0.3.0`, and `mac-v0.9.12` because its engine changed. The pictures don't need retaking.
+
+**Older USB Makers (pick 3).**
+- USB Maker 0.2.x looks for `zirah_V_ARCH.json` with a `.raw.zst` in the newest release.
+- With only .iso files there, its check fails. It then shows "The newest release didn't pass the check of Zirah's two signatures" and "Someone may be handing out a copy that isn't Zirah's". That's false and alarming, and nothing can change it in copies already out there.
+- They still write a Zirah .iso chosen by hand, as "An ISO" without Zirah's steps.
+
+#### 7. The website, the notes and the release scripts
+
+- **`website/download.html`, `site.js`, `build.py`:**
+  - The cards offer `zirah_V_x86-64.iso` and `…_arm64.iso` with their sizes ("2.0 GB, also a DVD"). Each links its first address, with "or from SourceForge" beneath it where there are two. With pick 1 D, x86-64's card links SourceForge's whole file first, and GitHub's two parts beneath it with the joining commands.
+  - "Put it on a USB stick" names USB Maker first, then "or any program that writes an .iso to a stick (Etcher; Rufus in DD Image mode)".
+  - A new part, "In a virtual machine or on a DVD", has point 4's table.
+  - The checking commands name the .iso. "Every file" lists it, with "Mirror: SourceForge" (point 3).
+  - `privacy.html` names SourceForge (point 3).
+  - `build.py` reads `iso` from the descriptions, and still reads `raw.zst` and parts for older releases on the releases page.
+- **Release notes:** a line in 0.9.12's notes: "The download is now an .iso: write it to a stick with USB Maker 0.3, or attach it to a virtual machine as a DVD." If pick 3 keeps the .raw.zst, add: "The .raw.zst is here once more for older USB Makers".
+- **`scripts/iso-pack.py`** (new, beside `image-pack.py`):
+  - `pack` builds the .iso from the build's split pieces: the ESP's files from the raw image, `/usr`, verity and the signature;
+  - `check` reads it back, as `image-pack.py check` does: table, UUIDs and labels, El Torito, sizes, SHA-256, the Ventoy mark, under 2 GiB.
+  - With pick 3's .raw.zst, it is made from the .iso, extended to the table's end, so both make the same stick.
+- **`scripts/publish.sh image`:** `zirah_V_ARCH.iso` + `.json`, in the same `images/vV/`, SHA256SUMS and signatures as now.
+  - It never sends GitHub a file of 2 GiB or more. Such a file goes only to pick 1's second home, or in two parts with pick 1 D, and the description says which.
+  - With pick 1 B, the upload uses `curl --aws-sigv4` in 100 MB parts.
+- **`scripts/release.sh`:** its `images` step runs `iso-pack.py`. The new `mirror` step follows it (point 3).
+- **`scripts/release-test.py`:** `fresh-ARCH` boots the .iso twice.
+  - **As a stick:** an APFS clone made 16 GB and attached as `usb-storage`. Try Zirah, then Install Zirah onto a blank disk and the first start from that disk.
+  - **As a DVD:** `-cdrom` on x86-64. On arm64, a `scsi-cd` on virtio-scsi, since `virt` has no IDE. The same steps, plus a check that nothing tried to write to the medium.
+- **`make` targets:** `make iso ARCH=…` for a development .iso from the shared image, for testing.
+
+**Not changed:**
+- the update channels and their files, apart from point 1a's smaller verity file;
+- installed computers;
+- sticks made before 0.9.12: they keep their layout and update as before, and the new repart definition drops itself on them.
+
+#### 8. How it would be built and tested
+
+- **Order:**
+  1. 1a and 1b in the sealed profile;
+  2. `zirah-medium`, the tmpfs generator and the initrd modules;
+  3. the DVD words in Welcome, Doctor and Install Zirah;
+  4. `iso-pack.py`, the `publish`/`release` steps, and the mirror step and its check;
+  5. USB Maker and `mac/fetch`;
+  6. the website and `privacy.html`.
+
+  Each step is compiled through `out/vm-slot.sh`. Image builds use `make … BY=iso-0912`, one at a time.
+- **QEMU, on both chips:**
+  - as a stick (`usb-storage`) and as a DVD;
+  - each time Try Zirah, then Install Zirah onto a blank disk, then its first start;
+  - also an update on a stick made from the .iso, which puts the next version's UKI into the new XBOOTLDR and starts from it. Run with a local channel, as `release-test.py` does;
+  - at most two machines, booked in `out/qemu-queue.txt`, 4 GB each.
+- `dash -n` on every changed `#!/bin/sh` file.
+- The screens that change (USB Maker's Zirah .iso card, Welcome's DVD line, Doctor's two notes) are drawn on the canvas first, before they're built.
+
+#### The picks (the recommendation first)
+
+1. **Where x86-64's .iso lives**, since it is over GitHub's limit:
+   - **A:** SourceForge only, while it's over 2 GiB. Everything that fits is on GitHub as well. Your part: the account, the project, and the upload key.
+   - **B:** Cloudflare R2 at `downloads.zirah.org`. Your part: a card, a bucket, the address and a token.
+   - **C:** stay on GitHub by making the Windows runtime an add-on. This reverses the 11 Dec choice.
+   - **D:** two parts on GitHub, which USB Maker joins by itself. Anyone downloading in a browser must join them first. SourceForge carries it whole.
+2. **Room for later start files on sticks made from the .iso:**
+   - **A:** a 90 MiB ESP in the file, and a 512 MiB start-up partition made at the stick's first start.
+   - **B:** a 256 MiB ESP in the file (174 MB more to download), with no new partition.
+3. **Older USB Makers:**
+   - **A:** 0.9.12 carries the .raw.zst once more beside the .iso (about 3.6 GB and 1 h 40 min more upload), and the release after it drops it.
+   - **B:** .iso only from 0.9.12, and older USB Makers show their false "didn't pass the check" message.
+4. **xorriso** in the build VM (1.1 MB download, 2.6 MB installed):
+   - **A:** install it;
+   - **B:** have `iso-pack.py` write the ISO 9660 part itself (more of our own code, less proven on firmware).
+5. **Ventoy:**
+   - **A:** support it (Zirah's initrd reads Ventoy's note, tested with Secure Boot off; Ventoy's package downloaded with your OK, run only in a throwaway machine);
+   - **B:** not supported, and the download page says so.
+6. **PCs and VMs without UEFI** (VirtualBox's default, old PCs):
+   - **A:** a tiny start program in the .iso and on the stick that shows "Zirah needs UEFI. Turn on EFI in the computer's or the virtual machine's settings." instead of "No bootable medium";
+   - **B:** as now.
+7. **Tail packing in `/usr`** (63 MB less in every .iso, stick and update; nothing a person sees):
+   - **A:** yes. Update sizes are measured once before it ships;
+   - **B:** no.
+8. **USB Maker falls back to the SourceForge mirror** when GitHub doesn't answer (point 3):
+   - **A:** yes, and the window says where the file comes from;
+   - **B:** no. It uses SourceForge only for a file that isn't on GitHub.
+
+#### Not in this design: the update file's wall
+
+The update channels stay as they are. But x86-64's `/usr` update file (2,037.1 MB) is about 110 MB under GitHub's limit: about five releases at today's growth, or eight with tail packing. SourceForge can't carry updates, because its mirrors change and the smaller updates read byte ranges. That needs a design of its own before then. The choices would be R2 for the update files, the Windows add-on, a smaller `/usr` some other way, or splitting the update file in two.
+
+Splitting has a cost of its own. 0.9.10's updater reads one file per version. A split update file works only once an updater that can join the parts is already on people's computers. That updater has to ship at least one release before the file passes 2 GiB.
+
 ## Security
 
 ### Always on

@@ -6,6 +6,14 @@ A release file must stay under 2 GiB, a whole image is about 6 GB: so the
 image goes compressed, and in parts when even that is too big.
 
     image-pack.py pack RAW DIR VERSION ARCH BUILT [NAME [STAGE]]
+        From 0.9.12 RAW is DIR/zirah_VERSION_ARCH.iso (scripts/iso-pack.py),
+        which is the download: the description names it ("iso": name, size,
+        SHA-256, and "urls", where else it is). A file of 2 GiB or more
+        can't be a GitHub release file: then it's on the mirror only, and
+        "urls" gives its address there. ZIRAH_MIRROR (the folder's address
+        on the mirror, ending in /) names the mirror ("mirror"). For USB
+        Makers before 0.3.0 the .raw.zst is made too, from the .iso's bytes
+        (they're a stick image as they are), and "raw" names those bytes.
         DIR/zirah_VERSION_ARCH.raw.zst: RAW, zstd -10 --long=27 --check, one
         frame whose header carries the unpacked size. Over 2,000,000,000 bytes
         it is split into zirah_VERSION_ARCH.raw.zst.001, .002, … (each 1 GiB
@@ -19,12 +27,15 @@ image goes compressed, and in parts when even that is too big.
         Every .json in DIR against the files there: names, sizes, SHA-256, the
         part sizes, the frame header (unpacked size, window no bigger than
         2^27), the parts unpacked again are the raw image, and every image
-        of one version has the same name and stage. Prints what it checked;
-        exit 1 if anything doesn't hold.
+        of one version has the same name and stage; an .iso's size, SHA-256
+        and addresses (https, on the mirror the description names, there
+        when it's too big for GitHub), and that it is the raw image. Prints
+        what it checked; exit 1 if anything doesn't hold.
 """
 import hashlib, json, os, re, subprocess, sys, threading
 
 LIMIT = 2_000_000_000      # larger than this: parts (GitHub: under 2 GiB a file)
+GITHUB = 2 << 30           # a GitHub release file must be smaller: else on the mirror only
 PART = 1 << 30             # every part but the last
 # (smaller ones only for trying the parts out with a small file)
 LIMIT = int(os.environ.get("ZIRAH_IMAGE_PACK_TEST_LIMIT", LIMIT))
@@ -84,6 +95,13 @@ def pack(raw, out, version, arch, built, name="", stage=""):
         sys.exit(f"STAGE: {' or '.join(STAGES)}, or nothing")
     base = f"zirah_{version}_{arch}.raw"
     zst = os.path.join(out, base + ".zst")
+    iso_name = f"zirah_{version}_{arch}.iso"
+    is_iso = raw.endswith(".iso")
+    if is_iso and os.path.abspath(raw) != os.path.abspath(os.path.join(out, iso_name)):
+        sys.exit(f"The .iso must be {os.path.join(out, iso_name)}")
+    mirror = os.environ.get("ZIRAH_MIRROR", "")
+    if mirror and not re.fullmatch(r"https://[A-Za-z0-9.-]+/[^\s]*/", mirror):
+        sys.exit("ZIRAH_MIRROR: an https:// address of a folder, ending in /")
     for f in os.listdir(out):
         if f.startswith(base):
             os.remove(os.path.join(out, f))
@@ -94,6 +112,14 @@ def pack(raw, out, version, arch, built, name="", stage=""):
             "raw": {"name": base, "size": os.path.getsize(raw), "sha256": sha256_file(raw)},
             "zst": {"name": base + ".zst", "size": os.path.getsize(zst), "sha256": sha256_file(zst)},
             "parts": []}
+    if is_iso:
+        size = info["raw"]["size"]
+        if size >= GITHUB and not mirror:
+            sys.exit(f"{iso_name} is {size} bytes, too big for GitHub, and there's no mirror (ZIRAH_MIRROR)")
+        info["iso"] = {"name": iso_name, "size": size, "sha256": info["raw"]["sha256"],
+                       "urls": [mirror + iso_name] if size >= GITHUB else []}
+    if mirror:
+        info["mirror"] = mirror
     if info["zst"]["size"] > LIMIT:
         with open(zst, "rb") as f:
             n = 1
@@ -116,6 +142,9 @@ def pack(raw, out, version, arch, built, name="", stage=""):
         f.write("\n")
     what = f"{len(info['parts'])} parts" if info["parts"] else "one file"
     print(f"{base}.zst: {info['zst']['size'] / 1e9:.2f} GB ({what}) from {info['raw']['size'] / 1e9:.2f} GB")
+    if is_iso:
+        where = "on the mirror only (2 GiB or more)" if info["iso"]["urls"] else "on GitHub" + (" and the mirror" if mirror else "")
+        print(f"{iso_name}: {info['iso']['size'] / 1e9:.2f} GB, {where}")
 
 
 def check(d):
@@ -140,6 +169,36 @@ def check(d):
         except (OSError, ValueError, KeyError, TypeError, AssertionError):
             bad.append(f"{jn}: not a Zirah image description")
             continue
+        iso = j.get("iso")
+        if iso is not None:
+            try:
+                assert isinstance(iso, dict) and iso["name"] == f"zirah_{v}_{a}.iso" and isinstance(iso["size"], int)
+                assert re.fullmatch(r"[0-9a-f]{64}", iso["sha256"]) and isinstance(iso["urls"], list)
+            except (KeyError, TypeError, AssertionError):
+                bad.append(f"{jn}: its .iso entry isn't Zirah's")
+                continue
+            claimed.add(iso["name"])
+            mirror = j.get("mirror", "")
+            if mirror and not (isinstance(mirror, str) and re.fullmatch(r"https://[A-Za-z0-9.-]+/[^\s]*/", mirror)):
+                bad.append(f"{jn}: its mirror ({mirror}) isn't an https:// folder")
+            for u in iso["urls"]:
+                if not (isinstance(u, str) and u.startswith("https://") and u.endswith("/" + iso["name"])):
+                    bad.append(f"{jn}: {u} isn't an https:// address of {iso['name']}")
+                elif not mirror or not u.startswith(mirror):
+                    bad.append(f"{jn}: {u} isn't on the mirror the description names")
+            if iso["size"] >= GITHUB and not iso["urls"]:
+                bad.append(f"{iso['name']}: {iso['size']} bytes, too big for GitHub, and no other address")
+            if iso["size"] < GITHUB and iso["urls"]:
+                bad.append(f"{iso['name']}: small enough for GitHub, yet only elsewhere")
+            if (iso["size"], iso["sha256"]) != (raw["size"], raw["sha256"]):
+                bad.append(f"{jn}: the .iso isn't the raw image the .zst unpacks to")
+            path = os.path.join(d, iso["name"])
+            if not os.path.isfile(path):
+                bad.append(f"{iso['name']} is missing")
+            elif os.path.getsize(path) != iso["size"] or sha256_file(path) != iso["sha256"]:
+                bad.append(f"{iso['name']}: its size or SHA-256 isn't the listed one")
+            else:
+                print(f"  {iso['name']}: {iso['size'] / 1e9:.2f} GB, " + ("on the mirror only" if iso["urls"] else "a release file"))
         if named.setdefault(v, (name, stage)) != (name, stage):
             bad.append(f"{jn}: {name}, but the other image of {v} is {named[v][0]}")
         print(f"  {base} ({name}): {raw['size'] / 1e9:.2f} GB, as {z['size'] / 1e9:.2f} GB", end="")

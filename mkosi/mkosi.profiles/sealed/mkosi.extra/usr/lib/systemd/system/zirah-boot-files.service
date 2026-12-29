@@ -7,6 +7,8 @@
 Description=Zirah start-up files (shim, MokManager, systemd-boot) kept current
 Documentation=file:///usr/share/doc/zirah/design.md
 ConditionPathExists=/sys/firmware/efi
+# Not from a DVD or Ventoy: nothing on the medium is changed
+ConditionPathExists=!/run/zirah/read-only-start
 ConditionPathExists=!/sys/firmware/efi/efivars/LoaderBootCountPath-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
 After=zirah-boot-check.service local-fs.target
 

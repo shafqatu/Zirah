@@ -21,6 +21,13 @@
 #       Takes VERSION (and its add-ons) out of that channel again (not the
 #       SteppingStone, and not add-on files a later version still uses).
 #   scripts/publish.sh image TARGET VERSION
+#       From 0.9.12 the download is an .iso (docs/design.md, ".iso
+#       downloads"): zirah_VERSION_<arch>.iso, made from the stick image in
+#       the build VM (scripts/iso-pack.py: a USB stick, a DVD and a virtual
+#       machine's disc at once), and the .raw.zst below is made from it for
+#       USB Makers before 0.3.0. scripts/release.conf's Mirror= is named in
+#       each description; an .iso of 2 GiB or more is on the mirror only
+#       (GitHub takes no bigger file), and its description says where.
 #       Adds a release build's stick image (out/<target>-release/zirah_VERSION.raw,
 #       what USB Maker writes) to out/publish/images/vVERSION/: the assets of
 #       the GitHub release vVERSION, marked latest (USB Maker reads
@@ -54,6 +61,23 @@
 #       count of commits; .github/workflows/mac.yml takes the version from a
 #       mac-v<version> tag), into out/publish/mac/v<version>/: the release
 #       mac-v<version>, never "latest".
+#   scripts/publish.sh mirror VERSION
+#       images/vVERSION/ onto the mirror (scripts/release.conf's Mirror=,
+#       sourceforge:PROJECT): every file but SHA256SUMS first, then the two
+#       signatures and SHA256SUMS, into vVERSION/, and the same three into
+#       latest/ (where USB Maker looks when GitHub doesn't answer). Over
+#       rsync and SSH to frs.sourceforge.net, as the account SourceForgeUser=
+#       in the main checkout's out/release-local.conf (or ZIRAH_SF_USER), with
+#       the opened release key image's sourceforge/upload_ed25519 (or
+#       ZIRAH_SF_KEY); a broken upload goes on where it stopped. Then
+#       mirror-check. Updates never go there.
+#   scripts/publish.sh mirror-login
+#       Signs in to SourceForge the way mirror does and lists the project's
+#       files: does the upload key work yet? (Needs the key image open.)
+#   scripts/publish.sh mirror-check VERSION
+#       Does the mirror serve images/vVERSION's SHA256SUMS, at vVERSION/ and
+#       at latest/, and every file a description sends there, at its size?
+#       (Mirrors take a while to fill: it asks again for up to 30 minutes.)
 #   scripts/publish.sh check
 #       Checks everything in out/publish/ again (no keys needed).
 #   scripts/publish.sh serve [PORT]
@@ -133,7 +157,8 @@ if [ "${1:-}" = --in-vm ]; then
                       find . -maxdepth 1 -type f \( -name 'zirah_*.raw.zst' -o -name 'zirah_*.raw.zst.[0-9][0-9][0-9]' -o -name 'zirah_*.json' \
                                                     -o -regex "\./$UM_RE" -o -regex "\./$MAC_RE" \) -printf '%f\n'
                   else
-                      find . -maxdepth 1 -type f \( -name 'zirah_*.raw.zst' -o -name 'zirah_*.raw.zst.[0-9][0-9][0-9]' -o -name 'zirah_*.json' \) -printf '%f\n'
+                      find . -maxdepth 1 -type f \( -name 'zirah_*.raw.zst' -o -name 'zirah_*.raw.zst.[0-9][0-9][0-9]' -o -name 'zirah_*.json' \
+                                                    -o -name 'zirah_*.iso' \) -printf '%f\n'
                   fi | sort); }
     toolfiles() { (cd "$DIR" && case "$TOOL" in
                       usb-maker) find . -maxdepth 1 -type f -regex "\./$UM_RE" -printf '%f\n' ;;
@@ -191,6 +216,10 @@ if [ "${1:-}" = --in-vm ]; then
         bad() { echo "  REFUSED: $*" >&2; fail=1; }
         check_list imgfiles
         python3 -I "$(dirname "$0")/image-pack.py" check "$DIR" || bad "the images and their descriptions don't check out"
+        for iso in "$DIR"/zirah_*.iso; do
+            [ -f "$iso" ] || continue
+            python3 -I "$(dirname "$0")/iso-pack.py" check "$iso" || bad "$(basename "$iso") isn't a whole Zirah .iso"
+        done
         [ $fail = 0 ] || { echo "REFUSED: $DIR doesn't check out" >&2; exit 1; }
         echo "  Everything in images/$(basename "$DIR") checks out."
         exit 0
@@ -355,6 +384,103 @@ DEVDIR="$ROOT/mkosi/mkosi.profiles/sealed"
 
 # What this script does (the comment at its top)
 usage() { sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d' >&2; }
+
+# From 0.9.12 a version's download is an .iso (scripts/iso-pack.py)
+with_iso() { [ "$(printf '%s\n' "$1" 0.9.12 | sort -V | head -n 1)" = 0.9.12 ]; }
+# The download mirror (scripts/release.conf: Mirror=sourceforge:PROJECT, or
+# nothing): its project, and the address of a version's folder there
+mirror_project() {
+    local m
+    m=$(sed -n 's/^Mirror=[[:space:]]*//p' "$ROOT/scripts/release.conf" | tail -n 1 | tr -d '[:space:]')
+    case "$m" in
+        "") ;;
+        sourceforge:*) [[ "${m#sourceforge:}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || fx_die "scripts/release.conf: Mirror=sourceforge:PROJECT, a SourceForge project name"
+                       echo "${m#sourceforge:}" ;;
+        *) fx_die "scripts/release.conf: Mirror is sourceforge:PROJECT or nothing (not '$m')" ;;
+    esac
+}
+mirror_url() { local p; p=$(mirror_project); [ -z "$p" ] || echo "https://downloads.sourceforge.net/project/$p/v$1/"; }
+# Signing in to the mirror. The account: ZIRAH_SF_USER, or SourceForgeUser= in
+# the main checkout's out/release-local.conf (out/ is never committed: the
+# name stays out of the public repository). Its upload key: the opened
+# release key image's sourceforge/upload_ed25519 (scripts/release-keys.sh
+# sourceforge-key), or ZIRAH_SF_KEY. The key is read once, on stdin, into an
+# ssh-agent of this run's own, stopped when the run ends: it's never copied,
+# and the image's owners and permissions (Finder opens it "noowners") don't
+# matter. SourceForge's host keys are pinned (scripts/sourceforge-known-hosts),
+# and ssh gets a config file of its own, so no path with spaces passes
+# through rsync's -e. Sets SSH (for rsync -e) and SFTP (for sftp).
+LOCALCONF="$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2> /dev/null || echo "$ROOT/.git")")/out/release-local.conf"
+sf_user() {
+    local u="${ZIRAH_SF_USER:-}"
+    [ -n "$u" ] || [ ! -f "$LOCALCONF" ] || u=$(sed -n 's/^SourceForgeUser=[[:space:]]*//p' "$LOCALCONF" | tail -n 1 | tr -d '[:space:]')
+    printf '%s\n' "$u"
+}
+sf_key() { printf '%s\n' "${ZIRAH_SF_KEY:-/Volumes/$(fx_volname release)/sourceforge/upload_ed25519}"; }
+SF_DIR="" SF_AGENT=""
+sf_logout() {
+    [ -z "$SF_AGENT" ] || kill "$SF_AGENT" 2> /dev/null || true
+    [ -z "$SF_DIR" ] || rm -rf "$SF_DIR"
+    SF_AGENT="" SF_DIR=""
+}
+sf_login() {
+    local u k
+    u=$(sf_user); k=$(sf_key)
+    [ -n "$u" ] || fx_die "No SourceForge user name: put SourceForgeUser=NAME in $LOCALCONF (out/ is never committed), or set ZIRAH_SF_USER"
+    [[ "$u" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || fx_die "SourceForge user name '$u': lower-case letters, digits, - and _"
+    if [ ! -f "$k" ]; then
+        [ -n "${ZIRAH_SF_KEY:-}" ] || [ -d "/Volumes/$(fx_volname release)" ] \
+            || fx_die "The release key image isn't open (its sourceforge/upload_ed25519 signs in to SourceForge): scripts/release-keys.sh mount (you)"
+        fx_die "No SSH key $k for SourceForge (scripts/release-keys.sh sourceforge-key makes one, by you)"
+    fi
+    [ -f "$k.pub" ] || fx_die "No $k.pub beside the SourceForge key"
+    command -v ssh-agent > /dev/null && command -v rsync > /dev/null || fx_die "missing: ssh-agent or rsync"
+    SF_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zirah-sf.XXXXXX")
+    trap sf_logout EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    # (only this run's own agent is ever stopped, never one of the shell's)
+    unset SSH_AGENT_PID
+    eval "$(ssh-agent -s -a "$SF_DIR/agent")" > /dev/null || true
+    SF_AGENT=${SSH_AGENT_PID:-}
+    [ -n "$SF_AGENT" ] && [ -S "$SF_DIR/agent" ] || fx_die "ssh-agent didn't start"
+    ssh-add -q - < "$k" 2> /dev/null || fx_die "The SourceForge key $k didn't load (an SSH private key without a passphrase is expected)"
+    cp "$k.pub" "$SF_DIR/upload.pub"
+    grep -v '^#' "$ROOT/scripts/sourceforge-known-hosts" > "$SF_DIR/known_hosts"
+    cat > "$SF_DIR/config" <<EOF
+Host frs.sourceforge.net
+    User $u
+    IdentityAgent $SF_DIR/agent
+    IdentityFile $SF_DIR/upload.pub
+    IdentitiesOnly yes
+    BatchMode yes
+    StrictHostKeyChecking yes
+    UserKnownHostsFile $SF_DIR/known_hosts
+    GlobalKnownHostsFile /dev/null
+    ConnectTimeout 30
+    ServerAliveInterval 30
+    ServerAliveCountMax 6
+    # SourceForge's server has no post-quantum key exchange; what goes there
+    # is public and signed, so only that warning is left out
+    IgnoreUnknown WarnWeakCrypto
+    WarnWeakCrypto no-pq-kex
+EOF
+    SSH="ssh -F $SF_DIR/config"
+    SFTP="sftp -F $SF_DIR/config"
+}
+# Is every file the folder's SHA256SUMS names served by the mirror at DIRURL,
+# SHA256SUMS itself the same? (the names, then the list's own bytes)
+mirror_serves() {   # FOLDER DIRURL [FILES…]
+    local d=$1 url=$2 f want got
+    shift 2
+    got=$(curl -fsSL --retry 3 --max-time 120 "${url}SHA256SUMS" 2> /dev/null) || return 1
+    [ "$got" = "$(cat "$d/SHA256SUMS")" ] || return 1
+    for f in "$@"; do
+        want=$(stat -f %z "$d/$f")
+        got=$(curl -fsSIL --retry 3 --max-time 120 "$url$f" 2> /dev/null | tr -d '\r' | awk 'tolower($1) == "content-length:" { n = $2 } END { print n }')
+        [ "$got" = "$want" ] || { echo "  $f: the mirror gives ${got:-nothing}, not $want bytes"; return 1; }
+    done
+}
 
 # Check one channel folder in the VM (public keys only)
 check_dir() {   # DIR ARCH PUBDIR
@@ -624,8 +750,9 @@ gh release create $tag --repo $repo --draft --target ${commit:-COMMIT} --title "
 cd $dir
 # What the release has, with each file's SHA-256 as GitHub keeps it (drafts included)
 have=\$(gh api "repos/$repo/releases?per_page=100" --jq '.[] | select(.tag_name == "$tag") | .assets[] | "\\(.name) \\(.digest // "-")"')
-# 1. Each image file and description that isn't there as it is now (one made again included)
-while read -r sum f; do printf '%s\n' "\$have" | grep -qxF "\$f sha256:\$sum" || gh release upload $tag "\$f" --repo $repo --clobber < /dev/null; done < SHA256SUMS
+# 1. Each image file and description that isn't there as it is now (one made again included);
+#    a file of 2 GiB or more is on the mirror only (scripts/publish.sh mirror ${tag#v})
+while read -r sum f; do [ "\$(stat -f %z "\$f")" -lt 2147483648 ] || continue; printf '%s\n' "\$have" | grep -qxF "\$f sha256:\$sum" || gh release upload $tag "\$f" --repo $repo --clobber < /dev/null; done < SHA256SUMS
 # 2. The two signatures, then SHA256SUMS last
 gh release upload $tag SHA256SUMS.gpg SHA256SUMS.mldsa --repo $repo --clobber
 gh release upload $tag SHA256SUMS --repo $repo --clobber
@@ -865,7 +992,16 @@ image)
     # their own (scripts/publish.sh usb-maker, mac), never copied into this one
     built=$(date -j -u -f '%Y-%m-%dT%H:%MZ' "$(fx_fpr "$INFO" BUILT)" +%s 2> /dev/null || stat -f %m "$RAW")
     trap 'rm -rf "$NEW"' EXIT
-    python3 -I "$ROOT/scripts/image-pack.py" pack "$RAW" "$NEW" "$V" "$ARCH" "$built" "$NAME" "$STAGE" || fx_die "Couldn't pack $RAW"
+    if with_iso "$V"; then
+        # The .iso, made in the build VM (xorriso, mtools), straight into the folder
+        ISO="$NEW/zirah_${V}_${ARCH}.iso"
+        limactl shell "$VM" -- python3 -I "$ROOT/scripts/iso-pack.py" pack "$RAW" "$ISO" "$V" "$ARCH" "$built" < /dev/null \
+            || fx_die "Couldn't make the .iso from $RAW"
+        ZIRAH_MIRROR=$(mirror_url "$V") python3 -I "$ROOT/scripts/image-pack.py" pack "$ISO" "$NEW" "$V" "$ARCH" "$built" "$NAME" "$STAGE" \
+            || fx_die "Couldn't pack $ISO"
+    else
+        python3 -I "$ROOT/scripts/image-pack.py" pack "$RAW" "$NEW" "$V" "$ARCH" "$built" "$NAME" "$STAGE" || fx_die "Couldn't pack $RAW"
+    fi
     VMKEYS=$(fx_vm_load "$KEYDIR")
     trap 'fx_vm_unload "$VMKEYS"; rm -rf "$NEW"' EXIT
     trap 'exit 130' INT
@@ -994,6 +1130,65 @@ PY
     manifest
     echo
     echo "The gh commands: scripts/publish.sh$([ "$MODE" = test ] && echo " --test") how github"
+    ;;
+mirror|mirror-check)
+    V="${2:-}"
+    [ -n "$V" ] || { usage; exit 1; }
+    D="$PUBROOT/images/v$V"
+    [ -f "$D/SHA256SUMS" ] && [ -f "$D/SHA256SUMS.gpg" ] && [ -f "$D/SHA256SUMS.mldsa" ] || fx_die "No signed images/v$V (scripts/publish.sh image … $V)"
+    [ "$MODE" = release ] || fx_die "The mirror takes real releases only"
+    P=$(mirror_project)
+    [ -n "$P" ] || fx_die "scripts/release.conf names no mirror (Mirror=)"
+    BASE="https://downloads.sourceforge.net/project/$P"
+    # The files descriptions send to the mirror (urls): there whatever GitHub has
+    ONLY=$(cd "$D" && python3 -I -c 'import json,sys
+for f in sys.argv[1:]:
+    i = json.load(open(f)).get("iso") or {}
+    if i.get("urls"): print(i["name"])' zirah_*.json)
+    if [ "$CMD" = mirror ]; then
+        sf_login
+        DEST="frs.sourceforge.net:/home/frs/project/$P"
+        ok=yes
+        # Everything but the list first (a broken upload goes on: --partial), then
+        # the signatures and the list last, as on GitHub
+        files=$(cd "$D" && awk '{ sub(/^\*/, "", $2); print $2 }' SHA256SUMS)
+        echo "To $BASE/v$V/ ($(printf '%s\n' $files | grep -c .) files and the list):"
+        # shellcheck disable=SC2086
+        (cd "$D" && rsync -e "$SSH" --partial --times --progress $files "$DEST/v$V/" < /dev/null) || ok=no
+        if [ $ok = yes ]; then
+            (cd "$D" && rsync -e "$SSH" --times SHA256SUMS.gpg SHA256SUMS.mldsa "$DEST/v$V/" < /dev/null \
+                && rsync -e "$SSH" --times SHA256SUMS "$DEST/v$V/" < /dev/null) || ok=no
+        fi
+        if [ $ok = yes ]; then
+            (cd "$D" && rsync -e "$SSH" --times SHA256SUMS.gpg SHA256SUMS.mldsa "$DEST/latest/" < /dev/null \
+                && rsync -e "$SSH" --times SHA256SUMS "$DEST/latest/" < /dev/null) || ok=no
+        fi
+        [ $ok = yes ] || fx_die "The upload to SourceForge stopped (scripts/publish.sh mirror $V again goes on where it stopped)"
+        sf_logout
+        echo "Uploaded. Checking what the mirror serves:"
+    fi
+    # Mirrors take a while to fill: up to 30 minutes
+    for i in $(seq 1 30); do
+        # shellcheck disable=SC2086
+        if mirror_serves "$D" "$BASE/v$V/" $ONLY && mirror_serves "$D" "$BASE/latest/"; then
+            echo "The mirror serves images/v$V's SHA256SUMS at v$V/ and latest/${ONLY:+, and $(echo $ONLY)}"
+            exit 0
+        fi
+        [ "$i" = 30 ] || { echo "  not yet ($(date +%H:%M)); again in a minute"; sleep 60; }
+    done
+    fx_die "After 30 minutes the mirror still doesn't serve images/v$V as it is here"
+    ;;
+mirror-login)
+    [ "$MODE" = release ] || fx_die "The mirror takes real releases only"
+    P=$(mirror_project)
+    [ -n "$P" ] || fx_die "scripts/release.conf names no mirror (Mirror=)"
+    sf_login
+    echo "Signing in to SourceForge as $(sf_user), with the key $(ssh-keygen -lf "$SF_DIR/upload.pub" | awk '{print $2}'):"
+    if printf 'ls /home/frs/project/%s\n' "$P" | $SFTP -b - frs.sourceforge.net; then
+        echo "The key works: uploads to the project $P can go ahead."
+    else
+        fx_die "SourceForge didn't let the key in (a key just added to the account can take a while; is its public half in the account's SSH settings, and is the account an admin or release technician of $P?)"
+    fi
     ;;
 check)
     [ -d "$PUBROOT" ] || fx_die "Nothing in ${PUBROOT#"$ROOT"/} yet"

@@ -11,6 +11,7 @@ Rectangle {
     id: card
     readonly property var t: Theme.t
     readonly property bool mono: t.style === "mono"
+    property string medium: ""   // "disc": started from a DVD (DesktopModel.medium)
     signal hide()
     signal install()
     signal check()
@@ -52,7 +53,7 @@ Rectangle {
                 spacing: 2
                 Text {
                     id: title
-                    text: qsTr("You’re trying Zirah from the USB stick")
+                    text: card.medium === "disc" ? qsTr("You’re trying Zirah from the DVD") : qsTr("You’re trying Zirah from the USB stick")
                     color: card.t.text
                     font.family: card.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold
                 }

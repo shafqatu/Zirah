@@ -12,6 +12,8 @@
 #   "Getting the firmware update ready" (restarting for a firmware update)
 #   "Shutting down…", "Restarting…"
 #   "This USB stick is too small for Zirah" (no room for its data partition)
+#   "This computer has less than 4 GB of memory" (Zirah started from a DVD
+#   or Ventoy keeps everything in memory: zirah-medium)
 #   what is starting, under the progress bar ("Checking the disk…"), and its
 #   percentage (digits and "%")
 # Versions are drawn from single characters (digits and the dot). Every piece
@@ -58,8 +60,9 @@ PIECES = {
               "dontoff": "Don’t turn off your computer. It may restart a few times.",
               "needs": "Zirah needs a USB stick of 8 GB or more.",
               "turnoff": "Hold the power button until this computer turns off.",
-              "bigger": "Then write Zirah to a bigger stick with Zirah USB Maker."},
-    "warn": {"wrong": "That wasn’t right. Try again."},
+              "bigger": "Then write Zirah to a bigger stick with Zirah USB Maker.",
+              "memory": "Zirah from a DVD keeps everything in memory, so it may not start. From a USB stick it needs less."},
+    "warn": {"wrong": "That wasn’t right. Try again.", "memory": "This computer has less than 4 GB of memory"},
 }
 # What the computer is doing, under the progress bar (the theme picks them by
 # the names of the services systemd starts; the login screen's wait screen,

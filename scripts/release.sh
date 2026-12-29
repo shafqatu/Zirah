@@ -22,8 +22,11 @@
 #   build-ARCH    the signed build (scripts/build.sh ARCH sealed,hardware V --release)
 #   upload-base-ARCH  its big files to the channel's GitHub release, unseen
 #                 (no list names them yet)
-#   fresh-ARCH    the stick image installed on a blank disk, the Welcome, the
-#                 checks (QEMU, as soon as the build is there)
+#   iso-ARCH      from 0.9.12: the .iso made from the build (scripts/iso-pack.py,
+#                 in the VM), the very file the tests start from
+#   fresh-ARCH    the stick image (the .iso from 0.9.12) installed on a blank
+#                 disk, the Welcome, the checks (QEMU, as soon as the build is there)
+#   dvd-ARCH      from 0.9.12: the same with the .iso as the machine's DVD
 #   addons-ARCH   the add-ons (scripts/release-addons.sh: built when their
 #                 inputs changed, else carried over)
 #   publish-add-ARCH  the version into out/publish/ARCH/CHANNEL (signed)
@@ -32,10 +35,14 @@
 #                 (served here), restarts into it, and is checked
 #   images        the stick images packed and signed (publish.sh image)
 #   upload-images the draft release vVERSION with them
+#   mirror        the same files onto the download mirror (scripts/publish.sh
+#                 mirror; scripts/release.conf's Mirror=): if it fails, a
+#                 warning, unless a file is there only (an .iso of 2 GiB or more)
 #   gate          every test passed, and your OK: a prompt, or --yes-publish
 #   channels      the new lists go up: from then on computers see VERSION
 #   go-public     vVERSION public, as Latest
-#   public-check  everything as anyone gets it, without a login
+#   public-check  everything as anyone gets it, without a login (and the
+#                 mirror's SHA256SUMS: scripts/publish.sh mirror-check)
 # The build VM does one thing at a time (image and add-on builds share a
 # lock): arm64's build and add-ons, then x86-64's; arm64's tests and uploads
 # go on beside x86-64's build. At most two QEMU machines (out/qemu-queue.txt
@@ -212,10 +219,13 @@ do_space() {
     done
     n=$(echo $ARCHES | wc -w)
     is_done images || need=$((need + 2 * n))
+    # from 0.9.12: each chip's .iso for the tests, and again in images/ (2-3 GB each)
+    with_iso && { is_done images || need=$((need + 5 * n)); }
     # test machines still to run, two at once at most, 5 GB each
     local t=0
     for a in $ARCHES; do
         is_done "fresh-$a" || t=$((t + 1))
+        with_iso && { is_done "dvd-$a" || t=$((t + 1)); }
         is_done "update-$a" || { [ "$MODE" = test ] && ! from_image "$a" > /dev/null; } || t=$((t + 1))
     done
     [ $t -gt 2 ] && t=2
@@ -348,6 +358,14 @@ do_preflight() {
         gh auth status > /dev/null 2>&1 < /dev/null || { echo "gh isn't signed in (gh auth login, by you)"; bad=1; }
         # the key image: only whether it's open (it's yours: scripts/release-keys.sh mount)
         [ -d "/Volumes/Zirah release keys" ] || { echo "the release key image isn't open: scripts/release-keys.sh mount (you)"; bad=1; }
+        # the mirror's account and key: a note, not a stop (a failed upload only
+        # warns, unless a file is on the mirror only: do_mirror)
+        if grep -q '^Mirror=[[:space:]]*sourceforge:' scripts/release.conf; then
+            [ -n "${ZIRAH_SF_USER:-}" ] || grep -q '^SourceForgeUser=[[:space:]]*[a-z0-9]' "$MAIN/out/release-local.conf" 2> /dev/null \
+                || echo "note: no SourceForge user name (SourceForgeUser=NAME in $MAIN/out/release-local.conf): the mirror upload will fail"
+            [ ! -d "/Volumes/Zirah release keys" ] || [ -f "${ZIRAH_SF_KEY:-/Volumes/Zirah release keys/sourceforge/upload_ed25519}" ] \
+                || echo "note: the release key image has no SourceForge upload key (scripts/release-keys.sh sourceforge-key, you): the mirror upload will fail"
+        fi
         [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "the checkout has changes that aren't committed: a release is built from a commit"; bad=1; }
         git fetch -q origin 2> /dev/null < /dev/null || git fetch -q zirah 2> /dev/null < /dev/null || true
         if git branch -r --contains HEAD 2> /dev/null | grep -q .; then echo "commit $(git rev-parse --short HEAD) is on GitHub"
@@ -543,12 +561,38 @@ do_upload_base() {   # ARCH: the big files, unseen, straight from the update set
     scripts/release-github.sh send "$(gh_tag "$a")" "$ROOT/out/$(target "$a")/updates/$V" "$(base_regex)" 50000000
 }
 
+# From 0.9.12 the download is an .iso (docs/design.md, ".iso downloads")
+with_iso() { [ "$(printf '%s\n' "$V" 0.9.12 | sort -V | head -n 1)" = 0.9.12 ]; }
+iso_of() { echo "$RUN/iso/zirah_${V}_$1.iso"; }   # ARCH -> the .iso the tests start from
+# Does a description send a file to the mirror only (an .iso of 2 GiB or more)?
+mirror_only() {
+    "$PY" -I -c 'import json,sys
+sys.exit(0 if any((json.load(open(f)).get("iso") or {}).get("urls") for f in sys.argv[1:]) else 1)' "$(images_dir)"/zirah_*.json 2> /dev/null
+}
+fresh_image() { if with_iso; then iso_of "$1"; else echo "$ROOT/out/$(target "$1")/zirah_$V.raw"; fi; }
+
+do_iso() {   # ARCH
+    local a=$1 raw built
+    raw="$ROOT/out/$(target "$a")/zirah_$V.raw"
+    mkdir -p "$RUN/iso"
+    built=$(stat -f %m "$raw")
+    limactl shell "$VM" -- python3 -I "$ROOT/scripts/iso-pack.py" pack "$raw" "$(iso_of "$a")" "$V" "$a" "$built" < /dev/null
+}
+
 do_fresh() {   # ARCH
     local a=$1 args=()
     [ "$MODE" = test ] && args+=(--dev)
     in_qemu "$ZIRAH_BUILD_BY-fresh-$a" "$a fresh install of $V" \
-        "$PY" -I scripts/release-test.py fresh "$a" "$ROOT/out/$(target "$a")/zirah_$V.raw" "$RUN/tests/fresh-$a" "$V" \
+        "$PY" -I scripts/release-test.py fresh "$a" "$(fresh_image "$a")" "$RUN/tests/fresh-$a" "$V" \
         "${args[@]+"${args[@]}"}" "${KNOWN[@]+"${KNOWN[@]}"}"
+}
+
+do_dvd() {   # ARCH: the .iso as a DVD (an installed copy, as from the stick)
+    local a=$1 args=(--dvd)
+    [ "$MODE" = test ] && args+=(--dev)
+    in_qemu "$ZIRAH_BUILD_BY-dvd-$a" "$a install of $V from a DVD" \
+        "$PY" -I scripts/release-test.py fresh "$a" "$(iso_of "$a")" "$RUN/tests/dvd-$a" "$V" \
+        "${args[@]}" "${KNOWN[@]+"${KNOWN[@]}"}"
 }
 
 do_addons() {   # ARCH
@@ -615,9 +659,18 @@ do_images() {
         if [ "$MODE" = test ]; then
             mkdir -p "$(images_dir)"
             built=$(stat -f %m "out/$t/zirah_$V.raw")
-            "$PY" -I scripts/image-pack.py pack "out/$t/zirah_$V.raw" "$(images_dir)" "$V" "$a" "$built" "Zirah $V" || return 1
+            if with_iso; then
+                cp -c "$(iso_of "$a")" "$(images_dir)/zirah_${V}_$a.iso" || return 1
+                "$PY" -I scripts/image-pack.py pack "$(images_dir)/zirah_${V}_$a.iso" "$(images_dir)" "$V" "$a" "$built" "Zirah $V" || return 1
+            else
+                "$PY" -I scripts/image-pack.py pack "out/$t/zirah_$V.raw" "$(images_dir)" "$V" "$a" "$built" "Zirah $V" || return 1
+            fi
         else
             scripts/publish.sh image "$(plain_target "$a")" "$V" || return 1
+            # The .iso published is the one the tests started from (made again from the same build)
+            if with_iso && ! cmp -s "$(iso_of "$a")" "$(images_dir)/zirah_${V}_$a.iso"; then
+                echo "NOTE: images/v$V's $a .iso isn't byte for byte the one the tests started from (made again from the same build)"
+            fi
         fi
     done
     if [ "$MODE" = test ]; then
@@ -654,7 +707,7 @@ do_gate() {
     local a s miss=0
     echo "The tests:"
     for a in $ARCHES; do
-        for s in fresh update; do
+        for s in fresh $(with_iso && echo dvd) update; do
             if ! is_done "$s-$a"; then echo "  $s-$a: not done"; miss=1
             elif grep -q skipped "$RUN/done/$s-$a"; then
                 echo "  $s-$a: SKIPPED"
@@ -666,6 +719,7 @@ do_gate() {
         done
     done
     [ $miss = 0 ] || { echo "Not every test passed: not published."; return 1; }
+    [ -f "$RUN/mirror-warning" ] && echo "The mirror: $(cat "$RUN/mirror-warning")"
     echo "Pictures of every page the tests clicked through (look at them if a page changed in $V):"
     pictures | sed 's/^/  /'
     if [ "$YES" = yes ]; then echo "Your OK to publish: --yes-publish"; return 0; fi
@@ -712,7 +766,14 @@ do_public_check() {
     base="https://github.com/$REPO/releases/"
     args+=("v$V as latest" "${base}latest/download/" "$(images_dir)")
     for a in $ARCHES; do args+=("$a channel" "${base}download/$(gh_tag "$a")/" "$(channel_dir "$a")"); done
-    "$PY" -I scripts/release-public-check.py "${args[@]}"
+    "$PY" -I scripts/release-public-check.py "${args[@]}" || return 1
+    # The mirror serves the same SHA256SUMS (a warning only, as for its upload,
+    # unless a file is there only)
+    if with_iso && ! scripts/publish.sh mirror-check "$V"; then
+        mirror_only && return 1
+        echo "WARNING: the mirror doesn't serve v$V's SHA256SUMS yet (scripts/publish.sh mirror-check $V later)"
+    fi
+    return 0
 }
 
 older_releases() {
@@ -754,6 +815,10 @@ lane_arch() {   # ARCH
         case " $PRECHECK " in *" $a "*) step "precheck-$a" do_precheck "$a" & jobs+=($!) ;; esac
     fi
     step "upload-base-$a" do_upload_base "$a" & jobs+=($!)
+    if with_iso; then
+        step "iso-$a" do_iso "$a" || { wait "${jobs[@]}"; return 1; }
+        step "dvd-$a" do_dvd "$a" & jobs+=($!)
+    fi
     step "fresh-$a" do_fresh "$a" & jobs+=($!)
     step "addons-$a" do_addons "$a" || { wait "${jobs[@]}"; return 1; }
     step "publish-add-$a" do_publish_add "$a" || { wait "${jobs[@]}"; return 1; }
@@ -774,7 +839,23 @@ lane_images() {
     local a
     for a in $ARCHES; do wait_for "build-$a" || return 1; done
     step images do_images || return 1
-    step upload-images do_upload_images
+    step upload-images do_upload_images || return 1
+    with_iso && step mirror do_mirror
+    return 0
+}
+
+do_mirror() {
+    # The rehearsal has no mirror; a real release uploads, and a failure is a
+    # warning, unless a file is there only (GitHub can't take it)
+    if [ "$MODE" = test ]; then echo "No mirror in a rehearsal"; return 0; fi
+    if scripts/publish.sh mirror "$V"; then return 0; fi
+    if mirror_only; then
+        echo "The mirror upload failed, and a file is on the mirror only: not published without it"
+        return 1
+    fi
+    echo "WARNING: the mirror upload failed; GitHub has every file, so the release goes on (scripts/publish.sh mirror $V later)"
+    echo "the upload failed: scripts/publish.sh mirror $V again later" > "$RUN/mirror-warning"
+    return 0
 }
 
 status() {

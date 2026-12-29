@@ -31,11 +31,13 @@ pub struct ImageInfo {
     pub built: u64,
     pub gpt: Option<Gpt>,
     /// A GPT disk with an EFI system partition and a root or /usr partition
-    /// for a known architecture, like every Zirah image.
+    /// for a known architecture, like every Zirah image. A Zirah .iso is one
+    /// too (and also has `iso`): it's Zirah first.
     pub zirah: bool,
     /// "x86_64" or "arm64", from the root partition's type.
     pub arch: Option<String>,
-    /// An ISO 9660 image (a CD/DVD image), as other systems' installers ship.
+    /// An ISO 9660 image (a CD/DVD image), as other systems' installers ship,
+    /// and as Zirah's own .iso is made (with Zirah's GPT in it).
     pub iso: Option<Iso>,
     /// The partition table (or, in an ISO, its own size) describes more than
     /// the file holds: the image was cut short, or is still being built.
@@ -94,13 +96,21 @@ pub struct Iso {
 
 impl ImageInfo {
     /// The bytes the image's own tables say it holds: the ISO's size, else the
-    /// disk its GPT was made for.
+    /// disk its GPT was made for. A Zirah .iso holds both, so the larger.
     pub fn described_bytes(&self) -> u64 {
-        match (&self.iso, &self.gpt) {
-            (Some(i), _) => i.volume_bytes,
-            (None, Some(g)) => g.disk_bytes,
-            _ => 0,
-        }
+        described(self.iso.as_ref(), self.gpt.as_ref(), self.zirah)
+    }
+}
+
+fn described(iso: Option<&Iso>, gpt: Option<&Gpt>, zirah: bool) -> u64 {
+    match (iso, gpt) {
+        // Zirah's GPT ends inside its .iso, so both must fit in the file.
+        (Some(i), Some(g)) if zirah => i.volume_bytes.max(g.disk_bytes),
+        // Another system's GPT can be odd (ISO blocks are 2048 bytes); its
+        // ISO size is the one to trust.
+        (Some(i), _) => i.volume_bytes,
+        (None, Some(g)) => g.disk_bytes,
+        _ => 0,
     }
 }
 
@@ -136,25 +146,60 @@ pub struct NewerBuild {
 /// copy is made only where there's room for it too, so it isn't counted.)
 pub const ZIRAH_DATA_MIN: u64 = 1 << 30;
 
+/// The room a sealed Zirah's system (/usr, slot A) gets on a stick, so later
+/// versions fit in it: the stick's `SizeMaxBytes=` in .../repart.d/
+/// 20-usr-a.conf, which a test below checks this against. A Zirah .iso
+/// carries /usr at its real size, as its last partition, and the stick's
+/// first start grows that partition to this.
+pub const ZIRAH_USR_SLOT: u64 = 4 << 30;
+
 const ESP: &str = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B";
 /// Discoverable Partitions Specification: /usr per architecture (a sealed
 /// Zirah's system, labelled zirah_<version>).
 const USR_TYPES: &[&str] = &["8484680C-9521-48C6-9C11-B0720656F69E", "B0E01050-EE5F-4390-949A-9101B17104E9"];
+
+/// A sealed Zirah's /usr partition (labelled zirah_<version>), if any.
+fn sealed_usr(g: &Gpt) -> Option<&Partition> {
+    g.partitions.iter().find(|p| USR_TYPES.contains(&p.type_guid.as_str()) && p.name.starts_with("zirah_"))
+}
+
+/// Where the image's partitions end, in bytes.
+fn partitions_end(g: &Gpt) -> u64 {
+    g.partitions.iter().map(|p| (p.last_lba + 1) * g.sector_size as u64).max().unwrap_or(0)
+}
+
+/// Where a sealed Zirah's system ends on the stick once its first start has
+/// grown it: when /usr is the last partition, at least [`ZIRAH_USR_SLOT`]
+/// from its start. None for any other image, or a /usr that isn't last.
+fn grown_usr_end(g: &Gpt) -> Option<u64> {
+    let usr = sealed_usr(g)?;
+    let last = g.partitions.iter().max_by_key(|p| p.last_lba)?;
+    (last.first_lba == usr.first_lba).then(|| usr.first_lba * g.sector_size as u64 + ZIRAH_USR_SLOT)
+}
+
+/// Whether the stick's first start grows this image's system: a sealed
+/// Zirah whose /usr is last and smaller than [`ZIRAH_USR_SLOT`] (a Zirah
+/// .iso), so the stick needs that room too.
+pub fn usr_grows(gpt: Option<&Gpt>) -> bool {
+    gpt.and_then(|g| grown_usr_end(g).map(|end| end > partitions_end(g))).unwrap_or(false)
+}
 
 /// The bytes a stick needs for this image to start from it. Any image needs
 /// its own size. A sealed Zirah (a /usr partition labelled zirah_<version>)
 /// makes its data partition at its first start, after its last partition:
 /// from where that ends (rounded up to 4 KiB, as systemd-repart puts it),
 /// [`ZIRAH_DATA_MIN`], and 1 MiB for the partition table's copy at the end
-/// and rounding. Taken from the image's own partition table, so a Zirah
-/// whose partitions grow needs more by itself.
+/// and rounding. When /usr is the last partition (as in a Zirah .iso, which
+/// carries it at its real size), it ends no sooner than its start +
+/// [`ZIRAH_USR_SLOT`], as the first start grows it to that. Taken from the
+/// image's own partition table, so a Zirah whose partitions grow needs more
+/// by itself.
 pub fn stick_need(gpt: Option<&Gpt>, size: u64) -> u64 {
     let Some(g) = gpt else { return size };
-    let sealed = g.partitions.iter().any(|p| USR_TYPES.contains(&p.type_guid.as_str()) && p.name.starts_with("zirah_"));
-    if !sealed {
+    if sealed_usr(g).is_none() {
         return size;
     }
-    let end = g.partitions.iter().map(|p| (p.last_lba + 1) * g.sector_size as u64).max().unwrap_or(0);
+    let end = partitions_end(g).max(grown_usr_end(g).unwrap_or(0));
     (end.div_ceil(4096) * 4096 + ZIRAH_DATA_MIN + (1 << 20)).max(size)
 }
 
@@ -269,12 +314,8 @@ pub fn inspect_with(path: &Path, keys: &Keys) -> Result<ImageInfo, Failure> {
         g.partitions.iter().find_map(|p| ARCH_TYPES.iter().find(|(t, _)| *t == p.type_guid).map(|(_, a)| a.to_string()))
     });
     let has_esp = gpt.as_ref().map(|g| g.partitions.iter().any(|p| p.type_guid == ESP)).unwrap_or(false);
-    let incomplete = match (&iso, &gpt) {
-        // An ISO's GPT can be odd (ISO blocks are 2048 bytes); its own size is the one to trust.
-        (Some(i), _) => i.volume_bytes > size,
-        (None, Some(g)) => g.disk_bytes > size,
-        _ => false,
-    };
+    let zirah = has_esp && arch.is_some();
+    let incomplete = described(iso.as_ref(), gpt.as_ref(), zirah) > size;
     // An ISO knows when it was made; the file's date is only when it was saved.
     let built = iso_created(&head).unwrap_or(built);
     // A release's description says when it was built, and how big it is unpacked.
@@ -299,7 +340,7 @@ pub fn inspect_with(path: &Path, keys: &Keys) -> Result<ImageInfo, Failure> {
         file_size,
         size,
         built,
-        zirah: has_esp && arch.is_some(),
+        zirah,
         arch,
         incomplete,
         iso,
@@ -664,6 +705,80 @@ pub(crate) mod tests_support {
         d
     }
 
+    /// A GUID in its on-disk (mixed-endian) byte order.
+    pub fn guid_bytes(s: &str) -> [u8; 16] {
+        let hex = s.replace('-', "");
+        let h: Vec<u8> = (0..16).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect();
+        let mut b = [0u8; 16];
+        b[..4].copy_from_slice(&[h[3], h[2], h[1], h[0]]);
+        b[4..6].copy_from_slice(&[h[5], h[4]]);
+        b[6..8].copy_from_slice(&[h[7], h[6]]);
+        b[8..].copy_from_slice(&h[8..]);
+        b
+    }
+
+    /// A Zirah .iso as `scripts/iso-pack.py` lays it out, in `sectors`
+    /// 512-byte sectors: a protective MBR and a GPT, the ISO 9660 part
+    /// (`iso_blocks` 2048-byte blocks, said in its primary descriptor) in the
+    /// first MiB, then the ESP, /usr's signature and hashes, and /usr
+    /// (x86-64, zirah_0.9.12) last, at its real size, up to the GPT's copy at
+    /// the file's end. Varied bytes in the partitions.
+    pub fn tiny_zirah_iso(sectors: u64, iso_blocks: u32) -> Vec<u8> {
+        let mut d = vec![0u8; (sectors * 512) as usize];
+        let mut x: u32 = 0x1234_5679;
+        for b in d[2048 * 512..].iter_mut() {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            *b = x as u8;
+        }
+        // Protective MBR: one 0xEE partition over the disk.
+        d[446 + 4] = 0xEE;
+        d[446 + 8..446 + 12].copy_from_slice(&1u32.to_le_bytes());
+        d[446 + 12..446 + 16].copy_from_slice(&((sectors - 1) as u32).to_le_bytes());
+        d[510] = 0x55;
+        d[511] = 0xAA;
+        let h = 512;
+        d[h..h + 8].copy_from_slice(b"EFI PART");
+        d[h + 24..h + 32].copy_from_slice(&1u64.to_le_bytes());
+        d[h + 32..h + 40].copy_from_slice(&(sectors - 1).to_le_bytes());
+        d[h + 72..h + 80].copy_from_slice(&2u64.to_le_bytes());
+        d[h + 80..h + 84].copy_from_slice(&128u32.to_le_bytes());
+        d[h + 84..h + 88].copy_from_slice(&128u32.to_le_bytes());
+        let parts = [
+            ("C12A7328-F81F-11D2-BA4B-00A0C93EC93B", 2048, 4095, "esp"),
+            ("E7BB33FB-06CF-4E81-8273-E543B413E2E2", 4096, 4127, "zirah_0.9.12_verity_sig"),
+            ("77FF5F63-E7B6-4633-ACF4-1565B864C0E6", 4128, 4255, "zirah_0.9.12_verity"),
+            ("8484680C-9521-48C6-9C11-B0720656F69E", 4256, sectors - 34, "zirah_0.9.12"),
+        ];
+        for (i, (ty, first, last, name)) in parts.iter().enumerate() {
+            let at = 1024 + i * 128;
+            d[at..at + 16].copy_from_slice(&guid_bytes(ty));
+            d[at + 16] = i as u8 + 1; // a partition UUID of its own
+            d[at + 32..at + 40].copy_from_slice(&(*first as u64).to_le_bytes());
+            d[at + 40..at + 48].copy_from_slice(&last.to_le_bytes());
+            for (k, c) in name.encode_utf16().enumerate() {
+                d[at + 56 + 2 * k..at + 58 + 2 * k].copy_from_slice(&c.to_le_bytes());
+            }
+        }
+        // The ISO 9660 part: the primary descriptor at 32 KiB, a terminator after it.
+        let p = 16 * 2048;
+        d[p] = 1;
+        d[p + 1..p + 6].copy_from_slice(b"CD001");
+        d[p + 6] = 1;
+        let mut label = [b' '; 32];
+        label[..19].copy_from_slice(b"ZIRAH_0_9_12_X86_64");
+        d[p + 40..p + 72].copy_from_slice(&label);
+        d[p + 80..p + 84].copy_from_slice(&iso_blocks.to_le_bytes());
+        d[p + 84..p + 88].copy_from_slice(&iso_blocks.to_be_bytes());
+        d[p + 128..p + 130].copy_from_slice(&2048u16.to_le_bytes());
+        d[p + 813..p + 829].copy_from_slice(b"2026122912000000");
+        let t = 17 * 2048;
+        d[t] = 255;
+        d[t + 1..t + 6].copy_from_slice(b"CD001");
+        d
+    }
+
     /// A minimal ISO 9660 image that says it holds `blocks` 2048-byte blocks,
     /// in a file of `file_blocks`. `hybrid`: with an MBR (the ISO, and an EFI
     /// partition) as USB-ready ISOs have. Made 1 Dec 2026 09:30 at UTC+1.
@@ -764,9 +879,23 @@ mod tests {
         let info = inspect(&p).unwrap();
         assert!(info.zirah);
         assert_eq!(info.arch.as_deref(), Some("x86_64"));
+        // /usr is its last partition, so the stick's first start grows it to
+        // a 4 GiB slot from where it starts, then makes the data partition.
+        let grown = 41 * 512 + ZIRAH_USR_SLOT;
+        assert_eq!(info.stick_need, grown.div_ceil(4096) * 4096 + ZIRAH_DATA_MIN + (1 << 20));
+        assert!(info.stick_need > info.size + ZIRAH_DATA_MIN);
+        assert!(usr_grows(info.gpt.as_ref()));
+
+        // /usr not last: from where the last partition ends, as before.
+        let mut d = tests_support::tiny_sealed_image(sectors);
+        d[1024 + 40..1024 + 48].copy_from_slice(&(sectors - 34).to_le_bytes()); // the ESP last
+        d[1024 + 32..1024 + 40].copy_from_slice(&(sectors - 100).to_le_bytes());
+        d[1024 + 128 + 40..1024 + 128 + 48].copy_from_slice(&(sectors - 101).to_le_bytes());
+        std::fs::write(&p, d).unwrap();
+        let info = inspect(&p).unwrap();
         let end = (sectors - 33) * 512;
         assert_eq!(info.stick_need, end.div_ceil(4096) * 4096 + ZIRAH_DATA_MIN + (1 << 20));
-        assert!(info.stick_need > info.size + ZIRAH_DATA_MIN);
+        assert!(!usr_grows(info.gpt.as_ref()));
 
         // Any other image needs only its own size: a GPT without Zirah's
         // /usr, a /usr not labelled zirah_, and no partition table at all.
@@ -794,6 +923,101 @@ mod tests {
             None => min.trim().strip_suffix('M').expect("a size in G or M").parse::<u64>().unwrap() << 20,
         };
         assert_eq!(bytes, ZIRAH_DATA_MIN, "{} says {min}", conf.display());
+    }
+
+    // ZIRAH_USR_SLOT is the stick's own size for /usr's slot A.
+    #[test]
+    fn usr_slot_matches_the_sticks_definition() {
+        let conf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mkosi/mkosi.profiles/sealed/mkosi.extra/usr/lib/repart.d/20-usr-a.conf");
+        let Ok(text) = std::fs::read_to_string(&conf) else { return };
+        let max = text.lines().find_map(|l| l.strip_prefix("SizeMaxBytes=")).expect("SizeMaxBytes= in 20-usr-a.conf");
+        let g: u64 = max.trim().strip_suffix('G').expect("a size in G").parse().unwrap();
+        assert_eq!(g << 30, ZIRAH_USR_SLOT, "{} says {max}", conf.display());
+    }
+
+    #[test]
+    fn knows_a_zirah_iso_as_zirah() {
+        let dir = std::env::temp_dir().join(format!("fxusb-ziso-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("zirah_0.9.12_x86-64.iso");
+        // 4 MiB; the ISO 9660 part says it's the first MiB, as xorriso's is.
+        let sectors = 8192;
+        std::fs::write(&p, tests_support::tiny_zirah_iso(sectors, 512)).unwrap();
+        let info = inspect(&p).unwrap();
+        assert!(info.zirah, "a Zirah .iso is Zirah");
+        assert_eq!(info.arch.as_deref(), Some("x86_64"));
+        let iso = info.iso.as_ref().expect("and an ISO");
+        assert_eq!(iso.label, "ZIRAH_0_9_12_X86_64");
+        assert!(iso.usb_ready && iso.uefi);
+        assert!(!info.incomplete);
+        assert_eq!(info.compression, Compression::None);
+        assert_eq!(info.precheck, Precheck::None, "nothing to unpack, and no description beside it");
+        assert_eq!(info.described_bytes(), sectors * 512);
+        let g = info.gpt.as_ref().unwrap();
+        assert_eq!(g.partitions.len(), 4);
+        assert_eq!(g.partitions[3].name, "zirah_0.9.12");
+        // The stick: /usr's start + its 4 GiB slot, the data partition and 1 MiB.
+        assert!(usr_grows(Some(g)));
+        assert_eq!(info.stick_need, (4256 * 512 + ZIRAH_USR_SLOT).div_ceil(4096) * 4096 + ZIRAH_DATA_MIN + (1 << 20));
+
+        // Cut short: the GPT says more than the file holds, though the ISO
+        // part is all there. Another system's ISO is judged by its ISO size
+        // alone; Zirah's by both.
+        let full = tests_support::tiny_zirah_iso(sectors, 512);
+        std::fs::write(&p, &full[..(sectors as usize / 2) * 512]).unwrap();
+        let info = inspect(&p).unwrap();
+        assert!(info.zirah && info.incomplete);
+        assert_eq!(info.described_bytes(), sectors * 512);
+        let mut other = full.clone();
+        other[1024 + 3 * 128..1024 + 3 * 128 + 16].copy_from_slice(&tests_support::guid_bytes("EBD0A0A2-B9E5-4433-87C0-68B6B72699C7"));
+        std::fs::write(&p, &other[..(sectors as usize / 2) * 512]).unwrap();
+        let info = inspect(&p).unwrap();
+        assert!(!info.zirah && info.iso.is_some() && !info.incomplete);
+        // The ISO part itself cut short
+        std::fs::write(&p, tests_support::tiny_zirah_iso(sectors, 4096)).unwrap();
+        assert!(inspect(&p).unwrap().incomplete);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn room_on_the_stick_for_each_layout() {
+        let part = |ty: &str, first: u64, last: u64, name: &str| Partition { type_guid: ty.into(), name: name.into(), first_lba: first, last_lba: last };
+        let usr = "8484680C-9521-48C6-9C11-B0720656F69E";
+        let mib = |m: u64| m * 2048; // in 512-byte sectors
+        let gpt = |parts: Vec<Partition>| Gpt { sector_size: 512, disk_bytes: 0, partitions: parts };
+        let need = |end: u64| end.div_ceil(4096) * 4096 + ZIRAH_DATA_MIN + (1 << 20);
+        // 0.9.12's x86-64 .iso: ESP 90 MiB at 1 MiB, signature, hashes, /usr 2,037 MB last.
+        let usr_start = mib(1) + mib(90) + 32 + mib(16);
+        let usr_sectors = 2_037_059_584 / 512;
+        let iso = gpt(vec![
+            part(ESP, mib(1), mib(91) - 1, "esp"),
+            part("E7BB33FB-06CF-4E81-8273-E543B413E2E2", mib(91), mib(91) + 31, "zirah_0.9.12_verity_sig"),
+            part("77FF5F63-E7B6-4633-ACF4-1565B864C0E6", mib(91) + 32, usr_start - 1, "zirah_0.9.12_verity"),
+            part(usr, usr_start, usr_start + usr_sectors - 1, "zirah_0.9.12"),
+        ]);
+        let size = (usr_start + usr_sectors + 33) * 512;
+        let n = stick_need(Some(&iso), size);
+        assert_eq!(n, need(usr_start * 512 + ZIRAH_USR_SLOT));
+        assert!(n > 5_400_000_000 && n < 5_600_000_000, "about 5.5 GB: {n}");
+        assert!(n as f64 <= 8.0 * 0.93e9, "any 8 GB stick");
+        // Today's raw image: /usr last and already 4 GiB: the same as from its end.
+        let mut raw = iso.clone();
+        raw.partitions[3].last_lba = usr_start + (ZIRAH_USR_SLOT / 512) - 1;
+        assert!(!usr_grows(Some(&raw)));
+        assert_eq!(stick_need(Some(&raw), 0), need(usr_start * 512 + ZIRAH_USR_SLOT));
+        // /usr not last: from the end of the last partition.
+        let mut first = iso.clone();
+        first.partitions[3].first_lba = mib(1);
+        first.partitions[3].last_lba = mib(1) + usr_sectors - 1;
+        first.partitions[0].first_lba = mib(1) + usr_sectors;
+        first.partitions[0].last_lba = mib(1) + usr_sectors + mib(90) - 1;
+        assert!(!usr_grows(Some(&first)));
+        assert_eq!(stick_need(Some(&first), size), need((mib(1) + usr_sectors + mib(90)) * 512));
+        // Not a sealed Zirah: its own size.
+        let mut other = iso.clone();
+        other.partitions[3].name = "root".into();
+        assert_eq!(stick_need(Some(&other), size), size);
+        assert_eq!(stick_need(None, size), size);
     }
 
     #[test]

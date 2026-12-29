@@ -224,6 +224,8 @@
   const images = [...(rel.images || [])].sort((a, b) => (b.arch === 'x86-64') - (a.arch === 'x86-64'));
   const um = rel.usbMaker || { files: [] };
   const mac = rel.mac;
+  // From 0.9.12 the download is an .iso: a stick, a virtual machine's DVD or a disc
+  const iso = images.some(im => im.iso);
 
   const render = () => {
     const best = bestSystem();
@@ -232,12 +234,18 @@
       const [title, sub, look] = arches[im.arch] || [im.arch, '', 'frosted'];
       const size = im.files.reduce((n, f) => n + f.size, 0), one = im.files.length === 1;
       const badge = im.arch === mine ? 'This computer' : im.arch === 'x86-64' && mine !== 'arm64' ? 'Most people' : '';
+      const f = im.files[0];
+      // The .iso: its first address, and the other place it's in beneath it
+      const get = im.iso ? `<a class="btn primary big" data-get href="${esc(f.url)}">${arrow}Download ${esc(im.arch)}<span>${mb(f.size)}</span></a>`
+          + (im.also ? `<p class="also"><a data-get href="${esc(im.also.url)}">or from ${esc(im.also.from)}</a></p>` : '')
+          + `<p class="file"><code>${esc(f.name)}</code><span>${mb(f.size)}, also a DVD</span>${f.from === 'SourceForge' ? `<span>From SourceForge${f.size >= 2 ** 31 ? ', as it’s too big for GitHub' : ''}</span>` : ''}</p>`
+        : (one ? `<a class="btn primary big" data-get href="${esc(f.url)}">${arrow}Download ${esc(im.arch)}<span>${mb(size)}</span></a>`
+          : `<div class="btns">${im.files.map((p, i) => `<a class="btn primary" data-get href="${esc(p.url)}">${arrow}Part ${i + 1} of ${im.files.length}<span>${mb(p.size)}</span></a>`).join('')}</div>`)
+          + `<p class="file"><code>${esc(one ? f.name : f.name.replace(/\.\d+$/, ''))}</code>${im.raw ? `<span>${mb(im.raw)} on the stick</span>` : ''}${one ? '' : '<span>Put all parts in one folder: USB Maker joins them.</span>'}</p>`;
       return `<article class="get ${im.arch === 'arm64' ? 'arm' : 'pc'}">
         <div class="what"><p class="arch">${esc(im.arch)}${badge ? `<em>${badge}</em>` : ''}</p><h2>${esc(title)}</h2><p>${esc(sub)}</p></div>
         <div class="lap" aria-hidden="true"><img src="img/desk-${look}.webp" alt="" width="2000" height="1250"></div>
-        ${one ? `<a class="btn primary big" data-get href="${esc(im.files[0].url)}">${arrow}Download ${esc(im.arch)}<span>${mb(size)}</span></a>`
-          : `<div class="btns">${im.files.map((f, i) => `<a class="btn primary" data-get href="${esc(f.url)}">${arrow}Part ${i + 1} of ${im.files.length}<span>${mb(f.size)}</span></a>`).join('')}</div>`}
-        <p class="file"><code>${esc(one ? im.files[0].name : im.files[0].name.replace(/\.\d+$/, ''))}</code>${im.raw ? `<span>${mb(im.raw)} on the stick</span>` : ''}${one ? '' : '<span>Put all parts in one folder: USB Maker joins them.</span>'}</p>
+        ${get}
       </article>`;
     };
 
@@ -250,7 +258,7 @@
       ? '<div class="tips"><div><p><b>On a phone or tablet?</b>Open this page on the computer you’ll make the stick with.</p><button type="button" class="btn plain" data-share>Share the link</button></div></div>'
       : tips.length ? `<div class="tips">${tips.map(([head, text, f, name]) => `<div><p><b>${head}</b>${text}</p><a class="btn plain" href="${esc(f.url)}">${arrow}${esc(name)}<span>${mb(f.size)}</span></a></div>`).join('')}</div>` : '';
 
-    dl.innerHTML = `<div class="gets">${images.map(card).join('')}</div><p class="going" role="status" hidden>Your download is starting. Next: <a href="#usb">put it on a USB stick</a></p>${tip}`;
+    dl.innerHTML = `<div class="gets">${images.map(card).join('')}</div><p class="going" role="status" hidden>Your download is starting. Next: <a href="#usb">put it on a USB stick</a>${iso ? ', or <a href="#vm">use it in a virtual machine</a>' : ''}</p>${tip}`;
     const going = $('.going', dl);
     $$('[data-get]', dl).forEach(a => a.addEventListener('click', () => { going.hidden = false; }));
     const share = $('[data-share]', dl);
@@ -275,15 +283,20 @@
   // The rest of the page, once: the Mac, the signed list and every file
   $$('[data-release]').forEach(el => { el.hidden = false; });
   $$('[data-mac-faq]').forEach(el => { el.hidden = !mac; });
+  // What only an .iso can do (0.9.12 on), and what was said before it
+  $$('[data-iso]').forEach(el => { el.hidden = !iso; });
+  $$('[data-raw]').forEach(el => { el.hidden = iso; });
   if (mac) $('[data-mac]').innerHTML = `<a class="btn primary big" href="${esc(mac.url)}">${arrow}Zirah for Mac<span>${mb(mac.size)}</span></a>`;
   const sums = [['SHA256SUMS', 'A fingerprint of every file'], ['SHA256SUMS.gpg', 'Signature, GnuPG'], ['SHA256SUMS.mldsa', 'Signature, post-quantum']];
   const listed = sums.map(([n, t]) => [(rel.files || []).find(f => f.name === n), t]).filter(x => x[0]);
   if (listed.length) $('[data-sums]').innerHTML = listed.map(([f, t]) => `<li><a href="${esc(f.url)}"><code>${esc(f.name)}</code></a><span>${t}</span></li>`).join('');
   if (images[0]) $$('[data-image]').forEach(el => { el.textContent = images[0].files[0].name; });
   if (here.os) choose($('#c-' + here.os));
+  // With a mirror, each file says where it's from, and where else it is
+  const from = !!rel.mirror;
   $('[data-files]').innerHTML = `<details id="files"><summary>Every file in ${esc(rel.name)}</summary><div style="max-width:none">
-      <div class="files"><table><thead><tr><th scope="col">File</th><th scope="col" class="n">Size</th></tr></thead><tbody>${(rel.files || []).map(f => `<tr><td><a href="${esc(f.url)}"><code>${esc(f.name)}</code></a></td><td class="n">${mb(f.size)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="small"><a href="${esc(rel.url)}">The release on GitHub</a>, with its notes</p>
+      <div class="files"><table><thead><tr><th scope="col">File</th><th scope="col" class="n">Size</th>${from ? '<th scope="col">From</th>' : ''}</tr></thead><tbody>${(rel.files || []).map(f => `<tr><td><a href="${esc(f.url)}"><code>${esc(f.name)}</code></a></td><td class="n">${mb(f.size)}</td>${from ? `<td>${esc(f.from || '')}${f.mirror ? `, or <a href="${esc(f.mirror)}">SourceForge</a>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+      <p class="small"><a href="${esc(rel.url)}">The release on GitHub</a>, with its notes${from ? `. Mirror: <a href="${esc(rel.mirror)}">SourceForge</a>` : ''}</p>
     </div></details>`;
 
   // A closer look at the processor, where the browser offers one.
