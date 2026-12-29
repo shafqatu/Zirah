@@ -18,14 +18,27 @@
 #     font map), so systemd-tmpfiles copies this version's from
 #     /usr/share/factory (tmpfiles.d/zirah-sealed.conf). Font folders have
 #     the same time in every version too, so fontconfig would otherwise take
-#     an older version's cache as this one's.
+#     an older version's cache as this one's;
+#   - removes AppArmor's compiled profiles (/var/cache/apparmor), so
+#     apparmor.service (after this, and after tmpfiles, which makes the
+#     folder again) compiles this version's. apparmor_parser gives a
+#     compiled profile its source's time and takes it as current while that
+#     time hasn't changed, and every source here is from 1 January 2026, so a
+#     computer kept the profiles of the version it first started, whatever
+#     came later (Debian's 4.1.0, tried 29 Dec): on one that started an
+#     earlier version, 0.9.11's zirah-seal (which added Zirah Chat) was still
+#     the old one, and Chat didn't start ("zirah-seal: can't start
+#     /usr/bin/zirah-chat: Permission denied"). Compiling them all again
+#     makes one start per version slower, as Zirah's first start is (QEMU,
+#     x86-64 emulated: 75 s instead of 6 s from the cache).
 set -u
 v=$(. /usr/lib/os-release 2>/dev/null; echo "${IMAGE_VERSION:-}")
 [ -n "$v" ] || exit 0
 STAMP=/var/lib/zirah/version-set-up
 [ "$(cat "$STAMP" 2>/dev/null)" = "$v" ] && exit 0
 rm -f /etc/.updated /var/.updated
-rm -rf /var/cache/fontconfig /var/lib/ghostscript
+rm -rf /var/cache/fontconfig /var/lib/ghostscript /var/cache/apparmor
+mkdir -p -m 0755 /var/cache/apparmor
 mkdir -p /var/lib/zirah
 printf '%s\n' "$v" > "$STAMP.new" && mv -f "$STAMP.new" "$STAMP"
 echo "Zirah $v: the steps for a new version will run at this start"
