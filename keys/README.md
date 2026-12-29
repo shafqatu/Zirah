@@ -67,6 +67,22 @@ GitHub release per architecture and channel, e.g. `x86-64-stable`; nothing is
 uploaded for you). Keep `ZIRAH_UPDATE_URL` the same for every release: installed
 computers look there.
 
+## The download mirror's upload key
+
+The image also holds `sourceforge/upload_ed25519`, the SSH key that uploads
+each release's downloads to SourceForge (`scripts/publish.sh mirror`). It
+signs nothing anyone checks, so it's never exported to `keys/release/`.
+`create` makes it; for an image made before it:
+
+    scripts/release-keys.sh sourceforge-key
+
+That opens the image writable for a moment, adds the key if it isn't there,
+and prints its public half: paste that into your SourceForge account's SSH
+settings. Put the account's user name in the main checkout's
+`out/release-local.conf` (never committed) as `SourceForgeUser=NAME`. Then,
+with the image open, `scripts/publish.sh mirror-login` says whether
+SourceForge takes the key.
+
 ## If something goes wrong
 
 - **A build was stopped hard** (the Mac slept, Ctrl-C twice):

@@ -66,9 +66,14 @@
 #       sourceforge:PROJECT): every file but SHA256SUMS first, then the two
 #       signatures and SHA256SUMS, into vVERSION/, and the same three into
 #       latest/ (where USB Maker looks when GitHub doesn't answer). Over
-#       rsync and SSH to frs.sourceforge.net, as ZIRAH_SF_USER with the key
-#       ZIRAH_SF_KEY (default ~/.ssh/zirah_sourceforge); a broken upload
-#       goes on where it stopped. Then mirror-check. Updates never go there.
+#       rsync and SSH to frs.sourceforge.net, as the account SourceForgeUser=
+#       in the main checkout's out/release-local.conf (or ZIRAH_SF_USER), with
+#       the opened release key image's sourceforge/upload_ed25519 (or
+#       ZIRAH_SF_KEY); a broken upload goes on where it stopped. Then
+#       mirror-check. Updates never go there.
+#   scripts/publish.sh mirror-login
+#       Signs in to SourceForge the way mirror does and lists the project's
+#       files: does the upload key work yet? (Needs the key image open.)
 #   scripts/publish.sh mirror-check VERSION
 #       Does the mirror serve images/vVERSION's SHA256SUMS, at vVERSION/ and
 #       at latest/, and every file a description sends there, at its size?
@@ -395,6 +400,74 @@ mirror_project() {
     esac
 }
 mirror_url() { local p; p=$(mirror_project); [ -z "$p" ] || echo "https://downloads.sourceforge.net/project/$p/v$1/"; }
+# Signing in to the mirror. The account: ZIRAH_SF_USER, or SourceForgeUser= in
+# the main checkout's out/release-local.conf (out/ is never committed: the
+# name stays out of the public repository). Its upload key: the opened
+# release key image's sourceforge/upload_ed25519 (scripts/release-keys.sh
+# sourceforge-key), or ZIRAH_SF_KEY. The key is read once, on stdin, into an
+# ssh-agent of this run's own, stopped when the run ends: it's never copied,
+# and the image's owners and permissions (Finder opens it "noowners") don't
+# matter. SourceForge's host keys are pinned (scripts/sourceforge-known-hosts),
+# and ssh gets a config file of its own, so no path with spaces passes
+# through rsync's -e. Sets SSH (for rsync -e) and SFTP (for sftp).
+LOCALCONF="$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2> /dev/null || echo "$ROOT/.git")")/out/release-local.conf"
+sf_user() {
+    local u="${ZIRAH_SF_USER:-}"
+    [ -n "$u" ] || [ ! -f "$LOCALCONF" ] || u=$(sed -n 's/^SourceForgeUser=[[:space:]]*//p' "$LOCALCONF" | tail -n 1 | tr -d '[:space:]')
+    printf '%s\n' "$u"
+}
+sf_key() { printf '%s\n' "${ZIRAH_SF_KEY:-/Volumes/$(fx_volname release)/sourceforge/upload_ed25519}"; }
+SF_DIR="" SF_AGENT=""
+sf_logout() {
+    [ -z "$SF_AGENT" ] || kill "$SF_AGENT" 2> /dev/null || true
+    [ -z "$SF_DIR" ] || rm -rf "$SF_DIR"
+    SF_AGENT="" SF_DIR=""
+}
+sf_login() {
+    local u k
+    u=$(sf_user); k=$(sf_key)
+    [ -n "$u" ] || fx_die "No SourceForge user name: put SourceForgeUser=NAME in $LOCALCONF (out/ is never committed), or set ZIRAH_SF_USER"
+    [[ "$u" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || fx_die "SourceForge user name '$u': lower-case letters, digits, - and _"
+    if [ ! -f "$k" ]; then
+        [ -n "${ZIRAH_SF_KEY:-}" ] || [ -d "/Volumes/$(fx_volname release)" ] \
+            || fx_die "The release key image isn't open (its sourceforge/upload_ed25519 signs in to SourceForge): scripts/release-keys.sh mount (you)"
+        fx_die "No SSH key $k for SourceForge (scripts/release-keys.sh sourceforge-key makes one, by you)"
+    fi
+    [ -f "$k.pub" ] || fx_die "No $k.pub beside the SourceForge key"
+    command -v ssh-agent > /dev/null && command -v rsync > /dev/null || fx_die "missing: ssh-agent or rsync"
+    SF_DIR=$(mktemp -d "${TMPDIR:-/tmp}/zirah-sf.XXXXXX")
+    trap sf_logout EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    # (only this run's own agent is ever stopped, never one of the shell's)
+    unset SSH_AGENT_PID
+    eval "$(ssh-agent -s -a "$SF_DIR/agent")" > /dev/null || true
+    SF_AGENT=${SSH_AGENT_PID:-}
+    [ -n "$SF_AGENT" ] && [ -S "$SF_DIR/agent" ] || fx_die "ssh-agent didn't start"
+    ssh-add -q - < "$k" 2> /dev/null || fx_die "The SourceForge key $k didn't load (an SSH private key without a passphrase is expected)"
+    cp "$k.pub" "$SF_DIR/upload.pub"
+    grep -v '^#' "$ROOT/scripts/sourceforge-known-hosts" > "$SF_DIR/known_hosts"
+    cat > "$SF_DIR/config" <<EOF
+Host frs.sourceforge.net
+    User $u
+    IdentityAgent $SF_DIR/agent
+    IdentityFile $SF_DIR/upload.pub
+    IdentitiesOnly yes
+    BatchMode yes
+    StrictHostKeyChecking yes
+    UserKnownHostsFile $SF_DIR/known_hosts
+    GlobalKnownHostsFile /dev/null
+    ConnectTimeout 30
+    ServerAliveInterval 30
+    ServerAliveCountMax 6
+    # SourceForge's server has no post-quantum key exchange; what goes there
+    # is public and signed, so only that warning is left out
+    IgnoreUnknown WarnWeakCrypto
+    WarnWeakCrypto no-pq-kex
+EOF
+    SSH="ssh -F $SF_DIR/config"
+    SFTP="sftp -F $SF_DIR/config"
+}
 # Is every file the folder's SHA256SUMS names served by the mirror at DIRURL,
 # SHA256SUMS itself the same? (the names, then the list's own bytes)
 mirror_serves() {   # FOLDER DIRURL [FILES…]
@@ -1073,13 +1146,8 @@ for f in sys.argv[1:]:
     i = json.load(open(f)).get("iso") or {}
     if i.get("urls"): print(i["name"])' zirah_*.json)
     if [ "$CMD" = mirror ]; then
-        U="${ZIRAH_SF_USER:-}"
-        K="${ZIRAH_SF_KEY:-$HOME/.ssh/zirah_sourceforge}"
-        [ -n "$U" ] || fx_die "ZIRAH_SF_USER: the SourceForge account that uploads (its SSH key: ZIRAH_SF_KEY, $K)"
-        [ -f "$K" ] || fx_die "No SSH key $K for SourceForge (made once, with its public half added to the account)"
-        [[ "$U" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || fx_die "ZIRAH_SF_USER: a SourceForge user name"
-        DEST="$U@frs.sourceforge.net:/home/frs/project/$P"
-        SSH="ssh -i $K -o IdentitiesOnly=yes -o BatchMode=yes"
+        sf_login
+        DEST="frs.sourceforge.net:/home/frs/project/$P"
         ok=yes
         # Everything but the list first (a broken upload goes on: --partial), then
         # the signatures and the list last, as on GitHub
@@ -1096,6 +1164,7 @@ for f in sys.argv[1:]:
                 && rsync -e "$SSH" --times SHA256SUMS "$DEST/latest/" < /dev/null) || ok=no
         fi
         [ $ok = yes ] || fx_die "The upload to SourceForge stopped (scripts/publish.sh mirror $V again goes on where it stopped)"
+        sf_logout
         echo "Uploaded. Checking what the mirror serves:"
     fi
     # Mirrors take a while to fill: up to 30 minutes
@@ -1108,6 +1177,18 @@ for f in sys.argv[1:]:
         [ "$i" = 30 ] || { echo "  not yet ($(date +%H:%M)); again in a minute"; sleep 60; }
     done
     fx_die "After 30 minutes the mirror still doesn't serve images/v$V as it is here"
+    ;;
+mirror-login)
+    [ "$MODE" = release ] || fx_die "The mirror takes real releases only"
+    P=$(mirror_project)
+    [ -n "$P" ] || fx_die "scripts/release.conf names no mirror (Mirror=)"
+    sf_login
+    echo "Signing in to SourceForge as $(sf_user), with the key $(ssh-keygen -lf "$SF_DIR/upload.pub" | awk '{print $2}'):"
+    if printf 'ls /home/frs/project/%s\n' "$P" | $SFTP -b - frs.sourceforge.net; then
+        echo "The key works: uploads to the project $P can go ahead."
+    else
+        fx_die "SourceForge didn't let the key in (a key just added to the account can take a while; is its public half in the account's SSH settings, and is the account an admin or release technician of $P?)"
+    fi
     ;;
 check)
     [ -d "$PUBROOT" ] || fx_die "Nothing in ${PUBROOT#"$ROOT"/} yet"

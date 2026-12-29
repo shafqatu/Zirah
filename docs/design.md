@@ -609,6 +609,12 @@ The build VM is a vz VM on an Apple-silicon Mac, so Lima can give it Apple's Ros
 - **The words for a read-only start** are as point 4's table. The Doctor's NVIDIA line says "the driver" (it is any add-on tried from the stick).
 - **The mirror** is `Mirror=sourceforge:zirah` in `scripts/release.conf`.
   - Its commands are `publish.sh mirror VERSION` and `publish.sh mirror-check VERSION`. The check tries for up to 30 minutes.
+  - **The upload key** (the user made it on 29 Dec, in their own Terminal) is `sourceforge/upload_ed25519` in the release key image, beside `keys/`: ed25519, no passphrase (the image's encryption guards it). `release-keys.sh create` makes it in every new image, and `release-keys.sh sourceforge-key` adds it to an older one and shows its public half. It's never exported to `keys/release/`.
+  - The account's user name is `SourceForgeUser=` in the main checkout's `out/release-local.conf` (or `ZIRAH_SF_USER`), so it stays out of the public repository.
+  - Uploading reads the key once, on stdin, into an ssh-agent of the run's own, stopped when the run ends. The key is never copied, and the image's owners and permissions don't matter (Finder opens it "noowners"). ssh gets a config of its own, so no path with spaces goes through rsync's `-e`.
+  - SourceForge's host keys are pinned in `scripts/sourceforge-known-hosts`: read with ssh-keyscan on 29 Dec, and all three match the fingerprints SourceForge's documentation lists.
+  - `publish.sh mirror-login` signs in the same way and lists the project: it says whether SourceForge takes the key yet. (SourceForge doesn't say how soon a new key works.)
+  - `release.sh`'s preflight says when the user name or the key is missing. That's a note, not a stop, since a failed upload only warns.
   - A description names the mirror's folder as `"mirror"`. The website and USB Maker read it.
   - `release-github.sh` and `publish.sh how github` never send GitHub a file of 2 GiB or more.
 
@@ -732,7 +738,7 @@ x86-64's .iso would then be:
 - GitHub stays the main home. SourceForge is the second home, and with pick 1 A the only one for x86-64's .iso while that is over 2 GiB.
 - **Uploading:** a new `mirror` step in `scripts/release.sh`, after `images`, runs `publish.sh mirror`.
   - It sends the files with `rsync --partial` over SSH to `frs.sourceforge.net:/home/frs/project/zirah/vV/`. A dropped line picks up where it stopped. rsync and ssh are already on the Mac, so nothing is installed.
-  - The upload key is an ed25519 key pair, made only with your OK. Its private half is kept on the key disk with the release keys, never in git. You add its public half to your SourceForge account.
+  - The upload key is an ed25519 key pair, made only with your OK. Its private half is kept on the key disk with the release keys, never in git. You add its public half to your SourceForge account. (As built: you made it on 29 Dec; see the notes above.)
   - A failed upload warns and the release goes on. The exception is when SourceForge holds a file GitHub can't (pick 1 A's x86-64 .iso). Then the release stops before the website and the notes name the version.
 - **The check (`publish.sh mirror check`):**
   - It downloads SHA256SUMS and both signatures through SourceForge's public address, as a visitor would, and compares them byte for byte with GitHub's.

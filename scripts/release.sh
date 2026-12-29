@@ -358,6 +358,14 @@ do_preflight() {
         gh auth status > /dev/null 2>&1 < /dev/null || { echo "gh isn't signed in (gh auth login, by you)"; bad=1; }
         # the key image: only whether it's open (it's yours: scripts/release-keys.sh mount)
         [ -d "/Volumes/Zirah release keys" ] || { echo "the release key image isn't open: scripts/release-keys.sh mount (you)"; bad=1; }
+        # the mirror's account and key: a note, not a stop (a failed upload only
+        # warns, unless a file is on the mirror only: do_mirror)
+        if grep -q '^Mirror=[[:space:]]*sourceforge:' scripts/release.conf; then
+            [ -n "${ZIRAH_SF_USER:-}" ] || grep -q '^SourceForgeUser=[[:space:]]*[a-z0-9]' "$MAIN/out/release-local.conf" 2> /dev/null \
+                || echo "note: no SourceForge user name (SourceForgeUser=NAME in $MAIN/out/release-local.conf): the mirror upload will fail"
+            [ ! -d "/Volumes/Zirah release keys" ] || [ -f "${ZIRAH_SF_KEY:-/Volumes/Zirah release keys/sourceforge/upload_ed25519}" ] \
+                || echo "note: the release key image has no SourceForge upload key (scripts/release-keys.sh sourceforge-key, you): the mirror upload will fail"
+        fi
         [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "the checkout has changes that aren't committed: a release is built from a commit"; bad=1; }
         git fetch -q origin 2> /dev/null < /dev/null || git fetch -q zirah 2> /dev/null < /dev/null || true
         if git branch -r --contains HEAD 2> /dev/null | grep -q .; then echo "commit $(git rev-parse --short HEAD) is on GitHub"
