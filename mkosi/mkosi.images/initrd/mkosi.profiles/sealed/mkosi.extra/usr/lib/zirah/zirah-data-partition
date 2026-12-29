@@ -61,6 +61,12 @@
 # those lines. A new btrfs Your files packs what it saves: zirah-files-compress
 # (after it's mounted) sets that, told by /run/zirah-start/compress.
 set -u
+# Started from a DVD or Ventoy (zirah-medium-generator): / is in memory, and
+# nothing on the medium is changed
+if [ -e /run/zirah/read-only-start ]; then
+    echo "Started from a read-only medium: no data partition" >&2
+    exit 0
+fi
 START=/run/zirah-start
 MARK=$START/installed
 USR=/sysusr/usr
@@ -105,7 +111,9 @@ if [ ! -e "$MARK" ]; then
     # tell a stick that's too small from other failures
     install -d -m 755 /run/zirah-repart
     said=/run/zirah-repart/stick.log
-    systemd-repart --dry-run=no 2> "$said"
+    # With the stick's own start-up partition (zirah/repart.d/stick: made only
+    # where copy B fits too, never on an installed disk)
+    systemd-repart --dry-run=no --definitions="$OWN/stick" --definitions="$STD" 2> "$said"
     rc=$?
     cat "$said" >&2
     fine "$rc" && exit "$rc"
@@ -116,10 +124,10 @@ if [ ! -e "$MARK" ]; then
     kept=/run/zirah-repart/kept
     install -d -m 755 "$kept"
     sed '/^SizeMinBytes=/d' "$STD/50-root.conf" > "$kept/50-root.conf"
-    if systemd-repart --dry-run=yes --definitions="$kept" --definitions="$STD" > /dev/null 2>&1 \
-            && ! creates --definitions="$kept" --definitions="$STD"; then
+    if systemd-repart --dry-run=yes --definitions="$kept" --definitions="$OWN/stick" --definitions="$STD" > /dev/null 2>&1 \
+            && ! creates --definitions="$kept" --definitions="$OWN/stick" --definitions="$STD"; then
         echo "The data partition is smaller than 1 GiB (made by an older Zirah); kept as it is" >&2
-        exec systemd-repart --dry-run=no --definitions="$kept" --definitions="$STD"
+        exec systemd-repart --dry-run=no --definitions="$kept" --definitions="$OWN/stick" --definitions="$STD"
     fi
     too_small
 fi

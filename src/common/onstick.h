@@ -16,6 +16,19 @@ inline bool tryingFromStick()
         && QFile::exists(QStringLiteral("/run/zirah/install-stick"));
 }
 
+/** Zirah started from a DVD ("disc": a real one or a virtual machine's) or from Ventoy
+    ("ventoy"), the .iso's two read-only starts (zirah-medium in the initrd): everything
+    lives in memory and nothing can be kept on the medium. "" from a stick or a disk.
+    ZIRAH_READ_ONLY_START=disc|ventoy pretends, for pictures (only the words change). */
+inline QString readOnlyStart()
+{
+    const QString pretend = qEnvironmentVariable("ZIRAH_READ_ONLY_START");
+    if (pretend == QLatin1String("disc") || pretend == QLatin1String("ventoy")) return pretend;
+    QFile f(QStringLiteral("/run/zirah/read-only-start"));
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    return QString::fromUtf8(f.read(64)).trimmed() == QLatin1String("ventoy") ? QStringLiteral("ventoy") : QStringLiteral("disc");
+}
+
 /** An entry only for the install stick, seen anywhere else */
 inline bool stickOnlyHere(const QString &stickOnlyValue)
 {

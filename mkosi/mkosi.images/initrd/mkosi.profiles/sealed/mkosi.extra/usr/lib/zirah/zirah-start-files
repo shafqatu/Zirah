@@ -61,25 +61,45 @@ if [ ! -b "$dev" ]; then
     exit 0
 fi
 
-install -d -m 700 "$MNT"
-if ! mount -t vfat -o ro,nosuid,nodev,noexec,umask=0077 "$dev" "$MNT"; then
+# Read one start-up partition's files (a later one's win)
+take() {
+    install -d -m 700 "$MNT"
+    if ! mount -t vfat -o ro,nosuid,nodev,noexec,umask=0077 "$1" "$MNT"; then
+        rmdir "$MNT"
+        echo "zirah-start-files: the start-up partition $1 couldn't be read" >&2
+        return 1
+    fi
+    for name in installed keyboard carry; do
+        f=$MNT/loader/zirah/$name
+        [ -f "$f" ] || continue
+        if [ "$name" = carry ]; then (umask 077; head -c 512 "$f" > "$OUT/$name")
+        elif [ "$name" = installed ]; then head -c 2048 "$f" > "$OUT/$name"
+        else head -c 512 "$f" > "$OUT/$name"; fi
+    done
+    if [ -f "$MNT/loader/zirah/check.json" ]; then (umask 077; head -c 131072 "$MNT/loader/zirah/check.json" > "$OUT/check.json"); fi
+    if [ -d "$MNT/loader/zirah/addons" ]; then
+        for f in "$MNT"/loader/zirah/addons/*.raw; do [ -f "$f" ] && printf '%s\n' "${f##*/}"; done > "$OUT/addons"
+        [ -s "$OUT/addons" ] || rm -f "$OUT/addons"
+    fi
+    umount "$MNT"
     rmdir "$MNT"
-    echo "zirah-start-files: the start-up partition couldn't be read" >&2
-    exit 0
+}
+take "$dev" || exit 0
+# A stick made from the .iso started its first version from the ESP, but
+# since its first start it has a start-up partition of its own (XBOOTLDR
+# "zirah-boot", where systemd-sysupdate and Zirah's helpers write: bootctl
+# --print-boot-path): its files are the newer ones
+XBOOTLDR=bc13c2ff-59e6-4262-a352-b275fd6f7172
+type_of() { udevadm info --query=property --name="$1" 2>/dev/null | sed -n 's/^ID_PART_ENTRY_TYPE=//p' | tr 'A-F' 'a-f'; }
+real=$(readlink -f "$dev")
+if [ "$(type_of "$real")" != "$XBOOTLDR" ]; then
+    disk=$(basename "$(readlink -f "/sys/class/block/${real##*/}/..")")
+    for p in /sys/class/block/"$disk"/"$disk"*; do
+        [ -e "$p/partition" ] || continue
+        [ "$(type_of "/dev/${p##*/}")" = "$XBOOTLDR" ] || continue
+        take "/dev/${p##*/}" && echo "zirah-start-files: also read this disk's own start-up partition (/dev/${p##*/})"
+        break
+    done
 fi
-for name in installed keyboard carry; do
-    f=$MNT/loader/zirah/$name
-    [ -f "$f" ] || continue
-    if [ "$name" = carry ]; then (umask 077; head -c 512 "$f" > "$OUT/$name")
-    elif [ "$name" = installed ]; then head -c 2048 "$f" > "$OUT/$name"
-    else head -c 512 "$f" > "$OUT/$name"; fi
-done
-if [ -f "$MNT/loader/zirah/check.json" ]; then (umask 077; head -c 131072 "$MNT/loader/zirah/check.json" > "$OUT/check.json"); fi
-if [ -d "$MNT/loader/zirah/addons" ]; then
-    for f in "$MNT"/loader/zirah/addons/*.raw; do [ -f "$f" ] && printf '%s\n' "${f##*/}"; done > "$OUT/addons"
-    [ -s "$OUT/addons" ] || rm -f "$OUT/addons"
-fi
-umount "$MNT"
-rmdir "$MNT"
 : > "$OUT/read"
 echo "zirah-start-files: read the start-up partition:$( [ -e "$OUT/installed" ] && echo " installed")$( [ -e "$OUT/keyboard" ] && echo " keyboard")$( [ -e "$OUT/carry" ] && echo " carry")$( [ -e "$OUT/check.json" ] && echo " check")$( [ -e "$OUT/addons" ] && echo " add-ons")"

@@ -118,6 +118,32 @@ if [ -f "/usr/libexec/fwupd/efi/fwupd$a.efi.signed" ] && [ -f "$SHIM" ]; then
 fi
 
 # FAT has no journal: everything on the ESP's disk before the next power cut
+# A stick made from the .iso (0.9.12 and later): its first version's start
+# file sits on the ESP, later versions' on the stick's own start-up partition
+# (XBOOTLDR, at /boot; systemd-sysupdate writes there). Once an update has
+# written over that first version's /usr, its start file could only fail to
+# start: it goes. The running version's, and any whose /usr is still on the
+# disk, stay.
+boot=$(bootctl --print-boot-path 2>/dev/null) || boot=""
+if [ -n "$boot" ] && [ "$boot" != "$esp" ] && [ -d "$esp/EFI/Linux" ]; then
+    part=$(findmnt -n -o SOURCE --target "$esp" 2>/dev/null) || part=""
+    disk=""
+    [ -n "$part" ] && disk=$(lsblk -n -d -o PKNAME "$part" 2>/dev/null) || disk=""
+    labels=""
+    [ -n "$disk" ] && labels=$(lsblk -n -o PARTLABEL "/dev/$disk" 2>/dev/null) || labels=""
+    if printf '%s\n' "$labels" | grep -q '^zirah_[0-9]'; then
+        for f in "$esp"/EFI/Linux/zirah_*.efi; do
+            [ -f "$f" ] || continue
+            v=${f##*/zirah_}
+            v=${v%.efi}
+            v=${v%%+*}
+            printf '%s\n' "$labels" | grep -qxF "zirah_$v" && continue
+            rm -f "$f"
+            echo "EFI/Linux/${f##*/}: Zirah $v's system is gone from this disk, so its start file went too"
+            changed=$((changed + 1))
+        done
+    fi
+fi
 [ "$changed" = 0 ] || sync -f "$esp"
 if [ "$changed" = 0 ]; then
     echo "Nothing to copy: the start-up chain on the ESP is as new as this version's (or newer)."

@@ -1,0 +1,13 @@
+# Sealed Zirah's initrd: find Zirah's system on a DVD or in Ventoy. Started
+# only by zirah-medium-generator, which also says which (ZIRAH_MEDIUM).
+[Unit]
+Description=Zirah: find Zirah on the DVD or in Ventoy
+DefaultDependencies=no
+After=systemd-udevd.service systemd-udev-trigger.service
+Before=initrd-usr-fs.target initrd-root-fs.target
+ConditionPathExists=/etc/initrd-release
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/zirah/zirah-medium

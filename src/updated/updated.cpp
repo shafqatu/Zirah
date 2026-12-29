@@ -305,6 +305,9 @@ void Updates::rescan()
     m_entries = entries();
     // The two copies: the usr partitions on the disk / is on, in disk order
     m_slots.clear();
+    // Started from a DVD or Ventoy: / is in memory and the medium is read-only,
+    // so no copy is this start's to write (and every disk's would match)
+    if (!readOnlyStart().isEmpty()) return;
     const QString rootDev = run(QStringLiteral("findmnt"), {QStringLiteral("-n"), QStringLiteral("-o"), QStringLiteral("SOURCE"), QStringLiteral("/")}).trimmed();
     const QString rootDisk = run(QStringLiteral("lsblk"), {QStringLiteral("-n"), QStringLiteral("-o"), QStringLiteral("PKNAME"), rootDev}).trimmed();
     const QJsonArray devs = QJsonDocument::fromJson(run(QStringLiteral("lsblk"), {QStringLiteral("-J"), QStringLiteral("-o"),
@@ -960,6 +963,13 @@ void Updates::gentle(bool on)
 void Updates::startDownload(const QString &version)
 {
     if (m_phase != QLatin1String("idle")) return;
+    if (const QString from = readOnlyStart(); !from.isEmpty()) {
+        setError(from == QLatin1String("ventoy")
+                     ? QStringLiteral("Zirah started from Ventoy, so it doesn’t update itself. Install Zirah, or put it on a USB stick of its own.")
+                     : QStringLiteral("Zirah started from a DVD, which it can’t write to, so it doesn’t update itself. Install Zirah, or put it on a USB stick."));
+        emit Changed();
+        return;
+    }
     m_phase = QStringLiteral("downloading");
     m_downloading = version;
     m_progress = 0;
@@ -1203,6 +1213,14 @@ void Updates::nextAddon()
 
 // While the computer is lent (src/lend's status), it never restarts for an
 // update: the owner's apps wait behind, locked, and only the owner ends it
+QString Updates::readOnlyStart()
+{
+    QFile f(QStringLiteral("/run/zirah/read-only-start"));
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    const QString kind = QString::fromUtf8(f.read(64)).trimmed();
+    return kind == QLatin1String("ventoy") ? kind : QStringLiteral("disc");
+}
+
 bool Updates::lentNow()
 {
     QFile f(QStringLiteral("/run/zirah/lend.json"));

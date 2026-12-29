@@ -20,7 +20,12 @@
 # Prints ZIRAH_USR=usr or ZIRAH_USR=usr-verity for a partition that is
 # this start's, nothing for any other. Without LoaderDevicePartUUID (a
 # start without systemd-boot) a matching partition on any disk will do, as
-# before.
+# before. Started from a DVD or from Ventoy (as zirah-medium-generator
+# tells: Ventoy's note, or systemd-boot naming no partition; later
+# /run/zirah/read-only-start), only the medium's own partitions count: a
+# read-only loop device over the disc or the .iso file (zirah-medium), and
+# ZIRAH_USR_MEDIUM=1 has 61-zirah-usr.rules prefer them besides. A copy of
+# the same version on a disk never does, though it would pass the same check.
 # udev runs programs with the device's properties only: no PATH of its own
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
@@ -45,6 +50,27 @@ elif [ "$uuid" = "$verity" ]; then role=usr-verity
 else exit 0
 fi
 
+disk=$(basename "$(readlink -f "/sys/class/block/$part/..")")
+V=/sys/firmware/efi/efivars
+L=4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+medium_start() {
+    [ -e /run/zirah/read-only-start ] && return 0
+    [ -e "$V/VentoyOsParam-77772020-2e77-6576-6e74-6f792e6e6574" ] && return 0
+    [ -e "$V/LoaderInfo-$L" ] && [ ! -e "$V/LoaderDevicePartUUID-$L" ] && [ ! -e "$V/StubDevicePartUUID-$L" ]
+}
+if medium_start; then
+    case "$disk" in
+        loop*)
+            back=$(cat "/sys/block/$disk/loop/backing_file" 2>/dev/null)
+            case "$back" in
+                /dev/sr*|/run/initramfs/live/*)
+                    echo "ZIRAH_USR=$role"
+                    echo "ZIRAH_USR_MEDIUM=1" ;;
+            esac ;;
+    esac
+    exit 0
+fi
+
 # The partition systemd-boot started from: four bytes of attributes, then
 # its UUID in UTF-16 (read through a pipe: efivarfs files can't seek, so
 # "tail -c +5 FILE" fails on them)
@@ -54,7 +80,6 @@ if [ -z "$loader" ]; then
     echo "ZIRAH_USR=$role"
     exit 0
 fi
-disk=$(basename "$(readlink -f "/sys/class/block/$part/..")")
 [ -b "/dev/$disk" ] || exit 0
 if partx -g -o UUID "/dev/$disk" 2>/dev/null | tr 'A-F' 'a-f' | grep -qx "$loader"; then
     echo "ZIRAH_USR=$role"

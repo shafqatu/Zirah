@@ -12,5 +12,8 @@ ENV{ID_PART_ENTRY_UUID}!="?*", GOTO="zirah_usr_end"
 # usr and usr-verity, x86-64 and arm64 (the Discoverable Partitions Specification)
 ENV{ID_PART_ENTRY_TYPE}=="8484680c-9521-48c6-9c11-b0720656f69e|77ff5f63-e7b6-4633-acf4-1565b864c0e6|b0e01050-ee5f-4390-949a-9101b17104e9|6e11a4e7-fbca-4ded-b9e9-e1a512bb664e", \
   IMPORT{program}="/usr/lib/zirah/zirah-usr-device %k $env{ID_PART_ENTRY_UUID}"
+# Started from a DVD or Ventoy: the medium's partitions win over a copy of
+# the same version on another disk, whichever shows up first
+ENV{ZIRAH_USR_MEDIUM}=="1", OPTIONS+="link_priority=100"
 ENV{ZIRAH_USR}=="usr|usr-verity", SYMLINK+="disk/zirah-boot/$env{ZIRAH_USR}"
 LABEL="zirah_usr_end"
