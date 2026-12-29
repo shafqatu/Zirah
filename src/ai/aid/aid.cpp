@@ -81,6 +81,29 @@ constexpr int kCalcRounds = 2;      // answers that may call the Calculator, the
 constexpr int kCalcCallsMost = 4;   // tool calls in one answer
 const QString kUnitCpu = QStringLiteral("zirah-ai-engine.service");
 const QString kUnitGpu = QStringLiteral("zirah-ai-engine-gpu.service");
+// The characters of a request's messages (their pieces, roughly: pace.h)
+qint64 charsOf(const QJsonObject &body)
+{
+    qint64 n = 0;
+    for (const QJsonValue &v : body.value(QLatin1String("messages")).toArray()) {
+        const QJsonValue c = v.toObject().value(QLatin1String("content"));
+        n += c.isString() ? c.toString().size() : QJsonDocument(c.toArray()).toJson(QJsonDocument::Compact).size();
+    }
+    return n;
+}
+// The Vulkan drivers (/usr/share/vulkan/icd.d): NVIDIA's (the NVIDIA add-on's
+// nvidia_icd.json), or the others that drive a real chip (not the
+// processor's stand-in lavapipe, nor a virtual machine's)
+QStringList vulkanDrivers(bool nvidia)
+{
+    QStringList out;
+    for (const QFileInfo &fi : QDir(QStringLiteral("/usr/share/vulkan/icd.d")).entryInfoList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
+        const QString n = fi.fileName();
+        if (n.contains(QLatin1String("nvidia")) == nvidia && !n.startsWith(QLatin1String("lvp_")) && !n.startsWith(QLatin1String("virtio_")))
+            out << fi.absoluteFilePath();
+    }
+    return out;
+}
 // The professor's pictures: the painter from the "ai-pictures" add-on
 const QString kPainterExe = QStringLiteral("/usr/libexec/zirah/zirah-ai-paint");
 const QString kPaintSock = QStringLiteral("/run/zirah-ai-paint/paint.sock");
@@ -104,6 +127,9 @@ const QString kMuddled = QStringLiteral("The professor got muddled writing that 
 const QString kWentAway = QStringLiteral("The professor’s AI stopped partway through, so Zirah restarted it. Ask again.");
 // Anything else the engine said: its own English goes to the journal only
 const QString kCouldnt = QStringLiteral("The professor’s AI couldn’t answer that. Ask again in a moment.");
+// The graphics chip failed the model (0.9.12) and the question couldn't go
+// again by itself (part of the answer was shown, or it had gone again already)
+const QString kMovedToProcessor = QStringLiteral("The graphics chip couldn’t run this model, so the professor uses the processor from now on. Ask again. (Control Panel › Professor can turn the graphics chip on again.)");
 constexpr int kLoadLimitSecs = 240;     // a big model from a slow disk
 constexpr int kLogDays = 30;
 
@@ -393,17 +419,26 @@ QJsonObject AiService::hardware() const
         for (const QByteArray &l : mi.readAll().split('\n'))
             if (l.startsWith("MemTotal:")) hw.insert(QStringLiteral("memGB"), qRound(l.simplified().split(' ').value(1).toDouble() / 1024 / 1024 * 10) / 10.0);
     hw.insert(QStringLiteral("cores"), QThread::idealThreadCount());
-    // The graphics chip: a real one Vulkan can use (not a virtual machine's)
+    // The graphics chip: a real one Vulkan can use (not a virtual machine's).
+    // NVIDIA's card goes first when its add-on's driver can reach it (0.9.12,
+    // the user's "Yes, use NVIDIA": a laptop's GTX 1660 Ti beside an Intel
+    // chip built in): the add-on's Vulkan driver is there and the card's
+    // device files are (the add-on makes them at start-up and then says so in
+    // /run/zirah-nvidia/ready: zirah-nvidia-nodes; this service's own /dev is
+    // private). Otherwise the first chip known, NVIDIA's never: without its
+    // device files its driver forks to make them, inside the engine's walls.
     QJsonObject gpu{{"name", QString()}, {"driver", QString()}, {"usable", false}};
+    static const QHash<QString, QString> names{{"amdgpu", "AMD Radeon graphics"}, {"i915", "Intel graphics"}, {"xe", "Intel Arc graphics"},
+                                               {"nouveau", "NVIDIA graphics"}, {"nvidia", "NVIDIA graphics"}, {"msm", "Adreno graphics"},
+                                               {"panfrost", "Mali graphics"}, {"panthor", "Mali graphics"}, {"v3d", "VideoCore graphics"},
+                                               {"asahi", "Apple graphics"}};
+    const bool nvidiaReady = !vulkanDrivers(true).isEmpty() && QFileInfo::exists(QStringLiteral("/run/zirah-nvidia/ready"));
+    QJsonObject first, nvidia;
     const QStringList cards = QDir(QStringLiteral("/sys/class/drm")).entryList({QStringLiteral("card?")}, QDir::Dirs | QDir::System);
     for (const QString &c : cards) {
         const QString dev = QStringLiteral("/sys/class/drm/%1/device").arg(c);
         const QString driver = QFileInfo(dev + QStringLiteral("/driver")).symLinkTarget().section(QLatin1Char('/'), -1);
         if (driver.isEmpty()) continue;
-        static const QHash<QString, QString> names{{"amdgpu", "AMD Radeon graphics"}, {"i915", "Intel graphics"}, {"xe", "Intel Arc graphics"},
-                                                   {"nouveau", "NVIDIA graphics"}, {"nvidia", "NVIDIA graphics"}, {"msm", "Adreno graphics"},
-                                                   {"panfrost", "Mali graphics"}, {"panthor", "Mali graphics"}, {"v3d", "VideoCore graphics"},
-                                                   {"asahi", "Apple graphics"}};
         if (!names.contains(driver)) {
             if (gpu.value(QLatin1String("driver")).toString().isEmpty()) {
                 gpu.insert(QStringLiteral("driver"), driver);
@@ -412,12 +447,24 @@ QJsonObject AiService::hardware() const
             }
             continue;
         }
-        gpu.insert(QStringLiteral("driver"), driver);
-        gpu.insert(QStringLiteral("name"), names.value(driver));
-        gpu.insert(QStringLiteral("usable"), true);
+        QJsonObject g{{"driver", driver}, {"name", names.value(driver)}, {"usable", true}};
         const QString vram = firstLine(dev + QStringLiteral("/mem_info_vram_total"));
-        if (!vram.isEmpty()) gpu.insert(QStringLiteral("vramGB"), qRound(vram.toDouble() / 1024 / 1024 / 1024 * 10) / 10.0);
-        break;
+        if (!vram.isEmpty()) g.insert(QStringLiteral("vramGB"), qRound(vram.toDouble() / 1024 / 1024 / 1024 * 10) / 10.0);
+        // A chip built in shares the processor's memory (Intel's have no
+        // memory of their own to read; the engine's memory check is then the
+        // processor's, and llama.cpp puts on it only what fits: --n-gpu-layers auto)
+        if (driver == QLatin1String("i915") || driver == QLatin1String("xe")) g.insert(QStringLiteral("integrated"), true);
+        if (driver == QLatin1String("nvidia")) {
+            if (nvidiaReady && nvidia.isEmpty()) nvidia = g;
+            continue;
+        }
+        if (first.isEmpty()) first = g;
+    }
+    if (!nvidia.isEmpty()) {
+        nvidia.insert(QStringLiteral("nvidia"), true);
+        gpu = nvidia;
+    } else if (!first.isEmpty()) {
+        gpu = first;
     }
     // The engine can only use it with ggml's Vulkan part in the image
     bool vulkan = false;
@@ -538,6 +585,9 @@ void AiService::load()
         if (!office.contains(QLatin1String(k))) office.insert(QLatin1String(k), false);
     m_state.insert(QStringLiteral("office"), office);
     if (!m_state.contains(QLatin1String("gpu"))) m_state.insert(QStringLiteral("gpu"), QStringLiteral("auto"));
+    // The graphics chip failed the engine before (0.9.12): still the processor
+    // until the person turns "Use the graphics chip" on again
+    m_gpuFailed = m_state.value(QLatin1String("gpuFailed")).toBool();
     m_today = m_state.value(QLatin1String("today")).toObject();
 }
 
@@ -609,7 +659,7 @@ QString AiService::Status()
         {"present", true}, {"on", on}, {"level", level()}, {"model", active}, {"recommended", rec}, {"state", state},
         {"brokenWhy", m_brokenWhy}, {"pausedUntil", paused}, {"working", working}, {"wallsChecked", m_wallsChecked},
         {"idleMinutes", m_state.value(QLatin1String("idleMinutes")).toInt()}, {"sees", m_state.value(QLatin1String("sees")).toObject()},
-        {"gpu", m_state.value(QLatin1String("gpu")).toString()}, {"engine", engine}, {"hardware", hw}, {"models", models},
+        {"gpu", m_state.value(QLatin1String("gpu")).toString()}, {"gpuFailed", m_gpuFailed}, {"engine", engine}, {"hardware", hw}, {"models", models},
         {"download", dl}, {"metered", metered()}, {"office", officeStatus()}, {"memory", memoryStatus(hw)},
         {"disk", QJsonObject{{"modelsBytes", modelBytes}, {"freeBytes", disk.bytesAvailable()}, {"totalBytes", disk.bytesTotal()}}},
         {"today", today}, {"queue", m_queue.size()}, {"pictures", picturesStatus()}};
@@ -698,6 +748,11 @@ void AiService::Remove(const QString &id)
         QJsonObject inst = m_state.value(QLatin1String("installed")).toObject();
         inst.remove(id);
         m_state.insert(QStringLiteral("installed"), inst);
+        // Its pace here goes too (0.9.12): a copy added again may be another quantization
+        QJsonObject speeds = m_state.value(QLatin1String("speeds")).toObject();
+        speeds.remove(aipace::key(id, false));
+        speeds.remove(aipace::key(id, true));
+        m_state.insert(QStringLiteral("speeds"), speeds);
         if (isOwn(id)) dropOwn(id);
         logEntry({{"event", QStringLiteral("remove")}, {"model", id}});
         save();
@@ -800,6 +855,7 @@ void AiService::SetGpu(const QString &mode)
         if (mode != QLatin1String("auto") && mode != QLatin1String("off")) return QStringLiteral("auto or off");
         m_state.insert(QStringLiteral("gpu"), mode);
         m_gpuFailed = false;     // chosen again: try it again
+        m_state.remove(QStringLiteral("gpuFailed"));
         if (m_queue.isEmpty() || m_phase == QLatin1String("starting")) stopEngine();
         unbreak();
         save();
@@ -1190,23 +1246,27 @@ void AiService::startEngine()
                                        : memshare::limits(need, m.value(QLatin1String("ctx")).toInt(8192), hw.value(QLatin1String("memGB")).toDouble(), chosenGB());
     // What the engine starts with (zirah-ai-engine*.service reads it); with the
     // graphics chip, only its own Vulkan driver, never the processor's stand-in.
-    // NVIDIA's never: neither unit lets in the card's devices, and NVIDIA's
-    // driver, unable to open them, forks to run nvidia-modprobe, which the
-    // wall refuses, and the copy runs the engine's exit handlers
-    // (src/common/nvidiaout.h)
+    // NVIDIA's card (0.9.12) when hardware() chose it: NVIDIA's driver alone,
+    // so the card goes before a chip built in; only the graphics-chip unit
+    // may open its devices (the add-on's zirah-ai-engine-gpu.service.d and
+    // the zirah.ai-engine profile). Otherwise NVIDIA's never: unable to open
+    // the card, its driver forks to run nvidia-modprobe, which the wall
+    // refuses, and the copy runs the engine's exit handlers (src/common/nvidiaout.h).
+    // llama.cpp itself puts on the chip as many layers as fit in its memory
+    // (--n-gpu-layers auto), the rest on the processor.
     const int threads = qBound(1, QThread::idealThreadCount() - 1, 8);
     QByteArray env = "ZIRAH_AI_MODEL=" + QFile::encodeName(kModels + QLatin1Char('/') + m.value(QLatin1String("file")).toString()) + '\n'
                      + "ZIRAH_AI_THREADS=" + QByteArray::number(threads) + '\n'
                      + "ZIRAH_AI_CTX=" + QByteArray::number(limit.ctx) + '\n';
-    if (gpu) {
-        QStringList icds;
-        for (const QFileInfo &fi : QDir(QStringLiteral("/usr/share/vulkan/icd.d")).entryInfoList({QStringLiteral("*.json")}, QDir::Files))
-            if (!fi.fileName().startsWith(QLatin1String("lvp_")) && !fi.fileName().startsWith(QLatin1String("virtio_"))
-                && !fi.fileName().contains(QLatin1String("nvidia")))
-                icds << fi.absoluteFilePath();
-        env += "VK_DRIVER_FILES=" + icds.join(QLatin1Char(':')).toUtf8() + '\n';
+    const bool onNvidia = gpu && hw.value(QLatin1String("gpu")).toObject().value(QLatin1String("nvidia")).toBool();
+    if (onNvidia) {
+        env += "VK_DRIVER_FILES=" + vulkanDrivers(true).join(QLatin1Char(':')).toUtf8() + '\n';
+        // NVIDIA's shader cache would go to a home the engine hasn't got
+        env += "__GL_SHADER_DISK_CACHE=0\n";
+    } else {
+        if (gpu) env += "VK_DRIVER_FILES=" + vulkanDrivers(false).join(QLatin1Char(':')).toUtf8() + '\n';
+        env += "VK_LOADER_DRIVERS_DISABLE=*nvidia*\n";
     }
-    env += "VK_LOADER_DRIVERS_DISABLE=*nvidia*\n";
     QDir().mkpath(kRun);
     writeFile(kRun + QStringLiteral("/engine.env"), env, 0644);
     m_engineUnit = gpu ? kUnitGpu : kUnitCpu;
@@ -1307,9 +1367,7 @@ void AiService::startEnded(bool ok, const QString &why)
         m_engine->cancel();
         m_engineUnit.clear();
         if (onGpu && why != kOutOfMemory && why != kComputerOutOfMemory && why != outOfMemoryWhy()) {
-            qWarning("zirah-aid: the engine failed on the graphics chip (%s); the processor from now on", qPrintable(why));
-            m_gpuFailed = true;
-            logEntry({{"event", QStringLiteral("gpu-failed")}});
+            gpuFailedNow(QStringLiteral("it didn't start: ") + why);
             m_phase = QStringLiteral("asleep");
             startEngine();
             return;
@@ -1928,6 +1986,7 @@ void AiService::answer(Request &r)
     const bool mayCall = calc && r.rounds < kCalcRounds;
     disconnect(m_engine, nullptr, this, nullptr);
     const QString rid = r.id, caller = r.caller;
+    connect(m_engine, &Engine::reading, this, [this, rid](int processed, int total, int cache, qint64 ms) { readingNow(rid, processed, total, cache, ms); });
     connect(m_engine, &Engine::token, this, [this, rid, caller](const QString &t) {
         if (m_queue.isEmpty() || m_queue.first().id != rid) return;
         m_queue.first().text += t;
@@ -1964,8 +2023,9 @@ void AiService::answer(Request &r)
         }
         engineFailed(rid, why);
     });
-    connect(m_engine, &Engine::done, this, [this, rid, mayCall](const QJsonObject &) {
+    connect(m_engine, &Engine::done, this, [this, rid, mayCall](const QJsonObject &last) {
         if (m_queue.isEmpty() || m_queue.first().id != rid) return;
+        notePace(last);
         Request &cur = m_queue.first();
         // It asked the Calculator: the sums are worked out, then it answers again
         if (const QJsonArray calls = m_engine->toolCalls(); mayCall && !cur.stopped && !calls.isEmpty()) {
@@ -1975,8 +2035,13 @@ void AiService::answer(Request &r)
         if (!cur.stopped && chatLike(cur.req)) afterAnswer(cur);
         else finish(rid, {});
     });
-    // Its first sign of life comes as soon as it starts reading (progress)
-    m_engine->chat(body, true, 3 * 60 * 1000);
+    // Its first sign of life comes as soon as it starts reading (progress),
+    // or once the batch before it is read (a choosing cut short): a slow
+    // model's batch may take longer than three minutes (pace.h)
+    const aipace::Speed pace = paceHere();
+    r.toWrite = qBound(1.0, double(maxTokens), aipace::kAnswerPieces);
+    tellPace(r, aipace::secsFor(pace, aipace::piecesOf(charsOf(body)), r.toWrite));
+    m_engine->chat(body, true, qMax(3 * 60 * 1000, pace.known() ? aipace::readingLimitMs(pace.read) : 0), pace.read);
 }
 
 // Ask Professor's Calculator (0.9.8): offered in the chat when the loaded
@@ -2295,13 +2360,27 @@ void AiService::choose(Request &r)
         }
         if (before.isEmpty() || !known) aboutNow.fill(true);
     }
+    // A model that's slow here (pace.h): nothing chosen, so the answer comes
+    // sooner (0.9.12: Muse Glimmer 30B on the Acer's processor read 6 pieces
+    // a second; choosing took over two minutes before the answer could start).
+    // The answer then says nothing was done, as when choosing takes too long.
+    const aipace::Speed pace = paceHere();
+    if (aipace::tooSlowToChoose(pace, aipace::piecesOf(charsOf(body)))) {
+        qWarning("zirah-aid: the model reads %.1f pieces a second here: answering without choosing what to do", pace.read);
+        r.chose = true;
+        answer(r);
+        return;
+    }
     disconnect(m_engine, nullptr, this, nullptr);
     const QString rid = r.id, caller = r.caller;
     r.choosing = true;
+    tellPace(r, aipace::secsFor(pace, 2.0 * aipace::piecesOf(charsOf(body)), aipace::kChosenPieces + aipace::kAnswerPieces));
+    connect(m_engine, &Engine::reading, this, [this, rid](int processed, int total, int cache, qint64 ms) { readingNow(rid, processed, total, cache, ms); });
     auto json = std::make_shared<QString>();
     connect(m_engine, &Engine::token, this, [json](const QString &t) { if (json->size() < 4096) *json += t; });
-    connect(m_engine, &Engine::done, this, [this, rid, caller, list, kind, aboutNow, json](const QJsonObject &) {
+    connect(m_engine, &Engine::done, this, [this, rid, caller, list, kind, aboutNow, json](const QJsonObject &last) {
         if (m_queue.isEmpty() || m_queue.first().id != rid) return;
+        notePace(last);
         Request &cur = m_queue.first();
         cur.choosing = false;
         QJsonObject got = QJsonDocument::fromJson(json->toUtf8()).object();
@@ -2451,7 +2530,7 @@ void AiService::choose(Request &r)
         m_engine->cancel();
         answer(cur);
     });
-    m_engine->chat(body, true, 3 * 60 * 1000);
+    m_engine->chat(body, true, 3 * 60 * 1000, pace.read);
 }
 
 // After the answer: the buttons chosen, and any place the answer itself names
@@ -2573,6 +2652,79 @@ void AiService::finish(const QString &idRef, const QJsonObject &extra)
     else QTimer::singleShot(0, this, &AiService::runNext);
 }
 
+// ---- how fast the model is here (0.9.12, pace.h) ----
+aipace::Speed AiService::paceHere() const
+{
+    const bool gpu = m_engineUnit == kUnitGpu;
+    const QString modelId = m_engineModel.isEmpty() ? m_state.value(QLatin1String("model")).toString() : m_engineModel;
+    return aipace::speedOf(m_state.value(QLatin1String("speeds")).toObject(), aipace::key(modelId, gpu));
+}
+
+void AiService::readingNow(const QString &rid, int processed, int total, int cache, qint64 ms)
+{
+    if (m_queue.isEmpty() || m_queue.first().id != rid || m_engineModel.isEmpty()) return;
+    Request &r = m_queue.first();
+    aipace::Speed pace = paceHere();
+    // The reading pace measured now goes in at once: a choosing cut short
+    // still tells the answer after it, and the next question, how slow it is
+    if (const double now = aipace::readSpeed(processed, cache, ms); now > 0) {
+        pace.read = now;
+        QJsonObject speeds = m_state.value(QLatin1String("speeds")).toObject();
+        const QString k = aipace::key(m_engineModel, m_engineUnit == kUnitGpu);
+        QJsonObject o = speeds.value(k).toObject();
+        o.insert(QStringLiteral("read"), qRound(now * 100) / 100.0);
+        speeds.insert(k, o);
+        m_state.insert(QStringLiteral("speeds"), speeds);
+    }
+    // Still to come: the rest of this reading and the writing, and after
+    // choosing what to do, the answer's own reading (about as long)
+    double toCome = aipace::secsFor(pace, total - processed, r.choosing ? aipace::kChosenPieces + aipace::kAnswerPieces : r.toWrite);
+    if (r.choosing) toCome += aipace::secsFor(pace, total, 0);
+    tellPace(r, toCome);
+}
+
+void AiService::notePace(const QJsonObject &last)
+{
+    const QJsonObject t = last.value(QLatin1String("timings")).toObject();
+    if (t.isEmpty() || m_engineModel.isEmpty()) return;
+    QJsonObject speeds = m_state.value(QLatin1String("speeds")).toObject();
+    const QString k = aipace::key(m_engineModel, m_engineUnit == kUnitGpu);
+    QJsonObject o = speeds.value(k).toObject();
+    if (t.value(QLatin1String("prompt_n")).toInt() >= 64 && t.value(QLatin1String("prompt_per_second")).toDouble() > 0)
+        o.insert(QStringLiteral("read"), qRound(t.value(QLatin1String("prompt_per_second")).toDouble() * 100) / 100.0);
+    if (t.value(QLatin1String("predicted_n")).toInt() >= 16 && t.value(QLatin1String("predicted_per_second")).toDouble() > 0)
+        o.insert(QStringLiteral("write"), qRound(t.value(QLatin1String("predicted_per_second")).toDouble() * 100) / 100.0);
+    if (o.isEmpty()) return;            // too short to tell
+    speeds.insert(k, o);
+    m_state.insert(QStringLiteral("speeds"), speeds);
+}
+
+// Slow here: Ask says so with about how many minutes are still to come, and
+// offers a faster model (signal Slow; 0 takes it back). Never "couldn't
+// answer" for a model that's only slow: its reading keeps it alive (Engine::reading).
+void AiService::tellPace(Request &r, double toComeSecs)
+{
+    const double soFar = r.clock.isValid() ? r.clock.elapsed() / 1000.0 : 0;
+    const int minutes = aipace::slowMinutes(soFar, toComeSecs);
+    if (minutes == r.slowSaid) return;
+    if (r.slowSaid == 0) qWarning("zirah-aid: slow here: about %d more minutes for this answer", minutes);
+    r.slowSaid = minutes;
+    signalTo(r.caller, QStringLiteral("Slow"), {r.id, minutes});
+}
+
+// The graphics chip couldn't run the model (a failed start, a Vulkan error, a
+// crash or a hang on it): the processor from now on, kept across restarts,
+// until the person turns "Use the graphics chip" on again (SetGpu). Before
+// 0.9.12 it lasted until zirah-aid restarted, so the chip failed again later.
+void AiService::gpuFailedNow(const QString &why)
+{
+    qWarning("zirah-aid: the graphics chip couldn't run the model (%s); the processor from now on", qPrintable(why.left(200)));
+    m_gpuFailed = true;
+    m_state.insert(QStringLiteral("gpuFailed"), true);
+    save();
+    logEntry({{"event", QStringLiteral("gpu-failed")}});
+}
+
 // The engine stopped answering: if it's gone (the kernel stops it at its memory
 // ceiling, Result "oom-kill"), say so plainly and start it afresh next time.
 // systemd hears of the end a moment after the socket closes, so look a little later.
@@ -2587,14 +2739,17 @@ void AiService::engineFailed(const QString &id, const QString &why)
         const Engine::Trouble trouble = Engine::troubleOf(why);
         QString said = trouble == Engine::Trouble::TooLong ? kTooLong : trouble == Engine::Trouble::Garbled ? kMuddled : kCouldnt;
         bool again = false;
+        bool movedOff = false;     // the graphics chip failed it: the processor from now on
         const QString unit = m_engineUnit;
         if (hung) {
             // Still running but silent (a graphics driver stuck, say): a fresh
-            // start next time, on the processor if it was the graphics chip
+            // start, on the processor if it was the graphics chip, and then
+            // once more by itself (0.9.12; a slow processor reading a long
+            // question no longer counts as silent: Engine::reading)
             qWarning("zirah-aid: the engine stopped responding; stopping it");
             if (unit == kUnitGpu && !m_gpuFailed) {
-                m_gpuFailed = true;
-                logEntry({{"event", QStringLiteral("gpu-failed")}});
+                gpuFailedNow(QStringLiteral("it stopped responding"));
+                movedOff = again = true;
             }
             stopEngine();
             said = kNotAnswering;
@@ -2605,6 +2760,14 @@ void AiService::engineFailed(const QString &id, const QString &why)
             if (oom) said = outOfMemoryWhy();
             if (st != QLatin1String("active")) {
                 qWarning("zirah-aid: the engine went away (%s)", qPrintable(result));
+                // On the graphics chip, not for memory: its driver took it down
+                // (0.9.12, the Acer: "terminate called after throwing an
+                // instance of 'vk::DeviceLostError'", a core dump), and it would
+                // again on every start. The processor from now on.
+                if (unit == kUnitGpu && !oom && !m_gpuFailed) {
+                    gpuFailedNow(QStringLiteral("it went away: ") + result);
+                    movedOff = true;
+                }
                 stopEngine();
                 systemd().call(QStringLiteral("ResetFailedUnit"), unit);
                 m_brokenWhy.clear();
@@ -2619,11 +2782,9 @@ void AiService::engineFailed(const QString &id, const QString &why)
                 // warm-up passes over the failure, then every question fails;
                 // 29 Dec 2026, Muse Glimmer 1.5 on the Acer's Intel chip): the
                 // processor from now on, and once more by itself
-                qWarning("zirah-aid: the graphics chip couldn't run the model; the processor from now on");
-                m_gpuFailed = true;
-                logEntry({{"event", QStringLiteral("gpu-failed")}});
+                gpuFailedNow(why);
                 stopEngine();
-                again = true;
+                movedOff = again = true;
             } else if (trouble == Engine::Trouble::Other && (why.contains(QLatin1String("stopped answering")))) {
                 // Cut off with the engine still there: as if it went away
                 said = kWentAway;
@@ -2645,6 +2806,9 @@ void AiService::engineFailed(const QString &id, const QString &why)
                 break;
             }
         }
+        // Not asked again (part of the answer was shown, or it went again
+        // already): say the processor answers from now on, not "in a moment"
+        if (movedOff) said = kMovedToProcessor;
         // The same model failing again and again: no point asking again in a
         // moment; say what to do instead
         if (said == kCouldnt || said == kWentAway) {
@@ -2809,10 +2973,14 @@ bool AiService::picturesReady() const
     return installed(pictureList().value(QLatin1String("text")).toString());
 }
 
+// The painter keeps off NVIDIA's card (0.9.12): it would share the card's
+// memory with the engine, which takes all it can (--n-gpu-layers auto). It
+// paints on another chip, or on the processor where there's none.
 bool AiService::paintOnGpu() const
 {
     return !m_paintGpuFailed && m_state.value(QLatin1String("gpu")).toString() != QLatin1String("off")
-           && hardware().value(QLatin1String("gpu")).toObject().value(QLatin1String("usable")).toBool();
+           && hardware().value(QLatin1String("gpu")).toObject().value(QLatin1String("usable")).toBool()
+           && !vulkanDrivers(false).isEmpty();
 }
 
 namespace {
@@ -3143,15 +3311,8 @@ void AiService::startPainter()
     env += "ZIRAH_PAINT_TEXT=" + path(model(list.value(QLatin1String("text")).toString())) + '\n';
     env += "ZIRAH_PAINT_THREADS=" + QByteArray::number(paintThreads()) + '\n';
     const bool gpu = paintOnGpu();
-    // As for the engine: NVIDIA's Vulkan driver never (src/common/nvidiaout.h)
-    if (gpu) {
-        QStringList icds;
-        for (const QFileInfo &fi : QDir(QStringLiteral("/usr/share/vulkan/icd.d")).entryInfoList({QStringLiteral("*.json")}, QDir::Files))
-            if (!fi.fileName().startsWith(QLatin1String("lvp_")) && !fi.fileName().startsWith(QLatin1String("virtio_"))
-                && !fi.fileName().contains(QLatin1String("nvidia")))
-                icds << fi.absoluteFilePath();
-        env += "VK_DRIVER_FILES=" + icds.join(QLatin1Char(':')).toUtf8() + '\n';
-    }
+    // NVIDIA's Vulkan driver never (paintOnGpu; src/common/nvidiaout.h)
+    if (gpu) env += "VK_DRIVER_FILES=" + vulkanDrivers(false).join(QLatin1Char(':')).toUtf8() + '\n';
     env += "VK_LOADER_DRIVERS_DISABLE=*nvidia*\n";
     QDir().mkpath(kRun);
     writeFile(kRun + QStringLiteral("/paint.env"), env, 0644);

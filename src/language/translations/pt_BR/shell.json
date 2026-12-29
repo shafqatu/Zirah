@@ -437,6 +437,7 @@
  "Checked just now": "Verificado agora mesmo",
  "Checked when it came back": "Verificado quando voltou",
  "Checking the password…": "Verificando a senha…",
+ "Choose a faster model": "Escolher um modelo mais rápido",
  "Clear all": "Limpar tudo",
  "Clear all notifications": "Limpar todas as notificações",
  "Clear the history (pins stay)": "Limpar o histórico (os fixados ficam)",
@@ -1337,6 +1338,11 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Este computador usa um endereço físico privado em cada rede, para que as redes não o sigam de um lugar a outro. O serviço de Wi-Fi guarda a senha, legível só pelo sistema.",
  "This game": "Este jogo",
  "This is how I sound when I read to you.": "É assim que eu soo quando leio para você.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Este modelo é lento neste computador: falta cerca de %n minuto para esta resposta. Um modelo menor responde mais rápido.",
+  "Este modelo é lento neste computador: faltam cerca de %n minutos para esta resposta. Um modelo menor responde mais rápido."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Este modelo é lento neste computador: falta cerca de 1 minuto para esta resposta. Um modelo menor responde mais rápido.",
  "This network is metered": "Esta rede é limitada",
  "This network is metered: uploads wait for another one.": "Esta rede é limitada: os envios esperam por outra.",
  "This one": "Esta",

@@ -120,6 +120,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "早于该时间的对话会立即删除。加了星标的对话和项目中的对话会保留。",
  "Choose %1": "选择 %1",
  "Choose a .gguf file…": "选择 .gguf 文件…",
+ "Choose a faster model": "选择更快的模型",
  "Choose the model": "选择模型",
  "Clear the search": "清除搜索",
  "Close the side sheet": "关闭侧边页",
@@ -429,6 +430,10 @@
  "This file couldn’t be read: it may be damaged.": "无法读取这个文件：它可能已损坏。",
  "This file is too big to read here (over 200 MB).": "这个文件太大，无法在这里读取（超过 200 MB）。",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "这个模型不支持深度思考。Qwen3 和 gpt-oss 支持。",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "这个模型在这台电脑上很慢：这个回答大约还要 %n 分钟。较小的模型回答得更快。"
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "这个模型在这台电脑上很慢：这个回答大约还要 1 分钟。较小的模型回答得更快。",
  "Thought for %1 s": "已思考 %1 秒",
  "Twelve files at a time is the most.": "一次最多十二个文件。",
  "Unstar": "取消星标",

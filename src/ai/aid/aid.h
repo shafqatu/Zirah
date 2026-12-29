@@ -38,6 +38,7 @@
 
 #include <functional>
 
+#include "pace.h"
 #include "trouble.h"
 
 class Engine;
@@ -167,6 +168,10 @@ private:
         QJsonArray sums;    // [{sum, answer}] or [{sum, error}], all rounds
         int rounds = 0;     // answers that called it so far
         qsizetype roundFrom = 0;   // where this round's words start in text
+        // Slow here (0.9.12, pace.h): the minutes last told the asker (signal Slow)
+        int slowSaid = 0;
+        // About how many pieces its answer writes (pace.h; less for a short one: a title)
+        double toWrite = aipace::kAnswerPieces;
     };
     struct PaintJob {
         QString id;
@@ -259,6 +264,17 @@ private:
     void fail(const QString &id, const QString &why);
     void failAll(const QString &why);
     void engineFailed(const QString &id, const QString &why);
+    // How fast the model in use is here (pace.h): as measured on this unit
+    aipace::Speed paceHere() const;
+    // The engine's reading report: the pace kept, and the asker told when it's slow
+    void readingNow(const QString &rid, int processed, int total, int cache, qint64 ms);
+    // The last chunk's timings: the pace of reading and writing kept
+    void notePace(const QJsonObject &last);
+    // About this many seconds still to come: the asker told when it's slow (signal Slow)
+    void tellPace(Request &r, double toComeSecs);
+    // The graphics chip couldn't run the model: the processor from now on,
+    // until the person turns "Use the graphics chip" on again (kept in state.json)
+    void gpuFailedNow(const QString &why);
     void callerGone(const QString &caller);
     void signalTo(const QString &caller, const QString &name, const QVariantList &args);
 
@@ -303,7 +319,7 @@ private:
     QString m_engineUnit;
     bool m_checking = false;       // an answer failed: looking whether the engine is gone
     bool m_answering = false;      // a question is with the engine (not a start-up health check)
-    bool m_gpuFailed = false;      // the graphics chip failed the engine since this service started: the processor only
+    bool m_gpuFailed = false;      // the graphics chip failed the engine: the processor only, until SetGpu (state.json "gpuFailed")
     aitrouble::FailRun m_failRun;  // the model in use failing question after question (trouble.h)
     // What the engine started with (0.9.11): its model, ceiling and context,
     // and whether a new amount of memory waits for it to start afresh

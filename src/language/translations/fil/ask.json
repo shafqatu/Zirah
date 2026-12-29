@@ -130,6 +130,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Made-delete ngayon ang mga chat na mas luma roon. Mananatili ang mga may star at ang mga nasa project.",
  "Choose %1": "Piliin ang %1",
  "Choose a .gguf file…": "Pumili ng .gguf file…",
+ "Choose a faster model": "Pumili ng mas mabilis na model",
  "Choose the model": "Piliin ang model",
  "Clear the search": "I-clear ang paghahanap",
  "Close the side sheet": "Isara ang sheet sa gilid",
@@ -439,6 +440,11 @@
  "This file couldn’t be read: it may be damaged.": "Hindi mabasa ang file na ito: baka sira ito.",
  "This file is too big to read here (over 200 MB).": "Masyadong malaki ang file na ito para basahin dito (lampas 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Hindi kayang pag-isipang mabuti muna ng model na ito. Kaya ito ng Qwen3 at gpt-oss.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Mabagal ang model na ito sa computer na ito: mga %n minuto pa para sa sagot na ito. Mas mabilis sumagot ang mas maliit na model.",
+  "Mabagal ang model na ito sa computer na ito: mga %n minuto pa para sa sagot na ito. Mas mabilis sumagot ang mas maliit na model."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Mabagal ang model na ito sa computer na ito: mga 1 minuto pa para sa sagot na ito. Mas mabilis sumagot ang mas maliit na model.",
  "Thought for %1 s": "Nag-isip nang %1 s",
  "Twelve files at a time is the most.": "Labindalawang file nang sabay ang pinakamarami.",
  "Unstar": "Alisin ang star",

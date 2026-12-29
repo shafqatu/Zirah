@@ -415,6 +415,7 @@
  "Checked just now": "Épp most ellenőrizve",
  "Checked when it came back": "Ellenőrizve, amikor visszajött",
  "Checking the password…": "A jelszó ellenőrzése…",
+ "Choose a faster model": "Gyorsabb modell választása",
  "Clear all": "Összes törlése",
  "Clear all notifications": "Az összes értesítés törlése",
  "Clear the history (pins stay)": "Előzmények törlése (a rögzítettek maradnak)",
@@ -1312,6 +1313,10 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Ez a számítógép minden hálózaton privát hardvercímet használ, így a hálózatok nem tudják követni egyik helyről a másikra. A Wi-Fi szolgáltatás őrzi a jelszót, amelyet csak a rendszer tud olvasni.",
  "This game": "Ez a játék",
  "This is how I sound when I read to you.": "Így hangzom, amikor felolvasok.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Ez a modell lassú ezen a számítógépen: ez a válasz még körülbelül %n percig tart. Egy kisebb modell hamarabb válaszol."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Ez a modell lassú ezen a számítógépen: ez a válasz még körülbelül 1 percig tart. Egy kisebb modell hamarabb válaszol.",
  "This network is metered": "Ez a hálózat forgalomkorlátos",
  "This network is metered: uploads wait for another one.": "Ez a hálózat forgalomkorlátos: a feltöltések másikra várnak.",
  "This one": "Ez",

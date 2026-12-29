@@ -507,6 +507,7 @@
  "Chinese (Simplified)": "چيني (آسانه)",
  "Chinese (Traditional)": "چيني (روايتي)",
  "Choose": "خوښ کړئ",
+ "Choose a faster model": "چټک ماډل خوښ کړئ",
  "Choose…": "خوښ کړئ…",
  "Clear all": "ټول صفا کړئ",
  "Clear all notifications": "ټول نوټيفېکېشنونه صفا کړئ",
@@ -1603,6 +1604,11 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "دا کمپيوټر په هر نېټ ورک يو جدا پټ هارډوېر اېډرس استعمالوي، ځکه نېټ ورکونه ئې ځاے په ځاے نۀ شي پېژندلے. پاس ورډ د وائي فائي سروس ساتي، او صرف سسټم ئې لوستلے شي.",
  "This game": "دا ګېم",
  "This is how I sound when I read to you.": "چې تاسو ته لولم، زما آواز داسې وي.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "دا ماډل په دې کمپيوټر ورو دی: دې ځواب ته نږدې %n دقيقه نور وخت پکار دی. کوچنی ماډل ژر ځواب ورکوي.",
+  "دا ماډل په دې کمپيوټر ورو دی: دې ځواب ته نږدې %n دقيقې نور وخت پکار دی. کوچنی ماډل ژر ځواب ورکوي."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "دا ماډل په دې کمپيوټر ورو دی: دې ځواب ته نږدې 1 دقيقه نور وخت پکار دی. کوچنی ماډل ژر ځواب ورکوي.",
  "This month": "دا مياشت",
  "This network is metered": "د دې نېټ ورک ډېټا محدوده ده",
  "This network is metered: uploads wait for another one.": "د دې نېټ ورک ډېټا محدوده ده: اپ لوډونه د بل نېټ ورک انتظار کوي.",

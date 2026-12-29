@@ -437,6 +437,7 @@
  "Checked just now": "Comprovat ara mateix",
  "Checked when it came back": "Comprovat quan ha tornat",
  "Checking the password…": "Comprovant la contrasenya…",
+ "Choose a faster model": "Tria un model més ràpid",
  "Clear all": "Esborra-ho tot",
  "Clear all notifications": "Esborra totes les notificacions",
  "Clear the history (pins stay)": "Esborra l’historial (els fixats es queden)",
@@ -1337,6 +1338,11 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Aquest ordinador usa una adreça de maquinari privada a cada xarxa, de manera que les xarxes no el poden seguir d’un lloc a un altre. El servei Wi-Fi guarda la contrasenya, que només el sistema pot llegir.",
  "This game": "Aquest joc",
  "This is how I sound when I read to you.": "Així sono quan us llegeixo.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Aquest model és lent en aquest ordinador: falta aproximadament %n minut per a aquesta resposta. Un model més petit respon abans.",
+  "Aquest model és lent en aquest ordinador: falten aproximadament %n minuts per a aquesta resposta. Un model més petit respon abans."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Aquest model és lent en aquest ordinador: falta aproximadament 1 minut per a aquesta resposta. Un model més petit respon abans.",
  "This network is metered": "Aquesta xarxa és d’ús mesurat",
  "This network is metered: uploads wait for another one.": "Aquesta xarxa és d’ús mesurat: les pujades esperen una altra.",
  "This one": "Aquesta",

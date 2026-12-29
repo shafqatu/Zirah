@@ -130,6 +130,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Chats, der er ældre end det, slettes nu. Stjernemarkerede chats og chats i et projekt bliver.",
  "Choose %1": "Vælg %1",
  "Choose a .gguf file…": "Vælg en .gguf-fil…",
+ "Choose a faster model": "Vælg en hurtigere model",
  "Choose the model": "Vælg model",
  "Clear the search": "Ryd søgningen",
  "Close the side sheet": "Luk sidearket",
@@ -439,6 +440,11 @@
  "This file couldn’t be read: it may be damaged.": "Denne fil kunne ikke læses: den kan være beskadiget.",
  "This file is too big to read here (over 200 MB).": "Denne fil er for stor til at blive læst her (over 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Denne model kan ikke tænke det igennem først. Det kan Qwen3 og gpt-oss.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Denne model er langsom på denne computer: omkring %n minut mere til dette svar. En mindre model svarer hurtigere.",
+  "Denne model er langsom på denne computer: omkring %n minutter mere til dette svar. En mindre model svarer hurtigere."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Denne model er langsom på denne computer: omkring 1 minut mere til dette svar. En mindre model svarer hurtigere.",
  "Thought for %1 s": "Tænkte i %1 s",
  "Twelve files at a time is the most.": "Tolv filer ad gangen er det højeste.",
  "Unstar": "Fjern stjernemarkering",

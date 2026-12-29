@@ -437,6 +437,7 @@
  "Checked just now": "अभी जाँचा गया",
  "Checked when it came back": "वापस आने पर जाँचा गया",
  "Checking the password…": "पासवर्ड जाँचा जा रहा है…",
+ "Choose a faster model": "तेज़ मॉडल चुनें",
  "Clear all": "सब साफ़ करें",
  "Clear all notifications": "सभी सूचनाएँ साफ़ करें",
  "Clear the history (pins stay)": "इतिहास साफ़ करें (पिन रहते हैं)",
@@ -1337,6 +1338,11 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "यह कंप्यूटर हर नेटवर्क पर एक निजी हार्डवेयर पता इस्तेमाल करता है, ताकि नेटवर्क इसे एक जगह से दूसरी जगह तक न ढूँढ सकें। वाई-फ़ाई सेवा पासवर्ड रखती है, जो सिर्फ़ सिस्टम पढ़ सकता है।",
  "This game": "यह गेम",
  "This is how I sound when I read to you.": "पढ़कर सुनाते समय मेरी आवाज़ ऐसी होती है।",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "यह मॉडल इस कंप्यूटर पर धीमा है: इस जवाब में लगभग %n मिनट और लगेगा। छोटा मॉडल जल्दी जवाब देता है।",
+  "यह मॉडल इस कंप्यूटर पर धीमा है: इस जवाब में लगभग %n मिनट और लगेंगे। छोटा मॉडल जल्दी जवाब देता है।"
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "यह मॉडल इस कंप्यूटर पर धीमा है: इस जवाब में लगभग 1 मिनट और लगेगा। छोटा मॉडल जल्दी जवाब देता है।",
  "This network is metered": "यह नेटवर्क सीमित डेटा वाला है",
  "This network is metered: uploads wait for another one.": "यह नेटवर्क सीमित डेटा वाला है: अपलोड किसी दूसरे नेटवर्क का इंतज़ार करते हैं।",
  "This one": "यह वाली",

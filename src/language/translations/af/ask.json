@@ -130,6 +130,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Gesprekke ouer as dit word nou uitgevee. Gesprekke met ’n ster en gesprekke in ’n projek bly.",
  "Choose %1": "Kies %1",
  "Choose a .gguf file…": "Kies ’n .gguf-lêer…",
+ "Choose a faster model": "Kies ’n vinniger model",
  "Choose the model": "Kies die model",
  "Clear the search": "Maak die soektog skoon",
  "Close the side sheet": "Maak die sypaneel toe",
@@ -439,6 +440,11 @@
  "This file couldn’t be read: it may be damaged.": "Hierdie lêer kon nie gelees word nie: dit is dalk beskadig.",
  "This file is too big to read here (over 200 MB).": "Hierdie lêer is te groot om hier te lees (meer as 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Hierdie model kan nie eers deeglik deurdink nie. Qwen3 en gpt-oss kan dit.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Hierdie model is stadig op hierdie rekenaar: nog sowat %n minuut vir hierdie antwoord. ’n Kleiner model antwoord gouer.",
+  "Hierdie model is stadig op hierdie rekenaar: nog sowat %n minute vir hierdie antwoord. ’n Kleiner model antwoord gouer."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Hierdie model is stadig op hierdie rekenaar: nog sowat 1 minuut vir hierdie antwoord. ’n Kleiner model antwoord gouer.",
  "Thought for %1 s": "%1 s lank gedink",
  "Twelve files at a time is the most.": "Twaalf lêers op ’n slag is die meeste.",
  "Unstar": "Haal ster weg",

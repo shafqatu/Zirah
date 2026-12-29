@@ -21,6 +21,9 @@ Column {
     property string thinking: ""
     property real thinkMs: 0
     property bool thinkingNow: false
+    // The model is slow on this computer (0.9.12): about this many minutes
+    // still to come, said while it reads and thinks; 0: not slow
+    property int slowMinutes: 0
     // "" (answered or answering), "waking", "reading", "thinking", "failed"
     property string status: ""
     property string why: ""
@@ -50,6 +53,8 @@ Column {
     // Worked out with Calculator (0.9.8): [{sum, answer} or {sum, error}]
     property var sums: []
     signal retryPressed()
+    // Slow here: the Models menu, for a faster one
+    signal fasterPressed()
     // It ran out of the memory it may use (0.9.11): Control Panel › Professor's slider
     signal memoryPressed()
     signal againPressed()
@@ -221,6 +226,21 @@ Column {
                 wrapMode: Text.Wrap
                 text: qsTr("The model is loading into memory, so the first answer takes a few seconds.")
                 color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+            }
+            // Slow on this computer (0.9.12): about how long, and a faster model
+            Text {
+                visible: turn.waiting && turn.slowMinutes > 0
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: turn.slowMinutes === 1 ? qsTr("This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.")
+                                             : qsTr("This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.", "", turn.slowMinutes)
+                color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+            }
+            TextLink {
+                visible: turn.waiting && turn.slowMinutes > 0
+                small: true
+                text: qsTr("Choose a faster model")
+                onClicked: turn.fasterPressed()
             }
             AnswerText {
                 visible: turn.answer !== ""

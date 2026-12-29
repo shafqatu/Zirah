@@ -459,6 +459,7 @@
  "Checked just now": "Zkontrolováno právě teď",
  "Checked when it came back": "Zkontrolováno po návratu",
  "Checking the password…": "Kontrola hesla…",
+ "Choose a faster model": "Vybrat rychlejší model",
  "Clear all": "Vymazat vše",
  "Clear all notifications": "Vymazat všechna oznámení",
  "Clear the history (pins stay)": "Vymazat historii (připnuté zůstanou)",
@@ -1362,6 +1363,12 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Tento počítač používá v každé síti soukromou hardwarovou adresu, takže ho sítě nemohou sledovat z místa na místo. Heslo uchovává služba Wi-Fi, čitelné jen systémem.",
  "This game": "Tato hra",
  "This is how I sound when I read to you.": "Takhle zním, když vám čtu.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Tento model je na tomto počítači pomalý: tato odpověď zabere ještě asi %n minutu. Menší model odpoví dříve.",
+  "Tento model je na tomto počítači pomalý: tato odpověď zabere ještě asi %n minuty. Menší model odpoví dříve.",
+  "Tento model je na tomto počítači pomalý: tato odpověď zabere ještě asi %n minut. Menší model odpoví dříve."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Tento model je na tomto počítači pomalý: tato odpověď zabere ještě asi 1 minutu. Menší model odpoví dříve.",
  "This network is metered": "Tato síť je měřená",
  "This network is metered: uploads wait for another one.": "Tato síť je měřená: odesílání počká na jinou.",
  "This one": "Tento",

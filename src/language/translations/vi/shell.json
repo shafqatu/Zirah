@@ -415,6 +415,7 @@
  "Checked just now": "Vừa kiểm tra",
  "Checked when it came back": "Đã kiểm tra khi máy được trả lại",
  "Checking the password…": "Đang kiểm tra mật khẩu…",
+ "Choose a faster model": "Chọn mô hình nhanh hơn",
  "Clear all": "Xóa tất cả",
  "Clear all notifications": "Xóa tất cả thông báo",
  "Clear the history (pins stay)": "Xóa lịch sử (mục đã ghim vẫn giữ)",
@@ -1318,6 +1319,10 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Máy tính này dùng một địa chỉ phần cứng riêng trên mỗi mạng, nên các mạng không thể theo dõi nó từ nơi này sang nơi khác. Dịch vụ Wi-Fi giữ mật khẩu, chỉ hệ thống đọc được.",
  "This game": "Game này",
  "This is how I sound when I read to you.": "Đây là giọng của tôi khi đọc cho bạn nghe.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Mô hình này chạy chậm trên máy tính này: câu trả lời này cần thêm khoảng %n phút. Mô hình nhỏ hơn trả lời nhanh hơn."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Mô hình này chạy chậm trên máy tính này: câu trả lời này cần thêm khoảng 1 phút. Mô hình nhỏ hơn trả lời nhanh hơn.",
  "This network is metered": "Mạng này có đo lượng dữ liệu",
  "This network is metered: uploads wait for another one.": "Mạng này có đo lượng dữ liệu: các tệp tải lên sẽ chờ một mạng khác.",
  "This one": "Cái này",

@@ -36,7 +36,8 @@
 // instructions}, think, creativity (steady|balanced|inventive) and answerIn (a
 // language code); with think, thinking(id, text) streams the model's thinking
 // before the answer's tokens. purpose "title" answers with a conversation's
-// name (done's text: one short line).
+// name (done's text: one short line). slow(id, minutes): the model is slow on
+// this computer, about that many minutes still to come (0.9.12; 0: not slow).
 //
 // Painting (the professor's pictures): paint({source, subject, answer})
 // returns an id at once; paintProgress(id, stage: words|waiting|painting|
@@ -166,6 +167,7 @@ signals:
     // Before the answer: what the person asked to have done ({do: [actions]}),
     // for the professor to carry out at once (src/shell/professoracts.h)
     void chose(const QString &id, const QVariantMap &picks);
+    void slow(const QString &id, int minutes);
     void logLoaded(const QVariantList &entries, bool everyone);
     void paintProgress(const QString &id, const QString &stage, int done, int total);
     void painted(const QString &id, const QString &url, const QVariantMap &info);
@@ -178,6 +180,7 @@ private slots:
     void onDone(const QString &id, const QString &result);
     void onFailed(const QString &id, const QString &why);
     void onChose(const QString &id, const QString &json);
+    void onSlow(const QString &id, int minutes);
     void onPaintProgress(const QString &id, const QString &stage, int done, int total);
     void onPainted(const QString &id, const QByteArray &png, const QString &info);
     void onPaintFailed(const QString &id, const QString &why);

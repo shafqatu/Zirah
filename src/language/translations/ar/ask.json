@@ -170,6 +170,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "تُحذف الآن المحادثات الأقدم من ذلك. وتبقى المحادثات المميزة بنجمة والتي في مشروع.",
  "Choose %1": "اختيار %1",
  "Choose a .gguf file…": "اختيار ملف .gguf…",
+ "Choose a faster model": "اختيار نموذج أسرع",
  "Choose the model": "اختيار النموذج",
  "Clear the search": "مسح البحث",
  "Close the side sheet": "إغلاق اللوحة الجانبية",
@@ -479,6 +480,15 @@
  "This file couldn’t be read: it may be damaged.": "تعذرت قراءة هذا الملف: ربما يكون تالفا.",
  "This file is too big to read here (over 200 MB).": "هذا الملف أكبر من أن يقرأ هنا (أكثر من ‎200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "لا يستطيع هذا النموذج التفكير المتأني أولا. يستطيع ذلك Qwen3 وgpt-oss.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو %n دقيقة أخرى. النموذج الأصغر يجيب أسرع.",
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو دقيقة واحدة أخرى. النموذج الأصغر يجيب أسرع.",
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو دقيقتين أخريين. النموذج الأصغر يجيب أسرع.",
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو %n دقائق أخرى. النموذج الأصغر يجيب أسرع.",
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو %n دقيقة أخرى. النموذج الأصغر يجيب أسرع.",
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو %n دقيقة أخرى. النموذج الأصغر يجيب أسرع."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو دقيقة واحدة أخرى. النموذج الأصغر يجيب أسرع.",
  "Thought for %1 s": "فكر لمدة %1 ث",
  "Twelve files at a time is the most.": "اثنا عشر ملفا في المرة الواحدة هو الحد الأقصى.",
  "Unstar": "إزالة النجمة",

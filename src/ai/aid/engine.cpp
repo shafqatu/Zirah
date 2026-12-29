@@ -48,12 +48,13 @@ QJsonArray Engine::toolCalls() const
     return out;
 }
 
-void Engine::chat(const QJsonObject &body, bool stream, int firstWordMs)
+void Engine::chat(const QJsonObject &body, bool stream, int firstWordMs, double readTps)
 {
     if (m_sock) { emit failed(QStringLiteral("The engine is busy.")); return; }
     m_healthThen = nullptr;
     m_propsThen = nullptr;
     m_firstWordMs = firstWordMs > 0 ? firstWordMs : kFirstWordMs;
+    m_readTps = qMax(0.0, readTps);
     m_stream = stream;
     QJsonObject b = body;
     b.insert(QStringLiteral("stream"), stream);
@@ -183,11 +184,25 @@ void Engine::feedEvents(const QByteArray &bytes)
             continue;
         }
         if (!line.startsWith("data:")) continue;     // ":" keep-alives and empty lines
-        alive();
         const QByteArray data = line.mid(5).trimmed();
-        if (data == "[DONE]") { m_sawEnd = true; onClosed(); return; }
+        if (data == "[DONE]") { alive(); m_sawEnd = true; onClosed(); return; }
         const QJsonObject o = QJsonDocument::fromJson(data).object();
-        if (o.isEmpty()) continue;
+        if (o.isEmpty()) { alive(); continue; }
+        // How far it has read the question: alive, though no word has come.
+        // It may stay quiet for a few batches' time at the pace seen (0.9.12:
+        // the first report used to start the two minutes between words, and a
+        // slow processor reading a long question was cut off in its first batch)
+        if (const QJsonObject p = o.value(QLatin1String("prompt_progress")).toObject(); !p.isEmpty()) {
+            const int processed = p.value(QLatin1String("processed")).toInt(), total = p.value(QLatin1String("total")).toInt();
+            const int cache = p.value(QLatin1String("cache")).toInt();
+            const qint64 ms = p.value(QLatin1String("time_ms")).toInteger();
+            if (const double now = aipace::readSpeed(processed, cache, ms); now > 0) m_readTps = now;
+            m_watch.start(aipace::readingLimitMs(m_readTps));
+            emit reading(processed, total, cache, ms);
+            if (!m_sock) return;
+            continue;
+        }
+        alive();
         // An error inside the stream (the question too long for its context, say)
         if (o.contains(QLatin1String("error"))) {
             const QJsonValue e = o.value(QLatin1String("error"));
@@ -261,7 +276,7 @@ void Engine::onClosed()
 void Engine::silent()
 {
     if (!m_sock) return;
-    if (!m_healthThen && !m_propsThen) qWarning("zirah-aid: the engine sent nothing for %d s", (m_gotData ? kNextWordMs : m_firstWordMs) / 1000);
+    if (!m_healthThen && !m_propsThen) qWarning("zirah-aid: the engine sent nothing for %d s", m_watch.interval() / 1000);
     // Set before onClosed(): whoever hears `failed` asks timedOut() at once
     m_timedOut = !m_healthThen && !m_propsThen;
     m_status = 0;

@@ -140,6 +140,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Vecākas tērzēšanas tiek dzēstas tūlīt. Tērzēšanas ar zvaigznīti un tērzēšanas projektos paliek.",
  "Choose %1": "Atlasīt „%1“",
  "Choose a .gguf file…": "Izvēlēties .gguf failu…",
+ "Choose a faster model": "Izvēlēties ātrāku modeli",
  "Choose the model": "Izvēlēties modeli",
  "Clear the search": "Notīrīt meklēšanu",
  "Close the side sheet": "Aizvērt sānu lapu",
@@ -449,6 +450,12 @@
  "This file couldn’t be read: it may be damaged.": "Šo failu nevarēja nolasīt: tas var būt bojāts.",
  "This file is too big to read here (over 200 MB).": "Šis fails ir pārāk liels, lai to lasītu šeit (virs 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Šis modelis neprot vispirms rūpīgi pārdomāt. Qwen3 un gpt-oss prot.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Šis modelis šajā datorā ir lēns: šī atbilde prasīs vēl aptuveni %n minūti. Mazāks modelis atbild ātrāk.",
+  "Šis modelis šajā datorā ir lēns: šī atbilde prasīs vēl aptuveni %n minūtes. Mazāks modelis atbild ātrāk.",
+  "Šis modelis šajā datorā ir lēns: šī atbilde prasīs vēl aptuveni %n minūtes. Mazāks modelis atbild ātrāk."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Šis modelis šajā datorā ir lēns: šī atbilde prasīs vēl aptuveni 1 minūti. Mazāks modelis atbild ātrāk.",
  "Thought for %1 s": "Domāja %1 s",
  "Twelve files at a time is the most.": "Vienlaikus var nodot ne vairāk kā divpadsmit failu.",
  "Unstar": "Noņemt zvaigznīti",

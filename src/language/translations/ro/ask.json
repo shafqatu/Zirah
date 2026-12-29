@@ -140,6 +140,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Conversațiile mai vechi de atât sunt șterse acum. Cele cu stea și cele dintr-un proiect rămân.",
  "Choose %1": "Selectează %1",
  "Choose a .gguf file…": "Alege un fișier .gguf…",
+ "Choose a faster model": "Alege un model mai rapid",
  "Choose the model": "Alege modelul",
  "Clear the search": "Golește căutarea",
  "Close the side sheet": "Închide panoul lateral",
@@ -449,6 +450,12 @@
  "This file couldn’t be read: it may be damaged.": "Acest fișier nu a putut fi citit: poate fi deteriorat.",
  "This file is too big to read here (over 200 MB).": "Acest fișier este prea mare pentru a fi citit aici (peste 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Acest model nu se poate gândi temeinic mai întâi. Qwen3 și gpt-oss pot.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Acest model este lent pe acest computer: mai durează aproximativ %n minut pentru acest răspuns. Un model mai mic răspunde mai repede.",
+  "Acest model este lent pe acest computer: mai durează aproximativ %n minute pentru acest răspuns. Un model mai mic răspunde mai repede.",
+  "Acest model este lent pe acest computer: mai durează aproximativ %n de minute pentru acest răspuns. Un model mai mic răspunde mai repede."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Acest model este lent pe acest computer: mai durează aproximativ 1 minut pentru acest răspuns. Un model mai mic răspunde mai repede.",
  "Thought for %1 s": "S-a gândit %1 s",
  "Twelve files at a time is the most.": "Cel mult douăsprezece fișiere odată.",
  "Unstar": "Elimină steaua",

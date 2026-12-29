@@ -72,6 +72,10 @@ Item {
     property string windowChat: ""
     property int windowTurns: 0
     property string aiId: ""
+    // The model is slow on this computer (0.9.12): about this many minutes
+    // still to come for the question being asked; 0: not slow
+    property int slowMin: 0
+    onAiIdChanged: slowMin = 0
     property int asking: -1          // the turn being answered
     property double started: 0
     property bool menuOpen: false
@@ -390,6 +394,7 @@ Item {
             if ((picks.do || []).some(a => a.do === "find")) { panel.findFile(panel.asking); return }
             for (const a of (picks.do || [])) panel.doIt(panel.asking, a)
         }
+        function onSlow(id, minutes) { if (id === panel.aiId) panel.slowMin = minutes }
         function onToken(id, text) {
             if (id !== panel.aiId || panel.asking < 0) return
             panel.setTurn(panel.asking, { a: panel.turns[panel.asking].a + text })
@@ -634,6 +639,19 @@ Item {
                               : panel.plain(turn.it.a).replace(/\*\*/g, "")
                         color: turn.thinking && panel.plain(turn.it.a) === "" ? panel.t.muted : panel.t.text
                         font.family: panel.t.font; font.pixelSize: Theme.fs(14)
+                    }
+                    // Slow on this computer (0.9.12): about how long, and a faster model
+                    Text {
+                        visible: turn.thinking && turn.index === panel.asking && panel.slowMin > 0
+                        width: parent.width; wrapMode: Text.Wrap
+                        text: panel.slowMin === 1 ? qsTr("This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.")
+                                                  : qsTr("This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.", "", panel.slowMin)
+                        color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12.5)
+                    }
+                    LinkText {
+                        visible: turn.thinking && turn.index === panel.asking && panel.slowMin > 0
+                        text: qsTr("Choose a faster model")
+                        onClicked: Shell.openSettingsPage("ai")
                     }
                     // An app's seven days, when the question about a week names one
                     WeekDays { visible: !!turn.it.chart; width: turn.width; of: turn.it.chart || ({}) }

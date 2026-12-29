@@ -1,0 +1,35 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# NVIDIA's device files, made when its driver takes a card (0.9.12): run as
+# root by udev (70-zirah-nvidia-nodes.rules, Zirah's NVIDIA add-on).
+#
+# NVIDIA's driver makes none itself. Its programs make them through
+# /usr/bin/nvidia-modprobe, which needs root: in the add-on it isn't setuid,
+# and a walled program may not run it anyway (src/common/nvidiaout.h). So
+# before this nothing made them, and neither the AI engine nor unwalled
+# programs (Video, games) could reach the card on Vulkan.
+#
+# Made: /dev/nvidiactl, /dev/nvidia-modeset and /dev/nvidiaN for each card
+# (its number from the driver), owned and with the rights the driver's
+# settings give (/proc/driver/nvidia/params). Not CUDA's /dev/nvidia-uvm.
+# nvidia-modprobe leaves files that are already right as they are. Then
+# /run/zirah-nvidia/ready, which zirah-aid looks for before it gives the AI
+# engine NVIDIA's Vulkan driver (its own /dev is private; without the files
+# NVIDIA's driver would fork to make them, inside the engine's walls).
+set -u
+mp=/usr/bin/nvidia-modprobe
+[ -x "$mp" ] || exit 0
+"$mp" || exit 0
+"$mp" -m || true
+cards=0
+for f in /proc/driver/nvidia/gpus/*/information; do
+    [ -r "$f" ] || continue
+    n=$(sed -n 's/^Device Minor:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$f")
+    [ -n "$n" ] || continue
+    "$mp" -c "$n" && [ -c "/dev/nvidia$n" ] && cards=$((cards + 1))
+done
+if [ -c /dev/nvidiactl ] && [ "$cards" -gt 0 ]; then
+    mkdir -p /run/zirah-nvidia
+    echo "$cards" > /run/zirah-nvidia/ready
+fi
+exit 0

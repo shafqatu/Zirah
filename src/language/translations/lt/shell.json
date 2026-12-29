@@ -459,6 +459,7 @@
  "Checked just now": "Patikrinta ką tik",
  "Checked when it came back": "Patikrinta, kai kompiuteris grįžo",
  "Checking the password…": "Tikrinamas slaptažodis…",
+ "Choose a faster model": "Pasirinkti greitesnį modelį",
  "Clear all": "Išvalyti viską",
  "Clear all notifications": "Išvalyti visus pranešimus",
  "Clear the history (pins stay)": "Išvalyti istoriją (prisegtos lieka)",
@@ -1368,6 +1369,12 @@
  "This computer uses a private hardware address on each network, so networks can’t follow it from place to place. The Wi-Fi service keeps the password, readable only by the system.": "Šis kompiuteris kiekviename tinkle naudoja privatų aparatinį adresą, todėl tinklai negali sekti jo iš vietos į vietą. Wi-Fi tarnyba saugo slaptažodį, kurį gali perskaityti tik sistema.",
  "This game": "Šis žaidimas",
  "This is how I sound when I read to you.": "Taip skambu, kai jums skaitau.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Šis modelis šiame kompiuteryje lėtas: šis atsakymas užtruks dar apie %n minutę. Mažesnis modelis atsako greičiau.",
+  "Šis modelis šiame kompiuteryje lėtas: šis atsakymas užtruks dar apie %n minutes. Mažesnis modelis atsako greičiau.",
+  "Šis modelis šiame kompiuteryje lėtas: šis atsakymas užtruks dar apie %n minučių. Mažesnis modelis atsako greičiau."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Šis modelis šiame kompiuteryje lėtas: šis atsakymas užtruks dar apie 1 minutę. Mažesnis modelis atsako greičiau.",
  "This network is metered": "Šis tinklas matuojamas",
  "This network is metered: uploads wait for another one.": "Šis tinklas matuojamas: įkėlimai lauks kito tinklo.",
  "This one": "Šis",

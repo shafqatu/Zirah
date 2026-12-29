@@ -61,6 +61,8 @@ Item {
     property real thinkStart: 0
     property real thinkEnd: 0
     property bool liveWaking: false
+    // The model is slow on this computer (0.9.12): about this many minutes still to come
+    property int liveSlow: 0
     property var retrying: null              // the turn Try again is making another answer for
     readonly property bool answering: liveId !== ""
     property string titleId: ""
@@ -236,7 +238,7 @@ Item {
         const upTo = again ? turns.length : undefined
         live = { question: question, handed: files, source: source, kind: kind, did: [], help: looked.help,
                  src: looked.help !== "" ? Facts.page(looked.help).q : "", reading: false }
-        liveText = ""; liveThinking = ""; thinkStart = 0; thinkEnd = 0
+        liveText = ""; liveThinking = ""; thinkStart = 0; thinkEnd = 0; liveSlow = 0
         liveStart = Date.now()
         liveWaking = aiState === "asleep" || aiState === "starting"
         stick = true
@@ -589,7 +591,7 @@ Item {
             t = showVersion({ question: l.question, handed: l.handed, at: Math.round(liveStart / 1000), versions: [v] }, 0)
         }
         turns = turns.concat([t])
-        live = null; liveId = ""; liveText = ""; liveThinking = ""; liveDocs = 0
+        live = null; liveId = ""; liveText = ""; liveThinking = ""; liveDocs = 0; liveSlow = 0
         if (host) host.liveDone()
         if (!titled && title === "") title = Ask.fileName(turns[0].question).slice(0, 48)
         save()
@@ -614,7 +616,7 @@ Item {
             // What was handed stays handed, for asking again
             if (liveText === "") handed = l.handed.map(h => Object.assign({}, h, { state: "ok" })).concat(handed)
         }
-        live = null; liveId = ""; liveText = ""; liveThinking = ""; liveDocs = 0
+        live = null; liveId = ""; liveText = ""; liveThinking = ""; liveDocs = 0; liveSlow = 0
         if (host) host.liveDone()
     }
 
@@ -701,6 +703,8 @@ Item {
             }
         }
         function onChose(id, picks) { if (id === view.liveId) for (const a of (picks.do || [])) view.doIt(-1, a) }
+        // Slow here: the model is loaded and reading, so no longer "Waking up…"
+        function onSlow(id, minutes) { if (id === view.liveId) { view.liveSlow = minutes; view.liveWaking = false } }
         function onFailed(id, why) {
             if (id === view.liveId) view.fail(why)
             else if (id === view.titleId) view.titleId = ""
@@ -951,7 +955,9 @@ Item {
                     thinkingNow: view.liveThinking !== "" && view.liveText === ""
                     thinkMs: view.thinkEnd > 0 ? view.thinkEnd - view.thinkStart : 0
                     status: answer !== "" || docs.length ? "" : (view.liveWaking || view.aiState === "starting" ? "waking" : "thinking")
+                    slowMinutes: view.liveSlow
                     onDocPressed: (d) => view.host.followDoc(d)
+                    onFasterPressed: view.host.openModels(view.composerItem)
                 }
             }
         }

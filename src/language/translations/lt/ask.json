@@ -140,6 +140,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Senesni pokalbiai ištrinami dabar. Pokalbiai, pažymėti žvaigždute, ir pokalbiai projektuose lieka.",
  "Choose %1": "Pasirinkti „%1“",
  "Choose a .gguf file…": "Pasirinkti .gguf failą…",
+ "Choose a faster model": "Pasirinkti greitesnį modelį",
  "Choose the model": "Pasirinkti modelį",
  "Clear the search": "Išvalyti paiešką",
  "Close the side sheet": "Uždaryti šoninį lapą",
@@ -449,6 +450,12 @@
  "This file couldn’t be read: it may be damaged.": "Šio failo perskaityti nepavyko: galbūt jis sugadintas.",
  "This file is too big to read here (over 200 MB).": "Šis failas per didelis skaityti čia (daugiau nei 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Šis modelis nemoka iš pradžių gerai apgalvoti. Qwen3 ir gpt-oss moka.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Šis modelis šiame kompiuteryje lėtas: šis atsakymas užtruks dar apie %n minutę. Mažesnis modelis atsako greičiau.",
+  "Šis modelis šiame kompiuteryje lėtas: šis atsakymas užtruks dar apie %n minutes. Mažesnis modelis atsako greičiau.",
+  "Šis modelis šiame kompiuteryje lėtas: šis atsakymas užtruks dar apie %n minučių. Mažesnis modelis atsako greičiau."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Šis modelis šiame kompiuteryje lėtas: šis atsakymas užtruks dar apie 1 minutę. Mažesnis modelis atsako greičiau.",
  "Thought for %1 s": "Mąstė %1 s",
  "Twelve files at a time is the most.": "Daugiausia dvylika failų vienu metu.",
  "Unstar": "Pašalinti žvaigždutę",

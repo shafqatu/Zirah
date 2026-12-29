@@ -120,6 +120,7 @@
  "Chats older than that are deleted now. Starred chats and chats in a project stay.": "Az ennél régebbi csevegések most törlődnek. A csillagozottak és a projektekben lévők megmaradnak.",
  "Choose %1": "Kijelölés: %1",
  "Choose a .gguf file…": ".gguf fájl kiválasztása…",
+ "Choose a faster model": "Gyorsabb modell választása",
  "Choose the model": "Modell kiválasztása",
  "Clear the search": "Keresés törlése",
  "Close the side sheet": "Az oldalpanel bezárása",
@@ -429,6 +430,10 @@
  "This file couldn’t be read: it may be damaged.": "Ezt a fájlt nem sikerült beolvasni: lehet, hogy sérült.",
  "This file is too big to read here (over 200 MB).": "Ez a fájl túl nagy az itteni olvasáshoz (több mint 200 MB).",
  "This model can’t think it through first. Qwen3 and gpt-oss can.": "Ez a modell nem tudja előbb végiggondolni. A Qwen3 és a gpt-oss igen.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "Ez a modell lassú ezen a számítógépen: ez a válasz még körülbelül %n percig tart. Egy kisebb modell hamarabb válaszol."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "Ez a modell lassú ezen a számítógépen: ez a válasz még körülbelül 1 percig tart. Egy kisebb modell hamarabb válaszol.",
  "Thought for %1 s": "Gondolkodás: %1 mp",
  "Twelve files at a time is the most.": "Egyszerre legfeljebb tizenkét fájl adható át.",
  "Unstar": "Csillag eltávolítása",

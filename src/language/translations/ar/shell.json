@@ -195,6 +195,7 @@
  "Checked by Zirah when it came back": "فحصه زره عند عودته",
  "Checked just now": "تم الفحص للتو",
  "Checked when it came back": "تم الفحص عند عودته",
+ "Choose a faster model": "اختيار نموذج أسرع",
  "Clock in the middle": "الساعة في الوسط",
  "Close it now": "إغلاقه الآن",
  "Connect by themselves from now on": "الاتصال تلقائيا من الآن",
@@ -534,6 +535,15 @@
  "This computer can’t see the case": "لا يستطيع هذا الكمبيوتر رؤية العلبة",
  "This game": "هذه اللعبة",
  "This is how I sound when I read to you.": "هكذا يبدو صوتي حين أقرأ لك.",
+ "This model is slow on this computer: about %n more minutes for this answer. A smaller model answers sooner.": [
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو %n دقيقة أخرى. النموذج الأصغر يجيب أسرع.",
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو دقيقة واحدة أخرى. النموذج الأصغر يجيب أسرع.",
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو دقيقتين أخريين. النموذج الأصغر يجيب أسرع.",
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو %n دقائق أخرى. النموذج الأصغر يجيب أسرع.",
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو %n دقيقة أخرى. النموذج الأصغر يجيب أسرع.",
+  "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو %n دقيقة أخرى. النموذج الأصغر يجيب أسرع."
+ ],
+ "This model is slow on this computer: about 1 more minute for this answer. A smaller model answers sooner.": "هذا النموذج بطيء على هذا الكمبيوتر: تحتاج هذه الإجابة إلى نحو دقيقة واحدة أخرى. النموذج الأصغر يجيب أسرع.",
  "This one": "هذه",
  "This part is the closest in meaning.": "هذا الجزء هو الأقرب في المعنى.",
  "Those keys belong to apps: use Super with them, or Ctrl and Alt together.": "هذه المفاتيح للتطبيقات: استخدم Super معها، أو Ctrl وAlt معا.",
