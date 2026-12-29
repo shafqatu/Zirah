@@ -566,6 +566,9 @@ Plymouth.SetMessageFunction(message_callback);
 #   zirah-stick-small                            the stick is too small for Zirah (no room for
 #                                                 its data partition, zirah-data-partition): the
 #                                                 start stops there, so no bar, only the words
+#   zirah-memory-small                           started from a DVD or Ventoy (zirah-medium)
+#                                                 with less than 4 GB of memory: a warning under
+#                                                 the bar; the start goes on
 # Other statuses (systemd sends unit names) are ignored. The words are
 # pictures (text-*.png, made by branding/startup-text.py), versions are put
 # together from pictures of single characters.
@@ -745,6 +748,18 @@ fun show_stick_small () {
   line_place(status_y + 84);
 }
 
+# Started from a DVD or Ventoy with less than 4 GB of memory (zirah-medium):
+# everything lives in memory, so it may run out. The start goes on.
+fun show_memory_small () {
+  msg_clear();
+  line_start();
+  line_text("warn-memory", 0);
+  line_place(msg_y);
+  line_start();
+  line_text("small-memory", 0);
+  line_place(msg_y + 26);
+}
+
 fun status_callback (status) {
   kind = field(status, 0);
   st = stage_of(status);
@@ -756,6 +771,7 @@ fun status_callback (status) {
   else if (kind == "zirah-disk") show_disk(field(status, 1));
   else if (kind == "zirah-disk-done") msg_clear();
   else if (kind == "zirah-stick-small") show_stick_small();
+  else if (kind == "zirah-memory-small") show_memory_small();
   else if (kind == "zirah-unlock-chip") {
     # The question may be on the screen already: laid out again for the chip
     global.chipdisk = 1;

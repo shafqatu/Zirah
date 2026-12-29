@@ -1,4 +1,5 @@
 #include "setup.h"
+#include "onstick.h"
 
 #include <QCoreApplication>
 #include <QDBusArgument>
@@ -77,6 +78,7 @@ void Setup::configureStick(bool stick, const QString &carryFile)
 }
 QString Setup::startStep() const { return s_step; }
 bool Setup::demo() const { return s_demo; }
+QString Setup::medium() const { return zirah::readOnlyStart(); }
 bool Setup::stickMode() const { return s_stick; }
 
 Setup::Setup(QObject *parent) : QObject(parent)

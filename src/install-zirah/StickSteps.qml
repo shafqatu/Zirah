@@ -13,8 +13,10 @@ Item {
     property var subs: ["", "", "", ""]
     property var canOpen: (n) => false
     signal opened(int n)
+    // "disc": started from a DVD, and the words follow it (Welcome.medium, Setup.medium)
+    property string medium: ""
     // The card at the foot
-    property string footTitle: qsTr("From the USB stick")
+    property string footTitle: medium === "disc" ? qsTr("From the DVD") : qsTr("From the USB stick")
     property string footSub: ""
     property bool footDone: false     // Zirah is on the disk now (a green tick)
 
@@ -26,7 +28,7 @@ Item {
     readonly property color selFg: Look.mono ? Look.paper : solidSel ? t.selText : sideText
 
     readonly property var rows: [
-        { n: 1, label: qsTr("Install or try"), sub: side.subs[0] || qsTr("What this stick does") },
+        { n: 1, label: qsTr("Install or try"), sub: side.subs[0] || (side.medium === "disc" ? qsTr("What this DVD does") : qsTr("What this stick does")) },
         { n: 2, label: qsTr("Language & keyboard"), sub: side.subs[1] || qsTr("Carried to the computer") },
         { n: 3, label: qsTr("Install Zirah"), sub: side.subs[2] || qsTr("Where, then copying") },
         { n: 4, label: qsTr("Restart"), sub: side.subs[3] || qsTr("Into Zirah on its own disk") }
@@ -42,7 +44,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
             Text { text: qsTr("Zirah"); color: side.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
-            Text { text: qsTr("From the USB stick"); color: side.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(12) }
+            Text { text: side.medium === "disc" ? qsTr("From the DVD") : qsTr("From the USB stick"); color: side.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(12) }
         }
     }
 

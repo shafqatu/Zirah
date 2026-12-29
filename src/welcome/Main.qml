@@ -426,6 +426,7 @@ Window {
     Component {
         id: stickSide
         StickSteps {
+            medium: Welcome.medium
             at: win.stepNumber
             reached: win.reached
             subs: [win.reached > 1 && win.step !== "choice" ? (win.intent === "try" ? qsTr("Try it first") : qsTr("Install on this computer")) : "",

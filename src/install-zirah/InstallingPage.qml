@@ -93,8 +93,9 @@ Item {
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    text: page.failed ? Setup.error : page.repairing ? qsTr("About 4 minutes. Your files aren’t touched. Don’t take out the stick.")
-                                                                     : qsTr("About 6 minutes. Don’t take out the stick.")
+                    text: page.failed ? Setup.error : page.repairing ? (Setup.medium === "disc" ? qsTr("About 4 minutes. Your files aren’t touched. Don’t take out the DVD.")
+                                                                                             : qsTr("About 4 minutes. Your files aren’t touched. Don’t take out the stick."))
+                                                                     : Setup.medium === "disc" ? qsTr("About 6 minutes. Don’t take out the DVD.") : qsTr("About 6 minutes. Don’t take out the stick.")
                     color: page.deep.muted
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                 }
@@ -248,7 +249,8 @@ Item {
                 Repeater {
                     model: page.repairing
                         ? [qsTr("Set both copies aside: the ones that didn’t start won’t start again."),
-                           qsTr("Writing Zirah %1 from this stick into the first copy; the spare waits for updates.").arg(page.version),
+                           (Setup.medium === "disc" ? qsTr("Writing Zirah %1 from this DVD into the first copy; the spare waits for updates.")
+                                                    : qsTr("Writing Zirah %1 from this stick into the first copy; the spare waits for updates.")).arg(page.version),
                            qsTr("Checking the copy against Zirah’s signature."),
                            qsTr("Setting up start-up again. Your files stay as they are.")]
                         : [qsTr("Made room: a start-up part, and two places for Zirah."),
@@ -302,6 +304,7 @@ Item {
         text: page.failed ? (page.repairing ? qsTr("Your files weren’t touched.")
                              : Setup.stage === "prepare" && Setup.pct < 4 ? (page.model ? qsTr("Nothing on %1 was changed.").arg(page.model) : qsTr("Nothing on the disk was changed."))
                              : qsTr("Nothing on the disk will start from a half-finished copy."))
+                          : Setup.medium === "disc" ? qsTr("You can keep using Zirah from the DVD meanwhile. The window can be closed; installing goes on.")
                           : qsTr("You can keep using Zirah from the stick meanwhile. The window can be closed; installing goes on.")
         Btn {
             visible: page.failed

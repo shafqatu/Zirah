@@ -33,9 +33,12 @@ Item {
         StepHeader {
             id: headCol
             width: Math.min(470, parent.width - langChip.width - 20)
-            eyebrow: Welcome.facts.version ? qsTr("ZIRAH %1 · FROM THE USB STICK").arg(Welcome.facts.version) : qsTr("ZIRAH · FROM THE USB STICK")
+            // From a DVD (or a virtual machine's DVD drive) the words follow the medium
+            eyebrow: Welcome.medium === "disc" ? (Welcome.facts.version ? qsTr("ZIRAH %1 · FROM THE DVD").arg(Welcome.facts.version) : qsTr("ZIRAH · FROM THE DVD"))
+                   : Welcome.facts.version ? qsTr("ZIRAH %1 · FROM THE USB STICK").arg(Welcome.facts.version) : qsTr("ZIRAH · FROM THE USB STICK")
             title: qsTr("What would you like to do?")
-            sub: qsTr("This stick can put Zirah on this computer, or let you try it first. Nothing on this computer changes until you choose where Zirah goes.")
+            sub: Welcome.medium === "disc" ? qsTr("This DVD can put Zirah on this computer, or let you try it first. Nothing on this computer changes until you choose where Zirah goes.")
+                 : qsTr("This stick can put Zirah on this computer, or let you try it first. Nothing on this computer changes until you choose where Zirah goes.")
         }
         Rectangle {
             id: langChip
@@ -189,7 +192,7 @@ Item {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: qsTr("Try Zirah from the stick")
+                    text: Welcome.medium === "disc" ? qsTr("Try Zirah from the DVD") : qsTr("Try Zirah from the stick")
                     color: page.k.text
                     font.family: Look.mono ? Theme.t.font : (Theme.t.brandFont || Theme.t.font); font.pixelSize: Theme.fs(21); font.weight: Font.Bold
                 }
@@ -324,6 +327,7 @@ Item {
         }
     }
     Text {
+        visible: Welcome.medium === ""
         x: 26; y: foot.y + 15
         height: 32
         verticalAlignment: Text.AlignVCenter
@@ -334,5 +338,17 @@ Item {
         MouseArea { id: keepMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.host.stickChoose("keep") }
         Accessible.role: Accessible.Button
         Accessible.name: text
+    }
+    // From a DVD or Ventoy nothing can be kept: where Zirah to take along comes from
+    Text {
+        visible: Welcome.medium !== ""
+        x: 26; y: foot.y + 15
+        width: parent.width - 52
+        height: 32
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+        text: qsTr("To keep Zirah with you, put it on a USB stick: USB Maker writes this same file.")
+        color: page.k.muted
+        font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
     }
 }

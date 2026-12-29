@@ -53,7 +53,7 @@ Item {
             eyebrow: qsTr("REPAIR")
             eyebrowInk: page.h.ink
             title: qsTr("Repair Zirah on this computer")
-            sub: qsTr("Started from the stick’s start menu (Repair Zirah), or from here.")
+            sub: Setup.medium === "disc" ? qsTr("Started from the DVD’s start menu (Repair Zirah), or from here.") : qsTr("Started from the stick’s start menu (Repair Zirah), or from here.")
         }
 
         Hero {
@@ -142,7 +142,7 @@ Item {
             }
             Repeater {
                 model: [
-                    ["reinstall", qsTr("Reinstall Zirah’s system"), qsTr("Writes Zirah again, from this stick. Your files and settings stay."), "ok", qsTr("Keeps your files")],
+                    ["reinstall", qsTr("Reinstall Zirah’s system"), Setup.medium === "disc" ? qsTr("Writes Zirah again, from this DVD. Your files and settings stay.") : qsTr("Writes Zirah again, from this stick. Your files and settings stay."), "ok", qsTr("Keeps your files")],
                     ["copy", qsTr("Copy your files to another drive"), qsTr("Asks for your recovery key or start-up password, then copies your files to a drive you plug in."), "none", qsTr("Changes nothing")],
                     ["erase", qsTr("Start over"), qsTr("Erases the disk and installs Zirah fresh. Your files go."), "bad", qsTr("Erases everything")]
                 ]
@@ -322,7 +322,7 @@ Item {
                         const out = []
                         for (const kk of page.failed) out.push([qsTr("Zirah %1").arg(kk.version), qsTr("Didn’t start, %1 tries").arg(kk.triesDone > 0 ? kk.triesDone : 3), false])
                         if (out.length === 0) out.push([qsTr("Zirah %1").arg((page.fx.versions || [""])[0]), qsTr("No failed starts recorded"), "none"])
-                        out.push([qsTr("This stick"), qsTr("Started, in Repair"), true])
+                        out.push([Setup.medium === "disc" ? qsTr("This DVD") : qsTr("This stick"), qsTr("Started, in Repair"), true])
                         return out
                     }
                     delegate: Row {
@@ -372,7 +372,7 @@ Item {
                 width: parent.width - 52 - smallerBtn.width - 30
                 spacing: 1
                 Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Make Your files smaller"); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-                Text { width: parent.width; elide: Text.ElideRight; text: qsTr("For a place for files of its own beside it. Only from the stick, while Your files is closed."); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
+                Text { width: parent.width; elide: Text.ElideRight; text: Setup.medium === "disc" ? qsTr("For a place for files of its own beside it. Only from the DVD, while Your files is closed.") : qsTr("For a place for files of its own beside it. Only from the stick, while Your files is closed."); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
             }
             Btn { id: smallerBtn; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Make smaller…"); onClicked: page.host.go("smaller") }
         }

@@ -448,6 +448,7 @@ Item {
         x: Math.round((desk.width - 470) / 2)
         y: Math.round(desk.height * 0.5)
         sourceComponent: GuestCard {
+            medium: icons.medium
             onHide: desk.guestCardHidden = true
             onInstall: { desk.guestCardHidden = true; desk.openPath("zirah:install-zirah") }
             onCheck: desk.openPath("zirah:check-computer")

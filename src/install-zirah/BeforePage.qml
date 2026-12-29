@@ -30,7 +30,7 @@ Item {
         if (Setup.loading && !page.disk) out.push(["#0EA5E9", "M3 7h18v10H3z M7 13h5 M17 13h.01", qsTr("Space for Zirah"),
                                                   qsTr("Looking at the disks…"), "none", qsTr("Looking"), -1, "", "", ""])
         else if (!page.disk) out.push(["#0EA5E9", "M3 7h18v10H3z M7 13h5 M17 13h.01", qsTr("Space for Zirah"),
-                                       Setup.disksError || qsTr("No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.").arg(need),
+                                       Setup.disksError || (Setup.medium === "disc" ? qsTr("No disk here has the %1 Zirah needs.") : qsTr("No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.")).arg(need),
                                        "bad", qsTr("No room"), -1, "", "", ""])
         else {
             const d = page.disk, w = d.windows || {}
@@ -61,7 +61,7 @@ Item {
                        qsTr("The disk is still encrypted; it asks for its password at each start instead."), "warn", qsTr("Not found"), -1, "", "", ""])
         // Internet
         out.push(["#64748B", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
-                  qsTr("Internet"), qsTr("Everything is on the stick. Updates come once you’re online."), "none", qsTr("Not needed"), -1, "", "", ""])
+                  qsTr("Internet"), Setup.medium === "disc" ? qsTr("Everything is on the DVD. Updates come once you’re online.") : qsTr("Everything is on the stick. Updates come once you’re online."), "none", qsTr("Not needed"), -1, "", "", ""])
         // The stick itself: a development image runs from its stick but has no
         // sealed system to copy (the helper refuses it), so it says so here,
         // first, in the last tile's place (Acer, 16 Dec 2026)
@@ -113,7 +113,8 @@ Item {
                         width: Math.min(parent.width, 440)
                         wrapMode: Text.Wrap
                         lineHeight: 1.3
-                        text: qsTr("Zirah is copied from this stick onto the computer’s disk. You make your account when Zirah first starts.")
+                        text: Setup.medium === "disc" ? qsTr("Zirah is copied from this DVD onto the computer’s disk. You make your account when Zirah first starts.")
+                              : qsTr("Zirah is copied from this stick onto the computer’s disk. You make your account when Zirah first starts.")
                         color: page.k.muted
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                     }

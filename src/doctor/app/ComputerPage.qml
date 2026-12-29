@@ -28,7 +28,8 @@ DocPage {
         : view === "long" ? qsTr("The last try, and one you can leave for a quarter of an hour while you make tea.")
         : view === "addon" ? qsTr("Onto the stick, one restart, and the check goes on where it was.")
         : st === "idle" ? qsTr("Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.")
-        : (pc.name + " · " + (ThisComputer.stick ? qsTr("checked from the USB stick with Zirah %1. Nothing on it changed.").arg(pc.version)
+        : (pc.name + " · " + (ThisComputer.stick && ThisComputer.medium === "disc" ? qsTr("checked from the DVD with Zirah %1. Nothing on it changed.").arg(pc.version)
+                            : ThisComputer.stick ? qsTr("checked from the USB stick with Zirah %1. Nothing on it changed.").arg(pc.version)
                                                  : qsTr("checked with Zirah %1.").arg(pc.version)))
     tools: [
         FButton {
@@ -86,6 +87,8 @@ DocPage {
     function partsWith(v) { return parts.filter((p) => p.verdict === v) }
     readonly property var tries: ["speakers", "mic", "camera", "touchpad", "keys", "sleep"].filter((k) => { const p = partOf(k); return p && p.needsTry })
     readonly property int triesDone: tries.filter((k) => (ThisComputer.tried[k] || "") !== "").length
+    // An add-on tried from a DVD or Ventoy: it needs a restart, which forgets it
+    function addonForgotten(id) { return (id || "").startsWith("addon:") && ThisComputer.stick && ThisComputer.medium !== "" }
     function howText(id) {
         return ({
             "bitlocker": qsTr("In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again."),
@@ -162,7 +165,9 @@ DocPage {
                 Head { text: qsTr("Will Zirah work on this computer?") }
                 Words {
                     text: ThisComputer.stick
-                          ? qsTr("Wi-Fi, Bluetooth, sound, the camera, graphics, the touchpad and keys, sleep, the battery, the fingerprint reader, the disk and Secure Boot. A minute by itself, then six short tries. The report stays on this stick, and Install Zirah takes it along.")
+                          ? (ThisComputer.medium !== ""
+                             ? qsTr("Wi-Fi, Bluetooth, sound, the camera, graphics, the touchpad and keys, sleep, the battery, the fingerprint reader, the disk and Secure Boot. A minute by itself, then six short tries. The report stays until you turn the computer off: install Zirah now to take it along.")
+                             : qsTr("Wi-Fi, Bluetooth, sound, the camera, graphics, the touchpad and keys, sleep, the battery, the fingerprint reader, the disk and Secure Boot. A minute by itself, then six short tries. The report stays on this stick, and Install Zirah takes it along."))
                           : qsTr("The same check the install stick offers: Wi-Fi, Bluetooth, sound, the camera, graphics, the touchpad and keys, sleep, the battery, the fingerprint reader, the disk and Secure Boot.")
                 }
                 Row {
@@ -618,11 +623,19 @@ DocPage {
                     }
                     Words { text: s.text || "" }
                     Words { visible: page.how[s.id] === true; color: DoctorLook.text; text: page.howText(s.id) }
+                    // From a DVD or Ventoy: an add-on comes in at the start, and the restart forgets it
+                    Words {
+                        visible: page.addonForgotten(s.id)
+                        color: DoctorLook.text
+                        text: ThisComputer.medium === "ventoy"
+                              ? qsTr("Trying the driver needs a restart, and Zirah started from Ventoy forgets it. Write Zirah to a USB stick of its own to try it.")
+                              : qsTr("Trying the driver needs a restart, and a DVD forgets it. Use a USB stick to try it.")
+                    }
                     Row {
                         spacing: 8
                         VerdictPill { visible: s.done === true; verdict: "works"; words: qsTr("Done") }
                         FButton {
-                            visible: (s.button || "") !== "" && s.done !== true
+                            visible: (s.button || "") !== "" && s.done !== true && !page.addonForgotten(s.id)
                             primary: s.when === "now"
                             enabled: s.when === "now" || page.howText(s.id) !== ""
                             text: s.button || ""
@@ -716,7 +729,8 @@ DocPage {
             text: qsTr("Not tried: %1.").arg(page.partsWith("untried").map((p) => p.name).join(", "))
         }
         Footer {
-            note: ThisComputer.kept === "stick" ? qsTr("The report is kept on this stick. Install Zirah takes it along.")
+            note: ThisComputer.kept === "stick" && ThisComputer.medium !== "" ? qsTr("The report stays until you turn the computer off. Install Zirah now to take it along.")
+                : ThisComputer.kept === "stick" ? qsTr("The report is kept on this stick. Install Zirah takes it along.")
                 : ThisComputer.kept === "home" ? qsTr("The report is kept in your own folder.")
                 : ThisComputer.kept === "failed" ? qsTr("The report couldn’t be kept.") : ""
             FButton { text: qsTr("Report…"); onClicked: page.view = "report" }
@@ -876,13 +890,14 @@ DocPage {
                         spacing: 10
                         PartIcon { key: "stick"; box: 30 }
                         Column {
-                            Text { text: ThisComputer.stick ? qsTr("Kept on this stick") : qsTr("Kept in your own folder"); color: DoctorLook.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.Bold }
-                            Words { width: 260; text: ThisComputer.stick ? qsTr("Not on this computer. Still there after you turn it off.") : qsTr("Only on this computer.") }
+                            Text { text: ThisComputer.stick && ThisComputer.medium !== "" ? qsTr("Kept until you turn it off") : ThisComputer.stick ? qsTr("Kept on this stick") : qsTr("Kept in your own folder"); color: DoctorLook.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.Bold }
+                            Words { width: 260; text: ThisComputer.stick && ThisComputer.medium !== "" ? qsTr("In memory only: Zirah started from a DVD or Ventoy keeps nothing.") : ThisComputer.stick ? qsTr("Not on this computer. Still there after you turn it off.") : qsTr("Only on this computer.") }
                         }
                     }
                     Words {
                         visible: ThisComputer.stick
-                        text: qsTr("Install Zirah takes it onto the new disk, and Doctor › This computer shows it there. A stick tried on several computers keeps one report each.")
+                        text: ThisComputer.medium !== "" ? qsTr("Install Zirah now, before turning off, and it takes the report onto the new disk. Doctor › This computer shows it there.")
+                              : qsTr("Install Zirah takes it onto the new disk, and Doctor › This computer shows it there. A stick tried on several computers keeps one report each.")
                     }
                     Row {
                         spacing: 7
