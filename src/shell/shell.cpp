@@ -22,6 +22,7 @@
 #include "installedpackages.h"
 #include "packagekind.h"
 #include "backlight.h"
+#include "wifisignal.h"
 #include "screens.h"
 #include "sunclock.h"
 #include "fullframes.h"
@@ -1675,14 +1676,13 @@ void ShellController::refreshFacts()
         }
     }
     if (net.value("type") == "wifi") {
-        // Link quality out of 70, as the kernel reports it, in four steps
+        // The signal in four steps, counted as Linux's old wireless extensions
+        // did (dBm + 110 between -110 and -40: quality out of 70), from nl80211
+        // (src/common/wifisignal.h: /proc/net/wireless is going for Wi-Fi 7)
         const QString iface = net.value("name").toString();
-        for (const QString &line : readFile("/proc/net/wireless").split('\n')) {
-            const QStringList f = line.simplified().split(' ');
-            if (f.size() > 2 && f[0] == iface + ":") {
-                const double q = QString(f[2]).remove('.').toDouble() / 70.0;
-                net["signal"] = q >= 0.7 ? 3 : q >= 0.45 ? 2 : q > 0.15 ? 1 : 0;
-            }
+        if (const int dBm = zirah::wifi::signal(iface)) {
+            const double q = (std::clamp(dBm, -110, -40) + 110) / 70.0;
+            net["signal"] = q >= 0.7 ? 3 : q >= 0.45 ? 2 : q > 0.15 ? 1 : 0;
         }
         net["ssid"] = m_wifiName;
         const qint64 at = QDateTime::currentMSecsSinceEpoch();

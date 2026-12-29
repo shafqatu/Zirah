@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "netcheck.h"
 #include "findings.h"
+#include "wifisignal.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -171,8 +172,10 @@ Link readLink(const QString &root, const QString &routeIface, const QByteArray &
     l.up = isUp(pick);
     l.carrier = firstLine(net + pick + QStringLiteral("/carrier")) == QLatin1String("1");
     if (l.kind == QLatin1String("wifi")) {
-        QFile w(root + QStringLiteral("/proc/net/wireless"));
-        if (w.open(QIODevice::ReadOnly)) l.signal = wifiSignal(QString::fromUtf8(w.read(16384)), pick);
+        // From nl80211 (src/common/wifisignal.h); a made-up root's /proc/net/wireless in the tests
+        if (root.isEmpty()) l.signal = zirah::wifi::signal(pick);
+        else if (QFile w(root + QStringLiteral("/proc/net/wireless")); w.open(QIODevice::ReadOnly))
+            l.signal = wifiSignal(QString::fromUtf8(w.read(16384)), pick);
     }
     const QJsonObject o = QJsonDocument::fromJson(networkJson).object();
     if (l.up) {

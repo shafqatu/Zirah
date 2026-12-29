@@ -3,7 +3,8 @@
 /*  Internet, sound and printers (board DoctorAround › Internet): Doctor walks
     the chain link by link, stops where it breaks, and says which one is stuck.
 
-      link      /sys/class/net/IFACE (wireless/, carrier, operstate), /proc/net/wireless (signal),
+      link      /sys/class/net/IFACE (wireless/, carrier, operstate), nl80211 (the signal:
+                src/common/wifisignal.h; tests give a /proc/net/wireless),
                 /run/zirah-net/network.json (the network's name, from the security service)
       router    the default route's gateway (/proc/net/route, /proc/net/ipv6_route), and
                 whether it answers: its ARP entry (/proc/net/arp), a knock on port 53 or 80
@@ -40,7 +41,7 @@ Route defaultRoute(const QString &routeText);
 Route defaultRoute6(const QString &routeText);
 /** The router's hardware address from /proc/net/arp when its entry is complete; "" otherwise. */
 QString macFor(const QString &arpText, const QString &ip);
-/** A Wi-Fi card's signal in dBm from /proc/net/wireless; 0 when not known. */
+/** A Wi-Fi card's signal in dBm from /proc/net/wireless text (the tests' made-up root); 0 when not known. */
 int wifiSignal(const QString &wirelessText, const QString &iface);
 /** "strong" "good" "weak" "very weak" */
 QString signalWords(int dBm);
