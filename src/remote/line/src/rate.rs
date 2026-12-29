@@ -14,14 +14,15 @@ pub const START_KBPS: u32 = 2_500;
 pub struct Rate {
     pub kbps: u32,
     rtts: VecDeque<(Instant, Duration)>,
-    pub loss: f64,      // fragments lost before mending, smoothed (0..1)
+    pub loss: f64,      // fragments lost before mending, in the last 5 seconds (0..1)
+    lost: VecDeque<(Instant, u32, u32)>,   // the reports in those 5 seconds: fragments, missing
     last_change: Instant,
     pub queue_ms: u32,
 }
 
 impl Default for Rate {
     fn default() -> Self {
-        Self { kbps: START_KBPS, rtts: VecDeque::new(), loss: 0.0, last_change: Instant::now(), queue_ms: 0 }
+        Self { kbps: START_KBPS, rtts: VecDeque::new(), loss: 0.0, lost: VecDeque::new(), last_change: Instant::now(), queue_ms: 0 }
     }
 }
 
@@ -39,10 +40,15 @@ impl Rate {
         while self.rtts.front().is_some_and(|(t, _)| now.duration_since(*t) > Duration::from_secs(10)) {
             self.rtts.pop_front();
         }
-        let total = fragments + missing;
-        if total > 0 {
-            let l = missing as f64 / total as f64;
-            self.loss = 0.8 * self.loss + 0.2 * l;
+        // Loss over 5 seconds, not per report: on a slow line a report has a few
+        // fragments, and one lost in a hundred would come and go before spares did
+        self.lost.push_back((now, fragments, missing));
+        while self.lost.front().is_some_and(|(t, _, _)| now.duration_since(*t) > Duration::from_secs(5)) {
+            self.lost.pop_front();
+        }
+        let (got, gone) = self.lost.iter().fold((0u64, 0u64), |(g, m), (_, f, l)| (g + *f as u64, m + *l as u64));
+        if got + gone > 0 {
+            self.loss = gone as f64 / (got + gone) as f64;
         }
         let secs = interval.as_secs_f64().max(0.02);
         let delivered = (bytes as f64 * 8.0 / 1000.0 / secs) as u32;
@@ -108,5 +114,25 @@ mod tests {
         }
         assert!(r.kbps >= before);
         assert!(r.group() >= 4 && r.group() <= 10);
+    }
+
+    #[test]
+    fn a_slow_lines_sparse_loss_gets_spares() {
+        // 1 in 100 lost, on a line with 3 fragments a report: spares, and they stay
+        let mut r = Rate::default();
+        let t0 = Instant::now();
+        let ms = Duration::from_millis;
+        for i in 0..100u64 {
+            let lost = u32::from(i % 33 == 32);
+            r.feedback(t0 + ms(i * 100), ms(40), ms(100), 4000, 3 - lost, lost);
+            if i > 40 {
+                assert!(r.group() > 0, "no spares at report {i}: loss {}", r.loss);
+            }
+        }
+        // and once nothing is lost for 5 seconds, none
+        for i in 100..160u64 {
+            r.feedback(t0 + ms(i * 100), ms(40), ms(100), 4000, 3, 0);
+        }
+        assert_eq!(r.group(), 0);
     }
 }

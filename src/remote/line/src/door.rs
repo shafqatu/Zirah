@@ -251,9 +251,14 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     Ok(())
 }
 
-async fn end(send: &mut quinn::SendStream, why: &str) {
+async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) {
     let _ = wire::write_json(send, kind::END, &json!({"why": why})).await;
     let _ = send.finish();
+    // Until the app has read it and gone (1.5 s at most), and the close says it
+    // too: on a closed connection the app's streams fail, read or not, and it
+    // would only see the line lost, not why ("not-paired": pair again)
+    let _ = tokio::time::timeout(Duration::from_millis(1500), conn.closed()).await;
+    conn.close(0u32.into(), why.as_bytes());
 }
 
 /// One connection; Some(why) once it got as far as saying hello to the shell
@@ -287,7 +292,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
         _ => return None,
     };
     if hello["v"].as_u64() != Some(PROTOCOL as u64) {
-        end(&mut send, "other-version").await;
+        end(&conn, &mut send, "other-version").await;
         st.tell(ToShell::Refused { address: address_text, why: "other-version".into() }).await;
         return None;
     }
@@ -296,7 +301,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let mldsa = hello["mldsa"].as_str().and_then(unhex).unwrap_or_default();
     let sig = hello["sig"].as_str().and_then(unhex).unwrap_or_default();
     if !proof::check(&mldsa, &transcript, true, &sig) {
-        end(&mut send, "bad-proof").await;
+        end(&conn, &mut send, "bad-proof").await;
         st.tell(ToShell::Refused { address: address_text, why: "bad-proof".into() }).await;
         return None;
     }
@@ -309,14 +314,14 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
             may = pmay;
         }
         Some(_) => {
-            end(&mut send, "key-changed").await;
+            end(&conn, &mut send, "key-changed").await;
             st.tell(ToShell::Refused { address: address_text, why: "key-changed".into() }).await;
             return None;
         }
         None => {
             let open = st.window.lock().unwrap().as_ref().is_some_and(|w| !w.busy && Instant::now() < w.until);
             if !open || hello["want"].as_str() != Some("pair") {
-                end(&mut send, "not-paired").await;
+                end(&conn, &mut send, "not-paired").await;
                 st.tell(ToShell::Refused { address: address_text, why: "unknown-key".into() }).await;
                 return None;
             }
@@ -375,17 +380,17 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
                 None => return Some("off".into()),
                 Some(ToConn::Password { ok, left }) => {
                     let _ = wire::write_json(&mut send, kind::SIGN_IN_RESULT, &json!({"ok": ok, "left": left})).await;
-                    if !ok && left == 0 { end(&mut send, "too-many").await; tokio::time::sleep(Duration::from_millis(500)).await; return Some("too-many".into()); }
+                    if !ok && left == 0 { end(&conn, &mut send, "too-many").await; return Some("too-many".into()); }
                 }
                 Some(ToConn::Asking(seconds)) => {
                     asked = true;
                     let _ = wire::write_json(&mut send, kind::WAITING, &json!({"seconds": seconds})).await;
                 }
                 Some(ToConn::Media { can, stream }) => break (if may == "see" { "see".to_string() } else { can }, stream),
-                Some(ToConn::No(why)) | Some(ToConn::Stop(why)) => { end(&mut send, &why).await; tokio::time::sleep(Duration::from_millis(500)).await; return Some(why); }
+                Some(ToConn::No(why)) | Some(ToConn::Stop(why)) => { end(&conn, &mut send, &why).await; return Some(why); }
                 Some(ToConn::PairAnswer(_)) => {}
             },
-            _ = wait => { end(&mut send, "time").await; return Some("time".into()); }
+            _ = wait => { end(&conn, &mut send, "time").await; return Some("time".into()); }
         }
     };
     if let Some((_, live)) = st.conns.lock().unwrap().get_mut(id) {
@@ -540,7 +545,7 @@ async fn live(
     let hello: serde_json::Value = match tokio::time::timeout(Duration::from_secs(15), wire::read(&mut mread, wire::MAX_MEDIA)).await {
         Ok(Ok(Some((from_screen::HELLO, b)))) => serde_json::from_slice(&b).unwrap_or_default(),
         _ => {
-            end(&mut send, "error").await;
+            end(conn, &mut send, "error").await;
             return "no-screen".into();
         }
     };
@@ -604,7 +609,12 @@ async fn live(
                     from_screen::TILES => {
                         let now = Instant::now();
                         budget.refill(rate.kbps, now);
-                        budget.bytes -= body.len() as f64;
+                        // Tiles go on a stream below the frames (QUIC sends datagrams,
+                        // the frames, first): they count against the frames' budget, but
+                        // never put it more than a tenth of a second behind, so sharpening
+                        // a whole screen doesn't hold back the next moves for seconds
+                        let floor = -(rate.kbps as f64 * 1000.0 / 8.0 * 0.1);
+                        budget.bytes = (budget.bytes - body.len() as f64).max(floor.min(budget.bytes));
                         sent_bytes += body.len() as u64;
                         if let Ok(mut s) = conn.open_uni().await {
                             let _ = s.set_priority(-1);
@@ -648,8 +658,12 @@ async fn live(
                         let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
                         let now = Instant::now();
                         let interval = Duration::from_millis(v["ms"].as_u64().unwrap_or(100).clamp(20, 2000));
+                        // (missing before mending: the ones the spares mended were lost too,
+                        // or loss would seem to stop as soon as the spares work)
+                        let mended = v["mended"].as_u64().unwrap_or(0) as u32;
                         let changed = rate.feedback(now, conn.rtt(), interval, v["bytes"].as_u64().unwrap_or(0),
-                                                    v["fragments"].as_u64().unwrap_or(0) as u32, v["lostFragments"].as_u64().unwrap_or(0) as u32);
+                                                    v["fragments"].as_u64().unwrap_or(0) as u32,
+                                                    v["lostFragments"].as_u64().unwrap_or(0) as u32 + mended);
                         fb_at = now;
                         match changed {
                             Some(kbps) => wire::write(&mut mwrite, to_screen::RATE, &kbps.to_be_bytes()).await,
@@ -664,8 +678,8 @@ async fn live(
             m = rx.recv() => match m {
                 None => break "off".into(),
                 Some(ToConn::Stop(why)) | Some(ToConn::No(why)) => {
-                    end(&mut send, &why).await;
                     let _ = wire::write(&mut mwrite, to_screen::STOP, &[]).await;
+                    end(conn, &mut send, &why).await;
                     tokio::time::sleep(Duration::from_millis(300)).await;
                     break why;
                 }

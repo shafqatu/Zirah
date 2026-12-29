@@ -50,17 +50,23 @@ pub fn packets(frame: u32, key: bool, payload: &[u8], max_datagram: usize, group
         b.put_slice(part);
         out.push(b.freeze());
     }
-    if group > 0 {
+    // A frame of one datagram gets its spare (a copy) only on a line that loses
+    // 1 in 20 or more: below that, a whole frame now and then after a loss costs
+    // far less than sending every small change twice
+    if group > 0 && (count > 1 || group <= 4) {
         let g = group as usize;
         for (gi, start) in (0..count).step_by(g).enumerate() {
-            let mut spare = vec![0u8; size];
+            // As long as the group's longest part, its first (a short frame's
+            // spare isn't a whole datagram)
+            let len = size.min(payload.len().saturating_sub(start * size)).max(1);
+            let mut spare = vec![0u8; len];
             for i in start..(start + g).min(count) {
                 let part = &payload[(i * size).min(payload.len())..((i + 1) * size).min(payload.len())];
                 for (s, p) in spare.iter_mut().zip(part) {
                     *s ^= p;
                 }
             }
-            let mut b = head(SPARE, gi as u16, size);
+            let mut b = head(SPARE, gi as u16, len);
             b.put_slice(&spare);
             out.push(b.freeze());
         }
@@ -202,7 +208,7 @@ impl Reassembler {
                 p.have += 1;
                 self.counts.fragments += 1;
             }
-            SPARE if body.len() == size => {
+            SPARE if p.group > 0 && index * (p.group as usize) < count && body.len() == p.part_len(index * (p.group as usize)).max(1) => {
                 p.spares.insert(index, body.to_vec());
             }
             _ => return,
@@ -234,9 +240,9 @@ impl Reassembler {
             let Some((&later, _)) = self.done.iter().next() else { break };
             let waited = self.partial.get(&self.next).map(|p| now.duration_since(p.first) >= self.wait).unwrap_or(true);
             if later > self.next && waited {
-                if let Some(p) = self.partial.remove(&self.next) {
-                    self.counts.lost_fragments += (p.count - p.have) as u32;
-                }
+                // (none of it came: on a slow line most frames are one datagram, and
+                // that one lost is loss too, or spares would never be sent for it)
+                self.counts.lost_fragments += self.partial.remove(&self.next).map_or(1, |p| (p.count - p.have) as u32);
                 self.counts.lost_frames += 1;
                 lost += 1;
                 self.next = self.next.wrapping_add(1);
@@ -290,6 +296,28 @@ mod tests {
     }
 
     #[test]
+    fn small_frames_spares() {
+        // One datagram: no spare at 1 in 10 (group 10), a copy as long as the
+        // frame at 1 in 3 (group 3), which mends it when the frame is lost
+        let data = frame(300);
+        assert_eq!(packets(1, false, &data, 1200, 10).len(), 1);
+        let ps = packets(1, false, &data, 1200, 3);
+        assert_eq!(ps.len(), 2);
+        assert_eq!(ps[1].len(), HEADER + 300);
+        let now = Instant::now();
+        let mut r = Reassembler::default();
+        r.push(&ps[1], now);
+        let (got, lost) = r.ready(now);
+        assert_eq!((got.len(), lost), (1, 0));
+        assert_eq!(got[0].data, data);
+        // a last group of only the short last part: its spare is as long as that part
+        let size = 1200 - HEADER;
+        let ps = packets(2, true, &frame(size * 3 + 100), 1200, 3);
+        let spares: Vec<usize> = ps.iter().filter(|p| p[0] == SPARE).map(|p| p.len() - HEADER).collect();
+        assert_eq!(spares, vec![size, 100]);
+    }
+
+    #[test]
     fn given_up_then_next() {
         let now = Instant::now();
         let mut r = Reassembler::default();
@@ -305,5 +333,21 @@ mod tests {
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].number, 2);
         assert_eq!(got[0].data, frame(300));
+    }
+
+    #[test]
+    fn a_frame_lost_whole_is_loss() {
+        // Frame 2, one datagram, never came: one fragment lost, for the spares
+        let now = Instant::now();
+        let mut r = Reassembler::default();
+        for n in [1u32, 3] {
+            for p in packets(n, n == 1, &frame(300), 1200, 0) {
+                r.push(&p, now);
+            }
+        }
+        let (got, lost) = r.ready(now);
+        assert_eq!((got.len(), lost), (2, 1));
+        let c = r.take_counts();
+        assert_eq!((c.fragments, c.lost_fragments), (2, 1));
     }
 }

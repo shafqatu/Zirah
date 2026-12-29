@@ -33,6 +33,7 @@ private:
     void fromLine(const media::Message &m);
     void fromShell();
     void want();                       // asks for the next picture when there's credit for it
+    void bank(double bytes);           // the tiles' share of the line, less what was sent
     void ready(const Frame &frame);
     void sendFrame(const Frame &frame, const std::vector<Rect> &damage, bool key);
     void sendTiles();
@@ -52,6 +53,10 @@ private:
     int m_credit = 0;
     uint32_t m_number = 0;
     int64_t m_lastTiles = 0, m_lastStats = 0, m_lastFrame = 0, m_retryAt = 0;
+    int64_t m_nextAt = 0;   // when the frame rate lets the next picture be asked for (0: now)
+    int64_t m_askedAt = 0;  // the beat: when the last picture was asked for
+    double m_bank = 0;      // bytes the tiles may send now (bank())
+    int64_t m_bankAt = 0;
     int m_frames = 0;
     uint64_t m_bytes = 0, m_tileBytes = 0;
     double m_encodeMs = 0;

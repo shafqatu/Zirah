@@ -363,7 +363,7 @@ bool seal()
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 || prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0) return false;
     std::vector<sock_filter> f = filter();
     sock_fprog prog{static_cast<unsigned short>(f.size()), f.data()};
-    // Every thread at once (the H.264 maker's and FreeRDP's too)
+    // Every thread at once (the H.264 maker's too)
     const long rc = syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_TSYNC, &prog);
     if (rc != 0) {
         fprintf(stderr, "zirah-remote-desktop: seccomp: %s\n", rc < 0 ? strerror(errno) : "a thread refused");

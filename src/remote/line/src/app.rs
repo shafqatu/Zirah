@@ -86,6 +86,9 @@ pub enum Input {
     Wheel { dx: i16, dy: i16 },
     Mode { motion: bool },
     Clipboard(String),
+    /// The whole picture again (REFRESH): the viewer's decoder failed, so the
+    /// changes that follow mean nothing until a key frame
+    Refresh,
     Bye,
 }
 
@@ -112,6 +115,30 @@ pub struct Session {
 
 fn failed(e: impl std::fmt::Display) -> Refused {
     Refused::Failed { what: e.to_string() }
+}
+
+/// The Zirah's word when it closed the connection ("not-paired", "stopped"…;
+/// door.rs end()): its END may be lost with the connection, the close isn't
+fn closed_why(conn: &quinn::Connection) -> Option<String> {
+    match conn.close_reason()? {
+        quinn::ConnectionError::ApplicationClosed(c) if !c.reason.is_empty() => Some(String::from_utf8_lossy(&c.reason).into_owned()),
+        // TLS 1.3 finishes the app's side of the handshake before the Zirah has
+        // checked the app's key, so a key it doesn't know (forgotten there) comes
+        // back after "connected", as an alert: bad or unknown certificate, or
+        // access denied (seal.rs PairedApps)
+        quinn::ConnectionError::ConnectionClosed(c) if matches!(u64::from(c.error_code), 0x100..=0x1ff)
+            && matches!(u64::from(c.error_code) - 0x100, 42 | 46 | 48 | 49) => Some("not-paired".into()),
+        _ => None,
+    }
+}
+
+/// The Zirah's END before signing in, as the app's refusal
+fn refused_for(why: &str) -> Refused {
+    match why {
+        "other-version" => Refused::OtherVersion { theirs: 0 },
+        "not-paired" | "key-changed" => Refused::NotPaired,
+        _ => Refused::Failed { what: why.into() },
+    }
 }
 
 async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key) -> Result<quinn::Endpoint, Refused> {
@@ -158,7 +185,8 @@ impl Session {
         let zirah_ed25519 = seal::peer_key(&conn).ok_or(Refused::BadProof)?;
         let exporter = seal::exporter(&conn).map_err(failed)?;
         let transcript = proof::transcript(&exporter, &identity.ed25519, &zirah_ed25519);
-        let (mut send, mut recv) = conn.open_bi().await.map_err(failed)?;
+        let lost = |e: &dyn std::fmt::Display| closed_why(&conn).map(|w| refused_for(&w)).unwrap_or_else(|| failed(e));
+        let (mut send, mut recv) = conn.open_bi().await.map_err(|e| lost(&e))?;
         let _ = send.set_priority(10);
         let sig = proof::sign(identity, &transcript, true).map_err(failed)?;
         wire::write_json(
@@ -168,19 +196,15 @@ impl Session {
                     "want": if known.is_some() { "use" } else { "pair" }}),
         )
         .await
-        .map_err(failed)?;
+        .map_err(|e| lost(&e))?;
         let back = match tokio::time::timeout(Duration::from_secs(10), wire::read(&mut recv, wire::MAX_CONTROL)).await {
             Ok(Ok(Some((kind::HELLO_BACK, body)))) => wire::json::<HelloBack>(&body).map_err(failed)?,
             Ok(Ok(Some((kind::END, body)))) => {
                 let why = serde_json::from_slice::<serde_json::Value>(&body).ok().and_then(|v| v["why"].as_str().map(String::from)).unwrap_or_default();
-                return Err(match why.as_str() {
-                    "other-version" => Refused::OtherVersion { theirs: 0 },
-                    "not-paired" | "key-changed" => Refused::NotPaired,
-                    _ => Refused::Failed { what: why },
-                });
+                return Err(refused_for(&why));
             }
             Ok(Ok(_)) => return Err(Refused::Failed { what: "an answer that isn't one".into() }),
-            Ok(Err(e)) => return Err(failed(e)),
+            Ok(Err(e)) => return Err(lost(&e)),
             Err(_) => return Err(Refused::NoAnswer),
         };
         if back.v != PROTOCOL {
@@ -304,6 +328,7 @@ impl Session {
         // The control stream: everything but the picture
         if let Some(mut recv) = recv {
             let etx = etx.clone();
+            let conn = self.conn.clone();
             tokio::spawn(async move {
                 loop {
                     let m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
@@ -313,7 +338,8 @@ impl Session {
                             break;
                         }
                         Err(e) => {
-                            let _ = etx.send(Event::Ended { why: format!("lost: {e}") }).await;
+                            let why = closed_why(&conn).unwrap_or_else(|| format!("lost: {e}"));
+                            let _ = etx.send(Event::Ended { why }).await;
                             break;
                         }
                     };
@@ -443,6 +469,7 @@ impl Session {
                                 Input::Wheel { dx, dy } => wire::write(&mut *s, kind::WHEEL, &wire::wheel(dx, dy)).await,
                                 Input::Mode { motion } => wire::write_json(&mut *s, kind::MODE, &json!({"mode": if motion { "motion" } else { "text" }})).await,
                                 Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                Input::Refresh => wire::write(&mut *s, kind::REFRESH, &[]).await,
                                 Input::Bye => { let _ = wire::write(&mut *s, kind::BYE, &[]).await; let _ = s.finish(); me.conn.close(0u32.into(), b"bye"); break; }
                             };
                             if r.is_err() { break; }

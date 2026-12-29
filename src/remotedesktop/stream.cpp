@@ -119,6 +119,9 @@ void Stream::fromShell()
 
 void Stream::want()
 {
+    // (set again below only while the frame rate holds the next picture back:
+    // left over, the loop would poll without waiting)
+    m_nextAt = 0;
     if (!m_going || m_ending || m_failed || m_credit <= 0) return;
     // Asked for the whole picture again (a frame the app lost): the one it has (the
     // next picture goes into the other buffer, so this one stays as it is meanwhile)
@@ -128,8 +131,20 @@ void Stream::want()
         sendFrame(f, {Rect{0, 0, f.width, f.height}}, true);
         return;
     }
-    if (!m_screen.capturing() && nowMs() >= m_retryAt)
-        m_screen.capture([this](const Frame &f) { ready(f); }, [this] { m_failed = true; });
+    if (m_screen.capturing() || nowMs() < m_retryAt) return;
+    // No more pictures than the frame rate the encoder was opened with (30 without
+    // a chip, 60 with one): a screen of 75 or 120 Hz, or a pointer moving, would
+    // give more, each one smaller than the encoder's rate planned, and the
+    // computer would encode pictures nobody needs. Asked for on a steady beat
+    // (a picture comes at the screen's next change after it's asked for), so the
+    // rate is the encoder's, not less; after a pause the beat starts again
+    const int64_t now = nowMs(), gap = 1000 / std::max(m_options.fps, 1), due = m_askedAt + gap;
+    if (now < due) {
+        m_nextAt = due;
+        return;
+    }
+    m_askedAt = now - due < gap ? due : now;
+    m_screen.capture([this](const Frame &f) { ready(f); }, [this] { m_failed = true; });
 }
 
 void Stream::resized(int w, int h)
@@ -177,6 +192,7 @@ void Stream::sendFrame(const Frame &f, const std::vector<Rect> &damage, bool key
     m_bytes += body.size();
     ++m_frames;
     m_link.send(media::kFrame, body);
+    bank(-double(body.size()));
     const int64_t now = nowMs();
     m_lastFrame = now;
     for (const Rect &r : damage) {
@@ -185,45 +201,70 @@ void Stream::sendFrame(const Frame &f, const std::vector<Rect> &damage, bool key
     }
 }
 
+// The tiles' share of the line: its speed, less what the frames took. Frames
+// always go first; the tiles get what they leave, a little at a time, so the
+// two together stay within the line's speed (beyond it, a slow line's queue
+// would fill and every move would wait behind the tiles, seconds on 1 Mbit/s)
+void Stream::bank(double bytes)
+{
+    const int64_t now = nowMs();
+    const double perMs = double(m_h264.rate()) / 8.0;   // kbps → bytes a millisecond
+    m_bank = std::min(m_bank + perMs * double(now - m_bankAt), perMs * 250) + bytes;
+    m_bankAt = now;
+}
+
 void Stream::sendTiles()
 {
     const int64_t now = nowMs();
-    if (!m_sharp || !m_going || m_number == 0 || now - m_lastTiles < 200 || !m_tiles.anyLossy()) return;
+    if (!m_sharp || !m_going || m_number == 0 || now - m_lastTiles < 100 || !m_tiles.anyLossy()) return;
     // (not while frames still wait to go: tiles are the least of it)
     if (m_link.queued() > 256 * 1024) return;
+    // Nor below 300 kbps: a photo's exact tiles would take seconds of such a line;
+    // the picture stays as the video made it until there's room
+    if (m_h264.rate() < 300) return;
+    bank(0);
+    if (m_bank <= 0) return;
     const Frame &f = m_screen.latest();
     if (!f.data || f.width != m_tiles.width || f.height != m_tiles.height) return;
     const std::vector<Rect> settled = m_tiles.settled(now, kQuietMs);
     if (settled.empty()) return;
     m_lastTiles = now;
-    // About a second of the line's speed at a time; the rest at the next turn
-    const size_t budget = std::max<size_t>(size_t(m_h264.rate()) * 1000 / 8, 48 * 1024);
+    // What the bank has, at most a tenth of a second of the line; the rest at the next turn
+    const size_t budget = size_t(std::min(m_bank, double(m_h264.rate()) * 100 / 8));
     std::vector<uint8_t> body, png;
     media::put32(body, m_number);
     media::put16(body, 0);
     uint16_t count = 0;
     for (Rect r : settled) {
-        // Big parts in bands of whole tiles, so each fits the budget on its own
-        for (int y = r.y; y < r.bottom(); y += Tiles::kSize * 4) {
-            const Rect band{r.x, y, r.w, std::min(Tiles::kSize * 4, r.bottom() - y)};
-            if (body.size() >= budget && count > 0) break;
-            if (!zrd::png(f, band, png)) continue;
-            media::put16(body, uint16_t(band.x));
-            media::put16(body, uint16_t(band.y));
-            media::put16(body, uint16_t(band.w));
-            media::put16(body, uint16_t(band.h));
-            media::put32(body, uint32_t(png.size()));
-            body.insert(body.end(), png.begin(), png.end());
-            m_tiles.sentLossless(band);
-            ++count;
+        // Big parts in pieces of at most 4 × 1 tiles (256 × 64), so one piece of a
+        // photo is a small part of even a slow line's second
+        bool full = false;
+        for (int y = r.y; y < r.bottom() && !full; y += Tiles::kSize) {
+            for (int x = r.x; x < r.right(); x += Tiles::kSize * 4) {
+                const Rect band{x, y, std::min(Tiles::kSize * 4, r.right() - x), std::min(Tiles::kSize, r.bottom() - y)};
+                if (body.size() >= budget && count > 0) {
+                    full = true;
+                    break;
+                }
+                if (!zrd::png(f, band, png)) continue;
+                media::put16(body, uint16_t(band.x));
+                media::put16(body, uint16_t(band.y));
+                media::put16(body, uint16_t(band.w));
+                media::put16(body, uint16_t(band.h));
+                media::put32(body, uint32_t(png.size()));
+                body.insert(body.end(), png.begin(), png.end());
+                m_tiles.sentLossless(band);
+                ++count;
+            }
         }
-        if (body.size() >= budget) break;
+        if (full || body.size() >= budget) break;
     }
     if (!count) return;
     body[4] = uint8_t(count >> 8);
     body[5] = uint8_t(count);
     m_tileBytes += body.size();
     m_link.send(media::kTiles, body);
+    bank(-double(body.size()));
 }
 
 void Stream::stats()
@@ -260,7 +301,8 @@ int Stream::run()
         m_screen.flush();
         m_screen.prepare();
         pollfd p[3] = {{m_screen.fd(), POLLIN, 0}, {m_link.fd(), short(POLLIN | (m_link.pending() ? POLLOUT : 0)), 0}, {m_control.fd(), POLLIN, 0}};
-        const int timeout = m_tiles.anyLossy() ? 100 : 1000;
+        int timeout = m_tiles.anyLossy() ? 100 : 1000;
+        if (m_nextAt) timeout = int(std::clamp<int64_t>(m_nextAt - nowMs(), 0, timeout));   // the next picture's turn
         const int n = poll(p, 3, timeout);
         if (!m_screen.dispatch(n > 0 && (p[0].revents & POLLIN))) {
             end("screen");

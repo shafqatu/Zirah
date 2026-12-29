@@ -1,7 +1,7 @@
 #pragma once
-// zirah-remote-desktop's walls. It reads what a stranger's computer sends
-// (TLS, RDP, typed keys) before anyone here has said yes, so it's built to be
-// broken into without harm: one process a connection, no files of the
+// zirah-remote-desktop's walls. It reads what another computer sends (keys,
+// the pointer, what the picture should do), so it's built to be broken into
+// without harm: one process a connection, no files of the
 // person's, no new programs, no new connections, nothing written.
 //
 //   1. early()      at the very start: no SIGPIPE, no SIGXFSZ
@@ -12,7 +12,7 @@
 //   2. landlock()   before any thread: read-only /usr, fonts, the graphics
 //                   chip's own files; no TCP bind or connect; signals and
 //                   abstract sockets only within itself
-//   3. (the screen, Qt, the H.264 maker and FreeRDP start, inside Landlock)
+//   3. (the screen, Qt and the H.264 maker start, inside Landlock)
 //   4. seal()       limits and seccomp, for every thread: no exec, no fork,
 //                   no new sockets, no file opened for writing, no memory
 //                   made executable, signals to itself only

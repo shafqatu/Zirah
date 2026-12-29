@@ -10,7 +10,8 @@ numbers are in `line/src/wire.rs`, `line/src/media.rs` and
 
 | piece | what | walls |
 |---|---|---|
-| the shell (`src/shell/remotedesktop.cpp`) | decides everything about people: who's paired, the password (PAM), the question on screen, see or use, Stop, the Security Center log | — |
+| the shell (`src/shell/remotedesktop.cpp`) | decides everything about people: the six numbers on its card, Pair, the password (PAM), the question on screen, see or use, Stop | — |
+| the security service (`src/securityd/remote.cpp`) | keeps what lasts: on or off, the networks, the paired apps, this Zirah's keys, the pairing window, the Security Center log; opens UDP 4741 on the chosen networks | the system service's own |
 | `zirah-remote-line` (Rust, `line/`) | the door on UDP: the seal, the knock, pairing, the picture as datagrams, input back | zirah-seal spec `remote-line`: the network and nothing else (no files, no screen) |
 | `zirah-remote-desktop` (C++, `src/remotedesktop/`) | the screen through the compositor's gate, H.264, exact tiles, input into the compositor | its own (walls.cpp), no network |
 
@@ -33,7 +34,7 @@ The shell sends:
 | `pair-close` | `{}` |
 | `pair-answer` | `{"id", "ok"}`: the person pressed Pair or Don't pair |
 | `password-result` | `{"id", "ok", "left"}` |
-| `asking` | `{"id", "seconds"}`: the question is on the Zirah's screen |
+| `asking` | `{"id", "seconds"}`: the question is on the Zirah's screen (not sent in 0.9.12: a paired app's key skips the question) |
 | `media` + SCM_RIGHTS fd | `{"id", "can": "use"|"see"}`: in; the fd is the screen's program's socket |
 | `no` / `stop` | `{"id", "why"}` |
 | `stop-all` | `{"why"}` |
@@ -45,7 +46,7 @@ The line sends:
 
 | kind | JSON |
 |---|---|
-| `keys` | `{"keys": "<identity JSON>"}`: the first time, the keys it made, for the shell to keep (0600, ~/.config/zirah/remote/) |
+| `keys` | `{"keys": "<identity JSON>"}`: the first time, the keys it made; the shell hands them to the security service (`SaveRemoteKeys`), which keeps them once, 0600, in `/var/lib/zirah-security/remote/<uid>.json`, never in the person's home |
 | `ready` | `{"port", "id", "print"}`: the door is open; `print` is the key's fingerprint shown in Control Panel |
 | `refused` | `{"address", "why"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up` |
 | `pair-ask` | `{"id", "address", "name", "system", "words": [4]}`: show "Pair with …?" with the four words |
@@ -56,6 +57,28 @@ The line sends:
 | `live` | `{"id", "group", "cipher"}` |
 | `stats` | `{"id", "stats": {…}}`, every second while live |
 | `bye` | `{"id", "why"}` |
+
+## Shell ↔ security service (D-Bus, org.zirah.Security)
+
+Only the shell may call these (`fromShell`: the kernel-protected program).
+Control Panel never sees the keys or the six numbers.
+
+| method | what |
+|---|---|
+| `RemoteDoor() → JSON` | `{"keys", "apps": [peer…]}`: what the line starts with |
+| `SaveRemoteKeys(json) → bool` | the line's new keys, saved once |
+| `RemotePaired(peer JSON) → JSON` | a new app, taken only while pairing is open; closes it |
+| `RemotePairingClosed(why)` | time or tries |
+| `RemoteDoorState(json)` | who's connected and the key's fingerprint, for Control Panel and the top bar |
+| `RemoteDoorLog(text)` | a line in Security Center |
+
+Control Panel calls `OpenRemotePairing(may)` (the administrator's
+password), `CloseRemotePairing`, `ForgetRemoteApp(key)` and
+`SetRemoteAppMay(key, may)` (use asks the password; see doesn't). The
+status JSON's `desktop` has `apps`, `pairing {open, until, may}`, `print`
+and `sessions`. When pairing opens, the shell makes the six numbers
+(`QRandomGenerator::system()`), shows them on its card at the top right
+with Stop pairing, and sends `pair-open` to the line.
 
 ## Line ↔ screen's program (the socket the shell made)
 
@@ -107,7 +130,8 @@ only paired apps know. While pairing is open, the Zirah also takes
 ## Pairing
 
 1. On the Zirah: Control Panel › Sharing › Pair an app (polkit). Six numbers
-   show for 5 minutes. They work once, and 3 wrong tries spend them.
+   show for 5 minutes on the shell's card at the top right (not in Control
+   Panel). They work once, and 3 wrong tries spend them.
 2. The app connects with the pairing knock. Its key is new, so the Zirah
    takes it only while pairing is open.
 3. SPAKE2 on the six numbers (Ed25519 group, ids `zirah-remote app` /
@@ -136,13 +160,22 @@ App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM ·
 `0x20` SIGN_IN · `0x30` KEY (u16 evdev code, u8 down) · `0x31` POINTER
 (i32 x, i32 y, in the Zirah's screen pixels) · `0x32` BUTTON (u8 1 left,
 2 middle, 3 right, 8 back, 9 forward; u8 down) · `0x33` WHEEL (i16 dx,
-i16 dy, in 120ths of a notch) · `0x40` FEEDBACK · `0x41` REFRESH ·
+i16 dy, in 120ths of a notch) · `0x40` FEEDBACK · `0x41` REFRESH (the line
+after a lost frame, the app after its decoder failed) ·
 `0x42` MODE · `0x50` CLIPBOARD · `0x7f` BYE.
 
 Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED ·
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
 `0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD.
+
+After END the Zirah waits up to 1.5 s for the app to go, then closes the
+connection with the same word as its reason (application close, code 0):
+on a closed connection the app's streams fail whether it read END or not,
+so the app reads the reason when a stream fails (`app.rs` `closed_why`).
+A key the Zirah doesn't know (forgotten there) is refused in TLS, after the
+app's side of the handshake has finished (TLS 1.3): it comes back as a
+crypto close, alert 42, 46, 48 or 49, which the app takes as `not-paired`.
 
 ## The picture
 
@@ -151,8 +184,11 @@ an 18-byte header (`line/src/fec.rs`), then a fragment of the frame or a
 spare: the XOR of a group of fragments, so one lost fragment per group is
 rebuilt with no wait.
 
-- Spares follow the reported loss: under 0.3% none, under 2% one per 10,
-  under 5% one per 5, under 8% one per 4, otherwise one per 3.
+- Spares follow the loss of the last 5 seconds (fragments lost before
+  mending, a frame never seen counting as one): under 0.3% none, under 2%
+  one per 10, under 5% one per 5, under 8% one per 4, otherwise one per 3.
+  A spare is as long as its group's longest fragment; a frame of one
+  fragment gets one (a copy) only at one per 4 or more.
 - The app waits up to 80 ms for a frame's missing pieces, then gives the
   frame up and sends REFRESH.
 
@@ -163,7 +199,11 @@ then H.264 in Annex B (`avc1.640033`, no B-frames, intra refresh).
 the changed rectangles exactly, as PNG, on a unidirectional stream:
 `0x70` TILES, then u32 *after* (the frame they follow), u16 count, and for
 each tile u16 x, y, w, h, u32 length, then the PNG. The app skips a tile if
-a frame after *after* changed that spot.
+a frame after *after* changed that spot. Tiles are at most 256 × 64 pixels
+and share the line's speed with the frames: the screen program gives them
+only what the frames leave, at most a tenth of a second of the line in one
+set, every 100 ms at most, and none below 300 kbit/s
+(`remotedesktop/stream.cpp` `bank()`), so a slow line's queue doesn't fill.
 
 **Feedback and speed.** Every 100 ms the app sends FEEDBACK
 `{"ms", "bytes", "frames", "lostFrames", "fragments", "lostFragments", "mended"}`.
