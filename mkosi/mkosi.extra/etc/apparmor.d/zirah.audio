@@ -44,6 +44,9 @@ profile zirah-audio /usr/bin/zirah-audio {
   /etc/** r,
   /dev/dri/ r,
   /dev/dri/* rw,
+  # NVIDIA's card isn't this app's: refused quietly, and the app keeps
+  # NVIDIA's drivers out (src/common/nvidiaout.h)
+  deny /dev/nvidia* rw,
   @{sys}/devices/** r,
   @{sys}/class/** r,
   @{sys}/bus/** r,

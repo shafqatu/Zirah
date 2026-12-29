@@ -19,6 +19,11 @@ Type=simple
 StandardInput=socket
 StandardOutput=socket
 StandardError=journal
+# ggml starts Vulkan even with no card in use (PrivateDevices): NVIDIA's
+# driver, unable to open its card here, would fork to run nvidia-modprobe,
+# which the wall refuses, and the copy hangs in the engine's exit handlers
+# with the engine waiting on it (src/common/nvidiaout.h)
+Environment=VK_LOADER_DRIVERS_DISABLE=*nvidia*
 ExecStartPre=/usr/libexec/zirah/zirah-ai-wallcheck
 ExecStart=/usr/libexec/zirah/zirah-captions-engine
 # A minute without sound and a full model load (base: ~1 s) is cheap: the
