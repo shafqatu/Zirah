@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
 #include <cstring>
 #include <dirent.h>
 #include <fcntl.h>
@@ -27,21 +28,21 @@ constexpr quint64 kNames = FAN_CREATE | FAN_DELETE | FAN_RENAME | FAN_CLOSE_WRIT
 constexpr int kMostFolders = 40000;   // of everyone's together
 constexpr int kMostHeld = 4096;       // of each kind: opened, and changed lately
 constexpr qint64 kAwhile = 10 * 1000, kSameProgram = 60 * 1000;
+// The walk through a home goes in slices with a rest between them: a third of
+// one core, not all of it, after each sign-in (a home of 40,000 folders took
+// one core for seconds on end)
+constexpr int kSlice = 6, kRest = 12;   // ms
+// Files opened to read are taken from the gate's thread this often, all that
+// came meanwhile together (one by one, waking up for each cost more than the
+// rest of holding it); always before what happened to names is looked at
+constexpr int kOpenedEvery = 10;   // ms
+constexpr size_t kOpenedAtOnce = 512;   // or as soon as this many came (well below the 2000 on their way)
 
 qint64 nowMs() { return QDateTime::currentMSecsSinceEpoch(); }
 
 QByteArray join(const QByteArray &folder, const QByteArray &name) { return folder.endsWith('/') ? folder + name : folder + '/' + name; }
 QByteArray folderOf(const QByteArray &path) { return path.left(std::max<qsizetype>(path.lastIndexOf('/'), 1)); }
 QByteArray nameOf(const QByteArray &path) { return path.mid(path.lastIndexOf('/') + 1); }
-
-QByteArray handleAt(const QByteArray &path)
-{
-    const int fd = ::open(path.constData(), O_PATH | O_NOFOLLOW | O_CLOEXEC);
-    if (fd < 0) return {};
-    const QByteArray h = handleOf(fd);
-    ::close(fd);
-    return h;
-}
 
 bool sameState(const struct stat &a, const struct stat &b)
 {
@@ -83,7 +84,7 @@ Inode inodeOf(const QByteArray &path)
 
 Watch::Watch(Store &store, QObject *parent)
     : QObject(parent), m_store(store), m_gate(store.newFolder(), {
-          [this](int fd, FileKey key) {
+          [this](int fd, FileKey key, QByteArray path, bool gone) {
               // A program reading a whole home: not more than a few thousand on their way here
               if (m_onTheWay.fetch_add(1) > 2000) {
                   m_onTheWay.fetch_sub(1);
@@ -91,13 +92,23 @@ Watch::Watch(Store &store, QObject *parent)
                   ::close(fd);
                   return;
               }
-              QMetaObject::invokeMethod(this, [this, fd, key] { m_onTheWay.fetch_sub(1); opened(fd, key); }, Qt::QueuedConnection);
+              size_t waiting = 0;
+              {
+                  std::lock_guard l(m_openedLock);
+                  m_opened.push_back({fd, key, std::move(path), gone});
+                  waiting = m_opened.size();
+              }
+              if (waiting == 1) QMetaObject::invokeMethod(&m_openedTimer, qOverload<>(&QTimer::start), Qt::QueuedConnection);
+              else if (waiting == kOpenedAtOnce) QMetaObject::invokeMethod(this, &Watch::takeOpened, Qt::QueuedConnection);   // (no waiting for the timer)
           },
           [this](const Copied &c) { QMetaObject::invokeMethod(this, [this, c] { copied(c); }, Qt::QueuedConnection); },
           {}})
 {
     m_crawlTimer.setInterval(0);
     connect(&m_crawlTimer, &QTimer::timeout, this, &Watch::crawl);
+    m_openedTimer.setInterval(kOpenedEvery);
+    m_openedTimer.setSingleShot(true);
+    connect(&m_openedTimer, &QTimer::timeout, this, &Watch::takeOpened);
     m_sweepTimer.setInterval(20000);
     connect(&m_sweepTimer, &QTimer::timeout, this, &Watch::sweep);
     connect(&m_signedIn, &QFileSystemWatcher::directoryChanged, this, [this] { refreshPeople(); });
@@ -186,7 +197,7 @@ bool Watch::watchPerson(uint uid, const QByteArray &home)
     if (!m_store.choice(uid).on || m_paused) return true;
     m_folders.insert(p.root, {{}, home, uid, false});
     m_crawl.push_back({p.root, {}});
-    m_crawlTimer.start();
+    startCrawl();
     return true;
 }
 
@@ -253,6 +264,23 @@ Why Watch::why(uint uid, const QByteArray &path, const struct stat *st) const
 }
 
 // ---- Folders ---------------------------------------------------------------
+
+bool Watch::folderKnown(const Handle &folder, uint *uid, bool *trash) const
+{
+    Handle at = folder;
+    *trash = false;
+    for (int depth = 0; depth < 200; ++depth) {
+        const auto it = m_folders.constFind(at);
+        if (it == m_folders.constEnd()) return false;
+        *trash = *trash || it->trash;
+        if (it->parent.isEmpty()) {
+            *uid = it->uid;
+            return true;
+        }
+        at = it->parent;
+    }
+    return false;
+}
 
 QByteArray Watch::pathOfFolder(const Handle &folder, uint *uid, bool *trash) const
 {
@@ -323,15 +351,24 @@ void Watch::watchTrash(uint uid)
     if (m_store.hideLost(uid, path, nowMs())) emit changed(uid);
 }
 
+void Watch::startCrawl()
+{
+    if (m_crawlTimer.isActive()) return;
+    m_crawlTimer.setInterval(0);   // the first slice at once: a folder just made is watched as soon as can be
+    m_crawlTimer.start();
+}
+
 // A few folders at a time, between everything else
 void Watch::crawl()
 {
-    const qint64 until = nowMs() + 8;
-    while (!m_crawl.empty() && nowMs() < until) {
+    using clock = std::chrono::steady_clock;
+    const clock::time_point until = clock::now() + std::chrono::milliseconds(kSlice);
+    while (!m_crawl.empty() && clock::now() < until) {
         const Visit v = m_crawl.front();
         m_crawl.pop_front();
         visit(v);
     }
+    if (!m_crawl.empty() && m_crawlTimer.interval() != kRest) m_crawlTimer.setInterval(kRest);
     if (m_crawl.empty()) {
         m_crawlTimer.stop();
         evict();
@@ -385,6 +422,9 @@ void Watch::visit(const Visit &v)
             if (::fstatat(fd, d->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0 || st.st_size == 0 || st.st_size > kBiggest || st.st_uid != uid) continue;
             const Place place{h, name};
             if (m_held.contains(place)) continue;
+            // Older than every one of the newest that are held already: it would only be let go of again
+            const Ranks &recent = m_ranks[true];
+            if (recent.size() >= size_t(kMostHeld) && timeOf(st) <= recent.begin()->first) continue;
             const int held = ::openat(fd, d->d_name, O_PATH | O_NOFOLLOW | O_CLOEXEC);
             if (held >= 0) hold(place, held, keyOf(st), true, timeOf(st));
         }
@@ -397,12 +437,8 @@ void Watch::dropFolder(const Handle &folder)
 {
     m_folders.remove(folder);
     for (auto it = m_held.begin(); it != m_held.end();) {
-        if (it.key().folder == folder) {
-            letGo(*it);
-            it = m_held.erase(it);
-        } else {
-            ++it;
-        }
+        if (it.key().folder == folder) it = letGo(it);
+        else ++it;
     }
 }
 
@@ -424,12 +460,8 @@ void Watch::dropUnder(const Handle &folder)
         if (!path.isEmpty()) unmarkFolder(path);
     }
     for (auto it = m_held.begin(); it != m_held.end();) {
-        if (out.contains(it.key().folder)) {
-            letGo(*it);
-            it = m_held.erase(it);
-        } else {
-            ++it;
-        }
+        if (out.contains(it.key().folder)) it = letGo(it);
+        else ++it;
     }
     for (const Handle &h : std::as_const(out)) m_folders.remove(h);
 }
@@ -451,7 +483,7 @@ void Watch::resume()
         const QByteArray path = pathOfFolder(it.key());
         if (!path.isEmpty()) m_gate.mark(path);
     }
-    if (!m_crawl.empty()) m_crawlTimer.start();
+    if (!m_crawl.empty()) startCrawl();
     if (!m_test) refreshPeople();
 }
 
@@ -464,11 +496,19 @@ void Watch::letGo(Held &h)
     m_gate.setHeld(h.key, false);
 }
 
+QHash<Watch::Place, Watch::Held>::iterator Watch::letGo(QHash<Place, Held>::iterator it)
+{
+    m_ranks[it->recent].erase(it->at);
+    letGo(*it);
+    return m_held.erase(it);
+}
+
 Watch::Held Watch::take(const Place &place)
 {
-    const auto it = m_held.constFind(place);
-    if (it == m_held.constEnd()) return {};
+    const auto it = m_held.find(place);
+    if (it == m_held.end()) return {};
     const Held h = *it;
+    m_ranks[h.recent].erase(h.at);
     m_held.erase(it);
     m_gate.setHeld(h.key, false);
     return h;
@@ -476,10 +516,15 @@ Watch::Held Watch::take(const Place &place)
 
 void Watch::hold(const Place &place, int fd, const FileKey &key, bool recent, qint64 rank)
 {
-    Held &h = m_held[place];
-    if (h.fd >= 0) ::close(h.fd);
-    if (h.fd >= 0 && !(h.key == key)) m_gate.setHeld(h.key, false);
-    h = {fd, key, rank, recent};
+    auto it = m_held.find(place);
+    if (it == m_held.end()) {
+        it = m_held.insert(place, {});
+    } else {
+        if (it->fd >= 0) ::close(it->fd);
+        if (it->fd >= 0 && !(it->key == key)) m_gate.setHeld(it->key, false);
+        m_ranks[it->recent].erase(it->at);
+    }
+    *it = {fd, key, rank, recent, m_ranks[recent].emplace(rank, place)};
     m_gate.setHeld(key, true);
     if (m_held.size() > 2 * kMostHeld + 1024) evict();
 }
@@ -498,32 +543,53 @@ void Watch::holdNow(const Place &place, const QByteArray &path)
     hold(place, fd, keyOf(st), true, timeOf(st));
 }
 
+// The lowest of each kind go, down to kMostHeld (the held are kept in that order: no list to sort)
 void Watch::evict()
 {
-    for (const bool recent : {true, false}) {
-        QList<std::pair<qint64, Place>> all;
-        for (auto it = m_held.constBegin(); it != m_held.constEnd(); ++it)
-            if (it->recent == recent) all += {it->rank, it.key()};
-        if (all.size() <= kMostHeld) continue;
-        std::sort(all.begin(), all.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
-        for (qsizetype i = 0; i < all.size() - kMostHeld; ++i) {
-            Held h = take(all.at(i).second);
+    for (const bool recent : {true, false})
+        while (m_ranks[recent].size() > size_t(kMostHeld)) {
+            Held h = take(m_ranks[recent].begin()->second);
             letGo(h);
         }
+}
+
+void Watch::takeOpened()
+{
+    std::vector<Opened> now;
+    {
+        std::lock_guard l(m_openedLock);
+        now.swap(m_opened);
+    }
+    LastFolder last;
+    for (const Opened &o : now) {
+        m_onTheWay.fetch_sub(1);
+        opened(o, &last);
     }
 }
 
 // A program opened it to read. If it saves by putting a new file in this
-// one's place, what's held here is what it was.
-void Watch::opened(int fd, const FileKey &key)
+// one's place, what's held here is what it was. (Where it was then, as the
+// gate saw it: what happened to names since is looked at after this.)
+void Watch::opened(const Opened &o, LastFolder *last)
 {
-    bool gone = false;
-    const QByteArray path = pathOf(fd, &gone);
+    const int fd = o.fd;
+    const FileKey &key = o.key;
+    bool gone = o.gone;
+    const QByteArray path = o.path.isEmpty() ? pathOf(fd, &gone) : o.path;
     uint uid = 0;
     struct stat st{};
-    const Handle folder = path.isEmpty() ? Handle() : folderAt(folderOf(path));
+    Handle folder;
+    if (!path.isEmpty()) {
+        const QByteArray above = folderOf(path);
+        if (last && last->path == above && !last->path.isEmpty()) {
+            folder = last->handle;
+        } else {
+            folder = folderAt(above);
+            if (last) *last = {above, folder};
+        }
+    }
     bool trash = false;
-    if (folder.isEmpty() || pathOfFolder(folder, &uid, &trash).isEmpty() || trash || ::fstat(fd, &st) != 0 || st.st_uid != uid) {
+    if (folder.isEmpty() || !folderKnown(folder, &uid, &trash) || trash || ::fstat(fd, &st) != 0 || st.st_uid != uid) {
         m_gate.setHeld(key, false);
         ::close(fd);
         return;
@@ -674,12 +740,8 @@ void Watch::sweep()
     // Held files that are nowhere any more: their room goes back to the disk
     for (auto it = m_held.begin(); it != m_held.end();) {
         struct stat st{};
-        if (::fstat(it->fd, &st) == 0 && st.st_nlink > 0) {
-            ++it;
-            continue;
-        }
-        letGo(*it);
-        it = m_held.erase(it);
+        if (::fstat(it->fd, &st) == 0 && st.st_nlink > 0) ++it;
+        else it = letGo(it);
     }
 }
 
@@ -691,6 +753,10 @@ void Watch::readEvents()
     for (;;) {
         ssize_t len = ::read(m_names, buf, sizeof buf);
         if (len <= 0) return;   // EAGAIN: all read
+        // Files opened to read before these names changed are placed first, each where the gate saw it.
+        // A program's open is answered only once it's on its way here, so whatever the program did after
+        // (a save over the file, a rename) is among these events or later ones, never earlier ones.
+        takeOpened();
         for (auto *m = reinterpret_cast<fanotify_event_metadata *>(buf); FAN_EVENT_OK(m, len); m = FAN_EVENT_NEXT(m, len)) {
             if (m->vers != FANOTIFY_METADATA_VERSION) return;
             if (m->fd >= 0) ::close(m->fd);
@@ -761,7 +827,7 @@ void Watch::folderEvent(const Event &e)
         const QByteArray above = pathOfFolder(e.dir, &uid, &trash);
         if (!above.isEmpty() && !trash && folderWanted(uid, join(above, e.name), e.name)) {
             m_crawl.push_back({e.dir, e.name});
-            m_crawlTimer.start();
+            startCrawl();
         }
     }
     if (e.mask & FAN_RENAME) {
@@ -789,7 +855,7 @@ void Watch::folderEvent(const Event &e)
             }
         } else if (wanted) {
             m_crawl.push_back({e.newDir, e.newName});
-            m_crawlTimer.start();
+            startCrawl();
         }
     }
     if (e.mask & FAN_DELETE) {
