@@ -215,12 +215,13 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
     is checked before anything changes. Type Linux swap with GUID:63 ("no-auto"), name `zirah-swap`, the first MiB
     zeroed and checked blank with `blkid -p -D` (-D: not the table entry, which plain -p reports). No mkswap: nothing on the raw part says "swap". Its PARTUUID goes in
     the install mark (`swap=`).
-  - **Every start** (`zirah-swap.service` → `zirah-parts-helper swap-start`; `swap-stop` at shutdown): the first
+  - **Every start** (`zirah-swap.service` → `zirah-parts-helper swap-start`, then `zirah-swap-on.service` → `swap-on`; `swap-stop` at shutdown): the first
     start writes the mark's PARTUUID down in `/var/lib/zirah/disk/swap` (on the encrypted Your files), once
     (`swap-taken`); later marks are never read for it. Then, only if that part is on the disk Zirah runs from, still
     of the swap type, of the size written down, unused, unmounted and blank to `blkid -p -D`, it's encrypted with a new
     random key (plain dm-crypt, aes-xts-plain64, 512-bit key from getrandom, 4096-byte sectors, through
-    libcryptsetup; no header, the key only in memory), `mkswap`'d inside and turned on at priority 10, below zram.
+    libcryptsetup; no header, the key only in memory), `mkswap`'d inside and turned on at priority 10, below zram
+    (turned on by a unit of its own with no mount namespace, so that /proc/swaps names it `/dev/dm-N` for everyone).
     Nothing in it survives a restart. If a check fails it stays off and Disks says why (`/run/zirah-swap-off`).
   - **Never another system's swap:** `systemd.swap=no` stays on the sealed command line, so fstab's and the GPT
     type's swap units (systemd-gpt-auto-generator) never come; Zirah's own unit isn't one of those, and the zram
@@ -809,6 +810,7 @@ Six checks, so that a fault in Zirah's code is found before a release, and one t
   - A service whose mounts everyone must see (`zirah-places`: the places for files under /media) gets no mount namespace at all: nothing like ProtectSystem=, PrivateTmp=, ProtectHostname=, ProtectKernel*=. It keeps the capabilities for disks and loses the rest.
   - The start-up screen's socket is an abstract one, which belongs to the network namespace: the services that talk to Plymouth keep the host's (start-message, plymouth-done). plymouth-done looks for the login screen's mark in the login screen's own runtime folder (0700, not root's), so it keeps `CAP_DAC_READ_SEARCH`: without it the start-up screen stayed up its whole 90 s (QEMU).
   - device-mapper waits for udev through System V semaphores: the swap part keeps the host's IPC. `udevadm trigger --settle` listens for udev's netlink messages in the host's network (zram-seen).
+  - Linux keeps the path swap was turned on by as it looked where `swapon` ran: from inside zirah-swap's wall, /proc/swaps said `/dm-6` to everyone else (0.9.11; udisks warned, and Zirah couldn't tell its swap was on). A `+` step (ExecStartPost=+) doesn't get out: systemd 257 runs it in the unit's own mount namespace too. So the swapon is a unit of its own, `zirah-swap-on`, walled like zirah-places: no mount namespace (0.9.12).
   - Services that run before sysinit.target (recovery, ssl-cert, start-message, version-changed, addons-link, leave-input-group, console-check, vm-gpu, zram-seen) get `PrivateTmp=disconnected`, a /tmp of their own that needs nothing mounted first.
   - Store updates keep namespaces, mounts and the capabilities to set them up: Flatpak runs its own small helpers in a bubblewrap box. They also keep set-user-ID files: systemd's filter for those (`RestrictSUIDSGID=`) turns `openat2()` off, which bubblewrap 0.12 needs ("Can't open source /").
   - The AI service's start-up knock (`zirah-aid-resume`, busctl ... Status, which anyone may call) runs as root with no capabilities in a user namespace of its own. As a passing account (`DynamicUser=`) its call never got its answer.
@@ -829,6 +831,7 @@ Six checks, so that a fault in Zirah's code is found before a release, and one t
 | zirah-carried | 9.4 | 2.3 |
 | zirah-install-stick | 9.4 | 2.9 |
 | zirah-disk-status, zirah-swap | 9.4 | 3.2 |
+| zirah-swap-on (new in 0.9.12: swap-on, out of zirah-swap's wall) | new | 4.0 |
 | zirah-store-update | 9.4 | 4.6 |
 | zirah-places | 9.4 | 4.6 |
 

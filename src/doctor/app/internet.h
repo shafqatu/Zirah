@@ -4,7 +4,7 @@
 // QML (NetCheck). check() walks the chain on a worker thread, link by link,
 // and stops where it breaks (core/netcheck.h says which link and what to do):
 //
-//   link      the card's own files (/sys/class/net, /proc/net/wireless)
+//   link      the card's own files (/sys/class/net) and nl80211 (the signal)
 //   router    its ARP entry, then a knock on its port 53 or 80 (a refusal is an answer)
 //   internet  a knock on 9.9.9.9 or 1.1.1.1, port 443, by number: no name, no data sent
 //   names     systemd-resolved asked for zirah.org (getaddrinfo when resolved isn't there)

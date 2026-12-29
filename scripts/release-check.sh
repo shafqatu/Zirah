@@ -117,20 +117,55 @@ grep -q '^dev:' "$F/etc/passwd" && bad "the dev account is in /etc/passwd" || ok
 [ -x "$U/libexec/zirah/zirah-serial-port" ] \
     && grep -qx 'ExecCondition=/usr/libexec/zirah/zirah-serial-port %I' "$U/lib/systemd/system/serial-getty@.service.d/zirah-port-check.conf" 2> /dev/null \
     && ok "serial login only where there is a serial port" || bad "serial-getty@ has no port check (zirah-port-check.conf, zirah-serial-port)"
-# The initrd's udev quiet about the drivers the initrd doesn't carry (Zirah's
-# initrd is the first zstd part of the UKI's .initrd, after any microcode)
-if python3 -I - "$T/sec.initrd" <<'PY'
+# A file in the initrd, links followed (Zirah's initrd and the drivers' part
+# are zstd cpio archives in the UKI's .initrd, after any microcode): exit 0
+# when PATH, or what its links lead to, is a file in one of them
+in_initrd() {
+    python3 -I - "$T/sec.initrd" "$1" <<'PY'
 import subprocess, sys
 d = open(sys.argv[1], "rb").read()
-want = b"usr/lib/systemd/system/systemd-udevd.service.d/zirah-quiet-modules.conf"
+files, links = set(), {}
 i = d.find(b"\x28\xb5\x2f\xfd")
 while i >= 0:
-    if want in subprocess.run(["zstd", "-dcq"], input=d[i:], capture_output=True).stdout:
-        sys.exit(0)
+    out = subprocess.run(["zstd", "-dcq"], input=d[i:], capture_output=True).stdout
+    p = out.find(b"070701")
+    while 0 <= p and p + 110 <= len(out):
+        try:
+            f = [int(out[p + 6 + 8 * k:p + 14 + 8 * k], 16) for k in range(13)]
+        except ValueError:
+            p = out.find(b"070701", p + 6)
+            continue
+        mode, size, namesize = f[1], f[6], f[11]
+        name = out[p + 110:p + 110 + namesize - 1].decode(errors="replace")
+        while name.startswith(("./", "/")):
+            name = name[1:] if name[0] == "/" else name[2:]
+        q = (p + 110 + namesize + 3) & ~3
+        if mode & 0o170000 == 0o120000:
+            links[name] = out[q:q + size].decode(errors="replace")
+        elif mode & 0o170000 == 0o100000:
+            files.add(name)
+        p = out.find(b"070701", (q + size + 3) & ~3)
     i = d.find(b"\x28\xb5\x2f\xfd", i + 4)
-sys.exit(want not in d)
+path = sys.argv[2].lstrip("/")
+for _ in range(16):
+    if path in files:
+        sys.exit(0)
+    if path not in links:
+        sys.exit(1)
+    t = links[path]
+    path = t.lstrip("/") if t.startswith("/") else path.rpartition("/")[0] + "/" + t
+sys.exit(1)
 PY
+}
+# The initrd's udev quiet about the drivers the initrd doesn't carry
+if in_initrd usr/lib/systemd/system/systemd-udevd.service.d/zirah-quiet-modules.conf
 then ok "the initrd's udev is quiet about drivers the initrd doesn't carry"; else bad "the initrd has no systemd-udevd.service.d/zirah-quiet-modules.conf"; fi
+# Linux's Wi-Fi rules readable in the initrd: mkosi puts cfg80211 there, which
+# reads regulatory.db once, as it loads. That's Debian's link into
+# /etc/alternatives, which only these links fill there; without them it
+# failed (-2) and Wi-Fi kept the world's rules all day (0.9.11, the Acer)
+if in_initrd usr/lib/firmware/regulatory.db && in_initrd usr/lib/firmware/regulatory.db.p7s
+then ok "the initrd can read Linux's Wi-Fi rules (regulatory.db)"; else bad "the initrd has no etc/alternatives/regulatory.db links"; fi
 grep -qi 'development\|(test' "$U/lib/os-release" && bad "os-release: $(grep PRETTY "$U/lib/os-release")" || ok "os-release: $(sed -n 's/^PRETTY_NAME=//p' "$U/lib/os-release")"
 grep -qx "VERSION_ID=$V" "$U/lib/os-release" && ok "VERSION_ID=$V" || bad "VERSION_ID isn't $V"
 if [ -n "$NAME" ]; then

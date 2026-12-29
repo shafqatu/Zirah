@@ -36,6 +36,7 @@ set(ZIRAH_DOCTOR_CORE
     ${CMAKE_SOURCE_DIR}/common/autostart.h
     ${CMAKE_SOURCE_DIR}/common/memory.h
     ${CMAKE_SOURCE_DIR}/common/powerstate.h
+    ${CMAKE_SOURCE_DIR}/common/wifisignal.h
 )
 
 qt_add_executable(zirah-doctor

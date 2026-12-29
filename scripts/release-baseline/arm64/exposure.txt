@@ -58,6 +58,7 @@ system/zirah-securityd.service 7.3
 system/zirah-ssl-cert.service 1.0
 system/zirah-start-message.service 1.2
 system/zirah-store-update.service 4.6
+system/zirah-swap-on.service 4.0
 system/zirah-swap.service 3.2
 system/zirah-travel-sweep.service 3.8
 system/zirah-updated.service 7.9

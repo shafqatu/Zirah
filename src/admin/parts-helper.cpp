@@ -47,10 +47,12 @@
 //       The next start (only the next) goes to the Zirah USB stick DISK:
 //       an entry in the firmware's start list and BootNext. Repair there
 //       makes Your files smaller (install-helper shrink-files).
-//   swap-start | swap-stop
+//   swap-start | swap-on | swap-stop
 //       At start-up and shutdown (zirah-swap.service; polkit has no action
 //       for them): Zirah's own swap part (see "Swap" below) encrypted with a
-//       new random key and turned on, below zram; or off and closed.
+//       new random key and made swap (swap-start), then turned on below zram
+//       (swap-on, zirah-swap-on.service, outside zirah-swap's wall); or
+//       off and closed.
 //   lend-space-make [FILE BYTES] | lend-space-open [FILE] | lend-space-close | lend-space-wipe [FILE]
 //       Root only (zirah-lendd, src/lend; never through pkexec): the space of
 //       someone this computer is lent to. Without FILE, Zirah's swap part:
@@ -1951,9 +1953,25 @@ void blankSwap(const std::string &path)
     if (!ok) fail("The swap part " + path + " couldn’t be written.");
 }
 
-// The part encrypted with a new key (64 random bytes: AES-256 in XTS), made swap, turned on
+// The made swap turned on (or the part closed again, and the reason given)
+void turnSwapOn()
+{
+    if (swapon(kSwapDev, SWAP_FLAG_PREFER | ((kSwapPriority << SWAP_FLAG_PRIO_SHIFT) & SWAP_FLAG_PRIO_MASK)) != 0) {
+        const int e = errno;
+        luksClose(kSwapName);
+        fail("The swap part couldn’t be turned on (" + std::string(std::strerror(e)) + ").");
+    }
+}
+
+// The part encrypted with a new key (64 random bytes: AES-256 in XTS), made swap and, with
+// `turnOn`, turned on. At start-up a unit of its own turns it on (swap-on,
+// zirah-swap-on.service), outside zirah-swap.service's wall: Linux keeps the path swap was
+// turned on by as it looked where that was done, and from inside the service's own copy of
+// the mounts every other program read "/dm-6" in /proc/swaps, which isn't there (udisks
+// warned about it at each change, the Acer's Console, 29 Dec 2026), and swapUsed() couldn't
+// tell Zirah's swap was on. (A "+" step doesn't get out: systemd runs it in the namespace.)
 struct PlainParams { const char *hash; uint64_t offset, skip, size; uint32_t sectorSize; };
-void swapOn(const SwapHere &h)
+void swapOn(const SwapHere &h, bool turnOn = true)
 {
     {
         Crypt c;
@@ -1974,11 +1992,7 @@ void swapOn(const SwapHere &h)
         luksClose(kSwapName);
         fail("The swap part couldn’t be made swap (" + lastWords(m) + ").");
     }
-    if (swapon(kSwapDev, SWAP_FLAG_PREFER | ((kSwapPriority << SWAP_FLAG_PRIO_SHIFT) & SWAP_FLAG_PRIO_MASK)) != 0) {
-        const int e = errno;
-        luksClose(kSwapName);
-        fail("The swap part couldn’t be turned on (" + std::string(std::strerror(e)) + ").");
-    }
+    if (turnOn) turnSwapOn();
 }
 void swapOff()
 {
@@ -2026,7 +2040,21 @@ int swapStart()
         fail("Zirah’s swap part stays off: " + why + ".");
     }
     try {
-        swapOn(h);
+        swapOn(h, false);   // turned on by swap-on
+    } catch (const Failure &f) {
+        writeFile(kSwapOff, f.why + "\n", 0644);
+        throw;
+    }
+    emit("{\"ok\":true,\"swap\":\"made\"}");
+    return 0;
+}
+// After swap-start, in the host's own mounts (zirah-swap.service's ExecStartPost=+): the swap
+// that swap-start made, turned on. Nothing to do when it made none, or it's on already.
+int swapOnStep()
+{
+    if (!exists(kSwapDev) || swapUsed() >= 0) { emit("{\"ok\":true}"); return 0; }
+    try {
+        turnSwapOn();
     } catch (const Failure &f) {
         writeFile(kSwapOff, f.why + "\n", 0644);
         throw;
@@ -2326,6 +2354,7 @@ int main(int argc, char **argv)
         else if (a.size() == 2 && a[0] == "restart-to-stick") code = restartToStick(a[1]);
         else if (a.size() == 1 && a[0] == "open-places") code = openPlaces();
         else if (a.size() == 1 && a[0] == "swap-start") code = swapStart();
+        else if (a.size() == 1 && a[0] == "swap-on") code = swapOnStep();
         else if (a.size() == 1 && a[0] == "swap-stop") code = swapStop();
         else if (a.size() == 2 && a[0] == "swap-size") code = swapSize(a[1]);
         else if (!a.empty() && a[0].rfind("lend-space-", 0) == 0) {
@@ -2340,7 +2369,7 @@ int main(int argc, char **argv)
         else {
             std::fprintf(stderr, "zirah-parts-helper look | shrink-windows DISK PART BYTES | make-place DISK START BYTES zirah|shared NAME |\n"
                                  "  set-up DISK zirah|shared NAME [BYTES NAME2] | erase DISK zirah|shared NAME | grow-files |\n"
-                                 "  restart-to-stick DISK | open-places | swap-start | swap-stop | swap-size BYTES\n");
+                                 "  restart-to-stick DISK | open-places | swap-start | swap-on | swap-stop | swap-size BYTES\n");
             code = 2;
         }
     } catch (const Failure &f) {
