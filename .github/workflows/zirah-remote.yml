@@ -1,0 +1,135 @@
+# Zirah Remote (the app that sees and uses a Zirah from another computer):
+# tests the line and the OpenSSL built into the app, then builds the app for
+# every computer it runs on. Each build is uploaded as an artifact of the run
+# (a tag remote-v* builds that commit too). Its releases (remote-v<version>)
+# are made from these artifacts by scripts/publish.sh remote FOLDER COMMIT,
+# signed with Zirah's release keys, and published with --latest=false;
+# nothing here makes one, and none is ever marked Latest (that is Zirah's own).
+name: Zirah Remote
+
+on:
+  push:
+    branches: [main]
+    paths: ['remote-app/**', 'src/remote/**', 'scripts/notices/**', '.github/workflows/zirah-remote.yml']
+    tags: ['remote-v*']
+  pull_request:
+    paths: ['remote-app/**', 'src/remote/**', 'scripts/notices/**', '.github/workflows/zirah-remote.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # macos-15 is Apple Silicon and builds both halves.
+          - { name: macos-universal, os: macos-15, rust-targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+          - { name: windows-x64, os: windows-latest, rust-targets: x86_64-pc-windows-msvc, arch: x64 }
+          - { name: windows-arm64, os: windows-11-arm, rust-targets: aarch64-pc-windows-msvc, arch: arm64 }
+          # Ubuntu 22.04 so the AppImage runs on distributions back to glibc 2.35.
+          - { name: linux-x86_64, os: ubuntu-22.04 }
+          - { name: linux-aarch64, os: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: remote-app
+    steps:
+      # The repository holds a systemd file name with a backslash in it
+      # (dev-gpt\x2dauto\x2droot.device.d), which Windows can't have. The app
+      # needs only remote-app/, the line (src/remote) and the notices script,
+      # so only those (and the files at the top, LICENSE among them) are
+      # checked out; on Windows, git's NTFS name guard is also turned off, so
+      # the out-of-tree name in the index doesn't stop it.
+      - name: Let git list names Windows can't have (Windows)
+        if: runner.os == 'Windows'
+        working-directory: .
+        run: git config --system core.protectNTFS false
+
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            remote-app
+            src/remote
+            scripts/notices
+          sparse-checkout-cone-mode: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: remote-app
+
+      # (no libssl-dev: the app builds OpenSSL 3.5 into itself, with perl)
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl file patchelf libfuse2 perl \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev
+
+      # OpenSSL's Configure wants Strawberry Perl (Git's perl lacks modules it needs).
+      - name: Strawberry Perl (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $perl = 'C:\Strawberry\perl\bin\perl.exe'
+          if (-not (Test-Path $perl)) { choco install strawberryperl -y --no-progress }
+          Add-Content $env:GITHUB_ENV "OPENSSL_SRC_PERL=$perl"
+
+      # ring (the line's TLS) needs clang on Windows on ARM.
+      - name: Clang (Windows on ARM)
+        if: matrix.name == 'windows-arm64'
+        shell: pwsh
+        run: |
+          $llvm = 'C:\Program Files\LLVM\bin'
+          if (-not (Test-Path "$llvm\clang.exe")) { choco install llvm -y --no-progress }
+          Add-Content $env:GITHUB_PATH $llvm
+
+      - run: npm ci --no-fund --no-audit
+
+      # The store, the words, OpenSSL 3.5's version, X25519MLKEM768 and
+      # ML-DSA-65 from the libcrypto built in, and the whole line against a
+      # stand-in Zirah on this runner (line::check::run)
+      - name: Tests
+        run: cargo test --locked
+
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        env:
+          # Optional: set these repository secrets to sign and notarise.
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: bash scripts/build-macos.sh
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: bash scripts/build-linux.sh
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          # Optional: a command that signs the file named %1.
+          ZIRAH_WINDOWS_SIGN_COMMAND: ${{ secrets.ZIRAH_WINDOWS_SIGN_COMMAND }}
+        run: ./scripts/build-windows.ps1 -Arch ${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zirah-remote-${{ matrix.name }}
+          path: remote-app/dist/*
+          if-no-files-found: error

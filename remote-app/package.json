@@ -1,0 +1,14 @@
+{
+  "name": "zirah-remote",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Zirah Remote: see and use your Zirah from a Mac, a Windows PC or another Linux",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

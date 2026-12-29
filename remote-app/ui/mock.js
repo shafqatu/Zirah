@@ -1,0 +1,419 @@
+// A stand-in for the Rust side and a Zirah, used when ui/index.html is opened
+// in an ordinary browser (to look at every page in every look), or in the app
+// with ZIRAH_REMOTE_MOCK set (its value is the options below). The live
+// picture is real: a made-up Zirah desktop drawn here, encoded to H.264 with
+// WebCodecs' VideoEncoder where the browser has one, plus exact tiles (PNG)
+// when it stands still, so the page's decoder and tile layer run for real.
+//
+//   index.html?theme=Glass&computer=Windows&go=Live
+//   go=  Zirahs (the start) · Find · Numbers · Checking · Words · Paired ·
+//        Reaching · SignIn · Wrong · Waiting · Live · Panel · Ended · NoCodec ·
+//        KeyChanged · NoAnswer
+//   &empty=1 nothing paired yet · &none=1 nothing found on this network ·
+//   &see=1 see only · &slow=1 a slow, lossy line
+'use strict';
+window.ZirahMock = (function () {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const never = () => new Promise(() => {});
+
+  function api(options) {
+    const q = new URLSearchParams(options != null ? options : location.search);
+    const go = q.get('go') || 'Zirahs';
+    const now = Math.floor(Date.now() / 1000);
+    const computer = q.get('computer') || 'macOS';
+    let zirahs = q.get('empty') ? [] : [
+      { id: 'a1b2c3d4e5f60718', name: 'Alex’s Zirah', system: 'zirah', look: 'glass', address: '192.168.1.20:4741', may: 'use', pairedAt: now - 86400 * 20, lastSeen: now - 7200, print: '3F9A 0C1E 77B2 D45E' },
+      { id: '0b1c2d3e4f5a6b7c', name: 'Studio', system: 'zirah', look: 'gel', address: 'studio.local:4741', may: 'use', pairedAt: now - 86400 * 60, lastSeen: now - 86400 * 3, print: '9C04 E1AA 5B3D 0F72' },
+      { id: '9e8d7c6b5a4f3e2d', name: 'Workshop', system: 'zirah', look: 'unix', address: '10.0.0.7:4741', may: 'see', pairedAt: now - 86400 * 120, lastSeen: now - 86400 * 40, print: '44D1 8E0B C3F6 2A97' }
+    ];
+    const found = () => [
+      { name: 'Alex’s Zirah', id: 'a1b2c3d4e5f60718', port: 4741, address: '192.168.1.20:4741', addresses: ['192.168.1.20'], saved: zirahs.some((z) => z.id === 'a1b2c3d4e5f60718') ? 'a1b2c3d4e5f60718' : null, savedName: 'Alex’s Zirah', look: 'glass' },
+      { name: 'Living Room', id: 'ffee00112233aabb', port: 4741, address: '192.168.1.34:4741', addresses: ['192.168.1.34', 'fe80::1c2:3ff:fe44:5566'], saved: null, look: 'frosted' }
+    ];
+    const failures = {
+      'key-changed': { code: 'key-changed', message: 'This isn’t the Zirah you paired with', detail: 'Its keys aren’t the ones kept when you paired, so someone may be in between. Nothing was sent to it. If the Zirah was set up again, forget it here and pair again.' },
+      'no-answer': { code: 'no-answer', message: 'The Zirah didn’t answer', detail: 'It may be off or asleep, on another network, or Zirah Remote may be off on it (Control Panel › Sharing).' },
+      'not-paired': { code: 'not-paired', message: 'The Zirah doesn’t know this computer any more', detail: 'It was forgotten on the Zirah, or not used for six months. Forget it here and pair again.' }
+    };
+    let channel = null;
+    let live = null;
+    let triedWrong = false;
+    const send = (obj) => {
+      if (!channel || !channel.onmessage) return;
+      const text = new TextEncoder().encode(JSON.stringify(obj));
+      const b = new Uint8Array(1 + text.length);
+      b[0] = 16;
+      b.set(text, 1);
+      channel.onmessage(b.buffer);
+    };
+    window.__mockInput = [];
+
+    const handlers = {
+      app_info: () => ({
+        version: '0.1.0', computer, theme: q.get('theme') || 'Frosted',
+        name: computer === 'Windows' ? 'ALEX-PC' : computer === 'Linux' ? 'alex-laptop' : 'Alex’s MacBook Air',
+        print: '1A2B 3C4D 5E6F 7A8B', protocol: 1, crypto: 'stand-in', mock: null
+      }),
+      set_theme: () => null,
+      list_zirahs: () => zirahs.slice(),
+      forget: ({ id }) => {
+        zirahs = zirahs.filter((z) => z.id !== id);
+      },
+      find_zirahs: async () => {
+        await wait(go === 'Find' ? 60000 : 1500);
+        return q.get('none') ? [] : found();
+      },
+      pair_start: async ({ address, code }) => {
+        if (go === 'Checking') return never();
+        await wait(900);
+        if (code === '000000') throw { code: 'numbers', message: 'Those aren’t the numbers the Zirah shows', detail: 'Check them and try again. After three wrong tries the Zirah stops taking them, and you open Pair an app there again for new ones.' };
+        return { words: ['honey', 'sandal', 'pebble', 'bridge'], name: 'Living Room', system: 'zirah', look: 'frosted', address, group: 'X25519MLKEM768', cipher: 'AES-256-GCM', print: 'B70E 5D21 9A3C 64F8' };
+      },
+      pair_wait: async () => {
+        if (go === 'Words') return never();
+        await wait(go === 'Paired' ? 300 : 5000);
+        const z = { id: 'ffee00112233aabb', name: 'Living Room', system: 'zirah', look: 'frosted', address: '192.168.1.34:4741', may: 'use', pairedAt: now, lastSeen: now, print: 'B70E 5D21 9A3C 64F8' };
+        zirahs = [z, ...zirahs.filter((x) => x.id !== z.id)];
+        return z;
+      },
+      pair_cancel: () => null,
+      connect: async ({ id, events }) => {
+        channel = events;
+        if (go === 'Reaching') return never();
+        await wait(700);
+        const z = zirahs.find((x) => x.id === id);
+        const err = go === 'KeyChanged' ? 'key-changed' : go === 'NoAnswer' ? 'no-answer' : q.get('error');
+        if (err) throw failures[err] || failures['no-answer'];
+        live = { z };
+        return { id, name: z.name, system: 'zirah', look: z.look, address: z.address, group: 'X25519MLKEM768', cipher: 'AES-256-GCM', signature: 'ML-DSA-65', print: z.print };
+      },
+      sign_in: async ({ password }) => {
+        await wait(500);
+        if (password === 'wrong' || (go === 'Wrong' && !triedWrong)) {
+          triedWrong = true;
+          send({ type: 'signIn', ok: false, left: 2, why: '' });
+          return;
+        }
+        send({ type: 'signIn', ok: true, left: 3, why: '' });
+        if (go === 'Waiting' || q.get('ask')) {
+          await wait(250);
+          send({ type: 'waiting', seconds: 30 });
+          if (go === 'Waiting') return;
+          await wait(3000);
+        }
+        startLive(live && live.z);
+      },
+      input: ({ events }) => {
+        window.__mockInput.push(...events);
+        if (window.__mockInput.length > 5000) window.__mockInput.splice(0, 2500);
+      },
+      clipboard_to_zirah: () => null,
+      disconnect: () => stopLive()
+    };
+
+    // -------------------------------------------------------- the made-up Zirah
+    const W = 1440, H = 900;
+    function scene(ctx, t, win) {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#0B3B66');
+      g.addColorStop(0.55, '#1D4E89');
+      g.addColorStop(1, '#0E2747');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = `rgba(56,189,248,${0.06 + i * 0.02})`;
+        ctx.beginPath();
+        ctx.arc(200 + i * 260, 640 - i * 70, 260 - i * 30, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // the top bar
+      ctx.fillStyle = 'rgba(15,30,55,0.72)';
+      ctx.fillRect(0, 0, W, 34);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '600 15px Inter, system-ui, sans-serif';
+      ctx.fillText('Zirah', 46, 23);
+      ctx.fillStyle = '#60A5FA';
+      ctx.beginPath();
+      ctx.arc(24, 17, 9, 0, Math.PI * 2);
+      ctx.fill();
+      const d = new Date();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '500 14px Inter, system-ui, sans-serif';
+      const clock = d.toTimeString().slice(0, 8);
+      ctx.fillText(clock, W - 92, 23);
+      // a Files window, still
+      box(ctx, 110, 90, 640, 430, 'Files — Documents');
+      ctx.font = '13.5px Inter, system-ui, sans-serif';
+      const names = ['Budget 2027.ods', 'Garden plan.fxboard', 'Letters', 'Photos from the lake', 'Recipes.md', 'Taxes', 'Trip to the coast.pdf', 'Zirah notes.md'];
+      names.forEach((n, i) => {
+        ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.0)' : 'rgba(255,255,255,0.05)';
+        ctx.fillRect(112, 140 + i * 40, 636, 40);
+        ctx.fillStyle = '#93C5FD';
+        ctx.fillRect(132, 150 + i * 40, 20, 18);
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillText(n, 166, 164 + i * 40);
+        ctx.fillStyle = 'rgba(226,232,240,0.6)';
+        ctx.fillText(`${(i * 37 + 12) % 900} KB`, 640, 164 + i * 40);
+      });
+      // a Notes window that moves
+      box(ctx, win.x, win.y, win.w, win.h, 'Notes');
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(win.x + 2, win.y + 34, win.w - 4, win.h - 36);
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '15px Inter, system-ui, sans-serif';
+      ['Sharp text once it stands still:', 'the Zirah sends it exactly (PNG),', 'over the H.264 picture.', '', 'Frame ' + t].forEach((l, i) => ctx.fillText(l, win.x + 18, win.y + 66 + i * 24));
+      // the dock
+      ctx.fillStyle = 'rgba(15,30,55,0.6)';
+      round(ctx, W / 2 - 230, H - 74, 460, 60, 16);
+      ctx.fill();
+      for (let i = 0; i < 7; i++) {
+        ctx.fillStyle = ['#3B82F6', '#22C55E', '#F59E0B', '#EF4444', '#A855F7', '#14B8A6', '#64748B'][i];
+        round(ctx, W / 2 - 205 + i * 60, H - 64, 44, 40, 10);
+        ctx.fill();
+      }
+      return { clock: { x: W - 100, y: 0, w: 100, h: 34 } };
+    }
+    function round(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+    function box(ctx, x, y, w, h, name) {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      round(ctx, x + 4, y + 10, w, h, 10);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(17,30,52,0.94)';
+      round(ctx, x, y, w, h, 10);
+      ctx.fill();
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '600 13px Inter, system-ui, sans-serif';
+      ctx.fillText(name, x + 18, y + 22);
+      ['#EF4444', '#F59E0B', '#22C55E'].forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(x + w - 70 + i * 20, y + 17, 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    const union = (a, b) => {
+      const x = Math.max(0, Math.min(a.x, b.x) - 16), y = Math.max(0, Math.min(a.y, b.y) - 16);
+      const r = Math.min(W, Math.max(a.x + a.w, b.x + b.w) + 16), bt = Math.min(H, Math.max(a.y + a.h, b.y + b.h) + 22);
+      return { x, y, w: r - x, h: bt - y };
+    };
+
+    function frameMsg(n, key, rects, data) {
+      const b = new Uint8Array(8 + rects.length * 8 + data.byteLength);
+      const dv = new DataView(b.buffer);
+      b[0] = 1;
+      dv.setUint32(1, n);
+      b[5] = key ? 1 : 0;
+      dv.setUint16(6, rects.length);
+      rects.forEach((r, i) => {
+        dv.setUint16(8 + i * 8, r.x);
+        dv.setUint16(10 + i * 8, r.y);
+        dv.setUint16(12 + i * 8, r.w);
+        dv.setUint16(14 + i * 8, r.h);
+      });
+      b.set(new Uint8Array(data), 8 + rects.length * 8);
+      return b;
+    }
+    async function tilesMsg(canvas, after, rects) {
+      const parts = [];
+      for (const r of rects) {
+        const c = new OffscreenCanvas(r.w, r.h);
+        c.getContext('2d').drawImage(canvas, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+        const png = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
+        parts.push({ r, png });
+      }
+      const len = 7 + parts.reduce((s, p) => s + 12 + p.png.length, 0);
+      const b = new Uint8Array(len);
+      const dv = new DataView(b.buffer);
+      b[0] = 2;
+      dv.setUint32(1, after);
+      dv.setUint16(5, parts.length);
+      let o = 7;
+      for (const { r, png } of parts) {
+        dv.setUint16(o, r.x); dv.setUint16(o + 2, r.y); dv.setUint16(o + 4, r.w); dv.setUint16(o + 6, r.h);
+        dv.setUint32(o + 8, png.length);
+        b.set(png, o + 12);
+        o += 12 + png.length;
+      }
+      return b;
+    }
+
+    async function startLive(z) {
+      stopLive();
+      const L = (live = { ...(live || {}), z, on: true, n: 0, timers: [] });
+      const see = (z && z.may === 'see') || q.get('see');
+      if (go === 'NoCodec') {
+        delete window.VideoDecoder;
+      }
+      let codec = null;
+      if (typeof VideoEncoder === 'function') {
+        for (const c of ['avc1.42E028', 'avc1.4D0028', 'avc1.640028']) {
+          try {
+            const s = await VideoEncoder.isConfigSupported({ codec: c, width: W, height: H, bitrate: 6e6, framerate: 30, latencyMode: 'realtime', avc: { format: 'annexb' } });
+            if (s.supported) { codec = c; break; }
+          } catch (e) { /* next */ }
+        }
+      }
+      send({ type: 'go', can: see ? 'see' : 'use', width: W, height: H, codec: codec || 'avc1.640033', encoder: codec ? 'stand-in H.264 (this browser’s encoder)' : 'stand-in (no encoder here: exact tiles only)' });
+      const canvas = new OffscreenCanvas(W, H);
+      const ctx = canvas.getContext('2d');
+      const pending = new Map();
+      let enc = null;
+      if (codec) {
+        enc = new VideoEncoder({
+          output: (chunk) => {
+            const p = pending.get(chunk.timestamp);
+            pending.delete(chunk.timestamp);
+            const data = new ArrayBuffer(chunk.byteLength);
+            chunk.copyTo(data);
+            if (L.on && channel) channel.onmessage(frameMsg(p.n, chunk.type === 'key', p.rects, data).buffer);
+          },
+          error: (e) => console.warn('stand-in encoder:', e)
+        });
+        enc.configure({ codec, width: W, height: H, bitrate: 6e6, framerate: 30, latencyMode: 'realtime', avc: { format: 'annexb' } });
+      }
+      let win = { x: 760, y: 150, w: 420, h: 260 };
+      let lastClock = '';
+      let stillSince = 0, tilesSent = false, changedSinceTiles = { x: 0, y: 0, w: W, h: H };
+      const t0 = performance.now();
+      const tick = async () => {
+        if (!L.on) return;
+        const t = (performance.now() - t0) / 1000;
+        const moving = t % 5 < 3;
+        const old = { ...win };
+        if (moving) {
+          win = { ...win, x: Math.round(760 + Math.sin(t * 1.3) * 200), y: Math.round(170 + Math.cos(t * 1.7) * 110) };
+        }
+        L.n++;
+        const marks = scene(ctx, L.n, win);
+        const clock = new Date().toTimeString().slice(0, 8);
+        const rects = [];
+        if (L.n === 1) rects.push({ x: 0, y: 0, w: W, h: H });
+        else {
+          if (moving) rects.push(union(old, win));
+          if (clock !== lastClock) rects.push(marks.clock);
+        }
+        lastClock = clock;
+        if (!rects.length) {
+          if (!stillSince) stillSince = t;
+          if (!tilesSent && t - stillSince > 0.3) {
+            tilesSent = true;
+            const b = await tilesMsg(canvas, L.n - 1, [changedSinceTiles]);
+            if (L.on && channel) channel.onmessage(b.buffer);
+          }
+          L.n--;
+          return;
+        }
+        if (stillSince || L.n === 1) changedSinceTiles = rects[0];
+        else changedSinceTiles = union(changedSinceTiles, rects[0]);
+        stillSince = 0;
+        tilesSent = false;
+        if (enc) {
+          pending.set(L.n, { n: L.n, rects });
+          const vf = new VideoFrame(canvas, { timestamp: L.n });
+          enc.encode(vf, { keyFrame: L.n === 1 || L.n % 300 === 0 });
+          vf.close();
+        } else {
+          const b = await tilesMsg(canvas, L.n, rects);
+          if (L.on && channel) channel.onmessage(b.buffer);
+        }
+      };
+      L.timers.push(setInterval(tick, 33));
+      const slow = !!q.get('slow');
+      L.timers.push(setInterval(() => {
+        const j = () => Math.random();
+        send({ type: 'stats', stats: { kbps: slow ? 640 : 2500 + Math.round(j() * 400), sentKbps: slow ? 590 + Math.round(j() * 60) : 2300 + Math.round(j() * 500), rttMs: slow ? 138 + Math.round(j() * 20) : 11 + Math.round(j() * 5), baseRttMs: slow ? 121 : 9,
+          queueMs: slow ? 14 : 1, loss: slow ? 3.1 : 0.1, spares: slow ? 5 : 0, fps: 30, encoder: codec ? 'stand-in H.264' : 'stand-in', group: 'X25519MLKEM768', cipher: 'AES-256-GCM', appRttMs: slow ? 140 : 12 } });
+      }, 1000));
+      if (go === 'Ended') L.timers.push(setTimeout(() => send({ type: 'ended', why: 'stopped', title: 'Sharing was stopped on the Zirah', detail: 'Someone there pressed Stop, or Zirah Remote was turned off.' }), 3500));
+      L.enc = enc;
+    }
+    function stopLive() {
+      if (!live) return;
+      live.on = false;
+      (live.timers || []).forEach((t) => { clearInterval(t); clearTimeout(t); });
+      if (live.enc) try { live.enc.close(); } catch (e) { /* closed */ }
+      live.timers = [];
+    }
+
+    // -------------------------------------------------------- straight to a page
+    async function demo(app) {
+      const until = async (f, ms = 8000) => { for (let i = 0; i < ms / 50 && !f(); i++) await wait(50); };
+      const target = { name: 'Living Room', address: '192.168.1.34:4741', look: 'frosted', id: 'ffee00112233aabb' };
+      switch (go) {
+        case 'Find':
+          app.nav('Find');
+          await wait(400);
+          app.S.find.found = found();
+          app.render();
+          return;
+        case 'Numbers':
+          app.nav('Find');
+          app.pickTarget(target);
+          app.S.find.digits = '4829';
+          app.render();
+          return;
+        case 'Checking':
+        case 'Words':
+        case 'Paired':
+          app.nav('Find');
+          app.pickTarget(target);
+          app.S.find.digits = '482913';
+          app.pairGo();
+          return;
+        case 'Reaching':
+        case 'SignIn':
+        case 'KeyChanged':
+        case 'NoAnswer':
+          app.connect(zirahs[0] ? zirahs[0].id : '');
+          return;
+        case 'Wrong':
+        case 'Waiting':
+        case 'Live':
+        case 'Panel':
+        case 'Ended':
+        case 'NoCodec': {
+          const z = (q.get('see') ? zirahs[2] : zirahs[0]) || zirahs[0];
+          app.connect(z.id);
+          await until(() => app.S.conn && app.S.conn.stage === 'password');
+          const pw = document.getElementById('password');
+          if (pw) pw.value = go === 'Wrong' ? 'wrong' : 'right';
+          app.ACT.signIn();
+          if (go === 'Panel') {
+            await until(() => app.S.page === 'Live');
+            await wait(2300);
+            app.ACT.panel();
+          }
+          return;
+        }
+      }
+    }
+
+    return {
+      mock: true,
+      invoke: async (cmd, args) => {
+        const h = handlers[cmd];
+        if (!h) throw { code: 'mock', message: 'The stand-in has no ' + cmd };
+        return h(args || {});
+      },
+      Channel: class {
+        constructor() { this.onmessage = null; }
+      },
+      win: {
+        close: () => {}, minimize: () => {}, toggleMaximize: () => {},
+        setFullscreen: async (on) => {
+          try { if (on) await document.documentElement.requestFullscreen(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) { /* fine */ }
+        }
+      },
+      demo
+    };
+  }
+  return { api };
+})();
