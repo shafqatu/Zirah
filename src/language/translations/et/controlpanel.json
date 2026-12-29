@@ -6033,6 +6033,7 @@
  "tried file sharing (SMB, port %1)": "proovis failide jagamist (SMB, port %1)",
  "tried printing here (port 631)": "proovis siin printida (port 631)",
  "tried remote desktop (port 3389)": "proovis kaugtöölauda (port 3389)",
+ "tried remote desktop (port 4741)": "proovis kaugtöölauda (port 4741)",
  "tried remote login (SSH, port 22)": "proovis kaugsisselogimist (SSH, port 22)",
  "tried to see your screen (VNC, port %1)": "üritas teie ekraani näha (VNC, port %1)",
  "tried to send you something (Nearby Share)": "üritas teile midagi saata (Läheduses jagamine)",

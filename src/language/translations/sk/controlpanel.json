@@ -6068,6 +6068,7 @@
  "tried file sharing (SMB, port %1)": "sa pokúsilo o zdieľanie súborov (SMB, port %1)",
  "tried printing here (port 631)": "sa pokúsilo o tlač tu (port 631)",
  "tried remote desktop (port 3389)": "sa pokúsilo o vzdialenú plochu (port 3389)",
+ "tried remote desktop (port 4741)": "sa pokúsilo o vzdialenú plochu (port 4741)",
  "tried remote login (SSH, port 22)": "sa pokúsilo o vzdialené prihlásenie (SSH, port 22)",
  "tried to see your screen (VNC, port %1)": "sa pokúsilo vidieť vašu obrazovku (VNC, port %1)",
  "tried to send you something (Nearby Share)": "sa pokúsilo poslať vám niečo (Zdieľanie nablízko)",

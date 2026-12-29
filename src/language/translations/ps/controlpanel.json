@@ -6069,6 +6069,7 @@
  "tried file sharing (SMB, port %1)": "غوښتل چې فائلونه شېئر کړي (SMB، پورټ %1)",
  "tried printing here (port 631)": "غوښتل چې دلته پرنټ وکړي (پورټ 631)",
  "tried remote desktop (port 3389)": "غوښتل چې ريموټ ډېسکټاپ وکړي (پورټ 3389)",
+ "tried remote desktop (port 4741)": "غوښتل چې ريموټ ډېسکټاپ وکړي (پورټ 4741)",
  "tried remote login (SSH, port 22)": "غوښتل چې ريموټ لاګ اِن وکړي (SSH، پورټ 22)",
  "tried to see your screen (VNC, port %1)": "غوښتل چې ستاسو سکرين وويني (VNC، پورټ %1)",
  "tried to send you something (Nearby Share)": "غوښتل چې تاسو ته څۀ ولېږي (نزدې شېئر)",

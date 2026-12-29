@@ -6003,6 +6003,7 @@
  "tried file sharing (SMB, port %1)": "尝试文件共享（SMB，端口 %1）",
  "tried printing here (port 631)": "尝试在这里打印（端口 631）",
  "tried remote desktop (port 3389)": "尝试远程桌面（端口 3389）",
+ "tried remote desktop (port 4741)": "尝试远程桌面（端口 4741）",
  "tried remote login (SSH, port 22)": "尝试远程登录（SSH，端口 22）",
  "tried to see your screen (VNC, port %1)": "尝试查看你的屏幕（VNC，端口 %1）",
  "tried to send you something (Nearby Share)": "尝试向你发送内容（就近共享）",

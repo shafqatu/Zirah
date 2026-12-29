@@ -6031,6 +6031,7 @@
  "tried file sharing (SMB, port %1)": "sinubukan ang file sharing (SMB, port %1)",
  "tried printing here (port 631)": "sinubukang mag-print dito (port 631)",
  "tried remote desktop (port 3389)": "sinubukan ang remote desktop (port 3389)",
+ "tried remote desktop (port 4741)": "sinubukan ang remote desktop (port 4741)",
  "tried remote login (SSH, port 22)": "sinubukan ang remote login (SSH, port 22)",
  "tried to see your screen (VNC, port %1)": "sinubukang tingnan ang screen mo (VNC, port %1)",
  "tried to send you something (Nearby Share)": "sinubukang magpadala sa iyo ng isang bagay (Nearby Share)",

@@ -6038,6 +6038,7 @@
  "tried file sharing (SMB, port %1)": "het lêerdeling probeer (SMB, poort %1)",
  "tried printing here (port 631)": "het hier probeer druk (poort 631)",
  "tried remote desktop (port 3389)": "het afstandwerkskerm probeer (poort 3389)",
+ "tried remote desktop (port 4741)": "het afstandwerkskerm probeer (poort 4741)",
  "tried remote login (SSH, port 22)": "het afstandaanmelding probeer (SSH, poort 22)",
  "tried to see your screen (VNC, port %1)": "het probeer om jou skerm te sien (VNC, poort %1)",
  "tried to send you something (Nearby Share)": "het probeer om iets aan jou te stuur (Nabydeling)",

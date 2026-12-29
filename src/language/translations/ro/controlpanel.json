@@ -6068,6 +6068,7 @@
  "tried file sharing (SMB, port %1)": "a încercat partajarea de fișiere (SMB, portul %1)",
  "tried printing here (port 631)": "a încercat tipărirea de aici (portul 631)",
  "tried remote desktop (port 3389)": "a încercat desktopul la distanță (portul 3389)",
+ "tried remote desktop (port 4741)": "a încercat desktopul la distanță (portul 4741)",
  "tried remote login (SSH, port 22)": "a încercat conectarea la distanță (SSH, portul 22)",
  "tried to see your screen (VNC, port %1)": "a încercat să vă vadă ecranul (VNC, portul %1)",
  "tried to send you something (Nearby Share)": "a încercat să vă trimită ceva (Partajare în apropiere)",

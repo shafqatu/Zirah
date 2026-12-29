@@ -6031,6 +6031,7 @@
  "tried file sharing (SMB, port %1)": "ने फ़ाइल शेयरिंग की कोशिश की (SMB, पोर्ट %1)",
  "tried printing here (port 631)": "ने यहाँ प्रिंट करने की कोशिश की (पोर्ट 631)",
  "tried remote desktop (port 3389)": "ने रिमोट डेस्कटॉप की कोशिश की (पोर्ट 3389)",
+ "tried remote desktop (port 4741)": "ने रिमोट डेस्कटॉप की कोशिश की (पोर्ट 4741)",
  "tried remote login (SSH, port 22)": "ने रिमोट लॉगिन की कोशिश की (SSH, पोर्ट 22)",
  "tried to see your screen (VNC, port %1)": "ने आपकी स्क्रीन देखने की कोशिश की (VNC, पोर्ट %1)",
  "tried to send you something (Nearby Share)": "ने आपको कुछ भेजने की कोशिश की (आस-पास शेयर)",

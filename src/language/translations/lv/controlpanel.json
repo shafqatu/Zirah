@@ -6068,6 +6068,7 @@
  "tried file sharing (SMB, port %1)": "mēģināja failu koplietošanu (SMB, ports %1)",
  "tried printing here (port 631)": "mēģināja šeit drukāt (ports 631)",
  "tried remote desktop (port 3389)": "mēģināja attālo darbvirsmu (ports 3389)",
+ "tried remote desktop (port 4741)": "mēģināja attālo darbvirsmu (ports 4741)",
  "tried remote login (SSH, port 22)": "mēģināja attālo pierakstīšanos (SSH, ports 22)",
  "tried to see your screen (VNC, port %1)": "mēģināja redzēt jūsu ekrānu (VNC, ports %1)",
  "tried to send you something (Nearby Share)": "mēģināja jums kaut ko nosūtīt (Kopīgošana tuvumā)",

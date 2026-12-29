@@ -5999,6 +5999,7 @@
  "tried file sharing (SMB, port %1)": "megpróbált fájlmegosztást (SMB, %1. port)",
  "tried printing here (port 631)": "megpróbált itt nyomtatni (631-es port)",
  "tried remote desktop (port 3389)": "megpróbált távoli asztalt (3389-es port)",
+ "tried remote desktop (port 4741)": "megpróbált távoli asztalt (4741-es port)",
  "tried remote login (SSH, port 22)": "megpróbált távoli bejelentkezést (SSH, 22-es port)",
  "tried to see your screen (VNC, port %1)": "megpróbálta látni a képernyőjét (VNC, %1. port)",
  "tried to send you something (Nearby Share)": "megpróbált küldeni Önnek valamit (Közeli megosztás)",

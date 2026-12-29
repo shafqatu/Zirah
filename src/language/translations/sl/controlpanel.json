@@ -6103,6 +6103,7 @@
  "tried file sharing (SMB, port %1)": "poskus souporabe datotek (SMB, vrata %1)",
  "tried printing here (port 631)": "poskus tiskanja tukaj (vrata 631)",
  "tried remote desktop (port 3389)": "poskus oddaljenega namizja (vrata 3389)",
+ "tried remote desktop (port 4741)": "poskus oddaljenega namizja (vrata 4741)",
  "tried remote login (SSH, port 22)": "poskus oddaljene prijave (SSH, vrata 22)",
  "tried to see your screen (VNC, port %1)": "poskus ogleda vašega zaslona (VNC, vrata %1)",
  "tried to send you something (Nearby Share)": "poskus pošiljanja nečesa vam (Deljenje v bližini)",

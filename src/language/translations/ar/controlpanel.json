@@ -6174,6 +6174,7 @@
  "tried file sharing (SMB, port %1)": "حاول مشاركة الملفات (SMB، المنفذ %1)",
  "tried printing here (port 631)": "حاول الطباعة هنا (المنفذ 631)",
  "tried remote desktop (port 3389)": "حاول سطح المكتب البعيد (المنفذ 3389)",
+ "tried remote desktop (port 4741)": "حاول سطح المكتب البعيد (المنفذ 4741)",
  "tried remote login (SSH, port 22)": "حاول تسجيل الدخول عن بعد (SSH، المنفذ 22)",
  "tried to see your screen (VNC, port %1)": "حاول رؤية شاشتك (VNC، المنفذ %1)",
  "tried to send you something (Nearby Share)": "حاول إرسال شيء إليك (المشاركة القريبة)",

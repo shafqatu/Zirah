@@ -71,6 +71,7 @@ function portWords(proto, port) {
     if (p === 53317) return qsTr("tried to send you something (Nearby Share)")
     if (p === 22) return qsTr("tried remote login (SSH, port 22)")
     if (p === 3389) return qsTr("tried remote desktop (port 3389)")
+    if (p === 4741) return qsTr("tried remote desktop (port 4741)")
     if (p === 5900 || p === 5901) return qsTr("tried to see your screen (VNC, port %1)").arg(p)
     if (p === 445 || p === 139) return qsTr("tried file sharing (SMB, port %1)").arg(p)
     if (p === 80 || p === 443 || p === 8080 || p === 8443) return qsTr("tried a web page here (port %1)").arg(p)
@@ -80,7 +81,7 @@ function portWords(proto, port) {
 function portIcon(port, F) {
     const p = Number(port) || 0
     if (p === 53317) return F.icons.down
-    if (p === 22 || p === 3389 || p === 5900 || p === 5901) return F.icons.key
+    if (p === 22 || p === 3389 || p === 4741 || p === 5900 || p === 5901) return F.icons.key
     if (p === 631) return F.icons.printer
     return icons.dots
 }

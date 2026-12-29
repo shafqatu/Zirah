@@ -5998,6 +5998,7 @@
  "tried file sharing (SMB, port %1)": "cuba perkongsian fail (SMB, port %1)",
  "tried printing here (port 631)": "cuba mencetak di sini (port 631)",
  "tried remote desktop (port 3389)": "cuba desktop jauh (port 3389)",
+ "tried remote desktop (port 4741)": "cuba desktop jauh (port 4741)",
  "tried remote login (SSH, port 22)": "cuba log masuk jauh (SSH, port 22)",
  "tried to see your screen (VNC, port %1)": "cuba melihat skrin anda (VNC, port %1)",
  "tried to send you something (Nearby Share)": "cuba menghantar sesuatu kepada anda (Kongsi Berdekatan)",

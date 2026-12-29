@@ -6068,6 +6068,7 @@
  "tried file sharing (SMB, port %1)": "bandė bendrinti failus (SMB, prievadas %1)",
  "tried printing here (port 631)": "bandė čia spausdinti (631 prievadas)",
  "tried remote desktop (port 3389)": "bandė naudoti nuotolinį darbalaukį (3389 prievadas)",
+ "tried remote desktop (port 4741)": "bandė naudoti nuotolinį darbalaukį (4741 prievadas)",
  "tried remote login (SSH, port 22)": "bandė prisijungti nuotoliniu būdu (SSH, 22 prievadas)",
  "tried to see your screen (VNC, port %1)": "bandė pamatyti jūsų ekraną (VNC, prievadas %1)",
  "tried to send you something (Nearby Share)": "bandė jums ką nors atsiųsti (Bendrinimas netoliese)",

@@ -6034,6 +6034,7 @@
  "tried file sharing (SMB, port %1)": "ha provat la compartició de fitxers (SMB, port %1)",
  "tried printing here (port 631)": "ha provat d’imprimir aquí (port 631)",
  "tried remote desktop (port 3389)": "ha provat l’escriptori remot (port 3389)",
+ "tried remote desktop (port 4741)": "ha provat l’escriptori remot (port 4741)",
  "tried remote login (SSH, port 22)": "ha provat l’inici de sessió remot (SSH, port 22)",
  "tried to see your screen (VNC, port %1)": "ha provat de veure la vostra pantalla (VNC, port %1)",
  "tried to send you something (Nearby Share)": "ha provat d’enviar-vos alguna cosa (Compartició propera)",

@@ -6038,6 +6038,7 @@
  "tried file sharing (SMB, port %1)": "prøvede fildeling (SMB, port %1)",
  "tried printing here (port 631)": "prøvede at udskrive her (port 631)",
  "tried remote desktop (port 3389)": "prøvede fjernskrivebord (port 3389)",
+ "tried remote desktop (port 4741)": "prøvede fjernskrivebord (port 4741)",
  "tried remote login (SSH, port 22)": "prøvede fjernlogin (SSH, port 22)",
  "tried to see your screen (VNC, port %1)": "prøvede at se din skærm (VNC, port %1)",
  "tried to send you something (Nearby Share)": "prøvede at sende dig noget (Deling tæt på)",

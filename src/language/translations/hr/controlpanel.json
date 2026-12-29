@@ -6068,6 +6068,7 @@
  "tried file sharing (SMB, port %1)": "pokušao je dijeljenje datoteka (SMB, priključak %1)",
  "tried printing here (port 631)": "pokušao je ispisivati ovdje (priključak 631)",
  "tried remote desktop (port 3389)": "pokušao je udaljenu radnu površinu (priključak 3389)",
+ "tried remote desktop (port 4741)": "pokušao je udaljenu radnu površinu (priključak 4741)",
  "tried remote login (SSH, port 22)": "pokušao je udaljenu prijavu (SSH, priključak 22)",
  "tried to see your screen (VNC, port %1)": "pokušao je vidjeti vaš zaslon (VNC, priključak %1)",
  "tried to send you something (Nearby Share)": "pokušao vam je nešto poslati (Dijeljenje u blizini)",

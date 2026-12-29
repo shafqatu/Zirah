@@ -5998,6 +5998,7 @@
  "tried file sharing (SMB, port %1)": "đã thử chia sẻ tệp (SMB, cổng %1)",
  "tried printing here (port 631)": "đã thử in ở đây (cổng 631)",
  "tried remote desktop (port 3389)": "đã thử truy cập màn hình từ xa (cổng 3389)",
+ "tried remote desktop (port 4741)": "đã thử truy cập màn hình từ xa (cổng 4741)",
  "tried remote login (SSH, port 22)": "đã thử đăng nhập từ xa (SSH, cổng 22)",
  "tried to see your screen (VNC, port %1)": "đã thử xem màn hình của bạn (VNC, cổng %1)",
  "tried to send you something (Nearby Share)": "đã thử gửi cho bạn thứ gì đó (Chia sẻ lân cận)",

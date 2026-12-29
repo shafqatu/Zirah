@@ -6068,6 +6068,7 @@
  "tried file sharing (SMB, port %1)": "pokus o sdílení souborů (SMB, port %1)",
  "tried printing here (port 631)": "pokus o tisk zde (port 631)",
  "tried remote desktop (port 3389)": "pokus o vzdálenou plochu (port 3389)",
+ "tried remote desktop (port 4741)": "pokus o vzdálenou plochu (port 4741)",
  "tried remote login (SSH, port 22)": "pokus o vzdálené přihlášení (SSH, port 22)",
  "tried to see your screen (VNC, port %1)": "pokus o zobrazení vaší obrazovky (VNC, port %1)",
  "tried to send you something (Nearby Share)": "pokus poslat vám něco (Sdílení nablízko)",

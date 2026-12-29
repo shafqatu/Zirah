@@ -5996,6 +5996,7 @@
  "tried file sharing (SMB, port %1)": "dosya paylaşımını denedi (SMB, %1 numaralı bağlantı noktası)",
  "tried printing here (port 631)": "burada yazdırmayı denedi (631 numaralı bağlantı noktası)",
  "tried remote desktop (port 3389)": "uzak masaüstünü denedi (3389 numaralı bağlantı noktası)",
+ "tried remote desktop (port 4741)": "uzak masaüstünü denedi (4741 numaralı bağlantı noktası)",
  "tried remote login (SSH, port 22)": "uzaktan oturum açmayı denedi (SSH, 22 numaralı bağlantı noktası)",
  "tried to see your screen (VNC, port %1)": "ekranınızı görmeyi denedi (VNC, %1 numaralı bağlantı noktası)",
  "tried to send you something (Nearby Share)": "size bir şey göndermeyi denedi (Yakındakilerle Paylaş)",

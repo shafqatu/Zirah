@@ -6036,6 +6036,7 @@
  "tried file sharing (SMB, port %1)": "ilijaribu kushiriki faili (SMB, mlango %1)",
  "tried printing here (port 631)": "ilijaribu kuchapisha hapa (mlango 631)",
  "tried remote desktop (port 3389)": "ilijaribu eneo-kazi la mbali (mlango 3389)",
+ "tried remote desktop (port 4741)": "ilijaribu eneo-kazi la mbali (mlango 4741)",
  "tried remote login (SSH, port 22)": "ilijaribu kuingia kwa mbali (SSH, mlango 22)",
  "tried to see your screen (VNC, port %1)": "ilijaribu kuona skrini yako (VNC, mlango %1)",
  "tried to send you something (Nearby Share)": "ilijaribu kukutumia kitu (Kushiriki Karibu)",
