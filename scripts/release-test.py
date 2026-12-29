@@ -18,7 +18,9 @@ committed: the recovery key pages are marked INTERNAL), and ends with
       e.g. http://10.0.2.2:8441/arm64/{channel}), waits until VERSION is
       downloaded, restarts into it and checks: the version, the files, the
       add-on, failed units (system and the person's), bad unit links, unit
-      files, crashes, open ports, LLMNR.
+      files, crashes, open ports, LLMNR, AppArmor's compiled profiles against
+      this version's sources, and Zirah Chat (sealed) starting as the dock
+      starts it.
   release-test.py fresh ARCH IMAGE DIR VERSION [--dev] [--known-failed UNIT]...
       A copy of IMAGE as a 16 GB USB stick, a blank 40 GB disk: Install Zirah
       (Erase and install), the first start from the disk, the Welcome, the
@@ -641,6 +643,116 @@ def checks(m, R, version, known_failed, after_update=False, addon=None):
             R.check('merged' in out, 'add-on ' + addon, 'came along: ' + out.replace('\n', ' '), 'not merged: ' + out.replace('\n', ' '))
         out = m.run('test -e /run/zirah/lend-swap-part && echo there || echo none', 30)
         R.add('NOTE', "Lend's swap mark", (out or '').strip())
+        apparmor_checks(m, R)
+
+
+# AppArmor's sources that apparmor.service loads: the top-level files of
+# /etc/apparmor.d (not its folders), less those it skips and the disabled
+# ones, each compiled without the cache and compared with the cache's copy.
+# Debian's apparmor_parser 4.1.0 doesn't always make the same bytes from one
+# source: usr.sbin.cupsd came out four ways in 140 compiles (52+21+21+6 of
+# 100), all of one size, one way with no address randomisation (setarch -R),
+# and the cache holds whichever its start-up compile made (29 Dec, 0.9.11
+# arm64). So one that differs is compiled again, up to 200 times (0.07 s
+# each), until it is the cache's; one of another size is no variant of it.
+AA_TRIES = 200
+AA_COMPARE = (
+    'c=$(apparmor_parser --print-cache-dir 2>/dev/null); t=$(mktemp); n=0; '
+    'for f in /etc/apparmor.d/*; do [ -f "$f" ] || continue; b=${f##*/}; '
+    'case "$b" in README|*~|*.dpkg-*|*.rpmnew|*.rpmsave|*.orig|*.rej) continue;; esac; '
+    '[ -e "/etc/apparmor.d/disable/$b" ] && continue; n=$((n+1)); '
+    'if ! apparmor_parser -Q -T -S "$f" > "$t" 2>/dev/null; then echo "ERROR $b"; '
+    'elif [ ! -e "$c/$b" ]; then echo "MISSING $b"; '
+    'elif ! cmp -s "$t" "$c/$b"; then k=1; '
+    'while [ $k -lt %d ] && [ "$(stat -c %%s "$t")" = "$(stat -c %%s "$c/$b")" ]; do '
+    'apparmor_parser -Q -T -S "$f" > "$t" 2>/dev/null; k=$((k+1)); cmp -s "$t" "$c/$b" && break; done; '
+    'if cmp -s "$t" "$c/$b"; then echo "AGAIN $b $k"; else echo "DIFF $b $k"; fi; fi; done; '
+    'rm -f "$t"; echo "CHECKED $n $c"') % AA_TRIES
+CHAT_UNIT = 'app-zirah-org.zirah.Chat-check.service'
+
+
+def apparmor_checks(m, R):
+    """After an update: AppArmor's compiled profiles are this version's, and
+    a sealed app starts. Every file in the image has one fixed time
+    (mkosi.conf SourceDateEpoch=), and apparmor_parser takes a compiled
+    profile in /var/cache/apparmor as current while its source's time is
+    unchanged, so an updated computer kept the profiles of the version it
+    first started. 0.9.11 passed this test with only failed units looked at,
+    and on every computer updated from 0.9.10 Zirah Chat didn't start
+    ("zirah-seal: can't start /usr/bin/zirah-chat: Permission denied": the
+    old zirah-seal; zirah-version-changed clears the cache since 29 Dec)."""
+    # 1. each profile compiled now, without the cache, against the cache's copy
+    out = m.run(AA_COMPARE, 300 * m.slow)
+    got = {}
+    for l in (out or '').splitlines():
+        k, _, v = l.strip().partition(' ')
+        if k in ('DIFF', 'AGAIN', 'MISSING', 'ERROR'):
+            got.setdefault(k, []).append(v.split(' '))
+        elif k == 'CHECKED':
+            got['CHECKED'] = v.split(' ', 1) + ['']
+    if 'CHECKED' not in got or not got['CHECKED'][0].isdigit() or int(got['CHECKED'][0]) == 0:
+        R.add('FAIL', 'AppArmor profiles', 'not compared: ' + (out or 'no answer').strip().replace('\n', ' | ')[-300:])
+    else:
+        n, cache = int(got['CHECKED'][0]), got['CHECKED'][1]
+        names = lambda k: [v[0] for v in got.get(k, [])]
+        old, broken, missing = names('DIFF'), names('ERROR'), names('MISSING')
+        if missing:
+            R.add('NOTE', 'AppArmor profiles not in the cache',
+                  ('none of the %d kept in %s' % (n, cache or '(no cache folder)')) if len(missing) == n
+                  else '%d (compiled at each start): %s' % (len(missing), ' '.join(missing)))
+        if got.get('AGAIN'):
+            R.add('NOTE', 'AppArmor profiles compiled again', "the cache's bytes at last (apparmor_parser doesn't make the same ones each time): "
+                  + ', '.join('%s at compile %s' % (v[0], v[1] if len(v) > 1 else '?') for v in got['AGAIN']))
+        bad = (["an older version's in %s: %s" % (cache, ' '.join(old))] if old else []) + \
+              (["don't compile: " + ' '.join(broken)] if broken else [])
+        R.check(not bad, 'AppArmor profiles',
+                "the compiled ones are this version's (%d of %d compared in %s)" % (n - len(missing), n, cache),
+                '; '.join(bad))
+    # 2. a sealed app starts as the dock starts it: Zirah Chat's window, through zirah-seal
+    if m.dev:
+        R.add('SKIP', 'a sealed app starts', 'development image: nobody signed in on screen')
+        return
+    uid = (m.run('id -u sam', 30) or '').strip().splitlines()[-1:]
+    uid = uid[0] if uid and uid[0].isdigit() else '1000'
+    um = 'systemctl --user -M sam@ '
+    way = (m.run(um + "show-environment 2>/dev/null | sed -n 's/^WAYLAND_DISPLAY=//p'", 30) or '').strip().splitlines()[-1:]
+    way = way[0] if way and re.match(r'^wayland-\d+$', way[0]) else 'wayland-1'
+    m.run(um + 'stop %s 2>/dev/null; %s reset-failed %s 2>/dev/null; true' % (CHAT_UNIT, um, CHAT_UNIT), 60)
+    before = (m.run('pgrep -u sam -x zirah-chat', 30) or '').split()
+    since = (m.run('date +%s', 30) or '').strip().splitlines()[-1:]
+    since = since[0] if since and since[0].isdigit() else ''
+    out = m.run('runuser -u sam -- env XDG_RUNTIME_DIR=/run/user/{u} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{u}/bus '
+                'systemd-run --user --unit={unit} -E QT_QPA_PLATFORM=wayland -E WAYLAND_DISPLAY={w} -E XDG_CURRENT_DESKTOP=Zirah '
+                '/usr/bin/zirah-chat 2>&1; echo rc=$?'.format(u=uid, unit=CHAT_UNIT, w=way), 60 * m.slow)
+    if out is None or 'rc=0' not in out:
+        R.add('FAIL', 'a sealed app starts', 'systemd-run: ' + (out or 'no answer').strip().replace('\n', ' | ')[-300:])
+        return
+    time.sleep(40)
+    m.shot('chat-started')
+    st = {}
+    for l in (m.run(um + 'show -p ActiveState -p SubState -p Result -p ExecMainStatus ' + CHAT_UNIT, 60) or '').splitlines():
+        k, _, v = l.strip().partition('=')
+        st[k] = v
+    labels = (m.run('for p in $(pgrep -u sam -x zirah-chat); do cat /proc/$p/attr/apparmor/current 2>/dev/null'
+                    ' || cat /proc/$p/attr/current; done | sort -u | tr "\\n" " "', 30) or '').strip()
+    when = ('--since=@' + since) if since else '-b'
+    denied = m.run('journalctl %s -o cat --no-pager 2>/dev/null | grep -F \'apparmor="DENIED"\' | grep -E \'profile="zirah-seal("|//)\' | head -5' % when, 90)
+    denied = [l.strip() for l in (denied or '').splitlines() if 'DENIED' in l]
+    active = st.get('ActiveState') == 'active'
+    # one window at a time (src/common/instancesocket.h): a second start hands over and ends well
+    handed = bool(before) and st.get('Result') == 'success' and st.get('ExecMainStatus') == '0'
+    if active or handed:
+        R.check(not denied, 'a sealed app starts',
+                'Zirah Chat %s after 40 s (%s), no AppArmor denial for zirah-seal'
+                % ('still running' if active else 'handed over to its open window', labels or 'no label'),
+                'Zirah Chat runs, but zirah-seal was denied: ' + ' | '.join(l[:220] for l in denied))
+    else:
+        log = m.run('journalctl %s _SYSTEMD_USER_UNIT=%s -o cat --no-pager 2>/dev/null | tail -4' % (when, CHAT_UNIT), 60) or ''
+        R.add('FAIL', 'a sealed app starts', 'Zirah Chat not running after 40 s (%s, %s, exit status %s)%s%s' % (
+            st.get('ActiveState', '?'), st.get('Result', '?'), st.get('ExecMainStatus', '?'),
+            ('; denied: ' + ' | '.join(l[:220] for l in denied)) if denied else '; no AppArmor denial',
+            ('; its log: ' + log.strip().replace('\n', ' | ')[-300:]) if log.strip() else ''))
+    m.run(um + 'stop %s 2>/dev/null; %s reset-failed %s 2>/dev/null; true' % (CHAT_UNIT, um, CHAT_UNIT), 60)
 
 
 def power_off(m, R):
