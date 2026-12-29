@@ -1,0 +1,34 @@
+//! Between the line and the screen's program on the Zirah
+//! (zirah-remote-desktop, C++; src/remotedesktop/media.h has the same
+//! numbers): the wire.rs framing on a Unix stream socket the shell made.
+pub mod from_screen {
+    /// JSON {"width", "height", "encoder", "codec", "fps"}
+    pub const HELLO: u8 = 0x01;
+    /// u32 frame, u8 key, then what the app gets as the frame (CONTRACT.md "The picture")
+    pub const FRAME: u8 = 0x02;
+    /// the body of a TILES stream (u32 after, u16 count, the tiles)
+    pub const TILES: u8 = 0x03;
+    /// u16 width, u16 height: the screen's new size
+    pub const SCREEN: u8 = 0x04;
+    /// the clipboard's text (UTF-8)
+    pub const CLIPBOARD: u8 = 0x05;
+}
+
+pub mod to_screen {
+    /// u16: frames it may make now
+    pub const CREDIT: u8 = 0x10;
+    /// u32: kbit/s to aim for
+    pub const RATE: u8 = 0x11;
+    /// the app lost a frame: make the picture whole again
+    pub const REFRESH: u8 = 0x12;
+    /// u8: 0 sharper text, 1 smoother motion
+    pub const MODE: u8 = 0x13;
+    pub const KEY: u8 = 0x20;
+    pub const POINTER: u8 = 0x21;
+    pub const BUTTON: u8 = 0x22;
+    pub const WHEEL: u8 = 0x23;
+    pub const CLIPBOARD: u8 = 0x24;
+    /// u8: 1 see and use, 0 see only
+    pub const GO: u8 = 0x30;
+    pub const STOP: u8 = 0x31;
+}

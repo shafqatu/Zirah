@@ -1,0 +1,179 @@
+# Zirah Remote: how the pieces talk
+
+Zirah Remote is Zirah's own remote desktop: an app on a Mac, a Windows PC or
+another Linux (remote-app/), and a door on the Zirah. It isn't RDP or VNC,
+and it speaks to nothing else. This file is what the pieces agree on. The
+numbers are in `line/src/wire.rs`, `line/src/media.rs` and
+`src/remotedesktop/media.h`, and those files win if this one ever disagrees.
+
+## The pieces on the Zirah
+
+| piece | what | walls |
+|---|---|---|
+| the shell (`src/shell/remotedesktop.cpp`) | decides everything about people: who's paired, the password (PAM), the question on screen, see or use, Stop, the Security Center log | — |
+| `zirah-remote-line` (Rust, `line/`) | the door on UDP: the seal, the knock, pairing, the picture as datagrams, input back | zirah-seal spec `remote-line`: the network and nothing else (no files, no screen) |
+| `zirah-remote-desktop` (C++, `src/remotedesktop/`) | the screen through the compositor's gate, H.264, exact tiles, input into the compositor | its own (walls.cpp), no network |
+
+The line and the screen's program never meet except through a socket pair
+the shell makes for each person let in. It passes one end to each.
+
+## Shell ↔ line (fd 3)
+
+The line gets a `SOCK_SEQPACKET` socket on fd 3. Each packet is one message:
+its kind, a space, then JSON. If the shell closes it, the line stops.
+
+The shell sends:
+
+| kind | JSON |
+|---|---|
+| `start` (first) | `{"keys": "<identity JSON or empty>", "port": 4741, "name": "…", "look": "…", "announce": bool, "peers": [peer…]}` |
+| `peers` | `{"peers": [peer…]}`: the paired list changed (Forget, may see/use) |
+| `pair-open` | `{"code": "123456", "may": "use"|"see", "seconds": 300}` |
+| `pair-close` | `{}` |
+| `pair-answer` | `{"id", "ok"}`: the person pressed Pair or Don't pair |
+| `password-result` | `{"id", "ok", "left"}` |
+| `asking` | `{"id", "seconds"}`: the question is on the Zirah's screen |
+| `media` + SCM_RIGHTS fd | `{"id", "can": "use"|"see"}`: in; the fd is the screen's program's socket |
+| `no` / `stop` | `{"id", "why"}` |
+| `stop-all` | `{"why"}` |
+| `off` | `{}` |
+
+A peer is `{"ed25519": hex, "mldsa": hex, "name", "system", "may"}`.
+
+The line sends:
+
+| kind | JSON |
+|---|---|
+| `keys` | `{"keys": "<identity JSON>"}`: the first time, the keys it made, for the shell to keep (0600, ~/.config/zirah/remote/) |
+| `ready` | `{"port", "id", "print"}`: the door is open; `print` is the key's fingerprint shown in Control Panel |
+| `refused` | `{"address", "why"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up` |
+| `pair-ask` | `{"id", "address", "name", "system", "words": [4]}`: show "Pair with …?" with the four words |
+| `paired` | peer JSON + `"id"`: save it |
+| `pair-closed` | `{"why": "time"|"tries"}` |
+| `hello` | `{"id", "address", "name", "system", "key"}`: a paired app is at the door |
+| `password` | `{"id"}`, then a newline and the password's bytes as typed |
+| `live` | `{"id", "group", "cipher"}` |
+| `stats` | `{"id", "stats": {…}}`, every second while live |
+| `bye` | `{"id", "why"}` |
+
+## Line ↔ screen's program (the socket the shell made)
+
+A stream: each message is a u32 big-endian length (of kind + body), a kind
+byte, then the body.
+
+From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps"}` ·
+`0x02` FRAME u32 frame, u8 key, then the frame (see "The picture") ·
+`0x03` TILES (the body of a tiles stream) · `0x04` SCREEN u16 w, u16 h ·
+`0x05` CLIPBOARD text.
+
+To the screen: `0x10` CREDIT u16 (frames it may make now; it waits for
+credit) · `0x11` RATE u32 kbit/s · `0x12` REFRESH · `0x13` MODE u8 (0 sharp
+text, 1 smooth motion) · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
+`0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
+use, 0 see only) · `0x31` STOP.
+
+## The seal
+
+- QUIC (RFC 9000) on one UDP port per network (Control Panel › Sharing),
+  TLS 1.3 inside it, ALPN `zirah-remote/1`, server name `zirah-remote`.
+- Key exchange: **X25519MLKEM768 only** (X25519 and ML-KEM-768 together,
+  draft-ietf-tls-ecdhe-mlkem), by OpenSSL 3.5. A side that offers X25519
+  alone gets no connection.
+- Ciphers: AES-256-GCM, then ChaCha20-Poly1305. The Zirah picks by its own
+  order. AES-128-GCM is used only for QUIC's first packets, as RFC 9001
+  requires. Those keys come from the packet itself and protect nothing
+  secret. AES-128 is in the suite list only because rustls asks for it.
+  That entry's keys can't carry anything, so a peer that offers AES-128
+  alone gets no connection.
+- Keys: each side has an Ed25519 key (TLS raw public keys, RFC 7250, pinned
+  at pairing) and an ML-DSA-65 key. No certificates, no resumption, no 0-RTT.
+- Inside the seal, each side signs `"zirah-remote proof v1" || exporter ||
+  app Ed25519 || Zirah Ed25519` plus `"app"` or `"zirah"` with its ML-DSA-65
+  key. The exporter is TLS's `EXPORTER-zirah-remote-1`, 32 bytes. The other
+  side checks the signature against the ML-DSA key saved at pairing. So
+  someone who later breaks Ed25519 still can't be either side.
+- New keys every hour (QUIC key update).
+
+## The knock
+
+Every datagram from an app ends in a 16-byte HMAC-SHA256 tag. The Zirah
+drops any datagram without a right tag before QUIC sees it, and never
+answers it, so to a stranger the port looks closed. The key is
+`HKDF(salt "zirah-remote knock v1", the Zirah's Ed25519 public key)`, which
+only paired apps know. While pairing is open, the Zirah also takes
+`HKDF(salt "zirah-remote knock pairing v1", "")`.
+
+## Pairing
+
+1. On the Zirah: Control Panel › Sharing › Pair an app (polkit). Six numbers
+   show for 5 minutes. They work once, and 3 wrong tries spend them.
+2. The app connects with the pairing knock. Its key is new, so the Zirah
+   takes it only while pairing is open.
+3. SPAKE2 on the six numbers (Ed25519 group, ids `zirah-remote app` /
+   `zirah-remote zirah`), then confirm MACs under
+   `HKDF(salt = exporter, SPAKE2 key, "zirah-remote pair confirm v1")` over
+   both ML-DSA keys and both names. Wrong numbers fail here, and nobody in
+   between learns them.
+4. Both sides show four words from the same MAC. The person at the Zirah
+   presses **Pair** if they match (30 seconds).
+5. Both keys are saved. The pairing connection ends, and the app comes
+   back with the saved keys to sign in.
+
+## Signing in
+
+The app sends `SIGN_IN {"password"}` on the control stream. The Zirah checks
+it through PAM: 3 tries per connection, 5 across connections. Then, if
+someone is at the Zirah, it asks them on screen (30 seconds) and sends
+WAITING. Then GO.
+
+## Control stream (app ↔ Zirah)
+
+One bidirectional stream, opened by the app. Framing: u32 big-endian length,
+kind, body.
+
+App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM ·
+`0x20` SIGN_IN · `0x30` KEY (u16 evdev code, u8 down) · `0x31` POINTER
+(i32 x, i32 y, in the Zirah's screen pixels) · `0x32` BUTTON (u8 1 left,
+2 middle, 3 right, 8 back, 9 forward; u8 down) · `0x33` WHEEL (i16 dx,
+i16 dy, in 120ths of a notch) · `0x40` FEEDBACK · `0x41` REFRESH ·
+`0x42` MODE · `0x50` CLIPBOARD · `0x7f` BYE.
+
+Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED ·
+`0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
+`{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
+`0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD.
+
+## The picture
+
+Frames go as QUIC datagrams, sealed like everything else. Each datagram has
+an 18-byte header (`line/src/fec.rs`), then a fragment of the frame or a
+spare: the XOR of a group of fragments, so one lost fragment per group is
+rebuilt with no wait.
+
+- Spares follow the reported loss: under 0.3% none, under 2% one per 10,
+  under 5% one per 5, under 8% one per 4, otherwise one per 3.
+- The app waits up to 80 ms for a frame's missing pieces, then gives the
+  frame up and sends REFRESH.
+
+A frame is: u16 count, that many rectangles (u16 x, y, w, h) that changed,
+then H.264 in Annex B (`avc1.640033`, no B-frames, intra refresh).
+
+**Exact tiles.** After the screen has been still for 0.3 s, the Zirah sends
+the changed rectangles exactly, as PNG, on a unidirectional stream:
+`0x70` TILES, then u32 *after* (the frame they follow), u16 count, and for
+each tile u16 x, y, w, h, u32 length, then the PNG. The app skips a tile if
+a frame after *after* changed that spot.
+
+**Feedback and speed.** Every 100 ms the app sends FEEDBACK
+`{"ms", "bytes", "frames", "lostFrames", "fragments", "lostFragments", "mended"}`.
+The Zirah follows the delay (`line/src/rate.rs`):
+
+- If the round trip grows past the line's own by more than max(25 ms, a
+  quarter of it), it slows to 85% of what got through.
+- Otherwise every 250 ms it goes up by 8% while what gets through keeps up.
+- Above 12% loss it slows by 8%.
+
+Speed stays between 150 and 40,000 kbit/s and starts at 2,500. The screen's
+program makes a frame only when it has credit. The line gives credit from a
+token bucket at that speed, and only while QUIC's datagram queue isn't
+backing up. So on a slow line it sends fewer, smaller frames, never a queue.
