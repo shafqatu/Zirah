@@ -59,6 +59,17 @@ void prepareRendering()
     // A walled app that may not use the NVIDIA card never loads NVIDIA's
     // drivers, whose failed tries made a crash report each (nvidiaout.h)
     keepNvidiaOut();
+    // Qt keeps the graphics driver's compiled programs in one folder for every
+    // app (~/.cache/qtshadercache-<abi>), which any app can write. A walled
+    // app takes no compiled code from there: no wall lets one write in it,
+    // and those that may read the home folder would have run what others
+    // wrote. Each try was refused, two DENIED lines in the journal for every
+    // start (Chat and Scan on the Acer, 29 Dec 2026). Qt compiles the few
+    // programs a window needs as it starts instead.
+#ifdef __linux__
+    if (nvidiaout::walled() && !qEnvironmentVariableIsSet("QT_DISABLE_SHADER_DISK_CACHE"))
+        qputenv("QT_DISABLE_SHADER_DISK_CACHE", "1");
+#endif
     smallTextureSheets();
     // Two of the C library's memory pools instead of one for each thread that
     // allocates (up to 8 per processor), which keep what was freed in them for

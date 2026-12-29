@@ -58,6 +58,14 @@ profile zirah-scan-helper /usr/bin/zirah-scan-helper {
   /usr/bin/scanimage ix,
   /etc/sane.d/ r,
   /etc/sane.d/** r,
+  # SANE's magicolor part asks the network for its scanners over SNMP, and
+  # net-snmp first looks for its settings, its MIB files (names for the
+  # numbers it asks for) and a folder for its saved state. magicolor asks by
+  # number and needs none of them: refused quietly, as they always were (a
+  # DENIED line for each at every search)
+  deny /etc/snmp/{,**} r,
+  deny /usr/share/snmp/{,**} r,
+  deny /var/lib/snmp/{,**} rwkl,
   /usr/share/sane/** r,
   # HP's free scanner part (hpaio, in the Printer drivers add-on): where
   # HPLIP's files are, its list of models, its state, and CUPS's queues (it
@@ -72,7 +80,11 @@ profile zirah-scan-helper /usr/bin/zirah-scan-helper {
   /{,var/}run/lock/sane/ rw,
   /{,var/}run/lock/sane/** rwk,
 
-  # Scanners plugged straight in by USB (libusb, with udev's list of devices)
+  # Scanners plugged straight in by USB (libusb, with udev's list of devices).
+  # udev's list starts from /sys/bus/, the names of the kinds of bus (usb,
+  # pci, scsi…), and goes on only into usb's. Refused (the Acer's journal,
+  # 29 Dec 2026), libusb found no USB device at all (none of 4 in QEMU)
+  @{sys}/bus/ r,
   /dev/bus/usb/ r,
   /dev/bus/usb/@{int}/ r,
   /dev/bus/usb/@{int}/@{int} rw,
@@ -82,6 +94,10 @@ profile zirah-scan-helper /usr/bin/zirah-scan-helper {
   @{sys}/class/** r,
   @{sys}/devices/** r,
   @{run}/udev/data/* r,
+  # SANE's search for SCSI scanners lists the computer's SCSI devices, its
+  # disks among them. It can't open one (/dev/sg*), so there's nothing to
+  # find: refused quietly
+  deny @{sys}/bus/scsi/devices/ r,
 
   # Zirah Scan's folder: scans, its list of USB scanners for SANE, and the
   # phone's locked pages. The only place it can write.
