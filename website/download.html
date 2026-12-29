@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download Zirah</title>
-<meta name="claude:search" content="The download page for Zirah, a free Linux system: Zirah USB Maker for Windows, macOS or Linux, the Zirah image for PCs or ARM computers, how to start from the USB stick, what you need, and how to check the signatures. A step-by-step download page like an operating system's get-it page.">
-<meta name="description" content="Download Zirah for Intel and AMD PCs (x86-64) or ARM computers (arm64), put it on a USB stick, and start your PC from it.">
+<meta name="claude:search" content="The download page for Zirah, a free Linux system: Zirah USB Maker for Windows, macOS or Linux, the Zirah .iso for PCs or ARM computers, how to start from the USB stick, in a virtual machine or from a DVD, what you need, and how to check the signatures. A step-by-step download page like an operating system's get-it page.">
+<meta name="description" content="Download Zirah for Intel and AMD PCs (x86-64) or ARM computers (arm64), put it on a USB stick, and start your PC from it, or start it in a virtual machine.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -33,11 +33,11 @@
         <ul>
           <li><b>On Windows</b>Open <b>Settings › System › About</b> and find “System type”. “x64-based processor” means x86-64, “ARM-based processor” means arm64.</li>
           <li><b>On Linux</b>Type <code>uname -m</code> in a terminal. <code>x86_64</code> means x86-64, <code>aarch64</code> means arm64.</li>
-          <li><b>On a Mac</b>Macs with Apple chips can’t start Zirah from a stick yet.<span data-mac-faq hidden> Take <a href="#mac">Zirah for Mac</a> instead.</span></li>
+          <li><b>On a Mac</b>Macs with Apple chips can’t start Zirah from a stick yet.<span data-mac-faq hidden> Take <a href="#mac">Zirah for Mac</a> instead.</span><span data-iso hidden> For a <a href="#vm">virtual machine</a> on one, take arm64.</span></li>
         </ul>
       </div></details>
       <nav class="jump" aria-label="On this page">
-        <a href="#usb"><i>1</i>Put it on a USB stick</a><a href="#start"><i>2</i>Start your PC from it</a><a href="#mac" data-mac-faq hidden>Run it on a Mac</a><a href="#check">Check a download</a><a href="#files">Every file</a><a href="#faq">Questions</a>
+        <a href="#usb"><i>1</i>Put it on a USB stick</a><a href="#start"><i>2</i>Start your PC from it</a><a href="#vm" data-iso hidden>In a virtual machine</a><a href="#mac" data-mac-faq hidden>Run it on a Mac</a><a href="#check">Check a download</a><a href="#files">Every file</a><a href="#faq">Questions</a>
       </nav>
     </div>
   </div>
@@ -47,7 +47,7 @@
 <section class="band part" id="usb" aria-labelledby="usb-h">
   <div class="wrap">
     <div class="parthead"><span class="num">1</span><div><h2 id="usb-h">Put it on a USB stick</h2>
-      <p class="lead">Zirah USB Maker does it on Windows, macOS or Linux. It opens the file you downloaded, or downloads Zirah for you.</p></div></div>
+      <p class="lead">Zirah USB Maker does it on Windows, macOS or Linux. It opens the file you downloaded, or downloads Zirah for you.<span data-iso hidden> Or use any program that writes an .iso to a stick (Etcher; Rufus in DD Image mode).</span></p></div></div>
     <div class="usb">
       <ol class="how3">
         <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="24" rx="3"/><path d="M4 39h40M24 15v11m0 0 4.5-4.5M24 26l-4.5-4.5"/></svg><div><h3>Choose Zirah</h3><p>The file you have, or the newest one from here.</p></div></li>
@@ -98,6 +98,43 @@
   </div>
 </section>
 
+<section class="band part tint-lilac" id="vm" aria-labelledby="vm-h" data-iso hidden>
+  <div class="wrap">
+    <div class="parthead"><div><h2 id="vm-h">In a virtual machine or on a DVD</h2>
+      <p class="lead">The .iso is a DVD too. Attach it to a virtual machine as its DVD, or burn it to a disc. Zirah starts from it as from a stick, and you can try it or install it.</p></div></div>
+    <div class="box">
+      <table class="stack-sm vms">
+        <thead><tr><th scope="col">Program</th><th scope="col">What to set</th><th scope="col">Secure Boot</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">UTM, on a Mac</th><td data-l="What to set">On a Mac with Apple chips, choose <b>Virtualize</b> and the arm64 .iso. For x86-64, choose <b>Emulate</b>, which is slow. Pick the .iso as the CD/DVD.</td><td data-l="Secure Boot">Off at the start</td></tr>
+          <tr><th scope="row">VirtualBox 7</th><td data-l="What to set">Under <b>System</b>, tick <b>Enable EFI</b>: it’s off at the start for Linux. Put the .iso in the optical drive.</td><td data-l="Secure Boot">On or off</td></tr>
+          <tr><th scope="row">VMware Workstation or Fusion</th><td data-l="What to set">Set <b>Firmware</b> to <b>UEFI</b>. On a Mac with Apple chips, Fusion takes the arm64 .iso.</td><td data-l="Secure Boot">On or off</td></tr>
+          <tr><th scope="row">Parallels Desktop</th><td data-l="What to set">The arm64 .iso on a Mac with Apple chips, the x86-64 one on an Intel Mac.</td><td data-l="Secure Boot">Off</td></tr>
+          <tr><th scope="row">Hyper-V</th><td data-l="What to set">Make a <b>Generation 2</b> machine. Under <b>Security</b>, pick the template <b>Microsoft UEFI Certificate Authority</b>, or turn Secure Boot off. Windows’ own template doesn’t trust Zirah’s start-up files.</td><td data-l="Secure Boot">On, with that template</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted">With Secure Boot on, the blue screen asks once to trust Zirah’s key, as on a PC. <a href="#blue">What to press</a></p>
+    </div>
+    <div class="need">
+      <div><b>4 GB of memory</b><span>Or more. Started from a DVD, Zirah runs in memory.</span></div>
+      <div><b>A 40 GB disk</b><span>Only if you install Zirah on the virtual machine.</span></div>
+      <div><b>UEFI</b><span>Every program here has it. Turn it on where it’s off.</span></div>
+    </div>
+    <div class="checkgrid">
+      <div class="box">
+        <h3>On a DVD</h3>
+        <p>Burn the .iso to a single-layer DVD, with any program that burns a disc image. The PC then starts from the DVD as from a stick.</p>
+        <p class="muted">Started from a DVD, Zirah keeps everything in memory, so nothing stays after you turn it off. To keep Zirah with you, put it on a USB stick, or install it.</p>
+      </div>
+      <div class="box">
+        <h3>With Ventoy</h3>
+        <p>The .iso is Ventoy compatible. Copy it onto your Ventoy stick, and choose it in Ventoy’s menu.</p>
+        <p class="muted">Starting Zirah through Ventoy with Secure Boot on isn’t checked yet. If it doesn’t start that way, write the .iso to a stick of its own.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="band part" id="mac" aria-labelledby="mac-h" data-mac-faq hidden>
   <div class="wrap">
     <div class="macbox">
@@ -120,7 +157,7 @@
 <section class="band part tint-sky" id="check" aria-labelledby="check-h">
   <div class="wrap">
     <div class="parthead"><div><h2 id="check-h">Check a download by hand</h2>
-      <p class="lead">USB Maker and Zirah for Mac do this by themselves. If you write the stick another way, put these files in the same folder as your download.</p></div></div>
+      <p class="lead">USB Maker and Zirah for Mac do this by themselves. If you write the stick another way<span data-iso hidden>, or start the .iso in a virtual machine or from a DVD</span>, put these files in the same folder as your download.</p></div></div>
     <div class="checkgrid">
       <div class="box">
         <h3>The signed list</h3>
@@ -150,8 +187,8 @@ sha256sum --check --ignore-missing SHA256SUMS</code></pre>
         </div>
         <div id="cmd-windows" role="tabpanel" aria-labelledby="c-windows" hidden>
           <p class="muted">In PowerShell. Both commands should show the same long number. For the two signatures, install GnuPG and OpenSSL 3.5 and use the first two commands under Linux.</p>
-<pre><code>Get-FileHash <span data-image>zirah_x86-64.raw.zst</span>
-Select-String <span data-image>zirah_x86-64.raw.zst</span> SHA256SUMS</code></pre>
+<pre><code>Get-FileHash <span data-image>zirah_x86-64.iso</span>
+Select-String <span data-image>zirah_x86-64.iso</span> SHA256SUMS</code></pre>
         </div>
         <p class="small muted">GnuPG fingerprint <span class="fpr">{{gpg_fpr}}</span><br>SHA-256 of the ML-DSA key in DER form <span class="fpr">{{mldsa_sha256}}</span></p>
       </div>

@@ -32,8 +32,18 @@ it already lives in the repository, so nothing is kept twice:
     other page links to it; the published site has it (website.yml) since
     Zirah computers meet at Zirah's own meeting point, as the page does;
   - the newest published Zirah release, read from GitHub's API: its
-    images (zirah_VERSION_ARCH.json, .raw.zst or its parts) and the signed
-    checksums; and USB Maker's builds and Zirah for Mac's zip from their
+    images and the signed checksums. Each image's description,
+    zirah_VERSION_ARCH.json, is read from the release. From 0.9.12 it has
+    "iso": {name, size, sha256, urls}. With "urls" empty, the .iso is in the
+    release itself; otherwise the first address is the download (x86-64's
+    .iso is over GitHub's 2 GiB limit, so that is SourceForge). Its
+    "mirror" (scripts/release.conf's Mirror=, the folder
+    downloads.sourceforge.net/project/NAME/vVERSION/), or else an address
+    in such a folder, says the release has a mirror there, which carries
+    every image file and the checksums ("or from SourceForge", "Mirror:
+    SourceForge").
+    Descriptions without "iso" (0.9.11 and older) give the .raw.zst or its
+    parts, as before. And USB Maker's builds and Zirah for Mac's zip from their
     own newest releases (usb-maker-v…, mac-v…, from 0.9.9), or from the
     newest image release that still carries them (0.9.8 and older did).
     Drafts and pre-releases are never shown. --offline leaves it out (the
@@ -82,6 +92,12 @@ IMAGE_JSON = re.compile(r"^zirah_([0-9][0-9.]*)_(x86-64|arm64)\.json$")
 # The tools' own releases (scripts/publish.sh usb-maker, mac), never "latest"
 USB_MAKER_TAG = re.compile(r"^usb-maker-v([0-9]+(?:\.[0-9]+)*)$")
 MAC_TAG = re.compile(r"^mac-v([0-9]+(?:\.[0-9]+)*)$")
+# A file in a release's folder on SourceForge's mirror (docs/design.md, ".iso downloads", 3)
+SF_FILE = re.compile(r"^https://downloads\.sourceforge\.net/project/([a-z0-9-]+)/v([0-9][0-9.]*)/([^/?#]+)$")
+# The folder itself, as a description's "mirror" names it (scripts/image-pack.py)
+SF_DIR = re.compile(r"^https://downloads\.sourceforge\.net/project/([a-z0-9-]+)/v([0-9][0-9.]*)/$")
+# What the mirror carries of a release: the stick downloads and the signed list
+MIRRORED = re.compile(r"^(zirah_[0-9][0-9.]*_(x86-64|arm64)\.(json|iso|raw\.zst(\.[0-9]+)?)|SHA256SUMS(\.gpg|\.mldsa)?)$")
 
 
 def die(msg):
@@ -288,7 +304,7 @@ def release(repo, listing, token):
         if found:
             assets.update(found[2])
     url = lambda n: assets[n]["browser_download_url"]
-    images, name, stage = [], None, None
+    infos, name, stage = [], None, None
     for n in sorted(assets):
         m = IMAGE_JSON.match(n)
         if not m:
@@ -296,13 +312,53 @@ def release(repo, listing, token):
         info = json.loads(get(url(n), as_json=False))
         if info.get("version") != m.group(1) or info.get("arch") != m.group(2):
             die(f"{n} in {best['tag_name']} names {info.get('version')} {info.get('arch')}")
+        infos.append((n, info))
+        name, stage = name or info.get("name"), stage or info.get("stage")
+    # The release's folder on SourceForge: a description's "mirror", or a file it names there
+    mirror = None
+    for n, info in infos:
+        f = SF_DIR.match(info["mirror"]) if isinstance(info.get("mirror"), str) else None
+        if f and f.group(2) == info["version"]:
+            mirror = mirror or (f.group(1), f.group(2))
+        elif info.get("mirror"):
+            die(f"{n} in {best['tag_name']} names a mirror that isn't its SourceForge folder: {info['mirror']}")
+        for u in (info.get("iso") or {}).get("urls") or []:
+            f = SF_FILE.match(u) if isinstance(u, str) else None
+            if f and f.group(2) == info["version"]:
+                mirror = mirror or (f.group(1), f.group(2))
+    sf = lambda n: f"https://downloads.sourceforge.net/project/{mirror[0]}/v{mirror[1]}/{n}"
+    images, elsewhere = [], {}
+    for n, info in infos:
+        iso = info.get("iso")
+        if iso:
+            # From 0.9.12: the .iso, from its first address, or from the release
+            urls = [u for u in iso.get("urls") or [] if isinstance(u, str) and u.startswith("https://")]
+            if iso.get("urls") and not urls:
+                die(f"{n} in {best['tag_name']} names no https:// address for {iso['name']}")
+            here = iso["name"] in assets
+            if not urls and not here:
+                die(f"{best['tag_name']} lacks {iso['name']}, which {n} names")
+            where = urls[0] if urls else url(iso["name"])
+            size = assets[iso["name"]]["size"] if here else iso["size"]
+            on_sf = bool(SF_FILE.match(where))
+            got = {"name": iso["name"], "size": size, "url": where, "from": "SourceForge" if on_sf else "GitHub" if here and where == url(iso["name"]) else ""}
+            # The other place it's in, if any: "or from SourceForge" beneath the main link
+            also = None
+            if here and where != url(iso["name"]):
+                also = {"from": "GitHub", "url": url(iso["name"])}
+            elif not on_sf and mirror:
+                also = {"from": "SourceForge", "url": sf(iso["name"])}
+            if not here:
+                elsewhere[iso["name"]] = got
+            images.append({"arch": info["arch"], "version": info["version"], "iso": True, "files": [got], "also": also})
+            continue
+        # 0.9.11 and older: the .raw.zst, or its parts
         pieces = [p["name"] for p in info.get("parts") or []] or [info["zst"]["name"]]
         missing = [p for p in pieces if p not in assets]
         if missing:
             die(f"{best['tag_name']} lacks {', '.join(missing)}, which {n} names")
         images.append({"arch": info["arch"], "version": info["version"], "raw": info["raw"]["size"],
                        "files": [{"name": p, "size": assets[p]["size"], "url": url(p)} for p in pieces]})
-        name, stage = name or info.get("name"), stage or info.get("stage")
     um, um_version = [], None
     for n in sorted(assets):
         m = USB_MAKER.match(n)
@@ -318,12 +374,23 @@ def release(repo, listing, token):
             mac = {"version": m.group(1), "name": n, "size": assets[n]["size"], "url": url(n)}
     for what, found in (("USB Maker", um_found), ("Zirah for Mac", mac_found)):
         print(f"build.py: {what} {found[0]} from {found[1]['tag_name']}" if found else f"build.py: no {what} in any release")
+    if mirror:
+        print(f"build.py: mirror on SourceForge ({mirror[0]}, v{mirror[1]})" + (f"; only there: {', '.join(sorted(elsewhere))}" if elsewhere else ""))
+    # Every file: the release's own, and those only elsewhere (x86-64's .iso on SourceForge)
+    files = [{"name": n, "size": a["size"], "url": a["browser_download_url"]} for n, a in assets.items()]
+    if mirror:
+        for f in files:
+            f["from"] = "GitHub"
+            if MIRRORED.match(f["name"]):
+                f["mirror"] = sf(f["name"])
+    files += [{"name": n, "size": f["size"], "url": f["url"], "from": f["from"]} for n, f in elsewhere.items()]
     return {
         "tag": best["tag_name"], "name": name or best.get("name") or best["tag_name"], "stage": stage,
         "published": best["published_at"], "url": best["html_url"], "images": images,
         "usbMaker": {"version": um_version, "files": um},
         "mac": mac,
-        "files": [{"name": n, "size": a["size"], "url": a["browser_download_url"]} for n, a in sorted(assets.items())],
+        "mirror": f"https://sourceforge.net/projects/{mirror[0]}/files/v{mirror[1]}/" if mirror else None,
+        "files": sorted(files, key=lambda f: f["name"]),
     }
 
 
