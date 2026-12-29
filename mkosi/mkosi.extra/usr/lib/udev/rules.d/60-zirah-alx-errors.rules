@@ -1,0 +1,13 @@
+# Killer and Atheros Ethernet chips (driver alx) can report corrected errors
+# on their link to the processor several times a second: "PCIe Bus Error:
+# severity=Correctable" with BadTLP, BadDLLP or Timeout, 925 lines in 20
+# minutes (the Acer's E2400 [1969:e0b1], 29 Dec 2026). The link corrects them
+# itself by sending again, so nothing changes, but they buried everything
+# else in the log. They come with the firmware's own link power saving
+# (ASPM, which the Acer's firmware keeps to itself), not Zirah's settings.
+#
+# So the chip doesn't report those five corrected kinds: its AER Correctable
+# Error Mask (offset 0x14) gets Receiver Error, Bad TLP, Bad DLLP, REPLAY_NUM
+# Rollover and Replay Timer Timeout (0x11c1). Uncorrectable errors are still
+# reported. Only devices with AER (aer_dev_correctable).
+ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="alx", TEST=="aer_dev_correctable", RUN+="/usr/bin/setpci -s %k ECAP_AER+0x14.L=0x000011c1:0x000011c1"

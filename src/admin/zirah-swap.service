@@ -3,8 +3,9 @@ Description=Zirah's swap part, with a new key
 # Install Zirah makes it (blank, its PARTUUID in the install mark); the first
 # start writes it down in /var/lib/zirah/disk/swap, once. Every start then
 # encrypts it with a new random key, makes it swap and turns it on below zram
-# (zirah-parts-helper swap-start), so nothing in it survives a restart. Only
-# that part, on the disk Zirah runs from, and only when nothing is found on it.
+# (zirah-parts-helper swap-start, then swap-on), so nothing in it survives a
+# restart. Only that part, on the disk Zirah runs from, and only when nothing
+# is found on it.
 ConditionPathExists=|/var/lib/zirah/disk/swap
 ConditionPathExists=|/run/zirah-start/installed
 After=local-fs.target systemd-udev-settle.service
@@ -14,6 +15,11 @@ Wants=local-fs.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/libexec/zirah/zirah-parts-helper swap-start
+# Turned on outside this service's wall ("+"): Linux keeps the path swap was
+# turned on by as it looked there, and from inside the wall's own copy of the
+# mounts every other program read /proc/swaps' "/dm-6" (udisks warned about
+# it, 0.9.11). swap-start has made the swap; this only calls swapon.
+ExecStartPost=+/usr/libexec/zirah/zirah-parts-helper swap-on
 ExecStop=/usr/libexec/zirah/zirah-parts-helper swap-stop
 # Turning it off moves what's in it back into memory
 TimeoutStopSec=3min
