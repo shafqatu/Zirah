@@ -162,8 +162,13 @@ draft)
 serves)
     t=$1 d=$2
     if [ -n "$FAKE" ]; then cmp -s "$FAKE/$t/SHA256SUMS" "$d/SHA256SUMS"; exit; fi
-    sleep 5
-    curl -fsSL "https://github.com/$REPO/releases/download/$t/SHA256SUMS" < /dev/null | cmp -s - "$d/SHA256SUMS" ;;
+    # GitHub's downloads can give the list it had for a while after an
+    # upload (x86-64-beta, 0.9.12: still the old one after 5 s): up to 5 min
+    for i in $(seq 1 30); do
+        sleep 10
+        curl -fsSL "https://github.com/$REPO/releases/download/$t/SHA256SUMS" < /dev/null | cmp -s - "$d/SHA256SUMS" && exit 0
+    done
+    exit 1 ;;
 publish)
     t=$1
     if [ -n "$FAKE" ]; then
