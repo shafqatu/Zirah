@@ -49,10 +49,13 @@ profile zirah-video /usr/bin/zirah-video {
   /usr/lib/@{multiarch}/** mr,
   /etc/** r,
 
-  # The graphics chip: drawing, and decoding video (VA-API, VDPAU, NVDEC)
+  # The graphics chip: drawing, and decoding video (VA-API, VDPAU). Not
+  # NVIDIA's NVDEC: that is CUDA, which works in no wall (it needs
+  # /dev/nvidia-uvm and running nvidia-modprobe; abstractions/zirah-cuda-out)
   /dev/dri/ r,
   /dev/dri/* rw,
   /dev/nvidia* rw,
+  include <abstractions/zirah-cuda-out>
   @{sys}/devices/** r,
   @{sys}/class/** r,
   @{sys}/bus/** r,

@@ -16,10 +16,16 @@
 # /run/zirah-nvidia/ready, which zirah-aid looks for before it gives the AI
 # engine NVIDIA's Vulkan driver (its own /dev is private; without the files
 # NVIDIA's driver would fork to make them, inside the engine's walls).
+#
+# The control file is NVIDIA's device number 255 ("-c 255": nvidia-modprobe
+# names that one nvidiactl, the others nvidiaN). Plain nvidia-modprobe only
+# loads the driver: 0.9.12 ran it so, and the Acer had /dev/nvidia0 and
+# /dev/nvidia-modeset but no /dev/nvidiactl, so no ready mark either, and the
+# AI stayed on the Intel chip (31 Dec 2026).
 set -u
 mp=/usr/bin/nvidia-modprobe
 [ -x "$mp" ] || exit 0
-"$mp" || exit 0
+"$mp" -c 255 || exit 0
 "$mp" -m || true
 cards=0
 for f in /proc/driver/nvidia/gpus/*/information; do

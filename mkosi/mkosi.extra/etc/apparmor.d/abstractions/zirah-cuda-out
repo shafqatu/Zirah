@@ -1,0 +1,20 @@
+# Zirah: NVIDIA's CUDA never loads inside a wall (31 Dec 2026: Ludo left seven
+# crash dumps at every start on the Acer). Included by every wall whose
+# program draws or plays video, the AI engine's too.
+#
+# CUDA's library (libcuda, from NVIDIA's add-on) needs CUDA's own device file,
+# /dev/nvidia-uvm, which Zirah doesn't make, so CUDA works nowhere here. Unable
+# to open the card or that file, cuInit forks, and the copy runs
+# /usr/bin/nvidia-modprobe to make them. No wall lets that run, so the copy
+# calls exit() and runs the app's own exit handlers in a copy without its
+# threads, and crashes (report R-275K8's pattern, src/common/nvidiaout.h).
+# Who reaches it: Qt Multimedia's FFmpeg part, as it starts, asks FFmpeg for a
+# CUDA device when it finds NVIDIA's driver and its video decoder library
+# (Ludo's sounds: QSoundEffect, av_hwdevice_ctx_create, cuInit), and mpv's
+# NVDEC would in Zirah Video. NVIDIA's own EGL and Vulkan libraries name
+# libcuda too, for extras.
+#
+# Refused, the libraries don't load, cuInit is never called, and FFmpeg and
+# mpv go on without CUDA. Quietly: a deny isn't logged.
+
+  deny /usr/lib/@{multiarch}/{,nvidia/*/}lib{cuda,nvcuvid,nvidia-encode}.so* mr,

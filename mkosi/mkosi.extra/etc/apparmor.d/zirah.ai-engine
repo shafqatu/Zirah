@@ -89,6 +89,13 @@ profile zirah.ai-engine /usr/libexec/zirah/{llama-server,zirah-ai-wallcheck} {
   /etc/nvidia/** r,
   deny /dev/nvidia-uvm* rw,
   deny /usr/bin/nvidia-modprobe x,
+  # NVIDIA's Vulkan driver works without CUDA, which can't work here
+  # (abstractions/zirah-cuda-out); its libraries name CUDA's for extras
+  include <abstractions/zirah-cuda-out>
+  # NVIDIA's libraries read the program's own name and the kinds of file
+  # system (libnvidia-glcore; Debian's abstractions/nvidia has the first)
+  owner @{PROC}/@{pid}/comm r,
+  @{PROC}/filesystems r,
   /sys/class/drm/ r,
   /sys/bus/pci/devices/ r,
   /sys/devices/** r,

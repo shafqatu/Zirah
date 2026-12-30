@@ -14,6 +14,13 @@
 // nothing changes on screen: Mesa's drivers draw, as they did once NVIDIA's
 // had given up.
 //
+// NVIDIA's CUDA library does the same from cuInit (seven copies a try), and
+// Qt Multimedia's FFmpeg part calls it as it starts (Ludo's sounds: seven
+// crash dumps at every start on the Acer, 31 Dec 2026), as mpv's NVDEC
+// would. No one variable keeps it out of both, so the walls refuse its
+// libraries (AppArmor's abstractions/zirah-cuda-out); CUDA can't work in
+// any wall anyway.
+//
 // Call it before the first graphics call (before the QGuiApplication). A
 // variable the caller set is kept. What it sets stays for the programs it
 // starts, which are behind the same wall (apps started through zirah-open

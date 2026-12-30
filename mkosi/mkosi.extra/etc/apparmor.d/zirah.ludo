@@ -44,8 +44,8 @@ profile zirah-ludo /usr/bin/zirah-ludo {
   /dev/dri/ r,
   /dev/dri/* rw,
   # NVIDIA's card isn't this app's: refused quietly, and the app keeps
-  # NVIDIA's drivers out (src/common/nvidiaout.h)
-  deny /dev/nvidia* rw,
+  # NVIDIA's drivers out (src/common/nvidiaout.h), CUDA's too
+  include <abstractions/zirah-nvidia-out>
   # Mesa's software drawing hands its pictures to the compositor through
   # udmabuf (buffers made of its own memory, nothing of anyone else's)
   /dev/udmabuf rw,

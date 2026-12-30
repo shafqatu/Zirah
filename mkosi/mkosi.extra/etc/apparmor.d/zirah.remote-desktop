@@ -42,10 +42,11 @@ profile zirah-remote-desktop /usr/libexec/zirah-remote-desktop {
   /dev/null rw,
 
   # The graphics chip's H.264 maker (VA-API): Intel's and AMD's; NVIDIA's card
-  # is the AI's alone (only its unit opens /dev/nvidia*)
+  # is the AI's alone (only its unit opens /dev/nvidia*), and CUDA works in no
+  # wall (abstractions/zirah-nvidia-out)
   /dev/dri/ r,
   /dev/dri/* rw,
-  deny /dev/nvidia* rw,
+  include <abstractions/zirah-nvidia-out>
   @{sys}/devices/** r,
   @{sys}/dev/char/** r,
   @{sys}/class/drm/{,**} r,

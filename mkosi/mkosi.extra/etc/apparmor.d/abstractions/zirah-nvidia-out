@@ -1,0 +1,20 @@
+# Zirah: NVIDIA's card isn't this app's. Included by the walls of the apps that
+# draw with the graphics chip but never use NVIDIA's card (all but Video and
+# Widgets, which may: zirah-cuda-out alone). The AI engine is the other
+# walled program that may (zirah.ai-engine).
+#
+# The card's device files are refused quietly, and the app keeps NVIDIA's EGL
+# and Vulkan drivers out when it can't open them (src/common/nvidiaout.h).
+# CUDA is kept out by zirah-cuda-out.
+#
+# What NVIDIA's libraries read before they try the card, and the program
+# they run to make its device files, are refused quietly too. None of those
+# libraries load in these walls, so nothing should ask; if one ever does, it
+# leaves no DENIED line (the Acer's Ludo left four, 31 Dec 2026: CUDA's).
+
+  deny /dev/nvidia* rw,
+  deny @{PROC}/driver/nvidia/{,**} r,
+  deny @{PROC}/sys/vm/mmap_min_addr r,
+  deny @{PROC}/modules r,
+  deny /usr/bin/nvidia-modprobe x,
+  include <abstractions/zirah-cuda-out>
