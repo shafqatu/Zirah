@@ -32,6 +32,7 @@ struct SystemMonitor::Sample
         quint64 startTicks = 0;      // when it started, clock ticks after the computer did
         uint uid = 0;
         QString windowsApp;          // a Windows app's process (ZIRAH_WINDOWS_APP): the app's id
+        QString boxApp;              // in a Lockers box: the app it was opened as (ZIRAH_BOX_APP), as told
         tmd::Place place;
     };
     struct WindowsApp { QString name, picture; };

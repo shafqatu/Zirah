@@ -49,6 +49,9 @@ struct Ran
     QString lastError() const;
 };
 Ran run(const QString &program, const QStringList &args, int waitMs = 600000, const QByteArray &input = {});
+// `podman start NAME` in a unit of its own (zirah-locker-start): this tool runs as a
+// unit that ends, and the box's network would end with it
+Ran startLocker(const QString &name);
 
 QString home();
 QString stateFile();      // ~/.local/state/zirah/lockers-copies.json

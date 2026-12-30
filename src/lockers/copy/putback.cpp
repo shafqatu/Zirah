@@ -316,7 +316,7 @@ QString PutBack::importSystem(const QJsonObject &imageConfig)
 
 void PutBack::startOrSay(const QString &name, bool originalUsesPorts)
 {
-    const Ran r = run(QStringLiteral("podman"), {QStringLiteral("start"), name}, 300000);
+    const Ran r = startLocker(name);
     if (r.code == 0) return;
     if (originalUsesPorts) notes << tr("%1 is made but not started: %2 uses the same ports").arg(name, m_c.locker);
     else notes << tr("%1 is made but didn’t start: %2").arg(name, r.lastError());
@@ -367,7 +367,7 @@ void PutBack::box()
     const QStringList args = makeAgain(inspect.value(QLatin1String("Config")).toObject().value(QLatin1String("CreateCommand")).toVariant().toStringList(), rw, &notes);
     const Ran made = run(QStringLiteral("podman"), args, 300000);
     if (made.code != 0) fail(tr("The box couldn’t be made: %1").arg(made.lastError()));
-    const Ran started = run(QStringLiteral("podman"), {QStringLiteral("start"), m_new}, 300000);
+    const Ran started = startLocker(m_new);
     if (started.code == 0) {
         const QString uid = QString::number(getuid()), gid = QString::number(getgid());
         run(QStringLiteral("podman"), {QStringLiteral("exec"), QStringLiteral("--user"), QStringLiteral("root"), m_new, QStringLiteral("sh"), QStringLiteral("-c"),

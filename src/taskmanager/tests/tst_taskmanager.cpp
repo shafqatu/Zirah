@@ -223,6 +223,15 @@ class TestTaskManager : public QObject
         QTest::newRow("a box's watcher") << "/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-conmon-" + id + ".scope"
                                          << "box" << "/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-conmon-" + id + ".scope"
                                          << "libpod-conmon-" + id + ".scope" << 1000u;
+        // what Podman keeps running for a box (pasta), in the unit zirah-locker-start makes
+        QTest::newRow("a box's network") << "/user.slice/user-1000.slice/user@1000.service/user.slice/zirah-locker-debian-apps-1767139200123456789.scope"
+                                         << "boxnet" << "/user.slice/user-1000.slice/user@1000.service/user.slice/zirah-locker-debian-apps-1767139200123456789.scope"
+                                         << "zirah-locker-debian-apps-1767139200123456789.scope" << 1000u;
+        QTest::newRow("a name ending in a number") << "/user.slice/user-1000.slice/user@1000.service/user.slice/zirah-locker-fedora-45-17671392.scope"
+                                                   << "boxnet" << "/user.slice/user-1000.slice/user@1000.service/user.slice/zirah-locker-fedora-45-17671392.scope"
+                                                   << "zirah-locker-fedora-45-17671392.scope" << 1000u;
+        QTest::newRow("not the person's") << "/system.slice/zirah-locker-debian-apps-1.scope" << "system" << "/system.slice/zirah-locker-debian-apps-1.scope"
+                                          << "zirah-locker-debian-apps-1.scope" << 0u;
         QTest::newRow("the service manager itself") << "/user.slice/user-1000.slice/user@1000.service/init.scope" << "user"
                                                     << "/user.slice/user-1000.slice/user@1000.service/init.scope" << "init.scope" << 1000u;
         QTest::newRow("nowhere") << "/" << "other" << "" << "" << 0u;
@@ -241,6 +250,7 @@ class TestTaskManager : public QObject
         QCOMPARE(p.unit, unit);
         QCOMPARE(p.uid, uid);
         if (kind == QLatin1String("box")) QCOMPARE(p.box, QString(64, u'a'));
+        if (kind == QLatin1String("boxnet")) QCOMPARE(p.box, QString(QTest::currentDataTag()).contains(QLatin1String("number")) ? QStringLiteral("fedora-45") : QStringLiteral("debian-apps"));
     }
     void appIds_data()
     {
@@ -274,6 +284,60 @@ class TestTaskManager : public QObject
         QCOMPARE(names.size(), 1);
         QCOMPARE(names.value(id), QStringLiteral("debian-apps"));
         QVERIFY(tmd::boxNames("").isEmpty());
+    }
+    // A box's app, as zirah-box run told its programs (ZIRAH_BOX_APP)
+    void boxApps_data()
+    {
+        QTest::addColumn<QString>("told");
+        QTest::addColumn<QString>("box");
+        QTest::addColumn<QString>("id");
+        QTest::addColumn<bool>("autostart");
+        QTest::newRow("VS Code, Debian apps box") << "zirah-box-debian-apps-code" << "debian-apps" << "zirah-box-debian-apps-code" << false;
+        QTest::newRow("at sign-in") << "autostart-zirah-box-eda-org.kicad.kicad" << "eda" << "zirah-box-eda-org.kicad.kicad" << true;
+        QTest::newRow("a name the launcher wrote again") << "zirah-box-my-box-code" << "my box" << "zirah-box-my-box-code" << false;
+        QTest::newRow("another box's app") << "zirah-box-fedora-apps-code" << "debian-apps" << "" << false;
+        QTest::newRow("not a box's app") << "org.zirah.Notes" << "debian-apps" << "" << false;
+        QTest::newRow("only the box") << "zirah-box-debian-apps-" << "debian-apps" << "" << false;
+        QTest::newRow("other characters") << "zirah-box-debian-apps-code;x" << "debian-apps" << "" << false;
+        QTest::newRow("a box not known yet") << "zirah-box-debian-apps-code" << "" << "" << false;
+        QTest::newRow("nothing told") << "" << "debian-apps" << "" << false;
+    }
+    void boxApps()
+    {
+        QFETCH(QString, told);
+        QFETCH(QString, box);
+        QFETCH(QString, id);
+        QFETCH(bool, autostart);
+        bool a = !autostart;
+        QCOMPARE(tmd::boxAppOf(told, box, &a), id);
+        QCOMPARE(a, autostart);
+    }
+    // What a box's cgroup holds, shared out between the box and its apps
+    void shareOut()
+    {
+        constexpr qint64 GiB = 1024LL * 1024 * 1024;
+        using L = QList<qint64>;
+        QCOMPARE(tmd::shareOut(1000, L{100, 300}), (L{250, 750}));
+        // pages two programs map count once: less than their programs' sum
+        QCOMPARE(tmd::shareOut(1000, L{100, 1900}), (L{50, 950}));
+        // what no program maps (the box's /dev/shm): more
+        QCOMPARE(tmd::shareOut(1000, L{100, 100, 300}), (L{200, 200, 600}));
+        // nothing to go by: the box's
+        QCOMPARE(tmd::shareOut(1000, L{0, 0, 0}), (L{1000, 0, 0}));
+        QCOMPARE(tmd::shareOut(0, L{0, 5}), (L{0, 0}));
+        // no count of the cgroup's: each keeps its own
+        QCOMPARE(tmd::shareOut(-1, L{7, 9}), (L{7, 9}));
+        QVERIFY(tmd::shareOut(5, L{}).isEmpty());
+        // the parts add up, whatever rounding does
+        const L thirds = tmd::shareOut(1001, L{1, 1, 1});
+        QCOMPARE(thirds.at(0) + thirds.at(1) + thirds.at(2), 1001);
+        QCOMPARE(thirds.at(1), 333);
+        // a laptop's sizes, without overflowing
+        const L big = tmd::shareOut(1300 * 1024LL * 1024, L{70 * 1024LL * 1024, 1270 * 1024LL * 1024});
+        QCOMPARE(big.at(0) + big.at(1), 1300 * 1024LL * 1024);
+        QVERIFY(qAbs(big.at(0) - qint64(1300.0 * 70 / 1340 * 1024 * 1024)) < 2);
+        const L huge = tmd::shareOut(30 * GiB, L{1 * GiB, 29 * GiB});
+        QCOMPARE(huge, (L{1 * GiB, 29 * GiB}));
     }
 
     // ---- what systemd says ----

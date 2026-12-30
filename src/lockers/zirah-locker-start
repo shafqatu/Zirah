@@ -1,0 +1,34 @@
+#!/bin/sh
+# zirah-locker-start NAME PODMAN-ARGUMENT…: `podman PODMAN-ARGUMENT…` (start NAME,
+# restart … NAME, run -d --name NAME …) for the Lockers box or container NAME, in a
+# unit of its own: zirah-locker-NAME-TIME.scope, beside Podman's own scopes for it
+# (user.slice). Everything that starts a box or a container goes through this
+# (zirah-box, Lockers, putting back and backups, Terminal's shop box, Workflows).
+#
+# Podman leaves some of what a container needs running on this side, in the
+# unit it was started from: pasta (its network) above all. Started from an app's
+# unit, the box's network lived and died with that unit, and the unit stayed
+# "running" after the app had closed; started from a backup, a job or the daily
+# update (services that end), it was cut off the network when that service
+# ended (31 Dec 2026). Here it stays as long as the box runs and goes with it.
+#
+# podman's own output and exit status are kept (systemd-run --scope runs it in
+# this process). Without the person's own service manager (a root console),
+# and for a name a unit can't carry, it's podman as before.
+set -eu
+[ $# -ge 2 ] || { echo "usage: zirah-locker-start NAME PODMAN-ARGUMENT…" >&2; exit 2; }
+name=$1
+shift
+# A service's INVOCATION_ID tells Podman to leave the container's keeper (conmon)
+# in that service: unset, as zirah-box does, so it stays here with pasta
+unset INVOCATION_ID
+runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+case $name in
+    ''|[!A-Za-z0-9]*|*[!A-Za-z0-9_.-]*) exec podman "$@" ;;
+esac
+[ "${#name}" -le 200 ] && [ -S "$runtime/systemd/private" ] || exec podman "$@"
+XDG_RUNTIME_DIR=$runtime
+export XDG_RUNTIME_DIR
+exec /usr/bin/systemd-run --user --scope --quiet --collect --slice=user.slice \
+    --unit="zirah-locker-$name-$(date +%s%N)" --description="What Podman keeps running for $name (Lockers)" \
+    -- podman "$@"
