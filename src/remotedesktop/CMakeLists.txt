@@ -96,7 +96,16 @@ add_executable(zirah-remotedesktop-tests EXCLUDE_FROM_ALL tests/tst_remotedeskto
 set_target_properties(zirah-remotedesktop-tests PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-remotedesktop-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-remotedesktop-tests PRIVATE Qt6::Core Qt6::Test PkgConfig::RD_AV PkgConfig::RD_WL)
+# make tests runs each zirah-NAME-tests program it finds in the build folder,
+# so the line's tests are a script of that name: building the target compiles
+# them (cargo test --no-run), and the script runs them (cargo test, already
+# built). It's written when CMake runs; nothing installs it.
+set(RD_LINE_TESTS ${CMAKE_CURRENT_BINARY_DIR}/zirah-remote-line-tests)
+file(WRITE ${RD_LINE_TESTS} "#!/bin/sh\n# Zirah Remote's line: its own tests (src/remotedesktop/CMakeLists.txt)\n"
+    "exec env CARGO_TARGET_DIR='${CMAKE_CURRENT_BINARY_DIR}/cargo' CARGO_HOME='${CMAKE_CURRENT_BINARY_DIR}/cargo-home' CARGO_BUILD_JOBS=2 "
+    "'${RD_CARGO}' --config '${RD_LINE_COPY}/debian-cargo.toml' test --offline --release --manifest-path '${RD_LINE_COPY}/Cargo.toml'\n")
+file(CHMOD ${RD_LINE_TESTS} PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 add_custom_target(zirah-remote-line-tests
-    COMMAND ${RD_CARGO_RUN} --config ${RD_LINE_COPY}/debian-cargo.toml test --offline --release --manifest-path ${RD_LINE_COPY}/Cargo.toml
+    COMMAND ${RD_CARGO_RUN} --config ${RD_LINE_COPY}/debian-cargo.toml test --no-run --offline --release --manifest-path ${RD_LINE_COPY}/Cargo.toml
     DEPENDS zirah-remote-line
     VERBATIM)
