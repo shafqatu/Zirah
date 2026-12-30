@@ -67,7 +67,10 @@ void Stream::fromLine(const media::Message &m)
         if (b.size() >= 2) m_credit = std::min(m_credit + media::get16(b.data()), 3);
         return;
     case media::kRate:
-        if (b.size() >= 4 && m_h264.setRate(int(media::get32(b.data())), nowMs())) m_key = true;
+        // (the chip's encoder, made again for a new speed, starts with a key
+        // frame; the app's picture and its sharp tiles are still right, so it
+        // carries only what changed, and the tiles stay)
+        if (b.size() >= 4 && m_h264.setRate(int(media::get32(b.data())), nowMs())) m_rekey = true;
         return;
     case media::kRefresh: m_refresh = true; return;
     case media::kMode:
@@ -128,6 +131,7 @@ void Stream::want()
     if (m_refresh && m_screen.latest().data) {
         m_refresh = false;
         const Frame &f = m_screen.latest();
+        m_kept.keepAll(f);
         sendFrame(f, {Rect{0, 0, f.width, f.height}}, true);
         return;
     }
@@ -161,9 +165,20 @@ void Stream::resized(int w, int h)
 void Stream::ready(const Frame &frame)
 {
     if (frame.width != m_h264.sourceWidth() || frame.height != m_h264.sourceHeight()) resized(frame.width, frame.height);
-    const bool key = m_key || m_refresh;
+    const bool whole = m_key || m_refresh;
     m_refresh = false;
-    sendFrame(frame, key ? std::vector<Rect>{Rect{0, 0, frame.width, frame.height}} : simplify(frame.damage, frame.width, frame.height), key);
+    if (whole) {
+        m_kept.keepAll(frame);
+        sendFrame(frame, {Rect{0, 0, frame.width, frame.height}}, true);
+        return;
+    }
+    // Only what differs from the picture sent before (tiles.h, Kept); nothing
+    // at all (a window drew itself again as it was): no frame. A key frame the
+    // chip's encoder needs (m_rekey) waits for the next change: until then the
+    // app's picture is right
+    const std::vector<Rect> changed = m_kept.changed(frame);
+    if (changed.empty()) return;
+    sendFrame(frame, simplify(changed, frame.width, frame.height), m_rekey);
 }
 
 void Stream::sendFrame(const Frame &f, const std::vector<Rect> &damage, bool key)
@@ -174,6 +189,7 @@ void Stream::sendFrame(const Frame &f, const std::vector<Rect> &damage, bool key
     if (!m_h264.encode(f.data, f.stride, f.format, key, bits)) return;
     m_encodeMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     m_key = false;
+    if (key) m_rekey = false;
     m_credit = std::max(m_credit - 1, -1);
     std::vector<uint8_t> body;
     const size_t count = std::min<size_t>(damage.size(), 512);
@@ -196,6 +212,7 @@ void Stream::sendFrame(const Frame &f, const std::vector<Rect> &damage, bool key
     const int64_t now = nowMs();
     m_lastFrame = now;
     for (const Rect &r : damage) {
+        m_tiles.stillComing(r, now);
         m_tiles.touch(r, now);
         m_tiles.sentLossy(r);
     }
@@ -219,9 +236,9 @@ void Stream::sendTiles()
     if (!m_sharp || !m_going || m_number == 0 || now - m_lastTiles < 100 || !m_tiles.anyLossy()) return;
     // (not while frames still wait to go: tiles are the least of it)
     if (m_link.queued() > 256 * 1024) return;
-    // Nor below 300 kbps: a photo's exact tiles would take seconds of such a line;
-    // the picture stays as the video made it until there's room
-    if (m_h264.rate() < 300) return;
+    // On a slow line too, slowly (the bank keeps them within the line's speed):
+    // until 31 Dec 2026 none went below 300 kbit/s, and a picture made blurry
+    // by a low speed stayed blurry
     bank(0);
     if (m_bank <= 0) return;
     const Frame &f = m_screen.latest();
@@ -231,6 +248,8 @@ void Stream::sendTiles()
     m_lastTiles = now;
     // What the bank has, at most a tenth of a second of the line; the rest at the next turn
     const size_t budget = size_t(std::min(m_bank, double(m_h264.rate()) * 100 / 8));
+    // Below 600 kbit/s single tiles (64 × 64): a frame behind one waits less
+    const int across = m_h264.rate() < 600 ? 1 : 4;
     std::vector<uint8_t> body, png;
     media::put32(body, m_number);
     media::put16(body, 0);
@@ -240,8 +259,8 @@ void Stream::sendTiles()
         // photo is a small part of even a slow line's second
         bool full = false;
         for (int y = r.y; y < r.bottom() && !full; y += Tiles::kSize) {
-            for (int x = r.x; x < r.right(); x += Tiles::kSize * 4) {
-                const Rect band{x, y, std::min(Tiles::kSize * 4, r.right() - x), std::min(Tiles::kSize, r.bottom() - y)};
+            for (int x = r.x; x < r.right(); x += Tiles::kSize * across) {
+                const Rect band{x, y, std::min(Tiles::kSize * across, r.right() - x), std::min(Tiles::kSize, r.bottom() - y)};
                 if (body.size() >= budget && count > 0) {
                     full = true;
                     break;
@@ -253,7 +272,7 @@ void Stream::sendTiles()
                 media::put16(body, uint16_t(band.h));
                 media::put32(body, uint32_t(png.size()));
                 body.insert(body.end(), png.begin(), png.end());
-                m_tiles.sentLossless(band);
+                m_tiles.sentLossless(band, now);
                 ++count;
             }
         }

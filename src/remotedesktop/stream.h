@@ -48,8 +48,10 @@ private:
     media::Link &m_link;
     Options m_options;
     Tiles m_tiles;
+    Kept m_kept;   // the picture sent last, to find what really changed
     bool m_going = false, m_using = false, m_ending = false, m_failed = false;
     bool m_key = true, m_refresh = false, m_sharp = true;
+    bool m_rekey = false;   // a key frame only because the chip's encoder was made again: the app's picture is still right
     int m_credit = 0;
     uint32_t m_number = 0;
     int64_t m_lastTiles = 0, m_lastStats = 0, m_lastFrame = 0, m_retryAt = 0;

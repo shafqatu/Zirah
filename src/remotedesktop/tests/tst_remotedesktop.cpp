@@ -54,6 +54,37 @@ private slots:
         QCOMPARE(column[0].h, 130);
     }
 
+    void aPieceAFrameMayHaveOvertaken()
+    {
+        // A piece of four tiles goes at 1000 ms; a frame at 1500 changes its
+        // second tile: all four go again (the app may have dropped the piece).
+        // Long after (3 s), or a piece of one tile: only what changed
+        zrd::Tiles t;
+        t.reset(320, 128);   // 5 × 2 tiles
+        t.sentLossy(zrd::Rect{0, 0, 320, 128});
+        t.sentLossless(zrd::Rect{0, 0, 256, 64}, 1000);
+        t.sentLossless(zrd::Rect{256, 0, 64, 64}, 1000);
+        t.sentLossless(zrd::Rect{0, 64, 320, 64}, 1000);
+        QVERIFY(!t.anyLossy());
+        t.stillComing(zrd::Rect{70, 10, 4, 4}, 1500);
+        t.sentLossy(zrd::Rect{70, 10, 4, 4});
+        int lossy = 0;
+        for (int i = 0; i < 5; ++i) lossy += t.lossy[size_t(i)];
+        QCOMPARE(lossy, 4);
+        QCOMPARE(int(t.lossy[4]), 0);                         // the piece of one beside it
+        for (int i = 5; i < 10; ++i) QCOMPARE(int(t.lossy[size_t(i)]), 0);   // the row below
+        // once: they are pieces of one now
+        t.sentLossless(zrd::Rect{64, 0, 64, 64}, 1600);
+        t.stillComing(zrd::Rect{70, 10, 4, 4}, 1700);
+        QCOMPARE(int(t.lossy[0]), 1);
+        // the row below, long after its piece went
+        t.stillComing(zrd::Rect{70, 70, 4, 4}, 4000);
+        t.sentLossy(zrd::Rect{70, 70, 4, 4});
+        lossy = 0;
+        for (int i = 5; i < 10; ++i) lossy += t.lossy[size_t(i)];
+        QCOMPARE(lossy, 1);
+    }
+
     void simplify()
     {
         std::vector<zrd::Rect> many;
@@ -64,6 +95,53 @@ private slots:
         const auto few = zrd::simplify({zrd::Rect{-5, -5, 20, 20}, zrd::Rect{700, 0, 10, 10}}, 640, 480);
         QCOMPARE(int(few.size()), 1);      // clipped, and the one off the screen gone
         QCOMPARE(few[0].w, 15);
+    }
+
+    void keptFindsWhatChanged()
+    {
+        // 128 × 64 (two tiles), rows padded as a compositor's buffer may be
+        const int w = 128, h = 64, stride = w * 4 + 16;
+        std::vector<uint8_t> a(size_t(stride) * h, 0x40), b;
+        zrd::Frame f;
+        f.width = w;
+        f.height = h;
+        f.stride = stride;
+        f.format = zrd::kBGRX;
+        f.data = a.data();
+        zrd::Kept kept;
+        // Nothing kept yet: all of it
+        f.damage = {zrd::Rect{0, 0, 8, 8}};
+        QCOMPARE(kept.changed(f).size(), size_t(1));
+        // The whole window said to have changed, one pixel did: only its row of its tile
+        b = a;
+        b[size_t(10) * stride + 70 * 4] = 0x99;
+        f.data = b.data();
+        f.damage = {zrd::Rect{0, 0, w, h}};
+        std::vector<zrd::Rect> c = kept.changed(f);
+        QCOMPARE(c.size(), size_t(1));
+        QCOMPARE(c[0].x, 64);
+        QCOMPARE(c[0].y, 10);
+        QCOMPARE(c[0].w, 64);
+        QCOMPARE(c[0].h, 1);
+        // The same picture again: nothing (it was kept)
+        QVERIFY(kept.changed(f).empty());
+        // Damage smaller than a tile: no more than it
+        b[size_t(20) * stride + 5 * 4] = 0x11;
+        b[size_t(30) * stride + 6 * 4] = 0x22;
+        f.damage = {zrd::Rect{4, 18, 10, 20}};
+        c = kept.changed(f);
+        QCOMPARE(c.size(), size_t(1));
+        QCOMPARE(c[0].x, 4);
+        QCOMPARE(c[0].y, 20);
+        QCOMPARE(c[0].w, 10);
+        QCOMPARE(c[0].h, 11);
+        // The padding past a row's pixels isn't the picture
+        b[size_t(40) * stride + w * 4 + 3] = 0x77;
+        f.damage = {zrd::Rect{0, 0, w, h}};
+        QVERIFY(kept.changed(f).empty());
+        // Another size: all of it
+        f.width = 64;
+        QCOMPARE(kept.changed(f).size(), size_t(1));
     }
 
     void framing()

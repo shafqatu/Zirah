@@ -195,6 +195,12 @@ rebuilt with no wait.
 
 A frame is: u16 count, that many rectangles (u16 x, y, w, h) that changed,
 then H.264 in Annex B (`avc1.640033`, no B-frames, intra refresh).
+The rectangles are what really changed: a compositor gives a window's whole
+surface when it draws again (Firefox, Qt and others do for a caret or one
+letter), so the Zirah compares each 64 × 64 piece of that with the picture
+it sent before and keeps only the rows that differ. When nothing differs it
+sends no frame at all. (Before 31 Dec 2026 the whole window went, and the
+app dropped its exact tiles there for every key typed.)
 
 **Exact tiles.** After the screen has been still for 0.3 s, the Zirah sends
 the changed rectangles exactly, as PNG, on a unidirectional stream:
@@ -203,19 +209,64 @@ each tile u16 x, y, w, h, u32 length, then the PNG. The app skips a tile if
 a frame after *after* changed that spot. Tiles are at most 256 × 64 pixels
 and share the line's speed with the frames: the screen program gives them
 only what the frames leave, at most a tenth of a second of the line in one
-set, every 100 ms at most, and none below 300 kbit/s
-(`remotedesktop/stream.cpp` `bank()`), so a slow line's queue doesn't fill.
+set, every 100 ms at most (`remotedesktop/stream.cpp` `bank()`), so a slow
+line's queue doesn't fill. On a slow line they still come, slowly: below
+600 kbit/s a set is one tile wide, so each set is small.
+
+Frames go ahead of tiles (datagrams before streams), so a frame made after a
+tile can reach the app first, and the app then skips that whole tile. When a
+frame changes part of a tile wider than 64 that went in the last 3 s, the
+Zirah sends all of that tile again, not only the part that changed. (Before
+31 Dec 2026 the rest of it stayed blurry for good, seen on a 0.6 s
+satellite trip.)
 
 **Feedback and speed.** Every 100 ms the app sends FEEDBACK
 `{"ms", "bytes", "frames", "lostFrames", "fragments", "lostFragments", "mended"}`.
+Its `bytes` are the datagrams it got; the Zirah's speed control doesn't go
+by them. At each report it takes what the acks showed since the report
+before (`line/src/trips.rs`, inside quinn's own congestion control): the
+bytes QUIC sent and had acked, frames, tiles and all, and the shortest trip
+of a packet acked, never more than QUIC's smoothed round trip (which alone
+kept a 0.2 s Wi-Fi bump for seconds on a line that carried little). Until
+31 Dec 2026 tiles counted only once a whole stream was acked, so on a slow
+line what got through came in late lumps and seemed far less than it was.
 The Zirah follows the delay (`line/src/rate.rs`):
 
-- If the round trip grows past the line's own by more than max(25 ms, a
-  quarter of it), it slows to 85% of what got through.
-- Otherwise every 250 ms it goes up by 8% while what gets through keeps up.
-- Above 12% loss it slows by 8%.
+- A queue is a trip past the line's own (the shortest in 10 s) by
+  more than max(25 ms, a quarter of it) plus two packets' time at the
+  speed for 0.3 s, or by more than max(150 ms, four times that) at once.
+  A Wi-Fi bump that comes and goes is no queue, and nor are a slow line's
+  own packets (one takes 9.6 ms on 1 Mbit/s).
+- For a queue it slows to 85% of what got through while the queue was
+  there, and again only after max(0.5 s, the trip + 0.2 s), not while the
+  queue is going down, and not while more gets through than 1.3 times the
+  speed: that queue isn't one the speed made (what QUIC had before a cut,
+  or someone else's traffic), and slowing more wouldn't empty it sooner.
+- Not while the screen is still: below a tenth of the speed sent, a long
+  trip isn't a queue of ours (a dozing Wi-Fi radio) and what got through
+  says nothing about the line, so the speed holds.
+- Otherwise every 250 ms (and 1 s after a cut) it goes up by 8% while what
+  gets through keeps up (70% of the speed).
+- Above 12% loss in 5 s (with 100 fragments or more, while sending) it
+  slows by 8%, at most every 0.5 s.
+
+A new speed reaches the encoder when it moved by 4% or more. The software
+encoder takes it at once. The chip's (VA-API) has to be made again for it,
+which costs a key frame: that's done only when the speed is off by more
+than 1.5 times or under 0.7 times, at most every 3 s, and that key frame
+carries only what changed on screen, so the exact tiles the app has stay.
 
 Speed stays between 150 and 40,000 kbit/s and starts at 2,500. The screen's
 program makes a frame only when it has credit. The line gives credit from a
 token bucket at that speed, and only while QUIC's datagram queue isn't
 backing up. So on a slow line it sends fewer, smaller frames, never a queue.
+
+**When the line drops.** QUIC keeps the connection while each side hears
+from the other within 20 s (both sides' idle limit, `line/src/seal.rs`; the
+lower of the two counts, so the Zirah can't make it longer for an app). A
+line that comes back sooner carries on by itself once QUIC tries again,
+which it does less often the longer the line is gone (measured: back 1 s
+after a 5 s drop, 2 s after 10 s, 5 s after 12–15 s; 18 s or more ends the
+session). The Zirah ends a session whose app stopped reporting for 30 s
+while its connection lives on (a hung app). Until 31 Dec 2026 that was
+15 s, which ended sessions that QUIC would have kept.
