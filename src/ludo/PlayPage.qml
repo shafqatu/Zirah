@@ -95,6 +95,15 @@ Item {
                                              : many ? qsTr("%1 has %n rolls to use.", "", rollCount).arg(name) : qsTr("%1 rolled %2 and picks a piece.").arg(name).arg(dice)]
     }
 
+    // The turn card's buttons, each from what it's for. (Not from each
+    // other's visible: in 0.9.12 their row showed only while one of its
+    // buttons did, and a hidden row's buttons all read hidden, so Roll, Keep
+    // going and Play again never showed at all. The user, 31 Dec 2026: "the
+    // Me player cannot roll anymore")
+    readonly property bool rollNow: Ludo.myTurn && win.phase === "roll"
+    readonly property bool takeBackNow: !over && turnSeat.handed === true && Ludo.you.indexOf(turn) >= 0
+    readonly property bool goOnNow: game.paused === true && win.role !== "guest"
+
     // The side's width at every window size: room for a player's row and the
     // turn card's words, no more
     readonly property real sideWidth: 300
@@ -242,11 +251,12 @@ Item {
                             Item { width: 1; height: 5; visible: turnButtons.visible }
                             Row {
                                 id: turnButtons
-                                visible: rollButton.visible || playAgain.visible || goOn.visible
+                                visible: page.rollNow || page.takeBackNow || page.goOnNow
                                 spacing: 8
                                 PushButton {
                                     id: rollButton
-                                    visible: Ludo.myTurn && page.win.phase === "roll"
+                                    objectName: "ludoRoll"
+                                    visible: page.rollNow
                                     text: qsTr("Roll")
                                     primary: true
                                     icon: I.P.dice
@@ -254,14 +264,16 @@ Item {
                                 }
                                 PushButton {
                                     id: playAgain
-                                    visible: !page.over && page.turnSeat.handed === true && Ludo.you.indexOf(page.turn) >= 0
+                                    objectName: "ludoPlayAgain"
+                                    visible: page.takeBackNow
                                     text: qsTr("Play again", "Ludo: take your seat back from the computer")
                                     primary: true
                                     onClicked: Ludo.handOver(page.turn, false)
                                 }
                                 PushButton {
                                     id: goOn
-                                    visible: page.game.paused === true && page.win.role !== "guest"
+                                    objectName: "ludoKeepGoing"
+                                    visible: page.goOnNow
                                     text: qsTr("Keep going")
                                     primary: true
                                     onClicked: Ludo.keepGoing(page.turn)

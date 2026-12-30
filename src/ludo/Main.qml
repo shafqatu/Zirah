@@ -256,6 +256,9 @@ Window {
     // moves it, D picks the next of the turn's rolls
     function key(event) {
         if (page !== "play" || rulesOpen) return
+        // A key held down rolls or moves once, not again by itself (Space
+        // held a moment rolled, then moved a piece nobody picked)
+        if (event.isAutoRepeat && [Qt.Key_Space, Qt.Key_R, Qt.Key_Return, Qt.Key_Enter].indexOf(event.key) >= 0) { event.accepted = true; return }
         const movable = root.movable
         if ((event.key === Qt.Key_Space || event.key === Qt.Key_R) && Ludo.myTurn && phase === "roll") { Ludo.roll(); event.accepted = true; return }
         if (!Ludo.myTurn || phase !== "move" || !movable.length) return
@@ -270,6 +273,41 @@ Window {
         else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) { lit = movable[(i - 1 + movable.length) % movable.length]; event.accepted = true }
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { moveWith(lit >= 0 ? lit : movable[0]); event.accepted = true }
         else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_4 && movable.indexOf(event.key - Qt.Key_1) >= 0) { moveWith(event.key - Qt.Key_1); event.accepted = true }
+    }
+
+    // The keyboard is never left in something hidden. A menu that closed (a
+    // seat's Dropdown on the New game page, a player's row), a question
+    // answered, a page left with its name field in use, a button gone once
+    // it was used: Qt keeps the keyboard there, and the hidden item took
+    // Space, Enter and the arrows from the game (the user, 31 Dec 2026: "the
+    // Me player cannot roll anymore it always times out"). It goes back where
+    // it was before the menu or question, if that's still there, else to the
+    // page's keys (frame).
+    property Item keysBefore: null   // (set while a menu or a question is open)
+    function keysBack() {
+        const now = activeFocusItem
+        // (not while another window is in front: the window itself holds the
+        // keys then, and they come back to what had them)
+        if (!active || (now && now !== contentItem && now.visible)) return
+        const before = keysBefore
+        if (!menu.visible && !confirm.visible) keysBefore = null
+        if (before && before !== now && before.visible) before.forceActiveFocus()
+        else frame.forceActiveFocus()
+    }
+    onActiveChanged: if (active) Qt.callLater(keysBack)
+    // (the command card hands them to the window itself when it closes)
+    onActiveFocusItemChanged: if (!activeFocusItem || activeFocusItem === contentItem || !activeFocusItem.visible) Qt.callLater(keysBack)
+    Connections {
+        target: root.activeFocusItem
+        function onVisibleChanged() { Qt.callLater(root.keysBack) }
+    }
+    Connections {
+        target: menu
+        function onVisibleChanged() { if (menu.visible) root.keysBefore = root.activeFocusItem; else Qt.callLater(root.keysBack) }
+    }
+    Connections {
+        target: confirm
+        function onVisibleChanged() { if (confirm.visible) root.keysBefore = root.activeFocusItem; else Qt.callLater(root.keysBack) }
     }
 
     Item {
