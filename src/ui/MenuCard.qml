@@ -12,7 +12,7 @@ import Zirah.Ui
 //
 // Rows besides commands (ContextMenu's entries): { separator }, { heading }
 // (a small muted title), { note } (muted words), { slot } (an item the host
-// gives in `slots`, by name, about `height` tall: the shell's snap layouts).
+// gives in `slots`, by name, about `height` tall: the shell's little screens of Arrange).
 FocusScope {
     id: card
     property var menus: []             // [{ id, title, icon }]

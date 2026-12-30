@@ -57,6 +57,8 @@ Item {
     signal triggered(string id)
     // Left or Right in a menu dropped from its word: the row opens the one beside it
     signal sidewaysAsked(int step)
+    // Window › Arrange…: the Arrange card under the window's maximize button (TitleBar.qml)
+    signal arrangeAsked()
     readonly property bool zirahCommands: true   // what the app base and the check look for
 
     Component.onCompleted: CommandHub.add(list)
@@ -122,6 +124,12 @@ Item {
         out.push({ id: "window.minimize", menu: "window", label: qsTr("Minimize"), shortcut: "Super+H" },
                  { id: "window.maximize", menu: "window", label: maximized ? qsTr("Restore") : qsTr("Maximize"), shortcut: "Super+M",
                    enabled: !oneSize, reason: qsTr("This window has one size") })
+        // The little screens of the desktop's Arrange card: halves, thirds, quarters…
+        // (Zirah's desktop's: not on the Mac)
+        if (WindowArrange.available)
+            out.push({ id: "window.arrange", menu: "window", label: qsTr("Arrange…"), shortcut: "Super+Shift+M",
+                       words: qsTr("snap layout side by side half third quarter"),
+                       enabled: !oneSize, reason: qsTr("This window has one size") })
         // Full screen in every app (0.9.7): the standard command (F11, its words),
         // here where the app's own menus have none (Pictures and Video keep theirs)
         if (!given.some(e => e && e.id === "fullScreen")) {
@@ -248,6 +256,7 @@ Item {
         case "window.minimize": if (window) window.showMinimized(); break
         case "window.maximize": if (window) { if (window.visibility === Window.Maximized) window.showNormal(); else window.showMaximized() } break
         case "window.fullScreen": FullScreen.toggle(window); break
+        case "window.arrange": arrangeAsked(); break
         case "window.close": if (window) window.close(); break
         case "help.app": CommandHub.openHelp(helpAbout); break
         case "help.find": CommandHub.openHelp(""); break
