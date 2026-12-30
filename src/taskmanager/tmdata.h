@@ -433,6 +433,56 @@ inline QHash<QString, QString> boxNames(const QByteArray &containersJson)
     return out;
 }
 
+/** The app a program in a Lockers box was opened as. `zirah-box run` puts ZIRAH_BOX_APP in
+ *  the environment of what it starts in the box: the name the desktop gave the app's
+ *  service, which is its desktop id (autostart-<id> for one started at sign-in). Only an app
+ *  of that same box counts, zirah-box-<box>-<app> as Lockers names them, so a program in one
+ *  box can't pass for another app; "" for anything else. *autostart: started at sign-in. */
+inline QString boxAppOf(const QString &told, const QString &box, bool *autostart = nullptr)
+{
+    if (autostart) *autostart = false;
+    static const QRegularExpression valid(QStringLiteral("^[A-Za-z0-9_.-]{1,255}$"));
+    if (box.isEmpty() || !valid.match(told).hasMatch()) return {};
+    QString id = told;
+    const bool atStart = id.startsWith(QLatin1String("autostart-"));
+    if (atStart) id.remove(0, 10);
+    // (the desktop's launcher writes every other character of a name as "-")
+    static const QRegularExpression other(QStringLiteral("[^A-Za-z0-9_.-]"));
+    QString prefix = QStringLiteral("zirah-box-") + box + u'-';
+    prefix.replace(other, QStringLiteral("-"));
+    if (!id.startsWith(prefix) || id.size() == prefix.size()) return {};
+    if (autostart) *autostart = atStart;
+    return id;
+}
+
+/** What one cgroup holds (memory.stat's anon + shmem, or memory.swap.current) shared out
+ *  among the rows whose programs are in it: a Lockers box, first, and the apps opened from
+ *  it. Each gets its part by what its own programs hold (RssAnon + RssShmem, or VmSwap), and
+ *  the parts add up to the cgroup's count, as the computer's In use has it: pages that two
+ *  programs map (Chromium's shared memory, what a zygote's children keep in common) count
+ *  once, and what no program maps (files in the box's /dev/shm, graphics buffers) is shared
+ *  out too. With nothing to go by, all of it is the first one's; without the cgroup's count
+ *  (-1), each keeps what its programs hold. */
+inline QList<qint64> shareOut(qint64 total, const QList<qint64> &held)
+{
+    if (total < 0) return held;
+    QList<qint64> parts(held.size(), 0);
+    if (held.isEmpty()) return parts;
+    double sum = 0;
+    for (qint64 h : held) sum += double(qMax<qint64>(0, h));
+    if (sum <= 0) {
+        parts[0] = total;
+        return parts;
+    }
+    qint64 given = 0;
+    for (int i = 1; i < held.size(); ++i) {
+        parts[i] = qint64(double(total) * double(qMax<qint64>(0, held.at(i))) / sum);
+        given += parts.at(i);
+    }
+    parts[0] = qMax<qint64>(0, total - given);   // (and what rounding left over)
+    return parts;
+}
+
 // ---- what systemd says about a service ---------------------------------------------
 
 /** `systemctl show -p … UNIT…`: one block of Name=value lines per unit, blank lines between. */

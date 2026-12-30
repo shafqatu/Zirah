@@ -55,26 +55,33 @@ qint64 monotonicMs()
     return clock.elapsed();
 }
 
-// Windows apps (src/windows/CONTRACT.md): every process of one (its programs, the
-// runtime's server and helpers) has ZIRAH_WINDOWS_APP=<id> in its environment.
-// Read once per process (pid and start time), only for the person's own.
-QString windowsAppOf(int pid, quint64 start)
+// What Zirah puts in the environment of what it starts, read once per process (pid and
+// start time), only for the person's own:
+//   - Windows apps (src/windows/CONTRACT.md): every process of one (its programs, the
+//     runtime's server and helpers) has ZIRAH_WINDOWS_APP=<id>;
+//   - a Lockers box's apps: what `zirah-box run` starts in the box, and what that
+//     starts, has ZIRAH_BOX_APP=<the app's desktop id> (src/lockers/zirah-box).
+struct EnvMarks { QString windows, boxApp; };
+EnvMarks envMarksOf(int pid, quint64 start)
 {
     static QMutex lock;
-    static QHash<QString, QString> known;   // "pid/start" → id or ""
+    static QHash<QString, EnvMarks> known;   // "pid/start" → its marks
     const QString key = QString::number(pid) + u'/' + QString::number(start);
     QMutexLocker locked(&lock);
     if (auto it = known.constFind(key); it != known.constEnd()) return *it;
     if (known.size() > 4096) known.clear();
-    QString id;
+    EnvMarks m;
     QFile f(QStringLiteral("/proc/%1/environ").arg(pid));
     if (f.open(QIODevice::ReadOnly))
-        for (const QByteArray &kv : f.readAll().split('\0'))
-            if (const QByteArrayView pre("ZIRAH_WINDOWS_APP="); kv.startsWith(pre)) { id = QString::fromUtf8(kv.mid(pre.size())); break; }
+        for (const QByteArray &kv : f.readAll().split('\0')) {
+            if (const QByteArrayView pre("ZIRAH_WINDOWS_APP="); kv.startsWith(pre)) m.windows = QString::fromUtf8(kv.mid(pre.size()));
+            else if (const QByteArrayView box("ZIRAH_BOX_APP="); kv.startsWith(box)) m.boxApp = QString::fromUtf8(kv.mid(box.size()));
+        }
     static const QRegularExpression valid(QStringLiteral("^[a-z0-9-]{1,40}$"));
-    if (!valid.match(id).hasMatch()) id.clear();
-    known.insert(key, id);
-    return id;
+    if (!valid.match(m.windows).hasMatch()) m.windows.clear();
+    if (m.boxApp.size() > 255) m.boxApp.clear();   // (tmd::boxAppOf looks at it closely)
+    known.insert(key, m);
+    return m;
 }
 
 // A Windows app's name and icon from its app.json; a program opened once has none
@@ -94,8 +101,9 @@ SystemMonitor::Sample::WindowsApp windowsAppInfo(const QString &id)
     return a;
 }
 
-// An app's Comment (in the person's language) and Keywords, from its desktop entry
-struct AppWords { QString comment, keywords, icon; };
+// An app's Comment (in the person's language) and Keywords, from its desktop entry, and
+// the Lockers box it's in (X-Zirah-Box, for a box's apps)
+struct AppWords { QString comment, keywords, icon, box; };
 AppWords appWords(const QString &id)
 {
     static QMutex lock;
@@ -120,6 +128,7 @@ AppWords appWords(const QString &id)
             if (w.comment.isEmpty()) w.comment = kv.value(k);
         w.keywords = (kv.value(QStringLiteral("Keywords[%1]").arg(short_)) + u';' + kv.value(QStringLiteral("Keywords"))).replace(u';', u' ').simplified();
         w.icon = kv.value(QStringLiteral("Icon"));
+        w.box = kv.value(QStringLiteral("X-Zirah-Box"));
         break;
     }
     known.insert(id, w);
@@ -199,7 +208,11 @@ SystemMonitor::Sample collect(const SystemMonitor::Request &r)
         if (!p.place.path.isEmpty()) paths.insert(p.place.path);
         if (p.uid == me) {
             p.exe = QFileInfo(base + "/exe").symLinkTarget();
-            if (p.place.kind != QLatin1String("system")) p.windowsApp = windowsAppOf(pid, p.startTicks);
+            if (p.place.kind != QLatin1String("system")) {
+                const EnvMarks m = envMarksOf(pid, p.startTicks);
+                p.windowsApp = m.windows;
+                if (p.place.kind == QLatin1String("box")) p.boxApp = m.boxApp;
+            }
         }
         // … and what started from a Windows app's entries (app-zirah-zirah-windows-<id>-<n>-…)
         static const QRegularExpression windowsEntry(QStringLiteral("^zirah-windows-([a-z0-9-]{1,40})-\\d+$"));
@@ -503,6 +516,26 @@ void SystemMonitor::apply(const Sample &s)
     QHash<QString, QList<int>> procsOf;   // a row → its processes (indexes into s.procs)
     QHash<int, quint64> ticksNow;
     QHash<QString, quint64> boxBusiest; QHash<QString, QString> boxBusiestName;
+    // A Lockers box's apps run in the box's cgroup, with the box's own programs (its keeper,
+    // its X server): their programs are the app's row, and what the cgroup holds is shared out
+    // between the box and them, below
+    QHash<QString, QList<int>> guestsIn;   // a box's cgroup → its apps' processes (indexes into s.procs)
+    QSet<int> guests;
+    // What a program in a box was told it is (ZIRAH_BOX_APP), or the nearest of its parents in
+    // that box: some apps start their helpers with an environment of their own (Firefox's
+    // content processes have a cleaned-up one)
+    QHash<int, int> indexOfPid;
+    for (int pi = 0; pi < s.procs.size(); ++pi) indexOfPid.insert(s.procs.at(pi).pid, pi);
+    const auto toldInBox = [&](int pi) {
+        const QString &box = s.procs.at(pi).place.box;
+        for (int i = pi, hop = 0; i >= 0 && hop < 24; ++hop) {
+            const Sample::Proc &q = s.procs.at(i);
+            if (q.place.kind != QLatin1String("box") || q.place.box != box || q.uid != me) break;
+            if (!q.boxApp.isEmpty()) return q.boxApp;
+            i = indexOfPid.value(q.ppid, -1);
+        }
+        return QString();
+    };
     int threads = 0;
     static const QSet<QString> greeter{"zirah-greeter", "cage", "greetd", "zirah-greeter-session"};
     for (int pi = 0; pi < s.procs.size(); ++pi) {
@@ -515,6 +548,22 @@ void SystemMonitor::apply(const Sample &s)
         // A Windows app: its programs, the runtime's server and helpers, and what started
         // them from its entries, as one row
         const QString windows = p.windowsApp;
+        // A box's app (VS Code from its .deb): with the program the desktop opened it with
+        // (zirah-box's podman), not with the box (31 Dec 2026: "debian-apps 1.3 GB" while
+        // Visual Studio Code, open, said almost nothing)
+        bool boxAutostart = false;
+        QString boxApp;
+        if (pl.kind == QLatin1String("box") && p.uid == me) {
+            const QString inBox = m_boxNames.value(pl.box);
+            boxApp = tmd::boxAppOf(toldInBox(pi), inBox, &boxAutostart);
+            if (!boxApp.isEmpty() && appWords(boxApp).box != inBox) boxApp.clear();   // (its entry says which box)
+        }
+        // …and the box's network helper (pasta) stays where the box was started from: in the
+        // unit of the box's app that started it. It is the box's (ending that app would cut
+        // the box off the network)
+        QString pastaOf;
+        if (pl.kind == QLatin1String("app") && p.uid == me && (p.comm == QLatin1String("pasta") || p.comm == QLatin1String("pasta.avx2")))
+            pastaOf = appWords(tmd::appIdOf(pl.unit)).box;
         const bool someoneElse = p.uid != me && pl.uid != 0 && pl.uid != me && (pl.kind == QLatin1String("app") || pl.kind == QLatin1String("user") || pl.kind == QLatin1String("box"));
         if (someoneElse) {
             key = QStringLiteral("others:%1").arg(pl.uid);
@@ -529,18 +578,19 @@ void SystemMonitor::apply(const Sample &s)
             name = !a.name.isEmpty() ? a.name : windows.startsWith("once-") ? tr("Windows program") : zirah::appName(appId);
             picture = a.picture;
             group = QStringLiteral("bg");
-        } else if (pl.kind == QLatin1String("box")) {
-            const QString boxName = m_boxNames.value(pl.box, pl.box.left(12));
+        } else if ((pl.kind == QLatin1String("box") && boxApp.isEmpty()) || !pastaOf.isEmpty()) {
+            const QString boxName = !pastaOf.isEmpty() ? pastaOf : m_boxNames.value(pl.box, pl.box.left(12));
             key = QStringLiteral("box:") + boxName;
             name = boxName;
             group = QStringLiteral("bg");
             box = true;
-            // its busiest program now
+            // its busiest program now (inside it)
             const quint64 last = m_lastProcTicks.value(p.pid, p.ticks);
             const quint64 d = p.ticks >= last ? p.ticks - last : 0;
-            if (d > boxBusiest.value(key)) { boxBusiest[key] = d; boxBusiestName[key] = p.comm; }
-        } else if (pl.kind == QLatin1String("app")) {
-            const QString id = tmd::appIdOf(pl.unit, &autostart);
+            if (pastaOf.isEmpty() && d > boxBusiest.value(key)) { boxBusiest[key] = d; boxBusiestName[key] = p.comm; }
+        } else if (pl.kind == QLatin1String("app") || !boxApp.isEmpty()) {
+            const QString id = boxApp.isEmpty() ? tmd::appIdOf(pl.unit, &autostart) : boxApp;
+            if (!boxApp.isEmpty()) autostart = boxAutostart;
             key = (autostart ? QStringLiteral("autostart:") : QStringLiteral("app:")) + id;
             group = QStringLiteral("bg");
             if (autostart) {
@@ -586,8 +636,9 @@ void SystemMonitor::apply(const Sample &s)
             r.key = key; r.name = name; r.group = group; r.appId = appId; r.picture = picture;
             r.unit = !others && (pl.kind == QLatin1String("system") || pl.kind == QLatin1String("user")) ? unit : QString();
             r.user = user; r.box = box; r.desktop = desktop; r.others = others; r.autostart = autostart;
-            r.command = p.comm;
+            r.command = pastaOf.isEmpty() ? p.comm : QString();   // (a box: by what's inside it)
         }
+        if (box && pastaOf.isEmpty() && r.command.isEmpty()) r.command = p.comm;
         // A Windows app's command is the program the person knows (notepad++.exe), never
         // the runtime's own processes
         if (key.startsWith(QLatin1String("windows:")) && !r.command.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive))
@@ -608,11 +659,47 @@ void SystemMonitor::apply(const Sample &s)
         if (p.state == 'Z') r.note = tr("Finished, not cleaned up");
         else if (p.state == 'T' && r.note.isEmpty()) r.note = tr("Paused");
         else if (p.state == 'D' && r.note.isEmpty()) r.note = tr("Waiting for the disk");
-        if (!pl.path.isEmpty()) {
+        if (!pl.path.isEmpty() && !boxApp.isEmpty()) {
+            guestsIn[pl.path] << pi;   // (the box's cgroup stays the box's)
+            guests.insert(pi);
+        } else if (!pl.path.isEmpty()) {
             const auto owner = pathOwner.constFind(pl.path);
             if (owner == pathOwner.constEnd()) pathOwner.insert(pl.path, key);
             else if (*owner != key) pathOwner[pl.path] = QString();
             if (!r.paths.contains(pl.path)) r.paths << pl.path;
+        }
+    }
+    // ---- a box and its apps: what the box's cgroup holds, shared out ---------------------
+    // Its apps' programs are theirs (processor time from their own ticks) and the rest is the
+    // box's; memory and swap are shared out by what each one's programs hold (tmd::shareOut),
+    // so the box and its apps add up to what the cgroup holds. (While on battery has only the
+    // cgroups' totals noted at unplugging: there, a box's apps stay in it.)
+    struct Shared { QHash<QString, qint64> mem, swap; double usec = 0, usecSoFar = 0; };
+    QHash<QString, Shared> shared;   // a box's cgroup → each row's part; its apps' processor time (µs)
+    for (auto g = guestsIn.constBegin(); g != guestsIn.constEnd(); ++g) {
+        const QString &path = g.key(), owner = pathOwner.value(path);
+        const Sample::Cgroup c = s.cgroups.value(path);
+        if (owner.isEmpty() || c.usage < 0) continue;   // (no counters of its own: each process by process)
+        QStringList keys{owner};
+        QList<qint64> mem{0}, swap{0};
+        for (int pi : procsOf.value(owner))
+            if (const Sample::Proc &p = s.procs.at(pi); p.place.path == path) { mem[0] += p.mem; swap[0] += p.swap; }
+        Shared &sh = shared[path];
+        for (int pi : g.value()) {
+            const Sample::Proc &p = s.procs.at(pi);
+            const QString key = rowOfPid.value(p.pid);
+            qsizetype at = keys.indexOf(key);
+            if (at < 0) { keys << key; mem << 0; swap << 0; at = keys.size() - 1; }
+            mem[at] += p.mem;
+            swap[at] += p.swap;
+            sh.usecSoFar += double(p.ticks) * 1e6 / hz;
+            const quint64 last = m_lastProcTicks.value(p.pid, 0);   // (one that started since: all of it)
+            if (p.ticks >= last) sh.usec += double(p.ticks - last) * 1e6 / hz;
+        }
+        const QList<qint64> memParts = tmd::shareOut(c.mem, mem), swapParts = tmd::shareOut(c.swap, swap);
+        for (qsizetype i = 0; i < keys.size(); ++i) {
+            sh.mem.insert(keys.at(i), memParts.at(i));
+            sh.swap.insert(keys.at(i), swapParts.at(i));
         }
     }
     // ---- each row's numbers: its cgroups' own counters, or its processes' --------------
@@ -625,12 +712,14 @@ void SystemMonitor::apply(const Sample &s)
         bool memWhole = true, swapWhole = true;
         for (const QString &path : std::as_const(whole)) {
             const Sample::Cgroup c = s.cgroups.value(path);
+            const auto apps = shared.constFind(path);   // (a box with its apps' programs in it)
+            const bool withApps = apps != shared.constEnd();
             r.usageNow.insert(path, c.usage);
-            r.cpuSeconds += c.usage / 1e6;
+            r.cpuSeconds += qMax(0.0, double(c.usage) - (withApps ? apps->usecSoFar : 0)) / 1e6;
             const qint64 was = m_lastUsage.value(path, -1);
-            if (dt > 0 && was >= 0 && c.usage >= was) usec += c.usage - was;
-            if (c.mem >= 0) r.mem += c.mem; else memWhole = false;
-            if (c.swap >= 0) r.swap += c.swap; else swapWhole = false;
+            if (dt > 0 && was >= 0 && c.usage >= was) usec += qMax(0.0, double(c.usage - was) - (withApps ? apps->usec : 0));
+            if (c.mem >= 0) r.mem += withApps ? apps->mem.value(r.key) : c.mem; else memWhole = false;
+            if (c.swap >= 0) r.swap += withApps ? apps->swap.value(r.key) : c.swap; else swapWhole = false;
         }
         if (dt > 0) r.cpu += 100.0 * usec / (dt * 1e6 * m_cores);
         r.paths = whole;
@@ -639,14 +728,24 @@ void SystemMonitor::apply(const Sample &s)
         for (int pi : mine) {
             const Sample::Proc &p = s.procs.at(pi);
             if (whole.contains(p.place.path)) continue;
-            r.mem += p.mem;
-            r.swap += p.swap;
+            const bool inBox = guests.contains(pi) && shared.contains(p.place.path);   // (its part: below)
+            if (!inBox) {
+                r.mem += p.mem;
+                r.swap += p.swap;
+            }
             if (dTotal && m_lastProcTicks.contains(p.pid) && p.ticks >= m_lastProcTicks.value(p.pid))
                 r.cpu += 100.0 * (p.ticks - m_lastProcTicks.value(p.pid)) / dTotal;
             r.cpuSeconds += double(p.ticks) / hz;
+            if (inBox) continue;
             r.perProcessUsec += qint64(p.ticks * 1000000 / hz);
             if (m_unplugged.out.valid() && s.bootTime + qint64(p.startTicks / hz) < m_unplugged.out.at) r.allAfter = false;
         }
+        // an app opened from a box: its part of what the box holds
+        for (auto sh = shared.constBegin(); sh != shared.constEnd(); ++sh)
+            if (pathOwner.value(sh.key()) != r.key) {
+                r.mem += sh->mem.value(r.key);
+                r.swap += sh->swap.value(r.key);
+            }
         if (!memWhole || !swapWhole)   // (a cgroup without its memory files: its processes' sum)
             for (int pi : mine)
                 if (const Sample::Proc &p = s.procs.at(pi); whole.contains(p.place.path)) {
