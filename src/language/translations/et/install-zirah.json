@@ -125,6 +125,7 @@
  "Goes with Windows": "Läheb koos Windowsiga",
  "Goes with the other parts": "Läheb koos teiste osadega",
  "Grows": "Kasvab",
+ "Hidden@@an SSD the firmware hides": "Peidus",
  "How should Zirah use %1?": "Kuidas peaks Zirah kasutama ketast %1?",
  "How should Zirah use its %1?": "Kuidas peaks Zirah kasutama oma %1 ruumi?",
  "How small, and the new place": "Kui väike ja uus koht",
@@ -190,6 +191,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Siin pole akut: see töötab vooluvõrgust, nii et miski ei saa otsa.",
  "No disk here has the %1 Zirah needs.": "Siin pole ühtegi ketast, millel oleks Zirahi jaoks vaja olevat %1.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Siin pole ühtegi ketast, millel oleks Zirahi jaoks vaja olevat %1. Pulk, millelt see töötab, ei lähe arvesse.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Siin pole ühtegi ketast, millel oleks Zirahi jaoks vaja olevat %1: püsivara RAID-režiim (Intel RST) peidab Linuxi eest %n SSD.",
+  "Siin pole ühtegi ketast, millel oleks Zirahi jaoks vaja olevat %1: püsivara RAID-režiim (Intel RST) peidab Linuxi eest %n SSD-d."
+ ],
  "No failed starts recorded": "Ebaõnnestunud käivitusi pole salvestatud",
  "No questions at the next start": "Järgmisel käivitamisel küsimusi pole",
  "No room": "Ruumi pole",
@@ -270,6 +275,7 @@
  "Security chip (TPM 2.0)": "Turvakiip (TPM 2.0)",
  "See the report": "Vaata aruannet",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Pange mõlemad koopiad kõrvale: need, mis ei käivitunud, ei käivitu enam.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Määrake arvuti käivitussätetes salvestusrežiimiks AHCI; kui selles arvutis on Windows, valmistage Windows selleks kõigepealt ette.",
  "Setting the copies aside": "Panen koopiad kõrvale",
  "Setting up": "Seadistan",
  "Setting up start-up": "Seadistan käivitust",
@@ -309,6 +315,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Ketas on ikka krüptitud; selle asemel küsib see iga käivitamisel parooli.",
  "The disks couldn’t be read.": "Kettaid ei õnnestunud lugeda.",
  "The drive": "Draiv",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Püsivara RAID-režiim (Intel RST) peidab Linuxi eest %n SSD.",
+  "Püsivara RAID-režiim (Intel RST) peidab Linuxi eest %n SSD-d."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Püsivara RAID-režiim (Intel RST) peidab Linuxi eest veel %n SSD.",
+  "Püsivara RAID-režiim (Intel RST) peidab Linuxi eest veel %n SSD-d."
+ ],
  "The first start takes a minute or two longer, once.": "Esimene käivitus võtab üks kord minut või kaks kauem.",
  "The key": "Võti",
  "The key opens Your files, read-only, to see how small it may become.": "Võti avab Teie failid kirjutuskaitstult, et näha, kui väikeseks see võib minna.",

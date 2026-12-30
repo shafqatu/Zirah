@@ -125,6 +125,7 @@
  "Goes with Windows": "Bị loại bỏ cùng Windows",
  "Goes with the other parts": "Bị loại bỏ cùng các phân vùng khác",
  "Grows": "Mở rộng được",
+ "Hidden@@an SSD the firmware hides": "Bị ẩn",
  "How should Zirah use %1?": "Zirah nên dùng %1 như thế nào?",
  "How should Zirah use its %1?": "Zirah nên dùng %1 của mình như thế nào?",
  "How small, and the new place": "Nhỏ đến mức nào, và chỗ mới",
@@ -190,6 +191,9 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Ở đây không có pin: máy chạy bằng điện lưới nên không thể hết điện.",
  "No disk here has the %1 Zirah needs.": "Không đĩa nào ở đây có %1 mà Zirah cần.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Không đĩa nào ở đây có %1 mà Zirah cần. Ổ USB mà nó đang chạy không được tính.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Không đĩa nào ở đây có %1 mà Zirah cần: chế độ RAID của firmware (Intel RST) đang ẩn %n SSD khỏi Linux."
+ ],
  "No failed starts recorded": "Không có lần khởi động lỗi nào được ghi nhận",
  "No questions at the next start": "Không có câu hỏi nào ở lần khởi động sau",
  "No room": "Không đủ chỗ",
@@ -270,6 +274,7 @@
  "Security chip (TPM 2.0)": "Chip bảo mật (TPM 2.0)",
  "See the report": "Xem báo cáo",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Đặt cả hai bản sang một bên: những bản không khởi động được sẽ không khởi động lại.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Hãy đặt chế độ lưu trữ thành AHCI trong cài đặt khởi động của máy tính; nếu máy tính này có Windows, hãy chuẩn bị cho Windows trước khi đổi.",
  "Setting the copies aside": "Đang đặt các bản sang một bên",
  "Setting up": "Đang thiết lập",
  "Setting up start-up": "Đang thiết lập phần khởi động",
@@ -309,6 +314,12 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Đĩa vẫn được mã hóa; thay vào đó nó hỏi mật khẩu ở mỗi lần khởi động.",
  "The disks couldn’t be read.": "Không thể đọc các đĩa.",
  "The drive": "Ổ đĩa",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Chế độ RAID của firmware (Intel RST) đang ẩn %n SSD khỏi Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Chế độ RAID của firmware (Intel RST) còn ẩn thêm %n SSD khỏi Linux."
+ ],
  "The first start takes a minute or two longer, once.": "Lần khởi động đầu tiên lâu hơn một hai phút, chỉ một lần.",
  "The key": "Khóa",
  "The key opens Your files, read-only, to see how small it may become.": "Khóa mở Tệp của bạn ở chế độ chỉ đọc, để xem nó có thể nhỏ đến đâu.",

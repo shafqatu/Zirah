@@ -125,6 +125,7 @@
  "Goes with Windows": "Aiziet kopā ar Windows",
  "Goes with the other parts": "Aiziet kopā ar citiem nodalījumiem",
  "Grows": "Aug",
+ "Hidden@@an SSD the firmware hides": "Paslēpts",
  "How should Zirah use %1?": "Kā Zirah vajadzētu izmantot %1?",
  "How should Zirah use its %1?": "Kā Zirah izmantot savu vietu (%1)?",
  "How small, and the new place": "Cik mazs un jaunā vieta",
@@ -190,6 +191,11 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Šeit nav baterijas: tas darbojas no elektrotīkla, tāpēc nekas nevar beigties.",
  "No disk here has the %1 Zirah needs.": "Nevienā šeit esošajā diskā nav %1, ko Zirah vajag.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Nevienā šeit esošajā diskā nav %1, ko Zirah vajag. Zibatmiņa, no kuras tas darbojas, neskaitās.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Nevienā šeit esošajā diskā nav %1, ko Zirah vajag: programmaparatūras RAID režīms (Intel RST) slēpj no Linux %n SSD.",
+  "Nevienā šeit esošajā diskā nav %1, ko Zirah vajag: programmaparatūras RAID režīms (Intel RST) slēpj no Linux %n SSD.",
+  "Nevienā šeit esošajā diskā nav %1, ko Zirah vajag: programmaparatūras RAID režīms (Intel RST) slēpj no Linux %n SSD."
+ ],
  "No failed starts recorded": "Neveiksmīgi starti nav reģistrēti",
  "No questions at the next start": "Nākamajā startēšanā nekādu jautājumu",
  "No room": "Nav vietas",
@@ -270,6 +276,7 @@
  "Security chip (TPM 2.0)": "Drošības mikroshēma (TPM 2.0)",
  "See the report": "Skatīt pārskatu",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Abas kopijas tiek noliktas malā: tās, kas nestartēja, vairs nestartēs.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Datora startēšanas iestatījumos iestatiet krātuves režīmu uz AHCI; ja šajā datorā ir Windows, vispirms sagatavojiet tam Windows.",
  "Setting the copies aside": "Nolikt malā abas kopijas",
  "Setting up": "Iestata",
  "Setting up start-up": "Iestata startēšanu",
@@ -309,6 +316,16 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Disks joprojām ir šifrēts; tā vietā tas katrā startēšanā pieprasa paroli.",
  "The disks couldn’t be read.": "Diskus neizdevās nolasīt.",
  "The drive": "Disks",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Programmaparatūras RAID režīms (Intel RST) slēpj no Linux %n SSD.",
+  "Programmaparatūras RAID režīms (Intel RST) slēpj no Linux %n SSD.",
+  "Programmaparatūras RAID režīms (Intel RST) slēpj no Linux %n SSD."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Programmaparatūras RAID režīms (Intel RST) slēpj no Linux vēl %n SSD.",
+  "Programmaparatūras RAID režīms (Intel RST) slēpj no Linux vēl %n SSD.",
+  "Programmaparatūras RAID režīms (Intel RST) slēpj no Linux vēl %n SSD."
+ ],
  "The first start takes a minute or two longer, once.": "Pirmā startēšana aizņem par minūti vai divām ilgāk, vienreiz.",
  "The key": "Atslēga",
  "The key opens Your files, read-only, to see how small it may become.": "Atslēga atver Jūsu failus tikai lasīšanai, lai redzētu, cik mazi tie var kļūt.",

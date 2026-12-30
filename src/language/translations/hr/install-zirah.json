@@ -125,6 +125,7 @@
  "Goes with Windows": "Odlazi s Windowsom",
  "Goes with the other parts": "Odlazi s ostalim dijelovima",
  "Grows": "Raste",
+ "Hidden@@an SSD the firmware hides": "Skriven",
  "How should Zirah use %1?": "Kako Zirah treba koristiti %1?",
  "How should Zirah use its %1?": "Kako Zirah treba iskoristiti svoj prostor od %1?",
  "How small, and the new place": "Koliko malo i novo mjesto",
@@ -190,6 +191,11 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Ovdje nema baterije: radi na mrežnom napajanju, pa ništa ne može isteći.",
  "No disk here has the %1 Zirah needs.": "Nijedan disk ovdje nema %1 koliko Zirah treba.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Nijedan disk ovdje nema %1 koliko Zirah treba. Stick s kojeg radi ne računa se.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Nijedan disk ovdje nema %1 koliko Zirah treba: RAID način firmvera (Intel RST) skriva od Linuxa %n SSD.",
+  "Nijedan disk ovdje nema %1 koliko Zirah treba: RAID način firmvera (Intel RST) skriva od Linuxa %n SSD-a.",
+  "Nijedan disk ovdje nema %1 koliko Zirah treba: RAID način firmvera (Intel RST) skriva od Linuxa %n SSD-ova."
+ ],
  "No failed starts recorded": "Nema zabilježenih neuspjelih pokretanja",
  "No questions at the next start": "Nema pitanja pri sljedećem pokretanju",
  "No room": "Nema mjesta",
@@ -270,6 +276,7 @@
  "Security chip (TPM 2.0)": "Sigurnosni čip (TPM 2.0)",
  "See the report": "Pogledaj izvješće",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Odvojite obje kopije: one koje se nisu pokrenule neće se pokrenuti ponovno.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Postavite način pohrane na AHCI u postavkama pokretanja računala; ako je na ovom računalu Windows, najprije pripremite Windows za to.",
  "Setting the copies aside": "Odvajanje kopija",
  "Setting up": "Postavljanje",
  "Setting up start-up": "Postavljanje pokretanja",
@@ -309,6 +316,16 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Disk je i dalje šifriran; umjesto toga traži lozinku pri svakom pokretanju.",
  "The disks couldn’t be read.": "Diskovi se nisu mogli pročitati.",
  "The drive": "Pogon",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "RAID način firmvera (Intel RST) skriva od Linuxa %n SSD.",
+  "RAID način firmvera (Intel RST) skriva od Linuxa %n SSD-a.",
+  "RAID način firmvera (Intel RST) skriva od Linuxa %n SSD-ova."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "RAID način firmvera (Intel RST) skriva od Linuxa još %n SSD.",
+  "RAID način firmvera (Intel RST) skriva od Linuxa još %n SSD-a.",
+  "RAID način firmvera (Intel RST) skriva od Linuxa još %n SSD-ova."
+ ],
  "The first start takes a minute or two longer, once.": "Prvo pokretanje traje minutu ili dvije dulje, jednom.",
  "The key": "Ključ",
  "The key opens Your files, read-only, to see how small it may become.": "Ključ otvara Vaše datoteke, samo za čitanje, da se vidi koliko mogu postati male.",

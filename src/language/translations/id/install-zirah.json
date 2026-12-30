@@ -125,6 +125,7 @@
  "Goes with Windows": "Ikut dihapus bersama Windows",
  "Goes with the other parts": "Ikut dihapus bersama bagian lain",
  "Grows": "Bisa membesar",
+ "Hidden@@an SSD the firmware hides": "Tersembunyi",
  "How should Zirah use %1?": "Bagaimana Zirah memakai %1?",
  "How should Zirah use its %1?": "Bagaimana Zirah memakai %1 miliknya?",
  "How small, and the new place": "Seberapa kecil, dan tempat baru",
@@ -190,6 +191,9 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Tidak ada baterai di sini: berjalan dengan listrik, jadi tidak akan habis.",
  "No disk here has the %1 Zirah needs.": "Tidak ada disk di sini yang memiliki %1 yang dibutuhkan Zirah.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Tidak ada disk di sini yang memiliki %1 yang dibutuhkan Zirah. Flashdisk tempat Zirah berjalan tidak dihitung.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Tidak ada disk di sini yang memiliki %1 yang dibutuhkan Zirah: mode RAID firmware (Intel RST) menyembunyikan %n SSD dari Linux."
+ ],
  "No failed starts recorded": "Tidak ada kegagalan mulai yang tercatat",
  "No questions at the next start": "Tidak ada pertanyaan saat mulai berikutnya",
  "No room": "Tidak ada ruang",
@@ -270,6 +274,7 @@
  "Security chip (TPM 2.0)": "Chip keamanan (TPM 2.0)",
  "See the report": "Lihat laporan",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Sisihkan kedua salinan: yang tidak dapat dimulai tidak akan dimulai lagi.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Ubah mode penyimpanan ke AHCI di pengaturan startup komputer; jika ada Windows di komputer ini, siapkan Windows untuk itu dulu.",
  "Setting the copies aside": "Menyisihkan salinan",
  "Setting up": "Menyiapkan",
  "Setting up start-up": "Menyiapkan awal sistem",
@@ -309,6 +314,12 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Disk tetap dienkripsi; sebagai gantinya kata sandinya diminta setiap kali dimulai.",
  "The disks couldn’t be read.": "Disk tidak dapat dibaca.",
  "The drive": "Drive",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Mode RAID firmware (Intel RST) menyembunyikan %n SSD dari Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Mode RAID firmware (Intel RST) menyembunyikan %n SSD lagi dari Linux."
+ ],
  "The first start takes a minute or two longer, once.": "Awal pertama memakan waktu satu atau dua menit lebih lama, sekali saja.",
  "The key": "Kunci",
  "The key opens Your files, read-only, to see how small it may become.": "Kunci membuka File Anda, hanya baca, untuk melihat seberapa kecil dapat diperkecil.",

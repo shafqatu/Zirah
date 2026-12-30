@@ -140,8 +140,9 @@ Window {
     }
 
     Component.onCompleted: {
-        // --step for pictures; a suffix (-sboff, -trusted, -nosb) picks a Secure Boot case
-        const s = Setup.startStep.replace(/-(sboff|trusted|nosb|beta)$/, "")
+        // --step for pictures; a suffix (-sboff, -trusted, -nosb) picks a Secure Boot case,
+        // -rst and -rstonly an SSD that Intel RST hides
+        const s = Setup.startStep.replace(/-(sboff|trusted|nosb|beta|rst|rstonly)$/, "")
         if (s === "whole" || s === "where") { step = "where"; mode = "erase" }
         else if (s === "beside") { step = "where"; mode = "beside" }
         // Choose my own, as the board draws it: Ubuntu removed, Your files 380 GB, one shared place

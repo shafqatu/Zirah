@@ -125,6 +125,7 @@
  "Goes with Windows": "يذهب مع Windows",
  "Goes with the other parts": "يذهب مع الأقسام الأخرى",
  "Grows": "يتوسع",
+ "Hidden@@an SSD the firmware hides": "مخفي",
  "How should Zirah use %1?": "كيف يستخدم زره %1؟",
  "How should Zirah use its %1?": "كيف يستخدم زره مساحته البالغة %1؟",
  "How small, and the new place": "ما أقل حجم، والمكان الجديد",
@@ -190,6 +191,14 @@
  "No battery here: it runs on mains power, so nothing can run out.": "لا توجد بطارية هنا: يعمل بالتيار الكهربائي، فلا شيء ينفد.",
  "No disk here has the %1 Zirah needs.": "لا يوجد قرص هنا فيه %1 التي يحتاج إليها زره.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "لا يوجد قرص هنا فيه %1 التي يحتاج إليها زره. والذاكرة التي يعمل منها لا تُحتسب.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "لا يوجد قرص هنا فيه %1 التي يحتاج إليها زره: يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD عن Linux.",
+  "لا يوجد قرص هنا فيه %1 التي يحتاج إليها زره: يخفي وضع RAID في البرنامج الثابت (Intel RST) قرص SSD واحدا عن Linux.",
+  "لا يوجد قرص هنا فيه %1 التي يحتاج إليها زره: يخفي وضع RAID في البرنامج الثابت (Intel RST) قرصي SSD عن Linux.",
+  "لا يوجد قرص هنا فيه %1 التي يحتاج إليها زره: يخفي وضع RAID في البرنامج الثابت (Intel RST) %n أقراص SSD عن Linux.",
+  "لا يوجد قرص هنا فيه %1 التي يحتاج إليها زره: يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD عن Linux.",
+  "لا يوجد قرص هنا فيه %1 التي يحتاج إليها زره: يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD عن Linux."
+ ],
  "No failed starts recorded": "لا توجد عمليات بدء فاشلة مسجلة",
  "No questions at the next start": "لا أسئلة عند البدء التالي",
  "No room": "لا توجد مساحة",
@@ -270,6 +279,7 @@
  "Security chip (TPM 2.0)": "شريحة الأمان (TPM 2.0)",
  "See the report": "عرض التقرير",
  "Set both copies aside: the ones that didn’t start won’t start again.": "تنحية النسختين جانبا: اللتان لم تبدآ لن تبدآ مرة أخرى.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "اضبط وضع التخزين على AHCI في إعدادات بدء تشغيل الكمبيوتر؛ وإذا كان Windows على هذا الكمبيوتر، فجهّز Windows لذلك أولا.",
  "Setting the copies aside": "جارٍ تنحية النسختين جانبا",
  "Setting up": "جارٍ الإعداد",
  "Setting up start-up": "جارٍ إعداد بدء التشغيل",
@@ -309,6 +319,22 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "يبقى القرص مشفرا؛ ويطلب كلمة مروره عند كل بدء تشغيل بدلا من ذلك.",
  "The disks couldn’t be read.": "تعذرت قراءة الأقراص.",
  "The drive": "المحرك",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD عن Linux.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) قرص SSD واحدا عن Linux.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) قرصي SSD عن Linux.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n أقراص SSD عن Linux.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD عن Linux.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD عن Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD إضافي عن Linux.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) قرص SSD إضافيا واحدا عن Linux.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) قرصي SSD إضافيين عن Linux.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n أقراص SSD إضافية عن Linux.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD إضافيا عن Linux.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD إضافي عن Linux."
+ ],
  "The first start takes a minute or two longer, once.": "يستغرق أول بدء تشغيل دقيقة أو دقيقتين أطول، مرة واحدة.",
  "The key": "المفتاح",
  "The key opens Your files, read-only, to see how small it may become.": "يفتح المفتاح «ملفاتك»، للقراءة فقط، لمعرفة أقل حجم يمكن أن يبلغه.",

@@ -125,6 +125,7 @@
  "Goes with Windows": "Verdwijnt met Windows",
  "Goes with the other parts": "Verdwijnt met de andere partities",
  "Grows": "Groeit",
+ "Hidden@@an SSD the firmware hides": "Verborgen",
  "How should Zirah use %1?": "Hoe moet Zirah %1 gebruiken?",
  "How should Zirah use its %1?": "Hoe moet Zirah zijn %1 gebruiken?",
  "How small, and the new place": "Hoe klein, en de nieuwe plek",
@@ -190,6 +191,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Hier is geen batterij: het draait op netstroom, dus er kan niets leeg raken.",
  "No disk here has the %1 Zirah needs.": "Geen enkele schijf hier heeft de %1 die Zirah nodig heeft.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Geen enkele schijf hier heeft de %1 die Zirah nodig heeft. De stick waarvan het draait, telt niet mee.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Geen enkele schijf hier heeft de %1 die Zirah nodig heeft: de RAID-modus van de firmware (Intel RST) verbergt %n SSD voor Linux.",
+  "Geen enkele schijf hier heeft de %1 die Zirah nodig heeft: de RAID-modus van de firmware (Intel RST) verbergt %n SSD’s voor Linux."
+ ],
  "No failed starts recorded": "Geen mislukte starts geregistreerd",
  "No questions at the next start": "Geen vragen bij de volgende start",
  "No room": "Geen ruimte",
@@ -270,6 +275,7 @@
  "Security chip (TPM 2.0)": "Beveiligingschip (TPM 2.0)",
  "See the report": "Rapport bekijken",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Beide kopieën opzijzetten: die niet startten, starten niet opnieuw.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Zet de opslagmodus in de opstartinstellingen van de computer op AHCI; staat Windows op deze computer, bereid Windows daar dan eerst op voor.",
  "Setting the copies aside": "De kopieën opzijzetten",
  "Setting up": "Instellen",
  "Setting up start-up": "Het opstarten instellen",
@@ -309,6 +315,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "De schijf is nog steeds versleuteld; hij vraagt bij elke start om zijn wachtwoord.",
  "The disks couldn’t be read.": "De schijven konden niet worden gelezen.",
  "The drive": "De schijf",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "De RAID-modus van de firmware (Intel RST) verbergt %n SSD voor Linux.",
+  "De RAID-modus van de firmware (Intel RST) verbergt %n SSD’s voor Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "De RAID-modus van de firmware (Intel RST) verbergt nog %n SSD voor Linux.",
+  "De RAID-modus van de firmware (Intel RST) verbergt nog %n SSD’s voor Linux."
+ ],
  "The first start takes a minute or two longer, once.": "De eerste start duurt eenmalig een minuut of twee langer.",
  "The key": "De sleutel",
  "The key opens Your files, read-only, to see how small it may become.": "De sleutel opent Je bestanden, alleen-lezen, om te zien hoe klein het mag worden.",

@@ -125,6 +125,7 @@
  "Goes with Windows": "Sai com o Windows",
  "Goes with the other parts": "Sai com as outras partes",
  "Grows": "Cresce",
+ "Hidden@@an SSD the firmware hides": "Escondido",
  "How should Zirah use %1?": "Como deve o Zirah usar %1?",
  "How should Zirah use its %1?": "Como deve o Zirah usar os seus %1?",
  "How small, and the new place": "Quão pequeno e o novo lugar",
@@ -190,6 +191,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Sem bateria aqui: funciona ligado à corrente, por isso nada pode acabar.",
  "No disk here has the %1 Zirah needs.": "Nenhum disco aqui tem os %1 de que o Zirah precisa.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Nenhum disco aqui tem os %1 de que o Zirah precisa. A chave USB de onde funciona não conta.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Nenhum disco aqui tem os %1 de que o Zirah precisa: o modo RAID do firmware (Intel RST) esconde %n SSD do Linux.",
+  "Nenhum disco aqui tem os %1 de que o Zirah precisa: o modo RAID do firmware (Intel RST) esconde %n SSD do Linux."
+ ],
  "No failed starts recorded": "Nenhum arranque falhado registado",
  "No questions at the next start": "Sem perguntas no próximo arranque",
  "No room": "Sem espaço",
@@ -270,6 +275,7 @@
  "Security chip (TPM 2.0)": "Chip de segurança (TPM 2.0)",
  "See the report": "Ver o relatório",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Pôr as duas cópias de lado: as que não arrancaram não vão arrancar outra vez.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Mude o modo de armazenamento para AHCI nas definições de arranque do computador; se o Windows estiver neste computador, prepare primeiro o Windows para a mudança.",
  "Setting the copies aside": "A pôr as cópias de lado",
  "Setting up": "A configurar",
  "Setting up start-up": "A configurar o arranque",
@@ -309,6 +315,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "O disco continua encriptado; em vez disso, pede a palavra-passe a cada arranque.",
  "The disks couldn’t be read.": "Não foi possível ler os discos.",
  "The drive": "A unidade",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "O modo RAID do firmware (Intel RST) esconde %n SSD do Linux.",
+  "O modo RAID do firmware (Intel RST) esconde %n SSD do Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "O modo RAID do firmware (Intel RST) esconde mais %n SSD do Linux.",
+  "O modo RAID do firmware (Intel RST) esconde mais %n SSD do Linux."
+ ],
  "The first start takes a minute or two longer, once.": "O primeiro arranque demora um ou dois minutos a mais, uma só vez.",
  "The key": "A chave",
  "The key opens Your files, read-only, to see how small it may become.": "A chave abre Os seus ficheiros, só de leitura, para ver quanto podem encolher.",

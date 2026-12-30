@@ -125,6 +125,7 @@
  "Goes with Windows": "Kinaondolewa pamoja na Windows",
  "Goes with the other parts": "Kinaondolewa pamoja na vizigeu vingine",
  "Grows": "Hukua",
+ "Hidden@@an SSD the firmware hides": "Imefichwa",
  "How should Zirah use %1?": "Zirah itumie %1 kwa njia gani?",
  "How should Zirah use its %1?": "Zirah itumie %1 yake kwa njia gani?",
  "How small, and the new place": "Ndogo kiasi gani, na mahali papya",
@@ -190,6 +191,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Hakuna betri hapa: inatumia umeme wa moja kwa moja, kwa hivyo hakuna kinachoweza kuisha.",
  "No disk here has the %1 Zirah needs.": "Hakuna diski hapa yenye %1 ambazo Zirah inahitaji.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Hakuna diski hapa yenye %1 ambazo Zirah inahitaji. Kijiti inachoendeshwa kutoka hakihesabiwi.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Hakuna diski hapa yenye %1 ambazo Zirah inahitaji: hali ya RAID ya programu dhibiti (Intel RST) inaficha SSD %n kwa Linux.",
+  "Hakuna diski hapa yenye %1 ambazo Zirah inahitaji: hali ya RAID ya programu dhibiti (Intel RST) inaficha SSD %n kwa Linux."
+ ],
  "No failed starts recorded": "Hakuna kuanza kulikoshindwa kulikorekodiwa",
  "No questions at the next start": "Hakuna maswali wakati wa kuanza kunakofuata",
  "No room": "Hakuna nafasi",
@@ -270,6 +275,7 @@
  "Security chip (TPM 2.0)": "Chipu ya usalama (TPM 2.0)",
  "See the report": "Tazama ripoti",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Weka nakala zote mbili kando: zile ambazo hazikuanza hazitaanza tena.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Weka hali ya hifadhi iwe AHCI katika mipangilio ya kuanzisha ya kompyuta; ikiwa Windows iko kwenye kompyuta hii, iandae Windows kwa mabadiliko kwanza.",
  "Setting the copies aside": "Inaweka nakala kando",
  "Setting up": "Inaandaa",
  "Setting up start-up": "Inaandaa uanzishaji",
@@ -309,6 +315,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Diski bado imesimbwa fiche; inaomba nenosiri lake kila inapoanza badala yake.",
  "The disks couldn’t be read.": "Diski hazikuweza kusomwa.",
  "The drive": "Kiendeshi",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Hali ya RAID ya programu dhibiti (Intel RST) inaficha SSD %n kwa Linux.",
+  "Hali ya RAID ya programu dhibiti (Intel RST) inaficha SSD %n kwa Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Hali ya RAID ya programu dhibiti (Intel RST) inaficha SSD %n zaidi kwa Linux.",
+  "Hali ya RAID ya programu dhibiti (Intel RST) inaficha SSD %n zaidi kwa Linux."
+ ],
  "The first start takes a minute or two longer, once.": "Kuanza kwa mara ya kwanza kunachukua dakika moja au mbili zaidi, mara moja.",
  "The key": "Ufunguo",
  "The key opens Your files, read-only, to see how small it may become.": "Ufunguo unafungua Faili zako, kwa kusoma tu, ili kuona inaweza kuwa ndogo kiasi gani.",

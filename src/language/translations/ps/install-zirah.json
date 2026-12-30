@@ -131,6 +131,7 @@
  "Goes with Windows": "د Windows سره ځي",
  "Goes with the other parts": "د نورو برخو سره ځي",
  "Grows": "لوئېدے شي",
+ "Hidden@@an SSD the firmware hides": "پټ",
  "How should Zirah use %1?": "زره %1 څنګه استعمال کړي؟",
  "How should Zirah use its %1?": "زره خپل %1 ځاے څنګه استعمال کړي؟",
  "How small, and the new place": "څومره وړوکے، او نوے ځاے",
@@ -196,6 +197,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "دلته بېټرۍ نشته: په لائن بجلۍ چلېږي، نو هيڅ نۀ شي ختمېدے.",
  "No disk here has the %1 Zirah needs.": "دلته په هيڅ ډسک کښې هغه %1 نشته چې زره ته پکار دي.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "دلته په هيڅ ډسک کښې هغه %1 نشته چې زره ته پکار دي. هغه سټک چې دا ترې چلېږي، نۀ شمېرل کېږي.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "دلته په هيڅ ډسک کښې هغه %1 نشته چې زره ته پکار دي: د فرم وېر RAID موډ (Intel RST) %n SSD د Linux نه پټ کړي دي.",
+  "دلته په هيڅ ډسک کښې هغه %1 نشته چې زره ته پکار دي: د فرم وېر RAID موډ (Intel RST) %n SSD د Linux نه پټ کړي دي."
+ ],
  "No failed starts recorded": "هيڅ ناکام شروع نۀ دے ليکلے شوے",
  "No questions at the next start": "په بل شروع کښې هيڅ تپوس نشته",
  "No room": "ځاے نشته",
@@ -280,6 +285,7 @@
  "Security chip (TPM 2.0)": "د حفاظت چپ (TPM 2.0)",
  "See the report": "رپورټ وګورئ",
  "Set both copies aside: the ones that didn’t start won’t start again.": "دواړه کاپيانې يو طرف ته کېښودلے شوې: کومې چې شروع نۀ شوې، بيا به شروع نۀ شي.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "د کمپيوټر د شروع په سېټنګز کښې د سټوريج موډ AHCI ته واړوئ؛ که په دې کمپيوټر Windows وي، نو اول Windows د دې دپاره تيار کړئ.",
  "Setting the copies aside": "کاپيانې يو طرف ته کېښودلے کېږي",
  "Setting up": "سېټ اپ کېږي",
  "Setting up start-up": "د شروع سېټ اپ کېږي",
@@ -320,6 +326,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "ډسک بيا هم انکرپټ وي؛ د دې په ځاے په هر شروع خپل پاس ورډ غواړي.",
  "The disks couldn’t be read.": "ډسکونه لوستے نۀ شو.",
  "The drive": "ډرائيو",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "د فرم وېر RAID موډ (Intel RST) %n SSD د Linux نه پټ کړي دي.",
+  "د فرم وېر RAID موډ (Intel RST) %n SSD د Linux نه پټ کړي دي."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "د فرم وېر RAID موډ (Intel RST) نور %n SSD هم د Linux نه پټ کړي دي.",
+  "د فرم وېر RAID موډ (Intel RST) نور %n SSD هم د Linux نه پټ کړي دي."
+ ],
  "The first start takes a minute or two longer, once.": "اولنے شروع يو ځل يو دوه منټه زيات وخت نيسي.",
  "The key": "کۍ",
  "The key opens Your files, read-only, to see how small it may become.": "کۍ “ستاسو فائلونه” صرف د لوستلو دپاره کولاوي، چې وکتلے شي څومره وړوکے کېدے شي.",

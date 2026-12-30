@@ -125,6 +125,7 @@
  "Goes with Windows": "Windows ile gider",
  "Goes with the other parts": "Diğer bölümlerle gider",
  "Grows": "Büyür",
+ "Hidden@@an SSD the firmware hides": "Gizli",
  "How should Zirah use %1?": "Zirah %1 sürücüsünü nasıl kullansın?",
  "How should Zirah use its %1?": "Zirah %1 yerini nasıl kullansın?",
  "How small, and the new place": "Ne kadar küçüleceği ve yeni yer",
@@ -190,6 +191,9 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Burada pil yok: şebeke elektriğiyle çalışır, bu yüzden bitmesi söz konusu değil.",
  "No disk here has the %1 Zirah needs.": "Hiçbir diskte Zirah’ın gereksindiği %1 yok.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Hiçbir diskte Zirah’ın gereksindiği %1 yok. Çalıştığı bellek sayılmaz.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Hiçbir diskte Zirah’ın gereksindiği %1 yok: bellenimin RAID modu (Intel RST) %n SSD’yi Linux’tan gizliyor."
+ ],
  "No failed starts recorded": "Başarısız açılış kaydedilmedi",
  "No questions at the next start": "Bir sonraki açılışta soru yok",
  "No room": "Yer yok",
@@ -270,6 +274,7 @@
  "Security chip (TPM 2.0)": "Güvenlik çipi (TPM 2.0)",
  "See the report": "Rapora bak",
  "Set both copies aside: the ones that didn’t start won’t start again.": "İki kopyayı da kenara ayırın: açılmayanlar bir daha açılmaz.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Bilgisayarın başlangıç ayarlarında depolama modunu AHCI yapın; bu bilgisayarda Windows varsa önce Windows’u buna hazırlayın.",
  "Setting the copies aside": "Kopyalar kenara ayrılıyor",
  "Setting up": "Ayarlanıyor",
  "Setting up start-up": "Açılış ayarlanıyor",
@@ -309,6 +314,12 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Disk yine şifreli kalır; bunun yerine her açılışta parolasını sorar.",
  "The disks couldn’t be read.": "Diskler okunamadı.",
  "The drive": "Sürücü",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Bellenimin RAID modu (Intel RST) %n SSD’yi Linux’tan gizliyor."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Bellenimin RAID modu (Intel RST) %n SSD’yi daha Linux’tan gizliyor."
+ ],
  "The first start takes a minute or two longer, once.": "İlk açılış, yalnızca bir kez, bir iki dakika daha uzun sürer.",
  "The key": "Anahtar",
  "The key opens Your files, read-only, to see how small it may become.": "Anahtar, ne kadar küçülebileceğini görmek için Dosyalarınız’ı salt okunur açar.",
