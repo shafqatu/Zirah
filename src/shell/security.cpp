@@ -387,9 +387,14 @@ void SecurityAgent::answer(const QString &id, const QVariantMap &a)
         removeQuestion(id);
         return;
     }
-    if (id.startsWith(QLatin1String("screen-"))) {
-        if (RemoteDesktop *rd = RemoteDesktop::instance()) rd->answer(id, allow, a.value(QStringLiteral("can")).toString());
-        return;   // the door removes the question
+    // Zirah Remote's pairing: the six numbers' card (Stop pairing), the Pair question
+    if (id == QLatin1String("remote-paircode")) {
+        if (RemoteDesktop *rd = RemoteDesktop::instance()) rd->closePairing();
+        return;
+    }
+    if (id.startsWith(QLatin1String("remote-pair-"))) {
+        if (RemoteDesktop *rd = RemoteDesktop::instance()) rd->pairAnswer(id, allow);
+        return;
     }
     if (id.startsWith(QLatin1String("usb-"))) {
         answerUsb(id.mid(4).toUInt(), allow, a.value(QStringLiteral("remember")).toBool());

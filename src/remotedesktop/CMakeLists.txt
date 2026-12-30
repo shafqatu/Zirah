@@ -1,0 +1,102 @@
+# Zirah Remote (0.9.12): Zirah's own remote desktop, for the Zirah Remote app on
+# a Mac, a Windows PC or another Linux (remote-app/). Not RDP, not VNC; how the
+# pieces talk is src/remote/CONTRACT.md.
+#
+#   zirah-remote-line            /usr/libexec/zirah; the door on UDP (QUIC, X25519MLKEM768,
+#                                pairing, the picture as datagrams): Rust, src/remote/line,
+#                                built offline from Debian 13's own crates. The shell starts
+#                                it behind zirah-seal (spec "remote-line") while it's on
+#   zirah-remote-desktop         /usr/libexec; one person's look at the screen: through the
+#                                compositor's gate, as H.264 (VA-API on the graphics chip,
+#                                else x264) and exact PNG tiles; keys and the pointer back.
+#                                The shell starts it once someone is let in
+#   zirah-remote-desktop-check   /usr/libexec/zirah; the password check (PAM, its own small
+#                                process, as the lock screen's), started by the shell
+#
+#   zirah-remote-desktop --check-sandbox   its walls, tried
+#   zirah-remote-desktop --encoders        which H.264 makers this computer has
+#   zirah-remote-line --check              the whole line, both ends in one process
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(RD_AV REQUIRED IMPORTED_TARGET libavcodec libavutil libswscale)
+pkg_check_modules(RD_WL REQUIRED IMPORTED_TARGET wayland-client xkbcommon libpng)
+
+enable_language(C)   # wayland-scanner writes C
+pkg_get_variable(RD_WAYLAND_SCANNER wayland-scanner wayland_scanner)
+if(NOT RD_WAYLAND_SCANNER)
+    find_program(RD_WAYLAND_SCANNER wayland-scanner REQUIRED)
+endif()
+set(RD_WL_GEN ${CMAKE_CURRENT_BINARY_DIR}/protocol)
+file(MAKE_DIRECTORY ${RD_WL_GEN})
+set(RD_WL_SOURCES)
+# wlroots' protocols (protocols/, MIT); the compositor's gate (src/capture/gate.cpp)
+# offers them to this program only when the protected shell started it
+foreach(proto wlr-screencopy-unstable-v1 wlr-virtual-pointer-unstable-v1 virtual-keyboard-unstable-v1 wlr-data-control-unstable-v1)
+    add_custom_command(OUTPUT ${RD_WL_GEN}/${proto}-client-protocol.h ${RD_WL_GEN}/${proto}-protocol.c
+        COMMAND ${RD_WAYLAND_SCANNER} client-header ${CMAKE_CURRENT_SOURCE_DIR}/protocols/${proto}.xml ${RD_WL_GEN}/${proto}-client-protocol.h
+        COMMAND ${RD_WAYLAND_SCANNER} private-code ${CMAKE_CURRENT_SOURCE_DIR}/protocols/${proto}.xml ${RD_WL_GEN}/${proto}-protocol.c
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/protocols/${proto}.xml
+        COMMENT "wayland-scanner ${proto}")
+    list(APPEND RD_WL_SOURCES ${RD_WL_GEN}/${proto}-client-protocol.h ${RD_WL_GEN}/${proto}-protocol.c)
+endforeach()
+
+add_executable(zirah-remote-desktop
+    main.cpp
+    stream.cpp stream.h tiles.h
+    media.cpp media.h
+    screen.cpp screen.h
+    keys.cpp keys.h
+    encoder.cpp encoder.h
+    tilepng.cpp tilepng.h
+    control.cpp control.h
+    walls.cpp walls.h
+    ${RD_WL_SOURCES})
+set_target_properties(zirah-remote-desktop PROPERTIES AUTOMOC OFF)
+target_include_directories(zirah-remote-desktop PRIVATE ${RD_WL_GEN} ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(zirah-remote-desktop PRIVATE -Wall -Wextra)
+target_link_libraries(zirah-remote-desktop PRIVATE Qt6::Core PkgConfig::RD_AV PkgConfig::RD_WL)
+install(TARGETS zirah-remote-desktop RUNTIME DESTINATION libexec)
+
+# The password check: PAM in a process of its own, never in the shell's or the line's
+find_path(RD_PAM_INCLUDE_DIR security/pam_appl.h REQUIRED)
+find_library(RD_PAM_LIBRARY pam REQUIRED)
+add_executable(zirah-remote-desktop-check check/zirah-remote-desktop-check.c)
+set_target_properties(zirah-remote-desktop-check PROPERTIES AUTOMOC OFF)
+target_include_directories(zirah-remote-desktop-check PRIVATE ${RD_PAM_INCLUDE_DIR})
+target_compile_options(zirah-remote-desktop-check PRIVATE -Wall -Wextra)
+target_link_libraries(zirah-remote-desktop-check PRIVATE ${RD_PAM_LIBRARY})
+install(TARGETS zirah-remote-desktop-check RUNTIME DESTINATION libexec/zirah)
+# Its PAM service is mkosi/mkosi.extra/etc/pam.d/zirah-remote-desktop
+
+# The line (Rust): a copy of its source in the build folder (cargo writes its
+# Cargo.lock beside Cargo.toml), Debian's crates only, never the network
+find_program(RD_CARGO cargo REQUIRED)
+set(RD_LINE_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../remote/line)
+set(RD_LINE_COPY ${CMAKE_CURRENT_BINARY_DIR}/line)
+set(RD_LINE_BIN ${CMAKE_CURRENT_BINARY_DIR}/cargo/release/zirah-remote-line)
+file(GLOB_RECURSE RD_LINE_FILES CONFIGURE_DEPENDS ${RD_LINE_SRC}/src/*.rs)
+set(RD_CARGO_RUN ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${CMAKE_CURRENT_BINARY_DIR}/cargo CARGO_HOME=${CMAKE_CURRENT_BINARY_DIR}/cargo-home
+    CARGO_BUILD_JOBS=2 ${RD_CARGO})
+add_custom_command(OUTPUT ${RD_LINE_BIN}
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${RD_LINE_COPY}/src
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${RD_LINE_SRC}/src ${RD_LINE_COPY}/src
+    COMMAND ${CMAKE_COMMAND} -E copy ${RD_LINE_SRC}/Cargo.toml ${RD_LINE_SRC}/build.rs ${RD_LINE_SRC}/debian-cargo.toml ${RD_LINE_COPY}/
+    COMMAND ${RD_CARGO_RUN} --config ${RD_LINE_COPY}/debian-cargo.toml build --offline --release --manifest-path ${RD_LINE_COPY}/Cargo.toml
+    DEPENDS ${RD_LINE_FILES} ${RD_LINE_SRC}/Cargo.toml ${RD_LINE_SRC}/build.rs ${RD_LINE_SRC}/debian-cargo.toml
+    COMMENT "cargo: zirah-remote-line (Debian's crates, offline)"
+    VERBATIM)
+add_custom_target(zirah-remote-line ALL DEPENDS ${RD_LINE_BIN})
+install(PROGRAMS ${RD_LINE_BIN} DESTINATION libexec/zirah)
+
+# Tests (make tests APP=remotedesktop): the keyboard, the tiles, the media framing,
+# PNG and H.264; and the line's own (cargo test, which runs both ends of it)
+find_package(Qt6 REQUIRED COMPONENTS Test)
+add_executable(zirah-remotedesktop-tests EXCLUDE_FROM_ALL tests/tst_remotedesktop.cpp keys.cpp keys.h screen.h tiles.h encoder.cpp encoder.h
+    media.cpp media.h tilepng.cpp tilepng.h)
+set_target_properties(zirah-remotedesktop-tests PROPERTIES AUTOMOC ON)
+target_include_directories(zirah-remotedesktop-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-remotedesktop-tests PRIVATE Qt6::Core Qt6::Test PkgConfig::RD_AV PkgConfig::RD_WL)
+add_custom_target(zirah-remote-line-tests
+    COMMAND ${RD_CARGO_RUN} --config ${RD_LINE_COPY}/debian-cargo.toml test --offline --release --manifest-path ${RD_LINE_COPY}/Cargo.toml
+    DEPENDS zirah-remote-line
+    VERBATIM)

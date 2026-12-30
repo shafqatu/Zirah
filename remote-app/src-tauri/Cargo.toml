@@ -1,0 +1,26 @@
+[package]
+name = "zirah-remote"
+description = "Zirah Remote: see and use your Zirah from another computer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+# OpenSSL 3.5's libcrypto, built into the app (X25519MLKEM768 and ML-DSA-65;
+# the line calls it by hand-written FFI, src/remote/line/src/ossl.rs)
+openssl-src = { version = "~300.5.5", default-features = false, features = ["no-dso"] }
+
+[dependencies]
+# The line, shared with the Zirah (lib "zirah_remote"; named "line" here so it
+# isn't mistaken for this crate, whose binary is zirah-remote)
+line = { package = "zirah-remote-line", path = "../../src/remote/line", default-features = false }
+tauri = { version = "2", features = [] }
+tokio = { version = "1", features = ["sync", "time", "net", "rt"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

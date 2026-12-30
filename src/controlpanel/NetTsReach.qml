@@ -37,7 +37,7 @@ Column {
     }
     // What each drawn device tried here, if anything (Nearby Share, remote login…)
     function triedBy(name) { return away.find((a) => a.peer === name) || null }
-    function serviceOf(a) { return !a ? "" : a.port === 53317 ? "nearby" : (a.port === 22 || a.port === 3389 || a.port === 5900) ? "login" : "apps" }
+    function serviceOf(a) { return !a ? "" : a.port === 53317 ? "nearby" : (a.port === 22 || a.port === 3389 || a.port === 4741 || a.port === 5900) ? "login" : "apps" }
     // What could answer here, in the rows of the devices that tried them
     readonly property var services: {
         const order = shown.map((p) => serviceOf(triedBy(p.name)))

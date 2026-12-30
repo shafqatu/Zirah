@@ -1273,6 +1273,14 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
         id.icon = QStringLiteral("org.zirah.Friend");
         id.origin = QStringLiteral("Came with Zirah: finds a friend’s computer with a code, then goes straight there");
     }
+    // Zirah Remote (src/remote): the line the shell starts while remote desktop is
+    // on, for the Zirah Remote apps the person paired, and nothing but that
+    if (real == QLatin1String("/usr/libexec/zirah/zirah-remote-line")) {
+        id.key = QStringLiteral("zirah:remote");
+        id.name = QStringLiteral("Remote desktop");
+        id.icon = QStringLiteral("org.zirah.ControlPanel");
+        id.origin = QStringLiteral("Came with Zirah: lets the Zirah Remote apps you paired reach this screen, while remote desktop is on");
+    }
     // "Check for viruses" (src/viruscheck): ClamAV's own freshclam, in the checker's add-on,
     // which fetches the list of known viruses before a check (ClamAV's servers only: the
     // rules 040/060-zirah-viruses-*.json)

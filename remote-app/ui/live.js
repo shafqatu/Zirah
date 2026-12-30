@@ -1,0 +1,450 @@
+// The Zirah's screen in the window, and this computer's keys and pointer back
+// to it (src/remote/CONTRACT.md, "The picture").
+//
+// Two layers the size of the Zirah's screen, one over the other:
+//   the picture  H.264 frames, decoded with WebCodecs (VideoDecoder, the
+//                system's own decoder), each drawn whole, scaled to the
+//                Zirah's screen size whatever size the decoder gives
+//   the tiles    exact rectangles as PNG, sent once the screen stands still,
+//                drawn on a see-through layer of their own above the picture
+// Every frame carries the rectangles that changed. Drawing a frame clears
+// the tile layer only inside them, so sharp text stays sharp where nothing
+// moved; and a tile is skipped if a frame after the one it follows changed
+// its spot already. A gap in the frame numbers, or a decoder error, stops the
+// deltas until the next key frame (the line asks the Zirah for one after a
+// gap; after a decoder error the page asks, by REFRESH).
+'use strict';
+const ZirahLive = (function () {
+  const supported = () => typeof window.VideoDecoder === 'function' && typeof window.EncodedVideoChunk === 'function';
+  const BUTTONS = { 0: 1, 1: 2, 2: 3, 3: 8, 4: 9 };   // DOM's buttons → left, middle, right, back, forward
+  const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+
+  function create(opts) {
+    // opts: { stage: element, send(events) → Promise, mac: bool, onInfo(info), onProblem(text|null) }
+    const stage = opts.stage;
+    const screen = document.createElement('div');
+    screen.className = 'screen';
+    screen.tabIndex = 0;
+    screen.setAttribute('role', 'img');
+    screen.setAttribute('aria-label', 'The Zirah’s screen');
+    const pic = document.createElement('canvas');
+    const sharp = document.createElement('canvas');
+    const ring = document.createElement('div');
+    ring.className = 'ring';
+    screen.append(pic, sharp);
+    stage.append(screen, ring);
+    const pctx = pic.getContext('2d', { alpha: false, desynchronized: true });
+    const tctx = sharp.getContext('2d');
+
+    const L = {
+      W: 0, H: 0, codec: 'avc1.640033', can: 'see',
+      dec: null, needKey: true, lastIn: null, rects: new Map(),
+      early: [],          // frames that came while the decoder was being set up
+      tiles: [],          // {after, x, y, w, h, bmp}: what the tile layer holds
+      drawn: [],          // {n, rects}: frames drawn lately, for skipping old tiles
+      frames: 0, shown: 0, dropped: 0, keyWaits: 0, tileCount: 0, tileSkipped: 0, errors: 0,
+      decodeMs: 0, size: '', hardware: '', stopped: false
+    };
+
+    // ---------------------------------------------------------- fitting
+    function fit() {
+      if (!L.W || !L.H) return;
+      const sw = stage.clientWidth, sh = stage.clientHeight;
+      const s = Math.min(sw / L.W, sh / L.H);
+      const w = Math.round(L.W * s), h = Math.round(L.H * s);
+      Object.assign(screen.style, { width: w + 'px', height: h + 'px', left: Math.round((sw - w) / 2) + 'px', top: Math.round((sh - h) / 2) + 'px' });
+    }
+    const ro = new ResizeObserver(fit);
+    ro.observe(stage);
+
+    function size(w, h) {
+      if (w === L.W && h === L.H) return;
+      L.W = w; L.H = h;
+      pic.width = w; pic.height = h;
+      sharp.width = w; sharp.height = h;
+      pctx.fillStyle = '#05070B';
+      pctx.fillRect(0, 0, w, h);
+      for (const t of L.tiles) t.bmp.close && t.bmp.close();
+      L.tiles = [];
+      L.drawn = [];
+      fit();
+    }
+
+    // ---------------------------------------------------------- the decoder
+    function problem(text) {
+      if (opts.onProblem) opts.onProblem(text);
+    }
+
+    async function configure(codec) {
+      L.codec = codec || 'avc1.640033';
+      if (!supported()) {
+        problem('nocodec');
+        return false;
+      }
+      const cfg = { codec: L.codec, optimizeForLatency: true };
+      try {
+        const ok = await VideoDecoder.isConfigSupported(cfg);
+        if (!ok.supported) {
+          problem('nocodec:' + L.codec);
+          return false;
+        }
+      } catch (e) {
+        problem('nocodec:' + L.codec);
+        return false;
+      }
+      newDecoder();
+      // The first key frame may have come with GO, before the decoder was ready
+      const early = L.early.splice(0);
+      for (const b of early) frame(b);
+      return true;
+    }
+
+    function newDecoder() {
+      if (L.dec) try { L.dec.close(); } catch (e) { /* closed already */ }
+      L.dec = new VideoDecoder({ output: shown, error: failed });
+      L.dec.configure({ codec: L.codec, optimizeForLatency: true });
+      L.needKey = true;
+    }
+
+    function failed(e) {
+      L.errors++;
+      L.needKey = true;
+      L.keyWaits++;
+      L.rects.clear();
+      console.warn('decoder:', e && e.message);
+      // A new decoder, fed again from the next key frame, which is asked for
+      // now (also when it may only see: it moves nothing there)
+      try { newDecoder(); } catch (x) { problem('decoder'); }
+      if (!L.stopped) Promise.resolve(opts.send([{ t: 'refresh' }])).catch(() => {});
+    }
+
+    // A frame from the channel: [1] u32 number, u8 key, u16 count, rects, H.264
+    function frame(b) {
+      if (L.stopped) return;
+      if (!L.dec) {
+        if (L.early.length < 240) L.early.push(b);
+        return;
+      }
+      const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+      const n = dv.getUint32(1), key = b[5] === 1;
+      const count = dv.getUint16(6);
+      const rects = [];
+      for (let i = 0; i < count; i++) {
+        const o = 8 + i * 8;
+        rects.push({ x: dv.getUint16(o), y: dv.getUint16(o + 2), w: dv.getUint16(o + 4), h: dv.getUint16(o + 6) });
+      }
+      const h264 = b.subarray(8 + count * 8);
+      L.frames++;
+      if (L.lastIn !== null && n !== L.lastIn + 1 && !key) {
+        // A frame was given up on the way: deltas from here would draw on a
+        // picture this side never had
+        if (!L.needKey) L.keyWaits++;
+        L.needKey = true;
+      }
+      L.lastIn = n;
+      if (L.needKey && !key) {
+        L.dropped++;
+        return;
+      }
+      if (L.dec.state !== 'configured') {
+        try { newDecoder(); } catch (e) { problem('decoder'); return; }
+        if (!key) { L.dropped++; return; }
+      }
+      L.needKey = false;
+      L.rects.set(n, { rects, at: performance.now() });
+      try {
+        L.dec.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: n, data: h264 }));
+      } catch (e) {
+        failed(e);
+      }
+    }
+
+    function shown(vf) {
+      const n = vf.timestamp;
+      const r = L.rects.get(n);
+      // (no B-frames: frames come out in the order they went in)
+      for (const k of L.rects.keys()) {
+        if (k <= n) L.rects.delete(k);
+        else break;
+      }
+      if (!L.W) size(vf.displayWidth, vf.displayHeight);
+      pctx.drawImage(vf, 0, 0, L.W, L.H);
+      L.size = vf.displayWidth + '×' + vf.displayHeight;
+      vf.close();
+      L.shown++;
+      if (r) {
+        L.decodeMs = L.decodeMs * 0.9 + (performance.now() - r.at) * 0.1;
+        unsharpen(n, r.rects);
+      }
+    }
+
+    // ---------------------------------------------------------- the tile layer
+    // Frame n changed these rectangles: tiles older than n are no longer what
+    // the screen shows there; tiles newer than n (a frame still in the
+    // decoder) are, and stay.
+    function unsharpen(n, rects) {
+      if (!rects.length) return;
+      L.drawn.push({ n, rects });
+      if (L.drawn.length > 240) L.drawn.splice(0, L.drawn.length - 240);
+      if (!L.tiles.length) return;
+      for (const r of rects) {
+        if (!L.tiles.some((t) => overlap(t, r))) continue;
+        tctx.clearRect(r.x, r.y, r.w, r.h);
+        for (const t of L.tiles) {
+          if (t.after >= n && overlap(t, r)) {
+            tctx.save();
+            tctx.beginPath();
+            tctx.rect(r.x, r.y, r.w, r.h);
+            tctx.clip();
+            tctx.drawImage(t.bmp, t.x, t.y, t.w, t.h);
+            tctx.restore();
+          }
+        }
+      }
+      L.tiles = L.tiles.filter((t) => {
+        const gone = t.after < n && rects.some((r) => inside(t, r));
+        if (gone && t.bmp.close) t.bmp.close();
+        return !gone;
+      });
+    }
+
+    const changedSince = (after, t) => L.drawn.some((f) => f.n > after && f.rects.some((r) => overlap(r, t)));
+
+    // Tiles from the channel: [2] u32 after, u16 count, each u16 x, y, w, h, u32 length, PNG
+    async function tiles(b) {
+      if (L.stopped || !L.W) return;
+      const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+      const after = dv.getUint32(1);
+      const count = dv.getUint16(5);
+      const list = [];
+      let o = 7;
+      for (let i = 0; i < count && o + 12 <= b.length; i++) {
+        const t = { after, x: dv.getUint16(o), y: dv.getUint16(o + 2), w: dv.getUint16(o + 4), h: dv.getUint16(o + 6) };
+        const len = dv.getUint32(o + 8);
+        o += 12;
+        if (o + len > b.length) break;
+        t.png = b.slice(o, o + len);
+        o += len;
+        list.push(t);
+      }
+      const wanted = list.filter((t) => {
+        const skip = changedSince(after, t);
+        if (skip) L.tileSkipped++;
+        return !skip;
+      });
+      const bitmaps = await Promise.all(wanted.map((t) => createImageBitmap(new Blob([t.png], { type: 'image/png' })).catch(() => null)));
+      wanted.forEach((t, i) => {
+        const bmp = bitmaps[i];
+        if (!bmp) return;
+        // (a frame may have changed the spot while the PNG was read)
+        if (L.stopped || changedSince(after, t)) {
+          L.tileSkipped++;
+          bmp.close();
+          return;
+        }
+        tctx.clearRect(t.x, t.y, t.w, t.h);
+        tctx.drawImage(bmp, t.x, t.y, t.w, t.h);
+        delete t.png;
+        t.bmp = bmp;
+        L.tiles = L.tiles.filter((old) => {
+          const gone = inside(old, t);
+          if (gone && old.bmp.close) old.bmp.close();
+          return !gone;
+        });
+        L.tiles.push(t);
+        L.tileCount++;
+      });
+    }
+
+    // ---------------------------------------------------------- input
+    const Q = [];
+    let flying = false;
+    let hold = null;    // ⌘V/Ctrl+V: this computer's clipboard goes over first
+    function send(ev) {
+      if (L.can !== 'use' || L.stopped) return;
+      if (ev.t === 'pointer' && Q.length && Q[Q.length - 1].t === 'pointer') Q[Q.length - 1] = ev;
+      else Q.push(ev);
+      flush();
+    }
+    function flush() {
+      if (flying || !Q.length) return;
+      if (hold) {
+        hold.finally(() => { hold = null; flush(); });
+        return;
+      }
+      const batch = Q.splice(0);
+      flying = true;
+      Promise.resolve(opts.send(batch)).catch(() => {}).finally(() => {
+        flying = false;
+        flush();
+      });
+    }
+
+    function place(e) {
+      const r = screen.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      const x = Math.max(0, Math.min(L.W - 1, Math.floor((e.clientX - r.left) * L.W / r.width)));
+      const y = Math.max(0, Math.min(L.H - 1, Math.floor((e.clientY - r.top) * L.H / r.height)));
+      return { x, y };
+    }
+    let slow = false;
+    function moved(e) {
+      const sr = stage.getBoundingClientRect();
+      ring.style.left = (e.clientX - sr.left) + 'px';
+      ring.style.top = (e.clientY - sr.top) + 'px';
+      ring.classList.toggle('on', slow && L.can === 'use');
+      const p = place(e);
+      if (p) send({ t: 'pointer', x: p.x, y: p.y });
+    }
+    screen.addEventListener('pointermove', moved);
+    screen.addEventListener('pointerdown', (e) => {
+      screen.focus({ preventScroll: true });
+      const b = BUTTONS[e.button];
+      if (!b) return;
+      e.preventDefault();
+      try { screen.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+      const p = place(e);
+      if (p) send({ t: 'pointer', x: p.x, y: p.y });
+      send({ t: 'button', button: b, down: true });
+    });
+    screen.addEventListener('pointerup', (e) => {
+      const b = BUTTONS[e.button];
+      if (!b) return;
+      e.preventDefault();
+      send({ t: 'button', button: b, down: false });
+    });
+    screen.addEventListener('pointerleave', () => ring.classList.remove('on'));
+    screen.addEventListener('contextmenu', (e) => e.preventDefault());
+    // (back and forward buttons would go back in the page's history otherwise)
+    screen.addEventListener('auxclick', (e) => e.preventDefault());
+
+    // The wheel in 120ths of a notch (+ is down and right): a notch is 100
+    // pixels or 3 lines here; gathered and sent every 16 ms
+    let wx = 0, wy = 0, wheelTimer = 0;
+    screen.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const k = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 360 : 1.2;
+      wx += e.deltaX * k;
+      wy += e.deltaY * k;
+      if (!wheelTimer) wheelTimer = setTimeout(() => {
+        wheelTimer = 0;
+        const dx = Math.trunc(wx), dy = Math.trunc(wy);
+        wx -= dx;
+        wy -= dy;
+        if (dx || dy) send({ t: 'wheel', dx: Math.max(-32768, Math.min(32767, dx)), dy: Math.max(-32768, Math.min(32767, dy)) });
+      }, 16);
+    }, { passive: false });
+
+    // Keys, by their place on the keyboard (keys.js)
+    const held = new Map();
+    const tap = (code) => { send({ t: 'key', code, down: true }); send({ t: 'key', code, down: false }); };
+    function releaseAll() {
+      for (const code of held.values()) send({ t: 'key', code, down: false });
+      held.clear();
+    }
+    function keydown(e) {
+      if (L.stopped) return;
+      // ⌘Q quits Zirah Remote, as on any Mac (its own menu has it)
+      if (opts.mac && e.metaKey && e.code === 'KeyQ') {
+        releaseAll();
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      const code = ZirahKeys.evdev(e.code);
+      if (!code) return;
+      // macOS says Caps Lock went down when it turns on, up when it turns off
+      if (opts.mac && e.code === 'CapsLock') return tap(code);
+      // The Zirah repeats a held key by itself
+      if (e.repeat) return;
+      if (e.code === 'KeyV' && (e.metaKey || e.ctrlKey) && opts.beforePaste && !hold) hold = Promise.resolve(opts.beforePaste()).catch(() => {});
+      // macOS never says a key went up while ⌘ is held: press and let go at once
+      if (opts.mac && e.metaKey && !ZirahKeys.MODIFIERS.has(e.code)) return tap(code);
+      held.set(e.code, code);
+      send({ t: 'key', code, down: true });
+    }
+    function keyup(e) {
+      if (L.stopped) return;
+      if (opts.mac && e.metaKey && e.code === 'KeyQ') return;
+      e.preventDefault();
+      e.stopPropagation();
+      const code = ZirahKeys.evdev(e.code);
+      if (!code) return;
+      if (opts.mac && e.code === 'CapsLock') return tap(code);
+      if (held.has(e.code)) {
+        held.delete(e.code);
+        send({ t: 'key', code, down: false });
+      }
+      if (opts.mac && (e.code === 'MetaLeft' || e.code === 'MetaRight')) {
+        for (const [c, v] of [...held]) {
+          if (!ZirahKeys.MODIFIERS.has(c)) {
+            held.delete(c);
+            send({ t: 'key', code: v, down: false });
+          }
+        }
+      }
+    }
+    const away = () => releaseAll();
+    const hidden = () => { if (document.hidden) releaseAll(); };
+    window.addEventListener('keydown', keydown, true);
+    window.addEventListener('keyup', keyup, true);
+    window.addEventListener('blur', away);
+    document.addEventListener('visibilitychange', hidden);
+
+    return {
+      async go(g) {
+        L.can = g.can === 'use' ? 'use' : 'see';
+        screen.classList.toggle('see', L.can !== 'use');
+        if (g.width && g.height) size(g.width, g.height);
+        const ok = await configure(g.codec);
+        screen.focus({ preventScroll: true });
+        return ok;
+      },
+      screen(s) {
+        if (s.width && s.height) size(s.width, s.height);
+        L.needKey = true;
+      },
+      frame,
+      tiles,
+      /** The line's round trip, for the ring round the pointer past 80 ms */
+      roundTrip(ms) {
+        slow = ms > 80;
+        if (!slow) ring.classList.remove('on');
+      },
+      info: () => ({ width: L.W, height: L.H, codec: L.codec, decoded: L.size, frames: L.frames, shown: L.shown, dropped: L.dropped,
+                     keyWaits: L.keyWaits, errors: L.errors, tiles: L.tiles.length, tilesDrawn: L.tileCount, tilesSkipped: L.tileSkipped,
+                     decodeMs: Math.round(L.decodeMs * 10) / 10, waitingForKey: L.needKey }),
+      releaseAll,
+      /** The connection ended: the last picture stays, keys and the pointer stay here */
+      end() {
+        releaseAll();
+        flush();
+        L.stopped = true;
+        L.can = 'see';
+        ring.classList.remove('on');
+        screen.classList.add('see');
+      },
+      focus: () => screen.focus({ preventScroll: true }),
+      stop() {
+        if (!L.stopped) {
+          releaseAll();
+          flush();
+        }
+        L.stopped = true;
+        window.removeEventListener('keydown', keydown, true);
+        window.removeEventListener('keyup', keyup, true);
+        window.removeEventListener('blur', away);
+        document.removeEventListener('visibilitychange', hidden);
+        ro.disconnect();
+        if (L.dec) try { L.dec.close(); } catch (e) { /* closed */ }
+        for (const t of L.tiles) t.bmp.close && t.bmp.close();
+        L.tiles = [];
+        screen.remove();
+        ring.remove();
+      }
+    };
+  }
+
+  return { create, supported };
+})();

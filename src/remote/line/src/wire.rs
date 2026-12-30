@@ -1,0 +1,118 @@
+//! Messages on a stream (CONTRACT.md, "Messages"): a 4-byte big-endian
+//! length (of what follows), a kind byte, then its body: JSON for the
+//! rare ones, a few fixed bytes for keys and the pointer.
+use serde::de::DeserializeOwned;
+use serde::Serialize;
+use std::io;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+
+/// The longest message on the control stream (a hello is about 7 KB)
+pub const MAX_CONTROL: usize = 64 * 1024;
+/// The longest between the line and the screen's program (a key frame)
+pub const MAX_MEDIA: usize = 16 * 1024 * 1024;
+
+pub mod kind {
+    // the app → the Zirah (control stream)
+    pub const HELLO: u8 = 0x01;
+    pub const PAIR_START: u8 = 0x10;
+    pub const PAIR_CONFIRM: u8 = 0x12;
+    pub const SIGN_IN: u8 = 0x20;
+    pub const KEY: u8 = 0x30;
+    pub const POINTER: u8 = 0x31;
+    pub const BUTTON: u8 = 0x32;
+    pub const WHEEL: u8 = 0x33;
+    pub const FEEDBACK: u8 = 0x40;
+    pub const REFRESH: u8 = 0x41;
+    pub const MODE: u8 = 0x42;
+    pub const CLIPBOARD: u8 = 0x50;
+    pub const BYE: u8 = 0x7f;
+    // the Zirah → the app (control stream)
+    pub const HELLO_BACK: u8 = 0x02;
+    pub const PAIR_ANSWER: u8 = 0x11;
+    pub const PAIR_CONFIRMED: u8 = 0x13;
+    pub const PAIR_DONE: u8 = 0x14;
+    pub const SIGN_IN_RESULT: u8 = 0x21;
+    pub const WAITING: u8 = 0x22;
+    pub const GO: u8 = 0x23;
+    pub const END: u8 = 0x24;
+    pub const SCREEN: u8 = 0x60;
+    pub const STATS: u8 = 0x61;
+    // the Zirah → the app (one stream each): exact tiles
+    pub const TILES: u8 = 0x70;
+}
+
+pub async fn write<W: AsyncWrite + Unpin>(w: &mut W, kind: u8, body: &[u8]) -> io::Result<()> {
+    let len = u32::try_from(body.len() + 1).map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "too long"))?;
+    let mut head = [0u8; 5];
+    head[..4].copy_from_slice(&len.to_be_bytes());
+    head[4] = kind;
+    w.write_all(&head).await?;
+    w.write_all(body).await?;
+    Ok(())
+}
+
+pub async fn write_json<W: AsyncWrite + Unpin, T: Serialize>(w: &mut W, kind: u8, body: &T) -> io::Result<()> {
+    let text = serde_json::to_vec(body).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+    write(w, kind, &text).await
+}
+
+/// The next message; None at the stream's clean end
+pub async fn read<R: AsyncRead + Unpin>(r: &mut R, max: usize) -> io::Result<Option<(u8, Vec<u8>)>> {
+    let mut len = [0u8; 4];
+    match r.read_exact(&mut len).await {
+        Ok(_) => {}
+        Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(None),
+        Err(e) => return Err(e),
+    }
+    let len = u32::from_be_bytes(len) as usize;
+    if len == 0 || len > max {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "a message of a size that can't be"));
+    }
+    let mut buf = vec![0u8; len];
+    r.read_exact(&mut buf).await?;
+    let kind = buf[0];
+    buf.remove(0);
+    Ok(Some((kind, buf)))
+}
+
+pub fn json<T: DeserializeOwned>(body: &[u8]) -> io::Result<T> {
+    serde_json::from_slice(body).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+}
+
+// ---- Fixed-size bodies --------------------------------------------------------------
+
+pub fn u16_at(b: &[u8], at: usize) -> u16 {
+    b.get(at..at + 2).map(|s| u16::from_be_bytes([s[0], s[1]])).unwrap_or(0)
+}
+pub fn i16_at(b: &[u8], at: usize) -> i16 {
+    u16_at(b, at) as i16
+}
+pub fn u32_at(b: &[u8], at: usize) -> u32 {
+    b.get(at..at + 4).map(|s| u32::from_be_bytes([s[0], s[1], s[2], s[3]])).unwrap_or(0)
+}
+pub fn i32_at(b: &[u8], at: usize) -> i32 {
+    u32_at(b, at) as i32
+}
+
+/// A key: Linux's own key code (linux/input-event-codes.h), down or up
+pub fn key(code: u16, down: bool) -> Vec<u8> {
+    let mut v = code.to_be_bytes().to_vec();
+    v.push(down as u8);
+    v
+}
+/// The pointer, where it is on the Zirah's screen (its own pixels)
+pub fn pointer(x: i32, y: i32) -> Vec<u8> {
+    let mut v = x.to_be_bytes().to_vec();
+    v.extend_from_slice(&y.to_be_bytes());
+    v
+}
+/// A button: 1 left, 2 middle, 3 right, 8 back, 9 forward
+pub fn button(b: u8, down: bool) -> Vec<u8> {
+    vec![b, down as u8]
+}
+/// The wheel, in 120ths of a notch (+ is down and right)
+pub fn wheel(dx: i16, dy: i16) -> Vec<u8> {
+    let mut v = dx.to_be_bytes().to_vec();
+    v.extend_from_slice(&dy.to_be_bytes());
+    v
+}

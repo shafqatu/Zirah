@@ -1,0 +1,10 @@
+# Building the line on Zirah (mkosi and the build VM): Debian's own Rust
+# crates, never crates.io. Used as `cargo --offline --config debian-cargo.toml`.
+[source.crates-io]
+replace-with = "debian"
+
+[source.debian]
+directory = "/usr/share/cargo/registry"
+
+[net]
+offline = true

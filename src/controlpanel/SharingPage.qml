@@ -128,7 +128,7 @@ Column {
                 Repeater {
                     model: [
                         { id: "login", name: qsTr("Remote login"), sub: qsTr("From another computer’s terminal, with SSH") },
-                        { id: "desktop", name: qsTr("Remote desktop"), sub: qsTr("See and use this screen, with VNC") },
+                        { id: "desktop", name: qsTr("Remote desktop"), sub: qsTr("With the Zirah Remote app") },
                         { id: "nearby", name: qsTr("Nearby Share"), sub: qsTr("Send and receive files with phones that run LocalSend") },
                         { id: "cast", name: qsTr("Cast to a screen"), sub: qsTr("Google Cast and Miracast screens") }]
                     delegate: Rectangle {
@@ -529,7 +529,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
                 Text { text: qsTr("Remote desktop"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("See and use this screen from another computer, with VNC.")
+                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("See and use this screen from a Mac, a Windows PC or another Linux, with the Zirah Remote app.")
                        color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
                 Item { width: 1; height: 4 }
                 Pill { text: page.status(page.desk, "desktop"); kind: page.desk.on ? "warn" : "none" }
@@ -547,28 +547,130 @@ Column {
             visible: page.desk.on === true
             x: 54
             width: parent.width - 54
+            // (the canvas board "Zirah Remote": one card, the app's three steps, the paired apps)
             DetailRow {
                 label: qsTr("Connect with")
-                value: (page.remote.address || qsTr("this computer")) + ":5900"
-                mono: true
-                hint: page.desk.here ? qsTr("A VNC viewer on the other computer, such as TigerVNC or Remmina. It signs in with %1’s password.").arg(page.desk.owner)
-                                     : qsTr("It can’t be reached on this network: it’s on only on the network where it was turned on")
+                value: qsTr("The Zirah Remote app")
+                hint: qsTr("For a Mac, a Windows PC or another Linux, from zirah.org/remote")
                 action: qsTr("Copy")
-                onAct: Sharing.copy(value)
+                onAct: Sharing.copy("https://zirah.org/remote")
+            }
+            DetailRow {
+                label: qsTr("Find it as")
+                value: Sharing.computerName || page.remote.address || qsTr("this computer")
+                mono: true
+                hint: !page.desk.here ? qsTr("It can’t be reached on this network: it’s on only on the network where it was turned on")
+                      : page.remote.address ? qsTr("The app finds it on this network by itself while pairing is open; elsewhere, type %1").arg(page.remote.address) : ""
+            }
+            DetailRow {
+                label: qsTr("This computer’s key")
+                value: page.desk.print || qsTr("Being made…")
+                mono: !!page.desk.print
+                hint: qsTr("The app shows the same when it pairs. Keys made on this computer, post-quantum: X25519 with ML-KEM-768, Ed25519 with ML-DSA-65")
+            }
+            // The apps paired with this computer: only they can connect
+            Item {
+                width: parent.width
+                height: appsCol.implicitHeight + 14
+                Rectangle { width: parent.width; height: 1; color: page.c.divider }
+                Text { y: 9; width: 100; wrapMode: Text.Wrap; text: qsTr("Paired apps"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Column {
+                    id: appsCol
+                    x: 110; y: 7
+                    width: parent.width - 110
+                    spacing: 8
+                    readonly property var apps: page.desk.apps || []
+                    readonly property var pairing: page.desk.pairing || ({})
+                    property real now: Date.now() / 1000
+                    Timer { interval: 1000; repeat: true; running: appsCol.pairing.open === true; onTriggered: appsCol.now = Date.now() / 1000 }
+                    Repeater {
+                        model: appsCol.apps
+                        delegate: Item {
+                            required property var modelData
+                            width: appsCol.width; height: Math.max(26, appText.implicitHeight)
+                            Column {
+                                id: appText
+                                width: parent.width - appMay.width - forgetApp.width - 20
+                                anchors.verticalCenter: parent.verticalCenter
+                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.name + (modelData.system ? " · " + modelData.system : "")
+                                       color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
+                                Text { width: parent.width; elide: Text.ElideRight
+                                       readonly property bool inNow: (page.desk.sessions || []).some(s => s.key === modelData.key)
+                                       text: inNow ? qsTr("Connected now")
+                                             : modelData.used ? qsTr("Last used %1").arg(Say.date(new Date(modelData.used * 1000), "d MMM yyyy"))
+                                             : qsTr("Paired %1, not used yet").arg(Say.date(new Date(modelData.since * 1000), "d MMM yyyy"))
+                                       color: inNow ? page.c.accent : page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                            }
+                            Segmented {
+                                id: appMay
+                                anchors.right: forgetApp.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                                itemHeight: 24; fontSize: 11.5
+                                options: [{ label: qsTr("See and use"), value: "use" }, { label: qsTr("Only see"), value: "see" }]
+                                current: modelData.may === "see" ? "see" : "use"
+                                onPicked: (v) => Sharing.setAppMay(modelData.key, v)
+                            }
+                            LinkText { id: forgetApp; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Forget"); danger: true
+                                       onClicked: Sharing.forgetApp(modelData.key) }
+                        }
+                    }
+                    Text {
+                        visible: appsCol.apps.length === 0
+                        width: parent.width; wrapMode: Text.Wrap
+                        text: qsTr("No app is paired yet, so nobody can connect. Pair the app on the computer you’ll connect from.")
+                        color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
+                    }
+                    Text {
+                        visible: appsCol.apps.length > 0
+                        width: parent.width; wrapMode: Text.Wrap
+                        text: qsTr("Unused for 6 months, an app is forgotten by itself. Each one still types your password every time.")
+                        color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11)
+                    }
+                    // Pairing: the six numbers are on this screen's own card at the top
+                    // right (the shell's), never here, so no other program can read them
+                    Column {
+                        visible: appsCol.pairing.open === true
+                        width: parent.width
+                        spacing: 4
+                        Text { width: parent.width; wrapMode: Text.Wrap
+                               text: qsTr("Pairing is open for %1:%2. The six numbers are at the top right of this screen: type them in the app, then check the four words.")
+                                         .arg(Math.max(0, Math.floor((appsCol.pairing.until - appsCol.now) / 60))).arg(("0" + Math.max(0, Math.floor((appsCol.pairing.until - appsCol.now) % 60))).slice(-2))
+                               color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                        LinkText { text: qsTr("Stop pairing"); onClicked: Sharing.stopPairing() }
+                    }
+                    Row {
+                        visible: appsCol.pairing.open !== true
+                        spacing: 10
+                        Segmented {
+                            id: pairMay
+                            anchors.verticalCenter: parent.verticalCenter
+                            itemHeight: 26; fontSize: 12
+                            options: [{ label: qsTr("It may see and use"), value: "use" }, { label: qsTr("Only see"), value: "see" }]
+                            current: "use"
+                            onPicked: (v) => current = v
+                        }
+                        PushButton { fontSize: 12; text: qsTr("Pair an app…"); enabled: !Sharing.busy; onClicked: Sharing.pair(pairMay.current) }
+                    }
+                }
+            }
+            DetailRow {
+                label: qsTr("Password")
+                value: qsTr("Your account password")
+                hint: qsTr("Typed in the app each time it connects. After three wrong ones that computer waits 10 minutes.")
             }
             DetailRow {
                 label: qsTr("Each time")
-                value: page.desk.ask !== false ? qsTr("Asks on this screen first") : qsTr("Lets in anyone with the password")
-                hint: page.desk.ask !== false ? qsTr("Someone here allows each connection; no answer means no") : qsTr("Nobody needs to be here to allow it")
+                value: qsTr("A paired app with your password")
+                hint: qsTr("Nobody needs to be here to allow it: pairing was the yes. The top bar says Screen shared, with Stop")
             }
             DetailRow {
-                visible: page.desk.ask === false
                 label: qsTr("They can")
                 value: page.desk.can === "see" ? qsTr("Only see the screen") : qsTr("See and use the screen")
             }
             DetailRow {
                 label: qsTr("Connected")
-                value: qsTr("The top bar says Screen shared while anyone is")
+                value: (page.desk.sessions || []).length === 0 ? qsTr("Nobody now")
+                       : (page.desk.sessions || []).map(s => s.name + " · " + s.address).join(", ")
+                hint: qsTr("The top bar says Screen shared while anyone is, with Stop")
             }
             DetailRow {
                 label: qsTr("Turns off")
@@ -576,6 +678,46 @@ Column {
                 hint: page.desk.until ? qsTr("Anyone connected then is disconnected") : ""
                 action: page.desk.until ? qsTr("Keep on longer") : ""
                 onAct: Sharing.keepOn("desktop")
+            }
+            Item { width: 1; height: 8 }
+            // How, in three steps (drawn plainly)
+            Rectangle {
+                width: parent.width
+                height: stepsCol.implicitHeight + 20
+                radius: page.c.square ? 0 : 8
+                color: page.c.mono ? "transparent" : Qt.alpha(page.c.text, 0.04)
+                border.width: page.c.mono ? 1 : 0
+                border.color: page.c.divider
+                Column {
+                    id: stepsCol
+                    x: 12; y: 10
+                    width: parent.width - 24
+                    spacing: 7
+                    Row {
+                        spacing: 8
+                        PathIcon { size: 15; color: page.c.text; path: "M5 5h14v10H5z M2.5 18.5h19" }
+                        Text { text: qsTr("From a Mac, a Windows PC or Linux"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Bold }
+                    }
+                    Repeater {
+                        model: [qsTr("Get <b>Zirah Remote</b> from zirah.org/remote"),
+                                qsTr("Here: <b>Pair an app…</b>; there: type the six numbers, then <b>Pair</b> here if the four words match"),
+                                qsTr("<b>Connect</b>, and sign in with your account password")]
+                        delegate: Row {
+                            required property var modelData
+                            required property int index
+                            width: stepsCol.width
+                            spacing: 8
+                            Rectangle {
+                                width: 18; height: 18; radius: page.c.square ? 0 : 9
+                                color: page.c.mono ? "transparent" : page.hue.soft
+                                border.width: page.c.mono ? 1 : 0; border.color: page.c.text
+                                Text { anchors.centerIn: parent; text: Say.digits(String(index + 1)); color: page.hue.ink; font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold }
+                            }
+                            Text { width: parent.width - 26; wrapMode: Text.Wrap; textFormat: Text.StyledText; text: modelData; lineHeight: 1.1
+                                   color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                        }
+                    }
+                }
             }
         }
     }
@@ -590,11 +732,10 @@ Column {
         readonly property bool isLogin: page.asking === "login"
         property string who: "me"
         property bool keys: true
-        property bool ask: true
         property string can: "use"
         property string where: "trusted"
         property int hours: 4
-        onVisibleChanged: if (visible) { who = "me"; keys = true; ask = true; can = "use"; where = "trusted"; hours = 4; qCard.forceActiveFocus() }
+        onVisibleChanged: if (visible) { who = "me"; keys = true; can = "use"; where = "trusted"; hours = 4; qCard.forceActiveFocus() }
 
         Rectangle { anchors.fill: parent; color: page.c.ovBg !== undefined ? page.c.ovBg : Qt.rgba(0, 0, 0, 0.25) }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // modal
@@ -653,14 +794,6 @@ Column {
                 }
                 ChoiceGroup {
                     visible: !question.isLogin
-                    title: qsTr("Before each connection")
-                    options: [{ label: qsTr("Ask on this screen first"), hint: qsTr("Someone here allows each connection"), value: true },
-                              { label: qsTr("Let in anyone with your password"), hint: qsTr("For reaching this computer while you’re away"), value: false }]
-                    current: question.ask
-                    onPicked: (v) => question.ask = v
-                }
-                ChoiceGroup {
-                    visible: !question.isLogin && !question.ask
                     title: qsTr("What they can do")
                     options: [{ label: qsTr("See and use the screen"), value: "use" }, { label: qsTr("Only see it"), value: "see" }]
                     current: question.can
@@ -692,7 +825,7 @@ Column {
                         width: parent.width - 24; wrapMode: Text.Wrap; lineHeight: 1.15
                         text: question.isLogin
                               ? qsTr("Uses OpenSSH, which comes with Zirah switched off. The firewall opens port 22 only while this is on, only on the networks you chose.")
-                              : qsTr("They sign in with your account password, over an encrypted connection. The firewall opens port 5900 only while this is on, only on the networks you chose.")
+                              : qsTr("For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.")
                         color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
@@ -712,7 +845,7 @@ Column {
                             const which = page.asking
                             const choices = which === "login"
                                 ? { who: question.who, keys: question.keys, where: question.where, hours: question.hours }
-                                : { ask: question.ask, can: question.ask ? "use" : question.can, where: question.where, hours: question.hours }
+                                : { can: question.can, where: question.where, hours: question.hours }
                             page.asking = ""
                             Sharing.turnOn(which, choices)
                         }
@@ -732,9 +865,10 @@ Column {
         property bool mono: false
         signal act()
         width: parent ? parent.width : 0
-        height: visible ? drCol.implicitHeight + 14 : 0
+        height: visible ? Math.max(drCol.implicitHeight, drLabel.implicitHeight + 2) + 14 : 0
         Rectangle { width: parent.width; height: 1; color: page.c.divider }
-        Text { y: 9; width: 100; text: dr.label; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+        // (a label longer than its column, in some languages too, goes on two lines)
+        Text { id: drLabel; y: 9; width: 100; wrapMode: Text.Wrap; text: dr.label; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
         Column {
             id: drCol
             x: 110; y: 7

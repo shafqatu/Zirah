@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged by Tauri into the app's own Info.plist. macOS asks before an app
+     reaches computers on the local network (finding Zirahs with mDNS, and
+     the line itself); this is what it says when it asks. -->
+<plist version="1.0">
+<dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Zirah Remote finds your Zirahs on this network and connects to the ones you paired with.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_zirah-remote._udp</string>
+	</array>
+</dict>
+</plist>

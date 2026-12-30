@@ -303,6 +303,13 @@ usb-maker: ## Build the Mac app, a .dmg and a zipped .app, into usb-maker/dist
 usb-maker-test: ## Its tests (none touch a real disk)
 	cd usb-maker && scripts/test.sh
 
+##@ Zirah Remote, the app (remote-app/)
+remote-app: ## Build the Mac app, a .dmg and a zipped .app, into remote-app/dist
+	cd remote-app && scripts/build-macos.sh
+
+remote-app-test: ## Its tests: the whole line in one process, and the OpenSSL 3.5 built into it
+	cd remote-app && cargo test --release
+
 ##@ The website (website/, published by .github/workflows/website.yml)
 site: ## Build it into out/site with the newest release from GitHub, and serve it on http://127.0.0.1:8000
 	python3 website/build.py
@@ -331,4 +338,4 @@ site-offline: ## The same without asking GitHub: the page then says no release i
 	updates-publish updates-withdraw keys-create keys-mount keys-unmount keys-status keys-export \
 	keys-backup publish-add publish-withdraw publish-check publish-serve publish-how release vm-slots debian-check \
 	debian-check-daily debian-check-off usb-maker \
-	usb-maker-test site site-offline
+	usb-maker-test remote-app remote-app-test site site-offline

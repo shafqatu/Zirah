@@ -14,6 +14,9 @@ Item {
 
     function since(secs) { return Say.date(new Date(secs * 1000), "hh:mm") }
 
+    // The last one stopped (here or from the other side): the pill it hangs from is gone too
+    Connections { target: RemoteDesktop; function onChanged() { if (RemoteDesktop.sessions.length === 0 && Shell.openPanel === "screenshared") Shell.closePanels() } }
+
     Column {
         id: col
         x: 16; y: 16
@@ -58,8 +61,8 @@ Item {
         }
         Text {
             width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15
-            text: Say.digits(String(RemoteDesktop.sessions.length))
-                  ? qsTr("Stop ends it at once. Remote desktop stays on for the next connection, which asks first; turn it off in Sharing.")
+            text: RemoteDesktop.sessions.length > 0
+                  ? qsTr("Stop ends it at once. Remote desktop stays on for the apps you paired; turn it off in Sharing.")
                   : qsTr("Nobody is connected now.")
             color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
         }

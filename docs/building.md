@@ -144,7 +144,7 @@ scripts/publish.sh how github     # the gh commands that upload it; prints only
 
 A release is built from a commit (no uncommitted changes), pushed to GitHub first: the release `v0.9.0` points at it, so its source is the "Source code" download beside the images. The image release holds only Zirah's own files (from 0.9.9).
 
-USB Maker and Zirah for Mac have releases of their own (`usb-maker-v<version>`, `mac-v<version>`), made only when their own code has changed; `publish.sh image` says when one is due. They are never marked latest: USB Maker and Zirah for Mac find Zirah through the latest release, which must always be a Zirah image release. With the key image mounted:
+USB Maker, Zirah for Mac and Zirah Remote have releases of their own (`usb-maker-v<version>`, `mac-v<version>`, `remote-v<version>`), made only when their own code has changed; `publish.sh image` says when one is due. They are never marked latest: USB Maker and Zirah for Mac find Zirah through the latest release, which must always be a Zirah image release (Zirah Remote finds its own newest `remote-v` release in GitHub's list). With the key image mounted:
 
 ```bash
 git fetch zirah --tags                                             # the tools' releases so far
@@ -157,6 +157,10 @@ git push zirah COMMIT:refs/tags/mac-v0.9.9
 run=$(gh run list --repo shafqatu/Zirah --workflow 'Zirah for Mac' --branch mac-v0.9.9 --status success --limit 1 --json databaseId --jq '.[0].databaseId')
 gh run download "$run" --repo shafqatu/Zirah --pattern 'zirah-for-mac' --dir out/mac-builds
 scripts/publish.sh mac out/mac-builds COMMIT
+# Zirah Remote (raise its version in remote-app/src-tauri/tauri.conf.json first): the five builds of the workflow's run
+run=$(gh run list --repo shafqatu/Zirah --workflow 'Zirah Remote' --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run download "$run" --repo shafqatu/Zirah --pattern 'zirah-remote-*' --dir out/remote-builds
+scripts/publish.sh remote out/remote-builds "$(gh run view "$run" --repo shafqatu/Zirah --json headSha --jq .headSha)"
 scripts/publish.sh how github     # their gh commands come first: the image release's notes link to them
 ```
 

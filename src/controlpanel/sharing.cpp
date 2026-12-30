@@ -15,6 +15,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSysInfo>
 
 #include <grp.h>
 #include <pwd.h>
@@ -108,6 +109,8 @@ void SharingStatus::refresh()
     emit changed();
 }
 
+QString SharingStatus::computerName() const { return QSysInfo::machineHostName(); }
+
 void SharingStatus::call(const QString &method, const QVariantList &args, bool interactive)
 {
     QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kInterface, method);
@@ -144,6 +147,14 @@ void SharingStatus::turnOff(const QString &which)
 void SharingStatus::keepOn(const QString &which) { call(QStringLiteral("KeepRemoteOn"), {which}, true); }
 
 void SharingStatus::disconnect(const QString &session) { call(QStringLiteral("DisconnectRemote"), {session}, true); }
+
+void SharingStatus::pair(const QString &may) { call(QStringLiteral("OpenRemotePairing"), {may == QLatin1String("see") ? QStringLiteral("see") : QStringLiteral("use")}, true); }
+
+void SharingStatus::stopPairing() { call(QStringLiteral("CloseRemotePairing"), {}, true); }
+
+void SharingStatus::forgetApp(const QString &key) { call(QStringLiteral("ForgetRemoteApp"), {key}, true); }
+
+void SharingStatus::setAppMay(const QString &key, const QString &may) { call(QStringLiteral("SetRemoteAppMay"), {key, may}, true); }
 
 void SharingStatus::setTrusted(bool on) { call(QStringLiteral("SetTrusted"), {on}, true); }
 
