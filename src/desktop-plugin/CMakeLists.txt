@@ -20,8 +20,22 @@ add_custom_command(OUTPUT ${FXDESKTOP_GEN}/xdg-shell-protocol.h
     DEPENDS ${FXDESKTOP_PROTOCOLS}/stable/xdg-shell/xdg-shell.xml
     COMMENT "wayland-scanner xdg-shell")
 
+# Zirah's own protocol: what a window that draws its own title bar may ask
+# (the Arrange card; arrange.cpp, the apps' side in src/ui)
+enable_language(C)   # wayland-scanner writes C
+add_custom_command(OUTPUT ${FXDESKTOP_GEN}/zirah-window-v1-protocol.h
+    COMMAND ${FXDESKTOP_SCANNER} server-header ${CMAKE_CURRENT_SOURCE_DIR}/zirah-window-v1.xml ${FXDESKTOP_GEN}/zirah-window-v1-protocol.h
+    DEPENDS zirah-window-v1.xml
+    COMMENT "wayland-scanner zirah-window-v1 (server)")
+add_custom_command(OUTPUT ${FXDESKTOP_GEN}/zirah-window-v1-protocol.c
+    COMMAND ${FXDESKTOP_SCANNER} private-code ${CMAKE_CURRENT_SOURCE_DIR}/zirah-window-v1.xml ${FXDESKTOP_GEN}/zirah-window-v1-protocol.c
+    DEPENDS zirah-window-v1.xml
+    COMMENT "wayland-scanner zirah-window-v1 (code)")
+
 add_library(zirah-desktop MODULE desktop.cpp frozen.cpp frozen.hpp copyout.cpp copyout.hpp
-    ../decoration/once.hpp ../once/onceclient.hpp ${FXDESKTOP_GEN}/xdg-shell-protocol.h)
+    arrange.cpp arrange.hpp arrangegate.hpp ../decoration/arrange.hpp
+    ../decoration/once.hpp ../once/onceclient.hpp ${FXDESKTOP_GEN}/xdg-shell-protocol.h
+    ${FXDESKTOP_GEN}/zirah-window-v1-protocol.h ${FXDESKTOP_GEN}/zirah-window-v1-protocol.c)
 set_target_properties(zirah-desktop PROPERTIES AUTOMOC OFF PREFIX "lib")
 target_compile_definitions(zirah-desktop PRIVATE WLR_USE_UNSTABLE WAYFIRE_PLUGIN)
 target_include_directories(zirah-desktop PRIVATE ${FXDESKTOP_GEN})
@@ -29,3 +43,11 @@ target_link_libraries(zirah-desktop PRIVATE PkgConfig::WAYFIRE)
 
 install(TARGETS zirah-desktop LIBRARY DESTINATION ${WAYFIRE_PLUGIN_DIR})
 install(FILES zirah-desktop.xml DESTINATION ${WAYFIRE_METADATA_DIR})
+
+# Whether an app's request for the Arrange card holds: its own window, the
+# person at it, not too often (arrangegate.hpp; make tests APP=arrangegate)
+find_package(Qt6 REQUIRED COMPONENTS Core Test)
+add_executable(zirah-arrangegate-tests EXCLUDE_FROM_ALL tests/tst_arrangegate.cpp arrangegate.hpp)
+set_target_properties(zirah-arrangegate-tests PROPERTIES AUTOMOC ON)
+target_include_directories(zirah-arrangegate-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-arrangegate-tests PRIVATE Qt6::Core Qt6::Test)
