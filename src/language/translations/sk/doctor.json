@@ -40,9 +40,9 @@
  "%1 keys haven’t come yet.": "Klávesy, ktoré ešte neprišli: %1.",
  "%1 keys stick": "Zasekávajúce sa klávesy: %1",
  "%1 min left · fell over %n time(s) so far": [
-  "Zostáva %1 min · zatiaľ výpadkov: %n",
-  "Zostáva %1 min · zatiaľ výpadkov: %n",
-  "Zostáva %1 min · zatiaľ výpadkov: %n"
+  "Zostávajúci čas: %1 min · zatiaľ výpadkov: %n",
+  "Zostávajúci čas: %1 min · zatiaľ výpadkov: %n",
+  "Zostávajúci čas: %1 min · zatiaľ výpadkov: %n"
  ],
  "%1 miss presses": "Klávesy %1 vynechávajú stlačenia",
  "%1 misses presses": "Kláves %1 vynecháva stlačenia",
@@ -598,6 +598,7 @@
  "Every shortcut leads somewhere": "Každá skratka niekam vedie",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Všetko, čo Doktor zmenil, a ako to vrátiť. Odstránené veci tu zostanú 30 dní, potom sa natrvalo vymažú.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Všetko ide cez VPN a jej server zatiaľ neodpovedá. Chvíľu počkajte alebo VPN vypnite.",
+ "Everything it found is put off for later.": "Všetko, čo našla, je odložené na neskôr.",
  "Everything we looked at works as it is.": "Všetko, na čo sme sa pozreli, funguje tak, ako je.",
  "Exact copies": "Presné kópie",
  "Exact copies of files": "Presné kópie súborov",
@@ -933,6 +934,8 @@
  ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Zatiaľ nie: Zirah sa na tento počítač v súčasnom stave nedá nainštalovať",
  "Nothing closed suddenly in the last seven days": "Za posledných sedem dní sa nič náhle nezavrelo",
+ "Nothing could be looked at this time.": "Tentoraz sa nepodarilo na nič pozrieť.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Tentoraz sa nepodarilo na nič pozrieť. Posledná kontrola zostáva bez zmeny.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Nič tu neprehráva zvuk. Fungujú reproduktory monitora cez HDMI alebo reproduktory USB.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Teraz tu nič nie je: žiadne nepoužívané obrazy, zvyšky ani staré dočasné súbory.",
  "Nothing is slowing it down right now": "Teraz ho nič nespomaľuje",
@@ -1369,6 +1372,7 @@
  "The update couldn’t be kept in memory.": "Aktualizáciu sa nepodarilo uchovať v pamäti.",
  "Their 30 days were up.": "Uplynulo ich 30 dní.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Potom naplánujte nový disk. Stav disku ho ďalej stráži a povie vám, ak sa to zhorší.",
+ "There is no score: only what is worth your time, most useful first.": "Nie je tu žiadne skóre: len to, čo stojí za váš čas, od najužitočnejšieho.",
  "There’s no microphone.": "Nie je tu žiadny mikrofón.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Nečakajú v denníku Doktora a nejdú do koša: keď zmiznú, nebude sa dať vrátiť.",
  "They rebuild slowly": "Obnovujú sa pomaly",

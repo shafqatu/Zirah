@@ -40,9 +40,9 @@
  "%1 keys haven’t come yet.": "Vēl nav pienākuši taustiņi: %1.",
  "%1 keys stick": "Iestrēguši taustiņi: %1",
  "%1 min left · fell over %n time(s) so far": [
-  "Atlicis: %1 min · kļūmju līdz šim: %n",
-  "Atlicis: %1 min · kļūmju līdz šim: %n",
-  "Atlicis: %1 min · kļūmju līdz šim: %n"
+  "Atlikušais laiks: %1 min · kļūmju līdz šim: %n",
+  "Atlikušais laiks: %1 min · kļūmju līdz šim: %n",
+  "Atlikušais laiks: %1 min · kļūmju līdz šim: %n"
  ],
  "%1 miss presses": "%1 izlaiž nospiedienus",
  "%1 misses presses": "%1 izlaiž nospiedienus",
@@ -598,6 +598,7 @@
  "Every shortcut leads somewhere": "Katrs īsceļš kaut kur ved",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Viss, ko Ārsts mainīja, un kā to atsaukt. Noņemtais šeit paliek 30 dienas, tad tiek izdzēsts.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Viss iet caur VPN, un tā serveris vēl neatbild. Pagaidiet mirkli vai izslēdziet VPN.",
+ "Everything it found is put off for later.": "Viss, ko tā atrada, ir atlikts uz vēlāku laiku.",
  "Everything we looked at works as it is.": "Viss, ko apskatījām, darbojas bez izmaiņām.",
  "Exact copies": "Precīzas kopijas",
  "Exact copies of files": "Precīzas failu kopijas",
@@ -933,6 +934,8 @@
  ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Vēl ne: Zirah nevar instalēt šajā datorā tādā, kāds tas ir",
  "Nothing closed suddenly in the last seven days": "Pēdējās septiņās dienās nekas pēkšņi neaizvērās",
+ "Nothing could be looked at this time.": "Šoreiz neko nevarēja apskatīt.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Šoreiz neko nevarēja apskatīt. Pēdējā pārbaude paliek, kāda bija.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Šeit nekas neatskaņo skaņu. Darbojas ekrāna skaļruņi caur HDMI vai USB skaļruņi.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Šobrīd šeit nekā nav: nav neizmantotu attēlu, atlikumu vai vecu pagaidu failu.",
  "Nothing is slowing it down right now": "Šobrīd to nekas nepalēnina",
@@ -1369,6 +1372,7 @@
  "The update couldn’t be kept in memory.": "Atjauninājumu neizdevās paturēt atmiņā.",
  "Their 30 days were up.": "To 30 dienas bija beigušās.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Tad plānojiet jaunu disku. Diska stāvoklis turpina vērot un pateiks, ja kļūst sliktāk.",
+ "There is no score: only what is worth your time, most useful first.": "Punktu nav: tikai tas, kam vērts veltīt laiku, noderīgākais vispirms.",
  "There’s no microphone.": "Mikrofona nav.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Tie negaida Ārsta žurnālā un nenonāk atkritnē: kad tie ir noņemti, tos nevar atjaunot.",
  "They rebuild slowly": "Tie atjaunojas lēni",

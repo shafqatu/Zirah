@@ -39,8 +39,8 @@
  "%1 keys haven’t come yet.": "Vitufe %1 bado havijafika.",
  "%1 keys stick": "Vitufe %1 vinakwama",
  "%1 min left · fell over %n time(s) so far": [
-  "Zimebaki dakika %1 · imezimika mara %n hadi sasa",
-  "Zimebaki dakika %1 · imezimika mara %n hadi sasa"
+  "Muda uliobaki: dakika %1 · imezimika mara %n hadi sasa",
+  "Muda uliobaki: dakika %1 · imezimika mara %n hadi sasa"
  ],
  "%1 miss presses": "%1 vinakosa mibonyezo",
  "%1 misses presses": "%1 kinakosa mibonyezo",
@@ -547,6 +547,7 @@
  "Every shortcut leads somewhere": "Kila njia ya mkato inaelekea mahali fulani",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Kila kitu ambacho Daktari alibadilisha, na jinsi ya kukitendua. Vitu vilivyoondolewa hubaki hapa siku 30, kisha huachiliwa.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Kila kitu hupitia VPN, na seva yake bado haijibu. Subiri kidogo, au uzime VPN.",
+ "Everything it found is put off for later.": "Kila kitu kilichopatikana kimeachwa kwa baadaye.",
  "Everything we looked at works as it is.": "Kila kitu tulichoangalia kinafanya kazi jinsi kilivyo.",
  "Exact copies": "Nakala zinazofanana kabisa",
  "Exact copies of files": "Nakala za faili zinazofanana kabisa",
@@ -874,6 +875,8 @@
  ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Bado: Zirah haiwezi kusakinishwa kwenye kompyuta hii jinsi ilivyo",
  "Nothing closed suddenly in the last seven days": "Hakuna kilichofungwa ghafla katika siku saba zilizopita",
+ "Nothing could be looked at this time.": "Hakuna kilichoweza kuangaliwa safari hii.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Hakuna kilichoweza kuangaliwa safari hii. Ukaguzi wa mwisho unabaki kama ulivyokuwa.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Hakuna kinachocheza sauti hapa. Spika za skrini kupitia HDMI, au spika za USB, zinafanya kazi.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Hakuna kitu hapa kwa sasa: hakuna taswira zisizotumika, mabaki wala faili za muda za zamani.",
  "Nothing is slowing it down right now": "Hakuna kinachoipunguza kasi kwa sasa",
@@ -1299,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "Sasisho halikuweza kuhifadhiwa kwenye kumbukumbu.",
  "Their 30 days were up.": "Siku zake 30 zilikuwa zimeisha.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Kisha panga kupata kiendeshi kipya. Afya ya diski huendelea kufuatilia, na itakuambia hali ikizidi kuwa mbaya.",
+ "There is no score: only what is worth your time, most useful first.": "Hakuna alama ya jumla: ni yale tu yanayostahili muda wako, yenye manufaa zaidi kwanza.",
  "There’s no microphone.": "Hakuna maikrofoni.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Havisubiri katika kumbukumbu ya Daktari wala haviendi kwenye Tupio: vikishaondoka, haviwezi kurudishwa.",
  "They rebuild slowly": "Hujengwa upya polepole",
