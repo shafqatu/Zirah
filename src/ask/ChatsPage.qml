@@ -78,11 +78,15 @@ Item {
                 onEdited: searchLater.restart()
             }
             Item {
+                id: filterLine
                 width: parent.width
-                height: 32
+                // (what to do with the chosen ones goes under the filter when both don't fit)
+                readonly property bool twoLines: chosenRow.visible && chatsFilter.width + chosenRow.width + 12 > width
+                height: twoLines ? 70 : 32
                 Segmented {
+                    id: chatsFilter
                     objectName: "chatsFilter"
-                    anchors.verticalCenter: parent.verticalCenter
+                    y: Math.round((32 - height) / 2)
                     itemHeight: 28
                     options: [
                         { label: qsTr("All %1").arg(page.all.length), value: "all" },
@@ -94,8 +98,10 @@ Item {
                 }
                 // Several chosen: what to do with them all
                 Row {
+                    id: chosenRow
                     visible: page.chosen.length > 0
-                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    x: filterLine.twoLines ? 0 : parent.width - width
+                    y: (filterLine.twoLines ? 38 : 0) + Math.round((32 - height) / 2)
                     spacing: 8
                     Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("%n chosen", "", page.chosen.length); color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold; rightPadding: 4 }
                     PushButton {

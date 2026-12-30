@@ -16,14 +16,18 @@ Item {
     // ---- the header
     Item {
         id: header
-        width: parent.width; height: 44
+        width: parent.width; height: Math.max(44, headWords.implicitHeight)
+        // (the words beside the buttons, on two lines when the page is narrow)
         Column {
+            id: headWords
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, header.width - headButtons.width - 16)
             spacing: 2
-            Text { text: qsTr("Send"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(19); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
-            Text { text: qsTr("Phones and computers on this network that run LocalSend"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
+            Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Send"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(19); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
+            Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: qsTr("Phones and computers on this network that run LocalSend"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
         }
         Row {
+            id: headButtons
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             FButton { property string command: "shareLink"; text: qsTr("No LocalSend on the phone?"); onClicked: win.run(command) }

@@ -12,7 +12,8 @@ Rectangle {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property var editor: Workflows.editor
-    width: 880; height: col.height + 40
+    // (narrower in a window under 912 wide: its tiles and settings follow its width)
+    width: Math.min(880, parent ? parent.width - 32 : 880); height: col.height + 40
     radius: Tokens.sheetRadius
     color: Tokens.sheet
     border.width: Tokens.mono ? 2 : 1; border.color: Tokens.mono ? Tokens.ink : Theme.t.popBorder

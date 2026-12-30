@@ -398,6 +398,7 @@ Window {
                             : qsTr("Not on a network")
                     }
                     Segmented {
+                        width: Math.min(implicitWidth, parent.width)
                         itemHeight: 24; fontSize: 11
                         options: [{ label: qsTr("Off"), value: "off" }, { label: qsTr("Known"), value: "known" }, { label: qsTr("Everyone"), value: "everyone" }]
                         current: win.mode

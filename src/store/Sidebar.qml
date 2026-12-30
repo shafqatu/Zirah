@@ -68,11 +68,12 @@ Item {
         }
     }
 
+    // Settings sits above the card, or right under the list in a short window
     SideRow {
         id: settingsRow
         anchors.left: parent.left; anchors.right: parent.right
         anchors.leftMargin: 10; anchors.rightMargin: 10
-        anchors.bottom: card.top; anchors.bottomMargin: 8
+        y: Math.max(topCol.y + topCol.height + 6, card.y - 8 - height)
         entry: ({ page: "settings", label: qsTr("Settings"), icon: "gear", plain: true })
         on: side.current === "settings"
         onClicked: side.picked("settings")
@@ -81,6 +82,8 @@ Item {
     // Where apps come from, and the space they take
     Rectangle {
         id: card
+        // (where apps come from is in Settings too: in a window too short for it, it waits)
+        visible: y >= topCol.y + topCol.height + 6 + settingsRow.height + 8
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.margins: 12
         height: cardCol.implicitHeight + 20

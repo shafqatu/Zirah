@@ -206,7 +206,9 @@ Item {
                             }
                         }
                     }
-                    Row {
+                    // (onto a second line when the card is too narrow for the three)
+                    Flow {
+                        width: parent.width
                         spacing: 6
                         topPadding: 6
                         IconBtn {
@@ -354,7 +356,7 @@ Item {
                                 Column {
                                     width: parent.width - 38
                                     spacing: 2
-                                    Text { text: sc.modelData.head; color: sc.modelData.headInk; font.family: view.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold; font.letterSpacing: 0.3 }
+                                    Text { width: parent.width; elide: Text.ElideRight; text: sc.modelData.head; color: sc.modelData.headInk; font.family: view.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold; font.letterSpacing: 0.3 }
                                     Text { width: parent.width; elide: Text.ElideRight; text: sc.modelData.title; color: Theme.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                                     Text { width: parent.width; wrapMode: Text.Wrap; text: sc.modelData.text; color: Theme.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(10.5); lineHeight: 1.15 }
                                 }

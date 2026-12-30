@@ -129,8 +129,9 @@ Item {
                 }
             }
         }
-        // Runs are walled in
+        // Runs are walled in (in a window too short for it under the list, it waits)
         Rectangle {
+            visible: y >= nav.y + nav.height + 8
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
             anchors.margins: 10; anchors.bottomMargin: 12
             height: wallNote.implicitHeight + 20

@@ -26,17 +26,21 @@ Item {
             spacing: 14
 
             Item {
-                width: parent.width; height: 46
+                width: parent.width; height: Math.max(46, discoverWords.implicitHeight)
+                // (beside the label at the right, the words on two lines when narrow)
                 Column {
+                    id: discoverWords
+                    width: Math.max(0, parent.width - checkedLabel.width - 16)
                     spacing: 2
                     Text { text: qsTr("Discover"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(21); font.weight: Font.DemiBold }
                     Text {
+                        width: parent.width; wrapMode: Text.Wrap
                         text: Store.communityOn ? qsTr("Apps from Flathub. Each one runs in its own walls; community apps carry a label.")
                                                 : qsTr("Apps from Flathub’s checked publishers. Each one runs in its own walls.")
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                     }
                 }
-                Label { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; kind: "checked"; fontSize: 11.5 }
+                Label { id: checkedLabel; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; kind: "checked"; fontSize: 11.5 }
             }
 
             // ---- today's pick ----
@@ -55,10 +59,12 @@ Item {
                 }
                 readonly property real artW: Math.min(320, width * 0.36)
                 Column {
+                    id: heroWords
                     x: 20; y: 18
                     width: heroCard.width - heroCard.artW - 60
                     spacing: 8
                     Text {
+                        width: parent.width; elide: Text.ElideRight
                         text: (qsTr("Today’s pick") + " · " + (page.hero ? page.hero.sectionLabel : "")).toUpperCase()
                         color: page.deep.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8
                     }
@@ -139,6 +145,8 @@ Item {
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(0, Math.min(implicitWidth, heroWords.width - heroButton.width - 12))
+                            elide: Text.ElideRight
                             text: page.hero && page.hero.community ? qsTr("For everyone here · asks the administrator") : qsTr("For everyone here · no password")
                             color: page.deep.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                         }

@@ -13,7 +13,8 @@ import Zirah.Calendar
 Window {
     id: win
     width: 1280; height: 820
-    minimumWidth: 1040; minimumHeight: 660
+    // (a week across two years, "28 Dec 2026 – 3 Jan 2027", whole beside the views)
+    minimumWidth: 1110; minimumHeight: 660
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

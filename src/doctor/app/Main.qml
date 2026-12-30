@@ -259,7 +259,8 @@ Window {
             // A repair shop's Doctor: what the owner wrote about the fault, at the foot (board LendDesktop)
             Rectangle {
                 id: fromOwner
-                visible: Shop.on && Shop.note !== ""
+                // (not over the pages in a short window)
+                visible: Shop.on && Shop.note !== "" && y >= sideColumn.y + sideColumn.height + 8
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                 anchors.margins: 12
                 height: fromColumn.height + 20
@@ -303,10 +304,11 @@ Window {
                 }
             }
             // The last check-up and the monthly one, at the foot (a long
-            // language wraps them, the icon stays at the first line)
+            // language wraps them, the icon stays at the first line); in a
+            // window too short for them under the pages, only on Check-up
             Column {
                 id: foot
-                visible: !Shop.on
+                visible: !Shop.on && y >= sideColumn.y + sideColumn.height + 8
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                 anchors.margins: 12
                 spacing: 7

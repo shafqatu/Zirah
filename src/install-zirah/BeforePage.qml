@@ -112,6 +112,8 @@ Item {
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8
                     }
                     Text {
+                        // (on two lines in a longer language, inside the box)
+                        width: parent.width; wrapMode: Text.Wrap
                         text: qsTr("Install Zirah on this computer")
                         color: page.k.text
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(25); font.weight: Font.DemiBold; font.letterSpacing: -0.2

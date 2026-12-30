@@ -223,10 +223,16 @@ Item {
                 }
             }
 
-            // ---- how timers behave
+            // ---- how timers behave: three cards as high as the longest words need
             Row {
+                id: behave
                 width: parent.width
                 spacing: 12
+                readonly property real need: {
+                    let most = 0
+                    for (let i = 0; i < children.length; ++i) if (children[i].need !== undefined) most = Math.max(most, children[i].need)
+                    return most
+                }
                 Repeater {
                     model: [
                         { title: qsTr("Asleep"), text: qsTr("The computer wakes when a timer ends, just as it does for an alarm."), icon: "moon", hue: "#4338CA" },
@@ -235,7 +241,8 @@ Item {
                     ]
                     delegate: Rectangle {
                         required property var modelData
-                        width: (col.width - 24) / 3; height: 70
+                        width: (col.width - 24) / 3; height: Math.max(70, behave.need)
+                        readonly property real need: infoWords.implicitHeight + 22
                         radius: Look.cardR
                         color: Look.card; border.width: 1; border.color: Look.cardBorder
                         Rectangle {
@@ -246,8 +253,9 @@ Item {
                             PathIcon { anchors.centerIn: parent; path: Look.icons[modelData.icon]; size: 16; lineWidth: 2; color: ib.b.ink }
                         }
                         Column {
+                            id: infoWords
                             x: 52; y: 11; width: parent.width - 62
-                            Text { text: modelData.title; color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                            Text { width: parent.width; elide: Text.ElideRight; text: modelData.title; color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                             Text { width: parent.width; wrapMode: Text.Wrap; text: modelData.text; color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
                         }
                     }

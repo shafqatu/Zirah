@@ -143,13 +143,21 @@ Flickable {
             spacing: 10
             // As tall as the window leaves room for, two rows of four
             readonly property real cell: Math.max(Theme.fs(14.5) * 6.4, Math.min(176, (view.height - body.y - 17 - 24 - 10) / 2))
+            // …and never less than the tallest one's words need (a name on two
+            // lines and three of its line, in a narrow window or a long language)
+            readonly property real need: {
+                let most = 0
+                for (let i = 0; i < children.length; ++i) if (children[i].need !== undefined) most = Math.max(most, children[i].need)
+                return most
+            }
             Repeater {
                 model: Pages.topics
                 delegate: Rectangle {
                     id: topic
                     required property var modelData
                     width: (topics.width - (topics.columns - 1) * topics.spacing) / topics.columns
-                    height: topics.columns === 4 ? topics.cell : Theme.fs(14.5) * 5.4
+                    height: Math.max(topics.columns === 4 ? topics.cell : Theme.fs(14.5) * 5.4, topics.need)
+                    readonly property real need: Math.max(pic.height, words.implicitHeight) + 24
                     radius: view.c.radius
                     color: press.pressed ? view.t.press : view.c.card
                     border.width: activeFocus || press.containsMouse ? 2 : 1
@@ -163,6 +171,7 @@ Flickable {
                     Keys.onSpacePressed: go()
                     TopicIcon { id: pic; x: 15; anchors.verticalCenter: parent.verticalCenter; size: 46; icon: topic.modelData.icon }
                     Column {
+                        id: words
                         x: pic.x + pic.width + 13; width: parent.width - x - 12
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 4

@@ -174,6 +174,7 @@ Item {
         }
         Text {
             x: 6; y: 8
+            width: wv.gutter - 8; elide: Text.ElideRight   // (in its own column, not on the first day's events)
             text: qsTr("all day"); color: wv.c.muted; font.family: wv.t.font; font.pixelSize: Theme.fs(10)
         }
         Repeater {

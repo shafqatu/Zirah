@@ -71,7 +71,9 @@ Item {
                 Row {
                     id: bars
                     x: 210; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-                    width: parent.width - x - nextCard.width - 40
+                    // (beside the next run's card when there is one; no bars where a day's word won't fit)
+                    width: Math.max(0, parent.width - x - (nextCard.visible ? nextCard.width + 14 : 0) - 26)
+                    visible: (width - 60) / 7 >= 24
                     spacing: 10
                     readonly property int peak: Math.max(1, ...((page.week.bars || []).map((b) => b.n)))
                     Repeater {

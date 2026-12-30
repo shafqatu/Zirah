@@ -170,9 +170,11 @@ Item {
 
         Row {
             visible: page.asks
+            width: parent.width
             spacing: 10
-            Text { text: qsTr("On that screen"); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-            Text { anchors.baseline: parent.children[0].baseline; text: qsTr("Press a key within 10 seconds, then use the arrow keys and Enter; the mouse doesn’t work there."); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
+            Text { id: thatScreen; text: qsTr("On that screen"); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
+            // (on as many lines as it needs beside the heading)
+            Text { anchors.top: parent.top; anchors.topMargin: Math.max(0, thatScreen.baselineOffset - baselineOffset); width: Math.max(0, parent.width - thatScreen.width - 10); wrapMode: Text.Wrap; text: qsTr("Press a key within 10 seconds, then use the arrow keys and Enter; the mouse doesn’t work there."); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
         }
 
         // The screens after the countdown, in order, as the firmware draws them
