@@ -125,6 +125,7 @@
  "Goes with Windows": "Försvinner med Windows",
  "Goes with the other parts": "Försvinner med de andra delarna",
  "Grows": "Växer",
+ "Hidden@@an SSD the firmware hides": "Dold",
  "How should Zirah use %1?": "Hur ska Zirah använda %1?",
  "How should Zirah use its %1?": "Hur ska Zirah använda sina %1?",
  "How small, and the new place": "Hur litet, och den nya platsen",
@@ -190,6 +191,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Inget batteri här: den går på nätström, så ingenting kan ta slut.",
  "No disk here has the %1 Zirah needs.": "Ingen disk här har de %1 som Zirah behöver.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Ingen disk här har de %1 som Zirah behöver. Minnet den körs från räknas inte.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Ingen disk här har de %1 som Zirah behöver: firmwarens RAID-läge (Intel RST) döljer %n SSD för Linux.",
+  "Ingen disk här har de %1 som Zirah behöver: firmwarens RAID-läge (Intel RST) döljer %n SSD:er för Linux."
+ ],
  "No failed starts recorded": "Inga misslyckade starter registrerade",
  "No questions at the next start": "Inga frågor vid nästa start",
  "No room": "Ingen plats",
@@ -270,6 +275,7 @@
  "Security chip (TPM 2.0)": "Säkerhetschip (TPM 2.0)",
  "See the report": "Se rapporten",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Lägg båda kopiorna åt sidan: de som inte startade kommer inte att starta igen.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Ställ in lagringsläget på AHCI i datorns startinställningar; om Windows finns på den här datorn, förbered Windows för det först.",
  "Setting the copies aside": "Lägger kopiorna åt sidan",
  "Setting up": "Ställer in",
  "Setting up start-up": "Ställer in starten",
@@ -309,6 +315,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Disken är fortfarande krypterad; den frågar efter sitt lösenord vid varje start i stället.",
  "The disks couldn’t be read.": "Diskarna kunde inte läsas.",
  "The drive": "Enheten",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Firmwarens RAID-läge (Intel RST) döljer %n SSD för Linux.",
+  "Firmwarens RAID-läge (Intel RST) döljer %n SSD:er för Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Firmwarens RAID-läge (Intel RST) döljer %n SSD till för Linux.",
+  "Firmwarens RAID-läge (Intel RST) döljer %n SSD:er till för Linux."
+ ],
  "The first start takes a minute or two longer, once.": "Första starten tar en minut eller två längre, en gång.",
  "The key": "Nyckeln",
  "The key opens Your files, read-only, to see how small it may become.": "Nyckeln öppnar Dina filer, skrivskyddat, för att se hur små de kan bli.",

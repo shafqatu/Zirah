@@ -125,6 +125,7 @@
  "Goes with Windows": "Part avec Windows",
  "Goes with the other parts": "Part avec les autres parties",
  "Grows": "S’agrandit",
+ "Hidden@@an SSD the firmware hides": "Caché",
  "How should Zirah use %1?": "Comment Zirah doit-il utiliser %1 ?",
  "How should Zirah use its %1?": "Comment Zirah doit-il utiliser ses %1 ?",
  "How small, and the new place": "Quelle réduction, et le nouvel espace",
@@ -190,6 +191,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Pas de batterie ici : il fonctionne sur le secteur, donc rien ne peut s’épuiser.",
  "No disk here has the %1 Zirah needs.": "Aucun disque ici n’a les %1 dont Zirah a besoin.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Aucun disque ici n’a les %1 dont Zirah a besoin. La clé depuis laquelle il tourne ne compte pas.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Aucun disque ici n’a les %1 dont Zirah a besoin : le mode RAID du micrologiciel (Intel RST) cache %n SSD à Linux.",
+  "Aucun disque ici n’a les %1 dont Zirah a besoin : le mode RAID du micrologiciel (Intel RST) cache %n SSD à Linux."
+ ],
  "No failed starts recorded": "Aucun échec de démarrage enregistré",
  "No questions at the next start": "Aucune question au prochain démarrage",
  "No room": "Pas de place",
@@ -270,6 +275,7 @@
  "Security chip (TPM 2.0)": "Puce de sécurité (TPM 2.0)",
  "See the report": "Voir le rapport",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Mettre les deux copies de côté : celles qui n’ont pas démarré ne redémarreront plus.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Passez le mode de stockage en AHCI dans les réglages de démarrage de l’ordinateur ; si Windows est sur cet ordinateur, préparez d’abord Windows à ce changement.",
  "Setting the copies aside": "Mise de côté des copies",
  "Setting up": "Configuration",
  "Setting up start-up": "Configuration du démarrage",
@@ -309,6 +315,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Le disque reste chiffré ; il demande son mot de passe à chaque démarrage à la place.",
  "The disks couldn’t be read.": "Les disques n’ont pas pu être lus.",
  "The drive": "Le lecteur",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Le mode RAID du micrologiciel (Intel RST) cache %n SSD à Linux.",
+  "Le mode RAID du micrologiciel (Intel RST) cache %n SSD à Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Le mode RAID du micrologiciel (Intel RST) cache encore %n SSD à Linux.",
+  "Le mode RAID du micrologiciel (Intel RST) cache encore %n SSD à Linux."
+ ],
  "The first start takes a minute or two longer, once.": "Le premier démarrage prend une minute ou deux de plus, une seule fois.",
  "The key": "La clé",
  "The key opens Your files, read-only, to see how small it may become.": "La clé ouvre Vos fichiers, en lecture seule, pour voir jusqu’où il peut rétrécir.",

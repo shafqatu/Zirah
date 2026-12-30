@@ -131,6 +131,7 @@
  "Goes with Windows": "Windows کے ساتھ ہٹ جائے گا",
  "Goes with the other parts": "دوسرے حصوں کے ساتھ ہٹ جائے گا",
  "Grows": "بڑھ سکتا ہے",
+ "Hidden@@an SSD the firmware hides": "چھپی ہوئی",
  "How should Zirah use %1?": "زرہ، %1 کو کیسے استعمال کرے؟",
  "How should Zirah use its %1?": "زرہ اپنی %1 جگہ کو کیسے استعمال کرے؟",
  "How small, and the new place": "کتنا چھوٹا، اور نئی جگہ",
@@ -196,6 +197,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "یہاں کوئی بیٹری نہیں: یہ براہِ راست بجلی سے چلتا ہے، اس لیے کچھ ختم نہیں ہو سکتا۔",
  "No disk here has the %1 Zirah needs.": "یہاں کسی ڈسک میں وہ %1 نہیں جو زرہ کو چاہیے۔",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "یہاں کسی ڈسک میں وہ %1 نہیں جو زرہ کو چاہیے۔ جس اسٹک سے یہ چل رہا ہے، وہ شمار نہیں ہوتی۔",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "یہاں کسی ڈسک میں وہ %1 نہیں جو زرہ کو چاہیے: فرم ویئر کا RAID موڈ (Intel RST) %n SSD کو Linux سے چھپاتا ہے۔",
+  "یہاں کسی ڈسک میں وہ %1 نہیں جو زرہ کو چاہیے: فرم ویئر کا RAID موڈ (Intel RST) %n SSD کو Linux سے چھپاتا ہے۔"
+ ],
  "No failed starts recorded": "شروع نہ ہونے کا کوئی ریکارڈ نہیں",
  "No questions at the next start": "اگلی بار شروع ہونے پر کوئی سوال نہیں",
  "No room": "جگہ نہیں",
@@ -280,6 +285,7 @@
  "Security chip (TPM 2.0)": "حفاظتی چپ (TPM 2.0)",
  "See the report": "رپورٹ دیکھیں",
  "Set both copies aside: the ones that didn’t start won’t start again.": "دونوں کاپیاں ایک طرف رکھ دی گئیں: جو شروع نہیں ہوئیں، وہ دوبارہ شروع نہیں ہوں گی۔",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "کمپیوٹر کی اسٹارٹ اپ کی ترتیبات میں اسٹوریج موڈ کو AHCI پر کریں؛ اگر اس کمپیوٹر پر Windows ہے تو پہلے Windows کو اس کے لیے تیار کریں۔",
  "Setting the copies aside": "کاپیاں ایک طرف رکھی جا رہی ہیں",
  "Setting up": "سیٹ اپ ہو رہا ہے",
  "Setting up start-up": "اسٹارٹ اپ سیٹ اپ ہو رہا ہے",
@@ -320,6 +326,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "ڈسک پھر بھی خفیہ بند ہے؛ بس ہر بار شروع ہونے پر اپنا پاس ورڈ مانگتی ہے۔",
  "The disks couldn’t be read.": "ڈسکیں پڑھی نہیں جا سکیں۔",
  "The drive": "ڈرائیو",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "فرم ویئر کا RAID موڈ (Intel RST) %n SSD کو Linux سے چھپاتا ہے۔",
+  "فرم ویئر کا RAID موڈ (Intel RST) %n SSD کو Linux سے چھپاتا ہے۔"
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "فرم ویئر کا RAID موڈ (Intel RST) مزید %n SSD کو Linux سے چھپاتا ہے۔",
+  "فرم ویئر کا RAID موڈ (Intel RST) مزید %n SSD کو Linux سے چھپاتا ہے۔"
+ ],
  "The first start takes a minute or two longer, once.": "پہلی بار شروع ہونے میں ایک دو منٹ زیادہ لگتے ہیں، صرف ایک بار۔",
  "The key": "کلید",
  "The key opens Your files, read-only, to see how small it may become.": "کلید “آپ کی فائلیں” کو صرف پڑھنے کے لیے کھولتی ہے، یہ دیکھنے کو کہ یہ حصہ کتنا چھوٹا ہو سکتا ہے۔",

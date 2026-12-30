@@ -102,6 +102,12 @@
  "%n Linux boxes weren’t opened this month": [
   "%n hộp Linux chưa được mở trong tháng này"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD bị Intel RST ẩn đi"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "%n SSD trong máy tính này bị chế độ RAID của firmware (Intel RST) ẩn khỏi Linux, nên Zirah không thấy được và không cài lên chúng được."
+ ],
  "%n addresses in %1": [
   "%n địa chỉ trong %1"
  ],
@@ -559,10 +565,11 @@
  "How old they are": "Độ cũ của chúng",
  "How to help it cool": "Cách giúp máy mát hơn",
  "I saw some": "Tôi thấy có",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Nếu máy tính này có Windows, hãy chuẩn bị cho Windows trước khi đổi, nếu không sau đó Windows sẽ không khởi động được.",
  "If it answers while Zirah starts, it’s opened as before.": "Nếu nó phản hồi khi Zirah đang khởi động, nó vẫn được mở như trước.",
  "If the computer is asleep or off then, the next time it’s on": "Nếu lúc đó máy tính đang ngủ hoặc tắt, thì vào lần bật tiếp theo",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Nếu đĩa này hỏng hoặc mất máy tính, tệp của bạn cũng mất theo. Sao lưu giữ các bản sao đã mã hóa trên một ổ đĩa hoặc máy tính khác.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Trước hết trong Windows, khởi động một lần ở Chế độ an toàn để Windows làm quen với AHCI. Sau đó, trong cài đặt khởi động của máy tính (thường là F2 hoặc Del khi máy bật), tìm chế độ SATA hoặc lưu trữ và chọn AHCI thay cho RAID hoặc Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Trước hết trong Windows: mở Command Prompt với quyền quản trị viên và gõ %1. Khởi động lại vào cài đặt khởi động của máy tính (thường là F2 hoặc Del khi máy bật), tìm chế độ SATA hoặc lưu trữ, chọn AHCI thay cho RAID hoặc Intel RST (trên một số máy: tắt “VMD controller”) rồi lưu. Sau đó Windows khởi động ở Chế độ an toàn và làm quen với AHCI: mở lại Command Prompt với quyền quản trị viên, gõ %2 rồi khởi động lại. Nếu Windows dùng BitLocker, hãy chuẩn bị sẵn khóa khôi phục của nó.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "Trong Windows, giữ Shift khi bạn bấm Shut down. Hoặc tắt Khởi động nhanh: Bảng điều khiển › Tùy chọn nguồn điện › Chọn chức năng của nút nguồn.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "Trong Windows: Cài đặt › Quyền riêng tư & bảo mật › Mã hóa thiết bị (hoặc Bảng điều khiển › BitLocker), rồi Tắt. Việc này mất một lúc; hãy để nó xong, rồi khởi động lại từ ổ USB này.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Chỉ trong bộ nhớ: Zirah khởi động từ đĩa DVD hoặc Ventoy không giữ lại gì.",
@@ -849,6 +856,7 @@
  "On, partly": "Bật một phần",
  "On. It only looks: every fix still waits for you. Next: %1.": "Bật. Nó chỉ xem xét: mọi cách sửa vẫn chờ bạn. Lần tới: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Một lần thường không sao; nếu xảy ra nữa, nên báo cáo.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Một SSD trong máy tính này bị chế độ RAID của firmware (Intel RST) ẩn khỏi Linux, nên Zirah không thấy được và không cài lên đó được.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Một bộ phận chưa hoạt động: đầu đọc vân tay. Bạn sẽ đăng nhập bằng mật khẩu thay thế.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Chỉ một lần khởi động lại. Tệp, ứng dụng và cài đặt của bạn vẫn giữ nguyên. Bạn có thể quay lại %1 theo cùng cách.",
  "One speaker is silent": "Một loa không kêu",
@@ -999,6 +1007,7 @@
  "Send the report…": "Gửi báo cáo…",
  "Set up Backup": "Thiết lập Sao lưu",
  "Set up Backup…": "Thiết lập Sao lưu…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Đặt chế độ lưu trữ thành AHCI trong cài đặt khởi động của máy tính giúp Linux thấy mọi ổ đĩa.",
  "Settings of removed apps": "Cài đặt của ứng dụng đã gỡ",
  "Share with a Friend…": "Chia sẻ với bạn bè…",
  "Share with a friend…": "Chia sẻ với bạn bè…",
@@ -1131,7 +1140,6 @@
  "The computer’s log": "Nhật ký của máy tính",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Các bản sao sẽ bị dọn, mỗi bản đặt cạnh bản được giữ lại. Đây là tệp của bạn, nên chúng vào Thùng rác: bạn có thể đưa chúng trở lại.",
  "The copy couldn’t be saved there.": "Không lưu được bản sao vào đó.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Đĩa ẩn sau chế độ RAID của Intel (RST), thứ mà Linux không nhìn xuyên qua được. Hãy chuyển sang AHCI trong cài đặt khởi động của máy tính; Windows cần một bước trước, nên hãy tìm hiểu cách làm trước khi chuyển.",
  "The disk is busy": "Đĩa đang bận",
  "The disks were looked at": "Đã xem xét các đĩa",
  "The disk’s own report, and the battery’s own numbers": "Báo cáo riêng của đĩa, và số liệu riêng của pin",
@@ -1233,6 +1241,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Máy tính này có trong danh sách với báo cáo %1. Mã để gỡ nó khỏi danh sách được giữ cùng báo cáo này.",
  "This computer runs": "Máy tính này đang chạy",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Máy tính này khởi động theo cách cũ (BIOS hoặc CSM). Zirah cần UEFI: hãy tắt CSM hoặc Legacy trong cài đặt khởi động.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Các ổ đĩa của máy tính này nằm sau Intel VMD, và Linux không khởi động được trình điều khiển cho nó, nên Zirah có thể không thấy chúng.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Firmware của máy tính này để các ổ đĩa ở chế độ RAID (Intel RST), và ở chế độ đó Linux không tới được các ổ đĩa phía sau, nên Zirah có thể không thấy hết.",
  "This computer’s firmware has no Secure Boot.": "Firmware của máy tính này không có Secure Boot.",
  "This computer’s own disk": "Đĩa của chính máy tính này",
  "This evening, step by step": "Tối nay, từng bước một",
@@ -1365,6 +1375,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Zirah Máy ảnh sẽ mở. Hãy tìm hình của bạn, và đèn bên cạnh camera. Không có gì được ghi lại trừ khi bạn nhấn nút của nó.",
  "Zirah Doctor": "Zirah Bác sĩ",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Bác sĩ xem xét từng bộ phận của máy tính này, rồi bạn thử vài thứ. Khoảng năm phút. Không có gì trên máy thay đổi.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah vẫn cài được lên ổ đĩa mà nó thấy (%1).",
  "Zirah check · format 1": "Kiểm tra Zirah · định dạng 1",
  "Zirah check – %1.txt": "Kiểm tra Zirah – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah không tìm thấy Wi-Fi hay cổng cắm cáp mạng. Một bộ chuyển đổi mạng USB là đủ.",
@@ -1417,6 +1428,8 @@
  "didn’t go to sleep": "không vào chế độ ngủ",
  "didn’t wake by itself": "không tự thức",
  "disk": "đĩa",
+ "disks hidden behind Intel VMD": "ổ đĩa bị ẩn sau Intel VMD",
+ "disks hidden by Intel RST": "ổ đĩa bị Intel RST ẩn đi",
  "doesn’t answer": "không phản hồi",
  "down": "không hoạt động",
  "drawn the slow way": "vẽ theo cách chậm",
@@ -1435,7 +1448,6 @@
  "hatched: what can go": "phần gạch sọc: những gì có thể dọn",
  "heard you back": "đã nghe lại giọng bạn",
  "help between friends show": "giúp đỡ giup do giữa bạn bè cho xem",
- "hidden behind Intel RST": "ẩn sau Intel RST",
  "in plain words, with what each one needs": "bằng lời lẽ đơn giản, kèm những gì mỗi bước cần",
  "its card answers (%1), it doesn’t": "card mạng của nó phản hồi (%1), nhưng nó thì không",
  "its card is %1": "card mạng của nó là %1",

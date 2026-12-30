@@ -125,6 +125,7 @@
  "Goes with Windows": "Dialih keluar bersama Windows",
  "Goes with the other parts": "Dialih keluar bersama bahagian lain",
  "Grows": "Boleh membesar",
+ "Hidden@@an SSD the firmware hides": "Tersembunyi",
  "How should Zirah use %1?": "Bagaimana Zirah patut menggunakan %1?",
  "How should Zirah use its %1?": "Bagaimana Zirah patut menggunakan %1 miliknya?",
  "How small, and the new place": "Sekecil mana, dan tempat baharu",
@@ -190,6 +191,9 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Tiada bateri di sini: ia menggunakan kuasa elektrik, jadi tiada apa-apa yang boleh kehabisan.",
  "No disk here has the %1 Zirah needs.": "Tiada cakera di sini yang mempunyai %1 yang diperlukan oleh Zirah.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Tiada cakera di sini yang mempunyai %1 yang diperlukan oleh Zirah. Pemacu yang menjalankannya tidak dikira.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Tiada cakera di sini yang mempunyai %1 yang diperlukan oleh Zirah: mod RAID perisian tegar (Intel RST) menyembunyikan %n SSD daripada Linux."
+ ],
  "No failed starts recorded": "Tiada permulaan gagal direkodkan",
  "No questions at the next start": "Tiada soalan pada permulaan seterusnya",
  "No room": "Tiada ruang",
@@ -270,6 +274,7 @@
  "Security chip (TPM 2.0)": "Cip keselamatan (TPM 2.0)",
  "See the report": "Lihat laporan",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Ketepikan kedua-dua salinan: yang tidak bermula tidak akan bermula lagi.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Tukar mod storan kepada AHCI dalam tetapan permulaan komputer; jika Windows ada pada komputer ini, sediakan Windows untuknya dahulu.",
  "Setting the copies aside": "Mengetepikan salinan",
  "Setting up": "Menyediakan",
  "Setting up start-up": "Menyediakan permulaan",
@@ -309,6 +314,12 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Cakera masih disulitkan; ia meminta kata laluannya pada setiap permulaan sebaliknya.",
  "The disks couldn’t be read.": "Cakera tidak dapat dibaca.",
  "The drive": "Pemacu",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Mod RAID perisian tegar (Intel RST) menyembunyikan %n SSD daripada Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Mod RAID perisian tegar (Intel RST) menyembunyikan %n lagi SSD daripada Linux."
+ ],
  "The first start takes a minute or two longer, once.": "Permulaan pertama mengambil masa seminit atau dua lebih lama, sekali sahaja.",
  "The key": "Kunci",
  "The key opens Your files, read-only, to see how small it may become.": "Kunci membuka Fail anda, baca sahaja, untuk melihat sekecil mana ia boleh menjadi.",

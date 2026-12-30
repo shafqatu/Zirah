@@ -125,6 +125,7 @@
  "Goes with Windows": "Znika razem z Windows",
  "Goes with the other parts": "Znika razem z innymi partycjami",
  "Grows": "Rośnie",
+ "Hidden@@an SSD the firmware hides": "Ukryty",
  "How should Zirah use %1?": "Jak Zirah ma używać dysku %1?",
  "How should Zirah use its %1?": "Jak Zirah ma wykorzystać swoje %1?",
  "How small, and the new place": "Jak małe i nowe miejsce",
@@ -190,6 +191,11 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Brak baterii: działa na zasilaniu sieciowym, więc nic się nie wyczerpie.",
  "No disk here has the %1 Zirah needs.": "Żaden dysk tutaj nie ma %1 potrzebnych Zirah.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Żaden dysk tutaj nie ma %1 potrzebnych Zirah. Pendrive, z którego działa, się nie liczy.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Żaden dysk tutaj nie ma %1 potrzebnych Zirah: tryb RAID oprogramowania sprzętowego (Intel RST) ukrywa przed Linuksem %n dysk SSD.",
+  "Żaden dysk tutaj nie ma %1 potrzebnych Zirah: tryb RAID oprogramowania sprzętowego (Intel RST) ukrywa przed Linuksem %n dyski SSD.",
+  "Żaden dysk tutaj nie ma %1 potrzebnych Zirah: tryb RAID oprogramowania sprzętowego (Intel RST) ukrywa przed Linuksem %n dysków SSD."
+ ],
  "No failed starts recorded": "Brak zapisanych nieudanych uruchomień",
  "No questions at the next start": "Bez pytań przy następnym uruchomieniu",
  "No room": "Brak miejsca",
@@ -270,6 +276,7 @@
  "Security chip (TPM 2.0)": "Układ zabezpieczający (TPM 2.0)",
  "See the report": "Zobacz raport",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Odłóż obie kopie na bok: te, które się nie uruchomiły, nie uruchomią się ponownie.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Ustaw tryb pamięci masowej na AHCI w ustawieniach startowych komputera; jeśli na tym komputerze jest Windows, najpierw przygotuj na to system Windows.",
  "Setting the copies aside": "Odkładanie kopii na bok",
  "Setting up": "Konfigurowanie",
  "Setting up start-up": "Konfigurowanie uruchamiania",
@@ -309,6 +316,16 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Dysk nadal jest zaszyfrowany; zamiast tego prosi o hasło przy każdym uruchomieniu.",
  "The disks couldn’t be read.": "Nie udało się odczytać dysków.",
  "The drive": "Dysk",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Tryb RAID oprogramowania sprzętowego (Intel RST) ukrywa przed Linuksem %n dysk SSD.",
+  "Tryb RAID oprogramowania sprzętowego (Intel RST) ukrywa przed Linuksem %n dyski SSD.",
+  "Tryb RAID oprogramowania sprzętowego (Intel RST) ukrywa przed Linuksem %n dysków SSD."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Tryb RAID oprogramowania sprzętowego (Intel RST) ukrywa przed Linuksem jeszcze %n dysk SSD.",
+  "Tryb RAID oprogramowania sprzętowego (Intel RST) ukrywa przed Linuksem jeszcze %n dyski SSD.",
+  "Tryb RAID oprogramowania sprzętowego (Intel RST) ukrywa przed Linuksem jeszcze %n dysków SSD."
+ ],
  "The first start takes a minute or two longer, once.": "Pierwsze uruchomienie trwa o minutę lub dwie dłużej, jednorazowo.",
  "The key": "Klucz",
  "The key opens Your files, read-only, to see how small it may become.": "Klucz otwiera Twoje pliki, tylko do odczytu, aby sprawdzić, jak bardzo mogą się zmniejszyć.",

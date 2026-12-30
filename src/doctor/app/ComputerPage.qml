@@ -89,11 +89,15 @@ DocPage {
     readonly property int triesDone: tries.filter((k) => (ThisComputer.tried[k] || "") !== "").length
     // An add-on tried from a DVD or Ventoy: it needs a restart, which forgets it
     function addonForgotten(id) { return (id || "").startsWith("addon:") && ThisComputer.stick && ThisComputer.medium !== "" }
+    // A command to type, kept on one line: no-break spaces, and a word joiner after
+    // each "/" (where a line could break otherwise, leaving "bcdedit /" alone)
+    function unbroken(command) { return command.replace(/ /g, "\u00A0").replace(/\//g, "/\u2060") }
     function howText(id) {
         return ({
             "bitlocker": qsTr("In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again."),
             "windows-off": qsTr("In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do."),
-            "raid-ahci": qsTr("In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.")
+            "raid-ahci": qsTr("In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.")
+                         .arg(unbroken("bcdedit /set {current} safeboot minimal")).arg(unbroken("bcdedit /deletevalue {current} safeboot"))
         })[id] || ""
     }
 

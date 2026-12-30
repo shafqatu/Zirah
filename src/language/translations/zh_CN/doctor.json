@@ -102,6 +102,12 @@
  "%n Linux boxes weren’t opened this month": [
   "本月有 %n 个 Linux 盒子没有打开过"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n 个 SSD 被 Intel RST 隐藏"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "这台电脑上有 %n 个 SSD 被固件的 RAID 模式（Intel RST）对 Linux 隐藏了，因此 Zirah 看不到它们，也无法安装到它们上面。"
+ ],
  "%n addresses in %1": [
   "%1 内得到 %n 个地址"
  ],
@@ -559,10 +565,11 @@
  "How old they are": "文件的新旧",
  "How to help it cool": "如何帮它降温",
  "I saw some": "我看到了",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "如果这台电脑上装有 Windows，请先让 Windows 为这一更改做好准备，否则之后它将无法启动。",
  "If it answers while Zirah starts, it’s opened as before.": "如果它在 Zirah 启动时有响应，会像以前一样打开。",
  "If the computer is asleep or off then, the next time it’s on": "如果届时电脑处于睡眠或关机状态，则在下次开机时进行",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "如果这块磁盘坏了或电脑丢了，你的文件也会随之丢失。“备份”会在驱动器或另一台电脑上保存加密副本。",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "先在 Windows 中以安全模式启动一次，让它适应 AHCI。然后在电脑的启动设置中（通常在开机时按 F2 或 Del 键进入），找到 SATA 或存储模式，选择 AHCI，而不是 RAID 或 Intel RST。",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "先在 Windows 中：以管理员身份打开命令提示符，输入 %1。重启进入电脑的启动设置（通常在开机时按 F2 或 Del 键），找到 SATA 或存储模式，选择 AHCI，而不是 RAID 或 Intel RST（某些电脑上：关闭“VMD controller”），然后保存。Windows 随后会以安全模式启动并适应 AHCI：再次以管理员身份打开命令提示符，输入 %2，然后重启。如果 Windows 使用了 BitLocker，请准备好它的恢复密钥。",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "在 Windows 中，按住 Shift 键的同时点击“关机”。或者关闭快速启动：控制面板 › 电源选项 › 选择电源按钮的功能。",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "在 Windows 中：设置 › 隐私和安全性 › 设备加密（或 控制面板 › BitLocker），然后选择“关闭”。这需要一些时间；等它完成后，再从这个 U 盘重新启动。",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "仅在内存中：从 DVD 或 Ventoy 启动的 Zirah 不会保留任何内容。",
@@ -849,6 +856,7 @@
  "On, partly": "部分开启",
  "On. It only looks: every fix still waits for you. Next: %1.": "已开启。它只做检查：每项修复仍要等你决定。下次：%1。",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "一次通常没什么；如果再次发生，就值得报告。",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "这台电脑上有一个 SSD 被固件的 RAID 模式（Intel RST）对 Linux 隐藏了，因此 Zirah 看不到它，也无法安装到它上面。",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "有一个部件尚不可用：指纹读取器。你可以改用密码登录。",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "只需重启一次。你的文件、应用和设置都会保留。你可以用同样的方法回到 %1。",
  "One speaker is silent": "有一个扬声器没有声音",
@@ -999,6 +1007,7 @@
  "Send the report…": "发送报告…",
  "Set up Backup": "设置备份",
  "Set up Backup…": "设置备份…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "在电脑的启动设置中将存储模式设为 AHCI，Linux 就能看到所有磁盘。",
  "Settings of removed apps": "已移除应用的设置",
  "Share with a Friend…": "分享给朋友…",
  "Share with a friend…": "分享给朋友…",
@@ -1131,7 +1140,6 @@
  "The computer’s log": "电脑的日志",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "将被移除的副本，各自与保留的那个并排显示。这些是你的文件，所以会移到回收站：你可以把它们放回原处。",
  "The copy couldn’t be saved there.": "无法将副本保存到那里。",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "磁盘隐藏在 Intel 的 RAID 模式（RST）之后，Linux 无法透过它看到磁盘。请在电脑的启动设置中将它切换为 AHCI；Windows 需要先做一步，所以切换之前请先查好方法。",
  "The disk is busy": "磁盘繁忙",
  "The disks were looked at": "已查看磁盘",
  "The disk’s own report, and the battery’s own numbers": "磁盘自身的报告和电池自身的数据",
@@ -1233,6 +1241,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "这台电脑以报告 %1 的身份列在列表中。用来再次移除它的代码与这份报告保存在一起。",
  "This computer runs": "这台电脑正在运行",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "这台电脑以旧方式启动（BIOS 或 CSM）。Zirah 需要 UEFI：请在启动设置中关闭 CSM 或 Legacy。",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "这台电脑的磁盘位于 Intel VMD 之后，而 Linux 无法启动它的驱动程序，因此 Zirah 可能看不到这些磁盘。",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "这台电脑的固件把磁盘设成了 RAID 模式（Intel RST），在这种模式下 Linux 无法访问它后面的磁盘，因此 Zirah 可能看不到全部磁盘。",
  "This computer’s firmware has no Secure Boot.": "这台电脑的固件没有安全启动。",
  "This computer’s own disk": "这台电脑自带的磁盘",
  "This evening, step by step": "今天晚上，逐步分解",
@@ -1365,6 +1375,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Zirah 相机会打开。看看有没有你的画面，以及相机旁边的指示灯。除非你按下它的按钮，否则不会录制任何内容。",
  "Zirah Doctor": "Zirah 医生",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah 医生会逐一查看这台电脑的每个部件，然后由你试几项。大约五分钟。电脑上不会有任何改动。",
+ "Zirah can still install on the disk it sees (%1).": "Zirah 仍可安装到它能看到的磁盘上（%1）。",
  "Zirah check · format 1": "Zirah 检查 · 格式 1",
  "Zirah check – %1.txt": "Zirah 检查 – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah 既找不到 Wi-Fi，也找不到网线接口。用一个 USB 网络适配器就可以。",
@@ -1417,6 +1428,8 @@
  "didn’t go to sleep": "没有进入睡眠",
  "didn’t wake by itself": "没有自动唤醒",
  "disk": "磁盘",
+ "disks hidden behind Intel VMD": "磁盘隐藏在 Intel VMD 之后",
+ "disks hidden by Intel RST": "磁盘被 Intel RST 隐藏",
  "doesn’t answer": "没有响应",
  "down": "未连通",
  "drawn the slow way": "以慢速方式绘制",
@@ -1435,7 +1448,6 @@
  "hatched: what can go": "斜线部分：可以移除的",
  "heard you back": "已回放你的声音",
  "help between friends show": "帮助 朋友 展示 分享",
- "hidden behind Intel RST": "隐藏在 Intel RST 之后",
  "in plain words, with what each one needs": "用简单的话说明，并写明每一步需要什么",
  "its card answers (%1), it doesn’t": "它的网卡有响应（%1），它本身没有",
  "its card is %1": "它的网卡是 %1",

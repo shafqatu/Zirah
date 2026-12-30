@@ -125,6 +125,7 @@
  "Goes with Windows": "Pleacă odată cu Windows",
  "Goes with the other parts": "Pleacă odată cu celelalte părți",
  "Grows": "Crește",
+ "Hidden@@an SSD the firmware hides": "Ascuns",
  "How should Zirah use %1?": "Cum să folosească Zirah %1?",
  "How should Zirah use its %1?": "Cum să folosească Zirah spațiul de %1?",
  "How small, and the new place": "Cât de mic și noul loc",
@@ -190,6 +191,11 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Nu există baterie aici: funcționează la rețeaua electrică, deci nu se poate descărca.",
  "No disk here has the %1 Zirah needs.": "Niciun disc de aici nu are cei %1 de care are nevoie Zirah.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Niciun disc de aici nu are cei %1 de care are nevoie Zirah. Stickul de pe care rulează nu se numără.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Niciun disc de aici nu are cei %1 de care are nevoie Zirah: modul RAID al firmware-ului (Intel RST) ascunde de Linux %n SSD.",
+  "Niciun disc de aici nu are cei %1 de care are nevoie Zirah: modul RAID al firmware-ului (Intel RST) ascunde de Linux %n SSD-uri.",
+  "Niciun disc de aici nu are cei %1 de care are nevoie Zirah: modul RAID al firmware-ului (Intel RST) ascunde de Linux %n de SSD-uri."
+ ],
  "No failed starts recorded": "Nu s-au înregistrat porniri eșuate",
  "No questions at the next start": "Nicio întrebare la următoarea pornire",
  "No room": "Nu este loc",
@@ -270,6 +276,7 @@
  "Security chip (TPM 2.0)": "Cip de securitate (TPM 2.0)",
  "See the report": "Vezi raportul",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Puneți deoparte ambele copii: cele care nu au pornit nu vor mai porni.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Setați modul de stocare la AHCI în setările de pornire ale computerului; dacă pe acest computer este Windows, pregătiți mai întâi Windows pentru schimbare.",
  "Setting the copies aside": "Se pun copiile deoparte",
  "Setting up": "Se configurează",
  "Setting up start-up": "Se configurează pornirea",
@@ -309,6 +316,16 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Discul este totuși criptat; în schimb, cere parola la fiecare pornire.",
  "The disks couldn’t be read.": "Discurile nu au putut fi citite.",
  "The drive": "Unitatea",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Modul RAID al firmware-ului (Intel RST) ascunde de Linux %n SSD.",
+  "Modul RAID al firmware-ului (Intel RST) ascunde de Linux %n SSD-uri.",
+  "Modul RAID al firmware-ului (Intel RST) ascunde de Linux %n de SSD-uri."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Modul RAID al firmware-ului (Intel RST) mai ascunde de Linux %n SSD.",
+  "Modul RAID al firmware-ului (Intel RST) mai ascunde de Linux %n SSD-uri.",
+  "Modul RAID al firmware-ului (Intel RST) mai ascunde de Linux %n de SSD-uri."
+ ],
  "The first start takes a minute or two longer, once.": "Prima pornire durează un minut sau două în plus, o singură dată.",
  "The key": "Cheia",
  "The key opens Your files, read-only, to see how small it may become.": "Cheia deschide Fișierele dvs., doar pentru citire, ca să vedem cât de mici pot deveni.",

@@ -29,6 +29,12 @@ Item {
         const need = Setup.gb(40e9)
         if (Setup.loading && !page.disk) out.push(["#0EA5E9", "M3 7h18v10H3z M7 13h5 M17 13h.01", qsTr("Space for Zirah"),
                                                   qsTr("Looking at the disks…"), "none", qsTr("Looking"), -1, "", "", ""])
+        // An SSD the firmware's RAID mode hides (Setup's hiddenSsds) is why there's no disk, or one more disk
+        else if (!page.disk && f.hiddenSsds > 0 && !Setup.disksError)
+            out.push(["#0EA5E9", "M3 7h18v10H3z M7 13h5 M17 13h.01", qsTr("Space for Zirah"),
+                      qsTr("No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.", "", f.hiddenSsds).arg(need),
+                      "bad", qsTr("Hidden", "an SSD the firmware hides"), -1, "", "",
+                      qsTr("Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.")])
         else if (!page.disk) out.push(["#0EA5E9", "M3 7h18v10H3z M7 13h5 M17 13h.01", qsTr("Space for Zirah"),
                                        Setup.disksError || (Setup.medium === "disc" ? qsTr("No disk here has the %1 Zirah needs.") : qsTr("No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.")).arg(need),
                                        "bad", qsTr("No room"), -1, "", "", ""])
@@ -36,7 +42,8 @@ Item {
             const d = page.disk, w = d.windows || {}
             const used = w.found ? (w.used || 0) : Math.max(0, d.size - (d.freeBytes || 0))
             out.push(["#0EA5E9", "M3 7h18v10H3z M7 13h5 M17 13h.01", qsTr("Space for Zirah"),
-                      qsTr("Needs %1. %2 has %3 free of %4.").arg(need).arg(d.model).arg(Setup.gb(d.size - used)).arg(Setup.gb(d.size)),
+                      qsTr("Needs %1. %2 has %3 free of %4.").arg(need).arg(d.model).arg(Setup.gb(d.size - used)).arg(Setup.gb(d.size))
+                      + (f.hiddenSsds > 0 ? " " + qsTr("The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.", "", f.hiddenSsds) : ""),
                       "ok", qsTr("Enough"), Math.max(0.02, used / d.size), Look.dsk.winUsed,
                       w.found ? qsTr("%1 used by Windows").arg(Setup.gb(used)) : used > 1e9 ? qsTr("%1 in use").arg(Setup.gb(used)) : qsTr("Empty"), ""])
         }

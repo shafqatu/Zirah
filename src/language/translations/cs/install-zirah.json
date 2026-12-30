@@ -125,6 +125,7 @@
  "Goes with Windows": "Odebere se s Windows",
  "Goes with the other parts": "Odebere se s ostatními oddíly",
  "Grows": "Zvětší se",
+ "Hidden@@an SSD the firmware hides": "Skrytý",
  "How should Zirah use %1?": "Jak má Zirah použít %1?",
  "How should Zirah use its %1?": "Jak má Zirah využít své místo (%1)?",
  "How small, and the new place": "Jak malý a nové místo",
@@ -190,6 +191,11 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Žádná baterie: běží ze sítě, takže se nemůže vybít.",
  "No disk here has the %1 Zirah needs.": "Žádný zdejší disk nemá %1, které Zirah potřebuje.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Žádný zdejší disk nemá %1, které Zirah potřebuje. Flash disk, ze kterého běží, se nepočítá.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Žádný zdejší disk nemá %1, které Zirah potřebuje: režim RAID firmwaru (Intel RST) skrývá před Linuxem %n disk SSD.",
+  "Žádný zdejší disk nemá %1, které Zirah potřebuje: režim RAID firmwaru (Intel RST) skrývá před Linuxem %n disky SSD.",
+  "Žádný zdejší disk nemá %1, které Zirah potřebuje: režim RAID firmwaru (Intel RST) skrývá před Linuxem %n disků SSD."
+ ],
  "No failed starts recorded": "Žádné neúspěšné starty nezaznamenány",
  "No questions at the next start": "Při příštím startu žádné otázky",
  "No room": "Není místo",
@@ -270,6 +276,7 @@
  "Security chip (TPM 2.0)": "Bezpečnostní čip (TPM 2.0)",
  "See the report": "Zobrazit zprávu",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Obě kopie se odloží stranou: ty, které nestartovaly, už nezačnou.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Nastavte ve spouštěcím nastavení počítače režim úložiště na AHCI; pokud jsou na tomto počítači Windows, nejdřív je na to připravte.",
  "Setting the copies aside": "Odkládají se kopie stranou",
  "Setting up": "Nastavuje se",
  "Setting up start-up": "Nastavuje se start",
@@ -309,6 +316,16 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Disk je stále šifrovaný; místo toho se při každém startu ptá na heslo.",
  "The disks couldn’t be read.": "Disky se nepodařilo přečíst.",
  "The drive": "Jednotka",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Režim RAID firmwaru (Intel RST) skrývá před Linuxem %n disk SSD.",
+  "Režim RAID firmwaru (Intel RST) skrývá před Linuxem %n disky SSD.",
+  "Režim RAID firmwaru (Intel RST) skrývá před Linuxem %n disků SSD."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Režim RAID firmwaru (Intel RST) skrývá před Linuxem ještě %n disk SSD.",
+  "Režim RAID firmwaru (Intel RST) skrývá před Linuxem ještě %n disky SSD.",
+  "Režim RAID firmwaru (Intel RST) skrývá před Linuxem ještě %n disků SSD."
+ ],
  "The first start takes a minute or two longer, once.": "První start potrvá jednou o minutu či dvě déle.",
  "The key": "Klíč",
  "The key opens Your files, read-only, to see how small it may become.": "Klíč otevře Vaše soubory jen pro čtení, aby se zjistilo, jak malé může být.",

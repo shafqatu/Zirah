@@ -207,6 +207,17 @@ void Setup::readFacts()
     const QString tpm = readText(QStringLiteral("/sys/class/tpm/tpm0/tpm_version_major"));
     f["tpm"] = tpm == QLatin1String("2");
     f["tpmVersion"] = tpm;
+    // NVMe SSDs the firmware's RAID mode (Intel RST) hides from Linux behind
+    // the SATA controller: Linux's ahci counts them (its remapped_nvme), so
+    // "Space for Zirah" can say why a disk isn't here (0.9.12). Zirah
+    // Doctor's check tells the rarer cases apart too (src/doctor/core/pcread.cpp).
+    int hidden = 0;
+    const QDir pci(QStringLiteral("/sys/bus/pci/devices"));
+    for (const QString &slot : pci.entryList(QDir::Dirs | QDir::System | QDir::NoDotAndDotDot)) {
+        if (QFileInfo(pci.filePath(slot) + QStringLiteral("/driver")).symLinkTarget().endsWith(QLatin1String("/ahci")))
+            hidden += qMax(0, readText(pci.filePath(slot) + QStringLiteral("/remapped_nvme")).toInt());
+    }
+    f["hiddenSsds"] = hidden;
     // Zirah's version (mkosi's ImageVersion); the helper's reading of the stick wins below
     f["version"] = osRelease(QStringLiteral("IMAGE_VERSION"));
     f["stick"] = QString();
@@ -576,6 +587,8 @@ void Setup::loadDemo()
     if (s_step.endsWith(QLatin1String("-nosb"))) { m_facts["secureBoot"] = false; m_facts["secureBootCapable"] = false; }
     // A beta's first page
     if (s_step.endsWith(QLatin1String("-beta"))) m_facts["stage"] = QStringLiteral("beta");
+    // Intel RST hiding an SSD: beside the one Zirah sees (-rst), or the only one (-rstonly)
+    if (s_step.endsWith(QLatin1String("-rst")) || s_step.endsWith(QLatin1String("-rstonly"))) m_facts["hiddenSsds"] = 1;
     const QVariantMap ssd{
         {"path", "/dev/nvme0n1"}, {"name", "nvme0n1"}, {"model", "Samsung SSD 980"}, {"size", 512 * G}, {"removable", false},
         {"transport", "nvme"}, {"table", "gpt"}, {"isBootDisk", false}, {"inUse", false},
@@ -604,6 +617,7 @@ void Setup::loadDemo()
                             {"besideWhy", "Windows wasn’t found on this disk."}, {"besideMaxBytes", 0}};
     m_disks = {ssd, stick};
     if (s_step.startsWith(QLatin1String("cop"))) m_disks.append(drive);
+    if (s_step.endsWith(QLatin1String("-rstonly"))) m_disks = {stick};
     // "Choose my own", as the design board "InstallerOwn" draws it: a 1 TB disk with Windows 11,
     // Ubuntu and empty space (--step own, room, parts, check), and a 2 TB disk with GNOME OS,
     // whose parts are marked as Zirah marks its own (--step cant)
