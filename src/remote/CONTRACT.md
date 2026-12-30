@@ -139,7 +139,8 @@ only paired apps know. While pairing is open, the Zirah also takes
    `HKDF(salt = exporter, SPAKE2 key, "zirah-remote pair confirm v1")` over
    both ML-DSA keys and both names. Wrong numbers fail here, and nobody in
    between learns them.
-4. Both sides show four words from the same MAC. The person at the Zirah
+4. Both sides show four different words from the same MAC (a byte whose
+   word is already taken is passed over). The person at the Zirah
    presses **Pair** if they match (30 seconds).
 5. Both keys are saved. The pairing connection ends, and the app comes
    back with the saved keys to sign in.

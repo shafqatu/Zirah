@@ -119,10 +119,27 @@ impl Confirm {
     pub fn words(&self, exporter: &[u8; 32], pair_transcript: &[u8]) -> [&'static str; 4] {
         let mut m = b"words".to_vec();
         m.extend_from_slice(pair_transcript);
-        let t = hmac::sign(&self.mac_key(exporter), &m);
-        let b = t.as_ref();
-        [WORDS[b[0] as usize], WORDS[b[1] as usize], WORDS[b[2] as usize], WORDS[b[3] as usize]]
+        four_words(hmac::sign(&self.mac_key(exporter), &m).as_ref())
     }
+}
+
+/// Four different words from the MAC's bytes, in order: a byte whose word is
+/// already taken is passed over ("mist skate skate bowl" read like a fault,
+/// in about one pairing of 43). 0..=255 after the MAC's 32 bytes only matters
+/// if those held fewer than four different values.
+fn four_words(mac: &[u8]) -> [&'static str; 4] {
+    let mut picked = [0usize; 4];
+    let mut n = 0;
+    for i in mac.iter().map(|&x| x as usize).chain(0..WORDS.len()) {
+        if n == 4 {
+            break;
+        }
+        if !picked[..n].contains(&i) {
+            picked[n] = i;
+            n += 1;
+        }
+    }
+    picked.map(|i| WORDS[i])
 }
 
 /// 256 short, plain words that don't look or sound alike
@@ -176,6 +193,29 @@ mod tests {
         let ca2 = a2.finish(&zm2).unwrap();
         let cz2 = z2.finish(&am2).unwrap();
         assert!(!cz2.check(&ex, &pt, true, &ca2.mac(&ex, &pt, true)));
+    }
+
+    #[test]
+    fn four_different_words() {
+        // the first four bytes as before when they differ
+        assert_eq!(four_words(&[1, 2, 3, 4, 1]), [WORDS[1], WORDS[2], WORDS[3], WORDS[4]]);
+        // a taken word is passed over
+        assert_eq!(four_words(&[5, 5, 7, 5, 9, 1]), [WORDS[5], WORDS[7], WORDS[9], WORDS[1]]);
+        // never fewer than four, whatever the bytes
+        assert_eq!(four_words(&[3; 32]), [WORDS[3], WORDS[0], WORDS[1], WORDS[2]]);
+        // and the four from a real pairing all differ
+        let ex = [7u8; 32];
+        let pt = pairing_transcript(b"t", b"a", b"z", "Mac", "Zirah");
+        for code in ["000000", "111111", "482913", "999999"] {
+            let mut a = Pairing::app(code);
+            let z = Pairing::zirah(code);
+            let w = a.finish(&z.message).unwrap().words(&ex, &pt);
+            for i in 0..4 {
+                for j in 0..i {
+                    assert_ne!(w[i], w[j]);
+                }
+            }
+        }
     }
 
     #[test]

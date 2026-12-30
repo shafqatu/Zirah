@@ -120,7 +120,7 @@ async fn odd_app(addr: SocketAddr, zirah: &[u8; 32], me: &Identity, aes128_only:
         .with_client_cert_resolver(Arc::new(rustls::client::AlwaysResolvesClientRawPublicKeys::new(ck)));
     tls.alpn_protocols = vec![crate::seal::ALPN.to_vec()];
     let Ok(quic) = quinn::crypto::rustls::QuicClientConfig::try_from(tls) else { return true };
-    let socket = std::net::UdpSocket::bind("[::]:0").unwrap();
+    let socket = std::net::UdpSocket::bind(if addr.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" }).unwrap();   // as app.rs
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).unwrap();
     let s = crate::knock::Knock::new(inner, crate::knock::Side::App(crate::knock::paired_key(zirah)));
@@ -145,7 +145,11 @@ pub async fn run() -> Vec<(bool, String)> {
         out.push((false, "the door didn't open".into()));
         return out;
     };
-    let addr: SocketAddr = format!("[::1]:{port}").parse().unwrap();
+    // Over 127.0.0.1, not ::1: on a Zirah the outgoing filter (OpenSnitch 1.6)
+    // can't tell which program sends ECN-marked UDP over ::1, as QUIC sends it,
+    // so its default answer drops it; IPv4 loopback it knows (tested 30 Dec on
+    // the x86-64 image). The door takes both: it listens on [::], dual-stack.
+    let addr: SocketAddr = format!("127.0.0.1:{port}").parse().unwrap();
     let mut logs = Vec::new();
 
     // 1. Pairing, then in on the same connection
