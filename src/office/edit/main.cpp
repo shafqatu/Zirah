@@ -88,14 +88,31 @@ bool jsonTrue(const std::string &json, const std::string &key)
     return v != std::string::npos && json.compare(v, 4, "true") == 0;
 }
 
+const char *const kApps[] = {"Writer", "Calc", "Impress", "Draw"};
+// In the profile once setCompactOnce has looked at it
+const char *const kCompactMark = "zirah-tabbed-compact";
+
+// One app's toolbar mode in the person's settings: Tabbed Compact, the mode's
+// command and the layout it opens (zirah.xcd's ToolbarMode)
+std::string modeItem(const std::string &app, const std::string &mode)
+{
+    return "<item oor:path=\"/org.openoffice.Office.UI.ToolbarMode/Applications/org.openoffice.Office.UI.ToolbarMode:Application['"
+           + app + "']\"><prop oor:name=\"Active\" oor:op=\"fuse\"><value>" + mode + "</value></prop></item>";
+}
+std::string compactItems(const std::string &app)
+{
+    return modeItem(app, "notebookbar_compact.ui") + "\n<item oor:path=\"/org.openoffice.Office.UI.ToolbarMode\"><prop oor:name=\"Active"
+           + app + "\" oor:op=\"fuse\"><value>notebookbar_compact.ui</value></prop></item>\n";
+}
+
 // LibreOffice's icons for the theme: Colibre (light), Colibre Dark (Glass and
 // the dark versions), Sifr (Mono, one bit), written into the person's own
 // settings before LibreOffice starts (Tools › Options can still change them).
 // Their drawn (SVG) sets: LibreOffice enlarges the pictures of the others
 // pixel by pixel on a screen at more than 100 %, so at 150 % or 200 % every
-// icon came out blocky. The very first start also picks the Tabbed toolbar
-// for Writer, Calc, Impress and Draw (the mode's command, notebookbar.ui), as
-// if the person had (View › User Interface switches)
+// icon came out blocky. The very first start also picks the Tabbed Compact
+// toolbar for Writer, Calc, Impress and Draw (compactItems), as if the person
+// had (View › User Interface switches)
 void setIcons(const std::string &profile)
 {
     const std::string shell = readFile(home() + "/.config/zirah/shell.json");
@@ -110,13 +127,13 @@ void setIcons(const std::string &profile)
                              + "</value></prop></item>";
     if (xcu.empty()) {
         mkdirs(profile + "/user");
-        std::string tabbed;
-        for (const char *app : {"Writer", "Calc", "Impress", "Draw"})
-            tabbed += std::string("<item oor:path=\"/org.openoffice.Office.UI.ToolbarMode/Applications/org.openoffice.Office.UI.ToolbarMode:Application['")
-                      + app + "']\"><prop oor:name=\"Active\" oor:op=\"fuse\"><value>notebookbar.ui</value></prop></item>\n";
+        std::string compact;
+        for (const char *app : kApps) compact += compactItems(app);
         xcu = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<oor:items xmlns:oor=\"http://openoffice.org/2001/registry\" "
               "xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n"
-            + item + "\n" + tabbed + "</oor:items>\n";
+            + item + "\n" + compact + "</oor:items>\n";
+        // (a new profile has nothing to move: setCompactOnce)
+        std::ofstream(profile + "/user/" + kCompactMark);
     } else {
         const std::string marker = "<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\"";
         const size_t at = xcu.find(marker);
@@ -137,6 +154,44 @@ void setIcons(const std::string &profile)
         o << xcu;
     }
     ::rename(tmp.c_str(), path.c_str());
+}
+
+// From Tabbed to Tabbed Compact (the user's pick, 31 Dec 2026), once: a
+// profile made before then got the Tabbed toolbar at its first start
+// (setIcons wrote notebookbar.ui for each app), which outranks zirah.xcd's new
+// choice. An app still at that moves to Tabbed Compact; one the person set to
+// something else stays, and so does whatever they pick in View › User
+// Interface after this (the mark: it's done only once).
+void setCompactOnce(const std::string &profile)
+{
+    const std::string mark = profile + "/user/" + kCompactMark;
+    const std::string path = profile + "/user/registrymodifications.xcu";
+    struct stat st{};
+    if (::stat(mark.c_str(), &st) == 0) return;
+    if (::stat(path.c_str(), &st) != 0 || st.st_size > 8 * 1024 * 1024) return;   // (setIcons made it)
+    std::string xcu = readFile(path, 8 * 1024 * 1024);
+    for (const char *app : kApps) {
+        const std::string tabbed = modeItem(app, "notebookbar.ui");
+        if (xcu.find(tabbed) == std::string::npos) continue;
+        // (the layout it opens too, should LibreOffice have written one:
+        // compactItems has its own)
+        const std::string layout = std::string("<item oor:path=\"/org.openoffice.Office.UI.ToolbarMode\"><prop oor:name=\"Active") + app + "\"";
+        for (size_t l; (l = xcu.find(layout)) != std::string::npos;) {
+            const size_t end = xcu.find("</item>", l);
+            if (end == std::string::npos) return;   // (not one to write back)
+            xcu.erase(l, end + 7 - l + (end + 7 < xcu.size() && xcu[end + 7] == '\n'));
+        }
+        std::string compact = compactItems(app);
+        compact.pop_back();   // (the line's end is there already)
+        xcu.replace(xcu.find(tabbed), tabbed.size(), compact);
+    }
+    const std::string tmp = path + ".zirah";
+    {
+        std::ofstream o(tmp, std::ios::binary | std::ios::trunc);
+        if (!o) return;
+        o << xcu;
+    }
+    if (::rename(tmp.c_str(), path.c_str()) == 0) std::ofstream{mark};
 }
 
 // Urdu and Pashto (docs/design.md, "Urdu and Pashto"): for someone who reads
@@ -231,6 +286,7 @@ int main(int argc, char **argv)
     }
     if (!running) {
         setIcons(profile);
+        setCompactOnce(profile);
         setLanguages(profile);
     }
     args.push_back("-env:UserInstallation=file://" + profile);
