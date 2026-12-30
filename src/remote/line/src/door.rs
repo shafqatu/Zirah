@@ -727,7 +727,11 @@ async fn live(
                 sent_bytes = 0;
                 let _ = wire::write_json(&mut send, kind::STATS, &s).await;
                 st.tell(ToShell::Stats { id: id.into(), stats: s }).await;
-                if fb_at.elapsed() > Duration::from_secs(15) { break "app-gone".into(); }
+                // An app that stopped reporting while its connection lives on (hung).
+                // Past QUIC's own 20 s without a word (seal.rs), so a dropped line is
+                // QUIC's to judge: until 31 Dec 2026 this was 15 s and ended sessions
+                // a line coming back after 12–15 s would have kept
+                if fb_at.elapsed() > Duration::from_secs(30) { break "app-gone".into(); }
                 // New keys for the seal every hour (QUIC's key update)
                 if keys_rolled.elapsed() >= Duration::from_secs(3600) {
                     conn.force_key_update();

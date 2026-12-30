@@ -213,6 +213,13 @@ set, every 100 ms at most (`remotedesktop/stream.cpp` `bank()`), so a slow
 line's queue doesn't fill. On a slow line they still come, slowly: below
 600 kbit/s a set is one tile wide, so each set is small.
 
+Frames go ahead of tiles (datagrams before streams), so a frame made after a
+tile can reach the app first, and the app then skips that whole tile. When a
+frame changes part of a tile wider than 64 that went in the last 3 s, the
+Zirah sends all of that tile again, not only the part that changed. (Before
+31 Dec 2026 the rest of it stayed blurry for good, seen on a 0.6 s
+satellite trip.)
+
 **Feedback and speed.** Every 100 ms the app sends FEEDBACK
 `{"ms", "bytes", "frames", "lostFrames", "fragments", "lostFragments", "mended"}`.
 Its `bytes` are the datagrams it got; the Zirah's speed control doesn't go
@@ -253,3 +260,13 @@ Speed stays between 150 and 40,000 kbit/s and starts at 2,500. The screen's
 program makes a frame only when it has credit. The line gives credit from a
 token bucket at that speed, and only while QUIC's datagram queue isn't
 backing up. So on a slow line it sends fewer, smaller frames, never a queue.
+
+**When the line drops.** QUIC keeps the connection while each side hears
+from the other within 20 s (both sides' idle limit, `line/src/seal.rs`; the
+lower of the two counts, so the Zirah can't make it longer for an app). A
+line that comes back sooner carries on by itself once QUIC tries again,
+which it does less often the longer the line is gone (measured: back 1 s
+after a 5 s drop, 2 s after 10 s, 5 s after 12–15 s; 18 s or more ends the
+session). The Zirah ends a session whose app stopped reporting for 30 s
+while its connection lives on (a hung app). Until 31 Dec 2026 that was
+15 s, which ended sessions that QUIC would have kept.

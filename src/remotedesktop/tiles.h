@@ -17,6 +17,13 @@ struct Tiles
     int width = 0, height = 0, cols = 0, rows = 0;
     std::vector<uint8_t> lossy;      // sent as H.264, not yet losslessly
     std::vector<int64_t> touched;    // when it last changed (ms)
+    // The piece each tile last went in, losslessly: when (ms), and the piece's
+    // first column and width in tiles (see stillComing)
+    std::vector<int64_t> sharpAt;
+    std::vector<int16_t> pieceX, pieceW;
+    // How long a piece may still be on its way: the line's queue and trip, with
+    // room (a satellite's trip is 0.6 s)
+    static constexpr int64_t kComingMs = 3000;
 
     void reset(int w, int h)
     {
@@ -26,6 +33,9 @@ struct Tiles
         rows = (h + kSize - 1) / kSize;
         lossy.assign(size_t(cols) * size_t(rows), 0);
         touched.assign(lossy.size(), 0);
+        sharpAt.assign(lossy.size(), INT64_MIN / 2);
+        pieceX.assign(lossy.size(), 0);
+        pieceW.assign(lossy.size(), 1);
     }
     template<typename F> void each(const Rect &r, F f) const
     {
@@ -37,13 +47,37 @@ struct Tiles
     void touch(const Rect &r, int64_t now) { each(r, [&](size_t i) { touched[i] = now; }); }
     void sentLossy(const Rect &r) { each(r, [&](size_t i) { lossy[i] = 1; }); }
     // Only tiles wholly inside: a part of one is still H.264
-    void sentLossless(const Rect &r)
+    void sentLossless(const Rect &r, int64_t now = 0)
     {
         const Rect c = r.clipped(width, height);
+        const int16_t x0 = int16_t(c.x / kSize), w = int16_t((c.right() - 1) / kSize - c.x / kSize + 1);
         each(c, [&](size_t i) {
             const int tx = int(i % size_t(cols)), ty = int(i / size_t(cols));
             const Rect t = Rect{tx * kSize, ty * kSize, kSize, kSize}.clipped(width, height);
-            if (t.x >= c.x && t.y >= c.y && t.right() <= c.right() && t.bottom() <= c.bottom()) lossy[i] = 0;
+            if (t.x >= c.x && t.y >= c.y && t.right() <= c.right() && t.bottom() <= c.bottom()) {
+                lossy[i] = 0;
+                sharpAt[i] = now;
+                pieceX[i] = x0;
+                pieceW[i] = w;
+            }
+        });
+    }
+    // A frame changing a tile whose piece (of several tiles) may still be on its
+    // way: the app drops a whole piece when a frame after it changed any part of
+    // it and came first (frames, datagrams, go ahead of the tiles' streams), so
+    // the rest of that piece goes again too. Until 31 Dec 2026 only the changed
+    // tile went again, and the rest of its piece stayed blurry for good on a
+    // satellite's 0.6 s
+    void stillComing(const Rect &r, int64_t now)
+    {
+        each(r, [&](size_t i) {
+            if (pieceW[i] <= 1 || now - sharpAt[i] >= kComingMs) return;
+            const size_t row = i / size_t(cols) * size_t(cols);
+            const int x0 = pieceX[i], w = pieceW[i];
+            for (int tx = x0; tx < x0 + w && tx < cols; ++tx) {
+                lossy[row + size_t(tx)] = 1;
+                pieceW[row + size_t(tx)] = 1;
+            }
         });
     }
     bool anyLossy() const { return std::find(lossy.begin(), lossy.end(), 1) != lossy.end(); }

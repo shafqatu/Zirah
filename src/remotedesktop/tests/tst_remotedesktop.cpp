@@ -54,6 +54,37 @@ private slots:
         QCOMPARE(column[0].h, 130);
     }
 
+    void aPieceAFrameMayHaveOvertaken()
+    {
+        // A piece of four tiles goes at 1000 ms; a frame at 1500 changes its
+        // second tile: all four go again (the app may have dropped the piece).
+        // Long after (3 s), or a piece of one tile: only what changed
+        zrd::Tiles t;
+        t.reset(320, 128);   // 5 × 2 tiles
+        t.sentLossy(zrd::Rect{0, 0, 320, 128});
+        t.sentLossless(zrd::Rect{0, 0, 256, 64}, 1000);
+        t.sentLossless(zrd::Rect{256, 0, 64, 64}, 1000);
+        t.sentLossless(zrd::Rect{0, 64, 320, 64}, 1000);
+        QVERIFY(!t.anyLossy());
+        t.stillComing(zrd::Rect{70, 10, 4, 4}, 1500);
+        t.sentLossy(zrd::Rect{70, 10, 4, 4});
+        int lossy = 0;
+        for (int i = 0; i < 5; ++i) lossy += t.lossy[size_t(i)];
+        QCOMPARE(lossy, 4);
+        QCOMPARE(int(t.lossy[4]), 0);                         // the piece of one beside it
+        for (int i = 5; i < 10; ++i) QCOMPARE(int(t.lossy[size_t(i)]), 0);   // the row below
+        // once: they are pieces of one now
+        t.sentLossless(zrd::Rect{64, 0, 64, 64}, 1600);
+        t.stillComing(zrd::Rect{70, 10, 4, 4}, 1700);
+        QCOMPARE(int(t.lossy[0]), 1);
+        // the row below, long after its piece went
+        t.stillComing(zrd::Rect{70, 70, 4, 4}, 4000);
+        t.sentLossy(zrd::Rect{70, 70, 4, 4});
+        lossy = 0;
+        for (int i = 5; i < 10; ++i) lossy += t.lossy[size_t(i)];
+        QCOMPARE(lossy, 1);
+    }
+
     void simplify()
     {
         std::vector<zrd::Rect> many;

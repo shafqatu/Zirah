@@ -212,6 +212,7 @@ void Stream::sendFrame(const Frame &f, const std::vector<Rect> &damage, bool key
     const int64_t now = nowMs();
     m_lastFrame = now;
     for (const Rect &r : damage) {
+        m_tiles.stillComing(r, now);
         m_tiles.touch(r, now);
         m_tiles.sentLossy(r);
     }
@@ -271,7 +272,7 @@ void Stream::sendTiles()
                 media::put16(body, uint16_t(band.h));
                 media::put32(body, uint32_t(png.size()));
                 body.insert(body.end(), png.begin(), png.end());
-                m_tiles.sentLossless(band);
+                m_tiles.sentLossless(band, now);
                 ++count;
             }
         }
