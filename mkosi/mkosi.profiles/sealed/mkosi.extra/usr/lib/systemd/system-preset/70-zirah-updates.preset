@@ -1,0 +1,18 @@
+# Sealed Zirah's updates are zirah-updated's (docs/design.md, "systemd's own
+# update timers are off"). systemd-container also brings systemd's own timers,
+# and no preset named them, so the build turned them on (0.9.12's image has
+# both): systemd-sysupdate.timer runs "systemd-sysupdate update" every few
+# hours, which would download the whole system by itself, without
+# zirah-updated's second signature, the person's choice (By themselves, Ask
+# me first, Only when I check), its waits and the add-ons that come with it;
+# systemd-sysupdate-reboot.timer ("reboot if a newer version is installed than
+# booted") restarts the computer at about 4:10 once zirah-updated has put one
+# in, instead of at the restart the person picks. With an add-on merged both
+# only failed ("Failed to find whole disk device for partition backing file
+# system", the Acer, 30 Dec 2026). Off, and masked
+# (/etc/systemd/system/systemd-sysupdate*.{timer,service}), so nothing starts
+# them, Task Manager's "Try again" included.
+disable systemd-sysupdate.timer
+disable systemd-sysupdate.service
+disable systemd-sysupdate-reboot.timer
+disable systemd-sysupdate-reboot.service
