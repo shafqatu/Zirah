@@ -69,8 +69,8 @@ profile zirah-office /usr/libexec/zirah-office-edit {
   /etc/** r,
   /dev/dri/* rw,
   # NVIDIA's card isn't this app's: refused quietly, and the app keeps
-  # NVIDIA's drivers out (src/common/nvidiaout.h)
-  deny /dev/nvidia* rw,
+  # NVIDIA's drivers out (src/common/nvidiaout.h), CUDA's too
+  include <abstractions/zirah-nvidia-out>
   owner /dev/shm/{,**} rw,
   @{sys}/devices/** r,
   @{sys}/class/** r,

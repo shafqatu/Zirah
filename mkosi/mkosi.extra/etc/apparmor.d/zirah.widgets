@@ -45,6 +45,8 @@ profile zirah-widgets /usr/libexec/zirah/zirah-widgets flags=(attach_disconnecte
   /dev/dri/ r,
   /dev/dri/* rw,
   /dev/nvidia* rw,
+  # (CUDA works in no wall: abstractions/zirah-cuda-out)
+  include <abstractions/zirah-cuda-out>
   @{sys}/devices/** r,
   @{sys}/class/** r,
   @{sys}/bus/** r,
