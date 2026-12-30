@@ -68,9 +68,13 @@ public:
 
     // A player's device asks (the host checks): true when it was allowed.
     // roll: which of the turn's rolls the move uses (rolls()); -1, or one
-    // that's gone: the first that moves anything (as older devices ask)
+    // that's gone: the first that moves anything (as older devices ask).
+    // left: how many of the turn's rolls the device saw (-1: it doesn't
+    // say). A move from a view older than the last move is refused: its roll
+    // number points at another roll now (a second tap on a phone, or the
+    // computer moved for someone who waited too long)
     bool roll(int colour);
-    bool move(int colour, int piece, int roll = -1);
+    bool move(int colour, int piece, int roll = -1, int left = -1);
     // A nearby player's device went quiet, or came back
     void setConnected(int colour, bool on);
     // Wait for someone who dropped (no turns while it's paused), or go on

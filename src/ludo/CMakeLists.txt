@@ -30,37 +30,40 @@ qt_add_executable(zirah-ludo
     ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
     ${CMAKE_SOURCE_DIR}/common/appactivation.cpp ${CMAKE_SOURCE_DIR}/common/appactivation.h ${CMAKE_SOURCE_DIR}/common/activation.h ${CMAKE_SOURCE_DIR}/common/launchtoken.h
 )
+# The window's QML (the window tests build it too)
+set(LUDO_QML
+    Main.qml
+    StartPage.qml
+    NewGamePage.qml
+    RoomPage.qml
+    PlayPage.qml
+    RulesSheet.qml
+    WonCard.qml
+    DropBanner.qml
+    Board.qml
+    Token.qml
+    Glyph.qml
+    Dice.qml
+    Words.qml
+    Section.qml
+    LinkText.qml
+    IconBox.qml
+    FactCard.qml
+    Strip.qml
+    Tag.qml
+    PlayerRow.qml
+    SeatTile.qml
+    WhoSees.qml
+    palette.js
+    icons.js
+)
+set(LUDO_SOUNDS sounds/roll.wav sounds/step.wav sounds/sent.wav sounds/home.wav sounds/win.wav)
 qt_add_qml_module(zirah-ludo
     URI Zirah.Ludo
     VERSION 1.0
     DEPENDENCIES QtQuick
-    QML_FILES
-        Main.qml
-        StartPage.qml
-        NewGamePage.qml
-        RoomPage.qml
-        PlayPage.qml
-        RulesSheet.qml
-        WonCard.qml
-        DropBanner.qml
-        Board.qml
-        Token.qml
-        Glyph.qml
-        Dice.qml
-        Words.qml
-        Section.qml
-        LinkText.qml
-        IconBox.qml
-        FactCard.qml
-        Strip.qml
-        Tag.qml
-        PlayerRow.qml
-        SeatTile.qml
-        WhoSees.qml
-        palette.js
-        icons.js
-    RESOURCES
-        sounds/roll.wav sounds/step.wav sounds/sent.wav sounds/home.wav sounds/win.wav
+    QML_FILES ${LUDO_QML}
+    RESOURCES ${LUDO_SOUNDS}
     SOURCES
         table.cpp table.h
 )
@@ -76,3 +79,27 @@ install(FILES org.zirah.Ludo.desktop DESTINATION share/applications)
 find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(zirah-ludo-tests EXCLUDE_FROM_ALL tests/tst_ludo.cpp)
 target_link_libraries(zirah-ludo-tests PRIVATE zirah-ludo-core Qt6::Test)
+
+# The window itself, offscreen: the turn card's buttons and the keys on the
+# playing page (make tests APP=ludo-window). Its own copy of the QML module,
+# in a folder of its own, so the app's is left as it is.
+qt_add_executable(zirah-ludo-window-tests tests/tst_window.cpp
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
+)
+set_target_properties(zirah-ludo-window-tests PROPERTIES EXCLUDE_FROM_ALL ON)
+qt_add_qml_module(zirah-ludo-window-tests
+    URI Zirah.Ludo
+    VERSION 1.0
+    DEPENDENCIES QtQuick
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/window-tests/Zirah/Ludo
+    QML_FILES ${LUDO_QML}
+    RESOURCES ${LUDO_SOUNDS}
+    SOURCES
+        table.cpp table.h
+)
+target_include_directories(zirah-ludo-window-tests PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-ludo-window-tests PRIVATE
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Network Qt6::Test
+    zirah-ludo-core
+    zirahuiplugin
+)
