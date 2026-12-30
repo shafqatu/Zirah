@@ -39,8 +39,8 @@
  "%1 keys haven’t come yet.": "%1 tecles encara no han arribat.",
  "%1 keys stick": "%1 tecles encallades",
  "%1 min left · fell over %n time(s) so far": [
-  "Queden %1 min · ha caigut %n vegada fins ara",
-  "Queden %1 min · ha caigut %n vegades fins ara"
+  "Temps restant: %1 min · ha caigut %n vegada fins ara",
+  "Temps restant: %1 min · ha caigut %n vegades fins ara"
  ],
  "%1 miss presses": "Les tecles %1 no responen a totes les pulsacions",
  "%1 misses presses": "La tecla %1 no respon a totes les pulsacions",
@@ -547,6 +547,7 @@
  "Every shortcut leads somewhere": "Totes les dreceres porten a algun lloc",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Tot el que Doctor ha canviat, i com desfer-ho. El que s’ha tret es queda aquí 30 dies, i després s’allibera.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Tot passa per la VPN, i el seu servidor encara no respon. Espereu un moment, o desactiveu la VPN.",
+ "Everything it found is put off for later.": "Tot el que ha trobat queda per a més tard.",
  "Everything we looked at works as it is.": "Tot el que hem revisat funciona tal com és.",
  "Exact copies": "Còpies exactes",
  "Exact copies of files": "Còpies exactes de fitxers",
@@ -874,6 +875,8 @@
  ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Encara no: Zirah no es pot instal·lar en aquest ordinador tal com és",
  "Nothing closed suddenly in the last seven days": "No s’ha tancat res de cop en els últims set dies",
+ "Nothing could be looked at this time.": "Aquesta vegada no s’ha pogut mirar res.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Aquesta vegada no s’ha pogut mirar res. L’última revisió es queda com era.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Aquí res no fa sonar so. Funcionen els altaveus d’una pantalla per HDMI, o uns altaveus USB.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Ara mateix aquí no hi ha res: cap imatge sense ús, cap resta ni cap fitxer temporal antic.",
  "Nothing is slowing it down right now": "Ara mateix no l’alenteix res",
@@ -1299,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "L’actualització no s’ha pogut mantenir a la memòria.",
  "Their 30 days were up.": "S’havien acabat els seus 30 dies.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Després preveieu un disc nou. L’estat del disc continua vigilant, i us avisa si empitjora.",
+ "There is no score: only what is worth your time, most useful first.": "No hi ha cap puntuació: només el que val el vostre temps, primer el més útil.",
  "There’s no microphone.": "No hi ha cap micròfon.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "No esperen al registre del Doctor ni van a la paperera: un cop eliminats, no es poden recuperar.",
  "They rebuild slowly": "Es tornen a crear a poc a poc",

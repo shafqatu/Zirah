@@ -39,8 +39,8 @@
  "%1 keys haven’t come yet.": "Aún no han llegado %1 teclas.",
  "%1 keys stick": "%1 teclas se atascan",
  "%1 min left · fell over %n time(s) so far": [
-  "Quedan %1 min · se ha caído %n vez hasta ahora",
-  "Quedan %1 min · se ha caído %n veces hasta ahora"
+  "Tiempo restante: %1 min · se ha caído %n vez hasta ahora",
+  "Tiempo restante: %1 min · se ha caído %n veces hasta ahora"
  ],
  "%1 miss presses": "%1 pierden pulsaciones",
  "%1 misses presses": "%1 pierde pulsaciones",
@@ -547,6 +547,7 @@
  "Every shortcut leads somewhere": "Todos los accesos directos llevan a algún sitio",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Todo lo que cambió Doctor y cómo deshacerlo. Lo quitado se queda aquí 30 días y después se elimina.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Todo pasa por la VPN y su servidor aún no responde. Espera un momento o desactiva la VPN.",
+ "Everything it found is put off for later.": "Todo lo que encontró queda para más tarde.",
  "Everything we looked at works as it is.": "Todo lo que hemos revisado funciona tal como está.",
  "Exact copies": "Copias exactas",
  "Exact copies of files": "Copias exactas de archivos",
@@ -874,6 +875,8 @@
  ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Aún no: Zirah no se puede instalar en este ordenador tal como está",
  "Nothing closed suddenly in the last seven days": "Nada se cerró de golpe en los últimos siete días",
+ "Nothing could be looked at this time.": "Esta vez no se pudo mirar nada.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Esta vez no se pudo mirar nada. La última revisión sigue como estaba.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Aquí nada reproduce sonido. Funcionan los altavoces de una pantalla por HDMI, o unos USB.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Ahora mismo no hay nada aquí: ni imágenes sin usar, ni restos, ni archivos temporales antiguos.",
  "Nothing is slowing it down right now": "Ahora mismo nada lo está ralentizando",
@@ -1299,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "No se pudo guardar la actualización en memoria.",
  "Their 30 days were up.": "Se cumplieron sus 30 días.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Luego planea una unidad nueva. Salud del disco sigue vigilando y te avisa si empeora.",
+ "There is no score: only what is worth your time, most useful first.": "No hay puntuación: solo lo que merece tu tiempo, lo más útil primero.",
  "There’s no microphone.": "No hay micrófono.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "No esperan en el registro del Doctor ni van a la papelera: una vez quitados, no se pueden recuperar.",
  "They rebuild slowly": "Tardan en rehacerse",
