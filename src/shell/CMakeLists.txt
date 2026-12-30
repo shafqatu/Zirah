@@ -192,7 +192,10 @@ qt_add_qml_module(zirah-shell
         ClockPanel.qml
         SecurityPanel.qml
         WindowMenu.qml
-        SnapPicker.qml
+        # Arrange: the card under a window's maximize button, and the Window card's little screens
+        Arrange.js
+        ArrangeTiles.qml
+        ArrangeScreen.qml
         DesktopIcons.qml
         Overlay.qml
         GoodbyeScreen.qml
@@ -414,6 +417,11 @@ target_link_libraries(zirah-barlayout-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test
 add_executable(zirah-dockorder-tests EXCLUDE_FROM_ALL tests/tst_dockorder.cpp)
 target_compile_definitions(zirah-dockorder-tests PRIVATE DOCKORDER_JS="${CMAKE_CURRENT_SOURCE_DIR}/DockOrder.js")
 target_link_libraries(zirah-dockorder-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
+
+# Which little screens the Arrange card offers on which screen, and its keys (make tests APP=arrange)
+add_executable(zirah-arrange-tests EXCLUDE_FROM_ALL tests/tst_arrange.cpp)
+target_compile_definitions(zirah-arrange-tests PRIVATE ARRANGE_JS="${CMAKE_CURRENT_SOURCE_DIR}/Arrange.js")
+target_link_libraries(zirah-arrange-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
 
 # What a password card says will happen (make tests APP=askwords)
 add_executable(zirah-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)

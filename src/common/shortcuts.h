@@ -107,9 +107,11 @@ inline const QList<Entry> &all()
         {"minimize", "windows", "Minimize", "wm-actions/minimize", "", "", true},
         {"showdesktop", "windows", "Show the desktop", "wm-actions/toggle_showdesktop", "", "", true},
         {"fullscreen", "windows", "Full screen", "wm-actions/toggle_fullscreen", "", "", true},
-        // The window's menu (the shell's Window card: Pin on Top, the snap layouts…),
+        // The window's menu (the shell's Window card: Pin on Top, Arrange's little screens…),
         // for any window; its frame's Window word and a right click on its row open it too
         {"window-menu", "windows", "The window's menu", "", "<alt> KEY_SPACE", "zirah-shell --input-action window-menu", true},
+        // The Arrange card of the window in front, as under its maximize button (ShellController::openArrange)
+        {"arrange", "windows", "Arrange the window", "", "<super> <shift> KEY_M", "zirah-shell --input-action arrange", true},
         // The shell's own, not Wayfire's toggle: the window menu shows which windows are pinned
         {"pin-on-top", "windows", "Pin the window on top, or unpin it", "", "<super> <ctrl> KEY_T", "zirah-shell --pin-on-top", true},
         {"half-left", "windows", "Left half", "grid/slot_l", "", "", true},
