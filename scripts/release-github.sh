@@ -106,7 +106,10 @@ send() {   # TAG DIR [REGEX] [MINBYTES]
         case "$f" in SHA256SUMS*) continue ;; esac
         [ "$(size "$d/$f")" -ge "$min" ] || continue
         if [ "$(size "$d/$f")" -gt $GITHUB_MAX ]; then echo "  $t: $f is 2 GiB or more: on the mirror only"; continue; fi
-        printf '%s\n' "$h" | grep -qxF "$f sha256:$sum" && continue
+        # (not printf | grep -q: with pipefail, grep stopping at an early line
+        # of a list over a pipe's 64 KiB kills printf, and a file it has reads
+        # as missing; a channel's list passed 64 KiB in 0.9.12)
+        grep -qxF "$f sha256:$sum" <<< "$h" && continue
         [ "$(size "$d/$f")" -gt 100000000 ] && echo "  $t: $f ($(( $(size "$d/$f") / 1000000 )) MB) $(date +%T)"
         up "$t" "$d/$f" || { echo "FAILED to upload $f to $t"; bad=1; continue; }
         n=$((n + 1)); [ $((n % 25)) -eq 0 ] && echo "  $n sent $(date +%T)"
@@ -120,7 +123,7 @@ missing() {   # TAG DIR
     while read -r sum f; do
         f=${f#\*}
         [ "$(size "$2/$f")" -gt $GITHUB_MAX ] && continue   # the mirror's only
-        printf '%s\n' "$h" | grep -qxF "$f sha256:$sum" || echo "$f"
+        grep -qxF "$f sha256:$sum" <<< "$h" || echo "$f"
     done < "$2/SHA256SUMS"
 }
 
