@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "اسٹارٹ اپ پارٹیشن پر %1 کے لیے جگہ نہیں تھی: کمپیوٹر کے آن لائن ہوتے ہی کنٹرول پینل › ڈرائیورز اسے پیش کرتا ہے۔",
- "%1 files, %2, in the folder “%3”.": "%1 فائلیں، %2، فولڈر “%3” میں۔",
  "%1 free · %2": "%1 خالی · %2",
  "%1 is made smaller": "%1 چھوٹا کیا جائے گا",
  "%1 is removed": "%1 ہٹا دیا جائے گا",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1، پوری ڈسک",
  "%1, your own parts": "%1، آپ کے چنے ہوئے حصے",
  "%1’s start-up": "%1 کا اسٹارٹ اپ",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln فائل، %1، فولڈر “%2” میں۔",
+  "%Ln فائلیں، %1، فولڈر “%2” میں۔"
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "اگلی بار شروع ہونے کے لیے ایک کوڈ",
@@ -87,7 +90,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "آپ کی فائلیں کاپی ہو رہی ہیں: 38.2 GB میں سے 12.4 GB",
  "Copying · %1%": "کاپی · %1%",
  "DONE IN %1 MIN %2 S": "%1 منٹ %2 سیکنڈ میں مکمل",
- "Didn’t start, %1 tries": "شروع نہیں ہوا، %1 کوششیں",
+ "Didn’t start, %n attempt(s)": [
+  "شروع نہیں ہوا، %n کوشش",
+  "شروع نہیں ہوا، %n کوششیں"
+ ],
  "Disks can grow Your files into it later.": "ڈسکیں ایپ بعد میں “آپ کی فائلیں” کو اس تک بڑا کر سکتی ہے۔",
  "Drag the handle to share the disk.": "ڈسک بانٹنے کے لیے ہینڈل گھسیٹیں۔",
  "Each start lets you pick Zirah or %1.": "ہر بار شروع ہونے پر زرہ یا %1 چنا جا سکتا ہے۔",

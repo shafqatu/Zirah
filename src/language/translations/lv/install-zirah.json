@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "Startēšanas nodalījumā neietilpa: %1. Vadības panelis › Draiveri to piedāvā, tiklīdz dators ir tiešsaistē.",
- "%1 files, %2, in the folder “%3”.": "%1 faili, %2, mapē „%3“.",
  "%1 free · %2": "Brīvs: %1 · %2",
  "%1 is made smaller": "Nodalījums %1 tiek samazināts",
  "%1 is removed": "Nodalījums %1 tiek noņemts",
@@ -28,6 +27,11 @@
  "%1, whole disk": "%1, viss disks",
  "%1, your own parts": "%1, savi nodalījumi",
  "%1’s start-up": "%1 startēšana",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln fails, %1, mapē „%2“.",
+  "%Ln faili, %1, mapē „%2“.",
+  "%Ln failu, %1, mapē „%2“."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Kods nākamajai startēšanai",
@@ -85,7 +89,11 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopē jūsu failus: 12,4 GB no 38,2 GB",
  "Copying · %1%": "Kopē · %1%",
  "DONE IN %1 MIN %2 S": "GATAVS %1 MIN %2 S",
- "Didn’t start, %1 tries": "Nestartēja, mēģinājumi: %1",
+ "Didn’t start, %n attempt(s)": [
+  "Nestartēja, mēģinājumi: %n",
+  "Nestartēja, mēģinājumi: %n",
+  "Nestartēja, mēģinājumi: %n"
+ ],
  "Disks can grow Your files into it later.": "Lietotne Diski vēlāk var paplašināt Jūsu failus šajā vietā.",
  "Drag the handle to share the disk.": "Velciet turi, lai sadalītu disku.",
  "Each start lets you pick Zirah or %1.": "Katrā startēšanā varat izvēlēties Zirah vai %1.",

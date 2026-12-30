@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 tidak muat di partisi startup: Panel Kontrol › Driver menawarkannya setelah komputer online.",
- "%1 files, %2, in the folder “%3”.": "%1 file, %2, di folder “%3”.",
  "%1 free · %2": "%1 kosong · %2",
  "%1 is made smaller": "%1 diperkecil",
  "%1 is removed": "%1 dihapus",
@@ -28,6 +27,9 @@
  "%1, whole disk": "%1, seluruh disk",
  "%1, your own parts": "%1, bagian pilihan Anda",
  "%1’s start-up": "Awal sistem %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln file, %1, di folder “%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Kode untuk mulai berikutnya",
@@ -85,7 +87,9 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Menyalin file Anda: 12,4 GB dari 38,2 GB",
  "Copying · %1%": "Menyalin · %1%",
  "DONE IN %1 MIN %2 S": "SELESAI DALAM %1 MNT %2 DTK",
- "Didn’t start, %1 tries": "Tidak dapat dimulai, %1 percobaan",
+ "Didn’t start, %n attempt(s)": [
+  "Tidak dapat dimulai, %n percobaan"
+ ],
  "Disks can grow Your files into it later.": "Aplikasi Disk dapat memperbesar File Anda ke sana nanti.",
  "Drag the handle to share the disk.": "Seret pegangan untuk membagi disk.",
  "Each start lets you pick Zirah or %1.": "Setiap kali mulai, Anda dapat memilih Zirah atau %1.",

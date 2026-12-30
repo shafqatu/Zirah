@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 het nie op die opstartpartisie gepas nie: Beheerpaneel › Drywers bied dit aan sodra die rekenaar aanlyn is.",
- "%1 files, %2, in the folder “%3”.": "%1 lêers, %2, in die vouer “%3”.",
  "%1 free · %2": "%1 vry · %2",
  "%1 is made smaller": "%1 word kleiner gemaak",
  "%1 is removed": "%1 word verwyder",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, hele skyf",
  "%1, your own parts": "%1, jou eie dele",
  "%1’s start-up": "%1 se begin",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln lêer, %1, in die vouer “%2”.",
+  "%Ln lêers, %1, in die vouer “%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "’n Kode vir die volgende begin",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopieer tans jou lêers: 12,4 GB van 38,2 GB",
  "Copying · %1%": "Kopieer tans · %1%",
  "DONE IN %1 MIN %2 S": "KLAAR IN %1 MIN %2 S",
- "Didn’t start, %1 tries": "Het nie begin nie, %1 pogings",
+ "Didn’t start, %n attempt(s)": [
+  "Het nie begin nie, %n poging",
+  "Het nie begin nie, %n pogings"
+ ],
  "Disks can grow Your files into it later.": "Skywe kan Jou lêers later daarin groter maak.",
  "Drag the handle to share the disk.": "Sleep die handvatsel om die skyf te deel.",
  "Each start lets you pick Zirah or %1.": "Elke begin laat jou Zirah of %1 kies.",

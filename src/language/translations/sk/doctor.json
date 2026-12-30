@@ -39,7 +39,11 @@
  "%1 keys came again by themselves.": "Klávesy, ktoré prišli znova samy: %1.",
  "%1 keys haven’t come yet.": "Klávesy, ktoré ešte neprišli: %1.",
  "%1 keys stick": "Zasekávajúce sa klávesy: %1",
- "%1 min left · fell over %2 times so far": "Zostáva %1 min · zatiaľ výpadkov: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Zostáva %1 min · zatiaľ výpadkov: %n",
+  "Zostáva %1 min · zatiaľ výpadkov: %n",
+  "Zostáva %1 min · zatiaľ výpadkov: %n"
+ ],
  "%1 miss presses": "Klávesy %1 vynechávajú stlačenia",
  "%1 misses presses": "Kláves %1 vynecháva stlačenia",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "Zariadenie %1 potrebuje ovládač od výrobcu. Po inštalácii ho Ovládací panel › Tlačiarne umiestni do vlastného boxu oddeleného múrom.",
@@ -48,7 +52,6 @@
  "%1 no longer starts at sign-in": "%1 sa už nespúšťa pri prihlásení",
  "%1 of %2 %3": "%1 z %2 %3",
  "%1 of %2 answered": "Odpovedalo: %1 z %2",
- "%1 of %2 tries done": "Hotové skúšky: %1 z %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 z %2: %3. Ďalšiu farbu zobrazíte kliknutím alebo medzerníkom, klávesom Esc test ukončíte.",
  "%1 of old temporary files can go": "Môže zmiznúť %1 starých dočasných súborov",
  "%1 on a charge": "%1 na jedno nabitie",
@@ -162,17 +165,12 @@
   "%n kópie · každá %1",
   "%n kópií · každá %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n vec sa nemohla vrátiť: zmizla z koša alebo je teraz na jej mieste niečo iné.",
-  "%n veci sa nemohli vrátiť: zmizli z koša alebo je teraz na ich mieste niečo iné.",
-  "%n vecí sa nemohlo vrátiť: zmizli z koša alebo je teraz na ich mieste niečo iné."
- ],
  "%n crashes this week": [
   "%n pád tento týždeň",
   "%n pády tento týždeň",
   "%n pádov tento týždeň"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n zariadenie nablízku",
   "%n zariadenia nablízku",
   "%n zariadení nablízku"
@@ -217,7 +215,7 @@
   "%n známe vírusy, uzavreté",
   "%n známych vírusov, uzavretých"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n sieť",
   "%n siete",
   "%n sietí"
@@ -237,12 +235,7 @@
   "%n ďalšie sú v poriadku. Nie je tu žiadne skóre: len to, čo stojí za váš čas, od najužitočnejšieho.",
   "%n ďalších je v poriadku. Nie je tu žiadne skóre: len to, čo stojí za váš čas, od najužitočnejšieho."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n súčasť zatiaľ nefunguje. Nižšie je čo a čo medzitým pomôže.",
-  "%n súčasti zatiaľ nefungujú. Nižšie je čo a čo medzitým pomôže.",
-  "%n súčastí zatiaľ nefunguje. Nižšie je čo a čo medzitým pomôže."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n súčasť, tak ako je",
   "%n súčasti, tak ako sú",
   "%n súčastí, tak ako sú"
@@ -266,6 +259,16 @@
   "%n krok",
   "%n kroky",
   "%n krokov"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n vec sa nemohla vrátiť: zmizla z koša alebo je teraz na jej mieste niečo iné.",
+  "%n veci sa nemohli vrátiť: zmizli z koša alebo je teraz na ich mieste niečo iné.",
+  "%n vecí sa nemohlo vrátiť: zmizli z koša alebo je teraz na ich mieste niečo iné."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Zostáva vám ešte %n skúška.",
+  "Zostávajú vám ešte %n skúšky.",
+  "Zostáva vám ešte %n skúšok."
  ],
  "%n things are waiting to print.": [
   "Na tlač čaká %n vec.",
@@ -307,12 +310,7 @@
   "%n veci; vyprázdnenie je nevratné",
   "%n vecí; vyprázdnenie je nevratné"
  ],
- "%n tries are still yours to do.": [
-  "Zostáva vám ešte %n skúška.",
-  "Zostávajú vám ešte %n skúšky.",
-  "Zostáva vám ešte %n skúšok."
- ],
- "%n work": [
+ "%n working": [
   "%n funguje",
   "%n fungujú",
   "%n funguje"
@@ -462,7 +460,7 @@
  "Asking Updates…": "Dopyt na Aktualizácie…",
  "Asking the AI service about its models": "Dopyt na službu AI o jej modeloch",
  "Asks for your password": "Požiada o heslo",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Sama sa vrátila za %n sekundu",
   "Sama sa vrátila za %n sekundy",
   "Sama sa vrátila za %n sekúnd"
@@ -928,6 +926,11 @@
  "Not the one in use; here since %1": "Nepoužíva sa; je tu od %1",
  "Not too hot (%1)": "Nie je príliš horúci (%1)",
  "Not tried: %1.": "Nevyskúšané: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n súčasť zatiaľ nefunguje. Nižšie je čo a čo medzitým pomôže.",
+  "%n súčasti zatiaľ nefungujú. Nižšie je čo a čo medzitým pomôže.",
+  "%n súčastí zatiaľ nefunguje. Nižšie je čo a čo medzitým pomôže."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Zatiaľ nie: Zirah sa na tento počítač v súčasnom stave nedá nainštalovať",
  "Nothing closed suddenly in the last seven days": "Za posledných sedem dní sa nič náhle nezavrelo",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Nič tu neprehráva zvuk. Fungujú reproduktory monitora cez HDMI alebo reproduktory USB.",
@@ -1199,7 +1202,7 @@
  "Started, with Wi-Fi joined": "Spustené, s pripojením k Wi-Fi",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Spustené; bez pripojenia k Wi-Fi, takže sa sleduje len karta",
  "Stop the Check-up": "Zastaviť kontrolu",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Zastavené po %n minúte",
   "Zastavené po %n minútach",
   "Zastavené po %n minútach"
@@ -1250,7 +1253,7 @@
   "Karta Wi-Fi vypadla %n-krát a Zirah ju zakaždým znova spustil. Kábel alebo Wi-Fi adaptér USB je stabilnejší.",
   "Karta Wi-Fi vypadla %n-krát a Zirah ju zakaždým znova spustil. Kábel alebo Wi-Fi adaptér USB je stabilnejší."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Karta Wi-Fi vypadla a Zirah ju sám znova spustil za %n sekundu. Ak sa to stáva často, kábel alebo Wi-Fi adaptér USB je stabilnejší.",
   "Karta Wi-Fi vypadla a Zirah ju sám znova spustil za %n sekundy. Ak sa to stáva často, kábel alebo Wi-Fi adaptér USB je stabilnejší.",
   "Karta Wi-Fi vypadla a Zirah ju sám znova spustil za %n sekúnd. Ak sa to stáva často, kábel alebo Wi-Fi adaptér USB je stabilnejší."
@@ -1472,7 +1475,7 @@
  "Why it matters": "Prečo na tom záleží",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi nie je pripojená k žiadnej sieti",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Znova pripojené k Wi-Fi za %n sekundu",
   "Znova pripojené k Wi-Fi za %n sekundy",
   "Znova pripojené k Wi-Fi za %n sekúnd"
@@ -1494,7 +1497,7 @@
  "Worth a look": "Stojí za pozornosť",
  "Worth knowing": "Dobré vedieť",
  "Yes, Zirah works on this computer": "Áno, Zirah na tomto počítači funguje",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Áno, Zirah na tomto počítači funguje po %n kroku",
   "Áno, Zirah na tomto počítači funguje po %n krokoch",
   "Áno, Zirah na tomto počítači funguje po %n krokoch"
@@ -1672,6 +1675,7 @@
  "the most first": "najprv to najvážnejšie",
  "the slow way": "procesor (pomalšie)",
  "to the Trash": "do koša",
+ "tries done: %1 of %2": "Hotové skúšky: %1 z %2",
  "turned off": "vypnuté",
  "under 1%": "pod 1 %",
  "under a minute left": "zostáva necelá minúta",

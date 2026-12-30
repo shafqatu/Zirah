@@ -39,7 +39,11 @@
  "%1 keys came again by themselves.": "Taustiņi, kas pienāca atkal paši no sevis: %1.",
  "%1 keys haven’t come yet.": "Vēl nav pienākuši taustiņi: %1.",
  "%1 keys stick": "Iestrēguši taustiņi: %1",
- "%1 min left · fell over %2 times so far": "Atlicis: %1 min · kļūmju līdz šim: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Atlicis: %1 min · kļūmju līdz šim: %n",
+  "Atlicis: %1 min · kļūmju līdz šim: %n",
+  "Atlicis: %1 min · kļūmju līdz šim: %n"
+ ],
  "%1 miss presses": "%1 izlaiž nospiedienus",
  "%1 misses presses": "%1 izlaiž nospiedienus",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "Printerim %1 vajadzīgs ražotāja draiveris. Pēc instalēšanas Vadības panelis › Printeri to ievieto atsevišķā norobežotā kastē.",
@@ -48,7 +52,6 @@
  "%1 no longer starts at sign-in": "%1 vairs nestartē pie pierakstīšanās",
  "%1 of %2 %3": "%1 no %2 %3",
  "%1 of %2 answered": "atbildēja %1 no %2",
- "%1 of %2 tries done": "veikti izmēģinājumi: %1 no %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 no %2: %3. Lai pārietu uz nākamo krāsu, noklikšķiniet vai nospiediet atstarpes taustiņu; lai beigtu, nospiediet Esc.",
  "%1 of old temporary files can go": "Var noņemt %1 vecu pagaidu failu",
  "%1 on a charge": "%1 ar vienu uzlādi",
@@ -162,17 +165,12 @@
   "%n kopijas · katra %1",
   "%n kopiju · katra %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "Nevarēja atgriezt %n lietu: tā vairs nav atkritnē, vai tās vietā tagad ir kaut kas cits.",
-  "Nevarēja atgriezt %n lietas: to vairs nav atkritnē, vai to vietā tagad ir kaut kas cits.",
-  "Nevarēja atgriezt %n lietu: to vairs nav atkritnē, vai to vietā tagad ir kaut kas cits."
- ],
  "%n crashes this week": [
   "Šonedēļ %n avārija",
   "Šonedēļ %n avārijas",
   "Šonedēļ %n avāriju"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n ierīce tuvumā",
   "%n ierīces tuvumā",
   "%n ierīču tuvumā"
@@ -217,7 +215,7 @@
   "%n zināmi vīrusi, noslēgti",
   "%n zināmu vīrusu, noslēgti"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n tīkls",
   "%n tīkli",
   "%n tīklu"
@@ -237,12 +235,7 @@
   "%n citas ir kārtībā. Punktu nav: tikai tas, kam vērts veltīt laiku, noderīgākais vispirms.",
   "%n citu ir kārtībā. Punktu nav: tikai tas, kam vērts veltīt laiku, noderīgākais vispirms."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n daļa vēl nedarbojas. Zemāk redzams, kura, un kas pa to laiku palīdz.",
-  "%n daļas vēl nedarbojas. Zemāk redzams, kuras, un kas pa to laiku palīdz.",
-  "%n daļu vēl nedarbojas. Zemāk redzams, kuras, un kas pa to laiku palīdz."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n daļa, bez soļiem",
   "%n daļas, bez soļiem",
   "%n daļu, bez soļiem"
@@ -266,6 +259,16 @@
   "%n solis",
   "%n soļi",
   "%n soļu"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "Nevarēja atgriezt %n lietu: tā vairs nav atkritnē, vai tās vietā tagad ir kaut kas cits.",
+  "Nevarēja atgriezt %n lietas: to vairs nav atkritnē, vai to vietā tagad ir kaut kas cits.",
+  "Nevarēja atgriezt %n lietu: to vairs nav atkritnē, vai to vietā tagad ir kaut kas cits."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Jums vēl jāveic %n izmēģinājums.",
+  "Jums vēl jāveic %n izmēģinājumi.",
+  "Jums vēl jāveic %n izmēģinājumu."
  ],
  "%n things are waiting to print.": [
   "Drukāšanu gaida %n lieta.",
@@ -307,12 +310,7 @@
   "%n lietas; iztukšošana ir neatgriezeniska",
   "%n lietu; iztukšošana ir neatgriezeniska"
  ],
- "%n tries are still yours to do.": [
-  "Jums vēl jāveic %n izmēģinājums.",
-  "Jums vēl jāveic %n izmēģinājumi.",
-  "Jums vēl jāveic %n izmēģinājumu."
- ],
- "%n work": [
+ "%n working": [
   "%n darbojas",
   "%n darbojas",
   "%n darbojas"
@@ -462,7 +460,7 @@
  "Asking Updates…": "Jautā atjauninājumiem…",
  "Asking the AI service about its models": "Jautā MI pakalpojumam par tā modeļiem",
  "Asks for your password": "Prasa jūsu paroli",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Atkopās pati %n sekundes laikā",
   "Atkopās pati %n sekunžu laikā",
   "Atkopās pati %n sekunžu laikā"
@@ -928,6 +926,11 @@
  "Not the one in use; here since %1": "Netiek izmantots; šeit kopš %1",
  "Not too hot (%1)": "Nav pārāk karsts (%1)",
  "Not tried: %1.": "Nav izmēģināts: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n daļa vēl nedarbojas. Zemāk redzams, kura, un kas pa to laiku palīdz.",
+  "%n daļas vēl nedarbojas. Zemāk redzams, kuras, un kas pa to laiku palīdz.",
+  "%n daļu vēl nedarbojas. Zemāk redzams, kuras, un kas pa to laiku palīdz."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Vēl ne: Zirah nevar instalēt šajā datorā tādā, kāds tas ir",
  "Nothing closed suddenly in the last seven days": "Pēdējās septiņās dienās nekas pēkšņi neaizvērās",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Šeit nekas neatskaņo skaņu. Darbojas ekrāna skaļruņi caur HDMI vai USB skaļruņi.",
@@ -1199,7 +1202,7 @@
  "Started, with Wi-Fi joined": "Sākts, ar pievienotu Wi-Fi",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Sākts; Wi-Fi nav pievienots, tāpēc tiek vērota tikai karte",
  "Stop the Check-up": "Apturēt pārbaudi",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Apturēts pēc %n minūtes",
   "Apturēts pēc %n minūtēm",
   "Apturēts pēc %n minūtēm"
@@ -1250,7 +1253,7 @@
   "Wi-Fi karte pārstāja darboties %n reizes, un Zirah to katru reizi palaida no jauna. Kabelis vai USB Wi-Fi adapteris ir stabilāks.",
   "Wi-Fi karte pārstāja darboties %n reižu, un Zirah to katru reizi palaida no jauna. Kabelis vai USB Wi-Fi adapteris ir stabilāks."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi karte pārstāja darboties, un Zirah pats to palaida no jauna %n sekundes laikā. Ja tas notiek bieži, kabelis vai USB Wi-Fi adapteris ir stabilāks.",
   "Wi-Fi karte pārstāja darboties, un Zirah pats to palaida no jauna %n sekunžu laikā. Ja tas notiek bieži, kabelis vai USB Wi-Fi adapteris ir stabilāks.",
   "Wi-Fi karte pārstāja darboties, un Zirah pats to palaida no jauna %n sekunžu laikā. Ja tas notiek bieži, kabelis vai USB Wi-Fi adapteris ir stabilāks."
@@ -1472,7 +1475,7 @@
  "Why it matters": "Kāpēc tas ir svarīgi",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi nav savienots ar tīklu",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi atkal pievienojās pēc %n sekundes",
   "Wi-Fi atkal pievienojās pēc %n sekundēm",
   "Wi-Fi atkal pievienojās pēc %n sekundēm"
@@ -1494,7 +1497,7 @@
  "Worth a look": "Vērts apskatīt",
  "Worth knowing": "Der zināt",
  "Yes, Zirah works on this computer": "Jā, Zirah darbojas šajā datorā",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Jā, Zirah darbojas šajā datorā pēc %n soļa",
   "Jā, Zirah darbojas šajā datorā pēc %n soļiem",
   "Jā, Zirah darbojas šajā datorā pēc %n soļiem"
@@ -1672,6 +1675,7 @@
  "the most first": "lielākais vispirms",
  "the slow way": "lēnā zīmēšana",
  "to the Trash": "uz atkritni",
+ "tries done: %1 of %2": "veikti izmēģinājumi: %1 no %2",
  "turned off": "izslēgts",
  "under 1%": "mazāk par 1%",
  "under a minute left": "atlikusi mazāk nekā minūte",

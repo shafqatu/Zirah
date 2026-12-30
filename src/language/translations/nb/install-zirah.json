@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 fikk ikke plass på oppstartspartisjonen: Kontrollpanel › Drivere tilbyr det når datamaskinen er på nett.",
- "%1 files, %2, in the folder “%3”.": "%1 filer, %2, i mappen «%3».",
  "%1 free · %2": "%1 ledig · %2",
  "%1 is made smaller": "%1 gjøres mindre",
  "%1 is removed": "%1 fjernes",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, hele disken",
  "%1, your own parts": "%1, dine egne deler",
  "%1’s start-up": "Oppstarten til %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln fil, %1, i mappen «%2».",
+  "%Ln filer, %1, i mappen «%2»."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "En kode til neste oppstart",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopierer filene dine: 12,4 GB av 38,2 GB",
  "Copying · %1%": "Kopierer · %1 %",
  "DONE IN %1 MIN %2 S": "FERDIG PÅ %1 MIN %2 S",
- "Didn’t start, %1 tries": "Startet ikke, %1 forsøk",
+ "Didn’t start, %n attempt(s)": [
+  "Startet ikke, %n forsøk",
+  "Startet ikke, %n forsøk"
+ ],
  "Disks can grow Your files into it later.": "Disker kan utvide Dine filer inn i den senere.",
  "Drag the handle to share the disk.": "Dra i håndtaket for å dele disken.",
  "Each start lets you pick Zirah or %1.": "Hver oppstart lar deg velge Zirah eller %1.",

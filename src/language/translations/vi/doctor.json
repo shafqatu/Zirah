@@ -37,7 +37,9 @@
  "%1 keys came again by themselves.": "%1 phím tự sáng lại.",
  "%1 keys haven’t come yet.": "Còn %1 phím chưa nhận được.",
  "%1 keys stick": "%1 phím bị kẹt",
- "%1 min left · fell over %2 times so far": "Còn %1 phút · đã sập %2 lần đến giờ",
+ "%1 min left · fell over %n time(s) so far": [
+  "Còn %1 phút · đã sập %n lần đến giờ"
+ ],
  "%1 miss presses": "%1 bị bỏ sót lần nhấn",
  "%1 misses presses": "%1 bị bỏ sót lần nhấn",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 cần trình điều khiển từ nhà sản xuất. Sau khi cài đặt, Bảng điều khiển › Máy in đặt nó vào một hộp riêng có tường bao.",
@@ -46,7 +48,6 @@
  "%1 no longer starts at sign-in": "%1 không còn khởi động khi đăng nhập",
  "%1 of %2 %3": "%1 trên %2 %3",
  "%1 of %2 answered": "%1 trên %2 đã phản hồi",
- "%1 of %2 tries done": "Đã làm %1 trên %2 bài thử",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 trên %2: %3. Bấm chuột hoặc nhấn phím cách để sang màu tiếp theo, Esc để kết thúc.",
  "%1 of old temporary files can go": "Có thể dọn %1 tệp tạm cũ",
  "%1 on a charge": "%1 mỗi lần sạc",
@@ -132,13 +133,10 @@
  "%n copies · %1 each": [
   "%n bản sao · mỗi bản %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n mục không đưa trở lại được: đã không còn trong Thùng rác, hoặc chỗ cũ giờ đã có thứ khác."
- ],
  "%n crashes this week": [
   "%n sự cố tuần này"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n thiết bị gần đây"
  ],
  "%n disks, from their own reports": [
@@ -165,7 +163,7 @@
  "%n known viruses, locked away": [
   "%n virus đã biết, đã khóa riêng"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n mạng"
  ],
  "%n not tried": [
@@ -177,10 +175,7 @@
  "%n others are fine. There is no score: only what is worth your time, most useful first.": [
   "%n mục khác vẫn ổn. Không chấm điểm: chỉ có những gì đáng để bạn bận tâm, hữu ích nhất xếp trước."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n bộ phận chưa hoạt động. Bên dưới là những bộ phận đó, và những gì giúp được trong lúc chờ."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n bộ phận, như hiện có"
  ],
  "%n shortcuts lead nowhere": [
@@ -194,6 +189,12 @@
  ],
  "%n steps": [
   "%n bước"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n mục không đưa trở lại được: đã không còn trong Thùng rác, hoặc chỗ cũ giờ đã có thứ khác."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Bạn vẫn còn %n bài thử để làm."
  ],
  "%n things are waiting to print.": [
   "%n mục đang chờ in."
@@ -219,10 +220,7 @@
  "%n things; emptying it is for good": [
   "%n mục; dọn sạch là vĩnh viễn"
  ],
- "%n tries are still yours to do.": [
-  "Bạn vẫn còn %n bài thử để làm."
- ],
- "%n work": [
+ "%n working": [
   "%n hoạt động"
  ],
  "(the usual one)": "(mặc định)",
@@ -362,7 +360,7 @@
  "Asking Updates…": "Đang hỏi dịch vụ cập nhật…",
  "Asking the AI service about its models": "Đang hỏi dịch vụ AI về các mô hình của nó",
  "Asks for your password": "Hỏi mật khẩu của bạn",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Tự hồi phục sau %n giây"
  ],
  "Back to the tries": "Quay lại các bài thử",
@@ -812,6 +810,9 @@
  "Not the one in use; here since %1": "Không phải mô hình đang dùng; có ở đây từ %1",
  "Not too hot (%1)": "Không quá nóng (%1)",
  "Not tried: %1.": "Chưa thử: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n bộ phận chưa hoạt động. Bên dưới là những bộ phận đó, và những gì giúp được trong lúc chờ."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Chưa: không thể cài Zirah lên máy tính này như hiện tại",
  "Nothing closed suddenly in the last seven days": "Không có gì đột ngột đóng trong bảy ngày qua",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Ở đây không có gì phát ra âm thanh. Loa của màn hình qua HDMI, hoặc loa USB, dùng được.",
@@ -1071,7 +1072,7 @@
  "Started, with Wi-Fi joined": "Đã bắt đầu, với Wi-Fi đã kết nối",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Đã bắt đầu; Wi-Fi chưa kết nối, nên chỉ theo dõi card",
  "Stop the Check-up": "Dừng kiểm tra",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Đã dừng sau %n phút"
  ],
  "Stopped before anything was looked at. The last check-up stays as it was.": "Đã dừng trước khi xem bất cứ gì. Lần kiểm tra trước vẫn giữ nguyên.",
@@ -1118,7 +1119,7 @@
  "The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.": [
   "Card Wi-Fi bị sập %n lần và lần nào Zirah cũng khởi động lại nó. Dây cáp hoặc bộ chuyển đổi Wi-Fi USB ổn định hơn."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Card Wi-Fi bị sập và Zirah tự khởi động lại nó sau %n giây. Nếu chuyện này hay xảy ra, dây cáp hoặc bộ chuyển đổi Wi-Fi USB ổn định hơn."
  ],
  "The Wi-Fi card is fine, but it’s turned off.": "Card Wi-Fi vẫn tốt, nhưng đang bị tắt.",
@@ -1334,7 +1335,7 @@
  "Why it matters": "Vì sao điều này quan trọng",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi chưa kết nối với mạng nào",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi đã kết nối lại sau %n giây"
  ],
  "Wi-Fi looked for networks": "Wi-Fi đã tìm mạng",
@@ -1354,7 +1355,7 @@
  "Worth a look": "Đáng xem qua",
  "Worth knowing": "Nên biết",
  "Yes, Zirah works on this computer": "Có, Zirah chạy được trên máy tính này",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Có, Zirah chạy được trên máy tính này, sau %n bước"
  ],
  "Yesterday, step by step": "Hôm qua, từng bước một",
@@ -1522,6 +1523,7 @@
  "the most first": "nhiều nhất trước",
  "the slow way": "cách chậm",
  "to the Trash": "vào Thùng rác",
+ "tries done: %1 of %2": "Đã làm %1 trên %2 bài thử",
  "turned off": "đang tắt",
  "under 1%": "dưới 1%",
  "under a minute left": "còn chưa tới một phút",

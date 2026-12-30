@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "Nem fért el az indítópartíción: %1. A Vezérlőpult › Illesztőprogramok felajánlja, amint a számítógép online lesz.",
- "%1 files, %2, in the folder “%3”.": "%1 fájl, %2, a(z) „%3” mappában.",
  "%1 free · %2": "%1 szabad · %2",
  "%1 is made smaller": "%1 kisebbítése",
  "%1 is removed": "%1 eltávolítása",
@@ -28,6 +27,9 @@
  "%1, whole disk": "%1, teljes lemez",
  "%1, your own parts": "%1, saját partíciók",
  "%1’s start-up": "%1 indítása",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln fájl, %1, a(z) „%2” mappában."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Egy kód a következő indításhoz",
@@ -85,7 +87,9 @@
  "Copying your files: 12.4 GB of 38.2 GB": "A fájlok másolása: 12,4 GB / 38,2 GB",
  "Copying · %1%": "Másolás · %1%",
  "DONE IN %1 MIN %2 S": "KÉSZ %1 PERC %2 MP ALATT",
- "Didn’t start, %1 tries": "Nem indult el, %1 próbálkozás",
+ "Didn’t start, %n attempt(s)": [
+  "Nem indult el, %n próbálkozás"
+ ],
  "Disks can grow Your files into it later.": "A Lemezek alkalmazással a Fájljai később belenőhet.",
  "Drag the handle to share the disk.": "Húzza a fogantyút a lemez megosztásához.",
  "Each start lets you pick Zirah or %1.": "Minden indításkor választhat a Zirah és a(z) %1 rendszer között.",

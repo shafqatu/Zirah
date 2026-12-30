@@ -40,7 +40,12 @@
  "%1 keys came again by themselves.": "Tipke, ki so se znova odzvale same od sebe: %1.",
  "%1 keys haven’t come yet.": "Tipke, ki se še niso odzvale: %1.",
  "%1 keys stick": "Tipk, ki se zatikajo: %1",
- "%1 min left · fell over %2 times so far": "Še %1 min · doslej odpovedi: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Še %1 min · doslej odpovedi: %n",
+  "Še %1 min · doslej odpovedi: %n",
+  "Še %1 min · doslej odpovedi: %n",
+  "Še %1 min · doslej odpovedi: %n"
+ ],
  "%1 miss presses": "Tipke %1 izpuščajo pritiske",
  "%1 misses presses": "Tipka %1 izpušča pritiske",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "Tiskalnik %1 potrebuje gonilnik izdelovalca. Po namestitvi ga Nadzorna plošča › Tiskalniki postavi v lastno obzidano škatlo.",
@@ -49,7 +54,6 @@
  "%1 no longer starts at sign-in": "%1 se ne zažene več ob prijavi",
  "%1 of %2 %3": "%1 od %2 %3",
  "%1 of %2 answered": "odzvanih: %1 od %2",
- "%1 of %2 tries done": "opravljenih preizkusov: %1 od %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 od %2: %3. Kliknite ali pritisnite preslednico za naslednjo barvo, Esc za konec.",
  "%1 of old temporary files can go": "Odide lahko %1 starih začasnih datotek",
  "%1 on a charge": "%1 na eno polnjenje",
@@ -177,19 +181,13 @@
   "%n kopije · vsaka %1",
   "%n kopij · vsaka %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n stvar se ni mogla vrniti: ni je več v košu ali pa je zdaj na njenem mestu nekaj drugega.",
-  "%n stvari se nista mogli vrniti: ni ju več v košu ali pa je zdaj na njunem mestu nekaj drugega.",
-  "%n stvari se niso mogle vrniti: ni jih več v košu ali pa je zdaj na njihovem mestu nekaj drugega.",
-  "%n stvari se ni moglo vrniti: ni jih več v košu ali pa je zdaj na njihovem mestu nekaj drugega."
- ],
  "%n crashes this week": [
   "%n sesutje ta teden",
   "%n sesutji ta teden",
   "%n sesutja ta teden",
   "%n sesutij ta teden"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n naprava v bližini",
   "%n napravi v bližini",
   "%n naprave v bližini",
@@ -243,7 +241,7 @@
   "%n znani virusi, pod ključem",
   "%n znanih virusov, pod ključem"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n omrežje",
   "%n omrežji",
   "%n omrežja",
@@ -267,13 +265,7 @@
   "%n druge so v redu. Ocene ni: samo tisto, kar je vredno vašega časa, najkoristnejše najprej.",
   "%n drugih je v redu. Ocene ni: samo tisto, kar je vredno vašega časa, najkoristnejše najprej."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n del še ne deluje. Spodaj je, kateri, in kaj medtem pomaga.",
-  "%n dela še ne delujeta. Spodaj je, katera, in kaj medtem pomaga.",
-  "%n deli še ne delujejo. Spodaj je, kateri, in kaj medtem pomaga.",
-  "%n delov še ne deluje. Spodaj je, kateri, in kaj medtem pomaga."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n del, brez korakov",
   "%n dela, brez korakov",
   "%n deli, brez korakov",
@@ -302,6 +294,18 @@
   "%n koraka",
   "%n koraki",
   "%n korakov"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n stvar se ni mogla vrniti: ni je več v košu ali pa je zdaj na njenem mestu nekaj drugega.",
+  "%n stvari se nista mogli vrniti: ni ju več v košu ali pa je zdaj na njunem mestu nekaj drugega.",
+  "%n stvari se niso mogle vrniti: ni jih več v košu ali pa je zdaj na njihovem mestu nekaj drugega.",
+  "%n stvari se ni moglo vrniti: ni jih več v košu ali pa je zdaj na njihovem mestu nekaj drugega."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Še %n preizkus je na vas.",
+  "Še %n preizkusa sta na vas.",
+  "Še %n preizkusi so na vas.",
+  "Še %n preizkusov je na vas."
  ],
  "%n things are waiting to print.": [
   "Na tiskanje čaka %n stvar.",
@@ -351,13 +355,7 @@
   "%n stvari; praznjenje je dokončno",
   "%n stvari; praznjenje je dokončno"
  ],
- "%n tries are still yours to do.": [
-  "Še %n preizkus je na vas.",
-  "Še %n preizkusa sta na vas.",
-  "Še %n preizkusi so na vas.",
-  "Še %n preizkusov je na vas."
- ],
- "%n work": [
+ "%n working": [
   "%n deluje",
   "%n delujeta",
   "%n delujejo",
@@ -512,7 +510,7 @@
  "Asking Updates…": "Spraševanje Posodobitev …",
  "Asking the AI service about its models": "Spraševanje storitve UI o njenih modelih",
  "Asks for your password": "Vpraša za vaše geslo",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Sama se je obnovila v %n sekundi",
   "Sama se je obnovila v %n sekundah",
   "Sama se je obnovila v %n sekundah",
@@ -986,6 +984,12 @@
  "Not the one in use; here since %1": "Ni tisti v uporabi; tukaj od %1",
  "Not too hot (%1)": "Ni prevroč (%1)",
  "Not tried: %1.": "Ni preizkušeno: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n del še ne deluje. Spodaj je, kateri, in kaj medtem pomaga.",
+  "%n dela še ne delujeta. Spodaj je, katera, in kaj medtem pomaga.",
+  "%n deli še ne delujejo. Spodaj je, kateri, in kaj medtem pomaga.",
+  "%n delov še ne deluje. Spodaj je, kateri, in kaj medtem pomaga."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Še ne: Ziraha v ta računalnik, kakršen je zdaj, ni mogoče namestiti",
  "Nothing closed suddenly in the last seven days": "V zadnjih sedmih dneh se nič ni nenadoma zaprlo",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Tu nič ne predvaja zvoka. Delujejo zvočniki zaslona prek HDMI ali zvočniki USB.",
@@ -1263,7 +1267,7 @@
  "Started, with Wi-Fi joined": "Začeto, s povezanim omrežjem Wi-Fi",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Začeto; Wi-Fi ni povezan, zato se spremlja samo kartica",
  "Stop the Check-up": "Ustavi pregled",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Ustavljeno po %n minuti",
   "Ustavljeno po %n minutah",
   "Ustavljeno po %n minutah",
@@ -1316,7 +1320,7 @@
   "Kartica Wi-Fi je odpovedala %n-krat in Zirah jo je vsakič znova zagnal. Kabel ali vmesnik USB Wi-Fi je stabilnejši.",
   "Kartica Wi-Fi je odpovedala %n-krat in Zirah jo je vsakič znova zagnal. Kabel ali vmesnik USB Wi-Fi je stabilnejši."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Kartica Wi-Fi je odpovedala in Zirah jo je sam znova zagnal v %n sekundi. Če se to pogosto dogaja, je kabel ali vmesnik USB Wi-Fi stabilnejši.",
   "Kartica Wi-Fi je odpovedala in Zirah jo je sam znova zagnal v %n sekundah. Če se to pogosto dogaja, je kabel ali vmesnik USB Wi-Fi stabilnejši.",
   "Kartica Wi-Fi je odpovedala in Zirah jo je sam znova zagnal v %n sekundah. Če se to pogosto dogaja, je kabel ali vmesnik USB Wi-Fi stabilnejši.",
@@ -1541,7 +1545,7 @@
  "Why it matters": "Zakaj je to pomembno",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi ni povezan z omrežjem",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Omrežje Wi-Fi znova povezano v %n sekundi",
   "Omrežje Wi-Fi znova povezano v %n sekundah",
   "Omrežje Wi-Fi znova povezano v %n sekundah",
@@ -1564,7 +1568,7 @@
  "Worth a look": "Vredno pogleda",
  "Worth knowing": "Vredno vedeti",
  "Yes, Zirah works on this computer": "Da, Zirah deluje v tem računalniku",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Da, Zirah deluje v tem računalniku po %n koraku",
   "Da, Zirah deluje v tem računalniku po %n korakih",
   "Da, Zirah deluje v tem računalniku po %n korakih",
@@ -1747,6 +1751,7 @@
  "the most first": "najbolj najprej",
  "the slow way": "počasno izrisovanje",
  "to the Trash": "v koš",
+ "tries done: %1 of %2": "opravljenih preizkusov: %1 od %2",
  "turned off": "izklopljeno",
  "under 1%": "pod 1 %",
  "under a minute left": "še manj kot minuta",

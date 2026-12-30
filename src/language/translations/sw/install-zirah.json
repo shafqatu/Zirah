@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1: haikutosha kwenye kizigeu cha kuanzisha. Paneli Dhibiti › Madereva inaitoa kompyuta ikishakuwa mtandaoni.",
- "%1 files, %2, in the folder “%3”.": "Faili %1, %2, katika folda “%3”.",
  "%1 free · %2": "%1 zimebaki · %2",
  "%1 is made smaller": "Kizigeu %1 kinapunguzwa",
  "%1 is removed": "Kizigeu %1 kinaondolewa",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, diski nzima",
  "%1, your own parts": "%1, vizigeu ulivyochagua",
  "%1’s start-up": "Uanzishaji wa %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "Faili %Ln, %1, katika folda “%2”.",
+  "Faili %Ln, %1, katika folda “%2”."
+ ],
  "1 GB": "GB 1",
  "4 GB": "GB 4",
  "A code for the next start": "Msimbo wa kuanza kunakofuata",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Inanakili faili zako: GB 12.4 kati ya GB 38.2",
  "Copying · %1%": "Inanakili · %1%",
  "DONE IN %1 MIN %2 S": "IMEKWISHA KWA DAK %1 SEK %2",
- "Didn’t start, %1 tries": "Haikuanza, majaribio %1",
+ "Didn’t start, %n attempt(s)": [
+  "Haikuanza, jaribio %n",
+  "Haikuanza, majaribio %n"
+ ],
  "Disks can grow Your files into it later.": "Programu ya Diski inaweza kukuza Faili zako humo baadaye.",
  "Drag the handle to share the disk.": "Buruta kishikio ili kugawana diski.",
  "Each start lets you pick Zirah or %1.": "Kila kuanza kunakuwezesha kuchagua Zirah au %1.",

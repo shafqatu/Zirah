@@ -39,7 +39,11 @@
  "%1 keys came again by themselves.": "Klavišų, kurie vėl atėjo patys savaime: %1.",
  "%1 keys haven’t come yet.": "Dar neatėjo klavišų: %1.",
  "%1 keys stick": "Strigusių klavišų: %1",
- "%1 min left · fell over %2 times so far": "Liko: %1 min. · sutrikimų iki šiol: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Liko: %1 min. · sutrikimų iki šiol: %n",
+  "Liko: %1 min. · sutrikimų iki šiol: %n",
+  "Liko: %1 min. · sutrikimų iki šiol: %n"
+ ],
  "%1 miss presses": "%1 praleidžia paspaudimus",
  "%1 misses presses": "%1 praleidžia paspaudimus",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "Spausdintuvui %1 reikia gamintojo tvarkyklės. Įdiegus Valdymo skydas › Spausdintuvai įdeda ją į atskirą atitvertą dėžę.",
@@ -48,7 +52,6 @@
  "%1 no longer starts at sign-in": "%1 nebepasileidžia prisijungus",
  "%1 of %2 %3": "%1 iš %2 %3",
  "%1 of %2 answered": "atsakė %1 iš %2",
- "%1 of %2 tries done": "atlikta bandymų: %1 iš %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 iš %2: %3. Spustelėkite arba paspauskite tarpo klavišą, kad būtų rodoma kita spalva, Esc – kad baigtumėte.",
  "%1 of old temporary files can go": "Galima pašalinti %1 senų laikinųjų failų",
  "%1 on a charge": "%1 su viena įkrova",
@@ -162,17 +165,12 @@
   "%n kopijos · kiekviena %1",
   "%n kopijų · kiekviena %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "Nepavyko grąžinti %n dalyko: jo nebėra šiukšlinėje arba jo vietoje dabar yra kažkas kita.",
-  "Nepavyko grąžinti %n dalykų: jų nebėra šiukšlinėje arba jų vietoje dabar yra kažkas kita.",
-  "Nepavyko grąžinti %n dalykų: jų nebėra šiukšlinėje arba jų vietoje dabar yra kažkas kita."
- ],
  "%n crashes this week": [
   "Šią savaitę %n strigtis",
   "Šią savaitę %n strigtys",
   "Šią savaitę %n strigčių"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n įrenginys netoliese",
   "%n įrenginiai netoliese",
   "%n įrenginių netoliese"
@@ -217,7 +215,7 @@
   "%n žinomi virusai, užrakinti",
   "%n žinomų virusų, užrakinti"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n tinklas",
   "%n tinklai",
   "%n tinklų"
@@ -237,12 +235,7 @@
   "Dar %n tvarkoje. Balų nėra: tik tai, kam verta skirti laiko, naudingiausia pirmiausia.",
   "Dar %n tvarkoje. Balų nėra: tik tai, kam verta skirti laiko, naudingiausia pirmiausia."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n dalis dar neveikia. Žemiau – kuri ir kas kol kas padeda.",
-  "%n dalys dar neveikia. Žemiau – kurios ir kas kol kas padeda.",
-  "%n dalių dar neveikia. Žemiau – kurios ir kas kol kas padeda."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n dalis, be jokių veiksmų",
   "%n dalys, be jokių veiksmų",
   "%n dalių, be jokių veiksmų"
@@ -266,6 +259,16 @@
   "%n veiksmas",
   "%n veiksmai",
   "%n veiksmų"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "Nepavyko grąžinti %n dalyko: jo nebėra šiukšlinėje arba jo vietoje dabar yra kažkas kita.",
+  "Nepavyko grąžinti %n dalykų: jų nebėra šiukšlinėje arba jų vietoje dabar yra kažkas kita.",
+  "Nepavyko grąžinti %n dalykų: jų nebėra šiukšlinėje arba jų vietoje dabar yra kažkas kita."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Dar liko %n jūsų bandymas.",
+  "Dar liko %n jūsų bandymai.",
+  "Dar liko %n jūsų bandymų."
  ],
  "%n things are waiting to print.": [
   "Spausdinimo laukia %n dalykas.",
@@ -307,12 +310,7 @@
   "%n dalykai; ištuštinus – visam laikui",
   "%n dalykų; ištuštinus – visam laikui"
  ],
- "%n tries are still yours to do.": [
-  "Dar liko %n jūsų bandymas.",
-  "Dar liko %n jūsų bandymai.",
-  "Dar liko %n jūsų bandymų."
- ],
- "%n work": [
+ "%n working": [
   "%n veikia",
   "%n veikia",
   "%n veikia"
@@ -462,7 +460,7 @@
  "Asking Updates…": "Klausiama Naujinimų…",
  "Asking the AI service about its models": "Klausiama DI tarnybos apie jos modelius",
  "Asks for your password": "Paprašo jūsų slaptažodžio",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Atsigavo savaime per %n sekundę",
   "Atsigavo savaime per %n sekundes",
   "Atsigavo savaime per %n sekundžių"
@@ -928,6 +926,11 @@
  "Not the one in use; here since %1": "Ne tas, kuris naudojamas; čia nuo %1",
  "Not too hot (%1)": "Ne per karšta (%1)",
  "Not tried: %1.": "Neišbandyta: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n dalis dar neveikia. Žemiau – kuri ir kas kol kas padeda.",
+  "%n dalys dar neveikia. Žemiau – kurios ir kas kol kas padeda.",
+  "%n dalių dar neveikia. Žemiau – kurios ir kas kol kas padeda."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Dar ne: Zirah negalima įdiegti šiame kompiuteryje tokiame, koks jis yra",
  "Nothing closed suddenly in the last seven days": "Per pastarąsias septynias dienas niekas staiga neužsidarė",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Čia niekas neleidžia garso. Veikia ekrano garsiakalbiai per HDMI arba USB garsiakalbiai.",
@@ -1199,7 +1202,7 @@
  "Started, with Wi-Fi joined": "Pradėta, prisijungus prie Wi-Fi",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Pradėta; Wi-Fi neprijungtas, todėl stebima tik plokštė",
  "Stop the Check-up": "Stabdyti patikrą",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Sustabdyta po %n minutės",
   "Sustabdyta po %n minučių",
   "Sustabdyta po %n minučių"
@@ -1250,7 +1253,7 @@
   "Wi-Fi plokštė sutriko %n kartus, ir Zirah kaskart ją paleido iš naujo. Kabelis arba USB Wi-Fi adapteris patikimesnis.",
   "Wi-Fi plokštė sutriko %n kartų, ir Zirah kaskart ją paleido iš naujo. Kabelis arba USB Wi-Fi adapteris patikimesnis."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi plokštė sutriko, ir Zirah pats ją paleido iš naujo per %n sekundę. Jei tai nutinka dažnai, kabelis arba USB Wi-Fi adapteris patikimesnis.",
   "Wi-Fi plokštė sutriko, ir Zirah pats ją paleido iš naujo per %n sekundes. Jei tai nutinka dažnai, kabelis arba USB Wi-Fi adapteris patikimesnis.",
   "Wi-Fi plokštė sutriko, ir Zirah pats ją paleido iš naujo per %n sekundžių. Jei tai nutinka dažnai, kabelis arba USB Wi-Fi adapteris patikimesnis."
@@ -1472,7 +1475,7 @@
  "Why it matters": "Kodėl tai svarbu",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi neprisijungęs prie tinklo",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi vėl prisijungė po %n sekundės",
   "Wi-Fi vėl prisijungė po %n sekundžių",
   "Wi-Fi vėl prisijungė po %n sekundžių"
@@ -1494,7 +1497,7 @@
  "Worth a look": "Verta pažiūrėti",
  "Worth knowing": "Verta žinoti",
  "Yes, Zirah works on this computer": "Taip, Zirah veikia šiame kompiuteryje",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Taip, Zirah veikia šiame kompiuteryje atlikus %n veiksmą",
   "Taip, Zirah veikia šiame kompiuteryje atlikus %n veiksmus",
   "Taip, Zirah veikia šiame kompiuteryje atlikus %n veiksmų"
@@ -1672,6 +1675,7 @@
  "the most first": "didžiausi pirmiausia",
  "the slow way": "lėtasis būdas",
  "to the Trash": "į šiukšlinę",
+ "tries done: %1 of %2": "atlikta bandymų: %1 iš %2",
  "turned off": "išjungta",
  "under 1%": "mažiau nei 1 %",
  "under a minute left": "liko mažiau nei minutė",

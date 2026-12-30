@@ -37,7 +37,9 @@
  "%1 keys came again by themselves.": "有 %1 个键自己又出现了。",
  "%1 keys haven’t come yet.": "还有 %1 个键没有收到。",
  "%1 keys stick": "%1 个键卡住",
- "%1 min left · fell over %2 times so far": "还剩 %1 分钟 · 目前已崩溃 %2 次",
+ "%1 min left · fell over %n time(s) so far": [
+  "还剩 %1 分钟 · 目前已崩溃 %n 次"
+ ],
  "%1 miss presses": "%1 会漏掉按键",
  "%1 misses presses": "%1 会漏掉按键",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 需要来自其厂商的驱动程序。安装后，控制面板 › 打印机 会把它放进一个单独的隔离盒子中。",
@@ -46,7 +48,6 @@
  "%1 no longer starts at sign-in": "%1 不再在登录时启动",
  "%1 of %2 %3": "%1/%2 %3",
  "%1 of %2 answered": "%2 个中有 %1 个有响应",
- "%1 of %2 tries done": "已完成 %1/%2 项测试",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "第 %1 种，共 %2 种：%3。点击或按空格键显示下一种颜色，按 Esc 键结束。",
  "%1 of old temporary files can go": "%1 旧临时文件可以移除",
  "%1 on a charge": "充一次电可用 %1",
@@ -132,13 +133,10 @@
  "%n copies · %1 each": [
   "%n 个副本 · 每个 %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n 项无法恢复：已不在回收站中，或原位置现在有别的东西。"
- ],
  "%n crashes this week": [
   "本周崩溃 %n 次"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "附近有 %n 台设备"
  ],
  "%n disks, from their own reports": [
@@ -165,7 +163,7 @@
  "%n known viruses, locked away": [
   "%n 个已知病毒，已锁起"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n 个网络"
  ],
  "%n not tried": [
@@ -177,10 +175,7 @@
  "%n others are fine. There is no score: only what is worth your time, most useful first.": [
   "另有 %n 项正常。这里没有评分：只列出值得你花时间的事，最有用的排在前面。"
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n 个部件尚不可用。下面列出了是哪些，以及在此期间有什么办法。"
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n 个部件，按实际情况列出"
  ],
  "%n shortcuts lead nowhere": [
@@ -194,6 +189,12 @@
  ],
  "%n steps": [
   "%n 个步骤"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n 项无法恢复：已不在回收站中，或原位置现在有别的东西。"
+ ],
+ "%n thing(s) left for you to try.": [
+  "还有 %n 项测试等你完成。"
  ],
  "%n things are waiting to print.": [
   "有 %n 项等待打印。"
@@ -219,10 +220,7 @@
  "%n things; emptying it is for good": [
   "%n 项；清空后无法恢复"
  ],
- "%n tries are still yours to do.": [
-  "还有 %n 项测试等你完成。"
- ],
- "%n work": [
+ "%n working": [
   "%n 项可用"
  ],
  "(the usual one)": "（默认）",
@@ -362,7 +360,7 @@
  "Asking Updates…": "正在询问“更新”…",
  "Asking the AI service about its models": "正在向 AI 服务询问其模型",
  "Asks for your password": "需要你的密码",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "%n 秒后自动恢复"
  ],
  "Back to the tries": "返回测试",
@@ -812,6 +810,9 @@
  "Not the one in use; here since %1": "不是当前使用的；自 %1 起就在这里",
  "Not too hot (%1)": "温度不高（%1）",
  "Not tried: %1.": "未尝试：%1。",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n 个部件尚不可用。下面列出了是哪些，以及在此期间有什么办法。"
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "尚未：按目前的状态，这台电脑无法安装 Zirah",
  "Nothing closed suddenly in the last seven days": "最近七天没有应用突然关闭",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "这里没有能播放声音的设备。可以使用通过 HDMI 连接的显示器扬声器，或 USB 扬声器。",
@@ -1071,7 +1072,7 @@
  "Started, with Wi-Fi joined": "已开始，Wi-Fi 已连接",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "已开始；Wi-Fi 未连接，因此只监视网卡",
  "Stop the Check-up": "停止体检",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "%n 分钟后停止"
  ],
  "Stopped before anything was looked at. The last check-up stays as it was.": "在查看任何内容之前就已停止。上次体检的结果保持不变。",
@@ -1118,7 +1119,7 @@
  "The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi 网卡崩溃了 %n 次，每次 Zirah 都重新启动了它。网线或 USB Wi-Fi 适配器更稳定。"
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi 网卡崩溃了，Zirah 在 %n 秒内自动重新启动了它。如果经常发生，网线或 USB Wi-Fi 适配器更稳定。"
  ],
  "The Wi-Fi card is fine, but it’s turned off.": "Wi-Fi 网卡没有问题，但它已关闭。",
@@ -1334,7 +1335,7 @@
  "Why it matters": "为什么重要",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi 没有连接到网络",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi 在 %n 秒后重新连接"
  ],
  "Wi-Fi looked for networks": "Wi-Fi 已查找网络",
@@ -1354,7 +1355,7 @@
  "Worth a look": "值得关注",
  "Worth knowing": "值得了解",
  "Yes, Zirah works on this computer": "是的，Zirah 能在这台电脑上运行",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "是的，完成 %n 个步骤后，Zirah 就能在这台电脑上运行"
  ],
  "Yesterday, step by step": "昨天，逐步分解",
@@ -1522,6 +1523,7 @@
  "the most first": "影响最大的排在前面",
  "the slow way": "慢速方式",
  "to the Trash": "移到回收站",
+ "tries done: %1 of %2": "已完成 %1/%2 项测试",
  "turned off": "已关闭",
  "under 1%": "不到 1%",
  "under a minute left": "还剩不到一分钟",

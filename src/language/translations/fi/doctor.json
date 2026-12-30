@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 näppäintä tuli uudelleen itsestään.",
  "%1 keys haven’t come yet.": "%1 näppäintä ei ole vielä tullut perille.",
  "%1 keys stick": "%1 näppäintä jumittaa",
- "%1 min left · fell over %2 times so far": "%1 min jäljellä · kaatunut tähän mennessä %2 kertaa",
+ "%1 min left · fell over %n time(s) so far": [
+  "%1 min jäljellä · kaatunut tähän mennessä %n kerran",
+  "%1 min jäljellä · kaatunut tähän mennessä %n kertaa"
+ ],
  "%1 miss presses": "%1 jättävät painalluksia väliin",
  "%1 misses presses": "%1 jättää painalluksia väliin",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 tarvitsee valmistajaltaan ajurin. Asennuksen jälkeen Ohjauspaneeli › Tulostimet ja skannerit laittaa sen omaan eristettyyn laatikkoonsa.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 ei enää käynnisty kirjautuessa",
  "%1 of %2 %3": "%1 / %2 %3",
  "%1 of %2 answered": "%1/%2 vastasi",
- "%1 of %2 tries done": "Kokeiluja tehty %1/%2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1/%2: %3. Napsauta tai paina välilyöntiä, niin tulee seuraava väri, Esc lopettaa.",
  "%1 of old temporary files can go": "%1 vanhoja väliaikaisia tiedostoja voi poistaa",
  "%1 on a charge": "%1 yhdellä latauksella",
@@ -147,15 +149,11 @@
   "%n kopio · %1 kukin",
   "%n kopiota · %1 kukin"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n ei voinut palata: se on poissa roskakorista, tai sen paikalla on nyt jotain muuta.",
-  "%n ei voinut palata: ne ovat poissa roskakorista, tai niiden paikalla on nyt jotain muuta."
- ],
  "%n crashes this week": [
   "%n kaatuminen tällä viikolla",
   "%n kaatumista tällä viikolla"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n laite lähellä",
   "%n laitetta lähellä"
  ],
@@ -191,7 +189,7 @@
   "%n tunnettu virus, lukittu pois",
   "%n tunnettua virusta, lukittu pois"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n verkko",
   "%n verkkoa"
  ],
@@ -207,11 +205,7 @@
   "%n muu on kunnossa. Pisteitä ei anneta: vain se, mikä on aikasi arvoista, hyödyllisin ensin.",
   "%n muuta on kunnossa. Pisteitä ei anneta: vain se, mikä on aikasi arvoista, hyödyllisin ensin."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n osa ei vielä toimi. Alla on, mikä, ja mikä auttaa sillä välin.",
-  "%n osaa ei vielä toimi. Alla on, mitkä, ja mikä auttaa sillä välin."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n osa sellaisenaan",
   "%n osaa sellaisenaan"
  ],
@@ -230,6 +224,14 @@
  "%n steps": [
   "%n vaihe",
   "%n vaihetta"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n ei voinut palata: se on poissa roskakorista, tai sen paikalla on nyt jotain muuta.",
+  "%n ei voinut palata: ne ovat poissa roskakorista, tai niiden paikalla on nyt jotain muuta."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Sinulla on vielä %n kokeilu tehtävänä.",
+  "Sinulla on vielä %n kokeilua tehtävänä."
  ],
  "%n things are waiting to print.": [
   "%n asia odottaa tulostusta.",
@@ -263,11 +265,7 @@
   "%n asia; tyhjentäminen on lopullista",
   "%n asiaa; tyhjentäminen on lopullista"
  ],
- "%n tries are still yours to do.": [
-  "Sinulla on vielä %n kokeilu tehtävänä.",
-  "Sinulla on vielä %n kokeilua tehtävänä."
- ],
- "%n work": [
+ "%n working": [
   "%n toimii",
   "%n toimii"
  ],
@@ -412,7 +410,7 @@
  "Asking Updates…": "Kysytään Päivityksiltä…",
  "Asking the AI service about its models": "Kysytään tekoälypalvelulta sen malleista",
  "Asks for your password": "Kysyy salasanaasi",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Palasi itsestään %n sekunnissa",
   "Palasi itsestään %n sekunnissa"
  ],
@@ -870,6 +868,10 @@
  "Not the one in use; here since %1": "Ei käytössä oleva; täällä alkaen %1",
  "Not too hot (%1)": "Ei liian kuuma (%1)",
  "Not tried: %1.": "Ei kokeiltu: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n osa ei vielä toimi. Alla on, mikä, ja mikä auttaa sillä välin.",
+  "%n osaa ei vielä toimi. Alla on, mitkä, ja mikä auttaa sillä välin."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Ei vielä: Zirahia ei voi asentaa tähän tietokoneeseen sellaisenaan",
  "Nothing closed suddenly in the last seven days": "Mikään ei sulkeutunut yllättäen viimeisen seitsemän päivän aikana",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Mikään täällä ei toista ääntä. Näytön kaiuttimet HDMI:n kautta tai USB-kaiuttimet toimivat.",
@@ -1135,7 +1137,7 @@
  "Started, with Wi-Fi joined": "Aloitettu, Wi-Fi yhdistettynä",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Aloitettu; Wi-Fiä ei ole yhdistetty, joten vain korttia seurataan",
  "Stop the Check-up": "Keskeytä tarkastus",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Pysäytetty %n minuutin jälkeen",
   "Pysäytetty %n minuutin jälkeen"
  ],
@@ -1184,7 +1186,7 @@
   "Wi-Fi-kortti kaatui %n kerran, ja Zirah käynnisti sen joka kerta uudelleen. Kaapeli tai USB-Wi-Fi-sovitin on vakaampi.",
   "Wi-Fi-kortti kaatui %n kertaa, ja Zirah käynnisti sen joka kerta uudelleen. Kaapeli tai USB-Wi-Fi-sovitin on vakaampi."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi-kortti kaatui, ja Zirah käynnisti sen itsestään uudelleen %n sekunnissa. Jos niin käy usein, kaapeli tai USB-Wi-Fi-sovitin on vakaampi.",
   "Wi-Fi-kortti kaatui, ja Zirah käynnisti sen itsestään uudelleen %n sekunnissa. Jos niin käy usein, kaapeli tai USB-Wi-Fi-sovitin on vakaampi."
  ],
@@ -1403,7 +1405,7 @@
  "Why it matters": "Miksi sillä on väliä",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi ei ole yhteydessä verkkoon",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi yhdistyi uudelleen %n sekunnissa",
   "Wi-Fi yhdistyi uudelleen %n sekunnissa"
  ],
@@ -1424,7 +1426,7 @@
  "Worth a look": "Kannattaa katsoa",
  "Worth knowing": "Tiedoksi",
  "Yes, Zirah works on this computer": "Kyllä, Zirah toimii tässä tietokoneessa",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Kyllä, Zirah toimii tässä tietokoneessa %n vaiheen jälkeen",
   "Kyllä, Zirah toimii tässä tietokoneessa %n vaiheen jälkeen"
  ],
@@ -1597,6 +1599,7 @@
  "the most first": "eniten hidastava ensin",
  "the slow way": "hidas varatapa",
  "to the Trash": "roskakoriin",
+ "tries done: %1 of %2": "Kokeiluja tehty %1/%2",
  "turned off": "poissa käytöstä",
  "under 1%": "alle 1 %",
  "under a minute left": "alle minuutti jäljellä",

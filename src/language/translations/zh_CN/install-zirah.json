@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 放不进启动分区：电脑联网后，控制面板 › 驱动程序 会提供它。",
- "%1 files, %2, in the folder “%3”.": "%1 个文件，%2，在文件夹“%3”中。",
  "%1 free · %2": "剩余 %1 · %2",
  "%1 is made smaller": "%1 将被缩小",
  "%1 is removed": "%1 将被移除",
@@ -28,6 +27,9 @@
  "%1, whole disk": "%1，整个磁盘",
  "%1, your own parts": "%1，自选分区",
  "%1’s start-up": "%1 的启动部分",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln 个文件，%1，在文件夹“%2”中。"
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "下次启动用的代码",
@@ -85,7 +87,9 @@
  "Copying your files: 12.4 GB of 38.2 GB": "正在复制你的文件：12.4 GB，共 38.2 GB",
  "Copying · %1%": "正在复制 · %1%",
  "DONE IN %1 MIN %2 S": "用时 %1 分 %2 秒",
- "Didn’t start, %1 tries": "未能启动，已尝试 %1 次",
+ "Didn’t start, %n attempt(s)": [
+  "未能启动，已尝试 %n 次"
+ ],
  "Disks can grow Your files into it later.": "“磁盘管理”以后可以把你的文件扩入其中。",
  "Drag the handle to share the disk.": "拖动手柄来分配磁盘空间。",
  "Each start lets you pick Zirah or %1.": "每次启动时你都可以选择 Zirah 或 %1。",

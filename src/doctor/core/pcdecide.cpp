@@ -120,7 +120,7 @@ QVariantMap wifi(const Facts &f, const Live &l)
     QString value;
     if (l.networks < 0) value = Words::tr("looking for networks…");
     else if (l.networks == 0) value = Words::tr("the card answers; no networks nearby");
-    else value = Words::tr("%n networks", nullptr, l.networks) + (l.joined ? Words::tr(", joined one") : QString());
+    else value = Words::tr("%n network(s)", nullptr, l.networks) + (l.joined ? Words::tr(", joined one") : QString());
     QString text;
     if (l.watchedMinutes > 0) {
         if (l.drops == 0)
@@ -129,7 +129,7 @@ QVariantMap wifi(const Facts &f, const Live &l)
             value += QStringLiteral(" · ") + (l.drops == 1 ? Words::tr("fell over once in %1 min, came back by itself").arg(l.watchedMinutes)
                                                            : Words::tr("fell over %n times in %1 min, came back by itself", nullptr, l.drops).arg(l.watchedMinutes));
             text = l.drops >= 3 ? Words::tr("The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.", nullptr, l.drops)
-                                : Words::tr("The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.", nullptr, qMax(1, l.longestDrop));
+                                : Words::tr("The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.", nullptr, qMax(1, l.longestDrop));
         }
     }
     return part(QStringLiteral("wifi"), kWorks, value, text, detail);
@@ -158,7 +158,7 @@ QVariantMap bluetooth(const Facts &f, const Live &l)
     }
     const QString value = l.btNearby < 0 ? Words::tr("looking for devices…")
                         : l.btNearby == 0 ? Words::tr("on; no devices nearby")
-                                          : Words::tr("%n devices nearby", nullptr, l.btNearby);
+                                          : Words::tr("%n device(s) nearby", nullptr, l.btNearby);
     return part(QStringLiteral("bluetooth"), kWorks, value, {}, detail);
 }
 
@@ -643,18 +643,18 @@ QVariantMap headline(const QVariantList &parts)
         title = Words::tr("Zirah works on this computer, but not all of it yet");
         text = Words::tr("Something you’d use every day doesn’t work yet. Below is what, and what helps meanwhile.");
     } else {
-        title = steps == 0 ? Words::tr("Yes, Zirah works on this computer") : Words::tr("Yes, Zirah works on this computer, after %n steps", nullptr, steps);
+        title = steps == 0 ? Words::tr("Yes, Zirah works on this computer") : Words::tr("Yes, Zirah works on this computer, after %n step(s)", nullptr, steps);
         if (notyet == 1 && missing.first() == QLatin1String("fingerprint"))
             text = Words::tr("One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.");
         else if (notyet > 0)
-            text = Words::tr("%n parts don’t work yet. Below is what, and what helps meanwhile.", nullptr, notyet);
+            text = Words::tr("Not working yet: %n part(s). Below is what, and what helps meanwhile.", nullptr, notyet);
         else if (steps > 0)
             text = Words::tr("Each step is below, in plain words, with what it needs.");
         else
             text = Words::tr("Everything we looked at works as it is.");
     }
     if (c.value(QStringLiteral("untried")).toInt() > 0 && !noInstall)
-        text += QLatin1Char(' ') + Words::tr("%n tries are still yours to do.", nullptr, c.value(QStringLiteral("untried")).toInt());
+        text += QLatin1Char(' ') + Words::tr("%n thing(s) left for you to try.", nullptr, c.value(QStringLiteral("untried")).toInt());
     return {{QStringLiteral("title"), title}, {QStringLiteral("text"), text}, {QStringLiteral("tone"), tone}};
 }
 

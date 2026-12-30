@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 Tasten kamen von selbst noch einmal.",
  "%1 keys haven’t come yet.": "%1 Tasten sind noch nicht angekommen.",
  "%1 keys stick": "%1 Tasten klemmen",
- "%1 min left · fell over %2 times so far": "noch %1 Min. · bisher %2-mal ausgefallen",
+ "%1 min left · fell over %n time(s) so far": [
+  "noch %1 Min. · bisher %n-mal ausgefallen",
+  "noch %1 Min. · bisher %n-mal ausgefallen"
+ ],
  "%1 miss presses": "%1 verschlucken Anschläge",
  "%1 misses presses": "%1 verschluckt Anschläge",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 braucht einen Treiber vom Hersteller. Nach dem Installieren legt Systemsteuerung › Drucker ihn in eine eigene abgeschottete Box.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 startet nicht mehr bei der Anmeldung",
  "%1 of %2 %3": "%1 von %2 %3",
  "%1 of %2 answered": "%1 von %2 haben geantwortet",
- "%1 of %2 tries done": "%1 von %2 Tests erledigt",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 von %2: %3. Klicke oder drücke die Leertaste für die nächste Farbe, Esc zum Beenden.",
  "%1 of old temporary files can go": "%1 alte temporäre Dateien können weg",
  "%1 on a charge": "%1 pro Ladung",
@@ -147,15 +149,11 @@
   "%n Kopie · je %1",
   "%n Kopien · je %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n konnte nicht zurückkommen: Es ist nicht mehr im Papierkorb, oder an seiner Stelle ist jetzt etwas anderes.",
-  "%n konnten nicht zurückkommen: Sie sind nicht mehr im Papierkorb, oder an ihrer Stelle ist jetzt etwas anderes."
- ],
  "%n crashes this week": [
   "%n Absturz diese Woche",
   "%n Abstürze diese Woche"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n Gerät in der Nähe",
   "%n Geräte in der Nähe"
  ],
@@ -191,7 +189,7 @@
   "%n bekanntes Virus, weggesperrt",
   "%n bekannte Viren, weggesperrt"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n Netzwerk",
   "%n Netzwerke"
  ],
@@ -207,11 +205,7 @@
   "%n weitere ist in Ordnung. Es gibt keine Punktzahl: nur das, was deine Zeit wert ist, das Nützlichste zuerst.",
   "%n weitere sind in Ordnung. Es gibt keine Punktzahl: nur das, was deine Zeit wert ist, das Nützlichste zuerst."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n Teil funktioniert noch nicht. Unten steht, was, und was so lange hilft.",
-  "%n Teile funktionieren noch nicht. Unten steht, was, und was so lange hilft."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n Teil, so wie es ist",
   "%n Teile, so wie sie sind"
  ],
@@ -230,6 +224,14 @@
  "%n steps": [
   "%n Schritt",
   "%n Schritte"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n konnte nicht zurückkommen: Es ist nicht mehr im Papierkorb, oder an seiner Stelle ist jetzt etwas anderes.",
+  "%n konnten nicht zurückkommen: Sie sind nicht mehr im Papierkorb, oder an ihrer Stelle ist jetzt etwas anderes."
+ ],
+ "%n thing(s) left for you to try.": [
+  "%n Test liegt noch bei dir.",
+  "%n Tests liegen noch bei dir."
  ],
  "%n things are waiting to print.": [
   "%n Sache wartet auf den Druck.",
@@ -263,11 +265,7 @@
   "%n Sache; Leeren ist endgültig",
   "%n Dinge; Leeren ist endgültig"
  ],
- "%n tries are still yours to do.": [
-  "%n Test liegt noch bei dir.",
-  "%n Tests liegen noch bei dir."
- ],
- "%n work": [
+ "%n working": [
   "%n funktioniert",
   "%n funktionieren"
  ],
@@ -412,7 +410,7 @@
  "Asking Updates…": "Updates wird gefragt …",
  "Asking the AI service about its models": "Der KI-Dienst wird nach seinen Modellen gefragt",
  "Asks for your password": "Fragt nach deinem Passwort",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Nach %n Sekunde von selbst zurück",
   "Nach %n Sekunden von selbst zurück"
  ],
@@ -870,6 +868,10 @@
  "Not the one in use; here since %1": "Nicht das verwendete; hier seit %1",
  "Not too hot (%1)": "Nicht zu heiß (%1)",
  "Not tried: %1.": "Nicht ausprobiert: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n Teil funktioniert noch nicht. Unten steht, was, und was so lange hilft.",
+  "%n Teile funktionieren noch nicht. Unten steht, was, und was so lange hilft."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Noch nicht: Zirah lässt sich auf diesem Computer so nicht installieren",
  "Nothing closed suddenly in the last seven days": "In den letzten sieben Tagen hat sich nichts plötzlich geschlossen",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Hier spielt nichts Ton ab. Die Lautsprecher eines Bildschirms über HDMI oder USB-Lautsprecher funktionieren.",
@@ -1135,7 +1137,7 @@
  "Started, with Wi-Fi joined": "Gestartet, mit verbundenem WLAN",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Gestartet; WLAN ist nicht verbunden, daher wird nur die Karte beobachtet",
  "Stop the Check-up": "Check-up stoppen",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Nach %n Minute gestoppt",
   "Nach %n Minuten gestoppt"
  ],
@@ -1184,7 +1186,7 @@
   "Die WLAN-Karte ist %n-mal ausgefallen, und Zirah hat sie jedes Mal neu gestartet. Ein Netzwerkkabel oder ein USB-WLAN-Stick ist zuverlässiger.",
   "Die WLAN-Karte ist %n-mal ausgefallen, und Zirah hat sie jedes Mal neu gestartet. Ein Netzwerkkabel oder ein USB-WLAN-Stick ist zuverlässiger."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Die WLAN-Karte ist ausgefallen, und Zirah hat sie nach %n Sekunde von selbst neu gestartet. Wenn das oft passiert, ist ein Netzwerkkabel oder ein USB-WLAN-Stick zuverlässiger.",
   "Die WLAN-Karte ist ausgefallen, und Zirah hat sie nach %n Sekunden von selbst neu gestartet. Wenn das oft passiert, ist ein Netzwerkkabel oder ein USB-WLAN-Stick zuverlässiger."
  ],
@@ -1403,7 +1405,7 @@
  "Why it matters": "Warum es wichtig ist",
  "Wi-Fi %1": "WLAN %1",
  "Wi-Fi isn’t connected to a network": "WLAN ist mit keinem Netzwerk verbunden",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "WLAN nach %n Sekunde wieder verbunden",
   "WLAN nach %n Sekunden wieder verbunden"
  ],
@@ -1424,7 +1426,7 @@
  "Worth a look": "Einen Blick wert",
  "Worth knowing": "Wissenswert",
  "Yes, Zirah works on this computer": "Ja, Zirah funktioniert auf diesem Computer",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Ja, Zirah funktioniert auf diesem Computer, nach %n Schritt",
   "Ja, Zirah funktioniert auf diesem Computer, nach %n Schritten"
  ],
@@ -1597,6 +1599,7 @@
  "the most first": "das Stärkste zuerst",
  "the slow way": "die langsame Darstellung",
  "to the Trash": "in den Papierkorb",
+ "tries done: %1 of %2": "Tests erledigt: %1 von %2",
  "turned off": "ausgeschaltet",
  "under 1%": "unter 1 %",
  "under a minute left": "noch unter einer Minute",

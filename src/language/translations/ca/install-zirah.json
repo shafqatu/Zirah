@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 no cabia a la partició d’inici: Tauler de control › Controladors l’ofereix quan l’ordinador tingui connexió.",
- "%1 files, %2, in the folder “%3”.": "%1 fitxers, %2, a la carpeta «%3».",
  "%1 free · %2": "%1 lliures · %2",
  "%1 is made smaller": "%1 es redueix",
  "%1 is removed": "S’elimina %1",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, disc sencer",
  "%1, your own parts": "%1, les vostres parts",
  "%1’s start-up": "Arrencada (%1)",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln fitxer, %1, a la carpeta «%2».",
+  "%Ln fitxers, %1, a la carpeta «%2»."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Un codi per a la propera arrencada",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Copiant els fitxers: 12,4 GB de 38,2 GB",
  "Copying · %1%": "Copiant · %1%",
  "DONE IN %1 MIN %2 S": "FET EN %1 MIN %2 S",
- "Didn’t start, %1 tries": "No ha arrencat, %1 intents",
+ "Didn’t start, %n attempt(s)": [
+  "No ha arrencat, %n intent",
+  "No ha arrencat, %n intents"
+ ],
  "Disks can grow Your files into it later.": "Més endavant Discs hi podrà ampliar Els vostres fitxers.",
  "Drag the handle to share the disk.": "Arrossegueu la nansa per repartir el disc.",
  "Each start lets you pick Zirah or %1.": "A cada arrencada podeu triar Zirah o %1.",

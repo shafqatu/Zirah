@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 taster kom igen af sig selv.",
  "%1 keys haven’t come yet.": "%1 taster er ikke kommet frem endnu.",
  "%1 keys stick": "%1 taster hænger",
- "%1 min left · fell over %2 times so far": "%1 min. tilbage · gået ned %2 gange indtil nu",
+ "%1 min left · fell over %n time(s) so far": [
+  "%1 min. tilbage · gået ned %n gang indtil nu",
+  "%1 min. tilbage · gået ned %n gange indtil nu"
+ ],
  "%1 miss presses": "%1 mister tryk",
  "%1 misses presses": "%1 mister tryk",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 kræver en driver fra sin producent. Efter installationen lægger Kontrolpanel › Printere den i sin egen indhegnede boks.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 starter ikke længere ved login",
  "%1 of %2 %3": "%1 af %2 %3",
  "%1 of %2 answered": "%1 af %2 svarede",
- "%1 of %2 tries done": "%1 af %2 test udført",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 af %2: %3. Klik eller tryk på mellemrumstasten for næste farve, Esc for at afslutte.",
  "%1 of old temporary files can go": "%1 gamle midlertidige filer kan fjernes",
  "%1 on a charge": "%1 på en opladning",
@@ -147,15 +149,11 @@
   "%n kopi · %1 hver",
   "%n kopier · %1 hver"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n kunne ikke komme tilbage: den er væk fra papirkurven, eller noget andet er på dens plads nu.",
-  "%n kunne ikke komme tilbage: de er væk fra papirkurven, eller noget andet er på deres plads nu."
- ],
  "%n crashes this week": [
   "%n nedbrud i denne uge",
   "%n nedbrud i denne uge"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n enhed i nærheden",
   "%n enheder i nærheden"
  ],
@@ -191,7 +189,7 @@
   "%n kendt virus, låst væk",
   "%n kendte virus, låst væk"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n netværk",
   "%n netværk"
  ],
@@ -207,11 +205,7 @@
   "%n anden ting er i orden. Der er ingen point: kun det, der er din tid værd, det mest nyttige først.",
   "%n andre ting er i orden. Der er ingen point: kun det, der er din tid værd, det mest nyttige først."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n del virker ikke endnu. Nedenfor står hvad, og hvad der hjælper imens.",
-  "%n dele virker ikke endnu. Nedenfor står hvad, og hvad der hjælper imens."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n del, som den er",
   "%n dele, som de er"
  ],
@@ -230,6 +224,14 @@
  "%n steps": [
   "%n trin",
   "%n trin"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n kunne ikke komme tilbage: den er væk fra papirkurven, eller noget andet er på dens plads nu.",
+  "%n kunne ikke komme tilbage: de er væk fra papirkurven, eller noget andet er på deres plads nu."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Du har stadig %n test at lave.",
+  "Du har stadig %n test at lave."
  ],
  "%n things are waiting to print.": [
   "%n ting venter på at blive udskrevet.",
@@ -263,11 +265,7 @@
   "%n ting; at tømme den er for altid",
   "%n ting; at tømme den er for altid"
  ],
- "%n tries are still yours to do.": [
-  "Du har stadig %n test at lave.",
-  "Du har stadig %n test at lave."
- ],
- "%n work": [
+ "%n working": [
   "%n virker",
   "%n virker"
  ],
@@ -412,7 +410,7 @@
  "Asking Updates…": "Spørger Opdateringer…",
  "Asking the AI service about its models": "Spørger AI-tjenesten om dens modeller",
  "Asks for your password": "Beder om din adgangskode",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Tilbage af sig selv efter %n sekund",
   "Tilbage af sig selv efter %n sekunder"
  ],
@@ -870,6 +868,10 @@
  "Not the one in use; here since %1": "Ikke den, der bruges; her siden %1",
  "Not too hot (%1)": "Ikke for varm (%1)",
  "Not tried: %1.": "Ikke testet: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n del virker ikke endnu. Nedenfor står hvad, og hvad der hjælper imens.",
+  "%n dele virker ikke endnu. Nedenfor står hvad, og hvad der hjælper imens."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Ikke endnu: Zirah kan ikke installeres på denne computer, som den er",
  "Nothing closed suddenly in the last seven days": "Intet lukkede pludseligt de seneste syv dage",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Intet her afspiller lyd. En skærms højttalere via HDMI eller USB-højttalere virker.",
@@ -1135,7 +1137,7 @@
  "Started, with Wi-Fi joined": "Startet, med Wi-Fi tilsluttet",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Startet; Wi-Fi er ikke tilsluttet, så kun kortet overvåges",
  "Stop the Check-up": "Stop helbredstjekket",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Stoppet efter %n minut",
   "Stoppet efter %n minutter"
  ],
@@ -1184,7 +1186,7 @@
   "Wi-Fi-kortet gik ned %n gang, og Zirah startede det igen hver gang. Et kabel eller en USB-Wi-Fi-adapter er mere stabil.",
   "Wi-Fi-kortet gik ned %n gange, og Zirah startede det igen hver gang. Et kabel eller en USB-Wi-Fi-adapter er mere stabil."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi-kortet gik ned, og Zirah startede det igen af sig selv på %n sekund. Hvis det sker tit, er et kabel eller en USB-Wi-Fi-adapter mere stabil.",
   "Wi-Fi-kortet gik ned, og Zirah startede det igen af sig selv på %n sekunder. Hvis det sker tit, er et kabel eller en USB-Wi-Fi-adapter mere stabil."
  ],
@@ -1403,7 +1405,7 @@
  "Why it matters": "Hvorfor det betyder noget",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi er ikke forbundet til et netværk",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi tilsluttet igen efter %n sekund",
   "Wi-Fi tilsluttet igen efter %n sekunder"
  ],
@@ -1424,7 +1426,7 @@
  "Worth a look": "Værd at kigge på",
  "Worth knowing": "Værd at vide",
  "Yes, Zirah works on this computer": "Ja, Zirah virker på denne computer",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Ja, Zirah virker på denne computer efter %n trin",
   "Ja, Zirah virker på denne computer efter %n trin"
  ],
@@ -1597,6 +1599,7 @@
  "the most first": "det meste først",
  "the slow way": "den langsomme måde",
  "to the Trash": "til papirkurven",
+ "tries done: %1 of %2": "udførte test: %1 af %2",
  "turned off": "slået fra",
  "under 1%": "under 1 %",
  "under a minute left": "under et minut tilbage",

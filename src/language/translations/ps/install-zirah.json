@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "د شروع په پارټيشن کښې د %1 دپاره ځاے نۀ وو: چې کمپيوټر آنلائن شي، کنټرول پېنل › ډرائيورونه ئې وړاندې کوي.",
- "%1 files, %2, in the folder “%3”.": "%1 فائلونه، %2، په “%3” فولډر کښې.",
  "%1 free · %2": "%1 خالي · %2",
  "%1 is made smaller": "%1 به وړوکے شي",
  "%1 is removed": "%1 به لرې شي",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1، ټول ډسک",
  "%1, your own parts": "%1، ستاسو د خوښې برخې",
  "%1’s start-up": "د %1 شروع",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln فائل، %1، په “%2” فولډر کښې.",
+  "%Ln فائلونه، %1، په “%2” فولډر کښې."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "د بل شروع دپاره يو کوډ",
@@ -87,7 +90,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "ستاسو فائلونه کاپي کېږي: د 38.2 GB نه 12.4 GB",
  "Copying · %1%": "کاپي کېږي · %1%",
  "DONE IN %1 MIN %2 S": "په %1 منټه او %2 سېکنډه کښې وشو",
- "Didn’t start, %1 tries": "شروع نۀ شو، %1 کوششونه",
+ "Didn’t start, %n attempt(s)": [
+  "شروع نۀ شو، %n کوشش",
+  "شروع نۀ شو، %n کوششونه"
+ ],
  "Disks can grow Your files into it later.": "د ډسکونو ايپ وروستو “ستاسو فائلونه” پکښې لوے کولے شي.",
  "Drag the handle to share the disk.": "د ډسک د وېشلو دپاره لاستے راکاږئ.",
  "Each start lets you pick Zirah or %1.": "په هر شروع زره يا %1 خوښولے شئ.",

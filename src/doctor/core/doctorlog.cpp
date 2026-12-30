@@ -195,7 +195,7 @@ int Log::undoItems(const QString &id, QString *why)
     if (back > 0 && stuck == 0) e.insert(QStringLiteral("undone"), QDateTime::currentSecsSinceEpoch());
     update(e);
     if (why && stuck > 0)
-        *why = QCoreApplication::translate("DoctorLog", "%n couldn't come back: it's gone from the Trash, or something else is in its place now.", nullptr, stuck);
+        *why = QCoreApplication::translate("DoctorLog", "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.", nullptr, stuck);
     return back;
 }
 

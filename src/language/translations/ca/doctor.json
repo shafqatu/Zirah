@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 tecles han tornat a arribar totes soles.",
  "%1 keys haven’t come yet.": "%1 tecles encara no han arribat.",
  "%1 keys stick": "%1 tecles encallades",
- "%1 min left · fell over %2 times so far": "Queden %1 min · ha caigut %2 vegades fins ara",
+ "%1 min left · fell over %n time(s) so far": [
+  "Queden %1 min · ha caigut %n vegada fins ara",
+  "Queden %1 min · ha caigut %n vegades fins ara"
+ ],
  "%1 miss presses": "Les tecles %1 no responen a totes les pulsacions",
  "%1 misses presses": "La tecla %1 no respon a totes les pulsacions",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 necessita un controlador del seu fabricant. Després d’instal·lar, Tauler de control › Impressores el posa en una caixa aïllada pròpia.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 ja no s’inicia en iniciar la sessió",
  "%1 of %2 %3": "%1 de %2 %3",
  "%1 of %2 answered": "respostes: %1 de %2",
- "%1 of %2 tries done": "proves fetes: %1 de %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 de %2: %3. Feu clic o premeu Espai per al color següent, Esc per acabar.",
  "%1 of old temporary files can go": "Es poden treure %1 de fitxers temporals antics",
  "%1 on a charge": "%1 per càrrega",
@@ -147,15 +149,11 @@
   "%n còpia · %1 cadascuna",
   "%n còpies · %1 cadascuna"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n element no ha pogut tornar: ja no és a la paperera, o ara hi ha una altra cosa al seu lloc.",
-  "%n elements no han pogut tornar: ja no són a la paperera, o ara hi ha una altra cosa al seu lloc."
- ],
  "%n crashes this week": [
   "%n error greu aquesta setmana",
   "%n errors greus aquesta setmana"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n dispositiu a prop",
   "%n dispositius a prop"
  ],
@@ -191,7 +189,7 @@
   "%n virus conegut, sota clau",
   "%n virus coneguts, sota clau"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n xarxa",
   "%n xarxes"
  ],
@@ -207,11 +205,7 @@
   "%n altra està bé. No hi ha cap puntuació: només el que val el vostre temps, primer el més útil.",
   "%n altres estan bé. No hi ha cap puntuació: només el que val el vostre temps, primer el més útil."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n part encara no funciona. A sota hi ha quina, i què ajuda mentrestant.",
-  "%n parts encara no funcionen. A sota hi ha quines, i què ajuda mentrestant."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n part, tal com és",
   "%n parts, tal com són"
  ],
@@ -230,6 +224,14 @@
  "%n steps": [
   "%n pas",
   "%n passos"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n element no ha pogut tornar: ja no és a la paperera, o ara hi ha una altra cosa al seu lloc.",
+  "%n elements no han pogut tornar: ja no són a la paperera, o ara hi ha una altra cosa al seu lloc."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Encara us queda %n prova per fer.",
+  "Encara us queden %n proves per fer."
  ],
  "%n things are waiting to print.": [
   "Hi ha %n element esperant per imprimir.",
@@ -263,11 +265,7 @@
   "%n element; buidar-la és definitiu",
   "%n elements; buidar-la és definitiu"
  ],
- "%n tries are still yours to do.": [
-  "Encara us queda %n prova per fer.",
-  "Encara us queden %n proves per fer."
- ],
- "%n work": [
+ "%n working": [
   "%n funciona",
   "%n funcionen"
  ],
@@ -412,7 +410,7 @@
  "Asking Updates…": "S’està consultant Actualitzacions…",
  "Asking the AI service about its models": "S’està preguntant al servei d’IA pels seus models",
  "Asks for your password": "Demana la contrasenya",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Ha tornat tota sola en %n segon",
   "Ha tornat tota sola en %n segons"
  ],
@@ -870,6 +868,10 @@
  "Not the one in use; here since %1": "No és el que s’utilitza; aquí des del %1",
  "Not too hot (%1)": "No massa calent (%1)",
  "Not tried: %1.": "Sense provar: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n part encara no funciona. A sota hi ha quina, i què ajuda mentrestant.",
+  "%n parts encara no funcionen. A sota hi ha quines, i què ajuda mentrestant."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Encara no: Zirah no es pot instal·lar en aquest ordinador tal com és",
  "Nothing closed suddenly in the last seven days": "No s’ha tancat res de cop en els últims set dies",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Aquí res no fa sonar so. Funcionen els altaveus d’una pantalla per HDMI, o uns altaveus USB.",
@@ -1135,7 +1137,7 @@
  "Started, with Wi-Fi joined": "Iniciat, amb el Wi-Fi connectat",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Iniciat; el Wi-Fi no està connectat, així que només es vigila la targeta",
  "Stop the Check-up": "Atura la revisió",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Aturat al cap de %n minut",
   "Aturat al cap de %n minuts"
  ],
@@ -1184,7 +1186,7 @@
   "La targeta Wi-Fi ha caigut %n vegada i Zirah l’ha reiniciada cada cop. Un cable o un adaptador Wi-Fi USB és més estable.",
   "La targeta Wi-Fi ha caigut %n vegades i Zirah l’ha reiniciada cada cop. Un cable o un adaptador Wi-Fi USB és més estable."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "La targeta Wi-Fi ha caigut i Zirah l’ha reiniciada tot sol en %n segon. Si passa sovint, un cable o un adaptador Wi-Fi USB és més estable.",
   "La targeta Wi-Fi ha caigut i Zirah l’ha reiniciada tot sol en %n segons. Si passa sovint, un cable o un adaptador Wi-Fi USB és més estable."
  ],
@@ -1403,7 +1405,7 @@
  "Why it matters": "Per què és important",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "La Wi-Fi no està connectada a cap xarxa",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi reconnectat en %n segon",
   "Wi-Fi reconnectat en %n segons"
  ],
@@ -1424,7 +1426,7 @@
  "Worth a look": "Val la pena mirar-ho",
  "Worth knowing": "Bo de saber",
  "Yes, Zirah works on this computer": "Sí, Zirah funciona en aquest ordinador",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Sí, Zirah funciona en aquest ordinador, després de %n pas",
   "Sí, Zirah funciona en aquest ordinador, després de %n passos"
  ],
@@ -1597,6 +1599,7 @@
  "the most first": "primer el que més",
  "the slow way": "el mode lent",
  "to the Trash": "a la paperera",
+ "tries done: %1 of %2": "proves fetes: %1 de %2",
  "turned off": "desactivat",
  "under 1%": "menys de l’1%",
  "under a minute left": "queda menys d’un minut",

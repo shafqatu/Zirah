@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 ei mahtunut käynnistysosioon: Ohjauspaneeli › Ajurit tarjoaa sitä, kun tietokone on verkossa.",
- "%1 files, %2, in the folder “%3”.": "%1 tiedostoa, %2, kansiossa ”%3”.",
  "%1 free · %2": "%1 vapaana · %2",
  "%1 is made smaller": "%1 pienennetään",
  "%1 is removed": "%1 poistetaan",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, koko levy",
  "%1, your own parts": "%1, omat osat",
  "%1’s start-up": "Käynnistysosa (%1)",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln tiedosto, %1, kansiossa ”%2”.",
+  "%Ln tiedostoa, %1, kansiossa ”%2”."
+ ],
  "1 GB": "1 Gt",
  "4 GB": "4 Gt",
  "A code for the next start": "Koodi seuraavaa käynnistystä varten",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopioidaan tiedostojasi: 12,4 Gt / 38,2 Gt",
  "Copying · %1%": "Kopioidaan · %1 %",
  "DONE IN %1 MIN %2 S": "VALMIS %1 MIN %2 S",
- "Didn’t start, %1 tries": "Ei käynnistynyt, %1 yritystä",
+ "Didn’t start, %n attempt(s)": [
+  "Ei käynnistynyt, %n yritys",
+  "Ei käynnistynyt, %n yritystä"
+ ],
  "Disks can grow Your files into it later.": "Levyt voi myöhemmin kasvattaa Tiedostosi-osan siihen.",
  "Drag the handle to share the disk.": "Jaa levy vetämällä kahvaa.",
  "Each start lets you pick Zirah or %1.": "Jokaisella käynnistyksellä voit valita Zirahin tai järjestelmän %1.",

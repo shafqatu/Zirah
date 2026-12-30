@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 không vừa phân vùng khởi động: Bảng điều khiển › Trình điều khiển sẽ đề xuất nó khi máy tính có mạng.",
- "%1 files, %2, in the folder “%3”.": "%1 tệp, %2, trong thư mục “%3”.",
  "%1 free · %2": "Còn trống %1 · %2",
  "%1 is made smaller": "%1 được thu nhỏ",
  "%1 is removed": "%1 bị loại bỏ",
@@ -28,6 +27,9 @@
  "%1, whole disk": "%1, toàn bộ đĩa",
  "%1, your own parts": "%1, phân vùng tự chọn",
  "%1’s start-up": "Phần khởi động của %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln tệp, %1, trong thư mục “%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Một mã cho lần khởi động sau",
@@ -85,7 +87,9 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Đang sao chép tệp của bạn: 12,4 GB trên 38,2 GB",
  "Copying · %1%": "Đang sao chép · %1%",
  "DONE IN %1 MIN %2 S": "XONG TRONG %1 PHÚT %2 GIÂY",
- "Didn’t start, %1 tries": "Không khởi động được, %1 lần thử",
+ "Didn’t start, %n attempt(s)": [
+  "Không khởi động được, %n lần thử"
+ ],
  "Disks can grow Your files into it later.": "Ổ đĩa có thể mở rộng Tệp của bạn vào đó sau này.",
  "Drag the handle to share the disk.": "Kéo tay nắm để chia đĩa.",
  "Each start lets you pick Zirah or %1.": "Mỗi lần khởi động bạn chọn Zirah hoặc %1.",

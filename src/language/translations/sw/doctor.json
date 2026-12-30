@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "Vitufe %1 vilifika tena vyenyewe.",
  "%1 keys haven’t come yet.": "Vitufe %1 bado havijafika.",
  "%1 keys stick": "Vitufe %1 vinakwama",
- "%1 min left · fell over %2 times so far": "Zimebaki dakika %1 · imezimika mara %2 hadi sasa",
+ "%1 min left · fell over %n time(s) so far": [
+  "Zimebaki dakika %1 · imezimika mara %n hadi sasa",
+  "Zimebaki dakika %1 · imezimika mara %n hadi sasa"
+ ],
  "%1 miss presses": "%1 vinakosa mibonyezo",
  "%1 misses presses": "%1 kinakosa mibonyezo",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 inahitaji dereva kutoka kwa mtengenezaji wake. Baada ya kusakinisha, Paneli Dhibiti › Printa humweka kwenye sanduku lake lililozungushiwa ukuta.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 haianzi tena unapoingia",
  "%1 of %2 %3": "%1 kati ya %2 %3",
  "%1 of %2 answered": "%1 kati ya %2 vimejibu",
- "%1 of %2 tries done": "Majaribio %1 kati ya %2 yamefanywa",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 kati ya %2: %3. Bofya au bonyeza Space kwa rangi inayofuata, Esc kumaliza.",
  "%1 of old temporary files can go": "%1 ya faili za muda za zamani inaweza kuondolewa",
  "%1 on a charge": "%1 kwa chaji moja",
@@ -147,15 +149,11 @@
   "nakala %n · %1 kila moja",
   "nakala %n · %1 kila moja"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "Kitu %n hakikuweza kurudi: kimeondoka kwenye Tupio, au kuna kitu kingine mahali pake sasa.",
-  "Vitu %n havikuweza kurudi: vimeondoka kwenye Tupio, au kuna vitu vingine mahali pao sasa."
- ],
  "%n crashes this week": [
   "Mara %n ya kukwama wiki hii",
   "Mara %n za kukwama wiki hii"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "kifaa %n karibu",
   "vifaa %n karibu"
  ],
@@ -191,7 +189,7 @@
   "Kirusi %n kinachojulikana, kimefungiwa mbali",
   "Virusi %n vinavyojulikana, vimefungiwa mbali"
  ],
- "%n networks": [
+ "%n network(s)": [
   "mtandao %n",
   "mitandao %n"
  ],
@@ -207,11 +205,7 @@
   "Jambo %n jingine liko sawa. Hakuna alama ya jumla: ni yale tu yanayostahili muda wako, yenye manufaa zaidi kwanza.",
   "Mambo %n mengine yako sawa. Hakuna alama ya jumla: ni yale tu yanayostahili muda wako, yenye manufaa zaidi kwanza."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "Sehemu %n bado haifanyi kazi. Hapa chini ni ipi, na kinachosaidia kwa sasa.",
-  "Sehemu %n bado hazifanyi kazi. Hapa chini ni zipi, na kinachosaidia kwa sasa."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "sehemu %n, kama ilivyo",
   "sehemu %n, kama zilivyo"
  ],
@@ -230,6 +224,14 @@
  "%n steps": [
   "Hatua %n",
   "Hatua %n"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "Kitu %n hakikuweza kurudi: kimeondoka kwenye Tupio, au kuna kitu kingine mahali pake sasa.",
+  "Vitu %n havikuweza kurudi: vimeondoka kwenye Tupio, au kuna vitu vingine mahali pao sasa."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Bado una jaribio %n la kufanya.",
+  "Bado una majaribio %n ya kufanya."
  ],
  "%n things are waiting to print.": [
   "Kitu %n kinasubiri kuchapishwa.",
@@ -263,11 +265,7 @@
   "Kitu %n; kulisafisha kunafuta kabisa",
   "Vitu %n; kulisafisha kunafuta kabisa"
  ],
- "%n tries are still yours to do.": [
-  "Bado una jaribio %n la kufanya.",
-  "Bado una majaribio %n ya kufanya."
- ],
- "%n work": [
+ "%n working": [
   "sehemu %n inafanya kazi",
   "sehemu %n zinafanya kazi"
  ],
@@ -412,7 +410,7 @@
  "Asking Updates…": "Inauliza Masasisho…",
  "Asking the AI service about its models": "Inauliza huduma ya AI kuhusu modeli zake",
  "Asks for your password": "Huomba nenosiri lako",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Ilirudi yenyewe baada ya sekunde %n",
   "Ilirudi yenyewe baada ya sekunde %n"
  ],
@@ -870,6 +868,10 @@
  "Not the one in use; here since %1": "Si ile inayotumika; iko hapa tangu %1",
  "Not too hot (%1)": "Si joto jingi mno (%1)",
  "Not tried: %1.": "Hazijajaribiwa: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "Sehemu %n bado haifanyi kazi. Hapa chini ni ipi, na kinachosaidia kwa sasa.",
+  "Sehemu %n bado hazifanyi kazi. Hapa chini ni zipi, na kinachosaidia kwa sasa."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Bado: Zirah haiwezi kusakinishwa kwenye kompyuta hii jinsi ilivyo",
  "Nothing closed suddenly in the last seven days": "Hakuna kilichofungwa ghafla katika siku saba zilizopita",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Hakuna kinachocheza sauti hapa. Spika za skrini kupitia HDMI, au spika za USB, zinafanya kazi.",
@@ -1135,7 +1137,7 @@
  "Started, with Wi-Fi joined": "Imeanza, Wi-Fi ikiwa imeunganishwa",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Imeanza; Wi-Fi haijaunganishwa, kwa hivyo kadi tu ndiyo inaangaliwa",
  "Stop the Check-up": "Simamisha ukaguzi",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Ilisimama baada ya dakika %n",
   "Ilisimama baada ya dakika %n"
  ],
@@ -1184,7 +1186,7 @@
   "Kadi ya Wi-Fi ilizimika mara %n na Zirah iliiwasha tena kila mara. Kebo au kifaa cha Wi-Fi cha USB ni thabiti zaidi.",
   "Kadi ya Wi-Fi ilizimika mara %n na Zirah iliiwasha tena kila mara. Kebo au kifaa cha Wi-Fi cha USB ni thabiti zaidi."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Kadi ya Wi-Fi ilizimika na Zirah iliiwasha tena yenyewe baada ya sekunde %n. Ikitokea mara kwa mara, kebo au kifaa cha Wi-Fi cha USB ni thabiti zaidi.",
   "Kadi ya Wi-Fi ilizimika na Zirah iliiwasha tena yenyewe baada ya sekunde %n. Ikitokea mara kwa mara, kebo au kifaa cha Wi-Fi cha USB ni thabiti zaidi."
  ],
@@ -1403,7 +1405,7 @@
  "Why it matters": "Kwa nini ni muhimu",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi haijaunganishwa kwenye mtandao",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi imeunganishwa tena baada ya sekunde %n",
   "Wi-Fi imeunganishwa tena baada ya sekunde %n"
  ],
@@ -1424,7 +1426,7 @@
  "Worth a look": "Linastahili kuangaliwa",
  "Worth knowing": "Inafaa kujua",
  "Yes, Zirah works on this computer": "Ndiyo, Zirah inafanya kazi kwenye kompyuta hii",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Ndiyo, Zirah inafanya kazi kwenye kompyuta hii, baada ya hatua %n",
   "Ndiyo, Zirah inafanya kazi kwenye kompyuta hii, baada ya hatua %n"
  ],
@@ -1597,6 +1599,7 @@
  "the most first": "kikubwa zaidi kwanza",
  "the slow way": "njia ya polepole",
  "to the Trash": "kwenye Tupio",
+ "tries done: %1 of %2": "Majaribio yaliyofanywa: %1 kati ya %2",
  "turned off": "imezimwa",
  "under 1%": "chini ya 1%",
  "under a minute left": "imebaki chini ya dakika moja",

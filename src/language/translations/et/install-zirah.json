@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 ei mahtunud käivituspartitsioonile: Juhtpaneel › Draiverid pakub seda, kui arvuti on võrgus.",
- "%1 files, %2, in the folder “%3”.": "%1 faili, %2, kaustas „%3”.",
  "%1 free · %2": "%1 vaba · %2",
  "%1 is made smaller": "%1 tehakse väiksemaks",
  "%1 is removed": "%1 eemaldatakse",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, terve ketas",
  "%1, your own parts": "%1, oma osad",
  "%1’s start-up": "Süsteemi %1 käivitus",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln fail, %1, kaustas „%2”.",
+  "%Ln faili, %1, kaustas „%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Kood järgmiseks käivitamiseks",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopeerin teie faile: 12,4 GB 38,2 GB-st",
  "Copying · %1%": "Kopeerin · %1%",
  "DONE IN %1 MIN %2 S": "VALMIS %1 MIN %2 S",
- "Didn’t start, %1 tries": "Ei käivitunud, %1 katset",
+ "Didn’t start, %n attempt(s)": [
+  "Ei käivitunud, %n katse",
+  "Ei käivitunud, %n katset"
+ ],
  "Disks can grow Your files into it later.": "Rakendus Kettad saab Teie failid hiljem sellesse laiendada.",
  "Drag the handle to share the disk.": "Lohistage käepidet ketta jagamiseks.",
  "Each start lets you pick Zirah or %1.": "Iga käivitus lubab valida Zirahi või süsteemi %1.",

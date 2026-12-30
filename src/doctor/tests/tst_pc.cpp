@@ -4,7 +4,9 @@
 #include "pcdecide.h"
 #include "pcread.h"
 #include "../../common/checkid.h"
+#include "../../language/englishcounts.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -48,6 +50,8 @@ class TstPc : public QObject
 {
     Q_OBJECT
     QTemporaryDir m_dir;
+    // English as people read it: "1 SSD hidden", not the source's "1 SSD(s) hidden"
+    zirah::language::EnglishCounts m_english;
     QString root() const { return m_dir.path(); }
 
     void put(const QString &path, const QByteArray &bytes)
@@ -116,6 +120,7 @@ private slots:
     void initTestCase()
     {
         QVERIFY(m_dir.isValid());
+        QCoreApplication::installTranslator(&m_english);
         const QString dmi = "/sys/class/dmi/id/";
         put(dmi + "sys_vendor", "Altura\n");
         put(dmi + "product_name", "Vanta 15\n");
@@ -172,6 +177,8 @@ private slots:
         put("/sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c", sb);
         put("/sys/class/tpm/tpm0/tpm_version_major", "2\n");
     }
+
+    void cleanupTestCase() { QCoreApplication::removeTranslator(&m_english); }
 
     void reads()
     {
@@ -242,7 +249,7 @@ private slots:
         QCOMPARE(pc::counts(parts).value("untried").toInt(), 6);
         QVERIFY(byKey(parts, "camera").value("needsTry").toBool());
         QVERIFY(!byKey(parts, "wifi").value("needsTry").toBool());
-        QVERIFY(pc::headline(parts).value("text").toString().contains("6 tries are still yours"));
+        QVERIFY(pc::headline(parts).value("text").toString().contains("6 things left for you to try."));
         l.tried = {{"speakers", "left"}, {"camera", "no"}, {"keys", "7/9"}, {"sleep", "nosleep"}};
         const QVariantList again = pc::decide(f, l);
         QCOMPARE(verdict(again, "speakers"), QString("notyet"));
@@ -303,6 +310,27 @@ private slots:
         QCOMPARE(w.value("verdict").toString(), QString("works"));
         QVERIFY(w.value("value").toString().contains("fell over once in 15 min"));
         QVERIFY(w.value("text").toString().contains("4 seconds"));
+        l.longestDrop = 1;
+        QVERIFY(pc::decidePart("wifi", f, l).value("text").toString().contains("by itself in 1 second. If it happens often"));
+    }
+
+    // Counts of one read as English does: no "1 steps", "1 parts", "1 tries" (English has no translation file)
+    void countsOfOne()
+    {
+        const pc::Facts f = pc::read(root());
+        pc::Live l = live();
+        l.networks = 1;
+        l.btNearby = 1;
+        QCOMPARE(pc::decidePart("wifi", f, l).value("value").toString(), QString("1 network, joined one"));
+        QCOMPARE(pc::decidePart("bluetooth", f, l).value("value").toString(), QString("1 device nearby"));
+        auto part = [](const char *key, const char *verdict) { return QVariantMap{{"key", key}, {"verdict", verdict}}; };
+        QVariantMap h = pc::headline({part("wifi", "works"), part("disk", "step"), part("camera", "notyet"), part("sleep", "untried")});
+        QCOMPARE(h.value("title").toString(), QString("Yes, Zirah works on this computer, after 1 step"));
+        QCOMPARE(h.value("text").toString(), QString("Not working yet: 1 part. Below is what, and what helps meanwhile. 1 thing left for you to try."));
+        h = pc::headline({part("disk", "step"), part("printers", "step"), part("camera", "notyet"), part("mic", "notyet"),
+                          part("sleep", "untried"), part("keys", "untried")});
+        QCOMPARE(h.value("title").toString(), QString("Yes, Zirah works on this computer, after 2 steps"));
+        QCOMPARE(h.value("text").toString(), QString("Not working yet: 2 parts. Below is what, and what helps meanwhile. 2 things left for you to try."));
     }
 
     void disks()
@@ -354,7 +382,7 @@ private slots:
             l.disks = sata;
             QVariantMap d = pc::decidePart("disk", f, l);
             QCOMPARE(d.value("verdict").toString(), QString("step"));
-            QCOMPARE(d.value("value").toString(), QString("256 GB disk · 1 SSD(s) hidden by Intel RST"));
+            QCOMPARE(d.value("value").toString(), QString("256 GB disk · 1 SSD hidden by Intel RST"));
             const QVariantMap st = d.value("step").toMap();
             QCOMPARE(st.value("id").toString(), QString("raid-ahci"));
             QCOMPARE(st.value("when").toString(), QString("now"));
@@ -369,13 +397,13 @@ private slots:
             l.disks = stickOnly;
             d = pc::decidePart("disk", f, l);
             QCOMPARE(d.value("verdict").toString(), QString("step"));
-            QCOMPARE(d.value("value").toString(), QString("1 SSD(s) hidden by Intel RST"));
+            QCOMPARE(d.value("value").toString(), QString("1 SSD hidden by Intel RST"));
             QVERIFY(!d.value("step").toMap().value("text").toString().contains("can still install"));
             // On an installed Zirah: it runs from the disk it sees, and the SSD is still hidden
             l.stick = false;
             d = pc::decidePart("disk", f, l);
             QCOMPARE(d.value("verdict").toString(), QString("step"));
-            QCOMPARE(d.value("value").toString(), QString("Zirah runs from it · 1 SSD(s) hidden by Intel RST"));
+            QCOMPARE(d.value("value").toString(), QString("Zirah runs from it · 1 SSD hidden by Intel RST"));
             l.stick = true;
         }
         // Two remapped: the counted sentence
@@ -384,8 +412,8 @@ private slots:
             s.pci("0000:00:17.0", "010400", "8086", "a102", "ahci", 2);
             l.disks = sata;
             const QVariantMap d = pc::decidePart("disk", pc::read(s.root()), l);
-            QCOMPARE(d.value("value").toString(), QString("256 GB disk · 2 SSD(s) hidden by Intel RST"));
-            QVERIFY(d.value("step").toMap().value("text").toString().startsWith("2 SSD(s) in this computer are hidden from Linux"));
+            QCOMPARE(d.value("value").toString(), QString("256 GB disk · 2 SSDs hidden by Intel RST"));
+            QVERIFY(d.value("step").toMap().value("text").toString().startsWith("2 SSDs in this computer are hidden from Linux"));
         }
         // RAID mode with nothing remapped: the SATA disks are seen, nothing to switch
         {

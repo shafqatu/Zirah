@@ -39,7 +39,11 @@
  "%1 keys came again by themselves.": "Taste primite din nou de la sine: %1.",
  "%1 keys haven’t come yet.": "Taste neprimite încă: %1.",
  "%1 keys stick": "Taste care se blochează: %1",
- "%1 min left · fell over %2 times so far": "%1 min rămase · căderi până acum: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "%1 min rămase · căderi până acum: %n",
+  "%1 min rămase · căderi până acum: %n",
+  "%1 min rămase · căderi până acum: %n"
+ ],
  "%1 miss presses": "Tastele %1 ratează apăsări",
  "%1 misses presses": "Tasta %1 ratează apăsări",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 are nevoie de un driver de la producător. După instalare, Panou de control › Imprimante îl pune într-o cutie închisă, doar a lui.",
@@ -48,7 +52,6 @@
  "%1 no longer starts at sign-in": "%1 nu mai pornește la conectare",
  "%1 of %2 %3": "%1 din %2 %3",
  "%1 of %2 answered": "%1 din %2 au răspuns",
- "%1 of %2 tries done": "%1 din %2 teste făcute",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 din %2: %3. Faceți clic sau apăsați Spațiu pentru culoarea următoare, Esc pentru a încheia.",
  "%1 of old temporary files can go": "%1 de fișiere temporare vechi pot pleca",
  "%1 on a charge": "%1 la o încărcare",
@@ -162,17 +165,12 @@
   "%n copii · %1 fiecare",
   "%n de copii · %1 fiecare"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n lucru nu a putut reveni: nu mai este în Coș sau acum altceva îi ocupă locul.",
-  "%n lucruri nu au putut reveni: nu mai sunt în Coș sau acum altceva le ocupă locul.",
-  "%n de lucruri nu au putut reveni: nu mai sunt în Coș sau acum altceva le ocupă locul."
- ],
  "%n crashes this week": [
   "%n blocare săptămâna aceasta",
   "%n blocări săptămâna aceasta",
   "%n de blocări săptămâna aceasta"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n dispozitiv în apropiere",
   "%n dispozitive în apropiere",
   "%n de dispozitive în apropiere"
@@ -217,7 +215,7 @@
   "%n viruși cunoscuți, puși sub cheie",
   "%n de viruși cunoscuți, puși sub cheie"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n rețea",
   "%n rețele",
   "%n de rețele"
@@ -237,12 +235,7 @@
   "Alte %n sunt în regulă. Nu există scor: doar ce merită timpul dvs., cel mai util întâi.",
   "Alte %n de lucruri sunt în regulă. Nu există scor: doar ce merită timpul dvs., cel mai util întâi."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n componentă nu funcționează încă. Mai jos este care și ce ajută între timp.",
-  "%n componente nu funcționează încă. Mai jos sunt care și ce ajută între timp.",
-  "%n de componente nu funcționează încă. Mai jos sunt care și ce ajută între timp."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n componentă, așa cum este",
   "%n componente, așa cum sunt",
   "%n de componente, așa cum sunt"
@@ -266,6 +259,16 @@
   "%n pas",
   "%n pași",
   "%n de pași"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n lucru nu a putut reveni: nu mai este în Coș sau acum altceva îi ocupă locul.",
+  "%n lucruri nu au putut reveni: nu mai sunt în Coș sau acum altceva le ocupă locul.",
+  "%n de lucruri nu au putut reveni: nu mai sunt în Coș sau acum altceva le ocupă locul."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Mai aveți de făcut %n test.",
+  "Mai aveți de făcut %n teste.",
+  "Mai aveți de făcut %n de teste."
  ],
  "%n things are waiting to print.": [
   "%n lucru așteaptă să fie imprimat.",
@@ -307,12 +310,7 @@
   "%n lucruri; golirea este definitivă",
   "%n de lucruri; golirea este definitivă"
  ],
- "%n tries are still yours to do.": [
-  "Mai aveți de făcut %n test.",
-  "Mai aveți de făcut %n teste.",
-  "Mai aveți de făcut %n de teste."
- ],
- "%n work": [
+ "%n working": [
   "%n funcționează",
   "%n funcționează",
   "%n funcționează"
@@ -462,7 +460,7 @@
  "Asking Updates…": "Se întreabă Actualizări…",
  "Asking the AI service about its models": "Se întreabă serviciul AI despre modelele lui",
  "Asks for your password": "Cere parola dvs.",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Și-a revenit singură în %n secundă",
   "Și-a revenit singură în %n secunde",
   "Și-a revenit singură în %n de secunde"
@@ -928,6 +926,11 @@
  "Not the one in use; here since %1": "Nu este cel folosit; aici din %1",
  "Not too hot (%1)": "Nu prea fierbinte (%1)",
  "Not tried: %1.": "Neîncercate: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n componentă nu funcționează încă. Mai jos este care și ce ajută între timp.",
+  "%n componente nu funcționează încă. Mai jos sunt care și ce ajută între timp.",
+  "%n de componente nu funcționează încă. Mai jos sunt care și ce ajută între timp."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Încă nu: Zirah nu poate fi instalat pe acest computer așa cum este",
  "Nothing closed suddenly in the last seven days": "Nimic nu s-a închis brusc în ultimele șapte zile",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Nimic de aici nu redă sunet. Funcționează difuzoarele unui ecran prin HDMI sau difuzoare USB.",
@@ -1199,7 +1202,7 @@
  "Started, with Wi-Fi joined": "Pornit, cu Wi-Fi conectat",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Pornit; Wi-Fi nu este conectat, așa că se urmărește doar placa",
  "Stop the Check-up": "Oprește verificarea",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Oprit după %n minut",
   "Oprit după %n minute",
   "Oprit după %n de minute"
@@ -1250,7 +1253,7 @@
   "Placa Wi-Fi a avut %n căderi, iar Zirah a repornit-o de fiecare dată. Un cablu sau un adaptor Wi-Fi USB este mai stabil.",
   "Placa Wi-Fi a avut %n de căderi, iar Zirah a repornit-o de fiecare dată. Un cablu sau un adaptor Wi-Fi USB este mai stabil."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Placa Wi-Fi a căzut, iar Zirah a repornit-o singur în %n secundă. Dacă se întâmplă des, un cablu sau un adaptor Wi-Fi USB este mai stabil.",
   "Placa Wi-Fi a căzut, iar Zirah a repornit-o singur în %n secunde. Dacă se întâmplă des, un cablu sau un adaptor Wi-Fi USB este mai stabil.",
   "Placa Wi-Fi a căzut, iar Zirah a repornit-o singur în %n de secunde. Dacă se întâmplă des, un cablu sau un adaptor Wi-Fi USB este mai stabil."
@@ -1472,7 +1475,7 @@
  "Why it matters": "De ce contează",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi nu este conectat la o rețea",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi reconectat în %n secundă",
   "Wi-Fi reconectat în %n secunde",
   "Wi-Fi reconectat în %n de secunde"
@@ -1494,7 +1497,7 @@
  "Worth a look": "Merită o privire",
  "Worth knowing": "Bine de știut",
  "Yes, Zirah works on this computer": "Da, Zirah funcționează pe acest computer",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Da, Zirah funcționează pe acest computer, după %n pas",
   "Da, Zirah funcționează pe acest computer, după %n pași",
   "Da, Zirah funcționează pe acest computer, după %n de pași"
@@ -1672,6 +1675,7 @@
  "the most first": "cel mai mult întâi",
  "the slow way": "calea lentă",
  "to the Trash": "în Coș",
+ "tries done: %1 of %2": "teste făcute: %1 din %2",
  "turned off": "dezactivat",
  "under 1%": "sub 1%",
  "under a minute left": "mai puțin de un minut",

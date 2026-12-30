@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 toetsen kwamen vanzelf nog een keer door.",
  "%1 keys haven’t come yet.": "%1 toetsen zijn nog niet doorgekomen.",
  "%1 keys stick": "%1 toetsen blijven hangen",
- "%1 min left · fell over %2 times so far": "nog %1 min · tot nu toe %2 keer uitgevallen",
+ "%1 min left · fell over %n time(s) so far": [
+  "nog %1 min · tot nu toe %n keer uitgevallen",
+  "nog %1 min · tot nu toe %n keer uitgevallen"
+ ],
  "%1 miss presses": "%1 missen aanslagen",
  "%1 misses presses": "%1 mist aanslagen",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 heeft een stuurprogramma van de maker nodig. Na het installeren zet Configuratiescherm › Printers het in een eigen afgeschermde box.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 start niet meer bij inloggen",
  "%1 of %2 %3": "%1 van %2 %3",
  "%1 of %2 answered": "%1 van %2 antwoordden",
- "%1 of %2 tries done": "%1 van %2 tests gedaan",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 van %2: %3. Klik of druk op de spatiebalk voor de volgende kleur, Esc om te stoppen.",
  "%1 of old temporary files can go": "%1 aan oude tijdelijke bestanden kan weg",
  "%1 on a charge": "%1 op één lading",
@@ -147,15 +149,11 @@
   "%n kopie · %1 per stuk",
   "%n kopieën · %1 per stuk"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n kon niet worden teruggezet: het is weg uit de prullenbak, of er staat nu iets anders op die plek.",
-  "%n konden niet worden teruggezet: ze zijn weg uit de prullenbak, of er staat nu iets anders op hun plek."
- ],
  "%n crashes this week": [
   "%n crash deze week",
   "%n crashes deze week"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n apparaat in de buurt",
   "%n apparaten in de buurt"
  ],
@@ -191,7 +189,7 @@
   "%n bekend virus, weggesloten",
   "%n bekende virussen, weggesloten"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n netwerk",
   "%n netwerken"
  ],
@@ -207,11 +205,7 @@
   "%n ander ding is in orde. Er is geen score: alleen wat je tijd waard is, het nuttigste eerst.",
   "%n andere dingen zijn in orde. Er is geen score: alleen wat je tijd waard is, het nuttigste eerst."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n onderdeel werkt nog niet. Hieronder staat wat, en wat intussen helpt.",
-  "%n onderdelen werken nog niet. Hieronder staat wat, en wat intussen helpt."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n onderdeel, zoals het is",
   "%n onderdelen, zoals ze zijn"
  ],
@@ -230,6 +224,14 @@
  "%n steps": [
   "%n stap",
   "%n stappen"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n kon niet worden teruggezet: het is weg uit de prullenbak, of er staat nu iets anders op die plek.",
+  "%n konden niet worden teruggezet: ze zijn weg uit de prullenbak, of er staat nu iets anders op hun plek."
+ ],
+ "%n thing(s) left for you to try.": [
+  "%n test moet je nog doen.",
+  "%n tests moet je nog doen."
  ],
  "%n things are waiting to print.": [
   "Er wacht %n ding om te worden afgedrukt.",
@@ -263,11 +265,7 @@
   "%n ding; legen is definitief",
   "%n dingen; legen is definitief"
  ],
- "%n tries are still yours to do.": [
-  "%n test moet je nog doen.",
-  "%n tests moet je nog doen."
- ],
- "%n work": [
+ "%n working": [
   "%n werkt",
   "%n werken"
  ],
@@ -412,7 +410,7 @@
  "Asking Updates…": "Navragen bij Updates…",
  "Asking the AI service about its models": "De AI-service vragen naar zijn modellen",
  "Asks for your password": "Vraagt om je wachtwoord",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Vanzelf terug na %n seconde",
   "Vanzelf terug na %n seconden"
  ],
@@ -870,6 +868,10 @@
  "Not the one in use; here since %1": "Niet in gebruik; hier sinds %1",
  "Not too hot (%1)": "Niet te heet (%1)",
  "Not tried: %1.": "Niet geprobeerd: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n onderdeel werkt nog niet. Hieronder staat wat, en wat intussen helpt.",
+  "%n onderdelen werken nog niet. Hieronder staat wat, en wat intussen helpt."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Nog niet: Zirah kan zo niet op deze computer worden geïnstalleerd",
  "Nothing closed suddenly in the last seven days": "Niets is plotseling gesloten in de afgelopen zeven dagen",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Hier speelt niets geluid af. De luidsprekers van een scherm via HDMI, of USB-luidsprekers, werken wel.",
@@ -1135,7 +1137,7 @@
  "Started, with Wi-Fi joined": "Gestart, met Wi-Fi verbonden",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Gestart; Wi-Fi is niet verbonden, dus alleen de kaart wordt in de gaten gehouden",
  "Stop the Check-up": "Check-up stoppen",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Gestopt na %n minuut",
   "Gestopt na %n minuten"
  ],
@@ -1184,7 +1186,7 @@
   "De Wi-Fi-kaart viel %n keer uit en Zirah startte hem elke keer opnieuw. Een netwerkkabel of een USB-Wi-Fi-stick is stabieler.",
   "De Wi-Fi-kaart viel %n keer uit en Zirah startte hem elke keer opnieuw. Een netwerkkabel of een USB-Wi-Fi-stick is stabieler."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "De Wi-Fi-kaart viel uit en Zirah startte hem vanzelf opnieuw in %n seconde. Als het vaak gebeurt, is een netwerkkabel of een USB-Wi-Fi-stick stabieler.",
   "De Wi-Fi-kaart viel uit en Zirah startte hem vanzelf opnieuw in %n seconden. Als het vaak gebeurt, is een netwerkkabel of een USB-Wi-Fi-stick stabieler."
  ],
@@ -1403,7 +1405,7 @@
  "Why it matters": "Waarom het ertoe doet",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi is niet verbonden met een netwerk",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi na %n seconde weer verbonden",
   "Wi-Fi na %n seconden weer verbonden"
  ],
@@ -1424,7 +1426,7 @@
  "Worth a look": "Het bekijken waard",
  "Worth knowing": "Het weten waard",
  "Yes, Zirah works on this computer": "Ja, Zirah werkt op deze computer",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Ja, Zirah werkt op deze computer, na %n stap",
   "Ja, Zirah werkt op deze computer, na %n stappen"
  ],
@@ -1597,6 +1599,7 @@
  "the most first": "het meeste eerst",
  "the slow way": "de trage weergave",
  "to the Trash": "naar de prullenbak",
+ "tries done: %1 of %2": "tests gedaan: %1 van %2",
  "turned off": "uitgeschakeld",
  "under 1%": "minder dan 1%",
  "under a minute left": "nog minder dan een minuut",
