@@ -46,7 +46,7 @@ const Colors &colorsFor(const QString &theme, bool dark)
 QColor c(const char *hex) { return QColor(QLatin1String(hex)); }
 }
 
-ZirahLook zirahLook(const QString &theme, bool dark, const QString &accent)
+ZirahLook zirahLook(const QString &theme, bool dark, const QString &accent, const QString &uiFont, const QString &textSize)
 {
     ZirahLook l;
     static const QStringList themes{"Frosted", "Glass", "Gel", "Unix Classic", "Gray Classic", "Mono"};
@@ -58,6 +58,9 @@ ZirahLook zirahLook(const QString &theme, bool dark, const QString &accent)
     l.mono = l.theme == QLatin1String("Mono");
     l.font = l.theme == QLatin1String("Unix Classic") ? QStringLiteral("IBM Plex Sans") : l.theme == QLatin1String("Gray Classic") ? QStringLiteral("Chivo")
            : l.theme == QLatin1String("Mono") ? QStringLiteral("Atkinson Hyperlegible") : QStringLiteral("Inter");
+    if (!uiFont.trimmed().isEmpty()) l.font = uiFont.trimmed();
+    // The scales of Theme.scaleFor (src/ui/Theme.qml)
+    l.textScale = textSize == QLatin1String("Small") ? 0.9 : textSize == QLatin1String("Large") ? 1.15 : textSize == QLatin1String("Larger") ? 1.3 : 1.0;
     const Colors &k = colorsFor(l.theme, dark);
     QPalette p;
     const QColor highlight = (l.theme == QLatin1String("Frosted") && !accent.isEmpty() && QColor(accent).isValid()) ? QColor(accent) : c(k.highlight);
@@ -104,7 +107,8 @@ ZirahLook zirahLookFromSettings()
     const QString theme = qEnvironmentVariable("ZIRAH_STYLE_THEME", o.value(QLatin1String("theme")).toString(QStringLiteral("Frosted")));
     const bool dark = qEnvironmentVariableIsSet("ZIRAH_STYLE_DARK") ? qEnvironmentVariableIntValue("ZIRAH_STYLE_DARK") != 0
                                                                      : o.value(QLatin1String("dark")).toBool(false);
-    return zirahLook(theme, dark, o.value(QLatin1String("accent")).toString());
+    return zirahLook(theme, dark, o.value(QLatin1String("accent")).toString(), o.value(QLatin1String("uiFont")).toString(),
+                     o.value(QLatin1String("textSize")).toString());
 }
 
 ZirahStyle::ZirahStyle(const ZirahLook &look)
@@ -121,12 +125,15 @@ void ZirahStyle::polish(QApplication *app)
 {
     QProxyStyle::polish(app);
     app->setPalette(m_look.palette);
+    // The words: the theme's font (or the person's own) at Zirah's text size.
+    // 9 points is 12 pixels, the size of most of Zirah's own words
+    // (Theme.fs(12)); LibreOffice takes its menus', toolbars' and dialogs'
+    // type from this font, in whole points.
     QFont f = app->font();
-    if (!m_look.font.isEmpty()) {
-        f.setFamilies({m_look.font, QStringLiteral("Inter"), QStringLiteral("DejaVu Sans")});
-        if (m_look.mono) f.setStyleStrategy(QFont::NoAntialias);
-        app->setFont(f);
-    }
+    if (!m_look.font.isEmpty()) f.setFamilies({m_look.font, QStringLiteral("Inter"), QStringLiteral("DejaVu Sans")});
+    if (m_look.mono) f.setStyleStrategy(QFont::NoAntialias);
+    f.setPointSizeF(9.0 * m_look.textScale);
+    app->setFont(f);
 }
 
 int ZirahStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const

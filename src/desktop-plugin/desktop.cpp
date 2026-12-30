@@ -16,6 +16,9 @@
 //
 // Apps that stop answering turn grey, and the shell hears of it: frozen.hpp.
 //
+// Apps that draw only at whole sizes (1x, 2x) get the next one up on a screen
+// at 125-175 %, as in sway, not the one below: wholescale.hpp.
+//
 // When a screen's size changes, the windows on it are told, so they draw at
 // the new one instead of being stretched to it, and the ones that no longer fit
 // are brought back onto it. A window that grows by itself, or opens too big,
@@ -26,6 +29,7 @@
 // (copyout.hpp), and the shell hears of a click on its chip.
 #include "copyout.hpp"
 #include "frozen.hpp"
+#include "wholescale.hpp"
 
 #include <wayfire/per-output-plugin.hpp>
 #include <wayfire/output.hpp>
@@ -380,7 +384,8 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
                 {
                     scale = std::max(scale, 1.0f);
                     wlr_fractional_scale_v1_notify_scale(surface, scale);
-                    wlr_surface_set_preferred_buffer_scale(surface, scale);
+                    // (the next whole size up, as wholescale.hpp has Wayfire's own call do)
+                    wlr_surface_set_preferred_buffer_scale(surface, zirah_whole_scale::whole(scale));
                 }
             }
         }
@@ -1063,6 +1068,7 @@ class zirah_desktop_plugin : public wf::per_output_plugin_t<zirah_desktop_screen
     zirah_corners corners;
     zirah_frozen frozen;
     zirah_copyout copyout;
+    zirah_whole_scale whole_scale;
     wf::shared_data::ref_ptr_t<zirah_once::clients_t> once_clients;
     wf::option_wrapper_t<bool> once_copy_out{"zirah-desktop/once_copy_out"};
     // From the window's frame (src/decoration)
@@ -1098,6 +1104,8 @@ class zirah_desktop_plugin : public wf::per_output_plugin_t<zirah_desktop_screen
   public:
     void init() override
     {
+        // First, before any window has been told a size
+        whole_scale.init();
         wf::per_output_plugin_t<zirah_desktop_screen>::init();
         corners.init();
         frozen.init();
@@ -1113,6 +1121,7 @@ class zirah_desktop_plugin : public wf::per_output_plugin_t<zirah_desktop_screen
         frozen.fini();
         corners.fini();
         wf::per_output_plugin_t<zirah_desktop_screen>::fini();
+        whole_scale.fini();
     }
 };
 

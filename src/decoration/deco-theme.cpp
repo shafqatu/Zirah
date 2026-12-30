@@ -395,13 +395,28 @@ std::string menu_label()
     return label.empty() ? std::string("Window") : label;
 }
 
-// The word's own font: the look's, a little lighter than the title's
-static PangoFontDescription *menu_font(const style_t& s)
+// The Window word, in the look's font a little lighter than the title's. It is
+// measured on a plain surface and drawn on one scaled to the screen; with
+// hinted widths a word is wider at 125, 150 or 175 % than it was measured
+// (Inter's "Window": 46 points measured, 47.3 drawn at 150 %), so it came out
+// cut short ("Wind…"). Unhinted widths are the same at every scale, as for
+// the once-chip's words (deco-once.cpp).
+static PangoLayout *menu_word_layout(cairo_t *cr, const style_t& s, const std::string& label)
 {
+    PangoLayout *layout = pango_cairo_create_layout(cr);
+    cairo_font_options_t *options = cairo_font_options_create();
+    cairo_font_options_set_hint_metrics(options, CAIRO_HINT_METRICS_OFF);
+    pango_cairo_context_set_font_options(pango_layout_get_context(layout), options);
+    cairo_font_options_destroy(options);
+    pango_layout_context_changed(layout);
     PangoFontDescription *font = pango_font_description_from_string(s.font.c_str());
     pango_font_description_set_weight(font, PANGO_WEIGHT_MEDIUM);
     pango_font_description_set_absolute_size(font, std::max(12, s.font_px - 1) * PANGO_SCALE);
-    return font;
+    pango_layout_set_font_description(layout, font);
+    pango_font_description_free(font);
+    pango_layout_set_single_paragraph_mode(layout, true);
+    pango_layout_set_text(layout, label.c_str(), -1);
+    return layout;
 }
 
 int decoration_theme_t::menu_word_width() const
@@ -413,17 +428,14 @@ int decoration_theme_t::menu_word_width() const
 
     auto surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
     auto cr = cairo_create(surface);
-    PangoFontDescription *font = menu_font(s);
-    PangoLayout *layout = pango_cairo_create_layout(cr);
-    pango_layout_set_font_description(layout, font);
-    const std::string label = menu_label();
-    pango_layout_set_text(layout, label.c_str(), -1);
-    int w = 0, h = 0;
-    pango_layout_get_pixel_size(layout, &w, &h);
+    PangoLayout *layout = menu_word_layout(cr, s, menu_label());
+    PangoRectangle words{};
+    pango_layout_get_extents(layout, nullptr, &words);
     g_object_unref(layout);
-    pango_font_description_free(font);
     cairo_destroy(cr);
     cairo_surface_destroy(surface);
+    // (rounded up: the room is never less than the word)
+    const int w = (int)std::ceil(words.width / (double)PANGO_SCALE);
     return std::min(w, 160) + 2 * 7;
 }
 
@@ -502,11 +514,7 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
 
     if (word_w > 0)
     {
-        PangoFontDescription *wf_font = menu_font(s);
-        PangoLayout *word = pango_cairo_create_layout(cr);
-        pango_layout_set_font_description(word, wf_font);
-        const std::string label = menu_label();
-        pango_layout_set_text(word, label.c_str(), -1);
+        PangoLayout *word = menu_word_layout(cr, s, menu_label());
         pango_layout_set_ellipsize(word, PANGO_ELLIPSIZE_END);
         pango_layout_set_width(word, (int)((word_w - 14) * PANGO_SCALE));
         PangoRectangle at{};
@@ -517,7 +525,6 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
         cairo_move_to(cr, std::round(wx + 7 - at.x), std::round((H - at.height) / 2 - at.y));
         pango_cairo_show_layout(cr, word);
         g_object_unref(word);
-        pango_font_description_free(wf_font);
     }
 
     PangoFontDescription *font = pango_font_description_from_string(s.font.c_str());
