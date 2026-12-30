@@ -12,7 +12,7 @@ Item {
 
     Column {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: empty.recent.length > 0 ? -60 : 0
+        anchors.verticalCenterOffset: recentRow.visible ? -60 : 0
         spacing: 14
         PathIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 54; lineWidth: 1.4; path: Icons.film; color: Qt.rgba(1, 1, 1, 0.55) }
         Text {
@@ -54,7 +54,9 @@ Item {
         }
     }
     Column {
-        visible: empty.recent.length > 0
+        id: recentRow
+        // (not in a low window, where it would sit on the buttons above)
+        visible: empty.recent.length > 0 && empty.height >= 450
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom; anchors.bottomMargin: 30
         spacing: 10

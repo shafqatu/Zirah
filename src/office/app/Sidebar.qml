@@ -200,9 +200,10 @@ Item {
         }
     }
 
-    // ---- where editing happens ----
+    // ---- where editing happens (in a window too short for it under the
+    // pages, it waits for more room; the Getting page says the same) ----
     Rectangle {
-        visible: !side.viewing
+        visible: !side.viewing && y >= top.y + top.height + 8
         x: 12; width: parent.width - 24
         anchors.bottom: parent.bottom; anchors.bottomMargin: 12
         height: editCol.implicitHeight + 22

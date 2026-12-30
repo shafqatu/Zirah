@@ -142,9 +142,10 @@ Column {
     }
 
     Row {
+        width: parent.width
         spacing: 10
         Text { id: logTitle; text: qsTr("Recent finger use"); color: ac.c.text; font.family: ac.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-        Text { anchors.baseline: logTitle.baseline; text: qsTr("Kept 30 days on this computer. Never which finger, never the print."); color: ac.c.muted; font.family: ac.t.font; font.pixelSize: Theme.fs(11.5) }
+        Text { anchors.baseline: logTitle.baseline; width: Math.max(0, Math.min(implicitWidth, parent.width - logTitle.width - 10)); elide: Text.ElideRight; text: qsTr("Kept 30 days on this computer. Never which finger, never the print."); color: ac.c.muted; font.family: ac.t.font; font.pixelSize: Theme.fs(11.5) }
     }
     Card {
         width: parent.width

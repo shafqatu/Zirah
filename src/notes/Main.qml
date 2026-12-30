@@ -932,11 +932,23 @@ Window {
     // A cell of the status bar
     component Cell: Item {
         property alias text: label.text
-        width: visible ? label.implicitWidth + 24 : 0; height: parent ? parent.height : 0
+        // At most this wide (a book's long folder), its words cut short in the middle
+        property real most: 260
+        property bool wanted: true
+        // false while the footer is short of room (statusBar.cellsShown)
+        property bool shown: true
+        // Its width when it shows, measured apart (an elided Text's implicitWidth can follow its width)
+        readonly property real natural: Math.min(Math.ceil(words.advanceWidth) + 1, most) + 24
+        TextMetrics { id: words; text: label.text; font: label.font }
+        visible: wanted && shown
+        width: visible ? natural : 0; height: parent ? parent.height : 0
         Rectangle { x: 0; y: 7; width: 1; height: parent.height - 14; color: Theme.c.divider }
         Text {
             id: label
             anchors.centerIn: parent
+            width: parent.natural - 24
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideMiddle
             color: Theme.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
         }
     }
@@ -1576,9 +1588,23 @@ Window {
                 // (editor.length: also recount when text changes before the cursor)
                 readonly property point lc: editor.length >= 0 ? doc.lineColumn(editor.textDocument, editor.cursorPosition) : Qt.point(1, 1)
 
+                // What's beside the words when the window is narrow: the cells by
+                // rank (line and column, spelling, Markdown, zoom, then the file's
+                // letters and line endings) while they fit, the words keeping 90
+                readonly property real cellRoom: width - 14 - 90 - 6 - 20
+                readonly property int cellsShown: {
+                    const all = [lineCell, spellCell, kindCell, zoomCell, codeCell, endsCell]
+                    let used = 0, n = 0
+                    for (const k of all) {
+                        const w = k.wanted ? k.natural : 0
+                        if (used + w > cellRoom) break
+                        used += w; ++n
+                    }
+                    return n
+                }
                 Text {
                     x: 14; anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - cells.width - 40
+                    width: Math.max(0, parent.width - cells.width - 40)
                     elide: Text.ElideRight
                     text: win.noteText !== "" ? win.noteText
                         : (doc.readOnly && doc.exists ? qsTr("Read-only")
@@ -1590,14 +1616,19 @@ Window {
                     anchors.right: parent.right; anchors.rightMargin: 6
                     height: parent.height
                     Cell {
-                        visible: win.isMarkdown
+                        id: kindCell
+                        shown: statusBar.cellsShown > 2
+                        wanted: win.isMarkdown
                         text: win.bookMode ? qsTr("Book: %1").arg(NotesApp.displayPath(win.book.folder || "")) : qsTr("Markdown")
                     }
                     // Spell check: how many words to look at (a click is F7), and
                     // letters none of the person's lists is for ("Cyrillic not checked")
                     Item {
-                        visible: win.showEditor && notesSpell.checking && (notesSpell.count > 0 || notesSpell.uncheckedNote !== "")
-                        width: visible ? spellChip.width + 16 : 0; height: parent.height
+                        id: spellCell
+                        readonly property bool wanted: win.showEditor && notesSpell.checking && (notesSpell.count > 0 || notesSpell.uncheckedNote !== "")
+                        readonly property real natural: spellChip.width + 16
+                        visible: wanted && 1 < statusBar.cellsShown
+                        width: visible ? natural : 0; height: parent.height
                         Rectangle {
                             id: spellChip
                             anchors.centerIn: parent
@@ -1621,10 +1652,10 @@ Window {
                             Accessible.name: spellText.text
                         }
                     }
-                    Cell { visible: win.showEditor; text: qsTr("Ln %1, Col %2").arg(statusBar.lc.y).arg(statusBar.lc.x) }
-                    Cell { text: NotesApp.zoom + "%" }
-                    Cell { visible: win.showEditor; text: doc.crlf ? qsTr("Windows (CRLF)") : qsTr("Unix (LF)") }
-                    Cell { visible: win.showEditor; text: doc.encoding }
+                    Cell { id: lineCell; shown: statusBar.cellsShown > 0; wanted: win.showEditor; text: qsTr("Ln %1, Col %2").arg(statusBar.lc.y).arg(statusBar.lc.x) }
+                    Cell { id: zoomCell; shown: statusBar.cellsShown > 3; text: NotesApp.zoom + "%" }
+                    Cell { id: endsCell; shown: statusBar.cellsShown > 5; wanted: win.showEditor; text: doc.crlf ? qsTr("Windows (CRLF)") : qsTr("Unix (LF)") }
+                    Cell { id: codeCell; shown: statusBar.cellsShown > 4; wanted: win.showEditor; text: doc.encoding }
                 }
             }
         }

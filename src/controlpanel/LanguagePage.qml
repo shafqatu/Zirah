@@ -117,9 +117,10 @@ Column {
         padding: 16
         spacing: 12
         Row {
+            width: parent.width
             spacing: 10
             Text { id: langTitle; text: qsTr("Languages"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-            Small { anchors.baseline: langTitle.baseline; text: qsTr("Apps use the first one they have, in this order.") }
+            Small { anchors.baseline: langTitle.baseline; width: Math.max(0, Math.min(implicitWidth, parent.width - langTitle.width - 10)); wrapMode: Text.NoWrap; elide: Text.ElideRight; text: qsTr("Apps use the first one they have, in this order.") }
         }
         Flow {
             width: parent.width

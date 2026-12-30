@@ -312,6 +312,7 @@ Item {
                         width: parent.width - mailIcon.width - 12
                         spacing: 6
                         Text {
+                            width: parent.width; wrapMode: Text.Wrap
                             text: qsTr("No mail account on this computer yet")
                             color: compose.c.mono ? compose.t.cText : compose.t.dark ? "#93C5FD" : "#1D4ED8"
                             font.family: compose.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold
@@ -344,9 +345,10 @@ Item {
                                     Accessible.name: qsTr("Add a %1 account").arg(modelData.t)
                                     Column {
                                         x: 10; anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 20
                                         spacing: 1
-                                        Text { text: modelData.t; color: compose.c.text; font.family: compose.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                                        Text { text: modelData.s; color: compose.c.muted; font.family: compose.t.font; font.pixelSize: Theme.fs(10.5) }
+                                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.t; color: compose.c.text; font.family: compose.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.s; color: compose.c.muted; font.family: compose.t.font; font.pixelSize: Theme.fs(10.5) }
                                     }
                                     MouseArea { id: tileMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: compose.host.addAccount(modelData.id) }
                                 }
@@ -663,12 +665,16 @@ Item {
                             }
                         }
                     }
-                    // Sign, Encrypt, and sending
+                    // Sign, Encrypt, and sending: one line, or two when the card is too
+                    // narrow for both halves (the sending buttons under the others)
                     Item {
-                        width: parent.width; height: 52
+                        id: sendBar
+                        readonly property bool twoLines: optionsRow.width + sendRow.width + 14 + 14 + 16 > width
+                        width: parent.width; height: twoLines ? 92 : 52
                         Rectangle { width: parent.width; height: 1; color: compose.c.divider }
                         Row {
-                            x: 14; anchors.verticalCenter: parent.verticalCenter
+                            id: optionsRow
+                            x: 14; y: Math.round((52 - height) / 2)
                             spacing: 14
                             Row {
                                 spacing: 8
@@ -702,7 +708,9 @@ Item {
                             }
                         }
                         Row {
-                            anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+                            id: sendRow
+                            anchors.right: parent.right; anchors.rightMargin: 14
+                            y: (sendBar.twoLines ? 42 : 0) + Math.round((52 - height) / 2)
                             spacing: 8
                             PushButton { text: qsTr("Discard"); readonly property string command: "discard"; onClicked: compose.host.run(command) }
                             PushButton { text: compose.noAccount ? qsTr("Keep as draft") : qsTr("Save draft"); readonly property string command: "saveDraft"; onClicked: compose.host.run(command) }

@@ -280,6 +280,9 @@ Window {
                 Text {
                     visible: Network.quiet && win.ready
                     anchors.verticalCenter: parent.verticalCenter
+                    // (cut short before the range picker at the left)
+                    width: Math.max(0, Math.min(implicitWidth, toolbar.width - rangePicker.width - 16 - 14 - 140 - 16 - 14))
+                    elide: Text.ElideRight
                     text: Network.quietLine
                     color: Look.warn
                     font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold

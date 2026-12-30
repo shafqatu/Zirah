@@ -314,7 +314,7 @@ Item {
                         Row {
                             spacing: 8
                             Text { id: insHead; text: qsTr("Instructions"); color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.Bold }
-                            Text { anchors.baseline: insHead.baseline; text: page.p ? qsTr("every chat in %1 starts with them").arg(page.p.name) : ""; color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+                            Text { anchors.baseline: insHead.baseline; width: Math.max(0, Math.min(implicitWidth, parent.parent.width - insHead.width - 8)); elide: Text.ElideRight; text: page.p ? qsTr("every chat in %1 starts with them").arg(page.p.name) : ""; color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                         }
                         Rectangle {
                             width: parent.width
@@ -359,15 +359,17 @@ Item {
                     Card {
                         width: parent.width
                         Item {
+                            id: filesLine
                             width: parent.width
                             height: 30
                             Row {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 8
                                 Text { id: filesHead; text: qsTr("Files"); color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.Bold }
-                                Text { anchors.baseline: filesHead.baseline; text: qsTr("read on this computer, kept with the project"); color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+                                Text { anchors.baseline: filesHead.baseline; width: Math.max(0, Math.min(implicitWidth, filesLine.width - filesHead.width - 8 - addFilesButton.width - 12)); elide: Text.ElideRight; text: qsTr("read on this computer, kept with the project"); color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                             }
                             PushButton {
+                                id: addFilesButton
                                 objectName: "projectAddFiles"
                                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                 icon: Look.icons.plus

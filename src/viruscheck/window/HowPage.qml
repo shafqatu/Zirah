@@ -13,7 +13,7 @@ PageBody {
         Layout.fillWidth: true
         Layout.preferredHeight: 372
         Layout.fillHeight: true
-        Layout.minimumHeight: 330
+        Layout.minimumHeight: 372      // (its words under the picture need it; a short window scrolls the page)
         Accessible.role: Accessible.Graphic
         Accessible.name: qsTr("Your file goes in to read, never to change. The answer that comes out is a name on the list, or nothing.")
         VirusArt {

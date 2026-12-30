@@ -849,27 +849,38 @@ Window {
                                 HoverHandler { id: upHover }
                                 HoverTip { target: upButton; hovered: upHover.hovered; commands: commands; command: upButton.command }
                             }
-                            Repeater {
-                                model: [Disk.rootName].concat(win.path)
-                                delegate: Row {
-                                    id: crumb
-                                    required property string modelData
-                                    required property int index
-                                    anchors.verticalCenter: parent.verticalCenter
+                            // The folders down to here; a deep path keeps its end in view, its start cut
+                            Item {
+                                width: mapColumn.width - upButton.width - 4
+                                height: 28
+                                clip: true
+                                Row {
+                                    x: Math.min(0, parent.width - width)
+                                    height: 28
                                     spacing: 4
-                                    Text {
-                                        visible: crumb.index > 0
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "›"; color: win.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(13)
-                                    }
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        leftPadding: 4; rightPadding: 4
-                                        text: crumb.modelData
-                                        color: crumb.index === win.path.length ? win.c.text : win.c.muted
-                                        font.family: win.t.font; font.pixelSize: Theme.fs(13)
-                                        font.weight: crumb.index === win.path.length ? Font.DemiBold : Font.Normal
-                                        MouseArea { anchors.fill: parent; onClicked: win.path = win.path.slice(0, crumb.index) }
+                                    Repeater {
+                                        model: [Disk.rootName].concat(win.path)
+                                        delegate: Row {
+                                            id: crumb
+                                            required property string modelData
+                                            required property int index
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: 4
+                                            Text {
+                                                visible: crumb.index > 0
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "›"; color: win.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(13)
+                                            }
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                leftPadding: 4; rightPadding: 4
+                                                text: crumb.modelData
+                                                color: crumb.index === win.path.length ? win.c.text : win.c.muted
+                                                font.family: win.t.font; font.pixelSize: Theme.fs(13)
+                                                font.weight: crumb.index === win.path.length ? Font.DemiBold : Font.Normal
+                                                MouseArea { anchors.fill: parent; onClicked: win.path = win.path.slice(0, crumb.index) }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -890,10 +901,14 @@ Window {
                             spacing: 10
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
+                                // (beside Show in Files, on two lines when narrow)
+                                width: Math.max(0, Math.min(implicitWidth, mapColumn.width - showButton.width - 10))
+                                wrapMode: Text.Wrap
                                 text: qsTr("Bigger boxes take more space. Click a folder to look inside.")
                                 color: win.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                             }
                             PushButton {
+                                id: showButton
                                 property string command: "showInFiles"
                                 implicitHeight: 26; fontSize: 12
                                 text: qsTr("Show in Files")

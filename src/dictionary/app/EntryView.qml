@@ -884,16 +884,19 @@ Item {
                 width: body.width
                 spacing: 6
                 Rule {}
-                Row {
+                // (Also ask Wiktionary goes under the sources when they're long)
+                Flow {
+                    width: parent.width
                     spacing: 14
+                    TextMetrics { id: fromWords; text: fromText.text; font: fromText.font }
                     Small {
-                        anchors.verticalCenter: parent.verticalCenter
+                        id: fromText
+                        width: Math.min(Math.ceil(fromWords.advanceWidth) + 1, parent.width)
                         text: view.english ? ((view.e.sources || []).length ? qsTr("From %1, on this computer.").arg(view.e.sources.join(qsTr(" and "))) : "")
                                            : view.zirah ? ""
                                            : qsTr("From FreeDict: %1, on this computer.").arg(view.e.source || view.e.title || "")
                     }
                     Text {
-                        anchors.verticalCenter: parent.verticalCenter
                         visible: view.english && view.found && Dictionary.online && (view.web.state || "") === ""
                         text: qsTr("Also ask Wiktionary")
                         color: Look.link; font.family: view.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold

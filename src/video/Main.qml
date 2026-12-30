@@ -17,7 +17,8 @@ Window {
     readonly property string demoStep: demoMode ? demo.step : ""
     width: demoMode ? 1068 : 1120
     height: demoMode ? 742 : 720
-    minimumWidth: 560; minimumHeight: 380
+    // Wider while a side panel is open: its 300 and the control bar beside it need the room
+    minimumWidth: pane !== "" && hasFile ? 850 : 560; minimumHeight: 380
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -287,7 +288,9 @@ Window {
     // ⋯ on the control bar: the same entries as the list
     function openMore(from) {
         const all = commands.collect(true).entries
-        const ids = ["open", "address", "show", "-", "frame", "copy", "-", "private", "forget", "-", "about"]
+        // (in a narrow window the bar's loops, picture and picture-in-picture are here first)
+        const ids = (controlBar.cramped ? ["loopPane", "picturePane", "pip", "-"] : [])
+            .concat(["open", "address", "show", "-", "frame", "copy", "-", "private", "forget", "-", "about"])
         const list = ids.map((id) => id === "-" ? { separator: true } : all.find((e) => e && e.id === id)).filter((e) => !!e)
         const p = from.mapToItem(frame, 0, 0)
         moreMenu.menuWidth = 280

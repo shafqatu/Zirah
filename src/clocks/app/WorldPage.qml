@@ -171,6 +171,7 @@ Item {
                 readonly property double dayMs: Look.dayStart(page.now)
                 readonly property var hours: rows.map(r => ClocksApp.hoursIn(r.tz, finder.dayMs))
                 Text {
+                    id: findTitle
                     x: 16; y: 12
                     text: qsTr("Find a time") + " · " + Look.dayNames[new Date(page.now).getDay()]
                     color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
@@ -178,7 +179,13 @@ Item {
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 16; y: 13
                     spacing: 12
+                    // (the times in each city cut short before the title at the left; the tip has them whole)
                     Text {
+                        id: pickWords
+                        width: Math.max(0, Math.min(implicitWidth, finder.width - 16 - findTitle.width - 16 - 12 - makeEvent.width - 16))
+                        elide: Text.ElideRight
+                        HoverHandler { id: pickHover }
+                        HoverTip { target: pickWords; hovered: pickHover.hovered && pickWords.truncated; text: pickWords.text }
                         text: {
                             const parts = []
                             // (a city just added has its row a moment before its hours)
@@ -191,6 +198,7 @@ Item {
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11)
                     }
                     Text {
+                        id: makeEvent
                         text: qsTr("Make an event in Calendar")
                         color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
                         MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: page.makeEvent() }

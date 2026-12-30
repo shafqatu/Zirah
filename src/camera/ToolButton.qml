@@ -29,6 +29,10 @@ Item {
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: face.bottom; anchors.topMargin: 4
+        // (its word cut short under the button, not over the next one; the tip has it whole)
+        width: Math.min(implicitWidth, tb.width + 8)
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
         text: tb.label
         color: tb.on ? Tokens.accent : Tokens.muted
         font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: tb.on ? Font.DemiBold : Font.Normal

@@ -19,7 +19,8 @@ Glass {
         .concat(BoxFolders.boxes.slice().sort((a, b) => a.name.localeCompare(b.name)).map(b => ({ name: b.name, label: b.name, sub: b.system || qsTr("Linux box"), letter: b.letter, hue: b.hue })))
     readonly property string inside: here.box || (BoxFolders.boxes.length ? BoxFolders.boxes[0].name : "")
     property int current: -1
-    width: 408
+    property real room: 408         // (the window's width less its edges: a narrow window gets a narrower card)
+    width: Math.min(408, room)
     height: body.implicitHeight + 30
 
     Connections { target: BoxFolders; function onChanged() { card.here = BoxFolders.here(card.directory) } }

@@ -124,11 +124,13 @@ Column {
             width: parent.width; height: 42
             Row {
                 x: 14; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 14 - 14 - openLogText.width - 12
                 spacing: 8
-                Text { id: givenTitle; text: qsTr("What the assistant was given lately"); color: sec.c.text; font.family: sec.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading; Accessible.name: text }
-                Text { anchors.baseline: givenTitle.baseline; text: qsTr("kinds and sizes, never the words"); color: sec.c.muted; font.family: sec.t.font; font.pixelSize: Theme.fs(11.5) }
+                Text { id: givenTitle; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; text: qsTr("What the assistant was given lately"); color: sec.c.text; font.family: sec.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading; Accessible.name: text }
+                Text { anchors.baseline: givenTitle.baseline; width: Math.max(0, Math.min(implicitWidth, parent.width - givenTitle.width - 8)); elide: Text.ElideRight; text: qsTr("kinds and sizes, never the words"); color: sec.c.muted; font.family: sec.t.font; font.pixelSize: Theme.fs(11.5) }
             }
             Text {
+                id: openLogText
                 anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Open the AI log…")
                 color: sec.c.mono ? sec.c.text : sec.c.accent

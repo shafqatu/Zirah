@@ -163,8 +163,8 @@ Item {
                 spacing: 5
                 Item {
                     width: parent.width; height: 14
-                    Text { text: qsTr("%1 left").arg(Qt.formatTime(new Date(Math.max(0, page.until - win.now) * 1000), "m:ss")); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
-                    Text { anchors.right: parent.right; text: qsTr("then back to devices you know"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                    Text { id: timeLeft; text: qsTr("%1 left").arg(Qt.formatTime(new Date(Math.max(0, page.until - win.now) * 1000), "m:ss")); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                    Text { anchors.right: parent.right; width: Math.max(0, Math.min(implicitWidth, parent.width - timeLeft.width - 12)); elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; text: qsTr("then back to devices you know"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
                 }
                 Rectangle {
                     width: parent.width; height: 12; radius: win.c.square ? 0 : 6

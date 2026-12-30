@@ -20,6 +20,8 @@
 #include <QGuiApplication>
 #include <QQuickWindow>
 #include <QImage>
+#include <QPixmap>
+#include <QScreen>
 #include <QtQml>
 #include <cmath>
 #if __has_include(<malloc.h>)   // glibc's; not on the Mac (the Mac Whiteboard builds this file too)
@@ -205,11 +207,36 @@ void Clipboard::copy(const QString &text)
     QGuiApplication::clipboard()->setText(text);
 }
 
+// The app's own window: the one with a command list (CommandList.qml), not a
+// thumbnail or an overlay that came up before it (Screenshot); else the first one shown
+static QQuickWindow *snapshotWindow()
+{
+    QQuickWindow *pick = nullptr;
+    for (QWindow *w : QGuiApplication::topLevelWindows()) {
+        auto *qw = qobject_cast<QQuickWindow *>(w);
+        if (!qw || !qw->isVisible()) continue;
+        if (!pick) pick = qw;
+        const auto objects = qw->findChildren<QObject *>();
+        if (std::any_of(objects.begin(), objects.end(), [](QObject *o) { return o->property("zirahCommands").toBool(); })) return qw;
+    }
+    return pick;
+}
+
 void snapshotIfAsked()
 {
     const QString path = qEnvironmentVariable("ZIRAH_SNAPSHOT");
     if (path.isEmpty()) return;
     const int delay = qEnvironmentVariableIntValue("ZIRAH_SNAPSHOT_DELAY");
+    // ZIRAH_SNAPSHOT_SIZE=WxH: the window is made that size first, never under
+    // its own minimum (the compositor keeps it there too), to see how it holds
+    // together when it's made small
+    const QStringList size = qEnvironmentVariable("ZIRAH_SNAPSHOT_SIZE").split(QLatin1Char('x'));
+    if (size.size() == 2 && size[0].toInt() > 0 && size[1].toInt() > 0) {
+        const QSize want(size[0].toInt(), size[1].toInt());
+        QTimer::singleShot(400, [want] {
+            if (QQuickWindow *w = snapshotWindow()) w->resize(want.expandedTo(w->minimumSize()));
+        });
+    }
     // ZIRAH_SNAPSHOT_HOVER=X,Y (in the window) or an item's objectName: the
     // pointer rests there first, and the picture shows its tip
     const QString hover = qEnvironmentVariable("ZIRAH_SNAPSHOT_HOVER");
@@ -236,17 +263,14 @@ void snapshotIfAsked()
         });
     }
     QTimer::singleShot((delay > 0 ? delay : 2500) + (hover.isEmpty() ? 0 : 1500), [path] {
-        // The app's own window first: the one with a command list (CommandList.qml), not a
-        // thumbnail or an overlay that came up before it (Screenshot); else the first one shown
-        QQuickWindow *pick = nullptr;
-        for (QWindow *w : QGuiApplication::topLevelWindows()) {
-            auto *qw = qobject_cast<QQuickWindow *>(w);
-            if (!qw || !qw->isVisible()) continue;
-            if (!pick) pick = qw;
-            const auto objects = qw->findChildren<QObject *>();
-            if (std::any_of(objects.begin(), objects.end(), [](QObject *o) { return o->property("zirahCommands").toBool(); })) { pick = qw; break; }
+        // ZIRAH_SNAPSHOT_SCREEN=1: what the screen got (the software renderer's own
+        // drawing, read back from the window's screen) instead of a fresh drawing of it
+        if (QQuickWindow *pick = snapshotWindow()) {
+            if (qEnvironmentVariableIntValue("ZIRAH_SNAPSHOT_SCREEN") == 1 && pick->screen())
+                pick->screen()->grabWindow(pick->winId()).save(path);
+            else
+                pick->grabWindow().save(path);
         }
-        if (pick) pick->grabWindow().save(path);
         QCoreApplication::exit(0);   // not quit(): a window that refuses to close would keep it running
     });
 }
@@ -263,6 +287,10 @@ void registerAppTypes(QQmlApplicationEngine &engine)
     if (auto *theme = engine.singletonInstance<QObject *>("Zirah.Ui", "Theme")) {
         // Opened just this once (src/once/CONTRACT.md): the title bars leave room for the compositor's chip
         if (qEnvironmentVariableIsSet("ZIRAH_ONCE")) theme->setProperty("once", true);
+        // Drawn without a graphics card (prepareRendering): PathIcon draws on a Canvas there
+        if (qEnvironmentVariable("QT_QUICK_BACKEND").startsWith(QLatin1String("software"))
+            || QQuickWindow::sceneGraphBackend().startsWith(QLatin1String("software")))
+            theme->setProperty("softwareDrawing", true);
         // How see-through the windows are (Control Panel › Appearance › See-through
         // windows; prefs "look.window", 0..100, -1 Zirah's own): every app's Theme
         // follows it here, not in each app's Main.qml. Reduce transparency makes

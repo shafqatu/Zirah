@@ -137,16 +137,26 @@ Item {
             border.width: 1
             border.color: stage.c.mono ? stage.c.text : Qt.rgba(stage.c.accent.r, stage.c.accent.g, stage.c.accent.b, 0.3)
             IconTile { x: 15; anchors.verticalCenter: parent.verticalCenter; size: 40; path: stage.scan.source === "both" ? Icons.both : Icons.feeder; fg: "#7C3AED"; bg: "#EDE9FE" }
+            // What it's doing, and the page or the blanks left out: cut short inside the card
+            TextMetrics { id: feedWords; text: feedTitle.text; font: feedTitle.font }
+            TextMetrics { id: feedCountWords; text: feedCount.text; font: feedCount.font }
             Row {
                 x: 68; y: 14
                 spacing: 10
+                readonly property real room: feedHero.width - x - 16
                 Text {
+                    id: feedTitle
+                    width: Math.max(0, Math.min(Math.ceil(feedWords.advanceWidth) + 1, parent.room - (feedCount.text !== "" ? Math.min(Math.ceil(feedCountWords.advanceWidth) + 11, parent.room * 0.35) : 0)))
+                    elide: Text.ElideRight
                     text: Scanner.state === "scanning" ? (stage.scan.source === "both" ? qsTr("Scanning both sides") : qsTr("Scanning from the feeder"))
                         : ScanSession.count > 0 ? qsTr("The feeder is empty") : qsTr("Put the pages in the feeder, face up")
                     color: stage.c.text; font.family: stage.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold
                 }
                 Text {
-                    anchors.baseline: parent.children[0].baseline
+                    id: feedCount
+                    width: Math.max(0, Math.min(Math.ceil(feedCountWords.advanceWidth) + 1, parent.room - feedTitle.width - 10))
+                    elide: Text.ElideRight
+                    anchors.baseline: feedTitle.baseline
                     text: Scanner.state === "scanning" && Scanner.page > 0 ? qsTr("Page %1").arg(Scanner.page)
                         : Scanner.blanksLeftOut > 0 ? (Scanner.blanksLeftOut === 1 ? qsTr("1 blank back left out") : qsTr("%1 blank backs left out").arg(Scanner.blanksLeftOut)) : ""
                     color: stage.c.muted; font.family: stage.t.font; font.pixelSize: Theme.fs(12)

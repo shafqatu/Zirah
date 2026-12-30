@@ -361,11 +361,14 @@ Item {
         id: actions
         visible: reader.has && !reader.cur.loading
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-        height: 30 + 32
+        // One line, or two in a narrow reader (the icons under the replies)
+        readonly property bool twoLines: replies.width + others.width + 24 + 24 + 16 > width
+        height: twoLines ? 30 + 32 + 40 : 30 + 32
         color: "transparent"
         Rectangle { width: parent.width; height: 1; color: reader.c.divider }
         Row {
-            x: 24; anchors.verticalCenter: parent.verticalCenter
+            id: replies
+            x: 24; y: Math.round((62 - height) / 2)
             spacing: 8
             PushButton {
                 id: replyButton
@@ -388,7 +391,9 @@ Item {
             PushButton { text: qsTr("Forward", "send this mail on to someone else"); readonly property string command: "forward"; onClicked: reader.host.run(command) }
         }
         Row {
-            anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
+            id: others
+            anchors.right: parent.right; anchors.rightMargin: 24
+            y: (actions.twoLines ? 40 : 0) + Math.round((62 - height) / 2)
             spacing: 8
             IconButton {
                 icon: Icons.printer

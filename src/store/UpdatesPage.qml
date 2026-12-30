@@ -35,7 +35,9 @@ Item {
             Column {
                 spacing: 2
                 Text { text: qsTr("Updates"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(21); font.weight: Font.DemiBold }
+                width: col.width
                 Text {
+                    width: parent.width; wrapMode: Text.Wrap
                     text: page.info.autoUpdate ? qsTr("Apps update by themselves in the background. Any update can be undone.")
                                                : qsTr("Updates wait here until you start them. Any update can be undone.")
                     color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
@@ -69,7 +71,9 @@ Item {
                     x: 260
                     anchors.bottom: parent.bottom; anchors.bottomMargin: 14
                     spacing: 9
-                    readonly property real barW: Math.max(26, Math.min(36, (parent.width - 260 - 250) / 7 - 9))
+                    // (narrower bars in a narrow window, none at all when even those meet the switch)
+                    readonly property real barW: Math.max(18, Math.min(36, (parent.width - 260 - 250) / 7 - 9))
+                    visible: 260 + 7 * (barW + 9) <= parent.width - 18 - 200 - 12
                     Repeater {
                         model: page.info.bars
                         delegate: Column {

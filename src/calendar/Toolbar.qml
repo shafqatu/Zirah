@@ -33,11 +33,14 @@ Item {
         Column {
             anchors.verticalCenter: parent.verticalCenter
             leftPadding: 8
-            Text { text: bar.title; color: bar.c.text; font.family: bar.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
-            Text { text: bar.sub; color: bar.c.muted; font.family: bar.t.font; font.pixelSize: Theme.fs(11) }
+            // (cut short before the views and the time zone at the right)
+            width: Math.max(0, rightTools.x - 16 - left.x - x)
+            Text { width: parent.width - parent.leftPadding; elide: Text.ElideRight; text: bar.title; color: bar.c.text; font.family: bar.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
+            Text { width: parent.width - parent.leftPadding; elide: Text.ElideRight; text: bar.sub; color: bar.c.muted; font.family: bar.t.font; font.pixelSize: Theme.fs(11) }
         }
     }
     Row {
+        id: rightTools
         anchors.right: parent.right; anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8

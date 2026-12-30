@@ -1049,12 +1049,15 @@ Window {
                     path: "M5 7l4 4-4 4 M11 17h8 M14 7h5"
                     onClicked: win.toggleTool("palette")
                 }
+                // (in a narrow window Open in Files and Looks go; both are in the menus)
                 ToolButton {
+                    visible: frame.width >= 480
                     tip: qsTr("Open in Files")
                     path: "M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"
                     onClicked: win.run("files")
                 }
                 Rectangle {
+                    visible: frame.width >= 480
                     anchors.verticalCenter: parent.verticalCenter
                     width: 9; height: 18; color: "transparent"
                     Rectangle {
@@ -1063,6 +1066,7 @@ Window {
                     }
                 }
                 ToolButton {
+                    visible: frame.width >= 480 || win.openTool === "looks"
                     tip: qsTr("Looks", "the terminal's colours, background and font"); on: win.openTool === "looks"
                     path: "M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-0.8 1.8-1.7c0-1.3-1-1.6-1-2.6c0-0.9 0.7-1.5 1.6-1.5H17a3.5 3.5 0 0 0 3.5-3.5c0-4.3-3.8-7.7-8.5-7.7z M8.8 11a1 1 0 1 1-2 0a1 1 0 1 1 2 0 M11.5 7.5a1 1 0 1 1-2 0a1 1 0 1 1 2 0 M16 7.8a1 1 0 1 1-2 0a1 1 0 1 1 2 0"
                     onClicked: win.toggleTool("looks")
@@ -1678,10 +1682,11 @@ Window {
             active: win.openTool === "box"
             x: under(frame.width, win.openTool)
             function under(width, tool) {       // (where the button is, each time it's opened)
-                return Math.max(8, Math.min(boxButton.mapToItem(frame, 0, 0).x, width - 408 - 12))
+                return Math.max(8, Math.min(boxButton.mapToItem(frame, 0, 0).x, width - Math.min(408, width - 16) - 12))
             }
             y: titleBar.height + 2
             sourceComponent: BoxCard {
+                room: frame.width - 16
                 directory: win.current ? win.current.workingDirectory : ""
                 onOpenInside: (box) => {
                     const dir = directory

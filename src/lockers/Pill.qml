@@ -10,7 +10,11 @@ Rectangle {
     property real fontSize: 11
     property bool strong: false
     readonly property var colors: Look.tone(tone)
-    implicitWidth: row.implicitWidth + 14
+    // Its words measured apart: given less width, they're cut short, not the icon
+    TextMetrics { id: words; text: label.text; font: label.font }
+    readonly property real iconRoom: icon !== "" ? Math.round(fontSize * 1.1) + 5 : 0
+    readonly property bool cut: label.truncated
+    implicitWidth: Math.ceil(words.advanceWidth) + iconRoom + 14
     implicitHeight: Math.round(fontSize * 1.9)
     radius: Look.pillR
     color: colors.soft
@@ -29,7 +33,10 @@ Rectangle {
             color: pill.colors.ink
         }
         Text {
+            id: label
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, Math.min(Math.ceil(words.advanceWidth) + 1, pill.width - 14 - pill.iconRoom))
+            elide: Text.ElideRight
             text: pill.text
             color: pill.colors.ink
             font.family: Theme.t.font; font.pixelSize: Theme.fs(pill.fontSize); font.weight: pill.strong ? Font.DemiBold : Font.Normal

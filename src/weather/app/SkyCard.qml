@@ -49,16 +49,22 @@ Rectangle {
             width: parent.width; elide: Text.ElideRight
         }
         Row {
+            id: nowRow
+            width: parent.width
             spacing: 14
             Text {
+                id: tempText
                 text: card.now.temp || ""
                 color: card.sky.text; font.family: card.t.font; font.pixelSize: Theme.fs(58); font.weight: Font.Normal
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: 6
-                Text { text: card.now.words || ""; color: card.sky.text; font.family: card.t.font; font.pixelSize: Theme.fs(18); font.weight: Font.DemiBold }
+                // (cut short before the sun's path at the right)
+                width: Math.max(0, nowRow.width - tempText.width - 14)
+                Text { width: parent.width; elide: Text.ElideRight; text: card.now.words || ""; color: card.sky.text; font.family: card.t.font; font.pixelSize: Theme.fs(18); font.weight: Font.DemiBold }
                 Text {
+                    width: parent.width; elide: Text.ElideRight
                     text: qsTr("Feels like %1 · H %2 L %3").arg(card.now.feels || "").arg(card.now.hi || "").arg(card.now.lo || "")
                     color: card.sky.muted; font.family: card.t.font; font.pixelSize: Theme.fs(12.5)
                 }
@@ -77,16 +83,18 @@ Rectangle {
         Rectangle {
             visible: card.warn !== null && !card.dim
             readonly property var lv: Look.level(card.warn ? card.warn.level : "yellow")
-            width: warnRow.implicitWidth + 20; height: 24
+            height: 24
             radius: Look.square ? 0 : 12
             color: lv.fill
             border.width: Look.mono ? 2 : 0; border.color: "#000000"
+            width: Math.min(warnRow.implicitWidth + 20, parent.width)
             Row {
                 id: warnRow
                 anchors.centerIn: parent
                 spacing: 6
                 PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Look.icons.warn; size: 13; lineWidth: 2.2; color: parent.parent.lv.on }
-                Text { text: card.warn ? card.warn.short : ""; color: parent.parent.lv.on; font.family: card.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                TextMetrics { id: warnWords; text: warnText.text; font: warnText.font }
+                Text { id: warnText; width: Math.max(0, Math.min(Math.ceil(warnWords.advanceWidth) + 1, warnRow.parent.parent.width - 20 - 19)); elide: Text.ElideRight; text: card.warn ? card.warn.short : ""; color: parent.parent.lv.on; font.family: card.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.warningClicked() }
             Accessible.role: Accessible.Button

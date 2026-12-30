@@ -231,6 +231,7 @@ Item {
                 width: parent.width - 32
                 spacing: 6
                 Text {
+                    width: parent.width; elide: Text.ElideRight
                     readonly property int mins: Math.round(((nextCard.o.start || 0) - av.now) / 60)
                     text: (nextCard.o.start <= av.now ? qsTr("ON NOW") : mins < 60 ? qsTr("NEXT UP · IN %1 MINUTES").arg(Math.max(1, mins))
                           : mins < 24 * 60 ? qsTr("NEXT UP · AT %1").arg(Cal.format(nextCard.o.start, "HH:mm")) : qsTr("NEXT UP · %1").arg(Cal.format(nextCard.o.start, "ddd d MMM").toUpperCase()))

@@ -21,6 +21,20 @@ Item {
         sort: grid.artistId > 0 ? "year" : (AudioApp.settings.albumSort || "name")
     }
 
+    // The heading's full width, the sorts' and Play and Shuffle's, measured apart
+    // (an elided Text's implicitWidth can follow its width; a hidden row lays out nothing)
+    TextMetrics { id: titleWords; text: title.text; font: title.font }
+    readonly property var sortChoices: [{ id: "name", label: qsTr("Albums") }, { id: "artist", label: qsTr("Artist") }, { id: "year", label: qsTr("Year") },
+                    { id: "added", label: qsTr("Recently added") }, { id: "plays", label: qsTr("Most played") }]
+    FontMetrics { id: chipMetrics; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+    readonly property real sortsWidth: {
+        chipMetrics.font   // (follows the text size)
+        let w = 0
+        for (const m of sortChoices) w += Math.ceil(chipMetrics.advanceWidth(m.label)) + 20 + 6
+        return w
+    }
+    // What's at the right of the heading: the sorts while they fit beside it, or an artist's Play and Shuffle
+    readonly property real endWidth: grid.artistId > 0 ? artistButtons.width : sortRow.visible ? sortsWidth : 0
     Row {
         id: head
         x: 20; y: 16
@@ -28,6 +42,8 @@ Item {
         spacing: 8
         Text {
             id: title
+            width: Math.max(0, Math.min(Math.ceil(titleWords.advanceWidth) + 1, grid.width - 40 - (grid.endWidth > 0 ? grid.endWidth + 16 : 0) - 50))
+            elide: Text.ElideRight
             text: grid.artistId > 0 ? grid.artistName : qsTr("Albums")
             color: Tokens.ink
             font.family: Theme.t.font; font.pixelSize: Theme.fs(22); font.weight: Font.Bold
@@ -42,11 +58,11 @@ Item {
     Row {
         anchors.right: parent.right; anchors.rightMargin: 20
         y: 16
+        id: sortRow
         spacing: 6
-        visible: grid.artistId === 0 && grid.width > 560
+        visible: grid.artistId === 0 && grid.width >= Math.ceil(titleWords.advanceWidth) + 50 + grid.sortsWidth + 56
         Repeater {
-            model: [{ id: "name", label: qsTr("Albums") }, { id: "artist", label: qsTr("Artist") }, { id: "year", label: qsTr("Year") },
-                    { id: "added", label: qsTr("Recently added") }, { id: "plays", label: qsTr("Most played") }]
+            model: grid.sortChoices
             ChoiceChip {
                 required property var modelData
                 text: modelData.label
@@ -56,6 +72,7 @@ Item {
         }
     }
     Row {
+        id: artistButtons
         anchors.right: parent.right; anchors.rightMargin: 20
         y: 14
         spacing: 8

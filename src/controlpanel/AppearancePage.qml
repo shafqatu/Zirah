@@ -388,6 +388,7 @@ Column {
         padding: 16
         spacing: 12
         Row {
+            width: parent.width
             spacing: 10
             Text {
                 id: themeTitle
@@ -397,7 +398,7 @@ Column {
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
             }
-            Text { anchors.baseline: themeTitle.baseline; text: qsTr("Shapes, colours, type and the wallpaper, all at once."); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+            Text { anchors.baseline: themeTitle.baseline; width: Math.max(0, Math.min(implicitWidth, parent.width - themeTitle.width - 10)); elide: Text.ElideRight; text: qsTr("Shapes, colours, type and the wallpaper, all at once."); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
         }
         Grid {
             id: themes
@@ -464,10 +465,12 @@ Column {
                 width: parent.width
                 spacing: 10
                 Row {
+                    width: parent.width
                     spacing: 10
                     Text { id: fxTitle; text: qsTr("Effects"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                     Text {
                         anchors.baseline: fxTitle.baseline
+                        width: Math.max(0, Math.min(implicitWidth, parent.width - fxTitle.width - 10)); elide: Text.ElideRight
                         text: Appearance.level === "Basic" ? qsTr("Solid panels now") : Appearance.level === "Balanced" ? qsTr("See-through panels now, without blur") : qsTr("Glass now")
                         color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                     }

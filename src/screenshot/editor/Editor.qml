@@ -25,7 +25,9 @@ Window {
 
     width: Math.min(1300, Screen.desktopAvailableWidth > 200 ? Screen.desktopAvailableWidth - 60 : 1300)
     height: Math.min(800, Screen.desktopAvailableHeight > 200 ? Screen.desktopAvailableHeight - 60 : 800)
-    minimumWidth: 760
+    // (the toolbar's marks at the left, with fill and style for shapes, and Copy text, Pin,
+    // Copy, Send and Save at the right, as icons, side by side without meeting)
+    minimumWidth: 940
     minimumHeight: 480
     visible: true
     color: "transparent"

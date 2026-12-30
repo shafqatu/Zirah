@@ -168,12 +168,26 @@ Item {
                         Rectangle { width: parent.width * (hero.b.progress || 0); height: 5; radius: 2.5; color: "#FFFFFF" }
                         Rectangle { x: parent.width * (hero.b.progress || 0) - 6; y: -3.5; width: 12; height: 12; radius: 6; color: "#FFFFFF" }
                     }
+                    // How far, and how long is left: those that fit beside Continue (measured apart)
                     Row {
+                        id: stats
+                        width: parent.width
                         spacing: 16
                         topPadding: 4
-                        Text { text: qsTr("%1% read").arg(Math.round((hero.b.progress || 0) * 100)); color: "#FFFFFF"; font.family: lib.t.font; font.pixelSize: Theme.fs(10.5) }
-                        Text { visible: hero.w.chapterLeft !== undefined; text: qsTr("%1 min left in this chapter").arg(hero.w.chapterLeft || 0); color: Qt.rgba(1, 1, 1, 0.8); font.family: lib.t.font; font.pixelSize: Theme.fs(10.5) }
-                        Text { visible: hero.w.bookLeft !== undefined; text: qsTr("about %1 left in the book").arg(lib.hm(hero.w.bookLeft || 0)); color: Qt.rgba(1, 1, 1, 0.8); font.family: lib.t.font; font.pixelSize: Theme.fs(10.5) }
+                        TextMetrics { id: chapterWords; text: chapterLeft.text; font: chapterLeft.font }
+                        TextMetrics { id: bookWords; text: bookLeft.text; font: bookLeft.font }
+                        Text { id: readSoFar; text: qsTr("%1% read").arg(Math.round((hero.b.progress || 0) * 100)); color: "#FFFFFF"; font.family: lib.t.font; font.pixelSize: Theme.fs(10.5) }
+                        Text {
+                            id: chapterLeft
+                            visible: hero.w.chapterLeft !== undefined && readSoFar.width + 16 + chapterWords.advanceWidth <= stats.width
+                            text: qsTr("%1 min left in this chapter").arg(hero.w.chapterLeft || 0); color: Qt.rgba(1, 1, 1, 0.8); font.family: lib.t.font; font.pixelSize: Theme.fs(10.5)
+                        }
+                        Text {
+                            id: bookLeft
+                            visible: hero.w.bookLeft !== undefined
+                                     && readSoFar.width + (chapterLeft.visible ? chapterLeft.width + 16 : 0) + 16 + bookWords.advanceWidth <= stats.width
+                            text: qsTr("about %1 left in the book").arg(lib.hm(hero.w.bookLeft || 0)); color: Qt.rgba(1, 1, 1, 0.8); font.family: lib.t.font; font.pixelSize: Theme.fs(10.5)
+                        }
                     }
                 }
                 Column {

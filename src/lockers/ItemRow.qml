@@ -110,9 +110,13 @@ Item {
             width: row.width - 12 - 30 - 168 - 90 - 98 - 92 - 6 * 10 - 66 - 12
             height: parent.height
             Pill {
+                id: reachPill
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, parent.width)
                 visible: text !== ""
+                // (cut short in a narrow window: the tip has it whole)
+                HoverHandler { id: reachHover }
+                HoverTip { target: reachPill; hovered: reachHover.hovered && reachPill.cut; text: reachPill.text }
                 icon: row.kind === "box" ? "box" : (row.reach !== "" ? "plug" : (row.project !== "" ? "lock" : ""))
                 tone: row.reach !== "" && row.running ? "info" : "none"
                 text: row.reach !== "" ? row.reach : (row.kind === "box" ? qsTr("Apps on this desktop") : (row.project !== "" ? qsTr("Only inside %1").arg(row.project) : ""))

@@ -109,10 +109,14 @@ Flickable {
                         PathIcon { size: 18; lineWidth: 2; path: side.glyph; color: page.c.text; anchors.verticalCenter: parent.verticalCenter }
                         Text { text: side.title; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
                     }
+                    // The verdict, on two lines when the card is narrow
+                    TextMetrics { id: verdictWords; text: vt.text; font: vt.font }
                     Rectangle {
-                        width: vt.implicitWidth + 22; height: 30; radius: page.c.square ? 0 : 8
+                        width: vt.width + 22; height: Math.max(30, vt.implicitHeight + 10); radius: page.c.square ? 0 : 8
                         color: page.win.mono ? "#000000" : page.win.fill(side.hueName)
                         Text { id: vt; anchors.centerIn: parent; text: side.verdict; color: page.win.mono || side.hueName !== "warn" ? "#FFFFFF" : "#1F1300"
+                               width: Math.max(0, Math.min(Math.ceil(verdictWords.advanceWidth) + 1, parent.parent.width - 22))
+                               wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
                                font.family: page.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.Bold }
                     }
                     Text { width: parent.width; wrapMode: Text.Wrap; text: side.lead; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }

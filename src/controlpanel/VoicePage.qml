@@ -130,7 +130,7 @@ Column {
                 }
                 Item {
                     width: parent.width
-                    height: Math.max(26, tryBox.contentHeight)
+                    height: Math.max(26, tryBox.contentHeight, tryHint.visible ? tryHint.contentHeight : 0)
                     TextEdit {
                         id: tryBox
                         width: parent.width
@@ -145,7 +145,9 @@ Column {
                         SpellCheck { field: "controlpanel/voice-try"; place: qsTr("the try-it box"); app: "Control Panel" }
                     }
                     Text {
+                        id: tryHint
                         visible: tryBox.length === 0 && !tryBox.activeFocus
+                        width: parent.width; wrapMode: Text.Wrap
                         text: "“" + qsTr("Testing one two three. New paragraph this works.") + "”"
                         color: tryStrip.dim; font.family: t.font; font.pixelSize: Theme.fs(18); font.italic: true
                     }

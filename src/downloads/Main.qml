@@ -13,7 +13,8 @@ import Zirah.Downloads
 Window {
     id: win
     width: 1180; height: 720
-    minimumWidth: 860; minimumHeight: 520
+    // (the list between the sidebar and the details keeps room for a row's name, bar and speed)
+    minimumWidth: 980; minimumHeight: 520
     visible: Downloads.windowShown
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

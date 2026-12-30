@@ -152,13 +152,14 @@ Item {
                 }
             }
 
-            // Three tiles
+            // Three tiles, as high as the runs-per-hour one needs (its hours under the bars)
             Row {
                 width: parent.width
                 spacing: 10
                 readonly property real w: (width - 20) / 3.25
+                readonly property real tileH: Math.max(66, hoursColumn.implicitHeight + 16)
                 Rectangle {
-                    width: parent.w; height: 66
+                    width: parent.w; height: parent.tileH
                     radius: Look.ir; color: Look.card; border.width: 1; border.color: Look.cardBorder
                     Column {
                         x: 13; y: 10; width: parent.width - 26; spacing: 6
@@ -167,6 +168,8 @@ Item {
                             Text { text: String(page.today.runs); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(20); font.weight: Font.Bold }
                             Text {
                                 anchors.baseline: parent.children[0].baseline
+                                width: Math.max(0, Math.min(implicitWidth, parent.parent.width - parent.children[0].width - 7))
+                                elide: Text.ElideRight
                                 text: page.today.bad ? qsTr("runs today · %1 didn’t finish").arg(page.today.bad) : qsTr("runs today, all fine")
                                 color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                             }
@@ -180,7 +183,7 @@ Item {
                     }
                 }
                 Rectangle {
-                    width: parent.w; height: 66
+                    width: parent.w; height: parent.tileH
                     radius: Look.ir; color: Look.card; border.width: 1; border.color: Look.cardBorder
                     readonly property var ic: Look.jobIcon(page.soonest ? Look.hueFor(page.soonest) : "#EA580C")
                     Rectangle {
@@ -201,9 +204,10 @@ Item {
                     }
                 }
                 Rectangle {
-                    width: parent.width - 2 * parent.w - 20; height: 66
+                    width: parent.width - 2 * parent.w - 20; height: parent.tileH
                     radius: Look.ir; color: Look.card; border.width: 1; border.color: Look.cardBorder
                     Column {
+                        id: hoursColumn
                         x: 13; y: 8; width: parent.width - 26; spacing: 3
                         Text { text: qsTr("Runs per hour, today"); color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                         Row {
@@ -230,7 +234,7 @@ Item {
                             }
                         }
                         Item {
-                            width: parent.width; height: 12
+                            width: parent.width; height: Math.ceil(Theme.fs(10) * 1.3)   // (the hours drawn at 12 px fit in it)
                             Repeater {
                                 model: ["0:00", "6:00", "12:00", "18:00", "24:00"]
                                 delegate: Text {
