@@ -116,6 +116,16 @@ Watch::Watch(Store &store, QObject *parent)
 
 Watch::~Watch()
 {
+    // Spares still as they were stand for nothing once nobody watches: else
+    // each would count as a version the next time (as copies waiting for a
+    // change do, the change may have been under way)
+    for (auto it = m_pending.begin(); it != m_pending.end(); ++it) {
+        quint64 opened = 0;
+        struct stat st{};
+        if (it->spare && m_gate.writers(it.key(), &opened) == 0 && opened && opened == it->opened && ::lstat(it->path.constData(), &st) == 0
+            && keyOf(st) == it.key() && sameState(st, it->st))
+            m_store.drop(it->id);
+    }
     for (const Held &h : std::as_const(m_held)) ::close(h.fd);
     for (const Away &a : std::as_const(m_away))
         if (a.held >= 0) ::close(a.held);
@@ -472,6 +482,8 @@ void Watch::pause()
     m_paused = true;
     m_gate.unmarkAll();
     m_crawlTimer.stop();
+    // Unwatched meanwhile: whoever writes to a spare isn't seen (looked at again as just copied)
+    for (Pending &p : m_pending) p.opened = 0;
 }
 
 void Watch::resume()
@@ -660,7 +672,21 @@ void Watch::copied(const Copied &c)
         qCDebug(lcVer, "%s: %s, %lld bytes: version %lld%s", path.constData(), c.before ? "about to change" : c.tag ? "asked for" : "replaced",
                 static_cast<long long>(s.size), static_cast<long long>(id), fresh ? "" : " (the same as before)");
         if (id && fresh && c.before) {
-            m_pending.insert(c.key, {id, uid, path, c.st, c.hash, nowMs()});
+            // One copied before (by another name, or forgotten by the gate): it was changed
+            // since, or it's the same and this one takes its place
+            if (const auto old = m_pending.find(c.key); old != m_pending.end()) {
+                if (sameState(old->st, c.st)) m_store.drop(old->id);
+                else m_store.settle(old->id);
+                emit changed(old->uid);
+                m_pending.erase(old);
+            }
+            Pending &p = m_pending[c.key];
+            p.id = id;
+            p.uid = uid;
+            p.path = path;
+            p.st = c.st;
+            p.hash = c.hash;
+            p.at = nowMs();
             settle(path);   // the program may have written and closed it already
         }
         if (fresh) emit changed(uid);
@@ -678,6 +704,10 @@ void Watch::copied(const Copied &c)
 }
 
 // A copy was made because a program was about to change the file. Did it?
+// One left as it was is kept a while, as a spare: whoever opens it to write
+// next needs no copy of their own. (Programs that open a file to write again
+// and again, writing nothing, had it copied each time: the Acer's copiers
+// never rested.)
 void Watch::settle(const QByteArray &path)
 {
     for (auto it = m_pending.begin(); it != m_pending.end();) {
@@ -687,20 +717,132 @@ void Watch::settle(const QByteArray &path)
         }
         struct stat st{};
         const bool there = ::lstat(it->path.constData(), &st) == 0;
-        const bool changedSince = !there || !(keyOf(st) == it.key()) || !sameState(st, it->st);
-        if (changedSince && !(there && st.st_size == it->st.st_size && m_gate.writers(it.key()) == 0 && saysTheSame(it->path, st.st_size, it->hash))) {
+        const bool same = there && keyOf(st) == it.key();   // the same file by this name
+        const bool changedSince = !same || !sameState(st, it->st);
+        quint64 opened = 0;
+        const int writers = m_gate.writers(it.key(), &opened);
+        // A spare nobody has opened to write since it was last found as it was: what's in it is what was
+        const bool untouched = it->spare && writers == 0 && opened && opened == it->opened;
+        // Not written to since: not even with its time set back after (that moves its ctime on)
+        const bool asItWas = same && sameState(st, it->st) && st.st_ctim.tv_sec == it->st.st_ctim.tv_sec && st.st_ctim.tv_nsec == it->st.st_ctim.tv_nsec;
+        // (only read again when it may tell)
+        const auto sameWords = [&] { return there && st.st_size == it->st.st_size && writers == 0 && saysTheSame(it->path, st.st_size, it->hash); };
+        enum { Wait, Settle, Drop, Spare } what = Wait;
+        bool timeSetBack = false;
+        if (!changedSince && writers > 0)
+            what = nowMs() - it->at > kDay ? Drop : Wait;
+        else if (!changedSince)
+            // Else written to, its time set back after: what was is in the copy (and what is now is copied next time)
+            what = untouched || asItWas || sameWords() ? Spare : (timeSetBack = true, Settle);
+        else if (untouched && !there)
+            what = Drop;   // deleted, nothing written: as if no copy had been made (one put in its place is copied then)
+        else if (untouched && same && st.st_size == it->st.st_size)
+            what = Spare;   // only touched: nobody opened it to write
+        else if (sameWords())
+            what = same ? Spare : Drop;   // touched, or saved again without a change
+        else
+            what = Settle;
+        if (what == Spare) {
+            if (spare(it, st, opened, !untouched)) {
+                ++it;
+                continue;
+            }
+            if (!it->id) {   // kept by now, as it was or on purpose
+                it = m_pending.erase(it);
+                continue;
+            }
+            what = Drop;
+        }
+        if (what == Settle) {
             m_store.settle(it->id);
+            if (timeSetBack) m_gate.uncopied(it.key());
             emit changed(it->uid);
             it = m_pending.erase(it);
-        } else if (changedSince || m_gate.writers(it.key()) == 0 || nowMs() - it->at > kDay) {
+        } else if (what == Drop) {
             // Nobody has it open to write any more, and it's as it was: nothing to go back from
-            m_store.drop(it->id);
-            m_gate.uncopied(it.key());
+            drop(it);
             it = m_pending.erase(it);
         } else {
             ++it;
         }
     }
+    trimSpares();
+}
+
+// Kept as a spare, as the file is now (`st`), if it may be: false if not, and
+// its id 0 if it needn't be (its version is kept by now, as it was or on purpose).
+// `used`: someone opened it to write since it was last found so.
+bool Watch::spare(Pendings::iterator it, const struct stat &st, quint64 opened, bool used)
+{
+    if (nowMs() - it->at > kDay || why(it->uid, it->path, &st) != Why::None) return false;
+    const int waiting = m_store.waiting(it->id);
+    if (waiting <= 0) {
+        if (waiting == 0) it->id = 0;
+        return false;
+    }
+    // At the file's own time (lists leave out the file as it is, by its time), also
+    // when it says the same at another time now: that's this copy too
+    if (!m_store.retime(it->id, timeOf(st))) return false;
+    if (!sameState(st, it->st)) m_gate.restate(it.key(), st);
+    it->st = st;
+    it->spare = true;
+    it->opened = opened;
+    if (used || !it->seen) it->seen = nowMs();
+    if (used) ++it->uses;
+    return true;
+}
+
+void Watch::drop(Pendings::iterator it)
+{
+    if (m_store.drop(it->id)) m_gate.uncopied(it.key());
+}
+
+// Spares take room meant for versions: a tenth of it at most, and 256 of them. One
+// not seen for a while goes first. When all were seen lately, the newest that was
+// never needed again goes: a program going over more files than fit, again and again,
+// finds the first ones still there (were the one seen least lately to go, it would be
+// the one needed next, each time). Else the one seen least lately.
+void Watch::trimSpares()
+{
+    constexpr int kMostSpares = 256;
+    constexpr qint64 kLately = 5 * 60 * 1000;
+    const qint64 most = m_store.cap() / 10;   // (big ones fit: one that doesn't is copied again each time)
+    int count = 0;
+    qint64 bytes = 0;
+    for (const Pending &p : std::as_const(m_pending))
+        if (p.spare) {
+            ++count;
+            bytes += p.st.st_size;
+        }
+    while (count > kMostSpares || bytes > most) {
+        auto stalest = m_pending.end(), newest = m_pending.end();
+        for (auto it = m_pending.begin(); it != m_pending.end(); ++it) {
+            quint64 opened = 0;
+            if (!it->spare || m_gate.writers(it.key(), &opened) != 0 || opened != it->opened) continue;   // being written to
+            if (stalest == m_pending.end() || it->seen < stalest->seen) stalest = it;
+            if (it->uses <= 1 && (newest == m_pending.end() || it->seen > newest->seen || (it->seen == newest->seen && it->opened > newest->opened))) newest = it;
+        }
+        if (stalest == m_pending.end()) return;   // all of them being written to
+        const auto out = newest == m_pending.end() || nowMs() - stalest->seen > kLately ? stalest : newest;
+        --count;
+        bytes -= out->st.st_size;
+        drop(out);
+        m_pending.erase(out);
+    }
+}
+
+bool Watch::isTheFile(const QByteArray &path, const struct stat &st, const Kept &version) const
+{
+    if (version.time != timeOf(st) || version.size != st.st_size) return false;
+    if (version.size > 1 << 20) return true;   // (too big to read again)
+    const QByteArray hash = m_store.hashOf(version.id);
+    return hash.isEmpty() || saysTheSame(path, version.size, hash);
+}
+
+void Watch::forgotten()
+{
+    m_gate.forgetCopies();
+    settle({});
 }
 
 void Watch::keepNow(uint uid, const QByteArray &path, std::function<void(qint64)> done)

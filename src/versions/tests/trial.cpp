@@ -44,7 +44,7 @@ int main(int argc, char **argv)
             watch.settle(line);
             QByteArray out;
             for (const Kept &k : store.list(uid, line)) {
-                if (there && k.time == timeOf(st) && k.size == st.st_size) continue;
+                if (there && watch.isTheFile(line, st, k)) continue;
                 QFile v;
                 (void)v.open(store.openVersion(uid, k.id), QIODevice::ReadOnly, QFileDevice::AutoCloseHandle);
                 const QByteArray head = v.read(24).simplified();

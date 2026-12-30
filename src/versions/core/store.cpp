@@ -261,13 +261,14 @@ qint64 Store::usedBy(uint uid) const
 
 int Store::filesOf(uint uid) const
 {
-    Q q(m_db, "SELECT COUNT(*) FROM files WHERE uid=? AND gone=0");
+    // (copies waiting for a change aren't versions yet: a file with only those has none)
+    Q q(m_db, "SELECT COUNT(*) FROM files f WHERE uid=? AND gone=0 AND EXISTS (SELECT 1 FROM versions WHERE file=f.id AND pending=0)");
     return q.b(qint64(uid)).step() ? int(q.i(0)) : 0;
 }
 
 int Store::versionsOf(uint uid) const
 {
-    Q q(m_db, "SELECT COUNT(*) FROM versions v JOIN files f ON f.id=v.file WHERE f.uid=? AND f.gone=0");
+    Q q(m_db, "SELECT COUNT(*) FROM versions v JOIN files f ON f.id=v.file WHERE f.uid=? AND f.gone=0 AND v.pending=0");
     return q.b(qint64(uid)).step() ? int(q.i(0)) : 0;
 }
 
@@ -379,7 +380,8 @@ qint64 Store::add(const State &s, qint64 now, bool *fresh)
 void Store::settle(qint64 id)
 {
     Transaction t(m_db);
-    Q(m_db, "UPDATE versions SET pending=0 WHERE id=?").b(id).run();
+    // (once only: settled already, or kept on purpose meanwhile, it took the place of the one before it or not then)
+    if (!Q(m_db, "UPDATE versions SET pending=0 WHERE id=? AND pending<>0").b(id).run() || sqlite3_changes(m_db) == 0) return;
     merge(id);
 }
 
@@ -427,18 +429,43 @@ void Store::eraseFile(qint64 file)
     Q(m_db, "DELETE FROM files WHERE id=?").b(file).run();
 }
 
-void Store::drop(qint64 id)
+bool Store::drop(qint64 id)
 {
     qint64 file = 0, size = 0;
     {
-        Q q(m_db, "SELECT file, size FROM versions WHERE id=?");
-        if (!q.b(id).step()) return;
+        Q q(m_db, "SELECT file, size, pending FROM versions WHERE id=?");
+        if (!q.b(id).step()) return true;
+        if (!q.i(2)) return false;   // a state that counts now: not this one's to drop
         file = q.i(0);
         size = q.i(1);
     }
     Transaction t(m_db);
     erase({{id, size}});
     Q(m_db, "DELETE FROM files WHERE id=? AND id NOT IN (SELECT file FROM versions)").b(file).run();
+    return true;
+}
+
+int Store::waiting(qint64 id) const
+{
+    Q q(m_db, "SELECT pending FROM versions WHERE id=?");
+    return q.b(id).step() ? (q.i(0) ? 1 : 0) : -1;
+}
+
+bool Store::retime(qint64 id, qint64 time)
+{
+    qint64 file = 0;
+    {
+        Q q(m_db, "SELECT file, time FROM versions WHERE id=? AND pending<>0");
+        if (!q.b(id).step()) return false;
+        if (q.i(1) == time) return true;
+        file = q.i(0);
+    }
+    {
+        // (never before the one before it: they're in the order they stood in)
+        Q q(m_db, "SELECT time FROM versions WHERE file=? AND id<? ORDER BY id DESC LIMIT 1");
+        if (q.b(file).b(id).step() && time < q.i(0)) return false;
+    }
+    return Q(m_db, "UPDATE versions SET time=?, burst=? WHERE id=?").b(time).b(time).b(id).run();
 }
 
 // ---- Out -----------------------------------------------------------------
@@ -458,6 +485,12 @@ Kept Store::newest(uint uid, const QByteArray &path) const
     return q.b(qint64(uid)).b(path).step() ? Kept{q.i(0), q.i(1), q.i(2), q.i(3)} : Kept{};
 }
 
+QByteArray Store::hashOf(qint64 id) const
+{
+    Q q(m_db, "SELECT hash FROM versions WHERE id=?");
+    return q.b(id).step() ? q.blob(0) : QByteArray();
+}
+
 bool Store::known(uint uid, const QByteArray &path) const
 {
     Q q(m_db, "SELECT 1 FROM files WHERE uid=? AND path=?");
@@ -475,7 +508,7 @@ int Store::openVersion(uint uid, qint64 id, Kept *what) const
 QList<Recent> Store::recent(uint uid, int most) const
 {
     QList<Recent> out;
-    Q q(m_db, "SELECT f.path, MAX(v.kept) AS at, COUNT(*) FROM files f JOIN versions v ON v.file=f.id WHERE f.uid=? AND f.gone=0 GROUP BY f.id ORDER BY at DESC LIMIT ?");
+    Q q(m_db, "SELECT f.path, MAX(v.kept) AS at, COUNT(*) FROM files f JOIN versions v ON v.file=f.id WHERE f.uid=? AND f.gone=0 AND v.pending=0 GROUP BY f.id ORDER BY at DESC LIMIT ?");
     q.b(qint64(uid)).b(qint64(most));
     while (q.step()) out += {q.blob(0), q.i(1), int(q.i(2))};
     return out;

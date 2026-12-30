@@ -152,6 +152,46 @@ class Tests : public QObject
         QCOMPARE(words(first), "(none)");
     }
 
+    // A copy kept as a spare (the file opened to write, and left as it was): no version till the change comes
+    void aSpareIsNoVersionYet()
+    {
+        const qint64 t = at("2026-12-10 10:00");
+        const qint64 first = save("/h/a", "one", t, t + kMinute);
+        const qint64 spare = save("/h/a", "two", t + 2 * kMinute, t + 3 * kMinute, true);
+        save("/h/b", "only waiting", t, t + 3 * kMinute, true);
+        QCOMPARE(m_store->waiting(spare), 1);
+        QCOMPARE(m_store->waiting(first), 0);
+        QCOMPARE(m_store->versionsOf(kAlex), 1);
+        QCOMPARE(m_store->filesOf(kAlex), 1);
+        QCOMPARE(m_store->recent(kAlex, 10).size(), 1);
+        // Saved again without a change, an hour on: the same copy, at that time
+        QVERIFY(m_store->retime(spare, t + kHour));
+        QCOMPARE(m_store->list(kAlex, "/h/a").last().time, t + kHour);
+        QVERIFY(!m_store->retime(spare, t - kHour));   // never before the one before it
+        QVERIFY(!m_store->retime(first, t + kHour));   // nor one that counts already
+        // The change came: it counts, once only though asked twice
+        m_store->settle(spare);
+        m_store->settle(spare);
+        QCOMPARE(all("/h/a"), (QByteArrayList{"one", "two"}));
+        QCOMPARE(m_store->versionsOf(kAlex), 2);
+        QCOMPARE(m_store->hashOf(spare), QByteArray("h:two"));   // (what lists ask of one at the file's time and size)
+        QVERIFY(!m_store->drop(spare));   // it counts now: not dropped
+        QCOMPARE(all("/h/a"), (QByteArrayList{"one", "two"}));
+        // Kept on purpose while it waited: it counts, and stays
+        const qint64 kept = save("/h/c", "three", t, t + kMinute, true);
+        bool fresh = true;
+        QCOMPARE(save("/h/c", "three", t, t + 2 * kMinute, false, true, kAlex, &fresh), kept);
+        QVERIFY(!fresh);
+        QCOMPARE(m_store->waiting(kept), 0);
+        QVERIFY(!m_store->drop(kept));
+        QCOMPARE(all("/h/c"), (QByteArrayList{"three"}));
+        // Gone with everything else of the person's: nothing to drop
+        m_store->forgetAll(kAlex);
+        QCOMPARE(m_store->waiting(spare), -1);
+        QVERIFY(m_store->drop(spare));
+        QVERIFY(m_store->hashOf(spare).isEmpty());
+    }
+
     void keptOnPurposeStays()
     {
         const qint64 t = at("2026-12-10 10:00");

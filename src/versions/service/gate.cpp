@@ -27,6 +27,10 @@ namespace
 constexpr quint64 kMask = FAN_OPEN_PERM | FAN_EVENT_ON_CHILD;
 constexpr qint64 kPatience = 3000;   // ms: a program never waits longer for a copy
 constexpr int kRemembered = 20000;   // files whose last copy is remembered
+// The same file is copied again after a pause at least this long (ms), and as long
+// as copying it this often would take (ms per MB): a file written over and over
+// isn't copied over and over. (Saves within five minutes count as one anyway.)
+constexpr qint64 kPause = 1000, kPausePerMB = 100;
 
 qint64 steady()
 {
@@ -315,20 +319,34 @@ void Gate::decide(int fd, int thread)
     std::unique_lock l(m_lock);
     if (m_writers.size() > kRemembered) m_writers.clear();   // (closings missed: a folder no longer watched)
     ++m_writers[key];   // (a reader taken for a writer is never counted off: its copy goes after a day)
+    if (m_before.size() > kRemembered) m_before.clear();
+    Before &before = m_before[key];   // (a new one: nothing kept, never tried)
+    before.opened = ++m_opened;       // it may be written to from now on, whatever comes of this
     // A copy of it is being made right now: this one waits for the same copy
     if (const auto going = m_copying.constFind(key); going != m_copying.constEnd() && !(*going)->answered) {
         (*going)->waiting.push_back(fd);
         (*going)->slow = (*going)->slow && intent == Intent::Append;
         return;
     }
-    const auto before = m_before.constFind(key);
     const qint64 now = steady();
-    if (before != m_before.constEnd()
-        && ((before->sec == st.st_mtim.tv_sec && before->nsec == st.st_mtim.tv_nsec && before->size == st.st_size)   // kept already
-            || (st.st_size > kBig && now - before->at < kHour))) {   // a big file: once an hour
+    const bool copied = before.size == st.st_size && before.sec == st.st_mtim.tv_sec && before.nsec == st.st_mtim.tv_nsec;
+    // Kept already (its copy may still wait for a change: the next one is this writer's)
+    if (copied && before.kept) {
         l.unlock();
         return through();
     }
+    // Copied a moment ago as it was then, whether the copy came out or not: it
+    // changed since, so that one's kept. Big files once an hour, as ever. A copy
+    // of this very state that was thrown away is made again at once (nothing
+    // else has what's in it), but for logs only added to: what's added to is
+    // still in the file itself.
+    const bool append = intent == Intent::Append;
+    const qint64 pause = st.st_size > kBig || append ? kHour : std::max(kPause, st.st_size / (1 << 20) * kPausePerMB);
+    if ((append || !copied) && before.tried && now - before.tried < pause) {
+        l.unlock();
+        return through();
+    }
+    before.tried = now;
     auto job = std::make_shared<Job>();
     job->waiting.push_back(fd);
     job->key = key;
@@ -447,8 +465,12 @@ void Gate::copy(Job &job)
         if (good && (::fstat(in, &after) != 0 || !sameState(out.st, after))) good = false;
         if (job.before) {
             if (good) {
-                if (m_before.size() > kRemembered) m_before.clear();
-                m_before.insert(job.key, {job.st.st_mtim.tv_sec, job.st.st_mtim.tv_nsec, job.st.st_size, steady()});
+                Before &b = m_before[job.key];
+                b.sec = job.st.st_mtim.tv_sec;
+                b.nsec = job.st.st_mtim.tv_nsec;
+                b.size = job.st.st_size;
+                b.kept = true;
+                if (!b.tried) b.tried = steady();   // (forgotten meanwhile)
             }
             release(job);
             if (const auto mine = m_copying.constFind(job.key); mine != m_copying.constEnd() && mine->get() == &job) m_copying.erase(mine);
@@ -491,9 +513,32 @@ int Gate::writers(const FileKey &key)
     return m_writers.value(key);
 }
 
+int Gate::writers(const FileKey &key, quint64 *opened)
+{
+    std::lock_guard l(m_lock);
+    *opened = m_before.value(key).opened;
+    return m_writers.value(key);
+}
+
 void Gate::uncopied(const FileKey &key)
 {
     std::lock_guard l(m_lock);
-    m_before.remove(key);
+    if (const auto it = m_before.find(key); it != m_before.end()) it->kept = false;
+}
+
+void Gate::restate(const FileKey &key, const struct stat &st)
+{
+    std::lock_guard l(m_lock);
+    if (const auto it = m_before.find(key); it != m_before.end() && it->kept) {
+        it->sec = st.st_mtim.tv_sec;
+        it->nsec = st.st_mtim.tv_nsec;
+        it->size = st.st_size;
+    }
+}
+
+void Gate::forgetCopies()
+{
+    std::lock_guard l(m_lock);
+    for (Before &b : m_before) b.kept = false;
 }
 }

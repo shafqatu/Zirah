@@ -92,13 +92,19 @@ class Store
     qint64 add(const State &s, qint64 now, bool *fresh = nullptr);
     /** The change came: the state counts now, and may take the place of the one before (five minutes). */
     void settle(qint64 id);
-    /** The change never came. */
-    void drop(qint64 id);
+    /** The change never came. False when it isn't waiting any more but kept (as it was, or on purpose). */
+    bool drop(qint64 id);
+    /** A copy waiting for a change: 1 still waiting, 0 kept by now, -1 gone. */
+    int waiting(qint64 id) const;
+    /** It stands for the file at another time too (saved again without a change): false if it can't. */
+    bool retime(qint64 id, qint64 time);
 
     /** Oldest first. */
     QList<Kept> list(uint uid, const QByteArray &path) const;
     /** The newest one kept of this file (id 0: none). */
     Kept newest(uint uid, const QByteArray &path) const;
+    /** What a version says, hashed ("" if not known: one put back). */
+    QByteArray hashOf(qint64 id) const;
     bool known(uint uid, const QByteArray &path) const;
     /** Opens a version to read; -1 if it isn't this person's. */
     int openVersion(uint uid, qint64 id, Kept *what = nullptr) const;

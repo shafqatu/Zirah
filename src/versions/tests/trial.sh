@@ -86,4 +86,49 @@ a=time.time()
 for i in range(1,401): open(\"Documents/s%d.txt\"%i,\"w\").write(\"changed %d\"%i)
 print(\"400 small files written over: %.3f ms each\"%((time.time()-a)*2.5))"'
 nap 1.5; ask state; nap 0.3
+# Opened to write and closed, again and again, with no change: copied the first time only. Then changed
+# in place (the same size: too big to read again), and a small one the same way
+# (made new, their times set back without opening them: touch opens a file to write, and that's copied)
+as 'python3 -c "
+import os, time
+open(\"Documents/again.bin\",\"wb\").write(os.urandom(8000000))
+for f in (\"again\",\"spared\",\"swapped\",\"touchy\",\"often\",\"log\"): open(\"Documents/%s.txt\" % f,\"w\").write(\"%s: the old words\\n\" % f)
+t = time.time() - 7200
+for f in (\"again.bin\",\"again.txt\",\"spared.txt\",\"swapped.txt\",\"touchy.txt\",\"often.txt\",\"log.txt\"): os.utime(\"Documents/\" + f, (t, t))"'
+nap 0.5
+as 'python3 -c "
+import time
+w=0
+for i in range(10): a=time.time(); open(\"Documents/again.bin\",\"r+b\").close(); w+=time.time()-a; time.sleep(0.25)
+print(\"8 MB file, opened to write and closed 10 times: %.0f ms waited\" % (w*1000))
+for i in range(5): open(\"Documents/again.txt\",\"r+\").close(); time.sleep(0.05)
+time.sleep(0.3)
+f=open(\"Documents/again.bin\",\"r+b\"); f.write(b\"changed\"); f.close()
+f=open(\"Documents/again.txt\",\"r+\"); f.write(\"AGAIN\"); f.close()"'
+# Left as it was, then deleted; and put over by a new one (a safe save)
+as 'python3 -c "open(\"Documents/spared.txt\",\"r+\").close(); open(\"Documents/swapped.txt\",\"r+\").close()"'; nap 0.3
+as 'rm Documents/spared.txt; echo new > Documents/.swapped.new; mv Documents/.swapped.new Documents/swapped.txt'
+# Written over with the very same words, three times, then changed
+as 'for i in 1 2 3; do echo "touchy: the old words" > Documents/touchy.txt; python3 -c "import time; time.sleep(0.2)"; done; echo "touchy: new" > Documents/touchy.txt'
+# A log added to twice, and a file changed three times within a second (copied once: kept as it was before)
+as 'echo one >> Documents/log.txt; python3 -c "import time; time.sleep(0.3)"; echo two >> Documents/log.txt
+    for i in 1 2 3; do echo "often: $i" > Documents/often.txt; python3 -c "import time; time.sleep(0.1)"; done'
+# A big one (once an hour) opened to write twice with no change, only touched (no opening), then changed in
+# place: what it said is kept. And a small one written to, its time set back after (as rsync -t does): what it said is kept
+as 'python3 -c "
+import os, time
+open(\"Documents/bigagain.bin\",\"wb\").write(os.urandom(60000000))
+open(\"Documents/setback.txt\",\"w\").write(\"setback: the old words\\n\")
+t = time.time() - 7200
+for f in (\"bigagain.bin\", \"setback.txt\"): os.utime(\"Documents/\" + f, (t, t))
+time.sleep(0.5)
+for i in range(2): open(\"Documents/bigagain.bin\",\"r+b\").close(); time.sleep(0.3)
+os.utime(\"Documents/bigagain.bin\", (t + 60, t + 60)); time.sleep(0.3)
+f=open(\"Documents/bigagain.bin\",\"r+b\"); f.write(b\"changed\"); f.close()
+st = os.stat(\"Documents/setback.txt\")
+f=open(\"Documents/setback.txt\",\"r+\"); f.write(\"SETBACK\"); f.close()
+os.utime(\"Documents/setback.txt\", ns=(st.st_atime_ns, st.st_mtime_ns))"'
+nap 0.8
+for f in again.bin again.txt spared.txt swapped.txt touchy.txt log.txt often.txt bigagain.bin setback.txt; do shelf $f; done
+ask state; nap 0.3
 grep -v "^zirah.versions" $T/log

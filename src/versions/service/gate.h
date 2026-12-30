@@ -113,8 +113,18 @@ class Gate
     /** A writer closed the file. Returns how many are left. */
     int closed(const FileKey &key);
     int writers(const FileKey &key);
+    /**
+     * Who may have written to it: how many have it open to write now, and
+     * which writer let in was its last (a number that changes with each one,
+     * copied for or not; 0 when it isn't known).
+     */
+    int writers(const FileKey &key, quint64 *opened);
     /** The copy made of this state was thrown away: the next writer needs a new one. */
     void uncopied(const FileKey &key);
+    /** The file says the same as its copy, at another time: that copy is this state's too. */
+    void restate(const FileKey &key, const struct stat &st);
+    /** Versions were deleted: no state counts as kept any more. */
+    void forgetCopies();
 
   private:
     struct Job
@@ -128,7 +138,14 @@ class Gate
         bool slow = false, before = false, answered = false;
         quint64 tag = 0;
     };
-    struct Before { qint64 sec = 0, nsec = 0, size = 0, at = 0; };
+    // A file's last copy: the state it was of (size -1: none), whether it's
+    // kept, when one was last tried (good or not), and the number of its last writer
+    struct Before
+    {
+        qint64 sec = 0, nsec = 0, size = -1, tried = 0;
+        bool kept = false;
+        quint64 opened = 0;
+    };
     // A file system's folder, closed when the last one using it lets go
     struct Mount
     {
@@ -173,8 +190,9 @@ class Gate
     std::condition_variable m_work;
     std::deque<std::shared_ptr<Job>> m_jobs;
     QHash<FileKey, std::shared_ptr<Job>> m_copying;
-    QHash<FileKey, Before> m_before;   // what was copied last of each file
+    QHash<FileKey, Before> m_before;   // what was copied last of each file, and when
     QHash<FileKey, int> m_writers;
+    quint64 m_opened = 0;              // writers let in so far, all files together
     QSet<FileKey> m_held;
     QHash<quint64, std::shared_ptr<const Mount>> m_mounts;
     quint64 m_number = 0;
