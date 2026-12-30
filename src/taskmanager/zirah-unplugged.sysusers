@@ -1,0 +1,5 @@
+# Task Manager's battery notes (zirah-unplugged.service): runs as this user and
+# writes only /run/zirah-unplugged/state.json, which everyone may read (Task
+# Manager reads it as the person). Not DynamicUser=: systemd keeps a passing
+# account's /run folder in /run/private, which only root may enter.
+u zirah-unplugged - "Zirah battery notes" - /usr/sbin/nologin

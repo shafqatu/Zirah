@@ -80,6 +80,9 @@ Item {
             id: subText
             visible: cell.sub !== ""
             anchors.right: parent.right; anchors.rightMargin: 6
+            // inside its own column, never over the next one's number (HoverTip shows it whole)
+            width: Math.min(implicitWidth, cell.width - 11)
+            elide: Text.ElideRight
             text: cell.sub
             color: cell.tok.muted2
             font.family: cell.t.font; font.pixelSize: Theme.fs(10.5)

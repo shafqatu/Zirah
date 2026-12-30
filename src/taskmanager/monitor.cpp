@@ -655,6 +655,8 @@ void SystemMonitor::apply(const Sample &s)
                 }
         r.cpu = qBound(0.0, r.cpu, 100.0);
         if (r.box) r.busiestInside = boxBusiestName.value(r.key);
+        // the desktop is its window manager, not the sign-in's helper that started it
+        if (r.desktop && r.comms.contains(QStringLiteral("wayfire"))) r.command = QStringLiteral("wayfire");
         if (!r.appId.isEmpty()) r.windows = s.windowCount.value(r.appId);
     }
     // apps are what shows a window
@@ -689,6 +691,14 @@ void SystemMonitor::apply(const Sample &s)
                     target = rows.contains(t) ? t : QString();
                 } else if (t.startsWith(QLatin1String("exe:"))) {
                     target = byExe.value(t.mid(4));
+                } else if (t.startsWith(QLatin1String("interp:"))) {
+                    // an app's (a Terminal's) before a service's, as byExe has them
+                    const QString interp = t.mid(7);
+                    for (auto e = byExe.constBegin(); e != byExe.constEnd(); ++e)
+                        if (tmd::sameInterpreter(e.key(), interp)) {
+                            const auto row = rows.constFind(e.value());
+                            if (target.isEmpty() || (row != rows.constEnd() && row->group == QLatin1String("app"))) target = e.value();
+                        }
                 } else if (t.startsWith(QLatin1String("comm:"))) {
                     target = byComm.value(t.mid(5));
                 }
@@ -841,9 +851,10 @@ void SystemMonitor::apply(const Sample &s)
         if (r.gpu >= 0 && (!topGpu || r.gpu > topGpu->gpu)) topGpu = &r;
         if (!topPower || r.points > topPower->points) topPower = &r;
     }
-    QString netName = topNet && topNet->net > 0 ? topNet->name : QString();
-    double netBest = topNet ? qMax(0.0, topNet->net) : 0;
-    if (m_systemNetRate > netBest) { netName = tr("Zirah’s services together"); netBest = m_systemNetRate; }
+    // (a time server's few bytes aren't "busiest": the card would say so with a 0)
+    QString netName = topNet && topNet->net >= tmd::kNetSome ? topNet->name : QString();
+    double netBest = netName.isEmpty() ? 0 : topNet->net;
+    if (m_systemNetRate >= tmd::kNetSome && m_systemNetRate > netBest) { netName = tr("Zirah’s services together"); netBest = m_systemNetRate; }
     const qint64 swapUsed = mem.swapUsed, swapTotal = mem.swapTotal;
     auto gbOne = [](qint64 b) { return QLocale().toString(b / double(1024LL * 1024 * 1024), 'f', 1); };
     m_cards = {
@@ -1020,13 +1031,14 @@ void SystemMonitor::rebuildView()
         return r.busy;
     };
     const bool up = m_sortUp;
+    const QCollator order = tmd::nameOrder();
     std::stable_sort(shown.begin(), shown.end(), [&](const Shown &a, const Shown &b) {
-        if (k == QLatin1String("name")) return a.r->name.localeAwareCompare(b.r->name) < 0;
+        if (k == QLatin1String("name")) return order.compare(a.r->name, b.r->name) < 0;
         if (k == QLatin1String("kind") && groupRank(a.r->group) != groupRank(b.r->group))
             return up ? groupRank(a.r->group) > groupRank(b.r->group) : groupRank(a.r->group) < groupRank(b.r->group);
         const double x = k == QLatin1String("kind") ? a.r->busy : value(*a.r), y = k == QLatin1String("kind") ? b.r->busy : value(*b.r);
         if (x != y) return x > y;
-        return a.r->name.localeAwareCompare(b.r->name) < 0;
+        return order.compare(a.r->name, b.r->name) < 0;
     });
     if (up && k != QLatin1String("kind")) std::reverse(shown.begin(), shown.end());
 

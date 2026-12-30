@@ -84,16 +84,21 @@ Window {
         }
         function onServicesChanged() {
             win.readDetails()
-            if (servicesView.pick === "" && !win.narrow) {
-                for (let i = 0; i < Monitor.services.count; ++i) {
-                    const r = Monitor.services.get(i)
-                    if (r.kind === "row") { servicesView.pick = r.key; break }
-                }
-            }
+            win.pickFirstService()
         }
         function onActionDone(message, ok) { if (message !== "") win.toast(message) }
     }
     property bool autoPicked: false
+    // Services' first row, picked when the person first looks there (not when the list is first
+    // read at start: what needed a look then, a start-up check still running, has long gone)
+    function pickFirstService() {
+        if (servicesView.pick !== "" || win.narrow || win.view !== "services") return
+        for (let i = 0; i < Monitor.services.count; ++i) {
+            const r = Monitor.services.get(i)
+            if (r.kind === "row") { servicesView.pick = r.key; break }
+        }
+    }
+    onViewChanged: pickFirstService()
     // Narrow: the side panel comes over the list as a drawer, when a row is picked
     readonly property bool narrow: frame.width - rail.width - frame.gap * 3 < 980
     property bool drawerOpen: false

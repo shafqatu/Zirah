@@ -48,6 +48,7 @@ add_executable(zirah-unplugged unplugged.cpp)
 install(TARGETS zirah-unplugged RUNTIME DESTINATION libexec/zirah)
 install(FILES zirah-unplugged.service DESTINATION lib/systemd/system)
 install(FILES zirah-unplugged.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-unplugged.service.d)
+install(FILES zirah-unplugged.sysusers DESTINATION lib/sysusers.d RENAME zirah-unplugged.conf)
 install(FILES 91-zirah-unplugged.rules DESTINATION lib/udev/rules.d)
 
 # The computer's memory, counted one way everywhere (make tests APP=memory)
