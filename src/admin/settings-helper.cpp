@@ -458,8 +458,11 @@ int report()
     // can't find the disk under it ("Failed to find whole disk device for
     // partition backing file system": the Acer's report, 16 Dec 2026, though
     // its updates were fine). As zirah-updated does (Updates::setSysupdate):
-    // in a mount namespace of its own, with the overlay taken off /usr there
-    bool overlay = false;
+    // in a mount namespace of its own, with every overlay taken off /usr
+    // there. Two are stacked when an add-on joined after the caller started
+    // (src/updated/usrsets.h); lifting only the top one left the other, and
+    // the same message (tried in the build VM, 31 Dec 2026).
+    int overlays = 0;
     {
         const std::string mi = readFile("/proc/self/mountinfo", 1 << 22);
         size_t start = 0;
@@ -478,12 +481,14 @@ int report()
             }
             const auto dash = std::find(f.begin(), f.end(), "-");
             if (f.size() > 4 && f[4] == "/usr" && dash != f.end() && dash + 1 != f.end())
-                overlay = *(dash + 1) == "overlay";   // the last /usr mount is the one on top
+                overlays += *(dash + 1) == "overlay";
         }
     }
-    if (overlay) {
+    if (overlays > 0) {
+        std::string lift;
+        for (int i = 0; i < overlays; ++i) lift += "umount -l /usr && ";
         const Result r = run({"/usr/bin/unshare", "--mount", "--propagation", "slave", "/bin/sh", "-c",
-                              "umount -l /usr && exec /usr/lib/systemd/systemd-sysupdate --offline --no-pager list"});
+                              lift + "exec /usr/lib/systemd/systemd-sysupdate --offline --no-pager list"});
         std::string text = r.out.empty() ? std::string("(nothing)\n") : tailOf(r.out, 40);
         if (!text.empty() && text.back() != '\n') text += '\n';
         out += "$ systemd-sysupdate --offline --no-pager list   (/usr without its add-ons, as updates see it)\n" + redact.apply(text);
