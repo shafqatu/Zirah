@@ -45,7 +45,7 @@ Item {
                 const o = [{ label: qsTr("Since start-up") + (view.f.started ? "  " + view.f.started : ""), value: "start",
                              tip: qsTr("What used the most since the computer started") }]
                 if (view.f.hasBattery)
-                    o.push({ label: qsTr("While on battery") + (view.f.unplugged ? "  " + qsTr("since %1").arg(view.f.unplugged) : ""), value: "battery",
+                    o.push({ label: qsTr("While on battery") + (view.f.span ? "  " + view.f.span : ""), value: "battery",
                              tip: qsTr("What used the most since the cable last came out") })
                 return o
             }
@@ -155,15 +155,22 @@ Item {
                         for (const p of [[track.outX, y0], [track.inX, y1]]) { g.beginPath(); g.arc(p[0], p[1], 3.5, 0, Math.PI * 2); g.fill() }
                     }
                 }
+                // inside the stretch when they fit; else just before it (the time before the cable
+                // came out is plain); else after it, where "Plugged in" then gives way
                 Text {
+                    id: stretchText
                     visible: track.known
-                    x: Math.min(track.outX + 8, track.width - implicitWidth - 4); y: 5
+                    readonly property bool inside: track.inX - track.outX >= implicitWidth + 16
+                    readonly property bool before: !inside && track.outX >= implicitWidth + 16
+                    x: inside ? track.outX + 8 : before ? track.outX - implicitWidth - 8 : Math.min(track.inX + 8, track.width - implicitWidth - 4)
+                    y: 5
                     text: view.f.stretchWords || ""
                     color: view.c.text
                     font.family: view.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold
                 }
                 Text {
                     visible: track.known && !view.f.onBattery && track.width - track.inX > implicitWidth + 12
+                             && (stretchText.inside || stretchText.before)
                     x: track.inX + 6; y: 5
                     text: qsTr("Plugged in")
                     color: view.c.muted
@@ -188,14 +195,24 @@ Item {
             Item {
                 anchors.top: track.bottom; anchors.topMargin: 2
                 width: parent.width; height: 14
-                Text { text: view.f.startLabel || ""; color: view.tok.muted2; font.family: view.t.font; font.pixelSize: Theme.fs(10.5) }
+                Text { id: startText; text: view.f.startLabel || ""; color: view.tok.muted2; font.family: view.t.font; font.pixelSize: Theme.fs(10.5) }
                 Text {
+                    id: outText
                     visible: track.known && track.outX > 90 && track.outX < track.width - 90
                     x: track.outX - implicitWidth / 2
                     text: view.f.outLabel || ""
                     color: view.tok.muted2; font.family: view.t.font; font.pixelSize: Theme.fs(10.5)
                 }
-                Text { anchors.right: parent.right; text: view.f.nowLabel || ""; color: view.tok.muted2; font.family: view.t.font; font.pixelSize: Theme.fs(10.5) }
+                // when it went back in, where there's room between the others (the card says it too)
+                Text {
+                    visible: track.known && !view.f.onBattery && text !== ""
+                             && x > (outText.visible ? outText.x + outText.implicitWidth : startText.implicitWidth) + 10
+                             && x + implicitWidth < parent.width - nowText.implicitWidth - 10
+                    x: Math.round(track.inX - implicitWidth / 2)
+                    text: view.f.pluggedLabel || ""
+                    color: view.tok.muted2; font.family: view.t.font; font.pixelSize: Theme.fs(10.5)
+                }
+                Text { id: nowText; anchors.right: parent.right; text: view.f.nowLabel || ""; color: view.tok.muted2; font.family: view.t.font; font.pixelSize: Theme.fs(10.5) }
             }
         }
         // without a battery: the sentence sits here, beside the card

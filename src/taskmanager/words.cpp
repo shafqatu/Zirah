@@ -20,6 +20,27 @@ const QHash<QString, Words> &systemWords()
                                      QT_TRANSLATE_NOOP("Monitor", "Counts what each app sends and receives, keeps the app firewall’s rules and Zirah’s other safety checks. Part of Zirah."), "shield"}},
         {"opensnitchd.service", {QT_TRANSLATE_NOOP("Monitor", "Network guard"),
                                  QT_TRANSLATE_NOOP("Monitor", "Asks before a program goes online for the first time, and keeps the ones you blocked off the network."), "guard"}},
+        // (Debian's package names it opensnitch.service; its program is opensnitchd)
+        {"opensnitch.service", {QT_TRANSLATE_NOOP("Monitor", "Network guard"),
+                                QT_TRANSLATE_NOOP("Monitor", "Asks before a program goes online for the first time, and keeps the ones you blocked off the network."), "guard"}},
+        {"zirah-aid.service", {QT_TRANSLATE_NOOP("Monitor", "AI models"),
+                               QT_TRANSLATE_NOOP("Monitor", "Fetches and keeps the AI models, and starts and stops the AI engine. It never runs a model itself."), "chip"}},
+        {"zirah-diaryd.service", {QT_TRANSLATE_NOOP("Monitor", "Lockers diary"),
+                                  QT_TRANSLATE_NOOP("Monitor", "Notes which files the apps in your lockers open, for their diary."), "list"}},
+        {"zirah-flathub.service", {QT_TRANSLATE_NOOP("Monitor", "Store’s apps"),
+                                   QT_TRANSLATE_NOOP("Monitor", "Keeps Zirah Store to Flathub’s checked publishers."), "shield"}},
+        {"zirah-lend.service", {QT_TRANSLATE_NOOP("Monitor", "Lending"),
+                                QT_TRANSLATE_NOOP("Monitor", "Keeps a borrower’s space and its walls in place while this computer is lent."), "lock"}},
+        {"zirah-boot-check.service", {QT_TRANSLATE_NOOP("Monitor", "Start check"),
+                                      QT_TRANSLATE_NOOP("Monitor", "Checks that the sign-in screen and the desktop came up, so a new version that breaks them isn’t kept."), "check"}},
+        {"seatd.service", {QT_TRANSLATE_NOOP("Monitor", "Screen and keyboard"),
+                           QT_TRANSLATE_NOOP("Monitor", "Hands the screen, keyboard and mouse to the desktop of whoever is signed in."), "desktop"}},
+        {"systemd-nsresourced.service", {QT_TRANSLATE_NOOP("Monitor", "Accounts for boxes"),
+                                         QT_TRANSLATE_NOOP("Monitor", "Hands out the accounts that walled boxes and apps use inside their walls."), "services"}},
+        {"udisks2.service", {QT_TRANSLATE_NOOP("Monitor", "Drives"),
+                             QT_TRANSLATE_NOOP("Monitor", "Finds drives and USB sticks, and opens, ejects and formats them for Files."), "chip"}},
+        {"usbguard-dbus.service", {QT_TRANSLATE_NOOP("Monitor", "USB guard’s questions"),
+                                   QT_TRANSLATE_NOOP("Monitor", "Lets Zirah ask you about a USB device that USB guard holds back."), "shield"}},
         {"zirah-ai-engine.service", {QT_TRANSLATE_NOOP("Monitor", "AI engine"),
                                      QT_TRANSLATE_NOOP("Monitor", "Runs the language model for Ask Professor, on this computer only."), "chip"}},
         {"zirah-ai-engine-gpu.service", {QT_TRANSLATE_NOOP("Monitor", "AI engine"),
@@ -93,6 +114,26 @@ const QHash<QString, Words> &userWords()
         {"zirah-downloads.service", {QT_TRANSLATE_NOOP("Monitor", "Downloads"), QT_TRANSLATE_NOOP("Monitor", "Fetches the files you download, and keeps going when the browser closes."), "down"}},
         {"zirah-clouds.service", {QT_TRANSLATE_NOOP("Monitor", "Cloud drives"),
                                   QT_TRANSLATE_NOOP("Monitor", "Keeps your cloud drives in Files, and sends and fetches their files."), "cloud"}},
+        {"zirah-clocks-agent.service", {QT_TRANSLATE_NOOP("Monitor", "Alarms and timers"),
+                                        QT_TRANSLATE_NOOP("Monitor", "Rings Zirah Clocks’ alarms and timers, also while Clocks is closed."), "clock"}},
+        {"zirah-games.service", {QT_TRANSLATE_NOOP("Monitor", "Games"),
+                                 QT_TRANSLATE_NOOP("Monitor", "Turns game mode on while a game runs, and minds the controllers and their batteries."), "chip"}},
+        {"zirah-keyring.service", {QT_TRANSLATE_NOOP("Monitor", "Keyring"),
+                                   QT_TRANSLATE_NOOP("Monitor", "Keeps your passwords locked, and hands each app only its own."), "lock"}},
+        {"zirah-nearby.service", {QT_TRANSLATE_NOOP("Monitor", "Nearby Share"),
+                                  QT_TRANSLATE_NOOP("Monitor", "Sends and receives files with phones and computers nearby, when you let them."), "wifi"}},
+        {"zirah-pim.service", {QT_TRANSLATE_NOOP("Monitor", "Calendars and contacts"),
+                               QT_TRANSLATE_NOOP("Monitor", "Keeps your calendars and contacts with your accounts, and brings reminders while Calendar is closed."), "clock"}},
+        {"zirah-search.service", {QT_TRANSLATE_NOOP("Monitor", "File search"),
+                                  QT_TRANSLATE_NOOP("Monitor", "Keeps the list of your own files that Search looks in."), "search"}},
+        {"filter-chain.service", {QT_TRANSLATE_NOOP("Monitor", "Sound filters"),
+                                  QT_TRANSLATE_NOOP("Monitor", "Runs sound filters between the apps and the speakers or the microphone, when one is set up."), "sound"}},
+        {"mpris-proxy.service", {QT_TRANSLATE_NOOP("Monitor", "Bluetooth play buttons"),
+                                 QT_TRANSLATE_NOOP("Monitor", "Lets the play and pause buttons of Bluetooth headphones work."), "bluetooth"}},
+        {"xdg-desktop-portal-zirah.service", {QT_TRANSLATE_NOOP("Monitor", "Screen portal"),
+                                              QT_TRANSLATE_NOOP("Monitor", "Takes screenshots and shares the screen for walled-in apps, when you say so."), "shield"}},
+        {"xdg-desktop-portal-zirah-apps.service", {QT_TRANSLATE_NOOP("Monitor", "Portal for apps"),
+                                                   QT_TRANSLATE_NOOP("Monitor", "Gives walled-in apps Zirah’s Open and Save windows, Open with, notifications and the look."), "shield"}},
     };
     return w;
 }
@@ -144,6 +185,7 @@ bool kept(const QString &unit, bool user)
 }
 bool restartOnly(const QString &unit)
 {
-    return unit == QLatin1String("zirah-securityd.service") || unit == QLatin1String("opensnitchd.service");
+    return unit == QLatin1String("zirah-securityd.service") || unit == QLatin1String("opensnitchd.service")
+           || unit == QLatin1String("opensnitch.service");
 }
 }

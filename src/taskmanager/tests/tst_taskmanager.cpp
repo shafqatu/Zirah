@@ -183,7 +183,16 @@ class TestTaskManager : public QObject
         QCOMPARE(tmd::netTargets("zirah:clouds"), (QStringList{"exe:/usr/libexec/zirah-clouds", "exe:/usr/libexec/zirah/zirah-rclone"}));
         QCOMPARE(tmd::netTargets("exe:/home/sam/bin/sync"), QStringList{"exe:/home/sam/bin/sync"});
         QCOMPARE(tmd::netTargets("tool:/usr/bin/curl|/usr/bin/zsh"), QStringList{"exe:/usr/bin/curl"});
+        QCOMPARE(tmd::netTargets("script:/usr/bin/python3|typed"), QStringList{"interp:/usr/bin/python3"});
+        QCOMPARE(tmd::netTargets("script:/usr/bin/python3|/home/sam/x.py"), QStringList{"interp:/usr/bin/python3"});
+        QCOMPARE(tmd::netTargets("script:/home/sam/.venv/bin/python3.12|-m http.server"), QStringList{"interp:/home/sam/.venv/bin/python3.12"});
         QVERIFY(tmd::netTargets("script:/home/sam/x.py").isEmpty());
+        QVERIFY(tmd::sameInterpreter("/usr/bin/python3.13", "/usr/bin/python3"));
+        QVERIFY(tmd::sameInterpreter("/usr/bin/perl", "/usr/bin/perl"));
+        QVERIFY(tmd::sameInterpreter("/usr/bin/perl5.40.1", "/usr/bin/perl"));
+        QVERIFY(!tmd::sameInterpreter("/usr/bin/python3-config", "/usr/bin/python3"));
+        QVERIFY(!tmd::sameInterpreter("/usr/bin/pythonista", "/usr/bin/python"));
+        QVERIFY(!tmd::sameInterpreter("/usr/bin/python3.13", ""));
     }
 
     // ---- where a process belongs ----
@@ -283,6 +292,15 @@ class TestTaskManager : public QObject
         // one address out in the world: not walled off
         QVERIFY(!tmd::walledOff({{"IPAddressDeny", "any"}, {"IPAddressAllow", "localhost 192.168.1.20/32"}}));
         QVERIFY(!tmd::walledOff({{"IPAddressDeny", "0.0.0.0/0"}}));
+        // sealed Zirah: "disabled", but its .wants link in /usr starts it every time
+        QVERIFY(tmd::startsWithTarget({{"UnitFileState", "disabled"}, {"WantedBy", "multi-user.target"}}, false));
+        QVERIFY(tmd::startsWithTarget({{"WantedBy", "zirah-disk-health.service graphical.target"}}, false));
+        QVERIFY(tmd::startsWithTarget({{"RequiredBy", "boot-complete.target"}}, false));
+        QVERIFY(tmd::startsWithTarget({{"WantedBy", "default.target pipewire-pulse.service"}}, true));
+        QVERIFY(!tmd::startsWithTarget({{"WantedBy", "pipewire-pulse.service pipewire.service"}}, true));
+        QVERIFY(!tmd::startsWithTarget({{"WantedBy", "bluetooth.target"}}, false));   // only with a Bluetooth adapter
+        QVERIFY(!tmd::startsWithTarget({{"WantedBy", "multi-user.target"}}, true));    // not a session's target
+        QVERIFY(!tmd::startsWithTarget({}, false));
     }
     void systemdTimes()
     {
@@ -339,6 +357,16 @@ class TestTaskManager : public QObject
     }
 
     // ---- heat, power, words ----
+    void nameOrder()
+    {
+        // as a session in C.UTF-8 sorts: case left aside, numbers as numbers
+        QLocale::setDefault(QLocale::c());
+        QStringList names{"Zirah Search", "Zirah calendars and contacts", "Box 10", "Zirah keyring", "box 2", "Zirah Jobs"};
+        const QCollator order = tmd::nameOrder();
+        std::sort(names.begin(), names.end(), [&](const QString &a, const QString &b) { return order.compare(a, b) < 0; });
+        QCOMPARE(names, (QStringList{"box 2", "Box 10", "Zirah calendars and contacts", "Zirah Jobs", "Zirah keyring", "Zirah Search"}));
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedKingdom));
+    }
     void heat()
     {
         // 8 cores: red at a whole core (12.5% of the whole processor)

@@ -15,6 +15,7 @@
 //   network per app: org.zirah.Security1's Monitor("today"), Network Monitor's
 //   what systemd says about a service: systemctl show (Result, NRestarts…)
 #include <QByteArray>
+#include <QCollator>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
@@ -25,6 +26,7 @@
 #include <QList>
 #include <QLocale>
 #include <QRegularExpression>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QtGlobal>
@@ -283,8 +285,10 @@ inline QHash<QString, NetApp> netApps(const QByteArray &json, bool *ok = nullptr
 }
 /** Which of Task Manager's rows a security-service app may be, best first:
  *  "app:<desktop id>", "windows:<id>", "box:<name>", "exe:<path>" (the row with a
- *  program of that file), "comm:<name>" (one of the system's, by its name), or
- *  "system": all of the system's services, counted together. Empty: none. */
+ *  program of that file), "interp:<path>" (the row with that interpreter running: a
+ *  script, a module or typed commands, see sameInterpreter), "comm:<name>" (one of
+ *  the system's, by its name), or "system": all of the system's services, counted
+ *  together. Empty: none. */
 inline QStringList netTargets(const QString &key)
 {
     if (key == QLatin1String("system")) return {key};
@@ -299,7 +303,19 @@ inline QStringList netTargets(const QString &key)
         return {QStringLiteral("exe:/usr/libexec/zirah-clouds"), QStringLiteral("exe:/usr/libexec/zirah/zirah-rclone")};
     if (key.startsWith(QLatin1String("exe:")) || key.startsWith(QLatin1String("tool:")))
         return {QStringLiteral("exe:") + key.section(u':', 1).section(u'|', 0, 0)};
+    // script:<interpreter>|<script file>, |-m <module> or |typed (src/securityd/identity.cpp)
+    if (key.startsWith(QLatin1String("script:")) && key.contains(u'|'))
+        return {QStringLiteral("interp:") + key.section(u':', 1).section(u'|', 0, 0)};
     return {};
+}
+/** A program's file is the security service's interpreter: the system's are named by their
+ *  family ("/usr/bin/python3" for /usr/bin/python3.13), the person's own by their file. */
+inline bool sameInterpreter(const QString &exe, const QString &interp)
+{
+    if (interp.isEmpty() || !exe.startsWith(interp)) return false;
+    if (exe.size() == interp.size()) return true;
+    const QChar next = exe.at(interp.size());
+    return next == u'.' || next.isDigit();
 }
 
 // ---- where a process belongs: its systemd unit -------------------------------------
@@ -435,6 +451,22 @@ inline QList<QHash<QString, QString>> showBlocks(const QByteArray &out)
     }
     if (!cur.isEmpty()) blocks << cur;
     return blocks;
+}
+
+/** Started with the computer (user: with the person's session) by a target that is reached at
+ *  every start: systemctl show's WantedBy/RequiredBy/UpheldBy. Sealed Zirah ships its services'
+ *  .wants links in /usr, so systemd calls them "disabled" while they start every time. */
+inline bool startsWithTarget(const QHash<QString, QString> &unit, bool user)
+{
+    static const QSet<QString> system{"sysinit.target", "basic.target", "multi-user.target", "graphical.target", "default.target",
+                                      "network.target", "local-fs.target", "boot-complete.target"};
+    static const QSet<QString> session{"default.target", "basic.target", "graphical-session.target", "graphical-session-pre.target"};
+    for (const char *key : {"WantedBy", "RequiredBy", "UpheldBy"}) {
+        const QStringList by = unit.value(QLatin1String(key)).split(u' ', Qt::SkipEmptyParts);
+        for (const QString &b : by)
+            if ((user ? session : system).contains(b)) return true;
+    }
+    return false;
 }
 
 /** Walled off from the network: its own empty network, or every address denied but this computer's own. */
@@ -605,6 +637,17 @@ inline int heat(double v, double a, double b, double c)
 {
     return v < a ? 0 : v < b ? 1 : v < c ? 2 : 3;
 }
+/** Names in the order people expect, whatever the locale's own collation (a session
+    in C.UTF-8 put "Zirah Search" before "Zirah calendars"): case left aside, "Box 2"
+    before "Box 10". */
+inline QCollator nameOrder()
+{
+    // the C locale's order is Qt's own, character by character (no numbers): English's then
+    QCollator c(QLocale().language() == QLocale::C ? QLocale(QLocale::English) : QLocale());
+    c.setCaseSensitivity(Qt::CaseInsensitive);
+    c.setNumericMode(true);
+    return c;
+}
 /** Processor %, of the whole processor: red at one whole core of this computer's. */
 inline int cpuHeat(double percent, int cores)
 {
@@ -643,9 +686,10 @@ inline QString gpuPercent(double v)
     return QLocale().toString(qRound(v)) + u'%';
 }
 /** kB/s and MB/s, as Network Monitor writes them (1000s) */
+constexpr double kNetSome = 500;   // bytes a second: below it, the network is "0" (and nobody is busiest)
 inline QString rate(double bytesPerSecond)
 {
-    if (bytesPerSecond < 500) return QStringLiteral("0");
+    if (bytesPerSecond < kNetSome) return QStringLiteral("0");
     if (bytesPerSecond < 1e6) return QLocale().toString(qMax(1.0, bytesPerSecond / 1e3), 'f', 0) + QStringLiteral(" kB/s");
     return QLocale().toString(bytesPerSecond / 1e6, 'f', 1) + QStringLiteral(" MB/s");
 }

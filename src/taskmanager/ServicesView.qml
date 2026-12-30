@@ -14,7 +14,7 @@ Item {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property var tok: Tm.x(t, c)
-    readonly property var widths: ({ name: 0.40, status: 0.17, cpu: 0.12, mem: 0.12, starts: 0.19 })
+    readonly property var widths: ({ name: 0.36, status: 0.17, cpu: 0.12, mem: 0.16, starts: 0.19 })   // mem: room for "+ 455 MB in swap"
     function w(k) { return Math.floor(list.width * widths[k]) }
     readonly property var sorts: [
         { key: "look", label: qsTr("Needs a look first"), note: qsTr("Failed, then busiest") },

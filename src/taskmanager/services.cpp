@@ -59,10 +59,12 @@ QByteArray run(const QString &program, const QStringList &args, int ms = 8000)
 const QStringList kShow{"Id", "Description", "LoadState", "ActiveState", "SubState", "Result", "NRestarts", "ExecMainStatus", "ExecMainCode",
                         "StartLimitBurst", "StartLimitIntervalUSec", "StatusText", "UnitFileState", "UnitFilePreset", "ActiveEnterTimestamp",
                         "StateChangeTimestamp", "IPAddressDeny", "IPAddressAllow", "PrivateNetwork", "Type", "TriggeredBy", "CanStop", "CanStart",
-                        "RefuseManualStop", "RefuseManualStart", "Transient"};
+                        "RefuseManualStop", "RefuseManualStart", "Transient", "WantedBy", "RequiredBy", "UpheldBy"};
 
-// What systemd has of its services, on the worker
-SystemMonitor::Services readServices()
+// What systemd has of its services, on the worker. keep: the ones listed last time ("user:" before
+// the person's own), listed while they're loaded even once stopped: sealed Zirah's services are
+// "disabled" (their .wants links are in /usr), and one stopped with Stop… would leave the list.
+SystemMonitor::Services readServices(const QSet<QString> &keep)
 {
     SystemMonitor::Services out;
     for (bool user : {false, true}) {
@@ -87,7 +89,9 @@ SystemMonitor::Services readServices()
             seen.insert(unit);
             const auto file = files.value(unit, files.value(unit.section('@', 0, 0) + "@.service"));
             const bool off = file.first == QLatin1String("disabled") && file.second == QLatin1String("enabled");
-            if (active == QLatin1String("inactive") && file.first != QLatin1String("enabled") && !timers.contains(unit) && !off) continue;
+            if (active == QLatin1String("inactive") && file.first != QLatin1String("enabled") && !timers.contains(unit) && !off
+                && !keep.contains((user ? QStringLiteral("user:") : QString()) + unit))
+                continue;
             chosen << unit;
         }
         // turned off by the person: Zirah starts it, but not now (their files only, not loaded)
@@ -135,6 +139,7 @@ SystemMonitor::Services readServices()
             m["refuseStop"] = p.value("RefuseManualStop") == QLatin1String("yes") || p.value("CanStop") == QLatin1String("no");
             m["refuseStart"] = p.value("RefuseManualStart") == QLatin1String("yes") || p.value("CanStart") == QLatin1String("no");
             m["transient"] = p.value("Transient") == QLatin1String("yes");
+            m["withStart"] = tmd::startsWithTarget(p, user);
             m["running"] = state == QLatin1String("running") || state == QLatin1String("starting") || state == QLatin1String("stopping");
             if (state == QLatin1String("failed")) {
                 // its tries, from the journal (the person may read it: Console's groups); else systemd's count
@@ -178,7 +183,8 @@ void SystemMonitor::refreshServices()
         w->deleteLater();
         m_servicesBusy = false;
     });
-    w->setFuture(QtConcurrent::run(readServices));
+    const QStringList listed = m_unitInfo.keys();
+    w->setFuture(QtConcurrent::run([keep = QSet<QString>(listed.begin(), listed.end())] { return readServices(keep); }));
 }
 
 void SystemMonitor::applyServices(const Services &s)
@@ -214,7 +220,8 @@ void SystemMonitor::applyServices(const Services &s)
         QString starts;
         if (next > 0) starts = tr("Next at %1").arg(when(next));
         else if (state == QLatin1String("off")) starts = tr("Turned off");
-        else if (file == QLatin1String("enabled") || file == QLatin1String("enabled-runtime")) starts = user ? tr("When you sign in") : tr("At start-up");
+        else if (file == QLatin1String("enabled") || file == QLatin1String("enabled-runtime") || m.value("withStart").toBool())
+            starts = user ? tr("When you sign in") : tr("At start-up");
         else if (file == QLatin1String("disabled")) starts = tr("Only when asked");
         else if (file == QLatin1String("masked")) starts = tr("Blocked");
         else starts = tr("When needed");
@@ -265,11 +272,12 @@ void SystemMonitor::rebuildServices()
         if (k == QLatin1String("swap")) return double(r.live->swap);
         return r.live->busy;
     };
+    const QCollator order = tmd::nameOrder();
     std::stable_sort(rows.begin(), rows.end(), [&](const Row &a, const Row &b) {
         const QString na = a.u.value("name").toString(), nb = b.u.value("name").toString();
-        if (k == QLatin1String("name")) return na.localeAwareCompare(nb) < 0;
+        if (k == QLatin1String("name")) return order.compare(na, nb) < 0;
         if (k == QLatin1String("starts")) {
-            const int c = a.u.value("starts").toString().localeAwareCompare(b.u.value("starts").toString());
+            const int c = order.compare(a.u.value("starts").toString(), b.u.value("starts").toString());
             if (c) return c < 0;
         } else if (k == QLatin1String("kind")) {
             if (a.u.value("user").toBool() != b.u.value("user").toBool()) return m_serviceSortUp ? a.u.value("user").toBool() : !a.u.value("user").toBool();
@@ -280,7 +288,7 @@ void SystemMonitor::rebuildServices()
         } else if (num(a) != num(b)) {
             return num(a) > num(b);
         }
-        return na.localeAwareCompare(nb) < 0;
+        return order.compare(na, nb) < 0;
     });
     if (m_serviceSortUp && k != QLatin1String("kind")) std::reverse(rows.begin(), rows.end());
 
@@ -288,9 +296,12 @@ void SystemMonitor::rebuildServices()
     auto rowOf = [&](const Row &r) {
         const QString unit = r.u.value("unit").toString();
         QVariantMap m{{"key", (r.u.value("user").toBool() ? "usvc:" : "svc:") + unit}, {"kind", "row"}, {"group", r.group},
-                      {"name", r.u.value("name")}, {"sub", unit}, {"unit", unit}, {"glyph", tmwords::unitGlyph(unit)}, {"label", QString()},
-                      {"names", QString()}, {"count", 0}, {"open", false}, {"status", r.u.value("stateShort")}, {"stateKind", r.u.value("stateKind")},
-                      {"reason", r.u.value("failLine")}, {"starts", r.u.value("starts")}, {"hit", r.hit}, {"hitStart", r.start},
+                      // strings, never "nothing": a row without a failure must clear the reason its
+                      // delegate showed for another (a running USB guard said "Stopped with an error")
+                      {"name", r.u.value("name").toString()}, {"sub", unit}, {"unit", unit}, {"glyph", tmwords::unitGlyph(unit)}, {"label", QString()},
+                      {"names", QString()}, {"count", 0}, {"open", false}, {"status", r.u.value("stateShort").toString()},
+                      {"stateKind", r.u.value("stateKind").toString()}, {"reason", r.u.value("failLine").toString()},
+                      {"starts", r.u.value("starts").toString()}, {"hit", r.hit}, {"hitStart", r.start},
                       {"hitLength", r.start >= 0 ? int(f.size()) : 0}};
         if (r.live) {
             m["cpuText"] = tmd::percent(r.live->cpu);
@@ -434,14 +445,15 @@ void SystemMonitor::rebuildSince()
     }
     const QString k = m_sinceSort;
     const bool up = m_sinceSortUp;
+    const QCollator order = tmd::nameOrder();
     std::stable_sort(rows.begin(), rows.end(), [&](const Row &a, const Row &b) {
-        if (k == QLatin1String("name")) return a.r->name.localeAwareCompare(b.r->name) < 0;
+        if (k == QLatin1String("name")) return order.compare(a.r->name, b.r->name) < 0;
         if (k == QLatin1String("kind") && groupRank(a.r->group) != groupRank(b.r->group))
             return up ? groupRank(a.r->group) > groupRank(b.r->group) : groupRank(a.r->group) < groupRank(b.r->group);
         const double x = k == QLatin1String("cputime") ? a.cput : k == QLatin1String("net") ? double(a.net) : a.points;
         const double y = k == QLatin1String("cputime") ? b.cput : k == QLatin1String("net") ? double(b.net) : b.points;
         if (x != y) return x > y;
-        return a.r->name.localeAwareCompare(b.r->name) < 0;
+        return order.compare(a.r->name, b.r->name) < 0;
     });
     if (up && k != QLatin1String("kind")) std::reverse(rows.begin(), rows.end());
     QVariantList out;
@@ -486,6 +498,9 @@ void SystemMonitor::rebuildSince()
     f["batteryKnown"] = stretch;
     f["onBattery"] = still;
     f["unplugged"] = stretch ? when(u.out.at) : QString();
+    // the tab's own words: since it came out, or from then until it went back in
+    f["span"] = !stretch ? QString() : still ? tr("since %1", "on battery since a time").arg(when(u.out.at))
+                                             : tr("%1 to %2", "on battery from one time to another").arg(when(u.out.at), when(u.in.at));
     const qint64 end = still ? now : u.in.at;
     const int endPercent = still ? m_bat.percent : u.in.percent;
     const double from = m_bootTime > 0 ? double(m_bootTime) : double(now - 1);
@@ -533,11 +548,19 @@ void SystemMonitor::rebuildSince()
                       .arg(when(m_bootTime), b(top.at(0).r->name), tmd::cpuTime(top.at(0).cput), b(top.at(1).r->name), tmd::cpuTime(top.at(1).cput));
     else if (!battery && !top.isEmpty())
         summary = tr("Since %1, the most processor time went to %2 (%3).").arg(when(m_bootTime), b(top.at(0).r->name), tmd::cpuTime(top.at(0).cput));
-    else if (battery && stretch && top.size() >= 2)
+    else if (battery && stretch && still && top.size() >= 2)
         summary = tr("On battery since %1, most of the apps’ power went to %2 (%3) and %4 (%5).")
                       .arg(when(u.out.at), b(top.at(0).r->name), tmd::aboutShare(top.at(0).share), b(top.at(1).r->name), tmd::aboutShare(top.at(1).share));
-    else if (battery && stretch && !top.isEmpty())
+    else if (battery && stretch && still && !top.isEmpty())
         summary = tr("On battery since %1, most of the apps’ power went to %2 (%3).").arg(when(u.out.at), b(top.at(0).r->name), tmd::aboutShare(top.at(0).share));
+    // plugged in again: the stretch is over
+    else if (battery && stretch && top.size() >= 2)
+        summary = tr("On battery from %1 to %2, most of the apps’ power went to %3 (%4) and %5 (%6).")
+                      .arg(when(u.out.at), when(u.in.at), b(top.at(0).r->name), tmd::aboutShare(top.at(0).share), b(top.at(1).r->name),
+                           tmd::aboutShare(top.at(1).share));
+    else if (battery && stretch && !top.isEmpty())
+        summary = tr("On battery from %1 to %2, most of the apps’ power went to %3 (%4).")
+                      .arg(when(u.out.at), when(u.in.at), b(top.at(0).r->name), tmd::aboutShare(top.at(0).share));
     f["summary"] = summary;
     f["footer"] = battery ? tr("Est. power share: of what the apps used, from their processor time. The screen, Wi-Fi and the computer itself use the rest; they can’t be split by app. Network use isn’t noted per app when the cable comes out.")
                           : tr("Only what still runs: an app closed since %1 leaves the list. Processor time: all of its programs together. Est. power share: from processor and graphics time.").arg(when(m_bootTime));
@@ -691,7 +714,8 @@ QVariantMap SystemMonitor::details(const QString &key) const
     else if (r.autostart) starts = tr("When you sign in.");
     else if (!r.unit.isEmpty() && !info.isEmpty()) {
         if (info.value("next").toLongLong() > 0) starts = tr("At its time: next at %1.").arg(when(info.value("next").toLongLong()));
-        else if (file == QLatin1String("enabled")) starts = r.user ? tr("When you sign in.") : tr("With the computer, for everyone.");
+        else if (file == QLatin1String("enabled") || file == QLatin1String("enabled-runtime") || info.value("withStart").toBool())
+            starts = r.user ? tr("When you sign in.") : tr("With the computer, for everyone.");
         else starts = tr("When something needs it.");
     } else if (r.group == QLatin1String("app")) starts = tr("When you open it.");
     d["startsText"] = starts;
@@ -761,7 +785,8 @@ QVariantMap SystemMonitor::serviceDetails(const QString &key) const
     const QString file = info.value("fileState").toString();
     if (info.value("next").toLongLong() > 0) starts = tr("At its time: next at %1.").arg(when(info.value("next").toLongLong()));
     else if (state == QLatin1String("off")) starts = tr("Not at all: it was turned off.");
-    else if (file == QLatin1String("enabled")) starts = user ? tr("When you sign in.") : tr("At start-up, for everyone.");
+    else if (file == QLatin1String("enabled") || file == QLatin1String("enabled-runtime") || info.value("withStart").toBool())
+        starts = user ? tr("When you sign in.") : tr("At start-up, for everyone.");
     else if (file == QLatin1String("disabled")) starts = tr("Only when someone asks for it.");
     else starts = tr("When something needs it.");
     d["startsText"] = starts;

@@ -11,7 +11,11 @@ ConditionPathIsDirectory=/sys/class/power_supply
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/zirah/zirah-unplugged
-DynamicUser=yes
+# An account of its own (zirah-unplugged.sysusers), not DynamicUser=: systemd keeps
+# a passing account's /run folder in /run/private, which only root may enter, and
+# Task Manager reads the note as the person
+User=zirah-unplugged
+Group=zirah-unplugged
 RuntimeDirectory=zirah-unplugged
 RuntimeDirectoryMode=0755
 RuntimeDirectoryPreserve=yes
