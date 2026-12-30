@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Zirah.Ui
 
-// A minute of one measurement: a filled line over a light grid.
+// A while of one measurement (the last five minutes): a filled line over a light grid.
 Item {
     id: graph
     property var values: []
@@ -11,6 +11,8 @@ Item {
     property bool grid: true
     property real lineWidth: 2
     property int capacity: 60          // a full graph; fewer values sit at the right, "now"
+    // under the line: the line's colour, faint (or the look's own, from Tm.res)
+    property color fillColor: Qt.rgba(color.r, color.g, color.b, Theme.c.mono ? 0.0 : 0.18)
     readonly property var c: Theme.c
 
     readonly property var points: {
@@ -37,7 +39,7 @@ Item {
         ShapePath {
             strokeWidth: 0
             strokeColor: "transparent"
-            fillColor: Qt.rgba(graph.color.r, graph.color.g, graph.color.b, Theme.c.mono ? 0.0 : 0.18)
+            fillColor: graph.fillColor
             startX: graph.points.length ? graph.points[0].x : 0; startY: graph.height
             PathPolyline { path: graph.points }
             PathLine { x: graph.width; y: graph.height }

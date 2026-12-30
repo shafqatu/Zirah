@@ -14,6 +14,8 @@
 # zirah-printbox-manage (root) makes the box: it writes /etc (subuid, udev, SANE), nft, lpadmin, Podman.
 # zirah-printbox-update (root) installs Debian's updates in the box: nft and Podman, as -manage.
 # zirah-printbox-scan@ (root) is the scanner door: setns into the box, other processes' /proc.
+# zirah-unplugged is new in 0.9.12 (taskmanager-0.9.12): notes every cgroup's processor time when the
+#   cable comes out, for Task Manager's While on battery; a passing account, no network, writes only /run.
 system/zirah-addons-good.service 0.7
 system/zirah-addons-link.service 0.7
 system/zirah-ai-engine-gpu.service 0.7
@@ -61,6 +63,7 @@ system/zirah-store-update.service 4.6
 system/zirah-swap-on.service 4.0
 system/zirah-swap.service 3.2
 system/zirah-travel-sweep.service 3.8
+system/zirah-unplugged.service 0.2
 system/zirah-updated.service 7.9
 system/zirah-version-changed.service 0.7
 system/zirah-versiond.service 3.5

@@ -1,0 +1,3 @@
+# Task Manager's "While on battery": note what was used when the charger goes
+# or comes (zirah-unplugged.service, a one-shot that reads the cgroups and ends)
+SUBSYSTEM=="power_supply", ACTION=="add|change|remove", ENV{POWER_SUPPLY_TYPE}=="Mains|USB", RUN+="/usr/bin/systemctl start --no-block zirah-unplugged.service"

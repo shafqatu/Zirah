@@ -190,6 +190,7 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 | Old /usr merge kept at `/run/zirah/usr-merges/N` before a refresh or unmerge | `zirah-keep-merge`, from `…/systemd-sysext.service.d/zirah.conf` | systemd-sysext detaches the old overlay; programs still running from it couldn't be checked (the Acer's lock refused Wayfire, 28 Dec) |
 | `verify_image` before sysext | `zirah-addons-link` | systemd 257 |
 | zram shown to udev | `zirah-zram-seen.service` | the zram generator makes the device before udev runs (90 s wait, 23 Dec) |
+| Every cgroup's processor time noted when the cable comes out (0.9.12, Task Manager's While on battery) | `zirah-unplugged.service` from `91-zirah-unplugged.rules`, `src/taskmanager/unplugged.cpp`, `/run/zirah-unplugged/state.json` | systemd keeps no totals per unit at a change of power source, and UPower's history (not in Zirah) has none per app. Then: Task Manager reads them from there, and the helper, its unit, its rule and its line in `exposure.txt` go |
 | `SYSTEMD_BUS_TIMEOUT=30min` | `systemd-timedated.service.d/zirah.conf` | sd-bus gives up after 25 s |
 | pcrlock drop-ins | `…/sealed/…/systemd-pcrlock-*.service.d/zirah.conf` | lock-secureboot-policy fails without Secure Boot keys |
 | `systemd-boot-update.service` link removed | `mkosi/mkosi.profiles/sealed/mkosi.finalize.chroot` | it overwrites `\EFI\BOOT\grub<arch>.efi` and doesn't know `\EFI\zirah` |
