@@ -360,7 +360,7 @@ struct Hold
         for (const QString &n : std::as_const(paused)) run(QStringLiteral("podman"), {QStringLiteral("unpause"), n}, 120000);
         for (const QString &n : std::as_const(stopped)) {
             if (n.endsWith(QLatin1String(".service"))) run(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("start"), n}, 300000);
-            else run(QStringLiteral("podman"), {QStringLiteral("start"), n}, 300000);
+            else startLocker(n);
         }
         paused.clear();
         stopped.clear();

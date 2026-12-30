@@ -27,6 +27,7 @@
 namespace lockers
 {
 static const QString kApi = QStringLiteral("/v5.0.0/libpod");
+static const char kLockerStart[] = "/usr/libexec/zirah/zirah-locker-start";
 
 static const QStringList itemRoles{
     "key", "name", "kind", "image", "project", "service", "state", "running", "since", "error", "exitCode",
@@ -600,7 +601,12 @@ QString Engine::unitOf(const QString &name) const
 
 void Engine::action(const QString &what, const QString &name, const QStringList &args)
 {
-    run("podman", args, [this, what, name](int code, QByteArray, QByteArray err) {
+    // A start in a unit of its own: what Podman leaves running for it (its network) lives as
+    // long as it does, not as long as Lockers (zirah-locker-start)
+    const bool starts = what == QLatin1String("start") || what == QLatin1String("restart");
+    const QString named = item(name).value("name").toString();
+    run(starts ? QString::fromLatin1(kLockerStart) : QStringLiteral("podman"), starts ? QStringList{named.isEmpty() ? name : named} + args : args,
+        [this, what, name](int code, QByteArray, QByteArray err) {
         const bool ok = code == 0;
         const QString why = QString::fromUtf8(err).trimmed().section('\n', -1);
         // (whole sentences, so each language can put the verb where it goes)
@@ -1092,7 +1098,7 @@ void Engine::create(const QVariantMap &spec)
         if (spec.value("memoryMB").toInt() > 0) args << "--memory" << QString::number(spec.value("memoryMB").toInt()) + "m";
         if (spec.value("restart").toBool()) args << "--restart" << "on-failure";
         args << image;
-        run("podman", args, [this, name](int code, QByteArray, QByteArray err) {
+        run(QString::fromLatin1(kLockerStart), QStringList{name} + args, [this, name](int code, QByteArray, QByteArray err) {
             emit done("create", code == 0, code == 0 ? tr("%1 is running.").arg(name)
                                                      : tr("%1 didn't start: %2").arg(name, QString::fromUtf8(err).trimmed().section('\n', -1)));
             if (code == 0) emit created(name);

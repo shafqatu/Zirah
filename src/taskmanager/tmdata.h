@@ -327,12 +327,14 @@ inline bool sameInterpreter(const QString &exe, const QString &interp)
  *    user     one of the person's own services (user@<uid>.service/…/<unit>)
  *    session  the desktop's sign-in session (session-<n>.scope: compositor, shell)
  *    box      a Lockers box: podman's libpod-<container id>.scope (and its conmon-)
+ *    boxnet   what Podman keeps running for a box on this side (pasta, its network):
+ *             zirah-locker-<name>-<time>.scope, where zirah-locker-start started it
  *    other    anything else (path then empty) */
 struct Place
 {
     QString kind, path, unit;
     uint uid = 0;            // user@<uid>.service, user-<uid>.slice: whose it is
-    QString box;             // a box's container id
+    QString box;             // a box's container id (boxnet: its name, or its id)
 };
 inline Place placeOf(const QString &cgroup)
 {
@@ -362,9 +364,13 @@ inline Place placeOf(const QString &cgroup)
     p.unit = parts.at(i);
     p.path = u'/' + parts.mid(0, i + 1).join(u'/');
     static const QRegularExpression box(QStringLiteral("^libpod-(?:conmon-)?([0-9a-f]{64})\\.scope$"));
+    static const QRegularExpression boxNet(QStringLiteral("^zirah-locker-([A-Za-z0-9][A-Za-z0-9_.-]*)-\\d+\\.scope$"));
     if (const auto m = box.match(p.unit); m.hasMatch()) {
         p.kind = QStringLiteral("box");
         p.box = m.captured(1);
+    } else if (const auto n = boxNet.match(p.unit); n.hasMatch() && inUser) {
+        p.kind = QStringLiteral("boxnet");
+        p.box = n.captured(1);
     } else if (p.unit.startsWith(QLatin1String("app-")) && inUser) {
         p.kind = QStringLiteral("app");
     } else if (inUser) {

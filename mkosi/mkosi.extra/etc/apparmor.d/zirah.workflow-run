@@ -55,9 +55,11 @@ profile zirah-workflow-run /usr/libexec/zirah-workflow-run {
   @{PROC}/sys/kernel/** r,
   # Zirah Reader's safe reader, in its own walls
   /usr/libexec/zirah-pdf-render Px,
-  # Run a command; Run in a box, start or stop a box (Lockers)
+  # Run a command; Run in a box, start or stop a box (Lockers; a container
+  # starts through zirah-locker-start, in a unit of its own)
   /{usr/,}bin/{sh,dash} Cx -> command,
   /usr/bin/{zirah-box,podman} Cx -> command,
+  /usr/libexec/zirah/zirah-locker-start Cx -> command,
   # Open a file, folder or link (zirah-open, in its own walls); Send to a web address
   /usr/libexec/zirah-open Px,
   /usr/libexec/zirah-workflow-web Px,

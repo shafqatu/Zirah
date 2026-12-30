@@ -223,6 +223,15 @@ class TestTaskManager : public QObject
         QTest::newRow("a box's watcher") << "/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-conmon-" + id + ".scope"
                                          << "box" << "/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-conmon-" + id + ".scope"
                                          << "libpod-conmon-" + id + ".scope" << 1000u;
+        // what Podman keeps running for a box (pasta), in the unit zirah-locker-start makes
+        QTest::newRow("a box's network") << "/user.slice/user-1000.slice/user@1000.service/user.slice/zirah-locker-debian-apps-1767139200123456789.scope"
+                                         << "boxnet" << "/user.slice/user-1000.slice/user@1000.service/user.slice/zirah-locker-debian-apps-1767139200123456789.scope"
+                                         << "zirah-locker-debian-apps-1767139200123456789.scope" << 1000u;
+        QTest::newRow("a name ending in a number") << "/user.slice/user-1000.slice/user@1000.service/user.slice/zirah-locker-fedora-45-17671392.scope"
+                                                   << "boxnet" << "/user.slice/user-1000.slice/user@1000.service/user.slice/zirah-locker-fedora-45-17671392.scope"
+                                                   << "zirah-locker-fedora-45-17671392.scope" << 1000u;
+        QTest::newRow("not the person's") << "/system.slice/zirah-locker-debian-apps-1.scope" << "system" << "/system.slice/zirah-locker-debian-apps-1.scope"
+                                          << "zirah-locker-debian-apps-1.scope" << 0u;
         QTest::newRow("the service manager itself") << "/user.slice/user-1000.slice/user@1000.service/init.scope" << "user"
                                                     << "/user.slice/user-1000.slice/user@1000.service/init.scope" << "init.scope" << 1000u;
         QTest::newRow("nowhere") << "/" << "other" << "" << "" << 0u;
@@ -241,6 +250,7 @@ class TestTaskManager : public QObject
         QCOMPARE(p.unit, unit);
         QCOMPARE(p.uid, uid);
         if (kind == QLatin1String("box")) QCOMPARE(p.box, QString(64, u'a'));
+        if (kind == QLatin1String("boxnet")) QCOMPARE(p.box, QString(QTest::currentDataTag()).contains(QLatin1String("number")) ? QStringLiteral("fedora-45") : QStringLiteral("debian-apps"));
     }
     void appIds_data()
     {

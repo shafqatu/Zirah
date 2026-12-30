@@ -651,7 +651,8 @@ void Boxes::setUp(const QVariantMap &spec)
 {
     const QString name = spec.value("name").toString();
     Engine *e = Engine::instance();
-    e->run("podman", {"start", name}, [this, e, spec, name](int code, QByteArray, QByteArray err) {
+    // (in a unit of its own, as every start: zirah-locker-start)
+    e->run("/usr/libexec/zirah/zirah-locker-start", {name, "start", name}, [this, e, spec, name](int code, QByteArray, QByteArray err) {
         if (code != 0) { setMaking(2, tr("The box didn't start."), QString::fromUtf8(err).trimmed().section('\n', -1)); return; }
         // As root inside the box (which is you outside): sudo for you, if asked
         const QString script = QStringLiteral(

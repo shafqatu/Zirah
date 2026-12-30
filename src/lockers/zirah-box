@@ -104,11 +104,13 @@ if [ "$what" != in ]; then
             exec 8>>"$runtime/zirah-lockers/.restart"
             flock -w 60 8 || true
             started=$(podman container inspect --format '{{.State.StartedAt.Unix}}' "$box" 2>/dev/null 8>&- 9>&- || echo 0)
-            [ "$started" -ge "$made" ] || { podman restart --time 2 "$box" >/dev/null 8>&- 9>&-; fresh=1; }
+            [ "$started" -ge "$made" ] || { /usr/libexec/zirah/zirah-locker-start "$box" restart --time 2 "$box" >/dev/null 8>&- 9>&-; fresh=1; }
             exec 8>&-
         fi
     else
-        podman start "$box" >/dev/null 9>&-
+        # (in a unit of its own: its network lives as long as it, not as long as
+        # whatever started it, zirah-locker-start says why)
+        /usr/libexec/zirah/zirah-locker-start "$box" start "$box" >/dev/null 9>&-
         fresh=1
     fi
 

@@ -27,11 +27,16 @@ int waitThenEnd(int code)
     return code;
 }
 
-// podman, quietly: its exit code and what it said
+// podman, quietly: its exit code and what it said. A start goes through Lockers'
+// zirah-locker-start, in a unit of its own: the box's network (pasta) would otherwise
+// live in this terminal's unit and end with it
 int podman(const QStringList &args, QByteArray *out = nullptr, QByteArray *err = nullptr, int ms = 60000)
 {
     QProcess p;
-    p.start(QStringLiteral("podman"), args);
+    if (args.size() == 2 && args.first() == QLatin1String("start"))
+        p.start(QStringLiteral("/usr/libexec/zirah/zirah-locker-start"), QStringList{args.at(1)} + args);
+    else
+        p.start(QStringLiteral("podman"), args);
     if (!p.waitForStarted(5000)) return -1;
     p.closeWriteChannel();
     if (!p.waitForFinished(ms)) {

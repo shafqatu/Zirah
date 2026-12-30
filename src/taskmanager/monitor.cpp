@@ -558,13 +558,11 @@ void SystemMonitor::apply(const Sample &s)
             boxApp = tmd::boxAppOf(toldInBox(pi), inBox, &boxAutostart);
             if (!boxApp.isEmpty() && appWords(boxApp).box != inBox) boxApp.clear();   // (its entry says which box)
         }
-        // …and the box's network helper (pasta) stays where the box was started from: in the
-        // unit of the box's app that started it. It is the box's (ending that app would cut
-        // the box off the network)
-        QString pastaOf;
-        if (pl.kind == QLatin1String("app") && p.uid == me && (p.comm == QLatin1String("pasta") || p.comm == QLatin1String("pasta.avx2")))
-            pastaOf = appWords(tmd::appIdOf(pl.unit)).box;
-        const bool someoneElse = p.uid != me && pl.uid != 0 && pl.uid != me && (pl.kind == QLatin1String("app") || pl.kind == QLatin1String("user") || pl.kind == QLatin1String("box"));
+        // …and what Podman keeps running for a box on this side (pasta, its network), in a unit
+        // of its own (zirah-locker-start): the box's too, never inside it
+        const bool boxNet = pl.kind == QLatin1String("boxnet");
+        const bool someoneElse = p.uid != me && pl.uid != 0 && pl.uid != me
+                                 && (pl.kind == QLatin1String("app") || pl.kind == QLatin1String("user") || pl.kind == QLatin1String("box") || boxNet);
         if (someoneElse) {
             key = QStringLiteral("others:%1").arg(pl.uid);
             name = tr("Another person’s apps");
@@ -578,8 +576,9 @@ void SystemMonitor::apply(const Sample &s)
             name = !a.name.isEmpty() ? a.name : windows.startsWith("once-") ? tr("Windows program") : zirah::appName(appId);
             picture = a.picture;
             group = QStringLiteral("bg");
-        } else if ((pl.kind == QLatin1String("box") && boxApp.isEmpty()) || !pastaOf.isEmpty()) {
-            const QString boxName = !pastaOf.isEmpty() ? pastaOf : m_boxNames.value(pl.box, pl.box.left(12));
+        } else if ((pl.kind == QLatin1String("box") && boxApp.isEmpty()) || boxNet) {
+            // (boxnet: by its name, or by its id when it was started by that)
+            const QString boxName = boxNet ? m_boxNames.value(pl.box, pl.box) : m_boxNames.value(pl.box, pl.box.left(12));
             key = QStringLiteral("box:") + boxName;
             name = boxName;
             group = QStringLiteral("bg");
@@ -587,7 +586,7 @@ void SystemMonitor::apply(const Sample &s)
             // its busiest program now (inside it)
             const quint64 last = m_lastProcTicks.value(p.pid, p.ticks);
             const quint64 d = p.ticks >= last ? p.ticks - last : 0;
-            if (pastaOf.isEmpty() && d > boxBusiest.value(key)) { boxBusiest[key] = d; boxBusiestName[key] = p.comm; }
+            if (!boxNet && d > boxBusiest.value(key)) { boxBusiest[key] = d; boxBusiestName[key] = p.comm; }
         } else if (pl.kind == QLatin1String("app") || !boxApp.isEmpty()) {
             const QString id = boxApp.isEmpty() ? tmd::appIdOf(pl.unit, &autostart) : boxApp;
             if (!boxApp.isEmpty()) autostart = boxAutostart;
@@ -636,9 +635,9 @@ void SystemMonitor::apply(const Sample &s)
             r.key = key; r.name = name; r.group = group; r.appId = appId; r.picture = picture;
             r.unit = !others && (pl.kind == QLatin1String("system") || pl.kind == QLatin1String("user")) ? unit : QString();
             r.user = user; r.box = box; r.desktop = desktop; r.others = others; r.autostart = autostart;
-            r.command = pastaOf.isEmpty() ? p.comm : QString();   // (a box: by what's inside it)
+            r.command = boxNet ? QString() : p.comm;   // (a box: by what's inside it)
         }
-        if (box && pastaOf.isEmpty() && r.command.isEmpty()) r.command = p.comm;
+        if (box && !boxNet && r.command.isEmpty()) r.command = p.comm;
         // A Windows app's command is the program the person knows (notepad++.exe), never
         // the runtime's own processes
         if (key.startsWith(QLatin1String("windows:")) && !r.command.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive))

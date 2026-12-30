@@ -301,7 +301,7 @@ QJsonObject box(const QJsonObject &args, const std::function<bool()> &cancelled)
     }
     const bool isBox = l.value("org.zirah.box").toString() == QLatin1String("1");
     const QJsonObject r = isBox ? runProgram(QStringLiteral("/usr/bin/zirah-box"), {QStringLiteral("start"), name}, 300000, cancelled)
-                                : runProgram(QStringLiteral("/usr/bin/podman"), {QStringLiteral("start"), name}, 300000, cancelled);
+                                : runProgram(QStringLiteral("/usr/libexec/zirah/zirah-locker-start"), {name, QStringLiteral("start"), name}, 300000, cancelled);   // (in a unit of its own)
     if (!r.value("ok").toBool()) return r;
     return ok({{"home", l.value("org.zirah.box.home").toString()}, {"said", tr("%1 is running").arg(name)}});
 }

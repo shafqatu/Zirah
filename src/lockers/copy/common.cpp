@@ -50,6 +50,11 @@ Ran run(const QString &program, const QStringList &args, int waitMs, const QByte
     return r;
 }
 
+Ran startLocker(const QString &name)
+{
+    return run(QStringLiteral("/usr/libexec/zirah/zirah-locker-start"), {name, QStringLiteral("start"), name}, 300000);
+}
+
 QString home() { return QDir::homePath(); }
 
 QString stateFile()

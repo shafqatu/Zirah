@@ -94,6 +94,8 @@ install(TARGETS zirah-lockers RUNTIME DESTINATION bin)
 install(PROGRAMS zirah-box DESTINATION bin)
 # A box's own X server for apps that only draw with X11 (zirah-box starts it)
 install(PROGRAMS zirah-box-x11 DESTINATION libexec/zirah)
+# Starts a box or a container in a unit of its own (everything that starts one does)
+install(PROGRAMS zirah-locker-start DESTINATION libexec/zirah)
 
 # Commands typed in Zirah Terminal that a Linux box has and Zirah doesn't
 # (boxanswers.h): the program that answers them, and `box`, its name for people
