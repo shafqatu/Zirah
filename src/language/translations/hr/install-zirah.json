@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "Nije stalo na particiju za pokretanje: %1. Upravljačka ploča › Upravljački programi nudi to čim računalo bude na mreži.",
- "%1 files, %2, in the folder “%3”.": "Datoteka: %1, %2, u mapi „%3“.",
  "%1 free · %2": "Slobodno %1 · %2",
  "%1 is made smaller": "Smanjuje se: %1",
  "%1 is removed": "Uklanja se: %1",
@@ -28,6 +27,11 @@
  "%1, whole disk": "%1, cijeli disk",
  "%1, your own parts": "%1, vlastiti dijelovi",
  "%1’s start-up": "Dio za pokretanje sustava %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln datoteka, %1, u mapi „%2“.",
+  "%Ln datoteke, %1, u mapi „%2“.",
+  "%Ln datoteka, %1, u mapi „%2“."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Kôd za sljedeće pokretanje",
@@ -85,7 +89,11 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopiranje datoteka: 12,4 GB od 38,2 GB",
  "Copying · %1%": "Kopiranje · %1%",
  "DONE IN %1 MIN %2 S": "ZAVRŠENO ZA %1 MIN %2 S",
- "Didn’t start, %1 tries": "Nije se pokrenuo, pokušaja: %1",
+ "Didn’t start, %n attempt(s)": [
+  "Nije se pokrenuo, pokušaja: %n",
+  "Nije se pokrenuo, pokušaja: %n",
+  "Nije se pokrenuo, pokušaja: %n"
+ ],
  "Disks can grow Your files into it later.": "Aplikacija Diskovi kasnije može proširiti „Vaše datoteke“ u njega.",
  "Drag the handle to share the disk.": "Povucite ručku da podijelite disk.",
  "Each start lets you pick Zirah or %1.": "Pri svakom pokretanju birate Zirah ili %1.",

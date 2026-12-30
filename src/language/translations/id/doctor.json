@@ -37,7 +37,9 @@
  "%1 keys came again by themselves.": "%1 tombol terdeteksi lagi dengan sendirinya.",
  "%1 keys haven’t come yet.": "%1 tombol belum terdeteksi.",
  "%1 keys stick": "%1 tombol macet",
- "%1 min left · fell over %2 times so far": "Sisa %1 mnt · mogok %2 kali sejauh ini",
+ "%1 min left · fell over %n time(s) so far": [
+  "Sisa %1 mnt · mogok %n kali sejauh ini"
+ ],
  "%1 miss presses": "%1 melewatkan tekanan",
  "%1 misses presses": "%1 melewatkan tekanan",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 membutuhkan driver dari pembuatnya. Setelah penginstalan, Panel Kontrol › Printer menaruhnya di kotak berdinding tersendiri.",
@@ -46,7 +48,6 @@
  "%1 no longer starts at sign-in": "%1 tidak lagi dimulai saat masuk",
  "%1 of %2 %3": "%1 dari %2 %3",
  "%1 of %2 answered": "%1 dari %2 menjawab",
- "%1 of %2 tries done": "%1 dari %2 uji coba selesai",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 dari %2: %3. Klik atau tekan Spasi untuk warna berikutnya, Esc untuk selesai.",
  "%1 of old temporary files can go": "%1 file sementara lama dapat dihapus",
  "%1 on a charge": "%1 sekali isi daya",
@@ -132,13 +133,10 @@
  "%n copies · %1 each": [
   "%n salinan · masing-masing %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n tidak dapat dikembalikan: sudah tidak ada di Tong Sampah, atau ada hal lain di tempatnya sekarang."
- ],
  "%n crashes this week": [
   "%n kali mogok minggu ini"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n perangkat di sekitar"
  ],
  "%n disks, from their own reports": [
@@ -165,7 +163,7 @@
  "%n known viruses, locked away": [
   "%n virus yang dikenal, dikunci"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n jaringan"
  ],
  "%n not tried": [
@@ -177,10 +175,7 @@
  "%n others are fine. There is no score: only what is worth your time, most useful first.": [
   "%n lainnya baik-baik saja. Tidak ada skor: hanya yang layak Anda perhatikan, yang paling berguna lebih dulu."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n bagian belum berfungsi. Di bawah ini apa saja, dan apa yang membantu sementara itu."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n bagian, apa adanya"
  ],
  "%n shortcuts lead nowhere": [
@@ -194,6 +189,12 @@
  ],
  "%n steps": [
   "%n langkah"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n tidak dapat dikembalikan: sudah tidak ada di Tong Sampah, atau ada hal lain di tempatnya sekarang."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Masih ada %n uji coba untuk Anda lakukan."
  ],
  "%n things are waiting to print.": [
   "%n hal menunggu dicetak."
@@ -219,10 +220,7 @@
  "%n things; emptying it is for good": [
   "%n hal; mengosongkannya bersifat permanen"
  ],
- "%n tries are still yours to do.": [
-  "Masih ada %n uji coba untuk Anda lakukan."
- ],
- "%n work": [
+ "%n working": [
   "%n berfungsi"
  ],
  "(the usual one)": "(yang biasa)",
@@ -362,7 +360,7 @@
  "Asking Updates…": "Menanyakan ke Pembaruan…",
  "Asking the AI service about its models": "Menanyakan layanan AI tentang modelnya",
  "Asks for your password": "Meminta kata sandi Anda",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Pulih sendiri dalam %n detik"
  ],
  "Back to the tries": "Kembali ke uji coba",
@@ -812,6 +810,9 @@
  "Not the one in use; here since %1": "Bukan yang sedang dipakai; ada sejak %1",
  "Not too hot (%1)": "Tidak terlalu panas (%1)",
  "Not tried: %1.": "Tidak dicoba: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n bagian belum berfungsi. Di bawah ini apa saja, dan apa yang membantu sementara itu."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Belum: Zirah tidak dapat diinstal di komputer ini dalam kondisinya sekarang",
  "Nothing closed suddenly in the last seven days": "Tidak ada yang tertutup tiba-tiba dalam tujuh hari terakhir",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Tidak ada yang memutar suara di sini. Speaker layar lewat HDMI, atau speaker USB, bisa dipakai.",
@@ -1071,7 +1072,7 @@
  "Started, with Wi-Fi joined": "Dimulai, dengan Wi-Fi tersambung",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Dimulai; Wi-Fi tidak tersambung, jadi hanya kartunya yang diamati",
  "Stop the Check-up": "Hentikan Pemeriksaan",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Berhenti setelah %n menit"
  ],
  "Stopped before anything was looked at. The last check-up stays as it was.": "Dihentikan sebelum ada yang diperiksa. Pemeriksaan terakhir tetap seperti sebelumnya.",
@@ -1118,7 +1119,7 @@
  "The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.": [
   "Kartu Wi-Fi mogok %n kali dan Zirah memulainya lagi setiap kali. Kabel atau adaptor Wi-Fi USB lebih stabil."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Kartu Wi-Fi mogok dan Zirah memulainya lagi dengan sendirinya dalam %n detik. Jika sering terjadi, kabel atau adaptor Wi-Fi USB lebih stabil."
  ],
  "The Wi-Fi card is fine, but it’s turned off.": "Kartu Wi-Fi baik-baik saja, tetapi sedang nonaktif.",
@@ -1334,7 +1335,7 @@
  "Why it matters": "Mengapa ini penting",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi tidak tersambung ke jaringan",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi tersambung lagi dalam %n detik"
  ],
  "Wi-Fi looked for networks": "Wi-Fi mencari jaringan",
@@ -1354,7 +1355,7 @@
  "Worth a look": "Perlu dilihat",
  "Worth knowing": "Perlu diketahui",
  "Yes, Zirah works on this computer": "Ya, Zirah berfungsi di komputer ini",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Ya, Zirah berfungsi di komputer ini, setelah %n langkah"
  ],
  "Yesterday, step by step": "Kemarin, langkah demi langkah",
@@ -1522,6 +1523,7 @@
  "the most first": "yang terbesar dulu",
  "the slow way": "cara lambat",
  "to the Trash": "ke Tong Sampah",
+ "tries done: %1 of %2": "%1 dari %2 uji coba selesai",
  "turned off": "nonaktif",
  "under 1%": "di bawah 1%",
  "under a minute left": "tinggal kurang dari semenit",

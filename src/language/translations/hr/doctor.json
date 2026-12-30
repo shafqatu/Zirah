@@ -39,7 +39,11 @@
  "%1 keys came again by themselves.": "Tipki koje su se ponovno javile same od sebe: %1.",
  "%1 keys haven’t come yet.": "Tipki koje se još nisu javile: %1.",
  "%1 keys stick": "Tipki koje zapinju: %1",
- "%1 min left · fell over %2 times so far": "Preostalo: %1 min · dosad ispada: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Preostalo: %1 min · dosad ispada: %n",
+  "Preostalo: %1 min · dosad ispada: %n",
+  "Preostalo: %1 min · dosad ispada: %n"
+ ],
  "%1 miss presses": "Tipke %1 propuštaju pritiske",
  "%1 misses presses": "Tipka %1 propušta pritiske",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "Pisač %1 treba upravljački program svog proizvođača. Nakon instalacije Upravljačka ploča › Pisači stavlja ga u vlastitu ograđenu kutiju.",
@@ -48,7 +52,6 @@
  "%1 no longer starts at sign-in": "%1 se više ne pokreće pri prijavi",
  "%1 of %2 %3": "%1 od %2 %3",
  "%1 of %2 answered": "odgovorilo: %1 od %2",
- "%1 of %2 tries done": "obavljeno proba: %1 od %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 od %2: %3. Kliknite ili pritisnite razmaknicu za sljedeću boju, Esc za kraj.",
  "%1 of old temporary files can go": "%1 starih privremenih datoteka može otići",
  "%1 on a charge": "%1 na jednom punjenju",
@@ -162,17 +165,12 @@
   "%n kopije · %1 svaka",
   "%n kopija · %1 svaka"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n stvar nije se mogla vratiti: nema je više u Smeću ili je sada nešto drugo na njezinu mjestu.",
-  "%n stvari nisu se mogle vratiti: nema ih više u Smeću ili je sada nešto drugo na njihovu mjestu.",
-  "%n stvari nije se moglo vratiti: nema ih više u Smeću ili je sada nešto drugo na njihovu mjestu."
- ],
  "%n crashes this week": [
   "%n rušenje ovaj tjedan",
   "%n rušenja ovaj tjedan",
   "%n rušenja ovaj tjedan"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n uređaj u blizini",
   "%n uređaja u blizini",
   "%n uređaja u blizini"
@@ -217,7 +215,7 @@
   "%n poznata virusa, pod ključem",
   "%n poznatih virusa, pod ključem"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n mreža",
   "%n mreže",
   "%n mreža"
@@ -237,12 +235,7 @@
   "%n druge su u redu. Nema ocjene: samo ono što vrijedi vašeg vremena, najkorisnije prvo.",
   "%n drugih je u redu. Nema ocjene: samo ono što vrijedi vašeg vremena, najkorisnije prvo."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n dio još ne radi. U nastavku je što i što dotad pomaže.",
-  "%n dijela još ne rade. U nastavku je što i što dotad pomaže.",
-  "%n dijelova još ne radi. U nastavku je što i što dotad pomaže."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n dio, bez koraka",
   "%n dijela, bez koraka",
   "%n dijelova, bez koraka"
@@ -266,6 +259,16 @@
   "%n korak",
   "%n koraka",
   "%n koraka"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n stvar nije se mogla vratiti: nema je više u Smeću ili je sada nešto drugo na njezinu mjestu.",
+  "%n stvari nisu se mogle vratiti: nema ih više u Smeću ili je sada nešto drugo na njihovu mjestu.",
+  "%n stvari nije se moglo vratiti: nema ih više u Smeću ili je sada nešto drugo na njihovu mjestu."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Još vam preostaje %n proba.",
+  "Još vam preostaju %n probe.",
+  "Još vam preostaje %n proba."
  ],
  "%n things are waiting to print.": [
   "%n stvar čeka na ispis.",
@@ -307,12 +310,7 @@
   "%n stvari; pražnjenje je trajno",
   "%n stvari; pražnjenje je trajno"
  ],
- "%n tries are still yours to do.": [
-  "Još vam preostaje %n proba.",
-  "Još vam preostaju %n probe.",
-  "Još vam preostaje %n proba."
- ],
- "%n work": [
+ "%n working": [
   "%n radi",
   "%n rade",
   "%n radi"
@@ -462,7 +460,7 @@
  "Asking Updates…": "Upit Ažuriranjima…",
  "Asking the AI service about its models": "Upit AI usluzi o njezinim modelima",
  "Asks for your password": "Traži vašu lozinku",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Sama se vratila za %n sekundu",
   "Sama se vratila za %n sekunde",
   "Sama se vratila za %n sekundi"
@@ -928,6 +926,11 @@
  "Not the one in use; here since %1": "Nije onaj koji se koristi; ovdje od %1",
  "Not too hot (%1)": "Nije prevruće (%1)",
  "Not tried: %1.": "Nije isprobano: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n dio još ne radi. U nastavku je što i što dotad pomaže.",
+  "%n dijela još ne rade. U nastavku je što i što dotad pomaže.",
+  "%n dijelova još ne radi. U nastavku je što i što dotad pomaže."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Još ne: Zirah se ne može instalirati na ovo računalo ovakvo kakvo jest",
  "Nothing closed suddenly in the last seven days": "Ništa se nije naglo zatvorilo u zadnjih sedam dana",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Ovdje ništa ne reproducira zvuk. Rade zvučnici zaslona preko HDMI-ja ili USB zvučnici.",
@@ -1199,7 +1202,7 @@
  "Started, with Wi-Fi joined": "Pokrenuto, uz spojen Wi-Fi",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Pokrenuto; Wi-Fi nije spojen, pa se prati samo kartica",
  "Stop the Check-up": "Zaustavi pregled",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Zaustavljeno nakon %n minute",
   "Zaustavljeno nakon %n minute",
   "Zaustavljeno nakon %n minuta"
@@ -1250,7 +1253,7 @@
   "Wi-Fi kartica zakazala je %n puta i Zirah ju je svaki put ponovno pokrenuo. Kabel ili USB Wi-Fi adapter stabilniji su.",
   "Wi-Fi kartica zakazala je %n puta i Zirah ju je svaki put ponovno pokrenuo. Kabel ili USB Wi-Fi adapter stabilniji su."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi kartica je zakazala, a Zirah ju je sam ponovno pokrenuo za %n sekundu. Ako se to često događa, kabel ili USB Wi-Fi adapter stabilniji su.",
   "Wi-Fi kartica je zakazala, a Zirah ju je sam ponovno pokrenuo za %n sekunde. Ako se to često događa, kabel ili USB Wi-Fi adapter stabilniji su.",
   "Wi-Fi kartica je zakazala, a Zirah ju je sam ponovno pokrenuo za %n sekundi. Ako se to često događa, kabel ili USB Wi-Fi adapter stabilniji su."
@@ -1472,7 +1475,7 @@
  "Why it matters": "Zašto je to važno",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi nije povezan s mrežom",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi mreža ponovno spojena za %n sekundu",
   "Wi-Fi mreža ponovno spojena za %n sekunde",
   "Wi-Fi mreža ponovno spojena za %n sekundi"
@@ -1494,7 +1497,7 @@
  "Worth a look": "Vrijedi pogledati",
  "Worth knowing": "Vrijedi znati",
  "Yes, Zirah works on this computer": "Da, Zirah radi na ovom računalu",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Da, Zirah radi na ovom računalu nakon %n koraka",
   "Da, Zirah radi na ovom računalu nakon %n koraka",
   "Da, Zirah radi na ovom računalu nakon %n koraka"
@@ -1672,6 +1675,7 @@
  "the most first": "najviše prvo",
  "the slow way": "spori način",
  "to the Trash": "u Smeće",
+ "tries done: %1 of %2": "obavljeno proba: %1 od %2",
  "turned off": "isključeno",
  "under 1%": "ispod 1%",
  "under a minute left": "još manje od minute",

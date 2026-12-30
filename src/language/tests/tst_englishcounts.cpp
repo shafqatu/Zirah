@@ -26,6 +26,10 @@ private slots:
         QTest::newRow("in a sentence") << "%n update(s) ready to install" << 1 << "1 update ready to install";
         QTest::newRow("no ending") << "Nothing new, %n in the list" << 4 << "Nothing new, 4 in the list";
         QTest::newRow("brackets of its own") << "%n left (about an hour)" << 2 << "2 left (about an hour)";
+        QTest::newRow("in the digits people read") << "%Ln file(s), %1, in the folder" << 1 << "1 file, %1, in the folder";
+        QTest::newRow("in the digits people read, two") << "%Ln file(s), %1, in the folder" << 2 << "2 files, %1, in the folder";
+        QTest::newRow("after a word") << "Didn’t start, %n attempt(s)" << 1 << "Didn’t start, 1 attempt";
+        QTest::newRow("in the middle") << "%1 min left · fell over %n time(s) so far" << 1 << "%1 min left · fell over 1 time so far";
     }
     void endings()
     {

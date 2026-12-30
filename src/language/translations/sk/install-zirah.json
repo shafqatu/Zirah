@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "Na spúšťací oddiel sa nezmestilo: %1. Ovládací panel › Ovládače to ponúkne, hneď ako bude počítač online.",
- "%1 files, %2, in the folder “%3”.": "Súbory: %1, %2, v priečinku „%3“.",
  "%1 free · %2": "Voľné: %1 · %2",
  "%1 is made smaller": "%1 sa zmenší",
  "%1 is removed": "%1 sa odoberie",
@@ -28,6 +27,11 @@
  "%1, whole disk": "%1, celý disk",
  "%1, your own parts": "%1, vlastné oddiely",
  "%1’s start-up": "Štart systému %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln súbor, %1, v priečinku „%2“.",
+  "%Ln súbory, %1, v priečinku „%2“.",
+  "%Ln súborov, %1, v priečinku „%2“."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Kód pre ďalší štart",
@@ -85,7 +89,11 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopírujú sa vaše súbory: 12,4 GB z 38,2 GB",
  "Copying · %1%": "Kopírovanie · %1 %",
  "DONE IN %1 MIN %2 S": "HOTOVO ZA %1 MIN %2 S",
- "Didn’t start, %1 tries": "Nenaštartoval, pokusy: %1",
+ "Didn’t start, %n attempt(s)": [
+  "Nenaštartoval, pokusy: %n",
+  "Nenaštartoval, pokusy: %n",
+  "Nenaštartoval, pokusy: %n"
+ ],
  "Disks can grow Your files into it later.": "Aplikácia Disky do neho môže neskôr zväčšiť Vaše súbory.",
  "Drag the handle to share the disk.": "Potiahnutím úchytky rozdeľte disk.",
  "Each start lets you pick Zirah or %1.": "Pri každom štarte si vyberiete Zirah alebo %1.",

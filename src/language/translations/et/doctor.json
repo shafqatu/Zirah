@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 klahvi tulid ise uuesti.",
  "%1 keys haven’t come yet.": "%1 klahvi pole veel kohale jõudnud.",
  "%1 keys stick": "%1 klahvi jäävad kinni",
- "%1 min left · fell over %2 times so far": "jäänud %1 min · seni %2 korda ära kukkunud",
+ "%1 min left · fell over %n time(s) so far": [
+  "jäänud %1 min · seni %n kord ära kukkunud",
+  "jäänud %1 min · seni %n korda ära kukkunud"
+ ],
  "%1 miss presses": "%1 jätavad vajutusi vahele",
  "%1 misses presses": "%1 jätab vajutusi vahele",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 vajab oma tootjalt draiverit. Pärast installimist paneb Juhtpaneel › Printerid selle omaette eraldatud kasti.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 ei käivitu enam sisselogimisel",
  "%1 of %2 %3": "%1 / %2 %3",
  "%1 of %2 answered": "vastas %1 / %2",
- "%1 of %2 tries done": "%1 / %2 proovi tehtud",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1/%2: %3. Järgmise värvi jaoks klõpsake või vajutage tühikut, lõpetamiseks Esc.",
  "%1 of old temporary files can go": "%1 vanu ajutisi faile võib eemaldada",
  "%1 on a charge": "%1 ühe laadimisega",
@@ -147,15 +149,11 @@
   "%n koopia · igaüks %1",
   "%n koopiat · igaüks %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n ei saanud tagasi tulla: see on prügikastist kadunud või on selle kohal nüüd midagi muud.",
-  "%n ei saanud tagasi tulla: need on prügikastist kadunud või on nende kohal nüüd midagi muud."
- ],
  "%n crashes this week": [
   "%n kokkujooksmine sel nädalal",
   "%n kokkujooksmist sel nädalal"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n seade läheduses",
   "%n seadet läheduses"
  ],
@@ -191,7 +189,7 @@
   "%n teadaolev viirus, lukku pandud",
   "%n teadaolevat viirust, lukku pandud"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n võrk",
   "%n võrku"
  ],
@@ -207,11 +205,7 @@
   "%n muu on korras. Punkte ei anta: ainult see, mis on teie aega väärt, kõige kasulikum enne.",
   "%n muud on korras. Punkte ei anta: ainult see, mis on teie aega väärt, kõige kasulikum enne."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n osa ei tööta veel. Allpool on, mis, ja mis seni aitab.",
-  "%n osa ei tööta veel. Allpool on, mis, ja mis seni aitab."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n osa, nagu see on",
   "%n osa, nagu need on"
  ],
@@ -230,6 +224,14 @@
  "%n steps": [
   "%n samm",
   "%n sammu"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n ei saanud tagasi tulla: see on prügikastist kadunud või on selle kohal nüüd midagi muud.",
+  "%n ei saanud tagasi tulla: need on prügikastist kadunud või on nende kohal nüüd midagi muud."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Teha on veel %n proov.",
+  "Teha on veel %n proovi."
  ],
  "%n things are waiting to print.": [
   "%n asi ootab printimist.",
@@ -263,11 +265,7 @@
   "%n asi; tühjendamine on jäädav",
   "%n asja; tühjendamine on jäädav"
  ],
- "%n tries are still yours to do.": [
-  "Teha on veel %n proov.",
-  "Teha on veel %n proovi."
- ],
- "%n work": [
+ "%n working": [
   "%n töötab",
   "%n töötab"
  ],
@@ -412,7 +410,7 @@
  "Asking Updates…": "Küsitakse Uuendustelt…",
  "Asking the AI service about its models": "Küsitakse AI-teenuselt selle mudelite kohta",
  "Asks for your password": "Küsib teie parooli",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Tuli %n sekundiga ise tagasi",
   "Tuli %n sekundiga ise tagasi"
  ],
@@ -870,6 +868,10 @@
  "Not the one in use; here since %1": "Pole kasutusel olev; siin alates %1",
  "Not too hot (%1)": "Mitte liiga kuum (%1)",
  "Not tried: %1.": "Proovimata: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n osa ei tööta veel. Allpool on, mis, ja mis seni aitab.",
+  "%n osa ei tööta veel. Allpool on, mis, ja mis seni aitab."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Veel mitte: Zirahi ei saa sellesse arvutisse praegusel kujul installida",
  "Nothing closed suddenly in the last seven days": "Viimase seitsme päeva jooksul ei sulgunud miski ootamatult",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Siin ei mängi miski heli. Ekraani kõlarid HDMI kaudu või USB-kõlarid töötavad.",
@@ -1135,7 +1137,7 @@
  "Started, with Wi-Fi joined": "Käivitatud, Wi-Fi ühendatud",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Käivitatud; Wi-Fi pole ühendatud, seega jälgitakse ainult kaarti",
  "Stop the Check-up": "Peata ülevaatus",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Peatatud %n minuti pärast",
   "Peatatud %n minuti pärast"
  ],
@@ -1184,7 +1186,7 @@
   "Wi-Fi-kaart kukkus %n kord ära ja Zirah käivitas selle iga kord uuesti. Võrgukaabel või USB Wi-Fi-pulk on stabiilsem.",
   "Wi-Fi-kaart kukkus %n korda ära ja Zirah käivitas selle iga kord uuesti. Võrgukaabel või USB Wi-Fi-pulk on stabiilsem."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi-kaart kukkus ära ja Zirah käivitas selle %n sekundiga ise uuesti. Kui see juhtub sageli, on võrgukaabel või USB Wi-Fi-pulk stabiilsem.",
   "Wi-Fi-kaart kukkus ära ja Zirah käivitas selle %n sekundiga ise uuesti. Kui see juhtub sageli, on võrgukaabel või USB Wi-Fi-pulk stabiilsem."
  ],
@@ -1403,7 +1405,7 @@
  "Why it matters": "Miks see on oluline",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi pole võrguga ühendatud",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi ühendus taastus %n sekundi pärast",
   "Wi-Fi ühendus taastus %n sekundi pärast"
  ],
@@ -1424,7 +1426,7 @@
  "Worth a look": "Tasub vaadata",
  "Worth knowing": "Teadmiseks",
  "Yes, Zirah works on this computer": "Jah, Zirah töötab selles arvutis",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Jah, Zirah töötab selles arvutis, pärast %n sammu",
   "Jah, Zirah töötab selles arvutis, pärast %n sammu"
  ],
@@ -1597,6 +1599,7 @@
  "the most first": "kõige rohkem enne",
  "the slow way": "aeglane režiim",
  "to the Trash": "prügikasti",
+ "tries done: %1 of %2": "tehtud proove: %1 / %2",
  "turned off": "välja lülitatud",
  "under 1%": "alla 1%",
  "under a minute left": "alla minuti jäänud",

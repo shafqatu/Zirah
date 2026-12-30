@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 paste niet op de opstartpartitie: Configuratiescherm › Stuurprogramma’s biedt het aan zodra de computer online is.",
- "%1 files, %2, in the folder “%3”.": "%1 bestanden, %2, in de map “%3”.",
  "%1 free · %2": "%1 vrij · %2",
  "%1 is made smaller": "%1 wordt kleiner gemaakt",
  "%1 is removed": "%1 wordt verwijderd",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, hele schijf",
  "%1, your own parts": "%1, je eigen partities",
  "%1’s start-up": "Opstartdeel van %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln bestand, %1, in de map “%2”.",
+  "%Ln bestanden, %1, in de map “%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Een code voor de volgende start",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Je bestanden kopiëren: 12,4 GB van 38,2 GB",
  "Copying · %1%": "Kopiëren · %1%",
  "DONE IN %1 MIN %2 S": "KLAAR IN %1 MIN %2 S",
- "Didn’t start, %1 tries": "Startte niet, %1 pogingen",
+ "Didn’t start, %n attempt(s)": [
+  "Startte niet, %n poging",
+  "Startte niet, %n pogingen"
+ ],
  "Disks can grow Your files into it later.": "Schijven kan Je bestanden er later in laten groeien.",
  "Drag the handle to share the disk.": "Sleep de greep om de schijf te verdelen.",
  "Each start lets you pick Zirah or %1.": "Bij elke start kies je Zirah of %1.",

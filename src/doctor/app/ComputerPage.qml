@@ -516,7 +516,7 @@ DocPage {
                 width: parent.width
                 text: ThisComputer.sleepState === "sleeping" ? qsTr("Going to sleep… The screen goes dark and comes back by itself in about 20 seconds. Don’t touch it.")
                     : ThisComputer.sleepState === "error" ? ThisComputer.sleepWords
-                    : ThisComputer.sleepState !== "" ? page.partOf("sleep").value + (ThisComputer.wifiBackSeconds >= 0 ? " · " + qsTr("Wi-Fi joined again in %n seconds", "", ThisComputer.wifiBackSeconds) : "")
+                    : ThisComputer.sleepState !== "" ? page.partOf("sleep").value + (ThisComputer.wifiBackSeconds >= 0 ? " · " + qsTr("Wi-Fi joined again in %n second(s)", "", ThisComputer.wifiBackSeconds) : "")
                     : qsTr("It sleeps for 20 seconds and wakes by itself, as a lid closed and opened again would. Close nothing.")
             }
             Row {
@@ -581,7 +581,7 @@ DocPage {
                     Flow {
                         width: parent.width
                         spacing: 6
-                        VerdictPill { verdict: "works"; words: qsTr("%n work", "", page.counts.works || 0); visible: (page.counts.works || 0) > 0 }
+                        VerdictPill { verdict: "works"; words: qsTr("%n working", "", page.counts.works || 0); visible: (page.counts.works || 0) > 0 }
                         VerdictPill { verdict: "step"; words: qsTr("%n after a step", "", page.counts.step || 0); visible: (page.counts.step || 0) > 0 }
                         VerdictPill { verdict: "notyet"; words: qsTr("%n not yet", "", page.counts.notyet || 0); visible: (page.counts.notyet || 0) > 0 }
                         VerdictPill { verdict: "untried"; words: qsTr("%n not tried", "", page.counts.untried || 0); visible: (page.counts.untried || 0) > 0 }
@@ -691,7 +691,7 @@ DocPage {
             visible: page.partsWith("works").length > 0
             spacing: 8
             Head { text: qsTr("Works") }
-            Words { width: 300; text: qsTr("%n parts, as they are", "", page.partsWith("works").length); height: 20; verticalAlignment: Text.AlignBottom }
+            Words { width: 300; text: qsTr("%n part(s), as they are", "", page.partsWith("works").length); height: 20; verticalAlignment: Text.AlignBottom }
         }
         Grid {
             width: parent.width
@@ -803,7 +803,7 @@ DocPage {
                 }
                 VerdictPill { id: sleepPill; verdict: page.partOf("sleep") ? page.partOf("sleep").verdict : "untried" }
             }
-            Words { visible: ThisComputer.wifiBackSeconds >= 0; text: qsTr("Wi-Fi joined again in %n seconds", "", ThisComputer.wifiBackSeconds) }
+            Words { visible: ThisComputer.wifiBackSeconds >= 0; text: qsTr("Wi-Fi joined again in %n second(s)", "", ThisComputer.wifiBackSeconds) }
             FButton {   // (not where it can't sleep, as in a virtual machine: the try would only fail)
                 visible: !page.partOf("sleep") || page.partOf("sleep").verdict !== "nothere"
                 enabled: ThisComputer.sleepState !== "sleeping"; text: ThisComputer.sleepState === "" ? qsTr("Sleep for 20 seconds") : qsTr("Sleep again"); onClicked: ThisComputer.testSleep()
@@ -829,7 +829,7 @@ DocPage {
             }
             Words {
                 visible: longView.lr.running === true
-                text: qsTr("%1 min left · fell over %2 times so far").arg(Math.ceil((longView.lr.secondsLeft || 0) / 60)).arg(longView.lr.drops || 0)
+                text: qsTr("%1 min left · fell over %n time(s) so far", "", longView.lr.drops || 0).arg(Math.ceil((longView.lr.secondsLeft || 0) / 60))
             }
             Repeater {
                 model: longView.lr.events || []

@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 fick inte plats på startpartitionen: Kontrollpanelen › Drivrutiner erbjuder det när datorn är online.",
- "%1 files, %2, in the folder “%3”.": "%1 filer, %2, i mappen ”%3”.",
  "%1 free · %2": "%1 ledigt · %2",
  "%1 is made smaller": "%1 görs mindre",
  "%1 is removed": "%1 tas bort",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, hela disken",
  "%1, your own parts": "%1, dina egna delar",
  "%1’s start-up": "Start för %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln fil, %1, i mappen ”%2”.",
+  "%Ln filer, %1, i mappen ”%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "En kod till nästa start",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopierar dina filer: 12,4 GB av 38,2 GB",
  "Copying · %1%": "Kopierar · %1 %",
  "DONE IN %1 MIN %2 S": "KLAR PÅ %1 MIN %2 S",
- "Didn’t start, %1 tries": "Startade inte, %1 försök",
+ "Didn’t start, %n attempt(s)": [
+  "Startade inte, %n försök",
+  "Startade inte, %n försök"
+ ],
  "Disks can grow Your files into it later.": "Diskar kan utöka Dina filer in i det senare.",
  "Drag the handle to share the disk.": "Dra i handtaget för att dela disken.",
  "Each start lets you pick Zirah or %1.": "Varje start låter dig välja Zirah eller %1.",

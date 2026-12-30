@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "Hindi nagkasya sa start-up partition ang %1: iaalok ito ng Control Panel › Mga driver kapag online na ang computer.",
- "%1 files, %2, in the folder “%3”.": "%1 file, %2, sa folder na “%3”.",
  "%1 free · %2": "%1 ang libre · %2",
  "%1 is made smaller": "Paliliitin ang %1",
  "%1 is removed": "Aalisin ang %1",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, buong disk",
  "%1, your own parts": "%1, mga bahaging pinili mo",
  "%1’s start-up": "Start-up ng %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln file, %1, sa folder na “%2”.",
+  "%Ln file, %1, sa folder na “%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Isang code para sa susunod na pagsisimula",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kinokopya ang mga file mo: 12.4 GB sa 38.2 GB",
  "Copying · %1%": "Kinokopya · %1%",
  "DONE IN %1 MIN %2 S": "TAPOS SA %1 MIN %2 S",
- "Didn’t start, %1 tries": "Hindi nagsimula, %1 subok",
+ "Didn’t start, %n attempt(s)": [
+  "Hindi nagsimula, %n subok",
+  "Hindi nagsimula, %n subok"
+ ],
  "Disks can grow Your files into it later.": "Puwedeng palakihin ng Mga Disk ang Mga file mo rito sa ibang pagkakataon.",
  "Drag the handle to share the disk.": "I-drag ang handle para hatiin ang disk.",
  "Each start lets you pick Zirah or %1.": "Hinahayaan kang pumili ng Zirah o %1 sa bawat pagsisimula.",

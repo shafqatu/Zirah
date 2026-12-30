@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 کلیدیں خود بخود دوبارہ آئیں۔",
  "%1 keys haven’t come yet.": "%1 کلیدیں ابھی نہیں آئیں۔",
  "%1 keys stick": "%1 کلیدیں اٹکتی ہیں",
- "%1 min left · fell over %2 times so far": "%1 منٹ باقی · اب تک %2 بار رکا",
+ "%1 min left · fell over %n time(s) so far": [
+  "%1 منٹ باقی · اب تک %n بار رکا",
+  "%1 منٹ باقی · اب تک %n بار رکا"
+ ],
  "%1 miss presses": "%1 کبھی کبھی دبانے پر نہیں آتیں",
  "%1 misses presses": "%1 کبھی کبھی دبانے پر نہیں آتی",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 کو اپنے بنانے والے کا ڈرائیور چاہیے۔ انسٹال کرنے کے بعد کنٹرول پینل › پرنٹرز اسے دیواروں میں بند اس کے اپنے باکس میں رکھتا ہے۔",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 اب سائن اِن پر شروع نہیں ہوتا",
  "%1 of %2 %3": "%2 %3 میں سے %1",
  "%1 of %2 answered": "%2 میں سے %1 نے جواب دیا",
- "%1 of %2 tries done": "%2 میں سے %1 آزمائشیں ہو گئیں",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%2 میں سے %1: %3۔ اگلے رنگ کے لیے کلک کریں یا Space دبائیں، ختم کرنے کے لیے Esc۔",
  "%1 of old temporary files can go": "پرانی عارضی فائلوں کا %1 ہٹایا جا سکتا ہے",
  "%1 on a charge": "ایک چارج پر %1",
@@ -147,15 +149,11 @@
   "%n کاپی · ہر ایک %1",
   "%n کاپیاں · ہر ایک %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n چیز واپس نہیں آ سکی: یہ ردی سے جا چکی، یا اب اس کی جگہ کچھ اور ہے۔",
-  "%n چیزیں واپس نہیں آ سکیں: یہ ردی سے جا چکیں، یا اب ان کی جگہ کچھ اور ہے۔"
- ],
  "%n crashes this week": [
   "اس ہفتے %n کریش",
   "اس ہفتے %n کریش"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "قریب %n ڈیوائس",
   "قریب %n ڈیوائسز"
  ],
@@ -191,7 +189,7 @@
   "%n معلوم وائرس، تالے میں بند",
   "%n معلوم وائرس، تالے میں بند"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n نیٹ ورک",
   "%n نیٹ ورک"
  ],
@@ -207,11 +205,7 @@
   "%n اور ٹھیک ہے۔ کوئی اسکور نہیں: صرف وہ جو آپ کے وقت کے لائق ہو، سب سے مفید پہلے۔",
   "%n اور ٹھیک ہیں۔ کوئی اسکور نہیں: صرف وہ جو آپ کے وقت کے لائق ہو، سب سے مفید پہلے۔"
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n حصہ ابھی کام نہیں کرتا۔ نیچے لکھا ہے کہ کیا، اور تب تک کیا مدد کرتا ہے۔",
-  "%n حصے ابھی کام نہیں کرتے۔ نیچے لکھا ہے کہ کیا، اور تب تک کیا مدد کرتا ہے۔"
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n حصہ، جیسا ہے",
   "%n حصے، جیسے ہیں"
  ],
@@ -230,6 +224,14 @@
  "%n steps": [
   "%n قدم",
   "%n قدم"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n چیز واپس نہیں آ سکی: یہ ردی سے جا چکی، یا اب اس کی جگہ کچھ اور ہے۔",
+  "%n چیزیں واپس نہیں آ سکیں: یہ ردی سے جا چکیں، یا اب ان کی جگہ کچھ اور ہے۔"
+ ],
+ "%n thing(s) left for you to try.": [
+  "%n آزمائش ابھی آپ کو کرنی ہے۔",
+  "%n آزمائشیں ابھی آپ کو کرنی ہیں۔"
  ],
  "%n things are waiting to print.": [
   "%n چیز پرنٹ کے انتظار میں ہے۔",
@@ -263,11 +265,7 @@
   "%n چیز؛ اسے خالی کرنا ہمیشہ کے لیے ہے",
   "%n چیزیں؛ اسے خالی کرنا ہمیشہ کے لیے ہے"
  ],
- "%n tries are still yours to do.": [
-  "%n آزمائش ابھی آپ کو کرنی ہے۔",
-  "%n آزمائشیں ابھی آپ کو کرنی ہیں۔"
- ],
- "%n work": [
+ "%n working": [
   "%n کام کرتا ہے",
   "%n کام کرتے ہیں"
  ],
@@ -412,7 +410,7 @@
  "Asking Updates…": "اپ ڈیٹس سے پوچھا جا رہا ہے…",
  "Asking the AI service about its models": "AI سروس سے اس کے ماڈلز کے بارے میں پوچھا جا رہا ہے",
  "Asks for your password": "آپ کا پاس ورڈ مانگتا ہے",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "%n سیکنڈ میں خود واپس آ گیا",
   "%n سیکنڈ میں خود واپس آ گیا"
  ],
@@ -870,6 +868,10 @@
  "Not the one in use; here since %1": "استعمال والا نہیں؛ %1 سے یہاں ہے",
  "Not too hot (%1)": "زیادہ گرم نہیں (%1)",
  "Not tried: %1.": "آزمایا نہیں گیا: %1۔",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n حصہ ابھی کام نہیں کرتا۔ نیچے لکھا ہے کہ کیا، اور تب تک کیا مدد کرتا ہے۔",
+  "%n حصے ابھی کام نہیں کرتے۔ نیچے لکھا ہے کہ کیا، اور تب تک کیا مدد کرتا ہے۔"
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "ابھی نہیں: زرہ اس کمپیوٹر پر موجودہ حالت میں انسٹال نہیں ہو سکتا",
  "Nothing closed suddenly in the last seven days": "پچھلے سات دنوں میں کچھ بھی اچانک بند نہیں ہوا",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "یہاں کچھ بھی آواز نہیں بجاتا۔ HDMI کے ذریعے اسکرین کے اسپیکر، یا USB اسپیکر، کام کرتے ہیں۔",
@@ -1135,7 +1137,7 @@
  "Started, with Wi-Fi joined": "شروع ہوا، وائی فائی جڑا ہوا ہے",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "شروع ہوا؛ وائی فائی جڑا ہوا نہیں، اس لیے صرف کارڈ پر نظر رکھی جا رہی ہے",
  "Stop the Check-up": "چیک اپ روکیں",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "%n منٹ بعد روک دیا گیا",
   "%n منٹ بعد روک دیا گیا"
  ],
@@ -1184,7 +1186,7 @@
   "وائی فائی کارڈ %n بار رکا اور زرہ نے ہر بار اسے دوبارہ شروع کیا۔ کیبل یا USB وائی فائی اسٹک زیادہ مستحکم ہے۔",
   "وائی فائی کارڈ %n بار رکا اور زرہ نے ہر بار اسے دوبارہ شروع کیا۔ کیبل یا USB وائی فائی اسٹک زیادہ مستحکم ہے۔"
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "وائی فائی کارڈ رک گیا اور زرہ نے %n سیکنڈ میں خود اسے دوبارہ شروع کر دیا۔ اگر ایسا اکثر ہو تو کیبل یا USB وائی فائی اسٹک زیادہ مستحکم ہے۔",
   "وائی فائی کارڈ رک گیا اور زرہ نے %n سیکنڈ میں خود اسے دوبارہ شروع کر دیا۔ اگر ایسا اکثر ہو تو کیبل یا USB وائی فائی اسٹک زیادہ مستحکم ہے۔"
  ],
@@ -1403,7 +1405,7 @@
  "Why it matters": "یہ کیوں اہم ہے",
  "Wi-Fi %1": "وائی فائی %1",
  "Wi-Fi isn’t connected to a network": "وائی فائی کسی نیٹ ورک سے جڑا ہوا نہیں",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "وائی فائی %n سیکنڈ میں دوبارہ جڑ گیا",
   "وائی فائی %n سیکنڈ میں دوبارہ جڑ گیا"
  ],
@@ -1424,7 +1426,7 @@
  "Worth a look": "دیکھنے کے لائق",
  "Worth knowing": "جاننے کے لائق",
  "Yes, Zirah works on this computer": "جی ہاں، زرہ اس کمپیوٹر پر کام کرتا ہے",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "جی ہاں، زرہ اس کمپیوٹر پر %n قدم کے بعد کام کرتا ہے",
   "جی ہاں، زرہ اس کمپیوٹر پر %n قدموں کے بعد کام کرتا ہے"
  ],
@@ -1597,6 +1599,7 @@
  "the most first": "سب سے زیادہ پہلے",
  "the slow way": "سست طریقے",
  "to the Trash": "ردی میں",
+ "tries done: %1 of %2": "مکمل آزمائشیں: %2 میں سے %1",
  "turned off": "بند ہے",
  "under 1%": "1% سے کم",
  "under a minute left": "ایک منٹ سے کم باقی",

@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1: sem espaço na partição de inicialização. Fica disponível em Painel de Controle › Drivers quando o computador estiver on-line.",
- "%1 files, %2, in the folder “%3”.": "%1 arquivos, %2, na pasta “%3”.",
  "%1 free · %2": "%1 livres · %2",
  "%1 is made smaller": "%1 fica menor",
  "%1 is removed": "Remoção de %1",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, disco inteiro",
  "%1, your own parts": "%1, suas próprias partes",
  "%1’s start-up": "Inicialização do %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln arquivo, %1, na pasta “%2”.",
+  "%Ln arquivos, %1, na pasta “%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Um código para a próxima inicialização",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Copiando seus arquivos: 12,4 GB de 38,2 GB",
  "Copying · %1%": "Copiando · %1%",
  "DONE IN %1 MIN %2 S": "CONCLUÍDO EM %1 MIN %2 S",
- "Didn’t start, %1 tries": "Não iniciou, %1 tentativas",
+ "Didn’t start, %n attempt(s)": [
+  "Não iniciou, %n tentativa",
+  "Não iniciou, %n tentativas"
+ ],
  "Disks can grow Your files into it later.": "O app Discos pode aumentar Seus arquivos nele depois.",
  "Drag the handle to share the disk.": "Arraste a alça para dividir o disco.",
  "Each start lets you pick Zirah or %1.": "A cada inicialização você escolhe o Zirah ou o %1.",

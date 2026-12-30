@@ -320,7 +320,7 @@ Item {
                 Repeater {
                     model: {
                         const out = []
-                        for (const kk of page.failed) out.push([qsTr("Zirah %1").arg(kk.version), qsTr("Didn’t start, %1 tries").arg(kk.triesDone > 0 ? kk.triesDone : 3), false])
+                        for (const kk of page.failed) out.push([qsTr("Zirah %1").arg(kk.version), qsTr("Didn’t start, %n attempt(s)", "", kk.triesDone > 0 ? kk.triesDone : 3), false])
                         if (out.length === 0) out.push([qsTr("Zirah %1").arg((page.fx.versions || [""])[0]), qsTr("No failed starts recorded"), "none"])
                         out.push([Setup.medium === "disc" ? qsTr("This DVD") : qsTr("This stick"), qsTr("Started, in Repair"), true])
                         return out

@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1: sem espaço na partição de arranque. Fica disponível no Painel de Controlo › Controladores quando o computador estiver ligado à internet.",
- "%1 files, %2, in the folder “%3”.": "%1 ficheiros, %2, na pasta «%3».",
  "%1 free · %2": "%1 livres · %2",
  "%1 is made smaller": "Reduz-se %1",
  "%1 is removed": "Remove-se %1",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, disco inteiro",
  "%1, your own parts": "%1, as suas partes",
  "%1’s start-up": "Arranque do %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln ficheiro, %1, na pasta «%2».",
+  "%Ln ficheiros, %1, na pasta «%2»."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Um código para o próximo arranque",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "A copiar os seus ficheiros: 12,4 GB de 38,2 GB",
  "Copying · %1%": "A copiar · %1%",
  "DONE IN %1 MIN %2 S": "Concluído em %1 min %2 s",
- "Didn’t start, %1 tries": "Não arrancou, %1 tentativas",
+ "Didn’t start, %n attempt(s)": [
+  "Não arrancou, %n tentativa",
+  "Não arrancou, %n tentativas"
+ ],
  "Disks can grow Your files into it later.": "Mais tarde, a aplicação Discos pode aumentar Os seus ficheiros para ele.",
  "Drag the handle to share the disk.": "Arraste o puxador para partilhar o disco.",
  "Each start lets you pick Zirah or %1.": "Em cada arranque, pode escolher o Zirah ou o %1.",

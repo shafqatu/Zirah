@@ -37,7 +37,9 @@
  "%1 keys came again by themselves.": "%1 billentyű magától újra megérkezett.",
  "%1 keys haven’t come yet.": "%1 billentyű még nem érkezett meg.",
  "%1 keys stick": "%1 billentyű beragad",
- "%1 min left · fell over %2 times so far": "Még %1 perc · eddigi leállások: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Még %1 perc · eddigi leállások: %n"
+ ],
  "%1 miss presses": "%1: kihagynak lenyomásokat",
  "%1 misses presses": "%1: kihagy lenyomásokat",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "A(z) %1 eszközhöz a gyártótól származó illesztőprogram kell. Telepítés után a Vezérlőpult › Nyomtatók egy saját elszigetelt dobozba teszi.",
@@ -46,7 +48,6 @@
  "%1 no longer starts at sign-in": "%1 többé nem indul bejelentkezéskor",
  "%1 of %2 %3": "%1 / %2 %3",
  "%1 of %2 answered": "%2 közül %1 válaszolt",
- "%1 of %2 tries done": "%2 próbából %1 kész",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1/%2: %3. A következő színhez kattintson, vagy nyomja meg a Szóközt; a befejezéshez az Esc billentyűt.",
  "%1 of old temporary files can go": "%1 régi ideiglenes fájl törölhető",
  "%1 on a charge": "%1 egy töltéssel",
@@ -132,13 +133,10 @@
  "%n copies · %1 each": [
   "%n másolat · egyenként %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n nem tudott visszatérni: eltűnt a Kukából, vagy már valami más van a helyén."
- ],
  "%n crashes this week": [
   "%n összeomlás ezen a héten"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n eszköz a közelben"
  ],
  "%n disks, from their own reports": [
@@ -165,7 +163,7 @@
  "%n known viruses, locked away": [
   "%n ismert vírus, elzárva"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n hálózat"
  ],
  "%n not tried": [
@@ -177,10 +175,7 @@
  "%n others are fine. There is no score: only what is worth your time, most useful first.": [
   "%n másik rendben van. Pontszám nincs: csak az, ami megéri az idejét, a leghasznosabb elöl."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n rész még nem működik. Lent látható, mi az, és mi segít addig is."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n rész, változtatás nélkül"
  ],
  "%n shortcuts lead nowhere": [
@@ -194,6 +189,12 @@
  ],
  "%n steps": [
   "%n lépés"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n nem tudott visszatérni: eltűnt a Kukából, vagy már valami más van a helyén."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Még %n próba vár Önre."
  ],
  "%n things are waiting to print.": [
   "%n dolog vár nyomtatásra."
@@ -219,10 +220,7 @@
  "%n things; emptying it is for good": [
   "%n dolog; az ürítés végleges"
  ],
- "%n tries are still yours to do.": [
-  "Még %n próba vár Önre."
- ],
- "%n work": [
+ "%n working": [
   "%n működik"
  ],
  "(the usual one)": "(a szokásos)",
@@ -362,7 +360,7 @@
  "Asking Updates…": "A Frissítések megkérdezése…",
  "Asking the AI service about its models": "Az MI-szolgáltatás megkérdezése a modelljeiről",
  "Asks for your password": "Jelszót kér",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "%n másodperc alatt magától visszajött"
  ],
  "Back to the tries": "Vissza a próbákhoz",
@@ -812,6 +810,9 @@
  "Not the one in use; here since %1": "Nem a használatban lévő; itt van ettől: %1",
  "Not too hot (%1)": "Nem túl forró (%1)",
  "Not tried: %1.": "Nincs kipróbálva: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n rész még nem működik. Lent látható, mi az, és mi segít addig is."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Még nem: a Zirah így nem telepíthető erre a számítógépre",
  "Nothing closed suddenly in the last seven days": "Az elmúlt hét napban semmi sem záródott be váratlanul",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Itt semmi sem játszik le hangot. Működnek a monitor hangszórói HDMI-n keresztül vagy az USB-s hangszórók.",
@@ -1071,7 +1072,7 @@
  "Started, with Wi-Fi joined": "Elindítva, Wi-Fi-kapcsolattal",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Elindítva; nincs Wi-Fi-kapcsolat, ezért csak a kártyát figyeli",
  "Stop the Check-up": "Átvizsgálás leállítása",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "%n perc után leállítva"
  ],
  "Stopped before anything was looked at. The last check-up stays as it was.": "Leállt, mielőtt bármit megnézett volna. A legutóbbi átvizsgálás változatlan marad.",
@@ -1118,7 +1119,7 @@
  "The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.": [
   "A Wi-Fi-kártya %n alkalommal leállt, és a Zirah minden alkalommal újraindította. Egy kábel vagy egy USB-s Wi-Fi-adapter stabilabb."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "A Wi-Fi-kártya leállt, és a Zirah magától újraindította %n másodperc alatt. Ha ez gyakran előfordul, egy kábel vagy egy USB-s Wi-Fi-adapter stabilabb."
  ],
  "The Wi-Fi card is fine, but it’s turned off.": "A Wi-Fi-kártya rendben van, de ki van kapcsolva.",
@@ -1334,7 +1335,7 @@
  "Why it matters": "Miért fontos",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "A Wi-Fi nem csatlakozik hálózathoz",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "A Wi-Fi %n másodperc alatt újra csatlakozott"
  ],
  "Wi-Fi looked for networks": "A Wi-Fi hálózatokat keresett",
@@ -1354,7 +1355,7 @@
  "Worth a look": "Érdemes megnézni",
  "Worth knowing": "Érdemes tudni",
  "Yes, Zirah works on this computer": "Igen, a Zirah működik ezen a számítógépen",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Igen, a Zirah működik ezen a számítógépen, %n lépés után"
  ],
  "Yesterday, step by step": "Tegnap, lépésről lépésre",
@@ -1522,6 +1523,7 @@
  "the most first": "a legnagyobb elöl",
  "the slow way": "a processzor (lassabban)",
  "to the Trash": "a Kukába",
+ "tries done: %1 of %2": "%2 próbából %1 kész",
  "turned off": "kikapcsolva",
  "under 1%": "1% alatt",
  "under a minute left": "kevesebb mint egy perc van hátra",

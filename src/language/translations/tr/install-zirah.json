@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 başlangıç bölümüne sığmadı: bilgisayar çevrimiçi olunca Denetim Masası › Sürücüler bunu sunar.",
- "%1 files, %2, in the folder “%3”.": "“%3” klasöründe %1 dosya, %2.",
  "%1 free · %2": "%1 boş · %2",
  "%1 is made smaller": "%1 küçültülür",
  "%1 is removed": "%1 kaldırılır",
@@ -28,6 +27,9 @@
  "%1, whole disk": "%1, tüm disk",
  "%1, your own parts": "%1, kendi bölümleriniz",
  "%1’s start-up": "%1 sisteminin açılış bölümü",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "“%2” klasöründe %Ln dosya, %1."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Bir sonraki açılış için bir kod",
@@ -85,7 +87,9 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Dosyalarınız kopyalanıyor: 38,2 GB içinden 12,4 GB",
  "Copying · %1%": "Kopyalanıyor · %%1",
  "DONE IN %1 MIN %2 S": "%1 DK %2 SN İÇİNDE BİTTİ",
- "Didn’t start, %1 tries": "Açılmadı, %1 deneme",
+ "Didn’t start, %n attempt(s)": [
+  "Açılmadı, %n deneme"
+ ],
  "Disks can grow Your files into it later.": "Diskler, Dosyalarınız’ı daha sonra bu alana doğru büyütebilir.",
  "Drag the handle to share the disk.": "Diski paylaştırmak için tutamacı sürükleyin.",
  "Each start lets you pick Zirah or %1.": "Her açılışta Zirah’ı ya da %1 sistemini seçebilirsiniz.",

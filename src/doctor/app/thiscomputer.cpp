@@ -166,7 +166,7 @@ QString ThisComputer::checkedWords() const
     const int took = tookNow();
     const QString when = QLocale().toString(QDateTime::fromSecsSinceEpoch(m_made).time(), QLocale::ShortFormat);
     QString words = tr("Checked %1 · %2 min %3 s").arg(when).arg(took / 60).arg(took % 60);
-    if (tries > 0) words += QStringLiteral(" · ") + tr("%1 of %2 tries done").arg(done).arg(tries);
+    if (tries > 0) words += QStringLiteral(" · ") + tr("tries done: %1 of %2").arg(done).arg(tries);
     return words;
 }
 
@@ -827,7 +827,7 @@ void ThisComputer::longTick()
         m_longest = qMax(m_longest, secs);
         m_downFor.invalidate();
         m_events << QVariantMap{{QStringLiteral("at"), at}, {QStringLiteral("tone"), QStringLiteral("ok")},
-                                {QStringLiteral("words"), tr("Back by itself in %n seconds", nullptr, secs)}};
+                                {QStringLiteral("words"), tr("Back by itself in %n second(s)", nullptr, secs)}};
     }
     m_longWasUp = up;
     const bool btOn = m_bt && m_bt->present() && m_bt->powered();
@@ -857,7 +857,7 @@ void ThisComputer::stopLongRun()
     m_live.longestDrop = m_longest;
     const QString at = QLocale().toString(QTime::currentTime(), QLocale::ShortFormat);
     m_events << QVariantMap{{QStringLiteral("at"), at}, {QStringLiteral("tone"), QStringLiteral("info")},
-                            {QStringLiteral("words"), tr("Stopped after %n minutes", nullptr, m_live.watchedMinutes)}};
+                            {QStringLiteral("words"), tr("Stopped after %n minute(s)", nullptr, m_live.watchedMinutes)}};
     decide();
     keepSoon();
 }

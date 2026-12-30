@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "स्टार्ट-अप पार्टीशन पर %1 के लिए जगह नहीं थी: कंप्यूटर के ऑनलाइन होते ही कंट्रोल पैनल › ड्राइवर इसे देता है।",
- "%1 files, %2, in the folder “%3”.": "%1 फ़ाइलें, %2, “%3” फ़ोल्डर में।",
  "%1 free · %2": "%1 खाली · %2",
  "%1 is made smaller": "%1 छोटा किया जाएगा",
  "%1 is removed": "%1 हटाया जाएगा",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, पूरी डिस्क",
  "%1, your own parts": "%1, आपके चुने हुए हिस्से",
  "%1’s start-up": "%1 का स्टार्ट-अप",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln फ़ाइल, %1, “%2” फ़ोल्डर में।",
+  "%Ln फ़ाइलें, %1, “%2” फ़ोल्डर में।"
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "अगली शुरुआत के लिए कोड",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "आपकी फ़ाइलें कॉपी हो रही हैं: 38.2 GB में से 12.4 GB",
  "Copying · %1%": "कॉपी हो रहा है · %1%",
  "DONE IN %1 MIN %2 S": "%1 मिनट %2 सेकंड में पूरा",
- "Didn’t start, %1 tries": "शुरू नहीं हुआ, %1 कोशिशें",
+ "Didn’t start, %n attempt(s)": [
+  "शुरू नहीं हुआ, %n कोशिश",
+  "शुरू नहीं हुआ, %n कोशिशें"
+ ],
  "Disks can grow Your files into it later.": "डिस्क ऐप बाद में “आपकी फ़ाइलें” को इसमें बढ़ा सकता है।",
  "Drag the handle to share the disk.": "डिस्क बाँटने के लिए हैंडल खींचें।",
  "Each start lets you pick Zirah or %1.": "हर शुरुआत पर आप Zirah या %1 चुनते हैं।",

@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "Nie zmieściło się na partycji startowej: %1. Panel sterowania › Sterowniki zaproponuje to, gdy komputer połączy się z internetem.",
- "%1 files, %2, in the folder “%3”.": "Pliki: %1, %2, w folderze „%3”.",
  "%1 free · %2": "Wolne: %1 · %2",
  "%1 is made smaller": "Do zmniejszenia: %1",
  "%1 is removed": "Do usunięcia: %1",
@@ -28,6 +27,11 @@
  "%1, whole disk": "%1, cały dysk",
  "%1, your own parts": "%1, własne partycje",
  "%1’s start-up": "Rozruch: %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln plik, %1, w folderze „%2”.",
+  "%Ln pliki, %1, w folderze „%2”.",
+  "%Ln plików, %1, w folderze „%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Kod na następne uruchomienie",
@@ -85,7 +89,11 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopiowanie twoich plików: 12,4 GB z 38,2 GB",
  "Copying · %1%": "Kopiowanie · %1%",
  "DONE IN %1 MIN %2 S": "GOTOWE W %1 MIN %2 S",
- "Didn’t start, %1 tries": "Nie uruchomił się, prób: %1",
+ "Didn’t start, %n attempt(s)": [
+  "Nie uruchomił się, prób: %n",
+  "Nie uruchomił się, prób: %n",
+  "Nie uruchomił się, prób: %n"
+ ],
  "Disks can grow Your files into it later.": "Aplikacja Dyski może później powiększyć o nie Twoje pliki.",
  "Drag the handle to share the disk.": "Przeciągnij uchwyt, aby podzielić dysk.",
  "Each start lets you pick Zirah or %1.": "Przy każdym uruchomieniu wybierasz Zirah lub %1.",
