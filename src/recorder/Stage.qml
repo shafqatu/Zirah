@@ -73,6 +73,10 @@ Item {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
+                // (cut short before the preset at the right, in a narrow window)
+                width: Math.max(0, Math.min(Math.ceil(sourceWords.advanceWidth) + 1, stage.width - 26 - pill.width - 9 - presetBadge.width - 26 - 16))
+                elide: Text.ElideRight
+                TextMetrics { id: sourceWords; text: stage.sourceText; font.family: stage.t.font; font.pixelSize: Theme.fs(13) }
                 text: stage.sourceText
                 color: Tokens.stageMuted
                 font.family: stage.t.font; font.pixelSize: Theme.fs(13)
@@ -81,6 +85,7 @@ Item {
         }
         // The preset, which opens Quality & space
         Rectangle {
+            id: presetBadge
             anchors.right: parent.right; anchors.rightMargin: 26
             y: 22
             width: presetText.implicitWidth + 16; height: 24
@@ -341,11 +346,16 @@ Item {
             }
         }
         Item {
+            id: speedLine
             visible: stage.mode === "details"
             x: 24; y: fileBottom.y + 10
-            width: parent.width - 48; height: 26
+            width: parent.width - 48
+            // (Skip silences goes under the speeds when the two don't fit side by side)
+            readonly property bool twoLines: speedRow.width + skipRow.width + 16 > width
+            height: twoLines ? 60 : 26
             Row {
-                anchors.verticalCenter: parent.verticalCenter
+                id: speedRow
+                y: Math.round((26 - height) / 2)
                 spacing: 6
                 Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Speed"); color: Tokens.stageInk; font.family: stage.t.font; font.pixelSize: Theme.fs(12.5); rightPadding: 4 }
                 Repeater {
@@ -360,8 +370,9 @@ Item {
                 }
             }
             Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
+                id: skipRow
+                x: speedLine.twoLines ? 0 : parent.width - width
+                y: (speedLine.twoLines ? 34 : 0) + Math.round((26 - height) / 2)
                 spacing: 8
                 Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Skip silences"); color: Tokens.stageInk; font.family: stage.t.font; font.pixelSize: Theme.fs(12.5) }
                 Toggle { anchors.verticalCenter: parent.verticalCenter; checked: Player.skipSilence; name: qsTr("Skip silences"); onToggled: (on) => Player.skipSilence = on }

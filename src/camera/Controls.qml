@@ -90,12 +90,16 @@ Item {
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
+                    // (cut short before the shutter in the middle)
+                    width: Math.max(0, left.width - lastShot.width - 10 - 8)
                     Text {
+                        width: parent.width; elide: Text.ElideRight
                         text: CameraApp.countdown > 0 ? qsTr("Photo in %1 seconds").arg(CameraApp.countdown)
                               : CameraApp.shots.last.when === qsTr("Just now") ? qsTr("Just now") : qsTr("Last photo")
                         color: Tokens.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
                     }
                     Text {
+                        width: parent.width; elide: Text.ElideRight
                         text: CameraApp.countdown > 0 ? qsTr("Press again to stop it")
                               : qsTr("%1 · Pictures › Camera").arg(CameraApp.shots.last.when || "")
                         color: Tokens.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11)

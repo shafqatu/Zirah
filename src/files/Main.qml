@@ -12,7 +12,7 @@ import Zirah.Clouds
 Window {
     id: win
     width: 1160; height: 720
-    minimumWidth: 640; minimumHeight: 420
+    minimumWidth: guideShown ? 860 : 640; minimumHeight: 420
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -73,6 +73,7 @@ Window {
     onDetailsOnChanged: prefs.details = detailsOn
     // The guide (GuidePane.qml) takes the details' place
     property bool guideOn: false
+    // (with it open the window is at least as wide as the details need, minimumWidth)
     readonly property bool guideShown: guideOn && !sideBySide && cloudPage === "" && versionsPath === ""
     // (the pane needs room: in a narrower window Show Details is greyed)
     readonly property bool detailsRoom: frame.width >= 860
@@ -1445,7 +1446,7 @@ Window {
                     Text {
                         id: statusText
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, statusBar.width - freeRow.width - 60)
+                        width: Math.max(0, Math.min(implicitWidth, statusBar.width - freeRow.width - 60 - (cloudLegend.visible ? cloudLegend.width + 16 : 0)))
                         elide: Text.ElideRight
                         color: win.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                         text: win.statusLine
@@ -1496,9 +1497,10 @@ Window {
                 }
             }
 
-            // In a cloud drive: what the badges mean
+            // In a cloud drive: what the badges mean (not in a narrow window: the status line keeps the row)
             Row {
-                visible: win.inCloud && win.cloudPage === ""
+                id: cloudLegend
+                visible: win.inCloud && win.cloudPage === "" && contentPanel.width > 620
                 anchors.right: parent.right; anchors.rightMargin: 16
                 anchors.verticalCenter: statusBar.verticalCenter
                 spacing: 12

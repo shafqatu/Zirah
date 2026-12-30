@@ -35,6 +35,9 @@ Rectangle {
 
     Timer { id: typing; interval: 250; onTriggered: if (bar.pane) bar.pane.runFind(field.text, bar.matchCase) }
 
+    // Room for Match case too (not beside a side panel in a narrow window); the
+    // box takes what's left before Close
+    readonly property bool roomy: width >= 560
     Row {
         x: 12
         anchors.verticalCenter: parent.verticalCenter
@@ -42,7 +45,7 @@ Rectangle {
         PathIcon { lineWidth: Icons.stroke(size); anchors.verticalCenter: parent.verticalCenter; size: 16; path: Icons.search; color: bar.c.muted }
         Field {
             id: field
-            width: Math.min(320, bar.width - 360)
+            width: Math.max(90, Math.min(320, bar.width - (bar.roomy ? 410 : 282)))
             placeholder: qsTr("Find in document")
             name: qsTr("Find")
             onEdited: typing.restart()
@@ -51,6 +54,7 @@ Rectangle {
         }
         Text {
             width: 90
+            elide: Text.ElideRight
             anchors.verticalCenter: parent.verticalCenter
             text: bar.info
             color: bar.info === qsTr("Not found") ? bar.c.bad : bar.c.muted
@@ -59,6 +63,7 @@ Rectangle {
         ToolButton { anchors.verticalCenter: parent.verticalCenter; command: "findPrevious"; icon: Icons.up; tip: qsTr("Previous"); iconSize: 16; enabled: bar.pane && bar.pane.matchCount > 0; onClicked: bar.win.run(command) }
         ToolButton { anchors.verticalCenter: parent.verticalCenter; command: "findNext"; icon: Icons.down; tip: qsTr("Next"); iconSize: 16; enabled: bar.pane && bar.pane.matchCount > 0; onClicked: bar.win.run(command) }
         CheckRow {
+            visible: bar.roomy
             anchors.verticalCenter: parent.verticalCenter
             width: 120
             onPopup: false

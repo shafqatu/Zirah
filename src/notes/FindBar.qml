@@ -124,7 +124,7 @@ Item {
             spacing: 6
             Field {
                 id: findInputField
-                width: Math.max(140, Math.min(320, bar.width - 330))
+                width: Math.max(110, Math.min(320, bar.width - 330))
                 hint: qsTr("Find")
                 onAccepted: bar.findNext()
                 onShiftAccepted: bar.findPrevious()
@@ -135,6 +135,9 @@ Item {
             BarButton { text: qsTr("Match Case"); checked: bar.matchCase; onClicked: { bar.matchCase = !bar.matchCase; bar.needleEdited() } }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
+                // (up to Close at the end, cut short before it in a narrow window)
+                width: Math.max(0, bar.width - 12 - x - 52)
+                elide: Text.ElideRight
                 leftPadding: 4
                 text: bar.info
                 color: bar.t.sideMuted; font.family: bar.t.font; font.pixelSize: Theme.fs(12)

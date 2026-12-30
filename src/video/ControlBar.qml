@@ -19,6 +19,8 @@ Rectangle {
     signal speedClicked(Item from)
     readonly property bool narrow: width < 860
     readonly property bool tight: width < 700
+    // Narrower still: loops, the picture and picture-in-picture go into ⋯ (Main.qml's openMore)
+    readonly property bool cramped: width < 620
     height: 86
     radius: Tokens.barRadius
     color: Tokens.barBg
@@ -160,10 +162,10 @@ Rectangle {
             on: cb.player.speed !== 1
             onClicked: cb.speedClicked(this)
         }
-        IconButton { icon: Icons.loop; tip: qsTr("Loops and frames (L marks A, then B)"); command: "loopPane"; on: cb.pane === "loop" || cb.player.loopA >= 0; onClicked: cb.paneClicked("loop") }
+        IconButton { visible: !cb.cramped; icon: Icons.loop; tip: qsTr("Loops and frames (L marks A, then B)"); command: "loopPane"; on: cb.pane === "loop" || cb.player.loopA >= 0; onClicked: cb.paneClicked("loop") }
         IconButton { icon: Icons.list; tip: qsTr("Up next and chapters"); command: "nextPane"; on: cb.pane === "next"; onClicked: cb.paneClicked("next") }
-        IconButton { icon: Icons.sliders; tip: qsTr("The picture"); command: "picturePane"; on: cb.pane === "picture"; onClicked: cb.paneClicked("picture") }
-        IconButton { icon: Icons.pip; tip: qsTr("Picture in picture (P)"); command: "pip"; on: VideoApp.pip; onClicked: cb.pipClicked() }
+        IconButton { visible: !cb.cramped; icon: Icons.sliders; tip: qsTr("The picture"); command: "picturePane"; on: cb.pane === "picture"; onClicked: cb.paneClicked("picture") }
+        IconButton { visible: !cb.cramped; icon: Icons.pip; tip: qsTr("Picture in picture (P)"); command: "pip"; on: VideoApp.pip; onClicked: cb.pipClicked() }
         IconButton { icon: cb.fullScreen ? Icons.unfull : Icons.full; tip: cb.fullScreen ? qsTr("Leave full screen (Esc)") : qsTr("Full screen (F)"); command: "fullScreen"; onClicked: cb.fullClicked() }
         IconButton { icon: Icons.more; tip: qsTr("More"); onClicked: cb.moreClicked(this) }
     }

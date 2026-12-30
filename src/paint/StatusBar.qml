@@ -12,6 +12,7 @@ Item {
 
     Rectangle { width: parent.width; height: 1; color: Tokens.line }
     Row {
+        id: leftRow
         x: 12
         anchors.verticalCenter: parent.verticalCenter
         spacing: 14
@@ -46,8 +47,14 @@ Item {
         }
     }
     Text {
+        id: layerLine
         anchors.right: parent.right; anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
+        // (cut short before the zoom, the size and the pointer at the left)
+        width: Math.max(0, Math.min(Math.ceil(layerWords.advanceWidth) + 1, bar.width - 12 - leftRow.width - 24 - 12))
+        horizontalAlignment: Text.AlignRight
+        elide: Text.ElideMiddle
+        TextMetrics { id: layerWords; text: layerLine.text; font: layerLine.font }
         text: PaintApp.hasSelection ? qsTr("Layer: %1 · %2 × %3 selected").arg(PaintApp.currentLayerName).arg(PaintApp.selectionBounds.width).arg(PaintApp.selectionBounds.height)
                                     : qsTr("Layer: %1").arg(PaintApp.currentLayerName)
         color: Tokens.muted; font.family: Tokens.font; font.pixelSize: Theme.fs(12.5)

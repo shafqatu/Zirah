@@ -148,9 +148,12 @@ Rectangle {
             Transport { anchors.horizontalCenter: parent.horizontalCenter }
             Row {
                 property bool upright: true      // (a player runs left to right in every language)
+                // The times beside the seek bar while there's room for both; the bar alone when not
+                readonly property bool times: middle.width >= 180
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 10
                 Text {
+                    visible: parent.times
                     anchors.verticalCenter: parent.verticalCenter
                     width: 34; horizontalAlignment: Text.AlignRight
                     text: AudioApp.clock(AudioApp.position)
@@ -159,12 +162,13 @@ Rectangle {
                 }
                 SeekBar {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(80, Math.min(270, middle.width - 100))
+                    width: parent.times ? Math.max(80, Math.min(270, middle.width - 100)) : Math.max(24, middle.width - 8)
                     duration: AudioApp.duration
                     position: AudioApp.position
                     onSeek: (s) => AudioApp.seekTo(s)
                 }
                 Text {
+                    visible: parent.times
                     anchors.verticalCenter: parent.verticalCenter
                     width: 34
                     text: AudioApp.clock(AudioApp.duration)

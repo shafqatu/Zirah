@@ -560,6 +560,8 @@ Item {
         Rectangle { width: parent.width; height: 1; color: Tokens.line }
         Text {
             x: 14; anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, Math.min(implicitWidth, parent.width - 14 - footButtons.width - 14 - 8))
+            elide: Text.ElideRight
             text: panel.ed.hasBackup ? qsTr("Revert to original") : panel.ed.modified ? qsTr("Reset all") : ""
             font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.acc
             MouseArea { anchors.fill: parent; onClicked: panel.revertClicked() }
@@ -567,6 +569,7 @@ Item {
             Accessible.name: text
         }
         Row {
+            id: footButtons
             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             PushButton {

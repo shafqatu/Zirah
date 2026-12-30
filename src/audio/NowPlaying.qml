@@ -47,7 +47,8 @@ Item {
         }
         Column {
             anchors.top: art.bottom; anchors.topMargin: 14
-            width: Math.max(art.width, 260)
+            // (as wide as the cover: the words beside it start just past it)
+            width: art.width
             spacing: 4
             Text {
                 width: parent.width; elide: Text.ElideRight

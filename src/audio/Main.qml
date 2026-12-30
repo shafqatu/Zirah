@@ -19,7 +19,9 @@ Window {
     readonly property string demoStep: demoMode ? demo.step : ""
     width: demoMode ? 1068 : 1100
     height: demoMode ? 742 : 720
-    minimumWidth: 640; minimumHeight: 440
+    // Wider while Up next or Sound is open beside the library or the stage: the
+    // pane's 300 and the play bar's song, buttons and tools need the room
+    minimumWidth: paneShown ? 950 : 640; minimumHeight: 440
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

@@ -230,8 +230,15 @@ Item {
 
         // ---- a line of help, and Turn or resize's and Crop's buttons -------------------------------------
         Text {
+            id: helpLine
             visible: text !== ""
             anchors.verticalCenter: parent.verticalCenter
+            // Cut short so Cancel and Done (Crop) after it stay in the bar
+            width: Math.max(0, Math.min(Math.ceil(helpWords.advanceWidth) + 1,
+                                        leftRoom.width - x - (cancelButton.visible ? cancelButton.width + left.spacing : 0)
+                                                           - (doneButton.visible ? doneButton.width + left.spacing : 0) - 4))
+            elide: Text.ElideRight
+            TextMetrics { id: helpWords; text: helpLine.text; font: helpLine.font }
             text: bar.transforming ? qsTr("Drag a corner to resize, the round handle to turn")
                 : bar.tool === "move" ? (PaintApp.hasSelection ? qsTr("Drag to move what's selected") : qsTr("Drag to move the whole layer"))
                 : bar.tool === "crop" ? (bar.win.canvas && bar.win.canvas.cropping ? qsTr("%1 × %2 px").arg(bar.win.canvas.cropSize.width).arg(bar.win.canvas.cropSize.height)

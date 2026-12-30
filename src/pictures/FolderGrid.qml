@@ -16,31 +16,49 @@ FocusScope {
     signal pickRange(int from, int to)
     signal action(string id)             // a command of the window's list
 
+    // The folder's name and count, cut short before the pills at the right (measured
+    // apart: an elided Text's implicitWidth can follow its width)
+    TextMetrics { id: nameWords; text: folderName.text; font: folderName.font }
+    TextMetrics { id: countWords; text: folderCount.text; font: folderCount.font }
     Row {
         id: head
         x: 20; y: 62; width: parent.width - 40; height: 26
         spacing: 8
-        Text { anchors.verticalCenter: parent.verticalCenter; text: PicturesApp.folder.folderName; font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold; color: Tokens.stageInk }
+        readonly property real room: width - pills.width - 16
         Text {
+            id: folderName
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, Math.min(Math.ceil(nameWords.advanceWidth) + 1, head.room * 0.6, head.room - Math.min(Math.ceil(countWords.advanceWidth) + 9, head.room * 0.4)))
+            elide: Text.ElideRight
+            text: PicturesApp.folder.folderName; font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold; color: Tokens.stageInk
+        }
+        Text {
+            id: folderCount
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, Math.min(Math.ceil(countWords.advanceWidth) + 1, head.room - folderName.width - 8))
+            elide: Text.ElideRight
             text: qsTr("%n pictures", "", PicturesApp.folder.count) + (PicturesApp.folder.videos > 0 ? qsTr(" · %n short clips open in Zirah Video", "", PicturesApp.folder.videos) : "")
             font.family: Tokens.font; font.pixelSize: Theme.fs(13); color: Tokens.stageMuted
         }
     }
     Row {
+        id: pills
         anchors.right: parent.right; anchors.rightMargin: 20; y: 60
         spacing: 6
+        // The sorts while there's room beside the name (else in View › Sort By)
+        readonly property bool sorts: grid.width >= 680
         Repeater {
             model: [{ id: "taken", t: qsTr("Date taken") }, { id: "name", t: qsTr("Name") }, { id: "size", t: qsTr("Size") }, { id: "kind", t: qsTr("Kind") }]
             delegate: PillButton {
                 required property var modelData
+                visible: pills.sorts
                 text: modelData.t + (PicturesApp.folder.sortBy === modelData.id ? (PicturesApp.folder.descending ? " ↓" : " ↑") : "")
                 command: "sort:" + modelData.id
                 on: PicturesApp.folder.sortBy === modelData.id
                 onClicked: grid.action(command)
             }
         }
-        PillSep {}
+        PillSep { visible: pills.sorts }
         PillButton { path: Icons.ic.zoomOut; label: qsTr("Smaller tiles"); command: "smallerTiles"; onClicked: grid.action(command) }
         PillButton { path: Icons.ic.zoomIn; label: qsTr("Bigger tiles"); command: "biggerTiles"; onClicked: grid.action(command) }
     }

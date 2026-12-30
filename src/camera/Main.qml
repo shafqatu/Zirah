@@ -18,7 +18,8 @@ Window {
     readonly property bool taking: CameraApp.takeFor !== ""
     width: taking ? 700 : 1100
     height: taking ? 560 : 760
-    minimumWidth: taking ? 520 : 820
+    // (wide enough that the tools at the right stay clear of the shutter in the middle)
+    minimumWidth: taking ? 520 : 920
     minimumHeight: taking ? 440 : 560
     visible: true
     color: "transparent"

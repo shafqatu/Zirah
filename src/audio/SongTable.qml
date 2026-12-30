@@ -27,23 +27,35 @@ Item {
         descending: table.sortable && AudioApp.settings["desc_" + table.source] === true
     }
 
+    // The heading and its count, cut short before Play and Shuffle in a narrow window
+    // (their full widths measured apart: an elided Text's implicitWidth can follow its width)
+    readonly property real headRoom: width - 40 - (playButtons.visible ? playButtons.width + 16 : 0)
+    TextMetrics { id: headingWords; text: table.heading; font: headingText.font }
+    TextMetrics { id: totalWords; text: songs.totalText; font: totalText.font }
     Row {
         id: head
         x: 20; y: 16
         spacing: 8
         Text {
+            id: headingText
+            width: Math.max(0, Math.min(Math.ceil(headingWords.advanceWidth) + 1, table.headRoom - Math.min(Math.ceil(totalWords.advanceWidth) + 9, table.headRoom * 0.4)))
+            elide: Text.ElideRight
             text: table.heading
             color: Tokens.ink
             font.family: Theme.t.font; font.pixelSize: Theme.fs(22); font.weight: Font.Bold
         }
         Text {
+            id: totalText
             y: 8
+            width: Math.max(0, Math.min(Math.ceil(totalWords.advanceWidth) + 1, table.headRoom - headingText.width - 8))
+            elide: Text.ElideRight
             text: songs.totalText
             color: Tokens.muted
             font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
         }
     }
     Row {
+        id: playButtons
         anchors.right: parent.right; anchors.rightMargin: 20
         y: 14
         spacing: 8
@@ -51,15 +63,24 @@ Item {
         PageButton { primary: true; icon: Icons.play; text: qsTr("Play"); onClicked: AudioApp.play(songs.paths(), 0, table.from) }
         PageButton { icon: Icons.shuffle; text: qsTr("Shuffle"); onClicked: AudioApp.shufflePlay(songs.paths(), table.from) }
     }
+    // The sorts, while all of them fit (measured apart: a hidden row lays out nothing)
+    readonly property var sortChoices: [{ id: "", label: qsTr("As listed") }, { id: "name", label: qsTr("Name") }, { id: "artist", label: qsTr("Artist") },
+                    { id: "album", label: qsTr("Album") }, { id: "year", label: qsTr("Year") }, { id: "added", label: qsTr("Date added") },
+                    { id: "plays", label: qsTr("Plays") }, { id: "length", label: qsTr("Length", "time") }]
+    FontMetrics { id: chipMetrics; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+    readonly property real sortsWidth: {
+        chipMetrics.font   // (follows the text size)
+        let w = 0
+        for (const m of sortChoices) w += Math.ceil(chipMetrics.advanceWidth(m.label + " ↓")) + 20 + 6
+        return w
+    }
     Row {
         id: sorts
-        visible: table.sortable && table.width > 520
+        visible: table.sortable && table.width >= table.sortsWidth + 40
         x: 20; y: 52
         spacing: 6
         Repeater {
-            model: [{ id: "", label: qsTr("As listed") }, { id: "name", label: qsTr("Name") }, { id: "artist", label: qsTr("Artist") },
-                    { id: "album", label: qsTr("Album") }, { id: "year", label: qsTr("Year") }, { id: "added", label: qsTr("Date added") },
-                    { id: "plays", label: qsTr("Plays") }, { id: "length", label: qsTr("Length", "time") }]
+            model: table.sortChoices
             ChoiceChip {
                 required property var modelData
                 text: modelData.label + (songs.sort === modelData.id && modelData.id !== "" ? (songs.descending ? " ↓" : " ↑") : "")

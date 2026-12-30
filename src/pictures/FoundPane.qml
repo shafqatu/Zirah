@@ -70,13 +70,15 @@ FocusScope {
         path: Icons.ic.close; label: qsTr("Back to the picture")
         onClicked: pane.closed()
     }
-    Row {
+    // (the ideas go on as many lines as the pane needs)
+    Flow {
         id: tries
         x: 24; y: field.y + field.height + 14
-        height: pane.ready && Found.title === "" ? 26 : 0
+        width: pane.width - 48
+        height: pane.ready && Found.title === "" ? implicitHeight : 0
         visible: height > 0
         spacing: 8
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Try"); color: Tokens.stageMuted; font.family: Tokens.font; font.pixelSize: Theme.fs(12) }
+        Text { height: 26; verticalAlignment: Text.AlignVCenter; text: qsTr("Try"); color: Tokens.stageMuted; font.family: Tokens.font; font.pixelSize: Theme.fs(12) }
         Repeater {
             model: [qsTr("a red car"), qsTr("the garden in spring"), qsTr("someone on a bike"), qsTr("a whiteboard full of notes")]
             delegate: Rectangle {

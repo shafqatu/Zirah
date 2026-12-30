@@ -90,7 +90,7 @@ Item {
             spacing: 10
             Text {
                 id: nameText
-                width: Math.min(implicitWidth, parent.width - tagText.implicitWidth - 10)
+                width: Math.min(implicitWidth, Math.max(60, parent.width - tagText.implicitWidth - 10))
                 text: row.name
                 elide: Text.ElideMiddle
                 color: row.c.text
@@ -99,6 +99,9 @@ Item {
             Text {
                 id: tagText
                 anchors.baseline: nameText.baseline
+                // (the name keeps 60 of a narrow row; the tag is cut short after it)
+                width: Math.max(0, Math.min(implicitWidth, parent.width - nameText.width - 10))
+                elide: Text.ElideRight
                 text: row.tag
                 color: row.toneColor(row.tagTone)
                 font.family: row.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
