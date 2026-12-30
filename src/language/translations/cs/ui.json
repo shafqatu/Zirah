@@ -71,6 +71,7 @@
  "Add “%1” to my words": "Přidat „%1“ do mých slov",
  "All network blocked. Quick settings turns it back on": "Celá síť je zablokovaná. V Rychlém nastavení ji znovu zapnete",
  "Another language…": "Jiný jazyk…",
+ "Arrange…": "Uspořádat…",
  "Battery: %1%": "Baterie: %1 %",
  "Battery: %1%, charging": "Baterie: %1 %, nabíjí se",
  "Battery: full": "Baterie: plná",
@@ -205,6 +206,7 @@
  "search": "hledat",
  "search change": "hledat změnit",
  "smaller": "menší zmenšit",
+ "snap layout side by side half third quarter": "přichytit rozložení vedle sebe polovina třetina čtvrtina",
  "tries on this question": "pokusů u této otázky",
  "waking up": "probouzí se",
  "whole screen": "celá obrazovka"

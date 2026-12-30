@@ -64,6 +64,7 @@
  "Add “%1” to my words": "Lisa „%1” minu sõnade hulka",
  "All network blocked. Quick settings turns it back on": "Kogu võrk on blokeeritud. Kiirsätted lülitavad selle tagasi sisse",
  "Another language…": "Muu keel…",
+ "Arrange…": "Paiguta…",
  "Battery: %1%": "Aku: %1%",
  "Battery: %1%, charging": "Aku: %1%, laeb",
  "Battery: full": "Aku: täis",
@@ -194,6 +195,7 @@
  "search": "otsing",
  "search change": "otsi muuda",
  "smaller": "väiksem",
+ "snap layout side by side half third quarter": "kinnita snap paigutus kõrvuti pool kolmandik veerand",
  "tries on this question": "katset selle küsimuse peal",
  "waking up": "ärkab",
  "whole screen": "terve ekraan"

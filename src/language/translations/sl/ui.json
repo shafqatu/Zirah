@@ -78,6 +78,7 @@
  "Add “%1” to my words": "Dodaj »%1« med moje besede",
  "All network blocked. Quick settings turns it back on": "Vse omrežje je blokirano. Hitre nastavitve ga znova vklopijo",
  "Another language…": "Drug jezik …",
+ "Arrange…": "Razporedi…",
  "Battery: %1%": "Baterija: %1 %",
  "Battery: %1%, charging": "Baterija: %1 %, polni se",
  "Battery: full": "Baterija: polna",
@@ -216,6 +217,7 @@
  "search": "iskanje",
  "search change": "iskanje spremeni",
  "smaller": "manjše",
+ "snap layout side by side half third quarter": "pripni razporeditev drug ob drugem polovica tretjina četrtina",
  "tries on this question": "poskusov pri tem vprašanju",
  "waking up": "se prebuja",
  "whole screen": "cel zaslon"

@@ -71,6 +71,7 @@
  "Add “%1” to my words": "Pridėti „%1“ prie mano žodžių",
  "All network blocked. Quick settings turns it back on": "Visas tinklas užblokuotas. Spartieji nustatymai jį vėl įjungs",
  "Another language…": "Kita kalba…",
+ "Arrange…": "Išdėstyti…",
  "Battery: %1%": "Baterija: %1 %",
  "Battery: %1%, charging": "Baterija: %1 %, kraunasi",
  "Battery: full": "Baterija: pilna",
@@ -205,6 +206,7 @@
  "search": "ieškoti",
  "search change": "ieškoti keisti",
  "smaller": "mažesnis",
+ "snap layout side by side half third quarter": "pritraukti snap išdėstymas šalia pusė trečdalis ketvirtis",
  "tries on this question": "bandymai šiam klausimui",
  "waking up": "bunda",
  "whole screen": "visas ekranas"

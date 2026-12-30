@@ -64,6 +64,7 @@
  "Add “%1” to my words": "“%1” aan mijn woorden toevoegen",
  "All network blocked. Quick settings turns it back on": "Al het netwerkverkeer is geblokkeerd. Snelle instellingen zet het weer aan",
  "Another language…": "Een andere taal…",
+ "Arrange…": "Schikken…",
  "Battery: %1%": "Batterij: %1%",
  "Battery: %1%, charging": "Batterij: %1%, opladen",
  "Battery: full": "Batterij: vol",
@@ -194,6 +195,7 @@
  "search": "zoeken",
  "search change": "zoeken wijzigen",
  "smaller": "kleiner",
+ "snap layout side by side half third quarter": "vastklikken snap indeling naast elkaar helft derde kwart",
  "tries on this question": "pogingen bij deze vraag",
  "waking up": "wordt wakker",
  "whole screen": "hele scherm"

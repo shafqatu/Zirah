@@ -64,6 +64,7 @@
  "Add “%1” to my words": "Lisää ”%1” omiin sanoihin",
  "All network blocked. Quick settings turns it back on": "Koko verkko estetty. Pika-asetukset ottaa sen takaisin käyttöön",
  "Another language…": "Toinen kieli…",
+ "Arrange…": "Järjestä…",
  "Battery: %1%": "Akku: %1 %",
  "Battery: %1%, charging": "Akku: %1 %, latautuu",
  "Battery: full": "Akku: täynnä",
@@ -194,6 +195,7 @@
  "search": "hae",
  "search change": "hae muuta",
  "smaller": "pienempi",
+ "snap layout side by side half third quarter": "kiinnitä snap asettelu vierekkäin puolikas kolmannes neljännes",
  "tries on this question": "yritystä tähän kysymykseen",
  "waking up": "heräämässä",
  "whole screen": "koko näyttö"

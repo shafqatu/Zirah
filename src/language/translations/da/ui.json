@@ -64,6 +64,7 @@
  "Add “%1” to my words": "Føj »%1« til mine ord",
  "All network blocked. Quick settings turns it back on": "Hele netværket er blokeret. Hurtige indstillinger slår det til igen",
  "Another language…": "Et andet sprog…",
+ "Arrange…": "Arranger…",
  "Battery: %1%": "Batteri: %1%",
  "Battery: %1%, charging": "Batteri: %1%, oplader",
  "Battery: full": "Batteri: fuldt",
@@ -194,6 +195,7 @@
  "search": "søg",
  "search change": "søg skift ændr",
  "smaller": "mindre",
+ "snap layout side by side half third quarter": "snap fastgør layout side om side halvdel tredjedel fjerdedel",
  "tries on this question": "forsøg på dette spørgsmål",
  "waking up": "vågner",
  "whole screen": "hele skærmen"

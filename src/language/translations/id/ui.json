@@ -57,6 +57,7 @@
  "Add “%1” to my words": "Tambahkan “%1” ke kata saya",
  "All network blocked. Quick settings turns it back on": "Seluruh jaringan diblokir. Pengaturan cepat mengaktifkannya kembali",
  "Another language…": "Bahasa lain…",
+ "Arrange…": "Tata…",
  "Battery: %1%": "Baterai: %1%",
  "Battery: %1%, charging": "Baterai: %1%, mengisi daya",
  "Battery: full": "Baterai: penuh",
@@ -183,6 +184,7 @@
  "search": "cari",
  "search change": "cari ubah",
  "smaller": "lebih kecil",
+ "snap layout side by side half third quarter": "tempel snap tata letak berdampingan setengah sepertiga seperempat",
  "tries on this question": "percobaan pada pertanyaan ini",
  "waking up": "bersiap",
  "whole screen": "seluruh layar"

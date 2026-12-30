@@ -57,6 +57,7 @@
  "Add “%1” to my words": "„%1” hozzáadása a saját szavakhoz",
  "All network blocked. Quick settings turns it back on": "A teljes hálózat tiltva. A Gyorsbeállítások visszakapcsolják",
  "Another language…": "Másik nyelv…",
+ "Arrange…": "Elrendezés…",
  "Battery: %1%": "Akkumulátor: %1%",
  "Battery: %1%, charging": "Akkumulátor: %1%, töltés",
  "Battery: full": "Akkumulátor: teli",
@@ -183,6 +184,7 @@
  "search": "keresés találat",
  "search change": "keresés módosítás",
  "smaller": "kisebb",
+ "snap layout side by side half third quarter": "illesztés elrendezés egymás mellett fél harmad negyed",
  "tries on this question": "próbálkozás ennél a kérdésnél",
  "waking up": "ébredezik",
  "whole screen": "egész képernyő"
