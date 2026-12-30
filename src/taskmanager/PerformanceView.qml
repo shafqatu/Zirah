@@ -2,9 +2,9 @@ import QtQuick
 import Zirah.Ui
 import Zirah.TaskManager
 
-// The Performance tab: processor, memory (the RAM monitor), disk, network
-// and the GPU where it reports, each over the last 90 seconds. The sidebar
-// lists them; this is the chosen one, on the content panel.
+// Performance: processor, memory (with swap and compressed memory), network
+// and graphics where the chip says, each over the last five minutes. The
+// row at the top picks one.
 Item {
     id: view
     property string current: "memory"
@@ -38,9 +38,16 @@ Item {
         Column {
             id: main
             visible: view.res !== null
-            x: 24; y: 20
+            x: 24; y: 16
             width: flick.width - 48
             spacing: 16
+
+            Segmented {
+                options: Monitor.resources.map(r => ({ label: r.label, value: r.id }))
+                current: view.res ? view.res.id : ""
+                onPicked: (v) => view.current = v
+                Accessible.name: qsTr("Which one")
+            }
 
             // The resource, what it is, and how much right now
             Item {
@@ -105,7 +112,7 @@ Item {
                 }
             }
 
-            // The last 90 seconds, on a soft card
+            // The last five minutes, on a soft card
             Rectangle {
                 width: parent.width; height: Math.max(200, Math.min(280, flick.height * 0.42))
                 radius: view.c.radius + 2
@@ -117,11 +124,12 @@ Item {
                     values: view.res ? view.res.history : []
                     max: view.res ? view.res.max : 100
                     color: view.res ? view.colorOf(view.res) : view.c.text
+                    capacity: 150
                     Accessible.role: Accessible.Graphic
-                    Accessible.name: view.res ? qsTr("%1 over the last 90 seconds").arg(view.res.label) : ""
+                    Accessible.name: view.res ? qsTr("%1 over the last 5 minutes").arg(view.res.label) : ""
                 }
                 Text { x: 12; y: 7; text: view.res ? view.res.scale : ""; color: view.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(11) }
-                Text { x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; text: qsTr("90 seconds"); color: view.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(11) }
+                Text { x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; text: qsTr("5 minutes ago"); color: view.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(11) }
                 Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; text: qsTr("now"); color: view.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(11) }
             }
 
@@ -175,6 +183,70 @@ Item {
                 }
             }
 
+            // Swap: memory moved out to make room, in the swap file and in compressed memory
+            Card {
+                visible: view.current === "memory"
+                width: parent.width
+                padding: 14
+                spacing: 10
+                Item {
+                    width: parent.width; height: swapTitle.implicitHeight
+                    Text { id: swapTitle; text: qsTr("Swap"); color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                    Text {
+                        anchors.left: swapTitle.right; anchors.leftMargin: 10
+                        anchors.right: parent.right
+                        anchors.baseline: swapTitle.baseline
+                        elide: Text.ElideRight
+                        text: Monitor.swapParts.length ? qsTr("Memory moved out to make room: slower to reach, so a lot in use means the memory is short.")
+                                                       : qsTr("This computer has no swap.")
+                        color: view.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(12)
+                    }
+                }
+                Rectangle {
+                    visible: Monitor.swapParts.length > 0
+                    width: parent.width; height: 14
+                    radius: view.c.square ? 0 : 4
+                    color: view.c.segBg
+                    border.width: 1; border.color: view.c.mono ? view.c.text : view.c.divider
+                    clip: true
+                    Row {
+                        x: 1; y: 1; height: parent.height - 2
+                        Repeater {
+                            model: Monitor.swapParts
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: Math.max(0, (parent.parent.width - 2) * modelData.share)
+                                height: parent.height
+                                color: view.memInk
+                                opacity: modelData.opacity
+                            }
+                        }
+                    }
+                }
+                Flow {
+                    visible: Monitor.swapParts.length > 0
+                    width: parent.width
+                    spacing: 18
+                    Repeater {
+                        model: Monitor.swapParts
+                        delegate: Row {
+                            required property var modelData
+                            spacing: 6
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 10; height: 10
+                                radius: view.c.square ? 0 : 3
+                                color: modelData.opacity > 0 ? view.memInk : view.c.segBg
+                                opacity: modelData.opacity > 0 ? modelData.opacity : 1
+                                border.width: 1; border.color: view.c.mono ? view.c.text : view.c.divider
+                            }
+                            Text { text: modelData.label; color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(13) }
+                            Text { text: modelData.text; color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                        }
+                    }
+                }
+            }
+
             Grid {
                 id: stats
                 width: parent.width
@@ -205,17 +277,21 @@ Item {
                     model: Monitor.topMemory
                     delegate: Item {
                         required property var modelData
-                        width: parent.width; height: 32
+                        width: parent.width; height: modelData.swap !== "" ? 38 : 32
                         Text { x: 14; width: 180; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: modelData.name; color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(13) }
                         Rectangle {
                             x: 206; anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 206 - 106; height: 8
+                            width: parent.width - 206 - 126; height: 8
                             radius: view.c.square ? 0 : 4
                             color: view.c.segBg
                             border.width: view.c.mono ? 1 : 0; border.color: view.c.text
                             Rectangle { width: Math.max(parent.height, parent.width * modelData.share); height: parent.height; radius: parent.radius; color: view.memInk }
                         }
-                        Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: modelData.text; color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(13) }
+                        Column {
+                            anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+                            Text { anchors.right: parent.right; text: modelData.text; color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(13) }
+                            Text { anchors.right: parent.right; visible: modelData.swap !== ""; text: modelData.swap; color: view.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(10.5) }
+                        }
                     }
                 }
                 Item { width: 1; height: 6 }

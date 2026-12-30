@@ -1,0 +1,17 @@
+[Unit]
+Description=Zirah Task Manager: what was used since the charger came out
+# Started by 91-zirah-unplugged.rules each time the charger goes or comes
+# (and at start-up, when udev replays the charger's event). It notes every
+# service's and app's processor time, from the cgroups, in
+# /run/zirah-unplugged/state.json and ends: Task Manager's "While on battery".
+# Chargers that come and go many times in a row: no limit on how often.
+StartLimitIntervalSec=0
+ConditionPathIsDirectory=/sys/class/power_supply
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-unplugged
+DynamicUser=yes
+RuntimeDirectory=zirah-unplugged
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes

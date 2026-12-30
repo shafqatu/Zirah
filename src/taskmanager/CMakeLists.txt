@@ -13,13 +13,26 @@ qt_add_qml_module(zirah-task-manager
     VERSION 1.0
     QML_FILES
         Main.qml
-        Icons.js
+        Tm.js
         Graph.qml
-        ProcessesView.qml
-        PerformanceView.qml
+        Hatch.qml
+        HeatCell.qml
+        PowerCell.qml
+        NameCell.qml
+        RowIcon.qml
+        ToneChip.qml
+        ListHead.qml
+        SortButton.qml
+        SortMenu.qml
+        LiveCards.qml
+        RunningView.qml
         ServicesView.qml
+        SinceView.qml
+        DetailsPanel.qml
+        PerformanceView.qml
     SOURCES
-        monitor.cpp monitor.h
+        monitor.cpp monitor.h monitorparts.h services.cpp words.cpp tmdata.h
+        ${CMAKE_SOURCE_DIR}/common/passwordwait.h
 )
 target_include_directories(zirah-task-manager PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-task-manager PRIVATE
@@ -29,8 +42,24 @@ target_link_libraries(zirah-task-manager PRIVATE
 install(TARGETS zirah-task-manager RUNTIME DESTINATION bin)
 install(FILES org.zirah.TaskManager.desktop DESTINATION share/applications)
 
+# While on battery: the processor time every service and app had used when the
+# charger came out, noted by a tiny oneshot that udev starts (nothing keeps running)
+add_executable(zirah-unplugged unplugged.cpp)
+install(TARGETS zirah-unplugged RUNTIME DESTINATION libexec/zirah)
+install(FILES zirah-unplugged.service DESTINATION lib/systemd/system)
+install(FILES zirah-unplugged.service.d/50-zirah-hardening.conf DESTINATION lib/systemd/system/zirah-unplugged.service.d)
+install(FILES 91-zirah-unplugged.rules DESTINATION lib/udev/rules.d)
+
 # The computer's memory, counted one way everywhere (make tests APP=memory)
 find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(zirah-memory-tests EXCLUDE_FROM_ALL tests/tst_memory.cpp ${CMAKE_SOURCE_DIR}/common/memory.h)
 target_include_directories(zirah-memory-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(zirah-memory-tests PRIVATE Qt6::Core Qt6::Test)
+
+# What Task Manager reads, on made-up files: cgroups, /proc, DRM, the battery, swap,
+# the security service's counts, systemd's words and the unplug note (make tests APP=taskmanager)
+add_executable(zirah-taskmanager-tests EXCLUDE_FROM_ALL tests/tst_taskmanager.cpp tmdata.h)
+target_include_directories(zirah-taskmanager-tests PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-taskmanager-tests PRIVATE Qt6::Core Qt6::Test)
+target_compile_definitions(zirah-taskmanager-tests PRIVATE ZIRAH_UNPLUGGED_BIN="$<TARGET_FILE:zirah-unplugged>")
+add_dependencies(zirah-taskmanager-tests zirah-unplugged)
