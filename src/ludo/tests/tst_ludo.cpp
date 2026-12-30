@@ -359,6 +359,8 @@ private slots:
         QVERIFY(m.move(Red, 0, 1));                    // then the 4, for it
         QCOMPARE(m.game().place[Red][0], 4);
         QCOMPARE(m.turn(), int(Red));
+        QVERIFY(!m.move(Red, 1, 0, 2));                // from a view one move older (two rolls): no
+        QCOMPARE(m.rolls(), (QList<int>{6}));
         QVERIFY(m.move(Red, 1, 7));                    // a roll that isn't there: the first that moves anything
         QCOMPARE(m.game().place[Red][1], 0);
         QCOMPARE(m.turn(), int(Green));                // every roll used: the next player
@@ -710,8 +712,14 @@ private slots:
         link.move(0, 1);   // the 3 can't bring a piece out: the host says no
         QTest::qWait(300);
         QCOMPARE(m.rolls(), (QList<int>{6, 3}));
-        link.move(0, 0);   // the 6 can
+        link.move(0, 0, 2);   // the 6 can
         QTRY_COMPARE_WITH_TIMEOUT(m.game().place[Green][0], 0, 5000);
+        // The same click again, from the view with both rolls (it came before
+        // the host's answer): roll 0 is the 3 now, and the host says no
+        link.move(0, 0, 2);
+        QTest::qWait(300);
+        QCOMPARE(m.game().place[Green][0], 0);
+        QCOMPARE(m.rolls(), (QList<int>{3}));
         link.move(0);      // and the roll left, the 3, moves it on
         QTRY_COMPARE_WITH_TIMEOUT(m.game().place[Green][0], 3, 5000);
         // A reaction goes round; typed words don't
@@ -807,7 +815,13 @@ private slots:
         QCOMPARE(seen.value(QLatin1String("dice")).toInt(), 6);
         QCOMPARE(run(post("/api/act", port, {{"id", token}, {"a", "move"}, {"piece", 0}, {"roll", 1}}))->status(), 200);
         QCOMPARE(m.game().place[Yellow][0], kYard);    // the 4 can't bring it out
-        QCOMPARE(run(post("/api/act", port, {{"id", token}, {"a", "move"}, {"piece", 0}, {"roll", 0}}))->status(), 200);
+        QCOMPARE(run(post("/api/act", port, {{"id", token}, {"a", "move"}, {"piece", 0}, {"roll", 0}, {"left", 2}}))->status(), 200);
+        QCOMPARE(m.game().place[Yellow][0], 0);
+        QCOMPARE(m.rolls(), (QList<int>{4}));
+        // A second tap on the same piece, from the page that still showed
+        // both rolls: its roll 0 is the 4 now, and the host refuses it
+        // (it moved the piece on with the 4 before, and the turn passed)
+        QCOMPARE(run(post("/api/act", port, {{"id", token}, {"a", "move"}, {"piece", 0}, {"roll", 0}, {"left", 2}}))->status(), 200);
         QCOMPARE(m.game().place[Yellow][0], 0);
         QCOMPARE(m.rolls(), (QList<int>{4}));          // still Yellow's turn, the 4 to use
         QVERIFY(m.setHanded(Yellow, true));

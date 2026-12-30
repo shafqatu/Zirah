@@ -755,7 +755,8 @@ void Table::move(int piece, int roll)
 {
     const int c = localTurn();
     if (c < 0) return;
-    if (m_role == QLatin1String("guest")) m_link->move(piece, roll);
+    // (a guest says which state it moved in: the host's may be a move further on)
+    if (m_role == QLatin1String("guest")) m_link->move(piece, roll, int(m_link->state().value(QLatin1String("rolls")).toArray().size()));
     else m_match->move(c, piece, roll);
 }
 

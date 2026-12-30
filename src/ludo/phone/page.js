@@ -145,7 +145,8 @@
         tok.setAttribute("aria-label", t("Move this piece"));
         // A bigger place to tap than the piece itself
         el("circle", { cx: it.w.x + shift, cy: it.w.y, r: 26, fill: "transparent" }, tok);
-        const go = () => act({ a: "move", piece: it.p, roll: (st.options || []).length ? pick : -1 });
+        // (left: the rolls this view has; the host refuses a move made in a view older than its last move)
+        const go = () => act({ a: "move", piece: it.p, roll: (st.options || []).length ? pick : -1, left: (st.rolls || []).length });
         tok.addEventListener("click", go);
         tok.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
       }
@@ -218,7 +219,7 @@
     polling = false;
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  function forget() { me = null; try { localStorage.removeItem(KEY); } catch (e) { /* private mode */ } }
+  function forget() { me = null; version = 0; try { localStorage.removeItem(KEY); } catch (e) { /* private mode */ } }
 
   // ---- what the page shows ----
   function whyText(w, host) {
@@ -275,6 +276,9 @@
     $("ask").disabled = false;
   }
   function show(v) {
+    // An answer older than the one shown (a move's answer that came after
+    // the next poll's): the page doesn't step back to it
+    if (v.v && v.v < version) return;
     view = v;
     version = v.v || version;
     const host = v.host || (v.room || {}).name || hostName;
