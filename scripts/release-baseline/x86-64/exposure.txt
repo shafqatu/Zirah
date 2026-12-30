@@ -14,6 +14,7 @@
 # zirah-printbox-manage (root) makes the box: it writes /etc (subuid, udev, SANE), nft, lpadmin, Podman.
 # zirah-printbox-update (root) installs Debian's updates in the box: nft and Podman, as -manage.
 # zirah-printbox-scan@ (root) is the scanner door: setns into the box, other processes' /proc.
+# zirah-leaving@ is new in 0.9.12 (night-steel-0.9.12): the login screen's picture on log-out, root for the console only.
 # zirah-unplugged is new in 0.9.12 (taskmanager-0.9.12): notes every cgroup's processor time when the
 #   cable comes out, for Task Manager's While on battery; a passing account, no network, writes only /run.
 system/zirah-addons-good.service 0.7
@@ -41,6 +42,7 @@ system/zirah-flathub.service 1.2
 system/zirah-gpu-warm-up.service 1.2
 system/zirah-install-stick.service 2.9
 system/zirah-leave-input-group.service 1.0
+system/zirah-leaving@.service 1.2
 system/zirah-lend.service 8.6
 system/zirah-lent-session@.service 9.0
 system/zirah-mac.service 6.7

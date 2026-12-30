@@ -42,7 +42,14 @@
  "%1 keys came again by themselves.": "تكرر %1 من المفاتيح من تلقاء نفسها.",
  "%1 keys haven’t come yet.": "لم تصل ضغطات %1 من المفاتيح بعد.",
  "%1 keys stick": "%1 من المفاتيح عالقة",
- "%1 min left · fell over %2 times so far": "بقي %1 دقيقة · تعطلت %2 مرة حتى الآن",
+ "%1 min left · fell over %n time(s) so far": [
+  "الوقت المتبقي: %1 د · تعطلت %n مرة حتى الآن",
+  "الوقت المتبقي: %1 د · تعطلت مرة واحدة حتى الآن",
+  "الوقت المتبقي: %1 د · تعطلت مرتين حتى الآن",
+  "الوقت المتبقي: %1 د · تعطلت %n مرات حتى الآن",
+  "الوقت المتبقي: %1 د · تعطلت %n مرة حتى الآن",
+  "الوقت المتبقي: %1 د · تعطلت %n مرة حتى الآن"
+ ],
  "%1 miss presses": "%1 لا تلتقط بعض الضغطات",
  "%1 misses presses": "%1 لا يلتقط بعض الضغطات",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "يحتاج %1 إلى برنامج تشغيل من الشركة المصنعة. بعد التثبيت، تضعه لوحة التحكم › الطابعات في صندوق معزول خاص به.",
@@ -51,7 +58,6 @@
  "%1 no longer starts at sign-in": "لم يعد %1 يبدأ عند تسجيل الدخول",
  "%1 of %2 %3": "%1 من %2 %3",
  "%1 of %2 answered": "استجاب %1 من %2",
- "%1 of %2 tries done": "التجارب المنجزة: %1 من %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 من %2: %3. انقر أو اضغط مفتاح المسافة للون التالي، وEsc للإنهاء.",
  "%1 of old temporary files can go": "يمكن إزالة %1 من الملفات المؤقتة القديمة",
  "%1 on a charge": "%1 بالشحنة الواحدة",
@@ -127,6 +133,22 @@
   "صناديق Linux التي لم تفتح هذا الشهر: %n",
   "صناديق Linux التي لم تفتح هذا الشهر: %n"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n قرص SSD مخفي بواسطة Intel RST",
+  "قرص SSD واحد مخفي بواسطة Intel RST",
+  "قرصا SSD مخفيان بواسطة Intel RST",
+  "%n أقراص SSD مخفية بواسطة Intel RST",
+  "%n قرص SSD مخفي بواسطة Intel RST",
+  "%n قرص SSD مخفي بواسطة Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD في هذا الكمبيوتر عن Linux، لذلك لا يستطيع زره رؤيتها ولا التثبيت عليها.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) قرص SSD واحدا في هذا الكمبيوتر عن Linux، لذلك لا يستطيع زره رؤيته ولا التثبيت عليه.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) قرصي SSD في هذا الكمبيوتر عن Linux، لذلك لا يستطيع زره رؤيتهما ولا التثبيت عليهما.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n أقراص SSD في هذا الكمبيوتر عن Linux، لذلك لا يستطيع زره رؤيتها ولا التثبيت عليها.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD في هذا الكمبيوتر عن Linux، لذلك لا يستطيع زره رؤيتها ولا التثبيت عليها.",
+  "يخفي وضع RAID في البرنامج الثابت (Intel RST) %n قرص SSD في هذا الكمبيوتر عن Linux، لذلك لا يستطيع زره رؤيتها ولا التثبيت عليها."
+ ],
  "%n addresses in %1": [
   "%n عنوان خلال %1",
   "عنوان واحد خلال %1",
@@ -191,14 +213,6 @@
   "%n نسخة · %1 لكل منها",
   "%n نسخة · %1 لكل منها"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "تعذرت إعادة %n عنصر: لم تعد في سلة المهملات، أو حل شيء آخر في مكانها الآن.",
-  "تعذرت إعادة عنصر واحد: لم يعد في سلة المهملات، أو حل شيء آخر في مكانه الآن.",
-  "تعذرت إعادة عنصرين: لم يعودا في سلة المهملات، أو حل شيء آخر في مكانهما الآن.",
-  "تعذرت إعادة %n عناصر: لم تعد في سلة المهملات، أو حل شيء آخر في مكانها الآن.",
-  "تعذرت إعادة %n عنصرا: لم تعد في سلة المهملات، أو حل شيء آخر في مكانها الآن.",
-  "تعذرت إعادة %n عنصر: لم تعد في سلة المهملات، أو حل شيء آخر في مكانها الآن."
- ],
  "%n crashes this week": [
   "%n عطل هذا الأسبوع",
   "عطل واحد هذا الأسبوع",
@@ -207,7 +221,7 @@
   "%n عطلا هذا الأسبوع",
   "%n عطل هذا الأسبوع"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n جهاز قريب",
   "جهاز واحد قريب",
   "جهازان قريبان",
@@ -279,7 +293,7 @@
   "%n فيروسا معروفا، مقفلة بعيدا",
   "%n فيروس معروف، مقفلة بعيدا"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n شبكة",
   "شبكة واحدة",
   "شبكتان",
@@ -311,15 +325,7 @@
   "البقية سليمة: %n أمرا. لا توجد درجة: فقط ما يستحق وقتك، والأكثر فائدة أولا.",
   "البقية سليمة: %n أمر. لا توجد درجة: فقط ما يستحق وقتك، والأكثر فائدة أولا."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n جزء لا يعمل بعد. أدناه ما هي، وما يساعد في هذه الأثناء.",
-  "جزء واحد لا يعمل بعد. أدناه ما هو، وما يساعد في هذه الأثناء.",
-  "جزآن لا يعملان بعد. أدناه ما هما، وما يساعد في هذه الأثناء.",
-  "%n أجزاء لا تعمل بعد. أدناه ما هي، وما يساعد في هذه الأثناء.",
-  "%n جزءا لا يعمل بعد. أدناه ما هي، وما يساعد في هذه الأثناء.",
-  "%n جزء لا يعمل بعد. أدناه ما هي، وما يساعد في هذه الأثناء."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n جزء كما هو",
   "جزء واحد كما هو",
   "جزآن كما هما",
@@ -358,6 +364,22 @@
   "%n خطوات",
   "%n خطوة",
   "%n خطوة"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "تعذرت إعادة %n عنصر: لم تعد في سلة المهملات، أو حل شيء آخر في مكانها الآن.",
+  "تعذرت إعادة عنصر واحد: لم يعد في سلة المهملات، أو حل شيء آخر في مكانه الآن.",
+  "تعذرت إعادة عنصرين: لم يعودا في سلة المهملات، أو حل شيء آخر في مكانهما الآن.",
+  "تعذرت إعادة %n عناصر: لم تعد في سلة المهملات، أو حل شيء آخر في مكانها الآن.",
+  "تعذرت إعادة %n عنصرا: لم تعد في سلة المهملات، أو حل شيء آخر في مكانها الآن.",
+  "تعذرت إعادة %n عنصر: لم تعد في سلة المهملات، أو حل شيء آخر في مكانها الآن."
+ ],
+ "%n thing(s) left for you to try.": [
+  "لا تزال %n تجربة عليك أن تجريها.",
+  "لا تزال تجربة واحدة عليك أن تجريها.",
+  "لا تزال تجربتان عليك أن تجريهما.",
+  "لا تزال %n تجارب عليك أن تجريها.",
+  "لا تزال %n تجربة عليك أن تجريها.",
+  "لا تزال %n تجربة عليك أن تجريها."
  ],
  "%n things are waiting to print.": [
   "%n مهمة تنتظر الطباعة.",
@@ -423,15 +445,7 @@
   "%n عنصرا؛ إفراغها نهائي",
   "%n عنصر؛ إفراغها نهائي"
  ],
- "%n tries are still yours to do.": [
-  "لا تزال %n تجربة عليك أن تجريها.",
-  "لا تزال تجربة واحدة عليك أن تجريها.",
-  "لا تزال تجربتان عليك أن تجريهما.",
-  "لا تزال %n تجارب عليك أن تجريها.",
-  "لا تزال %n تجربة عليك أن تجريها.",
-  "لا تزال %n تجربة عليك أن تجريها."
- ],
- "%n work": [
+ "%n working": [
   "%n جزء يعمل",
   "جزء واحد يعمل",
   "جزآن يعملان",
@@ -596,7 +610,7 @@
  "Asking Updates…": "جارٍ سؤال تطبيق التحديثات…",
  "Asking the AI service about its models": "جارٍ سؤال خدمة الذكاء الاصطناعي عن نماذجها",
  "Asks for your password": "يطلب كلمة مرورك",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "عاد تلقائيا بعد %n ثانية",
   "عاد تلقائيا بعد ثانية واحدة",
   "عاد تلقائيا بعد ثانيتين",
@@ -737,6 +751,7 @@
  "Every shortcut leads somewhere": "كل اختصار يؤدي إلى شيء",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "كل ما غيره الطبيب، وكيف تتراجع عنه. تبقى الأشياء المزالة هنا 30 يوما، ثم يتخلص منها.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "يمر كل شيء عبر VPN، وخادمه لا يجيب بعد. انتظر لحظة، أو أوقف VPN.",
+ "Everything it found is put off for later.": "كل ما وجده مؤجل إلى وقت لاحق.",
  "Everything we looked at works as it is.": "كل ما فحصناه يعمل كما هو.",
  "Exact copies": "النسخ المطابقة",
  "Exact copies of files": "النسخ المطابقة من الملفات",
@@ -809,10 +824,11 @@
  "How old they are": "كم عمرها",
  "How to help it cool": "كيف تساعده على التبرد",
  "I saw some": "رأيت بعضها",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "إذا كان Windows على هذا الكمبيوتر، فجهّز Windows للتغيير أولا، وإلا فلن يبدأ بعد ذلك.",
  "If it answers while Zirah starts, it’s opened as before.": "إن أجاب أثناء بدء زره، يفتح كما من قبل.",
  "If the computer is asleep or off then, the next time it’s on": "إن كان الكمبيوتر نائما أو مطفأ حينها، ففي المرة التالية التي يعمل فيها",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "إذا تعطل هذا القرص أو ضاع الكمبيوتر، تضيع ملفاتك معه. يحتفظ تطبيق النسخ الاحتياطي بنسخ مشفرة على محرك أو كمبيوتر آخر.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "في Windows أولا، شغّله مرة واحدة في الوضع الآمن حتى يتعرف على AHCI. ثم في إعدادات بدء تشغيل الكمبيوتر (غالبا بالضغط على F2 أو Del عند بدء تشغيله)، ابحث عن وضع SATA أو وضع التخزين واختر AHCI بدلا من RAID أو Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "في Windows أولا: افتح موجه الأوامر كمسؤول واكتب: %1. أعد التشغيل إلى إعدادات بدء تشغيل الكمبيوتر (غالبا بالضغط على F2 أو Del عند بدء تشغيله)، وابحث عن وضع SATA أو وضع التخزين، واختر AHCI بدلا من RAID أو Intel RST (في بعض أجهزة الكمبيوتر: أوقف «VMD controller»)، ثم احفظ. يبدأ Windows بعد ذلك في الوضع الآمن ويتعرف على AHCI: افتح موجه الأوامر كمسؤول مرة أخرى، واكتب: %2 وأعد التشغيل. إذا كان Windows يستخدم BitLocker، فاجعل مفتاح الاسترداد الخاص به في متناول يدك.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "في Windows، اضغط باستمرار على Shift أثناء النقر على «إيقاف التشغيل». أو أوقف بدء التشغيل السريع: لوحة التحكم › خيارات الطاقة › اختيار وظيفة أزرار الطاقة.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "في Windows: الإعدادات › الخصوصية والأمان › تشفير الجهاز (أو لوحة التحكم › BitLocker)، ثم «إيقاف التشغيل». يستغرق ذلك بعض الوقت؛ دعه ينتهي، ثم ابدأ من ذاكرة USB هذه مرة أخرى.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "في ذاكرة الكمبيوتر فقط: زره الذي بدأ من قرص DVD أو من Ventoy لا يحتفظ بشيء.",
@@ -1085,8 +1101,18 @@
  "Not the one in use; here since %1": "ليس المستخدم حاليا؛ موجود منذ %1",
  "Not too hot (%1)": "ليس ساخنا جدا (%1)",
  "Not tried: %1.": "بلا تجربة: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n جزء لا يعمل بعد. أدناه ما هي، وما يساعد في هذه الأثناء.",
+  "جزء واحد لا يعمل بعد. أدناه ما هو، وما يساعد في هذه الأثناء.",
+  "جزآن لا يعملان بعد. أدناه ما هما، وما يساعد في هذه الأثناء.",
+  "%n أجزاء لا تعمل بعد. أدناه ما هي، وما يساعد في هذه الأثناء.",
+  "%n جزءا لا يعمل بعد. أدناه ما هي، وما يساعد في هذه الأثناء.",
+  "%n جزء لا يعمل بعد. أدناه ما هي، وما يساعد في هذه الأثناء."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "ليس بعد: لا يمكن تثبيت زره على هذا الكمبيوتر بحالته هذه",
  "Nothing closed suddenly in the last seven days": "لم يغلق شيء فجأة في الأيام السبعة الأخيرة",
+ "Nothing could be looked at this time.": "تعذر النظر في أي شيء هذه المرة.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "تعذر النظر في أي شيء هذه المرة. يبقى آخر فحص كما كان.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "لا شيء هنا يشغّل الصوت. تعمل مكبرات صوت الشاشة عبر HDMI، أو مكبرات USB.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "لا شيء هنا الآن: لا صور حاويات غير مستخدمة، ولا بقايا، ولا ملفات مؤقتة قديمة.",
  "Nothing is slowing it down right now": "لا شيء يبطئه الآن",
@@ -1134,6 +1160,7 @@
  "On, partly": "مفعل جزئيا",
  "On. It only looks: every fix still waits for you. Next: %1.": "مفعل. إنه ينظر فقط: كل إصلاح ينتظرك. التالي: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "مرة واحدة لا تعني شيئا عادة؛ وإن تكرر، فهو يستحق الإبلاغ.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "يخفي وضع RAID في البرنامج الثابت (Intel RST) قرص SSD واحدا في هذا الكمبيوتر عن Linux، لذلك لا يستطيع زره رؤيته ولا التثبيت عليه.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "جزء واحد لا يعمل بعد: قارئ البصمات. ستسجل الدخول بكلمة المرور بدلا منه.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "إعادة تشغيل واحدة. تبقى ملفاتك وتطبيقاتك وإعداداتك. ويمكنك العودة إلى %1 بالطريقة نفسها.",
  "One speaker is silent": "أحد مكبري الصوت صامت",
@@ -1309,6 +1336,7 @@
  "Send the report…": "إرسال التقرير…",
  "Set up Backup": "إعداد النسخ الاحتياطي",
  "Set up Backup…": "إعداد النسخ الاحتياطي…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "ضبط وضع التخزين على AHCI في إعدادات بدء تشغيل الكمبيوتر يتيح لـ Linux رؤية كل قرص.",
  "Settings of removed apps": "إعدادات التطبيقات المزالة",
  "Share with a Friend…": "مشاركة مع صديق…",
  "Share with a friend…": "مشاركة مع صديق…",
@@ -1372,7 +1400,7 @@
  "Started, with Wi-Fi joined": "بدأ، وWi-Fi متصل",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "بدأ؛ Wi-Fi غير متصل، لذا تُراقب البطاقة فقط",
  "Stop the Check-up": "إيقاف الفحص",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "توقف بعد %n دقيقة",
   "توقف بعد دقيقة واحدة",
   "توقف بعد دقيقتين",
@@ -1429,7 +1457,7 @@
   "تعطلت بطاقة Wi-Fi %n مرة وأعاد زره تشغيلها في كل مرة. الكابل أو محول Wi-Fi بمنفذ USB أكثر ثباتا.",
   "تعطلت بطاقة Wi-Fi %n مرة وأعاد زره تشغيلها في كل مرة. الكابل أو محول Wi-Fi بمنفذ USB أكثر ثباتا."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "تعطلت بطاقة Wi-Fi وأعاد زره تشغيلها تلقائيا خلال %n ثانية. إذا تكرر ذلك كثيرا، فالكابل أو محول Wi-Fi بمنفذ USB أكثر ثباتا.",
   "تعطلت بطاقة Wi-Fi وأعاد زره تشغيلها تلقائيا خلال ثانية واحدة. إذا تكرر ذلك كثيرا، فالكابل أو محول Wi-Fi بمنفذ USB أكثر ثباتا.",
   "تعطلت بطاقة Wi-Fi وأعاد زره تشغيلها تلقائيا خلال ثانيتين. إذا تكرر ذلك كثيرا، فالكابل أو محول Wi-Fi بمنفذ USB أكثر ثباتا.",
@@ -1456,7 +1484,6 @@
  "The computer’s log": "سجل الكمبيوتر",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "النسخ التي ستزال، كل منها بجانب التي تبقى. إنها ملفاتك، لذا تذهب إلى سلة المهملات: يمكنك إعادتها.",
  "The copy couldn’t be saved there.": "تعذّر حفظ النسخة هناك.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "القرص مخفي خلف وضع RAID من Intel (RST)، الذي لا يرى Linux عبره. بدّله إلى AHCI في إعدادات بدء تشغيل الكمبيوتر؛ يحتاج Windows إلى خطوة أولا، فاطلع عليها قبل التبديل.",
  "The disk is busy": "القرص مشغول",
  "The disks were looked at": "تم فحص الأقراص",
  "The disk’s own report, and the battery’s own numbers": "تقرير القرص نفسه، وأرقام البطارية نفسها",
@@ -1555,6 +1582,7 @@
  "The update couldn’t be kept in memory.": "تعذر الاحتفاظ بالتحديث في الذاكرة.",
  "Their 30 days were up.": "انقضت أيامها الثلاثون.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "ثم خطط لمحرك جديد. تواصل «سلامة القرص» المراقبة، وتخبرك إن ساء الوضع.",
+ "There is no score: only what is worth your time, most useful first.": "لا توجد درجة: فقط ما يستحق وقتك، والأكثر فائدة أولا.",
  "There’s no microphone.": "لا يوجد ميكروفون.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "لا تنتظر في سجل الطبيب ولا تذهب إلى سلة المهملات: إذا ذهبت فلا يمكن إعادتها.",
  "They rebuild slowly": "إعادة بنائها بطيئة",
@@ -1568,6 +1596,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "هذا الكمبيوتر مدرج في القائمة بصفته التقرير %1. والرمز الذي يزيله منها محفوظ مع هذا التقرير.",
  "This computer runs": "الإصدار الذي يعمل على هذا الكمبيوتر",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "بدأ هذا الكمبيوتر بالطريقة القديمة (BIOS أو CSM). يحتاج زره إلى UEFI: أوقف CSM أو Legacy في إعدادات بدء التشغيل.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "أقراص هذا الكمبيوتر خلف Intel VMD، ولم يتمكن Linux من تشغيل برنامج تشغيله، لذلك قد لا يراها زره.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "يضع البرنامج الثابت في هذا الكمبيوتر أقراصه في وضع RAID (Intel RST)، وفي هذا الوضع لا يستطيع Linux الوصول إلى الأقراص التي خلفه، لذلك قد لا يرى زره جميعها.",
  "This computer’s firmware has no Secure Boot.": "لا يحتوي البرنامج الثابت لهذا الكمبيوتر على Secure Boot.",
  "This computer’s own disk": "قرص هذا الكمبيوتر نفسه",
  "This evening, step by step": "هذا المساء، خطوة بخطوة",
@@ -1659,7 +1689,7 @@
  "Why it matters": "لماذا يهم ذلك",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi غير متصل بشبكة",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "عاد الاتصال بشبكة Wi-Fi بعد %n ثانية",
   "عاد الاتصال بشبكة Wi-Fi بعد ثانية واحدة",
   "عاد الاتصال بشبكة Wi-Fi بعد ثانيتين",
@@ -1684,7 +1714,7 @@
  "Worth a look": "يستحق النظر",
  "Worth knowing": "تستحق المعرفة",
  "Yes, Zirah works on this computer": "نعم، يعمل زره على هذا الكمبيوتر",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "نعم، يعمل زره على هذا الكمبيوتر بعد %n خطوة",
   "نعم، يعمل زره على هذا الكمبيوتر بعد خطوة واحدة",
   "نعم، يعمل زره على هذا الكمبيوتر بعد خطوتين",
@@ -1710,6 +1740,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "يُفتح زره الكاميرا. ابحث عن صورتك، وعن الضوء بجانب الكاميرا. لا يُسجل شيء ما لم تضغط زرها.",
  "Zirah Doctor": "زره الطبيب",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "يفحص زره الطبيب كل جزء من هذا الكمبيوتر، ثم تجرب أنت بعضها. نحو خمس دقائق. لا يتغير شيء عليه.",
+ "Zirah can still install on the disk it sees (%1).": "لا يزال بإمكان زره التثبيت على القرص الذي يراه (%1).",
  "Zirah check · format 1": "فحص زره · الصيغة 1",
  "Zirah check – %1.txt": "فحص زره – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "لا يجد زره Wi-Fi ولا منفذا لكابل. يفي محول شبكة USB بالغرض.",
@@ -1772,6 +1803,8 @@
  "didn’t go to sleep": "لم يدخل في السكون",
  "didn’t wake by itself": "لم يستيقظ تلقائيا",
  "disk": "قرص",
+ "disks hidden behind Intel VMD": "أقراص مخفية خلف Intel VMD",
+ "disks hidden by Intel RST": "أقراص مخفية بواسطة Intel RST",
  "doesn’t answer": "لا يستجيب",
  "down": "معطل",
  "drawn the slow way": "رسم بالطريقة البطيئة",
@@ -1795,7 +1828,6 @@
  "hatched: what can go": "المظلل: ما يمكن إزالته",
  "heard you back": "أعاد صوتك",
  "help between friends show": "مساعدة أصدقاء عرض مشاركة",
- "hidden behind Intel RST": "مخفي خلف Intel RST",
  "in plain words, with what each one needs": "بكلمات بسيطة، مع ما تحتاج إليه كل خطوة",
  "its card answers (%1), it doesn’t": "بطاقته تجيب (%1)، وهو لا يجيب",
  "its card is %1": "بطاقته %1",
@@ -1875,6 +1907,7 @@
  "the most first": "الأكثر تأثيرا أولا",
  "the slow way": "الطريقة البطيئة",
  "to the Trash": "إلى سلة المهملات",
+ "tries done: %1 of %2": "التجارب المنجزة: %1 من %2",
  "turned off": "متوقف",
  "under 1%": "أقل من 1%",
  "under a minute left": "بقي أقل من دقيقة",

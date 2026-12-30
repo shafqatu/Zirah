@@ -1,0 +1,9 @@
+#%PAM-1.0
+# Remote desktop (zirah-remote-desktop-check, started by the shell in your
+# session): the other computer signs in with your own account's password,
+# typed into Zirah's sign-in picture. The password only (never a finger),
+# never an empty one, and only the account whose screen it is: as the person,
+# pam_unix can check that account's password alone (unix_chkpwd).
+auth     optional  pam_faildelay.so delay=2000000
+auth     required  pam_unix.so
+account  required  pam_unix.so

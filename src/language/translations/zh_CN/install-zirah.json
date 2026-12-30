@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 放不进启动分区：电脑联网后，控制面板 › 驱动程序 会提供它。",
- "%1 files, %2, in the folder “%3”.": "%1 个文件，%2，在文件夹“%3”中。",
  "%1 free · %2": "剩余 %1 · %2",
  "%1 is made smaller": "%1 将被缩小",
  "%1 is removed": "%1 将被移除",
@@ -28,6 +27,9 @@
  "%1, whole disk": "%1，整个磁盘",
  "%1, your own parts": "%1，自选分区",
  "%1’s start-up": "%1 的启动部分",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln 个文件，%1，在文件夹“%2”中。"
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "下次启动用的代码",
@@ -85,7 +87,9 @@
  "Copying your files: 12.4 GB of 38.2 GB": "正在复制你的文件：12.4 GB，共 38.2 GB",
  "Copying · %1%": "正在复制 · %1%",
  "DONE IN %1 MIN %2 S": "用时 %1 分 %2 秒",
- "Didn’t start, %1 tries": "未能启动，已尝试 %1 次",
+ "Didn’t start, %n attempt(s)": [
+  "未能启动，已尝试 %n 次"
+ ],
  "Disks can grow Your files into it later.": "“磁盘管理”以后可以把你的文件扩入其中。",
  "Drag the handle to share the disk.": "拖动手柄来分配磁盘空间。",
  "Each start lets you pick Zirah or %1.": "每次启动时你都可以选择 Zirah 或 %1。",
@@ -125,6 +129,7 @@
  "Goes with Windows": "随 Windows 移除",
  "Goes with the other parts": "随其他分区移除",
  "Grows": "可扩大",
+ "Hidden@@an SSD the firmware hides": "已隐藏",
  "How should Zirah use %1?": "Zirah 应如何使用 %1？",
  "How should Zirah use its %1?": "Zirah 应如何使用它的 %1？",
  "How small, and the new place": "缩小多少，以及新位置",
@@ -190,6 +195,9 @@
  "No battery here: it runs on mains power, so nothing can run out.": "这里没有电池：它使用市电，所以不会耗尽。",
  "No disk here has the %1 Zirah needs.": "这里没有磁盘具备 Zirah 所需的 %1。",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "这里没有磁盘具备 Zirah 所需的 %1。运行 Zirah 的 U 盘不算。",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "这里没有磁盘具备 Zirah 所需的 %1：固件的 RAID 模式（Intel RST）对 Linux 隐藏了 %n 个 SSD。"
+ ],
  "No failed starts recorded": "没有记录到启动失败",
  "No questions at the next start": "下次启动时没有问题",
  "No room": "空间不足",
@@ -270,6 +278,7 @@
  "Security chip (TPM 2.0)": "安全芯片（TPM 2.0）",
  "See the report": "查看报告",
  "Set both copies aside: the ones that didn’t start won’t start again.": "把两份副本都放到一边：没能启动的那些不会再启动。",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "请在电脑的启动设置中将存储模式设为 AHCI；如果这台电脑上装有 Windows，请先让 Windows 为这一更改做好准备。",
  "Setting the copies aside": "正在把两份副本放到一边",
  "Setting up": "正在设置",
  "Setting up start-up": "正在设置启动",
@@ -309,6 +318,12 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "磁盘仍然是加密的；每次启动时会改为要求输入密码。",
  "The disks couldn’t be read.": "无法读取磁盘。",
  "The drive": "驱动器",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "固件的 RAID 模式（Intel RST）对 Linux 隐藏了 %n 个 SSD。"
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "固件的 RAID 模式（Intel RST）还对 Linux 隐藏了 %n 个 SSD。"
+ ],
  "The first start takes a minute or two longer, once.": "首次启动会多花一两分钟，仅此一次。",
  "The key": "密钥",
  "The key opens Your files, read-only, to see how small it may become.": "密钥会以只读方式打开“你的文件”，以查看它最多可以缩小到多小。",

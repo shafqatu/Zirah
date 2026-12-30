@@ -39,7 +39,11 @@
  "%1 keys came again by themselves.": "Taustiņi, kas pienāca atkal paši no sevis: %1.",
  "%1 keys haven’t come yet.": "Vēl nav pienākuši taustiņi: %1.",
  "%1 keys stick": "Iestrēguši taustiņi: %1",
- "%1 min left · fell over %2 times so far": "Atlicis: %1 min · kļūmju līdz šim: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Atlikušais laiks: %1 min · kļūmju līdz šim: %n",
+  "Atlikušais laiks: %1 min · kļūmju līdz šim: %n",
+  "Atlikušais laiks: %1 min · kļūmju līdz šim: %n"
+ ],
  "%1 miss presses": "%1 izlaiž nospiedienus",
  "%1 misses presses": "%1 izlaiž nospiedienus",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "Printerim %1 vajadzīgs ražotāja draiveris. Pēc instalēšanas Vadības panelis › Printeri to ievieto atsevišķā norobežotā kastē.",
@@ -48,7 +52,6 @@
  "%1 no longer starts at sign-in": "%1 vairs nestartē pie pierakstīšanās",
  "%1 of %2 %3": "%1 no %2 %3",
  "%1 of %2 answered": "atbildēja %1 no %2",
- "%1 of %2 tries done": "veikti izmēģinājumi: %1 no %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 no %2: %3. Lai pārietu uz nākamo krāsu, noklikšķiniet vai nospiediet atstarpes taustiņu; lai beigtu, nospiediet Esc.",
  "%1 of old temporary files can go": "Var noņemt %1 vecu pagaidu failu",
  "%1 on a charge": "%1 ar vienu uzlādi",
@@ -112,6 +115,16 @@
   "%n Linux kastes šomēnes netika atvērtas",
   "%n Linux kastu šomēnes netika atvērtas"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD paslēpts aiz Intel RST",
+  "%n SSD paslēpti aiz Intel RST",
+  "%n SSD paslēpti aiz Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "Programmaparatūras RAID režīms (Intel RST) slēpj no Linux %n šī datora SSD, tāpēc Zirah to neredz un nevar uz tā instalēties.",
+  "Programmaparatūras RAID režīms (Intel RST) slēpj no Linux %n šī datora SSD, tāpēc Zirah tos neredz un nevar uz tiem instalēties.",
+  "Programmaparatūras RAID režīms (Intel RST) slēpj no Linux %n šī datora SSD, tāpēc Zirah tos neredz un nevar uz tiem instalēties."
+ ],
  "%n addresses in %1": [
   "%n adrese %1 laikā",
   "%n adreses %1 laikā",
@@ -152,17 +165,12 @@
   "%n kopijas · katra %1",
   "%n kopiju · katra %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "Nevarēja atgriezt %n lietu: tā vairs nav atkritnē, vai tās vietā tagad ir kaut kas cits.",
-  "Nevarēja atgriezt %n lietas: to vairs nav atkritnē, vai to vietā tagad ir kaut kas cits.",
-  "Nevarēja atgriezt %n lietu: to vairs nav atkritnē, vai to vietā tagad ir kaut kas cits."
- ],
  "%n crashes this week": [
   "Šonedēļ %n avārija",
   "Šonedēļ %n avārijas",
   "Šonedēļ %n avāriju"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n ierīce tuvumā",
   "%n ierīces tuvumā",
   "%n ierīču tuvumā"
@@ -207,7 +215,7 @@
   "%n zināmi vīrusi, noslēgti",
   "%n zināmu vīrusu, noslēgti"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n tīkls",
   "%n tīkli",
   "%n tīklu"
@@ -227,12 +235,7 @@
   "%n citas ir kārtībā. Punktu nav: tikai tas, kam vērts veltīt laiku, noderīgākais vispirms.",
   "%n citu ir kārtībā. Punktu nav: tikai tas, kam vērts veltīt laiku, noderīgākais vispirms."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n daļa vēl nedarbojas. Zemāk redzams, kura, un kas pa to laiku palīdz.",
-  "%n daļas vēl nedarbojas. Zemāk redzams, kuras, un kas pa to laiku palīdz.",
-  "%n daļu vēl nedarbojas. Zemāk redzams, kuras, un kas pa to laiku palīdz."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n daļa, bez soļiem",
   "%n daļas, bez soļiem",
   "%n daļu, bez soļiem"
@@ -256,6 +259,16 @@
   "%n solis",
   "%n soļi",
   "%n soļu"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "Nevarēja atgriezt %n lietu: tā vairs nav atkritnē, vai tās vietā tagad ir kaut kas cits.",
+  "Nevarēja atgriezt %n lietas: to vairs nav atkritnē, vai to vietā tagad ir kaut kas cits.",
+  "Nevarēja atgriezt %n lietu: to vairs nav atkritnē, vai to vietā tagad ir kaut kas cits."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Jums vēl jāveic %n izmēģinājums.",
+  "Jums vēl jāveic %n izmēģinājumi.",
+  "Jums vēl jāveic %n izmēģinājumu."
  ],
  "%n things are waiting to print.": [
   "Drukāšanu gaida %n lieta.",
@@ -297,12 +310,7 @@
   "%n lietas; iztukšošana ir neatgriezeniska",
   "%n lietu; iztukšošana ir neatgriezeniska"
  ],
- "%n tries are still yours to do.": [
-  "Jums vēl jāveic %n izmēģinājums.",
-  "Jums vēl jāveic %n izmēģinājumi.",
-  "Jums vēl jāveic %n izmēģinājumu."
- ],
- "%n work": [
+ "%n working": [
   "%n darbojas",
   "%n darbojas",
   "%n darbojas"
@@ -452,7 +460,7 @@
  "Asking Updates…": "Jautā atjauninājumiem…",
  "Asking the AI service about its models": "Jautā MI pakalpojumam par tā modeļiem",
  "Asks for your password": "Prasa jūsu paroli",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Atkopās pati %n sekundes laikā",
   "Atkopās pati %n sekunžu laikā",
   "Atkopās pati %n sekunžu laikā"
@@ -590,6 +598,7 @@
  "Every shortcut leads somewhere": "Katrs īsceļš kaut kur ved",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Viss, ko Ārsts mainīja, un kā to atsaukt. Noņemtais šeit paliek 30 dienas, tad tiek izdzēsts.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Viss iet caur VPN, un tā serveris vēl neatbild. Pagaidiet mirkli vai izslēdziet VPN.",
+ "Everything it found is put off for later.": "Viss, ko tā atrada, ir atlikts uz vēlāku laiku.",
  "Everything we looked at works as it is.": "Viss, ko apskatījām, darbojas bez izmaiņām.",
  "Exact copies": "Precīzas kopijas",
  "Exact copies of files": "Precīzas failu kopijas",
@@ -659,10 +668,11 @@
  "How old they are": "Cik veci tie ir",
  "How to help it cool": "Kā palīdzēt tam atdzist",
  "I saw some": "Es tādus redzēju",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Ja šajā datorā ir Windows, vispirms sagatavojiet Windows izmaiņai, citādi pēc tam tā nestartēsies.",
  "If it answers while Zirah starts, it’s opened as before.": "Ja tas atbild, kamēr Zirah startē, tas tiek atvērts kā agrāk.",
  "If the computer is asleep or off then, the next time it’s on": "Ja dators tobrīd ir miega režīmā vai izslēgts — nākamajā reizē, kad tas ir ieslēgts",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Ja šis disks sabojājas vai dators pazūd, jūsu faili pazūd līdz ar to. Dublēšana glabā šifrētas kopijas diskā vai citā datorā.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Vispirms sistēmā Windows: vienreiz startējiet to drošajā režīmā, lai tā apgūtu AHCI. Pēc tam datora startēšanas iestatījumos (bieži F2 vai Del startēšanas laikā) atrodiet SATA vai krātuves režīmu un izvēlieties AHCI, nevis RAID vai Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Vispirms sistēmā Windows: atveriet komandu uzvedni kā administrators un ierakstiet %1. Restartējiet datoru tā startēšanas iestatījumos (bieži F2 vai Del startēšanas laikā), atrodiet SATA vai krātuves režīmu, izvēlieties AHCI, nevis RAID vai Intel RST (dažos datoros: izslēdziet „VMD controller“), un saglabājiet. Pēc tam Windows startējas drošajā režīmā un apgūst AHCI: vēlreiz atveriet komandu uzvedni kā administrators, ierakstiet %2 un restartējiet. Ja Windows izmanto BitLocker, turiet pa rokai tā atkopšanas atslēgu.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "Sistēmā Windows turiet nospiestu Shift, kamēr noklikšķināt uz Izslēgt. Vai izslēdziet ātro startēšanu: Vadības panelis › Enerģijas opcijas › Izvēlēties, ko dara barošanas pogas.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "Sistēmā Windows: Iestatījumi › Konfidencialitāte un drošība › Ierīces šifrēšana (vai Vadības panelis › BitLocker), pēc tam Izslēgt. Tas aizņem kādu laiku; ļaujiet tam pabeigt, pēc tam vēlreiz startējiet no šīs zibatmiņas.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Tikai atmiņā: no DVD diska vai Ventoy startēts Zirah neko nepatur.",
@@ -917,8 +927,15 @@
  "Not the one in use; here since %1": "Netiek izmantots; šeit kopš %1",
  "Not too hot (%1)": "Nav pārāk karsts (%1)",
  "Not tried: %1.": "Nav izmēģināts: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n daļa vēl nedarbojas. Zemāk redzams, kura, un kas pa to laiku palīdz.",
+  "%n daļas vēl nedarbojas. Zemāk redzams, kuras, un kas pa to laiku palīdz.",
+  "%n daļu vēl nedarbojas. Zemāk redzams, kuras, un kas pa to laiku palīdz."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Vēl ne: Zirah nevar instalēt šajā datorā tādā, kāds tas ir",
  "Nothing closed suddenly in the last seven days": "Pēdējās septiņās dienās nekas pēkšņi neaizvērās",
+ "Nothing could be looked at this time.": "Šoreiz neko nevarēja apskatīt.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Šoreiz neko nevarēja apskatīt. Pēdējā pārbaude paliek, kāda bija.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Šeit nekas neatskaņo skaņu. Darbojas ekrāna skaļruņi caur HDMI vai USB skaļruņi.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Šobrīd šeit nekā nav: nav neizmantotu attēlu, atlikumu vai vecu pagaidu failu.",
  "Nothing is slowing it down right now": "Šobrīd to nekas nepalēnina",
@@ -963,6 +980,7 @@
  "On, partly": "Ieslēgts daļēji",
  "On. It only looks: every fix still waits for you. Next: %1.": "Ieslēgta. Tā tikai apskata: katrs labojums joprojām gaida jūs. Nākamā: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Vienreiz parasti nav nekas; ja tas notiek atkal, par to vērts ziņot.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Programmaparatūras RAID režīms (Intel RST) slēpj no Linux vienu šī datora SSD, tāpēc Zirah to neredz un nevar uz tā instalēties.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Viena daļa vēl nedarbojas: pirkstu nospiedumu lasītājs. Tā vietā jūs pierakstītos ar paroli.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Viena restartēšana. Jūsu faili, lietotnes un iestatījumi paliek. Tādā pašā veidā varat atgriezties pie %1.",
  "One speaker is silent": "Viens skaļrunis klusē",
@@ -1123,6 +1141,7 @@
  "Send the report…": "Nosūtīt pārskatu…",
  "Set up Backup": "Iestatīt dublēšanu",
  "Set up Backup…": "Iestatīt dublēšanu…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Ja datora startēšanas iestatījumos krātuves režīmu iestatāt uz AHCI, Linux redz katru disku.",
  "Settings of removed apps": "Noņemto lietotņu iestatījumi",
  "Share with a Friend…": "Kopīgot ar draugu…",
  "Share with a friend…": "Kopīgot ar draugu…",
@@ -1186,7 +1205,7 @@
  "Started, with Wi-Fi joined": "Sākts, ar pievienotu Wi-Fi",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Sākts; Wi-Fi nav pievienots, tāpēc tiek vērota tikai karte",
  "Stop the Check-up": "Apturēt pārbaudi",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Apturēts pēc %n minūtes",
   "Apturēts pēc %n minūtēm",
   "Apturēts pēc %n minūtēm"
@@ -1237,7 +1256,7 @@
   "Wi-Fi karte pārstāja darboties %n reizes, un Zirah to katru reizi palaida no jauna. Kabelis vai USB Wi-Fi adapteris ir stabilāks.",
   "Wi-Fi karte pārstāja darboties %n reižu, un Zirah to katru reizi palaida no jauna. Kabelis vai USB Wi-Fi adapteris ir stabilāks."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi karte pārstāja darboties, un Zirah pats to palaida no jauna %n sekundes laikā. Ja tas notiek bieži, kabelis vai USB Wi-Fi adapteris ir stabilāks.",
   "Wi-Fi karte pārstāja darboties, un Zirah pats to palaida no jauna %n sekunžu laikā. Ja tas notiek bieži, kabelis vai USB Wi-Fi adapteris ir stabilāks.",
   "Wi-Fi karte pārstāja darboties, un Zirah pats to palaida no jauna %n sekunžu laikā. Ja tas notiek bieži, kabelis vai USB Wi-Fi adapteris ir stabilāks."
@@ -1261,7 +1280,6 @@
  "The computer’s log": "Datora žurnāls",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Kopijas, kas tiktu noņemtas, katra blakus tai, kas paliek. Tie ir jūsu faili, tāpēc tie nonāk atkritnē: tos var atjaunot.",
  "The copy couldn’t be saved there.": "Kopiju tur neizdevās saglabāt.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Disks slēpjas aiz Intel RAID režīma (RST), cauri kuram Linux neredz. Pārslēdziet to uz AHCI datora startēšanas iestatījumos; sistēmai Windows vispirms vajadzīgs solis, tāpēc noskaidrojiet to pirms pārslēgšanas.",
  "The disk is busy": "Disks ir aizņemts",
  "The disks were looked at": "Diski tika apskatīti",
  "The disk’s own report, and the battery’s own numbers": "Paša diska atskaite un paša akumulatora skaitļi",
@@ -1354,6 +1372,7 @@
  "The update couldn’t be kept in memory.": "Atjauninājumu neizdevās paturēt atmiņā.",
  "Their 30 days were up.": "To 30 dienas bija beigušās.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Tad plānojiet jaunu disku. Diska stāvoklis turpina vērot un pateiks, ja kļūst sliktāk.",
+ "There is no score: only what is worth your time, most useful first.": "Punktu nav: tikai tas, kam vērts veltīt laiku, noderīgākais vispirms.",
  "There’s no microphone.": "Mikrofona nav.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Tie negaida Ārsta žurnālā un nenonāk atkritnē: kad tie ir noņemti, tos nevar atjaunot.",
  "They rebuild slowly": "Tie atjaunojas lēni",
@@ -1367,6 +1386,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Šis dators ir sarakstā kā pārskats %1. Kods, ar ko to noņemt, tiek glabāts kopā ar šo pārskatu.",
  "This computer runs": "Šajā datorā darbojas",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Šis dators startēja vecajā veidā (BIOS vai CSM). Zirah vajadzīgs UEFI: izslēdziet CSM vai Legacy startēšanas iestatījumos.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Šī datora diski ir aiz Intel VMD, un Linux nevarēja palaist tā draiveri, tāpēc Zirah, iespējams, tos neredzēs.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Šī datora programmaparatūra tur diskus RAID režīmā (Intel RST), un šajā režīmā Linux netiek pie diskiem aiz tā, tāpēc Zirah, iespējams, neredzēs tos visus.",
  "This computer’s firmware has no Secure Boot.": "Šī datora programmaparatūrai nav drošās sāknēšanas.",
  "This computer’s own disk": "Šī datora disks",
  "This evening, step by step": "Šovakar, soli pa solim",
@@ -1458,7 +1479,7 @@
  "Why it matters": "Kāpēc tas ir svarīgi",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi nav savienots ar tīklu",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi atkal pievienojās pēc %n sekundes",
   "Wi-Fi atkal pievienojās pēc %n sekundēm",
   "Wi-Fi atkal pievienojās pēc %n sekundēm"
@@ -1480,7 +1501,7 @@
  "Worth a look": "Vērts apskatīt",
  "Worth knowing": "Der zināt",
  "Yes, Zirah works on this computer": "Jā, Zirah darbojas šajā datorā",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Jā, Zirah darbojas šajā datorā pēc %n soļa",
   "Jā, Zirah darbojas šajā datorā pēc %n soļiem",
   "Jā, Zirah darbojas šajā datorā pēc %n soļiem"
@@ -1503,6 +1524,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Atveras lietotne Zirah Kamera. Meklējiet savu attēlu un gaismiņu blakus kamerai. Nekas netiek ierakstīts, ja vien nenospiežat tās pogu.",
  "Zirah Doctor": "Zirah Ārsts",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Ārsts apskata katru šī datora daļu, pēc tam jūs dažas izmēģināt. Apmēram piecas minūtes. Tajā nekas nemainās.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah tomēr var instalēties diskā, ko tā redz (%1).",
  "Zirah check · format 1": "Zirah pārbaude · formāts 1",
  "Zirah check – %1.txt": "Zirah pārbaude – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah neatrod ne Wi-Fi, ne kabeļa ligzdu. Derētu USB tīkla adapteris.",
@@ -1559,6 +1581,8 @@
  "didn’t go to sleep": "nepārgāja miega režīmā",
  "didn’t wake by itself": "nepamodās pats",
  "disk": "disks",
+ "disks hidden behind Intel VMD": "diski paslēpti aiz Intel VMD",
+ "disks hidden by Intel RST": "diski paslēpti aiz Intel RST",
  "doesn’t answer": "neatbild",
  "down": "nedarbojas",
  "drawn the slow way": "lēnā zīmēšana",
@@ -1579,7 +1603,6 @@
  "hatched: what can go": "iesvītrots: ko var noņemt",
  "heard you back": "dzirdējāt sevi",
  "help between friends show": "palīdzība draugu starpā parādīt",
- "hidden behind Intel RST": "paslēpts aiz Intel RST",
  "in plain words, with what each one needs": "vienkāršiem vārdiem, ar to, kas katram vajadzīgs",
  "its card answers (%1), it doesn’t": "tā karte atbild (%1), bet pats maršrutētājs ne",
  "its card is %1": "tā karte ir %1",
@@ -1656,6 +1679,7 @@
  "the most first": "lielākais vispirms",
  "the slow way": "lēnā zīmēšana",
  "to the Trash": "uz atkritni",
+ "tries done: %1 of %2": "veikti izmēģinājumi: %1 no %2",
  "turned off": "izslēgts",
  "under 1%": "mazāk par 1%",
  "under a minute left": "atlikusi mazāk nekā minūte",

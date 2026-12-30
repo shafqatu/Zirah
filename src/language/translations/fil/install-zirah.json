@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "Hindi nagkasya sa start-up partition ang %1: iaalok ito ng Control Panel › Mga driver kapag online na ang computer.",
- "%1 files, %2, in the folder “%3”.": "%1 file, %2, sa folder na “%3”.",
  "%1 free · %2": "%1 ang libre · %2",
  "%1 is made smaller": "Paliliitin ang %1",
  "%1 is removed": "Aalisin ang %1",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, buong disk",
  "%1, your own parts": "%1, mga bahaging pinili mo",
  "%1’s start-up": "Start-up ng %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln file, %1, sa folder na “%2”.",
+  "%Ln file, %1, sa folder na “%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Isang code para sa susunod na pagsisimula",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kinokopya ang mga file mo: 12.4 GB sa 38.2 GB",
  "Copying · %1%": "Kinokopya · %1%",
  "DONE IN %1 MIN %2 S": "TAPOS SA %1 MIN %2 S",
- "Didn’t start, %1 tries": "Hindi nagsimula, %1 subok",
+ "Didn’t start, %n attempt(s)": [
+  "Hindi nagsimula, %n subok",
+  "Hindi nagsimula, %n subok"
+ ],
  "Disks can grow Your files into it later.": "Puwedeng palakihin ng Mga Disk ang Mga file mo rito sa ibang pagkakataon.",
  "Drag the handle to share the disk.": "I-drag ang handle para hatiin ang disk.",
  "Each start lets you pick Zirah or %1.": "Hinahayaan kang pumili ng Zirah o %1 sa bawat pagsisimula.",
@@ -125,6 +131,7 @@
  "Goes with Windows": "Aalisin kasama ng Windows",
  "Goes with the other parts": "Aalisin kasama ng ibang bahagi",
  "Grows": "Lumalaki",
+ "Hidden@@an SSD the firmware hides": "Nakatago",
  "How should Zirah use %1?": "Paano dapat gamitin ng Zirah ang %1?",
  "How should Zirah use its %1?": "Paano dapat gamitin ng Zirah ang %1 nito?",
  "How small, and the new place": "Gaano kaliit, at ang bagong lugar",
@@ -190,6 +197,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Walang baterya rito: tumatakbo ito sa kuryente, kaya walang mauubusan.",
  "No disk here has the %1 Zirah needs.": "Walang disk dito na may %1 na kailangan ng Zirah.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Walang disk dito na may %1 na kailangan ng Zirah. Hindi kasama ang stick na pinagpapatakbuhan nito.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Walang disk dito na may %1 na kailangan ng Zirah: itinatago ng RAID mode ng firmware (Intel RST) ang %n SSD mula sa Linux.",
+  "Walang disk dito na may %1 na kailangan ng Zirah: itinatago ng RAID mode ng firmware (Intel RST) ang %n SSD mula sa Linux."
+ ],
  "No failed starts recorded": "Walang naitalang pagkabigong magsimula",
  "No questions at the next start": "Walang tanong sa susunod na pagsisimula",
  "No room": "Walang espasyo",
@@ -270,6 +281,7 @@
  "Security chip (TPM 2.0)": "Security chip (TPM 2.0)",
  "See the report": "Tingnan ang report",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Itabi ang dalawang kopya: hindi na ulit magsisimula ang mga hindi nagsimula.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Gawing AHCI ang storage mode sa mga start-up setting ng computer; kung may Windows sa computer na ito, ihanda muna ang Windows para dito.",
  "Setting the copies aside": "Itinatabi ang mga kopya",
  "Setting up": "Nagse-set up",
  "Setting up start-up": "Sine-set up ang start-up",
@@ -309,6 +321,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Naka-encrypt pa rin ang disk; hihingin na lang nito ang password sa bawat pagsisimula.",
  "The disks couldn’t be read.": "Hindi mabasa ang mga disk.",
  "The drive": "Ang drive",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Itinatago ng RAID mode ng firmware (Intel RST) ang %n SSD mula sa Linux.",
+  "Itinatago ng RAID mode ng firmware (Intel RST) ang %n SSD mula sa Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Itinatago pa ng RAID mode ng firmware (Intel RST) ang %n pang SSD mula sa Linux.",
+  "Itinatago pa ng RAID mode ng firmware (Intel RST) ang %n pang SSD mula sa Linux."
+ ],
  "The first start takes a minute or two longer, once.": "Mas matagal nang isa o dalawang minuto ang unang pagsisimula, nang isang beses.",
  "The key": "Ang key",
  "The key opens Your files, read-only, to see how small it may become.": "Binubuksan ng key ang Mga file mo, pagbasa lang, para makita kung gaano ito kaliit puwedeng maging.",

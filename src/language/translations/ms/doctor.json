@@ -37,7 +37,9 @@
  "%1 keys came again by themselves.": "%1 kekunci diterima semula dengan sendiri.",
  "%1 keys haven’t come yet.": "%1 kekunci belum diterima.",
  "%1 keys stick": "%1 kekunci melekat",
- "%1 min left · fell over %2 times so far": "%1 min lagi · tergendala %2 kali setakat ini",
+ "%1 min left · fell over %n time(s) so far": [
+  "%1 min lagi · tergendala %n kali setakat ini"
+ ],
  "%1 miss presses": "%1 terlepas tekanan",
  "%1 misses presses": "%1 terlepas tekanan",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 memerlukan pemacu daripada pembuatnya. Selepas pemasangan, Panel Kawalan › Pencetak meletakkannya dalam kotak berdinding tersendiri.",
@@ -46,7 +48,6 @@
  "%1 no longer starts at sign-in": "%1 tidak lagi bermula semasa log masuk",
  "%1 of %2 %3": "%1 daripada %2 %3",
  "%1 of %2 answered": "%1 daripada %2 menjawab",
- "%1 of %2 tries done": "%1 daripada %2 cubaan selesai",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 daripada %2: %3. Klik atau tekan Space untuk warna seterusnya, Esc untuk tamat.",
  "%1 of old temporary files can go": "%1 fail sementara lama boleh dibuang",
  "%1 on a charge": "%1 bagi satu cas",
@@ -102,6 +103,12 @@
  "%n Linux boxes weren’t opened this month": [
   "%n kotak Linux tidak dibuka bulan ini"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD disembunyikan oleh Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "%n SSD dalam komputer ini disembunyikan daripada Linux oleh mod RAID perisian tegar (Intel RST), jadi Zirah tidak dapat melihatnya atau dipasang padanya."
+ ],
  "%n addresses in %1": [
   "%n alamat dalam %1"
  ],
@@ -126,13 +133,10 @@
  "%n copies · %1 each": [
   "%n salinan · %1 setiap satu"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n tidak dapat kembali: ia sudah tiada dalam tong sampah, atau ada benda lain di tempatnya sekarang."
- ],
  "%n crashes this week": [
   "%n ranap minggu ini"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n peranti berdekatan"
  ],
  "%n disks, from their own reports": [
@@ -159,7 +163,7 @@
  "%n known viruses, locked away": [
   "%n virus yang diketahui, dikunci"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n rangkaian"
  ],
  "%n not tried": [
@@ -171,10 +175,7 @@
  "%n others are fine. There is no score: only what is worth your time, most useful first.": [
   "%n lagi baik. Tiada skor: hanya perkara yang berbaloi dengan masa anda, yang paling berguna dahulu."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n bahagian belum berfungsi. Di bawah ialah apa dia, dan apa yang membantu sementara itu."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n bahagian, seadanya"
  ],
  "%n shortcuts lead nowhere": [
@@ -188,6 +189,12 @@
  ],
  "%n steps": [
   "%n langkah"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n tidak dapat kembali: ia sudah tiada dalam tong sampah, atau ada benda lain di tempatnya sekarang."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Masih ada %n cubaan untuk anda lakukan."
  ],
  "%n things are waiting to print.": [
   "%n perkara menunggu untuk dicetak."
@@ -213,10 +220,7 @@
  "%n things; emptying it is for good": [
   "%n perkara; mengosongkannya adalah selama-lamanya"
  ],
- "%n tries are still yours to do.": [
-  "Masih ada %n cubaan untuk anda lakukan."
- ],
- "%n work": [
+ "%n working": [
   "%n berfungsi"
  ],
  "(the usual one)": "(yang biasa)",
@@ -356,7 +360,7 @@
  "Asking Updates…": "Bertanya kepada Kemas kini…",
  "Asking the AI service about its models": "Bertanya kepada perkhidmatan AI tentang modelnya",
  "Asks for your password": "Meminta kata laluan anda",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Pulih dengan sendirinya dalam %n saat"
  ],
  "Back to the tries": "Kembali ke cubaan",
@@ -492,6 +496,7 @@
  "Every shortcut leads somewhere": "Setiap pintasan menuju ke suatu tempat",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Semua yang diubah Doktor, dan cara membuat asal. Perkara yang dialih keluar kekal di sini 30 hari, kemudian dibuang.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Semuanya melalui VPN, dan pelayannya belum menjawab. Tunggu sebentar, atau matikan VPN.",
+ "Everything it found is put off for later.": "Semua yang ditemuinya ditangguhkan untuk kemudian.",
  "Everything we looked at works as it is.": "Semua yang kami periksa berfungsi seadanya.",
  "Exact copies": "Salinan tepat",
  "Exact copies of files": "Salinan tepat fail",
@@ -559,10 +564,11 @@
  "How old they are": "Berapa lama usianya",
  "How to help it cool": "Cara membantunya menjadi sejuk",
  "I saw some": "Saya nampak beberapa",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Jika Windows ada pada komputer ini, sediakan Windows untuk perubahan ini dahulu, atau ia tidak akan bermula selepas itu.",
  "If it answers while Zirah starts, it’s opened as before.": "Jika ia menjawab semasa Zirah bermula, ia dibuka seperti sebelumnya.",
  "If the computer is asleep or off then, the next time it’s on": "Jika komputer sedang tidur atau dimatikan ketika itu, pada kali seterusnya ia dihidupkan",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Jika cakera ini rosak atau komputer hilang, fail anda turut hilang. Sandaran menyimpan salinan tersulit pada pemacu atau komputer lain.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Dalam Windows dahulu, mulakannya sekali dalam Mod Selamat supaya ia mengenali AHCI. Kemudian, dalam tetapan permulaan komputer (selalunya F2 atau Del semasa ia bermula), cari mod SATA atau storan dan pilih AHCI dan bukannya RAID atau Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Dalam Windows dahulu: buka Command Prompt sebagai pentadbir dan taip %1. Mulakan semula ke tetapan permulaan komputer (selalunya F2 atau Del semasa ia bermula), cari mod SATA atau storan, pilih AHCI dan bukannya RAID atau Intel RST (pada sesetengah komputer: matikan “VMD controller”), kemudian simpan. Windows kemudian bermula dalam Mod Selamat dan mengenali AHCI: buka Command Prompt sebagai pentadbir sekali lagi, taip %2 dan mulakan semula. Jika Windows menggunakan BitLocker, sediakan kunci pemulihannya.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "Dalam Windows, tahan Shift semasa anda mengklik Shut down. Atau matikan Fast Startup: Panel Kawalan › Pilihan Kuasa › Pilih fungsi butang kuasa.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "Dalam Windows: Tetapan › Privasi & keselamatan › Penyulitan peranti (atau Panel Kawalan › BitLocker), kemudian Matikan. Ia mengambil sedikit masa; biarkan ia selesai, kemudian mulakan semula daripada pemacu USB ini.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Dalam memori sahaja: Zirah yang dimulakan daripada DVD atau Ventoy tidak menyimpan apa-apa.",
@@ -805,8 +811,13 @@
  "Not the one in use; here since %1": "Bukan yang sedang digunakan; di sini sejak %1",
  "Not too hot (%1)": "Tidak terlalu panas (%1)",
  "Not tried: %1.": "Tidak dicuba: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n bahagian belum berfungsi. Di bawah ialah apa dia, dan apa yang membantu sementara itu."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Belum lagi: Zirah tidak boleh dipasang pada komputer ini dalam keadaan sekarang",
  "Nothing closed suddenly in the last seven days": "Tiada apa-apa yang tertutup secara tiba-tiba dalam tujuh hari lepas",
+ "Nothing could be looked at this time.": "Kali ini tiada apa-apa yang dapat dilihat.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Kali ini tiada apa-apa yang dapat dilihat. Pemeriksaan terakhir kekal seperti sebelumnya.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Tiada apa-apa di sini yang memainkan bunyi. Pembesar suara skrin melalui HDMI, atau pembesar suara USB, boleh digunakan.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Tiada apa-apa di sini sekarang: tiada imej yang tidak digunakan, sisa atau fail sementara lama.",
  "Nothing is slowing it down right now": "Tiada apa-apa yang memperlahankannya sekarang",
@@ -849,6 +860,7 @@
  "On, partly": "Hidup, sebahagiannya",
  "On. It only looks: every fix still waits for you. Next: %1.": "Hidup. Ia hanya melihat: setiap pembaikan masih menunggu anda. Seterusnya: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Sekali biasanya tiada apa-apa; jika ia berlaku lagi, ia patut dilaporkan.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Satu SSD dalam komputer ini disembunyikan daripada Linux oleh mod RAID perisian tegar (Intel RST), jadi Zirah tidak dapat melihatnya atau dipasang padanya.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Satu bahagian belum berfungsi: pembaca cap jari. Anda akan mendaftar masuk dengan kata laluan sebagai gantinya.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Satu kali mula semula. Fail, apl dan tetapan anda kekal. Anda boleh kembali ke %1 dengan cara yang sama.",
  "One speaker is silent": "Satu pembesar suara senyap",
@@ -999,6 +1011,7 @@
  "Send the report…": "Hantar laporan…",
  "Set up Backup": "Sediakan Sandaran",
  "Set up Backup…": "Sediakan Sandaran…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Menukar mod storan kepada AHCI dalam tetapan permulaan komputer membolehkan Linux melihat setiap cakera.",
  "Settings of removed apps": "Tetapan apl yang telah dialih keluar",
  "Share with a Friend…": "Kongsi dengan kawan…",
  "Share with a friend…": "Kongsi dengan kawan…",
@@ -1062,7 +1075,7 @@
  "Started, with Wi-Fi joined": "Bermula, dengan Wi-Fi bersambung",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Bermula; Wi-Fi tidak bersambung, jadi hanya kad yang diperhati",
  "Stop the Check-up": "Hentikan pemeriksaan",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Berhenti selepas %n minit"
  ],
  "Stopped before anything was looked at. The last check-up stays as it was.": "Dihentikan sebelum apa-apa dilihat. Pemeriksaan terakhir kekal seperti sebelumnya.",
@@ -1109,7 +1122,7 @@
  "The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.": [
   "Kad Wi-Fi tergendala %n kali dan Zirah memulakannya semula setiap kali. Kabel atau penyesuai Wi-Fi USB lebih stabil."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Kad Wi-Fi tergendala dan Zirah memulakannya semula dengan sendirinya dalam %n saat. Jika ia kerap berlaku, kabel atau penyesuai Wi-Fi USB lebih stabil."
  ],
  "The Wi-Fi card is fine, but it’s turned off.": "Kad Wi-Fi tiada masalah, tetapi ia dimatikan.",
@@ -1131,7 +1144,6 @@
  "The computer’s log": "Log komputer",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Salinan yang akan dibuang, setiap satu di sebelah yang kekal. Ia fail anda, jadi ia masuk ke tong sampah: anda boleh memulihkannya.",
  "The copy couldn’t be saved there.": "Salinan tidak dapat disimpan di situ.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Cakera bersembunyi di sebalik mod RAID Intel (RST), yang tidak dapat ditembusi oleh Linux. Tukarkannya kepada AHCI dalam tetapan permulaan komputer; Windows memerlukan satu langkah dahulu, jadi cari caranya sebelum anda menukar.",
  "The disk is busy": "Cakera sedang sibuk",
  "The disks were looked at": "Cakera telah diperiksa",
  "The disk’s own report, and the battery’s own numbers": "Laporan cakera sendiri, dan angka bateri sendiri",
@@ -1220,6 +1232,7 @@
  "The update couldn’t be kept in memory.": "Kemas kini tidak dapat disimpan dalam memori.",
  "Their 30 days were up.": "Tempoh 30 harinya sudah tamat.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Kemudian rancang pemacu baharu. Kesihatan cakera terus memantau, dan memberitahu anda jika ia bertambah teruk.",
+ "There is no score: only what is worth your time, most useful first.": "Tiada skor: hanya perkara yang berbaloi dengan masa anda, yang paling berguna dahulu.",
  "There’s no microphone.": "Tiada mikrofon.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Ia tidak menunggu dalam log Doktor dan tidak masuk ke tong sampah: setelah hilang, ia tidak boleh dipulihkan.",
  "They rebuild slowly": "Ia dibina semula dengan perlahan",
@@ -1233,6 +1246,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Komputer ini ada dalam senarai sebagai laporan %1. Kod yang mengalih keluarnya semula disimpan bersama laporan ini.",
  "This computer runs": "Komputer ini menjalankan",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Komputer ini bermula dengan cara lama (BIOS atau CSM). Zirah memerlukan UEFI: matikan CSM atau Legacy dalam tetapan permulaan.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Cakera komputer ini berada di sebalik Intel VMD, dan Linux tidak dapat memulakan pemacunya, jadi Zirah mungkin tidak melihatnya.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Perisian tegar komputer ini meletakkan cakeranya dalam mod RAID (Intel RST), dan dalam mod itu Linux tidak dapat mencapai cakera di sebaliknya, jadi Zirah mungkin tidak melihat kesemuanya.",
  "This computer’s firmware has no Secure Boot.": "Perisian tegar komputer ini tiada Secure Boot.",
  "This computer’s own disk": "Cakera komputer ini sendiri",
  "This evening, step by step": "Malam ini, langkah demi langkah",
@@ -1324,7 +1339,7 @@
  "Why it matters": "Mengapa ia penting",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi tidak disambungkan ke rangkaian",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi bersambung semula dalam %n saat"
  ],
  "Wi-Fi looked for networks": "Wi-Fi mencari rangkaian",
@@ -1344,7 +1359,7 @@
  "Worth a look": "Perlu dilihat",
  "Worth knowing": "Perlu diketahui",
  "Yes, Zirah works on this computer": "Ya, Zirah berfungsi pada komputer ini",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Ya, Zirah berfungsi pada komputer ini, selepas %n langkah"
  ],
  "Yesterday, step by step": "Semalam, langkah demi langkah",
@@ -1365,6 +1380,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Zirah Kamera dibuka. Cari gambar anda, dan lampu di sebelah kamera. Tiada apa-apa dirakam melainkan anda menekan butangnya.",
  "Zirah Doctor": "Zirah Doktor",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Doktor memeriksa setiap bahagian komputer ini, kemudian anda mencuba beberapa. Kira-kira lima minit. Tiada apa-apa pada komputer ini berubah.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah masih boleh dipasang pada cakera yang dilihatnya (%1).",
  "Zirah check · format 1": "Semakan Zirah · format 1",
  "Zirah check – %1.txt": "Semakan Zirah – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah tidak menemui Wi-Fi mahupun soket untuk kabel. Penyesuai rangkaian USB sudah memadai.",
@@ -1417,6 +1433,8 @@
  "didn’t go to sleep": "tidak tidur",
  "didn’t wake by itself": "tidak bangun dengan sendirinya",
  "disk": "cakera",
+ "disks hidden behind Intel VMD": "cakera tersembunyi di sebalik Intel VMD",
+ "disks hidden by Intel RST": "cakera disembunyikan oleh Intel RST",
  "doesn’t answer": "tidak menjawab",
  "down": "tidak aktif",
  "drawn the slow way": "dilukis dengan cara perlahan",
@@ -1435,7 +1453,6 @@
  "hatched: what can go": "berlorek: apa yang boleh dibuang",
  "heard you back": "suara anda kedengaran semula",
  "help between friends show": "bantuan antara kawan tunjuk help friends",
- "hidden behind Intel RST": "tersembunyi di sebalik Intel RST",
  "in plain words, with what each one needs": "dalam kata-kata mudah, dengan apa yang diperlukan oleh setiap satu",
  "its card answers (%1), it doesn’t": "kadnya menjawab (%1), penghala tidak",
  "its card is %1": "kadnya %1",
@@ -1510,6 +1527,7 @@
  "the most first": "yang paling banyak dahulu",
  "the slow way": "cara perlahan",
  "to the Trash": "ke tong sampah",
+ "tries done: %1 of %2": "%1 daripada %2 cubaan selesai",
  "turned off": "dimatikan",
  "under 1%": "di bawah 1%",
  "under a minute left": "tinggal kurang daripada seminit",

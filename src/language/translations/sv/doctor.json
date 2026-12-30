@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 tangenter kom igen av sig själva.",
  "%1 keys haven’t come yet.": "%1 tangenter har inte kommit fram än.",
  "%1 keys stick": "%1 tangenter fastnar",
- "%1 min left · fell over %2 times so far": "%1 min kvar · kraschat %2 gånger hittills",
+ "%1 min left · fell over %n time(s) so far": [
+  "%1 min kvar · kraschat %n gång hittills",
+  "%1 min kvar · kraschat %n gånger hittills"
+ ],
  "%1 miss presses": "%1 missar tryckningar",
  "%1 misses presses": "%1 missar tryckningar",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 behöver en drivrutin från sin tillverkare. Efter installationen lägger Kontrollpanelen › Skrivare den i en egen avskärmad box.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 startar inte längre vid inloggning",
  "%1 of %2 %3": "%1 av %2 %3",
  "%1 of %2 answered": "%1 av %2 svarade",
- "%1 of %2 tries done": "%1 av %2 tester gjorda",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 av %2: %3. Klicka eller tryck på blanksteg för nästa färg, Esc för att avsluta.",
  "%1 of old temporary files can go": "%1 gamla tillfälliga filer kan tas bort",
  "%1 on a charge": "%1 per laddning",
@@ -107,6 +109,14 @@
   "%n Linux-box öppnades inte den här månaden",
   "%n Linux-boxar öppnades inte den här månaden"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD dold av Intel RST",
+  "%n SSD:er dolda av Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "%n SSD i den här datorn döljs för Linux av firmwarens RAID-läge (Intel RST), så Zirah kan varken se den eller installeras på den.",
+  "%n SSD:er i den här datorn döljs för Linux av firmwarens RAID-läge (Intel RST), så Zirah kan varken se dem eller installeras på dem."
+ ],
  "%n addresses in %1": [
   "%n adress på %1",
   "%n adresser på %1"
@@ -139,15 +149,11 @@
   "%n kopia · %1 vardera",
   "%n kopior · %1 vardera"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n kunde inte komma tillbaka: det har försvunnit från papperskorgen, eller så ligger något annat på dess plats nu.",
-  "%n kunde inte komma tillbaka: de har försvunnit från papperskorgen, eller så ligger något annat på deras plats nu."
- ],
  "%n crashes this week": [
   "%n krasch den här veckan",
   "%n krascher den här veckan"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n enhet i närheten",
   "%n enheter i närheten"
  ],
@@ -183,7 +189,7 @@
   "%n känt virus, undanlåst",
   "%n kända virus, undanlåsta"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n nätverk",
   "%n nätverk"
  ],
@@ -199,11 +205,7 @@
   "%n annan sak är bra. Det finns inga poäng: bara det som är värt din tid, det mest användbara först.",
   "%n andra saker är bra. Det finns inga poäng: bara det som är värt din tid, det mest användbara först."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n del fungerar inte än. Nedan står vad, och vad som hjälper så länge.",
-  "%n delar fungerar inte än. Nedan står vad, och vad som hjälper så länge."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n del, som den är",
   "%n delar, som de är"
  ],
@@ -222,6 +224,14 @@
  "%n steps": [
   "%n steg",
   "%n steg"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n kunde inte komma tillbaka: det har försvunnit från papperskorgen, eller så ligger något annat på dess plats nu.",
+  "%n kunde inte komma tillbaka: de har försvunnit från papperskorgen, eller så ligger något annat på deras plats nu."
+ ],
+ "%n thing(s) left for you to try.": [
+  "%n test återstår för dig att göra.",
+  "%n tester återstår för dig att göra."
  ],
  "%n things are waiting to print.": [
   "%n sak väntar på att skrivas ut.",
@@ -255,11 +265,7 @@
   "%n sak; att tömma den är för gott",
   "%n saker; att tömma den är för gott"
  ],
- "%n tries are still yours to do.": [
-  "%n test återstår för dig att göra.",
-  "%n tester återstår för dig att göra."
- ],
- "%n work": [
+ "%n working": [
   "%n fungerar",
   "%n fungerar"
  ],
@@ -404,7 +410,7 @@
  "Asking Updates…": "Frågar Uppdateringar…",
  "Asking the AI service about its models": "Frågar AI-tjänsten om dess modeller",
  "Asks for your password": "Ber om ditt lösenord",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Tillbaka av sig självt efter %n sekund",
   "Tillbaka av sig självt efter %n sekunder"
  ],
@@ -541,6 +547,7 @@
  "Every shortcut leads somewhere": "Varje genväg leder någonstans",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Allt som Doktorn har ändrat, och hur du ångrar det. Borttagna saker stannar här i 30 dagar, sedan rensas de.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Allt går genom VPN, och dess server svarar inte än. Vänta en stund, eller stäng av VPN.",
+ "Everything it found is put off for later.": "Allt den hittade är uppskjutet till senare.",
  "Everything we looked at works as it is.": "Allt vi tittade på fungerar som det är.",
  "Exact copies": "Exakta kopior",
  "Exact copies of files": "Exakta kopior av filer",
@@ -609,10 +616,11 @@
  "How old they are": "Hur gamla de är",
  "How to help it cool": "Så hjälper du den att svalna",
  "I saw some": "Jag såg några",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Om Windows finns på den här datorn, förbered Windows för ändringen först, annars startar det inte efteråt.",
  "If it answers while Zirah starts, it’s opened as before.": "Om den svarar medan Zirah startar öppnas den som tidigare.",
  "If the computer is asleep or off then, the next time it’s on": "Om datorn är i vila eller avstängd då, nästa gång den är på",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Om den här disken går sönder eller datorn försvinner följer dina filer med. Säkerhetskopiering sparar krypterade kopior på en enhet eller en annan dator.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Starta först Windows en gång i felsäkert läge så att det lär sig AHCI. Leta sedan i datorns startinställningar (ofta F2 eller Del när den startar) upp SATA- eller lagringsläge och välj AHCI i stället för RAID eller Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Först i Windows: öppna Kommandotolken som administratör och skriv %1. Starta om till datorns startinställningar (ofta F2 eller Del när den startar), leta upp SATA- eller lagringsläge, välj AHCI i stället för RAID eller Intel RST (på vissa datorer: stäng av ”VMD controller”) och spara. Windows startar sedan i felsäkert läge och lär sig AHCI: öppna Kommandotolken som administratör igen, skriv %2 och starta om. Om Windows använder BitLocker, ha återställningsnyckeln till hands.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "I Windows håller du ned Skift medan du klickar på Stäng av. Eller stäng av snabbstart: Kontrollpanelen › Energialternativ › Välj vad strömbrytarna ska göra.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "I Windows: Inställningar › Sekretess och säkerhet › Enhetskryptering (eller Kontrollpanelen › BitLocker), och stäng sedan av den. Det tar en stund; låt det bli klart och starta sedan från det här USB-minnet igen.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Bara i arbetsminnet: Zirah som startats från en DVD-skiva eller Ventoy sparar ingenting.",
@@ -861,8 +869,14 @@
  "Not the one in use; here since %1": "Inte den som används; här sedan %1",
  "Not too hot (%1)": "Inte för varm (%1)",
  "Not tried: %1.": "Inte testat: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n del fungerar inte än. Nedan står vad, och vad som hjälper så länge.",
+  "%n delar fungerar inte än. Nedan står vad, och vad som hjälper så länge."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Inte än: Zirah kan inte installeras på den här datorn som den är",
  "Nothing closed suddenly in the last seven days": "Inget stängdes plötsligt de senaste sju dagarna",
+ "Nothing could be looked at this time.": "Inget kunde granskas den här gången.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Inget kunde granskas den här gången. Den senaste hälsokontrollen förblir som den var.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Inget här spelar ljud. En skärms högtalare via HDMI, eller USB-högtalare, fungerar.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Inget här just nu: inga oanvända avbilder, rester eller gamla tillfälliga filer.",
  "Nothing is slowing it down right now": "Inget gör den långsammare just nu",
@@ -906,6 +920,7 @@
  "On, partly": "På, delvis",
  "On. It only looks: every fix still waits for you. Next: %1.": "På. Den bara tittar: varje åtgärd väntar fortfarande på dig. Nästa: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "En gång är oftast ingenting; om det händer igen är det värt att rapportera.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "En SSD i den här datorn döljs för Linux av firmwarens RAID-läge (Intel RST), så Zirah kan varken se den eller installeras på den.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "En del fungerar inte än: fingeravtrycksläsaren. Du loggar in med ditt lösenord i stället.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "En omstart. Dina filer, appar och inställningar finns kvar. Du kan komma tillbaka till %1 på samma sätt.",
  "One speaker is silent": "En högtalare är tyst",
@@ -1061,6 +1076,7 @@
  "Send the report…": "Skicka rapporten…",
  "Set up Backup": "Ställ in Säkerhetskopiering",
  "Set up Backup…": "Ställ in Säkerhetskopiering…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Om du ställer in lagringsläget på AHCI i datorns startinställningar ser Linux alla diskar.",
  "Settings of removed apps": "Inställningar från borttagna appar",
  "Share with a Friend…": "Dela med en vän…",
  "Share with a friend…": "Dela med en vän…",
@@ -1124,7 +1140,7 @@
  "Started, with Wi-Fi joined": "Startat, med Wi-Fi anslutet",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Startat; Wi-Fi är inte anslutet, så bara kortet bevakas",
  "Stop the Check-up": "Stoppa hälsokontrollen",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Stoppat efter %n minut",
   "Stoppat efter %n minuter"
  ],
@@ -1173,7 +1189,7 @@
   "Wi-Fi-kortet kraschade %n gång och Zirah startade om det varje gång. En kabel eller en USB-Wi-Fi-adapter är stabilare.",
   "Wi-Fi-kortet kraschade %n gånger och Zirah startade om det varje gång. En kabel eller en USB-Wi-Fi-adapter är stabilare."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi-kortet kraschade och Zirah startade om det av sig självt på %n sekund. Om det händer ofta är en kabel eller en USB-Wi-Fi-adapter stabilare.",
   "Wi-Fi-kortet kraschade och Zirah startade om det av sig självt på %n sekunder. Om det händer ofta är en kabel eller en USB-Wi-Fi-adapter stabilare."
  ],
@@ -1196,7 +1212,6 @@
  "The computer’s log": "Datorns logg",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Kopiorna som skulle tas bort, var och en bredvid den som stannar. Det är dina filer, så de hamnar i papperskorgen: du kan lägga tillbaka dem.",
  "The copy couldn’t be saved there.": "Kopian kunde inte sparas där.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Disken döljs bakom Intels RAID-läge (RST), som Linux inte kan se igenom. Byt till AHCI i datorns startinställningar; Windows behöver ett steg först, så läs på innan du byter.",
  "The disk is busy": "Disken är upptagen",
  "The disks were looked at": "Diskarna granskades",
  "The disk’s own report, and the battery’s own numbers": "Diskens egen rapport, och batteriets egna siffror",
@@ -1287,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "Uppdateringen kunde inte hållas i minnet.",
  "Their 30 days were up.": "Deras 30 dagar hade gått.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Planera sedan för en ny enhet. Diskhälsa fortsätter att hålla koll och säger till om det blir värre.",
+ "There is no score: only what is worth your time, most useful first.": "Det finns inga poäng: bara det som är värt din tid, det mest användbara först.",
  "There’s no microphone.": "Det finns ingen mikrofon.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "De väntar inte i Doktorns logg och hamnar inte i papperskorgen: när de väl är borta kan de inte läggas tillbaka.",
  "They rebuild slowly": "De byggs upp långsamt",
@@ -1300,6 +1316,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Den här datorn finns i listan som rapport %1. Koden som tar bort den igen sparas med den här rapporten.",
  "This computer runs": "Den här datorn kör",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Den här datorn startade på det gamla sättet (BIOS eller CSM). Zirah behöver UEFI: stäng av CSM eller Legacy i startinställningarna.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Den här datorns diskar sitter bakom Intel VMD, och Linux kunde inte starta drivrutinen för den, så Zirah kanske inte ser dem.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Den här datorns firmware har diskarna i RAID-läge (Intel RST), och i det läget når Linux inte diskarna bakom den, så Zirah kanske inte ser alla.",
  "This computer’s firmware has no Secure Boot.": "Den här datorns firmware har ingen Secure Boot.",
  "This computer’s own disk": "Den här datorns egen disk",
  "This evening, step by step": "I kväll, steg för steg",
@@ -1391,7 +1409,7 @@
  "Why it matters": "Varför det spelar roll",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi är inte anslutet till något nätverk",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi anslöts igen efter %n sekund",
   "Wi-Fi anslöts igen efter %n sekunder"
  ],
@@ -1412,7 +1430,7 @@
  "Worth a look": "Värt en titt",
  "Worth knowing": "Värt att veta",
  "Yes, Zirah works on this computer": "Ja, Zirah fungerar på den här datorn",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Ja, Zirah fungerar på den här datorn, efter %n steg",
   "Ja, Zirah fungerar på den här datorn, efter %n steg"
  ],
@@ -1434,6 +1452,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Zirah Kamera öppnas. Titta efter din bild och efter lampan bredvid kameran. Inget spelas in om du inte trycker på dess knapp.",
  "Zirah Doctor": "Zirah Doktor",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Doktor tittar på varje del av den här datorn, sedan testar du några. Cirka fem minuter. Inget på den ändras.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah kan ändå installeras på disken den ser (%1).",
  "Zirah check · format 1": "Zirah-kontroll · format 1",
  "Zirah check – %1.txt": "Zirah-kontroll – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah hittar varken Wi-Fi eller ett uttag för kabel. En USB-nätverksadapter fungerar.",
@@ -1488,6 +1507,8 @@
  "didn’t go to sleep": "gick inte i vila",
  "didn’t wake by itself": "vaknade inte av sig själv",
  "disk": "disk",
+ "disks hidden behind Intel VMD": "diskar dolda bakom Intel VMD",
+ "disks hidden by Intel RST": "diskar dolda av Intel RST",
  "doesn’t answer": "svarar inte",
  "down": "nere",
  "drawn the slow way": "ritas på det långsamma sättet",
@@ -1507,7 +1528,6 @@
  "hatched: what can go": "streckat: det som kan tas bort",
  "heard you back": "hörde dig",
  "help between friends show": "hjälp mellan vänner visa",
- "hidden behind Intel RST": "dold bakom Intel RST",
  "in plain words, with what each one needs": "med enkla ord, med vad vart och ett behöver",
  "its card answers (%1), it doesn’t": "dess nätverkskort svarar (%1), routern gör det inte",
  "its card is %1": "dess nätverkskort är %1",
@@ -1583,6 +1603,7 @@
  "the most first": "mest först",
  "the slow way": "det långsamma sättet",
  "to the Trash": "till papperskorgen",
+ "tries done: %1 of %2": "gjorda tester: %1 av %2",
  "turned off": "avslaget",
  "under 1%": "under 1 %",
  "under a minute left": "under en minut kvar",

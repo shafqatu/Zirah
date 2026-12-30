@@ -39,7 +39,11 @@
  "%1 keys came again by themselves.": "Klavišų, kurie vėl atėjo patys savaime: %1.",
  "%1 keys haven’t come yet.": "Dar neatėjo klavišų: %1.",
  "%1 keys stick": "Strigusių klavišų: %1",
- "%1 min left · fell over %2 times so far": "Liko: %1 min. · sutrikimų iki šiol: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Liko: %1 min. · sutrikimų iki šiol: %n",
+  "Liko: %1 min. · sutrikimų iki šiol: %n",
+  "Liko: %1 min. · sutrikimų iki šiol: %n"
+ ],
  "%1 miss presses": "%1 praleidžia paspaudimus",
  "%1 misses presses": "%1 praleidžia paspaudimus",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "Spausdintuvui %1 reikia gamintojo tvarkyklės. Įdiegus Valdymo skydas › Spausdintuvai įdeda ją į atskirą atitvertą dėžę.",
@@ -48,7 +52,6 @@
  "%1 no longer starts at sign-in": "%1 nebepasileidžia prisijungus",
  "%1 of %2 %3": "%1 iš %2 %3",
  "%1 of %2 answered": "atsakė %1 iš %2",
- "%1 of %2 tries done": "atlikta bandymų: %1 iš %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 iš %2: %3. Spustelėkite arba paspauskite tarpo klavišą, kad būtų rodoma kita spalva, Esc – kad baigtumėte.",
  "%1 of old temporary files can go": "Galima pašalinti %1 senų laikinųjų failų",
  "%1 on a charge": "%1 su viena įkrova",
@@ -112,6 +115,16 @@
   "%n Linux dėžės šį mėnesį nebuvo atidarytos",
   "%n Linux dėžių šį mėnesį nebuvo atidaryta"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD paslėptas už Intel RST",
+  "%n SSD paslėpti už Intel RST",
+  "%n SSD paslėpta už Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "Programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux %n šio kompiuterio SSD, todėl Zirah jo nemato ir negali į jį įsidiegti.",
+  "Programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux %n šio kompiuterio SSD, todėl Zirah jų nemato ir negali į juos įsidiegti.",
+  "Programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux %n šio kompiuterio SSD, todėl Zirah jų nemato ir negali į juos įsidiegti."
+ ],
  "%n addresses in %1": [
   "%n adresas per %1",
   "%n adresai per %1",
@@ -152,17 +165,12 @@
   "%n kopijos · kiekviena %1",
   "%n kopijų · kiekviena %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "Nepavyko grąžinti %n dalyko: jo nebėra šiukšlinėje arba jo vietoje dabar yra kažkas kita.",
-  "Nepavyko grąžinti %n dalykų: jų nebėra šiukšlinėje arba jų vietoje dabar yra kažkas kita.",
-  "Nepavyko grąžinti %n dalykų: jų nebėra šiukšlinėje arba jų vietoje dabar yra kažkas kita."
- ],
  "%n crashes this week": [
   "Šią savaitę %n strigtis",
   "Šią savaitę %n strigtys",
   "Šią savaitę %n strigčių"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n įrenginys netoliese",
   "%n įrenginiai netoliese",
   "%n įrenginių netoliese"
@@ -207,7 +215,7 @@
   "%n žinomi virusai, užrakinti",
   "%n žinomų virusų, užrakinti"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n tinklas",
   "%n tinklai",
   "%n tinklų"
@@ -227,12 +235,7 @@
   "Dar %n tvarkoje. Balų nėra: tik tai, kam verta skirti laiko, naudingiausia pirmiausia.",
   "Dar %n tvarkoje. Balų nėra: tik tai, kam verta skirti laiko, naudingiausia pirmiausia."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n dalis dar neveikia. Žemiau – kuri ir kas kol kas padeda.",
-  "%n dalys dar neveikia. Žemiau – kurios ir kas kol kas padeda.",
-  "%n dalių dar neveikia. Žemiau – kurios ir kas kol kas padeda."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n dalis, be jokių veiksmų",
   "%n dalys, be jokių veiksmų",
   "%n dalių, be jokių veiksmų"
@@ -256,6 +259,16 @@
   "%n veiksmas",
   "%n veiksmai",
   "%n veiksmų"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "Nepavyko grąžinti %n dalyko: jo nebėra šiukšlinėje arba jo vietoje dabar yra kažkas kita.",
+  "Nepavyko grąžinti %n dalykų: jų nebėra šiukšlinėje arba jų vietoje dabar yra kažkas kita.",
+  "Nepavyko grąžinti %n dalykų: jų nebėra šiukšlinėje arba jų vietoje dabar yra kažkas kita."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Dar liko %n jūsų bandymas.",
+  "Dar liko %n jūsų bandymai.",
+  "Dar liko %n jūsų bandymų."
  ],
  "%n things are waiting to print.": [
   "Spausdinimo laukia %n dalykas.",
@@ -297,12 +310,7 @@
   "%n dalykai; ištuštinus – visam laikui",
   "%n dalykų; ištuštinus – visam laikui"
  ],
- "%n tries are still yours to do.": [
-  "Dar liko %n jūsų bandymas.",
-  "Dar liko %n jūsų bandymai.",
-  "Dar liko %n jūsų bandymų."
- ],
- "%n work": [
+ "%n working": [
   "%n veikia",
   "%n veikia",
   "%n veikia"
@@ -452,7 +460,7 @@
  "Asking Updates…": "Klausiama Naujinimų…",
  "Asking the AI service about its models": "Klausiama DI tarnybos apie jos modelius",
  "Asks for your password": "Paprašo jūsų slaptažodžio",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Atsigavo savaime per %n sekundę",
   "Atsigavo savaime per %n sekundes",
   "Atsigavo savaime per %n sekundžių"
@@ -590,6 +598,7 @@
  "Every shortcut leads somewhere": "Kiekviena nuoroda kur nors veda",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Viskas, ką Gydytojas pakeitė, ir kaip tai atšaukti. Pašalinti dalykai čia lieka 30 dienų, tada ištrinami.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Viskas eina per VPN, o jo serveris dar neatsako. Palaukite akimirką arba išjunkite VPN.",
+ "Everything it found is put off for later.": "Viskas, ką ji rado, atidėta vėlesniam laikui.",
  "Everything we looked at works as it is.": "Viskas, ką apžiūrėjome, veikia be pakeitimų.",
  "Exact copies": "Tikslios kopijos",
  "Exact copies of files": "Tikslios failų kopijos",
@@ -659,10 +668,11 @@
  "How old they are": "Kokie jie seni",
  "How to help it cool": "Kaip padėti jam atvėsti",
  "I saw some": "Mačiau tokių",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Jei šiame kompiuteryje yra Windows, pirmiausia paruoškite Windows pakeitimui, kitaip vėliau ji nepasileis.",
  "If it answers while Zirah starts, it’s opened as before.": "Jei jis atsako, kol Zirah pasileidžia, jis atidaromas kaip anksčiau.",
  "If the computer is asleep or off then, the next time it’s on": "Jei kompiuteris tuo metu miega ar išjungtas – kitą kartą, kai jis įjungtas",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Jei šis diskas sugenda ar kompiuteris pamestas, jūsų failai dingsta kartu su juo. Atsarginės kopijos laiko šifruotas kopijas diske ar kitame kompiuteryje.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Pirmiausia Windows sistemoje: vieną kartą paleiskite ją saugiuoju režimu, kad ji išmoktų AHCI. Tada kompiuterio paleidimo nustatymuose (dažnai F2 arba Del paleidžiant) raskite SATA arba saugyklos režimą ir pasirinkite AHCI vietoj RAID ar Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Pirmiausia Windows sistemoje: atidarykite komandų eilutę kaip administratorius ir įveskite %1. Paleiskite kompiuterį iš naujo į jo paleidimo nustatymus (dažnai F2 arba Del paleidžiant), raskite SATA arba saugyklos režimą, pasirinkite AHCI vietoj RAID ar Intel RST (kai kuriuose kompiuteriuose: išjunkite „VMD controller“) ir įrašykite. Tada Windows pasileidžia saugiuoju režimu ir išmoksta AHCI: vėl atidarykite komandų eilutę kaip administratorius, įveskite %2 ir paleiskite iš naujo. Jei Windows naudoja BitLocker, turėkite po ranka jos atkūrimo raktą.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "Windows sistemoje laikykite nuspaudę Shift, kai spustelite Išjungti. Arba išjunkite greitąjį paleidimą: Valdymo skydas › Energijos vartojimo parinktys › Pasirinkite, ką daro maitinimo mygtukai.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "Windows sistemoje: Parametrai › Privatumas ir sauga › Įrenginio šifravimas (arba Valdymo skydas › BitLocker), tada Išjungti. Tai užtrunka; leiskite užbaigti, tada vėl paleiskite iš šio atmintuko.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Tik atmintyje: iš DVD disko ar Ventoy paleista Zirah nieko nelaiko.",
@@ -917,8 +927,15 @@
  "Not the one in use; here since %1": "Ne tas, kuris naudojamas; čia nuo %1",
  "Not too hot (%1)": "Ne per karšta (%1)",
  "Not tried: %1.": "Neišbandyta: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n dalis dar neveikia. Žemiau – kuri ir kas kol kas padeda.",
+  "%n dalys dar neveikia. Žemiau – kurios ir kas kol kas padeda.",
+  "%n dalių dar neveikia. Žemiau – kurios ir kas kol kas padeda."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Dar ne: Zirah negalima įdiegti šiame kompiuteryje tokiame, koks jis yra",
  "Nothing closed suddenly in the last seven days": "Per pastarąsias septynias dienas niekas staiga neužsidarė",
+ "Nothing could be looked at this time.": "Šį kartą nieko nepavyko apžiūrėti.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Šį kartą nieko nepavyko apžiūrėti. Paskutinė patikra lieka tokia, kokia buvo.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Čia niekas neleidžia garso. Veikia ekrano garsiakalbiai per HDMI arba USB garsiakalbiai.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Šiuo metu čia nieko nėra: nėra nenaudojamų atvaizdų, likučių ar senų laikinųjų failų.",
  "Nothing is slowing it down right now": "Šiuo metu niekas jo nelėtina",
@@ -963,6 +980,7 @@
  "On, partly": "Įjungta iš dalies",
  "On. It only looks: every fix still waits for you. Next: %1.": "Įjungta. Ji tik apžiūri: kiekvienas pataisymas vis tiek laukia jūsų. Kita: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Vienas kartas paprastai nieko nereiškia; jei tai pasikartos, verta pranešti.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux vieną šio kompiuterio SSD, todėl Zirah jo nemato ir negali į jį įsidiegti.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Viena dalis dar neveikia: piršto atspaudų skaitytuvas. Vietoj to prisijungtumėte slaptažodžiu.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Vienas paleidimas iš naujo. Jūsų failai, programos ir nustatymai lieka. Prie %1 galite grįžti taip pat.",
  "One speaker is silent": "Vienas garsiakalbis tyli",
@@ -1123,6 +1141,7 @@
  "Send the report…": "Siųsti ataskaitą…",
  "Set up Backup": "Nustatyti atsargines kopijas",
  "Set up Backup…": "Nustatyti atsargines kopijas…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Kompiuterio paleidimo nustatymuose nustačius saugyklos režimą į AHCI, Linux mato kiekvieną diską.",
  "Settings of removed apps": "Pašalintų programų nustatymai",
  "Share with a Friend…": "Bendrinti su draugu…",
  "Share with a friend…": "Bendrinti su draugu…",
@@ -1186,7 +1205,7 @@
  "Started, with Wi-Fi joined": "Pradėta, prisijungus prie Wi-Fi",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Pradėta; Wi-Fi neprijungtas, todėl stebima tik plokštė",
  "Stop the Check-up": "Stabdyti patikrą",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Sustabdyta po %n minutės",
   "Sustabdyta po %n minučių",
   "Sustabdyta po %n minučių"
@@ -1237,7 +1256,7 @@
   "Wi-Fi plokštė sutriko %n kartus, ir Zirah kaskart ją paleido iš naujo. Kabelis arba USB Wi-Fi adapteris patikimesnis.",
   "Wi-Fi plokštė sutriko %n kartų, ir Zirah kaskart ją paleido iš naujo. Kabelis arba USB Wi-Fi adapteris patikimesnis."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi plokštė sutriko, ir Zirah pats ją paleido iš naujo per %n sekundę. Jei tai nutinka dažnai, kabelis arba USB Wi-Fi adapteris patikimesnis.",
   "Wi-Fi plokštė sutriko, ir Zirah pats ją paleido iš naujo per %n sekundes. Jei tai nutinka dažnai, kabelis arba USB Wi-Fi adapteris patikimesnis.",
   "Wi-Fi plokštė sutriko, ir Zirah pats ją paleido iš naujo per %n sekundžių. Jei tai nutinka dažnai, kabelis arba USB Wi-Fi adapteris patikimesnis."
@@ -1261,7 +1280,6 @@
  "The computer’s log": "Kompiuterio žurnalas",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Kopijos, kurios būtų pašalintos, kiekviena šalia tos, kuri lieka. Tai jūsų failai, todėl jie keliauja į šiukšlinę: juos galima grąžinti.",
  "The copy couldn’t be saved there.": "Kopijos ten išsaugoti nepavyko.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Diskas slepiasi už Intel RAID režimo (RST), pro kurį Linux nemato. Perjunkite jį į AHCI kompiuterio paleidimo nustatymuose; Windows pirmiausia reikia vieno veiksmo, todėl prieš perjungdami jį susiraskite.",
  "The disk is busy": "Diskas užimtas",
  "The disks were looked at": "Diskai apžiūrėti",
  "The disk’s own report, and the battery’s own numbers": "Paties disko ataskaita ir paties akumuliatoriaus skaičiai",
@@ -1354,6 +1372,7 @@
  "The update couldn’t be kept in memory.": "Naujinimo nepavyko išlaikyti atmintyje.",
  "Their 30 days were up.": "Jų 30 dienų baigėsi.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Tada planuokite naują diską. Disko būklė toliau stebi ir praneš, jei pablogės.",
+ "There is no score: only what is worth your time, most useful first.": "Balų nėra: tik tai, kam verta skirti laiko, naudingiausia pirmiausia.",
  "There’s no microphone.": "Mikrofono nėra.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Jie nelaukia Gydytojo žurnale ir nekeliauja į šiukšlinę: pašalintų jų grąžinti nebus galima.",
  "They rebuild slowly": "Jie atsikuria lėtai",
@@ -1367,6 +1386,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Šis kompiuteris yra sąraše kaip ataskaita %1. Kodas, kuriuo jį galima pašalinti, laikomas su šia ataskaita.",
  "This computer runs": "Šiame kompiuteryje veikia",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Šis kompiuteris pasileido senuoju būdu (BIOS arba CSM). Zirah reikia UEFI: paleidimo nustatymuose išjunkite CSM arba Legacy.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Šio kompiuterio diskai yra už Intel VMD, o Linux nepavyko paleisti jo tvarkyklės, todėl Zirah gali jų nematyti.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Šio kompiuterio programinė aparatinė įranga laiko diskus RAID režimu (Intel RST), o šiuo režimu Linux nepasiekia už jo esančių diskų, todėl Zirah gali matyti ne visus.",
  "This computer’s firmware has no Secure Boot.": "Šio kompiuterio programinė aparatinė įranga neturi saugaus paleidimo (Secure Boot).",
  "This computer’s own disk": "Paties kompiuterio diskas",
  "This evening, step by step": "Šį vakarą, žingsnis po žingsnio",
@@ -1458,7 +1479,7 @@
  "Why it matters": "Kodėl tai svarbu",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi neprisijungęs prie tinklo",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi vėl prisijungė po %n sekundės",
   "Wi-Fi vėl prisijungė po %n sekundžių",
   "Wi-Fi vėl prisijungė po %n sekundžių"
@@ -1480,7 +1501,7 @@
  "Worth a look": "Verta pažiūrėti",
  "Worth knowing": "Verta žinoti",
  "Yes, Zirah works on this computer": "Taip, Zirah veikia šiame kompiuteryje",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Taip, Zirah veikia šiame kompiuteryje atlikus %n veiksmą",
   "Taip, Zirah veikia šiame kompiuteryje atlikus %n veiksmus",
   "Taip, Zirah veikia šiame kompiuteryje atlikus %n veiksmų"
@@ -1503,6 +1524,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Atsidaro programa Zirah Kamera. Ieškokite savo vaizdo ir lemputės šalia kameros. Niekas neįrašoma, nebent paspausite jos mygtuką.",
  "Zirah Doctor": "Zirah Gydytojas",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Gydytojas apžiūri kiekvieną šio kompiuterio dalį, tada kelias išbandote jūs. Apie penkias minutes. Jame niekas nesikeičia.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah vis tiek gali įsidiegti į diską, kurį mato (%1).",
  "Zirah check · format 1": "Zirah patikra · formatas 1",
  "Zirah check – %1.txt": "Zirah patikra – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah neranda nei Wi-Fi, nei kabelio lizdo. Tiktų USB tinklo adapteris.",
@@ -1559,6 +1581,8 @@
  "didn’t go to sleep": "neužmigo",
  "didn’t wake by itself": "nepabudo pats",
  "disk": "diskas",
+ "disks hidden behind Intel VMD": "diskai paslėpti už Intel VMD",
+ "disks hidden by Intel RST": "diskai paslėpti už Intel RST",
  "doesn’t answer": "neatsako",
  "down": "neveikia",
  "drawn the slow way": "piešiama lėtuoju būdu",
@@ -1579,7 +1603,6 @@
  "hatched: what can go": "užbrūkšniuota: ką galima pašalinti",
  "heard you back": "išgirdote save",
  "help between friends show": "pagalba tarp draugų rodyti",
- "hidden behind Intel RST": "paslėptas už Intel RST",
  "in plain words, with what each one needs": "paprastais žodžiais, su tuo, ko reikia kiekvienam",
  "its card answers (%1), it doesn’t": "jo plokštė atsako (%1), o jis pats – ne",
  "its card is %1": "jo plokštė yra %1",
@@ -1656,6 +1679,7 @@
  "the most first": "didžiausi pirmiausia",
  "the slow way": "lėtasis būdas",
  "to the Trash": "į šiukšlinę",
+ "tries done: %1 of %2": "atlikta bandymų: %1 iš %2",
  "turned off": "išjungta",
  "under 1%": "mažiau nei 1 %",
  "under a minute left": "liko mažiau nei minutė",

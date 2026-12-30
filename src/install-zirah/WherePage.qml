@@ -192,8 +192,14 @@ Item {
                         width: parent.width
                         wrapMode: Text.Wrap
                         lineHeight: 1.2
-                        text: qsTr("Zirah needs a disk of %1 or more, besides the USB stick. Plug one in, and it shows here; or try Zirah from the stick instead.")
-                              .arg(Setup.gb(((Setup.disks || []).find(d => d.minBytes) || {}).minBytes || 40e9))
+                        // an SSD the firmware's RAID mode hides: why, and the way to it (0.9.12).
+                        // Read as the other pages read the facts: Qt's compiled form of
+                        // "(Setup.facts || {}).hiddenSsds" crashed the page (a lookup on a map)
+                        readonly property int hiddenSsds: Setup.facts.hiddenSsds || 0
+                        text: hiddenSsds > 0 ? qsTr("The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.", "", hiddenSsds) + " "
+                                           + qsTr("Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.")
+                              : qsTr("Zirah needs a disk of %1 or more, besides the USB stick. Plug one in, and it shows here; or try Zirah from the stick instead.")
+                                .arg(Setup.gb(((Setup.disks || []).find(d => d.minBytes) || {}).minBytes || 40e9))
                         color: page.k.muted
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                     }

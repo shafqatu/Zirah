@@ -287,6 +287,15 @@
   $$('[data-iso]').forEach(el => { el.hidden = !iso; });
   $$('[data-raw]').forEach(el => { el.hidden = iso; });
   if (mac) $('[data-mac]').innerHTML = `<a class="btn primary big" href="${esc(mac.url)}">${arrow}Zirah for Mac<span>${mb(mac.size)}</span></a>`;
+  // Zirah Remote: the same lines as USB Maker's, once it has a release (remote-v...)
+  const rm = rel.remote || { files: [] };
+  const rmLines = Object.keys(systems).filter(k => rm.files.some(f => f.system === k)).map(k => {
+    const [name, sub, kinds] = systems[k], best = bestSystem();
+    const files = Object.keys(kinds).map(kind => rm.files.find(f => f.system === k && f.kind === kind)).filter(Boolean);
+    return `<li${k === best ? ' class="best"' : ''}><p><b>${name}${k === best ? '<em>This computer</em>' : ''}</b>${sub}</p><div>${files.map((f, i) => `<a class="${i ? 'alt' : 'btn plain'}" href="${esc(f.url)}" aria-label="Zirah Remote for ${name}, ${sub}: ${kinds[f.kind]}, ${mb(f.size)}">${i ? '' : arrow}${kinds[f.kind]}<span>${mb(f.size)}</span></a>`).join('')}</div></li>`;
+  });
+  $$('[data-remote-faq]').forEach(el => { el.hidden = !rmLines.length; });
+  if (rmLines.length) $('[data-rm]').innerHTML = `<h3>Zirah Remote${rm.version ? ` <small>${esc(rm.version)}</small>` : ''}</h3><ul>${rmLines.join('')}</ul>`;
   const sums = [['SHA256SUMS', 'A fingerprint of every file'], ['SHA256SUMS.gpg', 'Signature, GnuPG'], ['SHA256SUMS.mldsa', 'Signature, post-quantum']];
   const listed = sums.map(([n, t]) => [(rel.files || []).find(f => f.name === n), t]).filter(x => x[0]);
   if (listed.length) $('[data-sums]').innerHTML = listed.map(([f, t]) => `<li><a href="${esc(f.url)}"><code>${esc(f.name)}</code></a><span>${t}</span></li>`).join('');

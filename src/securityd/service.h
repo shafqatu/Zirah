@@ -54,6 +54,8 @@ public:
     void stop();
     // The finger broker (fingerbroker.h) reads the level and hears when it changes
     QString level() const { return m_level; }
+    // Someone sees this screen through Zirah Remote now (the finger broker asks)
+    bool remoteViewing() const { return m_remote.viewing(); }
     std::function<void()> onLevelChanged;
     // Travel mode: this person's finger isn't taken while they're away
     bool fingerRests(uint uid) const { return m_travel.has(uid, QStringLiteral("finger")); }
@@ -127,6 +129,24 @@ public slots:
     void SetRemoteDesktop(bool on, const QString &choices);
     void KeepRemoteOn(const QString &which);
     void DisconnectRemote(const QString &session);
+    // Zirah Remote (src/remote/CONTRACT.md): pairing an app opens with the
+    // administrator password for 5 minutes (may: use|see); closing it,
+    // forgetting an app and letting one only see need none; letting one use does
+    void OpenRemotePairing(const QString &may);
+    void CloseRemotePairing();
+    void ForgetRemoteApp(const QString &key);
+    void SetRemoteAppMay(const QString &key, const QString &may);
+    // The shell's door only (fromShell(), for its own person): {keys, apps}
+    // (this computer's keys for it, "" the first time; the paired apps with
+    // their ML-DSA keys); the keys its door made the first time; an app it
+    // paired while pairing was open; pairing ended (why: time|tries); who is
+    // connected now and the key's print; a line for Security Center
+    QString RemoteDoor();
+    bool SaveRemoteKeys(const QString &json);
+    QString RemotePaired(const QString &json);
+    void RemotePairingClosed(const QString &why);
+    void RemoteDoorState(const QString &json);
+    void RemoteDoorLog(const QString &text);
     // The network the computer is on now: {id, name, trusted}; trusting it
     // needs the administrator, not trusting it doesn't
     QString Network();
@@ -295,6 +315,7 @@ private:
     bool isCastDoor(const Listener &l) const;
     bool isCastProgram(uint pid) const;
     bool isFriendLine(const Listener &l) const;
+    bool isRemoteLine(const Listener &l) const;
     bool isProgram(uint pid, const QString &program) const;
     bool isPhoneLinkDoor(const Listener &l) const;
     bool fromPhoneBridge();

@@ -40,7 +40,12 @@
  "%1 keys came again by themselves.": "Tipke, ki so se znova odzvale same od sebe: %1.",
  "%1 keys haven’t come yet.": "Tipke, ki se še niso odzvale: %1.",
  "%1 keys stick": "Tipk, ki se zatikajo: %1",
- "%1 min left · fell over %2 times so far": "Še %1 min · doslej odpovedi: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Še %1 min · doslej odpovedi: %n",
+  "Še %1 min · doslej odpovedi: %n",
+  "Še %1 min · doslej odpovedi: %n",
+  "Še %1 min · doslej odpovedi: %n"
+ ],
  "%1 miss presses": "Tipke %1 izpuščajo pritiske",
  "%1 misses presses": "Tipka %1 izpušča pritiske",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "Tiskalnik %1 potrebuje gonilnik izdelovalca. Po namestitvi ga Nadzorna plošča › Tiskalniki postavi v lastno obzidano škatlo.",
@@ -49,7 +54,6 @@
  "%1 no longer starts at sign-in": "%1 se ne zažene več ob prijavi",
  "%1 of %2 %3": "%1 od %2 %3",
  "%1 of %2 answered": "odzvanih: %1 od %2",
- "%1 of %2 tries done": "opravljenih preizkusov: %1 od %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 od %2: %3. Kliknite ali pritisnite preslednico za naslednjo barvo, Esc za konec.",
  "%1 of old temporary files can go": "Odide lahko %1 starih začasnih datotek",
  "%1 on a charge": "%1 na eno polnjenje",
@@ -117,6 +121,18 @@
   "%n škatle Linux ta mesec niso bile odprte",
   "%n škatel Linux ta mesec ni bilo odprtih"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD skrit za Intel RST",
+  "%n SSD-ja skrita za Intel RST",
+  "%n SSD-ji skriti za Intel RST",
+  "%n SSD-jev skritih za Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "Način RAID vdelane programske opreme (Intel RST) pred Linuxom skriva %n SSD v tem računalniku, zato ga Zirah ne vidi in se nanj ne more namestiti.",
+  "Način RAID vdelane programske opreme (Intel RST) pred Linuxom skriva %n SSD-ja v tem računalniku, zato ju Zirah ne vidi in se nanju ne more namestiti.",
+  "Način RAID vdelane programske opreme (Intel RST) pred Linuxom skriva %n SSD-je v tem računalniku, zato jih Zirah ne vidi in se nanje ne more namestiti.",
+  "Način RAID vdelane programske opreme (Intel RST) pred Linuxom skriva %n SSD-jev v tem računalniku, zato jih Zirah ne vidi in se nanje ne more namestiti."
+ ],
  "%n addresses in %1": [
   "%n naslov v %1",
   "%n naslova v %1",
@@ -165,19 +181,13 @@
   "%n kopije · vsaka %1",
   "%n kopij · vsaka %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n stvar se ni mogla vrniti: ni je več v košu ali pa je zdaj na njenem mestu nekaj drugega.",
-  "%n stvari se nista mogli vrniti: ni ju več v košu ali pa je zdaj na njunem mestu nekaj drugega.",
-  "%n stvari se niso mogle vrniti: ni jih več v košu ali pa je zdaj na njihovem mestu nekaj drugega.",
-  "%n stvari se ni moglo vrniti: ni jih več v košu ali pa je zdaj na njihovem mestu nekaj drugega."
- ],
  "%n crashes this week": [
   "%n sesutje ta teden",
   "%n sesutji ta teden",
   "%n sesutja ta teden",
   "%n sesutij ta teden"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n naprava v bližini",
   "%n napravi v bližini",
   "%n naprave v bližini",
@@ -231,7 +241,7 @@
   "%n znani virusi, pod ključem",
   "%n znanih virusov, pod ključem"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n omrežje",
   "%n omrežji",
   "%n omrežja",
@@ -255,13 +265,7 @@
   "%n druge so v redu. Ocene ni: samo tisto, kar je vredno vašega časa, najkoristnejše najprej.",
   "%n drugih je v redu. Ocene ni: samo tisto, kar je vredno vašega časa, najkoristnejše najprej."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n del še ne deluje. Spodaj je, kateri, in kaj medtem pomaga.",
-  "%n dela še ne delujeta. Spodaj je, katera, in kaj medtem pomaga.",
-  "%n deli še ne delujejo. Spodaj je, kateri, in kaj medtem pomaga.",
-  "%n delov še ne deluje. Spodaj je, kateri, in kaj medtem pomaga."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n del, brez korakov",
   "%n dela, brez korakov",
   "%n deli, brez korakov",
@@ -290,6 +294,18 @@
   "%n koraka",
   "%n koraki",
   "%n korakov"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n stvar se ni mogla vrniti: ni je več v košu ali pa je zdaj na njenem mestu nekaj drugega.",
+  "%n stvari se nista mogli vrniti: ni ju več v košu ali pa je zdaj na njunem mestu nekaj drugega.",
+  "%n stvari se niso mogle vrniti: ni jih več v košu ali pa je zdaj na njihovem mestu nekaj drugega.",
+  "%n stvari se ni moglo vrniti: ni jih več v košu ali pa je zdaj na njihovem mestu nekaj drugega."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Še %n preizkus je na vas.",
+  "Še %n preizkusa sta na vas.",
+  "Še %n preizkusi so na vas.",
+  "Še %n preizkusov je na vas."
  ],
  "%n things are waiting to print.": [
   "Na tiskanje čaka %n stvar.",
@@ -339,13 +355,7 @@
   "%n stvari; praznjenje je dokončno",
   "%n stvari; praznjenje je dokončno"
  ],
- "%n tries are still yours to do.": [
-  "Še %n preizkus je na vas.",
-  "Še %n preizkusa sta na vas.",
-  "Še %n preizkusi so na vas.",
-  "Še %n preizkusov je na vas."
- ],
- "%n work": [
+ "%n working": [
   "%n deluje",
   "%n delujeta",
   "%n delujejo",
@@ -500,7 +510,7 @@
  "Asking Updates…": "Spraševanje Posodobitev …",
  "Asking the AI service about its models": "Spraševanje storitve UI o njenih modelih",
  "Asks for your password": "Vpraša za vaše geslo",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Sama se je obnovila v %n sekundi",
   "Sama se je obnovila v %n sekundah",
   "Sama se je obnovila v %n sekundah",
@@ -639,6 +649,7 @@
  "Every shortcut leads somewhere": "Vsaka bližnjica vodi nekam",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Vse, kar je Zdravnik spremenil, in kako to razveljaviti. Odstranjeno ostane tukaj 30 dni, nato se dokončno izbriše.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Vse gre prek VPN-ja, njegov strežnik pa se še ne odziva. Počakajte trenutek ali izklopite VPN.",
+ "Everything it found is put off for later.": "Vse, kar je našel, je odloženo na pozneje.",
  "Everything we looked at works as it is.": "Vse, kar smo pogledali, deluje, kot je.",
  "Exact copies": "Natančne kopije",
  "Exact copies of files": "Natančne kopije datotek",
@@ -709,10 +720,11 @@
  "How old they are": "Kako stare so",
  "How to help it cool": "Kako mu pomagati, da se ohladi",
  "I saw some": "Vidim nekaj",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Če je na tem računalniku Windows, najprej pripravite Windows na spremembo, sicer se pozneje ne bo zagnal.",
  "If it answers while Zirah starts, it’s opened as before.": "Če se odzove, medtem ko se Zirah zaganja, se odpre kot prej.",
  "If the computer is asleep or off then, the next time it’s on": "Če računalnik takrat spi ali je izklopljen, naslednjič, ko bo vklopljen",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Če ta disk odpove ali se računalnik izgubi, gredo vaše datoteke z njim. Varnostno kopiranje hrani šifrirane kopije na pogonu ali drugem računalniku.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Najprej v sistemu Windows: enkrat ga zaženite v varnem načinu, da se nauči AHCI. Nato v zagonskih nastavitvah računalnika (pogosto F2 ali Del ob zagonu) poiščite način SATA ali način shrambe in izberite AHCI namesto RAID ali Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Najprej v sistemu Windows: odprite Ukazni poziv kot skrbnik in vnesite %1. Znova zaženite računalnik v zagonske nastavitve (pogosto F2 ali Del ob zagonu), poiščite način SATA ali način shrambe, izberite AHCI namesto RAID ali Intel RST (na nekaterih računalnikih: izklopite »VMD controller«) in shranite. Windows se nato zažene v varnem načinu in se nauči AHCI: znova odprite Ukazni poziv kot skrbnik, vnesite %2 in znova zaženite računalnik. Če Windows uporablja BitLocker, imejte pri roki njegov obnovitveni ključ.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "V sistemu Windows pridržite tipko Shift, ko kliknete Izklopi. Ali pa izklopite hitri zagon: Nadzorna plošča › Možnosti porabe energije › Izberite, kaj naredijo gumbi za vklop.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "V sistemu Windows: Nastavitve › Zasebnost in varnost › Šifriranje naprave (ali Nadzorna plošča › BitLocker), nato Izklopi. Traja nekaj časa; počakajte, da konča, nato znova zaženite s tega ključka.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Samo v pomnilniku: Zirah, zagnan z DVD-ja ali Ventoya, ne obdrži ničesar.",
@@ -973,8 +985,16 @@
  "Not the one in use; here since %1": "Ni tisti v uporabi; tukaj od %1",
  "Not too hot (%1)": "Ni prevroč (%1)",
  "Not tried: %1.": "Ni preizkušeno: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n del še ne deluje. Spodaj je, kateri, in kaj medtem pomaga.",
+  "%n dela še ne delujeta. Spodaj je, katera, in kaj medtem pomaga.",
+  "%n deli še ne delujejo. Spodaj je, kateri, in kaj medtem pomaga.",
+  "%n delov še ne deluje. Spodaj je, kateri, in kaj medtem pomaga."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Še ne: Ziraha v ta računalnik, kakršen je zdaj, ni mogoče namestiti",
  "Nothing closed suddenly in the last seven days": "V zadnjih sedmih dneh se nič ni nenadoma zaprlo",
+ "Nothing could be looked at this time.": "Tokrat ni bilo mogoče pogledati ničesar.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Tokrat ni bilo mogoče pogledati ničesar. Zadnji pregled ostane, kakršen je bil.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Tu nič ne predvaja zvoka. Delujejo zvočniki zaslona prek HDMI ali zvočniki USB.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Trenutno tu ni ničesar: ni neuporabljenih slik, ostankov ali starih začasnih datotek.",
  "Nothing is slowing it down right now": "Trenutno ga nič ne upočasnjuje",
@@ -1020,6 +1040,7 @@
  "On, partly": "Vklopljen, delno",
  "On. It only looks: every fix still waits for you. Next: %1.": "Vklopljen. Samo pogleda: vsak popravek še vedno čaka na vas. Naslednji: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Enkrat običajno ni nič; če se ponovi, je to vredno prijaviti.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Način RAID vdelane programske opreme (Intel RST) pred Linuxom skriva en SSD v tem računalniku, zato ga Zirah ne vidi in se nanj ne more namestiti.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "En del še ne deluje: bralnik prstnih odtisov. Namesto tega bi se prijavljali z geslom.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "En vnovični zagon. Vaše datoteke, aplikacije in nastavitve ostanejo. Na %1 se lahko vrnete na enak način.",
  "One speaker is silent": "En zvočnik je tiho",
@@ -1185,6 +1206,7 @@
  "Send the report…": "Pošlji poročilo …",
  "Set up Backup": "Nastavi varnostno kopiranje",
  "Set up Backup…": "Nastavi varnostno kopiranje …",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Če v zagonskih nastavitvah računalnika način shrambe nastavite na AHCI, Linux vidi vsak disk.",
  "Settings of removed apps": "Nastavitve odstranjenih aplikacij",
  "Share with a Friend…": "Deli s prijateljem …",
  "Share with a friend…": "Deli s prijateljem …",
@@ -1248,7 +1270,7 @@
  "Started, with Wi-Fi joined": "Začeto, s povezanim omrežjem Wi-Fi",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Začeto; Wi-Fi ni povezan, zato se spremlja samo kartica",
  "Stop the Check-up": "Ustavi pregled",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Ustavljeno po %n minuti",
   "Ustavljeno po %n minutah",
   "Ustavljeno po %n minutah",
@@ -1301,7 +1323,7 @@
   "Kartica Wi-Fi je odpovedala %n-krat in Zirah jo je vsakič znova zagnal. Kabel ali vmesnik USB Wi-Fi je stabilnejši.",
   "Kartica Wi-Fi je odpovedala %n-krat in Zirah jo je vsakič znova zagnal. Kabel ali vmesnik USB Wi-Fi je stabilnejši."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Kartica Wi-Fi je odpovedala in Zirah jo je sam znova zagnal v %n sekundi. Če se to pogosto dogaja, je kabel ali vmesnik USB Wi-Fi stabilnejši.",
   "Kartica Wi-Fi je odpovedala in Zirah jo je sam znova zagnal v %n sekundah. Če se to pogosto dogaja, je kabel ali vmesnik USB Wi-Fi stabilnejši.",
   "Kartica Wi-Fi je odpovedala in Zirah jo je sam znova zagnal v %n sekundah. Če se to pogosto dogaja, je kabel ali vmesnik USB Wi-Fi stabilnejši.",
@@ -1326,7 +1348,6 @@
  "The computer’s log": "Dnevnik računalnika",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Kopije, ki bi odšle, vsaka ob tisti, ki ostane. To so vaše datoteke, zato gredo v koš: lahko jih vrnete.",
  "The copy couldn’t be saved there.": "Kopije ni bilo mogoče shraniti tja.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Disk se skriva za Intelovim načinom RAID (RST), skozi katerega Linux ne vidi. Preklopite ga na AHCI v zagonskih nastavitvah računalnika; Windows najprej potrebuje en korak, zato si ga oglejte, preden preklopite.",
  "The disk is busy": "Disk je zaposlen",
  "The disks were looked at": "Diski so bili pregledani",
  "The disk’s own report, and the battery’s own numbers": "Lastno poročilo diska in lastne številke baterije",
@@ -1421,6 +1442,7 @@
  "The update couldn’t be kept in memory.": "Posodobitve ni bilo mogoče obdržati v pomnilniku.",
  "Their 30 days were up.": "Njihovih 30 dni je poteklo.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Nato načrtujte nov pogon. Zdravje diska še naprej spremlja in vam pove, če se poslabša.",
+ "There is no score: only what is worth your time, most useful first.": "Ocene ni: samo tisto, kar je vredno vašega časa, najkoristnejše najprej.",
  "There’s no microphone.": "Mikrofona ni.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Ne čakajo v Zdravnikovem dnevniku in ne gredo v koš: ko izginejo, jih ni mogoče vrniti.",
  "They rebuild slowly": "Počasi se obnovijo",
@@ -1434,6 +1456,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Ta računalnik je na seznamu kot poročilo %1. Koda, ki ga odstrani, je shranjena s tem poročilom.",
  "This computer runs": "Ta računalnik poganja",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Ta računalnik se je zagnal na star način (BIOS ali CSM). Zirah potrebuje UEFI: v zagonskih nastavitvah izklopite CSM ali Legacy.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Diski tega računalnika so za Intel VMD, Linux pa zanj ni mogel zagnati gonilnika, zato jih Zirah morda ne bo videl.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Vdelana programska oprema tega računalnika ima diske v načinu RAID (Intel RST), v tem načinu pa Linux ne pride do diskov za njim, zato jih Zirah morda ne bo videl vseh.",
  "This computer’s firmware has no Secure Boot.": "Vdelana programska oprema tega računalnika nima varnega zagona.",
  "This computer’s own disk": "Lastni disk tega računalnika",
  "This evening, step by step": "Nocoj, korak za korakom",
@@ -1525,7 +1549,7 @@
  "Why it matters": "Zakaj je to pomembno",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi ni povezan z omrežjem",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Omrežje Wi-Fi znova povezano v %n sekundi",
   "Omrežje Wi-Fi znova povezano v %n sekundah",
   "Omrežje Wi-Fi znova povezano v %n sekundah",
@@ -1548,7 +1572,7 @@
  "Worth a look": "Vredno pogleda",
  "Worth knowing": "Vredno vedeti",
  "Yes, Zirah works on this computer": "Da, Zirah deluje v tem računalniku",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Da, Zirah deluje v tem računalniku po %n koraku",
   "Da, Zirah deluje v tem računalniku po %n korakih",
   "Da, Zirah deluje v tem računalniku po %n korakih",
@@ -1572,6 +1596,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Odpre se Zirah Kamera. Poiščite svojo sliko in lučko ob kameri. Nič se ne posname, razen če pritisnete njen gumb.",
  "Zirah Doctor": "Zirah Zdravnik",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Zdravnik pogleda vsak del tega računalnika, nato jih nekaj preizkusite vi. Približno pet minut. V njem se nič ne spremeni.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah se lahko vseeno namesti na disk, ki ga vidi (%1).",
  "Zirah check · format 1": "Preverjanje Zirah · oblika 1",
  "Zirah check – %1.txt": "Preverjanje Zirah – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah ne najde ne Wi-Fi ne vtičnice za kabel. Zadostoval bi omrežni vmesnik USB.",
@@ -1630,6 +1655,8 @@
  "didn’t go to sleep": "ni zaspal",
  "didn’t wake by itself": "ni se sam zbudil",
  "disk": "disk",
+ "disks hidden behind Intel VMD": "diski skriti za Intel VMD",
+ "disks hidden by Intel RST": "diski skriti za Intel RST",
  "doesn’t answer": "se ne odziva",
  "down": "nedejavno",
  "drawn the slow way": "počasno izrisovanje",
@@ -1651,7 +1678,6 @@
  "hatched: what can go": "črtkano: kar lahko odide",
  "heard you back": "slišali ste se",
  "help between friends show": "pomoč med prijatelji pokaži",
- "hidden behind Intel RST": "skrit za Intel RST",
  "in plain words, with what each one needs": "s preprostimi besedami, s tem, kar vsak potrebuje",
  "its card answers (%1), it doesn’t": "njegova kartica se odzove (%1), on pa ne",
  "its card is %1": "njegova kartica je %1",
@@ -1729,6 +1755,7 @@
  "the most first": "najbolj najprej",
  "the slow way": "počasno izrisovanje",
  "to the Trash": "v koš",
+ "tries done: %1 of %2": "opravljenih preizkusov: %1 od %2",
  "turned off": "izklopljeno",
  "under 1%": "pod 1 %",
  "under a minute left": "še manj kot minuta",

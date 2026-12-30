@@ -46,10 +46,11 @@ struct program_t
     const char *parent = nullptr;
 };
 
-// wayvnc only as the shell's remote desktop (Control Panel › Sharing, behind
-// the shell's door and the account's password): any app could start a wayvnc
-// of its own, without a password, and watch the screen and type through it.
-const program_t wayvnc{"/usr/bin/wayvnc", "/usr/bin/zirah-shell"};
+// Zirah Remote's screen program only as the shell's remote desktop (Control
+// Panel › Sharing: the shell starts one for each connection, behind its door,
+// a paired app's key and the account's password; src/remotedesktop). Started
+// by anything else, it could watch the screen and type with nobody asked.
+const program_t remoteDesktop{"/usr/libexec/zirah-remote-desktop", "/usr/bin/zirah-shell"};
 
 // The shell itself: clipboard history (it reads what's copied without having
 // the focus), and pasting a copy or a picked emoji and the on-screen
@@ -78,21 +79,21 @@ struct sensitive_t
 const std::vector<sensitive_t>& sensitive_globals()
 {
     static const std::vector<sensitive_t> list = {
-        // Reading the screen: remote desktop (Control Panel › Sharing) keeps
-        // using wlr-screencopy
-        {"zwlr_screencopy_manager_v1", {wayvnc}},
-        {"zwlr_export_dmabuf_manager_v1", {wayvnc}},
+        // Reading the screen: remote desktop (Control Panel › Sharing) uses
+        // wlr-screencopy; export-dmabuf nobody yet
+        {"zwlr_screencopy_manager_v1", {remoteDesktop}},
+        {"zwlr_export_dmabuf_manager_v1", {remoteDesktop}},
         // Typing and moving the pointer as if the person did: remote desktop,
         // the shell (pasting, the on-screen keyboard outside text boxes) and
         // Fcitx 5 (input-method-v2 types through it)
-        {"zwp_virtual_keyboard_manager_v1", {wayvnc, shell, fcitx}},
-        {"zwlr_virtual_pointer_manager_v1", {wayvnc}},
+        {"zwp_virtual_keyboard_manager_v1", {remoteDesktop, shell, fcitx}},
+        {"zwlr_virtual_pointer_manager_v1", {remoteDesktop}},
         // Reading and setting the clipboard without being the focused app:
-        // remote desktop keeps the two computers' clipboards in step; the
-        // shell keeps clipboard history (Super+V) and puts a copy back.
-        // Fcitx's own clipboard add-on is never started, so not Fcitx.
-        {"zwlr_data_control_manager_v1", {wayvnc, shell}},
-        {"ext_data_control_manager_v1", {wayvnc, shell}},
+        // the shell keeps clipboard history (Super+V) and puts a copy back.
+        // Remote desktop doesn't share the clipboard (yet), so not it; Fcitx's
+        // own clipboard add-on is never started, so not Fcitx.
+        {"zwlr_data_control_manager_v1", {shell}},
+        {"ext_data_control_manager_v1", {shell}},
         // Seeing what's typed into other apps and typing into them: being the
         // input method. Fcitx 5 only, as the shell started it: input-method-v1
         // (Wayfire's plugin "input-method-v1": the method and its panel, the

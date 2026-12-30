@@ -39,7 +39,11 @@
  "%1 keys came again by themselves.": "Klávesy, ktoré prišli znova samy: %1.",
  "%1 keys haven’t come yet.": "Klávesy, ktoré ešte neprišli: %1.",
  "%1 keys stick": "Zasekávajúce sa klávesy: %1",
- "%1 min left · fell over %2 times so far": "Zostáva %1 min · zatiaľ výpadkov: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Zostávajúci čas: %1 min · zatiaľ výpadkov: %n",
+  "Zostávajúci čas: %1 min · zatiaľ výpadkov: %n",
+  "Zostávajúci čas: %1 min · zatiaľ výpadkov: %n"
+ ],
  "%1 miss presses": "Klávesy %1 vynechávajú stlačenia",
  "%1 misses presses": "Kláves %1 vynecháva stlačenia",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "Zariadenie %1 potrebuje ovládač od výrobcu. Po inštalácii ho Ovládací panel › Tlačiarne umiestni do vlastného boxu oddeleného múrom.",
@@ -48,7 +52,6 @@
  "%1 no longer starts at sign-in": "%1 sa už nespúšťa pri prihlásení",
  "%1 of %2 %3": "%1 z %2 %3",
  "%1 of %2 answered": "Odpovedalo: %1 z %2",
- "%1 of %2 tries done": "Hotové skúšky: %1 z %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 z %2: %3. Ďalšiu farbu zobrazíte kliknutím alebo medzerníkom, klávesom Esc test ukončíte.",
  "%1 of old temporary files can go": "Môže zmiznúť %1 starých dočasných súborov",
  "%1 on a charge": "%1 na jedno nabitie",
@@ -112,6 +115,16 @@
   "%n linuxové boxy sa tento mesiac neotvorili",
   "%n linuxových boxov sa tento mesiac neotvorilo"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD skrytý za Intel RST",
+  "%n SSD skryté za Intel RST",
+  "%n SSD skrytých za Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "%n disk SSD v tomto počítači skrýva pred Linuxom režim RAID firmvéru (Intel RST), takže ho Zirah nevidí a nemôže sa naň nainštalovať.",
+  "%n disky SSD v tomto počítači skrýva pred Linuxom režim RAID firmvéru (Intel RST), takže ich Zirah nevidí a nemôže sa na ne nainštalovať.",
+  "%n diskov SSD v tomto počítači skrýva pred Linuxom režim RAID firmvéru (Intel RST), takže ich Zirah nevidí a nemôže sa na ne nainštalovať."
+ ],
  "%n addresses in %1": [
   "%n adresa za %1",
   "%n adresy za %1",
@@ -152,17 +165,12 @@
   "%n kópie · každá %1",
   "%n kópií · každá %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n vec sa nemohla vrátiť: zmizla z koša alebo je teraz na jej mieste niečo iné.",
-  "%n veci sa nemohli vrátiť: zmizli z koša alebo je teraz na ich mieste niečo iné.",
-  "%n vecí sa nemohlo vrátiť: zmizli z koša alebo je teraz na ich mieste niečo iné."
- ],
  "%n crashes this week": [
   "%n pád tento týždeň",
   "%n pády tento týždeň",
   "%n pádov tento týždeň"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n zariadenie nablízku",
   "%n zariadenia nablízku",
   "%n zariadení nablízku"
@@ -207,7 +215,7 @@
   "%n známe vírusy, uzavreté",
   "%n známych vírusov, uzavretých"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n sieť",
   "%n siete",
   "%n sietí"
@@ -227,12 +235,7 @@
   "%n ďalšie sú v poriadku. Nie je tu žiadne skóre: len to, čo stojí za váš čas, od najužitočnejšieho.",
   "%n ďalších je v poriadku. Nie je tu žiadne skóre: len to, čo stojí za váš čas, od najužitočnejšieho."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n súčasť zatiaľ nefunguje. Nižšie je čo a čo medzitým pomôže.",
-  "%n súčasti zatiaľ nefungujú. Nižšie je čo a čo medzitým pomôže.",
-  "%n súčastí zatiaľ nefunguje. Nižšie je čo a čo medzitým pomôže."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n súčasť, tak ako je",
   "%n súčasti, tak ako sú",
   "%n súčastí, tak ako sú"
@@ -256,6 +259,16 @@
   "%n krok",
   "%n kroky",
   "%n krokov"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n vec sa nemohla vrátiť: zmizla z koša alebo je teraz na jej mieste niečo iné.",
+  "%n veci sa nemohli vrátiť: zmizli z koša alebo je teraz na ich mieste niečo iné.",
+  "%n vecí sa nemohlo vrátiť: zmizli z koša alebo je teraz na ich mieste niečo iné."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Zostáva vám ešte %n skúška.",
+  "Zostávajú vám ešte %n skúšky.",
+  "Zostáva vám ešte %n skúšok."
  ],
  "%n things are waiting to print.": [
   "Na tlač čaká %n vec.",
@@ -297,12 +310,7 @@
   "%n veci; vyprázdnenie je nevratné",
   "%n vecí; vyprázdnenie je nevratné"
  ],
- "%n tries are still yours to do.": [
-  "Zostáva vám ešte %n skúška.",
-  "Zostávajú vám ešte %n skúšky.",
-  "Zostáva vám ešte %n skúšok."
- ],
- "%n work": [
+ "%n working": [
   "%n funguje",
   "%n fungujú",
   "%n funguje"
@@ -452,7 +460,7 @@
  "Asking Updates…": "Dopyt na Aktualizácie…",
  "Asking the AI service about its models": "Dopyt na službu AI o jej modeloch",
  "Asks for your password": "Požiada o heslo",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Sama sa vrátila za %n sekundu",
   "Sama sa vrátila za %n sekundy",
   "Sama sa vrátila za %n sekúnd"
@@ -590,6 +598,7 @@
  "Every shortcut leads somewhere": "Každá skratka niekam vedie",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Všetko, čo Doktor zmenil, a ako to vrátiť. Odstránené veci tu zostanú 30 dní, potom sa natrvalo vymažú.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Všetko ide cez VPN a jej server zatiaľ neodpovedá. Chvíľu počkajte alebo VPN vypnite.",
+ "Everything it found is put off for later.": "Všetko, čo našla, je odložené na neskôr.",
  "Everything we looked at works as it is.": "Všetko, na čo sme sa pozreli, funguje tak, ako je.",
  "Exact copies": "Presné kópie",
  "Exact copies of files": "Presné kópie súborov",
@@ -659,10 +668,11 @@
  "How old they are": "Aké sú staré",
  "How to help it cool": "Ako mu pomôcť vychladnúť",
  "I saw some": "Nejaké tam sú",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Ak sú na tomto počítači Windows, pripravte ich na zmenu najprv, inak sa potom nespustia.",
  "If it answers while Zirah starts, it’s opened as before.": "Ak odpovie počas spúšťania systému Zirah, otvorí sa ako predtým.",
  "If the computer is asleep or off then, the next time it’s on": "Ak počítač v tom čase spí alebo je vypnutý, pri ďalšom zapnutí",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Ak tento disk zlyhá alebo sa počítač stratí, vaše súbory zmiznú s ním. Zálohovanie uchováva šifrované kópie na jednotke alebo inom počítači.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Najprv vo Windows: spustite ich raz v núdzovom režime, aby sa naučili AHCI. Potom v nastaveniach spúšťania počítača (často F2 alebo Del pri štarte) nájdite režim SATA alebo režim úložiska a namiesto RAID alebo Intel RST vyberte AHCI.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Najprv vo Windows: otvorte Príkazový riadok ako správca a napíšte %1. Reštartujte do nastavení spúšťania počítača (často F2 alebo Del pri štarte), nájdite režim SATA alebo režim úložiska, namiesto RAID alebo Intel RST vyberte AHCI (na niektorých počítačoch: vypnite „VMD controller“) a uložte. Windows sa potom spustia v núdzovom režime a naučia sa AHCI: znova otvorte Príkazový riadok ako správca, napíšte %2 a reštartujte. Ak Windows používajú BitLocker, majte poruke jeho kľúč na obnovenie.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "Vo Windows podržte Shift a kliknite na Vypnúť. Alebo vypnite Rýchle spustenie: Ovládací panel › Možnosti napájania › Vybrať akcie tlačidiel napájania.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "Vo Windows: Nastavenia › Ochrana osobných údajov a zabezpečenie › Šifrovanie zariadenia (alebo Ovládací panel › Šifrovanie jednotiek BitLocker), potom Vypnúť. Chvíľu to trvá; nechajte to dobehnúť a potom počítač znova spustite z tohto USB kľúča.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Len v pamäti: Zirah spustený z DVD alebo z Ventoy nič neuchová.",
@@ -917,8 +927,15 @@
  "Not the one in use; here since %1": "Nepoužíva sa; je tu od %1",
  "Not too hot (%1)": "Nie je príliš horúci (%1)",
  "Not tried: %1.": "Nevyskúšané: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n súčasť zatiaľ nefunguje. Nižšie je čo a čo medzitým pomôže.",
+  "%n súčasti zatiaľ nefungujú. Nižšie je čo a čo medzitým pomôže.",
+  "%n súčastí zatiaľ nefunguje. Nižšie je čo a čo medzitým pomôže."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Zatiaľ nie: Zirah sa na tento počítač v súčasnom stave nedá nainštalovať",
  "Nothing closed suddenly in the last seven days": "Za posledných sedem dní sa nič náhle nezavrelo",
+ "Nothing could be looked at this time.": "Tentoraz sa nepodarilo na nič pozrieť.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Tentoraz sa nepodarilo na nič pozrieť. Posledná kontrola zostáva bez zmeny.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Nič tu neprehráva zvuk. Fungujú reproduktory monitora cez HDMI alebo reproduktory USB.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Teraz tu nič nie je: žiadne nepoužívané obrazy, zvyšky ani staré dočasné súbory.",
  "Nothing is slowing it down right now": "Teraz ho nič nespomaľuje",
@@ -963,6 +980,7 @@
  "On, partly": "Zapnutý, čiastočne",
  "On. It only looks: every fix still waits for you. Next: %1.": "Zapnutá. Len sa pozerá: každá oprava stále čaká na vás. Ďalšia: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Raz to zvyčajne nič nie je; ak sa to stane znova, oplatí sa to nahlásiť.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Jeden disk SSD v tomto počítači skrýva pred Linuxom režim RAID firmvéru (Intel RST), takže ho Zirah nevidí a nemôže sa naň nainštalovať.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Jedna súčasť zatiaľ nefunguje: čítačka odtlačkov prstov. Namiesto nej sa budete prihlasovať heslom.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Jeden reštart. Vaše súbory, aplikácie a nastavenia zostanú. K %1 sa môžete vrátiť rovnakým spôsobom.",
  "One speaker is silent": "Jeden reproduktor mlčí",
@@ -1123,6 +1141,7 @@
  "Send the report…": "Poslať správu…",
  "Set up Backup": "Nastaviť zálohovanie",
  "Set up Backup…": "Nastaviť zálohovanie…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Keď v nastaveniach spúšťania počítača nastavíte režim úložiska na AHCI, Linux uvidí každý disk.",
  "Settings of removed apps": "Nastavenia odstránených aplikácií",
  "Share with a Friend…": "Ukázať priateľovi…",
  "Share with a friend…": "Ukázať priateľovi…",
@@ -1186,7 +1205,7 @@
  "Started, with Wi-Fi joined": "Spustené, s pripojením k Wi-Fi",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Spustené; bez pripojenia k Wi-Fi, takže sa sleduje len karta",
  "Stop the Check-up": "Zastaviť kontrolu",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Zastavené po %n minúte",
   "Zastavené po %n minútach",
   "Zastavené po %n minútach"
@@ -1237,7 +1256,7 @@
   "Karta Wi-Fi vypadla %n-krát a Zirah ju zakaždým znova spustil. Kábel alebo Wi-Fi adaptér USB je stabilnejší.",
   "Karta Wi-Fi vypadla %n-krát a Zirah ju zakaždým znova spustil. Kábel alebo Wi-Fi adaptér USB je stabilnejší."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Karta Wi-Fi vypadla a Zirah ju sám znova spustil za %n sekundu. Ak sa to stáva často, kábel alebo Wi-Fi adaptér USB je stabilnejší.",
   "Karta Wi-Fi vypadla a Zirah ju sám znova spustil za %n sekundy. Ak sa to stáva často, kábel alebo Wi-Fi adaptér USB je stabilnejší.",
   "Karta Wi-Fi vypadla a Zirah ju sám znova spustil za %n sekúnd. Ak sa to stáva často, kábel alebo Wi-Fi adaptér USB je stabilnejší."
@@ -1261,7 +1280,6 @@
  "The computer’s log": "Denník počítača",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Kópie, ktoré by išli preč, každá vedľa tej, ktorá zostane. Sú to vaše súbory, takže idú do koša: môžete ich vrátiť.",
  "The copy couldn’t be saved there.": "Kópiu sa tam nepodarilo uložiť.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Disk sa skrýva za režimom RAID od Intelu (RST), cez ktorý Linux nevidí. Prepnite ho na AHCI v nastaveniach spúšťania počítača; Windows najprv potrebujú jeden krok, tak si ho pred prepnutím vyhľadajte.",
  "The disk is busy": "Disk je vyťažený",
  "The disks were looked at": "Disky sú prezreté",
  "The disk’s own report, and the battery’s own numbers": "Vlastné hlásenie disku a vlastné čísla batérie",
@@ -1354,6 +1372,7 @@
  "The update couldn’t be kept in memory.": "Aktualizáciu sa nepodarilo uchovať v pamäti.",
  "Their 30 days were up.": "Uplynulo ich 30 dní.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Potom naplánujte nový disk. Stav disku ho ďalej stráži a povie vám, ak sa to zhorší.",
+ "There is no score: only what is worth your time, most useful first.": "Nie je tu žiadne skóre: len to, čo stojí za váš čas, od najužitočnejšieho.",
  "There’s no microphone.": "Nie je tu žiadny mikrofón.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Nečakajú v denníku Doktora a nejdú do koša: keď zmiznú, nebude sa dať vrátiť.",
  "They rebuild slowly": "Obnovujú sa pomaly",
@@ -1367,6 +1386,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Tento počítač je v zozname ako hlásenie %1. Kód, ktorým ho možno znova odobrať, je uložený pri tejto správe.",
  "This computer runs": "V tomto počítači beží",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Tento počítač sa spustil starým spôsobom (BIOS alebo CSM). Zirah potrebuje UEFI: vypnite CSM alebo Legacy v nastaveniach spúšťania.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Disky tohto počítača sú za Intel VMD a Linux preň nedokázal spustiť ovládač, takže ich Zirah možno neuvidí.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Firmvér tohto počítača má disky v režime RAID (Intel RST) a v tomto režime sa Linux k diskom za ním nedostane, takže ich Zirah možno neuvidí všetky.",
  "This computer’s firmware has no Secure Boot.": "Firmvér tohto počítača nemá Secure Boot.",
  "This computer’s own disk": "Vlastný disk tohto počítača",
  "This evening, step by step": "Dnes večer, krok za krokom",
@@ -1458,7 +1479,7 @@
  "Why it matters": "Prečo na tom záleží",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi nie je pripojená k žiadnej sieti",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Znova pripojené k Wi-Fi za %n sekundu",
   "Znova pripojené k Wi-Fi za %n sekundy",
   "Znova pripojené k Wi-Fi za %n sekúnd"
@@ -1480,7 +1501,7 @@
  "Worth a look": "Stojí za pozornosť",
  "Worth knowing": "Dobré vedieť",
  "Yes, Zirah works on this computer": "Áno, Zirah na tomto počítači funguje",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Áno, Zirah na tomto počítači funguje po %n kroku",
   "Áno, Zirah na tomto počítači funguje po %n krokoch",
   "Áno, Zirah na tomto počítači funguje po %n krokoch"
@@ -1503,6 +1524,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Otvorí sa Zirah Kamera. Hľadajte svoj obraz a kontrolku vedľa kamery. Nič sa nenahráva, kým nestlačíte jej tlačidlo.",
  "Zirah Doctor": "Zirah Doktor",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Doktor prezrie každú súčasť tohto počítača, potom niekoľko vyskúšate vy. Asi päť minút. Nič sa na ňom nezmení.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah sa aj tak môže nainštalovať na disk, ktorý vidí (%1).",
  "Zirah check · format 1": "Kontrola Zirahu · formát 1",
  "Zirah check – %1.txt": "Kontrola Zirahu – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah nenachádza Wi-Fi ani zásuvku na kábel. Stačil by sieťový adaptér USB.",
@@ -1559,6 +1581,8 @@
  "didn’t go to sleep": "nezaspal",
  "didn’t wake by itself": "sám sa neprebudil",
  "disk": "disk",
+ "disks hidden behind Intel VMD": "disky skryté za Intel VMD",
+ "disks hidden by Intel RST": "disky skryté za Intel RST",
  "doesn’t answer": "neodpovedá",
  "down": "neaktívne",
  "drawn the slow way": "kreslí procesor (pomalšie)",
@@ -1579,7 +1603,6 @@
  "hatched: what can go": "šrafované: čo môže zmiznúť",
  "heard you back": "váš hlas sa prehral",
  "help between friends show": "pomoc medzi priateľmi ukázať",
- "hidden behind Intel RST": "skrytý za Intel RST",
  "in plain words, with what each one needs": "jednoduchými slovami, s tým, čo ktorý potrebuje",
  "its card answers (%1), it doesn’t": "jeho karta odpovedá (%1), on sám nie",
  "its card is %1": "jeho karta je %1",
@@ -1656,6 +1679,7 @@
  "the most first": "najprv to najvážnejšie",
  "the slow way": "procesor (pomalšie)",
  "to the Trash": "do koša",
+ "tries done: %1 of %2": "Hotové skúšky: %1 z %2",
  "turned off": "vypnuté",
  "under 1%": "pod 1 %",
  "under a minute left": "zostáva necelá minúta",

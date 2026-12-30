@@ -127,6 +127,9 @@ set(ZIRAH_PROGRAMS
                     # Cast: the screen, a window, videos and photos on a TV; its mirror is
                     # a capture program (capture's client library), so after capture
                     cast
+                    # Zirah Remote: Zirah's own remote desktop for the Zirah Remote app (the
+                    # door on UDP in Rust, src/remote/line, and the screen's walled program)
+                    remotedesktop
                     # Get help from a friend: the windows, the line to the other computer (Go) and
                     # the sealed unpacking of its pictures; its VP8 writer is built into cast's mirror
                     friend

@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 teclas voltaram a chegar sozinhas.",
  "%1 keys haven’t come yet.": "Ainda não chegaram %1 teclas.",
  "%1 keys stick": "%1 teclas prendem",
- "%1 min left · fell over %2 times so far": "Faltam %1 min · foi abaixo %2 vezes até agora",
+ "%1 min left · fell over %n time(s) so far": [
+  "Tempo restante: %1 min · foi abaixo %n vez até agora",
+  "Tempo restante: %1 min · foi abaixo %n vezes até agora"
+ ],
  "%1 miss presses": "%1 falham toques",
  "%1 misses presses": "%1 falha toques",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 precisa de um controlador do fabricante. Depois de instalar, o Painel de Controlo › Impressoras põe-no numa caixa isolada só dele.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 já não inicia ao iniciar sessão",
  "%1 of %2 %3": "%1 de %2 %3",
  "%1 of %2 answered": "%1 de %2 responderam",
- "%1 of %2 tries done": "%1 de %2 testes feitos",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 de %2: %3. Clique ou prima Espaço para a cor seguinte, Esc para terminar.",
  "%1 of old temporary files can go": "%1 de ficheiros temporários antigos podem sair",
  "%1 on a charge": "%1 com uma carga",
@@ -107,6 +109,14 @@
   "%n caixa Linux não foi aberta este mês",
   "%n caixas Linux não foram abertas este mês"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD escondido pelo Intel RST",
+  "%n SSD escondidos pelo Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "%n SSD deste computador está escondido do Linux pelo modo RAID do firmware (Intel RST), por isso o Zirah não o consegue ver nem instalar-se nele.",
+  "%n SSD deste computador estão escondidos do Linux pelo modo RAID do firmware (Intel RST), por isso o Zirah não os consegue ver nem instalar-se neles."
+ ],
  "%n addresses in %1": [
   "%n endereço em %1",
   "%n endereços em %1"
@@ -139,15 +149,11 @@
   "%n cópia · %1 cada",
   "%n cópias · %1 cada"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n não pôde voltar: já não está no Lixo, ou há outra coisa no seu lugar.",
-  "%n não puderam voltar: já não estão no Lixo, ou há outra coisa no seu lugar."
- ],
  "%n crashes this week": [
   "%n falha esta semana",
   "%n falhas esta semana"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n dispositivo por perto",
   "%n dispositivos por perto"
  ],
@@ -183,7 +189,7 @@
   "%n vírus conhecido, trancado",
   "%n vírus conhecidos, trancados"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n rede",
   "%n redes"
  ],
@@ -199,11 +205,7 @@
   "Mais %n está bem. Não há pontuação: só o que merece o seu tempo, o mais útil primeiro.",
   "Mais %n estão bem. Não há pontuação: só o que merece o seu tempo, o mais útil primeiro."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n parte ainda não funciona. Abaixo está qual, e o que ajuda entretanto.",
-  "%n partes ainda não funcionam. Abaixo está quais, e o que ajuda entretanto."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n parte, tal como está",
   "%n partes, tal como estão"
  ],
@@ -222,6 +224,14 @@
  "%n steps": [
   "%n passo",
   "%n passos"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n não pôde voltar: já não está no Lixo, ou há outra coisa no seu lugar.",
+  "%n não puderam voltar: já não estão no Lixo, ou há outra coisa no seu lugar."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Ainda tem %n teste por fazer.",
+  "Ainda tem %n testes por fazer."
  ],
  "%n things are waiting to print.": [
   "Há %n coisa à espera de ser impressa.",
@@ -255,11 +265,7 @@
   "%n coisa; esvaziá-lo é para sempre",
   "%n coisas; esvaziá-lo é para sempre"
  ],
- "%n tries are still yours to do.": [
-  "Ainda tem %n teste por fazer.",
-  "Ainda tem %n testes por fazer."
- ],
- "%n work": [
+ "%n working": [
   "%n funciona",
   "%n funcionam"
  ],
@@ -404,7 +410,7 @@
  "Asking Updates…": "A perguntar às Atualizações…",
  "Asking the AI service about its models": "A perguntar ao serviço de IA pelos seus modelos",
  "Asks for your password": "Pede a sua palavra-passe",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Voltou sozinha em %n segundo",
   "Voltou sozinha em %n segundos"
  ],
@@ -541,6 +547,7 @@
  "Every shortcut leads somewhere": "Todos os atalhos levam a algum lado",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Tudo o que o Doutor alterou e como desfazê-lo. O que foi removido fica aqui 30 dias e depois é eliminado.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Tudo passa pela VPN, e o seu servidor ainda não responde. Espere um momento, ou desative a VPN.",
+ "Everything it found is put off for later.": "Tudo o que encontrou fica para mais tarde.",
  "Everything we looked at works as it is.": "Tudo o que analisámos funciona tal como está.",
  "Exact copies": "Cópias exatas",
  "Exact copies of files": "Cópias exatas de ficheiros",
@@ -609,10 +616,11 @@
  "How old they are": "Que idade têm",
  "How to help it cool": "Como ajudá-lo a arrefecer",
  "I saw some": "Vi alguns",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Se o Windows estiver neste computador, prepare primeiro o Windows para a mudança, senão depois não arranca.",
  "If it answers while Zirah starts, it’s opened as before.": "Se responder enquanto o Zirah arranca, é aberto como antes.",
  "If the computer is asleep or off then, the next time it’s on": "Se o computador estiver em suspensão ou desligado nessa altura, na próxima vez que estiver ligado",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Se este disco falhar ou o computador se perder, os seus ficheiros vão com ele. A Cópia de segurança guarda cópias encriptadas numa unidade ou noutro computador.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Primeiro no Windows: arranque-o uma vez no Modo de Segurança, para que aprenda o AHCI. Depois, nas definições de arranque do computador (muitas vezes F2 ou Del ao ligar), procure o modo SATA ou de armazenamento e escolha AHCI em vez de RAID ou Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Primeiro no Windows: abra a Linha de Comandos como administrador e escreva %1. Reinicie para as definições de arranque do computador (muitas vezes F2 ou Del ao ligar), procure o modo SATA ou de armazenamento, escolha AHCI em vez de RAID ou Intel RST (em alguns computadores: desligue «VMD controller») e guarde. O Windows arranca então no Modo de Segurança e aprende o AHCI: abra de novo a Linha de Comandos como administrador, escreva %2 e reinicie. Se o Windows usar o BitLocker, tenha à mão a chave de recuperação.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "No Windows, mantenha Shift premido ao clicar em Encerrar. Ou desative o Arranque Rápido: Painel de Controlo › Opções de Energia › Escolher o que fazem os botões de energia.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "No Windows: Definições › Privacidade e segurança › Encriptação de dispositivos (ou Painel de Controlo › BitLocker) e depois Desativar. Demora algum tempo; deixe terminar e depois volte a arrancar a partir desta pen.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Só na memória: o Zirah iniciado a partir de um DVD ou do Ventoy não guarda nada.",
@@ -861,8 +869,14 @@
  "Not the one in use; here since %1": "Não é o que está em uso; aqui desde %1",
  "Not too hot (%1)": "Não demasiado quente (%1)",
  "Not tried: %1.": "Por experimentar: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n parte ainda não funciona. Abaixo está qual, e o que ajuda entretanto.",
+  "%n partes ainda não funcionam. Abaixo está quais, e o que ajuda entretanto."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Ainda não: o Zirah não pode ser instalado neste computador tal como está",
  "Nothing closed suddenly in the last seven days": "Nada fechou de repente nos últimos sete dias",
+ "Nothing could be looked at this time.": "Desta vez não foi possível ver nada.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Desta vez não foi possível ver nada. O último check-up fica como estava.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Nada aqui toca som. Os altifalantes de um ecrã por HDMI, ou uns USB, funcionam.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Nada aqui por agora: nem imagens não usadas, nem restos, nem ficheiros temporários antigos.",
  "Nothing is slowing it down right now": "Neste momento nada o está a tornar lento",
@@ -906,6 +920,7 @@
  "On, partly": "Ativada, em parte",
  "On. It only looks: every fix still waits for you. Next: %1.": "Ativado. Só observa: cada correção continua à sua espera. Próximo: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Uma vez normalmente não é nada; se voltar a acontecer, vale a pena comunicar.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Um SSD deste computador está escondido do Linux pelo modo RAID do firmware (Intel RST), por isso o Zirah não o consegue ver nem instalar-se nele.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Uma parte ainda não funciona: o leitor de impressões digitais. Iniciaria sessão com a palavra-passe.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Um reinício. Os seus ficheiros, aplicações e definições mantêm-se. Pode voltar ao %1 da mesma forma.",
  "One speaker is silent": "Um altifalante está mudo",
@@ -1061,6 +1076,7 @@
  "Send the report…": "Enviar o relatório…",
  "Set up Backup": "Configurar cópias de segurança",
  "Set up Backup…": "Configurar cópias de segurança…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Mudar o modo de armazenamento para AHCI nas definições de arranque do computador permite ao Linux ver todos os discos.",
  "Settings of removed apps": "Definições de aplicações removidas",
  "Share with a Friend…": "Partilhar com um amigo…",
  "Share with a friend…": "Partilhar com um amigo…",
@@ -1124,7 +1140,7 @@
  "Started, with Wi-Fi joined": "Iniciado, com o Wi-Fi ligado",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Iniciado; o Wi-Fi não está ligado a nenhuma rede, por isso só se observa a placa",
  "Stop the Check-up": "Parar o check-up",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Parado após %n minuto",
   "Parado após %n minutos"
  ],
@@ -1173,7 +1189,7 @@
   "A placa Wi-Fi foi abaixo %n vez e o Zirah voltou a iniciá-la de cada vez. Um cabo ou um adaptador Wi-Fi USB é mais estável.",
   "A placa Wi-Fi foi abaixo %n vezes e o Zirah voltou a iniciá-la de cada vez. Um cabo ou um adaptador Wi-Fi USB é mais estável."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "A placa Wi-Fi foi abaixo e o Zirah voltou a iniciá-la sozinho em %n segundo. Se acontecer muitas vezes, um cabo ou um adaptador Wi-Fi USB é mais estável.",
   "A placa Wi-Fi foi abaixo e o Zirah voltou a iniciá-la sozinho em %n segundos. Se acontecer muitas vezes, um cabo ou um adaptador Wi-Fi USB é mais estável."
  ],
@@ -1196,7 +1212,6 @@
  "The computer’s log": "O registo do computador",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "As cópias que sairiam, cada uma ao lado da que fica. São os seus ficheiros, por isso vão para o Lixo: pode repô-los.",
  "The copy couldn’t be saved there.": "Não foi possível guardar a cópia aí.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "O disco está escondido atrás do modo RAID da Intel (RST), através do qual o Linux não consegue ver. Mude-o para AHCI nas definições de arranque do computador; o Windows precisa de um passo antes, por isso informe-se antes de mudar.",
  "The disk is busy": "O disco está ocupado",
  "The disks were looked at": "Os discos foram analisados",
  "The disk’s own report, and the battery’s own numbers": "O relatório do próprio disco e os números da própria bateria",
@@ -1287,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "Não foi possível guardar a atualização na memória.",
  "Their 30 days were up.": "Acabaram os seus 30 dias.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Depois planeie uma unidade nova. A Saúde do disco continua a vigiar e avisa se piorar.",
+ "There is no score: only what is worth your time, most useful first.": "Não há pontuação: só o que merece o seu tempo, o mais útil primeiro.",
  "There’s no microphone.": "Não há microfone.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Não esperam no registo do Doutor nem vão para o Lixo: depois de removidos, não podem ser repostos.",
  "They rebuild slowly": "Demoram a reconstruir-se",
@@ -1300,6 +1316,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Este computador está na lista como relatório %1. O código que o retira de lá está guardado com este relatório.",
  "This computer runs": "Este computador usa",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Este computador arrancou da forma antiga (BIOS ou CSM). O Zirah precisa de UEFI: desative o CSM ou Legacy nas definições de arranque.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Os discos deste computador estão atrás do Intel VMD, e o Linux não conseguiu iniciar o controlador dele, por isso o Zirah pode não os ver.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "O firmware deste computador tem os discos em modo RAID (Intel RST), e nesse modo o Linux não consegue chegar aos discos que estão por trás, por isso o Zirah pode não os ver todos.",
  "This computer’s firmware has no Secure Boot.": "O firmware deste computador não tem arranque seguro.",
  "This computer’s own disk": "O disco deste computador",
  "This evening, step by step": "Esta noite, passo a passo",
@@ -1391,7 +1409,7 @@
  "Why it matters": "Porque é importante",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "O Wi-Fi não está ligado a nenhuma rede",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi ligado de novo em %n segundo",
   "Wi-Fi ligado de novo em %n segundos"
  ],
@@ -1412,7 +1430,7 @@
  "Worth a look": "Merece atenção",
  "Worth knowing": "Convém saber",
  "Yes, Zirah works on this computer": "Sim, o Zirah funciona neste computador",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Sim, o Zirah funciona neste computador, após %n passo",
   "Sim, o Zirah funciona neste computador, após %n passos"
  ],
@@ -1434,6 +1452,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Abre-se o Zirah Câmara. Procure a sua imagem e a luz ao lado da câmara. Nada é gravado a menos que prima o botão dela.",
  "Zirah Doctor": "Zirah Doutor",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "O Zirah Doutor analisa cada parte deste computador; depois, experimente algumas. Cerca de cinco minutos. Nada nele é alterado.",
+ "Zirah can still install on the disk it sees (%1).": "O Zirah pode ainda assim instalar-se no disco que vê (%1).",
  "Zirah check · format 1": "Verificação do Zirah · formato 1",
  "Zirah check – %1.txt": "Verificação do Zirah – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "O Zirah não encontra Wi-Fi nem uma entrada para cabo. Um adaptador de rede USB resolveria.",
@@ -1488,6 +1507,8 @@
  "didn’t go to sleep": "não entrou em suspensão",
  "didn’t wake by itself": "não acordou sozinho",
  "disk": "de disco",
+ "disks hidden behind Intel VMD": "discos escondidos atrás do Intel VMD",
+ "disks hidden by Intel RST": "discos escondidos pelo Intel RST",
  "doesn’t answer": "não responde",
  "down": "inativa",
  "drawn the slow way": "desenhado da forma lenta",
@@ -1507,7 +1528,6 @@
  "hatched: what can go": "tracejado: o que pode sair",
  "heard you back": "ouviu a sua voz",
  "help between friends show": "ajuda entre amigos mostrar partilhar ecrã",
- "hidden behind Intel RST": "escondido atrás do Intel RST",
  "in plain words, with what each one needs": "em palavras simples, com o que cada um precisa",
  "its card answers (%1), it doesn’t": "a placa dele responde (%1), ele não",
  "its card is %1": "a placa dele é %1",
@@ -1583,6 +1603,7 @@
  "the most first": "o que mais pesa primeiro",
  "the slow way": "a forma lenta",
  "to the Trash": "para o Lixo",
+ "tries done: %1 of %2": "testes feitos: %1 de %2",
  "turned off": "desativado",
  "under 1%": "menos de 1 %",
  "under a minute left": "falta menos de um minuto",

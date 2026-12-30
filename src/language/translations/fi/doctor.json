@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 näppäintä tuli uudelleen itsestään.",
  "%1 keys haven’t come yet.": "%1 näppäintä ei ole vielä tullut perille.",
  "%1 keys stick": "%1 näppäintä jumittaa",
- "%1 min left · fell over %2 times so far": "%1 min jäljellä · kaatunut tähän mennessä %2 kertaa",
+ "%1 min left · fell over %n time(s) so far": [
+  "%1 min jäljellä · kaatunut tähän mennessä %n kerran",
+  "%1 min jäljellä · kaatunut tähän mennessä %n kertaa"
+ ],
  "%1 miss presses": "%1 jättävät painalluksia väliin",
  "%1 misses presses": "%1 jättää painalluksia väliin",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 tarvitsee valmistajaltaan ajurin. Asennuksen jälkeen Ohjauspaneeli › Tulostimet ja skannerit laittaa sen omaan eristettyyn laatikkoonsa.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 ei enää käynnisty kirjautuessa",
  "%1 of %2 %3": "%1 / %2 %3",
  "%1 of %2 answered": "%1/%2 vastasi",
- "%1 of %2 tries done": "Kokeiluja tehty %1/%2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1/%2: %3. Napsauta tai paina välilyöntiä, niin tulee seuraava väri, Esc lopettaa.",
  "%1 of old temporary files can go": "%1 vanhoja väliaikaisia tiedostoja voi poistaa",
  "%1 on a charge": "%1 yhdellä latauksella",
@@ -107,6 +109,14 @@
   "%n Linux-laatikkoa ei avattu tässä kuussa",
   "%n Linux-laatikkoa ei avattu tässä kuussa"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD piilossa Intel RST:n takana",
+  "%n SSD:tä piilossa Intel RST:n takana"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "Laiteohjelmiston RAID-tila (Intel RST) piilottaa Linuxilta %n tämän tietokoneen SSD:n, joten Zirah ei näe sitä eikä voi asentua sille.",
+  "Laiteohjelmiston RAID-tila (Intel RST) piilottaa Linuxilta %n tämän tietokoneen SSD:tä, joten Zirah ei näe niitä eikä voi asentua niille."
+ ],
  "%n addresses in %1": [
   "%n osoite ajassa %1",
   "%n osoitetta ajassa %1"
@@ -139,15 +149,11 @@
   "%n kopio · %1 kukin",
   "%n kopiota · %1 kukin"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n ei voinut palata: se on poissa roskakorista, tai sen paikalla on nyt jotain muuta.",
-  "%n ei voinut palata: ne ovat poissa roskakorista, tai niiden paikalla on nyt jotain muuta."
- ],
  "%n crashes this week": [
   "%n kaatuminen tällä viikolla",
   "%n kaatumista tällä viikolla"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n laite lähellä",
   "%n laitetta lähellä"
  ],
@@ -183,7 +189,7 @@
   "%n tunnettu virus, lukittu pois",
   "%n tunnettua virusta, lukittu pois"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n verkko",
   "%n verkkoa"
  ],
@@ -199,11 +205,7 @@
   "%n muu on kunnossa. Pisteitä ei anneta: vain se, mikä on aikasi arvoista, hyödyllisin ensin.",
   "%n muuta on kunnossa. Pisteitä ei anneta: vain se, mikä on aikasi arvoista, hyödyllisin ensin."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n osa ei vielä toimi. Alla on, mikä, ja mikä auttaa sillä välin.",
-  "%n osaa ei vielä toimi. Alla on, mitkä, ja mikä auttaa sillä välin."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n osa sellaisenaan",
   "%n osaa sellaisenaan"
  ],
@@ -222,6 +224,14 @@
  "%n steps": [
   "%n vaihe",
   "%n vaihetta"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n ei voinut palata: se on poissa roskakorista, tai sen paikalla on nyt jotain muuta.",
+  "%n ei voinut palata: ne ovat poissa roskakorista, tai niiden paikalla on nyt jotain muuta."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Sinulla on vielä %n kokeilu tehtävänä.",
+  "Sinulla on vielä %n kokeilua tehtävänä."
  ],
  "%n things are waiting to print.": [
   "%n asia odottaa tulostusta.",
@@ -255,11 +265,7 @@
   "%n asia; tyhjentäminen on lopullista",
   "%n asiaa; tyhjentäminen on lopullista"
  ],
- "%n tries are still yours to do.": [
-  "Sinulla on vielä %n kokeilu tehtävänä.",
-  "Sinulla on vielä %n kokeilua tehtävänä."
- ],
- "%n work": [
+ "%n working": [
   "%n toimii",
   "%n toimii"
  ],
@@ -404,7 +410,7 @@
  "Asking Updates…": "Kysytään Päivityksiltä…",
  "Asking the AI service about its models": "Kysytään tekoälypalvelulta sen malleista",
  "Asks for your password": "Kysyy salasanaasi",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Palasi itsestään %n sekunnissa",
   "Palasi itsestään %n sekunnissa"
  ],
@@ -541,6 +547,7 @@
  "Every shortcut leads somewhere": "Jokainen pikakuvake johtaa jonnekin",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Kaikki, mitä Lääkäri muutti, ja miten sen voi kumota. Poistetut asiat pysyvät täällä 30 päivää, sitten ne poistetaan lopullisesti.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Kaikki kulkee VPN:n kautta, eikä sen palvelin vastaa vielä. Odota hetki tai kytke VPN pois.",
+ "Everything it found is put off for later.": "Kaikki, mitä se löysi, on siirretty myöhemmäksi.",
  "Everything we looked at works as it is.": "Kaikki, mitä katsoimme, toimii sellaisenaan.",
  "Exact copies": "Tarkat kopiot",
  "Exact copies of files": "Tiedostojen tarkat kopiot",
@@ -609,10 +616,11 @@
  "How old they are": "Kuinka vanhoja ne ovat",
  "How to help it cool": "Miten auttaa sitä viilenemään",
  "I saw some": "Näin joitakin",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Jos tietokoneessa on Windows, valmistele Windows muutokseen ensin, muuten se ei käynnisty sen jälkeen.",
  "If it answers while Zirah starts, it’s opened as before.": "Jos se vastaa Zirahin käynnistyessä, se avataan kuten ennen.",
  "If the computer is asleep or off then, the next time it’s on": "Jos tietokone on silloin lepotilassa tai sammutettuna, seuraavalla kerralla kun se on päällä",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Jos tämä levy hajoaa tai tietokone katoaa, tiedostosi menevät sen mukana. Varmuuskopiot pitää salattuja kopioita asemalla tai toisella tietokoneella.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Käynnistä Windows ensin kerran vikasietotilassa, jotta se oppii AHCI:n. Etsi sitten tietokoneen käynnistysasetuksista (usein F2 tai Del käynnistyksen aikana) SATA- tai tallennustila ja valitse AHCI RAIDin tai Intel RST:n sijaan.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Ensin Windowsissa: avaa komentokehote järjestelmänvalvojana ja kirjoita %1. Käynnistä uudelleen tietokoneen käynnistysasetuksiin (usein F2 tai Del käynnistyksen aikana), etsi SATA- tai tallennustila, valitse AHCI RAIDin tai Intel RST:n sijaan (joissain tietokoneissa: kytke ”VMD controller” pois) ja tallenna. Windows käynnistyy sitten vikasietotilassa ja oppii AHCI:n: avaa komentokehote taas järjestelmänvalvojana, kirjoita %2 ja käynnistä uudelleen. Jos Windows käyttää BitLockeria, pidä sen palautusavain käsillä.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "Pidä Windowsissa Vaihto painettuna, kun napsautat Sammuta. Tai poista nopea käynnistys käytöstä: Ohjauspaneeli › Virranhallinta-asetukset › Valitse virtapainikkeiden toiminta.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "Windowsissa: Asetukset › Tietosuoja ja suojaus › Laitteen salaus (tai Ohjauspaneeli › BitLocker), ja poista se sitten käytöstä. Se kestää hetken; anna sen valmistua ja käynnistä sitten tältä tikulta uudelleen.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Vain muistissa: DVD-levyltä tai Ventoyn kautta käynnistetty Zirah ei säilytä mitään.",
@@ -861,8 +869,14 @@
  "Not the one in use; here since %1": "Ei käytössä oleva; täällä alkaen %1",
  "Not too hot (%1)": "Ei liian kuuma (%1)",
  "Not tried: %1.": "Ei kokeiltu: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n osa ei vielä toimi. Alla on, mikä, ja mikä auttaa sillä välin.",
+  "%n osaa ei vielä toimi. Alla on, mitkä, ja mikä auttaa sillä välin."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Ei vielä: Zirahia ei voi asentaa tähän tietokoneeseen sellaisenaan",
  "Nothing closed suddenly in the last seven days": "Mikään ei sulkeutunut yllättäen viimeisen seitsemän päivän aikana",
+ "Nothing could be looked at this time.": "Mitään ei voitu katsoa tällä kertaa.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Mitään ei voitu katsoa tällä kertaa. Viimeisin tarkastus pysyy ennallaan.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Mikään täällä ei toista ääntä. Näytön kaiuttimet HDMI:n kautta tai USB-kaiuttimet toimivat.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Täällä ei ole nyt mitään: ei käyttämättömiä levykuvia, jäämiä eikä vanhoja väliaikaisia tiedostoja.",
  "Nothing is slowing it down right now": "Mikään ei hidasta sitä juuri nyt",
@@ -906,6 +920,7 @@
  "On, partly": "Päällä, osittain",
  "On. It only looks: every fix still waits for you. Next: %1.": "Päällä. Se vain katsoo: jokainen korjaus odottaa yhä sinua. Seuraava: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Kerran ei yleensä ole mitään; jos se toistuu, siitä kannattaa ilmoittaa.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Laiteohjelmiston RAID-tila (Intel RST) piilottaa Linuxilta yhden tämän tietokoneen SSD:n, joten Zirah ei näe sitä eikä voi asentua sille.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Yksi osa ei vielä toimi: sormenjälkilukija. Kirjautuisit sen sijaan salasanallasi.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Yksi uudelleenkäynnistys. Tiedostosi, sovelluksesi ja asetuksesi säilyvät. Voit palata versioon %1 samalla tavalla.",
  "One speaker is silent": "Yksi kaiutin on hiljaa",
@@ -1061,6 +1076,7 @@
  "Send the report…": "Lähetä raportti…",
  "Set up Backup": "Ota varmuuskopiot käyttöön",
  "Set up Backup…": "Ota varmuuskopiot käyttöön…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Kun asetat tallennustilaksi AHCI:n tietokoneen käynnistysasetuksissa, Linux näkee jokaisen levyn.",
  "Settings of removed apps": "Poistettujen sovellusten asetukset",
  "Share with a Friend…": "Jaa ystävän kanssa…",
  "Share with a friend…": "Jaa ystävän kanssa…",
@@ -1124,7 +1140,7 @@
  "Started, with Wi-Fi joined": "Aloitettu, Wi-Fi yhdistettynä",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Aloitettu; Wi-Fiä ei ole yhdistetty, joten vain korttia seurataan",
  "Stop the Check-up": "Keskeytä tarkastus",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Pysäytetty %n minuutin jälkeen",
   "Pysäytetty %n minuutin jälkeen"
  ],
@@ -1173,7 +1189,7 @@
   "Wi-Fi-kortti kaatui %n kerran, ja Zirah käynnisti sen joka kerta uudelleen. Kaapeli tai USB-Wi-Fi-sovitin on vakaampi.",
   "Wi-Fi-kortti kaatui %n kertaa, ja Zirah käynnisti sen joka kerta uudelleen. Kaapeli tai USB-Wi-Fi-sovitin on vakaampi."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi-kortti kaatui, ja Zirah käynnisti sen itsestään uudelleen %n sekunnissa. Jos niin käy usein, kaapeli tai USB-Wi-Fi-sovitin on vakaampi.",
   "Wi-Fi-kortti kaatui, ja Zirah käynnisti sen itsestään uudelleen %n sekunnissa. Jos niin käy usein, kaapeli tai USB-Wi-Fi-sovitin on vakaampi."
  ],
@@ -1196,7 +1212,6 @@
  "The computer’s log": "Tietokoneen loki",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Poistettavat kopiot, kukin säilytettävän rinnalla. Ne ovat tiedostojasi, joten ne menevät roskakoriin: voit palauttaa ne.",
  "The copy couldn’t be saved there.": "Kopiota ei voitu tallentaa sinne.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Levy piiloutuu Intelin RAID-tilan (RST) taakse, jonka läpi Linux ei näe. Vaihda se AHCI:ksi tietokoneen käynnistysasetuksissa; Windows tarvitsee ensin yhden vaiheen, joten katso ohjeet ennen vaihtamista.",
  "The disk is busy": "Levy on kiireinen",
  "The disks were looked at": "Levyt katsottiin",
  "The disk’s own report, and the battery’s own numbers": "Levyn oma raportti ja akun omat luvut",
@@ -1287,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "Päivitystä ei voitu pitää muistissa.",
  "Their 30 days were up.": "Niiden 30 päivää tuli täyteen.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Suunnittele sitten uusi asema. Levyn kunto seuraa edelleen ja kertoo, jos tilanne pahenee.",
+ "There is no score: only what is worth your time, most useful first.": "Pisteitä ei anneta: vain se, mikä on aikasi arvoista, hyödyllisin ensin.",
  "There’s no microphone.": "Mikrofonia ei ole.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Ne eivät odota Lääkärin lokissa eivätkä mene roskakoriin: kun ne ovat poissa, niitä ei voi palauttaa.",
  "They rebuild slowly": "Ne rakentuvat hitaasti uudelleen",
@@ -1300,6 +1316,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Tämä tietokone on luettelossa raporttina %1. Koodi, jolla sen saa taas pois, säilytetään tämän raportin kanssa.",
  "This computer runs": "Tällä tietokoneella on käytössä",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Tämä tietokone käynnistyi vanhalla tavalla (BIOS tai CSM). Zirah tarvitsee UEFI:n: poista CSM tai Legacy käytöstä käynnistysasetuksissa.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Tämän tietokoneen levyt ovat Intel VMD:n takana, eikä Linux saanut sen ajuria käyntiin, joten Zirah ei ehkä näe niitä.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Tämän tietokoneen laiteohjelmisto pitää levyjä RAID-tilassa (Intel RST), eikä Linux tässä tilassa pääse sen takana oleviin levyihin, joten Zirah ei ehkä näe niitä kaikkia.",
  "This computer’s firmware has no Secure Boot.": "Tämän tietokoneen laiteohjelmistossa ei ole Secure Bootia.",
  "This computer’s own disk": "Tämän tietokoneen oma levy",
  "This evening, step by step": "Tänä iltana, vaihe vaiheelta",
@@ -1391,7 +1409,7 @@
  "Why it matters": "Miksi sillä on väliä",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi ei ole yhteydessä verkkoon",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi yhdistyi uudelleen %n sekunnissa",
   "Wi-Fi yhdistyi uudelleen %n sekunnissa"
  ],
@@ -1412,7 +1430,7 @@
  "Worth a look": "Kannattaa katsoa",
  "Worth knowing": "Tiedoksi",
  "Yes, Zirah works on this computer": "Kyllä, Zirah toimii tässä tietokoneessa",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Kyllä, Zirah toimii tässä tietokoneessa %n vaiheen jälkeen",
   "Kyllä, Zirah toimii tässä tietokoneessa %n vaiheen jälkeen"
  ],
@@ -1434,6 +1452,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Zirah-kamera avautuu. Etsi kuvasi ja kameran vieressä oleva valo. Mitään ei tallenneta, ellet paina sen painiketta.",
  "Zirah Doctor": "Zirah-lääkäri",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah-lääkäri katsoo jokaisen tämän tietokoneen osan, sitten kokeilet muutamaa itse. Noin viisi minuuttia. Siinä ei muutu mikään.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah voi silti asentua levylle, jonka se näkee (%1).",
  "Zirah check · format 1": "Zirah-tarkistus · muoto 1",
  "Zirah check – %1.txt": "Zirah-tarkistus – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah ei löydä Wi-Fiä eikä kaapelin liitäntää. USB-verkkosovitin riittäisi.",
@@ -1488,6 +1507,8 @@
  "didn’t go to sleep": "ei siirtynyt lepotilaan",
  "didn’t wake by itself": "ei herännyt itsestään",
  "disk": "levy",
+ "disks hidden behind Intel VMD": "levyjä piilossa Intel VMD:n takana",
+ "disks hidden by Intel RST": "levyjä piilossa Intel RST:n takana",
  "doesn’t answer": "ei vastaa",
  "down": "alhaalla",
  "drawn the slow way": "piirretään hitaalla tavalla",
@@ -1507,7 +1528,6 @@
  "hatched: what can go": "viivoitettu: mitä voi poistaa",
  "heard you back": "kuuli sinut",
  "help between friends show": "apua ystävien kesken näytä",
- "hidden behind Intel RST": "piilossa Intel RST:n takana",
  "in plain words, with what each one needs": "selkein sanoin, ja mitä kukin vaatii",
  "its card answers (%1), it doesn’t": "sen kortti vastaa (%1), se itse ei",
  "its card is %1": "sen kortti on %1",
@@ -1583,6 +1603,7 @@
  "the most first": "eniten hidastava ensin",
  "the slow way": "hidas varatapa",
  "to the Trash": "roskakoriin",
+ "tries done: %1 of %2": "Kokeiluja tehty %1/%2",
  "turned off": "poissa käytöstä",
  "under 1%": "alle 1 %",
  "under a minute left": "alle minuutti jäljellä",

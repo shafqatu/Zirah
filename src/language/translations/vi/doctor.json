@@ -37,7 +37,9 @@
  "%1 keys came again by themselves.": "%1 phím tự sáng lại.",
  "%1 keys haven’t come yet.": "Còn %1 phím chưa nhận được.",
  "%1 keys stick": "%1 phím bị kẹt",
- "%1 min left · fell over %2 times so far": "Còn %1 phút · đã sập %2 lần đến giờ",
+ "%1 min left · fell over %n time(s) so far": [
+  "Còn %1 phút · đã sập %n lần đến giờ"
+ ],
  "%1 miss presses": "%1 bị bỏ sót lần nhấn",
  "%1 misses presses": "%1 bị bỏ sót lần nhấn",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 cần trình điều khiển từ nhà sản xuất. Sau khi cài đặt, Bảng điều khiển › Máy in đặt nó vào một hộp riêng có tường bao.",
@@ -46,7 +48,6 @@
  "%1 no longer starts at sign-in": "%1 không còn khởi động khi đăng nhập",
  "%1 of %2 %3": "%1 trên %2 %3",
  "%1 of %2 answered": "%1 trên %2 đã phản hồi",
- "%1 of %2 tries done": "Đã làm %1 trên %2 bài thử",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 trên %2: %3. Bấm chuột hoặc nhấn phím cách để sang màu tiếp theo, Esc để kết thúc.",
  "%1 of old temporary files can go": "Có thể dọn %1 tệp tạm cũ",
  "%1 on a charge": "%1 mỗi lần sạc",
@@ -102,6 +103,12 @@
  "%n Linux boxes weren’t opened this month": [
   "%n hộp Linux chưa được mở trong tháng này"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD bị Intel RST ẩn đi"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "%n SSD trong máy tính này bị chế độ RAID của firmware (Intel RST) ẩn khỏi Linux, nên Zirah không thấy được và không cài lên chúng được."
+ ],
  "%n addresses in %1": [
   "%n địa chỉ trong %1"
  ],
@@ -126,13 +133,10 @@
  "%n copies · %1 each": [
   "%n bản sao · mỗi bản %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n mục không đưa trở lại được: đã không còn trong Thùng rác, hoặc chỗ cũ giờ đã có thứ khác."
- ],
  "%n crashes this week": [
   "%n sự cố tuần này"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n thiết bị gần đây"
  ],
  "%n disks, from their own reports": [
@@ -159,7 +163,7 @@
  "%n known viruses, locked away": [
   "%n virus đã biết, đã khóa riêng"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n mạng"
  ],
  "%n not tried": [
@@ -171,10 +175,7 @@
  "%n others are fine. There is no score: only what is worth your time, most useful first.": [
   "%n mục khác vẫn ổn. Không chấm điểm: chỉ có những gì đáng để bạn bận tâm, hữu ích nhất xếp trước."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n bộ phận chưa hoạt động. Bên dưới là những bộ phận đó, và những gì giúp được trong lúc chờ."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n bộ phận, như hiện có"
  ],
  "%n shortcuts lead nowhere": [
@@ -188,6 +189,12 @@
  ],
  "%n steps": [
   "%n bước"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n mục không đưa trở lại được: đã không còn trong Thùng rác, hoặc chỗ cũ giờ đã có thứ khác."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Bạn vẫn còn %n bài thử để làm."
  ],
  "%n things are waiting to print.": [
   "%n mục đang chờ in."
@@ -213,10 +220,7 @@
  "%n things; emptying it is for good": [
   "%n mục; dọn sạch là vĩnh viễn"
  ],
- "%n tries are still yours to do.": [
-  "Bạn vẫn còn %n bài thử để làm."
- ],
- "%n work": [
+ "%n working": [
   "%n hoạt động"
  ],
  "(the usual one)": "(mặc định)",
@@ -356,7 +360,7 @@
  "Asking Updates…": "Đang hỏi dịch vụ cập nhật…",
  "Asking the AI service about its models": "Đang hỏi dịch vụ AI về các mô hình của nó",
  "Asks for your password": "Hỏi mật khẩu của bạn",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Tự hồi phục sau %n giây"
  ],
  "Back to the tries": "Quay lại các bài thử",
@@ -492,6 +496,7 @@
  "Every shortcut leads somewhere": "Mọi lối tắt đều dẫn đến đúng chỗ",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Mọi thứ Bác sĩ đã thay đổi, và cách hoàn tác. Những gì bị loại bỏ ở lại đây 30 ngày, rồi được xóa hẳn.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Mọi thứ đi qua VPN, và máy chủ của nó chưa phản hồi. Chờ một lát, hoặc tắt VPN.",
+ "Everything it found is put off for later.": "Mọi thứ nó tìm thấy đều đã được để sau.",
  "Everything we looked at works as it is.": "Mọi thứ chúng tôi đã xem đều hoạt động như hiện có.",
  "Exact copies": "Bản sao giống hệt",
  "Exact copies of files": "Bản sao giống hệt của tệp",
@@ -559,10 +564,11 @@
  "How old they are": "Độ cũ của chúng",
  "How to help it cool": "Cách giúp máy mát hơn",
  "I saw some": "Tôi thấy có",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Nếu máy tính này có Windows, hãy chuẩn bị cho Windows trước khi đổi, nếu không sau đó Windows sẽ không khởi động được.",
  "If it answers while Zirah starts, it’s opened as before.": "Nếu nó phản hồi khi Zirah đang khởi động, nó vẫn được mở như trước.",
  "If the computer is asleep or off then, the next time it’s on": "Nếu lúc đó máy tính đang ngủ hoặc tắt, thì vào lần bật tiếp theo",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Nếu đĩa này hỏng hoặc mất máy tính, tệp của bạn cũng mất theo. Sao lưu giữ các bản sao đã mã hóa trên một ổ đĩa hoặc máy tính khác.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Trước hết trong Windows, khởi động một lần ở Chế độ an toàn để Windows làm quen với AHCI. Sau đó, trong cài đặt khởi động của máy tính (thường là F2 hoặc Del khi máy bật), tìm chế độ SATA hoặc lưu trữ và chọn AHCI thay cho RAID hoặc Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Trước hết trong Windows: mở Command Prompt với quyền quản trị viên và gõ %1. Khởi động lại vào cài đặt khởi động của máy tính (thường là F2 hoặc Del khi máy bật), tìm chế độ SATA hoặc lưu trữ, chọn AHCI thay cho RAID hoặc Intel RST (trên một số máy: tắt “VMD controller”) rồi lưu. Sau đó Windows khởi động ở Chế độ an toàn và làm quen với AHCI: mở lại Command Prompt với quyền quản trị viên, gõ %2 rồi khởi động lại. Nếu Windows dùng BitLocker, hãy chuẩn bị sẵn khóa khôi phục của nó.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "Trong Windows, giữ Shift khi bạn bấm Shut down. Hoặc tắt Khởi động nhanh: Bảng điều khiển › Tùy chọn nguồn điện › Chọn chức năng của nút nguồn.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "Trong Windows: Cài đặt › Quyền riêng tư & bảo mật › Mã hóa thiết bị (hoặc Bảng điều khiển › BitLocker), rồi Tắt. Việc này mất một lúc; hãy để nó xong, rồi khởi động lại từ ổ USB này.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Chỉ trong bộ nhớ: Zirah khởi động từ đĩa DVD hoặc Ventoy không giữ lại gì.",
@@ -805,8 +811,13 @@
  "Not the one in use; here since %1": "Không phải mô hình đang dùng; có ở đây từ %1",
  "Not too hot (%1)": "Không quá nóng (%1)",
  "Not tried: %1.": "Chưa thử: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n bộ phận chưa hoạt động. Bên dưới là những bộ phận đó, và những gì giúp được trong lúc chờ."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Chưa: không thể cài Zirah lên máy tính này như hiện tại",
  "Nothing closed suddenly in the last seven days": "Không có gì đột ngột đóng trong bảy ngày qua",
+ "Nothing could be looked at this time.": "Lần này không xem được gì cả.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Lần này không xem được gì cả. Lần kiểm tra trước vẫn giữ nguyên.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Ở đây không có gì phát ra âm thanh. Loa của màn hình qua HDMI, hoặc loa USB, dùng được.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Hiện không có gì ở đây: không có image không dùng, phần còn sót hay tệp tạm cũ.",
  "Nothing is slowing it down right now": "Hiện không có gì làm máy chậm",
@@ -849,6 +860,7 @@
  "On, partly": "Bật một phần",
  "On. It only looks: every fix still waits for you. Next: %1.": "Bật. Nó chỉ xem xét: mọi cách sửa vẫn chờ bạn. Lần tới: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Một lần thường không sao; nếu xảy ra nữa, nên báo cáo.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Một SSD trong máy tính này bị chế độ RAID của firmware (Intel RST) ẩn khỏi Linux, nên Zirah không thấy được và không cài lên đó được.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Một bộ phận chưa hoạt động: đầu đọc vân tay. Bạn sẽ đăng nhập bằng mật khẩu thay thế.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Chỉ một lần khởi động lại. Tệp, ứng dụng và cài đặt của bạn vẫn giữ nguyên. Bạn có thể quay lại %1 theo cùng cách.",
  "One speaker is silent": "Một loa không kêu",
@@ -999,6 +1011,7 @@
  "Send the report…": "Gửi báo cáo…",
  "Set up Backup": "Thiết lập Sao lưu",
  "Set up Backup…": "Thiết lập Sao lưu…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Đặt chế độ lưu trữ thành AHCI trong cài đặt khởi động của máy tính giúp Linux thấy mọi ổ đĩa.",
  "Settings of removed apps": "Cài đặt của ứng dụng đã gỡ",
  "Share with a Friend…": "Chia sẻ với bạn bè…",
  "Share with a friend…": "Chia sẻ với bạn bè…",
@@ -1062,7 +1075,7 @@
  "Started, with Wi-Fi joined": "Đã bắt đầu, với Wi-Fi đã kết nối",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Đã bắt đầu; Wi-Fi chưa kết nối, nên chỉ theo dõi card",
  "Stop the Check-up": "Dừng kiểm tra",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Đã dừng sau %n phút"
  ],
  "Stopped before anything was looked at. The last check-up stays as it was.": "Đã dừng trước khi xem bất cứ gì. Lần kiểm tra trước vẫn giữ nguyên.",
@@ -1109,7 +1122,7 @@
  "The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.": [
   "Card Wi-Fi bị sập %n lần và lần nào Zirah cũng khởi động lại nó. Dây cáp hoặc bộ chuyển đổi Wi-Fi USB ổn định hơn."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Card Wi-Fi bị sập và Zirah tự khởi động lại nó sau %n giây. Nếu chuyện này hay xảy ra, dây cáp hoặc bộ chuyển đổi Wi-Fi USB ổn định hơn."
  ],
  "The Wi-Fi card is fine, but it’s turned off.": "Card Wi-Fi vẫn tốt, nhưng đang bị tắt.",
@@ -1131,7 +1144,6 @@
  "The computer’s log": "Nhật ký của máy tính",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Các bản sao sẽ bị dọn, mỗi bản đặt cạnh bản được giữ lại. Đây là tệp của bạn, nên chúng vào Thùng rác: bạn có thể đưa chúng trở lại.",
  "The copy couldn’t be saved there.": "Không lưu được bản sao vào đó.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Đĩa ẩn sau chế độ RAID của Intel (RST), thứ mà Linux không nhìn xuyên qua được. Hãy chuyển sang AHCI trong cài đặt khởi động của máy tính; Windows cần một bước trước, nên hãy tìm hiểu cách làm trước khi chuyển.",
  "The disk is busy": "Đĩa đang bận",
  "The disks were looked at": "Đã xem xét các đĩa",
  "The disk’s own report, and the battery’s own numbers": "Báo cáo riêng của đĩa, và số liệu riêng của pin",
@@ -1220,6 +1232,7 @@
  "The update couldn’t be kept in memory.": "Không giữ được bản cập nhật trong bộ nhớ.",
  "Their 30 days were up.": "Đã hết 30 ngày của chúng.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Sau đó dự tính thay ổ đĩa mới. Tình trạng đĩa vẫn tiếp tục theo dõi, và báo cho bạn nếu tình hình xấu đi.",
+ "There is no score: only what is worth your time, most useful first.": "Không chấm điểm: chỉ có những gì đáng để bạn bận tâm, hữu ích nhất xếp trước.",
  "There’s no microphone.": "Không có micrô.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Chúng không chờ trong nhật ký của Bác sĩ và không vào Thùng rác: một khi đã mất thì không thể đưa trở lại.",
  "They rebuild slowly": "Tạo lại chậm",
@@ -1233,6 +1246,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Máy tính này có trong danh sách với báo cáo %1. Mã để gỡ nó khỏi danh sách được giữ cùng báo cáo này.",
  "This computer runs": "Máy tính này đang chạy",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Máy tính này khởi động theo cách cũ (BIOS hoặc CSM). Zirah cần UEFI: hãy tắt CSM hoặc Legacy trong cài đặt khởi động.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Các ổ đĩa của máy tính này nằm sau Intel VMD, và Linux không khởi động được trình điều khiển cho nó, nên Zirah có thể không thấy chúng.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Firmware của máy tính này để các ổ đĩa ở chế độ RAID (Intel RST), và ở chế độ đó Linux không tới được các ổ đĩa phía sau, nên Zirah có thể không thấy hết.",
  "This computer’s firmware has no Secure Boot.": "Firmware của máy tính này không có Secure Boot.",
  "This computer’s own disk": "Đĩa của chính máy tính này",
  "This evening, step by step": "Tối nay, từng bước một",
@@ -1324,7 +1339,7 @@
  "Why it matters": "Vì sao điều này quan trọng",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi chưa kết nối với mạng nào",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi đã kết nối lại sau %n giây"
  ],
  "Wi-Fi looked for networks": "Wi-Fi đã tìm mạng",
@@ -1344,7 +1359,7 @@
  "Worth a look": "Đáng xem qua",
  "Worth knowing": "Nên biết",
  "Yes, Zirah works on this computer": "Có, Zirah chạy được trên máy tính này",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Có, Zirah chạy được trên máy tính này, sau %n bước"
  ],
  "Yesterday, step by step": "Hôm qua, từng bước một",
@@ -1365,6 +1380,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Zirah Máy ảnh sẽ mở. Hãy tìm hình của bạn, và đèn bên cạnh camera. Không có gì được ghi lại trừ khi bạn nhấn nút của nó.",
  "Zirah Doctor": "Zirah Bác sĩ",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Bác sĩ xem xét từng bộ phận của máy tính này, rồi bạn thử vài thứ. Khoảng năm phút. Không có gì trên máy thay đổi.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah vẫn cài được lên ổ đĩa mà nó thấy (%1).",
  "Zirah check · format 1": "Kiểm tra Zirah · định dạng 1",
  "Zirah check – %1.txt": "Kiểm tra Zirah – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah không tìm thấy Wi-Fi hay cổng cắm cáp mạng. Một bộ chuyển đổi mạng USB là đủ.",
@@ -1417,6 +1433,8 @@
  "didn’t go to sleep": "không vào chế độ ngủ",
  "didn’t wake by itself": "không tự thức",
  "disk": "đĩa",
+ "disks hidden behind Intel VMD": "ổ đĩa bị ẩn sau Intel VMD",
+ "disks hidden by Intel RST": "ổ đĩa bị Intel RST ẩn đi",
  "doesn’t answer": "không phản hồi",
  "down": "không hoạt động",
  "drawn the slow way": "vẽ theo cách chậm",
@@ -1435,7 +1453,6 @@
  "hatched: what can go": "phần gạch sọc: những gì có thể dọn",
  "heard you back": "đã nghe lại giọng bạn",
  "help between friends show": "giúp đỡ giup do giữa bạn bè cho xem",
- "hidden behind Intel RST": "ẩn sau Intel RST",
  "in plain words, with what each one needs": "bằng lời lẽ đơn giản, kèm những gì mỗi bước cần",
  "its card answers (%1), it doesn’t": "card mạng của nó phản hồi (%1), nhưng nó thì không",
  "its card is %1": "card mạng của nó là %1",
@@ -1510,6 +1527,7 @@
  "the most first": "nhiều nhất trước",
  "the slow way": "cách chậm",
  "to the Trash": "vào Thùng rác",
+ "tries done: %1 of %2": "Đã làm %1 trên %2 bài thử",
  "turned off": "đang tắt",
  "under 1%": "dưới 1%",
  "under a minute left": "còn chưa tới một phút",

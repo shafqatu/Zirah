@@ -1,0 +1,707 @@
+//! The Zirah's side of the line (zirah-remote-line): the door on its UDP
+//! port, each connection from its handshake to its end. It decides nothing
+//! about people: the shell does (who's paired, the password through PAM, the
+//! question on screen, see or use, Stop), and starts the screen's program
+//! whose socket comes here once someone's let in. See CONTRACT.md.
+use crate::fec;
+use crate::keys::{hex, key_id, unhex, Identity, Peer};
+use crate::knock;
+use crate::media::{from_screen, to_screen};
+use crate::proof::{self, Pairing};
+use crate::rate::Rate;
+use crate::seal::{self, PairedApps};
+use crate::wire::{self, kind};
+use crate::PROTOCOL;
+use serde_json::json;
+use std::collections::HashMap;
+use std::net::SocketAddr;
+use std::sync::{Arc, Mutex as StdMutex, RwLock};
+use std::time::{Duration, Instant};
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::sync::mpsc;
+
+pub const MOST_WAITING: usize = 3;
+pub const MOST_LIVE: usize = 4;
+const PAIR_TRIES: u32 = 3;
+
+/// The screen's program's socket, as the shell passes it
+pub trait MediaStream: AsyncRead + AsyncWrite + Send + Unpin + 'static {}
+impl<T: AsyncRead + AsyncWrite + Send + Unpin + 'static> MediaStream for T {}
+
+pub struct PairedPeer {
+    pub peer: Peer,
+    pub may: String,
+}
+
+/// To the shell
+#[derive(Debug)]
+pub enum ToShell {
+    Ready { port: u16, id: String, print: String },
+    Refused { address: String, why: String },
+    Hello { id: String, address: String, name: String, system: String, key: String },
+    PairAsk { id: String, address: String, name: String, system: String, words: Vec<String> },
+    Paired { id: String, peer: Peer, may: String },
+    PairClosed { why: String },
+    Password { id: String, password: Vec<u8> },
+    Live { id: String, group: String, cipher: String },
+    Stats { id: String, stats: serde_json::Value },
+    Bye { id: String, why: String },
+}
+
+/// From the shell
+pub enum FromShell {
+    Peers(Vec<PairedPeer>),
+    PairOpen { code: String, may: String, seconds: u64 },
+    PairClose,
+    PairAnswer { id: String, ok: bool },
+    PasswordResult { id: String, ok: bool, left: u32 },
+    Asking { id: String, seconds: u32 },
+    Media { id: String, can: String, stream: Box<dyn MediaStream> },
+    No { id: String, why: String },
+    Stop { id: String, why: String },
+    StopAll { why: String },
+    Off,
+}
+
+enum ToConn {
+    PairAnswer(bool),
+    Password { ok: bool, left: u32 },
+    Asking(u32),
+    Media { can: String, stream: Box<dyn MediaStream> },
+    No(String),
+    Stop(String),
+}
+
+struct Window {
+    code: String,
+    may: String,
+    until: Instant,
+    tries: u32,
+    busy: bool,
+}
+
+struct State {
+    name: String,
+    look: String,
+    identity: Identity,
+    apps: Arc<PairedApps>,
+    knock_keys: Arc<RwLock<Vec<ring::hmac::Key>>>,
+    peers: StdMutex<HashMap<[u8; 32], PairedPeer>>,
+    window: StdMutex<Option<Window>>,
+    conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool)>>,   // id → (its line, live)
+    to_shell: mpsc::Sender<ToShell>,
+}
+
+impl State {
+    fn set_window(&self, w: Option<Window>) {
+        let open = w.is_some();
+        *self.window.lock().unwrap() = w;
+        *self.apps.pairing.write().unwrap() = open;
+        let mut keys = vec![knock::paired_key(&self.identity.ed25519)];
+        if open {
+            keys.push(knock::pairing_key());
+        }
+        *self.knock_keys.write().unwrap() = keys;
+    }
+
+    fn set_peers(&self, list: Vec<PairedPeer>) {
+        let mut map = HashMap::new();
+        for p in list {
+            if let (Some(k), Some(_)) = (p.peer.ed25519_key(), p.peer.mldsa_key()) {
+                map.insert(k, p);
+            }
+        }
+        *self.apps.known.write().unwrap() = map.keys().copied().collect();
+        *self.peers.lock().unwrap() = map;
+    }
+
+    async fn tell(&self, m: ToShell) {
+        let _ = self.to_shell.send(m).await;
+    }
+}
+
+pub struct Config {
+    pub port: u16,
+    pub name: String,
+    pub look: String,
+    /// Say on this network that it's here (mDNS), for apps pairing on it
+    pub announce: bool,
+    pub identity: Identity,
+    pub peers: Vec<PairedPeer>,
+}
+
+fn classify(e: &str) -> &'static str {
+    if e.contains("KxGroup") || e.contains("key exchange") || e.contains("NoKxGroupsInCommon") {
+        "no-hybrid"
+    } else if e.contains("ApplicationVerificationFailure") || e.contains("certificate") || e.contains("Certificate") {
+        "unknown-key"
+    } else if e.contains("ApplicationProtocol") || e.contains("ALPN") {
+        "other-app"
+    } else if e.contains("timed out") {
+        "gave-up"
+    } else {
+        "handshake"
+    }
+}
+
+/// Until the shell says off (or goes)
+pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: mpsc::Receiver<FromShell>) -> Result<(), String> {
+    let apps = Arc::new(PairedApps::default());
+    let knock_keys = Arc::new(RwLock::new(vec![knock::paired_key(&cfg.identity.ed25519)]));
+    let server = seal::server_config(&cfg.identity, apps.clone())?;
+    let socket = std::net::UdpSocket::bind(SocketAddr::from((std::net::Ipv6Addr::UNSPECIFIED, cfg.port)))
+        .or_else(|_| std::net::UdpSocket::bind(SocketAddr::from((std::net::Ipv4Addr::UNSPECIFIED, cfg.port))))
+        .map_err(|e| format!("can't take UDP port {}: {e}", cfg.port))?;
+    let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
+    let inner = runtime.wrap_udp_socket(socket).map_err(|e| e.to_string())?;
+    let knocked = knock::Knock::new(inner, knock::Side::Zirah(knock_keys.clone()));
+    let endpoint = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), Some(server), knocked, runtime).map_err(|e| e.to_string())?;
+    let port = endpoint.local_addr().map(|a| a.port()).unwrap_or(cfg.port);
+
+    let id = cfg.identity.id();
+    let print = cfg.identity.print();
+    let state = Arc::new(State {
+        name: cfg.name.clone(),
+        look: cfg.look,
+        identity: cfg.identity,
+        apps,
+        knock_keys,
+        peers: StdMutex::new(HashMap::new()),
+        window: StdMutex::new(None),
+        conns: StdMutex::new(HashMap::new()),
+        to_shell,
+    });
+    state.set_peers(cfg.peers);
+    let mdns = if cfg.announce { crate::discover::announce(&cfg.name, &id, port).ok() } else { None };
+    state.tell(ToShell::Ready { port, id, print }).await;
+
+    let mut next = 0u64;
+    let mut tick = tokio::time::interval(Duration::from_secs(1));
+    loop {
+        tokio::select! {
+            incoming = endpoint.accept() => {
+                let Some(incoming) = incoming else { break };
+                let (waiting, live) = {
+                    let c = state.conns.lock().unwrap();
+                    (c.values().filter(|(_, l)| !l).count(), c.values().filter(|(_, l)| *l).count())
+                };
+                if waiting >= MOST_WAITING || live >= MOST_LIVE {
+                    incoming.refuse();
+                    continue;
+                }
+                next += 1;
+                let cid = format!("remote-{next}");
+                let (tx, rx) = mpsc::channel(16);
+                state.conns.lock().unwrap().insert(cid.clone(), (tx, false));
+                let st = state.clone();
+                tokio::spawn(async move {
+                    let why = connection(&st, &cid, incoming, rx).await;
+                    st.conns.lock().unwrap().remove(&cid);
+                    if let Some(why) = why {
+                        st.tell(ToShell::Bye { id: cid, why }).await;
+                    }
+                });
+            }
+            m = from_shell.recv() => {
+                let Some(m) = m else { break };
+                let route = |id: &str, m: ToConn| {
+                    if let Some((tx, _)) = state.conns.lock().unwrap().get(id) {
+                        let _ = tx.try_send(m);
+                    }
+                };
+                match m {
+                    FromShell::Peers(list) => state.set_peers(list),
+                    FromShell::PairOpen { code, may, seconds } => {
+                        if proof::good_code(&code) {
+                            state.set_window(Some(Window { code, may, until: Instant::now() + Duration::from_secs(seconds.min(600)), tries: 0, busy: false }));
+                        }
+                    }
+                    FromShell::PairClose => state.set_window(None),
+                    FromShell::PairAnswer { id, ok } => route(&id, ToConn::PairAnswer(ok)),
+                    FromShell::PasswordResult { id, ok, left } => route(&id, ToConn::Password { ok, left }),
+                    FromShell::Asking { id, seconds } => route(&id, ToConn::Asking(seconds)),
+                    FromShell::Media { id, can, stream } => route(&id, ToConn::Media { can, stream }),
+                    FromShell::No { id, why } => route(&id, ToConn::No(why)),
+                    FromShell::Stop { id, why } => route(&id, ToConn::Stop(why)),
+                    FromShell::StopAll { why } => {
+                        let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
+                        for t in all { let _ = t.try_send(ToConn::Stop(why.clone())); }
+                    }
+                    FromShell::Off => break,
+                }
+            }
+            _ = tick.tick() => {
+                let ended = state.window.lock().unwrap().as_ref().is_some_and(|w| Instant::now() >= w.until && !w.busy);
+                if ended {
+                    state.set_window(None);
+                    state.tell(ToShell::PairClosed { why: "time".into() }).await;
+                }
+            }
+        }
+    }
+    let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
+    for t in all {
+        let _ = t.try_send(ToConn::Stop("off".into()));
+    }
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    endpoint.close(0u32.into(), b"off");
+    if let Some(d) = mdns {
+        let _ = d.shutdown();
+    }
+    Ok(())
+}
+
+async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) {
+    let _ = wire::write_json(send, kind::END, &json!({"why": why})).await;
+    let _ = send.finish();
+    // Until the app has read it and gone (1.5 s at most), and the close says it
+    // too: on a closed connection the app's streams fail, read or not, and it
+    // would only see the line lost, not why ("not-paired": pair again)
+    let _ = tokio::time::timeout(Duration::from_millis(1500), conn.closed()).await;
+    conn.close(0u32.into(), why.as_bytes());
+}
+
+/// One connection; Some(why) once it got as far as saying hello to the shell
+async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx: mpsc::Receiver<ToConn>) -> Option<String> {
+    let address = incoming.remote_address();
+    let address_text = match address.ip() {
+        std::net::IpAddr::V6(v6) => v6.to_ipv4_mapped().map(|v4| v4.to_string()).unwrap_or_else(|| v6.to_string()),
+        ip => ip.to_string(),
+    };
+    let conn = match tokio::time::timeout(Duration::from_secs(10), incoming).await {
+        Ok(Ok(c)) => c,
+        Ok(Err(e)) => {
+            st.tell(ToShell::Refused { address: address_text, why: classify(&format!("{e:?} {e}")).into() }).await;
+            return None;
+        }
+        Err(_) => return None,
+    };
+    let (group, cipher) = match seal::settled(&conn) {
+        Ok(s) => s,
+        Err(_) => return None,
+    };
+    let Some(app_key) = seal::peer_key(&conn) else { return None };
+    let Ok(exporter) = seal::exporter(&conn) else { return None };
+    let transcript = proof::transcript(&exporter, &app_key, &st.identity.ed25519);
+    let Ok(Ok((mut send, mut recv))) = tokio::time::timeout(Duration::from_secs(10), conn.accept_bi()).await else { return None };
+    let _ = send.set_priority(10);
+
+    // Hello: its version, its name, its ML-DSA key and this connection signed with it
+    let hello: serde_json::Value = match tokio::time::timeout(Duration::from_secs(10), wire::read(&mut recv, wire::MAX_CONTROL)).await {
+        Ok(Ok(Some((kind::HELLO, b)))) => serde_json::from_slice(&b).unwrap_or_default(),
+        _ => return None,
+    };
+    if hello["v"].as_u64() != Some(PROTOCOL as u64) {
+        end(&conn, &mut send, "other-version").await;
+        st.tell(ToShell::Refused { address: address_text, why: "other-version".into() }).await;
+        return None;
+    }
+    let name = plain_name(hello["name"].as_str().unwrap_or(""));
+    let system = plain_name(hello["system"].as_str().unwrap_or(""));
+    let mldsa = hello["mldsa"].as_str().and_then(unhex).unwrap_or_default();
+    let sig = hello["sig"].as_str().and_then(unhex).unwrap_or_default();
+    if !proof::check(&mldsa, &transcript, true, &sig) {
+        end(&conn, &mut send, "bad-proof").await;
+        st.tell(ToShell::Refused { address: address_text, why: "bad-proof".into() }).await;
+        return None;
+    }
+    let saved = st.peers.lock().unwrap().get(&app_key).map(|p| (p.peer.mldsa_key(), p.may.clone(), p.peer.name.clone()));
+    let mut may = String::from("use");
+    let mut known = false;
+    match saved {
+        Some((Some(m), pmay, _)) if m == mldsa => {
+            known = true;
+            may = pmay;
+        }
+        Some(_) => {
+            end(&conn, &mut send, "key-changed").await;
+            st.tell(ToShell::Refused { address: address_text, why: "key-changed".into() }).await;
+            return None;
+        }
+        None => {
+            let open = st.window.lock().unwrap().as_ref().is_some_and(|w| !w.busy && Instant::now() < w.until);
+            if !open || hello["want"].as_str() != Some("pair") {
+                end(&conn, &mut send, "not-paired").await;
+                st.tell(ToShell::Refused { address: address_text, why: "unknown-key".into() }).await;
+                return None;
+            }
+        }
+    }
+    let Ok(sig) = proof::sign(&st.identity, &transcript, false) else { return None };
+    if wire::write_json(
+        &mut send,
+        kind::HELLO_BACK,
+        &json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look}),
+    )
+    .await
+    .is_err()
+    {
+        return None;
+    }
+
+    if !known {
+        // Pairing has a connection of its own: the knock takes the public
+        // pairing key only while pairing is open, so the app comes back by
+        // its saved keys to sign in
+        let _ = pair(st, id, &address_text, &name, &system, &exporter, &transcript, &mldsa, &app_key, &mut send, &mut recv, &mut rx).await;
+        let _ = send.finish();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        conn.close(0u32.into(), b"paired");
+        return None;
+    }
+
+    // Signed in with the account's password, checked by the shell (PAM)
+    st.tell(ToShell::Hello { id: id.into(), address: address_text.clone(), name: name.clone(), system: system.clone(), key: key_id(&app_key) }).await;
+    let (incoming_tx, mut control) = mpsc::channel::<(u8, Vec<u8>)>(256);
+    tokio::spawn(async move {
+        while let Ok(Some(m)) = wire::read(&mut recv, wire::MAX_CONTROL).await {
+            if incoming_tx.send(m).await.is_err() {
+                break;
+            }
+        }
+    });
+    let deadline = Instant::now() + Duration::from_secs(300);
+    let mut asked = false;
+    let (can, stream) = loop {
+        let wait = tokio::time::sleep_until(deadline.into());
+        tokio::select! {
+            m = control.recv() => match m {
+                None => return Some("app".into()),
+                Some((kind::SIGN_IN, b)) if !asked => {
+                    let mut v: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
+                    let password = v["password"].as_str().unwrap_or("").as_bytes().to_vec();
+                    if let Some(s) = v.get_mut("password") { *s = serde_json::Value::Null; }
+                    st.tell(ToShell::Password { id: id.into(), password }).await;
+                }
+                Some((kind::BYE, _)) => return Some("app".into()),
+                _ => {}
+            },
+            m = rx.recv() => match m {
+                None => return Some("off".into()),
+                Some(ToConn::Password { ok, left }) => {
+                    let _ = wire::write_json(&mut send, kind::SIGN_IN_RESULT, &json!({"ok": ok, "left": left})).await;
+                    if !ok && left == 0 { end(&conn, &mut send, "too-many").await; return Some("too-many".into()); }
+                }
+                Some(ToConn::Asking(seconds)) => {
+                    asked = true;
+                    let _ = wire::write_json(&mut send, kind::WAITING, &json!({"seconds": seconds})).await;
+                }
+                Some(ToConn::Media { can, stream }) => break (if may == "see" { "see".to_string() } else { can }, stream),
+                Some(ToConn::No(why)) | Some(ToConn::Stop(why)) => { end(&conn, &mut send, &why).await; return Some(why); }
+                Some(ToConn::PairAnswer(_)) => {}
+            },
+            _ = wait => { end(&conn, &mut send, "time").await; return Some("time".into()); }
+        }
+    };
+    if let Some((_, live)) = st.conns.lock().unwrap().get_mut(id) {
+        *live = true;
+    }
+    st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone() }).await;
+    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher).await;
+    conn.close(0u32.into(), why.as_bytes());
+    Some(why)
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn pair(
+    st: &Arc<State>,
+    id: &str,
+    address: &str,
+    name: &str,
+    system: &str,
+    exporter: &[u8; 32],
+    transcript: &[u8],
+    app_mldsa: &[u8],
+    app_key: &[u8; 32],
+    send: &mut quinn::SendStream,
+    recv: &mut quinn::RecvStream,
+    rx: &mut mpsc::Receiver<ToConn>,
+) -> Option<String> {
+    // One pairing at a time
+    let (code, may) = {
+        let mut w = st.window.lock().unwrap();
+        let w = w.as_mut()?;
+        if w.busy {
+            return None;
+        }
+        w.busy = true;
+        (w.code.clone(), w.may.clone())
+    };
+    let release = |st: &Arc<State>| {
+        if let Some(w) = st.window.lock().unwrap().as_mut() {
+            w.busy = false;
+        }
+    };
+    let Some((kind::PAIR_START, b)) = read_minute(recv).await else {
+        release(st);
+        return None;
+    };
+    let theirs = serde_json::from_slice::<serde_json::Value>(&b).ok().and_then(|v| v["spake"].as_str().and_then(unhex)).unwrap_or_default();
+    let mut z = Pairing::zirah(&code);
+    let confirm = z.finish(&theirs);
+    let _ = wire::write_json(send, kind::PAIR_ANSWER, &json!({"spake": hex(&z.message)})).await;
+    let Some((kind::PAIR_CONFIRM, b)) = read_minute(recv).await else {
+        release(st);
+        return None;
+    };
+    let mac = serde_json::from_slice::<serde_json::Value>(&b).ok().and_then(|v| v["mac"].as_str().and_then(unhex)).unwrap_or_default();
+    let pt = proof::pairing_transcript(transcript, app_mldsa, &st.identity.mldsa_public, name, &st.name);
+    let Some(confirm) = confirm.filter(|c| c.check(exporter, &pt, true, &mac)) else {
+        // Wrong numbers: three tries in all, then the numbers are spent
+        let spent = {
+            let mut w = st.window.lock().unwrap();
+            w.as_mut().map(|w| {
+                w.tries += 1;
+                w.busy = false;
+                w.tries >= PAIR_TRIES
+            })
+        };
+        let _ = wire::write_json(send, kind::PAIR_DONE, &json!({"ok": false, "why": "numbers"})).await;
+        st.tell(ToShell::Refused { address: address.into(), why: "wrong-numbers".into() }).await;
+        if spent == Some(true) {
+            st.set_window(None);
+            st.tell(ToShell::PairClosed { why: "tries".into() }).await;
+        }
+        return None;
+    };
+    let words = confirm.words(exporter, &pt);
+    let _ = wire::write_json(send, kind::PAIR_CONFIRMED, &json!({"mac": hex(&confirm.mac(exporter, &pt, false)), "words": words})).await;
+    st.tell(ToShell::PairAsk {
+        id: id.into(),
+        address: address.into(),
+        name: name.into(),
+        system: system.into(),
+        words: words.iter().map(|w| w.to_string()).collect(),
+    })
+    .await;
+    // The person at the Zirah presses Pair (the shell gives it 30 seconds)
+    let ok = loop {
+        match tokio::time::timeout(Duration::from_secs(45), rx.recv()).await {
+            Ok(Some(ToConn::PairAnswer(ok))) => break ok,
+            Ok(Some(ToConn::Stop(_))) | Ok(Some(ToConn::No(_))) | Ok(None) | Err(_) => break false,
+            Ok(Some(_)) => continue,
+        }
+    };
+    if !ok {
+        release(st);
+        let _ = wire::write_json(send, kind::PAIR_DONE, &json!({"ok": false, "why": "turned-away"})).await;
+        return None;
+    }
+    let peer = Peer { ed25519: hex(app_key), mldsa: hex(app_mldsa), name: name.into(), system: system.into() };
+    // The numbers are spent; this app is known from now on
+    st.set_window(None);
+    st.peers.lock().unwrap().insert(*app_key, PairedPeer { peer: peer.clone(), may: may.clone() });
+    st.apps.known.write().unwrap().insert(*app_key);
+    st.tell(ToShell::Paired { id: id.into(), peer, may: may.clone() }).await;
+    let _ = wire::write_json(send, kind::PAIR_DONE, &json!({"ok": true, "may": may})).await;
+    Some(may)
+}
+
+async fn read_minute(recv: &mut quinn::RecvStream) -> Option<(u8, Vec<u8>)> {
+    tokio::time::timeout(Duration::from_secs(60), wire::read(recv, wire::MAX_CONTROL)).await.ok()?.ok()?
+}
+
+fn plain_name(s: &str) -> String {
+    // Shown on the Zirah: letters, digits, spaces and a few marks, 40 at most
+    s.chars().filter(|c| c.is_alphanumeric() || " ._-'’()".contains(*c)).take(40).collect::<String>().trim().to_string()
+}
+
+/// The token bucket the screen's program waits on: frames only as fast as the line takes them
+struct Budget {
+    bytes: f64,
+    at: Instant,
+}
+
+impl Budget {
+    fn refill(&mut self, kbps: u32, now: Instant) {
+        let per_sec = kbps as f64 * 1000.0 / 8.0;
+        self.bytes = (self.bytes + per_sec * now.duration_since(self.at).as_secs_f64()).min(per_sec * 0.1);
+        self.at = now;
+    }
+    fn wait(&self, kbps: u32) -> Duration {
+        if self.bytes >= 0.0 {
+            Duration::ZERO
+        } else {
+            Duration::from_secs_f64(-self.bytes / (kbps as f64 * 1000.0 / 8.0))
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn live(
+    st: &Arc<State>,
+    id: &str,
+    conn: &quinn::Connection,
+    mut send: quinn::SendStream,
+    mut control: mpsc::Receiver<(u8, Vec<u8>)>,
+    mut rx: mpsc::Receiver<ToConn>,
+    stream: Box<dyn MediaStream>,
+    can: &str,
+    group: &str,
+    cipher: &str,
+) -> String {
+    let (mut mread, mut mwrite) = tokio::io::split(stream);
+    // Its hello: the screen's size and the encoder
+    let hello: serde_json::Value = match tokio::time::timeout(Duration::from_secs(15), wire::read(&mut mread, wire::MAX_MEDIA)).await {
+        Ok(Ok(Some((from_screen::HELLO, b)))) => serde_json::from_slice(&b).unwrap_or_default(),
+        _ => {
+            end(conn, &mut send, "error").await;
+            return "no-screen".into();
+        }
+    };
+    let encoder = hello["encoder"].as_str().unwrap_or("").to_string();
+    let _ = wire::write_json(
+        &mut send,
+        kind::GO,
+        &json!({"can": can, "width": hello["width"], "height": hello["height"], "codec": hello["codec"], "encoder": encoder, "group": group, "cipher": cipher}),
+    )
+    .await;
+    let _ = wire::write(&mut mwrite, to_screen::GO, &[(can == "use") as u8]).await;
+    let mut rate = Rate::default();
+    let _ = wire::write(&mut mwrite, to_screen::RATE, &rate.kbps.to_be_bytes()).await;
+    let _ = wire::write(&mut mwrite, to_screen::CREDIT, &1u16.to_be_bytes()).await;
+
+    let (mtx, mut media) = mpsc::channel::<(u8, Vec<u8>)>(8);
+    tokio::spawn(async move {
+        while let Ok(Some(m)) = wire::read(&mut mread, wire::MAX_MEDIA).await {
+            if mtx.send(m).await.is_err() {
+                break;
+            }
+        }
+    });
+
+    let mut budget = Budget { bytes: 0.0, at: Instant::now() };
+    let mut credit_at: Option<Instant> = None;
+    let mut stats = tokio::time::interval(Duration::from_secs(1));
+    let mut keys_rolled = Instant::now();
+    let (mut frames, mut sent_bytes, mut fb_at) = (0u32, 0u64, Instant::now());
+    let use_input = can == "use";
+    let why = loop {
+        let credit = async {
+            match credit_at {
+                Some(t) => tokio::time::sleep_until(t.into()).await,
+                None => std::future::pending::<()>().await,
+            }
+        };
+        tokio::select! {
+            m = media.recv() => {
+                let Some((k, body)) = m else { break "screen".to_string() };
+                match k {
+                    from_screen::FRAME if body.len() >= 5 => {
+                        let number = u32::from_be_bytes([body[0], body[1], body[2], body[3]]);
+                        let key = body[4] != 0;
+                        let payload = &body[5..];
+                        let max = conn.max_datagram_size().unwrap_or(1200);
+                        let g = rate.group();
+                        let packets = fec::packets(number, key, payload, max, g);
+                        let mut n = 0u64;
+                        for p in packets {
+                            n += p.len() as u64;
+                            if conn.send_datagram(p).is_err() { break; }
+                        }
+                        frames += 1;
+                        sent_bytes += n;
+                        let now = Instant::now();
+                        budget.refill(rate.kbps, now);
+                        budget.bytes -= n as f64;
+                        credit_at = Some(now + budget.wait(rate.kbps));
+                    }
+                    from_screen::TILES => {
+                        let now = Instant::now();
+                        budget.refill(rate.kbps, now);
+                        // Tiles go on a stream below the frames (QUIC sends datagrams,
+                        // the frames, first): they count against the frames' budget, but
+                        // never put it more than a tenth of a second behind, so sharpening
+                        // a whole screen doesn't hold back the next moves for seconds
+                        let floor = -(rate.kbps as f64 * 1000.0 / 8.0 * 0.1);
+                        budget.bytes = (budget.bytes - body.len() as f64).max(floor.min(budget.bytes));
+                        sent_bytes += body.len() as u64;
+                        if let Ok(mut s) = conn.open_uni().await {
+                            let _ = s.set_priority(-1);
+                            tokio::spawn(async move {
+                                let _ = wire::write(&mut s, kind::TILES, &body).await;
+                                let _ = s.finish();
+                            });
+                        }
+                    }
+                    from_screen::SCREEN if body.len() >= 4 => {
+                        let (w, h) = (wire::u16_at(&body, 0), wire::u16_at(&body, 2));
+                        let _ = wire::write_json(&mut send, kind::SCREEN, &json!({"width": w, "height": h})).await;
+                    }
+                    from_screen::CLIPBOARD => { let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await; }
+                    _ => {}
+                }
+            }
+            _ = credit => {
+                // Room again in the bucket, and QUIC's own queue for datagrams isn't backing up
+                if conn.datagram_send_buffer_space() < (1 << 20) {
+                    credit_at = Some(Instant::now() + Duration::from_millis(5));
+                } else {
+                    credit_at = None;
+                    if wire::write(&mut mwrite, to_screen::CREDIT, &1u16.to_be_bytes()).await.is_err() { break "screen".into(); }
+                }
+            }
+            m = control.recv() => {
+                let Some((k, body)) = m else { break "app".to_string() };
+                let r = match k {
+                    kind::KEY if use_input => wire::write(&mut mwrite, to_screen::KEY, &body).await,
+                    kind::POINTER if use_input => wire::write(&mut mwrite, to_screen::POINTER, &body).await,
+                    kind::BUTTON if use_input => wire::write(&mut mwrite, to_screen::BUTTON, &body).await,
+                    kind::WHEEL if use_input => wire::write(&mut mwrite, to_screen::WHEEL, &body).await,
+                    kind::CLIPBOARD if use_input => wire::write(&mut mwrite, to_screen::CLIPBOARD, &body).await,
+                    kind::REFRESH => wire::write(&mut mwrite, to_screen::REFRESH, &[]).await,
+                    kind::MODE => {
+                        let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+                        wire::write(&mut mwrite, to_screen::MODE, &[(v["mode"] == "motion") as u8]).await
+                    }
+                    kind::FEEDBACK => {
+                        let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+                        let now = Instant::now();
+                        let interval = Duration::from_millis(v["ms"].as_u64().unwrap_or(100).clamp(20, 2000));
+                        // (missing before mending: the ones the spares mended were lost too,
+                        // or loss would seem to stop as soon as the spares work)
+                        let mended = v["mended"].as_u64().unwrap_or(0) as u32;
+                        let changed = rate.feedback(now, conn.rtt(), interval, v["bytes"].as_u64().unwrap_or(0),
+                                                    v["fragments"].as_u64().unwrap_or(0) as u32,
+                                                    v["lostFragments"].as_u64().unwrap_or(0) as u32 + mended);
+                        fb_at = now;
+                        match changed {
+                            Some(kbps) => wire::write(&mut mwrite, to_screen::RATE, &kbps.to_be_bytes()).await,
+                            None => Ok(()),
+                        }
+                    }
+                    kind::BYE => break "app".into(),
+                    _ => Ok(()),
+                };
+                if r.is_err() { break "screen".into(); }
+            }
+            m = rx.recv() => match m {
+                None => break "off".into(),
+                Some(ToConn::Stop(why)) | Some(ToConn::No(why)) => {
+                    let _ = wire::write(&mut mwrite, to_screen::STOP, &[]).await;
+                    end(conn, &mut send, &why).await;
+                    tokio::time::sleep(Duration::from_millis(300)).await;
+                    break why;
+                }
+                Some(_) => {}
+            },
+            _ = stats.tick() => {
+                let s = json!({"kbps": rate.kbps, "sentKbps": sent_bytes * 8 / 1000, "rttMs": conn.rtt().as_millis() as u64,
+                               "baseRttMs": rate.base_rtt().as_millis() as u64, "queueMs": rate.queue_ms, "loss": (rate.loss * 1000.0).round() / 10.0,
+                               "spares": rate.group(), "fps": frames, "encoder": encoder, "group": group, "cipher": cipher});
+                frames = 0;
+                sent_bytes = 0;
+                let _ = wire::write_json(&mut send, kind::STATS, &s).await;
+                st.tell(ToShell::Stats { id: id.into(), stats: s }).await;
+                if fb_at.elapsed() > Duration::from_secs(15) { break "app-gone".into(); }
+                // New keys for the seal every hour (QUIC's key update)
+                if keys_rolled.elapsed() >= Duration::from_secs(3600) {
+                    conn.force_key_update();
+                    keys_rolled = Instant::now();
+                }
+            }
+        }
+    };
+    let _ = wire::write(&mut mwrite, to_screen::STOP, &[]).await;
+    why
+}

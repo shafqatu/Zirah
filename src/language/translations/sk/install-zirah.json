@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "Na spúšťací oddiel sa nezmestilo: %1. Ovládací panel › Ovládače to ponúkne, hneď ako bude počítač online.",
- "%1 files, %2, in the folder “%3”.": "Súbory: %1, %2, v priečinku „%3“.",
  "%1 free · %2": "Voľné: %1 · %2",
  "%1 is made smaller": "%1 sa zmenší",
  "%1 is removed": "%1 sa odoberie",
@@ -28,6 +27,11 @@
  "%1, whole disk": "%1, celý disk",
  "%1, your own parts": "%1, vlastné oddiely",
  "%1’s start-up": "Štart systému %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln súbor, %1, v priečinku „%2“.",
+  "%Ln súbory, %1, v priečinku „%2“.",
+  "%Ln súborov, %1, v priečinku „%2“."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Kód pre ďalší štart",
@@ -85,7 +89,11 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopírujú sa vaše súbory: 12,4 GB z 38,2 GB",
  "Copying · %1%": "Kopírovanie · %1 %",
  "DONE IN %1 MIN %2 S": "HOTOVO ZA %1 MIN %2 S",
- "Didn’t start, %1 tries": "Nenaštartoval, pokusy: %1",
+ "Didn’t start, %n attempt(s)": [
+  "Nenaštartoval, pokusy: %n",
+  "Nenaštartoval, pokusy: %n",
+  "Nenaštartoval, pokusy: %n"
+ ],
  "Disks can grow Your files into it later.": "Aplikácia Disky do neho môže neskôr zväčšiť Vaše súbory.",
  "Drag the handle to share the disk.": "Potiahnutím úchytky rozdeľte disk.",
  "Each start lets you pick Zirah or %1.": "Pri každom štarte si vyberiete Zirah alebo %1.",
@@ -125,6 +133,7 @@
  "Goes with Windows": "Odoberie sa s Windows",
  "Goes with the other parts": "Odoberie sa s ostatnými oddielmi",
  "Grows": "Zväčší sa",
+ "Hidden@@an SSD the firmware hides": "Skrytý",
  "How should Zirah use %1?": "Ako má Zirah použiť %1?",
  "How should Zirah use its %1?": "Ako má Zirah využiť svoje miesto (%1)?",
  "How small, and the new place": "Aké malé a nové miesto",
@@ -190,6 +199,11 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Nie je tu batéria: beží zo siete, takže sa nemôže minúť.",
  "No disk here has the %1 Zirah needs.": "Žiadny disk tu nemá miesto, ktoré Zirah potrebuje (%1).",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Žiadny disk tu nemá miesto, ktoré Zirah potrebuje (%1). Kľúč, z ktorého beží, sa nepočíta.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Žiadny disk tu nemá miesto, ktoré Zirah potrebuje (%1): režim RAID firmvéru (Intel RST) skrýva pred Linuxom %n disk SSD.",
+  "Žiadny disk tu nemá miesto, ktoré Zirah potrebuje (%1): režim RAID firmvéru (Intel RST) skrýva pred Linuxom %n disky SSD.",
+  "Žiadny disk tu nemá miesto, ktoré Zirah potrebuje (%1): režim RAID firmvéru (Intel RST) skrýva pred Linuxom %n diskov SSD."
+ ],
  "No failed starts recorded": "Žiadne neúspešné štarty",
  "No questions at the next start": "Pri ďalšom štarte žiadne otázky",
  "No room": "Nie je miesto",
@@ -270,6 +284,7 @@
  "Security chip (TPM 2.0)": "Bezpečnostný čip (TPM 2.0)",
  "See the report": "Zobraziť správu",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Odložte obe kópie bokom: tie, ktoré nenaštartovali, už nenaštartujú.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Nastavte v nastaveniach spúšťania počítača režim úložiska na AHCI; ak sú na tomto počítači Windows, najprv ich na to pripravte.",
  "Setting the copies aside": "Odkladajú sa kópie bokom",
  "Setting up": "Nastavuje sa",
  "Setting up start-up": "Nastavuje sa štart",
@@ -309,6 +324,16 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Disk je stále šifrovaný; pri každom štarte sa namiesto toho pýta na heslo.",
  "The disks couldn’t be read.": "Disky sa nepodarilo prečítať.",
  "The drive": "Jednotka",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Režim RAID firmvéru (Intel RST) skrýva pred Linuxom %n disk SSD.",
+  "Režim RAID firmvéru (Intel RST) skrýva pred Linuxom %n disky SSD.",
+  "Režim RAID firmvéru (Intel RST) skrýva pred Linuxom %n diskov SSD."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Režim RAID firmvéru (Intel RST) skrýva pred Linuxom ešte %n disk SSD.",
+  "Režim RAID firmvéru (Intel RST) skrýva pred Linuxom ešte %n disky SSD.",
+  "Režim RAID firmvéru (Intel RST) skrýva pred Linuxom ešte %n diskov SSD."
+ ],
  "The first start takes a minute or two longer, once.": "Prvý štart potrvá raz o minútu či dve dlhšie.",
  "The key": "Kľúč",
  "The key opens Your files, read-only, to see how small it may become.": "Kľúč otvorí „Vaše súbory“ len na čítanie, aby sa zistilo, ako malé môžu byť.",

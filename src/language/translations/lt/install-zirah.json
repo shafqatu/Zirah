@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "Netilpo į paleidimo skaidinį: %1. Valdymo skydas › Tvarkyklės tai pasiūlys, kai tik kompiuteris prisijungs prie interneto.",
- "%1 files, %2, in the folder “%3”.": "Failų: %1, %2, aplanke „%3“.",
  "%1 free · %2": "Laisva: %1 · %2",
  "%1 is made smaller": "Sumažinama: %1",
  "%1 is removed": "Pašalinama: %1",
@@ -28,6 +27,11 @@
  "%1, whole disk": "%1, visas diskas",
  "%1, your own parts": "%1, savos dalys",
  "%1’s start-up": "%1 paleistis",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln failas, %1, aplanke „%2“.",
+  "%Ln failai, %1, aplanke „%2“.",
+  "%Ln failų, %1, aplanke „%2“."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Kodas kitam paleidimui",
@@ -85,7 +89,11 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopijuojami jūsų failai: 12,4 GB iš 38,2 GB",
  "Copying · %1%": "Kopijuojama · %1 %",
  "DONE IN %1 MIN %2 S": "ATLIKTA PER %1 MIN. %2 S",
- "Didn’t start, %1 tries": "Nepasileido, bandymų: %1",
+ "Didn’t start, %n attempt(s)": [
+  "Nepasileido, bandymų: %n",
+  "Nepasileido, bandymų: %n",
+  "Nepasileido, bandymų: %n"
+ ],
  "Disks can grow Your files into it later.": "Programa Diskai vėliau gali į ją padidinti „Jūsų failai“.",
  "Drag the handle to share the disk.": "Vilkite rankenėlę, kad pasidalytumėte disku.",
  "Each start lets you pick Zirah or %1.": "Kiekvieną kartą paleidžiant pasirenkate Zirah arba %1.",
@@ -125,6 +133,7 @@
  "Goes with Windows": "Pašalinama kartu su Windows",
  "Goes with the other parts": "Pašalinama kartu su kitomis dalimis",
  "Grows": "Auga",
+ "Hidden@@an SSD the firmware hides": "Paslėptas",
  "How should Zirah use %1?": "Kaip Zirah turėtų naudoti diską %1?",
  "How should Zirah use its %1?": "Kaip Zirah turėtų naudoti savo vietą (%1)?",
  "How small, and the new place": "Kiek sumažinti ir nauja vieta",
@@ -190,6 +199,11 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Čia nėra baterijos: veikia iš tinklo, todėl niekas neišsikraus.",
  "No disk here has the %1 Zirah needs.": "Nė viename čia esančiame diske nėra %1, kurių reikia Zirah.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Nė viename čia esančiame diske nėra %1, kurių reikia Zirah. Atmintukas, iš kurio veikia, neskaičiuojamas.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Nė viename čia esančiame diske nėra %1, kurių reikia Zirah: programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux %n SSD.",
+  "Nė viename čia esančiame diske nėra %1, kurių reikia Zirah: programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux %n SSD.",
+  "Nė viename čia esančiame diske nėra %1, kurių reikia Zirah: programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux %n SSD."
+ ],
  "No failed starts recorded": "Nepavykusių paleidimų neužfiksuota",
  "No questions at the next start": "Kitą kartą paleidžiant klausimų nebus",
  "No room": "Nėra vietos",
@@ -270,6 +284,7 @@
  "Security chip (TPM 2.0)": "Saugos lustas (TPM 2.0)",
  "See the report": "Rodyti ataskaitą",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Atidėkite abi kopijas: tos, kurios nepasileido, nepasileis ir vėl.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Kompiuterio paleidimo nustatymuose nustatykite saugyklos režimą į AHCI; jei šiame kompiuteryje yra Windows, pirmiausia paruoškite tam Windows.",
  "Setting the copies aside": "Atidedamos kopijos",
  "Setting up": "Nustatoma",
  "Setting up start-up": "Nustatoma paleistis",
@@ -309,6 +324,16 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Diskas vis tiek užšifruotas; vietoj to kiekvieną kartą paleidžiant prašo slaptažodžio.",
  "The disks couldn’t be read.": "Diskų nepavyko perskaityti.",
  "The drive": "Diskas",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux %n SSD.",
+  "Programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux %n SSD.",
+  "Programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux %n SSD."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux dar %n SSD.",
+  "Programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux dar %n SSD.",
+  "Programinės aparatinės įrangos RAID režimas (Intel RST) slepia nuo Linux dar %n SSD."
+ ],
  "The first start takes a minute or two longer, once.": "Pirmas paleidimas užtrunka minute ar dviem ilgiau, vieną kartą.",
  "The key": "Raktas",
  "The key opens Your files, read-only, to see how small it may become.": "Raktas atrakina Jūsų failus, tik skaitymui, kad būtų matyti, kiek jie gali sumažėti.",

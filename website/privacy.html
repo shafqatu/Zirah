@@ -43,10 +43,18 @@
      - #site: downloads also come from SourceForge (Slashdot Media) and the mirror it hands
        each download to; both see the address; SourceForge's download page may show ads and
        set cookies; we see only its counts per file and country; USB Maker opens only its
-       files, and only when GitHub doesn't answer or doesn't carry the file. Slashdot
+       files, and only when GitHub doesn't answer or doesn't carry the file; Zirah for Mac's
+       downloader is USB Maker's (mac/fetch, usb-maker/core/src/download.rs). Slashdot
        Media's privacy statement (slashdotmedia.com/privacy-statement/) was looked at on
        29 Dec 2026: it answers, is dated 16 Dec 2026 and says it covers SourceForge.net.
-     - #changes: dated 29 December. -->
+     - #changes: dated 29 December.
+     What changed on 30 Dec 2026 (Zirah 0.9.12), a draft for the legal check, as above
+     (docs/design.md, "Zirah Remote (0.9.12)", the app's updates):
+     - #site: the Zirah Remote app speaks to the Zirah directly; it asks GitHub once a day
+       for a newer version of itself (the remote-v tags, then that release and its signed
+       SHA256SUMS), and downloads it only when Update is pressed
+       (remote-app/src-tauri/src/update.rs).
+     - #changes: dated 30 December. -->
 <main id="main">
 <section class="page-top" aria-labelledby="pv-h">
   <div class="wrap">
@@ -186,9 +194,10 @@
         <p>Its list of computers, zirah.org/computers.html, asks reports.zirah.org for the list when you open it, straight from your browser and without cookies. That is the only other request it makes. Our receiver doesn't write your address down; Cloudflare sees it, as for every visit (below).</p>
         <p>Visits pass through Cloudflare, which protects the site and counts its visits for us. It sees your internet address, as it does for any site it serves, and keeps what it needs to run and protect its network under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. We see only totals: how many visits, which pages and from which countries, never who.</p>
         <p>The pages themselves come from GitHub Pages. GitHub may also receive your internet address, and keeps it in its logs for security, under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
-        <p>Zirah's downloads come from GitHub, and from Zirah 0.9.12 also from SourceForge, run by Slashdot Media. The .iso for PCs (x86-64) is too big for GitHub, so for now it comes only from SourceForge.</p>
+        <p>Zirah's downloads come from GitHub, and from Zirah 0.9.12 also from SourceForge, run by Slashdot Media. An .iso of 2 GiB or more is too big for GitHub, so such a file comes only from SourceForge; the download page says when one does.</p>
         <p>SourceForge hands each download on to one of its mirrors: servers run by others that carry its files. SourceForge and that mirror both see your internet address. If you download in a browser, SourceForge may first show its own download page, which shows ads and may set cookies, under <a href="https://slashdotmedia.com/privacy-statement/">Slashdot Media's privacy statement</a>, which covers SourceForge. We see only SourceForge's counts of downloads for each file and country, never who.</p>
-        <p>Zirah USB Maker downloads Zirah from GitHub. It never opens SourceForge's pages, only its files, and only when GitHub doesn't answer or doesn't carry the file, as for the .iso for PCs.</p>
+        <p>Zirah USB Maker and Zirah for Mac download Zirah from GitHub. They never open SourceForge's pages, only its files, and only when GitHub doesn't answer or doesn't carry the file.</p>
+        <p>Zirah Remote, the app for a Mac, a Windows PC or another Linux (from Zirah 0.9.12), speaks to your Zirah directly. The only other place it asks is GitHub: once a day, whether a newer Zirah Remote is out, and only when you press Update, for the new one. GitHub sees your internet address and which version it downloads, under GitHub's privacy statement (above).</p>
       </div>
     </section>
 
@@ -203,7 +212,7 @@
     <section class="pv-sec" id="changes" aria-labelledby="ch-h">
       <header><h2 id="ch-h">Changes</h2></header>
       <div class="body">
-        <p>This page is from <time datetime="2026-12-29">29 December 2026</time>, when it added, for Zirah 0.9.12, that Zirah's downloads also come from SourceForge and its mirrors, what they see, and when USB Maker uses them. On 28 December it added, for Zirah 0.9.11, the check of a computer from the install stick and the public list of computers, that the list's page asks our receiver for it, and the More pictures shelf. On 27 December it came to name every connection Zirah 0.9.10 makes by itself, all that a problem report holds, and that signing in with Google isn't offered yet; the same evening it added that visits to this site pass through Cloudflare, and that the meeting point counts tries by a scrambled code of each address. Changes to it are told in the release notes, and every earlier version is in <a href="{{repo_url}}/commits/main/website/privacy.html">its history on GitHub</a>.</p>
+        <p>This page is from <time datetime="2026-12-30">30 December 2026</time>, when it added, for Zirah 0.9.12, that the Zirah Remote app asks GitHub once a day for a newer version of itself. On 29 December it added, for Zirah 0.9.12, that Zirah's downloads also come from SourceForge and its mirrors, what they see, and when USB Maker and Zirah for Mac use them. On 28 December it added, for Zirah 0.9.11, the check of a computer from the install stick and the public list of computers, that the list's page asks our receiver for it, and the More pictures shelf. On 27 December it came to name every connection Zirah 0.9.10 makes by itself, all that a problem report holds, and that signing in with Google isn't offered yet; the same evening it added that visits to this site pass through Cloudflare, and that the meeting point counts tries by a scrambled code of each address. Changes to it are told in the release notes, and every earlier version is in <a href="{{repo_url}}/commits/main/website/privacy.html">its history on GitHub</a>.</p>
       </div>
     </section>
 

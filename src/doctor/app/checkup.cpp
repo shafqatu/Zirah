@@ -184,12 +184,16 @@ void Checkup::finish()
     m_guard.stop();
     m_running = false;
     m_current = nullptr;
-    // Stopped before any part had looked: nothing to keep, and the last check-up stays the last
-    if (m_stopping && m_found.isEmpty() && m_fine.isEmpty()) {
+    // Nothing looked at: stopped before any part had, or no part answered in time (each took too
+    // long). Nothing to keep, and the last check-up stays the last; a results page would only say
+    // "Nothing needs your time" about nothing
+    if (m_found.isEmpty() && m_fine.isEmpty()) {
+        const bool stopped = m_stopping;
         m_stopping = false;
         m_showing = false;
         emit changed();
-        DoctorApp::instance()->say(tr("Stopped before anything was looked at. The last check-up stays as it was."));
+        DoctorApp::instance()->say(stopped ? tr("Stopped before anything was looked at. The last check-up stays as it was.")
+                                           : tr("Nothing could be looked at this time. The last check-up stays as it was."));
         emit finished();
         return;
     }
@@ -238,6 +242,7 @@ QVariantList Checkup::fine() const
 }
 
 bool Checkup::stopped() const { return m_record.value(QLatin1String("stopped")).toBool(); }
+int Checkup::laterCount() const { return int(m_record.value(QLatin1String("later")).toArray().size()); }
 qint64 Checkup::lastWhen() const { return qint64(m_record.value(QLatin1String("when")).toDouble()); }
 
 QString Checkup::lastLine() const

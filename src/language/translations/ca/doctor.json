@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 tecles han tornat a arribar totes soles.",
  "%1 keys haven’t come yet.": "%1 tecles encara no han arribat.",
  "%1 keys stick": "%1 tecles encallades",
- "%1 min left · fell over %2 times so far": "Queden %1 min · ha caigut %2 vegades fins ara",
+ "%1 min left · fell over %n time(s) so far": [
+  "Temps restant: %1 min · ha caigut %n vegada fins ara",
+  "Temps restant: %1 min · ha caigut %n vegades fins ara"
+ ],
  "%1 miss presses": "Les tecles %1 no responen a totes les pulsacions",
  "%1 misses presses": "La tecla %1 no respon a totes les pulsacions",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 necessita un controlador del seu fabricant. Després d’instal·lar, Tauler de control › Impressores el posa en una caixa aïllada pròpia.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 ja no s’inicia en iniciar la sessió",
  "%1 of %2 %3": "%1 de %2 %3",
  "%1 of %2 answered": "respostes: %1 de %2",
- "%1 of %2 tries done": "proves fetes: %1 de %2",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 de %2: %3. Feu clic o premeu Espai per al color següent, Esc per acabar.",
  "%1 of old temporary files can go": "Es poden treure %1 de fitxers temporals antics",
  "%1 on a charge": "%1 per càrrega",
@@ -107,6 +109,14 @@
   "%n caixa Linux no s’ha obert aquest mes",
   "%n caixes Linux no s’han obert aquest mes"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD amagat per Intel RST",
+  "%n SSD amagats per Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "%n SSD d’aquest ordinador queda amagat a Linux pel mode RAID del microprogramari (Intel RST), així que Zirah no el pot veure ni s’hi pot instal·lar.",
+  "%n SSD d’aquest ordinador queden amagats a Linux pel mode RAID del microprogramari (Intel RST), així que Zirah no els pot veure ni s’hi pot instal·lar."
+ ],
  "%n addresses in %1": [
   "%n adreça en %1",
   "%n adreces en %1"
@@ -139,15 +149,11 @@
   "%n còpia · %1 cadascuna",
   "%n còpies · %1 cadascuna"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n element no ha pogut tornar: ja no és a la paperera, o ara hi ha una altra cosa al seu lloc.",
-  "%n elements no han pogut tornar: ja no són a la paperera, o ara hi ha una altra cosa al seu lloc."
- ],
  "%n crashes this week": [
   "%n error greu aquesta setmana",
   "%n errors greus aquesta setmana"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n dispositiu a prop",
   "%n dispositius a prop"
  ],
@@ -183,7 +189,7 @@
   "%n virus conegut, sota clau",
   "%n virus coneguts, sota clau"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n xarxa",
   "%n xarxes"
  ],
@@ -199,11 +205,7 @@
   "%n altra està bé. No hi ha cap puntuació: només el que val el vostre temps, primer el més útil.",
   "%n altres estan bé. No hi ha cap puntuació: només el que val el vostre temps, primer el més útil."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n part encara no funciona. A sota hi ha quina, i què ajuda mentrestant.",
-  "%n parts encara no funcionen. A sota hi ha quines, i què ajuda mentrestant."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n part, tal com és",
   "%n parts, tal com són"
  ],
@@ -222,6 +224,14 @@
  "%n steps": [
   "%n pas",
   "%n passos"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n element no ha pogut tornar: ja no és a la paperera, o ara hi ha una altra cosa al seu lloc.",
+  "%n elements no han pogut tornar: ja no són a la paperera, o ara hi ha una altra cosa al seu lloc."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Encara us queda %n prova per fer.",
+  "Encara us queden %n proves per fer."
  ],
  "%n things are waiting to print.": [
   "Hi ha %n element esperant per imprimir.",
@@ -255,11 +265,7 @@
   "%n element; buidar-la és definitiu",
   "%n elements; buidar-la és definitiu"
  ],
- "%n tries are still yours to do.": [
-  "Encara us queda %n prova per fer.",
-  "Encara us queden %n proves per fer."
- ],
- "%n work": [
+ "%n working": [
   "%n funciona",
   "%n funcionen"
  ],
@@ -404,7 +410,7 @@
  "Asking Updates…": "S’està consultant Actualitzacions…",
  "Asking the AI service about its models": "S’està preguntant al servei d’IA pels seus models",
  "Asks for your password": "Demana la contrasenya",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Ha tornat tota sola en %n segon",
   "Ha tornat tota sola en %n segons"
  ],
@@ -541,6 +547,7 @@
  "Every shortcut leads somewhere": "Totes les dreceres porten a algun lloc",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Tot el que Doctor ha canviat, i com desfer-ho. El que s’ha tret es queda aquí 30 dies, i després s’allibera.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Tot passa per la VPN, i el seu servidor encara no respon. Espereu un moment, o desactiveu la VPN.",
+ "Everything it found is put off for later.": "Tot el que ha trobat queda per a més tard.",
  "Everything we looked at works as it is.": "Tot el que hem revisat funciona tal com és.",
  "Exact copies": "Còpies exactes",
  "Exact copies of files": "Còpies exactes de fitxers",
@@ -609,10 +616,11 @@
  "How old they are": "Quina antiguitat tenen",
  "How to help it cool": "Com ajudar-lo a refredar-se",
  "I saw some": "N’he vist algun",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Si Windows és en aquest ordinador, prepareu primer Windows per al canvi; si no, després no s’iniciarà.",
  "If it answers while Zirah starts, it’s opened as before.": "Si respon mentre Zirah s’inicia, s’obre com abans.",
  "If the computer is asleep or off then, the next time it’s on": "Si l’ordinador està en suspensió o apagat en aquell moment, la propera vegada que s’engegui",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Si aquest disc falla o es perd l’ordinador, els vostres fitxers se’n van amb ell. Còpia de seguretat guarda còpies xifrades en una unitat o en un altre ordinador.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Primer a Windows: inicieu-lo una vegada en mode segur perquè aprengui AHCI. Després, a la configuració d’inici de l’ordinador (sovint F2 o Supr en engegar-lo), cerqueu el mode SATA o d’emmagatzematge i trieu AHCI en lloc de RAID o Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Primer a Windows: obriu l’Indicador d’ordres com a administrador i escriviu %1. Reinicieu a la configuració d’inici de l’ordinador (sovint F2 o Supr en engegar-lo), cerqueu el mode SATA o d’emmagatzematge, trieu AHCI en lloc de RAID o Intel RST (en alguns ordinadors: desactiveu «VMD controller») i deseu. Llavors Windows s’inicia en mode segur i aprèn AHCI: torneu a obrir l’Indicador d’ordres com a administrador, escriviu %2 i reinicieu. Si Windows fa servir BitLocker, tingueu a mà la seva clau de recuperació.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "A Windows, mantingueu premuda Maj mentre feu clic a Apaga. O desactiveu l’inici ràpid: Tauler de control › Opcions d’energia › Trieu què fan els botons d’engegada.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "A Windows: Configuració › Privadesa i seguretat › Xifratge del dispositiu (o Tauler de control › Xifratge d’unitat BitLocker), i després Desactiva. Triga una estona; deixeu que acabi i torneu a iniciar des d’aquest llapis.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Només a la memòria: Zirah iniciat des d’un DVD o de Ventoy no conserva res.",
@@ -861,8 +869,14 @@
  "Not the one in use; here since %1": "No és el que s’utilitza; aquí des del %1",
  "Not too hot (%1)": "No massa calent (%1)",
  "Not tried: %1.": "Sense provar: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n part encara no funciona. A sota hi ha quina, i què ajuda mentrestant.",
+  "%n parts encara no funcionen. A sota hi ha quines, i què ajuda mentrestant."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Encara no: Zirah no es pot instal·lar en aquest ordinador tal com és",
  "Nothing closed suddenly in the last seven days": "No s’ha tancat res de cop en els últims set dies",
+ "Nothing could be looked at this time.": "Aquesta vegada no s’ha pogut mirar res.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Aquesta vegada no s’ha pogut mirar res. L’última revisió es queda com era.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Aquí res no fa sonar so. Funcionen els altaveus d’una pantalla per HDMI, o uns altaveus USB.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Ara mateix aquí no hi ha res: cap imatge sense ús, cap resta ni cap fitxer temporal antic.",
  "Nothing is slowing it down right now": "Ara mateix no l’alenteix res",
@@ -906,6 +920,7 @@
  "On, partly": "Activat, en part",
  "On. It only looks: every fix still waits for you. Next: %1.": "Activada. Només mira: cada correcció continua esperant-vos. Propera: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Un cop normalment no és res; si torna a passar, val la pena informar-ne.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Un SSD d’aquest ordinador queda amagat a Linux pel mode RAID del microprogramari (Intel RST), així que Zirah no el pot veure ni s’hi pot instal·lar.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Una part encara no funciona: el lector d’empremtes. Iniciaríeu la sessió amb la contrasenya.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Un reinici. Els vostres fitxers, aplicacions i configuració es mantenen. Podeu tornar a %1 de la mateixa manera.",
  "One speaker is silent": "Un altaveu no sona",
@@ -1061,6 +1076,7 @@
  "Send the report…": "Envia l’informe…",
  "Set up Backup": "Configura la còpia de seguretat",
  "Set up Backup…": "Configura la còpia de seguretat…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Posar el mode d’emmagatzematge en AHCI a la configuració d’inici de l’ordinador permet que Linux vegi tots els discos.",
  "Settings of removed apps": "Configuració d’aplicacions eliminades",
  "Share with a Friend…": "Comparteix amb un amic…",
  "Share with a friend…": "Comparteix amb un amic…",
@@ -1124,7 +1140,7 @@
  "Started, with Wi-Fi joined": "Iniciat, amb el Wi-Fi connectat",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Iniciat; el Wi-Fi no està connectat, així que només es vigila la targeta",
  "Stop the Check-up": "Atura la revisió",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Aturat al cap de %n minut",
   "Aturat al cap de %n minuts"
  ],
@@ -1173,7 +1189,7 @@
   "La targeta Wi-Fi ha caigut %n vegada i Zirah l’ha reiniciada cada cop. Un cable o un adaptador Wi-Fi USB és més estable.",
   "La targeta Wi-Fi ha caigut %n vegades i Zirah l’ha reiniciada cada cop. Un cable o un adaptador Wi-Fi USB és més estable."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "La targeta Wi-Fi ha caigut i Zirah l’ha reiniciada tot sol en %n segon. Si passa sovint, un cable o un adaptador Wi-Fi USB és més estable.",
   "La targeta Wi-Fi ha caigut i Zirah l’ha reiniciada tot sol en %n segons. Si passa sovint, un cable o un adaptador Wi-Fi USB és més estable."
  ],
@@ -1196,7 +1212,6 @@
  "The computer’s log": "El registre de l’ordinador",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Les còpies que se n’anirien, cadascuna al costat de la que es queda. Són els vostres fitxers, així que van a la paperera: els podeu recuperar.",
  "The copy couldn’t be saved there.": "No s’ha pogut desar la còpia aquí.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "El disc s’amaga darrere el mode RAID d’Intel (RST), a través del qual Linux no hi veu. Canvieu-lo a AHCI a la configuració d’inici de l’ordinador; Windows necessita un pas abans, així que informeu-vos-en abans de canviar-lo.",
  "The disk is busy": "El disc està ocupat",
  "The disks were looked at": "S’han revisat els discos",
  "The disk’s own report, and the battery’s own numbers": "L’informe del mateix disc, i les xifres de la mateixa bateria",
@@ -1287,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "L’actualització no s’ha pogut mantenir a la memòria.",
  "Their 30 days were up.": "S’havien acabat els seus 30 dies.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Després preveieu un disc nou. L’estat del disc continua vigilant, i us avisa si empitjora.",
+ "There is no score: only what is worth your time, most useful first.": "No hi ha cap puntuació: només el que val el vostre temps, primer el més útil.",
  "There’s no microphone.": "No hi ha cap micròfon.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "No esperen al registre del Doctor ni van a la paperera: un cop eliminats, no es poden recuperar.",
  "They rebuild slowly": "Es tornen a crear a poc a poc",
@@ -1300,6 +1316,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Aquest ordinador és a la llista com a informe %1. El codi per treure’l es conserva amb aquest informe.",
  "This computer runs": "Aquest ordinador fa servir",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Aquest ordinador s’ha iniciat a l’antiga (BIOS o CSM). Zirah necessita UEFI: desactiveu CSM o Legacy a la configuració d’inici.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Els discos d’aquest ordinador són darrere d’Intel VMD, i Linux no n’ha pogut iniciar el controlador, així que potser Zirah no els veurà.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "El microprogramari d’aquest ordinador té els discos en mode RAID (Intel RST), i en aquest mode Linux no pot arribar als discos que hi ha darrere, així que potser Zirah no els veurà tots.",
  "This computer’s firmware has no Secure Boot.": "El microprogramari d’aquest ordinador no té Secure Boot.",
  "This computer’s own disk": "El disc d’aquest ordinador",
  "This evening, step by step": "Aquest vespre, pas a pas",
@@ -1391,7 +1409,7 @@
  "Why it matters": "Per què és important",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "La Wi-Fi no està connectada a cap xarxa",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi reconnectat en %n segon",
   "Wi-Fi reconnectat en %n segons"
  ],
@@ -1412,7 +1430,7 @@
  "Worth a look": "Val la pena mirar-ho",
  "Worth knowing": "Bo de saber",
  "Yes, Zirah works on this computer": "Sí, Zirah funciona en aquest ordinador",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Sí, Zirah funciona en aquest ordinador, després de %n pas",
   "Sí, Zirah funciona en aquest ordinador, després de %n passos"
  ],
@@ -1434,6 +1452,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "S’obre Zirah Càmera. Busqueu la vostra imatge, i el llum al costat de la càmera. No s’enregistra res tret que premeu el seu botó.",
  "Zirah Doctor": "Zirah Doctor",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Doctor revisa cada part d’aquest ordinador, i després en proveu unes quantes. Uns cinc minuts. No hi canvia res.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah encara es pot instal·lar al disc que veu (%1).",
  "Zirah check · format 1": "Comprovació de Zirah · format 1",
  "Zirah check – %1.txt": "Comprovació de Zirah – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah no troba ni Wi-Fi ni cap presa per a un cable. Un adaptador de xarxa USB ja faria el fet.",
@@ -1488,6 +1507,8 @@
  "didn’t go to sleep": "no s’ha suspès",
  "didn’t wake by itself": "no s’ha despertat tot sol",
  "disk": "disc",
+ "disks hidden behind Intel VMD": "discs amagats darrere Intel VMD",
+ "disks hidden by Intel RST": "discs amagats per Intel RST",
  "doesn’t answer": "no respon",
  "down": "inactiu",
  "drawn the slow way": "pantalla en mode lent",
@@ -1507,7 +1528,6 @@
  "hatched: what can go": "ratllat: el que es pot treure",
  "heard you back": "us heu sentit",
  "help between friends show": "ajuda entre amics mostrar",
- "hidden behind Intel RST": "amagat darrere Intel RST",
  "in plain words, with what each one needs": "en paraules senzilles, amb el que necessita cadascun",
  "its card answers (%1), it doesn’t": "la seva targeta respon (%1), ell no",
  "its card is %1": "la seva targeta és %1",
@@ -1583,6 +1603,7 @@
  "the most first": "primer el que més",
  "the slow way": "el mode lent",
  "to the Trash": "a la paperera",
+ "tries done: %1 of %2": "proves fetes: %1 de %2",
  "turned off": "desactivat",
  "under 1%": "menys de l’1%",
  "under a minute left": "queda menys d’un minut",

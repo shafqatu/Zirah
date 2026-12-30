@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 non ci stava nella partizione di avvio: Pannello di controllo › Driver lo propone quando il computer è online.",
- "%1 files, %2, in the folder “%3”.": "%1 file, %2, nella cartella “%3”.",
  "%1 free · %2": "%1 liberi · %2",
  "%1 is made smaller": "Riduzione di %1",
  "%1 is removed": "Rimozione di %1",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, tutto il disco",
  "%1, your own parts": "%1, le tue parti",
  "%1’s start-up": "Avvio di %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln file, %1, nella cartella “%2”.",
+  "%Ln file, %1, nella cartella “%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Un codice per il prossimo avvio",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Copia dei tuoi file: 12,4 GB su 38,2 GB",
  "Copying · %1%": "Copia · %1%",
  "DONE IN %1 MIN %2 S": "FINITO IN %1 MIN %2 S",
- "Didn’t start, %1 tries": "Non si è avviato, %1 tentativi",
+ "Didn’t start, %n attempt(s)": [
+  "Non si è avviato, %n tentativo",
+  "Non si è avviato, %n tentativi"
+ ],
  "Disks can grow Your files into it later.": "In seguito Dischi potrà far crescere I tuoi file al suo interno.",
  "Drag the handle to share the disk.": "Trascina il cursore per dividere il disco.",
  "Each start lets you pick Zirah or %1.": "A ogni avvio scegli tra Zirah e %1.",
@@ -125,6 +131,7 @@
  "Goes with Windows": "Va via con Windows",
  "Goes with the other parts": "Va via con le altre parti",
  "Grows": "Cresce",
+ "Hidden@@an SSD the firmware hides": "Nascosto",
  "How should Zirah use %1?": "Come deve usare %1 Zirah?",
  "How should Zirah use its %1?": "Come deve usare Zirah i suoi %1?",
  "How small, and the new place": "Quanto piccolo e il nuovo spazio",
@@ -190,6 +197,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Nessuna batteria: funziona con la corrente di rete, quindi nulla può esaurirsi.",
  "No disk here has the %1 Zirah needs.": "Nessun disco qui ha i %1 che servono a Zirah.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Nessun disco qui ha i %1 che servono a Zirah. La chiavetta da cui parte non conta.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Nessun disco qui ha i %1 che servono a Zirah: la modalità RAID del firmware (Intel RST) nasconde %n SSD a Linux.",
+  "Nessun disco qui ha i %1 che servono a Zirah: la modalità RAID del firmware (Intel RST) nasconde %n SSD a Linux."
+ ],
  "No failed starts recorded": "Nessun avvio fallito registrato",
  "No questions at the next start": "Nessuna domanda al prossimo avvio",
  "No room": "Non c’è spazio",
@@ -270,6 +281,7 @@
  "Security chip (TPM 2.0)": "Chip di sicurezza (TPM 2.0)",
  "See the report": "Vedi il rapporto",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Metto da parte entrambe le copie: quelle che non si sono avviate non si avvieranno più.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Imposta la modalità di archiviazione su AHCI nelle impostazioni di avvio del computer; se sul computer c’è Windows, prepara prima Windows al cambio.",
  "Setting the copies aside": "Messa da parte delle copie",
  "Setting up": "Configurazione",
  "Setting up start-up": "Configurazione dell’avvio",
@@ -309,6 +321,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Il disco è comunque cifrato; al suo posto chiede la password a ogni avvio.",
  "The disks couldn’t be read.": "Non è stato possibile leggere i dischi.",
  "The drive": "L’unità",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "La modalità RAID del firmware (Intel RST) nasconde %n SSD a Linux.",
+  "La modalità RAID del firmware (Intel RST) nasconde %n SSD a Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "La modalità RAID del firmware (Intel RST) nasconde %n SSD in più a Linux.",
+  "La modalità RAID del firmware (Intel RST) nasconde %n SSD in più a Linux."
+ ],
  "The first start takes a minute or two longer, once.": "Il primo avvio richiede uno o due minuti in più, una sola volta.",
  "The key": "La chiave",
  "The key opens Your files, read-only, to see how small it may become.": "La chiave apre I tuoi file, in sola lettura, per vedere quanto può rimpicciolirsi.",

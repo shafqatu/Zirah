@@ -37,7 +37,9 @@
  "%1 keys came again by themselves.": "%1 tuş kendiliğinden yeniden geldi.",
  "%1 keys haven’t come yet.": "%1 tuş henüz gelmedi.",
  "%1 keys stick": "%1 tuş takılıyor",
- "%1 min left · fell over %2 times so far": "%1 dk kaldı · şimdiye kadar %2 kez çöktü",
+ "%1 min left · fell over %n time(s) so far": [
+  "%1 dk kaldı · şimdiye kadar %n kez çöktü"
+ ],
  "%1 miss presses": "%1 basışları kaçırıyor",
  "%1 misses presses": "%1 basışları kaçırıyor",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 için üreticisinden bir sürücü gerekli. Kurduktan sonra Denetim Masası › Yazıcılar onu duvarlarla çevrili kendi kutusuna koyar.",
@@ -46,7 +48,6 @@
  "%1 no longer starts at sign-in": "%1 artık oturum açılışta başlamıyor",
  "%1 of %2 %3": "%1 / %2 %3",
  "%1 of %2 answered": "%2 tuştan %1 tanesi yanıt verdi",
- "%1 of %2 tries done": "%2 denemeden %1 tanesi yapıldı",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 / %2: %3. Sonraki renk için tıklayın ya da Boşluk tuşuna basın; bitirmek için Esc tuşuna basın.",
  "%1 of old temporary files can go": "Eski geçici dosyalardan %1 gidebilir",
  "%1 on a charge": "bir şarjla %1",
@@ -102,6 +103,12 @@
  "%n Linux boxes weren’t opened this month": [
   "%n Linux kutusu bu ay açılmadı"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "Intel RST’nin gizlediği %n SSD"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "Bu bilgisayardaki %n SSD’yi bellenimin RAID modu (Intel RST) Linux’tan gizliyor, bu yüzden Zirah onları göremez ve onlara kurulamaz."
+ ],
  "%n addresses in %1": [
   "%1 içinde %n adres"
  ],
@@ -126,13 +133,10 @@
  "%n copies · %1 each": [
   "%n kopya · her biri %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n tanesi geri gelemedi: çöp sepetinden gitmiş ya da yerinde artık başka bir şey var."
- ],
  "%n crashes this week": [
   "Bu hafta %n çökme"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "yakında %n cihaz"
  ],
  "%n disks, from their own reports": [
@@ -159,7 +163,7 @@
  "%n known viruses, locked away": [
   "Bilinen %n virüs, kilit altında"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n ağ"
  ],
  "%n not tried": [
@@ -171,10 +175,7 @@
  "%n others are fine. There is no score: only what is worth your time, most useful first.": [
   "%n tanesi daha yolunda. Puan yok: yalnızca zamanınıza değer olanlar, en yararlısı önce."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n parça henüz çalışmıyor. Ne oldukları ve bu arada neyin işe yaradığı aşağıda."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n parça, olduğu gibi"
  ],
  "%n shortcuts lead nowhere": [
@@ -188,6 +189,12 @@
  ],
  "%n steps": [
   "%n adım"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n tanesi geri gelemedi: çöp sepetinden gitmiş ya da yerinde artık başka bir şey var."
+ ],
+ "%n thing(s) left for you to try.": [
+  "%n deneme hâlâ sizi bekliyor."
  ],
  "%n things are waiting to print.": [
   "Yazdırılmayı bekleyen %n şey var."
@@ -213,10 +220,7 @@
  "%n things; emptying it is for good": [
   "%n şey; boşaltmak kalıcıdır"
  ],
- "%n tries are still yours to do.": [
-  "%n deneme hâlâ sizi bekliyor."
- ],
- "%n work": [
+ "%n working": [
   "%n çalışıyor"
  ],
  "(the usual one)": "(her zamanki)",
@@ -356,7 +360,7 @@
  "Asking Updates…": "Güncellemeler’e soruluyor…",
  "Asking the AI service about its models": "Yapay zekâ hizmetine modelleri soruluyor",
  "Asks for your password": "Parolanızı ister",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "%n saniye içinde kendiliğinden geri geldi"
  ],
  "Back to the tries": "Denemelere dön",
@@ -492,6 +496,7 @@
  "Every shortcut leads somewhere": "Her kısayol bir yere götürüyor",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Doktor’un değiştirdiği her şey ve nasıl geri alınacağı. Kaldırılanlar burada 30 gün kalır, sonra kalıcı olarak silinir.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Her şey VPN’den geçiyor ve sunucusu henüz yanıt vermiyor. Biraz bekleyin ya da VPN’i kapatın.",
+ "Everything it found is put off for later.": "Bulduğu her şey sonraya bırakıldı.",
  "Everything we looked at works as it is.": "Baktığımız her şey olduğu gibi çalışıyor.",
  "Exact copies": "Birebir kopyalar",
  "Exact copies of files": "Dosyaların birebir kopyaları",
@@ -559,10 +564,11 @@
  "How old they are": "Ne kadar eskiler",
  "How to help it cool": "Soğumasına nasıl yardım edilir",
  "I saw some": "Bazılarını gördüm",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Bu bilgisayarda Windows varsa önce Windows’u bu değişikliğe hazırlayın, yoksa sonrasında başlamaz.",
  "If it answers while Zirah starts, it’s opened as before.": "Zirah başlarken yanıt verirse eskisi gibi açılır.",
  "If the computer is asleep or off then, the next time it’s on": "Bilgisayar o sırada uykudaysa veya kapalıysa, bir dahaki açılışta",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Bu disk bozulursa veya bilgisayar kaybolursa dosyalarınız da onunla gider. Yedekleme, bir sürücüde veya başka bir bilgisayarda şifreli kopyalar tutar.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Önce Windows’u bir kez Güvenli Mod’da başlatın ki AHCI’yı öğrensin. Sonra bilgisayarın başlangıç ayarlarında (çoğunlukla açılırken F2 ya da Del tuşu) SATA ya da depolama modunu bulun ve RAID veya Intel RST yerine AHCI’yı seçin.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Önce Windows’ta: Komut İstemi’ni yönetici olarak açın ve şunu yazın: %1. Bilgisayarı başlangıç ayarlarına yeniden başlatın (çoğunlukla açılırken F2 ya da Del tuşu), SATA ya da depolama modunu bulun, RAID veya Intel RST yerine AHCI’yı seçin (bazı bilgisayarlarda: “VMD controller” ayarını kapatın) ve kaydedin. Windows bundan sonra Güvenli Mod’da başlar ve AHCI’yı öğrenir: Komut İstemi’ni yine yönetici olarak açın, şunu yazın: %2 ve yeniden başlatın. Windows BitLocker kullanıyorsa kurtarma anahtarını hazır bulundurun.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "Windows’ta Kapat’a tıklarken Shift tuşunu basılı tutun. Ya da Hızlı Başlangıç’ı kapatın: Denetim Masası › Güç Seçenekleri › Güç düğmelerinin yapacaklarını seçin.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "Windows’ta: Ayarlar › Gizlilik ve güvenlik › Cihaz şifrelemesi (ya da Denetim Masası › BitLocker), ardından Kapat. Biraz sürer; bitmesini bekleyin, sonra bu bellekten yeniden başlatın.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Yalnızca geçici bellekte: DVD’den veya Ventoy’dan başlatılan Zirah hiçbir şey saklamaz.",
@@ -805,8 +811,13 @@
  "Not the one in use; here since %1": "Kullanımdaki değil; %1 tarihinden beri burada",
  "Not too hot (%1)": "Çok sıcak değil (%1)",
  "Not tried: %1.": "Denenmedi: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n parça henüz çalışmıyor. Ne oldukları ve bu arada neyin işe yaradığı aşağıda."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Henüz değil: Zirah bu bilgisayara bu hâliyle kurulamaz",
  "Nothing closed suddenly in the last seven days": "Son yedi günde hiçbir şey aniden kapanmadı",
+ "Nothing could be looked at this time.": "Bu sefer hiçbir şeye bakılamadı.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Bu sefer hiçbir şeye bakılamadı. Son kontrol olduğu gibi kalır.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Burada ses çalan bir şey yok. HDMI üzerinden bir ekranın hoparlörleri ya da USB hoparlörler işinizi görür.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Şu anda burada hiçbir şey yok: kullanılmayan imaj, artık ya da eski geçici dosya yok.",
  "Nothing is slowing it down right now": "Şu anda onu yavaşlatan bir şey yok",
@@ -849,6 +860,7 @@
  "On, partly": "Kısmen açık",
  "On. It only looks: every fix still waits for you. Next: %1.": "Açık. Yalnızca bakar: her düzeltme yine sizi bekler. Sonraki: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Bir kez olması genellikle önemsizdir; yeniden olursa bildirmeye değer.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Bu bilgisayardaki bir SSD’yi bellenimin RAID modu (Intel RST) Linux’tan gizliyor, bu yüzden Zirah onu göremez ve ona kurulamaz.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Bir parça henüz çalışmıyor: parmak izi okuyucusu. Bunun yerine parolanızla oturum açarsınız.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Tek bir yeniden başlatma. Dosyalarınız, uygulamalarınız ve ayarlarınız kalır. %1 sürümüne aynı yolla geri dönebilirsiniz.",
  "One speaker is silent": "Bir hoparlör sessiz",
@@ -999,6 +1011,7 @@
  "Send the report…": "Raporu gönder…",
  "Set up Backup": "Yedeklemeyi kur",
  "Set up Backup…": "Yedeklemeyi kur…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Bilgisayarın başlangıç ayarlarında depolama modunu AHCI yapmak, Linux’un her diski görmesini sağlar.",
  "Settings of removed apps": "Kaldırılan uygulamaların ayarları",
  "Share with a Friend…": "Bir arkadaşla paylaş…",
  "Share with a friend…": "Bir arkadaşla paylaş…",
@@ -1062,7 +1075,7 @@
  "Started, with Wi-Fi joined": "Başladı, Wi-Fi bağlı",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Başladı; Wi-Fi bağlı değil, bu yüzden yalnızca kart izleniyor",
  "Stop the Check-up": "Kontrolü durdur",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "%n dakika sonra durduruldu"
  ],
  "Stopped before anything was looked at. The last check-up stays as it was.": "Hiçbir şeye bakılmadan durduruldu. Son kontrol olduğu gibi kalır.",
@@ -1109,7 +1122,7 @@
  "The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi kartı %n kez çöktü ve Zirah onu her seferinde yeniden başlattı. Bir kablo ya da bir USB Wi-Fi bağdaştırıcısı daha kararlıdır."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi kartı çöktü ve Zirah onu %n saniye içinde kendiliğinden yeniden başlattı. Bu sık olursa bir kablo ya da bir USB Wi-Fi bağdaştırıcısı daha kararlıdır."
  ],
  "The Wi-Fi card is fine, but it’s turned off.": "Wi-Fi kartı sağlam, ama kapalı.",
@@ -1131,7 +1144,6 @@
  "The computer’s log": "Bilgisayarın günlüğü",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Gidecek kopyalar, her biri kalacak olanın yanında. Bunlar sizin dosyalarınız, bu yüzden çöp sepetine giderler: onları geri alabilirsiniz.",
  "The copy couldn’t be saved there.": "Kopya oraya kaydedilemedi.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Disk, Linux’un içini göremediği Intel RAID modunun (RST) arkasında gizleniyor. Bilgisayarın başlangıç ayarlarında AHCI olarak değiştirin; Windows için önce bir adım gerekir, bu yüzden değiştirmeden önce nasıl yapıldığına bakın.",
  "The disk is busy": "Disk meşgul",
  "The disks were looked at": "Disklere bakıldı",
  "The disk’s own report, and the battery’s own numbers": "Diskin kendi raporu ve pilin kendi sayıları",
@@ -1220,6 +1232,7 @@
  "The update couldn’t be kept in memory.": "Güncelleme bellekte tutulamadı.",
  "Their 30 days were up.": "30 günleri dolmuştu.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Sonra yeni bir sürücü planlayın. Disk sağlığı izlemeye devam eder ve kötüleşirse size söyler.",
+ "There is no score: only what is worth your time, most useful first.": "Puan yok: yalnızca zamanınıza değer olanlar, en yararlısı önce.",
  "There’s no microphone.": "Mikrofon yok.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Doktor’un günlüğünde beklemezler ve çöp sepetine gitmezler: bir kez gidince geri alınamazlar.",
  "They rebuild slowly": "Yavaş yeniden oluşurlar",
@@ -1233,6 +1246,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Bu bilgisayar listede %1 numaralı rapor olarak yer alıyor. Onu listeden yeniden kaldıran kod bu raporla birlikte saklanır.",
  "This computer runs": "Bu bilgisayarda çalışan",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Bu bilgisayar eski yoldan (BIOS ya da CSM) başladı. Zirah için UEFI gerekir: başlangıç ayarlarında CSM ya da Legacy seçeneğini kapatın.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Bu bilgisayarın diskleri Intel VMD’nin arkasında ve Linux onun sürücüsünü başlatamadı, bu yüzden Zirah onları göremeyebilir.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Bu bilgisayarın bellenimi diskleri RAID modunda (Intel RST) tutuyor ve bu modda Linux arkasındaki disklere ulaşamıyor, bu yüzden Zirah hepsini göremeyebilir.",
  "This computer’s firmware has no Secure Boot.": "Bu bilgisayarın üretici yazılımında Güvenli Önyükleme yok.",
  "This computer’s own disk": "Bu bilgisayarın kendi diski",
  "This evening, step by step": "Bu akşam, adım adım",
@@ -1324,7 +1339,7 @@
  "Why it matters": "Neden önemli",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi bir ağa bağlı değil",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi %n saniye içinde yeniden bağlandı"
  ],
  "Wi-Fi looked for networks": "Wi-Fi ağları aradı",
@@ -1344,7 +1359,7 @@
  "Worth a look": "Bakmaya değer",
  "Worth knowing": "Bilmekte yarar var",
  "Yes, Zirah works on this computer": "Evet, Zirah bu bilgisayarda çalışıyor",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Evet, Zirah bu bilgisayarda %n adımdan sonra çalışıyor"
  ],
  "Yesterday, step by step": "Dün, adım adım",
@@ -1365,6 +1380,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Zirah Kamera açılır. Görüntünüze ve kameranın yanındaki ışığa bakın. Düğmesine basmadıkça hiçbir şey kaydedilmez.",
  "Zirah Doctor": "Zirah Doktor",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Doktor bu bilgisayarın her parçasına bakar, sonra birkaçını siz denersiniz. Yaklaşık beş dakika. Bilgisayarda hiçbir şey değişmez.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah yine de gördüğü diske kurulabilir (%1).",
  "Zirah check · format 1": "Zirah denetimi · biçim 1",
  "Zirah check – %1.txt": "Zirah denetimi – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah ne Wi-Fi ne de kablo için bir yuva buluyor. Bir USB ağ bağdaştırıcısı işinizi görür.",
@@ -1417,6 +1433,8 @@
  "didn’t go to sleep": "uykuya geçmedi",
  "didn’t wake by itself": "kendiliğinden uyanmadı",
  "disk": "disk",
+ "disks hidden behind Intel VMD": "Intel VMD’nin arkasında gizli diskler",
+ "disks hidden by Intel RST": "Intel RST’nin gizlediği diskler",
  "doesn’t answer": "yanıt vermiyor",
  "down": "kapalı",
  "drawn the slow way": "yavaş yoldan çiziliyor",
@@ -1435,7 +1453,6 @@
  "hatched: what can go": "taralı: gidebilecek olan",
  "heard you back": "sesinizi duydunuz",
  "help between friends show": "arkadaşlar arası yardım göster",
- "hidden behind Intel RST": "Intel RST arkasında gizli",
  "in plain words, with what each one needs": "sade sözcüklerle, her birinin neye ihtiyacı olduğuyla",
  "its card answers (%1), it doesn’t": "kartı yanıt veriyor (%1), kendisi vermiyor",
  "its card is %1": "kartı: %1",
@@ -1510,6 +1527,7 @@
  "the most first": "en çoktan başlayarak",
  "the slow way": "yavaş yol",
  "to the Trash": "çöp sepetine",
+ "tries done: %1 of %2": "%2 denemeden %1 tanesi yapıldı",
  "turned off": "kapalı",
  "under 1%": "yüzde 1’in altında",
  "under a minute left": "bir dakikadan az kaldı",

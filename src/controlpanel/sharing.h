@@ -1,6 +1,7 @@
 #pragma once
 // Control Panel › Sharing & Casting (the canvas board "Remote access"):
-// remote login (SSH) and remote desktop (VNC), both off until turned on here.
+// remote login (SSH) and remote desktop (Zirah Remote, for the Zirah Remote
+// app on a Mac, a Windows PC or another Linux), both off until turned on here.
 // The security service (src/securityd/remote.cpp) keeps the switches, the end
 // times and the firewall; turning one on asks for the administrator's
 // password (the shell's prompt). The keys that may log in are this person's
@@ -30,6 +31,8 @@ class SharingStatus : public QObject
     Q_PROPERTY(QVariantMap network READ network NOTIFY changed)
     // Nearby Share's choice of who may send (its own settings file): off | known | everyone
     Q_PROPERTY(QString nearbyMode READ nearbyMode NOTIFY changed)
+    // This computer's name on the network (the app finds it by this)
+    Q_PROPERTY(QString computerName READ computerName CONSTANT)
 
 public:
     explicit SharingStatus(QObject *parent = nullptr);
@@ -43,6 +46,7 @@ public:
     bool busy() const { return m_busy; }
     QVariantMap network() const { return m_network; }
     QString nearbyMode() const { return m_nearbyMode; }
+    QString computerName() const;
     // Nearby Share's window, on its "Who can send" page
     Q_INVOKABLE void openNearby();
     // Cast: the shell's Cast panel (what to show, which TV)
@@ -54,6 +58,13 @@ public:
     Q_INVOKABLE void turnOff(const QString &which);
     Q_INVOKABLE void keepOn(const QString &which);
     Q_INVOKABLE void disconnect(const QString &session);
+    // Zirah Remote: pairing an app (the administrator password; the six
+    // numbers show on the screen's own card, never here), stopping it,
+    // forgetting an app, what it may do (use: the administrator password)
+    Q_INVOKABLE void pair(const QString &may);
+    Q_INVOKABLE void stopPairing();
+    Q_INVOKABLE void forgetApp(const QString &key);
+    Q_INVOKABLE void setAppMay(const QString &key, const QString &may);
     // Trust the network this computer is on now, or stop trusting it
     Q_INVOKABLE void setTrusted(bool on);
     // A public key pasted in: "" or why it can't be used

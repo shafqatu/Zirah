@@ -1,5 +1,0 @@
-# Remote desktop (wayvnc, started by the shell in your session): whoever
-# connects signs in with your own account's password. Only the person whose
-# screen it is can sign in, as checking another account's password needs root.
-@include common-auth
-@include common-account

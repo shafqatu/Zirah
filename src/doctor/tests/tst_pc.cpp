@@ -4,7 +4,9 @@
 #include "pcdecide.h"
 #include "pcread.h"
 #include "../../common/checkid.h"
+#include "../../language/englishcounts.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -16,10 +18,40 @@
 
 #include <unistd.h>
 
+// A made-up /sys with only the PCI devices a storage case needs
+class FakeSys
+{
+public:
+    QTemporaryDir dir;
+    QString root() const { return dir.path(); }
+    void put(const QString &path, const QByteArray &bytes)
+    {
+        const QString full = root() + path;
+        QDir().mkpath(QFileInfo(full).absolutePath());
+        QFile f(full);
+        if (f.open(QIODevice::WriteOnly)) f.write(bytes);
+    }
+    // A PCI device; `remapped` writes ahci's remapped_nvme (-1: a Linux without it)
+    void pci(const QString &slot, const char *cls, const char *vendor, const char *device, const QString &driver = {}, int remapped = -1)
+    {
+        const QString d = QStringLiteral("/sys/bus/pci/devices/") + slot;
+        put(d + QStringLiteral("/class"), QByteArray("0x") + cls + "\n");
+        put(d + QStringLiteral("/vendor"), QByteArray("0x") + vendor + "\n");
+        put(d + QStringLiteral("/device"), QByteArray("0x") + device + "\n");
+        if (remapped >= 0) put(d + QStringLiteral("/remapped_nvme"), QByteArray::number(remapped) + "\n");
+        if (!driver.isEmpty()) {
+            QDir().mkpath(root() + QStringLiteral("/sys/bus/pci/drivers/") + driver);
+            QFile::link(root() + QStringLiteral("/sys/bus/pci/drivers/") + driver, root() + d + QStringLiteral("/driver"));
+        }
+    }
+};
+
 class TstPc : public QObject
 {
     Q_OBJECT
     QTemporaryDir m_dir;
+    // English as people read it: "1 SSD hidden", not the source's "1 SSD(s) hidden"
+    zirah::language::EnglishCounts m_english;
     QString root() const { return m_dir.path(); }
 
     void put(const QString &path, const QByteArray &bytes)
@@ -88,6 +120,7 @@ private slots:
     void initTestCase()
     {
         QVERIFY(m_dir.isValid());
+        QCoreApplication::installTranslator(&m_english);
         const QString dmi = "/sys/class/dmi/id/";
         put(dmi + "sys_vendor", "Altura\n");
         put(dmi + "product_name", "Vanta 15\n");
@@ -145,6 +178,8 @@ private slots:
         put("/sys/class/tpm/tpm0/tpm_version_major", "2\n");
     }
 
+    void cleanupTestCase() { QCoreApplication::removeTranslator(&m_english); }
+
     void reads()
     {
         const pc::Facts f = pc::read(root());
@@ -154,6 +189,7 @@ private slots:
         QCOMPARE(f.cpu, QString("Intel Core i7-9750H"));
         QVERIFY(!f.virtualMachine);
         QCOMPARE(f.pci.size(), 4);
+        QVERIFY(f.storage.isEmpty());
         QCOMPARE(f.wifiInterfaces, QStringList{"wlan0"});
         QVERIFY(f.bluetoothAdapter);
         QVERIFY(f.touchpad);
@@ -213,7 +249,7 @@ private slots:
         QCOMPARE(pc::counts(parts).value("untried").toInt(), 6);
         QVERIFY(byKey(parts, "camera").value("needsTry").toBool());
         QVERIFY(!byKey(parts, "wifi").value("needsTry").toBool());
-        QVERIFY(pc::headline(parts).value("text").toString().contains("6 tries are still yours"));
+        QVERIFY(pc::headline(parts).value("text").toString().contains("6 things left for you to try."));
         l.tried = {{"speakers", "left"}, {"camera", "no"}, {"keys", "7/9"}, {"sleep", "nosleep"}};
         const QVariantList again = pc::decide(f, l);
         QCOMPARE(verdict(again, "speakers"), QString("notyet"));
@@ -274,6 +310,27 @@ private slots:
         QCOMPARE(w.value("verdict").toString(), QString("works"));
         QVERIFY(w.value("value").toString().contains("fell over once in 15 min"));
         QVERIFY(w.value("text").toString().contains("4 seconds"));
+        l.longestDrop = 1;
+        QVERIFY(pc::decidePart("wifi", f, l).value("text").toString().contains("by itself in 1 second. If it happens often"));
+    }
+
+    // Counts of one read as English does: no "1 steps", "1 parts", "1 tries" (English has no translation file)
+    void countsOfOne()
+    {
+        const pc::Facts f = pc::read(root());
+        pc::Live l = live();
+        l.networks = 1;
+        l.btNearby = 1;
+        QCOMPARE(pc::decidePart("wifi", f, l).value("value").toString(), QString("1 network, joined one"));
+        QCOMPARE(pc::decidePart("bluetooth", f, l).value("value").toString(), QString("1 device nearby"));
+        auto part = [](const char *key, const char *verdict) { return QVariantMap{{"key", key}, {"verdict", verdict}}; };
+        QVariantMap h = pc::headline({part("wifi", "works"), part("disk", "step"), part("camera", "notyet"), part("sleep", "untried")});
+        QCOMPARE(h.value("title").toString(), QString("Yes, Zirah works on this computer, after 1 step"));
+        QCOMPARE(h.value("text").toString(), QString("Not working yet: 1 part. Below is what, and what helps meanwhile. 1 thing left for you to try."));
+        h = pc::headline({part("disk", "step"), part("printers", "step"), part("camera", "notyet"), part("mic", "notyet"),
+                          part("sleep", "untried"), part("keys", "untried")});
+        QCOMPARE(h.value("title").toString(), QString("Yes, Zirah works on this computer, after 2 steps"));
+        QCOMPARE(h.value("text").toString(), QString("Not working yet: 2 parts. Below is what, and what helps meanwhile. 2 things left for you to try."));
     }
 
     void disks()
@@ -283,7 +340,10 @@ private slots:
         l.disks = QJsonDocument::fromJson(R"([{"path":"/dev/sda","size":32000000000,"removable":true,"isBootDisk":true}])").array();
         QCOMPARE(pc::decidePart("disk", f, l).value("verdict").toString(), QString("notyet"));
         QCOMPARE(pc::headline(pc::decide(f, l)).value("tone").toString(), QString("bad"));
-        f.pci << pc::Pci{"0000:00:0e.0", "010400", "8086", "9a0b", "vmd", {}, false};
+        // A VMD Linux drives hides nothing: no disk is no disk. Without its driver, the disks behind it are hidden
+        f.storage << pc::Storage{"0000:00:0e.0", "8086:9a0b", "vmd", "vmd", -1};
+        QCOMPARE(pc::decidePart("disk", f, l).value("verdict").toString(), QString("notyet"));
+        f.storage.first().driver.clear();
         QCOMPARE(pc::decidePart("disk", f, l).value("step").toMap().value("id").toString(), QString("raid-ahci"));
         f = pc::read(root());
         l.disks = QJsonDocument::fromJson(R"([{"path":"/dev/sda","model":"Small","size":32000000000,"transport":"sata","minBytes":40000000000,"canInstall":false,"partitions":[]}])").array();
@@ -297,6 +357,138 @@ private slots:
         QCOMPARE(pc::decidePart("disk", f, l).value("value").toString(), QString("256 GB disk · empty"));
         l.stick = false;
         QCOMPARE(pc::decidePart("disk", f, l).value("verdict").toString(), QString("works"));
+    }
+
+    // Intel RST's RAID mode hides NVMe SSDs from Linux; Intel VMD doesn't (Linux drives it)
+    void hiddenDisks()
+    {
+        const QJsonArray sata = QJsonDocument::fromJson(R"([{"path":"/dev/sdb","size":32000000000,"removable":true,"isBootDisk":true},
+            {"path":"/dev/sda","model":"Made-up HDD 256","size":256000000000,"transport":"sata","canInstall":true,"partitions":[]}])").array();
+        const QJsonArray stickOnly = QJsonDocument::fromJson(R"([{"path":"/dev/sdb","size":32000000000,"removable":true,"isBootDisk":true}])").array();
+        pc::Live l = live();
+
+        // The Acer's: RST remaps one NVMe SSD; Linux's ahci drives the SATA disk beside it and counts the SSD
+        {
+            FakeSys s;
+            QVERIFY(s.dir.isValid());
+            s.pci("0000:00:17.0", "010400", "8086", "282a", "ahci", 1);
+            s.pci("0000:00:02.0", "030000", "8086", "3e9b", "i915");
+            const pc::Facts f = pc::read(s.root());
+            QCOMPARE(f.storage.size(), 1);
+            QCOMPARE(f.storage.first().kind, QString("rst"));
+            QCOMPARE(f.storage.first().id, QString("8086:282a"));
+            QCOMPARE(f.storage.first().driver, QString("ahci"));
+            QCOMPARE(f.storage.first().hiddenNvme, 1);
+            l.disks = sata;
+            QVariantMap d = pc::decidePart("disk", f, l);
+            QCOMPARE(d.value("verdict").toString(), QString("step"));
+            QCOMPARE(d.value("value").toString(), QString("256 GB disk · 1 SSD hidden by Intel RST"));
+            const QVariantMap st = d.value("step").toMap();
+            QCOMPARE(st.value("id").toString(), QString("raid-ahci"));
+            QCOMPARE(st.value("when").toString(), QString("now"));
+            const QString text = st.value("text").toString();
+            QVERIFY(text.startsWith("One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST)"));
+            QVERIFY(text.contains("Zirah can still install on the disk it sees (256 GB)."));
+            QVERIFY(text.contains("storage mode to AHCI"));
+            QVERIFY(text.contains("If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards."));
+            QVERIFY(d.value("detail").toString().contains("Intel RST 8086:282a (ahci): 1 NVMe hidden"));
+            QCOMPARE(pc::headline(QVariantList{d}).value("tone").toString(), QString("ok"));
+            // Only the stick seen: still a step (after it, the SSD shows), not "can't be installed"
+            l.disks = stickOnly;
+            d = pc::decidePart("disk", f, l);
+            QCOMPARE(d.value("verdict").toString(), QString("step"));
+            QCOMPARE(d.value("value").toString(), QString("1 SSD hidden by Intel RST"));
+            QVERIFY(!d.value("step").toMap().value("text").toString().contains("can still install"));
+            // On an installed Zirah: it runs from the disk it sees, and the SSD is still hidden
+            l.stick = false;
+            d = pc::decidePart("disk", f, l);
+            QCOMPARE(d.value("verdict").toString(), QString("step"));
+            QCOMPARE(d.value("value").toString(), QString("Zirah runs from it · 1 SSD hidden by Intel RST"));
+            l.stick = true;
+        }
+        // Two remapped: the counted sentence
+        {
+            FakeSys s;
+            s.pci("0000:00:17.0", "010400", "8086", "a102", "ahci", 2);
+            l.disks = sata;
+            const QVariantMap d = pc::decidePart("disk", pc::read(s.root()), l);
+            QCOMPARE(d.value("value").toString(), QString("256 GB disk · 2 SSDs hidden by Intel RST"));
+            QVERIFY(d.value("step").toMap().value("text").toString().startsWith("2 SSDs in this computer are hidden from Linux"));
+        }
+        // RAID mode with nothing remapped: the SATA disks are seen, nothing to switch
+        {
+            FakeSys s;
+            s.pci("0000:00:17.0", "010400", "8086", "a102", "ahci", 0);
+            const pc::Facts f = pc::read(s.root());
+            QCOMPARE(f.storage.first().hiddenNvme, 0);
+            l.disks = sata;
+            QVariantMap d = pc::decidePart("disk", f, l);
+            QCOMPARE(d.value("verdict").toString(), QString("works"));
+            QVERIFY(d.value("detail").toString().endsWith("Intel RST 8086:a102 (ahci): 0 NVMe hidden"));
+            l.disks = stickOnly;
+            d = pc::decidePart("disk", f, l);
+            QCOMPARE(d.value("verdict").toString(), QString("notyet"));
+            QCOMPARE(d.value("value").toString(), QString("no disk found"));
+        }
+        // RAID mode with no driver: every disk behind it is hidden, however many Linux sees elsewhere
+        {
+            FakeSys s;
+            s.pci("0000:00:17.0", "010400", "8086", "2826");
+            l.disks = sata;
+            const QVariantMap d = pc::decidePart("disk", pc::read(s.root()), l);
+            QCOMPARE(d.value("step").toMap().value("id").toString(), QString("raid-ahci"));
+            QCOMPARE(d.value("value").toString(), QString("256 GB disk · disks hidden by Intel RST"));
+            QVERIFY(d.value("step").toMap().value("text").toString().contains("Linux can’t reach the disks behind it"));
+            QVERIFY(d.value("detail").toString().contains("Intel RST 8086:2826 (no driver)"));
+        }
+        // A Linux whose ahci doesn't count them: only when no disk is found does it point at RST
+        {
+            FakeSys s;
+            s.pci("0000:00:17.0", "010400", "8086", "282a", "ahci");
+            const pc::Facts f = pc::read(s.root());
+            QCOMPARE(f.storage.first().hiddenNvme, -1);
+            l.disks = sata;
+            QCOMPARE(pc::decidePart("disk", f, l).value("verdict").toString(), QString("works"));
+            l.disks = stickOnly;
+            QCOMPARE(pc::decidePart("disk", f, l).value("step").toMap().value("id").toString(), QString("raid-ahci"));
+        }
+        // Intel VMD with Linux's vmd driver, its SSD behind it seen: no warning
+        {
+            FakeSys s;
+            s.pci("0000:00:0e.0", "010400", "8086", "9a0b", "vmd");
+            s.pci("10000:e1:00.0", "010802", "144d", "a80a", "nvme");
+            const pc::Facts f = pc::read(s.root());
+            QCOMPARE(f.storage.size(), 1);
+            QCOMPARE(f.storage.first().kind, QString("vmd"));
+            QCOMPARE(f.storage.first().hiddenNvme, -1);
+            l.disks = QJsonDocument::fromJson(R"([{"path":"/dev/nvme0n1","model":"Made-up SSD 512","size":512000000000,"transport":"nvme","canInstall":true,"partitions":[]}])").array();
+            const QVariantMap d = pc::decidePart("disk", f, l);
+            QCOMPARE(d.value("verdict").toString(), QString("works"));
+            QVERIFY(d.value("step").toMap().isEmpty());
+            QCOMPARE(d.value("detail").toString(), QString("Made-up SSD 512 · nvme · Intel VMD 8086:9a0b (vmd)"));
+            l.stick = false;
+            QCOMPARE(pc::decidePart("disk", f, l).value("value").toString(), QString("Zirah runs from it"));
+            l.stick = true;
+        }
+        // A VMD by its id (Linux's list), but no driver: the SSDs behind it are hidden
+        {
+            FakeSys s;
+            s.pci("0000:00:0e.0", "010400", "8086", "467f");
+            l.disks = stickOnly;
+            const QVariantMap d = pc::decidePart("disk", pc::read(s.root()), l);
+            QCOMPARE(d.value("value").toString(), QString("disks hidden behind Intel VMD"));
+            QVERIFY(d.value("step").toMap().value("text").toString().startsWith("This computer’s disks are behind Intel VMD"));
+        }
+        // Not Intel's RAID mode: an AHCI controller (nothing remapped) and AMD's RAID are left alone
+        {
+            FakeSys s;
+            s.pci("0000:00:17.0", "010601", "8086", "a352", "ahci", 0);
+            s.pci("0000:02:00.0", "010400", "1022", "7916", "ahci", 0);
+            const pc::Facts f = pc::read(s.root());
+            QVERIFY(f.storage.isEmpty());
+            l.disks = sata;
+            QCOMPARE(pc::decidePart("disk", f, l).value("verdict").toString(), QString("works"));
+        }
     }
 
     void aDesktop()

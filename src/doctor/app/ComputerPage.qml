@@ -89,11 +89,15 @@ DocPage {
     readonly property int triesDone: tries.filter((k) => (ThisComputer.tried[k] || "") !== "").length
     // An add-on tried from a DVD or Ventoy: it needs a restart, which forgets it
     function addonForgotten(id) { return (id || "").startsWith("addon:") && ThisComputer.stick && ThisComputer.medium !== "" }
+    // A command to type, kept on one line: no-break spaces, and a word joiner after
+    // each "/" (where a line could break otherwise, leaving "bcdedit /" alone)
+    function unbroken(command) { return command.replace(/ /g, "\u00A0").replace(/\//g, "/\u2060") }
     function howText(id) {
         return ({
             "bitlocker": qsTr("In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again."),
             "windows-off": qsTr("In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do."),
-            "raid-ahci": qsTr("In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.")
+            "raid-ahci": qsTr("In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.")
+                         .arg(unbroken("bcdedit /set {current} safeboot minimal")).arg(unbroken("bcdedit /deletevalue {current} safeboot"))
         })[id] || ""
     }
 
@@ -512,7 +516,7 @@ DocPage {
                 width: parent.width
                 text: ThisComputer.sleepState === "sleeping" ? qsTr("Going to sleep… The screen goes dark and comes back by itself in about 20 seconds. Don’t touch it.")
                     : ThisComputer.sleepState === "error" ? ThisComputer.sleepWords
-                    : ThisComputer.sleepState !== "" ? page.partOf("sleep").value + (ThisComputer.wifiBackSeconds >= 0 ? " · " + qsTr("Wi-Fi joined again in %n seconds", "", ThisComputer.wifiBackSeconds) : "")
+                    : ThisComputer.sleepState !== "" ? page.partOf("sleep").value + (ThisComputer.wifiBackSeconds >= 0 ? " · " + qsTr("Wi-Fi joined again in %n second(s)", "", ThisComputer.wifiBackSeconds) : "")
                     : qsTr("It sleeps for 20 seconds and wakes by itself, as a lid closed and opened again would. Close nothing.")
             }
             Row {
@@ -577,7 +581,7 @@ DocPage {
                     Flow {
                         width: parent.width
                         spacing: 6
-                        VerdictPill { verdict: "works"; words: qsTr("%n work", "", page.counts.works || 0); visible: (page.counts.works || 0) > 0 }
+                        VerdictPill { verdict: "works"; words: qsTr("%n working", "", page.counts.works || 0); visible: (page.counts.works || 0) > 0 }
                         VerdictPill { verdict: "step"; words: qsTr("%n after a step", "", page.counts.step || 0); visible: (page.counts.step || 0) > 0 }
                         VerdictPill { verdict: "notyet"; words: qsTr("%n not yet", "", page.counts.notyet || 0); visible: (page.counts.notyet || 0) > 0 }
                         VerdictPill { verdict: "untried"; words: qsTr("%n not tried", "", page.counts.untried || 0); visible: (page.counts.untried || 0) > 0 }
@@ -687,7 +691,7 @@ DocPage {
             visible: page.partsWith("works").length > 0
             spacing: 8
             Head { text: qsTr("Works") }
-            Words { width: 300; text: qsTr("%n parts, as they are", "", page.partsWith("works").length); height: 20; verticalAlignment: Text.AlignBottom }
+            Words { width: 300; text: qsTr("%n part(s), as they are", "", page.partsWith("works").length); height: 20; verticalAlignment: Text.AlignBottom }
         }
         Grid {
             width: parent.width
@@ -799,7 +803,7 @@ DocPage {
                 }
                 VerdictPill { id: sleepPill; verdict: page.partOf("sleep") ? page.partOf("sleep").verdict : "untried" }
             }
-            Words { visible: ThisComputer.wifiBackSeconds >= 0; text: qsTr("Wi-Fi joined again in %n seconds", "", ThisComputer.wifiBackSeconds) }
+            Words { visible: ThisComputer.wifiBackSeconds >= 0; text: qsTr("Wi-Fi joined again in %n second(s)", "", ThisComputer.wifiBackSeconds) }
             FButton {   // (not where it can't sleep, as in a virtual machine: the try would only fail)
                 visible: !page.partOf("sleep") || page.partOf("sleep").verdict !== "nothere"
                 enabled: ThisComputer.sleepState !== "sleeping"; text: ThisComputer.sleepState === "" ? qsTr("Sleep for 20 seconds") : qsTr("Sleep again"); onClicked: ThisComputer.testSleep()
@@ -825,7 +829,7 @@ DocPage {
             }
             Words {
                 visible: longView.lr.running === true
-                text: qsTr("%1 min left · fell over %2 times so far").arg(Math.ceil((longView.lr.secondsLeft || 0) / 60)).arg(longView.lr.drops || 0)
+                text: qsTr("%1 min left · fell over %n time(s) so far", "", longView.lr.drops || 0).arg(Math.ceil((longView.lr.secondsLeft || 0) / 60))
             }
             Repeater {
                 model: longView.lr.events || []

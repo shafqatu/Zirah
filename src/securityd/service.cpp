@@ -57,6 +57,8 @@ const QString kCastProgram = QStringLiteral("/usr/bin/zirah-cast");
 constexpr quint16 kNearbyPort = 53317;
 // Help from a friend (src/friend/CONTRACT.md): the line between the two computers
 const QString kFriendLine = QStringLiteral("/usr/libexec/zirah/zirah-friend-line");
+// Zirah Remote (src/remote/CONTRACT.md): the line the shell starts while remote desktop is on
+const QString kRemoteLine = QStringLiteral("/usr/libexec/zirah/zirah-remote-line");
 constexpr quint16 kFriendPort = 53319;
 // Ludo (src/ludo): its door while it hosts a game, and its Games nearby (ludodoor.h)
 const QString kLudoProgram = QStringLiteral("/usr/bin/zirah-ludo");
@@ -1054,7 +1056,10 @@ void Service::scanListeners()
     QHash<QString, bool> ludo;     // Ludo's door open now: "uid|proto" → only for this game, on a network not trusted
     QSet<uint> ludoHosts;          // people whose Ludo hosts a game (listens on TCP 8150) now
     for (const Listener &l : std::as_const(m_listeners)) {
-        if (m_remote.ownsListener(l.proto, l.port, l.who.uid)) continue;   // remote desktop's door: its own rules below
+        // Zirah Remote's line: its door (UDP 4741) opens by remote desktop's own
+        // rules below, only while it's on; the names it gives and hears on this
+        // network (mDNS, 5353, which the firewall lets in anyway) aren't asked about
+        if (isRemoteLine(l)) continue;
         // Phone scanning: the person started it on purpose in Zirah Scan, and
         // its helper listens only while the one-time code shows, so it isn't
         // asked about. Its port opens on a network they trust, and nowhere
@@ -1156,6 +1161,7 @@ void Service::scanListeners()
         (l.proto == QLatin1String("tcp") ? tcp : udp).append(l.port);
     }
     for (quint16 port : m_remote.ports(net.first)) if (!tcp.contains(port)) tcp.append(port);
+    for (quint16 port : m_remote.portsUdp(net.first)) if (!udp.contains(port)) udp.append(port);
     // The tailnet, when the person lets it reach this computer: what they
     // share on a network they trust (remote login and desktop, Nearby Share,
     // apps allowed on every network), nothing else
@@ -1164,7 +1170,7 @@ void Service::scanListeners()
         const bool reach = m_tailscale.reach();
         if (reach) {
             for (const Listener &l : std::as_const(m_listeners)) {
-                if (m_remote.ownsListener(l.proto, l.port, l.who.uid) || isPhoneDoor(l) || isCastDoor(l) || isFriendLine(l) || isLudoDoor(l)) continue;
+                if (isRemoteLine(l) || isPhoneDoor(l) || isCastDoor(l) || isFriendLine(l) || isLudoDoor(l)) continue;
                 QList<quint16> &list = l.proto == QLatin1String("tcp") ? ttcp : tudp;
                 if (isNearbyDoor(l)) { if (!list.contains(l.port)) list.append(l.port); continue; }
                 for (const QJsonValue &v : std::as_const(m_incoming)) {
@@ -1177,6 +1183,7 @@ void Service::scanListeners()
                 }
             }
             for (quint16 port : m_remote.portsTrusted()) if (!ttcp.contains(port)) ttcp.append(port);
+            for (quint16 port : m_remote.portsTrustedUdp()) if (!tudp.contains(port)) tudp.append(port);
         }
         std::sort(ttcp.begin(), ttcp.end());
         std::sort(tudp.begin(), tudp.end());
@@ -1279,6 +1286,7 @@ bool Service::isLudoDoor(const Listener &l) const
 // The line to a friend who helps, as installed, run by a person, and not
 // steered (as isPhoneDoor checks)
 bool Service::isFriendLine(const Listener &l) const { return l.who.valid() && l.who.uid >= 1000 && isProgram(l.pid, kFriendLine); }
+bool Service::isRemoteLine(const Listener &l) const { return l.who.valid() && l.who.uid >= 1000 && isProgram(l.pid, kRemoteLine); }
 
 // Cast's service, as installed, run by a person, and not steered (as
 // isPhoneDoor checks); TCP only, never a system port
@@ -2357,6 +2365,71 @@ void Service::SetTrusted(bool on)
 void Service::KeepRemoteOn(const QString &which)
 {
     authorize(QStringLiteral("org.zirah.security.remote"), [this, which] { m_remote.keepOn(which); }, true);
+}
+
+void Service::OpenRemotePairing(const QString &may)
+{
+    if (m_remote.held() || m_level == QLatin1String("strict")) {
+        sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Remote access is off."));
+        return;
+    }
+    const uint uid = callerUid();
+    authorizeWhy(QStringLiteral("org.zirah.security.remote"), [this, uid, may] { return m_remote.openPairing(uid, may); }, true);
+}
+
+void Service::CloseRemotePairing()
+{
+    authorize(QStringLiteral("org.zirah.security.remote-off"), [this] { m_remote.closePairing(QStringLiteral("closed")); }, true);
+}
+
+void Service::ForgetRemoteApp(const QString &key)
+{
+    authorize(QStringLiteral("org.zirah.security.remote-off"), [this, key] { m_remote.forgetApp(key); }, true);
+}
+
+void Service::SetRemoteAppMay(const QString &key, const QString &may)
+{
+    // Only seeing is less: anyone at the computer. Using is more: the administrator
+    const bool see = may == QLatin1String("see");
+    authorize(see ? QStringLiteral("org.zirah.security.remote-off") : QStringLiteral("org.zirah.security.remote"),
+              [this, key, see] { m_remote.setAppMay(key, see ? QStringLiteral("see") : QStringLiteral("use")); }, true);
+}
+
+QString Service::RemoteDoor()
+{
+    if (!fromShell()) return {};
+    const uint uid = callerUid();
+    return compact(QJsonObject{{"keys", QString::fromUtf8(m_remote.keys(uid))}, {"apps", m_remote.apps(uid)}});
+}
+
+bool Service::SaveRemoteKeys(const QString &json)
+{
+    if (!fromShell()) return false;
+    return m_remote.saveKeys(callerUid(), json.toUtf8());
+}
+
+QString Service::RemotePaired(const QString &json)
+{
+    if (!fromShell()) return QStringLiteral("no");
+    return m_remote.paired(callerUid(), QJsonDocument::fromJson(json.toUtf8()).object());
+}
+
+void Service::RemotePairingClosed(const QString &why)
+{
+    if (!fromShell()) return;
+    m_remote.closePairing(why == QLatin1String("tries") ? why : QStringLiteral("time"));
+}
+
+void Service::RemoteDoorState(const QString &json)
+{
+    if (!fromShell()) return;
+    m_remote.doorState(callerUid(), QJsonDocument::fromJson(json.toUtf8()).object());
+}
+
+void Service::RemoteDoorLog(const QString &text)
+{
+    if (!fromShell()) return;
+    m_remote.doorLog(callerUid(), text);
 }
 
 void Service::DisconnectRemote(const QString &session)

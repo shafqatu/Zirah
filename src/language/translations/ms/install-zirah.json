@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 tidak muat pada partisyen permulaan: Panel Kawalan › Pemacu menawarkannya sebaik komputer dalam talian.",
- "%1 files, %2, in the folder “%3”.": "%1 fail, %2, dalam folder “%3”.",
  "%1 free · %2": "%1 bebas · %2",
  "%1 is made smaller": "%1 dikecilkan",
  "%1 is removed": "%1 dialih keluar",
@@ -28,6 +27,9 @@
  "%1, whole disk": "%1, seluruh cakera",
  "%1, your own parts": "%1, bahagian pilihan anda",
  "%1’s start-up": "Permulaan %1",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln fail, %1, dalam folder “%2”."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Kod untuk permulaan seterusnya",
@@ -85,7 +87,9 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Menyalin fail anda: 12.4 GB daripada 38.2 GB",
  "Copying · %1%": "Menyalin · %1%",
  "DONE IN %1 MIN %2 S": "SELESAI DALAM %1 MIN %2 S",
- "Didn’t start, %1 tries": "Tidak bermula, %1 percubaan",
+ "Didn’t start, %n attempt(s)": [
+  "Tidak bermula, %n percubaan"
+ ],
  "Disks can grow Your files into it later.": "Apl Cakera boleh membesarkan Fail anda ke dalamnya kemudian.",
  "Drag the handle to share the disk.": "Seret pemegang untuk berkongsi cakera.",
  "Each start lets you pick Zirah or %1.": "Setiap permulaan membolehkan anda memilih Zirah atau %1.",
@@ -125,6 +129,7 @@
  "Goes with Windows": "Dialih keluar bersama Windows",
  "Goes with the other parts": "Dialih keluar bersama bahagian lain",
  "Grows": "Boleh membesar",
+ "Hidden@@an SSD the firmware hides": "Tersembunyi",
  "How should Zirah use %1?": "Bagaimana Zirah patut menggunakan %1?",
  "How should Zirah use its %1?": "Bagaimana Zirah patut menggunakan %1 miliknya?",
  "How small, and the new place": "Sekecil mana, dan tempat baharu",
@@ -190,6 +195,9 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Tiada bateri di sini: ia menggunakan kuasa elektrik, jadi tiada apa-apa yang boleh kehabisan.",
  "No disk here has the %1 Zirah needs.": "Tiada cakera di sini yang mempunyai %1 yang diperlukan oleh Zirah.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Tiada cakera di sini yang mempunyai %1 yang diperlukan oleh Zirah. Pemacu yang menjalankannya tidak dikira.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Tiada cakera di sini yang mempunyai %1 yang diperlukan oleh Zirah: mod RAID perisian tegar (Intel RST) menyembunyikan %n SSD daripada Linux."
+ ],
  "No failed starts recorded": "Tiada permulaan gagal direkodkan",
  "No questions at the next start": "Tiada soalan pada permulaan seterusnya",
  "No room": "Tiada ruang",
@@ -270,6 +278,7 @@
  "Security chip (TPM 2.0)": "Cip keselamatan (TPM 2.0)",
  "See the report": "Lihat laporan",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Ketepikan kedua-dua salinan: yang tidak bermula tidak akan bermula lagi.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Tukar mod storan kepada AHCI dalam tetapan permulaan komputer; jika Windows ada pada komputer ini, sediakan Windows untuknya dahulu.",
  "Setting the copies aside": "Mengetepikan salinan",
  "Setting up": "Menyediakan",
  "Setting up start-up": "Menyediakan permulaan",
@@ -309,6 +318,12 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Cakera masih disulitkan; ia meminta kata laluannya pada setiap permulaan sebaliknya.",
  "The disks couldn’t be read.": "Cakera tidak dapat dibaca.",
  "The drive": "Pemacu",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Mod RAID perisian tegar (Intel RST) menyembunyikan %n SSD daripada Linux."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Mod RAID perisian tegar (Intel RST) menyembunyikan %n lagi SSD daripada Linux."
+ ],
  "The first start takes a minute or two longer, once.": "Permulaan pertama mengambil masa seminit atau dua lebih lama, sekali sahaja.",
  "The key": "Kunci",
  "The key opens Your files, read-only, to see how small it may become.": "Kunci membuka Fail anda, baca sahaja, untuk melihat sekecil mana ia boleh menjadi.",

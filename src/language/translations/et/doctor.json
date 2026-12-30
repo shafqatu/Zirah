@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 klahvi tulid ise uuesti.",
  "%1 keys haven’t come yet.": "%1 klahvi pole veel kohale jõudnud.",
  "%1 keys stick": "%1 klahvi jäävad kinni",
- "%1 min left · fell over %2 times so far": "jäänud %1 min · seni %2 korda ära kukkunud",
+ "%1 min left · fell over %n time(s) so far": [
+  "jäänud %1 min · seni %n kord ära kukkunud",
+  "jäänud %1 min · seni %n korda ära kukkunud"
+ ],
  "%1 miss presses": "%1 jätavad vajutusi vahele",
  "%1 misses presses": "%1 jätab vajutusi vahele",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 vajab oma tootjalt draiverit. Pärast installimist paneb Juhtpaneel › Printerid selle omaette eraldatud kasti.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 ei käivitu enam sisselogimisel",
  "%1 of %2 %3": "%1 / %2 %3",
  "%1 of %2 answered": "vastas %1 / %2",
- "%1 of %2 tries done": "%1 / %2 proovi tehtud",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1/%2: %3. Järgmise värvi jaoks klõpsake või vajutage tühikut, lõpetamiseks Esc.",
  "%1 of old temporary files can go": "%1 vanu ajutisi faile võib eemaldada",
  "%1 on a charge": "%1 ühe laadimisega",
@@ -107,6 +109,14 @@
   "%n Linuxi kasti ei avatud sel kuul",
   "%n Linuxi kasti ei avatud sel kuul"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD peidus Intel RST taga",
+  "%n SSD-d peidus Intel RST taga"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "Püsivara RAID-režiim (Intel RST) peidab %n selle arvuti SSD Linuxi eest, nii et Zirah ei näe seda ega saa sellele installida.",
+  "Püsivara RAID-režiim (Intel RST) peidab %n selle arvuti SSD-d Linuxi eest, nii et Zirah ei näe neid ega saa neile installida."
+ ],
  "%n addresses in %1": [
   "%n aadress %1 jooksul",
   "%n aadressi %1 jooksul"
@@ -139,15 +149,11 @@
   "%n koopia · igaüks %1",
   "%n koopiat · igaüks %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n ei saanud tagasi tulla: see on prügikastist kadunud või on selle kohal nüüd midagi muud.",
-  "%n ei saanud tagasi tulla: need on prügikastist kadunud või on nende kohal nüüd midagi muud."
- ],
  "%n crashes this week": [
   "%n kokkujooksmine sel nädalal",
   "%n kokkujooksmist sel nädalal"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n seade läheduses",
   "%n seadet läheduses"
  ],
@@ -183,7 +189,7 @@
   "%n teadaolev viirus, lukku pandud",
   "%n teadaolevat viirust, lukku pandud"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n võrk",
   "%n võrku"
  ],
@@ -199,11 +205,7 @@
   "%n muu on korras. Punkte ei anta: ainult see, mis on teie aega väärt, kõige kasulikum enne.",
   "%n muud on korras. Punkte ei anta: ainult see, mis on teie aega väärt, kõige kasulikum enne."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n osa ei tööta veel. Allpool on, mis, ja mis seni aitab.",
-  "%n osa ei tööta veel. Allpool on, mis, ja mis seni aitab."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n osa, nagu see on",
   "%n osa, nagu need on"
  ],
@@ -222,6 +224,14 @@
  "%n steps": [
   "%n samm",
   "%n sammu"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n ei saanud tagasi tulla: see on prügikastist kadunud või on selle kohal nüüd midagi muud.",
+  "%n ei saanud tagasi tulla: need on prügikastist kadunud või on nende kohal nüüd midagi muud."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Teha on veel %n proov.",
+  "Teha on veel %n proovi."
  ],
  "%n things are waiting to print.": [
   "%n asi ootab printimist.",
@@ -255,11 +265,7 @@
   "%n asi; tühjendamine on jäädav",
   "%n asja; tühjendamine on jäädav"
  ],
- "%n tries are still yours to do.": [
-  "Teha on veel %n proov.",
-  "Teha on veel %n proovi."
- ],
- "%n work": [
+ "%n working": [
   "%n töötab",
   "%n töötab"
  ],
@@ -404,7 +410,7 @@
  "Asking Updates…": "Küsitakse Uuendustelt…",
  "Asking the AI service about its models": "Küsitakse AI-teenuselt selle mudelite kohta",
  "Asks for your password": "Küsib teie parooli",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Tuli %n sekundiga ise tagasi",
   "Tuli %n sekundiga ise tagasi"
  ],
@@ -541,6 +547,7 @@
  "Every shortcut leads somewhere": "Iga otsetee viib kuhugi",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Kõik, mida Arst muutis, ja kuidas seda tagasi võtta. Eemaldatu jääb siia 30 päevaks, seejärel kustutatakse see jäädavalt.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Kõik käib läbi VPN-i ja selle server ei vasta veel. Oodake hetk või lülitage VPN välja.",
+ "Everything it found is put off for later.": "Kõik, mida see leidis, on hilisemaks jäetud.",
  "Everything we looked at works as it is.": "Kõik, mida vaatasime, töötab nii, nagu on.",
  "Exact copies": "Täpsed koopiad",
  "Exact copies of files": "Failide täpsed koopiad",
@@ -609,10 +616,11 @@
  "How old they are": "Kui vanad need on",
  "How to help it cool": "Kuidas aidata sel jahtuda",
  "I saw some": "Nägin mõnda",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Kui selles arvutis on Windows, valmistage Windows muudatuseks kõigepealt ette, muidu see pärast ei käivitu.",
  "If it answers while Zirah starts, it’s opened as before.": "Kui see Zirahi käivitumise ajal vastab, avatakse see nagu varem.",
  "If the computer is asleep or off then, the next time it’s on": "Kui arvuti on siis unes või välja lülitatud, siis järgmine kord, kui see on sees",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Kui see ketas üles ütleb või arvuti kaob, lähevad teie failid sellega kaasa. Varundus hoiab krüptitud koopiaid draivil või teises arvutis.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Käivitage kõigepealt Windows üks kord turvarežiimis, et see AHCI selgeks õpiks. Seejärel leidke arvuti käivitussätetest (sageli F2 või Delete käivitamisel) SATA- või salvestusrežiim ja valige RAID-i või Intel RST asemel AHCI.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Kõigepealt Windowsis: avage käsuviip administraatorina ja tippige %1. Taaskäivitage arvuti käivitussätetesse (sageli F2 või Delete käivitamisel), leidke SATA- või salvestusrežiim, valige RAID-i või Intel RST asemel AHCI (mõnes arvutis: lülitage „VMD controller” välja) ja salvestage. Seejärel käivitub Windows turvarežiimis ja õpib AHCI selgeks: avage käsuviip uuesti administraatorina, tippige %2 ja taaskäivitage. Kui Windows kasutab BitLockerit, hoidke selle taastevõti käepärast.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "Hoidke Windowsis Shift all, kui klõpsate Sule arvuti. Või lülitage kiirkäivitus välja: Juhtpaneel › Toitesuvandid › Valige toitenuppude funktsioon.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "Windowsis: Sätted › Privaatsus ja turve › Seadme krüptimine (või Juhtpaneel › BitLocker), seejärel lülitage see välja. See võtab aega; laske sel lõpetada ja käivitage siis uuesti sellelt mälupulgalt.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Ainult mälus: DVD-lt või Ventoyst käivitatud Zirah ei hoia midagi alles.",
@@ -861,8 +869,14 @@
  "Not the one in use; here since %1": "Pole kasutusel olev; siin alates %1",
  "Not too hot (%1)": "Mitte liiga kuum (%1)",
  "Not tried: %1.": "Proovimata: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n osa ei tööta veel. Allpool on, mis, ja mis seni aitab.",
+  "%n osa ei tööta veel. Allpool on, mis, ja mis seni aitab."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Veel mitte: Zirahi ei saa sellesse arvutisse praegusel kujul installida",
  "Nothing closed suddenly in the last seven days": "Viimase seitsme päeva jooksul ei sulgunud miski ootamatult",
+ "Nothing could be looked at this time.": "Seekord ei saanud midagi vaadata.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Seekord ei saanud midagi vaadata. Viimane ülevaatus jääb samaks.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Siin ei mängi miski heli. Ekraani kõlarid HDMI kaudu või USB-kõlarid töötavad.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Siin pole praegu midagi: pole kasutamata tõmmiseid, jääke ega vanu ajutisi faile.",
  "Nothing is slowing it down right now": "Praegu ei aeglusta seda miski",
@@ -906,6 +920,7 @@
  "On, partly": "Sees, osaliselt",
  "On. It only looks: every fix still waits for you. Next: %1.": "Sees. See ainult vaatab: iga parandus ootab endiselt teid. Järgmine: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Üks kord pole tavaliselt midagi; kui see kordub, tasub sellest teada anda.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Püsivara RAID-režiim (Intel RST) peidab ühe selle arvuti SSD Linuxi eest, nii et Zirah ei näe seda ega saa sellele installida.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Üks osa ei tööta veel: sõrmejäljelugeja. Logiksite selle asemel sisse oma parooliga.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Üks taaskäivitus. Teie failid, rakendused ja sätted jäävad alles. Versiooni %1 saate naasta samamoodi.",
  "One speaker is silent": "Üks kõlar on vait",
@@ -1061,6 +1076,7 @@
  "Send the report…": "Saada aruanne…",
  "Set up Backup": "Seadista varundus",
  "Set up Backup…": "Seadista varundus…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Kui määrate arvuti käivitussätetes salvestusrežiimiks AHCI, näeb Linux kõiki kettaid.",
  "Settings of removed apps": "Eemaldatud rakenduste sätted",
  "Share with a Friend…": "Jaga sõbraga…",
  "Share with a friend…": "Jaga sõbraga…",
@@ -1124,7 +1140,7 @@
  "Started, with Wi-Fi joined": "Käivitatud, Wi-Fi ühendatud",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Käivitatud; Wi-Fi pole ühendatud, seega jälgitakse ainult kaarti",
  "Stop the Check-up": "Peata ülevaatus",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Peatatud %n minuti pärast",
   "Peatatud %n minuti pärast"
  ],
@@ -1173,7 +1189,7 @@
   "Wi-Fi-kaart kukkus %n kord ära ja Zirah käivitas selle iga kord uuesti. Võrgukaabel või USB Wi-Fi-pulk on stabiilsem.",
   "Wi-Fi-kaart kukkus %n korda ära ja Zirah käivitas selle iga kord uuesti. Võrgukaabel või USB Wi-Fi-pulk on stabiilsem."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi-kaart kukkus ära ja Zirah käivitas selle %n sekundiga ise uuesti. Kui see juhtub sageli, on võrgukaabel või USB Wi-Fi-pulk stabiilsem.",
   "Wi-Fi-kaart kukkus ära ja Zirah käivitas selle %n sekundiga ise uuesti. Kui see juhtub sageli, on võrgukaabel või USB Wi-Fi-pulk stabiilsem."
  ],
@@ -1196,7 +1212,6 @@
  "The computer’s log": "Arvuti logi",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Koopiad, mis läheksid, igaüks alles jääva kõrval. Need on teie failid, seega lähevad need prügikasti: saate need taastada.",
  "The copy couldn’t be saved there.": "Koopiat ei saanud sinna salvestada.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Ketas peidab end Inteli RAID-režiimi (RST) taha, millest Linux läbi ei näe. Määrake arvuti käivitussätetes režiimiks AHCI; Windows vajab enne üht sammu, seega vaadake järele, kuidas, enne kui ümber lülitate.",
  "The disk is busy": "Ketas on hõivatud",
  "The disks were looked at": "Kettad vaadati üle",
  "The disk’s own report, and the battery’s own numbers": "Ketta enda aruanne ja aku enda numbrid",
@@ -1287,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "Uuendust ei saanud mälus hoida.",
  "Their 30 days were up.": "Nende 30 päeva said täis.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Siis plaanige uus draiv. Ketta tervis jälgib edasi ja ütleb, kui olukord halveneb.",
+ "There is no score: only what is worth your time, most useful first.": "Punkte ei anta: ainult see, mis on teie aega väärt, kõige kasulikum enne.",
  "There’s no microphone.": "Mikrofoni pole.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Need ei oota Arsti logis ega lähe prügikasti: kui need on läinud, ei saa neid taastada.",
  "They rebuild slowly": "Need taastuvad aeglaselt",
@@ -1300,6 +1316,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "See arvuti on loendis aruandena %1. Kood, millega selle uuesti eemaldada, hoitakse selle aruande juures.",
  "This computer runs": "Selles arvutis töötab",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "See arvuti käivitus vanal viisil (BIOS või CSM). Zirah vajab UEFI-t: lülitage käivitussätetes CSM või Legacy välja.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Selle arvuti kettad on Intel VMD taga, ja Linux ei suutnud selle draiverit käivitada, nii et Zirah ei pruugi neid näha.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Selle arvuti püsivara hoiab kettaid RAID-režiimis (Intel RST), ja selles režiimis ei pääse Linux selle taga olevatele ketastele ligi, nii et Zirah ei pruugi kõiki näha.",
  "This computer’s firmware has no Secure Boot.": "Selle arvuti püsivaral pole Secure Booti.",
  "This computer’s own disk": "Selle arvuti enda ketas",
  "This evening, step by step": "Täna õhtul, samm-sammult",
@@ -1391,7 +1409,7 @@
  "Why it matters": "Miks see on oluline",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi pole võrguga ühendatud",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi ühendus taastus %n sekundi pärast",
   "Wi-Fi ühendus taastus %n sekundi pärast"
  ],
@@ -1412,7 +1430,7 @@
  "Worth a look": "Tasub vaadata",
  "Worth knowing": "Teadmiseks",
  "Yes, Zirah works on this computer": "Jah, Zirah töötab selles arvutis",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Jah, Zirah töötab selles arvutis, pärast %n sammu",
   "Jah, Zirah töötab selles arvutis, pärast %n sammu"
  ],
@@ -1434,6 +1452,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Avaneb Zirah Kaamera. Otsige oma pilti ja tulukest kaamera kõrval. Midagi ei salvestata, kui te selle nuppu ei vajuta.",
  "Zirah Doctor": "Zirah Arst",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Arst vaatab selle arvuti iga osa üle, siis proovite ise mõnda. Umbes viis minutit. Arvutis ei muutu midagi.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah saab siiski installida kettale, mida see näeb (%1).",
  "Zirah check · format 1": "Zirahi kontroll · vorming 1",
  "Zirah check – %1.txt": "Zirahi kontroll – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah ei leia ei Wi-Fi-t ega kaabli pesa. USB-võrguadapter sobiks.",
@@ -1488,6 +1507,8 @@
  "didn’t go to sleep": "ei läinud unerežiimi",
  "didn’t wake by itself": "ei ärganud ise",
  "disk": "ketas",
+ "disks hidden behind Intel VMD": "kettad peidus Intel VMD taga",
+ "disks hidden by Intel RST": "kettad peidus Intel RST taga",
  "doesn’t answer": "ei vasta",
  "down": "maas",
  "drawn the slow way": "aeglaselt joonistatud",
@@ -1507,7 +1528,6 @@
  "hatched: what can go": "viirutatud: mida võib eemaldada",
  "heard you back": "teie hääl tuli tagasi",
  "help between friends show": "abi sõbralt sõprade vahel näita",
- "hidden behind Intel RST": "peidus Intel RST taga",
  "in plain words, with what each one needs": "lihtsate sõnadega, koos sellega, mida igaüks vajab",
  "its card answers (%1), it doesn’t": "selle kaart vastab (%1), ruuter ise mitte",
  "its card is %1": "selle kaart on %1",
@@ -1583,6 +1603,7 @@
  "the most first": "kõige rohkem enne",
  "the slow way": "aeglane režiim",
  "to the Trash": "prügikasti",
+ "tries done: %1 of %2": "tehtud proove: %1 / %2",
  "turned off": "välja lülitatud",
  "under 1%": "alla 1%",
  "under a minute left": "alla minuti jäänud",

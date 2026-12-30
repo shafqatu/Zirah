@@ -5,7 +5,7 @@
 // (zirah-capture-v1.xml) instead, to Zirah's capture programs only (gate.cpp),
 // paints protected windows black in captures and leaves out the capture
 // tools' own overlays (render.cpp), refuses while the session is locked, and
-// hides wlr-screencopy from everything but wayvnc.
+// hides wlr-screencopy from everything but Zirah Remote's screen program (remote desktop).
 //
 // It also serves Wayfire's IPC socket in place of Wayfire's ipc plugin, to
 // Zirah's own programs only, each for the methods it uses (ipc-server.cpp).

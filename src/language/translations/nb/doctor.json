@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 taster kom igjen av seg selv.",
  "%1 keys haven’t come yet.": "%1 taster har ikke kommet fram ennå.",
  "%1 keys stick": "%1 taster henger",
- "%1 min left · fell over %2 times so far": "%1 min igjen · falt ut %2 ganger så langt",
+ "%1 min left · fell over %n time(s) so far": [
+  "%1 min igjen · falt ut %n gang så langt",
+  "%1 min igjen · falt ut %n ganger så langt"
+ ],
  "%1 miss presses": "%1 mister trykk",
  "%1 misses presses": "%1 mister trykk",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 trenger en driver fra produsenten. Etter installasjonen legger Kontrollpanel › Skrivere den i en egen innkapslet boks.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 starter ikke lenger ved pålogging",
  "%1 of %2 %3": "%1 av %2 %3",
  "%1 of %2 answered": "%1 av %2 svarte",
- "%1 of %2 tries done": "%1 av %2 tester gjort",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 av %2: %3. Klikk eller trykk på mellomrom for neste farge, Esc for å avslutte.",
  "%1 of old temporary files can go": "%1 gamle midlertidige filer kan fjernes",
  "%1 on a charge": "%1 per lading",
@@ -107,6 +109,14 @@
   "%n Linux-boks ble ikke åpnet denne måneden",
   "%n Linux-bokser ble ikke åpnet denne måneden"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD skjult av Intel RST",
+  "%n SSD-er skjult av Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "%n SSD i denne datamaskinen skjules for Linux av fastvarens RAID-modus (Intel RST), så Zirah verken kan se den eller installeres på den.",
+  "%n SSD-er i denne datamaskinen skjules for Linux av fastvarens RAID-modus (Intel RST), så Zirah verken kan se dem eller installeres på dem."
+ ],
  "%n addresses in %1": [
   "%n adresse på %1",
   "%n adresser på %1"
@@ -139,15 +149,11 @@
   "%n kopi · %1 hver",
   "%n kopier · %1 hver"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n kunne ikke komme tilbake: det er borte fra papirkurven, eller noe annet ligger på plassen nå.",
-  "%n kunne ikke komme tilbake: de er borte fra papirkurven, eller noe annet ligger på plassen deres nå."
- ],
  "%n crashes this week": [
   "%n krasj denne uken",
   "%n krasj denne uken"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n enhet i nærheten",
   "%n enheter i nærheten"
  ],
@@ -183,7 +189,7 @@
   "%n kjent virus, låst bort",
   "%n kjente virus, låst bort"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n nettverk",
   "%n nettverk"
  ],
@@ -199,11 +205,7 @@
   "%n annen ting er i orden. Det er ingen poengsum: bare det som er verdt tiden din, det nyttigste først.",
   "%n andre ting er i orden. Det er ingen poengsum: bare det som er verdt tiden din, det nyttigste først."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n del fungerer ikke ennå. Nedenfor står hva, og hva som hjelper i mellomtiden.",
-  "%n deler fungerer ikke ennå. Nedenfor står hva, og hva som hjelper i mellomtiden."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n del, slik den er",
   "%n deler, slik de er"
  ],
@@ -222,6 +224,14 @@
  "%n steps": [
   "%n steg",
   "%n steg"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n kunne ikke komme tilbake: det er borte fra papirkurven, eller noe annet ligger på plassen nå.",
+  "%n kunne ikke komme tilbake: de er borte fra papirkurven, eller noe annet ligger på plassen deres nå."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Du har fortsatt %n test å gjøre.",
+  "Du har fortsatt %n tester å gjøre."
  ],
  "%n things are waiting to print.": [
   "%n ting venter på å skrives ut.",
@@ -255,11 +265,7 @@
   "%n ting; å tømme den er for godt",
   "%n ting; å tømme den er for godt"
  ],
- "%n tries are still yours to do.": [
-  "Du har fortsatt %n test å gjøre.",
-  "Du har fortsatt %n tester å gjøre."
- ],
- "%n work": [
+ "%n working": [
   "%n fungerer",
   "%n fungerer"
  ],
@@ -404,7 +410,7 @@
  "Asking Updates…": "Spør Oppdateringer …",
  "Asking the AI service about its models": "Spør KI-tjenesten om modellene",
  "Asks for your password": "Ber om passordet ditt",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Tilbake av seg selv etter %n sekund",
   "Tilbake av seg selv etter %n sekunder"
  ],
@@ -541,6 +547,7 @@
  "Every shortcut leads somewhere": "Alle snarveier fører et sted",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Alt Doktoren har endret, og hvordan du angrer det. Fjernede ting blir her i 30 dager, så ryddes de.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Alt går gjennom VPN-en, og serveren svarer ikke ennå. Vent litt, eller slå av VPN-en.",
+ "Everything it found is put off for later.": "Alt den fant, er utsatt til senere.",
  "Everything we looked at works as it is.": "Alt vi så på, fungerer som det er.",
  "Exact copies": "Nøyaktige kopier",
  "Exact copies of files": "Nøyaktige kopier av filer",
@@ -609,10 +616,11 @@
  "How old they are": "Hvor gamle de er",
  "How to help it cool": "Slik hjelper du den å kjøle seg ned",
  "I saw some": "Jeg så noen",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Hvis Windows er på denne datamaskinen, må du forberede Windows på endringen først, ellers starter det ikke etterpå.",
  "If it answers while Zirah starts, it’s opened as before.": "Hvis den svarer mens Zirah starter, åpnes den som før.",
  "If the computer is asleep or off then, the next time it’s on": "Hvis datamaskinen sover eller er av da, neste gang den er på",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Hvis denne disken svikter eller datamaskinen blir borte, forsvinner filene dine med den. Sikkerhetskopi lagrer krypterte kopier på en stasjon eller en annen datamaskin.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Start først Windows én gang i sikkermodus, slik at det lærer AHCI. Finn deretter SATA- eller lagringsmodus i oppstartsinnstillingene til datamaskinen (ofte F2 eller Del når den starter), og velg AHCI i stedet for RAID eller Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Først i Windows: Åpne Ledetekst som administrator, og skriv %1. Start på nytt til oppstartsinnstillingene til datamaskinen (ofte F2 eller Del når den starter), finn SATA- eller lagringsmodus, velg AHCI i stedet for RAID eller Intel RST (på noen datamaskiner: slå av «VMD controller»), og lagre. Windows starter da i sikkermodus og lærer AHCI: Åpne Ledetekst som administrator igjen, skriv %2, og start på nytt. Hvis Windows bruker BitLocker, ha gjenopprettingsnøkkelen for hånden.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "I Windows holder du inne Skift mens du klikker på Slå av. Eller slå av Rask oppstart: Kontrollpanel › Strømalternativer › Velg hva av/på-knappene skal gjøre.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "I Windows: Innstillinger › Personvern og sikkerhet › Enhetskryptering (eller Kontrollpanel › BitLocker), og slå den så av. Det tar en stund; la det bli ferdig, og start så fra denne minnepinnen igjen.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Bare i arbeidsminnet: Zirah startet fra en DVD eller Ventoy beholder ingenting.",
@@ -861,8 +869,14 @@
  "Not the one in use; here since %1": "Ikke den som brukes; her siden %1",
  "Not too hot (%1)": "Ikke for varm (%1)",
  "Not tried: %1.": "Ikke testet: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n del fungerer ikke ennå. Nedenfor står hva, og hva som hjelper i mellomtiden.",
+  "%n deler fungerer ikke ennå. Nedenfor står hva, og hva som hjelper i mellomtiden."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Ikke ennå: Zirah kan ikke installeres på denne datamaskinen slik den er",
  "Nothing closed suddenly in the last seven days": "Ingenting lukket seg plutselig de siste sju dagene",
+ "Nothing could be looked at this time.": "Ingenting kunne ses på denne gangen.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Ingenting kunne ses på denne gangen. Den siste helsesjekken forblir som den var.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Ingenting her spiller lyd. Høyttalerne i en skjerm via HDMI, eller USB-høyttalere, fungerer.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Ingenting her akkurat nå: ingen ubrukte containerbilder, rester eller gamle midlertidige filer.",
  "Nothing is slowing it down right now": "Ingenting gjør den tregere akkurat nå",
@@ -906,6 +920,7 @@
  "On, partly": "På, delvis",
  "On. It only looks: every fix still waits for you. Next: %1.": "På. Den bare ser: hver løsning venter fortsatt på deg. Neste: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Én gang er som regel ingenting; hvis det skjer igjen, er det verdt å melde fra om.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Én SSD i denne datamaskinen skjules for Linux av fastvarens RAID-modus (Intel RST), så Zirah verken kan se den eller installeres på den.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Én del fungerer ikke ennå: fingeravtrykkleseren. Du logger på med passordet ditt i stedet.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Én omstart. Filene, appene og innstillingene dine blir værende. Du kan komme tilbake til %1 på samme måte.",
  "One speaker is silent": "Én høyttaler er stille",
@@ -1061,6 +1076,7 @@
  "Send the report…": "Send rapporten …",
  "Set up Backup": "Sett opp Sikkerhetskopi",
  "Set up Backup…": "Sett opp Sikkerhetskopi …",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Setter du lagringsmodusen til AHCI i oppstartsinnstillingene til datamaskinen, ser Linux alle disker.",
  "Settings of removed apps": "Innstillinger fra fjernede apper",
  "Share with a Friend…": "Del med en venn …",
  "Share with a friend…": "Del med en venn …",
@@ -1124,7 +1140,7 @@
  "Started, with Wi-Fi joined": "Startet, med Wi-Fi koblet til",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Startet; Wi-Fi er ikke koblet til, så bare kortet overvåkes",
  "Stop the Check-up": "Stopp helsesjekken",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Stoppet etter %n minutt",
   "Stoppet etter %n minutter"
  ],
@@ -1173,7 +1189,7 @@
   "Wi-Fi-kortet falt ut %n gang, og Zirah startet det igjen hver gang. En kabel eller en USB-Wi-Fi-adapter er mer stabil.",
   "Wi-Fi-kortet falt ut %n ganger, og Zirah startet det igjen hver gang. En kabel eller en USB-Wi-Fi-adapter er mer stabil."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi-kortet falt ut, og Zirah startet det igjen av seg selv på %n sekund. Skjer det ofte, er en kabel eller en USB-Wi-Fi-adapter mer stabil.",
   "Wi-Fi-kortet falt ut, og Zirah startet det igjen av seg selv på %n sekunder. Skjer det ofte, er en kabel eller en USB-Wi-Fi-adapter mer stabil."
  ],
@@ -1196,7 +1212,6 @@
  "The computer’s log": "Datamaskinens logg",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Kopiene som ville blitt fjernet, hver ved siden av den som blir. Det er filene dine, så de havner i papirkurven: du kan legge dem tilbake.",
  "The copy couldn’t be saved there.": "Kopien kunne ikke lagres der.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Disken skjuler seg bak Intels RAID-modus (RST), som Linux ikke kan se gjennom. Bytt den til AHCI i oppstartsinnstillingene til datamaskinen; Windows trenger et steg først, så slå det opp før du bytter.",
  "The disk is busy": "Disken er opptatt",
  "The disks were looked at": "Diskene ble sett på",
  "The disk’s own report, and the battery’s own numbers": "Diskens egen rapport, og batteriets egne tall",
@@ -1287,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "Oppdateringen kunne ikke holdes i minnet.",
  "Their 30 days were up.": "De 30 dagene var omme.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Planlegg så en ny stasjon. Diskhelse fortsetter å følge med og sier fra hvis det blir verre.",
+ "There is no score: only what is worth your time, most useful first.": "Det er ingen poengsum: bare det som er verdt tiden din, det nyttigste først.",
  "There’s no microphone.": "Det finnes ingen mikrofon.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "De venter ikke i Doktorens logg og havner ikke i papirkurven: når de først er borte, kan de ikke legges tilbake.",
  "They rebuild slowly": "De bygges sakte opp igjen",
@@ -1300,6 +1316,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Denne datamaskinen står på listen som rapport %1. Koden som fjerner den igjen, lagres sammen med denne rapporten.",
  "This computer runs": "Denne datamaskinen kjører",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Denne datamaskinen startet på den gamle måten (BIOS eller CSM). Zirah trenger UEFI: slå av CSM eller Legacy i oppstartsinnstillingene.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Diskene i denne datamaskinen sitter bak Intel VMD, og Linux kunne ikke starte driveren for den, så Zirah ser dem kanskje ikke.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Fastvaren i denne datamaskinen har diskene i RAID-modus (Intel RST), og i den modusen når ikke Linux diskene bak den, så Zirah ser kanskje ikke alle.",
  "This computer’s firmware has no Secure Boot.": "Fastvaren på denne datamaskinen har ikke Secure Boot.",
  "This computer’s own disk": "Denne datamaskinens egen disk",
  "This evening, step by step": "I kveld, trinn for trinn",
@@ -1391,7 +1409,7 @@
  "Why it matters": "Hvorfor det betyr noe",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi er ikke koblet til et nettverk",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi koblet til igjen etter %n sekund",
   "Wi-Fi koblet til igjen etter %n sekunder"
  ],
@@ -1412,7 +1430,7 @@
  "Worth a look": "Verdt en titt",
  "Worth knowing": "Verdt å vite",
  "Yes, Zirah works on this computer": "Ja, Zirah fungerer på denne datamaskinen",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Ja, Zirah fungerer på denne datamaskinen, etter %n steg",
   "Ja, Zirah fungerer på denne datamaskinen, etter %n steg"
  ],
@@ -1434,6 +1452,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Zirah Kamera åpnes. Se etter bildet ditt, og etter lyset ved siden av kameraet. Ingenting tas opp med mindre du trykker på knappen der.",
  "Zirah Doctor": "Zirah Doktor",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Doktor ser på hver del av denne datamaskinen, så tester du noen selv. Omtrent fem minutter. Ingenting på den endres.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah kan likevel installeres på disken den ser (%1).",
  "Zirah check · format 1": "Zirah-kontroll · format 1",
  "Zirah check – %1.txt": "Zirah-kontroll – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah finner verken Wi-Fi eller en kontakt for kabel. En USB-nettverksadapter fungerer.",
@@ -1488,6 +1507,8 @@
  "didn’t go to sleep": "gikk ikke i hvilemodus",
  "didn’t wake by itself": "våknet ikke av seg selv",
  "disk": "disk",
+ "disks hidden behind Intel VMD": "disker skjult bak Intel VMD",
+ "disks hidden by Intel RST": "disker skjult av Intel RST",
  "doesn’t answer": "svarer ikke",
  "down": "nede",
  "drawn the slow way": "tegnes på den langsomme måten",
@@ -1507,7 +1528,6 @@
  "hatched: what can go": "skravert: det som kan fjernes",
  "heard you back": "hørte deg",
  "help between friends show": "hjelp mellom venner vis",
- "hidden behind Intel RST": "skjult bak Intel RST",
  "in plain words, with what each one needs": "med enkle ord, med hva hvert av dem trenger",
  "its card answers (%1), it doesn’t": "nettverkskortet svarer (%1), ruteren gjør det ikke",
  "its card is %1": "nettverkskortet er %1",
@@ -1583,6 +1603,7 @@
  "the most first": "mest først",
  "the slow way": "den langsomme måten",
  "to the Trash": "til papirkurven",
+ "tries done: %1 of %2": "tester gjort: %1 av %2",
  "turned off": "slått av",
  "under 1%": "under 1 %",
  "under a minute left": "under ett minutt igjen",

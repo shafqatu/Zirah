@@ -49,9 +49,15 @@ DocPage {
     }
     function resultsText() {
         const fine = Checkup.fine.length
-        let words = Checkup.worthCount === 0 ? (fine === 1 ? qsTr("The one thing it looked at is fine.") : qsTr("All %n things it looked at are fine.", "", fine))
+        // (nothing fine and nothing left to look at: what it found was put off with "Later";
+        // a check-up that looked at nothing isn't kept, but one kept before 0.9.12 may be)
+        let words = Checkup.worthCount === 0 ? (fine === 1 ? qsTr("The one thing it looked at is fine.")
+                                                : fine > 1 ? qsTr("All %n things it looked at are fine.", "", fine)
+                                                : Checkup.laterCount > 0 ? qsTr("Everything it found is put off for later.")
+                                                : qsTr("Nothing could be looked at this time."))
                   : (fine === 1 ? qsTr("1 other is fine. There is no score: only what is worth your time, most useful first.")
-                                : qsTr("%n others are fine. There is no score: only what is worth your time, most useful first.", "", fine))
+                   : fine > 1 ? qsTr("%n others are fine. There is no score: only what is worth your time, most useful first.", "", fine)
+                   : qsTr("There is no score: only what is worth your time, most useful first."))
         if (Checkup.stopped) words = qsTr("The check-up was stopped: this is what it found before that.") + " " + words
         if (Checkup.lastWhen > 0 && Doctor.day(Checkup.lastWhen) !== qsTr("Today"))
             words = qsTr("From the check-up of %1.").arg(Doctor.day(Checkup.lastWhen)) + " " + words

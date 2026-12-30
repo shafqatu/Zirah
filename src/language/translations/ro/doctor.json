@@ -39,7 +39,11 @@
  "%1 keys came again by themselves.": "Taste primite din nou de la sine: %1.",
  "%1 keys haven’t come yet.": "Taste neprimite încă: %1.",
  "%1 keys stick": "Taste care se blochează: %1",
- "%1 min left · fell over %2 times so far": "%1 min rămase · căderi până acum: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Timp rămas: %1 min · căderi până acum: %n",
+  "Timp rămas: %1 min · căderi până acum: %n",
+  "Timp rămas: %1 min · căderi până acum: %n"
+ ],
  "%1 miss presses": "Tastele %1 ratează apăsări",
  "%1 misses presses": "Tasta %1 ratează apăsări",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 are nevoie de un driver de la producător. După instalare, Panou de control › Imprimante îl pune într-o cutie închisă, doar a lui.",
@@ -48,7 +52,6 @@
  "%1 no longer starts at sign-in": "%1 nu mai pornește la conectare",
  "%1 of %2 %3": "%1 din %2 %3",
  "%1 of %2 answered": "%1 din %2 au răspuns",
- "%1 of %2 tries done": "%1 din %2 teste făcute",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 din %2: %3. Faceți clic sau apăsați Spațiu pentru culoarea următoare, Esc pentru a încheia.",
  "%1 of old temporary files can go": "%1 de fișiere temporare vechi pot pleca",
  "%1 on a charge": "%1 la o încărcare",
@@ -112,6 +115,16 @@
   "%n cutii Linux nu au fost deschise luna aceasta",
   "%n de cutii Linux nu au fost deschise luna aceasta"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD ascuns de Intel RST",
+  "%n SSD-uri ascunse de Intel RST",
+  "%n de SSD-uri ascunse de Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "Modul RAID al firmware-ului (Intel RST) ascunde de Linux %n SSD din acest computer, așa că Zirah nu îl poate vedea și nu se poate instala pe el.",
+  "Modul RAID al firmware-ului (Intel RST) ascunde de Linux %n SSD-uri din acest computer, așa că Zirah nu le poate vedea și nu se poate instala pe ele.",
+  "Modul RAID al firmware-ului (Intel RST) ascunde de Linux %n de SSD-uri din acest computer, așa că Zirah nu le poate vedea și nu se poate instala pe ele."
+ ],
  "%n addresses in %1": [
   "%n adresă în %1",
   "%n adrese în %1",
@@ -152,17 +165,12 @@
   "%n copii · %1 fiecare",
   "%n de copii · %1 fiecare"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n lucru nu a putut reveni: nu mai este în Coș sau acum altceva îi ocupă locul.",
-  "%n lucruri nu au putut reveni: nu mai sunt în Coș sau acum altceva le ocupă locul.",
-  "%n de lucruri nu au putut reveni: nu mai sunt în Coș sau acum altceva le ocupă locul."
- ],
  "%n crashes this week": [
   "%n blocare săptămâna aceasta",
   "%n blocări săptămâna aceasta",
   "%n de blocări săptămâna aceasta"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n dispozitiv în apropiere",
   "%n dispozitive în apropiere",
   "%n de dispozitive în apropiere"
@@ -207,7 +215,7 @@
   "%n viruși cunoscuți, puși sub cheie",
   "%n de viruși cunoscuți, puși sub cheie"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n rețea",
   "%n rețele",
   "%n de rețele"
@@ -227,12 +235,7 @@
   "Alte %n sunt în regulă. Nu există scor: doar ce merită timpul dvs., cel mai util întâi.",
   "Alte %n de lucruri sunt în regulă. Nu există scor: doar ce merită timpul dvs., cel mai util întâi."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n componentă nu funcționează încă. Mai jos este care și ce ajută între timp.",
-  "%n componente nu funcționează încă. Mai jos sunt care și ce ajută între timp.",
-  "%n de componente nu funcționează încă. Mai jos sunt care și ce ajută între timp."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n componentă, așa cum este",
   "%n componente, așa cum sunt",
   "%n de componente, așa cum sunt"
@@ -256,6 +259,16 @@
   "%n pas",
   "%n pași",
   "%n de pași"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n lucru nu a putut reveni: nu mai este în Coș sau acum altceva îi ocupă locul.",
+  "%n lucruri nu au putut reveni: nu mai sunt în Coș sau acum altceva le ocupă locul.",
+  "%n de lucruri nu au putut reveni: nu mai sunt în Coș sau acum altceva le ocupă locul."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Mai aveți de făcut %n test.",
+  "Mai aveți de făcut %n teste.",
+  "Mai aveți de făcut %n de teste."
  ],
  "%n things are waiting to print.": [
   "%n lucru așteaptă să fie imprimat.",
@@ -297,12 +310,7 @@
   "%n lucruri; golirea este definitivă",
   "%n de lucruri; golirea este definitivă"
  ],
- "%n tries are still yours to do.": [
-  "Mai aveți de făcut %n test.",
-  "Mai aveți de făcut %n teste.",
-  "Mai aveți de făcut %n de teste."
- ],
- "%n work": [
+ "%n working": [
   "%n funcționează",
   "%n funcționează",
   "%n funcționează"
@@ -452,7 +460,7 @@
  "Asking Updates…": "Se întreabă Actualizări…",
  "Asking the AI service about its models": "Se întreabă serviciul AI despre modelele lui",
  "Asks for your password": "Cere parola dvs.",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Și-a revenit singură în %n secundă",
   "Și-a revenit singură în %n secunde",
   "Și-a revenit singură în %n de secunde"
@@ -590,6 +598,7 @@
  "Every shortcut leads somewhere": "Fiecare comandă rapidă duce undeva",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Tot ce a schimbat Doctor și cum se anulează. Ce s-a eliminat rămâne aici 30 de zile, apoi se șterge definitiv.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Totul trece prin VPN, iar serverul lui nu răspunde încă. Așteptați puțin sau opriți VPN-ul.",
+ "Everything it found is put off for later.": "Tot ce a găsit a fost amânat pentru mai târziu.",
  "Everything we looked at works as it is.": "Tot ce am verificat funcționează așa cum este.",
  "Exact copies": "Copii exacte",
  "Exact copies of files": "Copii exacte ale fișierelor",
@@ -659,10 +668,11 @@
  "How old they are": "Cât de vechi sunt",
  "How to help it cool": "Cum îl ajutați să se răcească",
  "I saw some": "Am văzut câțiva",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Dacă pe acest computer este Windows, pregătiți mai întâi Windows pentru schimbare, altfel nu va mai porni după aceea.",
  "If it answers while Zirah starts, it’s opened as before.": "Dacă răspunde în timp ce pornește Zirah, este deschis ca înainte.",
  "If the computer is asleep or off then, the next time it’s on": "Dacă atunci computerul este în repaus sau oprit, data viitoare când pornește",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Dacă acest disc se defectează sau computerul se pierde, fișierele dvs. pleacă odată cu el. Copii de rezervă păstrează copii criptate pe o unitate sau pe alt computer.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Mai întâi în Windows: porniți-l o dată în modul de siguranță, ca să învețe AHCI. Apoi, în setările de pornire ale computerului (deseori F2 sau Del la pornire), găsiți modul SATA sau de stocare și alegeți AHCI în loc de RAID sau Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Mai întâi în Windows: deschideți Linia de comandă ca administrator și tastați %1. Reporniți în setările de pornire ale computerului (deseori F2 sau Del la pornire), găsiți modul SATA sau de stocare, alegeți AHCI în loc de RAID sau Intel RST (pe unele computere: dezactivați „VMD controller”) și salvați. Windows pornește apoi în modul de siguranță și învață AHCI: deschideți din nou Linia de comandă ca administrator, tastați %2 și reporniți. Dacă Windows folosește BitLocker, țineți la îndemână cheia de recuperare.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "În Windows, țineți apăsat Shift în timp ce faceți clic pe Shut down. Sau dezactivați Fast Startup: Panou de control › Opțiuni de alimentare › Alegeți ce fac butoanele de alimentare.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "În Windows: Setări › Confidențialitate și securitate › Criptare dispozitiv (sau Panou de control › BitLocker), apoi Dezactivare. Durează o vreme; lăsați-o să termine, apoi porniți din nou de pe acest stick.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Doar în memorie: Zirah pornit de pe un DVD sau de pe Ventoy nu păstrează nimic.",
@@ -917,8 +927,15 @@
  "Not the one in use; here since %1": "Nu este cel folosit; aici din %1",
  "Not too hot (%1)": "Nu prea fierbinte (%1)",
  "Not tried: %1.": "Neîncercate: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n componentă nu funcționează încă. Mai jos este care și ce ajută între timp.",
+  "%n componente nu funcționează încă. Mai jos sunt care și ce ajută între timp.",
+  "%n de componente nu funcționează încă. Mai jos sunt care și ce ajută între timp."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Încă nu: Zirah nu poate fi instalat pe acest computer așa cum este",
  "Nothing closed suddenly in the last seven days": "Nimic nu s-a închis brusc în ultimele șapte zile",
+ "Nothing could be looked at this time.": "De data aceasta nu s-a putut examina nimic.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "De data aceasta nu s-a putut examina nimic. Ultima verificare rămâne cum era.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Nimic de aici nu redă sunet. Funcționează difuzoarele unui ecran prin HDMI sau difuzoare USB.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Nimic aici acum: nicio imagine nefolosită, resturi sau fișiere temporare vechi.",
  "Nothing is slowing it down right now": "Nimic nu îl încetinește acum",
@@ -963,6 +980,7 @@
  "On, partly": "Activat, parțial",
  "On. It only looks: every fix still waits for you. Next: %1.": "Activată. Doar se uită: fiecare reparare vă așteaptă în continuare. Următoarea: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "O dată de obicei nu înseamnă nimic; dacă se repetă, merită raportat.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Modul RAID al firmware-ului (Intel RST) ascunde de Linux un SSD din acest computer, așa că Zirah nu îl poate vedea și nu se poate instala pe el.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "O componentă nu funcționează încă: cititorul de amprente. V-ați conecta cu parola.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "O singură repornire. Fișierele, aplicațiile și setările dvs. rămân. Vă puteți întoarce la %1 la fel.",
  "One speaker is silent": "Un difuzor este mut",
@@ -1123,6 +1141,7 @@
  "Send the report…": "Trimite raportul…",
  "Set up Backup": "Configurează copiile de rezervă",
  "Set up Backup…": "Configurează copiile de rezervă…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Dacă setați modul de stocare la AHCI în setările de pornire ale computerului, Linux vede fiecare disc.",
  "Settings of removed apps": "Setările aplicațiilor eliminate",
  "Share with a Friend…": "Arată unui prieten…",
  "Share with a friend…": "Arată unui prieten…",
@@ -1186,7 +1205,7 @@
  "Started, with Wi-Fi joined": "Pornit, cu Wi-Fi conectat",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Pornit; Wi-Fi nu este conectat, așa că se urmărește doar placa",
  "Stop the Check-up": "Oprește verificarea",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Oprit după %n minut",
   "Oprit după %n minute",
   "Oprit după %n de minute"
@@ -1237,7 +1256,7 @@
   "Placa Wi-Fi a avut %n căderi, iar Zirah a repornit-o de fiecare dată. Un cablu sau un adaptor Wi-Fi USB este mai stabil.",
   "Placa Wi-Fi a avut %n de căderi, iar Zirah a repornit-o de fiecare dată. Un cablu sau un adaptor Wi-Fi USB este mai stabil."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Placa Wi-Fi a căzut, iar Zirah a repornit-o singur în %n secundă. Dacă se întâmplă des, un cablu sau un adaptor Wi-Fi USB este mai stabil.",
   "Placa Wi-Fi a căzut, iar Zirah a repornit-o singur în %n secunde. Dacă se întâmplă des, un cablu sau un adaptor Wi-Fi USB este mai stabil.",
   "Placa Wi-Fi a căzut, iar Zirah a repornit-o singur în %n de secunde. Dacă se întâmplă des, un cablu sau un adaptor Wi-Fi USB este mai stabil."
@@ -1261,7 +1280,6 @@
  "The computer’s log": "Jurnalul computerului",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "Copiile care ar pleca, fiecare lângă cel care rămâne. Sunt fișierele dvs., așa că ajung în Coș: le puteți readuce.",
  "The copy couldn’t be saved there.": "Copia nu a putut fi salvată acolo.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "Discul se ascunde în spatele modului RAID de la Intel (RST), prin care Linux nu poate vedea. Schimbați-l în AHCI în setările de pornire ale computerului; Windows are nevoie mai întâi de un pas, așa că informați-vă înainte să schimbați.",
  "The disk is busy": "Discul este ocupat",
  "The disks were looked at": "Discurile au fost verificate",
  "The disk’s own report, and the battery’s own numbers": "Raportul discului și cifrele bateriei înseși",
@@ -1354,6 +1372,7 @@
  "The update couldn’t be kept in memory.": "Actualizarea nu a putut fi păstrată în memorie.",
  "Their 30 days were up.": "Cele 30 de zile ale lor s-au împlinit.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Apoi plănuiți o unitate nouă. Sănătatea discului continuă să urmărească și vă spune dacă se înrăutățește.",
+ "There is no score: only what is worth your time, most useful first.": "Nu există scor: doar ce merită timpul dvs., cel mai util întâi.",
  "There’s no microphone.": "Nu există microfon.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Nu așteaptă în jurnalul Doctor și nu ajung în Coș: odată dispărute, nu mai pot fi readuse.",
  "They rebuild slowly": "Se refac încet",
@@ -1367,6 +1386,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Acest computer este în listă ca raportul %1. Codul care îl scoate de acolo este păstrat cu acest raport.",
  "This computer runs": "Acest computer rulează",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Acest computer a pornit în modul vechi (BIOS sau CSM). Zirah are nevoie de UEFI: dezactivați CSM sau Legacy în setările de pornire.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "Discurile acestui computer sunt în spatele Intel VMD, iar Linux nu i-a putut porni driverul, așa că s-ar putea ca Zirah să nu le vadă.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "Firmware-ul acestui computer ține discurile în modul RAID (Intel RST), iar în acest mod Linux nu poate ajunge la discurile din spatele lui, așa că s-ar putea ca Zirah să nu le vadă pe toate.",
  "This computer’s firmware has no Secure Boot.": "Firmware-ul acestui computer nu are Secure Boot.",
  "This computer’s own disk": "Discul propriu al acestui computer",
  "This evening, step by step": "În seara aceasta, pas cu pas",
@@ -1458,7 +1479,7 @@
  "Why it matters": "De ce contează",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi nu este conectat la o rețea",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi reconectat în %n secundă",
   "Wi-Fi reconectat în %n secunde",
   "Wi-Fi reconectat în %n de secunde"
@@ -1480,7 +1501,7 @@
  "Worth a look": "Merită o privire",
  "Worth knowing": "Bine de știut",
  "Yes, Zirah works on this computer": "Da, Zirah funcționează pe acest computer",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Da, Zirah funcționează pe acest computer, după %n pas",
   "Da, Zirah funcționează pe acest computer, după %n pași",
   "Da, Zirah funcționează pe acest computer, după %n de pași"
@@ -1503,6 +1524,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Se deschide aplicația Zirah Cameră. Căutați-vă imaginea și lumina de lângă cameră. Nu se înregistrează nimic decât dacă apăsați butonul aplicației.",
  "Zirah Doctor": "Zirah Doctor",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Doctor verifică fiecare componentă a acestui computer, apoi încercați și dvs. câteva. Aproximativ cinci minute. Nimic de pe el nu se schimbă.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah se poate instala totuși pe discul pe care îl vede (%1).",
  "Zirah check · format 1": "Verificare Zirah · format 1",
  "Zirah check – %1.txt": "Verificare Zirah – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah nu găsește nici Wi-Fi, nici o mufă pentru cablu. Un adaptor de rețea USB ar fi de ajuns.",
@@ -1559,6 +1581,8 @@
  "didn’t go to sleep": "nu a intrat în repaus",
  "didn’t wake by itself": "nu s-a trezit singur",
  "disk": "disc",
+ "disks hidden behind Intel VMD": "discuri ascunse în spatele Intel VMD",
+ "disks hidden by Intel RST": "discuri ascunse de Intel RST",
  "doesn’t answer": "nu răspunde",
  "down": "inactiv",
  "drawn the slow way": "desenat pe calea lentă",
@@ -1579,7 +1603,6 @@
  "hatched: what can go": "hașurat: ce poate pleca",
  "heard you back": "v-a auzit",
  "help between friends show": "ajutor între prieteni arată",
- "hidden behind Intel RST": "ascuns în spatele Intel RST",
  "in plain words, with what each one needs": "în cuvinte simple, cu ce îi trebuie fiecăruia",
  "its card answers (%1), it doesn’t": "placa lui răspunde (%1), el nu",
  "its card is %1": "placa lui este %1",
@@ -1656,6 +1679,7 @@
  "the most first": "cel mai mult întâi",
  "the slow way": "calea lentă",
  "to the Trash": "în Coș",
+ "tries done: %1 of %2": "teste făcute: %1 din %2",
  "turned off": "dezactivat",
  "under 1%": "sub 1%",
  "under a minute left": "mai puțin de un minut",

@@ -37,7 +37,9 @@
  "%1 keys came again by themselves.": "有 %1 个键自己又出现了。",
  "%1 keys haven’t come yet.": "还有 %1 个键没有收到。",
  "%1 keys stick": "%1 个键卡住",
- "%1 min left · fell over %2 times so far": "还剩 %1 分钟 · 目前已崩溃 %2 次",
+ "%1 min left · fell over %n time(s) so far": [
+  "还剩 %1 分钟 · 目前已崩溃 %n 次"
+ ],
  "%1 miss presses": "%1 会漏掉按键",
  "%1 misses presses": "%1 会漏掉按键",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 需要来自其厂商的驱动程序。安装后，控制面板 › 打印机 会把它放进一个单独的隔离盒子中。",
@@ -46,7 +48,6 @@
  "%1 no longer starts at sign-in": "%1 不再在登录时启动",
  "%1 of %2 %3": "%1/%2 %3",
  "%1 of %2 answered": "%2 个中有 %1 个有响应",
- "%1 of %2 tries done": "已完成 %1/%2 项测试",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "第 %1 种，共 %2 种：%3。点击或按空格键显示下一种颜色，按 Esc 键结束。",
  "%1 of old temporary files can go": "%1 旧临时文件可以移除",
  "%1 on a charge": "充一次电可用 %1",
@@ -102,6 +103,12 @@
  "%n Linux boxes weren’t opened this month": [
   "本月有 %n 个 Linux 盒子没有打开过"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n 个 SSD 被 Intel RST 隐藏"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "这台电脑上有 %n 个 SSD 被固件的 RAID 模式（Intel RST）对 Linux 隐藏了，因此 Zirah 看不到它们，也无法安装到它们上面。"
+ ],
  "%n addresses in %1": [
   "%1 内得到 %n 个地址"
  ],
@@ -126,13 +133,10 @@
  "%n copies · %1 each": [
   "%n 个副本 · 每个 %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n 项无法恢复：已不在回收站中，或原位置现在有别的东西。"
- ],
  "%n crashes this week": [
   "本周崩溃 %n 次"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "附近有 %n 台设备"
  ],
  "%n disks, from their own reports": [
@@ -159,7 +163,7 @@
  "%n known viruses, locked away": [
   "%n 个已知病毒，已锁起"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n 个网络"
  ],
  "%n not tried": [
@@ -171,10 +175,7 @@
  "%n others are fine. There is no score: only what is worth your time, most useful first.": [
   "另有 %n 项正常。这里没有评分：只列出值得你花时间的事，最有用的排在前面。"
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n 个部件尚不可用。下面列出了是哪些，以及在此期间有什么办法。"
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n 个部件，按实际情况列出"
  ],
  "%n shortcuts lead nowhere": [
@@ -188,6 +189,12 @@
  ],
  "%n steps": [
   "%n 个步骤"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n 项无法恢复：已不在回收站中，或原位置现在有别的东西。"
+ ],
+ "%n thing(s) left for you to try.": [
+  "还有 %n 项测试等你完成。"
  ],
  "%n things are waiting to print.": [
   "有 %n 项等待打印。"
@@ -213,10 +220,7 @@
  "%n things; emptying it is for good": [
   "%n 项；清空后无法恢复"
  ],
- "%n tries are still yours to do.": [
-  "还有 %n 项测试等你完成。"
- ],
- "%n work": [
+ "%n working": [
   "%n 项可用"
  ],
  "(the usual one)": "（默认）",
@@ -356,7 +360,7 @@
  "Asking Updates…": "正在询问“更新”…",
  "Asking the AI service about its models": "正在向 AI 服务询问其模型",
  "Asks for your password": "需要你的密码",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "%n 秒后自动恢复"
  ],
  "Back to the tries": "返回测试",
@@ -492,6 +496,7 @@
  "Every shortcut leads somewhere": "所有快捷方式都有效",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "医生做过的所有更改，以及撤销方法。移除的东西会在这里保留 30 天，然后被清除。",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "所有流量都经过 VPN，而它的服务器还没有响应。稍等片刻，或关闭 VPN。",
+ "Everything it found is put off for later.": "发现的所有事项都已留到以后处理。",
  "Everything we looked at works as it is.": "我们查看过的所有部件都能直接使用。",
  "Exact copies": "完全相同的副本",
  "Exact copies of files": "完全相同的文件副本",
@@ -559,10 +564,11 @@
  "How old they are": "文件的新旧",
  "How to help it cool": "如何帮它降温",
  "I saw some": "我看到了",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "如果这台电脑上装有 Windows，请先让 Windows 为这一更改做好准备，否则之后它将无法启动。",
  "If it answers while Zirah starts, it’s opened as before.": "如果它在 Zirah 启动时有响应，会像以前一样打开。",
  "If the computer is asleep or off then, the next time it’s on": "如果届时电脑处于睡眠或关机状态，则在下次开机时进行",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "如果这块磁盘坏了或电脑丢了，你的文件也会随之丢失。“备份”会在驱动器或另一台电脑上保存加密副本。",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "先在 Windows 中以安全模式启动一次，让它适应 AHCI。然后在电脑的启动设置中（通常在开机时按 F2 或 Del 键进入），找到 SATA 或存储模式，选择 AHCI，而不是 RAID 或 Intel RST。",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "先在 Windows 中：以管理员身份打开命令提示符，输入 %1。重启进入电脑的启动设置（通常在开机时按 F2 或 Del 键），找到 SATA 或存储模式，选择 AHCI，而不是 RAID 或 Intel RST（某些电脑上：关闭“VMD controller”），然后保存。Windows 随后会以安全模式启动并适应 AHCI：再次以管理员身份打开命令提示符，输入 %2，然后重启。如果 Windows 使用了 BitLocker，请准备好它的恢复密钥。",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "在 Windows 中，按住 Shift 键的同时点击“关机”。或者关闭快速启动：控制面板 › 电源选项 › 选择电源按钮的功能。",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "在 Windows 中：设置 › 隐私和安全性 › 设备加密（或 控制面板 › BitLocker），然后选择“关闭”。这需要一些时间；等它完成后，再从这个 U 盘重新启动。",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "仅在内存中：从 DVD 或 Ventoy 启动的 Zirah 不会保留任何内容。",
@@ -805,8 +811,13 @@
  "Not the one in use; here since %1": "不是当前使用的；自 %1 起就在这里",
  "Not too hot (%1)": "温度不高（%1）",
  "Not tried: %1.": "未尝试：%1。",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n 个部件尚不可用。下面列出了是哪些，以及在此期间有什么办法。"
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "尚未：按目前的状态，这台电脑无法安装 Zirah",
  "Nothing closed suddenly in the last seven days": "最近七天没有应用突然关闭",
+ "Nothing could be looked at this time.": "这次什么都没能查看。",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "这次什么都没能查看。上次体检的结果保持不变。",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "这里没有能播放声音的设备。可以使用通过 HDMI 连接的显示器扬声器，或 USB 扬声器。",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "目前这里没有内容：没有未使用的镜像、残留文件或旧的临时文件。",
  "Nothing is slowing it down right now": "现在没有什么在拖慢它",
@@ -849,6 +860,7 @@
  "On, partly": "部分开启",
  "On. It only looks: every fix still waits for you. Next: %1.": "已开启。它只做检查：每项修复仍要等你决定。下次：%1。",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "一次通常没什么；如果再次发生，就值得报告。",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "这台电脑上有一个 SSD 被固件的 RAID 模式（Intel RST）对 Linux 隐藏了，因此 Zirah 看不到它，也无法安装到它上面。",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "有一个部件尚不可用：指纹读取器。你可以改用密码登录。",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "只需重启一次。你的文件、应用和设置都会保留。你可以用同样的方法回到 %1。",
  "One speaker is silent": "有一个扬声器没有声音",
@@ -999,6 +1011,7 @@
  "Send the report…": "发送报告…",
  "Set up Backup": "设置备份",
  "Set up Backup…": "设置备份…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "在电脑的启动设置中将存储模式设为 AHCI，Linux 就能看到所有磁盘。",
  "Settings of removed apps": "已移除应用的设置",
  "Share with a Friend…": "分享给朋友…",
  "Share with a friend…": "分享给朋友…",
@@ -1062,7 +1075,7 @@
  "Started, with Wi-Fi joined": "已开始，Wi-Fi 已连接",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "已开始；Wi-Fi 未连接，因此只监视网卡",
  "Stop the Check-up": "停止体检",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "%n 分钟后停止"
  ],
  "Stopped before anything was looked at. The last check-up stays as it was.": "在查看任何内容之前就已停止。上次体检的结果保持不变。",
@@ -1109,7 +1122,7 @@
  "The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi 网卡崩溃了 %n 次，每次 Zirah 都重新启动了它。网线或 USB Wi-Fi 适配器更稳定。"
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "Wi-Fi 网卡崩溃了，Zirah 在 %n 秒内自动重新启动了它。如果经常发生，网线或 USB Wi-Fi 适配器更稳定。"
  ],
  "The Wi-Fi card is fine, but it’s turned off.": "Wi-Fi 网卡没有问题，但它已关闭。",
@@ -1131,7 +1144,6 @@
  "The computer’s log": "电脑的日志",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "将被移除的副本，各自与保留的那个并排显示。这些是你的文件，所以会移到回收站：你可以把它们放回原处。",
  "The copy couldn’t be saved there.": "无法将副本保存到那里。",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "磁盘隐藏在 Intel 的 RAID 模式（RST）之后，Linux 无法透过它看到磁盘。请在电脑的启动设置中将它切换为 AHCI；Windows 需要先做一步，所以切换之前请先查好方法。",
  "The disk is busy": "磁盘繁忙",
  "The disks were looked at": "已查看磁盘",
  "The disk’s own report, and the battery’s own numbers": "磁盘自身的报告和电池自身的数据",
@@ -1220,6 +1232,7 @@
  "The update couldn’t be kept in memory.": "无法将更新保存在内存中。",
  "Their 30 days were up.": "它们的 30 天已到期。",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "然后计划换一个新驱动器。“磁盘健康”会持续监测，情况变糟时会告诉你。",
+ "There is no score: only what is worth your time, most useful first.": "这里没有评分：只列出值得你花时间的事，最有用的排在前面。",
  "There’s no microphone.": "没有麦克风。",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "它们不会在医生的记录中等待，也不会进入回收站：一旦移除，就无法恢复。",
  "They rebuild slowly": "它们重建很慢",
@@ -1233,6 +1246,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "这台电脑以报告 %1 的身份列在列表中。用来再次移除它的代码与这份报告保存在一起。",
  "This computer runs": "这台电脑正在运行",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "这台电脑以旧方式启动（BIOS 或 CSM）。Zirah 需要 UEFI：请在启动设置中关闭 CSM 或 Legacy。",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "这台电脑的磁盘位于 Intel VMD 之后，而 Linux 无法启动它的驱动程序，因此 Zirah 可能看不到这些磁盘。",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "这台电脑的固件把磁盘设成了 RAID 模式（Intel RST），在这种模式下 Linux 无法访问它后面的磁盘，因此 Zirah 可能看不到全部磁盘。",
  "This computer’s firmware has no Secure Boot.": "这台电脑的固件没有安全启动。",
  "This computer’s own disk": "这台电脑自带的磁盘",
  "This evening, step by step": "今天晚上，逐步分解",
@@ -1324,7 +1339,7 @@
  "Why it matters": "为什么重要",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi 没有连接到网络",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi 在 %n 秒后重新连接"
  ],
  "Wi-Fi looked for networks": "Wi-Fi 已查找网络",
@@ -1344,7 +1359,7 @@
  "Worth a look": "值得关注",
  "Worth knowing": "值得了解",
  "Yes, Zirah works on this computer": "是的，Zirah 能在这台电脑上运行",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "是的，完成 %n 个步骤后，Zirah 就能在这台电脑上运行"
  ],
  "Yesterday, step by step": "昨天，逐步分解",
@@ -1365,6 +1380,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Zirah 相机会打开。看看有没有你的画面，以及相机旁边的指示灯。除非你按下它的按钮，否则不会录制任何内容。",
  "Zirah Doctor": "Zirah 医生",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah 医生会逐一查看这台电脑的每个部件，然后由你试几项。大约五分钟。电脑上不会有任何改动。",
+ "Zirah can still install on the disk it sees (%1).": "Zirah 仍可安装到它能看到的磁盘上（%1）。",
  "Zirah check · format 1": "Zirah 检查 · 格式 1",
  "Zirah check – %1.txt": "Zirah 检查 – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah 既找不到 Wi-Fi，也找不到网线接口。用一个 USB 网络适配器就可以。",
@@ -1417,6 +1433,8 @@
  "didn’t go to sleep": "没有进入睡眠",
  "didn’t wake by itself": "没有自动唤醒",
  "disk": "磁盘",
+ "disks hidden behind Intel VMD": "磁盘隐藏在 Intel VMD 之后",
+ "disks hidden by Intel RST": "磁盘被 Intel RST 隐藏",
  "doesn’t answer": "没有响应",
  "down": "未连通",
  "drawn the slow way": "以慢速方式绘制",
@@ -1435,7 +1453,6 @@
  "hatched: what can go": "斜线部分：可以移除的",
  "heard you back": "已回放你的声音",
  "help between friends show": "帮助 朋友 展示 分享",
- "hidden behind Intel RST": "隐藏在 Intel RST 之后",
  "in plain words, with what each one needs": "用简单的话说明，并写明每一步需要什么",
  "its card answers (%1), it doesn’t": "它的网卡有响应（%1），它本身没有",
  "its card is %1": "它的网卡是 %1",
@@ -1510,6 +1527,7 @@
  "the most first": "影响最大的排在前面",
  "the slow way": "慢速方式",
  "to the Trash": "移到回收站",
+ "tries done: %1 of %2": "已完成 %1/%2 项测试",
  "turned off": "已关闭",
  "under 1%": "不到 1%",
  "under a minute left": "还剩不到一分钟",

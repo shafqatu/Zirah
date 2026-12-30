@@ -61,6 +61,14 @@
 #       count of commits; .github/workflows/mac.yml takes the version from a
 #       mac-v<version> tag), into out/publish/mac/v<version>/: the release
 #       mac-v<version>, never "latest".
+#   scripts/publish.sh remote FOLDER COMMIT
+#       The same for the Zirah Remote app (from 0.9.12: see and use a Zirah
+#       from a Mac, a Windows PC or another Linux): its builds from FOLDER,
+#       Zirah-Remote-<version>-<system>.<dmg|app.zip|exe|AppImage|deb> as
+#       .github/workflows/zirah-remote.yml makes them, one version (the one in
+#       remote-app/src-tauri/tauri.conf.json at COMMIT), into
+#       out/publish/remote/v<version>/: the release remote-v<version>, never
+#       "latest". zirah.org/remote links to its newest release.
 #   scripts/publish.sh mirror VERSION
 #       images/vVERSION/ onto the mirror (scripts/release.conf's Mirror=,
 #       sourceforge:PROJECT): every file but SHA256SUMS first, then the two
@@ -148,6 +156,7 @@ if [ "${1:-}" = --in-vm ]; then
     # the tools' own releases (usb-maker/v<version>/, mac/v<version>/: one each)
     UM_RE='Zirah-USB-Maker-[0-9][0-9.]*-\(macos-universal\|windows-x64\|windows-arm64\|linux-x86_64\|linux-aarch64\)\(-setup\)?\.\(dmg\|app\.zip\|exe\|AppImage\|deb\)'
     MAC_RE='Zirah-for-Mac-[0-9][0-9.]*\.zip'
+    RM_RE='Zirah-Remote-[0-9][0-9.]*-\(macos-universal\|windows-x64\|windows-arm64\|linux-x86_64\|linux-aarch64\)\(-setup\)?\.\(dmg\|app\.zip\|exe\|AppImage\|deb\)'
     # The version a release folder is for (v0.9.9, or .v0.9.9.new while it's made)
     dirver() { local v; v=$(basename "$DIR"); v=${v#.}; v=${v#v}; echo "${v%.new}"; }
     # Up to 0.9.8 an image release also carried USB Maker and Zirah for Mac;
@@ -163,6 +172,7 @@ if [ "${1:-}" = --in-vm ]; then
     toolfiles() { (cd "$DIR" && case "$TOOL" in
                       usb-maker) find . -maxdepth 1 -type f -regex "\./$UM_RE" -printf '%f\n' ;;
                       mac) find . -maxdepth 1 -type f -regex "\./$MAC_RE" -printf '%f\n' ;;
+                      remote) find . -maxdepth 1 -type f -regex "\./$RM_RE" -printf '%f\n' ;;
                   esac | sort); }
     # Sign the folder's list (LISTFN names its files) with the release keys:
     # GnuPG, and ML-DSA-65 with the context string zirah-images
@@ -226,7 +236,7 @@ if [ "${1:-}" = --in-vm ]; then
     fi
     if [ "$sub" = tool-sign ] || [ "$sub" = tool-check ]; then
         TOOL=$ARCH
-        case "$TOOL" in usb-maker|mac) ;; *) echo "No such tool: $TOOL" >&2; exit 1 ;; esac
+        case "$TOOL" in usb-maker|mac|remote) ;; *) echo "No such tool: $TOOL" >&2; exit 1 ;; esac
         if [ "$sub" = tool-sign ]; then sign_list toolfiles; exit 0; fi
         fail=0
         bad() { echo "  REFUSED: $*" >&2; fail=1; }
@@ -234,6 +244,8 @@ if [ "${1:-}" = --in-vm ]; then
         # One version, the folder's; Zirah for Mac is one zip
         if [ "$TOOL" = usb-maker ]; then
             vers=$(toolfiles | sed -E 's/^Zirah-USB-Maker-([0-9][0-9.]*)-.*$/\1/' | sort -u | paste -sd' ' -)
+        elif [ "$TOOL" = remote ]; then
+            vers=$(toolfiles | sed -E 's/^Zirah-Remote-([0-9][0-9.]*)-.*$/\1/' | sort -u | paste -sd' ' -)
         else
             vers=$(toolfiles | sed -E 's/^Zirah-for-Mac-([0-9][0-9.]*)\.zip$/\1/' | sort -u | paste -sd' ' -)
             [ "$(toolfiles | grep -c .)" = 1 ] || bad "Zirah for Mac's release holds one zip"
@@ -488,9 +500,10 @@ check_dir() {   # DIR ARCH PUBDIR
 }
 
 # The tools with releases of their own (from 0.9.9): Zirah USB Maker
-# (usb-maker-v<version>) and Zirah for Mac (mac-v<version>)
-TOOLS="usb-maker mac"
-tool_name() { case "$1" in usb-maker) echo "Zirah USB Maker" ;; mac) echo "Zirah for Mac" ;; esac; }
+# (usb-maker-v<version>) and Zirah for Mac (mac-v<version>); from 0.9.12 the
+# Zirah Remote app (remote-v<version>)
+TOOLS="usb-maker mac remote"
+tool_name() { case "$1" in usb-maker) echo "Zirah USB Maker" ;; mac) echo "Zirah for Mac" ;; remote) echo "Zirah Remote" ;; esac; }
 # Its code: what its builds are made from (the folders .github/workflows/usb-maker.yml
 # and mac.yml check out), less what doesn't go into the app. A tool gets a new
 # release only when this changes. Git pathspecs, no spaces or wildcards.
@@ -498,6 +511,7 @@ tool_paths() {
     case "$1" in
     usb-maker) echo "usb-maker scripts/notices keys/release :(exclude)usb-maker/README.md :(exclude)usb-maker/core/tests :(exclude)keys/release/README.md" ;;
     mac) echo "mac usb-maker/core usb-maker/ui usb-maker/src-tauri/icons keys/release :(exclude)mac/README.md :(exclude)usb-maker/core/tests :(exclude)keys/release/README.md" ;;
+    remote) echo "remote-app src/remote/line scripts/notices keys/release :(exclude)keys/release/README.md :(exclude)remote-app/README.md :(exclude)remote-app/src-tauri/tests :(exclude)src/remote/line/debian-cargo.toml :(exclude)src/remote/line/examples" ;;
     esac
 }
 # Where its releases go: the repository USB Maker and Zirah for Mac download Zirah from
@@ -657,6 +671,8 @@ EOF
             found=yes
             if [ -f "$ROOT/docs/release-notes/$tag.md" ]; then
                 notes="--notes-file '$ROOT/docs/release-notes/$tag.md'"
+            elif [ "$t" = remote ]; then
+                notes="--notes \"Zirah Remote $v lets you see and use your Zirah from a Mac, a Windows PC or another Linux, over Zirah's own line: post-quantum sealed (X25519MLKEM768), quick on slow links. Turn on Remote desktop in the Zirah's Control Panel › Sharing & Casting, choose Pair an app, and type the six numbers its screen shows. Choose the file for your computer below. SHA256SUMS lists every file, signed with Zirah's release keys (SHA256SUMS.gpg and SHA256SUMS.mldsa), as Zirah's own releases are. The source code is at the bottom.\""
             elif [ "$t" = usb-maker ]; then
                 notes="--notes \"Zirah USB Maker $v puts Zirah on a USB stick, on Windows, macOS or Linux. It downloads the newest Zirah from https://github.com/$repo/releases/latest, checks both of its signatures and writes the stick; it can also write an image you downloaded. Choose the file for your computer below. SHA256SUMS lists every file, signed with Zirah's release keys (SHA256SUMS.gpg and SHA256SUMS.mldsa), as Zirah's own releases are. The source code is at the bottom.\""
             else
@@ -666,7 +682,7 @@ EOF
             # is at that commit: up to 0.9.8 that one also made a draft release
             # of its own, which would make this one a draft again and put
             # rebuilt, unsigned builds in it. Off while it's published, then.
-            wf=$([ "$t" = usb-maker ] && echo usb-maker.yml || echo mac.yml)
+            case "$t" in usb-maker) wf=usb-maker.yml ;; remote) wf=zirah-remote.yml ;; *) wf=mac.yml ;; esac
             off="" on=""
             if git -C "$ROOT" show "$commit:.github/workflows/$wf" 2> /dev/null | grep -q '^  release:'; then
                 off="gh workflow disable $wf --repo $repo   # ${commit:0:8}'s $wf would make a release of its own on the tag"$'\n'
@@ -801,7 +817,8 @@ SHA256SUMS changes on every publish, so it must not be cached for long):
   in the same repository, the one marked latest; the gh commands are in
   scripts/publish.sh how github too. So are those of USB Maker's and Zirah
   for Mac's own releases (scripts/publish.sh usb-maker, mac: usb-maker-v<version>,
-  mac-v<version>), which are never marked latest and never taken down.
+  mac-v<version>) and Zirah Remote's (scripts/publish.sh remote: remote-v<version>),
+  which are never marked latest and never taken down.
 
 After uploading, check it from anywhere:
     curl -fsSI ZIRAH_UPDATE_URL/<arch>/stable/SHA256SUMS
@@ -1032,13 +1049,16 @@ image)
     echo
     echo "The gh commands: scripts/publish.sh$([ "$MODE" = test ] && echo " --test") how github"
     ;;
-usb-maker|mac)
+usb-maker|mac|remote)
     TOOL=$CMD; F="${2:-}"; C="${3:-}"
     [ -e "$F" ] && [ -n "$C" ] || { usage; exit 1; }
     TNAME=$(tool_name "$TOOL")
     if [ "$TOOL" = usb-maker ]; then
         re='^Zirah-USB-Maker-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$'
         glob='Zirah-USB-Maker-*'; what='Zirah-USB-Maker-<version>-<system>.<dmg|app.zip|exe|AppImage|deb>'
+    elif [ "$TOOL" = remote ]; then
+        re='^Zirah-Remote-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$'
+        glob='Zirah-Remote-*'; what='Zirah-Remote-<version>-<system>.<dmg|app.zip|exe|AppImage|deb>'
     else
         re='^Zirah-for-Mac-([0-9][0-9.]*)\.zip$'
         glob='Zirah-for-Mac-*.zip'; what='Zirah-for-Mac-<version>.zip'
@@ -1057,13 +1077,16 @@ usb-maker|mac)
     done < <(find "$F" -type f -name "$glob" | sort)
     [ ${#files[@]} -gt 0 ] || fx_die "No $what in $F"
     [[ "$ver" =~ ^[0-9]+(\.[0-9]+)*$ ]] || fx_die "$TNAME $ver: a version is digits and dots, like 0.2.1"
-    [ "$TOOL" = usb-maker ] || [ ${#files[@]} -eq 1 ] || fx_die "$F holds ${#files[@]} Zirah for Mac zips: one at a time"
+    [ "$TOOL" != mac ] || [ ${#files[@]} -eq 1 ] || fx_die "$F holds ${#files[@]} Zirah for Mac zips: one at a time"
     # The commit they were built from: the release's tag points at it, so its
     # source is the release's "Source code" (GPL). The builds must say so.
     COMMIT=$(git -C "$ROOT" rev-parse --verify --quiet "$C^{commit}") || fx_die "$C isn't a commit this repository has (the one the builds were made from; git fetch zirah first?)"
     if [ "$TOOL" = usb-maker ]; then
         at=$(git -C "$ROOT" show "$COMMIT:usb-maker/src-tauri/tauri.conf.json" 2> /dev/null | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["version"])' 2> /dev/null) || at=""
         [ "$at" = "$ver" ] || fx_die "At ${COMMIT:0:8} USB Maker is ${at:-no version} (usb-maker/src-tauri/tauri.conf.json), these builds $ver: give the commit they were built from (gh run view RUN --json headSha)"
+    elif [ "$TOOL" = remote ]; then
+        at=$(git -C "$ROOT" show "$COMMIT:remote-app/src-tauri/tauri.conf.json" 2> /dev/null | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["version"])' 2> /dev/null) || at=""
+        [ "$at" = "$ver" ] || fx_die "At ${COMMIT:0:8} Zirah Remote is ${at:-no version} (remote-app/src-tauri/tauri.conf.json), these builds $ver: give the commit they were built from (gh run view RUN --json headSha)"
     else
         bv=$(python3 -I - "${files[0]}" <<'PY'
 import plistlib, sys, zipfile
@@ -1122,9 +1145,10 @@ PY
     { echo "TOOL=$TOOL"; echo "VERSION=$ver"; echo "KEYS=$KEYKIND"; grep -E '^(GPG_FPR|MLDSA_SHA256)=' "$KEYDIR/FINGERPRINTS"; echo "REPO=$REPO"; echo "COMMIT=$COMMIT"; } > "$D/.line"
     echo "$TOOL/v$ver: $TNAME $ver, built from ${COMMIT:0:8}, for the release $TOOL-v$ver of $REPO (never \"latest\"):"
     (cd "$D" && ls -lh | awk 'NR > 1 { print "  " $NF " (" $5 ")" }')
-    if [ "$TOOL" = usb-maker ]; then
+    if [ "$TOOL" != mac ]; then
+        pre=$([ "$TOOL" = usb-maker ] && echo Zirah-USB-Maker || echo Zirah-Remote)
         for sys in macos-universal windows-x64 windows-arm64 linux-x86_64 linux-aarch64; do
-            ls "$D"/Zirah-USB-Maker-"$ver"-"$sys"* > /dev/null 2>&1 || echo "  (none for $sys)"
+            ls "$D"/"$pre"-"$ver"-"$sys"* > /dev/null 2>&1 || echo "  (none for $sys)"
         done
     fi
     manifest

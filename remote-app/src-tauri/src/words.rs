@@ -1,0 +1,136 @@
+//! What went wrong, in plain words for the page: the line's refusals, the
+//! pairing's answers and the reasons a Zirah ends a connection.
+use line::app::Refused;
+use serde::Serialize;
+
+#[derive(Serialize, Debug, Clone)]
+pub struct Failure {
+    pub code: String,
+    pub message: String,
+    pub detail: String,
+}
+
+impl Failure {
+    pub fn new(code: &str, message: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self { code: code.into(), message: message.into(), detail: detail.into() }
+    }
+}
+
+/// Why a connection didn't go (pairing: while the Zirah's pairing should be open)
+pub fn refused(r: Refused, pairing: bool) -> Failure {
+    match r {
+        Refused::NoAnswer if pairing => Failure::new(
+            "no-answer",
+            "No Zirah answered",
+            "Check the address, and that pairing is open on the Zirah: Control Panel › Sharing › Pair an app shows six numbers for 5 minutes. Until then it doesn’t answer computers it doesn’t know.",
+        ),
+        Refused::NoAnswer => Failure::new(
+            "no-answer",
+            "The Zirah didn’t answer",
+            "It may be off or asleep, on another network, or Zirah Remote may be off on it (Control Panel › Sharing).",
+        ),
+        Refused::KeyChanged => Failure::new(
+            "key-changed",
+            "This isn’t the Zirah you paired with",
+            "Its keys aren’t the ones kept when you paired, so someone may be in between. Nothing was sent to it. If the Zirah was set up again, forget it here and pair again.",
+        ),
+        Refused::NotPaired if pairing => Failure::new(
+            "not-paired",
+            "Pairing isn’t open on that Zirah",
+            "On the Zirah, open Control Panel › Sharing › Pair an app. If it’s open already, another computer may be pairing with it right now: wait a moment and try again.",
+        ),
+        Refused::NotPaired => Failure::new(
+            "not-paired",
+            "The Zirah doesn’t know this computer any more",
+            "It was forgotten on the Zirah, or not used for six months. Forget it here and pair again.",
+        ),
+        Refused::OtherVersion { theirs } => Failure::new(
+            "other-version",
+            "The Zirah has another version of Zirah Remote",
+            if theirs > 0 {
+                format!("This app speaks version {}, the Zirah version {theirs}. Update the older of the two.", line::PROTOCOL)
+            } else {
+                "Update the older of the two: this app, or Zirah.".to_string()
+            },
+        ),
+        Refused::BadProof => Failure::new(
+            "bad-proof",
+            "The Zirah’s proof didn’t check",
+            "Its ML-DSA-65 signature inside the seal was wrong, so the connection was closed. Nothing was sent.",
+        ),
+        Refused::Failed { what } if what.contains("no-hybrid") || what.contains("handshake") => Failure::new(
+            "seal",
+            "The connection couldn’t be sealed",
+            "Zirah Remote only connects with TLS 1.3 and the hybrid key exchange X25519MLKEM768, and the other side didn’t agree to it.",
+        ),
+        Refused::Failed { what } => Failure::new("failed", "Couldn’t connect", what),
+    }
+}
+
+/// Pairing's own answers (from the line's pair() and pair_done())
+pub fn pairing(why: &str) -> Failure {
+    match why {
+        "six numbers" => Failure::new("numbers", "Type the six numbers the Zirah shows", String::new()),
+        "numbers" | "the numbers didn't match" => Failure::new(
+            "numbers",
+            "Those aren’t the numbers the Zirah shows",
+            "Check them and try again. After three wrong tries the Zirah stops taking them, and you open Pair an app there again for new ones.",
+        ),
+        "turned-away" | "not paired" => Failure::new(
+            "turned-away",
+            "Not paired",
+            "Don’t pair was pressed on the Zirah, or nobody pressed Pair there within 30 seconds.",
+        ),
+        "time" => Failure::new("time", "The six numbers ran out", "They last 5 minutes. Open Pair an app on the Zirah again for new ones."),
+        "tries" => Failure::new("tries", "Too many wrong tries", "Open Pair an app on the Zirah again for new numbers."),
+        w if w.starts_with("the Zirah ended") || w == "ended" => {
+            Failure::new("ended", "The Zirah closed the pairing", "Its pairing may have run out, or been closed there.")
+        }
+        other => Failure::new("pairing", "Pairing didn’t finish", other.to_string()),
+    }
+}
+
+/// Why a connection ended (the Zirah's END, or the line's own)
+pub fn ended(why: &str) -> (String, String) {
+    let (t, d) = match why {
+        "stopped" => ("Sharing was stopped on the Zirah", "Someone there pressed Stop, or Zirah Remote was turned off."),
+        "off" => ("Zirah Remote was turned off on the Zirah", ""),
+        "time" => ("It took too long", "Nothing happened for 5 minutes. Connect again when you’re ready."),
+        "no-answer" => ("Nobody answered at the Zirah", "The person there didn’t answer the question on its screen within 30 seconds."),
+        "turned-away" => ("The person at the Zirah said no", ""),
+        "too-many" => ("Too many wrong passwords", "The Zirah takes no more tries for a while."),
+        "no-screen" => ("The Zirah couldn’t share its screen", "Nobody may be signed in there, or its screen is off."),
+        "key-changed" => ("This isn’t the Zirah you paired with", "Its keys changed. Nothing was sent."),
+        "not-paired" => ("The Zirah doesn’t know this computer any more", "Forget it here and pair again."),
+        "app" | "bye" => ("You disconnected", ""),
+        w if w.starts_with("lost") => ("The line to the Zirah was lost", "The network may have dropped. Connect again."),
+        _ => ("The Zirah ended the connection", ""),
+    };
+    (t.to_string(), d.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_refusal_has_words() {
+        for r in [
+            Refused::NoAnswer,
+            Refused::KeyChanged,
+            Refused::NotPaired,
+            Refused::OtherVersion { theirs: 2 },
+            Refused::BadProof,
+            Refused::Failed { what: "x".into() },
+        ] {
+            for p in [false, true] {
+                let f = refused(r.clone(), p);
+                assert!(!f.message.is_empty() && !f.code.is_empty());
+            }
+        }
+        assert_eq!(refused(Refused::KeyChanged, false).code, "key-changed");
+        assert!(refused(Refused::KeyChanged, false).detail.contains("someone may be in between"));
+        assert_eq!(pairing("numbers").code, "numbers");
+        assert_eq!(ended("too-many").0, "Too many wrong passwords");
+    }
+}

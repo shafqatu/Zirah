@@ -37,7 +37,9 @@
  "%1 keys came again by themselves.": "%1 billentyű magától újra megérkezett.",
  "%1 keys haven’t come yet.": "%1 billentyű még nem érkezett meg.",
  "%1 keys stick": "%1 billentyű beragad",
- "%1 min left · fell over %2 times so far": "Még %1 perc · eddigi leállások: %2",
+ "%1 min left · fell over %n time(s) so far": [
+  "Még %1 perc · eddigi leállások: %n"
+ ],
  "%1 miss presses": "%1: kihagynak lenyomásokat",
  "%1 misses presses": "%1: kihagy lenyomásokat",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "A(z) %1 eszközhöz a gyártótól származó illesztőprogram kell. Telepítés után a Vezérlőpult › Nyomtatók egy saját elszigetelt dobozba teszi.",
@@ -46,7 +48,6 @@
  "%1 no longer starts at sign-in": "%1 többé nem indul bejelentkezéskor",
  "%1 of %2 %3": "%1 / %2 %3",
  "%1 of %2 answered": "%2 közül %1 válaszolt",
- "%1 of %2 tries done": "%2 próbából %1 kész",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1/%2: %3. A következő színhez kattintson, vagy nyomja meg a Szóközt; a befejezéshez az Esc billentyűt.",
  "%1 of old temporary files can go": "%1 régi ideiglenes fájl törölhető",
  "%1 on a charge": "%1 egy töltéssel",
@@ -102,6 +103,12 @@
  "%n Linux boxes weren’t opened this month": [
   "%n Linux-dobozt nem nyitott meg ebben a hónapban"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD az Intel RST mögé rejtve"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "A számítógép %n SSD-jét a firmware RAID-módja (Intel RST) elrejti a Linux elől, így a Zirah nem látja őket, és nem is tud rájuk települni."
+ ],
  "%n addresses in %1": [
   "%n cím ennyi idő alatt: %1"
  ],
@@ -126,13 +133,10 @@
  "%n copies · %1 each": [
   "%n másolat · egyenként %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n nem tudott visszatérni: eltűnt a Kukából, vagy már valami más van a helyén."
- ],
  "%n crashes this week": [
   "%n összeomlás ezen a héten"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n eszköz a közelben"
  ],
  "%n disks, from their own reports": [
@@ -159,7 +163,7 @@
  "%n known viruses, locked away": [
   "%n ismert vírus, elzárva"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n hálózat"
  ],
  "%n not tried": [
@@ -171,10 +175,7 @@
  "%n others are fine. There is no score: only what is worth your time, most useful first.": [
   "%n másik rendben van. Pontszám nincs: csak az, ami megéri az idejét, a leghasznosabb elöl."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n rész még nem működik. Lent látható, mi az, és mi segít addig is."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n rész, változtatás nélkül"
  ],
  "%n shortcuts lead nowhere": [
@@ -188,6 +189,12 @@
  ],
  "%n steps": [
   "%n lépés"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n nem tudott visszatérni: eltűnt a Kukából, vagy már valami más van a helyén."
+ ],
+ "%n thing(s) left for you to try.": [
+  "Még %n próba vár Önre."
  ],
  "%n things are waiting to print.": [
   "%n dolog vár nyomtatásra."
@@ -213,10 +220,7 @@
  "%n things; emptying it is for good": [
   "%n dolog; az ürítés végleges"
  ],
- "%n tries are still yours to do.": [
-  "Még %n próba vár Önre."
- ],
- "%n work": [
+ "%n working": [
   "%n működik"
  ],
  "(the usual one)": "(a szokásos)",
@@ -356,7 +360,7 @@
  "Asking Updates…": "A Frissítések megkérdezése…",
  "Asking the AI service about its models": "Az MI-szolgáltatás megkérdezése a modelljeiről",
  "Asks for your password": "Jelszót kér",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "%n másodperc alatt magától visszajött"
  ],
  "Back to the tries": "Vissza a próbákhoz",
@@ -492,6 +496,7 @@
  "Every shortcut leads somewhere": "Minden parancsikon vezet valahová",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Minden, amit a Doktor módosított, és hogyan vonható vissza. Az eltávolított dolgok 30 napig itt maradnak, aztán véglegesen törlődnek.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Minden a VPN-en keresztül megy, és a szervere még nem válaszol. Várjon egy kicsit, vagy kapcsolja ki a VPN-t.",
+ "Everything it found is put off for later.": "Minden, amit talált, későbbre maradt.",
  "Everything we looked at works as it is.": "Minden, amit megnéztünk, változtatás nélkül működik.",
  "Exact copies": "Pontos másolatok",
  "Exact copies of files": "Fájlok pontos másolatai",
@@ -559,10 +564,11 @@
  "How old they are": "Milyen régiek",
  "How to help it cool": "Hogyan segíthet a hűtésében",
  "I saw some": "Láttam néhányat",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Ha Windows is van a számítógépen, előbb készítse fel a Windowst a váltásra, különben utána nem indul el.",
  "If it answers while Zirah starts, it’s opened as before.": "Ha a Zirah indulása közben válaszol, a régi módon megnyílik.",
  "If the computer is asleep or off then, the next time it’s on": "Ha a számítógép akkor alszik vagy ki van kapcsolva, a következő alkalommal, amikor be van kapcsolva",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Ha ez a lemez tönkremegy, vagy a számítógép elvész, a fájljai is vele vesznek. A Biztonsági mentés titkosított másolatokat tart egy meghajtón vagy egy másik számítógépen.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Először a Windowsban: indítsa el egyszer csökkentett módban, hogy megtanulja az AHCI-t. Aztán a számítógép indítási beállításaiban (gyakran F2 vagy Del induláskor) keresse meg a SATA- vagy tárolási módot, és válassza az AHCI-t a RAID vagy az Intel RST helyett.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Először a Windowsban: nyissa meg a Parancssort rendszergazdaként, és írja be: %1. Indítsa újra a számítógépet az indítási beállításokba (gyakran F2 vagy Del induláskor), keresse meg a SATA- vagy tárolási módot, válassza az AHCI-t a RAID vagy az Intel RST helyett (egyes számítógépeken: kapcsolja ki a „VMD controller” beállítást), és mentse. A Windows ezután csökkentett módban indul, és megtanulja az AHCI-t: nyissa meg újra a Parancssort rendszergazdaként, írja be: %2, és indítsa újra. Ha a Windows BitLockert használ, legyen kéznél a helyreállítási kulcsa.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "A Windowsban tartsa lenyomva a Shift billentyűt, miközben a Leállítás gombra kattint. Vagy kapcsolja ki a gyors rendszerindítást: Vezérlőpult › Energiagazdálkodási lehetőségek › A főkapcsolók funkciójának megadása.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "A Windowsban: Gépház › Adatvédelem és biztonság › Eszköztitkosítás (vagy Vezérlőpult › BitLocker meghajtótitkosítás), majd Kikapcsolás. Eltart egy darabig; várja meg a végét, aztán indítsa újra a számítógépet erről a pendrive-ról.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Csak a memóriában: a DVD-ről vagy Ventoyról indított Zirah semmit sem őriz meg.",
@@ -805,8 +811,13 @@
  "Not the one in use; here since %1": "Nem a használatban lévő; itt van ettől: %1",
  "Not too hot (%1)": "Nem túl forró (%1)",
  "Not tried: %1.": "Nincs kipróbálva: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n rész még nem működik. Lent látható, mi az, és mi segít addig is."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Még nem: a Zirah így nem telepíthető erre a számítógépre",
  "Nothing closed suddenly in the last seven days": "Az elmúlt hét napban semmi sem záródott be váratlanul",
+ "Nothing could be looked at this time.": "Ezúttal semmit sem sikerült megnézni.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Ezúttal semmit sem sikerült megnézni. A legutóbbi átvizsgálás változatlan marad.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Itt semmi sem játszik le hangot. Működnek a monitor hangszórói HDMI-n keresztül vagy az USB-s hangszórók.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Itt most nincs semmi: nincsenek használatlan image-ek, maradékok vagy régi ideiglenes fájlok.",
  "Nothing is slowing it down right now": "Most semmi sem lassítja",
@@ -849,6 +860,7 @@
  "On, partly": "Be, részben",
  "On. It only looks: every fix still waits for you. Next: %1.": "Be. Csak néz: minden javítás továbbra is Önre vár. A következő: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Egyszer általában nem jelent semmit; ha újra megtörténik, érdemes bejelenteni.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "A számítógép egyik SSD-jét a firmware RAID-módja (Intel RST) elrejti a Linux elől, így a Zirah nem látja, és nem is tud rá települni.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Egy rész még nem működik: az ujjlenyomat-olvasó. Helyette jelszóval jelentkezne be.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Egy újraindítás. A fájljai, alkalmazásai és beállításai megmaradnak. Ugyanígy visszatérhet a(z) %1 változathoz.",
  "One speaker is silent": "Az egyik hangszóró néma",
@@ -999,6 +1011,7 @@
  "Send the report…": "Jelentés küldése…",
  "Set up Backup": "Biztonsági mentés beállítása",
  "Set up Backup…": "Biztonsági mentés beállítása…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Ha a számítógép indítási beállításaiban AHCI-ra állítja a tárolási módot, a Linux minden lemezt lát.",
  "Settings of removed apps": "Eltávolított alkalmazások beállításai",
  "Share with a Friend…": "Megosztás egy baráttal…",
  "Share with a friend…": "Megosztás egy baráttal…",
@@ -1062,7 +1075,7 @@
  "Started, with Wi-Fi joined": "Elindítva, Wi-Fi-kapcsolattal",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Elindítva; nincs Wi-Fi-kapcsolat, ezért csak a kártyát figyeli",
  "Stop the Check-up": "Átvizsgálás leállítása",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "%n perc után leállítva"
  ],
  "Stopped before anything was looked at. The last check-up stays as it was.": "Leállt, mielőtt bármit megnézett volna. A legutóbbi átvizsgálás változatlan marad.",
@@ -1109,7 +1122,7 @@
  "The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.": [
   "A Wi-Fi-kártya %n alkalommal leállt, és a Zirah minden alkalommal újraindította. Egy kábel vagy egy USB-s Wi-Fi-adapter stabilabb."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "A Wi-Fi-kártya leállt, és a Zirah magától újraindította %n másodperc alatt. Ha ez gyakran előfordul, egy kábel vagy egy USB-s Wi-Fi-adapter stabilabb."
  ],
  "The Wi-Fi card is fine, but it’s turned off.": "A Wi-Fi-kártya rendben van, de ki van kapcsolva.",
@@ -1131,7 +1144,6 @@
  "The computer’s log": "A számítógép naplója",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "A törlendő másolatok, mindegyik a megmaradó mellett. Ezek az Ön fájljai, ezért a Kukába kerülnek: visszateheti őket.",
  "The copy couldn’t be saved there.": "A másolatot nem sikerült oda menteni.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "A lemez az Intel RAID-módja (RST) mögött rejtőzik, amelyen a Linux nem lát át. Állítsa át AHCI-ra a számítógép indítási beállításaiban; a Windowsnak előbb szüksége van egy lépésre, ezért nézzen utána, mielőtt átállítja.",
  "The disk is busy": "A lemez elfoglalt",
  "The disks were looked at": "A lemezek megnézve",
  "The disk’s own report, and the battery’s own numbers": "A lemez saját jelentése és az akkumulátor saját adatai",
@@ -1220,6 +1232,7 @@
  "The update couldn’t be kept in memory.": "A frissítést nem sikerült a memóriában tartani.",
  "Their 30 days were up.": "Letelt a 30 napjuk.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Aztán tervezzen be egy új meghajtót. A Lemezállapot tovább figyel, és szól, ha romlik a helyzet.",
+ "There is no score: only what is worth your time, most useful first.": "Pontszám nincs: csak az, ami megéri az idejét, a leghasznosabb elöl.",
  "There’s no microphone.": "Nincs mikrofon.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Nem várnak a Doktor naplójában, és nem kerülnek a Kukába: ha egyszer eltűntek, nem tehetők vissza.",
  "They rebuild slowly": "Lassan épülnek újra",
@@ -1233,6 +1246,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Ez a számítógép a(z) %1 jelentésként szerepel a listán. A kód, amellyel újra eltávolítható, ennél a jelentésnél van megőrizve.",
  "This computer runs": "Ez a számítógép ezt futtatja",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Ez a számítógép a régi módon indult (BIOS vagy CSM). A Zirahnak UEFI kell: kapcsolja ki a CSM-et vagy a Legacy módot az indítási beállításokban.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "A számítógép lemezei az Intel VMD mögött vannak, és a Linux nem tudta elindítani hozzá az illesztőprogramot, így a Zirah talán nem látja őket.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "A számítógép firmware-e RAID-módban (Intel RST) tartja a lemezeket, és ebben a módban a Linux nem éri el a mögötte lévő lemezeket, így a Zirah talán nem látja mindet.",
  "This computer’s firmware has no Secure Boot.": "Ennek a számítógépnek a firmware-ében nincs Secure Boot.",
  "This computer’s own disk": "A számítógép saját lemeze",
  "This evening, step by step": "Ma este, lépésről lépésre",
@@ -1324,7 +1339,7 @@
  "Why it matters": "Miért fontos",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "A Wi-Fi nem csatlakozik hálózathoz",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "A Wi-Fi %n másodperc alatt újra csatlakozott"
  ],
  "Wi-Fi looked for networks": "A Wi-Fi hálózatokat keresett",
@@ -1344,7 +1359,7 @@
  "Worth a look": "Érdemes megnézni",
  "Worth knowing": "Érdemes tudni",
  "Yes, Zirah works on this computer": "Igen, a Zirah működik ezen a számítógépen",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Igen, a Zirah működik ezen a számítógépen, %n lépés után"
  ],
  "Yesterday, step by step": "Tegnap, lépésről lépésre",
@@ -1365,6 +1380,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Megnyílik a Zirah Kamera. Keresse a képét és a kamera melletti jelzőfényt. Semmi sem rögzül, amíg meg nem nyomja a gombját.",
  "Zirah Doctor": "Zirah Doktor",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "A Zirah Doktor megnézi a számítógép minden részét, aztán Ön kipróbál néhányat. Körülbelül öt perc. Semmi sem változik rajta.",
+ "Zirah can still install on the disk it sees (%1).": "A Zirah így is települhet arra a lemezre, amelyet lát (%1).",
  "Zirah check · format 1": "Zirah-ellenőrzés · 1. formátum",
  "Zirah check – %1.txt": "Zirah-ellenőrzés – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "A Zirah nem talál sem Wi-Fi-t, sem kábelcsatlakozót. Egy USB-s hálózati adapter megoldaná.",
@@ -1417,6 +1433,8 @@
  "didn’t go to sleep": "nem aludt el",
  "didn’t wake by itself": "nem ébredt fel magától",
  "disk": "lemez",
+ "disks hidden behind Intel VMD": "lemezek az Intel VMD mögé rejtve",
+ "disks hidden by Intel RST": "lemezek az Intel RST mögé rejtve",
  "doesn’t answer": "nem válaszol",
  "down": "nem működik",
  "drawn the slow way": "a processzor rajzol (lassabban)",
@@ -1435,7 +1453,6 @@
  "hatched: what can go": "sraffozva: ami törölhető",
  "heard you back": "visszahallotta a hangját",
  "help between friends show": "segítség barátok között megmutatás",
- "hidden behind Intel RST": "az Intel RST mögé rejtve",
  "in plain words, with what each one needs": "egyszerű szavakkal, azzal, amire mindegyiknek szüksége van",
  "its card answers (%1), it doesn’t": "a kártyája válaszol (%1), ő maga nem",
  "its card is %1": "a kártyája: %1",
@@ -1510,6 +1527,7 @@
  "the most first": "a legnagyobb elöl",
  "the slow way": "a processzor (lassabban)",
  "to the Trash": "a Kukába",
+ "tries done: %1 of %2": "%2 próbából %1 kész",
  "turned off": "kikapcsolva",
  "under 1%": "1% alatt",
  "under a minute left": "kevesebb mint egy perc van hátra",

@@ -34,6 +34,7 @@ class Checkup : public QObject
     Q_PROPERTY(qint64 lastWhen READ lastWhen NOTIFY changed)
     Q_PROPERTY(QString lastLine READ lastLine NOTIFY changed)      // "2 Dec, 3 things fixed"
     Q_PROPERTY(int worthCount READ worthCount NOTIFY changed)
+    Q_PROPERTY(int laterCount READ laterCount NOTIFY changed)      // findings put off with "Later"
     // The past ones, for the monthly page: [{ when, day, tone, words, monthly }]
     Q_PROPERTY(QVariantList past READ past NOTIFY changed)
 public:
@@ -54,6 +55,7 @@ public:
     qint64 lastWhen() const;
     QString lastLine() const;
     int worthCount() const { return findings().size(); }
+    int laterCount() const;
     QVariantList past() const;
 
     /** Once every part is made: their fixes take findings off the list */

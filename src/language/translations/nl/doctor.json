@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 toetsen kwamen vanzelf nog een keer door.",
  "%1 keys haven’t come yet.": "%1 toetsen zijn nog niet doorgekomen.",
  "%1 keys stick": "%1 toetsen blijven hangen",
- "%1 min left · fell over %2 times so far": "nog %1 min · tot nu toe %2 keer uitgevallen",
+ "%1 min left · fell over %n time(s) so far": [
+  "nog %1 min · tot nu toe %n keer uitgevallen",
+  "nog %1 min · tot nu toe %n keer uitgevallen"
+ ],
  "%1 miss presses": "%1 missen aanslagen",
  "%1 misses presses": "%1 mist aanslagen",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 heeft een stuurprogramma van de maker nodig. Na het installeren zet Configuratiescherm › Printers het in een eigen afgeschermde box.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 start niet meer bij inloggen",
  "%1 of %2 %3": "%1 van %2 %3",
  "%1 of %2 answered": "%1 van %2 antwoordden",
- "%1 of %2 tries done": "%1 van %2 tests gedaan",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 van %2: %3. Klik of druk op de spatiebalk voor de volgende kleur, Esc om te stoppen.",
  "%1 of old temporary files can go": "%1 aan oude tijdelijke bestanden kan weg",
  "%1 on a charge": "%1 op één lading",
@@ -107,6 +109,14 @@
   "%n Linux-box is deze maand niet geopend",
   "%n Linux-boxen zijn deze maand niet geopend"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD verborgen door Intel RST",
+  "%n SSD’s verborgen door Intel RST"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "%n SSD in deze computer wordt door de RAID-modus van de firmware (Intel RST) voor Linux verborgen, dus Zirah kan hem niet zien en er niet op installeren.",
+  "%n SSD’s in deze computer worden door de RAID-modus van de firmware (Intel RST) voor Linux verborgen, dus Zirah kan ze niet zien en er niet op installeren."
+ ],
  "%n addresses in %1": [
   "%n adres in %1",
   "%n adressen in %1"
@@ -139,15 +149,11 @@
   "%n kopie · %1 per stuk",
   "%n kopieën · %1 per stuk"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n kon niet worden teruggezet: het is weg uit de prullenbak, of er staat nu iets anders op die plek.",
-  "%n konden niet worden teruggezet: ze zijn weg uit de prullenbak, of er staat nu iets anders op hun plek."
- ],
  "%n crashes this week": [
   "%n crash deze week",
   "%n crashes deze week"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "%n apparaat in de buurt",
   "%n apparaten in de buurt"
  ],
@@ -183,7 +189,7 @@
   "%n bekend virus, weggesloten",
   "%n bekende virussen, weggesloten"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n netwerk",
   "%n netwerken"
  ],
@@ -199,11 +205,7 @@
   "%n ander ding is in orde. Er is geen score: alleen wat je tijd waard is, het nuttigste eerst.",
   "%n andere dingen zijn in orde. Er is geen score: alleen wat je tijd waard is, het nuttigste eerst."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n onderdeel werkt nog niet. Hieronder staat wat, en wat intussen helpt.",
-  "%n onderdelen werken nog niet. Hieronder staat wat, en wat intussen helpt."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n onderdeel, zoals het is",
   "%n onderdelen, zoals ze zijn"
  ],
@@ -222,6 +224,14 @@
  "%n steps": [
   "%n stap",
   "%n stappen"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n kon niet worden teruggezet: het is weg uit de prullenbak, of er staat nu iets anders op die plek.",
+  "%n konden niet worden teruggezet: ze zijn weg uit de prullenbak, of er staat nu iets anders op hun plek."
+ ],
+ "%n thing(s) left for you to try.": [
+  "%n test moet je nog doen.",
+  "%n tests moet je nog doen."
  ],
  "%n things are waiting to print.": [
   "Er wacht %n ding om te worden afgedrukt.",
@@ -255,11 +265,7 @@
   "%n ding; legen is definitief",
   "%n dingen; legen is definitief"
  ],
- "%n tries are still yours to do.": [
-  "%n test moet je nog doen.",
-  "%n tests moet je nog doen."
- ],
- "%n work": [
+ "%n working": [
   "%n werkt",
   "%n werken"
  ],
@@ -404,7 +410,7 @@
  "Asking Updates…": "Navragen bij Updates…",
  "Asking the AI service about its models": "De AI-service vragen naar zijn modellen",
  "Asks for your password": "Vraagt om je wachtwoord",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "Vanzelf terug na %n seconde",
   "Vanzelf terug na %n seconden"
  ],
@@ -541,6 +547,7 @@
  "Every shortcut leads somewhere": "Elke snelkoppeling leidt ergens heen",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "Alles wat de Dokter heeft gewijzigd, en hoe je het ongedaan maakt. Verwijderde dingen blijven hier 30 dagen, daarna worden ze definitief gewist.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "Alles gaat via de VPN, en de server ervan antwoordt nog niet. Wacht even, of schakel de VPN uit.",
+ "Everything it found is put off for later.": "Alles wat hij vond, is uitgesteld tot later.",
  "Everything we looked at works as it is.": "Alles wat we bekeken, werkt zoals het is.",
  "Exact copies": "Exacte kopieën",
  "Exact copies of files": "Exacte kopieën van bestanden",
@@ -609,10 +616,11 @@
  "How old they are": "Hoe oud ze zijn",
  "How to help it cool": "Zo help je hem afkoelen",
  "I saw some": "Ik zag er een paar",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "Staat Windows op deze computer, bereid Windows dan eerst voor op de wijziging, anders start het daarna niet meer.",
  "If it answers while Zirah starts, it’s opened as before.": "Als hij antwoordt terwijl Zirah start, wordt hij geopend zoals voorheen.",
  "If the computer is asleep or off then, the next time it’s on": "Als de computer dan slaapt of uit staat: de volgende keer dat hij aan staat",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "Als deze schijf kapotgaat of de computer kwijtraakt, gaan je bestanden mee. Back-up bewaart versleutelde kopieën op een schijf of een andere computer.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "Start eerst Windows één keer in Veilige modus, zodat het AHCI leert. Zoek daarna in de opstartinstellingen van de computer (vaak F2 of Del bij het starten) de SATA- of opslagmodus en kies AHCI in plaats van RAID of Intel RST.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "Eerst in Windows: open de Opdrachtprompt als administrator en typ %1. Start opnieuw op in de opstartinstellingen van de computer (vaak F2 of Del bij het starten), zoek de SATA- of opslagmodus, kies AHCI in plaats van RAID of Intel RST (op sommige computers: zet “VMD controller” uit) en sla op. Windows start dan in Veilige modus en leert AHCI: open de Opdrachtprompt opnieuw als administrator, typ %2 en start opnieuw op. Gebruikt Windows BitLocker, houd dan de herstelsleutel bij de hand.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "Houd in Windows Shift ingedrukt terwijl je op Afsluiten klikt. Of schakel Snel opstarten uit: Configuratiescherm › Energiebeheer › Het gedrag van de aan/uit-knoppen bepalen.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "In Windows: Instellingen › Privacy en beveiliging › Apparaatversleuteling (of Configuratiescherm › BitLocker), daarna uitschakelen. Dat duurt even; laat het afronden en start daarna opnieuw vanaf deze stick.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "Alleen in het geheugen: Zirah dat vanaf een dvd of Ventoy is gestart, bewaart niets.",
@@ -861,8 +869,14 @@
  "Not the one in use; here since %1": "Niet in gebruik; hier sinds %1",
  "Not too hot (%1)": "Niet te heet (%1)",
  "Not tried: %1.": "Niet geprobeerd: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n onderdeel werkt nog niet. Hieronder staat wat, en wat intussen helpt.",
+  "%n onderdelen werken nog niet. Hieronder staat wat, en wat intussen helpt."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "Nog niet: Zirah kan zo niet op deze computer worden geïnstalleerd",
  "Nothing closed suddenly in the last seven days": "Niets is plotseling gesloten in de afgelopen zeven dagen",
+ "Nothing could be looked at this time.": "Deze keer kon er niets worden bekeken.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "Deze keer kon er niets worden bekeken. De laatste check-up blijft zoals hij was.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "Hier speelt niets geluid af. De luidsprekers van een scherm via HDMI, of USB-luidsprekers, werken wel.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "Hier is nu niets: geen ongebruikte images, restjes of oude tijdelijke bestanden.",
  "Nothing is slowing it down right now": "Niets maakt hem nu trager",
@@ -906,6 +920,7 @@
  "On, partly": "Aan, gedeeltelijk",
  "On. It only looks: every fix still waits for you. Next: %1.": "Aan. Hij kijkt alleen: elke oplossing wacht nog op jou. Volgende: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "Eén keer is meestal niets; gebeurt het weer, dan is het de moeite waard om het te melden.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "Eén SSD in deze computer wordt door de RAID-modus van de firmware (Intel RST) voor Linux verborgen, dus Zirah kan hem niet zien en er niet op installeren.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "Eén onderdeel werkt nog niet: de vingerafdruklezer. Je logt dan in met je wachtwoord.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "Eén herstart. Je bestanden, apps en instellingen blijven. Je kunt op dezelfde manier terug naar %1.",
  "One speaker is silent": "Eén luidspreker is stil",
@@ -1061,6 +1076,7 @@
  "Send the report…": "Rapport verzenden…",
  "Set up Backup": "Back-up instellen",
  "Set up Backup…": "Back-up instellen…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "Als je in de opstartinstellingen van de computer de opslagmodus op AHCI zet, ziet Linux elke schijf.",
  "Settings of removed apps": "Instellingen van verwijderde apps",
  "Share with a Friend…": "Delen met een vriend…",
  "Share with a friend…": "Delen met een vriend…",
@@ -1124,7 +1140,7 @@
  "Started, with Wi-Fi joined": "Gestart, met Wi-Fi verbonden",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "Gestart; Wi-Fi is niet verbonden, dus alleen de kaart wordt in de gaten gehouden",
  "Stop the Check-up": "Check-up stoppen",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "Gestopt na %n minuut",
   "Gestopt na %n minuten"
  ],
@@ -1173,7 +1189,7 @@
   "De Wi-Fi-kaart viel %n keer uit en Zirah startte hem elke keer opnieuw. Een netwerkkabel of een USB-Wi-Fi-stick is stabieler.",
   "De Wi-Fi-kaart viel %n keer uit en Zirah startte hem elke keer opnieuw. Een netwerkkabel of een USB-Wi-Fi-stick is stabieler."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "De Wi-Fi-kaart viel uit en Zirah startte hem vanzelf opnieuw in %n seconde. Als het vaak gebeurt, is een netwerkkabel of een USB-Wi-Fi-stick stabieler.",
   "De Wi-Fi-kaart viel uit en Zirah startte hem vanzelf opnieuw in %n seconden. Als het vaak gebeurt, is een netwerkkabel of een USB-Wi-Fi-stick stabieler."
  ],
@@ -1196,7 +1212,6 @@
  "The computer’s log": "Het logboek van de computer",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "De kopieën die weg zouden gaan, elk naast degene die blijft. Het zijn jouw bestanden, dus ze gaan naar de prullenbak: je kunt ze terugzetten.",
  "The copy couldn’t be saved there.": "De kopie kon daar niet worden opgeslagen.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "De schijf zit verborgen achter de RAID-modus van Intel (RST), waar Linux niet doorheen kan kijken. Zet hem op AHCI in de opstartinstellingen van de computer; Windows heeft eerst een stap nodig, dus zoek op hoe dat moet voordat je overschakelt.",
  "The disk is busy": "De schijf is bezig",
  "The disks were looked at": "De schijven zijn bekeken",
  "The disk’s own report, and the battery’s own numbers": "Het eigen rapport van de schijf, en de eigen cijfers van de batterij",
@@ -1287,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "De update kon niet in het geheugen worden gehouden.",
  "Their 30 days were up.": "Hun 30 dagen waren voorbij.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "Plan daarna een nieuwe schijf. Schijfstatus blijft opletten en zegt het je als het erger wordt.",
+ "There is no score: only what is worth your time, most useful first.": "Er is geen score: alleen wat je tijd waard is, het nuttigste eerst.",
  "There’s no microphone.": "Er is geen microfoon.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "Ze wachten niet in het logboek van de Dokter en gaan niet naar de prullenbak: als ze weg zijn, kunnen ze niet worden teruggezet.",
  "They rebuild slowly": "Ze worden langzaam opnieuw opgebouwd",
@@ -1300,6 +1316,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "Deze computer staat op de lijst als rapport %1. De code om hem er weer af te halen, wordt bij dit rapport bewaard.",
  "This computer runs": "Deze computer draait",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "Deze computer is op de oude manier gestart (BIOS of CSM). Zirah heeft UEFI nodig: schakel CSM of Legacy uit in de opstartinstellingen.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "De schijven van deze computer zitten achter Intel VMD, en Linux kon het stuurprogramma daarvoor niet starten, dus Zirah ziet ze misschien niet.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "De firmware van deze computer heeft de schijven in RAID-modus (Intel RST) staan, en in die modus kan Linux niet bij de schijven erachter, dus Zirah ziet ze misschien niet allemaal.",
  "This computer’s firmware has no Secure Boot.": "De firmware van deze computer heeft geen Secure Boot.",
  "This computer’s own disk": "De eigen schijf van deze computer",
  "This evening, step by step": "Vanavond, stap voor stap",
@@ -1391,7 +1409,7 @@
  "Why it matters": "Waarom het ertoe doet",
  "Wi-Fi %1": "Wi-Fi %1",
  "Wi-Fi isn’t connected to a network": "Wi-Fi is niet verbonden met een netwerk",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "Wi-Fi na %n seconde weer verbonden",
   "Wi-Fi na %n seconden weer verbonden"
  ],
@@ -1412,7 +1430,7 @@
  "Worth a look": "Het bekijken waard",
  "Worth knowing": "Het weten waard",
  "Yes, Zirah works on this computer": "Ja, Zirah werkt op deze computer",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "Ja, Zirah werkt op deze computer, na %n stap",
   "Ja, Zirah werkt op deze computer, na %n stappen"
  ],
@@ -1434,6 +1452,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "Zirah Camera wordt geopend. Kijk of je jezelf ziet, en let op het lampje naast de camera. Er wordt niets opgenomen tenzij je daar op de knop drukt.",
  "Zirah Doctor": "Zirah Dokter",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "Zirah Dokter bekijkt elk onderdeel van deze computer, daarna probeer je er zelf een paar. Ongeveer vijf minuten. Er verandert niets op de computer.",
+ "Zirah can still install on the disk it sees (%1).": "Zirah kan nog steeds installeren op de schijf die het ziet (%1).",
  "Zirah check · format 1": "Zirah-controle · indeling 1",
  "Zirah check – %1.txt": "Zirah-controle – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "Zirah vindt geen Wi-Fi en geen aansluiting voor een kabel. Een USB-netwerkadapter werkt ook.",
@@ -1488,6 +1507,8 @@
  "didn’t go to sleep": "ging niet in slaapstand",
  "didn’t wake by itself": "werd niet vanzelf wakker",
  "disk": "schijf",
+ "disks hidden behind Intel VMD": "schijven verborgen achter Intel VMD",
+ "disks hidden by Intel RST": "schijven verborgen door Intel RST",
  "doesn’t answer": "antwoordt niet",
  "down": "niet actief",
  "drawn the slow way": "traag getekend",
@@ -1507,7 +1528,6 @@
  "hatched: what can go": "gearceerd: wat weg kan",
  "heard you back": "je stem kwam terug",
  "help between friends show": "hulp tussen vrienden tonen laten zien",
- "hidden behind Intel RST": "verborgen achter Intel RST",
  "in plain words, with what each one needs": "in gewone woorden, met wat elke stap nodig heeft",
  "its card answers (%1), it doesn’t": "zijn kaart antwoordt (%1), hijzelf niet",
  "its card is %1": "zijn kaart is %1",
@@ -1583,6 +1603,7 @@
  "the most first": "het meeste eerst",
  "the slow way": "de trage weergave",
  "to the Trash": "naar de prullenbak",
+ "tries done: %1 of %2": "tests gedaan: %1 van %2",
  "turned off": "uitgeschakeld",
  "under 1%": "minder dan 1%",
  "under a minute left": "nog minder dan een minuut",

@@ -34,6 +34,21 @@ struct Usb
     bool hasInterface(const QString &prefix) const;
 };
 
+// A storage controller that can hide disks from Linux: Intel's SATA controller
+// in RAID mode (Rapid Storage Technology, RST), or Intel's Volume Management
+// Device (VMD, newer Intel laptops). Linux drives VMD (its vmd driver), and the
+// disks behind it are seen; RST's RAID mode can "remap" NVMe SSDs behind the
+// SATA controller, where no Linux driver reaches them.
+struct Storage
+{
+    QString slot;                     // 0000:00:17.0
+    QString id;                       // 8086:282a
+    QString kind;                     // rst | vmd
+    QString driver;                   // ahci, vmd; "" without one: every disk behind it is hidden
+    int hiddenNvme = -1;              // rst: the NVMe SSDs it hides, as Linux's ahci counts them
+                                      // (remapped_nvme, readable by anyone); -1 not known
+};
+
 struct Facts
 {
     // DMI: who made it and what it is
@@ -75,6 +90,9 @@ struct Facts
     QString sleepStates;              // /sys/power/state: "freeze mem disk"
     QString memSleep;                 // /sys/power/mem_sleep: "s2idle [deep]"
 
+    // Disks: controllers that may hide some (Intel RST and VMD)
+    QList<Storage> storage;
+
     // Start-up
     bool uefi = false;
     int secureBoot = -1;              // 1 on, 0 off, -1 none
@@ -92,7 +110,8 @@ QString pciName(const QString &vendor, const QString &device, const QString &roo
 bool isGraphics(const Pci &p);
 bool isWifiCard(const Pci &p);        // 0280 network controller
 bool isAudio(const Pci &p);           // 0403 audio device, 0401 multimedia audio
-bool isRaid(const Pci &p);            // 0104 RAID, and Intel's VMD
+bool isRaid(const Pci &p);            // Intel's: 0104 RAID (RST), and its VMD
+bool isVmd(const Pci &p);             // Intel's VMD, by Linux's own list (drivers/pci/controller/vmd.c)
 bool isCameraController(const Pci &p);// Intel IPU (0480) that wants a camera driver of its own
 
 }   // namespace pc

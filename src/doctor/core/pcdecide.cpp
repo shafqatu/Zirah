@@ -120,7 +120,7 @@ QVariantMap wifi(const Facts &f, const Live &l)
     QString value;
     if (l.networks < 0) value = Words::tr("looking for networks…");
     else if (l.networks == 0) value = Words::tr("the card answers; no networks nearby");
-    else value = Words::tr("%n networks", nullptr, l.networks) + (l.joined ? Words::tr(", joined one") : QString());
+    else value = Words::tr("%n network(s)", nullptr, l.networks) + (l.joined ? Words::tr(", joined one") : QString());
     QString text;
     if (l.watchedMinutes > 0) {
         if (l.drops == 0)
@@ -129,7 +129,7 @@ QVariantMap wifi(const Facts &f, const Live &l)
             value += QStringLiteral(" · ") + (l.drops == 1 ? Words::tr("fell over once in %1 min, came back by itself").arg(l.watchedMinutes)
                                                            : Words::tr("fell over %n times in %1 min, came back by itself", nullptr, l.drops).arg(l.watchedMinutes));
             text = l.drops >= 3 ? Words::tr("The Wi-Fi card fell over %n times and Zirah started it again each time. A cable or a USB Wi-Fi stick is steadier.", nullptr, l.drops)
-                                : Words::tr("The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.", nullptr, qMax(1, l.longestDrop));
+                                : Words::tr("The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.", nullptr, qMax(1, l.longestDrop));
         }
     }
     return part(QStringLiteral("wifi"), kWorks, value, text, detail);
@@ -158,7 +158,7 @@ QVariantMap bluetooth(const Facts &f, const Live &l)
     }
     const QString value = l.btNearby < 0 ? Words::tr("looking for devices…")
                         : l.btNearby == 0 ? Words::tr("on; no devices nearby")
-                                          : Words::tr("%n devices nearby", nullptr, l.btNearby);
+                                          : Words::tr("%n device(s) nearby", nullptr, l.btNearby);
     return part(QStringLiteral("bluetooth"), kWorks, value, {}, detail);
 }
 
@@ -375,38 +375,52 @@ QVariantMap fingerprint(const Facts &f, const Live &l)
     return part(QStringLiteral("fingerprint"), kNotHere, Words::tr("no reader"), {}, {});
 }
 
-QVariantMap disk(const Facts &f, const Live &l)
+// "500 GB SSD": a disk of Install Zirah's list
+QString diskWhat(const QJsonObject &d)
 {
-    if (!l.stick) return part(QStringLiteral("disk"), kWorks, Words::tr("Zirah runs from it"), {}, {});
-    if (!l.disksRead) return part(QStringLiteral("disk"), kWorks, Words::tr("looking…"), {}, {});
-    QJsonObject best;
-    qint64 biggest = 0;
-    for (const QJsonValue &v : l.disks) {
-        const QJsonObject d = v.toObject();
-        if (d.value(QStringLiteral("isBootDisk")).toBool() || d.value(QStringLiteral("removable")).toBool()) continue;
-        const qint64 size = qint64(d.value(QStringLiteral("size")).toDouble());
-        if (d.value(QStringLiteral("canInstall")).toBool() && (best.isEmpty() || !best.value(QStringLiteral("canInstall")).toBool() || size > biggest)) {
-            best = d;
-            biggest = size;
-        } else if (best.isEmpty() || (!best.value(QStringLiteral("canInstall")).toBool() && size > biggest)) {
-            best = d;
-            biggest = size;
-        }
+    const qint64 size = qint64(d.value(QStringLiteral("size")).toDouble());
+    return gb(size) + QLatin1Char(' ') + (d.value(QStringLiteral("transport")).toString() == QLatin1String("nvme") ? Words::tr("SSD") : Words::tr("disk"));
+}
+
+// Disks the firmware hides from Linux: Intel RST's RAID mode remaps NVMe SSDs
+// behind the SATA controller, where Linux's ahci only counts them; a controller
+// with no driver hides every disk behind it. A VMD that Linux drives (vmd)
+// hides nothing.
+struct Hidden
+{
+    int count = 0;                    // SSDs, as Linux counted them
+    bool someRst = false, someVmd = false;   // some, not counted: no driver, or no count and no disk seen
+    QStringList detail;
+    bool any() const { return count > 0 || someRst || someVmd; }
+};
+Hidden hiddenDisks(const Facts &f, bool noneSeen)
+{
+    Hidden h;
+    for (const Storage &s : f.storage) {
+        const bool vmd = s.kind == QLatin1String("vmd");
+        QString d = (vmd ? QStringLiteral("Intel VMD ") : QStringLiteral("Intel RST ")) + s.id + QStringLiteral(" (")
+                    + (s.driver.isEmpty() ? QStringLiteral("no driver") : s.driver) + QLatin1Char(')');
+        if (!vmd && s.hiddenNvme >= 0) d += QStringLiteral(": %1 NVMe hidden").arg(s.hiddenNvme);
+        h.detail << d;
+        if (s.driver.isEmpty())
+            (vmd ? h.someVmd : h.someRst) = true;
+        else if (!vmd && s.hiddenNvme > 0)
+            h.count += s.hiddenNvme;
+        else if (!vmd && s.hiddenNvme < 0 && noneSeen)
+            h.someRst = true;   // a Linux that doesn't count them, and no disk found: likely behind it
     }
-    bool raid = false;
-    for (const Pci &p : f.pci) raid = raid || isRaid(p);
-    if (best.isEmpty()) {
-        if (raid)
-            return part(QStringLiteral("disk"), kStep, Words::tr("hidden behind Intel RST"), {}, QStringLiteral("raid/vmd"),
-                        step(QStringLiteral("raid-ahci"), Words::tr("Switch the disk mode to AHCI"),
-                             Words::tr("The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch."),
-                             Words::tr("Show me how")));
+    return h;
+}
+
+// The disk Zirah sees on the stick, as it is: too small, BitLocker, Windows asleep, or fine
+QVariantMap seenDisk(const QJsonObject &best)
+{
+    if (best.isEmpty())
         return part(QStringLiteral("disk"), kNotYet, Words::tr("no disk found"), Words::tr("No disk Zirah could install on was found: only the stick."), {});
-    }
     const qint64 size = qint64(best.value(QStringLiteral("size")).toDouble());
     const QString model = best.value(QStringLiteral("model")).toString().simplified().left(40);
     const QString transport = best.value(QStringLiteral("transport")).toString();
-    QString what = gb(size) + QLatin1Char(' ') + (transport == QLatin1String("nvme") ? Words::tr("SSD") : Words::tr("disk"));
+    const QString what = diskWhat(best);
     const QJsonObject win = best.value(QStringLiteral("windows")).toObject();
     QString value = what;
     if (win.value(QStringLiteral("found")).toBool()) {
@@ -428,6 +442,57 @@ QVariantMap disk(const Facts &f, const Live &l)
                     step(QStringLiteral("windows-off"), Words::tr("Shut Windows down fully first"),
                          Words::tr("Windows is asleep (Fast Startup), not off, so Zirah won’t touch its disk. In Windows, hold Shift while you choose Shut down."), Words::tr("Show me how")));
     return part(QStringLiteral("disk"), kWorks, value, {}, detail);
+}
+
+QVariantMap disk(const Facts &f, const Live &l)
+{
+    if (l.stick && !l.disksRead) return part(QStringLiteral("disk"), kWorks, Words::tr("looking…"), {}, {});
+    // On the stick: the disk Zirah would install on, from Install Zirah's own list
+    QJsonObject best;
+    qint64 biggest = 0;
+    for (const QJsonValue &v : l.stick ? l.disks : QJsonArray()) {
+        const QJsonObject d = v.toObject();
+        if (d.value(QStringLiteral("isBootDisk")).toBool() || d.value(QStringLiteral("removable")).toBool()) continue;
+        const qint64 size = qint64(d.value(QStringLiteral("size")).toDouble());
+        if (d.value(QStringLiteral("canInstall")).toBool() && (best.isEmpty() || !best.value(QStringLiteral("canInstall")).toBool() || size > biggest)) {
+            best = d;
+            biggest = size;
+        } else if (best.isEmpty() || (!best.value(QStringLiteral("canInstall")).toBool() && size > biggest)) {
+            best = d;
+            biggest = size;
+        }
+    }
+    const Hidden hidden = hiddenDisks(f, l.stick && best.isEmpty());
+    QVariantMap seen = l.stick ? seenDisk(best) : part(QStringLiteral("disk"), kWorks, Words::tr("Zirah runs from it"), {}, {});
+    const QString seenDetail = seen.value(QStringLiteral("detail")).toString();
+    const QString detail = (seenDetail.isEmpty() || hidden.detail.isEmpty() ? seenDetail : seenDetail + QStringLiteral(" · ")) + hidden.detail.join(QStringLiteral(", "));
+    if (!hidden.any()) {
+        seen.insert(QStringLiteral("detail"), detail);   // the report still says which controller (a VMD Linux drives…)
+        return seen;
+    }
+
+    // A disk is hidden: the step comes first (after it, the check shows the disks as they are)
+    QString value = hidden.count > 0 ? Words::tr("%n SSD(s) hidden by Intel RST", nullptr, hidden.count)
+                    : hidden.someRst ? Words::tr("disks hidden by Intel RST")
+                                     : Words::tr("disks hidden behind Intel VMD");
+    if (!l.stick) value = seen.value(QStringLiteral("value")).toString() + QStringLiteral(" · ") + value;
+    else if (!best.isEmpty()) value = diskWhat(best) + QStringLiteral(" · ") + value;
+    QStringList text;
+    if (hidden.count == 1)   // RST hides up to three
+        text << Words::tr("One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.");
+    else if (hidden.count > 1)
+        text << Words::tr("%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.",
+                          nullptr, hidden.count);
+    else if (hidden.someRst)
+        text << Words::tr("This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.");
+    else
+        text << Words::tr("This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.");
+    if (l.stick && best.value(QStringLiteral("canInstall")).toBool())
+        text << Words::tr("Zirah can still install on the disk it sees (%1).").arg(gb(qint64(best.value(QStringLiteral("size")).toDouble())));
+    text << Words::tr("Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.");
+    text << Words::tr("If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.");
+    return part(QStringLiteral("disk"), kStep, value, {}, detail,
+                step(QStringLiteral("raid-ahci"), Words::tr("Switch the disk mode to AHCI"), text.join(QLatin1Char(' ')), Words::tr("Show me how")));
 }
 
 QVariantMap secureBoot(const Facts &f, const Live &l)
@@ -578,18 +643,18 @@ QVariantMap headline(const QVariantList &parts)
         title = Words::tr("Zirah works on this computer, but not all of it yet");
         text = Words::tr("Something you’d use every day doesn’t work yet. Below is what, and what helps meanwhile.");
     } else {
-        title = steps == 0 ? Words::tr("Yes, Zirah works on this computer") : Words::tr("Yes, Zirah works on this computer, after %n steps", nullptr, steps);
+        title = steps == 0 ? Words::tr("Yes, Zirah works on this computer") : Words::tr("Yes, Zirah works on this computer, after %n step(s)", nullptr, steps);
         if (notyet == 1 && missing.first() == QLatin1String("fingerprint"))
             text = Words::tr("One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.");
         else if (notyet > 0)
-            text = Words::tr("%n parts don’t work yet. Below is what, and what helps meanwhile.", nullptr, notyet);
+            text = Words::tr("Not working yet: %n part(s). Below is what, and what helps meanwhile.", nullptr, notyet);
         else if (steps > 0)
             text = Words::tr("Each step is below, in plain words, with what it needs.");
         else
             text = Words::tr("Everything we looked at works as it is.");
     }
     if (c.value(QStringLiteral("untried")).toInt() > 0 && !noInstall)
-        text += QLatin1Char(' ') + Words::tr("%n tries are still yours to do.", nullptr, c.value(QStringLiteral("untried")).toInt());
+        text += QLatin1Char(' ') + Words::tr("%n thing(s) left for you to try.", nullptr, c.value(QStringLiteral("untried")).toInt());
     return {{QStringLiteral("title"), title}, {QStringLiteral("text"), text}, {QStringLiteral("tone"), tone}};
 }
 

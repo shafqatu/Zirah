@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "%1 ei mahtunut käynnistysosioon: Ohjauspaneeli › Ajurit tarjoaa sitä, kun tietokone on verkossa.",
- "%1 files, %2, in the folder “%3”.": "%1 tiedostoa, %2, kansiossa ”%3”.",
  "%1 free · %2": "%1 vapaana · %2",
  "%1 is made smaller": "%1 pienennetään",
  "%1 is removed": "%1 poistetaan",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, koko levy",
  "%1, your own parts": "%1, omat osat",
  "%1’s start-up": "Käynnistysosa (%1)",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln tiedosto, %1, kansiossa ”%2”.",
+  "%Ln tiedostoa, %1, kansiossa ”%2”."
+ ],
  "1 GB": "1 Gt",
  "4 GB": "4 Gt",
  "A code for the next start": "Koodi seuraavaa käynnistystä varten",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "Kopioidaan tiedostojasi: 12,4 Gt / 38,2 Gt",
  "Copying · %1%": "Kopioidaan · %1 %",
  "DONE IN %1 MIN %2 S": "VALMIS %1 MIN %2 S",
- "Didn’t start, %1 tries": "Ei käynnistynyt, %1 yritystä",
+ "Didn’t start, %n attempt(s)": [
+  "Ei käynnistynyt, %n yritys",
+  "Ei käynnistynyt, %n yritystä"
+ ],
  "Disks can grow Your files into it later.": "Levyt voi myöhemmin kasvattaa Tiedostosi-osan siihen.",
  "Drag the handle to share the disk.": "Jaa levy vetämällä kahvaa.",
  "Each start lets you pick Zirah or %1.": "Jokaisella käynnistyksellä voit valita Zirahin tai järjestelmän %1.",
@@ -125,6 +131,7 @@
  "Goes with Windows": "Poistuu Windowsin mukana",
  "Goes with the other parts": "Poistuu muiden osien mukana",
  "Grows": "Kasvaa",
+ "Hidden@@an SSD the firmware hides": "Piilossa",
  "How should Zirah use %1?": "Miten Zirahin pitäisi käyttää kohdetta %1?",
  "How should Zirah use its %1?": "Miten Zirah käyttää tilansa (%1)?",
  "How small, and the new place": "Kuinka pieneksi, ja uusi paikka",
@@ -190,6 +197,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Täällä ei ole akkua: se toimii verkkovirralla, joten mikään ei voi loppua.",
  "No disk here has the %1 Zirah needs.": "Millään täällä olevalla levyllä ei ole Zirahin tarvitsemaa tilaa: %1.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Millään täällä olevalla levyllä ei ole Zirahin tarvitsemaa tilaa: %1. Tikku, jolta se käynnistetään, ei lasketa.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Millään täällä olevalla levyllä ei ole Zirahin tarvitsemaa tilaa (%1): laiteohjelmiston RAID-tila (Intel RST) piilottaa Linuxilta %n SSD:n.",
+  "Millään täällä olevalla levyllä ei ole Zirahin tarvitsemaa tilaa (%1): laiteohjelmiston RAID-tila (Intel RST) piilottaa Linuxilta %n SSD:tä."
+ ],
  "No failed starts recorded": "Epäonnistuneita käynnistyksiä ei ole kirjattu",
  "No questions at the next start": "Ei kysymyksiä seuraavalla käynnistyksellä",
  "No room": "Ei tilaa",
@@ -270,6 +281,7 @@
  "Security chip (TPM 2.0)": "Suojasiru (TPM 2.0)",
  "See the report": "Katso raportti",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Molemmat kopiot siirretään sivuun: ne, jotka eivät käynnistyneet, eivät käynnisty enää.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Aseta tallennustilaksi AHCI tietokoneen käynnistysasetuksissa; jos tietokoneessa on Windows, valmistele Windows siihen ensin.",
  "Setting the copies aside": "Siirretään kopiot sivuun",
  "Setting up": "Määritetään",
  "Setting up start-up": "Määritetään käynnistys",
@@ -309,6 +321,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "Levy on silti salattu; se kysyy salasanaansa jokaisella käynnistyksellä.",
  "The disks couldn’t be read.": "Levyjä ei voitu lukea.",
  "The drive": "Asema",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Laiteohjelmiston RAID-tila (Intel RST) piilottaa Linuxilta %n SSD:n.",
+  "Laiteohjelmiston RAID-tila (Intel RST) piilottaa Linuxilta %n SSD:tä."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "Laiteohjelmiston RAID-tila (Intel RST) piilottaa Linuxilta vielä %n SSD:n.",
+  "Laiteohjelmiston RAID-tila (Intel RST) piilottaa Linuxilta vielä %n SSD:tä."
+ ],
  "The first start takes a minute or two longer, once.": "Ensimmäinen käynnistys kestää minuutin tai pari pidempään, kerran.",
  "The key": "Avain",
  "The key opens Your files, read-only, to see how small it may become.": "Avain avaa Tiedostosi vain luku -tilassa nähdäkseen, kuinka pieneksi se voi tulla.",

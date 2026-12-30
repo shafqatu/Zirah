@@ -1,0 +1,494 @@
+//! The app's side of the line: reach a Zirah, pair with it, sign in, and
+//! then the picture in and keys out. Used by the app (remote-app/) and by
+//! Zirah's own viewer.
+use crate::fec::{self, Reassembler};
+use crate::keys::{hex, unhex, Identity, Peer};
+use crate::proof::{self, Confirm, Pairing};
+use crate::seal::{self, PinnedZirah};
+use crate::wire::{self, kind};
+use crate::{knock, PROTOCOL};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tokio::sync::{mpsc, Mutex};
+
+/// Why a connection didn't go
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "why", rename_all = "kebab-case")]
+pub enum Refused {
+    /// Nothing answered (off, another network, the firewall, or not paired: the knock)
+    NoAnswer,
+    /// The Zirah's key isn't the one saved at pairing: someone may be in between
+    KeyChanged,
+    /// The Zirah answered, but not as Zirah Remote 1 does (an older or newer one)
+    OtherVersion { theirs: u32 },
+    /// The Zirah refused this app's key (forgotten there)
+    NotPaired,
+    /// The Zirah's proof inside the seal didn't check
+    BadProof,
+    /// Anything else
+    Failed { what: String },
+}
+
+#[derive(Deserialize)]
+struct HelloBack {
+    v: u32,
+    name: String,
+    #[serde(default)]
+    system: String,
+    mldsa: String,
+    sig: String,
+    #[serde(default)]
+    paired: bool,
+    #[serde(default)]
+    look: String,
+    #[serde(default)]
+    why: String,
+}
+
+/// What the app keeps of a Zirah, and what it learned this time
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Zirah {
+    #[serde(flatten)]
+    pub peer: Peer,
+    #[serde(default)]
+    pub look: String,
+    #[serde(default)]
+    pub addresses: Vec<String>,
+    #[serde(default)]
+    pub may: String,
+}
+
+/// What comes from the Zirah once in
+#[derive(Debug)]
+pub enum Event {
+    SignIn { ok: bool, left: u32, why: String },
+    /// Someone at the Zirah is being asked (30 seconds)
+    Waiting { seconds: u32 },
+    Go { can: String, width: u32, height: u32, codec: String, encoder: String },
+    /// A whole frame: u16 count, rectangles (u16 x, y, w, h) that changed, then H.264 (Annex B)
+    Frame { number: u32, key: bool, data: Vec<u8> },
+    /// Exact tiles (CONTRACT.md "Exact tiles"): u32 after, u16 count, then each u16 x, y, w, h, u32 length, PNG
+    Tiles(Vec<u8>),
+    Screen { width: u32, height: u32 },
+    Clipboard(String),
+    /// About the line, every second: kbps, rttMs, loss, spares, fps, encoder…
+    Stats(serde_json::Value),
+    Ended { why: String },
+}
+
+pub enum Input {
+    Key { code: u16, down: bool },
+    Pointer { x: i32, y: i32 },
+    Button { button: u8, down: bool },
+    Wheel { dx: i16, dy: i16 },
+    Mode { motion: bool },
+    Clipboard(String),
+    /// The whole picture again (REFRESH): the viewer's decoder failed, so the
+    /// changes that follow mean nothing until a key frame
+    Refresh,
+    Bye,
+}
+
+pub struct Session {
+    conn: quinn::Connection,
+    _endpoint: quinn::Endpoint,
+    send: Mutex<quinn::SendStream>,
+    recv: Mutex<Option<quinn::RecvStream>>,
+    exporter: [u8; 32],
+    transcript: Vec<u8>,
+    pub zirah_ed25519: [u8; 32],
+    pub zirah_mldsa: Vec<u8>,
+    pub zirah_name: String,
+    pub zirah_system: String,
+    pub zirah_look: String,
+    pub paired: bool,
+    my_mldsa: Vec<u8>,
+    my_name: String,
+    confirm: Mutex<Option<Confirm>>,
+    pub group: String,
+    pub cipher: String,
+    pub address: SocketAddr,
+}
+
+fn failed(e: impl std::fmt::Display) -> Refused {
+    Refused::Failed { what: e.to_string() }
+}
+
+/// The Zirah's word when it closed the connection ("not-paired", "stopped"…;
+/// door.rs end()): its END may be lost with the connection, the close isn't
+fn closed_why(conn: &quinn::Connection) -> Option<String> {
+    match conn.close_reason()? {
+        quinn::ConnectionError::ApplicationClosed(c) if !c.reason.is_empty() => Some(String::from_utf8_lossy(&c.reason).into_owned()),
+        // TLS 1.3 finishes the app's side of the handshake before the Zirah has
+        // checked the app's key, so a key it doesn't know (forgotten there) comes
+        // back after "connected", as an alert: bad or unknown certificate, or
+        // access denied (seal.rs PairedApps)
+        quinn::ConnectionError::ConnectionClosed(c) if matches!(u64::from(c.error_code), 0x100..=0x1ff)
+            && matches!(u64::from(c.error_code) - 0x100, 42 | 46 | 48 | 49) => Some("not-paired".into()),
+        _ => None,
+    }
+}
+
+/// The Zirah's END before signing in, as the app's refusal
+fn refused_for(why: &str) -> Refused {
+    match why {
+        "other-version" => Refused::OtherVersion { theirs: 0 },
+        "not-paired" | "key-changed" => Refused::NotPaired,
+        _ => Refused::Failed { what: why.into() },
+    }
+}
+
+async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key) -> Result<quinn::Endpoint, Refused> {
+    let bind: SocketAddr = if addr.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
+    let socket = std::net::UdpSocket::bind(bind).map_err(failed)?;
+    let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
+    let inner = runtime.wrap_udp_socket(socket).map_err(failed)?;
+    let socket = knock::Knock::new(inner, knock::Side::App(knock_key));
+    quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, socket, runtime).map_err(failed)
+}
+
+impl Session {
+    /// Reach a Zirah: the one saved at pairing (`known`), or any while pairing
+    pub async fn open(identity: &Identity, address: SocketAddr, known: Option<&Peer>, my_name: &str, system: &str) -> Result<Session, Refused> {
+        let expect = match known {
+            Some(p) => Some(p.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?),
+            None => None,
+        };
+        let knock_key = match &expect {
+            Some(k) => knock::paired_key(k),
+            None => knock::pairing_key(),
+        };
+        let endpoint = endpoint(&address, knock_key).await?;
+        let pinned = PinnedZirah::new(expect);
+        let config = seal::client_config(identity, pinned.clone()).map_err(failed)?;
+        let connecting = endpoint.connect_with(config, address, seal::SERVER_NAME).map_err(failed)?;
+        let conn = match tokio::time::timeout(Duration::from_secs(8), connecting).await {
+            Err(_) => return Err(Refused::NoAnswer),
+            Ok(Err(e)) => {
+                let text = e.to_string();
+                return Err(if expect.is_some() && pinned.seen.lock().unwrap().is_some_and(|s| Some(s) != expect) {
+                    Refused::KeyChanged
+                } else if text.contains("timed out") {
+                    Refused::NoAnswer
+                } else if text.contains("certificate") || text.contains("42") || text.contains("46") {
+                    Refused::NotPaired
+                } else {
+                    Refused::Failed { what: text }
+                });
+            }
+            Ok(Ok(c)) => c,
+        };
+        let (group, cipher) = seal::settled(&conn).map_err(failed)?;
+        let zirah_ed25519 = seal::peer_key(&conn).ok_or(Refused::BadProof)?;
+        let exporter = seal::exporter(&conn).map_err(failed)?;
+        let transcript = proof::transcript(&exporter, &identity.ed25519, &zirah_ed25519);
+        let lost = |e: &dyn std::fmt::Display| closed_why(&conn).map(|w| refused_for(&w)).unwrap_or_else(|| failed(e));
+        let (mut send, mut recv) = conn.open_bi().await.map_err(|e| lost(&e))?;
+        let _ = send.set_priority(10);
+        let sig = proof::sign(identity, &transcript, true).map_err(failed)?;
+        wire::write_json(
+            &mut send,
+            kind::HELLO,
+            &json!({"v": PROTOCOL, "name": my_name, "system": system, "mldsa": hex(&identity.mldsa_public), "sig": hex(&sig),
+                    "want": if known.is_some() { "use" } else { "pair" }}),
+        )
+        .await
+        .map_err(|e| lost(&e))?;
+        let back = match tokio::time::timeout(Duration::from_secs(10), wire::read(&mut recv, wire::MAX_CONTROL)).await {
+            Ok(Ok(Some((kind::HELLO_BACK, body)))) => wire::json::<HelloBack>(&body).map_err(failed)?,
+            Ok(Ok(Some((kind::END, body)))) => {
+                let why = serde_json::from_slice::<serde_json::Value>(&body).ok().and_then(|v| v["why"].as_str().map(String::from)).unwrap_or_default();
+                return Err(refused_for(&why));
+            }
+            Ok(Ok(_)) => return Err(Refused::Failed { what: "an answer that isn't one".into() }),
+            Ok(Err(e)) => return Err(lost(&e)),
+            Err(_) => return Err(Refused::NoAnswer),
+        };
+        if back.v != PROTOCOL {
+            return Err(Refused::OtherVersion { theirs: back.v });
+        }
+        let zirah_mldsa = unhex(&back.mldsa).ok_or(Refused::BadProof)?;
+        let sig = unhex(&back.sig).ok_or(Refused::BadProof)?;
+        if let Some(p) = known {
+            // Its ML-DSA key must be the saved one, as its Ed25519 key was
+            if p.mldsa_key().as_deref() != Some(&zirah_mldsa[..]) {
+                return Err(Refused::KeyChanged);
+            }
+        }
+        if !proof::check(&zirah_mldsa, &transcript, false, &sig) {
+            return Err(Refused::BadProof);
+        }
+        let _ = back.why;
+        Ok(Session {
+            conn,
+            _endpoint: endpoint,
+            send: Mutex::new(send),
+            recv: Mutex::new(Some(recv)),
+            exporter,
+            transcript,
+            zirah_ed25519,
+            zirah_mldsa,
+            zirah_name: back.name,
+            zirah_system: back.system,
+            zirah_look: back.look,
+            paired: back.paired,
+            my_mldsa: identity.mldsa_public.clone(),
+            my_name: my_name.to_string(),
+            confirm: Mutex::new(None),
+            group,
+            cipher,
+            address,
+        })
+    }
+
+    async fn read(&self) -> Result<(u8, Vec<u8>), String> {
+        let mut guard = self.recv.lock().await;
+        let recv = guard.as_mut().ok_or("already reading elsewhere")?;
+        match wire::read(recv, wire::MAX_CONTROL).await {
+            Ok(Some(m)) => Ok(m),
+            Ok(None) => Err("the Zirah ended it".into()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    async fn write_json(&self, k: u8, v: &serde_json::Value) -> Result<(), String> {
+        wire::write_json(&mut *self.send.lock().await, k, v).await.map_err(|e| e.to_string())
+    }
+
+    /// Pairing, part one: SPAKE2 on the six numbers. Then the four words, to
+    /// show while the Zirah asks the person there
+    pub async fn pair(&self, code: &str) -> Result<[&'static str; 4], String> {
+        if !proof::good_code(code) {
+            return Err("six numbers".into());
+        }
+        let mut p = Pairing::app(code);
+        self.write_json(kind::PAIR_START, &json!({"spake": hex(&p.message)})).await?;
+        let (k, body) = self.read().await?;
+        if k != kind::PAIR_ANSWER {
+            return Err(Self::why(k, &body));
+        }
+        let theirs = wire::json::<serde_json::Value>(&body).ok().and_then(|v| v["spake"].as_str().and_then(unhex)).ok_or("no answer")?;
+        let confirm = p.finish(&theirs).ok_or("the numbers didn't match")?;
+        let pt = proof::pairing_transcript(&self.transcript, &self.my_mldsa, &self.zirah_mldsa, &self.my_name, &self.zirah_name);
+        self.write_json(kind::PAIR_CONFIRM, &json!({"mac": hex(&confirm.mac(&self.exporter, &pt, true))})).await?;
+        let (k, body) = self.read().await?;
+        if k != kind::PAIR_CONFIRMED {
+            return Err(Self::why(k, &body));
+        }
+        let mac = wire::json::<serde_json::Value>(&body).ok().and_then(|v| v["mac"].as_str().and_then(unhex)).ok_or("no answer")?;
+        if !confirm.check(&self.exporter, &pt, false, &mac) {
+            return Err("the numbers didn't match".into());
+        }
+        let words = confirm.words(&self.exporter, &pt);
+        *self.confirm.lock().await = Some(confirm);
+        Ok(words)
+    }
+
+    /// Pairing, part two: the person at the Zirah pressed Pair (or not). The
+    /// pairing connection ends here; open again with the Zirah returned to sign in
+    pub async fn pair_done(&self) -> Result<Zirah, String> {
+        let (k, body) = self.read().await?;
+        if k != kind::PAIR_DONE {
+            return Err(Self::why(k, &body));
+        }
+        let v: serde_json::Value = wire::json(&body).map_err(|e| e.to_string())?;
+        if v["ok"] != true {
+            return Err(v["why"].as_str().unwrap_or("not paired").to_string());
+        }
+        Ok(Zirah {
+            peer: Peer { ed25519: hex(&self.zirah_ed25519), mldsa: hex(&self.zirah_mldsa), name: self.zirah_name.clone(), system: self.zirah_system.clone() },
+            look: self.zirah_look.clone(),
+            addresses: vec![self.address.to_string()],
+            may: v["may"].as_str().unwrap_or("use").to_string(),
+        })
+    }
+
+    fn why(k: u8, body: &[u8]) -> String {
+        if k == kind::END || k == kind::PAIR_DONE {
+            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) {
+                return v["why"].as_str().unwrap_or("ended").to_string();
+            }
+        }
+        format!("an answer that isn't one ({k:#x})")
+    }
+
+    /// The account's password, sealed (it goes nowhere else: PAM on the Zirah checks it)
+    pub async fn sign_in(&self, password: &str) -> Result<(), String> {
+        self.write_json(kind::SIGN_IN, &json!({"password": password})).await
+    }
+
+    /// From here on, events come on the channel and input goes in on the other
+    pub async fn run(self: Arc<Self>) -> (mpsc::Receiver<Event>, mpsc::Sender<Input>) {
+        let (etx, erx) = mpsc::channel::<Event>(256);
+        let (itx, mut irx) = mpsc::channel::<Input>(1024);
+        let recv = self.recv.lock().await.take();
+        // The control stream: everything but the picture
+        if let Some(mut recv) = recv {
+            let etx = etx.clone();
+            let conn = self.conn.clone();
+            tokio::spawn(async move {
+                loop {
+                    let m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
+                        Ok(Some(m)) => m,
+                        Ok(None) => {
+                            let _ = etx.send(Event::Ended { why: "ended".into() }).await;
+                            break;
+                        }
+                        Err(e) => {
+                            let why = closed_why(&conn).unwrap_or_else(|| format!("lost: {e}"));
+                            let _ = etx.send(Event::Ended { why }).await;
+                            break;
+                        }
+                    };
+                    let v: serde_json::Value = serde_json::from_slice(&m.1).unwrap_or_default();
+                    let ev = match m.0 {
+                        kind::SIGN_IN_RESULT => Event::SignIn {
+                            ok: v["ok"] == true,
+                            left: v["left"].as_u64().unwrap_or(0) as u32,
+                            why: v["why"].as_str().unwrap_or("").into(),
+                        },
+                        kind::WAITING => Event::Waiting { seconds: v["seconds"].as_u64().unwrap_or(30) as u32 },
+                        kind::GO => Event::Go {
+                            can: v["can"].as_str().unwrap_or("see").into(),
+                            width: v["width"].as_u64().unwrap_or(0) as u32,
+                            height: v["height"].as_u64().unwrap_or(0) as u32,
+                            codec: v["codec"].as_str().unwrap_or("avc1.640033").into(),
+                            encoder: v["encoder"].as_str().unwrap_or("").into(),
+                        },
+                        kind::SCREEN => Event::Screen { width: v["width"].as_u64().unwrap_or(0) as u32, height: v["height"].as_u64().unwrap_or(0) as u32 },
+                        kind::STATS => Event::Stats(v),
+                        kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
+                        kind::END => {
+                            let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
+                            break;
+                        }
+                        _ => continue,
+                    };
+                    if etx.send(ev).await.is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        // The picture: datagrams, mended and put in order, and what came, every 100 ms
+        {
+            let me = self.clone();
+            let etx = etx.clone();
+            tokio::spawn(async move {
+                let mut r = Reassembler::default();
+                let mut tick = tokio::time::interval(Duration::from_millis(100));
+                let mut last = Instant::now();
+                loop {
+                    tokio::select! {
+                        d = me.conn.read_datagram() => {
+                            let Ok(d) = d else { break };
+                            let now = Instant::now();
+                            r.push(&d, now);
+                            let (frames, lost) = r.ready(now);
+                            if lost > 0 {
+                                let _ = wire::write(&mut *me.send.lock().await, kind::REFRESH, &[]).await;
+                            }
+                            for f in frames {
+                                if etx.send(Event::Frame { number: f.number, key: f.key, data: f.data }).await.is_err() { return; }
+                            }
+                        }
+                        _ = tick.tick() => {
+                            let now = Instant::now();
+                            let (frames, lost) = r.ready(now);
+                            if lost > 0 {
+                                let _ = wire::write(&mut *me.send.lock().await, kind::REFRESH, &[]).await;
+                            }
+                            for f in frames {
+                                if etx.send(Event::Frame { number: f.number, key: f.key, data: f.data }).await.is_err() { return; }
+                            }
+                            let c = r.take_counts();
+                            let ms = now.duration_since(last).as_millis() as u64;
+                            last = now;
+                            let fb = json!({"ms": ms, "bytes": c.bytes, "frames": c.frames, "lostFrames": c.lost_frames,
+                                            "fragments": c.fragments, "lostFragments": c.lost_fragments, "mended": c.mended});
+                            if wire::write_json(&mut *me.send.lock().await, kind::FEEDBACK, &fb).await.is_err() { break; }
+                        }
+                    }
+                }
+            });
+        }
+        // Exact tiles: a stream each
+        {
+            let me = self.clone();
+            let etx = etx.clone();
+            tokio::spawn(async move {
+                while let Ok(mut s) = me.conn.accept_uni().await {
+                    let etx = etx.clone();
+                    tokio::spawn(async move {
+                        if let Ok(Some((kind::TILES, body))) = wire::read(&mut s, 32 << 20).await {
+                            let _ = etx.send(Event::Tiles(body)).await;
+                        }
+                    });
+                }
+            });
+        }
+        // Input: keys and buttons as they come, the pointer at most every 4 ms
+        // (the newest place; a button sends the place first)
+        {
+            let me = self.clone();
+            tokio::spawn(async move {
+                let mut pending: Option<(i32, i32)> = None;
+                let mut sent_at = Instant::now() - Duration::from_secs(1);
+                loop {
+                    let due = sent_at + Duration::from_millis(4);
+                    let wait = async {
+                        if pending.is_some() {
+                            tokio::time::sleep_until(due.into()).await
+                        } else {
+                            std::future::pending::<()>().await
+                        }
+                    };
+                    tokio::select! {
+                        i = irx.recv() => {
+                            let Some(i) = i else { break };
+                            let mut s = me.send.lock().await;
+                            let r = match i {
+                                Input::Pointer { x, y } => {
+                                    if Instant::now() >= due {
+                                        sent_at = Instant::now();
+                                        pending = None;
+                                        wire::write(&mut *s, kind::POINTER, &wire::pointer(x, y)).await
+                                    } else {
+                                        pending = Some((x, y));
+                                        Ok(())
+                                    }
+                                }
+                                Input::Key { code, down } => wire::write(&mut *s, kind::KEY, &wire::key(code, down)).await,
+                                Input::Button { button, down } => {
+                                    if let Some((x, y)) = pending.take() { let _ = wire::write(&mut *s, kind::POINTER, &wire::pointer(x, y)).await; }
+                                    wire::write(&mut *s, kind::BUTTON, &wire::button(button, down)).await
+                                }
+                                Input::Wheel { dx, dy } => wire::write(&mut *s, kind::WHEEL, &wire::wheel(dx, dy)).await,
+                                Input::Mode { motion } => wire::write_json(&mut *s, kind::MODE, &json!({"mode": if motion { "motion" } else { "text" }})).await,
+                                Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                Input::Refresh => wire::write(&mut *s, kind::REFRESH, &[]).await,
+                                Input::Bye => { let _ = wire::write(&mut *s, kind::BYE, &[]).await; let _ = s.finish(); me.conn.close(0u32.into(), b"bye"); break; }
+                            };
+                            if r.is_err() { break; }
+                        }
+                        _ = wait => {
+                            if let Some((x, y)) = pending.take() {
+                                sent_at = Instant::now();
+                                if wire::write(&mut *me.send.lock().await, kind::POINTER, &wire::pointer(x, y)).await.is_err() { break; }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        let _ = fec::HEADER;
+        (erx, itx)
+    }
+
+    pub fn rtt(&self) -> Duration {
+        self.conn.rtt()
+    }
+}

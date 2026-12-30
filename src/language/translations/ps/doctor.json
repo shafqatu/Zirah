@@ -38,7 +38,10 @@
  "%1 keys came again by themselves.": "%1 کيلي پخپله بيا راغلې.",
  "%1 keys haven’t come yet.": "%1 کيلي لا نۀ دي راغلې.",
  "%1 keys stick": "%1 کيلي نښتې دي",
- "%1 min left · fell over %2 times so far": "%1 منټه پاتې · تر اوسه %2 ځل ودرېدو",
+ "%1 min left · fell over %n time(s) so far": [
+  "%1 منټه پاتې · تر اوسه %n ځل ودرېدو",
+  "%1 منټه پاتې · تر اوسه %n ځل ودرېدو"
+ ],
  "%1 miss presses": "%1 کله کله د کېکاږلو سره نۀ راځي",
  "%1 misses presses": "%1 کله کله د کېکاږلو سره نۀ راځي",
  "%1 needs a driver from its maker. After installing, Control Panel › Printers puts it in a walled box of its own.": "%1 ته د خپل جوړونکي نه ډرائيور پکار دے. د انسټالولو نه پس کنټرول پېنل › پرنټرونه ئې په دېوالونو کښې بند خپل جلا باکس کښې ږدي.",
@@ -47,7 +50,6 @@
  "%1 no longer starts at sign-in": "%1 نور د سائن اِن سره نۀ شروع کېږي",
  "%1 of %2 %3": "د %2 %3 نه %1",
  "%1 of %2 answered": "د %2 نه %1 ځواب ورکړو",
- "%1 of %2 tries done": "د %2 نه %1 ازمايښتونه وشول",
  "%1 of %2: %3. Click or press Space for the next colour, Esc to end.": "%1 د %2 نه: %3. د بل رنګ دپاره کلک وکړئ يا Space کېکاږئ، د ختمولو دپاره Esc.",
  "%1 of old temporary files can go": "د زړو عارضي فائلونو %1 لرې کېدے شي",
  "%1 on a charge": "په يو چارج %1",
@@ -107,6 +109,14 @@
   "%n Linux باکس په دې مياشت کښې نۀ دے کولاؤ شوے",
   "%n Linux باکسونه په دې مياشت کښې نۀ دي کولاؤ شوي"
  ],
+ "%n SSD(s) hidden by Intel RST": [
+  "%n SSD د Intel RST شاته پټ",
+  "%n SSD د Intel RST شاته پټ"
+ ],
+ "%n SSD(s) in this computer are hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see them or install on them.": [
+  "د دې کمپيوټر %n SSD د فرم وېر RAID موډ (Intel RST) د Linux نه پټ کړے دے، نو زره ئې نۀ شي ليدلے او نۀ پرې انسټال کېدے شي.",
+  "د دې کمپيوټر %n SSD د فرم وېر RAID موډ (Intel RST) د Linux نه پټ کړي دي، نو زره ئې نۀ شي ليدلے او نۀ پرې انسټال کېدے شي."
+ ],
  "%n addresses in %1": [
   "په %1 کښې %n اېډرس",
   "په %1 کښې %n اېډرسونه"
@@ -139,15 +149,11 @@
   "%n کاپي · هره يوه %1",
   "%n کاپيانې · هره يوه %1"
  ],
- "%n couldn't come back: it's gone from the Trash, or something else is in its place now.": [
-  "%n څيز بېرته رانۀ غلو: د ردۍ نه لاړو، يا اوس د هغې په ځاے بل څۀ دي.",
-  "%n څيزونه بېرته رانۀ غلل: د ردۍ نه لاړل، يا اوس د هغو په ځاے بل څۀ دي."
- ],
  "%n crashes this week": [
   "په دې هفته کښې %n کرېش",
   "په دې هفته کښې %n کرېشونه"
  ],
- "%n devices nearby": [
+ "%n device(s) nearby": [
   "نزدې %n ډيوائس",
   "نزدې %n ډيوائسونه"
  ],
@@ -183,7 +189,7 @@
   "%n پېژندل شوے وائرس، په تالا کښې بند",
   "%n پېژندل شوي وائرسونه، په تالا کښې بند"
  ],
- "%n networks": [
+ "%n network(s)": [
   "%n نېټ ورک",
   "%n نېټ ورکونه"
  ],
@@ -199,11 +205,7 @@
   "%n بل ښۀ دے. هيڅ نمبر نشته: صرف هغه څۀ چې ستاسو د وخت وړ وي، تر ټولو ګټور اول.",
   "%n نور ښۀ دي. هيڅ نمبر نشته: صرف هغه څۀ چې ستاسو د وخت وړ وي، تر ټولو ګټور اول."
  ],
- "%n parts don’t work yet. Below is what, and what helps meanwhile.": [
-  "%n برخه لا کار نۀ کوي. لاندې ليکلي دي چې څۀ، او تر هغې څۀ مدد کوي.",
-  "%n برخې لا کار نۀ کوي. لاندې ليکلي دي چې څۀ، او تر هغې څۀ مدد کوي."
- ],
- "%n parts, as they are": [
+ "%n part(s), as they are": [
   "%n برخه، لکه څنګه چې ده",
   "%n برخې، لکه څنګه چې دي"
  ],
@@ -222,6 +224,14 @@
  "%n steps": [
   "%n قدم",
   "%n قدمونه"
+ ],
+ "%n thing(s) couldn’t come back: gone from the Trash, or something else is in the same place now.": [
+  "%n څيز بېرته رانۀ غلو: د ردۍ نه لاړو، يا اوس د هغې په ځاے بل څۀ دي.",
+  "%n څيزونه بېرته رانۀ غلل: د ردۍ نه لاړل، يا اوس د هغو په ځاے بل څۀ دي."
+ ],
+ "%n thing(s) left for you to try.": [
+  "%n ازمايښت لا ستاسو په غاړه دے.",
+  "%n ازمايښتونه لا ستاسو په غاړه دي."
  ],
  "%n things are waiting to print.": [
   "%n څيز د پرنټ په انتظار دے.",
@@ -255,11 +265,7 @@
   "%n څيز؛ خالي کول ئې د تل دپاره دي",
   "%n څيزونه؛ خالي کول ئې د تل دپاره دي"
  ],
- "%n tries are still yours to do.": [
-  "%n ازمايښت لا ستاسو په غاړه دے.",
-  "%n ازمايښتونه لا ستاسو په غاړه دي."
- ],
- "%n work": [
+ "%n working": [
   "%n کار کوي",
   "%n کار کوي"
  ],
@@ -404,7 +410,7 @@
  "Asking Updates…": "د اپ ډېټس نه تپوس کېږي…",
  "Asking the AI service about its models": "د AI سروس نه د هغې د ماډلونو باره کښې تپوس کېږي",
  "Asks for your password": "ستاسو پاس ورډ غواړي",
- "Back by itself in %n seconds": [
+ "Back by itself in %n second(s)": [
   "په %n سېکنډ کښې پخپله بيرته راغے",
   "په %n سېکنډو کښې پخپله بيرته راغے"
  ],
@@ -541,6 +547,7 @@
  "Every shortcut leads somewhere": "هر شارټ کټ چرته نۀ چرته وړي",
  "Everything Doctor changed, and how to undo it. Removed things stay here 30 days, then they’re let go.": "ډاکټر چې څۀ بدل کړي، او څنګه ئې واپس کړئ. لرې شوي شيان دلته 30 ورځې پاتې کېږي، بيا ختمېږي.",
  "Everything goes through the VPN, and its server isn’t answering yet. Wait a moment, or turn the VPN off.": "هر څۀ د VPN نه تېرېږي، او سرور ئې لا ځواب نۀ ورکوي. لږ انتظار وکړئ، يا VPN بند کړئ.",
+ "Everything it found is put off for later.": "هر څۀ چې ئې موندلي وو، د وروستو دپاره پاتې دي.",
  "Everything we looked at works as it is.": "هر څۀ چې مونږ وکتل، لکه څنګه چې دي کار کوي.",
  "Exact copies": "بالکل يو شان کاپيانې",
  "Exact copies of files": "د فائلونو بالکل يو شان کاپيانې",
@@ -609,10 +616,11 @@
  "How old they are": "څومره زاړۀ دي",
  "How to help it cool": "د سړېدو سره ئې څنګه مرسته وکړئ",
  "I saw some": "ما څو وليدل",
+ "If Windows is on this computer, prepare Windows for the change first, or it won’t start afterwards.": "که په دې کمپيوټر Windows وي، نو اول Windows د دې بدلون دپاره تيار کړئ، ګنې وروستو به نۀ شروع کېږي.",
  "If it answers while Zirah starts, it’s opened as before.": "که د زره د شروع کېدو په وخت ځواب ورکړي، لکه د مخکښې کولاؤ کېږي.",
  "If the computer is asleep or off then, the next time it’s on": "که کمپيوټر هغه وخت ويده يا بند وي، بل ځل چې آن شي",
  "If this disk fails or the computer is lost, your files go with it. Backup keeps encrypted copies on a drive or another computer.": "که دا ډسک خراب شي يا کمپيوټر ورک شي، ستاسو فائلونه هم ورسره ځي. بېک اپ په يو ډرائيو يا بل کمپيوټر انکرپټ شوې کاپيانې ساتي.",
- "In Windows first, start it once in Safe Mode so it learns AHCI. Then, in the computer’s start-up settings (often F2 or Del when it starts), find SATA or storage mode and pick AHCI instead of RAID or Intel RST.": "اول په Windows کښې: يو ځل ئې په Safe Mode کښې شروع کړئ چې AHCI زده کړي. بيا د کمپيوټر د شروع په سېټنګز کښې (اکثر د شروع کېدو په وخت F2 يا Del)، SATA يا storage mode ولټوئ او د RAID يا Intel RST په ځاے AHCI خوښ کړئ.",
+ "In Windows first: open Command Prompt as administrator and type %1. Restart into the computer’s start-up settings (often F2 or Del as it starts), find SATA or storage mode, pick AHCI instead of RAID or Intel RST (on some computers: turn “VMD controller” off), and save. Windows then starts in Safe Mode and learns AHCI: open Command Prompt as administrator again, type %2 and restart. If Windows uses BitLocker, have its recovery key at hand.": "اول په Windows کښې: Command Prompt د administrator په توګه پرانيزئ او دا ټائپ کړئ: %1. کمپيوټر د هغې د شروع سېټنګز ته ري سټارټ کړئ (اکثر د شروع کېدو په وخت F2 يا Del)، SATA يا storage mode ولټوئ، د RAID يا Intel RST په ځاے AHCI خوښ کړئ (په ځينو کمپيوټرونو: “VMD controller” بند کړئ) او محفوظ ئې کړئ. بيا Windows په Safe Mode کښې شروع کېږي او AHCI زده کوي: Command Prompt بيا د administrator په توګه پرانيزئ، دا ټائپ کړئ: %2 او ري سټارټ کړئ. که Windows BitLocker کاروي، نو د هغې recovery key له ځان سره تيار ساتئ.",
  "In Windows, hold Shift while you click Shut down. Or turn Fast Startup off: Control Panel › Power Options › Choose what the power buttons do.": "په Windows کښې، Shift کېکاږلے ونيسئ او په Shut down کلک وکړئ. يا Fast Startup بند کړئ: Control Panel › Power Options › Choose what the power buttons do.",
  "In Windows: Settings › Privacy & security › Device encryption (or Control Panel › BitLocker), then Turn off. It takes a while; let it finish, then start from this stick again.": "په Windows کښې: Settings › Privacy & security › Device encryption (يا Control Panel › BitLocker)، بيا Turn off. لږ وخت نيسي؛ پرېږدئ چې پوره شي، بيا له دې سټک نه بيا شروع کړئ.",
  "In memory only: Zirah started from a DVD or Ventoy keeps nothing.": "صرف په مېموري کښې: هغه زره چې له DVD يا Ventoy نه شروع شوے وي، هيڅ نۀ ساتي.",
@@ -861,8 +869,14 @@
  "Not the one in use; here since %1": "دا هغه نۀ دے چې استعمالېږي؛ د %1 نه دلته دے",
  "Not too hot (%1)": "ډېر ګرم نۀ (%1)",
  "Not tried: %1.": "نۀ دي آزمائيلي شوي: %1.",
+ "Not working yet: %n part(s). Below is what, and what helps meanwhile.": [
+  "%n برخه لا کار نۀ کوي. لاندې ليکلي دي چې څۀ، او تر هغې څۀ مدد کوي.",
+  "%n برخې لا کار نۀ کوي. لاندې ليکلي دي چې څۀ، او تر هغې څۀ مدد کوي."
+ ],
  "Not yet: Zirah can’t be installed on this computer as it is": "لا نۀ: زره په دې کمپيوټر کښې په اوسني حالت نۀ شي انسټال کېدے",
  "Nothing closed suddenly in the last seven days": "په تېرو اوو ورځو کښې هيڅ ناڅاپه بند نۀ شو",
+ "Nothing could be looked at this time.": "دا ځل هيڅ څۀ ونۀ کتلے شو.",
+ "Nothing could be looked at this time. The last check-up stays as it was.": "دا ځل هيڅ څۀ ونۀ کتلے شو. آخري چېک اپ هم هغه شان پاتې دے.",
  "Nothing here plays sound. A screen’s speakers over HDMI, or USB ones, work.": "دلته هيڅ آواز نۀ غږوي. د HDMI له لارې د سکرين سپيکرونه، يا USB سپيکرونه، کار کوي.",
  "Nothing here right now: no unused images, leftovers or old temporary files.": "اوس دلته هيڅ نشته: نۀ نا استعمال شوي امېجونه، نۀ پاتې شوني او نۀ زاړۀ عارضي فائلونه.",
  "Nothing is slowing it down right now": "اوس هيڅ ئې نۀ ورو کوي",
@@ -906,6 +920,7 @@
  "On, partly": "آن، يو څۀ",
  "On. It only looks: every fix still waits for you. Next: %1.": "آن. صرف ګوري: هر حل لا ستاسو انتظار کوي. بل: %1.",
  "Once is usually nothing; if it happens again, it’s worth reporting.": "يو ځل اکثر هيڅ نۀ وي؛ که بيا وشي، د رپورټ وړ دے.",
+ "One SSD in this computer is hidden from Linux by the firmware’s RAID mode (Intel RST), so Zirah can’t see it or install on it.": "د دې کمپيوټر يو SSD د فرم وېر RAID موډ (Intel RST) د Linux نه پټ کړے دے، نو زره ئې نۀ شي ليدلے او نۀ پرې انسټال کېدے شي.",
  "One part doesn’t work yet: the fingerprint reader. You’d sign in with your password instead.": "يوه برخه لا کار نۀ کوي: د ګوتې د نښې ريډر. د دې په ځاے به په پاس ورډ سائن اِن کېږئ.",
  "One restart. Your files, apps and settings stay. You can come back to %1 the same way.": "يو ځل بيا شروع کېدل. ستاسو فائلونه، ايپونه او سېټنګز پاتې کېږي. په هم دې طريقه %1 ته بېرته راتلے شئ.",
  "One speaker is silent": "يو سپيکر خاموش دے",
@@ -1061,6 +1076,7 @@
  "Send the report…": "رپورټ ولېږئ…",
  "Set up Backup": "بېک اپ جوړ کړئ",
  "Set up Backup…": "بېک اپ جوړ کړئ…",
+ "Setting the storage mode to AHCI in the computer’s start-up settings lets Linux see every disk.": "د کمپيوټر د شروع په سېټنګز کښې د سټوريج موډ AHCI ته اړول Linux ته هر ډسک ښکاره کوي.",
  "Settings of removed apps": "د لرې شويو ايپونو سېټنګز",
  "Share with a Friend…": "د ملګري سره ئې شېئر کړئ…",
  "Share with a friend…": "د ملګري سره ئې شېئر کړئ…",
@@ -1124,7 +1140,7 @@
  "Started, with Wi-Fi joined": "شروع شو، وائي فائي کنېکټ دے",
  "Started; Wi-Fi isn’t joined, so only the card is watched": "شروع شو؛ وائي فائي کنېکټ نۀ دے، نو صرف کارډ ته کتلے کېږي",
  "Stop the Check-up": "چېک اپ ودروئ",
- "Stopped after %n minutes": [
+ "Stopped after %n minute(s)": [
   "د %n منټ نه پس ودرولے شو",
   "د %n منټو نه پس ودرولے شو"
  ],
@@ -1173,7 +1189,7 @@
   "د وائي فائي کارډ %n ځل ودرېدو او زره هر ځل بيا شروع کړو. کېبل يا USB وائي فائي سټک زيات ټينګ دے.",
   "د وائي فائي کارډ %n ځل ودرېدو او زره هر ځل بيا شروع کړو. کېبل يا USB وائي فائي سټک زيات ټينګ دے."
  ],
- "The Wi-Fi card fell over and Zirah started it again by itself in %n seconds. If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
+ "The Wi-Fi card fell over and Zirah started it again by itself in %n second(s). If it happens often, a cable or a USB Wi-Fi stick is steadier.": [
   "د وائي فائي کارډ ودرېدو او زره په %n سېکنډ کښې پخپله بيا شروع کړو. که دا اکثر کېږي، کېبل يا USB وائي فائي سټک زيات ټينګ دے.",
   "د وائي فائي کارډ ودرېدو او زره په %n سېکنډو کښې پخپله بيا شروع کړو. که دا اکثر کېږي، کېبل يا USB وائي فائي سټک زيات ټينګ دے."
  ],
@@ -1196,7 +1212,6 @@
  "The computer’s log": "د کمپيوټر لاګ",
  "The copies that would go, each beside the one that stays. They’re your files, so they go to the Trash: you can put them back.": "هغه کاپيانې چې ځي، هره يوه د هغې سره چې پاتې کېږي. دا ستاسو فائلونه دي، نو ردۍ ته ځي: بېرته ئې راوړلے شئ.",
  "The copy couldn’t be saved there.": "کاپي هلته محفوظه نۀ شوه.",
- "The disk hides behind Intel’s RAID mode (RST), which Linux can’t see through. Switch it to AHCI in the computer’s start-up settings; Windows needs a step first, so look it up before you switch.": "ډسک د Intel د RAID موډ (RST) شاته پټ دے، چې Linux ترې نۀ شي ليدلے. د کمپيوټر د شروع په سېټنګز کښې ئې AHCI ته بدل کړئ؛ Windows ته اول يو قدم پکار دے، نو د بدلولو نه مخکښې ئې وګورئ.",
  "The disk is busy": "ډسک مصروف دے",
  "The disks were looked at": "ډسکونه وکتلے شول",
  "The disk’s own report, and the battery’s own numbers": "د ډسک خپل رپورټ، او د بېټرۍ خپل نمبرونه",
@@ -1287,6 +1302,7 @@
  "The update couldn’t be kept in memory.": "اپ ډېټ په مېموري کښې ونۀ ساتلے شو.",
  "Their 30 days were up.": "د هغو 30 ورځې پوره شوې وې.",
  "Then plan a new drive. Disk health keeps watching, and tells you if it gets worse.": "بيا د نوي ډرائيو فکر وکړئ. د ډسک صحت څارنه کوي، او که حالت خراب شي، تاسو ته وايي.",
+ "There is no score: only what is worth your time, most useful first.": "هيڅ نمبر نشته: صرف هغه څۀ چې ستاسو د وخت وړ وي، تر ټولو ګټور اول.",
  "There’s no microphone.": "مائيکروفون نشته.",
  "They don’t wait in the Doctor’s log and don’t go to the Trash: once gone, they can’t be put back.": "دا د ډاکټر په لاګ کښې انتظار نۀ کوي او ردۍ ته نۀ ځي: چې يو ځل لاړل، بېرته نۀ شي راتلے.",
  "They rebuild slowly": "ورو ورو بيا جوړېږي",
@@ -1300,6 +1316,8 @@
  "This computer is on the list as report %1. The code that takes it off again is kept with this report.": "دا کمپيوټر په لسټ کښې د رپورټ %1 په توګه دے. هغه کوډ چې دا بيا لرې کوي، د دې رپورټ سره ساتلے شوے دے.",
  "This computer runs": "دا کمپيوټر چلوي",
  "This computer started the old way (BIOS or CSM). Zirah needs UEFI: turn CSM or Legacy off in the start-up settings.": "دا کمپيوټر په زړه طريقه (BIOS يا CSM) شروع شو. زره ته UEFI پکار دے: د شروع په سېټنګز کښې CSM يا Legacy بند کړئ.",
+ "This computer’s disks are behind Intel VMD, and Linux couldn’t start its driver for it, so Zirah may not see them.": "د دې کمپيوټر ډسکونه د Intel VMD شاته دي، او Linux د هغې ډرائيور نۀ شو چلولے، نو کېدے شي زره ئې ونۀ ويني.",
+ "This computer’s firmware has its disks in RAID mode (Intel RST), and Linux can’t reach the disks behind it in that mode, so Zirah may not see all of them.": "د دې کمپيوټر فرم وېر خپل ډسکونه په RAID موډ (Intel RST) کښې ساتي، او په دې موډ کښې Linux د هغې شاته ډسکونو ته نۀ شي رسېدلے، نو کېدے شي زره ټول ونۀ ويني.",
  "This computer’s firmware has no Secure Boot.": "د دې کمپيوټر فرم وېر Secure Boot نۀ لري.",
  "This computer’s own disk": "د دې کمپيوټر خپل ډسک",
  "This evening, step by step": "نن ماښام، قدم په قدم",
@@ -1391,7 +1409,7 @@
  "Why it matters": "ولې اهم دے",
  "Wi-Fi %1": "وائي فائي %1",
  "Wi-Fi isn’t connected to a network": "وائي فائي د هيڅ نېټ ورک سره نۀ دے کنېکټ",
- "Wi-Fi joined again in %n seconds": [
+ "Wi-Fi joined again in %n second(s)": [
   "وائي فائي په %n سېکنډ کښې بيا کنېکټ شو",
   "وائي فائي په %n سېکنډو کښې بيا کنېکټ شو"
  ],
@@ -1412,7 +1430,7 @@
  "Worth a look": "د کتلو وړ",
  "Worth knowing": "د پوهېدو وړ",
  "Yes, Zirah works on this computer": "آو، زره په دې کمپيوټر کار کوي",
- "Yes, Zirah works on this computer, after %n steps": [
+ "Yes, Zirah works on this computer, after %n step(s)": [
   "آو، زره په دې کمپيوټر د %n قدم نه پس کار کوي",
   "آو، زره په دې کمپيوټر د %n قدمونو نه پس کار کوي"
  ],
@@ -1434,6 +1452,7 @@
  "Zirah Camera opens. Look for your picture, and for the light beside the camera. Nothing is recorded unless you press its button.": "زره کېمره کولاؤ کېږي. خپل تصوير وګورئ، او د کېمرې څنګ ته رڼا هم. هيڅ نۀ ريکارډ کېږي، تر څو چې تاسو ئې بټن ونۀ کاږئ.",
  "Zirah Doctor": "زره ډاکټر",
  "Zirah Doctor looks at each part of this computer, then you try a few. About five minutes. Nothing on it changes.": "زره ډاکټر د دې کمپيوټر هره برخه ګوري، بيا تاسو څو څيزونه آزمايئ. تقريباً پينځۀ منټه. په دې کښې هيڅ نۀ بدلېږي.",
+ "Zirah can still install on the disk it sees (%1).": "زره بيا هم په هغه ډسک انسټال کېدے شي چې ورته ښکاري (%1).",
  "Zirah check · format 1": "د زره چېک · فارمېټ 1",
  "Zirah check – %1.txt": "د زره چېک – %1.txt",
  "Zirah finds neither Wi-Fi nor a socket for a cable. A USB network adapter would do.": "زره نۀ وائي فائي مومي او نۀ د کېبل ساکټ. يو USB نېټ ورک اډاپټر به کار وکړي.",
@@ -1488,6 +1507,8 @@
  "didn’t go to sleep": "اودۀ نۀ شو",
  "didn’t wake by itself": "پخپله ويښ نۀ شو",
  "disk": "ډسک",
+ "disks hidden behind Intel VMD": "ډسکونه د Intel VMD شاته پټ",
+ "disks hidden by Intel RST": "ډسکونه د Intel RST شاته پټ",
  "doesn’t answer": "ځواب نۀ ورکوي",
  "down": "بند",
  "drawn the slow way": "سکرين په ورو طريقه",
@@ -1507,7 +1528,6 @@
  "hatched: what can go": "کرښې کرښې: څۀ چې لرې کېدے شي",
  "heard you back": "ستاسو آواز بيرته واورېدلے شو",
  "help between friends show": "مرسته ملګري ښودل",
- "hidden behind Intel RST": "د Intel RST شاته پټ",
  "in plain words, with what each one needs": "په ساده ټکو کښې، د هر يو د ضرورت سره",
  "its card answers (%1), it doesn’t": "کارډ ئې ځواب ورکوي (%1)، دا پخپله نه",
  "its card is %1": "کارډ ئې %1 دے",
@@ -1583,6 +1603,7 @@
  "the most first": "تر ټولو زيات اول",
  "the slow way": "ورو طريقې",
  "to the Trash": "ردۍ ته",
+ "tries done: %1 of %2": "شوي ازمايښتونه: د %2 نه %1",
  "turned off": "بند دے",
  "under 1%": "د 1% نه کم",
  "under a minute left": "د يو منټ نه کم پاتې",

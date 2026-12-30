@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "Nem fért el az indítópartíción: %1. A Vezérlőpult › Illesztőprogramok felajánlja, amint a számítógép online lesz.",
- "%1 files, %2, in the folder “%3”.": "%1 fájl, %2, a(z) „%3” mappában.",
  "%1 free · %2": "%1 szabad · %2",
  "%1 is made smaller": "%1 kisebbítése",
  "%1 is removed": "%1 eltávolítása",
@@ -28,6 +27,9 @@
  "%1, whole disk": "%1, teljes lemez",
  "%1, your own parts": "%1, saját partíciók",
  "%1’s start-up": "%1 indítása",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln fájl, %1, a(z) „%2” mappában."
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "Egy kód a következő indításhoz",
@@ -85,7 +87,9 @@
  "Copying your files: 12.4 GB of 38.2 GB": "A fájlok másolása: 12,4 GB / 38,2 GB",
  "Copying · %1%": "Másolás · %1%",
  "DONE IN %1 MIN %2 S": "KÉSZ %1 PERC %2 MP ALATT",
- "Didn’t start, %1 tries": "Nem indult el, %1 próbálkozás",
+ "Didn’t start, %n attempt(s)": [
+  "Nem indult el, %n próbálkozás"
+ ],
  "Disks can grow Your files into it later.": "A Lemezek alkalmazással a Fájljai később belenőhet.",
  "Drag the handle to share the disk.": "Húzza a fogantyút a lemez megosztásához.",
  "Each start lets you pick Zirah or %1.": "Minden indításkor választhat a Zirah és a(z) %1 rendszer között.",
@@ -125,6 +129,7 @@
  "Goes with Windows": "A Windowsszal együtt távozik",
  "Goes with the other parts": "A többi partícióval együtt távozik",
  "Grows": "Növelhető",
+ "Hidden@@an SSD the firmware hides": "Rejtett",
  "How should Zirah use %1?": "Hogyan használja a Zirah a(z) %1 meghajtót?",
  "How should Zirah use its %1?": "Hogyan használja a Zirah a rendelkezésére álló %1 helyet?",
  "How small, and the new place": "Mennyire kicsi, és az új hely",
@@ -190,6 +195,9 @@
  "No battery here: it runs on mains power, so nothing can run out.": "Itt nincs akkumulátor: hálózati árammal működik, így nem fogyhat ki.",
  "No disk here has the %1 Zirah needs.": "Egyik itteni lemezen sincs meg a Zirahhoz szükséges %1.",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "Egyik itteni lemezen sincs meg a Zirahhoz szükséges %1. Az a meghajtó, amelyről fut, nem számít.",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "Egyik itteni lemezen sincs meg a Zirahhoz szükséges %1: a firmware RAID-módja (Intel RST) %n SSD-t elrejt a Linux elől."
+ ],
  "No failed starts recorded": "Nincs rögzített sikertelen indítás",
  "No questions at the next start": "Nincs kérdés a következő indításkor",
  "No room": "Nincs hely",
@@ -270,6 +278,7 @@
  "Security chip (TPM 2.0)": "Biztonsági chip (TPM 2.0)",
  "See the report": "Jelentés megtekintése",
  "Set both copies aside: the ones that didn’t start won’t start again.": "Mindkét másolat félretéve: amelyek nem indultak el, többé nem fognak.",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "Állítsa AHCI-ra a tárolási módot a számítógép indítási beállításaiban; ha Windows is van a számítógépen, előbb készítse fel rá a Windowst.",
  "Setting the copies aside": "A másolatok félretétele",
  "Setting up": "Beállítás",
  "Setting up start-up": "Az indítás beállítása",
@@ -309,6 +318,12 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "A lemez továbbra is titkosított; helyette minden indításkor a jelszavát kéri.",
  "The disks couldn’t be read.": "A lemezek nem olvashatók.",
  "The drive": "A meghajtó",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "A firmware RAID-módja (Intel RST) %n SSD-t elrejt a Linux elől."
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "A firmware RAID-módja (Intel RST) további %n SSD-t rejt el a Linux elől."
+ ],
  "The first start takes a minute or two longer, once.": "Az első indítás egyszer egy-két perccel tovább tart.",
  "The key": "A kulcs",
  "The key opens Your files, read-only, to see how small it may become.": "A kulcs csak olvasásra nyitja meg a Fájljait, hogy lássa, mennyire csökkenthető.",

@@ -125,7 +125,7 @@ Item {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: page.done ? qsTr("%1 files, %2, in the folder “%3”.").arg(Number(page.copied.files || 0).toLocaleString(Qt.locale(), "f", 0)).arg(Setup.gb(page.copied.bytes || 0)).arg(page.copied.folder || "")
+                    text: page.done ? qsTr("%Ln file(s), %1, in the folder “%2”.", "", page.copied.files || 0).arg(Setup.gb(page.copied.bytes || 0)).arg(page.copied.folder || "")
                           : page.fx.encrypted ? qsTr("Your files are encrypted. The key opens them for this copy only, read-only, and isn’t kept.")
                           : qsTr("Read-only: the disk isn’t changed.")
                     color: page.k.muted

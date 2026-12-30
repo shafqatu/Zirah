@@ -1,7 +1,6 @@
 {
  "%1 (C:)": "%1 (C:)",
  "%1 didn’t fit on the start-up partition: Control Panel › Drivers offers it once the computer is online.": "स्टार्ट-अप पार्टीशन पर %1 के लिए जगह नहीं थी: कंप्यूटर के ऑनलाइन होते ही कंट्रोल पैनल › ड्राइवर इसे देता है।",
- "%1 files, %2, in the folder “%3”.": "%1 फ़ाइलें, %2, “%3” फ़ोल्डर में।",
  "%1 free · %2": "%1 खाली · %2",
  "%1 is made smaller": "%1 छोटा किया जाएगा",
  "%1 is removed": "%1 हटाया जाएगा",
@@ -28,6 +27,10 @@
  "%1, whole disk": "%1, पूरी डिस्क",
  "%1, your own parts": "%1, आपके चुने हुए हिस्से",
  "%1’s start-up": "%1 का स्टार्ट-अप",
+ "%Ln file(s), %1, in the folder “%2”.": [
+  "%Ln फ़ाइल, %1, “%2” फ़ोल्डर में।",
+  "%Ln फ़ाइलें, %1, “%2” फ़ोल्डर में।"
+ ],
  "1 GB": "1 GB",
  "4 GB": "4 GB",
  "A code for the next start": "अगली शुरुआत के लिए कोड",
@@ -85,7 +88,10 @@
  "Copying your files: 12.4 GB of 38.2 GB": "आपकी फ़ाइलें कॉपी हो रही हैं: 38.2 GB में से 12.4 GB",
  "Copying · %1%": "कॉपी हो रहा है · %1%",
  "DONE IN %1 MIN %2 S": "%1 मिनट %2 सेकंड में पूरा",
- "Didn’t start, %1 tries": "शुरू नहीं हुआ, %1 कोशिशें",
+ "Didn’t start, %n attempt(s)": [
+  "शुरू नहीं हुआ, %n कोशिश",
+  "शुरू नहीं हुआ, %n कोशिशें"
+ ],
  "Disks can grow Your files into it later.": "डिस्क ऐप बाद में “आपकी फ़ाइलें” को इसमें बढ़ा सकता है।",
  "Drag the handle to share the disk.": "डिस्क बाँटने के लिए हैंडल खींचें।",
  "Each start lets you pick Zirah or %1.": "हर शुरुआत पर आप Zirah या %1 चुनते हैं।",
@@ -125,6 +131,7 @@
  "Goes with Windows": "Windows के साथ हटेगा",
  "Goes with the other parts": "दूसरे हिस्सों के साथ हटेगा",
  "Grows": "बढ़ सकता है",
+ "Hidden@@an SSD the firmware hides": "छिपी",
  "How should Zirah use %1?": "Zirah %1 को कैसे इस्तेमाल करे?",
  "How should Zirah use its %1?": "Zirah अपनी %1 जगह कैसे इस्तेमाल करे?",
  "How small, and the new place": "कितना छोटा, और नई जगह",
@@ -190,6 +197,10 @@
  "No battery here: it runs on mains power, so nothing can run out.": "यहाँ बैटरी नहीं है: यह सीधी बिजली से चलता है, इसलिए कुछ खत्म नहीं हो सकता।",
  "No disk here has the %1 Zirah needs.": "यहाँ किसी डिस्क पर वह %1 नहीं है जो Zirah को चाहिए।",
  "No disk here has the %1 Zirah needs. The stick it runs from doesn’t count.": "यहाँ किसी डिस्क पर वह %1 नहीं है जो Zirah को चाहिए। जिस स्टिक से यह चल रहा है वह गिना नहीं जाता।",
+ "No disk here has the %1 Zirah needs: the firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "यहाँ किसी डिस्क पर वह %1 नहीं है जो Zirah को चाहिए: फ़र्मवेयर का RAID मोड (Intel RST) %n SSD को Linux से छिपाता है।",
+  "यहाँ किसी डिस्क पर वह %1 नहीं है जो Zirah को चाहिए: फ़र्मवेयर का RAID मोड (Intel RST) %n SSD को Linux से छिपाता है।"
+ ],
  "No failed starts recorded": "कोई नाकाम शुरुआत दर्ज नहीं है",
  "No questions at the next start": "अगली शुरुआत पर कोई सवाल नहीं",
  "No room": "जगह नहीं है",
@@ -270,6 +281,7 @@
  "Security chip (TPM 2.0)": "सुरक्षा चिप (TPM 2.0)",
  "See the report": "रिपोर्ट देखें",
  "Set both copies aside: the ones that didn’t start won’t start again.": "दोनों कॉपी अलग रखें: जो शुरू नहीं हुईं वे फिर शुरू नहीं होंगी।",
+ "Set the storage mode to AHCI in the computer’s start-up settings; if Windows is on this computer, prepare Windows for it first.": "कंप्यूटर की स्टार्ट-अप सेटिंग में स्टोरेज मोड को AHCI पर करें; अगर इस कंप्यूटर पर Windows है, तो पहले Windows को इसके लिए तैयार करें।",
  "Setting the copies aside": "कॉपियों को अलग रखा जा रहा है",
  "Setting up": "सेट अप किया जा रहा है",
  "Setting up start-up": "स्टार्ट-अप सेट अप हो रहा है",
@@ -309,6 +321,14 @@
  "The disk is still encrypted; it asks for its password at each start instead.": "डिस्क फिर भी एन्क्रिप्ट रहती है; इसके बजाय यह हर शुरुआत पर अपना पासवर्ड माँगती है।",
  "The disks couldn’t be read.": "डिस्क पढ़ी नहीं जा सकीं।",
  "The drive": "ड्राइव",
+ "The firmware’s RAID mode (Intel RST) hides %n SSD(s) from Linux.": [
+  "फ़र्मवेयर का RAID मोड (Intel RST) %n SSD को Linux से छिपाता है।",
+  "फ़र्मवेयर का RAID मोड (Intel RST) %n SSD को Linux से छिपाता है।"
+ ],
+ "The firmware’s RAID mode (Intel RST) hides %n more SSD(s) from Linux.": [
+  "फ़र्मवेयर का RAID मोड (Intel RST) %n और SSD को Linux से छिपाता है।",
+  "फ़र्मवेयर का RAID मोड (Intel RST) %n और SSD को Linux से छिपाता है।"
+ ],
  "The first start takes a minute or two longer, once.": "पहली शुरुआत में एक-दो मिनट ज़्यादा लगते हैं, सिर्फ़ एक बार।",
  "The key": "कुंजी",
  "The key opens Your files, read-only, to see how small it may become.": "कुंजी आपकी फ़ाइलें को सिर्फ़ पढ़ने के लिए खोलती है, ताकि देखा जा सके कि वह कितनी छोटी हो सकती है।",

@@ -1,0 +1,72 @@
+# Zirah: zirah-remote-desktop, Zirah Remote's screen program (src/remotedesktop).
+# The shell starts one for each person let in, with one end of the picture's
+# socket (fd 3; the line, zirah-remote-line, has the other) and a line back to
+# the shell (fd 4). It reads what the app sends through the line (keys, the
+# pointer, asks for pictures), so this profile assumes it has been taken over:
+# it may read its libraries, fonts, keyboard layouts and the graphics chip's
+# driver, and talk on the Wayland socket and the two sockets it was given. It
+# has no network at all, can't write a file, read the person's files or start
+# a program. It walls itself in too (Landlock, seccomp, limits: walls.h), and
+# the compositor shows it the screen only when the shell started it
+# (src/capture/gate.cpp). The account's password is checked by the shell
+# (zirah-remote-desktop-check), never seen here.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-remote-desktop /usr/libexec/zirah-remote-desktop {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+
+  # The picture's socket and the line to the shell it was given; Wayland's
+  # socket. No network, no new connections: seccomp refuses socket() as well
+  unix (send, receive, getattr, getopt, setopt, shutdown) type=seqpacket,
+  unix (create, connect, send, receive, getattr, getopt, setopt, shutdown) type=stream,
+  deny network inet,
+  deny network inet6,
+  deny network netlink,
+  deny network packet,
+
+  /usr/libexec/zirah-remote-desktop mr,
+  /usr/lib/@{multiarch}/** mr,
+  /usr/share/** r,
+  /etc/ld.so.cache r,
+  /etc/localtime r,
+  /etc/drirc r,
+  /etc/drirc.d/{,**} r,
+  /etc/xdg/QtProject/qtlogging.ini r,
+  /dev/urandom r,
+  /dev/random r,
+  /dev/null rw,
+
+  # The graphics chip's H.264 maker (VA-API): Intel's and AMD's; NVIDIA's card
+  # is the AI's alone (only its unit opens /dev/nvidia*)
+  /dev/dri/ r,
+  /dev/dri/* rw,
+  deny /dev/nvidia* rw,
+  @{sys}/devices/** r,
+  @{sys}/dev/char/** r,
+  @{sys}/class/drm/{,**} r,
+  @{sys}/bus/pci/{,**} r,
+  @{PROC}/cpuinfo r,
+  @{PROC}/sys/kernel/** r,
+  @{PROC}/sys/vm/overcommit_memory r,
+  @{PROC}/@{pid}/** r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm w,
+
+  # Nothing of the person's but their fonts
+  owner @{HOME}/.fonts/{,**} r,
+  owner @{HOME}/.local/share/fonts/{,**} r,
+  owner @{HOME}/.config/fontconfig/{,**} r,
+  owner @{HOME}/.cache/fontconfig/{,**} r,
+  deny @{HOME}/.cache/fontconfig/** w,
+  owner @{run}/user/@{uid}/ r,
+
+  # The shell ends it; it may signal itself
+  signal (receive) set=(kill, term, hup) peer=unconfined,
+  signal (send, receive) peer=zirah-remote-desktop,
+
+  include if exists <local/zirah.remote-desktop>
+}

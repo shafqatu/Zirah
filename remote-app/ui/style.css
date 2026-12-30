@@ -1,0 +1,74 @@
+/* Fonts ship with the app: nothing is loaded from the internet. */
+@font-face { font-family: 'Inter'; src: url(fonts/Inter-Regular.otf); font-weight: 400; }
+@font-face { font-family: 'Inter'; src: url(fonts/Inter-Medium.otf); font-weight: 500; }
+@font-face { font-family: 'Inter'; src: url(fonts/Inter-SemiBold.otf); font-weight: 600 700; }
+@font-face { font-family: 'IBM Plex Sans'; src: url(fonts/IBMPlexSans-Variable.ttf); font-weight: 100 700; }
+@font-face { font-family: 'Chivo'; src: url(fonts/Chivo-Variable.ttf); font-weight: 100 900; }
+@font-face { font-family: 'Pixelify Sans'; src: url(fonts/PixelifySans-Variable.ttf); font-weight: 400 700; }
+@font-face { font-family: 'JetBrains Mono'; src: url(fonts/JetBrainsMono-Regular.ttf); font-weight: 400; }
+@font-face { font-family: 'JetBrains Mono'; src: url(fonts/JetBrainsMono-Medium.ttf); font-weight: 500; }
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+body { -webkit-user-select: none; user-select: none; cursor: default; -webkit-font-smoothing: antialiased; }
+input { -webkit-user-select: text; user-select: text; font-family: inherit; }
+button { font-family: inherit; cursor: pointer; margin: 0; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--focus, #2563EB); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@keyframes fxspin { to { transform: rotate(360deg); } }
+.fxspin { animation: fxspin 0.9s linear infinite; transform-origin: 50% 50%; }
+
+/* Find: rings going out from this computer, as if calling */
+@keyframes fxradar { 0% { transform: scale(0.25); opacity: 0.7; } 100% { transform: scale(1); opacity: 0; } }
+.radar circle.wave { transform-origin: 50% 50%; transform-box: fill-box; animation: fxradar 2.4s ease-out infinite; }
+.radar circle.wave:nth-of-type(2) { animation-delay: 0.8s; }
+.radar circle.wave:nth-of-type(3) { animation-delay: 1.6s; }
+
+/* The four words come in one after another */
+@keyframes fxpop { 0% { transform: translateY(6px) scale(0.96); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.word { animation: fxpop 0.35s ease-out both; }
+.word:nth-child(2) { animation-delay: 0.08s; } .word:nth-child(3) { animation-delay: 0.16s; } .word:nth-child(4) { animation-delay: 0.24s; }
+
+/* A countdown ring empties over its time (--secs) */
+@keyframes fxdrain { from { stroke-dashoffset: 0; } to { stroke-dashoffset: var(--len); } }
+.drain { animation: fxdrain var(--secs) linear forwards; }
+
+/* The sealed line between the two computers: its dashes run along it */
+@keyframes fxflow { to { stroke-dashoffset: -20; } }
+.flow { animation: fxflow 1.2s linear infinite; }
+
+/* Paired: the tick draws itself */
+@keyframes fxtick { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+.tick { stroke-dasharray: 30; animation: fxtick 0.5s 0.15s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fxspin { animation-duration: 3s; }
+  .radar circle.wave, .word, .flow, .tick { animation: none; }
+}
+
+.btn { transition: filter 0.12s ease, transform 0.06s ease; }
+.btn:hover:not(:disabled) { filter: brightness(1.05); }
+.dark .btn:hover:not(:disabled) { filter: brightness(1.15); }
+.btn:active:not(:disabled) { transform: translateY(0.5px); filter: brightness(0.96); }
+.wb:hover { filter: brightness(0.92); }
+.row { transition: box-shadow 0.12s ease, background 0.12s ease; }
+.row:hover:not(:disabled) { filter: brightness(0.99); }
+.dark .row:hover:not(:disabled) { filter: brightness(1.12); }
+.look { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+.look:hover:not(:disabled) { transform: translateY(-1px); }
+.zcard { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.zcard:hover { transform: translateY(-2px); }
+.digit { caret-color: transparent; }
+.digit:focus { outline: none; }
+
+/* The live screen: the picture and its sharp tiles over it, fitted into the window */
+.stage { position: absolute; inset: 0; overflow: hidden; background: #05070B; }
+.screen { position: absolute; touch-action: none; cursor: default; }
+.screen canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.screen.see { cursor: not-allowed; }
+.ring { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.55); box-shadow: 0 0 0 1px rgba(0,0,0,0.35); pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
+.ring.on { opacity: 1; }
+.livebar { transition: opacity 0.25s ease, transform 0.25s ease; }
+.livebar.away { opacity: 0; transform: translate(-50%, -12px) !important; pointer-events: none; }

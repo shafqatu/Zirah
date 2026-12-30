@@ -166,6 +166,15 @@ then ok "the initrd's udev is quiet about drivers the initrd doesn't carry"; els
 # failed (-2) and Wi-Fi kept the world's rules all day (0.9.11, the Acer)
 if in_initrd usr/lib/firmware/regulatory.db && in_initrd usr/lib/firmware/regulatory.db.p7s
 then ok "the initrd can read Linux's Wi-Fi rules (regulatory.db)"; else bad "the initrd has no etc/alternatives/regulatory.db links"; fi
+# Intel's VMD in the initrd (x86-64): Zirah installed on an SSD behind it
+# finds its own disk at the start only with vmd there (0.9.12)
+if [ "$ARCH" = x86-64 ]; then
+    kv=$(basename "$(find "$U/lib/modules" -mindepth 1 -maxdepth 1 -type d | head -n 1)")
+    vmd=$(cd "$U/lib/modules/$kv" 2> /dev/null && find kernel/drivers/pci/controller -name 'vmd.ko*' | head -n 1)
+    if [ -z "$vmd" ]; then bad "Linux $kv has no vmd driver"
+    elif in_initrd "usr/lib/modules/$kv/$vmd"; then ok "the initrd has Intel VMD's driver ($vmd)"
+    else bad "the initrd has no $vmd (KernelModulesInitrdInclude=/vmd\\.ko)"; fi
+fi
 grep -qi 'development\|(test' "$U/lib/os-release" && bad "os-release: $(grep PRETTY "$U/lib/os-release")" || ok "os-release: $(sed -n 's/^PRETTY_NAME=//p' "$U/lib/os-release")"
 grep -qx "VERSION_ID=$V" "$U/lib/os-release" && ok "VERSION_ID=$V" || bad "VERSION_ID isn't $V"
 if [ -n "$NAME" ]; then

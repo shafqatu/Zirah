@@ -76,7 +76,7 @@ var keywords = {
     disks: "storage space full drive cleanup", env: "path variables alias shell zsh bash export", drivers: "nvidia firmware gpu graphics card",
     browser: "browser web browser default browser links firefox chrome google chrome edge microsoft edge brave chromium internet",
     webapps: "web app webapp pwa site streaming netflix youtube prime video amazon hulu hbo max disney teams microsoft outlook office 365 word excel powerpoint gmail google docs slack whatsapp discord telegram zoom make app",
-    hardware: "devices specs system information lspci usb pci", sharing: "airdrop airplay cast chromecast localsend miracast send files remote login ssh remote desktop vnc screen sharing",
+    hardware: "devices specs system information lspci usb pci", sharing: "airdrop airplay cast chromecast localsend miracast send files remote login ssh remote desktop zirah remote rdp vnc teamviewer anydesk screen sharing",
     software: "install uninstall apps store programs startup autostart default", security: "firewall antivirus usb encryption secure boot apparmor",
     screenshot: "screenshot screen shot print screen prtsc snip capture grab record recording recorder video screencast screen share sharing colour color picker ocr text clipboard",
     fonts: "typeface font text size", displays: "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight", network: "internet ethernet vpn anyconnect cisco globalprotect palo alto fortigate fortinet ikev2 ipsec l2tp sstp wireguard openvpn tailscale nordvpn proton mullvad surfshark expressvpn tunnel kill switch start boot wifi wi-fi wireless wlan hidden ssid router dns address trust trusted",
