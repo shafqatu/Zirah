@@ -10,8 +10,10 @@
 #include "net/link.h"
 #include "net/wire.h"
 
+#include <QElapsedTimer>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRandomGenerator>
 #include <QSignalSpy>
 #include <QSslSocket>
 #include <QTcpSocket>
@@ -79,6 +81,250 @@ QByteArray post(const QByteArray &path, quint16 port, const QJsonObject &body)
     const QByteArray b = QJsonDocument(body).toJson(QJsonDocument::Compact);
     return "POST " + path + " HTTP/1.1\r\nHost: 127.0.0.1:" + QByteArray::number(port) + "\r\nContent-Type: application/json\r\nContent-Length: "
          + QByteArray::number(b.size()) + "\r\n\r\n" + b;
+}
+
+// ---- whole games, unattended (soak) ----
+
+// A phone's request answered later (a long-poll): then() runs with the answer
+struct Call : QObject
+{
+    QTcpSocket s;
+    QByteArray answer;
+    std::function<void(const QJsonObject &, int)> then;
+    Call(QObject *parent, quint16 port, const QByteArray &request, std::function<void(const QJsonObject &, int)> f)
+        : QObject(parent), then(std::move(f))
+    {
+        connect(&s, &QTcpSocket::connected, this, [this, request] { s.write(request); });
+        connect(&s, &QTcpSocket::readyRead, this, [this] { answer += s.readAll(); });
+        connect(&s, &QTcpSocket::disconnected, this, [this] { answer += s.readAll(); done(); });
+        connect(&s, &QTcpSocket::errorOccurred, this, [this](QAbstractSocket::SocketError e) {
+            if (e != QAbstractSocket::RemoteHostClosedError) done();
+        });
+        s.connectToHost(QHostAddress::LocalHost, port);
+    }
+    ~Call() override
+    {
+        then = nullptr;
+        QObject::disconnect(&s, nullptr, this, nullptr);
+    }
+    void done()
+    {
+        if (!then) return;
+        auto f = std::move(then);
+        then = nullptr;
+        const int status = answer.startsWith("HTTP/1.1 ") ? answer.mid(9, 3).toInt() : 0;
+        f(QJsonDocument::fromJson(answer.mid(answer.indexOf("\r\n\r\n") + 4)).object(), status);
+        deleteLater();
+    }
+};
+
+// What a player does with the game it's shown: roll, a move (any piece any
+// of the rolls moves, as a person might pick), or nothing (not its turn)
+QJsonObject decide(const QJsonObject &st, int me, QRandomGenerator &rng)
+{
+    if (st.value(QLatin1String("turn")).toInt() != me || st.value(QLatin1String("paused")).toBool() || st.value(QLatin1String("computer")).toBool())
+        return {};
+    const QString phase = st.value(QLatin1String("phase")).toString();
+    if (phase == QLatin1String("roll")) return {{"a", "roll"}};
+    if (phase != QLatin1String("move")) return {};
+    QList<QPair<int, int>> moves;   // roll, piece
+    const QJsonArray options = st.value(QLatin1String("options")).toArray();
+    for (int i = 0; i < options.size(); ++i)
+        for (const QJsonValue p : options.at(i).toObject().value(QLatin1String("movable")).toArray()) moves.append({i, p.toInt()});
+    if (moves.isEmpty()) return {};
+    const auto [roll, piece] = moves.at(int(rng.bounded(quint32(moves.size()))));
+    return {{"a", "move"}, {"piece", piece}, {"roll", roll}, {"left", st.value(QLatin1String("rolls")).toArray().size()}};
+}
+
+// How long a person thinks: mostly a moment, now and then longer than the
+// wait (1 s here), so the computer moves for them
+int think(QRandomGenerator &rng) { return rng.bounded(100) < 3 ? 1300 : int(rng.bounded(5, 70)); }
+
+struct SoakResult { int turns = 0, rolled = 0, slow = 0, away = 0, refused = 0, polls = 0; qint64 ms = 0; QString awayWho; };
+
+// One whole game: red at the host, green a Zirah computer over TLS, yellow a
+// phone over HTTP (or the computer), blue the computer; the host's own
+// timers run (the computer's pace, the wait for someone slow, the pass)
+void soakGame(Rules rules, bool withPhone, quint32 seed, SoakResult *out)
+{
+    QTemporaryDir hostDir, guestDir;
+    Identity hostId, guestId;
+    QCOMPARE(hostId.load(hostDir.path()), QString());
+    QCOMPARE(guestId.load(guestDir.path()), QString());
+    QRandomGenerator rng(seed);
+    rules.waitSeconds = 1;
+    rules.waitPicked = true;
+    Match m;
+    m.setPace(15);
+    m.setRules(rules);
+    m.setSeat(Red, seat("you"));
+    Seat open = seat("nearby");
+    open.name.clear();
+    m.setSeat(Green, open);
+    m.setSeat(Yellow, withPhone ? open : seat("computer", Level::Easy));
+    m.setSeat(Blue, seat("computer", Level::Clever));
+    Host host(&m, &hostId);
+    Host::Limits limits;
+    limits.perMinute = 1000000;   // (games here run 60 times faster than people play)
+    limits.pollMs = 3000;
+    host.setLimits(limits);
+    host.setInfo(QStringLiteral("Rehan"), QStringLiteral("Living-room PC"));
+    QCOMPARE(host.open(QHostAddress::LocalHost, 0), QString());
+    const quint16 port = quint16(host.address().section(u':', -1).toInt());
+
+    Link link(&guestId);
+    link.connectTo(QHostAddress::LocalHost, port, hostId.fingerprint());
+    QTRY_COMPARE_WITH_TIMEOUT(link.status(), QStringLiteral("room"), 8000);
+    link.ask(QStringLiteral("Amira"), Green, QString(), QStringLiteral("Zirah laptop"));
+    QTRY_COMPARE_WITH_TIMEOUT(host.visitors().size(), 1, 5000);
+    host.answer(host.visitors().first().id, true);
+    QTRY_COMPARE_WITH_TIMEOUT(link.status(), QStringLiteral("in"), 5000);
+
+    struct Phone { QString token; qint64 version = 0; QJsonObject view; bool acting = false; } phone;
+    int calls = 0;
+    bool over = false;
+    QString stalled;
+    QElapsedTimer quiet, took;
+    // (last: it goes first, and the timers, connections and requests that
+    // use what's above go with it)
+    QObject guard;
+    const auto call = [&](const QByteArray &request, std::function<void(const QJsonObject &, int)> f) {
+        ++calls;
+        new Call(&guard, port, request, [&calls, f](const QJsonObject &o, int status) { --calls; f(o, status); });
+    };
+    if (withPhone) {
+        bool asked = false;
+        call(post("/api/join", port, {{"name", "Sam"}, {"seat", int(Yellow)}, {"code", host.code()}}), [&](const QJsonObject &o, int) {
+            phone.token = o.value(QLatin1String("id")).toString();
+            asked = true;
+        });
+        QTRY_VERIFY_WITH_TIMEOUT(asked, 5000);
+        QVERIFY(!phone.token.isEmpty());
+        for (const Visitor &v : host.visitors())
+            if (v.status == QLatin1String("asking")) host.answer(v.id, true);
+        QVERIFY(m.seat(Yellow).filled);
+    }
+
+    // Red, at the host: acts on what the window shows, which is the game itself
+    bool redWaits = false;
+    std::function<void()> red = [&] {
+        if (redWaits || over || decide(m.state(), Red, rng).isEmpty()) return;
+        redWaits = true;
+        QTimer::singleShot(think(rng), &guard, [&] {
+            redWaits = false;
+            const QJsonObject a = decide(m.state(), Red, rng);
+            if (a.value(QLatin1String("a")) == QLatin1String("roll")) m.roll(Red);
+            else if (!a.isEmpty() && !m.move(Red, a.value(QLatin1String("piece")).toInt(), a.value(QLatin1String("roll")).toInt())) ++out->refused;
+            red();
+        });
+    };
+    // Green, a Zirah computer: acts on the state its link last had; now and
+    // then a move is clicked twice before the host answers
+    bool greenWaits = false;
+    std::function<void()> green = [&] {
+        if (greenWaits || over || decide(link.state(), Green, rng).isEmpty()) return;
+        greenWaits = true;
+        QTimer::singleShot(think(rng), &guard, [&] {
+            greenWaits = false;
+            const QJsonObject a = decide(link.state(), Green, rng);
+            if (a.value(QLatin1String("a")) == QLatin1String("roll")) link.roll();
+            else if (!a.isEmpty()) {
+                const int times = rng.bounded(100) < 10 ? 2 : 1;
+                for (int i = 0; i < times; ++i)
+                    link.move(a.value(QLatin1String("piece")).toInt(), a.value(QLatin1String("roll")).toInt(), a.value(QLatin1String("left")).toInt());
+            }
+        });
+    };
+    // Yellow, a phone: long-polls, and taps (twice, now and then) on what its page shows
+    std::function<void(const QJsonObject &)> show;
+    std::function<void()> poll = [&] {
+        if (over) return;
+        ++out->polls;
+        call(get("/api/poll?id=" + phone.token.toLatin1() + "&v=" + QByteArray::number(phone.version), port), [&](const QJsonObject &v, int status) {
+            if (status == 200) show(v);
+            QTimer::singleShot(status == 200 ? 0 : 300, &guard, poll);
+        });
+    };
+    show = [&](const QJsonObject &v) {
+        const qint64 at = qint64(v.value(QLatin1String("v")).toDouble());
+        if (at && at < phone.version) return;   // an older answer that came late (page.js does the same)
+        phone.version = at ? at : phone.version;
+        phone.view = v;
+        const QJsonObject st = v.value(QLatin1String("state")).toObject();
+        if (phone.acting || over || decide(st, Yellow, rng).isEmpty()) return;
+        phone.acting = true;
+        QTimer::singleShot(think(rng), &guard, [&] {
+            const QJsonObject a = decide(phone.view.value(QLatin1String("state")).toObject(), Yellow, rng);
+            if (a.isEmpty()) { phone.acting = false; return; }
+            QJsonObject body = a;
+            body.insert(QStringLiteral("id"), phone.token);
+            const int times = a.value(QLatin1String("a")) == QLatin1String("move") && rng.bounded(100) < 10 ? 2 : 1;
+            auto left = std::make_shared<int>(times);
+            for (int i = 0; i < times; ++i)
+                call(post("/api/act", port, body), [&, left](const QJsonObject &o, int status) {
+                    if (--*left == 0) phone.acting = false;
+                    if (status == 200) show(o);
+                });
+        });
+    };
+    // A dice that moves nothing stays 1.6 s before the turn passes: here
+    // the pass comes sooner, but now and then the host's own timer has it
+    std::function<void()> passing = [&] {
+        if (m.phase() != QLatin1String("pass") || rng.bounded(100) < 5) return;
+        const qint64 at = m.serial();
+        QTimer::singleShot(20, &guard, [&, at] {
+            if (m.phase() == QLatin1String("pass") && m.serial() == at) m.tick();
+        });
+    };
+    QObject::connect(&m, &Match::changed, &guard, [&] {
+        quiet.restart();
+        red();
+        passing();
+    });
+    QObject::connect(&m, &Match::happened, &guard, [&](const QJsonObject &line) {
+        const QString k = line.value(QLatin1String("k")).toString();
+        if (k == QLatin1String("slow")) ++out->slow;
+        if (k == QLatin1String("away")) {
+            // (a Zirah computer here sends more than the host lets one send
+            // in 10 s, as the game runs 60 times faster: its link is dropped
+            // and comes back, as after a Wi-Fi blip)
+            ++out->away;
+            out->awayWho += QString::number(line.value(QLatin1String("c")).toInt());
+        }
+    });
+    QObject::connect(&link, &Link::changed, &guard, [&] { green(); });
+    // Nothing happening for 6 s with the game on: stuck (the longest wait
+    // here is someone slow, 1 s, or a pass, 1.6 s)
+    QTimer dog;
+    QObject::connect(&dog, &QTimer::timeout, &guard, [&] {
+        if (m.phase() != QLatin1String("over") && quiet.elapsed() > 6000 && stalled.isEmpty())
+            stalled = QString::fromUtf8(QJsonDocument(m.state()).toJson(QJsonDocument::Compact));
+    });
+
+    quiet.start();
+    took.start();
+    QCOMPARE(m.start(), QString());
+    dog.start(250);
+    if (withPhone) poll();
+    red();
+    QTRY_VERIFY_WITH_TIMEOUT(m.phase() == QLatin1String("over") || !stalled.isEmpty(), 900000);
+    if (!stalled.isEmpty()) QFAIL(qPrintable(QStringLiteral("stuck for 6 s: ") + stalled.left(3000)));
+    out->ms = took.elapsed();
+    out->turns = m.state().value(QLatin1String("stats")).toObject().value(QLatin1String("turns")).toInt();
+    out->rolled = m.state().value(QLatin1String("stats")).toObject().value(QLatin1String("rolled")).toInt();
+    QVERIFY(m.winner() >= 0);
+    // Everyone sees the same end
+    QTRY_COMPARE_WITH_TIMEOUT(qint64(link.state().value(QLatin1String("v")).toDouble()), m.serial(), 5000);
+    QCOMPARE(link.state().value(QLatin1String("phase")).toString(), QStringLiteral("over"));
+    if (withPhone) {
+        QTRY_COMPARE_WITH_TIMEOUT(phone.view.value(QLatin1String("state")).toObject().value(QLatin1String("phase")).toString(), QStringLiteral("over"), 5000);
+        QCOMPARE(qint64(phone.view.value(QLatin1String("state")).toObject().value(QLatin1String("v")).toDouble()), m.serial());
+    }
+    over = true;
+    dog.stop();
+    link.leave();
+    host.close();
+    QTRY_COMPARE_WITH_TIMEOUT(calls, 0, 5000);
 }
 }
 
@@ -944,6 +1190,36 @@ private slots:
         QCOMPARE(looker.games().first().open, 2);
         host.stop();   // "gone"
         QTRY_VERIFY_WITH_TIMEOUT(looker.games().isEmpty(), 4000);
+    }
+    // ---- whole games, unattended: the host's timers running, a Zirah
+    // computer and a phone playing over the network, for stalls (the user,
+    // 31 Dec 2026: "sometimes they cannot roll and things get stuck").
+    // ZIRAH_LUDO_SOAK=N plays N rounds of every setup (a round takes about
+    // 4 min: give QTEST_FUNCTION_TIMEOUT enough); else one quick game.
+    void soak()
+    {
+        if (!QSslSocket::supportsSsl()) QSKIP("no TLS here");
+        Rules plain = Rules::classic();
+        plain.sixesFirst = false;
+        struct Setup { const char *name; Rules rules; bool phone; };
+        QList<Setup> setups{{"classic, 6s first, one guest", Rules::classic(), false}, {"classic, 6s first, two guests", Rules::classic(), true},
+                            {"classic, two guests", plain, true}, {"quick, two guests", Rules::quickGame(), true}, {"teams, two guests", Rules::teamGame(), true}};
+        const int rounds = qEnvironmentVariableIntValue("ZIRAH_LUDO_SOAK");
+        if (rounds <= 0) setups = {{"quick, two guests", Rules::quickGame(), true}};
+        int games = 0;
+        for (int round = 0; round < std::max(1, rounds); ++round)
+            for (const Setup &setup : setups) {
+                SoakResult r;
+                soakGame(setup.rules, setup.phone, quint32(1000 * round + games + 1), &r);
+                if (QTest::currentTestFailed()) {
+                    qWarning("soak: game %d (%s) failed", games + 1, setup.name);
+                    return;
+                }
+                ++games;
+                qInfo("soak: game %d, %s: %d turns, %d rolls, %d slow, %d away (%s), %d refused, %d polls, %lld ms", games, setup.name, r.turns,
+                      r.rolled, r.slow, r.away, qPrintable(r.awayWho), r.refused, r.polls, r.ms);
+            }
+        qInfo("soak: %d whole games, none stuck", games);
     }
 };
 
