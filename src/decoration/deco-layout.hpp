@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <vector>
 #include <wayfire/region.hpp>
 #include "deco-button.hpp"
@@ -88,6 +89,8 @@ enum decoration_layout_action_t
     DECORATION_ACTION_MINIMIZE        = 5,
     /* The window's menu (the shell's Window card), at `at` */
     DECORATION_ACTION_MENU            = 6,
+    /* The Arrange card under the maximize button, `box` (src/decoration/arrange.hpp) */
+    DECORATION_ACTION_ARRANGE         = 7,
 };
 
 /**
@@ -141,6 +144,8 @@ class decoration_layout_t
         uint32_t edges;
         /* For the menu: where it opens, in the decoration's coordinates */
         wf::point_t at{0, 0};
+        /* For Arrange: the maximize button and the room around it */
+        wf::geometry_t box{0, 0, 0, 0};
     };
 
     /** Handle motion event to (x, y) relative to the decoration */
@@ -160,8 +165,18 @@ class decoration_layout_t
      */
     void handle_focus_lost();
 
-    /** A right click: the window's menu at the pointer when it's on the title row. */
+    /**
+     * A right click: the window's menu at the pointer when it's on the title
+     * row; on the maximize button, the Arrange card.
+     */
     action_response_t handle_menu_click();
+
+    /**
+     * The pointer rested on the maximize button (0.45 s) or pressed it long
+     * (0.5 s): the Arrange card, under that box (the board SnapLayoutsA).
+     * A click still maximizes, card or not.
+     */
+    std::function<void(wf::geometry_t)> arrange_asked;
 
   private:
     const int titlebar_size;
@@ -181,6 +196,11 @@ class decoration_layout_t
     /* double-click timer */
     wf::wl_timer<false> timer;
     bool double_click_at_release = false;
+    /* Resting on the maximize button, or pressing it long: the Arrange card */
+    wf::wl_timer<false> arrange_timer;
+    bool arrange_held = false;      // the long press opened it: its release doesn't maximize
+    bool is_maximize(nonstd::observer_ptr<decoration_area_t> area) const;
+    void arrange_after(int ms, wf::geometry_t box, bool held);
 
     /** Create the buttons, left to right from @origin of the title bar */
     void create_buttons(wf::point_t origin, int width);

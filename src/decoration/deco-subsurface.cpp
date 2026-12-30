@@ -23,6 +23,7 @@
 #include "deco-layout.hpp"
 #include "deco-theme.hpp"
 #include "deco-once.hpp"
+#include "arrange.hpp"
 #include <wayfire/window-manager.hpp>
 
 #include <wayfire/plugins/common/cairo-util.hpp>
@@ -120,6 +121,8 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
     {
         this->_view = view->weak_from_this();
         view->connect(&title_set);
+        // Resting on the maximize button, or a long press: the Arrange card
+        layout.arrange_asked = [this] (wf::geometry_t box) { ask_arrange(box); };
         if (view->parent)
         {
             theme.set_buttons(wf::decor::button_type_t(wf::decor::BUTTON_TOGGLE_MAXIMIZE |
@@ -237,6 +240,18 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
     void set_active(bool active)
     {
         layout.set_active(active);
+    }
+
+    /** The Arrange card under the maximize button (the desktop plugin tells the shell) */
+    void ask_arrange(wf::geometry_t box)
+    {
+        if (auto view = _view.lock())
+        {
+            zirah_arrange::asked_signal ev;
+            ev.view = view;
+            ev.box  = box + get_offset();
+            wf::get_core().emit(&ev);
+        }
     }
 
     void render_scissor_box(const wf::render_target_t& fb, wf::point_t origin,
@@ -429,6 +444,9 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
               case wf::decor::DECORATION_ACTION_MINIMIZE:
                 return wf::get_core().default_wm->minimize_request(view, true);
                 break;
+
+              case wf::decor::DECORATION_ACTION_ARRANGE:
+                return ask_arrange(action.box);
 
               case wf::decor::DECORATION_ACTION_MENU:
               {
