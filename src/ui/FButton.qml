@@ -13,7 +13,10 @@ Item {
     signal clicked()
     readonly property var t: Theme.t
 
-    implicitWidth: label.implicitWidth + padding * 2
+    // Its words' full width, measured apart: the label's own implicitWidth can
+    // follow its width once it's cut short, which would loop
+    TextMetrics { id: words; text: button.text; font: label.font }
+    implicitWidth: Math.ceil(words.advanceWidth) + padding * 2
     implicitHeight: 32
     opacity: enabled ? 1 : 0.5
 
@@ -37,6 +40,11 @@ Item {
     Text {
         id: label
         anchors.centerIn: parent
+        // A button made narrower than its words cuts them short ("…") instead
+        // of writing past its edges
+        width: Math.max(0, Math.min(Math.ceil(words.advanceWidth) + 1, button.width - 2 * Math.min(button.padding, 8)))
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
         text: button.text
         // On the danger colour: white, unless it's very light (Mono's danger
         // is black, and its pText is black too)

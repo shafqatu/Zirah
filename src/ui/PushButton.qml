@@ -15,7 +15,11 @@ Item {
     signal clicked()
     readonly property var t: Theme.t
     readonly property var c: Theme.c
-    implicitWidth: label.implicitWidth + (icon !== "" ? 21 : 0) + 2 * padding
+    // Its words' full width, measured apart: the label's own implicitWidth can
+    // follow its width once it's cut short, which would loop
+    TextMetrics { id: words; text: button.text; font: label.font }
+    readonly property real wordsWidth: Math.ceil(words.advanceWidth)
+    implicitWidth: wordsWidth + (icon !== "" ? 21 : 0) + 2 * padding
     implicitHeight: 30
     opacity: enabled ? 1 : 0.45
     Accessible.role: Accessible.Button
@@ -50,7 +54,7 @@ Item {
     PathIcon {
         visible: button.icon !== ""
         anchors.verticalCenter: parent.verticalCenter
-        x: (button.width - label.implicitWidth - 21) / 2
+        x: (button.width - label.width - 21) / 2
         size: 15; lineWidth: 2
         path: button.icon
         color: label.color
@@ -59,6 +63,11 @@ Item {
         id: label
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: button.icon !== "" ? 10.5 : 0
+        // A button made narrower than its words (a row with little room) cuts
+        // them short ("…", the tip shows them whole) instead of writing past its edges
+        width: Math.max(0, Math.min(button.wordsWidth + 1, button.width - 2 * Math.min(button.padding, 8) - (button.icon !== "" ? 21 : 0)))
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
         text: button.text
         // (white on red; black on Mono's white in the dark)
         color: button.danger ? (Qt.lighter(button.c.bad, 1).hslLightness > 0.9 ? "#000000" : "#FFFFFF") : (button.primary ? button.t.pText : button.c.sText)

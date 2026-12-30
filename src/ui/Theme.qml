@@ -53,6 +53,11 @@ QtObject {
     // src/once/CONTRACT.md): TitleBar leaves room for the compositor's chip.
     // Set by registerAppTypes (src/common/zirahapp.cpp).
     property bool once: false
+    // Drawn without a graphics card (virtual machines; prepareRendering in
+    // src/common/zirahapp.cpp): PathIcon draws on a Canvas, which lists cut off
+    // at their edge, as Qt's software drawing doesn't for Shapes. Set by
+    // registerAppTypes.
+    property bool softwareDrawing: false
 
     // Tips (HoverTip.qml): the first waits tipWait after the pointer rests;
     // until tipWarmUntil (a moment after one went) the next comes at once.

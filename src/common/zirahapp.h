@@ -119,8 +119,9 @@ class Clipboard : public QObject
 };
 
 /**
- * For tests: with ZIRAH_SNAPSHOT=/path/shot.png set, save the first window
- * as a picture after ZIRAH_SNAPSHOT_DELAY ms (2500) and quit.
+ * For tests: with ZIRAH_SNAPSHOT=/path/shot.png set, save the app's window
+ * as a picture after ZIRAH_SNAPSHOT_DELAY ms (2500) and quit; ZIRAH_SNAPSHOT_SIZE=WxH
+ * makes the window that size first (never under its minimum).
  */
 void snapshotIfAsked();
 
