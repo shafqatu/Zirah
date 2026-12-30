@@ -14,7 +14,9 @@ import "Items.js" as Items
 Window {
     id: win
     width: 1100; height: 740
-    minimumWidth: 760; minimumHeight: 480
+    // (a page beside the sidebar gets 674 wide: the pages' cards, pictures and
+    // rows were drawn for that, and meet or spill below it)
+    minimumWidth: 1000; minimumHeight: 480
     // (asked only for "Connect AirPods": that window alone)
     visible: ControlPanel.startPage !== "bluetooth/connect"
     color: "transparent"

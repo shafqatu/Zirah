@@ -277,10 +277,11 @@ Column {
         padding: 16
         spacing: 12
         Row {
+            width: parent.width
             spacing: 10
             Text { id: inTitle; text: qsTr("Microphone"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
                    Accessible.role: Accessible.Heading; Accessible.name: text }
-            Text { anchors.baseline: inTitle.baseline; text: qsTr("What listens when an app asks"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+            Text { anchors.baseline: inTitle.baseline; width: Math.max(0, Math.min(implicitWidth, parent.width - inTitle.width - 10)); elide: Text.ElideRight; text: qsTr("What listens when an app asks"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
         }
         Flow {
             id: inFlow
@@ -347,10 +348,11 @@ Column {
         padding: 16
         spacing: 8
         Row {
+            width: parent.width
             spacing: 10
             Text { id: appsTitle; text: qsTr("Apps playing now"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
                    Accessible.role: Accessible.Heading; Accessible.name: text }
-            Text { anchors.baseline: appsTitle.baseline; text: qsTr("Each with its own volume"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+            Text { anchors.baseline: appsTitle.baseline; width: Math.max(0, Math.min(implicitWidth, parent.width - appsTitle.width - 10)); elide: Text.ElideRight; text: qsTr("Each with its own volume"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
         }
         Item {
             visible: page.apps.length === 0

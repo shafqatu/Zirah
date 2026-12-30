@@ -459,9 +459,10 @@ Column {
                     }
                 }
                 Row {
+                    width: parent.width
                     spacing: 6
-                    Glyph { anchors.verticalCenter: parent.verticalCenter; px: 13; d: "M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3"; ink: page.c.mono ? page.c.text : page.c.ok }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Private keys never leave this computer unless you export them"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
+                    Glyph { id: keysGlyph; px: 13; y: 1; d: "M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3"; ink: page.c.mono ? page.c.text : page.c.ok }
+                    Text { width: parent.width - keysGlyph.width - 6; wrapMode: Text.Wrap; text: qsTr("Private keys never leave this computer unless you export them"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
                 }
             }
         }
