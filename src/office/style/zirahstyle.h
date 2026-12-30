@@ -4,8 +4,8 @@
 // app drawn with Qt Widgets (LibreOffice's Qt 6 windows in Zirah Office)
 // sits on the desktop in the person's theme rather than in Fusion's grey.
 // The theme comes from the shell's settings (~/.config/zirah/shell.json:
-// theme, dark, accent), read when the style starts; a theme changed later
-// shows from the app's next start.
+// theme, dark, accent, and Control Panel › Fonts' uiFont and textSize), read
+// when the style starts; a theme changed later shows from the app's next start.
 //
 //   Frosted       light slate, white fields, the blue accent, Inter, soft corners
 //   Glass         charcoal (dark), light text, blue accent, soft corners
@@ -25,12 +25,16 @@ struct ZirahLook
     bool square = false;       // the classic themes and Mono
     bool bevel = false;        // Unix Classic, Gray Classic
     bool mono = false;
-    QString font;
+    QString font;              // the theme's, or the person's own (Control Panel › Fonts)
+    double textScale = 1.0;    // Control Panel › Fonts › Text size: Small 0.9, Large 1.15, Larger 1.3
     QPalette palette;
 };
 
-/** The look for a theme ("Frosted" … "Mono"), light or dark. */
-ZirahLook zirahLook(const QString &theme, bool dark, const QString &accent = QString());
+/** The look for a theme ("Frosted" … "Mono"), light or dark; uiFont is the
+    person's own font ("" for the theme's), textSize the shell's name for the
+    text size ("Default", "Small", "Large", "Larger"). */
+ZirahLook zirahLook(const QString &theme, bool dark, const QString &accent = QString(), const QString &uiFont = QString(),
+                    const QString &textSize = QString());
 /** The look the shell's settings ask for now. */
 ZirahLook zirahLookFromSettings();
 
