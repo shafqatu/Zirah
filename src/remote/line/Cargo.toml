@@ -34,6 +34,9 @@ line = []
 
 [dependencies]
 quinn = { version = "0.11", default-features = false, features = ["rustls-ring", "runtime-tokio", "log"] }
+# (only for the trips: quinn doesn't name its round-trip estimator itself; the
+# same quinn-proto quinn brings)
+quinn-proto = { version = "0.11", default-features = false }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging"] }
 ring = "0.17"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "io-util"] }

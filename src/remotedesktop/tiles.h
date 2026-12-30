@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 namespace zrd
@@ -86,6 +87,64 @@ struct Tiles
         for (Rect &r : out) r = Rect{r.x * kSize, r.y * kSize, r.w * kSize, r.h * kSize}.clipped(width, height);
         return out;
     }
+};
+
+// What really changed, from what the compositor says changed: a window often
+// gives its whole surface for a caret or one letter (Firefox, Qt and others),
+// and the app clears its exact tiles inside each rectangle, so each letter
+// typed made a whole window blurry until its tiles came again (31 Dec 2026:
+// a third of the screen for each key in Notes, all of it in Firefox, with
+// 100–150 KB of tiles a second to make it sharp again). Each 64 × 64 piece of
+// the damage is compared with the picture sent before, kept here (4 bytes a
+// pixel, rows packed), which then takes what differs; of a piece, the rows
+// from the first that differs to the last go. A different size, or nothing
+// kept yet: all of it (and all of it kept)
+class Kept
+{
+public:
+    std::vector<Rect> changed(const Frame &f)
+    {
+        const size_t row = size_t(f.width) * 4;
+        if (f.width != m_width || f.height != m_height) {
+            keepAll(f);
+            return {Rect{0, 0, f.width, f.height}};
+        }
+        std::vector<Rect> out;
+        for (const Rect &d : f.damage) {
+            const Rect c = d.clipped(f.width, f.height);
+            if (c.empty()) continue;
+            for (int ty = c.y / Tiles::kSize * Tiles::kSize; ty < c.bottom(); ty += Tiles::kSize) {
+                for (int tx = c.x / Tiles::kSize * Tiles::kSize; tx < c.right(); tx += Tiles::kSize) {
+                    const int x0 = std::max(c.x, tx), x1 = std::min(c.right(), tx + Tiles::kSize);
+                    const int y0 = std::max(c.y, ty), y1 = std::min(c.bottom(), ty + Tiles::kSize);
+                    const size_t n = size_t(x1 - x0) * 4;
+                    int first = -1, last = -1;
+                    for (int y = y0; y < y1; ++y) {
+                        const uint8_t *now = f.data + size_t(y) * size_t(f.stride) + size_t(x0) * 4;
+                        uint8_t *was = m_pixels.data() + size_t(y) * row + size_t(x0) * 4;
+                        if (memcmp(now, was, n) == 0) continue;
+                        memcpy(was, now, n);
+                        if (first < 0) first = y;
+                        last = y;
+                    }
+                    if (first >= 0) out.push_back(Rect{x0, first, x1 - x0, last - first + 1});
+                }
+            }
+        }
+        return out;
+    }
+    // A whole picture sent (a key frame, the app asked again)
+    void keepAll(const Frame &f)
+    {
+        m_width = f.width;
+        m_height = f.height;
+        const size_t row = size_t(f.width) * 4;
+        m_pixels.resize(row * size_t(f.height));
+        for (int y = 0; y < f.height; ++y) memcpy(m_pixels.data() + size_t(y) * row, f.data + size_t(y) * size_t(f.stride), row);
+    }
+private:
+    int m_width = 0, m_height = 0;
+    std::vector<uint8_t> m_pixels;
 };
 
 // The changed parts as few rectangles: as they are when there are a few, else

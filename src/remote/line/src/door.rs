@@ -592,6 +592,8 @@ async fn live(
     let mut stats = tokio::time::interval(Duration::from_secs(1));
     let mut keys_rolled = Instant::now();
     let (mut frames, mut sent_bytes, mut fb_at) = (0u32, 0u64, Instant::now());
+    // (what QUIC had acked and sent at the last report: trips.rs counts from the handshake)
+    let (mut fb_acked, mut fb_sent) = crate::trips::since(&conn, fb_at).map_or((0, 0), |(_, s)| (s.acked, s.sent));
     let use_input = can == "use";
     let why = loop {
         let credit = async {
@@ -674,11 +676,26 @@ async fn live(
                     kind::FEEDBACK => {
                         let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
                         let now = Instant::now();
-                        let interval = Duration::from_millis(v["ms"].as_u64().unwrap_or(100).clamp(20, 2000));
                         // (missing before mending: the ones the spares mended were lost too,
                         // or loss would seem to stop as soon as the spares work)
                         let mended = v["mended"].as_u64().unwrap_or(0) as u32;
-                        let changed = rate.feedback(now, conn.rtt(), interval, v["bytes"].as_u64().unwrap_or(0),
+                        // Since the report before, as the acks show it (trips.rs): the trip
+                        // (not QUIC's smoothed one) and what was sent and got there, frames,
+                        // tiles and all (the app's bytes are only its datagrams); on the
+                        // Zirah's clock, over the time since that report
+                        let (trip, interval, got, sent) = match crate::trips::since(&conn, fb_at) {
+                            Some((trip, seen)) => {
+                                let (got, sent) = (seen.acked.saturating_sub(fb_acked), seen.sent.saturating_sub(fb_sent));
+                                (fb_acked, fb_sent) = (seen.acked, seen.sent);
+                                (trip, now.saturating_duration_since(fb_at).clamp(Duration::from_millis(20), Duration::from_secs(3)), got, sent)
+                            }
+                            None => {
+                                let b = v["bytes"].as_u64().unwrap_or(0);
+                                (conn.rtt(), Duration::from_millis(v["ms"].as_u64().unwrap_or(100).clamp(20, 2000)), b, b)
+                            }
+                        };
+                        rate.trip_ms = trip.as_millis() as u32;
+                        let changed = rate.feedback(now, trip, interval, got, sent,
                                                     v["fragments"].as_u64().unwrap_or(0) as u32,
                                                     v["lostFragments"].as_u64().unwrap_or(0) as u32 + mended);
                         fb_at = now;
@@ -703,7 +720,7 @@ async fn live(
                 Some(_) => {}
             },
             _ = stats.tick() => {
-                let s = json!({"kbps": rate.kbps, "sentKbps": sent_bytes * 8 / 1000, "rttMs": conn.rtt().as_millis() as u64,
+                let s = json!({"kbps": rate.kbps, "sentKbps": sent_bytes * 8 / 1000, "gotKbps": rate.got_kbps, "rttMs": conn.rtt().as_millis() as u64, "tripMs": rate.trip_ms,
                                "baseRttMs": rate.base_rtt().as_millis() as u64, "queueMs": rate.queue_ms, "loss": (rate.loss * 1000.0).round() / 10.0,
                                "spares": rate.group(), "fps": frames, "encoder": encoder, "group": group, "cipher": cipher});
                 frames = 0;

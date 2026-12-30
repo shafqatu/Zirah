@@ -282,7 +282,10 @@ pub fn server_config(identity: &Identity, apps: Arc<PairedApps>) -> Result<quinn
     tls.ignore_client_order = true;
     let quic = quinn::crypto::rustls::QuicServerConfig::with_initial(Arc::new(tls), initial()).map_err(|e| e.to_string())?;
     let mut sc = quinn::ServerConfig::with_crypto(Arc::new(quic));
-    sc.transport_config(Arc::new(transport()));
+    let mut t = transport();
+    // (quinn's own congestion control, which also notes the trips: trips.rs)
+    t.congestion_controller_factory(crate::trips::factory());
+    sc.transport_config(Arc::new(t));
     // (every client address is checked by the knock first; no retry round trip on top)
     Ok(sc)
 }

@@ -220,9 +220,13 @@ bool H264::setRate(int kbps, int64_t nowMs)
         rateInto(m_ctx);
         return false;
     }
-    // The chip's: made again when it's far off, at most every two seconds
+    // The chip's (VA-API takes a speed only with a key frame): made again when
+    // it's far off, at most every three seconds. Meanwhile the line's credit
+    // keeps the frames within the speed (a little fewer of them when the
+    // encoder aims higher), and the key frame carries only what changed
+    // (Stream: the sharp tiles stay)
     const double off = double(kbps) / double(std::max(m_openedKbps, 1));
-    if ((off > 1.3 || off < 0.75) && nowMs - m_reopenedMs >= 2000) {
+    if ((off > 1.5 || off < 0.7) && nowMs - m_reopenedMs >= 3000) {
         m_reopenedMs = nowMs;
         const int w = m_sourceWidth, h = m_sourceHeight, fps = m_fps;
         const bool ok = open(w, h, fps, kbps);
