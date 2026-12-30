@@ -144,14 +144,31 @@ fn classify(e: &str) -> &'static str {
     }
 }
 
+/// The door's one socket, for IPv6 and IPv4 at once: [::] with IPV6_V6ONLY
+/// turned off by hand. Systems differ in what a socket on [::] takes by
+/// itself: Linux takes IPv4 too unless net.ipv6.bindv6only says not, Windows
+/// takes only IPv6, so the self-check over 127.0.0.1 failed there (CI, 30 Dec
+/// 2026). Where IPv6 can't be had, or not both on one socket, IPv4 alone.
+fn bind_both(port: u16) -> std::io::Result<std::net::UdpSocket> {
+    use socket2::{Domain, Protocol, SockAddr, Socket, Type};
+    let both = || -> std::io::Result<Socket> {
+        let s = Socket::new(Domain::IPV6, Type::DGRAM, Some(Protocol::UDP))?;
+        s.set_only_v6(false)?;
+        s.bind(&SockAddr::from(SocketAddr::from((std::net::Ipv6Addr::UNSPECIFIED, port))))?;
+        Ok(s)
+    };
+    match both() {
+        Ok(s) => Ok(s.into()),
+        Err(_) => std::net::UdpSocket::bind(SocketAddr::from((std::net::Ipv4Addr::UNSPECIFIED, port))),
+    }
+}
+
 /// Until the shell says off (or goes)
 pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: mpsc::Receiver<FromShell>) -> Result<(), String> {
     let apps = Arc::new(PairedApps::default());
     let knock_keys = Arc::new(RwLock::new(vec![knock::paired_key(&cfg.identity.ed25519)]));
     let server = seal::server_config(&cfg.identity, apps.clone())?;
-    let socket = std::net::UdpSocket::bind(SocketAddr::from((std::net::Ipv6Addr::UNSPECIFIED, cfg.port)))
-        .or_else(|_| std::net::UdpSocket::bind(SocketAddr::from((std::net::Ipv4Addr::UNSPECIFIED, cfg.port))))
-        .map_err(|e| format!("can't take UDP port {}: {e}", cfg.port))?;
+    let socket = bind_both(cfg.port).map_err(|e| format!("can't take UDP port {}: {e}", cfg.port))?;
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(|e| e.to_string())?;
     let knocked = knock::Knock::new(inner, knock::Side::Zirah(knock_keys.clone()));

@@ -148,7 +148,8 @@ pub async fn run() -> Vec<(bool, String)> {
     // Over 127.0.0.1, not ::1: on a Zirah the outgoing filter (OpenSnitch 1.6)
     // can't tell which program sends ECN-marked UDP over ::1, as QUIC sends it,
     // so its default answer drops it; IPv4 loopback it knows (tested 30 Dec on
-    // the x86-64 image). The door takes both: it listens on [::], dual-stack.
+    // the x86-64 image). The door takes both: it listens on [::] with IPV6_V6ONLY
+    // off (door::bind_both), on Windows too.
     let addr: SocketAddr = format!("127.0.0.1:{port}").parse().unwrap();
     let mut logs = Vec::new();
 
