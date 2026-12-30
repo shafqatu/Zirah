@@ -26,8 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macos-15 is Apple Silicon and builds both halves.
-          - { name: macos-universal, os: macos-15, rust-targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+          # An Intel Mac builds both halves (scripts/build-macos.sh doesn't mind
+          # which): on 30 Dec 2026 GitHub had no Apple Silicon runner free for
+          # three hours ("capacity constraints"), while the Intel ones were.
+          - { name: macos-universal, os: macos-15-intel, rust-targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
           - { name: windows-x64, os: windows-latest, rust-targets: x86_64-pc-windows-msvc, arch: x64 }
           - { name: windows-arm64, os: windows-11-arm, rust-targets: aarch64-pc-windows-msvc, arch: arm64 }
           # Ubuntu 22.04 so the AppImage runs on distributions back to glibc 2.35.
