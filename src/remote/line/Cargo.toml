@@ -43,6 +43,8 @@ mdns-sd = "0.13"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libc = "0.2"
+# The door's socket for IPv6 and IPv4 at once (IPV6_V6ONLY off), on every system
+socket2 = "0.5"
 log = "0.4"
 
 [profile.release]

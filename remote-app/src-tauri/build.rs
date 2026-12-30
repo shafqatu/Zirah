@@ -47,9 +47,18 @@ fn libcrypto() {
             // line, and only for what's missing by then. The line's rlib, which
             // uses libcrypto, comes after this crate's own libraries, so the
             // archive is named once more at the very end, where it can answer it.
+            // What that late copy needs from the system has to come after it
+            // too. By then glibc's -lc has been read, with libc_nonshared.a,
+            // where atexit lives, and rustc's -nodefaultlibs keeps gcc from
+            // adding it again. libgcc.a holds GCC's outline atomics
+            // (__aarch64_ldadd4_acq_rel …). Seen on linux-aarch64 on 30 Dec
+            // 2026 ("undefined reference to atexit", crypto/init.c:112);
+            // x86-64 only passed because something pulled it in earlier.
             let archive = lib.join("libcrypto.a");
             println!("cargo:rustc-link-arg={}", archive.display());
-            println!("cargo:rustc-link-arg=-lpthread");
+            for l in ["-lpthread", "-ldl", "-lc", "-lgcc"] {
+                println!("cargo:rustc-link-arg={l}");
+            }
         }
         _ => {}
     }
