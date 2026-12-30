@@ -131,6 +131,10 @@ profile zirah-office /usr/libexec/zirah-office-edit {
   deny @{HOME}/.{config,cache}/zirah/lockers/{,**} wl,
   deny @{HOME}/.local/share/applications/{,**} wl,
   deny @{HOME}/.{,cache/}fontconfig/** w,
+  # The system's font caches too: LibreOffice's fontconfig tries to write a
+  # cache it finds missing or old there first, and its chmod of the folder
+  # left DENIED lines on the Acer (0.9.12); it keeps that cache in memory
+  deny /var/cache/fontconfig/{,**} w,
   deny @{HOME}/.cache/mesa_shader_cache{,_db}/** w,
   deny @{run}/user/@{uid}/{systemd,gnupg,podman,pipewire-*,pulse,doc,dconf,zirah-keyring}{,/**} rw,
   deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,

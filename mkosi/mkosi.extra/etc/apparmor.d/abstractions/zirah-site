@@ -100,6 +100,11 @@
   signal (send) set=(term, kill) peer=zirah-open,
   /usr/libexec/zirah/zirah-passwords-bridge ix,
   /usr/libexec/zirah/zirah-downloads-bridge ix,
+  # Nearby Share's add-on is in every Firefox profile (one policies.json),
+  # a web app's too, and asks for its bridge as it starts. A web app has no
+  # toolbar for its button, and the bridge would start Nearby Share from
+  # inside this wall: refused quietly (the page opened in Firefox shares)
+  deny /usr/libexec/zirah/zirah-nearby-bridge x,
   owner @{run}/user/@{uid}/zirah-keyring/control rw,
 
   # The main Firefox's folders: each web app keeps its own list of profiles and
