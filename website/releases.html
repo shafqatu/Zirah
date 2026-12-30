@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Every release · Zirah</title>
-<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.11, which brings games, Zirah Chat and a check of a computer before installing. A changelog page with a timeline of the releases by day across the top.">
-<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.11.">
+<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.12, which brings Zirah Remote, a new Task Manager and an .iso download. A changelog page with a timeline of the releases by day across the top.">
+<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.12.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -24,7 +24,7 @@
 <section class="page-top rel-top" aria-labelledby="rel-h">
   <div class="wrap">
     <h1 id="rel-h">Every release, and what it improved</h1>
-    <p class="lead">Twelve betas in fourteen days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
+    <p class="lead">Thirteen betas in fifteen days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
 
     <!-- The releases on a true scale of days: the band is Ferrix's steel until the rename, then Zirah's blue -->
     <ol class="days" aria-label="The releases, day by day">
@@ -42,6 +42,7 @@
       <li class="zirah"><time datetime="2026-12-27">27 Dec</time><a href="#v0-9-10"><b>0.9.10</b>Fixes and tips</a></li>
       <li class="none zirah quiet"><time datetime="2026-12-28">28 Dec</time><span>Built and tested</span></li>
       <li class="zirah"><time datetime="2026-12-29">29 Dec</time><a href="#v0-9-11"><b>0.9.11</b>Games and Chat</a></li>
+      <li class="zirah"><time datetime="2026-12-30">30 Dec</time><a href="#v0-9-12"><b>0.9.12</b>Zirah Remote</a></li>
     </ol>
     <p class="band-key" aria-hidden="true"><span class="f">Ferrix</span><span class="z">Zirah</span></p>
   </div>
@@ -50,11 +51,48 @@
 <section class="rel-list" aria-label="The releases">
   <div class="wrap">
 
+    <article class="rel" id="v0-9-12" aria-labelledby="h0912">
+      <header>
+        <h2 id="h0912">0.9.12 Beta</h2>
+        <p><time data-date-of="0.9.12">30 December 2026</time></p>
+        <p class="tags"><span class="pill soon" data-out="0.9.12">On its way</span><span class="name z">Zirah</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">Zirah Remote, Zirah's own remote desktop, with an app for a Mac, a Windows PC or another Linux. A new Task Manager, made to find what's using your computer, an .iso for a stick, a virtual machine, a DVD or Ventoy, a mirror on SourceForge, and darker steel sign-in and start-up screens.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>Zirah Remote replaces remote desktop by VNC: pair the app on a Mac, a Windows PC or another Linux with six numbers and four words, then sign in with your account's password to see and use the screen, or only see it. The app comes from <a href="remote.html">zirah.org/remote</a></li>
+          <li>Only paired apps get any answer from Zirah Remote, its keys are post-quantum, and on 2 Mbit/s with 3% of packets lost it kept 9 to 16 pictures a second; the top bar shows Screen shared, with Stop, while it's on</li>
+          <li>Task Manager is new: one list, busiest first, under five live cards for the processor, memory with swap, the network, graphics and power. Every column sorts, cells turn amber and red as they near what the computer can give, and the side panel says why an app may be busy, in its own words where it gives them</li>
+          <li>Task Manager's Services shows the ones that need a look first, and Since start-up and While on battery show what used the most</li>
+          <li>An .iso for each kind of computer: write it to a stick with USB Maker 0.3.0 or any program that writes an .iso, start it in a virtual machine as its DVD, burn a DVD, or start it from Ventoy. Zirah for Mac 0.9.12 takes it too</li>
+          <li>The stick downloads are also on SourceForge, with the same signatures; USB Maker and Zirah for Mac turn to it when GitHub doesn't answer, and updates still come from GitHub</li>
+          <li>Night steel: the sign-in, lock, start-up, log-out and shut-down screens are a mid steel grey with white words, and the crest sits on a soft shadow</li>
+          <li>Will Zirah work on this computer? and Install Zirah say when the firmware's RAID mode (Intel RST) hides an SSD, and how to switch to AHCI with Windows prepared first; a Zirah on an SSD behind Intel's VMD finds its disk at start-up</li>
+          <li>Ludo has a narrow side and a bigger board, and a new rule, Roll all your 6s first, on from the start</li>
+          <li>With the NVIDIA add-on, the professor's AI can use the NVIDIA card. A chip that fails moves it to the processor, and a model too slow for the computer says how many more minutes an answer takes, with Choose a faster model</li>
+          <li>Zirah Remote's two programs are walled apart, VNC is gone with its ports 5900 to 5902, and NVIDIA's drivers stay out of walled apps that never need the card</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>Zirah Chat didn't start on computers updated from 0.9.10; each new version now compiles the system's AppArmor rules again</li>
+          <li>Older versions of files could use a tenth of the processor for hours; an unchanged file is now copied once, and reading many files costs less than half what it did</li>
+          <li>Logging out no longer flashes black before the sign-in screen</li>
+          <li>Wi-Fi reads its country's rules at start-up, swap is named properly, a Killer Ethernet card no longer floods Console, and Console explains 14 more harmless lines</li>
+          <li>Ludo, Chat, Scan and printing leave no “DENIED” lines in the journal, and Ludo no longer crashes on quit on a computer with an NVIDIA card</li>
+          <li>A USB scanner that only SANE drives is found, and a camera isn't offered as a scanner</li>
+          <li>A model that fails every question says so after the second time, and a crash of the AI's engine is recorded as what it was</li>
+          <li>“1 step” and “1 network” in Zirah Doctor and Install Zirah, and the last minute reads right in 14 languages</li>
+        </ul>
+        <p class="notes" data-notes-of="0.9.12" hidden><a href="{{repo_url}}/releases/tag/v0.9.12">The full release notes on GitHub</a></p>
+      </div>
+    </article>
+
     <article class="rel" id="v0-9-11" aria-labelledby="h0911">
       <header>
         <h2 id="h0911">0.9.11 Beta</h2>
         <p><time data-date-of="0.9.11">29 December 2026</time></p>
-        <p class="tags"><span class="pill soon" data-out="0.9.11">On its way</span><span class="name z">Zirah</span></p>
+        <p class="tags"><span class="pill out" data-out="0.9.11">Out</span><span class="name z">Zirah</span></p>
       </header>
       <div class="body">
         <p class="sum">Games, with Steam, controllers and Ludo, and Zirah Chat. A check from the install stick of whether Zirah will work on a computer, a choice of how much memory the professor's AI may use, printer drivers, new wallpapers, and less memory used.</p>

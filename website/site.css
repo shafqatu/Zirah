@@ -667,6 +667,117 @@ tbody th { font-weight: 600; color: var(--head); width: 24%; padding-left: 0 }
 .mock.scam .stop { display: grid; gap: 6px; padding: 14px; border-radius: 14px; background: #b42318; box-shadow: 0 16px 28px -16px rgba(180, 35, 24, .6) }
 .mock.scam .stop b { font: 600 16px/1.25 Sora, Inter, sans-serif; color: #fff } .mock.scam .stop small { color: #ffe1dd; font-size: 12.5px; line-height: 1.4 }
 @media (max-width: 560px) { .mock.scam { grid-template-columns: minmax(0, 1fr) } }
+/* 0.9.12. Zirah Remote: the app with the six numbers typed in, and the Zirah's card with the same four words */
+.mock.rmt { container-type: inline-size; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 14px; background: linear-gradient(160deg, #e9f3ff, #f3eefc) }
+.mock.rmt .ap, .mock.rmt .zr { display: grid; gap: 8px; padding: 14px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 18px 30px -18px var(--shadow) }
+.mock.rmt .tb { display: flex; align-items: center; gap: 8px; margin: 0 0 2px }
+.mock.rmt .tb svg { flex: none; width: 20px; height: 20px; stroke: #1d4ed8; stroke-width: 1.8 } .mock.rmt .tb b { font-size: 13.5px }
+.mock.rmt .dg { display: flex; gap: 5px }
+.mock.rmt .dg s { flex: 1 1 0; display: grid; place-items: center; max-width: 32px; height: 38px; border-radius: 9px; background: #f4f6fb; box-shadow: inset 0 0 0 1px #d5dbe8; font: 600 18px/1 Sora, Inter, sans-serif; color: var(--head); text-decoration: none }
+.mock.rmt .dg s:nth-child(3) { margin-right: 9px }
+.mock.rmt .q { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--head) }
+.mock.rmt .wd { display: flex; flex-wrap: wrap; gap: 4px }
+.mock.rmt .wd i { padding: 3px 8px; border-radius: 99px; background: #efeaff; color: #4a2fb8; font-style: normal; font-size: 12.5px; font-weight: 600 }
+.mock.rmt .wt { color: var(--muted); font-size: 12px }
+.mock.rmt .hd { display: grid; gap: 2px } .mock.rmt .hd b { font-size: 14px; line-height: 1.3 } .mock.rmt .hd small { color: var(--muted); font-size: 12px }
+.mock.rmt .ck { color: var(--muted); font-size: 12.5px; line-height: 1.4 }
+.mock.rmt .bt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 2px }
+.mock.rmt .bt s, .mock.rmt .bt u { padding: 6px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap }
+.mock.rmt .bt s { background: #eef1f6; color: var(--head) } .mock.rmt .bt u { background: #2563eb; color: #fff }
+.mock.rmt .ft { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px }
+.mock.rmt .ft span { padding: 3px 11px; border-radius: 99px; background: rgba(255, 255, 255, .88); box-shadow: 0 0 0 1px var(--line); font-size: 12px; font-weight: 600; color: var(--head) }
+@media (max-width: 640px) { .mock.rmt { grid-template-columns: minmax(0, 1fr) } }
+/* Task Manager: the five live cards over the one list, busiest first, its cells tinted as they near what the
+   computer can give (drawn for 8 cores and 16 GB), the quiet apps folded, and the side panel's reason */
+.mock.tmgr { container-type: inline-size; gap: 9px; background: linear-gradient(160deg, #eef3ff, #e8f7f0) }
+.mock.tmgr .lc { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px }
+.mock.tmgr .lc span { display: grid; align-content: start; gap: 1px; padding: 8px 10px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px var(--line) }
+.mock.tmgr .lc .on { box-shadow: 0 0 0 2px #2563eb }
+.mock.tmgr .lc b { font-size: 11.5px; font-weight: 600; color: var(--muted) }
+.mock.tmgr .lc em { font: 600 16px/1.25 Sora, Inter, sans-serif; color: var(--head); white-space: nowrap }
+.mock.tmgr .lc small { font-size: 11px; line-height: 1.3; color: var(--muted) }
+.mock.tmgr .ls { display: grid; gap: 5px; padding: 10px 12px; border-radius: 13px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 14px 24px -18px var(--shadow) }
+.mock.tmgr .gp { display: flex; justify-content: space-between; align-items: baseline; gap: 8px }
+.mock.tmgr .gp b { font-size: 13px } .mock.tmgr .gp small { color: #1d4ed8; font-size: 12px; font-weight: 600 }
+.mock.tmgr .rw { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: 6px; font-size: 13px }
+.mock.tmgr .rw span { gap: 8px; overflow: hidden; white-space: nowrap; font-weight: 500; color: var(--head) }
+.mock.tmgr .rw span i { flex: none; width: 16px; height: 16px; border-radius: 5px; background: var(--c) }
+.mock.tmgr .rw em { justify-self: end; padding: 1px 7px; border-radius: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap }
+.mock.tmgr .rw em.a { background: #fff1d6; color: #8a4b00 } .mock.tmgr .rw em.r { background: #fde4e1; color: #a31b12 }
+.mock.tmgr .fd { color: var(--muted); font-size: 12.5px } .mock.tmgr .fd u { margin-left: 6px; color: #1d4ed8; font-weight: 600; text-decoration: none }
+.mock.tmgr .wy { display: grid; gap: 2px; padding: 9px 12px; border-radius: 12px; background: rgba(255, 255, 255, .72); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.4 }
+.mock.tmgr .wy b { font-size: 13px }
+@container (max-width: 520px) { .mock.tmgr .lc { grid-template-columns: repeat(3, minmax(0, 1fr)) } .mock.tmgr .lc span:nth-child(n+4) { display: none } }
+@container (max-width: 330px) { .mock.tmgr .lc { grid-template-columns: repeat(2, minmax(0, 1fr)) } .mock.tmgr .lc span:nth-child(n+3) { display: none }
+  .mock.tmgr .rw { grid-template-columns: minmax(0, 1fr) repeat(2, auto) } .mock.tmgr .rw em:last-child { display: none } }
+/* .iso downloads: one file, and the four ways it starts */
+.mock.isom { container-type: inline-size; gap: 10px; background: linear-gradient(160deg, #fff4e5, #eef3ff) }
+.mock.isom .fl { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 14px 24px -18px var(--shadow) }
+.mock.isom .fl svg { flex: none; width: 26px; height: 26px; stroke: #a86a05; stroke-width: 1.8 }
+.mock.isom .fl b { font: 600 13px/1.35 "JetBrains Mono", ui-monospace, monospace; overflow-wrap: anywhere }
+.mock.isom .tg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px }
+.mock.isom .tg span { gap: 8px; padding: 8px 10px; border-radius: 11px; background: rgba(255, 255, 255, .88); box-shadow: 0 0 0 1px var(--line); font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--head) }
+.mock.isom .tg svg { flex: none; width: 18px; height: 18px; stroke: #3b4256; stroke-width: 1.8 }
+@container (max-width: 240px) { .mock.isom .tg { grid-template-columns: minmax(0, 1fr) } }
+/* The mirror: where USB Maker and Zirah for Mac turn when GitHub doesn't answer */
+.mock.mirr { container-type: inline-size; gap: 8px; background: linear-gradient(160deg, #fff4e5, #e8f7f0) }
+.mock.mirr .src { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line) }
+.mock.mirr .src:first-child { background: rgba(255, 255, 255, .6); box-shadow: inset 0 0 0 1.5px #c3cbdb }
+.mock.mirr .tx { display: grid; gap: 1px; min-width: 0 } .mock.mirr .tx b { font-size: 13.5px } .mock.mirr .tx small { color: var(--muted); font-size: 12px }
+.mock.mirr em { flex: none; padding: 2px 9px; border-radius: 99px; font-size: 12px; white-space: nowrap }
+.mock.mirr em.n { background: #eef1f6; color: #4b5568 } .mock.mirr em.g { background: #dcf5e6; color: #11603a }
+.mock.mirr .up { justify-self: center; margin-top: 2px; padding: 4px 12px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px var(--line); color: var(--muted); font-size: 12.5px; font-weight: 600; text-align: center }
+@container (max-width: 270px) { .mock.mirr .src { display: grid; gap: 4px } .mock.mirr em { justify-self: start } }
+/* Night steel: the sign-in screen in its new colours (src/greeter/Main.qml, docs/design.md "Night steel") */
+.mock.nsteel { container-type: inline-size; padding: 0; overflow: hidden; background: none }
+.mock.nsteel .gd { display: grid; justify-items: center; gap: 4px; padding: 18px 16px 22px; background: linear-gradient(#7e8691, #636a74) }
+.mock.nsteel img { width: 54px; height: 54px; filter: drop-shadow(0 5px 9px rgba(18, 22, 30, .5)) }
+.mock.nsteel .nm { font: 600 11.5px/1 Sora, Inter, sans-serif; letter-spacing: .32em; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .3) }
+.mock.nsteel .clk { margin: 6px 0 10px; font: 300 44px/1 Sora, Inter, sans-serif; letter-spacing: -.02em; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .3) }
+.mock.nsteel .pw { display: grid; justify-items: center; gap: 7px; width: min(100%, 230px); padding: 14px; border-radius: 14px; background: linear-gradient(#626a74, #5a616b); box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 16px 26px -16px rgba(15, 20, 30, .6) }
+.mock.nsteel .pw b { color: #fff; font-size: 14px }
+.mock.nsteel .pw i { font-style: normal }
+.mock.nsteel .av { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #8a6fd8; box-shadow: 0 0 0 2px #9cc0ec; color: #fff; font-weight: 700; font-size: 15px }
+.mock.nsteel .fld { justify-self: stretch; padding: 6px 10px; border-radius: 8px; background: #3f454d; box-shadow: inset 0 0 0 1px #9cc0ec; color: #b9c1cc; font-size: 12.5px }
+.mock.nsteel .si { justify-self: stretch; padding: 6px 10px; border-radius: 8px; background: linear-gradient(#3e73a8, #2b5a8a); color: #fff; font-size: 12.5px; font-weight: 600; text-align: center }
+/* Disks the firmware hides: the disk part of Will Zirah work on this computer?, and its step */
+.mock.hdd { container-type: inline-size; gap: 8px; background: linear-gradient(160deg, #eef3ff, #fff4e5) }
+.mock.hdd .hd { display: flex; align-items: center; gap: 10px; margin: 0 0 2px }
+.mock.hdd .hd svg { flex: none; width: 40px; height: 27px; fill: #fff; stroke: #3b4256; stroke-width: 2 }
+.mock.hdd .hd b { font-size: 14.5px; line-height: 1.3 }
+.mock.hdd .pr, .mock.hdd .st { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px var(--line) }
+.mock.hdd .st { box-shadow: 0 0 0 1px var(--line), inset 3px 0 0 #e8a317 }
+.mock.hdd .pr > span, .mock.hdd .st > span { display: grid; gap: 1px; min-width: 0 }
+.mock.hdd .pr b, .mock.hdd .st b { font-size: 13.5px } .mock.hdd small { color: var(--muted); font-size: 12px; line-height: 1.35 }
+.mock.hdd em { flex: none; padding: 2px 9px; border-radius: 99px; background: #fff1d6; color: #8a4b00; font-size: 12px; white-space: nowrap }
+.mock.hdd u { flex: none; padding: 6px 12px; border-radius: 9px; background: #2563eb; color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 600; white-space: nowrap }
+@container (max-width: 360px) { .mock.hdd .pr, .mock.hdd .st { flex-wrap: wrap } }
+/* Ludo: Roll all your 6s first, with three rolls waiting to be used */
+.mock.dice { container-type: inline-size; gap: 12px; background: linear-gradient(160deg, #fff4e5, #e9f3ff) }
+.mock.dice .dc { display: flex; justify-content: center; gap: 10px }
+.mock.dice .dc i { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 46px; height: 46px; padding: 7px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 10px 18px -12px var(--shadow) }
+.mock.dice .dc s { place-self: center; width: 8px; height: 8px; border-radius: 50%; background: #1f2637 }
+.mock.dice .d6 s:nth-child(odd) { grid-column: 1 } .mock.dice .d6 s:nth-child(even) { grid-column: 3 }
+.mock.dice .d6 s:nth-child(-n+2) { grid-row: 1 } .mock.dice .d6 s:nth-child(3), .mock.dice .d6 s:nth-child(4) { grid-row: 2 } .mock.dice .d6 s:nth-child(n+5) { grid-row: 3 }
+.mock.dice .d3 s:nth-child(1) { grid-area: 1 / 1 } .mock.dice .d3 s:nth-child(2) { grid-area: 2 / 2 } .mock.dice .d3 s:nth-child(3) { grid-area: 3 / 3 }
+.mock.dice .sw { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line) }
+.mock.dice .tx { display: grid; gap: 1px; min-width: 0 } .mock.dice .tx b { font-size: 13.5px } .mock.dice .tx small { color: var(--muted); font-size: 12px; line-height: 1.35 }
+.mock.dice .sw i { position: relative; flex: none; width: 36px; height: 20px; border-radius: 99px; background: #2563eb }
+.mock.dice .sw i::after { content: ""; position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff }
+/* Older versions of files: what is kept, and how often, from the release notes */
+.mock.ovr { container-type: inline-size; gap: 7px; background: linear-gradient(160deg, #e8f7f0, #eef3ff) }
+.mock.ovr .vr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px var(--line); font-size: 13.5px }
+.mock.ovr .vr span { min-width: 0; font-weight: 500; color: var(--head) }
+.mock.ovr em { flex: none; padding: 2px 9px; border-radius: 99px; background: #dcf5e6; color: #11603a; font-size: 12px; white-space: nowrap }
+@container (max-width: 290px) { .mock.ovr .vr { display: grid; gap: 4px } .mock.ovr em { justify-self: start } }
+/* The professor: Control Panel › Professor's graphics chip row after the chip failed, and a slow model's words */
+.mock.gpuai { container-type: inline-size; gap: 10px; background: linear-gradient(160deg, #f3eefc, #eef3ff) }
+.mock.gpuai .gr { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line) }
+.mock.gpuai .tx { display: grid; gap: 1px; min-width: 0 } .mock.gpuai .tx b { font-size: 13.5px } .mock.gpuai .tx small { color: var(--muted); font-size: 12px; line-height: 1.35 }
+.mock.gpuai .gr i { position: relative; flex: none; width: 36px; height: 20px; border-radius: 99px; background: #cfd5e1 }
+.mock.gpuai .gr i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff }
+.mock.gpuai .ans { display: grid; justify-items: start; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line), inset 3px 0 0 #e8a317; color: var(--head); font-size: 13px; line-height: 1.45 }
+.mock.gpuai .ans u { padding: 5px 12px; border-radius: 9px; background: #efeaff; color: #4a2fb8; text-decoration: none; font-size: 12.5px; font-weight: 600 }
 .mock.topbar { container-type: inline-size }
 @container (max-width: 450px) { .mock.topbar .strip .opt { display: none } }
 @container (max-width: 300px) { .mock.topbar .strip { gap: 6px; padding-inline: 8px } .mock.topbar .strip .bell, .mock.topbar .strip > b, .mock.topbar .strip .gap { display: none } }
@@ -1034,12 +1145,12 @@ footer .credit { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid v
 
 /* Every release (releases.html): the days as a band, Ferrix's steel then Zirah's blue,
    and one entry a release, newest first */
-.days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); margin-top: 18px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 24px 44px -28px var(--shadow) }
-.days li { display: grid; align-content: start; gap: 8px; padding: 14px 8px 16px; background: #fff; border-top: 8px solid #7c8899; min-height: 150px }
+.days { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); margin-top: 18px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 24px 44px -28px var(--shadow) }
+.days li { display: grid; align-content: start; gap: 8px; padding: 14px 6px 16px; background: #fff; border-top: 8px solid #7c8899; min-height: 150px }
 .days li + li { border-left: 1px solid var(--line) }
 .days li.zirah { border-top-color: #2563eb; background: linear-gradient(#f2f6ff, #fff 60%) }
 .days time { font: 600 13px/1 Inter, sans-serif; color: var(--muted); letter-spacing: .02em }
-.days a { display: grid; gap: 2px; padding: 9px 7px; border-radius: 12px; background: #eef2f8; color: var(--head); text-decoration: none; font-size: 12.5px; line-height: 1.3; transition: background .15s }
+.days a { display: grid; gap: 2px; padding: 9px 6px; border-radius: 12px; background: #eef2f8; color: var(--head); text-decoration: none; font-size: 12.5px; line-height: 1.3; transition: background .15s }
 .days a:hover { background: #e2e9ff }
 .days a b { font: 600 17px/1.1 Sora, Inter, sans-serif; letter-spacing: -.02em }
 .days .zirah a { background: #2563eb; color: #fff }
@@ -1052,8 +1163,8 @@ footer .credit { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid v
 .band-key span { display: inline-flex; align-items: center; gap: 7px }
 .band-key span::before { content: ""; width: 22px; height: 6px; border-radius: 3px; background: #7c8899 }
 .band-key .z::before { background: #2563eb }
-/* Fourteen days across fit down to about 1180 px; below that the band turns into a list */
-@media (max-width: 1180px) {
+/* Fifteen days across fit down to about 1200 px; below that the band turns into a list */
+@media (max-width: 1199px) {
   .days { grid-template-columns: minmax(0, 1fr) }
   .days li { grid-template-columns: 64px minmax(0, 1fr); align-items: center; min-height: 0; border-top: 0; border-left: 8px solid #7c8899 !important; padding: 10px 12px }
   .days li + li { border-top: 1px solid var(--line) }

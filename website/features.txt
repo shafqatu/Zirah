@@ -7,6 +7,7 @@
 appearance | Six looks | Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with a night version. All of Zirah's apps change with it.
 appearance | Mono, easy to read | Atkinson Hyperlegible on Mono's desktop and in its apps, in place of the pixel font. | 0.9.6
 appearance | As see-through as you like | From Solid to “As in 0.9.6”, in Appearance. Frosted and Glass start at 30%, with more blur. | 0.9.7
+appearance | Night steel | The sign-in, lock, start-up and shut-down screens in a mid steel grey with white words, gentler at night. | 0.9.12
 desktop | A dock that behaves | At the bottom, left or right, with magnifying and hiding if you like. Drag an app onto its Trash to remove it.
 desktop | A dock in your order | Drag an app along the dock and the others make room. Drag one in from All apps, or drop an open app among the kept ones. | 0.9.5
 desktop | A top bar you can shape | Three styles or your own mix, live meters, and a light while the camera or microphone is in use.
@@ -143,7 +144,9 @@ printers | Printing | Printers that need no driver, one print sheet with a previ
 printers | Printer drivers | Debian's free drivers for 11,109 printer models, as a signed add-on. Printers & Scanners says when a printer needs one. | 0.9.11
 printers | The printer box | A maker's own Linux driver goes into one walled box that reaches only its printers, never the internet or anyone's files, and is updated every day. | 0.9.11
 ludo | Ludo | At one computer or on the same Wi-Fi, with the computer as a player. Phones and tablets join in their browser by a QR code. | 0.9.11
+ludo | Roll all your 6s first | A Ludo rule, on from the start: after a 6 you roll again before moving, then use each roll on the piece you choose. | 0.9.12
 accounts | Remote login and desktop | Off until you turn them on, and off again by themselves after four hours unless you choose otherwise.
+displays | Zirah Remote | See and use your Zirah from a Mac, a Windows PC or another Linux. Paired by six numbers and four words, with post-quantum keys, and quick on slow lines. | 0.9.12
 input | Apple keyboards and trackpads | ⌘ works as on a Mac, and gestures work on any touchpad.
 
 ## care | orange | Looking after the computer | It tells you early, and you can go back.
@@ -167,6 +170,7 @@ power | Deeper saving | On battery, PCIe and USB power saving and fewer disk wri
 power | A sign-in screen that rests | It stops drawing once it has shown the shield, then darkens, turns the screen off and lets the computer sleep. | 0.9.9
 taskmanager | Lighter on memory | About 60 MB less than before in every state, and 120 MB less at the sign-in screen. | 0.9.9
 taskmanager | Task Manager | What runs and what it uses, with readable names for what starts when you sign in. | 0.9.4
+taskmanager | Find what's busy | Task Manager's one list, busiest first, under five live cards. Every column sorts, and the side panel says why an app may be busy. | 0.9.12
 console | Console | The system's log, with what the common messages mean.
 drivers | Drivers | NVIDIA's picked for your card, as a signed add-on.
 
@@ -186,6 +190,8 @@ ai | The professor | A short tour when you start, and a warning in plain words w
 ai | Ask Professor | A local AI, off until you want it. It never goes online and sees only what you hand it.
 ai | Memory for the AI | A slider in Control Panel › Professor, from 1 GB to all but 2.5 GB. Automatic stays the default. | 0.9.11
 ai | Models that say why | A model file the professor can't use says why, and a model too big for the computer says so on its page. | 0.9.9
+ai | The professor on the NVIDIA card | With the NVIDIA add-on, and only the AI's engine may open it. A chip that fails hands over to the processor. | 0.9.12
+ai | A slow model says so | How many more minutes an answer will take, with Choose a faster model. | 0.9.12
 ai | Your own models, any time | Add a model even while the professor is off. Zirah lists a model's ready-to-run copies, its makers' first. | 0.9.8
 ai | Ask Professor's own window | Chats by day, starred and searchable, projects with their own files, several files at once, and any model you add. Still offline. | 0.9.6
 office | AI in Office | Drafts, rewrites, formulas from words, and answers about the document you're in.
@@ -203,11 +209,14 @@ language | Typing Chinese, Japanese and Korean | Set up in Language & Region, wi
 
 ## start | steel | Getting started | No risk in having a look.
 installer | Try it from a stick | Zirah starts from a USB stick and leaves your disk alone.
+installer | An .iso too | For a USB stick, a virtual machine's DVD drive, a DVD or a Ventoy stick. | 0.9.12
 doctor | Will Zirah work on this computer? | On the stick, Check this computer… looks at Wi-Fi, sound, graphics, sleep and more, then asks for six short tries. Each part says Works, Works after a step, Not yet or Not here. | 0.9.11
+doctor | Disks the firmware hides | Says when Intel RST hides an SSD from Linux, and how to switch to AHCI with Windows prepared first. | 0.9.12
 installer | Small sticks too | A stick smaller than about 9 GB starts, without the spare system copy, and one far too small says so. | 0.9.9
 installer | Install beside Windows | Zirah makes Windows smaller and keeps its files. You choose at each start.
 installer | Your own disk layout | Keep or remove each part of a disk, make Windows smaller, and make Your files ext4, btrfs or XFS. | 0.9.6
 downloads | Zirah USB Maker | Makes the stick on Windows, macOS or Linux, and checks both signatures first.
+downloads | A mirror on SourceForge | USB Maker and Zirah for Mac turn to it when GitHub doesn't answer. The signatures are the same. | 0.9.12
 hardware | Secure Boot | Stays on. The first time, a blue screen asks you to trust Zirah's key.
 displays | Zirah for Mac | Zirah in a window on Macs with Apple silicon.
 about | PCs and ARM computers | For Intel, AMD and arm64, from one source.
