@@ -80,13 +80,18 @@ bool Usb::hasInterface(const QString &prefix) const
 bool isGraphics(const Pci &p) { return p.cls.startsWith(QLatin1String("03")); }
 bool isWifiCard(const Pci &p) { return p.cls.startsWith(QLatin1String("0280")); }
 bool isAudio(const Pci &p) { return p.cls.startsWith(QLatin1String("0403")) || p.cls.startsWith(QLatin1String("0401")); }
+bool isVmd(const Pci &p)
+{
+    // The ids Debian's vmd.ko (6.12) drives; a VMD calls itself a RAID controller (0104) too
+    static const QSet<QString> vmd{QStringLiteral("201d"), QStringLiteral("28c0"), QStringLiteral("467f"), QStringLiteral("4c3d"),
+                                   QStringLiteral("7d0b"), QStringLiteral("9a0b"), QStringLiteral("a77f"), QStringLiteral("ad0b"),
+                                   QStringLiteral("b06f"), QStringLiteral("b60b")};
+    return p.vendor == QLatin1String("8086") && (p.driver == QLatin1String("vmd") || vmd.contains(p.device));
+}
 bool isRaid(const Pci &p)
 {
-    // A RAID controller of Intel's (RST), or its Volume Management Device: the disks hide behind it
-    if (p.cls.startsWith(QLatin1String("0104")) && p.vendor == QLatin1String("8086")) return true;
-    return p.vendor == QLatin1String("8086") && (p.device == QLatin1String("9a0b") || p.device == QLatin1String("467f")
-                                                  || p.device == QLatin1String("a77f") || p.device == QLatin1String("7d0b")
-                                                  || p.device == QLatin1String("ad0b") || p.device == QLatin1String("201d"));
+    // Intel's SATA controller in RAID mode (RST), or its Volume Management Device
+    return isVmd(p) || (p.vendor == QLatin1String("8086") && p.cls.startsWith(QLatin1String("0104")));
 }
 bool isCameraController(const Pci &p)
 {
@@ -172,6 +177,17 @@ Facts read(const QString &root)
         p.bootVga = line(d + QStringLiteral("/boot_vga")) == QLatin1String("1");
         if (p.vendor.isEmpty()) continue;
         if (isGraphics(p) || isWifiCard(p) || isAudio(p) || isRaid(p) || isCameraController(p)) p.name = pciName(p.vendor, p.device, root);
+        // Disks it may hide. Linux's ahci counts the NVMe SSDs RST hides behind
+        // the SATA controller (the kernel's "Found 1 remapped NVMe devices",
+        // which only root may read in its log)
+        int remapped = -1;
+        if (p.driver == QLatin1String("ahci")) {
+            bool ok = false;
+            const int n = line(d + QStringLiteral("/remapped_nvme")).toInt(&ok);
+            if (ok) remapped = n;
+        }
+        if (isRaid(p) || remapped > 0)
+            f.storage << Storage{slot, p.id(), isVmd(p) ? QStringLiteral("vmd") : QStringLiteral("rst"), p.driver, isVmd(p) ? -1 : remapped};
         f.pci << p;
     }
 
