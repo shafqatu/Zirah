@@ -73,23 +73,35 @@ Intent intentFrom(const char *line, bool (*how)(void *, unsigned long, unsigned 
     }
 }
 
+bool intentAt(int syscall, pid_t thread, Intent *intent)
+{
+    *intent = Intent::Unknown;
+    // The question can arrive a moment before the thread is asleep: "running" then
+    for (int tries = 0; tries < 400; ++tries) {
+        char line[256];
+        const ssize_t n = ::pread(syscall, line, sizeof line - 1, 0);
+        if (n <= 0) return false;
+        line[n] = '\0';
+        if (std::strncmp(line, "running", 7) != 0) {
+            *intent = intentFrom(line, readHow, &thread);
+            return true;
+        }
+        if (tries < 50) sched_yield();
+        else usleep(10);
+    }
+    return true;
+}
+
 Intent intentOf(pid_t thread)
 {
     char path[48];
     std::snprintf(path, sizeof path, "/proc/%d/syscall", int(thread));
-    // The question can arrive a moment before the thread is asleep: "running" then
-    for (int tries = 0; tries < 400; ++tries) {
-        const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
-        if (fd < 0) return Intent::Unknown;
-        char line[256];
-        const ssize_t n = ::read(fd, line, sizeof line - 1);
+    const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
+    Intent intent = Intent::Unknown;
+    if (fd >= 0) {
+        intentAt(fd, thread, &intent);
         ::close(fd);
-        if (n <= 0) return Intent::Unknown;
-        line[n] = '\0';
-        if (std::strncmp(line, "running", 7) != 0) return intentFrom(line, readHow, &thread);
-        if (tries < 50) sched_yield();
-        else usleep(10);
     }
-    return Intent::Unknown;
+    return intent;
 }
 }

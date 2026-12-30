@@ -13,11 +13,19 @@
 // opens, reads or waits for anything in a watched folder itself; a few others
 // copy. If the whole service hangs, systemd ends it (the watchdog is fed from
 // the answering thread) and the kernel lets everyone through.
+//
+// Every open in a watched folder costs the answering thread a little, so a
+// program reading thousands of files makes it work: what it can answer
+// without a look at the file's name (a file held already) goes first, and
+// reads that never lead to a save aren't held at all: this service's own,
+// and those of Zirah's sealed readers, which can't write a file (Search's
+// and Audio's, see sealedReader() in gate.cpp).
 #include <QByteArray>
 #include <QHash>
 #include <QSet>
 #include <QString>
 
+#include <array>
 #include <atomic>
 #include <condition_variable>
 #include <deque>
@@ -44,6 +52,8 @@ qint64 timeOf(const struct stat &st);
 QByteArray hashOf(int fd, qint64 size);
 /** A file handle as fanotify's events carry it: its type, then its bytes. */
 QByteArray handleOf(int fd);
+/** The same for a path, not followed if it's a link. */
+QByteArray handleAt(const QByteArray &path);
 /** The file a handle names, as a place only (O_PATH), found through `mount`'s file system. */
 int openHandle(int mount, const QByteArray &handle);
 /** Where a descriptor's file is, in this service's view (" (deleted)" taken off). */
@@ -66,10 +76,15 @@ struct Copied
 class Gate
 {
   public:
-    /** Called from the gate's threads. `opened` gets an O_PATH descriptor to keep or close. */
+    /**
+     * Called from the gate's threads. `opened` gets an O_PATH descriptor to keep
+     * or close, and where the file was when it was opened, as this service sees
+     * it (`gone`: deleted already), if the program sees that part of the disk
+     * the same way; else `path` is empty and the receiver looks.
+     */
     struct Calls
     {
-        std::function<void(int held, FileKey key)> opened;
+        std::function<void(int held, FileKey key, QByteArray path, bool gone)> opened;
         std::function<void(const Copied &)> copied;
         std::function<void()> alive;   // about once a second, while the answering thread answers
     };
@@ -98,8 +113,18 @@ class Gate
     /** A writer closed the file. Returns how many are left. */
     int closed(const FileKey &key);
     int writers(const FileKey &key);
+    /**
+     * Who may have written to it: how many have it open to write now, and
+     * which writer let in was its last (a number that changes with each one,
+     * copied for or not; 0 when it isn't known).
+     */
+    int writers(const FileKey &key, quint64 *opened);
     /** The copy made of this state was thrown away: the next writer needs a new one. */
     void uncopied(const FileKey &key);
+    /** The file says the same as its copy, at another time: that copy is this state's too. */
+    void restate(const FileKey &key, const struct stat &st);
+    /** Versions were deleted: no state counts as kept any more. */
+    void forgetCopies();
 
   private:
     struct Job
@@ -113,14 +138,44 @@ class Gate
         bool slow = false, before = false, answered = false;
         quint64 tag = 0;
     };
-    struct Before { qint64 sec = 0, nsec = 0, size = 0, at = 0; };
+    // A file's last copy: the state it was of (size -1: none), whether it's
+    // kept, when one was last tried (good or not), and the number of its last writer
+    struct Before
+    {
+        qint64 sec = 0, nsec = 0, size = -1, tried = 0;
+        bool kept = false;
+        quint64 opened = 0;
+    };
+    // A file system's folder, closed when the last one using it lets go
+    struct Mount
+    {
+        explicit Mount(int fd);
+        Mount(const Mount &) = delete;
+        Mount &operator=(const Mount &) = delete;
+        ~Mount();
+        const int fd;
+        quint64 id = 0;   // which mount it is in this service's view (statx's mnt_id)
+    };
+    // A thread that opened a file lately: its /proc/<thread>/syscall, kept
+    // open (a thread that ended can't be read through it, even if another
+    // gets its number), and whether it's one of Zirah's sealed readers
+    struct Opener
+    {
+        int thread = 0;
+        int syscall = -1;
+        int sealed = -1;   // not looked at yet
+    };
+    static constexpr int kCopiers = 3;
 
     void answerLoop();
     void copyLoop();
     void decide(int fd, int thread);
+    Opener &opener(int thread);
+    bool own(int thread) const;
     void allow(int fd);
     void release(Job &job);          // with m_lock held
-    int placeOf(int fd, const FileKey &key);
+    /** `sameView`: the descriptor's file is reached through the same mount as this service's. */
+    int placeOf(int fd, const FileKey &key, bool *sameView = nullptr);
     void copy(Job &job);
 
     QString m_newFolder;
@@ -135,10 +190,14 @@ class Gate
     std::condition_variable m_work;
     std::deque<std::shared_ptr<Job>> m_jobs;
     QHash<FileKey, std::shared_ptr<Job>> m_copying;
-    QHash<FileKey, Before> m_before;   // what was copied last of each file
+    QHash<FileKey, Before> m_before;   // what was copied last of each file, and when
     QHash<FileKey, int> m_writers;
+    quint64 m_opened = 0;              // writers let in so far, all files together
     QSet<FileKey> m_held;
-    QHash<quint64, int> m_mounts;
+    QHash<quint64, std::shared_ptr<const Mount>> m_mounts;
     quint64 m_number = 0;
+    std::array<Opener, 8> m_openers;    // the answering thread's own
+    unsigned m_nextOpener = 0;
+    std::array<std::atomic<int>, 1 + kCopiers> m_own{};   // this service's threads that open files: Watch's, the copiers
 };
 }

@@ -216,7 +216,7 @@ QString Service::List(const QString &path)
             by = m_store.nameOf(uid, inodeOf(p));   // a file with two names: its versions stand by the other one
         m_watch.settle(p);
         for (const Kept &v : m_store.list(uid, by)) {
-            if (there && v.time == timeOf(st) && v.size == st.st_size) continue;   // it is the file, as it is now
+            if (there && m_watch.isTheFile(p, st, v)) continue;   // it is the file, as it is now
             list += QJsonObject{{"id", v.id}, {"time", v.time}, {"size", v.size}};
         }
     }
@@ -258,6 +258,7 @@ void Service::ForgetFile(const QString &path)
     const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
     if (link(QStringLiteral("/proc/%1/exe").arg(pid.value())) == QLatin1String("/usr/bin/zirah-files")) m_store.forget(uid, clean(path), false);
     else m_store.hide(uid, clean(path), false, QDateTime::currentMSecsSinceEpoch());
+    m_watch.forgotten();
     tell(uid);
 }
 
@@ -369,6 +370,7 @@ void Service::ForgetFolder(const QString &folder)
     const QByteArray p = clean(folder), home = m_watch.homeOf(uid);
     if (home.isEmpty() || !within(p, home) || p == home) return sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("Not a folder in your home folder."));
     m_store.scrub(uid, p);
+    m_watch.forgotten();
     tell(uid);
 }
 
@@ -378,6 +380,7 @@ void Service::DeleteAll()
     if (!caller(&uid)) return;
     authorize(kDelete, [this, uid] {
         m_store.forgetAll(uid);
+        m_watch.forgotten();
         tell(uid);
     });
 }
