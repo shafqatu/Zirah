@@ -12,7 +12,9 @@
 #include "table.h"
 #include "zirahapp.h"
 
+#include <algorithm>
 #include <QKeyEvent>
+#include <QStyleHints>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -243,6 +245,54 @@ private slots:
         QTRY_VERIFY(!state().value(QStringLiteral("computer")).toBool());
         QTRY_VERIFY(m_table->myTurn());
         QTRY_VERIFY(named("ludoRoll")->isVisible());
+    }
+
+    // A double-click on a piece moves it once. Red's turn with a 6 and a 3
+    // (the demo game "sixes", dice we know), three of red's pieces on their
+    // start square: the middle one is double-clicked. Once it's gone, the
+    // other two close up under the pointer, and the second click moved one
+    // of them with the 3 (31 Dec 2026). Last: the demo game stays.
+    void doubleClickMovesOnce()
+    {
+        m_table->demo(QStringLiteral("sixes"));
+        QTRY_COMPARE(page(), QStringLiteral("play"));
+        QCOMPARE(phase(), QStringLiteral("move"));
+        QCOMPARE(state().value(QStringLiteral("rolls")).toList(), (QVariantList{6, 3}));
+        QVERIFY(m_table->myTurn());
+        QTest::qWait(600);   // (the pieces slide to the demo game's places first)
+        const auto places = [this] { return state().value(QStringLiteral("place")).toList().value(0).toList(); };
+        const QVariantList before = places();
+        QList<QQuickItem *> stack;
+        for (QQuickItem *i : items())
+            if (i->property("canMove").toBool() && i->property("colour_").toInt() == 0 && before.value(i->property("pieceNo").toInt()).toInt() == 0) stack << i;
+        QVERIFY2(stack.size() == 3, "the demo game no longer has three red pieces on their start square");
+        const auto centre = [](QQuickItem *i) { return i->mapToScene(QPointF(i->width() / 2, i->height() / 2)); };
+        std::sort(stack.begin(), stack.end(), [&](QQuickItem *a, QQuickItem *b) { return centre(a).x() < centre(b).x(); });
+        // (whichever of them the pointer is on: they overlap)
+        const QPoint at = centre(stack.at(1)).toPoint();
+        QTest::mouseClick(m_win, Qt::LeftButton, Qt::NoModifier, at);
+        QTest::mouseClick(m_win, Qt::LeftButton, Qt::NoModifier, at);
+        QTest::qWait(100);
+        QCOMPARE(state().value(QStringLiteral("rolls")).toList(), (QVariantList{3}));   // one move, the 3 still to use
+        QCOMPARE(state().value(QStringLiteral("turn")).toInt(), 0);
+        const QVariantList after = places();
+        int piece = -1, moved = 0;
+        for (int p = 0; p < 4; ++p) {
+            if (after.value(p) == before.value(p)) continue;
+            ++moved;
+            piece = p;
+            QCOMPARE(after.value(p).toInt(), before.value(p).toInt() + 6);
+        }
+        QCOMPARE(moved, 1);
+        // A click of its own, later: the 3 moves that piece on
+        QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval() + 400);
+        QQuickItem *token = nullptr;
+        for (QQuickItem *i : stack)
+            if (i->property("pieceNo").toInt() == piece) token = i;
+        QVERIFY(token && token->property("canMove").toBool());
+        QTest::mouseClick(m_win, Qt::LeftButton, Qt::NoModifier, centre(token).toPoint());
+        QTRY_VERIFY(state().value(QStringLiteral("rolls")).toList().isEmpty() || state().value(QStringLiteral("turn")).toInt() != 0);
+        QCOMPARE(places().value(piece).toInt(), before.value(piece).toInt() + 9);
     }
 
     void cleanupTestCase()

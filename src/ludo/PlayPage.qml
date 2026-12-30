@@ -129,7 +129,7 @@ Item {
                     movable: page.win.movable
                     targets: page.win.targets
                     lit: page.win.lit
-                    onPick: (piece) => page.win.moveWith(piece)
+                    onPick: (piece) => page.win.clickMove(piece)
                 }
                 // The game is over: the board dims, shapes fly, the card says who won
                 Rectangle { anchors.fill: parent; visible: page.over; radius: board.corner; color: page.lu.scrim }

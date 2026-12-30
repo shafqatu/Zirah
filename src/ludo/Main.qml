@@ -83,6 +83,18 @@ Window {
         lit = movable.length ? movable[0] : -1
     }
     function moveWith(piece) { Ludo.move(piece, options.length ? rollInUse : -1) }
+    // A piece clicked or tapped on the board. A double-click, or a second
+    // tap at once, is one move: the second came before anyone could see the
+    // first, and it moved whatever piece was still under the pointer (the
+    // next of a stack, closing up) with the turn's next roll ("Roll all your
+    // 6s first"). A click after the double-click time is a move of its own.
+    property double clickedAt: 0
+    function clickMove(piece) {
+        const now = Date.now()
+        if (now - clickedAt < Qt.styleHints.mouseDoubleClickInterval) return
+        clickedAt = now
+        moveWith(piece)
+    }
     property string rollsSeen: ""
 
     // ---- words ----
