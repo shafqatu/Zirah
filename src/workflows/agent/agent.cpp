@@ -37,6 +37,7 @@
 #include "phones.h"
 #include "run.h"
 #include "trust.h"
+#include "buscaller.h"   // src/common: who asked, in the bus's words
 #ifdef Q_OS_LINUX
 #include "protectedcaller.h"   // src/common: the kernel-protected shell
 #endif
@@ -98,18 +99,23 @@ QString app()
     return env.isEmpty() ? QStringLiteral("/usr/bin/zirah-workflows") : QString::fromLocal8Bit(env);
 }
 
-// The program behind a caller on the bus ("" if it can't be told)
+// The program behind a caller on the bus ("" if it can't be told: one that
+// left the bus already, or whose file can't be read, is nobody)
 QString callerProgram(const QDBusMessage &msg, uint *pid = nullptr)
 {
-    const QDBusReply<uint> p = QDBusConnection::sessionBus().interface()->servicePid(msg.service());
-    if (!p.isValid()) return {};
-    if (pid) *pid = p.value();
-    return QFileInfo(QStringLiteral("/proc/%1/exe").arg(p.value())).canonicalFilePath();
+    const zirah::BusCaller c = zirah::busCaller(QDBusConnection::sessionBus(), msg);
+    if (!c.known()) return {};
+    const QString exe = QFileInfo(QStringLiteral("/proc/%1/exe").arg(c.pid)).canonicalFilePath();
+    if (exe.isEmpty()) return {};
+    if (pid) *pid = c.pid;
+    return exe;
 }
+// (nobody is never a program, not even one that isn't installed: "" isn't "")
 bool callerIs(const QDBusMessage &msg, const QString &program)
 {
 #ifdef Q_OS_LINUX
-    return callerProgram(msg) == QFileInfo(program).canonicalFilePath();
+    const QString want = QFileInfo(program).canonicalFilePath();
+    return !want.isEmpty() && callerProgram(msg) == want;
 #else
     Q_UNUSED(msg) Q_UNUSED(program)
     return true;   // the tests elsewhere
@@ -327,7 +333,7 @@ class Agent : public QObject
         uint pid = 0;
         const QString caller = callerProgram(msg, &pid);
 #ifdef Q_OS_LINUX
-        if (caller != QFileInfo(runner()).canonicalFilePath()) return;
+        if (caller.isEmpty() || caller != QFileInfo(runner()).canonicalFilePath()) return;
 #endif
         QJsonObject o = parse(json);
         if (pid) o.insert("pid", qint64(pid));
