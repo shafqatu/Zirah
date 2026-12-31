@@ -21,7 +21,7 @@ qt_add_executable(zirah-shell
     pwwatch.cpp pwwatch.h
     security.cpp security.h
     lockscreen.cpp lockscreen.h
-    remotedesktop.cpp remotedesktop.h remotedesk.cpp remotedesk.h remotesound.cpp remotesound.h
+    remotedesktop.cpp remotedesktop.h remotedesk.cpp remotedesk.h remotesound.cpp remotesound.h remoteclip.cpp remoteclip.h remotefiles.cpp remotefiles.h
     capture.cpp capture.h
     wifiagent.cpp wifiagent.h
     cameraguard.cpp cameraguard.h

@@ -1,5 +1,7 @@
 #include "remotedesktop.h"
+#include "remoteclip.h"
 #include "remotedesk.h"
+#include "remotefiles.h"
 #include "remotesound.h"
 #include "security.h"
 #include "shell.h"
@@ -727,6 +729,17 @@ void RemoteDesktop::letIn(const QString &id, const QString &asked)
             else ::close(sound[0]);
         }
     }
+    // See and use: the clipboard's socket (remoteclip.h), its program's end on fd 6
+    int theirClip = -1;
+    if (can == QLatin1String("use")) {
+        int clip[2];
+        if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, clip) == 0) {
+            theirClip = fcntl(clip[1], F_DUPFD_CLOEXEC, 10);
+            ::close(clip[1]);
+            if (theirClip >= 0) it->clip = clip[0];
+            else ::close(clip[0]);
+        }
+    }
     it->state = State::Letting;
     it->can = can;
     it->control = ctl[0];
@@ -734,17 +747,19 @@ void RemoteDesktop::letIn(const QString &id, const QString &asked)
     it->screen->setProcessChannelMode(QProcess::ForwardedChannels);   // its messages go to the journal with the shell's
     it->screen->setStandardInputFile(QProcess::nullDevice());
     // Ends with the shell (the kernel's word), the picture's socket on 3, its
-    // line to the shell on 4, the sound's on 5 (see and use, remotesound.h)
-    it->screen->setChildProcessModifier([us = ::getpid(), theirMedia, theirLine, theirSound] {
+    // line to the shell on 4, the sound's on 5 and the clipboard's on 6 (see
+    // and use, remotesound.h, remoteclip.h)
+    it->screen->setChildProcessModifier([us = ::getpid(), theirMedia, theirLine, theirSound, theirClip] {
         ::prctl(PR_SET_PDEATHSIG, SIGTERM);
         if (::getppid() != us) ::_exit(127);
         if (::dup2(theirMedia, 3) != 3 || ::dup2(theirLine, 4) != 4) ::_exit(126);
         if (theirSound >= 0 ? ::dup2(theirSound, 5) != 5 : (::close(5), false)) ::_exit(126);
+        if (theirClip >= 0 ? ::dup2(theirClip, 6) != 6 : (::close(6), false)) ::_exit(126);
     });
     // and nothing else of the shell's (Qt closes the rest after the modifier ran)
     QProcess::UnixProcessParameters params;
     params.flags = QProcess::UnixProcessFlag::CloseFileDescriptors | QProcess::UnixProcessFlag::ResetSignalHandlers;
-    params.lowestFileDescriptorToClose = 6;
+    params.lowestFileDescriptorToClose = 7;
     it->screen->setUnixProcessParameters(params);
     connect(it->screen, &QProcess::finished, this, [this, id] {
         auto c = m_conns.find(id);
@@ -764,6 +779,7 @@ void RemoteDesktop::letIn(const QString &id, const QString &asked)
     ::close(theirMedia);
     ::close(theirLine);
     if (theirSound >= 0) ::close(theirSound);
+    if (theirClip >= 0) ::close(theirClip);
     // The line's end, passed to it; this copy closed (the line keeps its own)
     toLine("media", QJsonObject{{"id", id}, {"can", can}}, media[0]);
     ::close(media[0]);
@@ -824,6 +840,19 @@ void RemoteDesktop::forWork(const QString &id)
         ::close(it->sound);
     }
     it->sound = -1;
+    // The clipboard both ways (remoteclip.h): text for every app, pictures for those that take them
+    RemoteClip::instance()->start(id, it->clip);
+    it->clip = -1;
+    // Files dropped on the app's window (remotefiles.h): the keeper, and the line
+    // its socket's other end
+    if (it->desk.contains(QLatin1String("files"))) {
+        int files[2];
+        if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, files) == 0) {
+            if (RemoteFiles::instance()->start(id, files[1], it->name.isEmpty() ? it->address : it->name))
+                toLine("files", QJsonObject{{"id", id}}, files[0]);
+            ::close(files[0]);
+        }
+    }
 }
 
 // ---- the end ---------------------------------------------------------------------
@@ -867,7 +896,10 @@ void RemoteDesktop::gone(const QString &id)
     m_conns.erase(it);
     RemoteDesk::ended(id);
     RemoteSound::instance()->ended(id);
+    RemoteClip::instance()->ended(id);
+    RemoteFiles::instance()->ended(id);
     if (c.sound >= 0) ::close(c.sound);
+    if (c.clip >= 0) ::close(c.clip);
     const bool wasLive = c.state == State::Live;
     if (c.timer) c.timer->deleteLater();
     if (c.check) {

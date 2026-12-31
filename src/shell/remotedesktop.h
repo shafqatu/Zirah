@@ -87,6 +87,7 @@ private:
         QStringList desk;                  // for work: what the app and the line both do (remotedesk.h)
         bool screenLive = false, deskOn = false;
         int sound = -1;                    // see and use: the sound socket's end for the sound helper (remotesound.h), until it starts
+        int clip = -1;                     // see and use: the clipboard socket's end (remoteclip.h), until it's live
     };
 
     // the line

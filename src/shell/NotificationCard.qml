@@ -81,18 +81,21 @@ Rectangle {
             Row {
                 width: parent.width
                 spacing: 6
-                Text { width: parent.width - when.width - 6; elide: Text.ElideRight; text: card.note.summary || card.note.app || ""
+                Text { width: parent.width - when.width - 6; elide: Text.ElideRight; textFormat: Text.PlainText; text: card.note.summary || card.note.app || ""
                        color: card.t.text; font.family: card.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                 Text { id: when; text: card.note.time || ""; color: card.t.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11) }
             }
             Text {
                 visible: (card.note.body || "") !== ""
                 width: parent.width; wrapMode: Text.Wrap; maximumLineCount: card.banner ? 3 : 6; elide: Text.ElideRight
+                // (plain: what an app sends is never markup here, even made of &lt; and &gt;)
+                textFormat: Text.PlainText
                 text: card.note.body || ""
                 color: card.t.muted; font.family: card.t.font; font.pixelSize: Theme.fs(12)
             }
             Text {
                 visible: (card.note.app || "") !== "" && (card.note.summary || "") !== ""
+                textFormat: Text.PlainText
                 text: card.note.app || ""
                 color: card.t.muted; opacity: 0.8; font.family: card.t.font; font.pixelSize: Theme.fs(10.5)
             }
@@ -104,7 +107,7 @@ Rectangle {
                 topPadding: 6
                 Rectangle { width: parent.width; height: 1; color: card.t.divider }
                 Text {
-                    width: parent.width; wrapMode: Text.Wrap
+                    width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText
                     text: qsTr("The first time %1 notifies you. Keep it this way?").arg(card.note.app || card.note.summary || "")
                     color: card.t.text; font.family: card.t.font; font.pixelSize: Theme.fs(12)
                 }
