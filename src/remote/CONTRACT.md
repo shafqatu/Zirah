@@ -413,8 +413,9 @@ status JSON's `desktop` gets `relay` `{"host", "port", "key", "state",
 `relay` as the line said) and `ownKey` (this Zirah's Ed25519 key, 64 hex).
 
 **The app** learns the relay from HELLO_BACK's `relay` (`"host:port"`, only
-when the Zirah has one: none said, none kept), at pairing and each time it
-reaches the Zirah, and keeps it with that Zirah: only a DNS name (letters,
+when the Zirah has one: none said, none kept), each time it reaches the
+Zirah by its saved keys (never while pairing: the Zirah says it only to
+apps paired already), and keeps it with that Zirah: only a DNS name (letters,
 digits, hyphens, dots), an IPv4 address or [an IPv6 one], and a port;
 anything else is no relay. It looks the relay's name up itself, and never
 goes to an address of its own computer's, nor an unspecified, multicast
