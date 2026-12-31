@@ -79,10 +79,11 @@ public:
     std::optional<ViewSize> wanted(int64_t now)
     {
         if (!m_ask) return std::nullopt;
-        if (!m_sent) {
+        if (!m_started) {
             if (m_band == 0 && now - m_askedAt < kFirstWaitMs) return std::nullopt;
             // (the first goes by the speed as it is: nothing to stay with yet)
             m_slow = m_band < 0;
+            m_started = true;
         }
         return fit(*m_ask, slow(now));
     }
@@ -96,10 +97,13 @@ public:
         m_sentAt = now;
         return w;
     }
+    // The window shows another twin now (piece 3, "Several screens"): its
+    // size goes again, for that one (the speed and the last size's turn kept)
+    void again() { m_sent.reset(); }
     // When due() may have one (0: not waiting for its turn)
     int64_t nextAt(int64_t now)
     {
-        if (m_ask && !m_sent && m_band == 0 && now - m_askedAt < kFirstWaitMs) return m_askedAt + kFirstWaitMs;
+        if (m_ask && !m_started && m_band == 0 && now - m_askedAt < kFirstWaitMs) return m_askedAt + kFirstWaitMs;
         const std::optional<ViewSize> w = wanted(now);
         if (!w || (m_sent && *w == *m_sent)) return 0;
         return std::max(now, m_sentAt + kEveryMs);
@@ -149,5 +153,6 @@ private:
     int m_band = 0;   // (no speed yet: between, so neither until one comes)
     int64_t m_since = 0;
     bool m_slow = false;
+    bool m_started = false;   // the first size went (or would have: wanted())
 };
 }

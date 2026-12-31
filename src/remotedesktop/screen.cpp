@@ -3,6 +3,7 @@
 #include "virtual-keyboard-unstable-v1-client-protocol.h"
 #include "wlr-screencopy-unstable-v1-client-protocol.h"
 #include "wlr-virtual-pointer-unstable-v1-client-protocol.h"
+#include "xdg-output-unstable-v1-client-protocol.h"
 
 #include <linux/input-event-codes.h>
 #include <wayland-client.h>
@@ -26,13 +27,11 @@ void onGlobal(void *data, wl_registry *registry, uint32_t name, const char *inte
 {
     static_cast<Screen *>(data)->global(registry, name, interface, version);
 }
-void onGlobalRemove(void *, wl_registry *, uint32_t) {}
+void onGlobalRemove(void *data, wl_registry *, uint32_t name) { static_cast<Screen *>(data)->globalRemoved(name); }
 const wl_registry_listener kRegistry{onGlobal, onGlobalRemove};
 
-void onGeometry(void *data, wl_output *o, int32_t x, int32_t y, int32_t, int32_t, int32_t, const char *, const char *, int32_t)
-{
-    static_cast<Screen *>(data)->outputGeometry(o, x, y);
-}
+// (its position is always 0, 0 from wlroots: xdg-output says where it is)
+void onGeometry(void *, wl_output *, int32_t, int32_t, int32_t, int32_t, int32_t, const char *, const char *, int32_t) {}
 void onMode(void *data, wl_output *o, uint32_t flags, int32_t w, int32_t h, int32_t) { static_cast<Screen *>(data)->outputMode(o, flags, w, h); }
 void onOutputDone(void *, wl_output *) {}
 void onScale(void *, wl_output *, int32_t) {}
@@ -40,19 +39,27 @@ void onName(void *data, wl_output *o, const char *name) { static_cast<Screen *>(
 void onDescription(void *, wl_output *, const char *) {}
 const wl_output_listener kOutput{onGeometry, onMode, onOutputDone, onScale, onName, onDescription};
 
+void onPlace(void *data, zxdg_output_v1 *x, int32_t px, int32_t py) { static_cast<Screen *>(data)->outputPlace(x, px, py, false); }
+void onPlaceSize(void *data, zxdg_output_v1 *x, int32_t w, int32_t h) { static_cast<Screen *>(data)->outputPlace(x, w, h, true); }
+void onPlaceDone(void *, zxdg_output_v1 *) {}
+void onPlaceName(void *, zxdg_output_v1 *, const char *) {}
+void onPlaceDescription(void *, zxdg_output_v1 *, const char *) {}
+const zxdg_output_v1_listener kPlace{onPlace, onPlaceSize, onPlaceDone, onPlaceName, onPlaceDescription};
+
+Screen::Shot &shotOf(void *data) { return *static_cast<Screen::Shot *>(data); }
 void onBuffer(void *data, zwlr_screencopy_frame_v1 *, uint32_t format, uint32_t w, uint32_t h, uint32_t stride)
 {
-    static_cast<Screen *>(data)->frameBuffer(format, w, h, stride);
+    shotOf(data).screen->frameBuffer(shotOf(data), format, w, h, stride);
 }
-void onFlags(void *data, zwlr_screencopy_frame_v1 *, uint32_t flags) { static_cast<Screen *>(data)->frameFlags(flags); }
-void onReady(void *data, zwlr_screencopy_frame_v1 *, uint32_t, uint32_t, uint32_t) { static_cast<Screen *>(data)->frameReady(); }
-void onFailed(void *data, zwlr_screencopy_frame_v1 *) { static_cast<Screen *>(data)->frameFailed(); }
+void onFlags(void *data, zwlr_screencopy_frame_v1 *, uint32_t flags) { shotOf(data).screen->frameFlags(shotOf(data), flags); }
+void onReady(void *data, zwlr_screencopy_frame_v1 *, uint32_t, uint32_t, uint32_t) { shotOf(data).screen->frameReady(shotOf(data)); }
+void onFailed(void *data, zwlr_screencopy_frame_v1 *) { shotOf(data).screen->frameFailed(shotOf(data)); }
 void onDamage(void *data, zwlr_screencopy_frame_v1 *, uint32_t x, uint32_t y, uint32_t w, uint32_t h)
 {
-    static_cast<Screen *>(data)->frameDamage(x, y, w, h);
+    shotOf(data).screen->frameDamage(shotOf(data), x, y, w, h);
 }
 void onDmabuf(void *, zwlr_screencopy_frame_v1 *, uint32_t, uint32_t, uint32_t) {}
-void onBufferDone(void *data, zwlr_screencopy_frame_v1 *) { static_cast<Screen *>(data)->frameBufferDone(); }
+void onBufferDone(void *data, zwlr_screencopy_frame_v1 *) { shotOf(data).screen->frameBufferDone(shotOf(data)); }
 const zwlr_screencopy_frame_v1_listener kFrame{onBuffer, onFlags, onReady, onFailed, onDamage, onDmabuf, onBufferDone};
 
 uint32_t pixelsOf(uint32_t shm)
@@ -65,6 +72,12 @@ uint32_t pixelsOf(uint32_t shm)
     default: return 0;
     }
 }
+
+// The compositor's own stand-ins (a twin of another connection's cover, the
+// screen Wayfire keeps when every real one is off): never this computer's screens
+bool standIn(const std::string &name) { return name.rfind("HEADLESS-", 0) == 0 || name.rfind("NOOP-", 0) == 0; }
+
+const Frame kNoFrame;
 }
 
 Screen::Screen() = default;
@@ -72,8 +85,16 @@ Screen::Screen() = default;
 Screen::~Screen()
 {
     stopInput();
-    if (m_frame) zwlr_screencopy_frame_v1_destroy(m_frame);
-    for (Buffer &b : m_buffers) freeBuffer(b);
+    for (std::unique_ptr<Shot> &s : m_shots) {
+        if (!s) continue;
+        endFrame(*s);
+        for (Buffer &b : s->buffers) freeBuffer(b);
+    }
+    for (Output &o : m_outputs) {
+        if (o.xdg) zxdg_output_v1_destroy(o.xdg);
+        if (o.output) wl_output_destroy(o.output);
+    }
+    if (m_placer) zxdg_output_manager_v1_destroy(m_placer);
     if (m_display) {
         wl_display_flush(m_display);
         wl_display_disconnect(m_display);
@@ -87,18 +108,24 @@ bool Screen::connect()
     m_registry = wl_display_get_registry(m_display);
     wl_registry_add_listener(m_registry, &kRegistry, this);
     wl_display_roundtrip(m_display);   // the globals
-    wl_display_roundtrip(m_display);   // the outputs' sizes
-    if (wl_output *o = chosenOutput()) {
-        for (const Output &out : m_outputs)
-            if (out.output == o) {
-                m_outputWidth = out.width;
-                m_outputHeight = out.height;
-            }
-    }
-    return m_shm && !m_outputs.empty() && m_outputWidth > 0;
+    wl_display_roundtrip(m_display);   // the outputs' sizes, names and places
+    m_told = screens();
+    return m_shm && !m_told.empty() && width() > 0;
 }
 
 int Screen::fd() const { return m_display ? wl_display_get_fd(m_display) : -1; }
+
+int Screen::width() const
+{
+    const std::vector<ScreenInfo> s = screens();
+    return s.empty() ? 0 : s.front().width;
+}
+
+int Screen::height() const
+{
+    const std::vector<ScreenInfo> s = screens();
+    return s.empty() ? 0 : s.front().height;
+}
 
 void Screen::global(wl_registry *registry, uint32_t name, const char *interface, uint32_t version)
 {
@@ -111,7 +138,16 @@ void Screen::global(wl_registry *registry, uint32_t name, const char *interface,
         // (version 4: its name, as the shell names screens; the covered screen's twins by name)
         auto *o = static_cast<wl_output *>(wl_registry_bind(registry, name, &wl_output_interface, std::min(version, 4u)));
         wl_output_add_listener(o, &kOutput, this);
-        m_outputs.push_back(Output{o});
+        Output out;
+        out.output = o;
+        out.global = name;
+        m_outputs.push_back(out);
+        place(m_outputs.back());
+    } else if (i == zxdg_output_manager_v1_interface.name && !m_placer) {
+        // (version 2 at most: its logical position and size come with each
+        // change, and xdg_output.done after them; no more is needed here)
+        m_placer = static_cast<zxdg_output_manager_v1 *>(wl_registry_bind(registry, name, &zxdg_output_manager_v1_interface, std::min(version, 2u)));
+        for (Output &o : m_outputs) place(o);
     } else if (i == zwlr_screencopy_manager_v1_interface.name) {
         m_copierVersion = std::min(version, 3u);
         m_copier = static_cast<zwlr_screencopy_manager_v1 *>(wl_registry_bind(registry, name, &zwlr_screencopy_manager_v1_interface, m_copierVersion));
@@ -124,13 +160,48 @@ void Screen::global(wl_registry *registry, uint32_t name, const char *interface,
     }
 }
 
-void Screen::outputGeometry(wl_output *output, int x, int y)
+// A screen went (unplugged, or a twin taken away): a picture asked for there
+// fails by itself (the compositor says so)
+void Screen::globalRemoved(uint32_t name)
 {
-    for (Output &o : m_outputs)
-        if (o.output == output) {
-            o.x = x;
-            o.y = y;
+    for (auto it = m_outputs.begin(); it != m_outputs.end(); ++it) {
+        if (it->global != name) continue;
+        if (it->xdg) zxdg_output_v1_destroy(it->xdg);
+        wl_output_destroy(it->output);
+        m_outputs.erase(it);
+        return;
+    }
+}
+
+void Screen::place(Output &o)
+{
+    if (!m_placer || o.xdg || !o.output) return;
+    o.xdg = zxdg_output_manager_v1_get_xdg_output(m_placer, o.output);
+    zxdg_output_v1_add_listener(o.xdg, &kPlace, this);
+}
+
+void Screen::outputPlace(zxdg_output_v1 *xdg, int a, int b, bool size)
+{
+    for (Output &o : m_outputs) {
+        if (o.xdg != xdg) continue;
+        if (size) {
+            o.place.w = a;
+            o.place.h = b;
+            o.sized = true;
+        } else {
+            o.place.x = a;
+            o.place.y = b;
+            o.placed = true;
         }
+    }
+}
+
+// Where it is in the desktop; the only screen there: all of it, whatever its points
+std::optional<Place> Screen::placeOf(const Output &o) const
+{
+    if (o.placed && o.sized && o.place.w > 0 && o.place.h > 0) return o.place;
+    if (m_outputs.size() == 1 && o.width > 0 && o.height > 0) return Place{0, 0, o.width, o.height};
+    return std::nullopt;
 }
 
 void Screen::outputMode(wl_output *output, uint32_t flags, int w, int h)
@@ -151,19 +222,47 @@ void Screen::outputName(wl_output *output, const char *name)
 
 void Screen::want(const std::vector<std::string> &names) { m_wanted = names; }
 
-// The screen the shell named (the covered screen's twin: never another one
-// instead), else the one at the top left of the desktop (the first one, if
-// none is there)
-wl_output *Screen::chosenOutput()
+// Covered: the twins the shell named, in its order (its real screens' left to
+// right), never another screen instead. Not covered: this computer's own
+// screens, left to right (then top to bottom), as the desktop has them
+std::vector<ScreenInfo> Screen::screens() const
 {
-    if (!m_wanted.empty()) {
-        for (const Output &o : m_outputs)
-            if (o.name == m_wanted.front()) return o.output;
-        return nullptr;
+    std::vector<ScreenInfo> out;
+    if (covered()) {
+        for (const std::string &n : m_wanted)
+            if (const Output *o = output(n); o && o->width > 0) out.push_back(ScreenInfo{o->name, o->width, o->height});
+        return out;
     }
+    std::vector<const Output *> own;
     for (const Output &o : m_outputs)
-        if (o.x == 0 && o.y == 0) return o.output;
-    return m_outputs.empty() ? nullptr : m_outputs.front().output;
+        if (!o.name.empty() && o.width > 0 && !standIn(o.name)) own.push_back(&o);
+    // (without xdg-output, or before it said: as the compositor gave them)
+    if (std::all_of(own.begin(), own.end(), [](const Output *o) { return o->placed; }))
+        std::stable_sort(own.begin(), own.end(), [](const Output *a, const Output *b) { return leftOf(a->place, b->place); });
+    for (const Output *o : own) out.push_back(ScreenInfo{o->name, o->width, o->height});
+    return out;
+}
+
+bool Screen::changed()
+{
+    std::vector<ScreenInfo> now = screens();
+    if (now == m_told) return false;
+    m_told = std::move(now);
+    return true;
+}
+
+bool Screen::has(const std::string &name) const
+{
+    for (const ScreenInfo &s : screens())
+        if (s.name == name) return true;
+    return false;
+}
+
+const Screen::Output *Screen::output(const std::string &name) const
+{
+    for (const Output &o : m_outputs)
+        if (o.name == name) return &o;
+    return nullptr;
 }
 
 uint32_t Screen::now() const
@@ -240,59 +339,102 @@ void Screen::freeBuffer(Buffer &b)
     b = Buffer{};
 }
 
-void Screen::capture(FrameReady ready, std::function<void()> failed)
+Screen::Shot &Screen::shot(int feed)
 {
-    if (!m_copier || m_frame) return;
-    wl_output *output = chosenOutput();
-    if (!output) {
+    if (size_t(feed) >= m_shots.size()) m_shots.resize(size_t(feed) + 1);
+    std::unique_ptr<Shot> &s = m_shots[size_t(feed)];
+    if (!s) {
+        s = std::make_unique<Shot>();
+        s->screen = this;
+    }
+    return *s;
+}
+
+bool Screen::capturing(int feed) const
+{
+    return feed >= 0 && size_t(feed) < m_shots.size() && m_shots[size_t(feed)] && m_shots[size_t(feed)]->frame;
+}
+
+const Frame &Screen::latest(int feed) const
+{
+    if (feed < 0 || size_t(feed) >= m_shots.size() || !m_shots[size_t(feed)]) return kNoFrame;
+    return m_shots[size_t(feed)]->latest;
+}
+
+void Screen::capture(int feed, const std::string &screen, FrameReady ready, std::function<void()> failed, bool whole)
+{
+    if (!m_copier || feed < 0 || capturing(feed)) return;
+    const Output *o = has(screen) ? output(screen) : nullptr;
+    if (!o) {
         if (failed) failed();
         return;
     }
-    m_ready = std::move(ready);
-    m_failed = std::move(failed);
-    m_damage.clear();
-    m_bufferAsked = false;
-    m_yInvert = false;
-    m_frame = zwlr_screencopy_manager_v1_capture_output(m_copier, 1 /* the pointer drawn in */, output);
-    zwlr_screencopy_frame_v1_add_listener(m_frame, &kFrame, this);
+    Shot &s = shot(feed);
+    s.ready = std::move(ready);
+    s.failed = std::move(failed);
+    s.damage.clear();
+    s.bufferAsked = false;
+    s.yInvert = false;
+    s.whole = whole;
+    s.frame = zwlr_screencopy_manager_v1_capture_output(m_copier, 1 /* the pointer drawn in */, o->output);
+    zwlr_screencopy_frame_v1_add_listener(s.frame, &kFrame, &s);
     wl_display_flush(m_display);
 }
 
-void Screen::frameBuffer(uint32_t format, uint32_t width, uint32_t height, uint32_t stride)
+void Screen::cancel(int feed)
 {
-    if (!m_frame) return;
-    if (!pixelsOf(format) || !makeBuffer(m_buffers[m_next], format, int(width), int(height), int(stride))) {
-        frameFailed();
+    if (!capturing(feed)) return;
+    Shot &s = *m_shots[size_t(feed)];
+    endFrame(s);
+    s.ready = nullptr;
+    s.failed = nullptr;
+}
+
+void Screen::forget(int feed)
+{
+    if (feed < 0 || size_t(feed) >= m_shots.size() || !m_shots[size_t(feed)]) return;
+    Shot &s = *m_shots[size_t(feed)];
+    endFrame(s);
+    for (Buffer &b : s.buffers) freeBuffer(b);
+    m_shots[size_t(feed)].reset();
+}
+
+void Screen::frameBuffer(Shot &s, uint32_t format, uint32_t width, uint32_t height, uint32_t stride)
+{
+    if (!s.frame) return;
+    if (!pixelsOf(format) || !makeBuffer(s.buffers[s.next], format, int(width), int(height), int(stride))) {
+        frameFailed(s);
         return;
     }
-    if (m_copierVersion < 3) frameBufferDone();   // no buffer_done before version 3
+    if (m_copierVersion < 3) frameBufferDone(s);   // no buffer_done before version 3
 }
 
-void Screen::frameBufferDone()
+void Screen::frameBufferDone(Shot &s)
 {
-    if (!m_frame || m_bufferAsked || !m_buffers[m_next].buffer) return;
-    m_bufferAsked = true;
-    // Waits until something on the screen has changed: nothing is sent while it's still
-    if (m_copierVersion >= 2) zwlr_screencopy_frame_v1_copy_with_damage(m_frame, m_buffers[m_next].buffer);
-    else zwlr_screencopy_frame_v1_copy(m_frame, m_buffers[m_next].buffer);
+    if (!s.frame || s.bufferAsked || !s.buffers[s.next].buffer) return;
+    s.bufferAsked = true;
+    // Waits until something on the screen has changed: nothing is sent while it's
+    // still (but a whole one at once: a screen another window had, or none had)
+    if (m_copierVersion >= 2 && !s.whole) zwlr_screencopy_frame_v1_copy_with_damage(s.frame, s.buffers[s.next].buffer);
+    else zwlr_screencopy_frame_v1_copy(s.frame, s.buffers[s.next].buffer);
     wl_display_flush(m_display);
 }
 
-void Screen::frameFlags(uint32_t flags) { m_yInvert = flags & ZWLR_SCREENCOPY_FRAME_V1_FLAGS_Y_INVERT; }
+void Screen::frameFlags(Shot &s, uint32_t flags) { s.yInvert = flags & ZWLR_SCREENCOPY_FRAME_V1_FLAGS_Y_INVERT; }
 
-void Screen::frameDamage(uint32_t x, uint32_t y, uint32_t w, uint32_t h) { m_damage.push_back(Rect{int(x), int(y), int(w), int(h)}); }
+void Screen::frameDamage(Shot &s, uint32_t x, uint32_t y, uint32_t w, uint32_t h) { s.damage.push_back(Rect{int(x), int(y), int(w), int(h)}); }
 
-void Screen::endFrame()
+void Screen::endFrame(Shot &s)
 {
-    if (m_frame) zwlr_screencopy_frame_v1_destroy(m_frame);
-    m_frame = nullptr;
+    if (s.frame) zwlr_screencopy_frame_v1_destroy(s.frame);
+    s.frame = nullptr;
 }
 
-void Screen::frameReady()
+void Screen::frameReady(Shot &s)
 {
-    Buffer &b = m_buffers[m_next];
-    endFrame();
-    if (m_yInvert) {
+    Buffer &b = s.buffers[s.next];
+    endFrame(s);
+    if (s.yInvert) {
         std::vector<uint8_t> row(size_t(b.stride));
         for (int y = 0; y < b.height / 2; ++y) {
             uint8_t *top = b.data + size_t(y) * size_t(b.stride), *bottom = b.data + size_t(b.height - 1 - y) * size_t(b.stride);
@@ -300,30 +442,30 @@ void Screen::frameReady()
             memcpy(top, bottom, row.size());
             memcpy(bottom, row.data(), row.size());
         }
-        for (Rect &r : m_damage) r.y = b.height - r.y - r.h;
+        for (Rect &r : s.damage) r.y = b.height - r.y - r.h;
     }
-    m_latest.data = b.data;
-    m_latest.width = b.width;
-    m_latest.height = b.height;
-    m_latest.stride = b.stride;
-    m_latest.format = pixelsOf(b.format);
-    m_latest.damage.clear();
-    for (const Rect &r : m_damage)
-        if (Rect c = r.clipped(b.width, b.height); !c.empty()) m_latest.damage.push_back(c);
-    m_next ^= 1;   // the next picture into the other buffer: this one stays as it is
+    s.latest.data = b.data;
+    s.latest.width = b.width;
+    s.latest.height = b.height;
+    s.latest.stride = b.stride;
+    s.latest.format = pixelsOf(b.format);
+    s.latest.damage.clear();
+    for (const Rect &r : s.damage)
+        if (Rect c = r.clipped(b.width, b.height); !c.empty()) s.latest.damage.push_back(c);
+    s.next ^= 1;   // the next picture into the other buffer: this one stays as it is
     // (the callback may ask for the next picture, which sets new ones)
-    FrameReady ready = std::move(m_ready);
-    m_ready = nullptr;
-    m_failed = nullptr;
-    if (ready) ready(m_latest);
+    FrameReady ready = std::move(s.ready);
+    s.ready = nullptr;
+    s.failed = nullptr;
+    if (ready) ready(s.latest);
 }
 
-void Screen::frameFailed()
+void Screen::frameFailed(Shot &s)
 {
-    endFrame();
-    std::function<void()> failed = std::move(m_failed);
-    m_ready = nullptr;
-    m_failed = nullptr;
+    endFrame(s);
+    std::function<void()> failed = std::move(s.failed);
+    s.ready = nullptr;
+    s.failed = nullptr;
     if (failed) failed();
 }
 
@@ -343,10 +485,6 @@ bool Screen::startInput(const std::string &keymap)
     m_keyboard = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(m_keyboardMaker, m_seat);
     zwp_virtual_keyboard_v1_keymap(m_keyboard, WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1, fd, uint32_t(size));
     close(fd);
-    wl_output *output = chosenOutput();
-    m_pointer = m_pointerMakerVersion >= 2 && output
-                    ? zwlr_virtual_pointer_manager_v1_create_virtual_pointer_with_output(m_pointerMaker, m_seat, output)
-                    : zwlr_virtual_pointer_manager_v1_create_virtual_pointer(m_pointerMaker, m_seat);
     wl_display_flush(m_display);
     return true;
 }
@@ -360,6 +498,7 @@ void Screen::stopInput()
         m_keyboard = nullptr;
     }
     if (m_pointer) {
+        // (its buttons let go first)
         for (uint32_t b : m_buttonsDown) zwlr_virtual_pointer_v1_button(m_pointer, now(), b, WL_POINTER_BUTTON_STATE_RELEASED);
         if (!m_buttonsDown.empty()) zwlr_virtual_pointer_v1_frame(m_pointer);
         zwlr_virtual_pointer_v1_destroy(m_pointer);
@@ -385,39 +524,63 @@ void Screen::modifiers(uint32_t depressed, uint32_t latched, uint32_t locked, ui
     if (m_keyboard) zwp_virtual_keyboard_v1_modifiers(m_keyboard, depressed, latched, locked, group);
 }
 
-void Screen::move(int x, int y)
+// One pointer for the whole desktop, made without a screen of its own (the
+// compositor ignores one: place.h), moved to a spot inside the screen shown
+void Screen::move(const std::string &screen, int x, int y, int w, int h)
 {
-    if (!m_pointer || m_outputWidth <= 0) return;
-    const int w = m_latest.width > 0 ? m_latest.width : m_outputWidth, h = m_latest.height > 0 ? m_latest.height : m_outputHeight;
-    zwlr_virtual_pointer_v1_motion_absolute(m_pointer, now(), uint32_t(std::clamp(x, 0, w - 1)), uint32_t(std::clamp(y, 0, h - 1)), uint32_t(w), uint32_t(h));
+    const Output *o = has(screen) ? output(screen) : nullptr;
+    if (!o || !m_keyboard || !m_pointerMaker) return;
+    if (w <= 0 || h <= 0) {
+        w = o->width;
+        h = o->height;
+    }
+    const std::optional<Place> in = placeOf(*o);
+    if (!in) return;
+    // Every screen in the desktop (twins, this computer's own, another's cover):
+    // the compositor counts the pointer's moves across all of them
+    std::vector<Place> all;
+    for (const Output &other : m_outputs) {
+        const std::optional<Place> p = placeOf(other);
+        if (!p) {
+            if (other.width > 0) return;   // one whose place isn't known yet: nowhere rather than wrong
+            continue;
+        }
+        all.push_back(*p);
+    }
+    const std::optional<Spot> spot = spotOf(all, *in, x, y, w, h);
+    if (!spot) return;
+    if (!m_pointer) m_pointer = zwlr_virtual_pointer_manager_v1_create_virtual_pointer(m_pointerMaker, m_seat);
+    zwlr_virtual_pointer_v1_motion_absolute(m_pointer, now(), spot->x, spot->y, spot->xExtent, spot->yExtent);
     zwlr_virtual_pointer_v1_frame(m_pointer);
 }
 
 void Screen::button(uint32_t button, bool down)
 {
-    if (!m_pointer) return;
+    zwlr_virtual_pointer_v1 *p = m_pointer;
+    if (!p) return;
     // Each press once: Wayfire counts presses, and one too many keeps its grab (every
     // click here would then go to the window the other computer last pressed on)
     if (down) {
         if (!m_buttonsDown.insert(button).second) return;
     } else if (!m_buttonsDown.erase(button)) return;
-    zwlr_virtual_pointer_v1_button(m_pointer, now(), button, down ? WL_POINTER_BUTTON_STATE_PRESSED : WL_POINTER_BUTTON_STATE_RELEASED);
-    zwlr_virtual_pointer_v1_frame(m_pointer);
+    zwlr_virtual_pointer_v1_button(p, now(), button, down ? WL_POINTER_BUTTON_STATE_PRESSED : WL_POINTER_BUTTON_STATE_RELEASED);
+    zwlr_virtual_pointer_v1_frame(p);
 }
 
 void Screen::scroll(bool horizontal, double steps)
 {
-    if (!m_pointer || steps == 0) return;
+    zwlr_virtual_pointer_v1 *p = m_pointer;
+    if (!p || steps == 0) return;
     const uint32_t axis = horizontal ? WL_POINTER_AXIS_HORIZONTAL_SCROLL : WL_POINTER_AXIS_VERTICAL_SCROLL;
-    zwlr_virtual_pointer_v1_axis_source(m_pointer, WL_POINTER_AXIS_SOURCE_WHEEL);
+    zwlr_virtual_pointer_v1_axis_source(p, WL_POINTER_AXIS_SOURCE_WHEEL);
     const double whole = std::round(steps);
     if (whole != 0 && std::abs(steps - whole) < 1e-6) {
         // Whole notches: as a mouse wheel's, so apps scroll their own step
-        zwlr_virtual_pointer_v1_axis_discrete(m_pointer, now(), axis, wl_fixed_from_double(whole * 15.0), int32_t(whole));
+        zwlr_virtual_pointer_v1_axis_discrete(p, now(), axis, wl_fixed_from_double(whole * 15.0), int32_t(whole));
     } else {
         // Part of one (a touchpad's, a fine wheel's): smooth
-        zwlr_virtual_pointer_v1_axis(m_pointer, now(), axis, wl_fixed_from_double(steps * 15.0));
+        zwlr_virtual_pointer_v1_axis(p, now(), axis, wl_fixed_from_double(steps * 15.0));
     }
-    zwlr_virtual_pointer_v1_frame(m_pointer);
+    zwlr_virtual_pointer_v1_frame(p);
 }
 }

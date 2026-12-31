@@ -3,6 +3,7 @@
 #include "encoder.h"
 #include "keys.h"
 #include "media.h"
+#include "place.h"
 #include "tilepng.h"
 #include "tiles.h"
 #include "view.h"
@@ -53,6 +54,88 @@ private slots:
         const ViewSize wide = ViewRule::fit({8000, 1000, 1}, false);
         QCOMPARE(wide.width, 4096);
         QCOMPARE(wide.height, 512);
+    }
+
+    // Several screens: the window shows another twin; its size goes again,
+    // for that one, at its turn, the line's speed as it was seen
+    // The pointer's spot in the whole desktop (place.h): Wayfire takes a virtual
+    // pointer's moves over all of it, whatever screen it was made for
+    void pointerOnTheOnlyScreen()
+    {
+        using zrd::Place;
+        using zrd::Spot;
+        const std::vector<Place> one{{0, 0, 1440, 900}};
+        // The middle of a pixel, in sixteenths of a point: a corner, the other one
+        QCOMPARE(zrd::spotOf(one, one[0], 0, 0, 1440, 900).value(), (Spot{8, 8, 1440 * 16, 900 * 16}));
+        QCOMPARE(zrd::spotOf(one, one[0], 1439, 899, 1440, 900).value(), (Spot{1439 * 16 + 8, 899 * 16 + 8, 1440 * 16, 900 * 16}));
+        // Past the picture's edges: on its edge, never off the screen
+        QCOMPARE(zrd::spotOf(one, one[0], -50, 5000, 1440, 900).value(), (Spot{8, 899 * 16 + 8, 1440 * 16, 900 * 16}));
+        // A picture of another size than the screen's points (one at 200%): the same place
+        QCOMPARE(zrd::spotOf(one, one[0], 1440, 900, 2880, 1800).value(), (Spot{720 * 16 + 4, 450 * 16 + 4, 1440 * 16, 900 * 16}));
+        // Nothing to say without sizes
+        QVERIFY(!zrd::spotOf(one, one[0], 1, 1, 0, 900));
+        QVERIFY(!zrd::spotOf(one, Place{0, 0, 0, 900}, 1, 1, 1440, 900));
+    }
+    void pointerOnTwoScreensEitherOrder()
+    {
+        using zrd::Place;
+        using zrd::Spot;
+        // QEMU's two: 1440 × 900, and 1280 × 800 to its right. A click at 265, 143 in
+        // the second one's picture (it went to the first one's 563, 161 before)
+        const Place a{0, 0, 1440, 900}, b{1440, 0, 1280, 800};
+        const Spot s = zrd::spotOf({a, b}, b, 265, 143, 1280, 800).value();
+        QCOMPARE(s, (Spot{(1440 + 265) * 16 + 8, 143 * 16 + 8, 2720 * 16, 900 * 16}));
+        // (where the compositor puts it: the desktop's left plus the fraction of its width)
+        QCOMPARE(double(s.x) / s.xExtent * 2720, 1705.5);
+        QCOMPARE(double(s.y) / s.yExtent * 900, 143.5);
+        // The other way round: the second screen left of the first
+        const Place b2{0, 0, 1280, 800}, a2{1280, 0, 1440, 900};
+        QCOMPARE(zrd::spotOf({b2, a2}, a2, 10, 10, 1440, 900).value(), (Spot{(1280 + 10) * 16 + 8, 10 * 16 + 8, 2720 * 16, 900 * 16}));
+        QCOMPARE(zrd::spotOf({b2, a2}, b2, 10, 10, 1280, 800).value(), (Spot{10 * 16 + 8, 10 * 16 + 8, 2720 * 16, 900 * 16}));
+        // A screen left of 0 (the desktop starts there): counted from it
+        const Place l{-1280, 0, 1280, 800}, r{0, 0, 1440, 900};
+        QCOMPARE(zrd::spotOf({l, r}, r, 0, 0, 1440, 900).value(), (Spot{1280 * 16 + 8, 8, 2720 * 16, 900 * 16}));
+        // One below another: by y as well
+        const Place top{0, 0, 1440, 900}, under{200, 900, 1280, 800};
+        QCOMPARE(zrd::spotOf({top, under}, under, 0, 799, 1280, 800).value(), (Spot{200 * 16 + 8, (900 + 799) * 16 + 8, 1480 * 16, 1700 * 16}));
+        // Left to right, then top to bottom (the order the app counts them in)
+        QVERIFY(zrd::leftOf(b2, a2) && !zrd::leftOf(a2, b2));
+        QVERIFY(zrd::leftOf(top, under) && !zrd::leftOf(under, top));
+    }
+    void pointerOnTheCoveredTwin()
+    {
+        using zrd::Place;
+        using zrd::Spot;
+        // The covered screen: the real one (covered) and its twin right of it, the
+        // twin at 200% (2880 × 1800 pixels, 1440 × 900 points)
+        const Place real{0, 0, 1440, 900}, twin{1440, 0, 1440, 900};
+        const Spot first = zrd::spotOf({real, twin}, twin, 0, 0, 2880, 1800).value();
+        QCOMPARE(first, (Spot{1440 * 16 + 4, 4, 2880 * 16, 900 * 16}));
+        // The last pixel: still on the twin, never on the real screen beside it
+        const Spot last = zrd::spotOf({real, twin}, twin, 2879, 1799, 2880, 1800).value();
+        QVERIFY(last.x < 2880 * 16 && last.x >= 1440 * 16 && last.y < 900 * 16);
+        // Far past the twin's left edge: on the twin's edge, not the cover's screen
+        QVERIFY(zrd::spotOf({real, twin}, twin, -5000, 10, 2880, 1800).value().x >= 1440 * 16);
+        // Another connection's twin further right, and the screen Wayfire keeps: in the desktop too
+        const Place other{2880, 0, 1920, 1080};
+        QCOMPARE(zrd::spotOf({real, twin, other}, twin, 100, 100, 2880, 1800).value(), (Spot{(1440 + 50) * 16 + 4, 50 * 16 + 4, 4800 * 16, 1080 * 16}));
+    }
+    void viewAgainForAnotherTwin()
+    {
+        zrd::ViewRule r;
+        r.rate(3000, 0);
+        r.ask(2880, 1640, 2, 0);
+        QCOMPARE(*r.due(5000), (zrd::ViewSize{2880, 1640, 2}));
+        QVERIFY(!r.due(5200));
+        r.again();
+        QVERIFY(!r.due(5050));   // (its turn: 100 ms after the last)
+        QCOMPARE(*r.due(5200), (zrd::ViewSize{2880, 1640, 2}));
+        QVERIFY(!r.due(5400));
+        // A slow line stays slow through it (no first wait again, no 2x at once)
+        r.rate(1000, 6000);
+        QCOMPARE(*r.due(9100), (zrd::ViewSize{1440, 820, 1}));
+        r.again();
+        QCOMPARE(*r.due(9300), (zrd::ViewSize{1440, 820, 1}));
     }
 
     void viewFollowsTheLine()

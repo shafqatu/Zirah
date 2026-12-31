@@ -5,7 +5,9 @@
 //
 //   zirah-remote-desktop --can use|see [--layout us --variant "" --xkb-options ""] [--fps N]
 //                        [--screens HEADLESS-1,…]   the screens to show (the covered screen's
-//                                                   twins, src/capture/cover.hpp), the first now
+//                                                   twins, src/capture/cover.hpp, in their real
+//                                                   screens' order), the first at the start; without
+//                                                   it this computer's own, left to right
 //   zirah-remote-desktop --check-sandbox      its walls, tried
 //   zirah-remote-desktop --encoders           which H.264 makers this computer has
 #include "control.h"
@@ -130,6 +132,11 @@ int main(int argc, char **argv)
         works.push_back({QStringLiteral("H.264 again at another size (a new screen)"), [&] {
                              return h264.open(1280, 720, options.fps, 2500) && encodesBlack(h264);
                          }});
+        works.push_back({QStringLiteral("H.264 for a second screen at once"), [&] {
+                             zrd::H264 second;
+                             if (h264.hasChip()) second.shareChip(h264);
+                             return second.open(1280, 720, options.fps, 1500) && encodesBlack(second) && encodesBlack(h264);
+                         }});
         works.push_back({QStringLiteral("H.264 at another speed"), [&] {
                              h264.setRate(400, 10000);
                              return encodesBlack(h264);
@@ -156,7 +163,9 @@ int main(int argc, char **argv)
         if (seeing)
             works.push_back({QStringLiteral("a picture of the screen (wlr-screencopy)"), [&] {
                                  bool got = false, failed = false;
-                                 screen.capture([&](const zrd::Frame &) { got = true; }, [&] { failed = true; });
+                                 const std::vector<zrd::ScreenInfo> all = screen.screens();
+                                 if (all.empty()) return false;
+                                 screen.capture(0, all.front().name, [&](const zrd::Frame &) { got = true; }, [&] { failed = true; });
                                  for (int i = 0; i < 200 && !got && !failed; ++i) {
                                      screen.prepare();
                                      pollfd p{screen.fd(), POLLIN, 0};

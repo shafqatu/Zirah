@@ -18,14 +18,21 @@ constexpr uint8_t kFrame = 0x02;       // u32 frame, u8 key, then u16 count, rec
 constexpr uint8_t kTiles = 0x03;       // u32 after, u16 count, then each u16 x, y, w, h, u32 length, PNG
 constexpr uint8_t kScreen = 0x04;      // u16 width, u16 height
 constexpr uint8_t kClipboard = 0x05;   // text
+// The app's other windows (full screen on a computer with more screens: one
+// feed each, 1…3; feed 0 is the app's own window, as above)
+constexpr uint8_t kFeedFrame = 0x06;   // u8 feed, then as kFrame
+constexpr uint8_t kFeedTiles = 0x07;   // u8 feed, then as kTiles
+constexpr uint8_t kFeedScreen = 0x08;  // u8 feed, u16 width, u16 height
+constexpr uint8_t kScreens = 0x09;     // JSON {"screens": [{"width", "height"}…], "shown": [screen of each feed…]}
 // From the line
 constexpr uint8_t kCredit = 0x10;      // u16: frames it may make now
 constexpr uint8_t kRate = 0x11;        // u32 kbit/s
-constexpr uint8_t kRefresh = 0x12;
+constexpr uint8_t kRefresh = 0x12;     // [u8 feed]
 constexpr uint8_t kMode = 0x13;        // u8: 0 sharp text, 1 smooth motion
-constexpr uint8_t kView = 0x14;        // u16 width, u16 height (the app window's pixels), u16 its scale in 120ths
+constexpr uint8_t kView = 0x14;        // u16 width, u16 height (the app window's pixels), u16 its scale in 120ths [, u8 feed]
+constexpr uint8_t kShow = 0x15;        // u8 count, then the screen each feed shows (u8, from 0: kScreens' order)
 constexpr uint8_t kKey = 0x20;         // u16 Linux key code, u8 down
-constexpr uint8_t kPointer = 0x21;     // i32 x, i32 y
+constexpr uint8_t kPointer = 0x21;     // i32 x, i32 y [, u8 feed]
 constexpr uint8_t kButton = 0x22;      // u8 1 left, 2 middle, 3 right, 8 back, 9 forward; u8 down
 constexpr uint8_t kWheel = 0x23;       // i16 dx, i16 dy, 120ths of a notch
 constexpr uint8_t kClipboardIn = 0x24;

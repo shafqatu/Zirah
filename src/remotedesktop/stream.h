@@ -1,9 +1,16 @@
 #pragma once
-// One person's look at this screen, for Zirah Remote (src/remote/CONTRACT.md):
-// the screen through the compositor's gate as H.264 frames, only as fast as
-// the line gives credit for; what has stood still for 0.3 s again exactly
-// (PNG tiles), so still text is sharp; keys and the pointer from the app into
-// the compositor, when the shell said "see and use".
+// One person's look at this computer's screens, for Zirah Remote
+// (src/remote/CONTRACT.md): each screen they look at through the compositor's
+// gate as H.264 frames, only as fast as the line gives credit for; what has
+// stood still for 0.3 s again exactly (PNG tiles), so still text is sharp;
+// keys and the pointer from the app into the compositor, when the shell said
+// "see and use".
+//
+// A feed is one of the app's windows: feed 0 its own, which shows one screen
+// at a time ("1 of 2" in its bar: only the screen it shows is sent); in full
+// screen on a computer with more screens, one more feed for each other one
+// there (CONTRACT.md "Several screens"). Each feed has its own encoder and
+// tiles; the line's credit and speed are shared.
 #include "encoder.h"
 #include "keys.h"
 #include "media.h"
@@ -12,7 +19,9 @@
 #include "view.h"
 
 #include <cstdint>
+#include <memory>
 #include <string>
+#include <vector>
 
 namespace zrd
 {
@@ -27,19 +36,52 @@ struct Options
 class Stream
 {
 public:
+    // At most this many feeds (an encoder each)
+    static constexpr int kMostFeeds = 4;
+
     Stream(Screen &screen, H264 &h264, Keys &keys, Control &control, media::Link &link, const Options &options);
     int run();   // until it ends: 0, or why not
 
 private:
+    struct Feed
+    {
+        int index = 0;
+        std::string screen;           // the screen it shows (Screen's name for it)
+        H264 *h264 = nullptr;         // feed 0's is the one main() opened before the walls
+        std::unique_ptr<H264> own;
+        Tiles tiles;
+        Kept kept;                    // the picture sent last, to find what really changed
+        ViewRule view;
+        bool key = true, refresh = false, failed = false;
+        bool rekey = false;           // a key frame only because the chip's encoder was made again: the app's picture is still right
+        bool told = false;            // the app was told this screen's size (SCREEN), since it showed it
+        bool fresh = false;           // the latest picture is of this screen
+        uint32_t number = 0;
+        int kbps = 0;                 // its share of the line
+        int64_t lastTiles = 0, retryAt = 0, lastFrame = 0;
+        int64_t nextAt = 0;           // when the frame rate lets the next picture be asked for (0: now)
+        int64_t askedAt = 0;          // the beat: when the last picture was asked for
+        double bank = 0;              // bytes its tiles may send now (bank())
+        int64_t bankAt = 0;
+    };
+
     void fromLine(const media::Message &m);
     void fromShell();
-    void want();                       // asks for the next picture when there's credit for it
-    void bank(double bytes);           // the tiles' share of the line, less what was sent
-    void ready(const Frame &frame);
-    void sendFrame(const Frame &frame, const std::vector<Rect> &damage, bool key);
-    void sendTiles();
-    void resized(int w, int h);
-    void view();                       // the twin at the app window's size (view.h), through the shell
+    void want();                       // asks for the next pictures when there's credit for them
+    void want(Feed &f);
+    void bank(Feed &f, double bytes);  // the tiles' share of the line, less what was sent
+    void ready(Feed &f, const Frame &frame);
+    void sendFrame(Feed &f, const Frame &frame, const std::vector<Rect> &damage, bool key);
+    void sendTiles(Feed &f);
+    void resized(Feed &f, int w, int h);
+    void view();                       // the twins at the app windows' sizes (view.h), through the shell
+    void show(const std::vector<uint8_t> &body);   // kShow
+    void look(Feed &f, const std::string &screen); // the feed shows that screen from now on
+    void screensChanged();             // one came or went, or has another size
+    void tell();                       // kScreens to the app, "showing" to the shell
+    void share();                      // the line's speed, shared out
+    Feed *feed(int index);
+    void send(Feed &f, uint8_t kind0, uint8_t kindN, const std::vector<uint8_t> &body);
     void stats();
     void end(const char *why);
 
@@ -49,19 +91,14 @@ private:
     Control &m_control;
     media::Link &m_link;
     Options m_options;
-    Tiles m_tiles;
-    ViewRule m_view;
-    Kept m_kept;   // the picture sent last, to find what really changed
-    bool m_going = false, m_using = false, m_ending = false, m_failed = false;
-    bool m_key = true, m_refresh = false, m_sharp = true;
-    bool m_rekey = false;   // a key frame only because the chip's encoder was made again: the app's picture is still right
+    std::vector<std::unique_ptr<Feed>> m_feeds;   // by index (none: no window for it now)
+    bool m_going = false, m_using = false, m_ending = false;
+    bool m_sharp = true;
     int m_credit = 0;
-    uint32_t m_number = 0;
-    int64_t m_lastTiles = 0, m_lastStats = 0, m_lastFrame = 0, m_retryAt = 0;
-    int64_t m_nextAt = 0;   // when the frame rate lets the next picture be asked for (0: now)
-    int64_t m_askedAt = 0;  // the beat: when the last picture was asked for
-    double m_bank = 0;      // bytes the tiles may send now (bank())
-    int64_t m_bankAt = 0;
+    int m_kbps = 2500;      // the line's speed
+    size_t m_turn = 0;      // the feed that asks first next time (round about: one busy screen can't starve another)
+    int64_t m_nextAt = 0;   // when one of them may ask (0: now, or nothing waits)
+    int64_t m_lastStats = 0;
     int m_frames = 0;
     uint64_t m_bytes = 0, m_tileBytes = 0;
     double m_encodeMs = 0;
