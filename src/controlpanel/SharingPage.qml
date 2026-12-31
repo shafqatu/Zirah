@@ -638,8 +638,9 @@ Column {
                 readonly property bool noAddress: relayRow.set && (relayRow.relay.addresses || []).length === 0
                                                   && (relayRow.relay.found === "no" || relayRow.relay.found === "failed")
                 // linked | linking | unreachable | refused, lookup when its name has no
-                // address, or away where remote desktop can't be reached (the line has no relay there)
-                readonly property string link: !relayRow.set ? "" : page.desk.here !== true ? "away" : relayRow.noAddress ? "lookup"
+                // address, or away where it isn't used (on for trusted networks only, on
+                // one that isn't: the line has no relay there)
+                readonly property string link: !relayRow.set ? "" : relayRow.relay.used !== true ? "away" : relayRow.noAddress ? "lookup"
                                                 : relayRow.relay.state === "linked" || relayRow.relay.state === "unreachable" || relayRow.relay.state === "refused" ? relayRow.relay.state
                                                 : "linking"
                 readonly property string why: relayRow.relay.why || ""
