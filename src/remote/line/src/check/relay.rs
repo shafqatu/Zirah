@@ -606,7 +606,13 @@ async fn limits(app: &Identity, zirah: &[u8; 32], shell: &mpsc::Sender<FromShell
     // none counts toward the 2
     let packets: Vec<Vec<u8>> = (10..13).map(|n| to_relay(zirah, &rk, &first_packet(n), &key)).collect();
     let _a = send_each(c.udp_address(), &packets).await;
+    // (all three taken, as soon as the relay has read them: a slow
+    // computer may take longer than 300 ms; within its 2 s idle limit)
+    let until = tokio::time::Instant::now() + Duration::from_millis(1800);
     tokio::time::sleep(Duration::from_millis(300)).await;
+    while c.flows() < 3 && tokio::time::Instant::now() < until {
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
     let (all, unproven) = (c.flows(), c.unproven());
     out.push((all == 3 && unproven == 3, format!("first packets from addresses that never answer: {all} flows, {unproven} of them not proven, counted toward nothing")));
     // Two apps: each proven by answering the Zirah's Retry, and counted
