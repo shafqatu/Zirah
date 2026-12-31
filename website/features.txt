@@ -24,6 +24,8 @@ help | Tips everywhere | About 400 buttons and lights say what they do and give 
 reader | Search by meaning | Finds “the hotel booking from March” in your files and “a dog in the snow” in your pictures. Off until you turn it on (865 MB). | 0.9.3
 input | Shortcut sheet | Hold Super and Zirah draws your keyboard with what each key does.
 desktop | Four desktops and an overview | See all windows at once, snap them to halves and quarters, and set an action for three of the corners.
+desktop | Arrange | Rest the pointer on a window's maximize button, long-press it or right-click it, and pick a half, a third or a quarter. Fill the rest offers only what's free. | 0.9.13
+desktop | Apps in small windows | Buttons shorten their words and icons stay in their lists, and Control Panel's sidebar slides over the page. | 0.9.13
 wallpaper | Wallpapers of its own | Three photographs and three 3D scenes for each look, the classic patterns, or your own pictures as a slideshow.
 wallpaper | New wallpapers | Mountains, lakes and waves in Modern, old watercolours and an Alpine village in Classic, and bridges, the night sky and science up close in Technology. | 0.9.11
 wallpaper | More pictures | 17 more in Control Panel › Wallpaper, with paintings from public-domain collections and two views of the Earth from NASA. Each comes from zirah.org when you press Get. | 0.9.11
@@ -103,6 +105,7 @@ mail | Mail | Any IMAP account, with signed and encrypted mail explained in plai
 calendar | Calendar | Day, week, month and agenda, invitations and holidays, with CalDAV or just here.
 contacts | Contacts | One address book for Mail, Nearby Share and the rest.
 office | Office | Word, Excel and PowerPoint files, edited by LibreOffice behind walls of its own.
+office | Office in Zirah's look | LibreOffice's Tabbed Compact bar in the look's own colour, with drawn icons, and the right size at 125% and 150%. | 0.9.13
 reader | Reader | PDFs: read, mark up, sign, fill in, redact and rearrange. Books: a library with highlights and notes.
 scan | Scan | From the glass, the feeder or your phone, found and straightened. A searchable PDF, pictures, or new pages for a PDF in Reader. | 0.9.6
 calculator | Calculator | A desk calculator with a memory row, and More for graphs, solving, units and bits. Super+C opens it. | 0.9.8
@@ -145,8 +148,15 @@ printers | Printer drivers | Debian's free drivers for 11,109 printer models, as
 printers | The printer box | A maker's own Linux driver goes into one walled box that reaches only its printers, never the internet or anyone's files, and is updated every day. | 0.9.11
 ludo | Ludo | At one computer or on the same Wi-Fi, with the computer as a player. Phones and tablets join in their browser by a QR code. | 0.9.11
 ludo | Roll all your 6s first | A Ludo rule, on from the start: after a 6 you roll again before moving, then use each roll on the piece you choose. | 0.9.12
+ludo | Ludo without internet | People nearby join on a Wi-Fi with no internet, a hotspot or a cable, and the last moves read in whole sentences. | 0.9.13
 accounts | Remote login and desktop | Off until you turn them on, and off again by themselves after four hours unless you choose otherwise.
 displays | Zirah Remote | See and use your Zirah from a Mac, a Windows PC or another Linux. Paired by six numbers and four words, with post-quantum keys, and quick on slow lines. | 0.9.12
+displays | Zirah Remote anywhere | Over TCP port 443 where UDP is blocked, as in many hotels, and back after a drop without your password. | 0.9.13
+security | A second step for Zirah Remote | Six numbers from an authenticator app on your phone, after the password. | 0.9.13
+sound | Sound and microphone from afar | The Zirah's sound plays on your computer, and it hears your microphone only when you turn it on. | 0.9.13
+printers | Print and send to your computer | While you work on the Zirah from afar, its printer On <computer> prints on yours, and Files › Send to sends files there. | 0.9.13
+displays | Several screens from afar | The Zirah's screens one at a time, or each on one of yours. | 0.9.13
+network | Your company's relay | zirah-relay reaches Zirahs behind a firewall. It passes sealed packets and never sees the screen, what's typed or the password. | 0.9.13
 input | Apple keyboards and trackpads | ⌘ works as on a Mac, and gestures work on any touchpad.
 
 ## care | orange | Looking after the computer | It tells you early, and you can go back.
@@ -206,6 +216,7 @@ language | Words in their right sense | Where one English word has two meanings,
 language | Spell checking everywhere | In Zirah's apps, in Office and in Firefox, with F7 to the next mistake and one list of your own words. | 0.9.6
 language | Spelling in four more languages | Russian, Ukrainian, Greek and Basque, as packs that check spelling only. | 0.9.7
 language | Typing Chinese, Japanese and Korean | Set up in Language & Region, with Zirah's own word list by the cursor.
+language | Letters, not boxes | Where Chinese, Japanese or Korean letters show as boxes, Zirah offers their fonts, once. | 0.9.13
 
 ## start | steel | Getting started | No risk in having a look.
 installer | Try it from a stick | Zirah starts from a USB stick and leaves your disk alone.
