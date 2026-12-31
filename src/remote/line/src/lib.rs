@@ -12,6 +12,7 @@ pub mod proof;
 pub mod rate;
 pub mod seal;
 pub mod trips;
+pub mod wipe;
 pub mod wire;
 
 /// Zirah Remote's own version of the line (both ends must have the same)

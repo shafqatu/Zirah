@@ -38,11 +38,15 @@ pub struct PairedPeer {
 pub enum ToShell {
     Ready { port: u16, id: String, print: String },
     Refused { address: String, why: String },
-    Hello { id: String, address: String, name: String, system: String, key: String },
+    Hello { id: String, address: String, name: String, system: String, key: String, offers: Vec<String> },
     PairAsk { id: String, address: String, name: String, system: String, words: Vec<String> },
     Paired { id: String, peer: Peer, may: String },
     PairClosed { why: String },
     Password { id: String, password: Vec<u8> },
+    /// The come-back key the app gave instead of a password (CONTRACT.md "Coming back")
+    ComeBack { id: String, key: Vec<u8>, leave: bool },
+    /// The app has the newest come-back key
+    ComeBackGot { id: String },
     Live { id: String, group: String, cipher: String },
     Stats { id: String, stats: serde_json::Value },
     Bye { id: String, why: String },
@@ -57,6 +61,8 @@ pub enum FromShell {
     PasswordResult { id: String, ok: bool, left: u32 },
     Asking { id: String, seconds: u32 },
     Media { id: String, can: String, stream: Box<dyn MediaStream> },
+    ComeBackKey { id: String, key: crate::wipe::Secret, seconds: u32 },
+    ComeBackResult { id: String, ok: bool, why: String },
     No { id: String, why: String },
     Stop { id: String, why: String },
     StopAll { why: String },
@@ -68,6 +74,8 @@ enum ToConn {
     Password { ok: bool, left: u32 },
     Asking(u32),
     Media { can: String, stream: Box<dyn MediaStream> },
+    ComeBackKey { key: crate::wipe::Secret, seconds: u32 },
+    ComeBack { ok: bool, why: String },
     No(String),
     Stop(String),
 }
@@ -238,6 +246,8 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                     FromShell::PasswordResult { id, ok, left } => route(&id, ToConn::Password { ok, left }),
                     FromShell::Asking { id, seconds } => route(&id, ToConn::Asking(seconds)),
                     FromShell::Media { id, can, stream } => route(&id, ToConn::Media { can, stream }),
+                    FromShell::ComeBackKey { id, key, seconds } => route(&id, ToConn::ComeBackKey { key, seconds }),
+                    FromShell::ComeBackResult { id, ok, why } => route(&id, ToConn::ComeBack { ok, why }),
                     FromShell::No { id, why } => route(&id, ToConn::No(why)),
                     FromShell::Stop { id, why } => route(&id, ToConn::Stop(why)),
                     FromShell::StopAll { why } => {
@@ -266,6 +276,24 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         let _ = d.shutdown();
     }
     Ok(())
+}
+
+/// A come-back key as the app sent it: 32 bytes in hex, else nothing
+fn come_back_key(text: &str) -> Option<Vec<u8>> {
+    let b = unhex(text)?;
+    (b.len() == 32).then_some(b)
+}
+
+/// Why the app's control stream ended: "lost" when the line went (QUIC gave up
+/// on it, so the app may come back), "app" when the app closed it itself
+fn ended_why(conn: &quinn::Connection) -> String {
+    match conn.close_reason() {
+        Some(quinn::ConnectionError::TimedOut) | Some(quinn::ConnectionError::Reset) => "lost".into(),
+        // The app's computer slept past a quiet line: it let the line go
+        // itself, to come back at once with its key (app.rs drop_line)
+        Some(quinn::ConnectionError::ApplicationClosed(c)) if &c.reason[..] == b"slept" => "lost".into(),
+        _ => "app".into(),
+    }
 }
 
 async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) {
@@ -315,6 +343,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     }
     let name = plain_name(hello["name"].as_str().unwrap_or(""));
     let system = plain_name(hello["system"].as_str().unwrap_or(""));
+    let offers = wire::offered(&hello["offers"]);
+    let come_back = offers.iter().any(|o| o == "come-back");
     let mldsa = hello["mldsa"].as_str().and_then(unhex).unwrap_or_default();
     let sig = hello["sig"].as_str().and_then(unhex).unwrap_or_default();
     if !proof::check(&mldsa, &transcript, true, &sig) {
@@ -348,7 +378,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     if wire::write_json(
         &mut send,
         kind::HELLO_BACK,
-        &json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look}),
+        &json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
+                "offers": wire::OFFERS}),
     )
     .await
     .is_err()
@@ -368,7 +399,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     }
 
     // Signed in with the account's password, checked by the shell (PAM)
-    st.tell(ToShell::Hello { id: id.into(), address: address_text.clone(), name: name.clone(), system: system.clone(), key: key_id(&app_key) }).await;
+    st.tell(ToShell::Hello { id: id.into(), address: address_text.clone(), name: name.clone(), system: system.clone(), key: key_id(&app_key), offers: offers.clone() }).await;
     let (incoming_tx, mut control) = mpsc::channel::<(u8, Vec<u8>)>(256);
     tokio::spawn(async move {
         while let Ok(Some(m)) = wire::read(&mut recv, wire::MAX_CONTROL).await {
@@ -379,6 +410,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     });
     let deadline = Instant::now() + Duration::from_secs(300);
     let mut asked = false;
+    // (one come-back key a connection: a wrong or old one, and it's the password)
+    let mut came_back = false;
     let (can, stream) = loop {
         let wait = tokio::time::sleep_until(deadline.into());
         tokio::select! {
@@ -389,6 +422,22 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
                     let password = v["password"].as_str().unwrap_or("").as_bytes().to_vec();
                     if let Some(s) = v.get_mut("password") { *s = serde_json::Value::Null; }
                     st.tell(ToShell::Password { id: id.into(), password }).await;
+                }
+                Some((kind::COME_BACK, mut b)) if !asked && !came_back && come_back => {
+                    came_back = true;
+                    let mut v: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
+                    crate::wipe::bytes(&mut b);
+                    let mut text = match v.get_mut("key") {
+                        Some(serde_json::Value::String(s)) => std::mem::take(s),
+                        _ => String::new(),
+                    };
+                    let key = come_back_key(&text);
+                    crate::wipe::string(&mut text);
+                    let leave = v["leave"] == true;
+                    match key {
+                        Some(key) => st.tell(ToShell::ComeBack { id: id.into(), key, leave }).await,
+                        None => { let _ = wire::write_json(&mut send, kind::COME_BACK_RESULT, &json!({"ok": false, "why": "wrong"})).await; }
+                    }
                 }
                 Some((kind::BYE, _)) => return Some("app".into()),
                 _ => {}
@@ -403,9 +452,12 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
                     asked = true;
                     let _ = wire::write_json(&mut send, kind::WAITING, &json!({"seconds": seconds})).await;
                 }
+                Some(ToConn::ComeBack { ok, why }) => {
+                    let _ = wire::write_json(&mut send, kind::COME_BACK_RESULT, &json!({"ok": ok, "why": why})).await;
+                }
                 Some(ToConn::Media { can, stream }) => break (if may == "see" { "see".to_string() } else { can }, stream),
                 Some(ToConn::No(why)) | Some(ToConn::Stop(why)) => { end(&conn, &mut send, &why).await; return Some(why); }
-                Some(ToConn::PairAnswer(_)) => {}
+                Some(ToConn::PairAnswer(_)) | Some(ToConn::ComeBackKey { .. }) => {}
             },
             _ = wait => { end(&conn, &mut send, "time").await; return Some("time".into()); }
         }
@@ -414,7 +466,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
         *live = true;
     }
     st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone() }).await;
-    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher).await;
+    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back).await;
     conn.close(0u32.into(), why.as_bytes());
     Some(why)
 }
@@ -556,6 +608,7 @@ async fn live(
     can: &str,
     group: &str,
     cipher: &str,
+    come_back: bool,
 ) -> String {
     let (mut mread, mut mwrite) = tokio::io::split(stream);
     // Its hello: the screen's size and the encoder
@@ -661,7 +714,7 @@ async fn live(
                 }
             }
             m = control.recv() => {
-                let Some((k, body)) = m else { break "app".to_string() };
+                let Some((k, body)) = m else { break ended_why(conn) };
                 let r = match k {
                     kind::KEY if use_input => wire::write(&mut mwrite, to_screen::KEY, &body).await,
                     kind::POINTER if use_input => wire::write(&mut mwrite, to_screen::POINTER, &body).await,
@@ -705,6 +758,10 @@ async fn live(
                         }
                     }
                     kind::BYE => break "app".into(),
+                    kind::COME_BACK_GOT if come_back => {
+                        st.tell(ToShell::ComeBackGot { id: id.into() }).await;
+                        Ok(())
+                    }
                     _ => Ok(()),
                 };
                 if r.is_err() { break "screen".into(); }
@@ -716,6 +773,16 @@ async fn live(
                     end(conn, &mut send, &why).await;
                     tokio::time::sleep(Duration::from_millis(300)).await;
                     break why;
+                }
+                // (only to an app that offered coming back: an older one never sees it)
+                Some(ToConn::ComeBackKey { key, seconds }) if come_back => {
+                    // (by hand, not json!, so the one copy here is wiped)
+                    let mut m = Vec::with_capacity(96);
+                    m.extend_from_slice(b"{\"key\":\"");
+                    m.extend_from_slice(key.0.as_bytes());
+                    m.extend_from_slice(format!("\",\"seconds\":{seconds}}}").as_bytes());
+                    let _ = wire::write(&mut send, kind::COME_BACK_KEY, &m).await;
+                    crate::wipe::bytes(&mut m);
                 }
                 Some(_) => {}
             },

@@ -36,6 +36,8 @@ The shell sends:
 | `password-result` | `{"id", "ok", "left"}` |
 | `asking` | `{"id", "seconds"}`: the question is on the Zirah's screen (not sent in 0.9.12: a paired app's key skips the question) |
 | `media` + SCM_RIGHTS fd | `{"id", "can": "use"|"see"}`: in; the fd is the screen's program's socket |
+| `come-back-key` | `{"id", "seconds"}`, then a newline and the one-time key, 64 hex digits: sent on to an app that offered `come-back`, never to another |
+| `come-back-result` | `{"id", "ok", "why"}`: `why` is `gone` (not kept: the password then, on the same connection) or `left` (the line itself answers `wrong` for a key that isn't 32 bytes in hex) |
 | `no` / `stop` | `{"id", "why"}` |
 | `stop-all` | `{"why"}` |
 | `off` | `{}` |
@@ -52,11 +54,13 @@ The line sends:
 | `pair-ask` | `{"id", "address", "name", "system", "words": [4]}`: show "Pair with …?" with the four words |
 | `paired` | peer JSON + `"id"`: save it |
 | `pair-closed` | `{"why": "time"|"tries"}` |
-| `hello` | `{"id", "address", "name", "system", "key"}`: a paired app is at the door |
+| `hello` | `{"id", "address", "name", "system", "key", "offers": […]}`: a paired app is at the door |
 | `password` | `{"id"}`, then a newline and the password's bytes as typed |
+| `come-back` | `{"id", "leave": bool}`, then a newline and the come-back key the app sent, in hex (at most once a connection) |
+| `come-back-got` | `{"id"}`: the app has the newest come-back key (COME_BACK_GOT) |
 | `live` | `{"id", "group", "cipher"}` |
 | `stats` | `{"id", "stats": {…}}`, every second while live |
-| `bye` | `{"id", "why"}` |
+| `bye` | `{"id", "why"}`: `lost` (QUIC gave up on the line: timed out or reset; or the app let it go because its computer slept, closing with `slept`), `app-gone` (the app stopped reporting), `app` (it left), or what the shell said |
 
 ## Shell ↔ security service (D-Bus, org.zirah.Security)
 
@@ -69,14 +73,16 @@ Control Panel never sees the keys or the six numbers.
 | `SaveRemoteKeys(json) → bool` | the line's new keys, saved once |
 | `RemotePaired(peer JSON) → JSON` | a new app, taken only while pairing is open; closes it |
 | `RemotePairingClosed(why)` | time or tries |
-| `RemoteDoorState(json)` | who's connected and the key's fingerprint, for Control Panel and the top bar |
+| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen |
 | `RemoteDoorLog(text)` | a line in Security Center |
 
 Control Panel calls `OpenRemotePairing(may)` (the administrator's
 password), `CloseRemotePairing`, `ForgetRemoteApp(key)` and
-`SetRemoteAppMay(key, may)` (use asks the password; see doesn't). The
-status JSON's `desktop` has `apps`, `pairing {open, until, may}`, `print`
-and `sessions`. When pairing opens, the shell makes the six numbers
+`SetRemoteAppMay(key, may)` (use asks the password; see doesn't) and
+`SetRemoteComeBack(seconds)` (120 to 28800; longer than now asks the
+administrator's password, shorter doesn't). The status JSON's `desktop` has
+`apps`, `pairing {open, until, may}`, `print`, `sessions`, `away` and
+`comeBack` (600 unless the owner chose). When pairing opens, the shell makes the six numbers
 (`QRandomGenerator::system()`), shows them on its card at the top right
 with Stop pairing, and sends `pair-open` to the line.
 
@@ -152,13 +158,81 @@ it through PAM: 3 tries per connection, 5 across connections. Then, if
 someone is at the Zirah, it asks them on screen (30 seconds) and sends
 WAITING. Then GO.
 
+## Coming back
+
+A dropped line costs seconds, not a sign-in (the board "Coming back on its
+own", picked 31 Dec). Drops of up to 15 s never get this far: QUIC carries
+on by itself (its idle limit is 20 s, keep-alives every 4 s).
+
+- **Offers.** HELLO and HELLO_BACK carry `"offers": ["come-back"]`
+  (`wire::OFFERS`). A thing is used only when both sides offer it, so an
+  older app or Zirah goes on as in 0.9.12: no key, no come-back.
+- **The key.** When an app that offered it is let in (`live`), the shell makes
+  32 random bytes (`QRandomGenerator::system()`), keeps only their SHA-256, in
+  memory, for that session, and sends the key through the line:
+  `COME_BACK_KEY {"key": hex, "seconds"}`. It's sealed inside the session's
+  QUIC connection like everything else. A new key each time one is let in.
+  The app keeps it only in memory and says it has it:
+  `COME_BACK_GOT {}` (0x28). Until then the key before it (the one it came
+  back with, if it did) still works, and both do; from then on only the new
+  one. So a drop right after a key was sent, or right after coming back,
+  loses nothing, and a session is kept only when the app surely holds a key.
+- **A drop.** When QUIC gives up on the line (timed out or reset), the door
+  says `bye` with `lost`; an app that stopped reporting while its connection
+  lived on, `app-gone`. An app whose computer slept longer than 15 s lets the
+  line go itself, closing with `slept` (it knows the Zirah's QUIC gave up or
+  soon will), which the door also says as `lost`. (The door stops the
+  screen's program first, which then says `bye` with `app`: the shell waits
+  up to 3 s for the door's own `bye`, which decides.) Then, for a live session
+  whose app said it has a key (or came back with one), the shell
+  keeps it (State::Away) for `comeBack` seconds: the screen's program ends,
+  the session at the Zirah goes on as it was, and the top bar says "Coming
+  back for …", with End. Anything else (the app left with BYE or a clean
+  close, Stop, turned off, the shell or the line restarting) ends it for good
+  and voids the key.
+- **Coming back.** The app makes new connections to the same Zirah (where it
+  was, then where it was saved, then this network), each one sealed, knocked
+  and proved as any other, every 1, 2, 3, then 5 s, and at once when its
+  computer wakes from sleep or on Try now. Instead of SIGN_IN it sends
+  `COME_BACK {"key", "leave": false}` (0x26), once a connection. The shell
+  takes it only from the same paired app (the key id of its proven key)
+  whose session is kept, or still live there (the app may notice a drop
+  first: that line ends with `came-back`), compares the SHA-256 in constant
+  time, checks what it may do now (its pairing, Control Panel) and lets it
+  in: `COME_BACK_RESULT {"ok": true}` (0x27), then GO, with a fresh picture
+  from a new screen's program, and a new key. The app waits for the answer
+  as long as that connection lives (never leaving one open that the Zirah
+  may already have let in); if it gives up on one, it says BYE.
+- **Not kept.** A key that isn't kept (its time ran out, the Zirah restarted,
+  someone ended it) gets `{"ok": false, "why": "gone"}`, and the app asks for
+  the password on the same connection. A wrong key is no wrong password: it
+  takes the paired app's keys to get this far, and 256 random bits aren't
+  guessed. When `comeBack` seconds have gone by, the app stops and says
+  so (`kept-over`). A shorter `comeBack` chosen while a session is kept
+  shortens it too. A Zirah whose key changed at the old address refuses the
+  try before anything is sent (the key never leaves for another Zirah); the
+  app tries the other places, and says it only if it's so when the time is
+  over.
+- **Signed in again.** An app that signs in with its password while a
+  session of its own is kept (it lost the key: it quit, or its computer
+  restarted) ends that one: nothing could come back to it.
+- **Leave.** Leave while coming back (and quitting the app then, which
+  waits up to 4 s for it) sends `COME_BACK {"key", "leave": true}` on a
+  short try, so the kept session ends there at once
+  (`{"ok": false, "why": "left"}`); if it can't reach the Zirah, the time
+  ends it.
+- **What it doesn't do.** It doesn't keep a key on disk, doesn't let
+  another paired app or another computer use it, and doesn't count as
+  someone seeing the screen while away (Security Center, the fingerprint
+  rule). The lock rule (W7) decides about a locked Zirah when it comes.
+
 ## Control stream (app ↔ Zirah)
 
 One bidirectional stream, opened by the app. Framing: u32 big-endian length,
 kind, body.
 
 App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM ·
-`0x20` SIGN_IN · `0x30` KEY (u16 evdev code, u8 down) · `0x31` POINTER
+`0x20` SIGN_IN · `0x26` COME_BACK `{"key", "leave"}` · `0x28` COME_BACK_GOT `{}` · `0x30` KEY (u16 evdev code, u8 down) · `0x31` POINTER
 (i32 x, i32 y, in the Zirah's screen pixels) · `0x32` BUTTON (u8 1 left,
 2 middle, 3 right, 8 back, 9 forward; u8 down) · `0x33` WHEEL (i16 dx,
 i16 dy, in 120ths of a notch) · `0x40` FEEDBACK · `0x41` REFRESH (the line
@@ -168,7 +242,8 @@ after a lost frame, the app after its decoder failed) ·
 Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED ·
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
-`0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD.
+`0x25` COME_BACK_KEY `{"key", "seconds"}` · `0x27` COME_BACK_RESULT
+`{"ok", "why"}` · `0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD.
 
 After END the Zirah waits up to 1.5 s for the app to go, then closes the
 connection with the same word as its reason (application close, code 0):

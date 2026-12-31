@@ -9,6 +9,12 @@
 //!                                    picture for SECONDS (10), print what came
 //!   probe stranger ADDRESS           a new key that never paired: must get
 //!                                    no answer (the knock)
+//!   probe back ADDRESS [SECONDS]     sign in (password on stdin), keep the
+//!                                    come-back key, wait for the line to drop
+//!                                    (block it on the Zirah meanwhile), come
+//!                                    back with the key, take the picture for
+//!                                    SECONDS (5), then try the used key again
+//!                                    (must be refused) and leave with the new
 //!
 //! ADDRESS is ip:port (QEMU on the Mac: 127.0.0.1:14741). Built with the
 //! system's libcrypto: on a Mac, ZIRAH_REMOTE_OPENSSL_LIB=$(brew --prefix openssl@3)/lib.
@@ -167,7 +173,8 @@ async fn main() {
                         tile_bytes += d.len();
                     }
                     Event::Screen { width, height } => println!("SCREEN {width}x{height}"),
-                    Event::Clipboard(_) => {}
+                    Event::ComeBackKey { seconds, .. } => println!("COME-BACK KEY for {seconds} s"),
+                    Event::Clipboard(_) | Event::ComeBack { .. } => {}
                     Event::Stats(v) => {
                         if std::env::var_os("PROBE_STATS").is_some() {
                             println!("stats {v}");
@@ -189,6 +196,115 @@ async fn main() {
             println!("TILES {tiles} sets, {} KB", tile_bytes / 1024);
             println!("STATS {stats}");
             tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        "back" => {
+            let k = kept();
+            let me = Identity::from_json(&k.me).unwrap();
+            let z = k.zirah.expect("pair first");
+            let secs: u64 = args.get(3).and_then(|a| a.parse().ok()).unwrap_or(5);
+            let mut pw = String::new();
+            std::io::stdin().read_to_string(&mut pw).unwrap();
+            let pw = pw.trim_end_matches(['\n', '\r']).to_string();
+            let s = match Session::open(&me, addr, Some(&z.peer), "Probe", "macos").await {
+                Ok(s) => Arc::new(s),
+                Err(e) => return println!("REFUSED {e:?}"),
+            };
+            println!("OFFERS {:?}", s.offers);
+            s.sign_in(&pw).await.unwrap();
+            drop(pw);
+            let (mut ev, _input) = s.clone().run().await;
+            // In, a key, frames; then wait (up to 3 minutes) for the line to drop
+            let mut key: Option<(String, u32)> = None;
+            let mut frames = 0u32;
+            let dropped_at = loop {
+                match tokio::time::timeout(Duration::from_secs(180), ev.recv()).await {
+                    Ok(Some(Event::Go { can, .. })) => println!("GO can={can}"),
+                    Ok(Some(Event::ComeBackKey { key: k, seconds })) => {
+                        // PROBE_NO_ACK=1: never say it got here (the Zirah must not keep it then)
+                        let ack = std::env::var("PROBE_NO_ACK").map_or(true, |v| v != "1");
+                        if ack {
+                            s.got_back_key().await.unwrap();
+                        }
+                        println!("KEY for {seconds} s{}", if ack { ", said got" } else { ", NOT said got" });
+                        key = Some((k.0.clone(), seconds));
+                    }
+                    Ok(Some(Event::Frame { .. })) => {
+                        frames += 1;
+                        if frames == 1 {
+                            println!("FRAMES coming; block the line now");
+                        }
+                    }
+                    Ok(Some(Event::Ended { why })) => {
+                        println!("ENDED {why}");
+                        break Instant::now();
+                    }
+                    Ok(Some(_)) => {}
+                    _ => return println!("NO DROP within 3 minutes"),
+                }
+            };
+            let Some((key, _)) = key else { return println!("NO KEY was given") };
+            // Come back: a new connection every 2 s until one is taken
+            let mut tries = 0;
+            let back = loop {
+                tries += 1;
+                if dropped_at.elapsed() > Duration::from_secs(600) {
+                    return println!("NOT BACK in 10 minutes");
+                }
+                let open = tokio::time::timeout(Duration::from_secs(4), Session::open(&me, addr, Some(&z.peer), "Probe", "macos")).await;
+                let Ok(Ok(b)) = open else {
+                    tokio::time::sleep(Duration::from_secs(2)).await;
+                    continue;
+                };
+                let b = Arc::new(b);
+                b.come_back(&key, false).await.unwrap();
+                break b;
+            };
+            let (mut ev, input) = back.clone().run().await;
+            let (mut frames, mut keys, mut new_key) = (0u32, 0u32, None);
+            let mut live_at = None;
+            while live_at.map_or(true, |t: Instant| t.elapsed() < Duration::from_secs(secs)) {
+                match tokio::time::timeout(Duration::from_secs(15), ev.recv()).await {
+                    Ok(Some(Event::ComeBack { ok, why })) => {
+                        println!("COME-BACK ok={ok} {why} after {:.1} s, try {tries}", dropped_at.elapsed().as_secs_f64());
+                        if !ok {
+                            return;
+                        }
+                    }
+                    Ok(Some(Event::Go { can, .. })) => {
+                        println!("GO again can={can}");
+                        live_at = Some(Instant::now());
+                    }
+                    Ok(Some(Event::ComeBackKey { key: k, .. })) => {
+                        back.got_back_key().await.unwrap();
+                        new_key = Some(k.0.clone());
+                    }
+                    Ok(Some(Event::Frame { key: whole, .. })) => {
+                        frames += 1;
+                        keys += whole as u32;
+                    }
+                    Ok(Some(Event::Ended { why })) => return println!("ENDED again {why}"),
+                    Ok(Some(_)) => {}
+                    _ => break,
+                }
+            }
+            println!("BACK: {frames} frames ({keys} whole) in {secs} s; a new key: {}", new_key.as_ref().is_some_and(|k| *k != key));
+            // The used key, again, on another connection: must be refused
+            if let Ok(o) = Session::open(&me, addr, Some(&z.peer), "Probe", "macos").await {
+                let o = Arc::new(o);
+                o.come_back(&key, false).await.unwrap();
+                let (mut ev2, i2) = o.clone().run().await;
+                while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev2.recv()).await {
+                    if let Event::ComeBack { ok, why } = e {
+                        println!("USED KEY again: ok={ok} {why}");
+                        break;
+                    }
+                }
+                let _ = i2.send(Input::Bye).await;
+            }
+            // Leave, as Leave does while coming back: the new key with leave
+            let _ = input.send(Input::Bye).await;
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            println!("LEFT");
         }
         "stranger" => {
             let me = Identity::generate().unwrap();

@@ -90,7 +90,7 @@ fn to_shell_bytes(m: ToShell) -> Vec<u8> {
     match m {
         ToShell::Ready { port, id, print } => text("ready", json!({"port": port, "id": id, "print": print})),
         ToShell::Refused { address, why } => text("refused", json!({"address": address, "why": why})),
-        ToShell::Hello { id, address, name, system, key } => text("hello", json!({"id": id, "address": address, "name": name, "system": system, "key": key})),
+        ToShell::Hello { id, address, name, system, key, offers } => text("hello", json!({"id": id, "address": address, "name": name, "system": system, "key": key, "offers": offers})),
         ToShell::PairAsk { id, address, name, system, words } => text("pair-ask", json!({"id": id, "address": address, "name": name, "system": system, "words": words})),
         ToShell::Paired { id, peer, may } => {
             let mut p = serde_json::to_value(&peer).unwrap_or_default();
@@ -107,6 +107,19 @@ fn to_shell_bytes(m: ToShell) -> Vec<u8> {
             password.fill(0);
             out
         }
+        ToShell::ComeBack { id, mut key, leave } => {
+            // As the password goes: the key alone after a newline, in hex
+            let mut out = text("come-back", json!({"id": id, "leave": leave}));
+            out.push(b'\n');
+            const HEX: &[u8; 16] = b"0123456789abcdef";
+            for k in &key {
+                out.push(HEX[(k >> 4) as usize]);
+                out.push(HEX[(k & 15) as usize]);
+            }
+            zirah_remote::wipe::bytes(&mut key);
+            out
+        }
+        ToShell::ComeBackGot { id } => text("come-back-got", json!({"id": id})),
         ToShell::Live { id, group, cipher } => text("live", json!({"id": id, "group": group, "cipher": cipher})),
         ToShell::Stats { id, stats } => text("stats", json!({"id": id, "stats": stats})),
         ToShell::Bye { id, why } => text("bye", json!({"id": id, "why": why})),
@@ -212,7 +225,11 @@ fn main() {
             tokio::select! {
                 m = tsr.recv() => {
                     let Some(m) = m else { break };
-                    if send_packet(line.get_ref().as_raw_fd(), &to_shell_bytes(m)).is_err() { break; }
+                    // (wiped once sent: a password or a come-back key may be in it)
+                    let mut out = to_shell_bytes(m);
+                    let sent = send_packet(line.get_ref().as_raw_fd(), &out);
+                    zirah_remote::wipe::bytes(&mut out);
+                    if sent.is_err() { break; }
                 }
                 g = line.readable() => {
                     let Ok(mut g) = g else { break };
@@ -222,7 +239,16 @@ fn main() {
                         Err(_) => continue,
                     };
                     if p.is_empty() { break; }   // the shell went
-                    let (k, body) = split(&p);
+                    // (wiped when done with: a come-back key may be in it)
+                    struct Wiped(Vec<u8>);
+                    impl Drop for Wiped { fn drop(&mut self) { zirah_remote::wipe::bytes(&mut self.0); } }
+                    let p = Wiped(p);
+                    let (k, body) = split(&p.0);
+                    // (a secret comes after a newline, after the JSON: the come-back key)
+                    let (body, secret) = match body.iter().position(|&b| b == b'\n') {
+                        Some(n) => (&body[..n], &body[n + 1..]),
+                        None => (body, &[][..]),
+                    };
                     let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
                     let s = |n: &str| v[n].as_str().unwrap_or("").to_string();
                     let m = match k {
@@ -239,6 +265,12 @@ fn main() {
                             let Ok(stream) = tokio::net::UnixStream::from_std(std) else { continue };
                             FromShell::Media { id: s("id"), can: s("can"), stream: Box::new(stream) }
                         }
+                        "come-back-key" => {
+                            let key = std::str::from_utf8(secret).unwrap_or("");
+                            if key.len() != 64 || !key.bytes().all(|b| b.is_ascii_hexdigit()) { continue; }
+                            FromShell::ComeBackKey { id: s("id"), key: zirah_remote::wipe::Secret(key.to_string()), seconds: v["seconds"].as_u64().unwrap_or(600).min(8 * 3600) as u32 }
+                        }
+                        "come-back-result" => FromShell::ComeBackResult { id: s("id"), ok: v["ok"] == true, why: s("why") },
                         "no" => FromShell::No { id: s("id"), why: s("why") },
                         "stop" => FromShell::Stop { id: s("id"), why: s("why") },
                         "stop-all" => FromShell::StopAll { why: s("why") },

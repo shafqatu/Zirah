@@ -46,6 +46,8 @@ struct HelloBack {
     look: String,
     #[serde(default)]
     why: String,
+    #[serde(default)]
+    offers: serde_json::Value,
 }
 
 /// What the app keeps of a Zirah, and what it learned this time
@@ -74,6 +76,11 @@ pub enum Event {
     Tiles(Vec<u8>),
     Screen { width: u32, height: u32 },
     Clipboard(String),
+    /// A one-time key for coming back after a drop, kept only in memory, and
+    /// how long the Zirah keeps the session for it (CONTRACT.md "Coming back")
+    ComeBackKey { key: crate::wipe::Secret, seconds: u32 },
+    /// The answer to come_back: ok, and GO follows; else sign in with the password
+    ComeBack { ok: bool, why: String },
     /// About the line, every second: kbps, rttMs, loss, spares, fps, encoder…
     Stats(serde_json::Value),
     Ended { why: String },
@@ -111,6 +118,8 @@ pub struct Session {
     pub group: String,
     pub cipher: String,
     pub address: SocketAddr,
+    /// What the Zirah offered beyond protocol 1 (wire::OFFERS)
+    pub offers: Vec<String>,
 }
 
 fn failed(e: impl std::fmt::Display) -> Refused {
@@ -193,7 +202,7 @@ impl Session {
             &mut send,
             kind::HELLO,
             &json!({"v": PROTOCOL, "name": my_name, "system": system, "mldsa": hex(&identity.mldsa_public), "sig": hex(&sig),
-                    "want": if known.is_some() { "use" } else { "pair" }}),
+                    "want": if known.is_some() { "use" } else { "pair" }, "offers": wire::OFFERS}),
         )
         .await
         .map_err(|e| lost(&e))?;
@@ -222,6 +231,7 @@ impl Session {
             return Err(Refused::BadProof);
         }
         let _ = back.why;
+        let offers = wire::offered(&back.offers);
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -241,7 +251,13 @@ impl Session {
             group,
             cipher,
             address,
+            offers,
         })
+    }
+
+    /// Whether the Zirah takes come-back keys (an older one doesn't)
+    pub fn offers(&self, what: &str) -> bool {
+        self.offers.iter().any(|o| o == what)
     }
 
     async fn read(&self) -> Result<(u8, Vec<u8>), String> {
@@ -320,6 +336,29 @@ impl Session {
         self.write_json(kind::SIGN_IN, &json!({"password": password})).await
     }
 
+    /// Instead of the password, after a dropped line: the one-time key the
+    /// Zirah gave in the session before (leave: end that session there, and
+    /// this connection too). The answer comes as Event::ComeBack
+    pub async fn come_back(&self, key: &str, leave: bool) -> Result<(), String> {
+        if !key.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err("not a key".into());
+        }
+        // (by hand, not json!, so the one copy here is wiped)
+        let mut m = Vec::with_capacity(96);
+        m.extend_from_slice(b"{\"key\":\"");
+        m.extend_from_slice(key.as_bytes());
+        m.extend_from_slice(if leave { b"\",\"leave\":true}" } else { b"\",\"leave\":false}" });
+        let r = wire::write(&mut *self.send.lock().await, kind::COME_BACK, &m).await.map_err(|e| e.to_string());
+        crate::wipe::bytes(&mut m);
+        r
+    }
+
+    /// Says the newest come-back key got here (kept safe): until then the
+    /// Zirah still takes the one before, so a drop right after it came loses nothing
+    pub async fn got_back_key(&self) -> Result<(), String> {
+        self.write_json(kind::COME_BACK_GOT, &json!({})).await
+    }
+
     /// From here on, events come on the channel and input goes in on the other
     pub async fn run(self: Arc<Self>) -> (mpsc::Receiver<Event>, mpsc::Sender<Input>) {
         let (etx, erx) = mpsc::channel::<Event>(256);
@@ -331,7 +370,7 @@ impl Session {
             let conn = self.conn.clone();
             tokio::spawn(async move {
                 loop {
-                    let m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
+                    let mut m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
                         Ok(Some(m)) => m,
                         Ok(None) => {
                             let _ = etx.send(Event::Ended { why: "ended".into() }).await;
@@ -343,7 +382,7 @@ impl Session {
                             break;
                         }
                     };
-                    let v: serde_json::Value = serde_json::from_slice(&m.1).unwrap_or_default();
+                    let mut v: serde_json::Value = serde_json::from_slice(&m.1).unwrap_or_default();
                     let ev = match m.0 {
                         kind::SIGN_IN_RESULT => Event::SignIn {
                             ok: v["ok"] == true,
@@ -361,6 +400,19 @@ impl Session {
                         kind::SCREEN => Event::Screen { width: v["width"].as_u64().unwrap_or(0) as u32, height: v["height"].as_u64().unwrap_or(0) as u32 },
                         kind::STATS => Event::Stats(v),
                         kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
+                        kind::COME_BACK_KEY => {
+                            // (the key moved out, its copies wiped)
+                            let k = match v.get_mut("key") {
+                                Some(serde_json::Value::String(s)) => crate::wipe::Secret(std::mem::take(s)),
+                                _ => crate::wipe::Secret(String::new()),
+                            };
+                            crate::wipe::bytes(&mut m.1);
+                            if k.0.len() != 64 || !k.0.bytes().all(|b| b.is_ascii_hexdigit()) {
+                                continue;
+                            }
+                            Event::ComeBackKey { key: k, seconds: v["seconds"].as_u64().unwrap_or(0).min(8 * 3600) as u32 }
+                        }
+                        kind::COME_BACK_RESULT => Event::ComeBack { ok: v["ok"] == true, why: v["why"].as_str().unwrap_or("").into() },
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;
@@ -490,5 +542,11 @@ impl Session {
 
     pub fn rtt(&self) -> Duration {
         self.conn.rtt()
+    }
+
+    /// Lets the line go here at once (this computer slept past the Zirah's
+    /// wait): the events end with "lost: …", as when the line drops
+    pub fn drop_line(&self, why: &str) {
+        self.conn.close(0u32.into(), why.as_bytes());
     }
 }

@@ -45,7 +45,13 @@ async fn screen(stream: tokio::io::DuplexStream) {
     }
 }
 
-/// A stand-in for the shell: opens pairing, says yes to Pair, takes "right" as the password
+/// The come-back key the stand-in shell gives (the real shell makes a random one each time)
+/// The stand-in shell heard the app say it has the key (COME_BACK_GOT)
+static GOT_KEY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+const BACK_KEY: &str = "6b6579206f6e65206b6579206f6e65206b6579206f6e65206b6579206f6e6521";
+
+/// A stand-in for the shell: opens pairing, says yes to Pair, takes "right" as
+/// the password, gives BACK_KEY once in and takes it to come back
 async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, port: mpsc::Sender<u16>, log: mpsc::Sender<String>) {
     while let Some(m) = from.recv().await {
         match m {
@@ -70,12 +76,46 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
             ToShell::Refused { why, .. } => {
                 let _ = log.send(format!("refused {why}")).await;
             }
-            ToShell::Live { group, cipher, .. } => {
+            ToShell::Live { id, group, cipher } => {
                 let _ = log.send(format!("live {group} {cipher}")).await;
+                let _ = to.send(FromShell::ComeBackKey { id, key: crate::wipe::Secret(BACK_KEY.into()), seconds: 600 }).await;
+            }
+            ToShell::ComeBackGot { .. } => GOT_KEY.store(true, std::sync::atomic::Ordering::SeqCst),
+            ToShell::ComeBack { id, key, leave } => {
+                let ok = hex(&key) == BACK_KEY && !leave;
+                let _ = to.send(FromShell::ComeBackResult { id: id.clone(), ok, why: if ok { String::new() } else { "wrong".into() } }).await;
+                if ok {
+                    let (a, b) = tokio::io::duplex(1 << 20);
+                    tokio::spawn(screen(b));
+                    let _ = to.send(FromShell::Media { id, can: "use".into(), stream: Box::new(a) }).await;
+                }
             }
             _ => {}
         }
     }
+}
+
+/// A new connection that comes back with a key: Some(true) when it got in and
+/// a frame came, Some(false) when the key was refused, None on anything else
+async fn come_back(app: &Identity, addr: SocketAddr, zirah: &Peer, key: &str) -> Option<bool> {
+    let s = Arc::new(Session::open(app, addr, Some(zirah), "Check App", "linux").await.ok()?);
+    s.come_back(key, false).await.ok()?;
+    let (mut ev, input) = s.clone().run().await;
+    let mut answer = None;
+    while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev.recv()).await {
+        match e {
+            Event::ComeBack { ok: false, .. } => {
+                answer = Some(false);
+                break;
+            }
+            Event::ComeBack { ok: true, .. } => answer = Some(true),
+            Event::Frame { .. } if answer == Some(true) => break,
+            Event::Ended { .. } => break,
+            _ => {}
+        }
+    }
+    let _ = input.send(Input::Bye).await;
+    answer
 }
 
 /// An app that offers what the seal doesn't take (X25519 alone, or AES-128
@@ -184,6 +224,7 @@ pub async fn run() -> Vec<(bool, String)> {
     let mut tiles = false;
     let mut went = false;
     let mut signed = false;
+    let mut back_key = None;
     while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev.recv()).await {
         match e {
             Event::SignIn { ok: false, .. } if !signed => {
@@ -194,13 +235,19 @@ pub async fn run() -> Vec<(bool, String)> {
             Event::Go { can, width, height, .. } => went = can == "use" && width == 1280 && height == 800,
             Event::Frame { number, data, .. } => {
                 frames.push(data == frame_bytes(30_000 + number as usize));
-                if frames.len() == 3 && tiles {
+                if frames.len() == 3 && tiles && back_key.is_some() {
                     break;
                 }
             }
             Event::Tiles(_) => {
                 tiles = true;
-                if frames.len() == 3 {
+                if frames.len() == 3 && back_key.is_some() {
+                    break;
+                }
+            }
+            Event::ComeBackKey { key, seconds } => {
+                back_key = Some((key, seconds));
+                if frames.len() == 3 && tiles {
                     break;
                 }
             }
@@ -215,6 +262,20 @@ pub async fn run() -> Vec<(bool, String)> {
     out.push((signed && went, "the right one: in, to see and use".into()));
     out.push((frames.len() == 3 && frames.iter().all(|f| *f), format!("the picture: {} frames whole", frames.iter().filter(|f| **f).count())));
     out.push((tiles, "exact tiles on a stream of their own".into()));
+    out.push((session.offers("come-back") && back_key.as_ref().is_some_and(|(k, s)| k.0 == BACK_KEY && *s == 600), "a one-time key for coming back, once in".into()));
+    if back_key.is_some() {
+        let said = session.got_back_key().await.is_ok();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        out.push((said && GOT_KEY.load(std::sync::atomic::Ordering::SeqCst), "the app says it has the key: the Zirah takes that one from now on".into()));
+    }
+
+    // 1b. Coming back after a drop: a wrong key is refused (the password then),
+    // the right one lets it in again with a fresh picture
+    if let Some((key, _)) = back_key {
+        let wrong = "00".repeat(32);
+        out.push((come_back(&app, addr, &saved.peer, &wrong).await == Some(false), "coming back with a wrong key: refused".into()));
+        out.push((come_back(&app, addr, &saved.peer, &key.0).await == Some(true), "coming back with its key: in again, a fresh picture".into()));
+    }
     let _ = input.send(Input::Bye).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
 
