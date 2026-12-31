@@ -88,9 +88,10 @@ byte, then the body.
 From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps"}` ·
 `0x02` FRAME u32 frame, u8 key, then the frame (see "The picture") ·
 `0x03` TILES (the body of a tiles stream) · `0x04` SCREEN u16 w, u16 h ·
-`0x05` CLIPBOARD text.
+`0x05` CLIPBOARD text · for work: `0x25` LAYOUT_SET `{"layout", "variant", "ok"}`.
 
-To the screen: `0x10` CREDIT u16 (frames it may make now; it waits for
+To the screen: for work: `0x0a` LAYOUT `{"layout", "variant"}` · `0x0b` TEXT
+UTF-8 · `0x0c` ASK u8 (1: the lock and power menu) · `0x10` CREDIT u16 (frames it may make now; it waits for
 credit) · `0x11` RATE u32 kbit/s · `0x12` REFRESH · `0x13` MODE u8 (0 sharp
 text, 1 smooth motion) · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
 `0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
@@ -163,12 +164,13 @@ App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM ·
 2 middle, 3 right, 8 back, 9 forward; u8 down) · `0x33` WHEEL (i16 dx,
 i16 dy, in 120ths of a notch) · `0x40` FEEDBACK · `0x41` REFRESH (the line
 after a lost frame, the app after its decoder failed) ·
-`0x42` MODE · `0x50` CLIPBOARD · `0x7f` BYE.
+`0x42` MODE · `0x50` CLIPBOARD · `0x7f` BYE · for work (see "For work"):
+`0x34` LAYOUT · `0x36` TEXT · `0x37` ASK.
 
 Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED ·
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
-`0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD.
+`0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD · for work: `0x35` LAYOUT_SET.
 
 After END the Zirah waits up to 1.5 s for the app to go, then closes the
 connection with the same word as its reason (application close, code 0):
@@ -270,3 +272,64 @@ after a 5 s drop, 2 s after 10 s, 5 s after 12–15 s; 18 s or more ends the
 session). The Zirah ends a session whose app stopped reporting for 30 s
 while its connection lives on (a hung app). Until 31 Dec 2026 that was
 15 s, which ended sessions that QUIC would have kept.
+
+## For work
+
+Parts an app and a Zirah may add to the picture and the keys (the line's
+`desk.rs`). HELLO and HELLO_BACK each carry `"desk": [names]`, what that end
+does; a part is used only when both ends named it, so remote-v0.1.0 (no
+"desk") works with a newer Zirah, and a newer app with an older Zirah, as
+before. Nothing here goes in "see only": the line drops every one of these
+messages then, and the screen's program takes none (its GO says so). The line
+checks each one's shape and size and how often it comes; the shell decides
+what's done with it.
+
+Numbers kept for these: control stream `0x34`–`0x3f` and `0x51`–`0x5f`;
+streams of their own (as TILES `0x70`) `0x75`–`0x7e`; line ↔ screen's program
+`0x0a`–`0x0f`, `0x25`–`0x2f`, `0x38`–`0x3f`.
+
+**layout** (W6). The Zirah types with the app computer's layout while that
+person is in: app → Zirah `0x34` LAYOUT `{"layout", "variant"}` (XKB names,
+letters, digits, `_` and `-`, 32 and 48 at most; 4 at once, then 2 a second),
+at GO and whenever the app's computer switches (it looks every 1.5 s:
+macOS's keyboard layout under the input source, Windows' KLID, a Linux's XKB
+setting; a layout with no match isn't sent). The screen's program gives its
+own virtual keyboard that keymap (its keys let go first) and answers
+`0x35` LAYOUT_SET `{"layout", "variant", "ok"}` (ok false: the Zirah has none
+of that name and kept the one it had). The Zirah's own keyboard keeps its
+keymap, so its layout is back by itself once the session ends; keys still
+go as places on the keyboard (Linux key codes).
+
+**text** (W6). What an input method on the app's computer composed
+(Chinese, Japanese, Korean; emoji and symbol pickers): app → Zirah `0x36`
+TEXT, UTF-8 without control characters, 1024 bytes at most (the app cuts at
+a letter's edge), 64 at once then 30 a second. The screen's program hands it
+to the shell (`text {"text"}`), which types it through Fcitx into the text
+box that has the focus, never into a password box and never while the
+screen is locked, and answers `typed {}`; keys and the pointer that came
+after the text wait for that (250 ms at most), so Enter after a word comes
+after the word.
+
+**power** (W6). Ctrl+Alt+Del stays with the app's computer, so the app's
+bar has a button (and ⌃⌥⌫ on a Mac, Ctrl+Alt+End elsewhere): app → Zirah
+`0x37` ASK `{"what": "power"}` (once a second at most). The shell opens its
+lock and power menu, as the top bar's button does, unless the screen is
+locked.
+
+**⌘ from a Mac.** The app on a Mac says `"system": "macos"`. Once the
+screen's program is live, the shell tells Zirah's input plugin that its
+virtual keyboard is a Mac keyboard (`zirah-input/remote {"pid", "mac"}`, by
+the process the shell started): ⌘ works as on a Mac keyboard plugged into
+the Zirah (Ctrl for most keys, Ctrl+Shift in terminals, Alt for ⌘Tab, ⌃⌘
+for Super). The plugin then lets that keyboard's keys move xkb's state as a
+real keyboard's do, and the shell tells the screen's program
+(`mac-keys {"on": true}`) to stop sending the modifiers itself.
+
+**Shortcuts in full screen** (W6). While the picture fills the screen and
+the app's window has the keys, the app takes this computer's own shortcuts
+and sends them as keys: macOS an event tap (needs Accessibility; ⌘Tab, ⌘`,
+⌘Space, ⌘H, ⌘M, ⌃⌘Q, ⇧⌘3/4/5, ⌃ and the arrows), Windows a low-level
+keyboard hook (the Win key and anything with it, Alt+Tab, Alt+Esc,
+Alt+Space, Alt+F4, Ctrl+Esc; never Ctrl+Alt+Del or Win+L), Linux the
+window's seat grab. ⌃⌥⇧L (Ctrl+Alt+Shift+L) lets go until the picture is
+clicked again; the app says so the first time.

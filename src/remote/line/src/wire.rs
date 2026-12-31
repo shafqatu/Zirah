@@ -26,6 +26,10 @@ pub mod kind {
     pub const MODE: u8 = 0x42;
     pub const CLIPBOARD: u8 = 0x50;
     pub const BYE: u8 = 0x7f;
+    // the app → the Zirah, for work (desk.rs; only once both ends said so in HELLO)
+    pub const LAYOUT: u8 = 0x34;
+    pub const TEXT: u8 = 0x36;
+    pub const ASK: u8 = 0x37;
     // the Zirah → the app (control stream)
     pub const HELLO_BACK: u8 = 0x02;
     pub const PAIR_ANSWER: u8 = 0x11;
@@ -37,6 +41,8 @@ pub mod kind {
     pub const END: u8 = 0x24;
     pub const SCREEN: u8 = 0x60;
     pub const STATS: u8 = 0x61;
+    // the Zirah → the app, for work
+    pub const LAYOUT_SET: u8 = 0x35;
     // the Zirah → the app (one stream each): exact tiles
     pub const TILES: u8 = 0x70;
 }

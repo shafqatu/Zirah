@@ -1,6 +1,7 @@
 //! Zirah Remote's line: see src/remote/CONTRACT.md.
 pub mod app;
 pub mod check;
+pub mod desk;
 pub mod discover;
 pub mod door;
 pub mod fec;

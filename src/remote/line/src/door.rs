@@ -3,6 +3,7 @@
 //! about people: the shell does (who's paired, the password through PAM, the
 //! question on screen, see or use, Stop), and starts the screen's program
 //! whose socket comes here once someone's let in. See CONTRACT.md.
+use crate::desk::{self, Desk};
 use crate::fec;
 use crate::keys::{hex, key_id, unhex, Identity, Peer};
 use crate::knock;
@@ -43,7 +44,8 @@ pub enum ToShell {
     Paired { id: String, peer: Peer, may: String },
     PairClosed { why: String },
     Password { id: String, password: Vec<u8> },
-    Live { id: String, group: String, cipher: String },
+    /// desk: the parts for work both ends said they do (desk.rs)
+    Live { id: String, group: String, cipher: String, desk: Vec<String> },
     Stats { id: String, stats: serde_json::Value },
     Bye { id: String, why: String },
 }
@@ -348,7 +350,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     if wire::write_json(
         &mut send,
         kind::HELLO_BACK,
-        &json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look}),
+        &json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
+                "desk": desk::OFFER}),
     )
     .await
     .is_err()
@@ -413,8 +416,9 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     if let Some((_, live)) = st.conns.lock().unwrap().get_mut(id) {
         *live = true;
     }
-    st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone() }).await;
-    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher).await;
+    let agreed = desk::Agreed::of(&hello["desk"], desk::OFFER);
+    st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone(), desk: agreed.names().to_vec() }).await;
+    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, agreed).await;
     conn.close(0u32.into(), why.as_bytes());
     Some(why)
 }
@@ -556,6 +560,7 @@ async fn live(
     can: &str,
     group: &str,
     cipher: &str,
+    agreed: desk::Agreed,
 ) -> String {
     let (mut mread, mut mwrite) = tokio::io::split(stream);
     // Its hello: the screen's size and the encoder
@@ -595,6 +600,7 @@ async fn live(
     // (what QUIC had acked and sent at the last report: trips.rs counts from the handshake)
     let (mut fb_acked, mut fb_sent) = crate::trips::since(&conn, fb_at).map_or((0, 0), |(_, s)| (s.acked, s.sent));
     let use_input = can == "use";
+    let mut desk = Desk::new(agreed, use_input);
     let why = loop {
         let credit = async {
             match credit_at {
@@ -648,7 +654,7 @@ async fn live(
                         let _ = wire::write_json(&mut send, kind::SCREEN, &json!({"width": w, "height": h})).await;
                     }
                     from_screen::CLIPBOARD => { let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await; }
-                    _ => {}
+                    _ => if let Some((k, b)) = desk.from_screen(k, &body) { let _ = wire::write(&mut send, k, &b).await; },
                 }
             }
             _ = credit => {
@@ -705,7 +711,10 @@ async fn live(
                         }
                     }
                     kind::BYE => break "app".into(),
-                    _ => Ok(()),
+                    _ => match desk.from_app(k, &body, Instant::now()) {
+                        Some((k, b)) => wire::write(&mut mwrite, k, &b).await,
+                        None => Ok(()),
+                    },
                 };
                 if r.is_err() { break "screen".into(); }
             }

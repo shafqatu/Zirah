@@ -12,9 +12,17 @@ pub mod from_screen {
     pub const SCREEN: u8 = 0x04;
     /// the clipboard's text (UTF-8)
     pub const CLIPBOARD: u8 = 0x05;
+    /// JSON {"layout", "variant", "ok"}: the layout it types with now (desk.rs)
+    pub const LAYOUT_SET: u8 = 0x25;
 }
 
 pub mod to_screen {
+    /// JSON {"layout", "variant"}: type with the app computer's layout (desk.rs)
+    pub const LAYOUT: u8 = 0x0a;
+    /// UTF-8: text an input method composed on the app's computer
+    pub const TEXT: u8 = 0x0b;
+    /// u8 1: the Zirah's lock and power menu
+    pub const ASK: u8 = 0x0c;
     /// u16: frames it may make now
     pub const CREDIT: u8 = 0x10;
     /// u32: kbit/s to aim for

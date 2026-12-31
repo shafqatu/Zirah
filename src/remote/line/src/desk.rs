@@ -1,0 +1,256 @@
+//! Zirah Remote for work (CONTRACT.md "For work"): what the two ends add to
+//! the picture and the keys. Each part is offered in HELLO and HELLO_BACK
+//! ("desk": a list of names) and used only when both ends named it, so an
+//! app or a Zirah without it (remote-v0.1.0) works on as before.
+//!
+//! The line only carries these: it checks each message's shape and size and
+//! how often it comes, never decides anything about people (the shell does),
+//! and passes nothing on in "see only".
+use serde_json::json;
+use std::time::Instant;
+
+/// The Zirah types with the app computer's layout (LAYOUT, LAYOUT_SET)
+pub const LAYOUT: &str = "layout";
+/// Text as an input method on the app's computer composed it (TEXT)
+pub const TEXT: &str = "text";
+/// The Zirah's lock and power menu, from the app's bar (ASK)
+pub const POWER: &str = "power";
+
+/// The Zirah takes ⌘ from an app on a Mac as a Mac keyboard's (no message:
+/// the shell tells Zirah's input plugin; an app before this sent ⌘ as Super)
+pub const MAC_KEYS: &str = "mac-keys";
+
+/// What this line can do, on either end
+pub const OFFER: &[&str] = &[LAYOUT, TEXT, POWER, MAC_KEYS];
+
+/// The longest TEXT (the app cuts longer text at a letter's edge)
+pub const MOST_TEXT: usize = 1024;
+
+/// What both ends said they do
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Agreed(Vec<String>);
+
+impl Agreed {
+    /// Theirs ("desk" in their hello: a list of names, or nothing) with ours
+    pub fn of(theirs: &serde_json::Value, ours: &[&str]) -> Agreed {
+        let mut v: Vec<String> = theirs
+            .as_array()
+            .map(|a| a.iter().filter_map(|x| x.as_str()).filter(|x| ours.contains(x)).map(String::from).collect())
+            .unwrap_or_default();
+        v.sort();
+        v.dedup();
+        Agreed(v)
+    }
+    pub fn has(&self, what: &str) -> bool {
+        self.0.iter().any(|x| x == what)
+    }
+    pub fn names(&self) -> &[String] {
+        &self.0
+    }
+}
+
+/// An XKB layout or variant name as Zirah has them ("us", "fr", "mac",
+/// "nodeadkeys", "dvorak-intl", "macOS"): letters, digits, _ and -
+pub fn xkb_name(s: &str, most: usize, empty_ok: bool) -> bool {
+    (empty_ok || !s.is_empty()) && s.len() <= most && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
+/// What may go on from text an input method composed: no control
+/// characters (Enter and Tab are keys), MOST_TEXT bytes at most
+pub fn clean_text(body: &[u8]) -> Option<String> {
+    let text = std::str::from_utf8(body).ok()?;
+    let clean: String = text.chars().filter(|c| !c.is_control() && *c != '\u{2028}' && *c != '\u{2029}').collect();
+    (!clean.is_empty() && clean.len() <= MOST_TEXT).then_some(clean)
+}
+
+/// Text cut into pieces the line takes, each ending at a letter's edge
+pub fn pieces(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for c in text.chars() {
+        if cur.len() + c.len_utf8() > MOST_TEXT {
+            out.push(std::mem::take(&mut cur));
+        }
+        cur.push(c);
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// So many at once, then so many a second
+struct Bucket {
+    left: f64,
+    most: f64,
+    per_sec: f64,
+    at: Instant,
+}
+
+impl Bucket {
+    fn new(most: f64, per_sec: f64) -> Self {
+        Bucket { left: most, most, per_sec, at: Instant::now() }
+    }
+    fn take(&mut self, now: Instant) -> bool {
+        self.left = (self.left + self.per_sec * now.saturating_duration_since(self.at).as_secs_f64()).min(self.most);
+        self.at = now;
+        if self.left >= 1.0 {
+            self.left -= 1.0;
+            true
+        } else {
+            false
+        }
+    }
+}
+
+/// The Zirah's side, one connection: from the app to the screen's program
+/// and back. Each message's own checks are here, so door.rs only routes.
+pub struct Desk {
+    agreed: Agreed,
+    using: bool,
+    text: Bucket,
+    layout: Bucket,
+    ask: Bucket,
+}
+
+impl Desk {
+    /// `using`: see and use (the shell's word); see only takes none of these
+    pub fn new(agreed: Agreed, using: bool) -> Self {
+        Desk { agreed, using, text: Bucket::new(64.0, 30.0), layout: Bucket::new(4.0, 2.0), ask: Bucket::new(2.0, 1.0) }
+    }
+
+    pub fn agreed(&self) -> &Agreed {
+        &self.agreed
+    }
+
+    /// A control message from the app that is one of these: what goes to the
+    /// screen's program (kind and body), if anything
+    pub fn from_app(&mut self, k: u8, body: &[u8], now: Instant) -> Option<(u8, Vec<u8>)> {
+        use crate::media::to_screen;
+        use crate::wire::kind;
+        if !self.using {
+            return None;
+        }
+        match k {
+            kind::LAYOUT if self.agreed.has(LAYOUT) => {
+                let v: serde_json::Value = serde_json::from_slice(body).ok()?;
+                let layout = v["layout"].as_str()?;
+                let variant = v["variant"].as_str().unwrap_or("");
+                if !xkb_name(layout, 32, false) || !xkb_name(variant, 48, true) || !self.layout.take(now) {
+                    return None;
+                }
+                Some((to_screen::LAYOUT, json!({"layout": layout, "variant": variant}).to_string().into_bytes()))
+            }
+            kind::TEXT if self.agreed.has(TEXT) => {
+                let text = clean_text(body)?;
+                self.text.take(now).then(|| (to_screen::TEXT, text.into_bytes()))
+            }
+            kind::ASK if self.agreed.has(POWER) => {
+                let v: serde_json::Value = serde_json::from_slice(body).ok()?;
+                (v["what"] == "power" && self.ask.take(now)).then(|| (to_screen::ASK, vec![1]))
+            }
+            _ => None,
+        }
+    }
+
+    /// A message from the screen's program that is one of these: what goes to
+    /// the app on the control stream (kind and body), if anything
+    pub fn from_screen(&mut self, k: u8, body: &[u8]) -> Option<(u8, Vec<u8>)> {
+        use crate::media::from_screen;
+        use crate::wire::kind;
+        match k {
+            from_screen::LAYOUT_SET if self.agreed.has(LAYOUT) => {
+                let v: serde_json::Value = serde_json::from_slice(body).ok()?;
+                let layout = v["layout"].as_str().filter(|s| xkb_name(s, 32, false))?;
+                let variant = v["variant"].as_str().filter(|s| xkb_name(s, 48, true)).unwrap_or("");
+                Some((kind::LAYOUT_SET, json!({"layout": layout, "variant": variant, "ok": v["ok"] == true}).to_string().into_bytes()))
+            }
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::media::{from_screen, to_screen};
+    use crate::wire::kind;
+    use std::time::Duration;
+
+    fn all() -> Agreed {
+        Agreed::of(&json!(OFFER), OFFER)
+    }
+
+    #[test]
+    fn only_what_both_said() {
+        assert_eq!(Agreed::of(&json!(null), OFFER), Agreed::default());
+        assert_eq!(Agreed::of(&json!("layout"), OFFER), Agreed::default());
+        let a = Agreed::of(&json!(["text", "teleport", 3, "text", "layout"]), OFFER);
+        assert_eq!(a.names(), ["layout", "text"]);
+        assert!(!a.has(POWER));
+        assert!(!a.has("teleport"));
+    }
+
+    #[test]
+    fn nothing_in_see_only_or_unagreed() {
+        let now = Instant::now();
+        let mut d = Desk::new(all(), false);
+        assert!(d.from_app(kind::TEXT, "你好".as_bytes(), now).is_none());
+        let mut d = Desk::new(Agreed::of(&json!(["layout"]), OFFER), true);
+        assert!(d.from_app(kind::TEXT, "你好".as_bytes(), now).is_none());
+        assert!(d.from_app(kind::ASK, br#"{"what":"power"}"#, now).is_none());
+        assert!(d.from_app(kind::LAYOUT, br#"{"layout":"fr","variant":"mac"}"#, now).is_some());
+    }
+
+    #[test]
+    fn layouts_are_names_only() {
+        let now = Instant::now();
+        let mut d = Desk::new(all(), true);
+        let (k, b) = d.from_app(kind::LAYOUT, br#"{"layout":"fr","variant":"mac","name":"French","x":1}"#, now).unwrap();
+        assert_eq!(k, to_screen::LAYOUT);
+        let v: serde_json::Value = serde_json::from_slice(&b).unwrap();
+        assert_eq!(v, json!({"layout": "fr", "variant": "mac"}));
+        for bad in [r#"{"layout":"../../etc"}"#, r#"{"layout":"f r"}"#, r#"{"layout":""}"#, r#"{"layout":"us","variant":"a b"}"#, r#"{"variant":"mac"}"#, "fr"] {
+            assert!(d.from_app(kind::LAYOUT, bad.as_bytes(), now).is_none(), "{bad}");
+        }
+        // four at once, then two a second
+        let later = now + Duration::from_secs(10);
+        let n = (0..10).filter(|_| d.from_app(kind::LAYOUT, br#"{"layout":"de"}"#, later).is_some()).count();
+        assert_eq!(n, 4);
+    }
+
+    #[test]
+    fn text_is_clean_and_short() {
+        assert_eq!(clean_text("日本語".as_bytes()).as_deref(), Some("日本語"));
+        assert_eq!(clean_text("a\u{0}b\r\nc\u{1b}[2J\u{2028}".as_bytes()).as_deref(), Some("abc[2J"));
+        assert!(clean_text(b"\n\t").is_none());
+        assert!(clean_text(&[0xff, 0xfe]).is_none());
+        assert!(clean_text("é".repeat(600).as_bytes()).is_none());
+        let p = pieces(&"😀".repeat(700));
+        assert!(p.iter().all(|x| x.len() <= MOST_TEXT && clean_text(x.as_bytes()).is_some()));
+        assert_eq!(p.concat(), "😀".repeat(700));
+        let now = Instant::now();
+        let mut d = Desk::new(all(), true);
+        let n = (0..200).filter(|_| d.from_app(kind::TEXT, b"x", now).is_some()).count();
+        assert_eq!(n, 64);
+    }
+
+    #[test]
+    fn power_only() {
+        let now = Instant::now();
+        let mut d = Desk::new(all(), true);
+        assert_eq!(d.from_app(kind::ASK, br#"{"what":"power"}"#, now), Some((to_screen::ASK, vec![1])));
+        assert!(d.from_app(kind::ASK, br#"{"what":"shell"}"#, now + Duration::from_secs(5)).is_none());
+    }
+
+    #[test]
+    fn the_answer_is_checked_too() {
+        let mut d = Desk::new(all(), true);
+        let (k, b) = d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"fr","variant":"mac","ok":true,"more":"x"}"#).unwrap();
+        assert_eq!(k, kind::LAYOUT_SET);
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&b).unwrap(), json!({"layout": "fr", "variant": "mac", "ok": true}));
+        assert!(d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"<b>"}"#).is_none());
+        let mut d = Desk::new(Agreed::default(), true);
+        assert!(d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"fr"}"#).is_none());
+    }
+}

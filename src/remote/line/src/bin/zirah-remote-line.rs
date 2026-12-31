@@ -107,7 +107,7 @@ fn to_shell_bytes(m: ToShell) -> Vec<u8> {
             password.fill(0);
             out
         }
-        ToShell::Live { id, group, cipher } => text("live", json!({"id": id, "group": group, "cipher": cipher})),
+        ToShell::Live { id, group, cipher, desk } => text("live", json!({"id": id, "group": group, "cipher": cipher, "desk": desk})),
         ToShell::Stats { id, stats } => text("stats", json!({"id": id, "stats": stats})),
         ToShell::Bye { id, why } => text("bye", json!({"id": id, "why": why})),
     }
