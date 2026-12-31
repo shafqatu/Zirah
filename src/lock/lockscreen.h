@@ -68,6 +68,15 @@ class LockScreen : public QObject
     static LockScreen *instance();
     static LockScreen *create(QQmlEngine *, QJSEngine *);
 
+    // Zirah Remote's covered screen (remoteunlock.h): the password someone
+    // signed in with from a paired computer, tried as if typed here;
+    // answered() gets PAM's answer, and a yes gives nothing back yet. false:
+    // not now (lent, a try going on)
+    bool tryForRemote(const QByteArray &password, std::function<void(bool)> answered);
+    // After that yes: given back (go), or not; stillWanted() is asked again
+    // right before the session is given back, given() says whether it was
+    void remoteGo(bool go, std::function<bool()> stillWanted, std::function<void(bool)> given);
+
     QString userName() const { return m_user; }
     QString fullName() const { return m_fullName; }
     QString picture() const { return m_picture; }
@@ -166,6 +175,11 @@ class LockScreen : public QObject
     void refreshFacts();
 
     QString m_user, m_fullName, m_picture;
+    std::function<void(bool)> m_remoteDone;   // tryForRemote's answer, once PAM has said
+    bool m_remoteHeld = false;                // PAM said yes to it; waiting for remoteGo
+    std::function<bool()> m_remoteStill;      // remoteGo's, until the session is given back
+    std::function<void(bool)> m_remoteGiven;
+    void forgetRemote();
     QString m_state = QStringLiteral("starting"), m_message;
     QString m_finger, m_fingerToken, m_fingerNote;
     int m_fingerTries = 0;

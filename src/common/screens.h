@@ -14,6 +14,7 @@
 // used instead. The first version kept settings by port name at the top
 // level; those are still read.
 
+#include <algorithm>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -169,8 +170,25 @@ inline QStringList modeArgs(const Output &o, const Mode &m)
     return {custom ? QStringLiteral("--custom-mode") : QStringLiteral("--mode"), m.id() + QStringLiteral("Hz")};
 }
 
-// wlr-randr --json
+// Zirah Remote's covered screen (src/capture/cover.hpp) puts a headless twin
+// beside each of this computer's screens while someone uses it from another
+// computer: they aren't this computer's screens, so nothing here lists or
+// sets them (a compositor with headless outputs only, as in tests, keeps them)
+inline bool coverTwin(const QString &name) { return name.startsWith(QLatin1String("HEADLESS-")); }
+
+inline QList<Output> parseAll(const QByteArray &json);
+
+// wlr-randr --json, without the covered screen's twins
 inline QList<Output> parse(const QByteArray &json)
+{
+    QList<Output> list = parseAll(json);
+    if (std::any_of(list.cbegin(), list.cend(), [](const Output &o) { return !coverTwin(o.name); }))
+        list.removeIf([](const Output &o) { return coverTwin(o.name); });
+    return list;
+}
+
+// wlr-randr --json, every output
+inline QList<Output> parseAll(const QByteArray &json)
 {
     QList<Output> list;
     for (const QJsonValue &v : QJsonDocument::fromJson(json).array()) {

@@ -27,6 +27,8 @@ public:
 
     // The graphics chip, opened once, before the walls go up (they keep it)
     bool openChip();
+    // The same chip as another's (a second screen's pictures: opened after the walls)
+    bool shareChip(const H264 &other);
     bool hasChip() const { return m_device != nullptr; }
     std::string chipName() const { return m_chipName; }
 

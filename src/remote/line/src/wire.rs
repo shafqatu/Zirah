@@ -31,6 +31,11 @@ pub mod kind {
     pub const FEEDBACK: u8 = 0x40;
     pub const REFRESH: u8 = 0x41;
     pub const MODE: u8 = 0x42;
+    /// JSON {"width", "height", "scale"[, "feed"]}: the app's window (only to a Zirah that offers "view")
+    pub const VIEW: u8 = 0x43;
+    /// JSON {"feeds": [screen, …]}: the screen each of the app's windows shows, by
+    /// its place in SCREENS (only to a Zirah that offers "screens")
+    pub const SHOW: u8 = 0x44;
     pub const CLIPBOARD: u8 = 0x50;
     pub const BYE: u8 = 0x7f;
     // the app → the Zirah, for work (desk.rs; only once both ends said so in HELLO)
@@ -53,6 +58,9 @@ pub mod kind {
     /// Once in, and again when it changes: the session ends in this many seconds,
     /// the Zirah's limit {"in": n} ({"in": 0}: it doesn't end); then END "time-up"
     pub const ENDS: u8 = 0x2a;
+    /// JSON {"screens": [{"width", "height"}, …], "shown": [screen of each window, -1: none]}
+    pub const SCREENS: u8 = 0x45;
+    /// JSON {"width", "height"[, "feed"]}: the picture's new size
     pub const SCREEN: u8 = 0x60;
     pub const STATS: u8 = 0x61;
     // the Zirah → the app, for work
@@ -74,6 +82,8 @@ pub mod kind {
     pub const SEND_GOT: u8 = 0x3c;
     // the Zirah → the app (one stream each): exact tiles
     pub const TILES: u8 = 0x70;
+    /// u8 feed (one of the app's other windows), then as TILES
+    pub const FEED_TILES: u8 = 0x71;
     // either way, for work (one stream each; carry.rs): a copy on a clipboard
     pub const CLIP: u8 = 0x77;
     // the app → the Zirah, for work (one stream each; carry.rs): a dropped file
@@ -86,9 +96,17 @@ pub mod kind {
 }
 
 /// What this side can do beyond protocol 1, said in HELLO and HELLO_BACK
-/// ("offers"): a thing is used only when both sides offer it, so an older app
-/// or Zirah goes on as before
-pub const OFFERS: &[&str] = &["come-back", "second-step"];
+/// ("offers"), the app's and the Zirah's alike, so an older app or Zirah
+/// (remote-v0.1.0, Zirah 0.9.12) goes on as before:
+///   - "come-back", "second-step": used only when both sides offer them
+///     (CONTRACT.md "Coming back", "A second step");
+///   - "view": the app may tell its window's size and scale (VIEW,
+///     CONTRACT.md "The app's window"), only to a Zirah that offers it;
+///   - "screens": it hears of the Zirah's screens (SCREENS) and may show
+///     another, or more at once in more windows (SHOW, CONTRACT.md "Several
+///     screens"), only with a Zirah that offers it.
+/// What's for work has a list of its own, HELLO's "desk" (desk.rs)
+pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens"];
 
 /// The offers both sides make: the other side's list, kept to the ones known here
 pub fn offered(theirs: &serde_json::Value) -> Vec<String> {
@@ -169,6 +187,14 @@ pub fn pointer(x: i32, y: i32) -> Vec<u8> {
     v.extend_from_slice(&y.to_be_bytes());
     v
 }
+/// The same in one of the app's other windows (feed 1…3: the screen it shows)
+pub fn pointer_on(feed: u8, x: i32, y: i32) -> Vec<u8> {
+    let mut v = pointer(x, y);
+    if feed > 0 {
+        v.push(feed);
+    }
+    v
+}
 /// A button: 1 left, 2 middle, 3 right, 8 back, 9 forward
 pub fn button(b: u8, down: bool) -> Vec<u8> {
     vec![b, down as u8]
@@ -192,6 +218,11 @@ mod tests {
         // What this side doesn't know is left out; twice is once
         let v = offered(&serde_json::json!(["come-back", "teleport", "come-back", 7]));
         assert_eq!(v, vec!["come-back".to_string()]);
+        // Each side's whole list is kept: one list for both (the doors', screens')
+        assert_eq!(offered(&serde_json::json!(OFFERS)), OFFERS);
+        for o in ["come-back", "second-step", "view", "screens"] {
+            assert!(OFFERS.contains(&o), "{o} offered");
+        }
         // A long list is read only so far
         let mut many: Vec<serde_json::Value> = (0..40).map(|i| serde_json::json!(format!("x{i}"))).collect();
         many.push(serde_json::json!("come-back"));

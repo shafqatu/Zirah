@@ -20,6 +20,10 @@ public:
     bool connected() const { return m_socket.state() == QLocalSocket::ConnectedState; }
     void call(const QString &method, const QJsonObject &data = {}, Reply reply = {});
     void watch(const QStringList &events = {});
+    // Connections made by the caller instead (each time, also again after the
+    // compositor restarts): a socket already connected to the path, or -1.
+    // The covered screen's connects while holding the shell's group (remotecover.cpp)
+    void setConnector(std::function<int(const QByteArray &path)> connector) { m_connector = std::move(connector); }
 
 signals:
     void connectedChanged();
@@ -33,4 +37,5 @@ private:
     QByteArray m_buffer;
     std::queue<Reply> m_pending;
     int m_retries = 0;
+    std::function<int(const QByteArray &)> m_connector;
 };

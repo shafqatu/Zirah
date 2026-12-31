@@ -55,12 +55,25 @@ foreach(proto wlr-screencopy-unstable-v1 wlr-virtual-pointer-unstable-v1 virtual
         COMMENT "wayland-scanner ${proto}")
     list(APPEND RD_WL_SOURCES ${RD_WL_GEN}/${proto}-client-protocol.h ${RD_WL_GEN}/${proto}-protocol.c)
 endforeach()
+# Where each screen is in the desktop, in its points (xdg-output, from
+# wayland-protocols as Debian has it): the pointer's place on any of them
+pkg_get_variable(RD_WL_PROTOCOLS wayland-protocols pkgdatadir)
+if(NOT RD_WL_PROTOCOLS)
+    set(RD_WL_PROTOCOLS /usr/share/wayland-protocols)
+endif()
+set(RD_XDG_OUTPUT_XML ${RD_WL_PROTOCOLS}/unstable/xdg-output/xdg-output-unstable-v1.xml)
+add_custom_command(OUTPUT ${RD_WL_GEN}/xdg-output-unstable-v1-client-protocol.h ${RD_WL_GEN}/xdg-output-unstable-v1-protocol.c
+    COMMAND ${RD_WAYLAND_SCANNER} client-header ${RD_XDG_OUTPUT_XML} ${RD_WL_GEN}/xdg-output-unstable-v1-client-protocol.h
+    COMMAND ${RD_WAYLAND_SCANNER} private-code ${RD_XDG_OUTPUT_XML} ${RD_WL_GEN}/xdg-output-unstable-v1-protocol.c
+    DEPENDS ${RD_XDG_OUTPUT_XML}
+    COMMENT "wayland-scanner xdg-output-unstable-v1")
+list(APPEND RD_WL_SOURCES ${RD_WL_GEN}/xdg-output-unstable-v1-client-protocol.h ${RD_WL_GEN}/xdg-output-unstable-v1-protocol.c)
 
 add_executable(zirah-remote-desktop
     main.cpp
-    stream.cpp stream.h tiles.h
+    stream.cpp stream.h tiles.h view.h
     media.cpp media.h
-    screen.cpp screen.h
+    screen.cpp screen.h place.h
     keys.cpp keys.h
     encoder.cpp encoder.h
     tilepng.cpp tilepng.h
@@ -163,7 +176,7 @@ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../remote/relay/README.md DESTINATION 
 # PNG (the tiles', and the clipboard's made again), H.264, the printer's look at
 # its queue; and the line's own (cargo test, which runs both ends of it)
 find_package(Qt6 REQUIRED COMPONENTS Test)
-add_executable(zirah-remotedesktop-tests EXCLUDE_FROM_ALL tests/tst_remotedesktop.cpp keys.cpp keys.h screen.h tiles.h encoder.cpp encoder.h
+add_executable(zirah-remotedesktop-tests EXCLUDE_FROM_ALL tests/tst_remotedesktop.cpp keys.cpp keys.h place.h screen.h tiles.h view.h encoder.cpp encoder.h
     media.cpp media.h tilepng.cpp tilepng.h clippng.cpp clippng.h sound.cpp sound.h print/queuecheck.h)
 set_target_properties(zirah-remotedesktop-tests PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-remotedesktop-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

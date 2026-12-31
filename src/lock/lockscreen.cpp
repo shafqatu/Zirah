@@ -31,6 +31,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <utility>
+
 extern char **environ;
 
 namespace
@@ -214,6 +216,12 @@ void LockScreen::setFinger(const QString &state, int tries, const QString &note)
 // One PAM conversation per try, in its own process
 void LockScreen::startHelper()
 {
+    // (a remote try still waiting gets its answer: not this time, and its
+    // password isn't kept for the next conversation's prompt)
+    if (auto done = std::exchange(m_remoteDone, nullptr)) {
+        forgetRemote();
+        done(false);
+    }
     if (m_helper) {
         m_helper->disconnect(this);
         m_helper->kill();
@@ -271,10 +279,20 @@ void LockScreen::readHelper()
             }
         } else if (line == QLatin1String("DONE OK")) {
             m_helper->disconnect(this);
+            if (auto done = std::exchange(m_remoteDone, nullptr)) {
+                // Zirah Remote's: given back only when the shell says go (remoteGo)
+                m_remoteHeld = true;
+                done(true);
+                return;
+            }
             proved();
             return;
         } else if (line.startsWith(QLatin1String("DONE"))) {
             m_helper->disconnect(this);
+            if (auto done = std::exchange(m_remoteDone, nullptr)) {
+                forgetRemote();
+                done(false);
+            }
             wipe(m_kept);
             m_then = Then::Unlock;
             m_keyringToo = false;
@@ -322,6 +340,43 @@ void LockScreen::submit(const QString &password, bool thenLend)
     const LendInfo *lend = LendInfo::instance();
     sendPassword(pw, thenLend && canLend() && !(lend && lend->active()) ? Then::Lend : Then::Unlock);
     wipe(pw);
+}
+
+bool LockScreen::tryForRemote(const QByteArray &password, std::function<void(bool)> answered)
+{
+    if (m_demo || m_remoteDone || m_remoteHeld || m_remoteStill || m_givenBack || password.isEmpty() || password.contains('\n'))
+        return false;
+    if (m_state == QLatin1String("busy") || m_state == QLatin1String("unlocking")) return false;
+    // Lent (src/lend/CONTRACT.md): its own rules, not this
+    if (!lendMode().isEmpty()) return false;
+    sendPassword(password, Then::Unlock);
+    // (after: a helper started by it answers the try before)
+    m_remoteDone = std::move(answered);
+    return true;
+}
+
+void LockScreen::forgetRemote()
+{
+    wipe(m_kept);
+    wipe(m_typed);
+    m_then = Then::Unlock;
+    m_keyringToo = false;
+}
+
+void LockScreen::remoteGo(bool go, std::function<bool()> stillWanted, std::function<void(bool)> given)
+{
+    if (!m_remoteHeld) return;
+    m_remoteHeld = false;
+    if (!go) {
+        qInfo("zirah-lock: Zirah Remote's try isn't wanted any more; nothing was unlocked");
+        forgetRemote();
+        setState(QStringLiteral("ready"));
+        startHelper();
+        return;
+    }
+    m_remoteStill = std::move(stillWanted);
+    m_remoteGiven = std::move(given);
+    proved();
 }
 
 // One try of the PAM conversation with this password, and what follows its yes
@@ -699,6 +754,8 @@ void LockScreen::proved()
         // It was lent while PAM checked: the owner's lock then only takes it
         // back, and the time's-up face opens nothing
         if (!lendMode().isEmpty() && lendMode() != QLatin1String("borrower")) {
+            m_remoteStill = nullptr;
+            if (auto given = std::exchange(m_remoteGiven, nullptr)) given(false);
             wipe(m_kept);
             setState(QStringLiteral("ready"));
             startHelper();
@@ -860,6 +917,20 @@ void LockScreen::openKeyringThenGiveBack()
 void LockScreen::giveSessionBack()
 {
     if (m_givenBack) return;
+    // Zirah Remote's: only while the shell that asked is still there (if it
+    // went, its screens may be uncovered by now)
+    if (auto still = std::exchange(m_remoteStill, nullptr)) {
+        auto given = std::exchange(m_remoteGiven, nullptr);
+        if (!still()) {
+            qWarning("zirah-lock: the shell went before the session was given back for Zirah Remote; it stays locked");
+            forgetRemote();
+            setState(QStringLiteral("ready"));
+            startHelper();
+            if (given) given(false);
+            return;
+        }
+        if (given) given(true);
+    }
     m_givenBack = true;
     wipe(m_kept);
     wipe(m_typed);

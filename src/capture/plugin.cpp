@@ -16,8 +16,10 @@
 //   zirah-friend/…         a friend who helps: ../friend/plugin/hand.hpp
 //   zirah-capture/scroll   {"x", "y", "delta"}: wheel steps (+ = down) to the window
 //                           under a point, only inside an area being captured
+//   zirah-capture/cover…   the covered screen, for Zirah Remote: cover.hpp
 
 #include "zirah-capture-v1-server-protocol.h"
+#include "cover.hpp"
 #include "gate.hpp"
 #include "guard.hpp"
 #include "hand.hpp"
@@ -217,6 +219,7 @@ class plugin_t : public wf::plugin_interface_t
         ipc->register_method("zirah-capture/watch", ipc_watch);
         ipc->connect(&on_client_disconnected);
         ipc->register_method("zirah-capture/scroll", ipc_scroll);
+        cover = std::make_unique<cover_t>([this] { return locked(); });
 
         hand = std::make_unique<friend_hand_t>(friend_hand_t::eyes_t{
             [this] (const std::string& app_id) { return is_protected(app_id); },
@@ -252,6 +255,7 @@ class plugin_t : public wf::plugin_interface_t
 
     void fini() override
     {
+        cover.reset();
         hand.reset();
         ipc->unregister_method("zirah-capture/protect");
         ipc->unregister_method("zirah-capture/sessions");
@@ -296,6 +300,7 @@ class plugin_t : public wf::plugin_interface_t
     std::unique_ptr<gate_t> gate;
     std::unique_ptr<ipc_guard_t> guard;
     std::unique_ptr<friend_hand_t> hand;   // a friend who helps (src/friend)
+    std::unique_ptr<cover_t> cover;        // the covered screen (Zirah Remote)
     wl_global *global = nullptr;
     renderer_t renderer;
     std::map<wl_resource*, std::shared_ptr<manager_t>> managers;

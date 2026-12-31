@@ -50,6 +50,7 @@ class QProcess;
 class QQmlEngine;
 class QSocketNotifier;
 class QTimer;
+class RemoteCover;
 
 class RemoteDesktop : public QObject
 {
@@ -122,6 +123,8 @@ private:
         remotetries::Who who() const;
         // where it came from, for Security Center: through the relay, "… (as the relay says)"
         QString from() const;
+        QStringList twins;                 // covered: the twins it was last named (--screens, then "screens")
+        QByteArray secret;                 // its password, until the covered screen has had it (remotecover.h)
     };
 
     // the line
@@ -147,9 +150,13 @@ private:
     void hello(const QJsonObject &body);
     void checkPassword(const QString &id, QByteArray &password);
     void checked(const QString &id, bool ok);
+    // Signed in (the password, and the six numbers if asked): let in, the screen
+    // unlocked and covered first when it's locked or nobody is here (remotecover.h)
+    void admit(const QString &id);
     void letIn(const QString &id, const QString &can);
     void fromScreen(const QString &id);
     void forWork(const QString &id);   // once the line and the screen's program both said live
+    void coverQuiet();                 // the cover's word on this Zirah's sound (remotecover.h quiet)
     void end(const QString &id, const QString &why);
     // said: Security Center's line ("" says "disconnected"); quiet: none
     void gone(const QString &id, const QString &said = QString(), bool quiet = false);
@@ -161,7 +168,7 @@ private:
     void limits();
     void tellEnds(const QString &id);
     void comeBack(const QString &id, QByteArray &keyHex, bool leave);
-    QStringList screenArgs(const QString &can) const;
+    QStringList screenArgs(const QString &id, const QString &can) const;
     QString mayOf(const QString &keyId) const;
     // the second step (W10): asked of this app now? Then its six numbers, checked by the security service
     bool needsSecondStep(const QString &keyId) const;
@@ -212,4 +219,5 @@ private:
     QHash<QString, Conn> m_conns;
     remotetries::Tries m_tries;            // wrong passwords and numbers: by app, by place, through the relay
     QHash<QString, qint64> m_logged;                      // what was said to Security Center → when
+    RemoteCover *m_cover;                                 // the covered screen (remotecover.h)
 };

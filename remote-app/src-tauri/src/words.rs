@@ -132,6 +132,15 @@ pub fn ended(why: &str) -> (String, String) {
         // Long days (CONTRACT.md): the owner's "End sessions after"
         "time-up" => ("The session reached the Zirah’s time limit", "Its owner ends sessions after a set time. Your apps there are as you left them: sign in again to go on."),
         "forgotten" => ("That Zirah isn’t saved here any more", ""),
+        "back" => (
+            "Someone at the Zirah came back",
+            "They typed the password on its screen, so the connection ended.",
+        ),
+        "locked" => ("The Zirah stayed locked", "It couldn’t be opened for you just now. Try again in a minute."),
+        "no-cover" => (
+            "The Zirah couldn’t cover its own screen",
+            "Nobody was at it, so it would have covered its screen for you first. Try again in a minute.",
+        ),
         w if w.starts_with("lost") => ("The line to the Zirah was lost", "The network may have dropped. Connect again."),
         _ => ("The Zirah ended the connection", ""),
     };
@@ -165,6 +174,10 @@ mod tests {
         assert_eq!(ended("too-many-codes").0, "Too many wrong numbers");
         assert_eq!(ended("kept-over").0, "The Zirah no longer keeps your session");
         assert!(ended("lost: timed out").0.contains("lost"));
+        // The covered screen (CONTRACT.md "End words")
+        assert_eq!(ended("back").0, "Someone at the Zirah came back");
+        assert_eq!(ended("locked").0, "The Zirah stayed locked");
+        assert!(!ended("no-cover").1.is_empty());
     }
 
     #[test]

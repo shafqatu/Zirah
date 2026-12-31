@@ -4,6 +4,8 @@
 //
 //   to the shell    live {"encoder": "vaapi|x264", "fps", "can": "use"|"see"}
 //                   stats {"fps", "kbps", "aimKbps", "encodeMs", "frames"}
+//                   view {"screen": twin, "width", "height", "scale"}   (covered: the twin
+//                        at the app window's size, view.h; the shell sets it)
 //                   bye {"why": "app|line|screen|stopped|no-screen|no-encoder|error"}
 //                   text {"text","n"}  for work (src/shell/remotedesk.h): text the app
 //                                      computer's input method composed, for the shell to type

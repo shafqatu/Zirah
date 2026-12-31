@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the Zirah Remote window may do: its own commands, moving, minimizing, zooming, full screen and closing itself.",
-  "windows": ["main"],
+  "description": "What the Zirah Remote windows may do: their own commands, moving, minimizing, zooming, full screen and closing themselves. feed-1 to feed-3 are its windows on this computer's other screens, in full screen (one of the Zirah's screens each).",
+  "windows": ["main", "feed-1", "feed-2", "feed-3"],
   "permissions": [
     "core:default",
     "core:window:allow-close",

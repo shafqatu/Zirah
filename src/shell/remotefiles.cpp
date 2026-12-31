@@ -2,6 +2,7 @@
 #include "drivemounts.h"
 #include "notifications.h"
 #include "remotechecks.h"
+#include "remotefonts.h"
 #include "shell.h"
 #include "typing.h"
 
@@ -272,6 +273,7 @@ void RemoteFiles::fromKeeper(const QString &id)
             if (number == k.busy) k.busy = 0;
             const QString name = body.value(QLatin1String("name")).toString().left(255);
             if (name.isEmpty()) continue;
+            RemoteFonts::instance()->came(id, name);   // (letters with no font here: offered once)
             const qint64 size = qint64(qBound(0.0, body.value(QLatin1String("size")).toDouble(), 1e15));
             if (k.gotCount == 0) k.since.start();
             if (k.gotNames.size() < 3) k.gotNames.append(name);

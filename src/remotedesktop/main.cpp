@@ -5,6 +5,10 @@
 // (sound.h) and the clipboard's to the shell on fd 6 (media.h, clip). See stream.h for what it does, walls.h for what it can't.
 //
 //   zirah-remote-desktop --can use|see [--layout us --variant "" --xkb-options ""] [--fps N]
+//                        [--screens HEADLESS-1,…]   the screens to show (the covered screen's
+//                                                   twins, src/capture/cover.hpp, in their real
+//                                                   screens' order), the first at the start; without
+//                                                   it this computer's own, left to right
 //   zirah-remote-desktop --check-sandbox      its walls, tried
 //   zirah-remote-desktop --encoders           which H.264 makers this computer has
 #include "control.h"
@@ -24,6 +28,7 @@ extern "C" {
 #include <libavutil/log.h>
 }
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
@@ -39,6 +44,7 @@ namespace
 struct Args
 {
     std::string can, layout = "us", variant, xkbOptions;
+    std::vector<std::string> screens;
     int fps = 0;
     bool check = false, encoders = false;
 };
@@ -54,6 +60,14 @@ Args parse(int argc, char **argv)
         else if (o == "--variant") a.variant = next();
         else if (o == "--xkb-options") a.xkbOptions = next();
         else if (o == "--fps") a.fps = atoi(next().c_str());
+        else if (o == "--screens") {
+            const std::string list = next();
+            for (size_t at = 0; at <= list.size();) {
+                const size_t comma = std::min(list.find(',', at), list.size());
+                if (comma > at) a.screens.push_back(list.substr(at, comma - at));
+                at = comma + 1;
+            }
+        }
         else if (o == "--check-sandbox") a.check = true;
         else if (o == "--encoders") a.encoders = true;
     }
@@ -83,6 +97,7 @@ int main(int argc, char **argv)
 
     // Before the walls: the screen's connection
     zrd::Screen screen;
+    screen.want(args.screens);
     const bool haveScreen = screen.connect();
     zrd::walls::hide();
     if (!zrd::walls::landlock()) {
@@ -118,6 +133,11 @@ int main(int argc, char **argv)
         works.push_back({QStringLiteral("H.264 (%1)").arg(QString::fromLatin1(h264.isOpen() ? h264.name() : "none")), [&] { return encodesBlack(h264); }});
         works.push_back({QStringLiteral("H.264 again at another size (a new screen)"), [&] {
                              return h264.open(1280, 720, options.fps, 2500) && encodesBlack(h264);
+                         }});
+        works.push_back({QStringLiteral("H.264 for a second screen at once"), [&] {
+                             zrd::H264 second;
+                             if (h264.hasChip()) second.shareChip(h264);
+                             return second.open(1280, 720, options.fps, 1500) && encodesBlack(second) && encodesBlack(h264);
                          }});
         works.push_back({QStringLiteral("H.264 at another speed"), [&] {
                              h264.setRate(400, 10000);
@@ -156,7 +176,9 @@ int main(int argc, char **argv)
         if (seeing)
             works.push_back({QStringLiteral("a picture of the screen (wlr-screencopy)"), [&] {
                                  bool got = false, failed = false;
-                                 screen.capture([&](const zrd::Frame &) { got = true; }, [&] { failed = true; });
+                                 const std::vector<zrd::ScreenInfo> all = screen.screens();
+                                 if (all.empty()) return false;
+                                 screen.capture(0, all.front().name, [&](const zrd::Frame &) { got = true; }, [&] { failed = true; });
                                  for (int i = 0; i < 200 && !got && !failed; ++i) {
                                      screen.prepare();
                                      pollfd p{screen.fd(), POLLIN, 0};
