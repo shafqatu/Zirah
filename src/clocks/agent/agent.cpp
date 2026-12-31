@@ -1,6 +1,7 @@
 #include "agent.h"
 
 #include "clockswire.h"
+#include "dropconnections.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -165,6 +166,17 @@ Agent::Agent(QObject *parent) : QObject(parent)
     m_saveSoon.setInterval(500);
     connect(&m_saveSoon, &QTimer::timeout, this, &Agent::saveState);
     catchUp();
+}
+
+// The shell's, the lock screen's and the app's connections first: they're
+// m_server's, which C++ takes apart after m_buffers and m_watchers, and one
+// still open then said "disconnected" into those freed lists (the same fault
+// as the security service's finger broker, 31 Dec 2026)
+Agent::~Agent()
+{
+    zirah::dropConnections({&m_server});
+    m_watchers.clear();
+    m_buffers.clear();
 }
 
 QString Agent::dir() const

@@ -52,3 +52,8 @@ endif()
 find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(zirah-clocks-tests EXCLUDE_FROM_ALL tests/tst_clocks.cpp)
 target_link_libraries(zirah-clocks-tests PRIVATE zirah-clocks-client Qt6::Test)
+# The agent going away with the shell's connections open (31 Dec 2026: the
+# finger broker's fault, here too): run under the memory checker by make asan-check
+add_executable(zirah-clocksagent-tests EXCLUDE_FROM_ALL tests/tst_clocksagent.cpp agent/agent.cpp agent/agent.h)
+target_include_directories(zirah-clocksagent-tests PRIVATE ${CMAKE_SOURCE_DIR}/common agent)
+target_link_libraries(zirah-clocksagent-tests PRIVATE zirah-clocks-core Qt6::Network Qt6::Test)
