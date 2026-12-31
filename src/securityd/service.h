@@ -342,6 +342,12 @@ private:
     // nothing else new out of it, never this computer's loopback otherwise
     // (written when they change)
     void lineRules();
+    // The ports of the line's own UDP sockets on 127.0.0.1 now (its mDNS
+    // library wakes its thread with a datagram to one), each socket looked
+    // at once (m_lineSelf: socket inode → its port, or 0 for another program's)
+    QList<quint16> lineSelfPorts();
+    QHash<quint64, quint16> m_lineSelf;
+    QList<quint16> m_lineSelfPorts;
     // The relay's host looked up by resolved, without waiting for it here
     void lookUpRelay(quint64 ask, const QString &host);
     bool isProgram(uint pid, const QString &program) const;
@@ -373,7 +379,7 @@ private:
     bool fromShell();
     // Remote access as remote.h says it, with the caller's own second step in desktop
     QJsonObject remoteStatus(uint caller, const QString &networkId, const QString &networkName) const;
-    void log(const QString &kind, const QString &text);
+    void log(const QString &kind, const QString &text, qint64 uid = -1);
     void loadState();
     void saveState();
     bool quietOn() const;

@@ -308,7 +308,7 @@ bool Service::start()
     if (!cleared.isEmpty())
         log(QStringLiteral("rule"), QStringLiteral("Scripts and network tools now ask one script at a time: what you allowed for %1 as a whole was cleared")
                                         .arg(cleared.join(QStringLiteral(", "))));
-    connect(&m_remote, &RemoteAccess::logged, this, [this](const QString &kind, const QString &text) { log(kind, text); });
+    connect(&m_remote, &RemoteAccess::logged, this, [this](const QString &kind, const QString &text, qint64 uid) { log(kind, text, uid); });
     connect(&m_remote, &RemoteAccess::saveOnly, this, [this] { saveState(); });
     connect(&m_remote, &RemoteAccess::changed, this, [this] {
         saveState();
@@ -412,6 +412,11 @@ bool Service::start()
             m_hotspot.tick(m_netUse.metered());
         }
         scanListeners();
+        // (the line's own sockets come and go with it: its rule follows)
+        if (const QList<quint16> self = lineSelfPorts(); self != m_lineSelfPorts) {
+            m_lineSelfPorts = self;
+            lineRules();
+        }
         if (m_ticks % 5 == 0) dropEndedRules();
         nudgeEngine();
         if (m_quietUntil > 0 && now() >= m_quietUntil) {
@@ -1358,6 +1363,39 @@ bool Service::isProgram(uint pid, const QString &program) const
 
 // ---- Zirah Remote's line in the app firewall (linerules.h) -------------------------
 
+QList<quint16> Service::lineSelfPorts()
+{
+    QList<quint16> out;
+    const uint owner = m_remote.desktopOwner();
+    if (!m_remote.desktopOn() || owner < 1000) {
+        m_lineSelf.clear();
+        return out;
+    }
+    QFile f(QStringLiteral("/proc/net/udp"));
+    if (!f.open(QIODevice::ReadOnly)) return out;
+    QSet<quint64> present;
+    for (const QByteArray &row : f.readAll().split('\n').mid(1)) {   // readAll: /proc, size 0
+        const QList<QByteArray> w = row.simplified().split(' ');
+        if (w.size() < 10) continue;
+        // (bound to 127.0.0.1, not connected, the owner's)
+        const QList<QByteArray> local = w[1].split(':');
+        if (local.value(0) != "0100007F" || w[2] != "00000000:0000" || w[3] != "07" || w[7].toUInt() != owner) continue;
+        const quint16 port = quint16(local.value(1).toUInt(nullptr, 16));
+        const quint64 inode = w[9].toULongLong();
+        if (port < 1024 || inode == 0) continue;
+        present.insert(inode);
+        auto it = m_lineSelf.find(inode);
+        if (it == m_lineSelf.end()) {
+            const uint pid = pidOfSocket(inode, owner);
+            it = m_lineSelf.insert(inode, pid && isProgram(pid, kRemoteLine) ? port : quint16(0));
+        }
+        if (*it && !out.contains(*it)) out << *it;
+    }
+    for (auto it = m_lineSelf.begin(); it != m_lineSelf.end();) it = present.contains(it.key()) ? std::next(it) : m_lineSelf.erase(it);
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
 void Service::lineRules()
 {
     const uint owner = m_remote.desktopOwner();
@@ -1373,16 +1411,7 @@ void Service::lineRules()
     w.program = kRemoteLine;
     w.owner = owner;
     w.may = owner >= 1000 && !blocked;
-    {
-        // (the ports the system gives out, as its mDNS library's own sockets get)
-        QFile f(QStringLiteral("/proc/sys/net/ipv4/ip_local_port_range"));
-        const QStringList range = f.open(QIODevice::ReadOnly) ? QString::fromLatin1(f.readAll()).simplified().split(u' ') : QStringList();
-        const int from = range.value(0).toInt(), to = range.value(1).toInt();
-        if (from >= 1024 && to <= 65535 && from <= to) {
-            w.ephemeralFrom = from;
-            w.ephemeralTo = to;
-        }
-    }
+    w.selfPorts = m_lineSelfPorts;
     if (m_remote.relayActive(currentNetwork().first)) {
         w.relayIps = m_remote.relayIps();
         w.relayPort = m_remote.relay().port;
@@ -2629,10 +2658,10 @@ QString Service::RemoteDoor()
     if (!fromShell()) return {};
     const uint uid = callerUid();
     QJsonObject door{{"keys", QString::fromUtf8(m_remote.keys(uid))}, {"apps", m_remote.apps(uid)}};
-    // (the relay as the line's start takes it: CONTRACT.md "Through a relay";
-    // only the line of the one who turned remote desktop on, and only where
-    // remote desktop can be reached)
-    const QJsonObject relay = uid == m_remote.desktopOwner() ? m_remote.relayForLine(currentNetwork().first) : QJsonObject();
+    // (the relay as the line's start takes it, CONTRACT.md "Through a relay":
+    // only for the line of the one who turned remote desktop on, and only
+    // where it's used, as the status's desktop.relay.used says)
+    const QJsonObject relay = uid == m_remote.desktopOwner() && m_remote.relayUsed(currentNetwork().first) ? m_remote.relayForLine() : QJsonObject();
     if (!relay.isEmpty()) door.insert(QStringLiteral("relay"), relay);
     return compact(door);
 }
@@ -3048,9 +3077,11 @@ void Service::authorizeWhy(const QString &action, const std::function<QString()>
     });
 }
 
-void Service::log(const QString &kind, const QString &text)
+void Service::log(const QString &kind, const QString &text, qint64 uid)
 {
-    m_activity.prepend(QJsonObject{{"time", now()}, {"kind", kind}, {"text", text}});
+    QJsonObject e{{"time", now()}, {"kind", kind}, {"text", text}};
+    if (uid >= 0) e.insert(QStringLiteral("uid"), uid);   // (Activity: that person's, and root's)
+    m_activity.prepend(e);
     while (m_activity.size() > 200) m_activity.removeLast();
     writeJson(kState + QStringLiteral("/activity.json"), QJsonDocument(m_activity));
 }

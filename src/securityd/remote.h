@@ -130,6 +130,7 @@ public:
     // Every 2 seconds: turns off at the time chosen, notices logins
     void tick();
     uint desktopOwner() const { return m_desktop.owner; }
+    bool desktopOn() const { return m_desktop.on; }
 
     // Zirah Remote through a relay that a company (or the person) runs itself,
     // zirah-relay (CONTRACT.md "Through a relay"): its host (a name or an
@@ -156,23 +157,29 @@ public:
     static QString checkRelay(const QJsonObject &in, Relay *out);
     // The addresses a lookup found that the line may be given: no loopback,
     // link-local, multicast or unspecified ones, none of this computer's own
-    // (IPv4 in IPv6 as IPv4), each once, at most kRelayAddresses
-    static QList<QHostAddress> usable(const QList<QHostAddress> &found);
+    // (IPv4 in IPv6 as IPv4), each once, at most kRelayAddresses; those of
+    // KEEP that are among them first (name servers that turn five or more
+    // round then give the line the same ones)
+    static QList<QHostAddress> usable(const QList<QHostAddress> &found, const QList<QHostAddress> &keep = {});
     // "ip:port" or "[ip6]:port", as the line takes them
     static QString withPort(const QHostAddress &a, int port);
     // {host, port, key}, or {} to remove: "" or why not
     QString setRelay(const QJsonObject &in, uint uid);
     bool hasRelay() const { return !m_relay.host.isEmpty(); }
     Relay relay() const { return m_relay; }
-    // The relay's addresses now ("ip:port"), and the same without ports
+    // The relay's addresses now ("ip:port"), and the same without ports;
+    // never one that is this computer's own now (looked at each time)
     QStringList relayAddresses() const;
     QStringList relayIps() const;
-    // Whether the line may reach the relay now, on networkId: remote desktop
-    // on and reachable there, a relay, addresses
-    bool relayActive(const QString &networkId) const { return reachable(m_desktop, networkId) && hasRelay() && !m_relayIps.isEmpty(); }
-    // {name, addresses, key}, as the shell gives the line (RemoteDoor, start);
-    // {} with none, or where remote desktop can't be reached (networkId)
-    QJsonObject relayForLine(const QString &networkId) const;
+    // Whether the line goes through the relay on networkId: a relay, and
+    // remote desktop on, on any network (with "none" too: a network with
+    // IPv6 alone is "none"), or on for trusted ones and networkId is one
+    bool relayUsed(const QString &networkId) const;
+    // Whether the line may reach the relay now: used there, and addresses
+    bool relayActive(const QString &networkId) const { return relayUsed(networkId) && !relayIps().isEmpty(); }
+    // {name, addresses, key}, as the shell starts the line with (RemoteDoor,
+    // with relayUsed); {} with none
+    QJsonObject relayForLine() const;
     // Every 2 seconds, with the network the computer is on now
     void relayTick(const QString &networkId);
     // lookUp's answer: what it found, or an error's name (resolved's)
@@ -191,7 +198,8 @@ signals:
     void changed();
     // Only saved() changed (the second step's last step used): saved, nothing else
     void saveOnly();
-    void logged(const QString &kind, const QString &text);
+    // (uid: only that person sees it in Security Center, and root; -1 anyone)
+    void logged(const QString &kind, const QString &text, qint64 uid = -1);
     // Look up the relay's host (off this thread); answer with lookedUp(ask, …)
     void lookUp(quint64 ask, const QString &host);
 
@@ -270,13 +278,17 @@ private:
     quint64 m_relayAsks = 0;
     qint64 m_relayAskedAt = 0, m_relayNext = 0;
     bool m_relayToldFailed = false, m_relayToldUnreachable = false;
-    bool m_relayHere = false;      // whether remote desktop could be reached on m_relayNet
+    bool m_relayHere = false;      // relayUsed when last looked (each tick)
+    QStringList m_relayOwn;        // the relay's addresses that were this computer's own, last looked
     RelayLine m_relayLine;
-    // (Security Center's lines on the link: at most kRelayLines an hour)
+    // (Security Center's lines on the link: at most kRelayLines an hour of
+    // each kind: 0 linked, lost and can't reach, 1 refused, 2 refused as its
+    // key isn't the one given, so the warning that someone may be in between
+    // is never pushed out by the others)
     static constexpr int kRelayLines = 8;
-    qint64 m_relayLinesFrom = 0;
-    int m_relayLines = 0;
-    bool relayMaySay(const QString &relay);
+    qint64 m_relayLinesFrom[3] = {0, 0, 0};
+    int m_relayLines[3] = {0, 0, 0};
+    bool relayMaySay(const QString &relay, int kind);
     struct OwnKey { qint64 size = -1, mtime = 0; QString key; };
     mutable QHash<uint, OwnKey> m_ownKeys;
 };
