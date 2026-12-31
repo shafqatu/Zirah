@@ -156,7 +156,7 @@
         <li><b>Speed:</b> it works when the Zirah can send 512 kbit/s, and a still screen is exact within 8 seconds. For a working day, 1 Mbit/s or more (within 4 seconds); from 4 Mbit/s, within 2 seconds.</li>
         <li><b>Round trip:</b> up to 600 ms works, as over a satellite: a letter you type shows about two thirds of a second later. Under 150 ms it feels like sitting at it.</li>
         <li><b>Lost packets:</b> with 4 in 100 lost, the picture stays sharp; scrolling is less smooth.</li>
-        <li><b>A dropped line:</b> for up to 15 seconds, it carries on by itself. After longer, the app comes back by itself without your password, while the Zirah keeps your session: 10 minutes, or what its owner chose, from 2 minutes to 8 hours.</li>
+        <li><b>A dropped line:</b> for up to 15 seconds (about 10 over TCP port 443), it carries on by itself. After longer, the app comes back by itself without your password, while the Zirah keeps your session: 10 minutes, or what its owner chose, from 2 minutes to 8 hours.</li>
         <li><b>The network:</b> UDP must get through to port 4741 on the Zirah. Where a network blocks UDP, as many hotels and offices do, the app goes over TCP port 443 instead, sealed the same; from outside, the Zirah’s router must then let TCP 443 through. Or both computers use Tailscale. A network that opens sealed connections to look inside can’t carry it, and the app says so.</li>
         <li><b>The computer you use:</b> a Mac with macOS 11 or newer; Windows 10 or 11, on a PC or on ARM (the installer adds Microsoft’s WebView2 if it isn’t there); or Linux on a PC or ARM with glibc 2.35 or newer, such as Ubuntu 22.04 or Debian 12.</li>
       </ul>
