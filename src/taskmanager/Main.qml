@@ -532,6 +532,21 @@ Window {
                 anchors.right: parent.right
                 width: 286
                 z: 5
+                // As a drawer over the list: its own solid face, and the pointer stays
+                // on it (no tips, clicks or scrolling of the rows underneath)
+                Rectangle {
+                    visible: win.narrow
+                    anchors.fill: parent
+                    radius: Math.max(0, side.radius - 1)
+                    color: win.t.cSolid
+                }
+                MouseArea {
+                    visible: win.narrow
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.AllButtons
+                    onWheel: (wheel) => wheel.accepted = true
+                }
                 DetailsPanel {
                     anchors.fill: parent
                     d: win.d
