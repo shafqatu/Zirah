@@ -9,6 +9,7 @@
 #include "media.h"
 #include "screen.h"
 #include "tiles.h"
+#include "view.h"
 
 #include <cstdint>
 #include <string>
@@ -38,6 +39,7 @@ private:
     void sendFrame(const Frame &frame, const std::vector<Rect> &damage, bool key);
     void sendTiles();
     void resized(int w, int h);
+    void view();                       // the twin at the app window's size (view.h), through the shell
     void stats();
     void end(const char *why);
 
@@ -48,6 +50,7 @@ private:
     media::Link &m_link;
     Options m_options;
     Tiles m_tiles;
+    ViewRule m_view;
     Kept m_kept;   // the picture sent last, to find what really changed
     bool m_going = false, m_using = false, m_ending = false, m_failed = false;
     bool m_key = true, m_refresh = false, m_sharp = true;

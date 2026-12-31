@@ -5,6 +5,7 @@
 #include "media.h"
 #include "tilepng.h"
 #include "tiles.h"
+#include "view.h"
 
 #include <QTest>
 #include <cstring>
@@ -17,6 +18,97 @@ class TestRemoteDesktop : public QObject
 {
     Q_OBJECT
 private slots:
+    // Sharp text on any screen (view.h): the twin at the app window's size
+    void viewAtTheWindowsSize()
+    {
+        using zrd::ViewRule;
+        using zrd::ViewSize;
+        // A Mac's 200% window: its pixels, at 200%
+        QCOMPARE(ViewRule::fit({2880, 1640, 2}, false), (ViewSize{2880, 1640, 2}));
+        // On a slow line: at 100%, the same in points (the app scales it)
+        QCOMPARE(ViewRule::fit({2880, 1640, 2}, true), (ViewSize{1440, 820, 1}));
+        // 150% (Windows), odd sides made even
+        QCOMPARE(ViewRule::fit({1501, 901, 1.5}, false), (ViewSize{1500, 900, 1.5}));
+        // 300%: at 200% (its most), the same points
+        QCOMPARE(ViewRule::fit({3000, 2400, 3}, false), (ViewSize{2000, 1600, 2}));
+        // 75%: at 100%
+        QCOMPARE(ViewRule::fit({1200, 600, 0.75}, false), (ViewSize{1600, 800, 1}));
+        // A 5K window at 200%: too many pixels for H.264 5.1, so a smaller scale, the same points
+        const ViewSize big = ViewRule::fit({5120, 2880, 2}, false);
+        QVERIFY(int64_t(big.width) * big.height <= ViewRule::kMostPixels);
+        QVERIFY(big.scale > 1.5 && big.scale < 2);
+        QVERIFY(qAbs(big.width / big.scale - 2560) < 2 && qAbs(big.height / big.scale - 1440) < 2);
+        // A small window: at least 800 × 600 points, its shape kept (the app scales it down)
+        QCOMPARE(ViewRule::fit({400, 300, 1}, false), (ViewSize{800, 600, 1}));
+        QCOMPARE(ViewRule::fit({800, 300, 2}, false), (ViewSize{3200, 1200, 2}));
+        QCOMPARE(ViewRule::fit({100, 80, 1}, false), (ViewSize{800, 640, 1}));
+        // Never more 16 × 16 blocks than level 5.1's 36864, counted as the encoder does
+        for (const ViewSize ask : {ViewSize{3000, 3146, 1}, ViewSize{4000, 2358, 1}, ViewSize{4096, 2304, 1}, ViewSize{3999, 2001, 1}}) {
+            const ViewSize v = ViewRule::fit(ask, false);
+            QVERIFY2(int64_t((v.width + 15) / 16) * ((v.height + 15) / 16) <= ViewRule::kMostBlocks,
+                     qPrintable(QStringLiteral("%1x%2").arg(v.width).arg(v.height)));
+            QVERIFY(v.width % 2 == 0 && v.height % 2 == 0);
+        }
+        // A very wide one at 100%: 4096 at most, the shape kept
+        const ViewSize wide = ViewRule::fit({8000, 1000, 1}, false);
+        QCOMPARE(wide.width, 4096);
+        QCOMPARE(wide.height, 512);
+    }
+
+    void viewFollowsTheLine()
+    {
+        zrd::ViewRule r;
+        QVERIFY(!r.due(0));   // (nothing asked: its own size)
+        r.rate(2500, 0);
+        r.ask(2880, 1640, 2, 0);
+        // The first waits for the line's speed to show (the line's first guess
+        // is between), at most 1.5 s
+        QVERIFY(!r.due(10));
+        QCOMPARE(r.nextAt(10), int64_t(1500));
+        r.rate(3000, 300);
+        QCOMPARE(*r.due(310), (zrd::ViewSize{2880, 1640, 2}));
+        QVERIFY(!r.due(320));   // (the same: nothing new)
+        // Dragged bigger: one every 100 ms at most, the last one in the end
+        r.ask(3000, 1700, 2, 350);
+        QVERIFY(!r.due(350));
+        QCOMPARE(r.nextAt(350), int64_t(410));
+        r.ask(3100, 1800, 2, 410);
+        QCOMPARE(*r.due(410), (zrd::ViewSize{3100, 1800, 2}));
+        // Slow for 3 s: at 100%
+        r.rate(1500, 1000);
+        QVERIFY(!r.due(3000));
+        QCOMPARE(*r.due(4000), (zrd::ViewSize{1550, 900, 1}));
+        // A moment above isn't enough; 5 s from 2.6 Mbit/s is
+        r.rate(2000, 5000);
+        r.rate(1500, 5200);
+        QVERIFY(!r.due(9000));
+        r.rate(3000, 9000);
+        QVERIFY(!r.due(13000));
+        QCOMPARE(*r.due(14000), (zrd::ViewSize{3100, 1800, 2}));
+        // What can't be a window changes nothing
+        r.ask(0, 900, 1, 20000);
+        r.ask(900, 900, 0, 20000);
+        QVERIFY(!r.due(20000));
+
+        // A slow line seen at once: the first already at 100%
+        zrd::ViewRule s;
+        s.rate(2500, 0);
+        s.ask(2880, 1640, 2, 0);
+        s.rate(1200, 400);
+        QCOMPARE(*s.due(450), (zrd::ViewSize{1440, 820, 1}));
+        // and it stays so until fast for 5 s
+        s.rate(3000, 1000);
+        QVERIFY(!s.due(5000));
+        QCOMPARE(*s.due(6000), (zrd::ViewSize{2880, 1640, 2}));
+
+        // Still between after 1.5 s: as asked
+        zrd::ViewRule b;
+        b.rate(2500, 0);
+        b.ask(1800, 1100, 1.5, 100);
+        QVERIFY(!b.due(1500));
+        QCOMPARE(*b.due(1600), (zrd::ViewSize{1800, 1100, 1.5}));
+    }
+
     void layoutTypes()
     {
         zrd::Keys keys;

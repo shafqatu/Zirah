@@ -42,7 +42,7 @@ endforeach()
 
 add_executable(zirah-remote-desktop
     main.cpp
-    stream.cpp stream.h tiles.h
+    stream.cpp stream.h tiles.h view.h
     media.cpp media.h
     screen.cpp screen.h
     keys.cpp keys.h
@@ -91,7 +91,7 @@ install(PROGRAMS ${RD_LINE_BIN} DESTINATION libexec/zirah)
 # Tests (make tests APP=remotedesktop): the keyboard, the tiles, the media framing,
 # PNG and H.264; and the line's own (cargo test, which runs both ends of it)
 find_package(Qt6 REQUIRED COMPONENTS Test)
-add_executable(zirah-remotedesktop-tests EXCLUDE_FROM_ALL tests/tst_remotedesktop.cpp keys.cpp keys.h screen.h tiles.h encoder.cpp encoder.h
+add_executable(zirah-remotedesktop-tests EXCLUDE_FROM_ALL tests/tst_remotedesktop.cpp keys.cpp keys.h screen.h tiles.h view.h encoder.cpp encoder.h
     media.cpp media.h tilepng.cpp tilepng.h)
 set_target_properties(zirah-remotedesktop-tests PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-remotedesktop-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

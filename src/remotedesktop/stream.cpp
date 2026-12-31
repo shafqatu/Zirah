@@ -70,7 +70,14 @@ void Stream::fromLine(const media::Message &m)
         // (the chip's encoder, made again for a new speed, starts with a key
         // frame; the app's picture and its sharp tiles are still right, so it
         // carries only what changed, and the tiles stay)
-        if (b.size() >= 4 && m_h264.setRate(int(media::get32(b.data())), nowMs())) m_rekey = true;
+        if (b.size() < 4) return;
+        m_view.rate(int(media::get32(b.data())), nowMs());
+        if (m_h264.setRate(int(media::get32(b.data())), nowMs())) m_rekey = true;
+        return;
+    case media::kView:
+        // (only the twins are drawn at the app's size: this computer's own
+        // screen never; and not for see only: the desktop is laid out again)
+        if (b.size() >= 6 && m_using && !m_screen.showing().empty()) m_view.ask(media::get16(b.data()), media::get16(b.data() + 2), media::get16(b.data() + 4) / 120.0, nowMs());
         return;
     case media::kRefresh: m_refresh = true; return;
     case media::kMode:
@@ -135,7 +142,13 @@ void Stream::want()
         sendFrame(f, {Rect{0, 0, f.width, f.height}}, true);
         return;
     }
-    if (m_screen.capturing() || nowMs() < m_retryAt) return;
+    if (m_screen.capturing()) return;
+    // (after a picture the compositor couldn't make, a new size: the loop
+    // waits until then, not its usual second)
+    if (nowMs() < m_retryAt) {
+        m_nextAt = m_retryAt;
+        return;
+    }
     // No more pictures than the frame rate the encoder was opened with (30 without
     // a chip, 60 with one): a screen of 75 or 120 Hz, or a pointer moving, would
     // give more, each one smaller than the encoder's rate planned, and the
@@ -149,6 +162,17 @@ void Stream::want()
     }
     m_askedAt = now - due < gap ? due : now;
     m_screen.capture([this](const Frame &f) { ready(f); }, [this] { m_failed = true; });
+}
+
+void Stream::view()
+{
+    if (!m_going || m_ending) return;
+    const std::optional<ViewSize> v = m_view.due(nowMs());
+    if (!v) return;
+    m_control.send("view", QJsonObject{{QStringLiteral("screen"), QString::fromStdString(m_screen.showing())},
+                                       {QStringLiteral("width"), v->width},
+                                       {QStringLiteral("height"), v->height},
+                                       {QStringLiteral("scale"), v->scale}});
 }
 
 void Stream::resized(int w, int h)
@@ -315,6 +339,7 @@ int Stream::run()
     std::vector<media::Message> in;
     while (!m_ending) {
         want();
+        view();
         sendTiles();
         stats();
         m_screen.flush();
@@ -322,6 +347,7 @@ int Stream::run()
         pollfd p[3] = {{m_screen.fd(), POLLIN, 0}, {m_link.fd(), short(POLLIN | (m_link.pending() ? POLLOUT : 0)), 0}, {m_control.fd(), POLLIN, 0}};
         int timeout = m_tiles.anyLossy() ? 100 : 1000;
         if (m_nextAt) timeout = int(std::clamp<int64_t>(m_nextAt - nowMs(), 0, timeout));   // the next picture's turn
+        if (const int64_t at = m_view.nextAt(nowMs())) timeout = int(std::clamp<int64_t>(at - nowMs(), 0, timeout));
         const int n = poll(p, 3, timeout);
         if (!m_screen.dispatch(n > 0 && (p[0].revents & POLLIN))) {
             end("screen");

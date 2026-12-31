@@ -66,6 +66,8 @@ public:
 
     // The screens the shell named (--screens: the covered screen's twins), before connect()
     void want(const std::vector<std::string> &names);
+    // The twin shown (none: not covered, this computer's own screen)
+    std::string showing() const { return m_wanted.empty() ? std::string() : m_wanted.front(); }
     bool connect();             // before the walls go up
     int fd() const;
     bool canCapture() const { return m_copier != nullptr; }

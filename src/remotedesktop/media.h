@@ -23,6 +23,7 @@ constexpr uint8_t kCredit = 0x10;      // u16: frames it may make now
 constexpr uint8_t kRate = 0x11;        // u32 kbit/s
 constexpr uint8_t kRefresh = 0x12;
 constexpr uint8_t kMode = 0x13;        // u8: 0 sharp text, 1 smooth motion
+constexpr uint8_t kView = 0x14;        // u16 width, u16 height (the app window's pixels), u16 its scale in 120ths
 constexpr uint8_t kKey = 0x20;         // u16 Linux key code, u8 down
 constexpr uint8_t kPointer = 0x21;     // i32 x, i32 y
 constexpr uint8_t kButton = 0x22;      // u8 1 left, 2 middle, 3 right, 8 back, 9 forward; u8 down
