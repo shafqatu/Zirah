@@ -13,7 +13,8 @@ numbers are in `line/src/wire.rs`, `line/src/media.rs` and
 | the shell (`src/shell/remotedesktop.cpp`) | decides everything about people: the six numbers on its card, Pair, the password (PAM), the question on screen, see or use, Stop | — |
 | the security service (`src/securityd/remote.cpp`) | keeps what lasts: on or off, the networks, the paired apps, this Zirah's keys, the pairing window, the Security Center log; opens UDP 4741 on the chosen networks | the system service's own |
 | `zirah-remote-line` (Rust, `line/`) | the door on UDP: the seal, the knock, pairing, the picture as datagrams, input back | zirah-seal spec `remote-line`: the network and nothing else (no files, no screen) |
-| `zirah-remote-desktop` (C++, `src/remotedesktop/`) | the screen through the compositor's gate, H.264, exact tiles, input into the compositor | its own (walls.cpp), no network |
+| `zirah-remote-desktop` (C++, `src/remotedesktop/`) | the screen through the compositor's gate, H.264, exact tiles, input into the compositor; Opus both ways (sound.cpp) | its own (walls.cpp), no network |
+| `zirah-remote-sound` (C++, `src/remotedesktop/soundhelper.cpp`) | for see and use: the sink "Sound on <computer>" (so this Zirah's speakers are quiet), the microphone "Microphone on <computer>" when asked; plain samples to and from the screen's program | its own (walls.cpp `For::Sound`, AppArmor `zirah-remote-sound`): PipeWire's socket and nothing else, no network, no screen, no Opus |
 
 The line and the screen's program never meet except through a socket pair
 the shell makes for each person let in. It passes one end to each.
@@ -88,10 +89,13 @@ byte, then the body.
 From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps"}` ·
 `0x02` FRAME u32 frame, u8 key, then the frame (see "The picture") ·
 `0x03` TILES (the body of a tiles stream) · `0x04` SCREEN u16 w, u16 h ·
-`0x05` CLIPBOARD text · for work: `0x25` LAYOUT_SET `{"layout", "variant", "ok"}`.
+`0x05` CLIPBOARD text · for work: `0x25` LAYOUT_SET `{"layout", "variant", "ok"}` ·
+`0x26` SOUND one Opus packet of 20 ms · `0x27` MIC `{"on", "why"}`.
 
 To the screen: for work: `0x0a` LAYOUT `{"layout", "variant"}` · `0x0b` TEXT
-UTF-8 · `0x0c` ASK u8 (1: the lock and power menu) · `0x10` CREDIT u16 (frames it may make now; it waits for
+UTF-8 · `0x0c` ASK u8 (1: the lock and power menu, 2: the microphone on,
+3: off) · `0x0d` SOUND u8 (1: the app plays the sound) · `0x0e` MIC (a MIC
+datagram as it came, checked) · `0x10` CREDIT u16 (frames it may make now; it waits for
 credit) · `0x11` RATE u32 kbit/s · `0x12` REFRESH · `0x13` MODE u8 (0 sharp
 text, 1 smooth motion) · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
 `0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
@@ -170,7 +174,8 @@ after a lost frame, the app after its decoder failed) ·
 Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED ·
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
-`0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD · for work: `0x35` LAYOUT_SET.
+`0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD · for work: `0x35` LAYOUT_SET ·
+`0x38` MIC.
 
 After END the Zirah waits up to 1.5 s for the app to go, then closes the
 connection with the same word as its reason (application close, code 0):
@@ -333,3 +338,84 @@ keyboard hook (the Win key and anything with it, Alt+Tab, Alt+Esc,
 Alt+Space, Alt+F4, Ctrl+Esc; never Ctrl+Alt+Del or Win+L), Linux the
 window's seat grab. ⌃⌥⇧L (Ctrl+Alt+Shift+L) lets go until the picture is
 clicked again; the app says so the first time.
+
+## Sound and the microphone
+
+Two more parts for work, **sound** and **mic** (desk.rs), only in see and
+use. The app names each in its HELLO only if its webview can do it (ui/
+sound.js asks WebCodecs for Opus: `webview_can`), so an app that can't play
+sound, and remote-v0.1.0, get none, as before.
+
+**The Zirah's sound** plays on the app's computer, and the Zirah's own
+speakers are quiet while that person is in, whatever their app can do: the
+shell starts `zirah-remote-sound` for every see-and-use connection, and its
+sink "Sound on <computer>" is where everything plays meanwhile: WirePlumber's
+hook `zirah/remote-sound.lua` makes it the default while it's there and sends
+every program's stream to it, one that picked the speakers too (only a stream
+with `node.dont-reconnect` stays). It knows the helper by its group: the
+helper runs setgid `zirah-remote-sound` (958, no members, no files), connects
+to PipeWire and gives the group up, and the socket keeps it
+(`pipewire.sec.gid`, SO_PEERCRED). Nothing is kept, so the speakers are back
+when it goes. If the helper isn't there or ends, the sound plays here as
+before and the app gets none. In see only the speakers keep playing and
+nothing is sent.
+
+**The app's microphone** is off until the person turns it on from the app's
+bar, each time: app → Zirah `0x37` ASK `{"what": "mic", "on"}` (4 at once,
+then 1 a second; an off goes once, never held back). The shell says no
+while the Zirah is locked, and after Turn off at the Zirah for the rest of
+that connection; otherwise the helper makes "Microphone on <computer>", the
+default microphone while it's there (never the sink's monitor), and the
+Zirah answers `0x38` MIC `{"on", "why"}` (why: `asked`, `here` (turned off at
+the Zirah), `locked`, `error`, `see`). The Zirah's top bar shows a red
+"Their mic" while any is on, and its Screen shared panel has Turn off. It
+goes off when the Zirah locks (the shell looks every second while one is on)
+and with the connection.
+
+**Datagrams.** Both are Opus packets of 20 ms in QUIC datagrams (sound.rs),
+never waited for: SOUND `0x75` (Zirah → app, 48 kHz stereo, 64 kbit/s, 32
+under 1400 kbit/s of line and back over 1700, complexity 6, nothing after
+200 ms of digital silence) and MIC `0x76` (app → Zirah, mono, 32 kbit/s,
+with the webview's echo cancelling). Picture datagrams are 1 and 2. A
+datagram:
+
+| bytes | what |
+|---|---|
+| 0 | kind |
+| 1 | flags: bit 0, the packet before is here too (the rest, after this one) |
+| 2–3 | u16 length of this Opus packet (1–1275) |
+| 4–7 | u32 number, from 1, one a packet |
+| 8… | this packet, then the one before if bit 0 |
+
+The Zirah sends the one before again once the line loses 1 in 100 or more;
+the app always does. A receiver drops a number it had or one that's late,
+mends one lost by the copy, and plays on past more (the screen's program
+conceals up to 3 with Opus' own loss concealment). The line forwards MIC
+datagrams only once both ends said "mic" and in see and use, 100 at once
+then 60 a second, checked as sound.rs reads them; the app always reads the
+Zirah's datagrams, so none pile up.
+
+**Sound before the picture.** quinn sends datagrams before stream data and
+its datagram queue in order, so a key frame's datagrams would hold the
+sound back: while sound goes, the line holds the picture's datagrams itself
+(sound.rs `Pacer`) and gives them to QUIC while its queue is small
+(under 5 ms of the line's rate, 2400 bytes at least); the
+sound goes straight in. The sound's bytes count against the picture's rate.
+The app plays the sound about 60 ms behind what came (160 at most, then it
+drops one to catch up).
+
+**Where it runs.** The screen's program has no network and no PipeWire; the
+helper has PipeWire and nothing else, and never sees Opus or the line.
+
+| socket | made by | ends | carries |
+|---|---|---|---|
+| sound (SOCK_SEQPACKET) | the shell, at "letting in" for see and use | the screen's program's fd 5, the helper's fd 3 | a kind byte, then s16le samples at 48 kHz, 4096 frames at most: 1 the sink's (stereo, helper → screen), 2 the microphone's (mono, screen → helper) |
+| the helper's line (SOCK_SEQPACKET) | the shell | the helper's fd 4 | as the shell's other lines: a kind, a space, JSON |
+
+Shell → helper: `mic {"on": true, "name"}` · `mic {"on": false}` · `stop {}`.
+Helper → shell: `ready {}` · `mic {"on", "why"?}` · `bye {"why"}`
+(`pipewire`, `error`, `shell`, `screen`). Screen's program → shell:
+`ask {"what": "mic", "on"}`; shell → screen's program: `mic {"on", "why"}`.
+The helper holds 60 ms of the microphone before it plays it out and drops
+the oldest past 200 ms; it ends when the shell's line or the sound socket
+closes, and the shell ends it (2 s, then kill) when the connection goes.
