@@ -163,8 +163,19 @@ void Stream::fromShell()
 {
     QByteArray kind;
     QJsonObject body;
-    while (m_control.receive(kind, body))
+    while (m_control.receive(kind, body)) {
         if (kind == "stop") end("stopped");
+        // Covered, the twins again: a screen plugged in here meanwhile has one
+        // of its own now. Only while covered, and never none (none would be
+        // this computer's own screens instead); the app hears it as SCREENS
+        // (screensChanged())
+        else if (kind == "screens" && m_screen.covered()) {
+            std::vector<std::string> names;
+            for (const QJsonValue &v : body.value(QLatin1String("screens")).toArray())
+                if (const std::string n = v.toString().toStdString(); !n.empty() && n.size() < 64) names.push_back(n);
+            if (!names.empty() && names.size() <= 16) m_screen.want(names);
+        }
+    }
     if (m_control.closed()) end("shell");
 }
 

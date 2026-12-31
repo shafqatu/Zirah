@@ -146,6 +146,19 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new Rem
             if (screen) screen->kill();   // (its keys and pointer: gone at once)
         }
     });
+    // A screen plugged in while covered has a twin of its own (src/capture/cover.cpp):
+    // each covered screen's program is named the twins again, so the app hears of it
+    // (SCREENS) as it does uncovered. Never none (that would be this computer's own)
+    connect(m_cover, &RemoteCover::changed, this, [this] {
+        for (auto it = m_conns.begin(); it != m_conns.end(); ++it) {
+            if (it->control < 0 || !it->screen || it->state == State::Ending || it->twins.isEmpty()) continue;
+            const QStringList twins = m_cover->screensFor(it.key());
+            if (twins.isEmpty() || twins == it->twins) continue;
+            it->twins = twins;
+            const QByteArray said = "screens " + QJsonDocument(QJsonObject{{"screens", QJsonArray::fromStringList(twins)}}).toJson(QJsonDocument::Compact);
+            ::send(it->control, said.constData(), size_t(said.size()), MSG_NOSIGNAL | MSG_DONTWAIT);
+        }
+    });
     // Esc on the cover: those away (W3, "Coming back for …"), as their Stop in the top bar
     connect(m_cover, &RemoteCover::endAway, this, [this] {
         for (const QVariant &v : sessions())
@@ -778,6 +791,7 @@ void RemoteDesktop::letIn(const QString &id, const QString &asked)
     it->notifier = new QSocketNotifier(qintptr(it->control), QSocketNotifier::Read, this);
     connect(it->notifier, &QSocketNotifier::activated, this, [this, id] { fromScreen(id); });
     QProcess *screen = it->screen;
+    it->twins = m_cover->screensFor(id);
     screen->start(kScreen, screenArgs(id, can));
     ::close(theirMedia);
     ::close(theirLine);

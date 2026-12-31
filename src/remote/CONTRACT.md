@@ -346,7 +346,11 @@ left to right, the app's own window among them; out of full screen, the
 others close and the window shows the one it showed.
 
 - **Which screens.** Covered, the twins (`--screens`, in the shell's order:
-  the real screens left to right, as `cover.cpp` makes and places them);
+  the real screens left to right, as `cover.cpp` makes and places them; a
+  screen plugged in while covered gets a twin of its own, and the shell
+  names the twins again, `screens {"screens": [twins]}` on the screen
+  program's line, never none: before 31 Dec 2026 the app never heard of
+  it);
   uncovered, the Zirah's real screens left to right (by x, then y, where
   xdg-output says they are), never a headless or noop output (another session's, or a compositor's own). The
   screen's program sends SCREENS `{"screens": [{"width", "height"}…],

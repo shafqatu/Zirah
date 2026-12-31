@@ -79,7 +79,8 @@ public:
     Screen(const Screen &) = delete;
     Screen &operator=(const Screen &) = delete;
 
-    // The screens the shell named (--screens: the covered screen's twins), before connect()
+    // The screens the shell named (--screens: the covered screen's twins), before connect(),
+    // and again when it names them again (a screen plugged in while covered: a twin more)
     void want(const std::vector<std::string> &names);
     bool covered() const { return !m_wanted.empty(); }
     bool connect();             // before the walls go up

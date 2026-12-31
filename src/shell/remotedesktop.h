@@ -83,6 +83,7 @@ private:
         QProcess *screen = nullptr;        // zirah-remote-desktop, once let in
         int control = -1;                  // the line to it (a SOCK_SEQPACKET pair)
         QSocketNotifier *notifier = nullptr;
+        QStringList twins;                 // covered: the twins it was last named (--screens, then "screens")
         QByteArray secret;                 // its password, until the covered screen has had it (remotecover.h)
     };
 
