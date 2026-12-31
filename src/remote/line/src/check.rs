@@ -1,6 +1,7 @@
 //! The whole line tried in one process: a door with a stand-in shell and a
 //! stand-in screen, and the app's side against it: pairing, a wrong and a
-//! right password, the picture, the sound both ways, a second connection by
+//! right password, the picture, the sound both ways, copies on the clipboard
+//! both ways and dropped files (carry.rs), a second connection by
 //! the saved keys, and what must be refused (an unknown key, a changed key,
 //! X25519 alone).
 //! `zirah-remote-line --check` prints it; `cargo test` runs it too.
@@ -51,10 +52,73 @@ async fn screen(stream: tokio::io::DuplexStream) {
                     let _ = wire::write(&mut w, from_screen::SOUND, &back).await;
                 }
             }
+            // A copy from the app: held (CLIP_SET), and back as the Zirah's own copy
+            to_screen::CLIP => {
+                if let Some((n, what, data)) = crate::carry::read_clip(&b) {
+                    let mut set = n.to_be_bytes().to_vec();
+                    set.push(1);
+                    let _ = wire::write(&mut w, from_screen::CLIP_SET, &set).await;
+                    if what == crate::carry::TEXT {
+                        let _ = wire::write(&mut w, from_screen::CLIPBOARD, data).await;
+                    } else {
+                        let mut back = vec![what];
+                        back.extend_from_slice(data);
+                        let _ = wire::write(&mut w, from_screen::CLIP, &back).await;
+                    }
+                }
+            }
             to_screen::STOP => break,
             _ => {}
         }
     }
+}
+
+/// A stand-in for zirah-remote-files: says yes to each file but "refuse-me",
+/// and that it's there once all its bytes came as they should (a pattern)
+async fn keeper(stream: tokio::io::DuplexStream) {
+    use crate::carry::keeper;
+    let (mut r, mut w) = tokio::io::split(stream);
+    let mut files: std::collections::HashMap<u32, (u64, u64, bool)> = Default::default();
+    while let Ok(Some((k, b))) = wire::read(&mut r, keeper::PIECE + 16).await {
+        if b.len() < 4 {
+            continue;
+        }
+        let n = wire::u32_at(&b, 0);
+        match k {
+            keeper::FILE => {
+                let h: serde_json::Value = serde_json::from_slice(&b[4..]).unwrap_or_default();
+                if h["name"] == "refuse-me.bin" {
+                    let _ = wire::write(&mut w, keeper::GOT, &keeper::numbered(n, b"\0room")).await;
+                } else {
+                    files.insert(n, (h["size"].as_u64().unwrap_or(0), 0, true));
+                    let _ = wire::write(&mut w, keeper::READY, &keeper::numbered(n, &[])).await;
+                }
+            }
+            keeper::DATA => {
+                if let Some(f) = files.get_mut(&n) {
+                    for (i, x) in b[4..].iter().enumerate() {
+                        f.2 &= *x == ((f.1 + i as u64) % 251) as u8;
+                    }
+                    f.1 += (b.len() - 4) as u64;
+                }
+            }
+            keeper::END => {
+                let ok = files.remove(&n).is_some_and(|(size, got, same)| size == got && same);
+                let _ = wire::write(&mut w, keeper::GOT, &keeper::numbered(n, if ok { &b"\x01"[..] } else { &b"\0error"[..] })).await;
+            }
+            _ => {}
+        }
+    }
+}
+
+fn pattern(n: usize) -> Vec<u8> {
+    (0..n).map(|i| (i % 251) as u8).collect()
+}
+
+fn a_png() -> Vec<u8> {
+    let mut v = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\x01\0\0\0\0\x80\x08\x06\0\0\0".to_vec();
+    v.extend_from_slice(&frame_bytes(5000));
+    v
 }
 
 /// A stand-in for the shell: opens pairing, says yes to Pair, takes "right" as the password
@@ -76,7 +140,10 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                     let _ = to.send(FromShell::Asking { id: id.clone(), seconds: 30 }).await;
                     let (a, b) = tokio::io::duplex(1 << 20);
                     tokio::spawn(screen(b));
-                    let _ = to.send(FromShell::Media { id, can: "use".into(), stream: Box::new(a) }).await;
+                    let _ = to.send(FromShell::Media { id: id.clone(), can: "use".into(), stream: Box::new(a) }).await;
+                    let (a, b) = tokio::io::duplex(1 << 20);
+                    tokio::spawn(keeper(b));
+                    let _ = to.send(FromShell::Files { id, stream: Box::new(a) }).await;
                 }
             }
             ToShell::Refused { why, .. } => {
@@ -200,7 +267,13 @@ pub async fn run() -> Vec<(bool, String)> {
     let mut went = false;
     let mut signed = false;
     let (mut sound, mut mic, mut heard) = (false, false, false);
-    let done = |frames: &Vec<bool>, tiles: bool, heard: bool| frames.len() >= 3 && tiles && heard;
+    // Copies both ways (a picture, and text too long for the control stream), two files
+    let long_text = "Zirah ".repeat(12_000);
+    let (mut set, mut picture_back, mut text_back) = (Vec::new(), false, false);
+    let mut files_got: Vec<(u32, bool, String)> = Vec::new();
+    let done = |frames: &Vec<bool>, tiles: bool, heard: bool, set: &Vec<u32>, picture: bool, text: bool, files: &Vec<(u32, bool, String)>| {
+        frames.len() >= 3 && tiles && heard && set.len() == 2 && picture && text && files.len() == 2
+    };
     while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev.recv()).await {
         match e {
             Event::SignIn { ok: false, .. } if !signed => {
@@ -211,16 +284,50 @@ pub async fn run() -> Vec<(bool, String)> {
             Event::Go { can, width, height, .. } => {
                 went = can == "use" && width == 1280 && height == 800;
                 let _ = input.send(Input::MicAsk(true)).await;
+                let _ = input.send(Input::Clip { n: 1, what: crate::carry::PNG, data: a_png() }).await;
+                let _ = input.send(Input::Clip { n: 2, what: crate::carry::TEXT, data: long_text.clone().into_bytes() }).await;
+                // (one after another, as the app sends them: each one's number higher)
+                let s = session.clone();
+                tokio::spawn(async move {
+                    for (n, name, size) in [(5u32, "notes.txt", 700_000usize), (6, "refuse-me.bin", 10)] {
+                        let stop = std::sync::atomic::AtomicBool::new(false);
+                        let _ = s.send_file(n, name, size as u64, &pattern(size)[..], |_| {}, &stop).await;
+                    }
+                });
+            }
+            Event::ClipSet { n, ok: true } => {
+                set.push(n);
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                    break;
+                }
+            }
+            Event::Picture(p) => {
+                picture_back = p == a_png();
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                    break;
+                }
+            }
+            Event::Clipboard(t) => {
+                text_back = t == long_text;
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                    break;
+                }
+            }
+            Event::FileGot { n, ok, why } => {
+                files_got.push((n, ok, why));
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                    break;
+                }
             }
             Event::Frame { number, data, .. } => {
                 frames.push(data == frame_bytes(30_000 + number as usize));
-                if done(&frames, tiles, heard) {
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
                     break;
                 }
             }
             Event::Tiles(_) => {
                 tiles = true;
-                if done(&frames, tiles, heard) {
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
                     break;
                 }
             }
@@ -228,7 +335,7 @@ pub async fn run() -> Vec<(bool, String)> {
                 Some((_, b"opus-from-the-zirah", _)) => sound = true,
                 Some((_, b"heard:opus-from-the-app", _)) => {
                     heard = true;
-                    if done(&frames, tiles, heard) {
+                    if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
                         break;
                     }
                 }
@@ -251,6 +358,16 @@ pub async fn run() -> Vec<(bool, String)> {
     out.push((tiles, "exact tiles on a stream of their own".into()));
     out.push((sound, "the Zirah's sound, as a datagram".into()));
     out.push((mic && heard, "this computer's microphone: asked, on, and its packets there".into()));
+    set.sort();
+    out.push((set == [1, 2], format!("this computer's copies held on the Zirah (CLIP_SET {set:?})")));
+    out.push((picture_back, "a picture copied on the Zirah, on a stream of its own".into()));
+    out.push((text_back, "text too long for the control stream, on a stream of its own".into()));
+    files_got.sort_by_key(|f| f.0);
+    out.push((
+        files_got == [(5, true, String::new()), (6, false, "room".into())],
+        format!("dropped files: one there whole, one refused ({files_got:?})"),
+    ));
+
     let _ = input.send(Input::Bye).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
 

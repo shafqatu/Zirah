@@ -8,8 +8,9 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 /// The longest message on the control stream (a hello is about 7 KB)
 pub const MAX_CONTROL: usize = 64 * 1024;
-/// The longest between the line and the screen's program (a key frame)
-pub const MAX_MEDIA: usize = 16 * 1024 * 1024;
+/// The longest between the line and the screen's program: a key frame, or a
+/// picture copied (carry.rs MOST_PICTURE) with what goes before it
+pub const MAX_MEDIA: usize = 16 * 1024 * 1024 + 65536;
 
 pub mod kind {
     // the app → the Zirah (control stream)
@@ -45,8 +46,18 @@ pub mod kind {
     pub const LAYOUT_SET: u8 = 0x35;
     /// JSON {"on", "why"}: the microphone on the Zirah, now (desk "mic")
     pub const MIC: u8 = 0x38;
+    /// JSON {"n", "ok"}: the Zirah's clipboard holds the app's copy n now
+    /// (desk "pictures"; carry.rs)
+    pub const CLIP_SET: u8 = 0x39;
+    /// JSON {"n", "ok", "why"?}: the app's file n is in the Zirah's Downloads,
+    /// or why not (desk "files"; carry.rs)
+    pub const FILE_GOT: u8 = 0x3a;
     // the Zirah → the app (one stream each): exact tiles
     pub const TILES: u8 = 0x70;
+    // either way, for work (one stream each; carry.rs): a copy on a clipboard
+    pub const CLIP: u8 = 0x77;
+    // the app → the Zirah, for work (one stream each; carry.rs): a dropped file
+    pub const FILE: u8 = 0x78;
 }
 
 pub async fn write<W: AsyncWrite + Unpin>(w: &mut W, kind: u8, body: &[u8]) -> io::Result<()> {

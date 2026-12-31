@@ -264,6 +264,10 @@ fn transport() -> quinn::TransportConfig {
     t.initial_mtu(1200);
     t.max_concurrent_bidi_streams(4u32.into());
     t.max_concurrent_uni_streams(256u32.into());
+    // What either end keeps of the other's streams before it reads them, all
+    // streams together: the tiles, and for work the copies and files the app
+    // sends (quinn's default has no such bound, and 256 streams of 1.25 MB each)
+    t.receive_window((32u32 << 20).into());
     t
 }
 

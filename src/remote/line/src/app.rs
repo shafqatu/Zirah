@@ -6,6 +6,7 @@ use crate::fec::{self, Reassembler};
 use crate::keys::{hex, unhex, Identity, Peer};
 use crate::proof::{self, Confirm, Pairing};
 use crate::seal::{self, PinnedZirah};
+use crate::carry;
 use crate::sound;
 use crate::wire::{self, kind};
 use crate::{knock, PROTOCOL};
@@ -90,6 +91,14 @@ pub enum Event {
     /// This computer's microphone on the Zirah, now (desk "mic"); why: asked,
     /// here (turned off at the Zirah), locked, error, see
     Mic { on: bool, why: String },
+    /// A picture copied on the Zirah, PNG (desk "pictures", carry.rs);
+    /// its text comes as Clipboard
+    Picture(Vec<u8>),
+    /// The Zirah's clipboard holds this computer's copy n now (CLIP_SET)
+    ClipSet { n: u32, ok: bool },
+    /// This computer's file n is in the Zirah's Downloads, or why not
+    /// (FILE_GOT; why: room, big, many, locked, off, short, error)
+    FileGot { n: u32, ok: bool, why: String },
     Ended { why: String },
 }
 
@@ -111,6 +120,9 @@ pub enum Input {
     /// An Opus packet of 20 ms from this computer's microphone (desk "mic"),
     /// once the Zirah said it's on
     Mic(Vec<u8>),
+    /// A copy on this computer's clipboard, numbered (desk "pictures";
+    /// carry::TEXT or carry::PNG): the Zirah says CLIP_SET once it holds it
+    Clip { n: u32, what: u8, data: Vec<u8> },
     /// The whole picture again (REFRESH): the viewer's decoder failed, so the
     /// changes that follow mean nothing until a key frame
     Refresh,
@@ -396,6 +408,12 @@ impl Session {
                             ok: v["ok"] == true,
                         },
                         kind::MIC => Event::Mic { on: v["on"] == true, why: v["why"].as_str().unwrap_or("asked").chars().take(16).collect() },
+                        kind::CLIP_SET => Event::ClipSet { n: v["n"].as_u64().unwrap_or(0) as u32, ok: v["ok"] == true },
+                        kind::FILE_GOT => Event::FileGot {
+                            n: v["n"].as_u64().unwrap_or(0) as u32,
+                            ok: v["ok"] == true,
+                            why: if v["ok"] == true { String::new() } else { v["why"].as_str().unwrap_or("error").chars().take(16).collect() },
+                        },
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;
@@ -463,9 +481,17 @@ impl Session {
             tokio::spawn(async move {
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
+                    let pictures = me.desk.has(desk::PICTURES);
                     tokio::spawn(async move {
-                        if let Ok(Some((kind::TILES, body))) = wire::read(&mut s, 32 << 20).await {
-                            let _ = etx.send(Event::Tiles(body)).await;
+                        match wire::read(&mut s, 32 << 20).await {
+                            Ok(Some((kind::TILES, body))) => { let _ = etx.send(Event::Tiles(body)).await; }
+                            // A copy made on the Zirah (carry.rs), checked
+                            Ok(Some((kind::CLIP, body))) if pictures => match carry::read_clip(&body) {
+                                Some((_, carry::TEXT, t)) => { let _ = etx.send(Event::Clipboard(String::from_utf8_lossy(t).into_owned())).await; }
+                                Some((_, _, png)) => { let _ = etx.send(Event::Picture(png.to_vec())).await; }
+                                None => {}
+                            },
+                            _ => {}
                         }
                     });
                 }
@@ -542,7 +568,20 @@ impl Session {
                                     }
                                     Ok(())
                                 }
-                                Input::Layout { .. } | Input::Text(_) | Input::Power | Input::MicAsk(_) | Input::Mic(_) => Ok(()),
+                                Input::Clip { n, what, data } if me.desk.has(desk::PICTURES) => {
+                                    // (a stream of its own, so the keys after it don't wait for it)
+                                    let conn = me.conn.clone();
+                                    tokio::spawn(async move {
+                                        if let Ok(mut c) = conn.open_uni().await {
+                                            let _ = c.set_priority(-1);
+                                            if wire::write(&mut c, kind::CLIP, &carry::clip(n, what, &data)).await.is_ok() {
+                                                let _ = c.finish();
+                                            }
+                                        }
+                                    });
+                                    Ok(())
+                                }
+                                Input::Layout { .. } | Input::Text(_) | Input::Power | Input::MicAsk(_) | Input::Mic(_) | Input::Clip { .. } => Ok(()),
                                 Input::Refresh => wire::write(&mut *s, kind::REFRESH, &[]).await,
                                 Input::Bye => { let _ = wire::write(&mut *s, kind::BYE, &[]).await; let _ = s.finish(); me.conn.close(0u32.into(), b"bye"); break; }
                             };
@@ -564,5 +603,136 @@ impl Session {
 
     pub fn rtt(&self) -> Duration {
         self.conn.rtt()
+    }
+
+    /// A file to the Zirah's Downloads (desk "files", carry.rs): its own name
+    /// and its size, then its bytes, on a stream of its own below everything
+    /// else, and no faster than the line takes without the trip growing (so
+    /// the picture and the keys keep going while it goes). `sent` hears how
+    /// much has gone; `stop` set ends it. The Zirah's word on it comes as
+    /// FileGot n. Err: what went wrong here
+    pub async fn send_file<R: tokio::io::AsyncRead + Unpin>(
+        &self,
+        n: u32,
+        name: &str,
+        size: u64,
+        mut from: R,
+        mut sent: impl FnMut(u64),
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<(), String> {
+        use std::sync::atomic::Ordering;
+        use tokio::io::AsyncReadExt;
+        if !self.desk.has(desk::FILES) {
+            return Err("off".into());
+        }
+        let head = serde_json::to_vec(&carry::FileHead { n, name: carry::plain_name(name), size }).map_err(|e| e.to_string())?;
+        let mut s = self.conn.open_uni().await.map_err(|e| e.to_string())?;
+        let _ = s.set_priority(-2);
+        wire::write(&mut s, kind::FILE, &head).await.map_err(|e| e.to_string())?;
+        let mut pace = Pace::new(Instant::now());
+        let mut buf = vec![0u8; 64 * 1024];
+        let mut done: u64 = 0;
+        while done < size {
+            if stop.load(Ordering::Relaxed) {
+                let _ = s.reset(1u32.into());
+                return Err("stopped".into());
+            }
+            let want = ((size - done) as usize).min(buf.len());
+            let got = from.read(&mut buf[..want]).await.map_err(|e| e.to_string())?;
+            if got == 0 {
+                let _ = s.reset(1u32.into());
+                return Err("short".into());
+            }
+            tokio::time::sleep(pace.wait(got, self.conn.rtt(), Instant::now())).await;
+            // (the Zirah may stop it: no room, or it's locked; its word comes as FileGot)
+            s.write_all(&buf[..got]).await.map_err(|_| "refused".to_string())?;
+            done += got as u64;
+            sent(done);
+        }
+        s.finish().map_err(|e| e.to_string())?;
+        // Until the Zirah has all of it (or stops it)
+        let _ = s.stopped().await;
+        Ok(())
+    }
+}
+
+/// How fast a file goes: up while the trip stays near the shortest seen,
+/// down as soon as it grows (the file filling a queue somewhere on the way,
+/// which the picture's own acknowledgements would wait in)
+pub struct Pace {
+    bytes_per_sec: f64,
+    shortest: Duration,
+    shortest_at: Instant,
+    looked: Instant,
+    next: Instant,
+}
+
+impl Pace {
+    pub const FIRST: f64 = 1_000_000.0;
+    pub const SLOWEST: f64 = 64_000.0;
+    pub const FASTEST: f64 = 1_000_000_000.0;
+
+    pub fn new(now: Instant) -> Pace {
+        Pace { bytes_per_sec: Self::FIRST, shortest: Duration::from_secs(10), shortest_at: now, looked: now, next: now }
+    }
+
+    pub fn rate(&self) -> f64 {
+        self.bytes_per_sec
+    }
+
+    /// How long to wait before sending `bytes` more, with the trip as it is now
+    pub fn wait(&mut self, bytes: usize, trip: Duration, now: Instant) -> Duration {
+        // The shortest trip of the last 30 s: the line without a queue
+        if trip <= self.shortest || now.duration_since(self.shortest_at) > Duration::from_secs(30) {
+            self.shortest = trip;
+            self.shortest_at = now;
+        }
+        if now.duration_since(self.looked) >= Duration::from_millis(100) {
+            self.looked = now;
+            let queued = trip.saturating_sub(self.shortest);
+            if queued > Duration::from_millis(60) {
+                self.bytes_per_sec = (self.bytes_per_sec * 0.6).max(Self::SLOWEST);
+            } else if queued < Duration::from_millis(25) {
+                self.bytes_per_sec = (self.bytes_per_sec * 1.25).min(Self::FASTEST);
+            }
+        }
+        let at = self.next.max(now);
+        self.next = at + Duration::from_secs_f64(bytes as f64 / self.bytes_per_sec);
+        at.saturating_duration_since(now)
+    }
+}
+
+#[cfg(test)]
+mod pace_tests {
+    use super::Pace;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_file_gives_way_when_the_trip_grows() {
+        let t0 = Instant::now();
+        let mut p = Pace::new(t0);
+        let ms = Duration::from_millis;
+        // An empty line (a 20 ms trip): faster each tenth of a second
+        for i in 1..=10 {
+            p.wait(64 * 1024, ms(20), t0 + ms(100 * i));
+        }
+        let fast = p.rate();
+        assert!(fast > Pace::FIRST * 5.0, "{fast}");
+        // The file fills a queue (the trip 120 ms): slower at once, and on until it empties
+        p.wait(64 * 1024, ms(120), t0 + ms(1100));
+        assert!(p.rate() < fast * 0.7);
+        for i in 12..=30 {
+            p.wait(64 * 1024, ms(120), t0 + ms(100 * i));
+        }
+        assert_eq!(p.rate(), Pace::SLOWEST);
+        // Between the two: kept
+        let r = p.rate();
+        p.wait(64 * 1024, ms(60), t0 + ms(3100));
+        assert_eq!(p.rate(), r);
+        // Each piece waits its turn at that rate
+        let mut q = Pace::new(t0);
+        assert_eq!(q.wait(100_000, ms(20), t0), Duration::ZERO);
+        let w = q.wait(100_000, ms(20), t0);
+        assert!(w >= ms(99) && w <= ms(101), "{w:?}");
     }
 }

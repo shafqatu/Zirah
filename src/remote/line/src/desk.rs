@@ -26,8 +26,16 @@ pub const SOUND: &str = "sound";
 /// The app computer's microphone on the Zirah, once asked (ASK, MIC; sound.rs: MIC datagrams)
 pub const MIC: &str = "mic";
 
+/// Pictures on the clipboard both ways, and text longer than the control
+/// stream takes (carry.rs: CLIP streams, CLIP_SET); text that fits goes as
+/// CLIPBOARD, as it did before
+pub const PICTURES: &str = "pictures";
+/// Files dropped on the app's window go to the Zirah's Downloads (carry.rs:
+/// FILE streams, FILE_GOT)
+pub const FILES: &str = "files";
+
 /// What this line can do, on either end
-pub const OFFER: &[&str] = &[LAYOUT, TEXT, POWER, MAC_KEYS, SOUND, MIC];
+pub const OFFER: &[&str] = &[LAYOUT, TEXT, POWER, MAC_KEYS, SOUND, MIC, PICTURES, FILES];
 
 static APP_SOUND: AtomicBool = AtomicBool::new(false);
 static APP_MIC: AtomicBool = AtomicBool::new(false);
@@ -112,7 +120,7 @@ pub mod ask {
 }
 
 /// So many at once, then so many a second
-struct Bucket {
+pub(crate) struct Bucket {
     left: f64,
     most: f64,
     per_sec: f64,
@@ -120,10 +128,10 @@ struct Bucket {
 }
 
 impl Bucket {
-    fn new(most: f64, per_sec: f64) -> Self {
+    pub(crate) fn new(most: f64, per_sec: f64) -> Self {
         Bucket { left: most, most, per_sec, at: Instant::now() }
     }
-    fn take(&mut self, now: Instant) -> bool {
+    pub(crate) fn take(&mut self, now: Instant) -> bool {
         self.left = (self.left + self.per_sec * now.saturating_duration_since(self.at).as_secs_f64()).min(self.most);
         self.at = now;
         if self.left >= 1.0 {
@@ -144,6 +152,7 @@ pub struct Desk {
     layout: Bucket,
     ask: Bucket,
     mic: Bucket,
+    clips: Bucket,
     /// The microphone was asked on and not off since, or the Zirah said it's
     /// on: only then does an off go (once), so offs can't flood the shell
     mic_wanted: bool,
@@ -160,6 +169,7 @@ impl Desk {
             ask: Bucket::new(4.0, 1.0),
             // a packet each 20 ms, and some that came close together after a bump
             mic: Bucket::new(100.0, 60.0),
+            clips: Bucket::new(4.0, 1.0),
             mic_wanted: false,
         }
     }
@@ -172,6 +182,32 @@ impl Desk {
     /// sees isn't sent the sound, and the speakers here keep it)
     pub fn sound(&self) -> bool {
         self.using && self.agreed.has(SOUND)
+    }
+
+    /// A copy from the app on a CLIP stream (see and use, "pictures"; at most
+    /// a few at once, then one a second): what goes to the screen's program
+    pub fn clip(&mut self, body: &[u8], now: Instant) -> Option<(u8, Vec<u8>)> {
+        if !self.using || !self.agreed.has(PICTURES) {
+            return None;
+        }
+        crate::carry::read_clip(body)?;
+        self.clips.take(now).then(|| (crate::media::to_screen::CLIP, body.to_vec()))
+    }
+
+    /// A copy from the app on the control stream (CLIPBOARD, every app; see
+    /// and use): with the CLIP streams', at most a few at once, then one a second
+    pub fn clipboard(&mut self, now: Instant) -> bool {
+        self.using && self.clips.take(now)
+    }
+
+    /// Files dropped on the app's window may come (see and use, "files")
+    pub fn files(&self) -> bool {
+        self.using && self.agreed.has(FILES)
+    }
+
+    /// Copies made on the Zirah go to the app on CLIP streams (see and use, "pictures")
+    pub fn pictures(&self) -> bool {
+        self.using && self.agreed.has(PICTURES)
     }
 
     /// A datagram from the app: its microphone (MIC, well made, not too
@@ -251,6 +287,10 @@ impl Desk {
                 let why = v["why"].as_str().filter(|w| matches!(*w, "asked" | "here" | "locked" | "error" | "see")).unwrap_or("asked");
                 Some((kind::MIC, json!({"on": on, "why": why}).to_string().into_bytes()))
             }
+            from_screen::CLIP_SET if self.pictures() && body.len() >= 5 => {
+                let n = crate::wire::u32_at(body, 0);
+                Some((kind::CLIP_SET, json!({"n": n, "ok": body[4] == 1}).to_string().into_bytes()))
+            }
             _ => None,
         }
     }
@@ -319,6 +359,36 @@ mod tests {
         let mut d = Desk::new(all(), true);
         let n = (0..200).filter(|_| d.from_app(kind::TEXT, b"x", now).is_some()).count();
         assert_eq!(n, 64);
+    }
+
+    #[test]
+    fn copies_only_when_agreed_well_made_and_not_too_often() {
+        use crate::carry;
+        let now = Instant::now();
+        let text = carry::clip(1, carry::TEXT, b"hello");
+        let mut d = Desk::new(Agreed::of(&json!(["text"]), OFFER), true);
+        assert!(d.clip(&text, now).is_none(), "not agreed");
+        assert!(!d.files() && !d.pictures());
+        let mut d = Desk::new(all(), false);
+        assert!(d.clip(&text, now).is_none(), "see only");
+        assert!(!d.files() && !d.pictures());
+        assert!(d.from_screen(from_screen::CLIP_SET, &[0, 0, 0, 1, 1]).is_none());
+        let mut d = Desk::new(all(), true);
+        assert!(d.files() && d.pictures());
+        assert_eq!(d.clip(&text, now), Some((to_screen::CLIP, text.clone())));
+        assert!(d.clip(&carry::clip(2, carry::PNG, b"no picture"), now).is_none());
+        let n = (0..10).filter(|_| d.clip(&text, now).is_some()).count();
+        assert_eq!(n, 3, "four at once");
+        assert!(d.clip(&text, now + Duration::from_millis(1100)).is_some(), "then one a second");
+        let (k, b) = d.from_screen(from_screen::CLIP_SET, &[0, 0, 0, 7, 1]).unwrap();
+        assert_eq!(k, kind::CLIP_SET);
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&b).unwrap(), json!({"n": 7, "ok": true}));
+        assert!(d.from_screen(from_screen::CLIP_SET, &[0, 0, 7]).is_none());
+        // The control stream's copies (every app) too: a few, then one a second
+        let mut d = Desk::new(Agreed::of(&json!([]), OFFER), true);
+        assert_eq!((0..10).filter(|_| d.clipboard(now)).count(), 4);
+        assert!(d.clipboard(now + Duration::from_millis(1100)));
+        assert!(!Desk::new(all(), false).clipboard(now), "see only");
     }
 
     #[test]

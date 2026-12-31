@@ -18,6 +18,11 @@ pub mod from_screen {
     pub const SOUND: u8 = 0x26;
     /// JSON {"on", "why"}: the app's microphone on the Zirah, now (desk.rs)
     pub const MIC: u8 = 0x27;
+    /// u8 what (carry::TEXT, carry::PNG), then a copy made on the Zirah
+    /// (text also comes as CLIPBOARD; this is for pictures)
+    pub const CLIP: u8 = 0x28;
+    /// u32 n, u8 ok: the Zirah's clipboard holds the app's copy n now (carry.rs)
+    pub const CLIP_SET: u8 = 0x29;
 }
 
 pub mod to_screen {
@@ -31,6 +36,8 @@ pub mod to_screen {
     pub const SOUND: u8 = 0x0d;
     /// a MIC datagram from the app, as it came (sound.rs)
     pub const MIC: u8 = 0x0e;
+    /// a CLIP from the app (carry.rs: u32 n, u8 what, the copy), checked
+    pub const CLIP: u8 = 0x0f;
     /// u16: frames it may make now
     pub const CREDIT: u8 = 0x10;
     /// u32: kbit/s to aim for

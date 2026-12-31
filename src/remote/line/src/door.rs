@@ -59,6 +59,8 @@ pub enum FromShell {
     PasswordResult { id: String, ok: bool, left: u32 },
     Asking { id: String, seconds: u32 },
     Media { id: String, can: String, stream: Box<dyn MediaStream> },
+    /// For work: the file keeper's socket (carry.rs), once the person is in
+    Files { id: String, stream: Box<dyn MediaStream> },
     No { id: String, why: String },
     Stop { id: String, why: String },
     StopAll { why: String },
@@ -70,6 +72,7 @@ enum ToConn {
     Password { ok: bool, left: u32 },
     Asking(u32),
     Media { can: String, stream: Box<dyn MediaStream> },
+    Files(Box<dyn MediaStream>),
     No(String),
     Stop(String),
 }
@@ -240,6 +243,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                     FromShell::PasswordResult { id, ok, left } => route(&id, ToConn::Password { ok, left }),
                     FromShell::Asking { id, seconds } => route(&id, ToConn::Asking(seconds)),
                     FromShell::Media { id, can, stream } => route(&id, ToConn::Media { can, stream }),
+                    FromShell::Files { id, stream } => route(&id, ToConn::Files(stream)),
                     FromShell::No { id, why } => route(&id, ToConn::No(why)),
                     FromShell::Stop { id, why } => route(&id, ToConn::Stop(why)),
                     FromShell::StopAll { why } => {
@@ -408,7 +412,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
                 }
                 Some(ToConn::Media { can, stream }) => break (if may == "see" { "see".to_string() } else { can }, stream),
                 Some(ToConn::No(why)) | Some(ToConn::Stop(why)) => { end(&conn, &mut send, &why).await; return Some(why); }
-                Some(ToConn::PairAnswer(_)) => {}
+                // (the shell sends the file keeper's only once the person is in)
+                Some(ToConn::PairAnswer(_)) | Some(ToConn::Files(_)) => {}
             },
             _ = wait => { end(&conn, &mut send, "time").await; return Some("time".into()); }
         }
@@ -609,6 +614,15 @@ async fn live(
     }
     // The app's datagrams (its microphone) are read even when they aren't used, so none pile up
     let mut datagrams = true;
+    // Copies on the clipboard and dropped files, on streams of the app's own
+    // (carry.rs; see and use, once agreed): read apart from this loop, so a
+    // big one never holds up the keys
+    let (own_tx, mut own) = mpsc::channel::<Own>(4);
+    let outbox = Outbox::default();
+    let keeper: Arc<tokio::sync::Mutex<Option<Keeper>>> = Arc::new(tokio::sync::Mutex::new(None));
+    if desk.pictures() || desk.files() {
+        tokio::spawn(carry_in(conn.clone(), own_tx.clone(), keeper.clone(), desk.pictures(), desk.files()));
+    }
     let why = loop {
         let credit = async {
             match credit_at {
@@ -665,7 +679,28 @@ async fn live(
                         let (w, h) = (wire::u16_at(&body, 0), wire::u16_at(&body, 2));
                         let _ = wire::write_json(&mut send, kind::SCREEN, &json!({"width": w, "height": h})).await;
                     }
-                    from_screen::CLIPBOARD => { let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await; }
+                    // A copy on the Zirah: text that fits on the control stream as
+                    // before; longer text and pictures on a stream of their own, to
+                    // an app that takes them (as the tiles: below the frames, in
+                    // their budget, never more than a tenth of a second behind)
+                    from_screen::CLIPBOARD if use_input => {
+                        if body.len() <= crate::carry::MOST_CONTROL_TEXT {
+                            let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await;
+                        } else if desk.pictures() && body.len() <= crate::carry::MOST_TEXT {
+                            let c = crate::carry::clip(0, crate::carry::TEXT, &body);
+                            budget.bytes = (budget.bytes - c.len() as f64).max((-(rate.kbps as f64 * 1000.0 / 8.0 * 0.1)).min(budget.bytes));
+                            sent_bytes += c.len() as u64;
+                            outbox.put(&conn, c);
+                        }
+                    }
+                    from_screen::CLIP if desk.pictures() && !body.is_empty() => {
+                        let c = crate::carry::clip(0, body[0], &body[1..]);
+                        if crate::carry::read_clip(&c).is_some() {
+                            budget.bytes = (budget.bytes - c.len() as f64).max((-(rate.kbps as f64 * 1000.0 / 8.0 * 0.1)).min(budget.bytes));
+                            sent_bytes += c.len() as u64;
+                            outbox.put(&conn, c);
+                        }
+                    }
                     from_screen::SOUND if paced => {
                         // Ahead of the picture, and out of its share
                         let twice = rate.loss >= 0.01;
@@ -696,7 +731,7 @@ async fn live(
                     kind::POINTER if use_input => wire::write(&mut mwrite, to_screen::POINTER, &body).await,
                     kind::BUTTON if use_input => wire::write(&mut mwrite, to_screen::BUTTON, &body).await,
                     kind::WHEEL if use_input => wire::write(&mut mwrite, to_screen::WHEEL, &body).await,
-                    kind::CLIPBOARD if use_input => wire::write(&mut mwrite, to_screen::CLIPBOARD, &body).await,
+                    kind::CLIPBOARD if use_input && desk.clipboard(Instant::now()) => wire::write(&mut mwrite, to_screen::CLIPBOARD, &body).await,
                     kind::REFRESH => wire::write(&mut mwrite, to_screen::REFRESH, &[]).await,
                     kind::MODE => {
                         let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
@@ -744,6 +779,16 @@ async fn live(
             _ = tokio::time::sleep(Duration::from_millis(2)), if pacer.waiting() > 0 => {
                 pacer.feed(|| conn.datagram_send_buffer_space(), |p| conn.send_datagram(p).is_ok(), crate::sound::Pacer::low(rate.kbps));
             }
+            o = own.recv() => match o {
+                Some(Own::Clip(b)) => if let Some((k, b)) = desk.clip(&b, Instant::now()) {
+                    if wire::write(&mut mwrite, k, &b).await.is_err() { break "screen".into(); }
+                },
+                Some(Own::FileGot { n, ok, why }) => {
+                    let v = if ok { json!({"n": n, "ok": true}) } else { json!({"n": n, "ok": false, "why": why}) };
+                    let _ = wire::write_json(&mut send, kind::FILE_GOT, &v).await;
+                }
+                None => {}
+            },
             d = conn.read_datagram(), if datagrams => match d {
                 Ok(d) => if let Some((k, b)) = desk.mic_datagram(&d, Instant::now()) {
                     if wire::write(&mut mwrite, k, &b).await.is_err() { break "screen".into(); }
@@ -757,6 +802,14 @@ async fn live(
                     end(conn, &mut send, &why).await;
                     tokio::time::sleep(Duration::from_millis(300)).await;
                     break why;
+                }
+                // The file keeper (see and use, "files"), from the shell
+                Some(ToConn::Files(stream)) if desk.files() => {
+                    let (r, w) = tokio::io::split(stream);
+                    let (atx, answers) = mpsc::channel(8);
+                    tokio::spawn(keeper_says(r, atx));
+                    let keeper = keeper.clone();
+                    tokio::spawn(async move { *keeper.lock().await = Some(Keeper { w, answers, last: 0 }); });
                 }
                 Some(_) => {}
             },
@@ -783,4 +836,283 @@ async fn live(
     };
     let _ = wire::write(&mut mwrite, to_screen::STOP, &[]).await;
     why
+}
+
+// ---- For work: copies and files on streams of the app's own (carry.rs) ----------
+
+/// What the streams of the app's own give the live loop
+enum Own {
+    /// A CLIP body, read whole (desk.rs checks it)
+    Clip(Vec<u8>),
+    /// A dropped file is in the Zirah's Downloads, or why not
+    FileGot { n: u32, ok: bool, why: &'static str },
+}
+
+/// The file keeper (zirah-remote-files): what goes to it, and its answers
+struct Keeper {
+    w: tokio::io::WriteHalf<Box<dyn MediaStream>>,
+    answers: mpsc::Receiver<(u32, Answer)>,
+    /// The last file's number: each new one's is higher (so an answer about
+    /// one is never taken for another's)
+    last: u32,
+}
+
+#[derive(Debug)]
+enum Answer {
+    Ready,
+    Got(bool, &'static str),
+}
+
+impl Keeper {
+    /// Its answer about file n (others are old: passed over); None when it
+    /// went quiet or is gone
+    async fn answer(&mut self, n: u32, within: Duration) -> Option<Answer> {
+        let until = tokio::time::Instant::now() + within;
+        loop {
+            match tokio::time::timeout_at(until, self.answers.recv()).await {
+                Ok(Some((m, a))) if m == n => return Some(a),
+                Ok(Some(_)) => continue,
+                _ => return None,
+            }
+        }
+    }
+}
+
+/// How many of the app's streams may be open at once (each waits its turn:
+/// one file at a time, a copy at a time)
+const MOST_CARRIED: usize = 8;
+/// How many copies may be read at once (each up to 16 MiB, kept whole)
+const MOST_CLIPS_READ: usize = 2;
+
+/// What the app's streams share, one connection
+struct Carrying {
+    own: mpsc::Sender<Own>,
+    keeper: Arc<tokio::sync::Mutex<Option<Keeper>>>,
+    pictures: bool,
+    files: bool,
+    /// Copies: a few at once, then one a second, counted before one is read
+    clips: std::sync::Mutex<crate::desk::Bucket>,
+    reading: tokio::sync::Semaphore,
+}
+
+async fn carry_in(conn: quinn::Connection, own: mpsc::Sender<Own>, keeper: Arc<tokio::sync::Mutex<Option<Keeper>>>, pictures: bool, files: bool) {
+    let open = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let c = Arc::new(Carrying {
+        own,
+        keeper,
+        pictures,
+        files,
+        clips: std::sync::Mutex::new(crate::desk::Bucket::new(4.0, 1.0)),
+        reading: tokio::sync::Semaphore::new(MOST_CLIPS_READ),
+    });
+    while let Ok(mut s) = conn.accept_uni().await {
+        use std::sync::atomic::Ordering;
+        if open.load(Ordering::Relaxed) >= MOST_CARRIED {
+            let _ = s.stop(1u32.into());
+            continue;
+        }
+        open.fetch_add(1, Ordering::Relaxed);
+        let (c, open) = (c.clone(), open.clone());
+        tokio::spawn(async move {
+            carried(&mut s, &c).await;
+            open.fetch_sub(1, Ordering::Relaxed);
+        });
+    }
+}
+
+/// One stream of the app's own: a copy, read whole, or a file, handed on
+async fn carried(s: &mut quinn::RecvStream, c: &Carrying) {
+    use crate::carry;
+    use tokio::io::AsyncReadExt;
+    let Ok(Ok((k, len))) = tokio::time::timeout(Duration::from_secs(30), carry::read_head(s)).await else {
+        let _ = s.stop(2u32.into());
+        return;
+    };
+    let (own, keeper, pictures, files) = (&c.own, &*c.keeper, c.pictures, c.files);
+    match k {
+        kind::CLIP if pictures && (6..=5 + carry::MOST_PICTURE).contains(&len) => {
+            // (counted, and only two read at once, before any room is made for it)
+            let Ok(_reading) = c.reading.try_acquire() else {
+                let _ = s.stop(1u32.into());
+                return;
+            };
+            if !c.clips.lock().unwrap().take(Instant::now()) {
+                let _ = s.stop(1u32.into());
+                return;
+            }
+            let mut body = vec![0u8; len];
+            // (16 MB on a slow line: minutes)
+            match tokio::time::timeout(Duration::from_secs(600), AsyncReadExt::read_exact(s, &mut body)).await {
+                Ok(Ok(_)) => { let _ = own.send(Own::Clip(body)).await; }
+                _ => { let _ = s.stop(2u32.into()); }
+            }
+        }
+        kind::FILE if files && len <= carry::MOST_HEAD => {
+            let mut head = vec![0u8; len];
+            let read = tokio::time::timeout(Duration::from_secs(30), AsyncReadExt::read_exact(s, &mut head)).await;
+            let Some(h) = read.ok().and_then(|r| r.ok()).and_then(|_| carry::FileHead::check(&head)) else {
+                let _ = s.stop(2u32.into());
+                return;
+            };
+            let (ok, why) = relay(s, &h, keeper).await;
+            let _ = own.send(Own::FileGot { n: h.n, ok, why }).await;
+        }
+        _ => { let _ = s.stop(2u32.into()); }
+    }
+}
+
+/// A file from the app to the keeper, one at a time: may it come, then its
+/// pieces as they come, then its end; the keeper's word on it
+async fn relay(s: &mut quinn::RecvStream, h: &crate::carry::FileHead, keeper: &tokio::sync::Mutex<Option<Keeper>>) -> (bool, &'static str) {
+    use crate::carry::keeper;
+    use tokio::io::AsyncReadExt;
+    let mut g = keeper.lock().await;
+    let Some(k) = g.as_mut() else {
+        let _ = s.stop(3u32.into());
+        return (false, "off");
+    };
+    if h.n <= k.last {
+        let _ = s.stop(2u32.into());
+        return (false, "error");
+    }
+    k.last = h.n;
+    let ask = keeper::numbered(h.n, json!({"name": h.name, "size": h.size}).to_string().as_bytes());
+    if wire::write(&mut k.w, keeper::FILE, &ask).await.is_err() {
+        *g = None;
+        let _ = s.stop(3u32.into());
+        return (false, "error");
+    }
+    // (the shell decides: a moment)
+    match k.answer(h.n, Duration::from_secs(20)).await {
+        Some(Answer::Ready) => {}
+        // (it says so before any of it comes: never "yes" before READY)
+        Some(Answer::Got(_, why)) => {
+            let _ = s.stop(3u32.into());
+            return (false, why);
+        }
+        None => {
+            // (it may still say yes: it's told this one's off)
+            drop_file(&mut k.w, h.n).await;
+            let _ = s.stop(3u32.into());
+            return (false, "error");
+        }
+    }
+    let mut got: u64 = 0;
+    let mut piece = vec![0u8; keeper::PIECE];
+    loop {
+        // The app's next piece; meanwhile the keeper may say it can't go on (no room)
+        let n = tokio::select! {
+            r = tokio::time::timeout(Duration::from_secs(60), AsyncReadExt::read(s, &mut piece)) => match r {
+                Ok(Ok(n)) => n,
+                _ => {
+                    drop_file(&mut k.w, h.n).await;
+                    let _ = s.stop(3u32.into());
+                    return (false, "short");
+                }
+            },
+            a = k.answers.recv() => match a {
+                Some((m, Answer::Got(false, why))) if m == h.n => {
+                    let _ = s.stop(3u32.into());
+                    return (false, why);
+                }
+                Some(_) => continue,
+                None => {
+                    *g = None;
+                    let _ = s.stop(3u32.into());
+                    return (false, "error");
+                }
+            },
+        };
+        if n == 0 {
+            break;
+        }
+        got += n as u64;
+        if got > h.size {
+            drop_file(&mut k.w, h.n).await;
+            let _ = s.stop(3u32.into());
+            return (false, "error");
+        }
+        if wire::write(&mut k.w, keeper::DATA, &keeper::numbered(h.n, &piece[..n])).await.is_err() {
+            *g = None;
+            let _ = s.stop(3u32.into());
+            return (false, "error");
+        }
+    }
+    if got != h.size {
+        drop_file(&mut k.w, h.n).await;
+        return (false, "short");
+    }
+    if wire::write(&mut k.w, keeper::END, &keeper::numbered(h.n, &[])).await.is_err() {
+        *g = None;
+        return (false, "error");
+    }
+    // (it writes the last of it to the disk first: on a slow one, a while)
+    match k.answer(h.n, Duration::from_secs(300)).await {
+        Some(Answer::Got(ok, why)) => (ok, if ok { "" } else { why }),
+        _ => (false, "error"),
+    }
+}
+
+async fn drop_file(w: &mut tokio::io::WriteHalf<Box<dyn MediaStream>>, n: u32) {
+    let _ = wire::write(w, crate::carry::keeper::DROP, &crate::carry::keeper::numbered(n, &[])).await;
+}
+
+/// The keeper's answers, as they come (READY n, GOT n ok why)
+async fn keeper_says(mut r: tokio::io::ReadHalf<Box<dyn MediaStream>>, answers: mpsc::Sender<(u32, Answer)>) {
+    use crate::carry::keeper;
+    while let Ok(Some((k, b))) = wire::read(&mut r, keeper::MOST_ANSWER).await {
+        if b.len() < 4 {
+            continue;
+        }
+        let n = wire::u32_at(&b, 0);
+        let a = match k {
+            keeper::READY => Answer::Ready,
+            keeper::GOT if b.len() >= 5 => Answer::Got(b[4] == 1, keeper::why(std::str::from_utf8(&b[5..]).unwrap_or(""))),
+            _ => continue,
+        };
+        if answers.send((n, a)).await.is_err() {
+            break;
+        }
+    }
+}
+
+/// Copies made on the Zirah to the app, each on a stream of its own below the
+/// frames: one at a time, and of those made meanwhile only the last (an app
+/// that doesn't read them never has more than two here)
+#[derive(Default, Clone)]
+struct Outbox(Arc<std::sync::Mutex<(bool, Option<Vec<u8>>)>>);
+
+impl Outbox {
+    fn put(&self, conn: &quinn::Connection, body: Vec<u8>) {
+        {
+            let mut g = self.0.lock().unwrap();
+            if g.0 {
+                g.1 = Some(body);
+                return;
+            }
+            g.0 = true;
+        }
+        let (me, conn) = (self.clone(), conn.clone());
+        tokio::spawn(async move {
+            let mut body = body;
+            loop {
+                if let Ok(mut s) = conn.open_uni().await {
+                    let _ = s.set_priority(-1);
+                    // (16 MB on a slow line: minutes; one that isn't read: given up)
+                    match tokio::time::timeout(Duration::from_secs(300), wire::write(&mut s, kind::CLIP, &body)).await {
+                        Ok(Ok(())) => { let _ = s.finish(); }
+                        _ => { let _ = s.reset(0u32.into()); }
+                    }
+                }
+                let mut g = me.0.lock().unwrap();
+                match g.1.take() {
+                    Some(next) => body = next,
+                    None => {
+                        g.0 = false;
+                        break;
+                    }
+                }
+            }
+        });
+    }
 }
