@@ -71,3 +71,14 @@ target_link_libraries(zirah-pim-davtest PRIVATE zirah-pim-core)
 
 qt_add_executable(zirah-pim-tests EXCLUDE_FROM_ALL tests/tests.cpp)
 target_link_libraries(zirah-pim-tests PRIVATE zirah-pim-core)
+
+# The service going away with the apps' connections open (31 Dec 2026: the
+# finger broker's fault, here too): run under the memory checker by make asan-check
+find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
+qt_add_executable(zirah-pimservice-tests EXCLUDE_FROM_ALL tests/tst_pimservice.cpp
+    service/service.cpp service/service.h
+    service/sync.cpp service/calendar.cpp service/contacts.cpp service/invites.cpp service/reminders.cpp
+)
+target_include_directories(zirah-pimservice-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/service)
+target_link_libraries(zirah-pimservice-tests PRIVATE zirah-pim-core Qt6::Test)
+target_compile_options(zirah-pimservice-tests PRIVATE -Wno-missing-field-initializers)
