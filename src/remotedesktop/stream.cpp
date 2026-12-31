@@ -130,9 +130,17 @@ void Stream::want()
     // next picture goes into the other buffer, so this one stays as it is meanwhile)
     if (m_refresh && m_screen.latest().data) {
         m_refresh = false;
+        m_held = false;   // (a picture held back is this one: it goes whole now)
         const Frame &f = m_screen.latest();
         m_kept.keepAll(f);
         sendFrame(f, {Rect{0, 0, f.width, f.height}}, true);
+        return;
+    }
+    // A picture that came after the credit went on the whole one just above (asked
+    // for while this one was being made): it goes now, before the next is asked for
+    if (m_held) {
+        m_held = false;
+        ready(m_screen.latest());
         return;
     }
     if (m_screen.capturing() || nowMs() < m_retryAt) return;
@@ -164,6 +172,14 @@ void Stream::resized(int w, int h)
 
 void Stream::ready(const Frame &frame)
 {
+    // Every frame on a credit of the door's. This one was asked for with one, but a
+    // whole picture asked for meanwhile can have taken it: it waits for the next
+    // (want()). Sent anyway, two frames would reach the door for one credit, and if
+    // it gave back only one the picture would stand still for the rest of the session
+    if (m_credit <= 0) {
+        m_held = true;
+        return;
+    }
     if (frame.width != m_h264.sourceWidth() || frame.height != m_h264.sourceHeight()) resized(frame.width, frame.height);
     const bool whole = m_key || m_refresh;
     m_refresh = false;
@@ -190,7 +206,7 @@ void Stream::sendFrame(const Frame &f, const std::vector<Rect> &damage, bool key
     m_encodeMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     m_key = false;
     if (key) m_rekey = false;
-    m_credit = std::max(m_credit - 1, -1);
+    --m_credit;   // (want() and ready() send only with one)
     std::vector<uint8_t> body;
     const size_t count = std::min<size_t>(damage.size(), 512);
     body.reserve(5 + 2 + count * 8 + bits.size());

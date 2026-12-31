@@ -708,6 +708,37 @@ impl Budget {
     }
 }
 
+/// The screen's credit for frames: it spends one on each frame and sends none
+/// without, and each one comes back when the line has room again (Budget). Counted,
+/// not only timed: two frames before the credit's turn (a whole picture asked for
+/// while another was being made) get two back. One lost would leave the screen
+/// waiting for good, the picture standing still while keys still went in
+#[derive(Default)]
+struct Owed {
+    frames: u16,
+    at: Option<Instant>,
+}
+
+impl Owed {
+    /// A frame came: its credit goes back at `at` (all owed then, the latest frame's turn)
+    fn frame(&mut self, at: Instant) {
+        self.frames = self.frames.saturating_add(1);
+        self.at = Some(at);
+    }
+    fn due(&self) -> Option<Instant> {
+        self.at
+    }
+    /// Not yet (QUIC's queue is backing up): again at `at`
+    fn later(&mut self, at: Instant) {
+        self.at = Some(at);
+    }
+    /// The credits to give back now
+    fn take(&mut self) -> u16 {
+        self.at = None;
+        std::mem::take(&mut self.frames)
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn live(
     st: &Arc<State>,
@@ -753,7 +784,7 @@ async fn live(
     });
 
     let mut budget = Budget { bytes: 0.0, at: Instant::now() };
-    let mut credit_at: Option<Instant> = None;
+    let mut owed = Owed::default();
     let mut stats = tokio::time::interval(Duration::from_secs(1));
     let mut keys_rolled = Instant::now();
     let (mut frames, mut sent_bytes, mut fb_at) = (0u32, 0u64, Instant::now());
@@ -762,7 +793,7 @@ async fn live(
     let use_input = can == "use";
     let why = loop {
         let credit = async {
-            match credit_at {
+            match owed.due() {
                 Some(t) => tokio::time::sleep_until(t.into()).await,
                 None => std::future::pending::<()>().await,
             }
@@ -788,7 +819,7 @@ async fn live(
                         let now = Instant::now();
                         budget.refill(rate.kbps, now);
                         budget.bytes -= n as f64;
-                        credit_at = Some(now + budget.wait(rate.kbps));
+                        owed.frame(now + budget.wait(rate.kbps));
                     }
                     from_screen::TILES => {
                         let now = Instant::now();
@@ -819,10 +850,10 @@ async fn live(
             _ = credit => {
                 // Room again in the bucket, and QUIC's own queue for datagrams isn't backing up
                 if conn.datagram_send_buffer_space() < (1 << 20) {
-                    credit_at = Some(Instant::now() + Duration::from_millis(5));
+                    owed.later(Instant::now() + Duration::from_millis(5));
                 } else {
-                    credit_at = None;
-                    if wire::write(&mut mwrite, to_screen::CREDIT, &1u16.to_be_bytes()).await.is_err() { break "screen".into(); }
+                    let n = owed.take();
+                    if wire::write(&mut mwrite, to_screen::CREDIT, &n.to_be_bytes()).await.is_err() { break "screen".into(); }
                 }
             }
             m = control.recv() => {
@@ -921,4 +952,50 @@ async fn live(
     };
     let _ = wire::write(&mut mwrite, to_screen::STOP, &[]).await;
     why
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_frame_gets_its_credit_back() {
+        let t0 = Instant::now();
+        let mut owed = Owed::default();
+        assert_eq!(owed.due(), None);
+        // One frame, its credit at its turn
+        owed.frame(t0 + Duration::from_millis(40));
+        assert_eq!(owed.due(), Some(t0 + Duration::from_millis(40)));
+        assert_eq!(owed.take(), 1);
+        assert_eq!(owed.due(), None);
+        // Two before the turn (a whole picture, then the one being made): two back, at the latest's turn
+        owed.frame(t0 + Duration::from_millis(60));
+        owed.frame(t0 + Duration::from_millis(90));
+        assert_eq!(owed.due(), Some(t0 + Duration::from_millis(90)));
+        assert_eq!(owed.take(), 2);
+        assert_eq!(owed.take(), 0);
+    }
+
+    #[test]
+    fn put_off_keeps_what_is_owed() {
+        let t0 = Instant::now();
+        let mut owed = Owed::default();
+        owed.frame(t0);
+        // QUIC's queue backing up: later, still owed, and a frame meanwhile adds to it
+        owed.later(t0 + Duration::from_millis(5));
+        owed.frame(t0 + Duration::from_millis(7));
+        owed.later(t0 + Duration::from_millis(12));
+        assert_eq!(owed.due(), Some(t0 + Duration::from_millis(12)));
+        assert_eq!(owed.take(), 2);
+    }
+
+    #[test]
+    fn many_frames_never_wrap() {
+        let mut owed = Owed::default();
+        let t0 = Instant::now();
+        for _ in 0..70_000 {
+            owed.frame(t0);
+        }
+        assert_eq!(owed.take(), u16::MAX);
+    }
 }

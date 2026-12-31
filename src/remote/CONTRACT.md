@@ -100,7 +100,8 @@ From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps
 `0x05` CLIPBOARD text.
 
 To the screen: `0x10` CREDIT u16 (frames it may make now; it waits for
-credit) · `0x11` RATE u32 kbit/s · `0x12` REFRESH · `0x13` MODE u8 (0 sharp
+credit, and never sends a frame without one: the door gives one back for
+each frame, when the line has room again) · `0x11` RATE u32 kbit/s · `0x12` REFRESH · `0x13` MODE u8 (0 sharp
 text, 1 smooth motion) · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
 `0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
 use, 0 see only) · `0x31` STOP.
