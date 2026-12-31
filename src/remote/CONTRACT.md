@@ -347,10 +347,12 @@ sound.js asks WebCodecs for Opus: `webview_can`), so an app that can't play
 sound, and remote-v0.1.0, get none, as before.
 
 **The Zirah's sound** plays on the app's computer, and the Zirah's own
-speakers are quiet while that person is in, whatever their app can do: the
-shell starts `zirah-remote-sound` for every see-and-use connection, and its
-sink "Sound on <computer>" is where everything plays meanwhile: WirePlumber's
-hook `zirah/remote-sound.lua` makes it the default while it's there and sends
+speakers are quiet while that person is in: the shell starts
+`zirah-remote-sound` for every see-and-use connection whose app named
+"sound" (remote-v0.1.0, and an app whose webview can't play it, leave the
+sound here: there it would go nowhere), and its sink "Sound on <computer>"
+is where everything plays meanwhile: WirePlumber's hook
+`zirah/remote-sound.lua` makes it the default while it's there and sends
 every program's stream to it, one that picked the speakers too (only a stream
 with `node.dont-reconnect` stays). It knows the helper by its group: the
 helper runs setgid `zirah-remote-sound` (958, no members, no files), connects

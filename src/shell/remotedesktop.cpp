@@ -815,8 +815,14 @@ void RemoteDesktop::forWork(const QString &id)
         return c == m_conns.constEnd() ? -1 : c->control;
     });
     RemoteDesk::live(id, it->screen ? it->screen->processId() : 0, it->system, it->desk, answer);
-    // Its sound (remotesound.h): this Zirah's speakers quiet from now, the sound to the app if it takes it
-    RemoteSound::instance()->start(id, it->sound, it->name.isEmpty() ? it->address : it->name, answer);
+    // Its sound (remotesound.h): this Zirah's speakers quiet from now, the sound
+    // to the app; only for an app that takes it (an older one, without "sound",
+    // leaves the sound here, or it would go nowhere)
+    if (it->desk.contains(QLatin1String("sound"))) {
+        RemoteSound::instance()->start(id, it->sound, it->name.isEmpty() ? it->address : it->name, answer);
+    } else if (it->sound >= 0) {
+        ::close(it->sound);
+    }
     it->sound = -1;
 }
 
