@@ -447,8 +447,9 @@ Window {
                     }
                 }
             }
-            // The lit part's name, under its little screen
-            Rectangle {
+            // The lit part's name, under its little screen (framed as the tooltips are: an edge
+            // and a shadow in every look, so it stands off the card)
+            Item {
                 id: tip
                 visible: win.lit !== null && win.phase === "card"
                 readonly property rect r: win.lit ? tiles.tileRect(win.lit.tile) : Qt.rect(0, 0, 0, 0)
@@ -456,9 +457,7 @@ Window {
                 x: Math.min(card.width - width + 24, content.x + tiles.x + p.x + 12)
                 y: content.y + tiles.y + r.y + r.height + 2
                 width: tipText.implicitWidth + 18; height: tipText.implicitHeight + 8
-                radius: win.t.popRadius > 0 ? 6 : 0
-                color: win.t.popSolid
-                border.width: 1; border.color: win.mono ? win.t.text : win.t.popBorder
+                Glass { anchors.fill: parent; kind: "menu"; radius: win.t.popRadius > 0 ? 6 : 0 }
                 Text {
                     id: tipText
                     anchors.centerIn: parent
