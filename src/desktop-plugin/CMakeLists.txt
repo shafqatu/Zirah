@@ -1,7 +1,8 @@
 # Zirah's desktop plugin for Wayfire: zoom, inverted colours, hot corners,
 # apps that stop answering, what a window opened just this once may not
-# hand out, whole-size apps at the next whole size, and windows that keep
-# the sizes their apps allow (C++, no Qt).
+# hand out, whole-size apps at the next whole size, windows that keep the
+# sizes their apps allow, and apps told while their window is dragged bigger
+# or smaller (C++, no Qt).
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYFIRE REQUIRED IMPORTED_TARGET wayfire)
 pkg_get_variable(WAYFIRE_PLUGIN_DIR wayfire plugindir)
@@ -34,7 +35,7 @@ add_custom_command(OUTPUT ${FXDESKTOP_GEN}/zirah-window-v1-protocol.c
     COMMENT "wayland-scanner zirah-window-v1 (code)")
 
 add_library(zirah-desktop MODULE desktop.cpp frozen.cpp frozen.hpp copyout.cpp copyout.hpp wholescale.cpp wholescale.hpp
-    arrange.cpp arrange.hpp arrangegate.hpp sizes.hpp ../decoration/arrange.hpp
+    arrange.cpp arrange.hpp arrangegate.hpp sizes.hpp resizing.cpp resizing.hpp ../decoration/arrange.hpp
     ../decoration/once.hpp ../once/onceclient.hpp ${FXDESKTOP_GEN}/xdg-shell-protocol.h
     ${FXDESKTOP_GEN}/zirah-window-v1-protocol.h ${FXDESKTOP_GEN}/zirah-window-v1-protocol.c)
 set_target_properties(zirah-desktop PROPERTIES AUTOMOC OFF PREFIX "lib")
