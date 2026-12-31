@@ -19,6 +19,8 @@
 #   cable comes out, for Task Manager's While on battery; an account owning nothing else, no network, writes only /run.
 # zirah-remote-printer@ and -printer-tidy are new in 0.9.13 (zirah-remote-desk): Zirah Remote's printer for the
 #   app's computer, made over IPP for the protected shell; root for CUPS and /run, no network, no home, no devices.
+# zirah-relay is new in 0.9.13 (zirah-remote relay): the relay a company runs itself, installed off (it waits for
+#   /etc/zirah-relay/allowed.json); its own dynamic user, port 443 only (CAP_NET_BIND_SERVICE), no home, no devices.
 system/zirah-addons-good.service 0.7
 system/zirah-addons-link.service 0.7
 system/zirah-ai-engine-gpu.service 0.7
@@ -59,6 +61,7 @@ system/zirah-printbox-update.service 5.4
 system/zirah-printbox-usb.service 3.9
 system/zirah-printbox.service 4.8
 system/zirah-recovery.service 0.7
+system/zirah-relay.service 1.5
 system/zirah-remote-printer-tidy.service 0.9
 system/zirah-remote-printer@.service 1.6
 system/zirah-rosenpass@.service 1.3
