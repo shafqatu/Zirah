@@ -88,12 +88,15 @@ byte, then the body.
 From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps"}` ·
 `0x02` FRAME u32 frame, u8 key, then the frame (see "The picture") ·
 `0x03` TILES (the body of a tiles stream) · `0x04` SCREEN u16 w, u16 h ·
-`0x05` CLIPBOARD text.
+`0x05` CLIPBOARD text · `0x06` FEED_FRAME, `0x07` FEED_TILES, `0x08`
+FEED_SCREEN (u8 feed, then as FRAME, TILES and SCREEN: another of the app's
+windows) · `0x09` SCREENS JSON ("Several screens").
 
 To the screen: `0x10` CREDIT u16 (frames it may make now; it waits for
 credit) · `0x11` RATE u32 kbit/s · `0x12` REFRESH · `0x13` MODE u8 (0 sharp
 text, 1 smooth motion) · `0x14` VIEW u16 width, u16 height, u16 scale in
-120ths (the app's window, "The app's window") · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
+120ths (the app's window, "The app's window") · `0x15` SHOW u8 count, then
+each window's screen · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
 `0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
 use, 0 see only) · `0x31` STOP.
 
@@ -165,17 +168,20 @@ App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM ·
 i16 dy, in 120ths of a notch) · `0x40` FEEDBACK · `0x41` REFRESH (the line
 after a lost frame, the app after its decoder failed) ·
 `0x42` MODE · `0x43` VIEW `{"width", "height", "scale"}` (only to a Zirah
-whose HELLO_BACK offers `"view"`) · `0x50` CLIPBOARD · `0x7f` BYE.
+whose HELLO_BACK offers `"view"`) · `0x44` SHOW `{"feeds": [screen, …]}`
+(only if it offers `"screens"`) · `0x50` CLIPBOARD · `0x7f` BYE.
 
 Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED ·
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
-`0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD.
+`0x60` SCREEN · `0x61` STATS · `0x45` SCREENS (if it offers `"screens"`;
+an older app skips it) · `0x50` CLIPBOARD.
 
 HELLO_BACK's `"offers"` (a list, none from an older Zirah) names what this
 Zirah does beyond what version 1 began with; an app uses each only if it's
 offered, and an older app (remote-v0.1.0) never sends them, so both go on as
-before: `"view"` (VIEW, "The app's window").
+before: `"view"` (VIEW, "The app's window"), `"screens"` (SHOW, SCREENS
+and the feed byte, "Several screens").
 
 After END the Zirah waits up to 1.5 s for the app to go, then closes the
 connection with the same word as its reason (application close, code 0):
@@ -329,6 +335,62 @@ theirs and the app doesn't scale the picture at all.
 - When someone here types the password, or the last one leaves, the twins
   go: this computer's own screens never changed.
 
+## Several screens
+
+Decided 31 Dec 2026 (piece 3 of the screens work). A Zirah with two or more
+screens: the app's window shows one at a time, with a switch in its bar
+("‹ 1 of 2 ›", "Only the screen you see is sent"); only that one is
+captured and sent. A computer with two or more screens: in full screen,
+each of the Zirah's screens goes on one of the computer's, both counted
+left to right, the app's own window among them; out of full screen, the
+others close and the window shows the one it showed.
+
+- **Which screens.** Covered, the twins (`--screens`, in the shell's order:
+  the real screens left to right, as `cover.cpp` makes and places them);
+  uncovered, the Zirah's real screens left to right (by x, then y, where
+  xdg-output says they are), never a headless or noop output (another session's, or a compositor's own). The
+  screen's program sends SCREENS `{"screens": [{"width", "height"}…],
+  "shown": [screen of each window, -1: none]}` when it starts, after each
+  SHOW, and whenever a screen comes, goes or changes size; the line checks
+  it (at most 16 screens, sides at most 16384, at most 4 windows) and passes it on
+  as SCREENS, sizes and places only: no output names reach the app.
+- **Feeds.** Each of the app's windows is a feed: 0 the app's own (the one
+  an older app has, and the only one until SHOW), 1–3 its others. SHOW
+  `{"feeds": [s0, s1, …]}` says the screen each one shows, by its place in
+  SCREENS: 1–4 of them, each a screen there, none twice; anything else
+  changes nothing (SCREENS again says what is). Feeds left out stop (their
+  encoder and picture go). Seeing another screen moves nothing there, so
+  an app that may only see may switch too. Each feed has its own capture,
+  H.264 encoder (on the chip, the first one's device shared), exact tiles,
+  frame numbers and VIEW: covered, every twin a window shows is the size of
+  that window ("The app's window").
+- **On the line.** Feed 0's messages are the ones there always were. Another
+  feed's: datagrams carry it in header byte 3 (0 before, as feed 0's still
+  do); its TILES streams are `0x71` FEED_TILES (u8 feed, then as TILES); its
+  SCREEN is `{"feed", "width", "height"}`; REFRESH and POINTER from the app
+  for it end in u8 feed, VIEW has `"feed"`. A feed the Zirah doesn't have
+  is ignored. The app reassembles each feed's frames apart.
+- **Speed.** The line's credit is shared, the feeds taking turns; its rate
+  is split by each picture's pixels (at least 150 kbit/s each). One window:
+  all of it, as before.
+- **The pointer.** One virtual pointer for the whole desktop (made at its
+  first move), with no screen of its own: Wayfire 0.9 ignores the screen a
+  virtual pointer is made for and takes its moves over the whole desktop
+  (31 Dec 2026: a click in the second screen's picture landed on the first).
+  Each move is a spot in the window's picture (the middle of that pixel),
+  made a place in the whole desktop from where each screen is in it, in
+  its points (xdg-output's logical position and size; wl_output's own
+  position is always 0, 0 from wlroots), and kept inside the screen that
+  window shows. More than one screen and one whose place isn't known: no
+  move. Buttons and the wheel go where the pointer is, so a drag from one
+  window to another carries over (`remotedesktop/place.h`).
+- **A screen gone.** A window on it: the app's own shows the first screen
+  (a whole picture, then SCREEN); one of its others gets -1 in SCREENS and
+  the app closes it.
+- **The shell** hears `showing {"screens": [twins]}` (covered only) and sets
+  to a window's size only a twin that connection's windows show (`view`
+  for another one is ignored).
+
 ## The covered screen
 
 Decided 30 Dec 2026 ("Unlock, cover this screen"). A paired app signs in
@@ -348,8 +410,10 @@ moves the desktop (each screen's workspaces and windows) onto its twin.
 The real screens keep only the shell's cover (`RemoteCoverScreen.qml`, a
 layer surface above everything, namespace `zirah-remote-cover`). The
 screen's program gets `--screens HEADLESS-1,…` from the shell and shows
-the named twin only (wl_output 4's name), never another screen instead;
-its virtual pointer is on that twin. Twins aren't this computer's screens:
+the named twins only (wl_output 4's name), never another screen instead;
+its pointer's moves are kept on the twin shown (in the whole desktop's
+terms: "Several screens", the pointer; before 31 Dec 2026 a move on the
+twin, right of the real screen, landed left of where it was aimed). Twins aren't this computer's screens:
 `zirah::screens::parse` leaves them out (Control Panel › Displays, the
 shell's own displays), unless a compositor has headless outputs only.
 
