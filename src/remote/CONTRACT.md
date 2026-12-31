@@ -39,6 +39,7 @@ The shell sends:
 | `asking` | `{"id", "seconds"}`: the question is on the Zirah's screen (not sent in 0.9.12: a paired app's key skips the question) |
 | `media` + SCM_RIGHTS fd | `{"id", "can": "use"|"see"}`: in; the fd is the screen's program's socket |
 | `files` + SCM_RIGHTS fd | `{"id"}`: for work ("files"), the file keeper's socket (see "Clipboard pictures and dropped files") |
+| `print-out` + SCM_RIGHTS fd | `{"id"}`: for work ("print", "send"), what goes to the app (see "Printing and files back") |
 | `no` / `stop` | `{"id", "why"}` |
 | `stop-all` | `{"why"}` |
 | `off` | `{}` |
@@ -172,7 +173,7 @@ App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM ·
 i16 dy, in 120ths of a notch) · `0x40` FEEDBACK · `0x41` REFRESH (the line
 after a lost frame, the app after its decoder failed) ·
 `0x42` MODE · `0x50` CLIPBOARD · `0x7f` BYE · for work (see "For work"):
-`0x34` LAYOUT · `0x36` TEXT · `0x37` ASK.
+`0x34` LAYOUT · `0x36` TEXT · `0x37` ASK · `0x3b` PRINT_GOT · `0x3c` SEND_GOT.
 
 Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED ·
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
@@ -524,3 +525,107 @@ link or socket, start nothing; file size 16 GiB at most; its AppArmor
 profile says the same of Downloads' folders (it reads its own parts there,
 which a rename needs; Landlock still lets it read none). `zirah-remote-files
 --check-sandbox` tries each of these doors and says which stayed shut.
+
+## Printing and files back
+
+Two more parts for work, **print** and **send** (desk.rs), only in see and
+use, and only when both ends named them: the Zirah's pages printed on the
+app's computer, and files sent from the Zirah's Files to that computer's
+Downloads. Both go from the Zirah to the app, never the other way, and the
+app never names a file or a folder on the Zirah.
+
+**Printing.** While someone works here from another computer whose app named
+"print", that person (and only they) has one more printer, "On <computer>"
+(the name in the person's language; CUPS's own name `On-<computer>`, ASCII).
+It goes when they leave. What's printed to it goes to the app as a PDF, and
+the app's computer opens its own print window with it: a Mac the window's
+print sheet (PDFKit, the copies set); Windows and Linux the PDF in the
+computer's PDF app, to print from there (the copies are set there again).
+The app keeps the PDF in its own cache folder, a day at most.
+
+**Send to.** Files' right-click menu and its File menu have "Send to
+<computer>" for each such computer whose app named "send": the files, one
+after another, into that computer's Downloads, under their own name (made one
+that system takes: never a Windows stream or device name, no leading dot),
+never in place of one there ("name (2).txt"), marked as from elsewhere as
+the system marks downloads (a Mac's quarantine, Windows' Zone.Identifier
+ZoneId=3). Only the person's own regular files (no folder, device or pipe;
+a link chosen is the file it points to; 16 GiB at most each, 1000 at once). The shell's notification says how
+it went.
+
+**On the wire.** Each on a stream of its own from the Zirah, below the
+picture and the keys (priority −2), paced by the trip as dropped files are,
+one at a time: `0x79` PRINT starts with a wire message `0x79` `{"n", "title",
+"copies"}` (the title 255 bytes at most, no control characters or ones that
+turn it around; copies 1–999), then the PDF (1 GiB at most; the line sees
+that it starts as a PDF and ends with its end mark, else it stops it:
+`short`), then its end. `0x7a` SEND starts with `0x7a` `{"n", "name", "size"}`
+(a name, never a path: carry.rs `plain_name`; 16 GiB at most), then exactly
+`size` bytes, then its end. The app answers on the control stream `0x3b`
+PRINT_GOT or `0x3c` SEND_GOT `{"n", "ok", "why"}` (why when not ok: `room`,
+`big`, `short`, `busy` (a print sheet is open), `off`, `stopped` (the person
+stopped it there), `error`), and stops the stream when it won't take it.
+Numbers only grow; a word on one that didn't go, or a second word, is dropped.
+
+**On the Zirah.** The line never reads a file or a printer: the shell gives it
+one socket a connection, "print-out", and writes what goes on it.
+
+| socket | made by | ends | carries |
+|---|---|---|---|
+| print-out (SOCK_STREAM) | the shell, at "live" | the line (`print-out {"id"}` + SCM_RIGHTS), the shell | the line's framing; each body starts with the shell's u32 n: shell → line `0x01` START `{"what": "print", "title", "copies"}` or `{"what": "send", "name", "size"}` (4 KiB at most) · `0x02` DATA (256 KiB at most) · `0x03` END · `0x04` DROP; line → shell `0x06` GOT u8 ok, then why |
+| the printer's helper (SOCK_SEQPACKET) | systemd (`zirah-remote-printer.socket`, Accept=yes) | the shell, a root helper for it | a word, a space, JSON |
+| the printer's socket (SOCK_SEQPACKET) | the helper: `/run/zirah-remote-print/<uid>-<token>.sock`, root:lp 0660 in a root:lp 0710 folder (lp can't list it) | cupsd's backend, the helper (who passes each connection to the shell: SCM_RIGHTS) | one packet each |
+
+The line makes each head itself from START (PrintHead::new, plain_name), sends
+one at a time (a START before the last one's END drops that one: `error`),
+waits 30 s at most for its stream, 120 s for room for a piece (else `error`),
+and tells the shell each one's word once.
+
+`zirah-remote-printer` (root, one process a connection, `@.service` walls:
+no network, no home, /run/zirah-remote-print the only place it writes;
+capabilities CAP_CHOWN and CAP_SYS_PTRACE only) takes only the protected
+shell (src/capture/trust.hpp, its saved group). Shell → helper `on {"name",
+"computer"}` (once); helper → shell `ready {"queue"}` or `no {"why"}`, then
+`job {}` with each job's connection; shell → helper `off {}`, or its
+connection closing: the printer and its socket go. The printer is made over
+IPP (CUPS-Add-Modify-Printer): `zirah-remote:/<uid>/<token>`, not shared,
+`requesting-user-name-allowed` that person and the op policy `authenticated`
+(Debian's own: a job needs its account, known by the socket's peer or a
+password, so nobody prints there giving that person's name; a cupsd without
+the policy refuses the printer), error policy abort-job, the PPD
+zirah-remote.ppd (PDF only, through CUPS's own pdftopdf; copies made by the
+app's computer). Its name is one no printer has, whatever the case (CUPS's
+names are), chosen and made one helper at a time (`names.lock`); it never
+changes a printer that's there, and takes away only one whose address is its
+own. It hands on only connections from cupsd's backend: lp's, that very file
+(`/usr/lib/cups/backend/zirah-remote`, not one put in its place), not traced,
+in its AppArmor profile, bringing a job (its first packet, peeked) that cupsd
+is printing on that printer for that person, each job once. Each helper holds
+`<uid>-<token>.lock` while its printer is there; `--tidy` (at start and after
+each connection) takes away zirah-remote printers whose lock nobody holds.
+
+The backend `zirah-remote` (cupsd runs it as lp for each job) takes only a
+URI it can read (uid, never 0; a 16-hex token), a job of that very person,
+and a socket whose other end is root; then Landlock (no files at all; a
+kernel without Landlock prints nothing), seccomp (reading, writing, waiting;
+nothing else) and not dumpable. Backend →
+shell `J` `{"job", "user", "title", "copies"}`, `D` and up to 64 KiB of the
+PDF each, `E`; shell → backend `R` `{"ok", "why"}`, the job done or aborted.
+The shell checks the user is its own and that it starts as a PDF, says
+`locked` while the Zirah is locked (nothing new starts; what's going finishes
+unless the Zirah locks meanwhile: then DROP), `busy` with 16 jobs waiting,
+and waits 10 min at most for the app's word after the end. A job cancelled
+on the Zirah closes the backend: DROP.
+
+Send to: Files (`/usr/bin/zirah-files`, checked by its bus connection's
+process and pidfd as Workflows' callers are) asks the shell over D-Bus,
+`org.zirah.Shell` `/org/zirah/Shell/Remote` `org.zirah.Shell.Remote`:
+`Computers() → s` JSON `[{"id", "name"}]` (the computers files may go to now),
+`SendTo(s id, as paths) → s` JSON `{"sent", "skipped": [{"name", "why"}]}` or
+`{"error": "gone"|"locked"|"many"|"none"|"files"}`, signal `ComputersChanged`.
+The shell looks at each file when asked (stat: a regular file, the person's
+own, 16 GiB at most) and opens it only when it's its turn: O_PATH, fstat (the
+same device and inode, still regular and theirs), then for reading through
+/proc/self/fd, so nothing else is ever opened in its place and a thousand
+waiting hold no file open. It sends its bytes, never its path; one that gets
+shorter while it goes is DROPped (`short`).
