@@ -104,7 +104,8 @@ From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps
 `0x05` CLIPBOARD text.
 
 To the screen: `0x10` CREDIT u16 (frames it may make now; it waits for
-credit) · `0x11` RATE u32 kbit/s · `0x12` REFRESH · `0x13` MODE u8 (0 sharp
+credit, and never sends a frame without one: the door gives one back for
+each frame, when the line has room again) · `0x11` RATE u32 kbit/s · `0x12` REFRESH · `0x13` MODE u8 (0 sharp
 text, 1 smooth motion) · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
 `0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
 use, 0 see only) · `0x31` STOP.
@@ -497,7 +498,11 @@ the owner sets it up in Control Panel › Sharing › Remote desktop.
 
 A dropped line costs seconds, not a sign-in (the board "Coming back on its
 own", picked 31 Dec). Drops of up to 15 s never get this far: QUIC carries
-on by itself (its idle limit is 20 s, keep-alives every 4 s).
+on by itself (its idle limit is 20 s, keep-alives every 4 s). Over TCP 443
+it's about 10 s: TCP resends less and less often while the line is gone, so
+after a longer drop its first packets come after QUIC's 20 s, and the app
+comes back with its come-back key instead (measured 31 Dec: a 30 s drop,
+back 13.6 s after the line was).
 
 - **Offers.** HELLO and HELLO_BACK carry `"offers": ["come-back", "second-step"]`
   (`wire::OFFERS`). A thing is used only when both sides offer it, so an
@@ -701,6 +706,8 @@ lower of the two counts, so the Zirah can't make it longer for an app). A
 line that comes back sooner carries on by itself once QUIC tries again,
 which it does less often the longer the line is gone (measured: back 1 s
 after a 5 s drop, 2 s after 10 s, 5 s after 12–15 s; 18 s or more ends the
-session). The Zirah ends a session whose app stopped reporting for 30 s
+session; over TCP 443, 5 s and 10 s carry on and 15 s or more ends it, TCP's
+own resends being too late for QUIC's 20 s, and the come-back key brings it
+back). The Zirah ends a session whose app stopped reporting for 30 s
 while its connection lives on (a hung app). Until 31 Dec 2026 that was
 15 s, which ended sessions that QUIC would have kept.

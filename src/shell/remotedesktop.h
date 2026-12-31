@@ -157,6 +157,10 @@ private:
 
     bool m_wanted = false, m_on = false, m_fetching = false;
     qint64 m_until = 0;
+    // The security service not answering (starting again: an update, a
+    // crash): the door stays as it was for this long, then shuts
+    QTimer *m_serviceAway = nullptr;
+    void serviceAway();
     QString m_can = QStringLiteral("use"), m_network, m_appsSeen, m_print;
     int m_keep = 600;                      // seconds a dropped session is kept (the security service's comeBack)
     int m_endAfter = 0;                    // seconds after sign-in a session ends (endAfter; 0: never)

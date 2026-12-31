@@ -1199,15 +1199,25 @@ void Service::scanListeners()
             m_webTakenBy = takenBy;
         }
         if (!m_remoteWebSet || web != m_remoteWeb) {
-            // (a firewall from before 0.9.13 has no remote_web set: tried once, not every tick)
-            const bool set = netfilter::setRemoteWeb(web);
-            if (!set && !m_remoteWebSet) qWarning("zirah-securityd: the firewall has no remote_web set");
-            if (set && (m_remoteWebSet || web))
-                log(web ? QStringLiteral("allowed") : QStringLiteral("rule"),
-                    web ? QStringLiteral("Zirah Remote may be reached over TCP 443 on %1").arg(net.second)
-                        : QStringLiteral("Zirah Remote is no longer reached over TCP 443"));
-            m_remoteWebSet = true;
-            m_remoteWeb = web;
+            // (a firewall from before 0.9.13 has no remote_web set: tried once, not
+            // every tick. nft failing otherwise: not marked done, so the next look
+            // tries again, and a 443 that should be shut doesn't stay open)
+            bool missing = false;
+            const bool set = netfilter::setRemoteWeb(web, &missing);
+            if (set) {
+                if (m_remoteWebSet || web)
+                    log(web ? QStringLiteral("allowed") : QStringLiteral("rule"),
+                        web ? QStringLiteral("Zirah Remote may be reached over TCP 443 on %1").arg(net.second)
+                            : QStringLiteral("Zirah Remote is no longer reached over TCP 443"));
+                m_remoteWebSet = true;
+                m_remoteWeb = web;
+            } else if (missing) {
+                if (!m_remoteWebSet) qWarning("zirah-securityd: the firewall has no remote_web set (one from before 0.9.13)");
+                m_remoteWebSet = true;
+                m_remoteWeb = web;
+            } else {
+                qWarning("zirah-securityd: the firewall's remote_web couldn't be changed; tried again at the next look");
+            }
         }
     }
     // The tailnet, when the person lets it reach this computer: what they

@@ -65,6 +65,13 @@ add_executable(zirah-remotesecond-tests EXCLUDE_FROM_ALL tests/tst_remotesecond.
                ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
 target_compile_definitions(zirah-remotesecond-tests PRIVATE ZIRAH_REMOTE_TESTS)
 target_link_libraries(zirah-remotesecond-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test OpenSSL::Crypto)
+# The finger broker going away with connections open (31 Dec 2026: the
+# service's SIGSEGV when it stopped): run under the memory checker by make asan-check
+add_executable(zirah-fingerbroker-tests EXCLUDE_FROM_ALL tests/tst_fingerbroker.cpp fingerbroker.cpp fingerbroker.h fingers.cpp fingers.h quickmethod.h
+               ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp)
+target_compile_definitions(zirah-fingerbroker-tests PRIVATE ZIRAH_FINGER_TESTS)
+target_include_directories(zirah-fingerbroker-tests PRIVATE ${FINGER_PAM_INCLUDE_DIR})
+target_link_libraries(zirah-fingerbroker-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Network Qt6::Test OpenSSL::Crypto ${FINGER_PAM_LIBRARY})
 install(FILES zirah-securityd.service DESTINATION lib/systemd/system)
 # VPNs: one OpenVPN unit per VPN (started by the service), and its names script
 install(FILES zirah-vpn@.service DESTINATION lib/systemd/system)

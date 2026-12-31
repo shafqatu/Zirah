@@ -38,6 +38,7 @@ namespace {
 RemoteDesktop *s_instance = nullptr;
 constexpr quint16 kPort = 4741;                // UDP, and TCP for networks without UDP (src/remote/line/src/lib.rs PORT, tcp.rs)
 constexpr int kAskSeconds = 30;               // the Pair question
+constexpr int kServiceAwayMs = 30 * 1000;   // the security service not answering: the door as it was, this long
 constexpr int kTriesEach = 3, kTriesAll = 5;   // wrong passwords: in one connection, from one address in ten minutes
 constexpr int kMostWaiting = 3, kMostLive = 4;
 // Long days (CONTRACT.md): a limit made shorter during a session leaves it this long
@@ -164,10 +165,51 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent)
     s_instance = this;
     // The security service keeps what Control Panel shows (the key's print, who is
     // in) only in memory: when it starts again (an update, a crash), it's told again
-    auto *w = new QDBusServiceWatcher(kService, QDBusConnection::systemBus(), QDBusServiceWatcher::WatchForRegistration, this);
+    auto *w = new QDBusServiceWatcher(kService, QDBusConnection::systemBus(),
+                                      QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
     connect(w, &QDBusServiceWatcher::serviceRegistered, this, [this] {
         if (m_on) tellSecurity();
+        // Back: what it says now (on, off, the apps), asked at once rather than
+        // waited for, so the door doesn't shut while it's there again
+        if (m_serviceAway) m_serviceAway->stop();
+        auto *r = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(security(QStringLiteral("Remote"))), this);
+        connect(r, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *r) {
+            r->deleteLater();
+            const QDBusMessage m = r->reply();
+            QVariantMap remote;
+            if (m.type() == QDBusMessage::ReplyMessage && !m.arguments().isEmpty())
+                remote = QJsonDocument::fromJson(m.arguments().constFirst().toString().toUtf8()).toVariant().toMap();
+            apply(remote);
+        });
     });
+    // Gone from the bus (stopped, crashed): the door as it was, for a while
+    connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] { serviceAway(); });
+}
+
+void RemoteDesktop::serviceAway()
+{
+    // The security service not there or not answering (starting again after an
+    // update or a crash): nothing changes for a while, so the sessions in go
+    // on, as TravelGuard loosens nothing then either. Sign-ins meanwhile get
+    // nowhere, since their second step can't be decided (askSecondStep). Gone
+    // for longer, the door shuts: without the service the firewall isn't kept
+    // to the networks chosen.
+    if (!m_wanted) return;
+    if (!m_serviceAway) {
+        m_serviceAway = new QTimer(this);
+        m_serviceAway->setSingleShot(true);
+        m_serviceAway->setInterval(kServiceAwayMs);
+        connect(m_serviceAway, &QTimer::timeout, this, [this] {
+            if (!m_wanted) return;
+            qWarning("zirah-shell: remote desktop: the security service hasn't answered for %d s; the door shuts", kServiceAwayMs / 1000);
+            m_wanted = false;
+            stopLine(QStringLiteral("off"), false);
+        });
+    }
+    if (!m_serviceAway->isActive()) {
+        qInfo("zirah-shell: remote desktop: the security service isn't there; the door stays as it is for %d s", kServiceAwayMs / 1000);
+        m_serviceAway->start();
+    }
 }
 
 RemoteDesktop::~RemoteDesktop()
@@ -202,6 +244,12 @@ QVariantList RemoteDesktop::sessions() const
 
 void RemoteDesktop::apply(const QVariantMap &remote)
 {
+    // No answer from the security service (an empty status): serviceAway()
+    if (!remote.contains(QStringLiteral("desktop"))) {
+        serviceAway();
+        return;
+    }
+    if (m_serviceAway) m_serviceAway->stop();
     const QVariantMap d = remote.value(QStringLiteral("desktop")).toMap();
     const bool on = d.value(QStringLiteral("on")).toBool() && d.value(QStringLiteral("ownerUid")).toUInt() == getuid();
     m_can = d.value(QStringLiteral("can")).toString() == QLatin1String("see") ? QStringLiteral("see") : QStringLiteral("use");
