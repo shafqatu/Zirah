@@ -33,6 +33,8 @@ add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.
                ludodoor.h
                # Zirah Remote's line in the app firewall: its relay, mDNS, nothing else (W2)
                linerules.h
+               # Which processes hold sockets, new ones in one look (socketpids.h)
+               socketpids.h
                # The camera at Strict: only PipeWire may open it (camerastrict.h)
                camerastrict.cpp camerastrict.h
                # Fingerprint login: the finger broker and fprintd (fingerbroker.h)
@@ -55,6 +57,9 @@ target_link_libraries(zirah-onlykeyboard-tests PRIVATE Qt6::Core Qt6::Test)
 # Ludo's door: its port, the networks it opens on, "Open here for this game" (ludodoor.h; make tests APP=ludodoor)
 add_executable(zirah-ludodoor-tests EXCLUDE_FROM_ALL tests/tst_ludodoor.cpp ludodoor.h)
 target_link_libraries(zirah-ludodoor-tests PRIVATE Qt6::Core Qt6::Test)
+# Which processes hold sockets, all new ones in one look through /proc (socketpids.h; make tests APP=socketpids)
+add_executable(zirah-socketpids-tests EXCLUDE_FROM_ALL tests/tst_socketpids.cpp socketpids.h)
+target_link_libraries(zirah-socketpids-tests PRIVATE Qt6::Core Qt6::Test)
 # Zirah Remote's second step: RFC 6238's codes, each once, a clock a little off (secondstep.h; make tests APP=secondstep)
 add_executable(zirah-secondstep-tests EXCLUDE_FROM_ALL tests/tst_secondstep.cpp secondstep.cpp secondstep.h
                ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)

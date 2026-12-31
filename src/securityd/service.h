@@ -344,7 +344,8 @@ private:
     void lineRules();
     // The ports of the line's own UDP sockets on 127.0.0.1 now (its mDNS
     // library wakes its thread with a datagram to one), each socket looked
-    // at once (m_lineSelf: socket inode → its port, or 0 for another program's)
+    // at once (m_lineSelf: socket inode → its port, or 0 for another program's;
+    // new ones in one look through /proc, so many at most: socketpids.h)
     QList<quint16> lineSelfPorts();
     QHash<quint64, quint16> m_lineSelf;
     QList<quint16> m_lineSelfPorts;

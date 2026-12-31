@@ -5,6 +5,7 @@
 #include "ludodoor.h"
 #include "netfilter.h"
 #include "onlykeyboard.h"
+#include "socketpids.h"
 #include "tools.h"
 #include "../common/devboard.h"
 #include "../common/passwordwait.h"
@@ -968,20 +969,6 @@ QList<Socket> listening()
     return out;
 }
 
-uint pidOfSocket(quint64 inode, uint uid)
-{
-    const QByteArray want = "socket:[" + QByteArray::number(inode) + ']';
-    const QDir proc(QStringLiteral("/proc"));
-    for (const QString &pid : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        bool ok = false;
-        const uint p = pid.toUInt(&ok);
-        if (!ok || QFileInfo(proc.filePath(pid)).ownerId() != uid) continue;
-        const QDir fd(proc.filePath(pid) + QStringLiteral("/fd"));
-        for (const QString &n : fd.entryList(QDir::System | QDir::NoDotAndDotDot))
-            if (QFile::symLinkTarget(fd.filePath(n)).endsWith(QString::fromLatin1(want))) return p;
-    }
-    return 0;
-}
 }   // namespace
 
 QPair<QString, QString> Service::currentNetwork() const
@@ -1047,15 +1034,23 @@ void Service::scanListeners()
 {
     const QList<Socket> sockets = listening();
     QSet<QString> present;
+    const auto keyOf = [](const Socket &s) { return s.proto + u'|' + QString::number(s.port) + u'|' + QString::number(s.inode); };
+    QHash<quint64, const Socket *> fresh;
     for (const Socket &s : sockets) {
         // (by the socket too: a program restarted between two scans has a new
         // socket on the same port, and must be looked at again, not as the old pid)
-        const QString k = s.proto + u'|' + QString::number(s.port) + u'|' + QString::number(s.inode);
+        const QString k = keyOf(s);
         present.insert(k);
-        if (m_listeners.contains(k)) continue;
-        const uint pid = pidOfSocket(s.inode, s.uid);
-        if (!pid) continue;
-        m_listeners.insert(k, Listener{s.proto, s.port, pid, m_ids.identifyPid(pid)});
+        if (!m_listeners.contains(k)) fresh.insert(s.inode, &s);
+    }
+    // The new ones' programs, all in one look through /proc, the oldest
+    // first and so many at most (the rest next time: socketpids.h)
+    QHash<quint64, uint> want;
+    for (const quint64 inode : zirah::socketpids::firstOnes(fresh.keys())) want.insert(inode, fresh.value(inode)->uid);
+    const QHash<quint64, uint> pids = zirah::socketpids::find(want);
+    for (auto it = pids.cbegin(); it != pids.cend(); ++it) {
+        const Socket &s = *fresh.value(it.key());
+        m_listeners.insert(keyOf(s), Listener{s.proto, s.port, it.value(), m_ids.identifyPid(it.value())});
     }
     for (auto it = m_listeners.begin(); it != m_listeners.end();) it = present.contains(it.key()) ? std::next(it) : m_listeners.erase(it);
 
@@ -1374,6 +1369,7 @@ QList<quint16> Service::lineSelfPorts()
     QFile f(QStringLiteral("/proc/net/udp"));
     if (!f.open(QIODevice::ReadOnly)) return out;
     QSet<quint64> present;
+    QHash<quint64, quint16> fresh;   // socket inode → its port, not looked at yet
     for (const QByteArray &row : f.readAll().split('\n').mid(1)) {   // readAll: /proc, size 0
         const QList<QByteArray> w = row.simplified().split(' ');
         if (w.size() < 10) continue;
@@ -1384,12 +1380,23 @@ QList<quint16> Service::lineSelfPorts()
         const quint64 inode = w[9].toULongLong();
         if (port < 1024 || inode == 0) continue;
         present.insert(inode);
-        auto it = m_lineSelf.find(inode);
-        if (it == m_lineSelf.end()) {
-            const uint pid = pidOfSocket(inode, owner);
-            it = m_lineSelf.insert(inode, pid && isProgram(pid, kRemoteLine) ? port : quint16(0));
-        }
-        if (*it && !out.contains(*it)) out << *it;
+        const auto it = m_lineSelf.constFind(inode);
+        if (it == m_lineSelf.cend()) fresh.insert(inode, port);
+        else if (*it && !out.contains(*it)) out << *it;
+    }
+    // The new ones, all in one look through /proc, the oldest first and so
+    // many at most (the rest next time), each program looked at once
+    // (socketpids.h): the owner's programs can open as many as they like
+    QHash<quint64, uint> want;
+    for (const quint64 inode : zirah::socketpids::firstOnes(fresh.keys())) want.insert(inode, owner);
+    const QHash<quint64, uint> pids = zirah::socketpids::find(want);
+    QHash<uint, bool> isLine;
+    for (auto w = want.cbegin(); w != want.cend(); ++w) {
+        const uint pid = pids.value(w.key());
+        if (pid && !isLine.contains(pid)) isLine.insert(pid, isProgram(pid, kRemoteLine));
+        const quint16 port = pid && isLine.value(pid) ? fresh.value(w.key()) : quint16(0);
+        m_lineSelf.insert(w.key(), port);
+        if (port && !out.contains(port)) out << port;
     }
     for (auto it = m_lineSelf.begin(); it != m_lineSelf.end();) it = present.contains(it.key()) ? std::next(it) : m_lineSelf.erase(it);
     std::sort(out.begin(), out.end());
