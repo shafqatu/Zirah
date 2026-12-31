@@ -98,6 +98,7 @@ const ICON = {
   text: 'M5 6h14 M12 6v13 M8.5 19h7',
   motion: 'M4 12h4l2-5l4 10l2-5h4',
   clip: 'M9 4h6v3H9z M7 5.5H5v14.5h14V5.5h-2',
+  keys: 'M3 7h18v10H3z M6.5 10.5h.01 M10 10.5h.01 M13.5 10.5h.01 M17 10.5h.01 M8 14h8',
   down: 'M12 4v11 M7 10l5 5l5-5 M5 20h14'
 };
 
@@ -592,6 +593,7 @@ function liveBar(k) {
     ${small('Sharper text', 'mode', ICON.text, { arg: 'text', on: !C.motion })}
     ${small('Smoother motion', 'mode', ICON.motion, { arg: 'motion', on: C.motion })}
     ${small(S.full ? 'Leave full screen' : 'Full screen', 'full', S.full ? ICON.unfull : ICON.full)}
+    ${g.can === 'use' && desk('power') ? small(mac() ? 'The Zirah’s lock and power menu (⌃⌥⌫)' : 'The Zirah’s lock and power menu (Ctrl+Alt+End)', 'power', ICON.lock) : ''}
     ${sep}
     ${small('Disconnect', 'disconnect', ICON.power, { text: 'Disconnect', danger: true })}
     ${C.toast ? `<span style="position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:${c.square ? 0 : 8}px;background:${bg};border:${p.border};box-shadow:${p.shadow};font-size:11.5px;">${esc(C.toast)}</span>` : ''}
@@ -627,6 +629,8 @@ function livePanel(k) {
     ${row('Frames', `${st.fps ?? '—'} a second${e.decoded ? ` <span style="color:${c.muted};font-weight:400;">· decoded ${esc(e.decoded)}</span>` : ''}`)}
     ${row('Encoder', esc(st.encoder || g.encoder || '—'))}
     ${row('Picture', `${esc(g.codec || '')} ${g.width ? `· ${g.width}×${g.height}` : ''}${e.tiles ? ` · ${e.tiles} sharp ${e.tiles === 1 ? 'tile' : 'tiles'}` : ''}`)}
+    ${g.can === 'use' ? row('Keyboard', esc(typingAs())) : ''}
+    ${g.can === 'use' && S.full ? row('Shortcuts', esc(shortcutsNow())) : ''}
   </section>`;
 }
 
@@ -933,9 +937,20 @@ function onEvent(m) {
     case 'clipboard':
       toast(`Copied on the Zirah: now on this computer’s clipboard too`);
       return;
+    case 'layout': {
+      const first = !C.layout;
+      C.layout = m;
+      if (first || m.ok !== false) toast(typingAs().replace('As this computer: ', 'The Zirah types as this computer: '));
+      if (S.page === 'Live') renderLiveOver();
+      return;
+    }
+    case 'letGo':
+      letGo();
+      return;
     case 'ended':
       C.ended = m;
       if (C.engine) C.engine.end();
+      wantKeys();
       if (S.page === 'Live') renderLiveOver();
       else {
         C.stage = 'failed';
@@ -947,6 +962,54 @@ function onEvent(m) {
   }
 }
 
+// ---------------------------------------------------------------- for work
+// What the Zirah does beside the picture (its HELLO's "desk", main.rs)
+const desk = (what) => !!(S.conn && S.conn.go && Array.isArray(S.conn.go.desk) && S.conn.go.desk.includes(what));
+const letGoKeys = () => (mac() ? '⌃⌥⇧L' : 'Ctrl+Alt+Shift+L');
+
+function typingAs() {
+  const C = S.conn;
+  if (!desk('layout')) return 'With the Zirah’s own layout';
+  const l = C.layout;
+  if (!l) return 'With the Zirah’s own layout (this computer’s has no match there)';
+  const name = l.name || (l.variant ? `${l.layout} (${l.variant})` : l.layout);
+  return l.ok ? `As this computer: ${name}` : `With the Zirah’s own layout (it has no ${name})`;
+}
+
+function shortcutsNow() {
+  const C = S.conn;
+  if (!C) return '';
+  if (C.letGo) return `This computer’s (click the picture to give them to the Zirah)`;
+  if (C.keysKind === 'permission') return 'This computer’s: Zirah Remote needs Accessibility in System Settings › Privacy & Security';
+  if (C.keysKind === 'none') return 'This computer’s (it doesn’t let them go)';
+  return `The Zirah’s; ${letGoKeys()} lets go`;
+}
+
+// This computer's shortcuts go to the Zirah while its picture fills the
+// screen and this window has the keys, until ⌃⌥⇧L (keycap.rs)
+async function wantKeys() {
+  const C = S.conn;
+  if (!C) return;
+  const on = !!(C.go && C.go.can === 'use' && C.stage === 'live' && !C.ended && S.full && !C.letGo && document.hasFocus());
+  if (on === !!C.capturing) return;
+  C.capturing = on;
+  let kind = 'none';
+  try { kind = await api.invoke('capture_keys', { on, ask: on }); } catch (e) { /* stays here */ }
+  if (S.conn !== C) return;
+  C.keysKind = kind;
+  if (on) {
+    // Said once, the first time
+    let seen = false;
+    try { seen = localStorage.getItem('zirah-remote.keys-hint') === '1'; } catch (e) { /* no storage */ }
+    if (kind === 'permission') toast('To send ⌘Tab and ⌘Space to the Zirah, turn on Zirah Remote in System Settings › Privacy & Security › Accessibility', 7000);
+    else if (!seen && kind !== 'none') {
+      toast(`Your shortcuts go to the Zirah now. ${letGoKeys()} lets go.`, 6000);
+      try { localStorage.setItem('zirah-remote.keys-hint', '1'); } catch (e) { /* no storage */ }
+    }
+  }
+  if (S.page === 'Live') renderLiveOver();
+}
+
 function startEngine(go) {
   const C = S.conn;
   const stage = document.getElementById('stage');
@@ -956,12 +1019,20 @@ function startEngine(go) {
     mac: mac(),
     send: (events) => api.invoke('input', { events }),
     beforePaste: () => clipboardOver(),
+    power: () => ACT.power(),
+    letGo: () => letGo(),
+    pressed: () => {
+      if (C.letGo) {
+        C.letGo = false;
+        wantKeys();
+      }
+    },
     onProblem: (p) => {
       C.problem = p;
       renderLiveOver();
     }
   });
-  C.engine.go(go).then(() => renderLiveOver());
+  C.engine.go(go).then(() => { renderLiveOver(); wantKeys(); });
   // the "Waiting for the picture" note goes when the first frame shows
   const watch = setInterval(() => {
     if (!S.conn || S.conn !== C || !C.engine) return clearInterval(watch);
@@ -982,7 +1053,7 @@ async function clipboardOver() {
   } catch (e) { /* stays local */ }
 }
 
-function toast(text) {
+function toast(text, ms = 2600) {
   const C = S.conn;
   if (!C) return;
   C.toast = text;
@@ -991,7 +1062,18 @@ function toast(text) {
   C.toastTimer = setTimeout(() => {
     C.toast = null;
     if (S.page === 'Live') renderLiveOver();
-  }, 2600);
+  }, ms);
+}
+
+// ⌃⌥⇧L, from the page or from keycap.rs: this computer's shortcuts are its own again
+function letGo() {
+  const C = S.conn;
+  if (!C || C.letGo) return;
+  C.letGo = true;
+  if (C.engine) C.engine.releaseAll();
+  wantKeys();
+  toast('Your shortcuts are this computer’s again. Click the picture to give them back.', 4000);
+  announce('Your shortcuts are this computer’s again');
 }
 
 async function stopLive() {
@@ -999,6 +1081,7 @@ async function stopLive() {
   if (!C) return;
   if (C.engine) C.engine.stop();
   C.engine = null;
+  if (C.capturing) api.invoke('capture_keys', { on: false, ask: false }).catch(() => {});
   S.conn = null;
   try {
     await api.invoke('disconnect');
@@ -1107,6 +1190,13 @@ const ACT = {
     try { await api.win.setFullscreen(S.full); } catch (e) { S.full = false; }
     render();
     if (S.conn && S.conn.engine) S.conn.engine.focus();
+    wantKeys();
+  },
+  // The Zirah's lock and power menu (as Ctrl+Alt+Del would open it)
+  power: () => {
+    if (!S.conn || !S.conn.go || S.conn.go.can !== 'use' || S.conn.ended || !desk('power')) return;
+    api.invoke('input', { events: [{ t: 'power' }] }).catch(() => {});
+    toast('The Zirah’s lock and power menu is open there');
   },
   close: async () => {
     if (S.conn) await stopLive();
@@ -1204,10 +1294,15 @@ document.addEventListener('pointermove', (e) => {
   }, near ? 6000 : 2500);
 });
 
-// Back to the window: this computer's clipboard to the Zirah, if it changed
+// Back to the window: this computer's clipboard to the Zirah, if it changed;
+// the shortcuts go to the Zirah only while this window has the keys
 window.addEventListener('focus', () => {
   if (S.page === 'Live') clipboardOver();
+  // (the app lets go by itself when the window loses the keys: asked again)
+  if (S.conn) S.conn.capturing = null;
+  wantKeys();
 });
+window.addEventListener('blur', () => wantKeys());
 
 // ---------------------------------------------------------------- start
 (async function start() {

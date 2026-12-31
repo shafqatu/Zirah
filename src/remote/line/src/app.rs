@@ -1,6 +1,7 @@
 //! The app's side of the line: reach a Zirah, pair with it, sign in, and
 //! then the picture in and keys out. Used by the app (remote-app/) and by
 //! Zirah's own viewer.
+use crate::desk::{self, Agreed};
 use crate::fec::{self, Reassembler};
 use crate::keys::{hex, unhex, Identity, Peer};
 use crate::proof::{self, Confirm, Pairing};
@@ -46,6 +47,9 @@ struct HelloBack {
     look: String,
     #[serde(default)]
     why: String,
+    /// What it does for work (desk.rs); a Zirah without any says nothing
+    #[serde(default)]
+    desk: serde_json::Value,
 }
 
 /// What the app keeps of a Zirah, and what it learned this time
@@ -74,6 +78,9 @@ pub enum Event {
     Tiles(Vec<u8>),
     Screen { width: u32, height: u32 },
     Clipboard(String),
+    /// The Zirah types with this layout now (desk "layout"); ok: false when
+    /// it has none of that name and kept the one it had
+    Layout { layout: String, variant: String, ok: bool },
     /// About the line, every second: kbps, rttMs, loss, spares, fps, encoder…
     Stats(serde_json::Value),
     Ended { why: String },
@@ -86,6 +93,12 @@ pub enum Input {
     Wheel { dx: i16, dy: i16 },
     Mode { motion: bool },
     Clipboard(String),
+    /// Type with this layout (XKB names: "fr" and "mac"), desk "layout"
+    Layout { layout: String, variant: String },
+    /// Text an input method composed here (desk "text"), cut to size by the line
+    Text(String),
+    /// The Zirah's lock and power menu (desk "power")
+    Power,
     /// The whole picture again (REFRESH): the viewer's decoder failed, so the
     /// changes that follow mean nothing until a key frame
     Refresh,
@@ -111,6 +124,8 @@ pub struct Session {
     pub group: String,
     pub cipher: String,
     pub address: SocketAddr,
+    /// What this Zirah does for work, as both ends said (desk.rs)
+    pub desk: Agreed,
 }
 
 fn failed(e: impl std::fmt::Display) -> Refused {
@@ -193,7 +208,7 @@ impl Session {
             &mut send,
             kind::HELLO,
             &json!({"v": PROTOCOL, "name": my_name, "system": system, "mldsa": hex(&identity.mldsa_public), "sig": hex(&sig),
-                    "want": if known.is_some() { "use" } else { "pair" }}),
+                    "want": if known.is_some() { "use" } else { "pair" }, "desk": desk::OFFER}),
         )
         .await
         .map_err(|e| lost(&e))?;
@@ -222,6 +237,7 @@ impl Session {
             return Err(Refused::BadProof);
         }
         let _ = back.why;
+        let desk = Agreed::of(&back.desk, desk::OFFER);
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -241,6 +257,7 @@ impl Session {
             group,
             cipher,
             address,
+            desk,
         })
     }
 
@@ -361,6 +378,11 @@ impl Session {
                         kind::SCREEN => Event::Screen { width: v["width"].as_u64().unwrap_or(0) as u32, height: v["height"].as_u64().unwrap_or(0) as u32 },
                         kind::STATS => Event::Stats(v),
                         kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
+                        kind::LAYOUT_SET => Event::Layout {
+                            layout: v["layout"].as_str().unwrap_or("").into(),
+                            variant: v["variant"].as_str().unwrap_or("").into(),
+                            ok: v["ok"] == true,
+                        },
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;
@@ -437,6 +459,9 @@ impl Session {
             tokio::spawn(async move {
                 let mut pending: Option<(i32, i32)> = None;
                 let mut sent_at = Instant::now() - Duration::from_secs(1);
+                // Keys down at the Zirah: each goes down once and up once, though
+                // two ways may say so (the page, and the app's shortcut capture)
+                let mut down: std::collections::HashSet<u16> = std::collections::HashSet::new();
                 loop {
                     let due = sent_at + Duration::from_millis(4);
                     let wait = async {
@@ -461,7 +486,13 @@ impl Session {
                                         Ok(())
                                     }
                                 }
-                                Input::Key { code, down } => wire::write(&mut *s, kind::KEY, &wire::key(code, down)).await,
+                                Input::Key { code, down: d } => {
+                                    if (d && down.len() < 256 && down.insert(code)) || (!d && down.remove(&code)) {
+                                        wire::write(&mut *s, kind::KEY, &wire::key(code, d)).await
+                                    } else {
+                                        Ok(())
+                                    }
+                                }
                                 Input::Button { button, down } => {
                                     if let Some((x, y)) = pending.take() { let _ = wire::write(&mut *s, kind::POINTER, &wire::pointer(x, y)).await; }
                                     wire::write(&mut *s, kind::BUTTON, &wire::button(button, down)).await
@@ -469,6 +500,20 @@ impl Session {
                                 Input::Wheel { dx, dy } => wire::write(&mut *s, kind::WHEEL, &wire::wheel(dx, dy)).await,
                                 Input::Mode { motion } => wire::write_json(&mut *s, kind::MODE, &json!({"mode": if motion { "motion" } else { "text" }})).await,
                                 Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                // (for work: only to a Zirah that said it does it)
+                                Input::Layout { layout, variant } if me.desk.has(desk::LAYOUT) => {
+                                    wire::write_json(&mut *s, kind::LAYOUT, &json!({"layout": layout, "variant": variant})).await
+                                }
+                                Input::Text(t) if me.desk.has(desk::TEXT) => {
+                                    let mut r = Ok(());
+                                    for p in desk::pieces(&t) {
+                                        r = wire::write(&mut *s, kind::TEXT, p.as_bytes()).await;
+                                        if r.is_err() { break; }
+                                    }
+                                    r
+                                }
+                                Input::Power if me.desk.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
+                                Input::Layout { .. } | Input::Text(_) | Input::Power => Ok(()),
                                 Input::Refresh => wire::write(&mut *s, kind::REFRESH, &[]).await,
                                 Input::Bye => { let _ = wire::write(&mut *s, kind::BYE, &[]).await; let _ = s.finish(); me.conn.close(0u32.into(), b"bye"); break; }
                             };

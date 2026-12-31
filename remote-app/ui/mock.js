@@ -123,6 +123,8 @@ window.ZirahMock = (function () {
         if (window.__mockInput.length > 5000) window.__mockInput.splice(0, 2500);
       },
       clipboard_to_zirah: () => null,
+      // (for work: the stand-in has no system to take shortcuts from)
+      capture_keys: ({ on }) => (on ? 'none' : 'none'),
       disconnect: () => stopLive()
     };
 
@@ -276,7 +278,9 @@ window.ZirahMock = (function () {
           } catch (e) { /* next */ }
         }
       }
-      send({ type: 'go', can: see ? 'see' : 'use', width: W, height: H, codec: codec || 'avc1.640033', encoder: codec ? 'stand-in H.264 (this browser’s encoder)' : 'stand-in (no encoder here: exact tiles only)' });
+      send({ type: 'go', can: see ? 'see' : 'use', width: W, height: H, codec: codec || 'avc1.640033', encoder: codec ? 'stand-in H.264 (this browser’s encoder)' : 'stand-in (no encoder here: exact tiles only)',
+             desk: ['layout', 'text', 'power'] });
+      if (!see) setTimeout(() => send({ type: 'layout', layout: 'fr', variant: 'mac', ok: true, name: 'French' }), 600);
       const canvas = new OffscreenCanvas(W, H);
       const ctx = canvas.getContext('2d');
       const pending = new Map();

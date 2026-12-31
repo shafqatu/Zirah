@@ -5,6 +5,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod clip;
+mod keycap;
+mod layout;
 mod signed;
 mod store;
 mod update;
@@ -31,7 +33,8 @@ const THEMES: &[&str] = &["Frosted", "Glass", "Gel", "Unix Classic", "Gray Class
 ///   FRAME  u32 frame number, u8 key, then the frame as the line gives it
 ///          (u16 count, that many u16 x, y, w, h that changed, then H.264, Annex B)
 ///   TILES  the tiles message (u32 after, u16 count, each u16 x, y, w, h, u32 length, PNG)
-///   JSON   UTF-8 JSON {"type": …}: signIn, waiting, go, screen, stats, clipboard, ended
+///   JSON   UTF-8 JSON {"type": …}: signIn, waiting, go, screen, stats, clipboard, ended;
+///          for work: layout (what the Zirah types with), letGo (⌃⌥⇧L)
 /// All of it as raw bytes (InvokeResponseBody::Raw), in order: Tauri numbers
 /// a channel's messages and the page's Channel hands them on in that order.
 mod to_page {
@@ -57,6 +60,8 @@ struct Live {
     /// The line's input, once it runs (after the first password)
     input: Option<mpsc::Sender<Input>>,
     can_use: bool,
+    /// This computer's layout as last sent to the Zirah (for work, LAYOUT)
+    layout: Arc<StdMutex<Option<layout::Layout>>>,
 }
 
 impl App {
@@ -466,7 +471,7 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
                       "print": line::keys::print_of(&session.zirah_ed25519, &session.zirah_mldsa),
                       "key": hex(&session.zirah_ed25519[..4])});
     let generation = st.generation.fetch_add(1, Ordering::SeqCst) + 1;
-    *st.live.lock().await = Some(Live { generation, session: Arc::new(session), events, input: None, can_use: false });
+    *st.live.lock().await = Some(Live { generation, session: Arc::new(session), events, input: None, can_use: false, layout: Arc::new(StdMutex::new(None)) });
     Ok(info)
 }
 
@@ -525,10 +530,23 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
             Event::SignIn { ok, left, why } => json_msg(json!({"type": "signIn", "ok": ok, "left": left, "why": why})),
             Event::Waiting { seconds } => json_msg(json!({"type": "waiting", "seconds": seconds})),
             Event::Go { can, width, height, codec, encoder } => {
+                let mut work = None;
                 if let Some(l) = st.live.lock().await.as_mut().filter(|l| l.generation == generation) {
                     l.can_use = can == "use";
+                    if l.can_use {
+                        work = l.input.clone().map(|tx| (tx, l.layout.clone()));
+                    }
                 }
-                json_msg(json!({"type": "go", "can": can, "width": width, "height": height, "codec": codec, "encoder": encoder}))
+                if let Some((tx, sent)) = work {
+                    at_work(&app, &session, tx, sent, events.clone(), generation);
+                }
+                json_msg(json!({"type": "go", "can": can, "width": width, "height": height, "codec": codec, "encoder": encoder,
+                                "desk": session.desk.names()}))
+            }
+            Event::Layout { layout, variant, ok } => {
+                let here = st.live.lock().await.as_ref().filter(|l| l.generation == generation).and_then(|l| l.layout.lock().unwrap().clone());
+                let name = here.filter(|h| h.layout == layout && h.variant == variant).map(|h| h.name);
+                json_msg(json!({"type": "layout", "layout": layout, "variant": variant, "ok": ok, "name": name}))
             }
             Event::Screen { width, height } => json_msg(json!({"type": "screen", "width": width, "height": height})),
             Event::Clipboard(text) => {
@@ -560,7 +578,60 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
     let mut live = st.live.lock().await;
     if live.as_ref().is_some_and(|l| l.generation == generation) {
         *live = None;
+        keycap::done();
     }
+}
+
+/// For work, once in with see and use: this computer's layout to the Zirah
+/// (now and whenever it changes), and its shortcuts once the page says the
+/// picture fills the screen (keycap.rs)
+fn at_work(app: &AppHandle, session: &Arc<Session>, tx: mpsc::Sender<Input>, sent: Arc<StdMutex<Option<layout::Layout>>>, events: Channel<InvokeResponseBody>, generation: u64) {
+    let keys = tx.clone();
+    keycap::prepare(
+        Box::new(move |code, down| {
+            // (from the system's own key thread: never waits there; a key's way
+            // up that finds the queue full goes a moment later, never lost)
+            if keys.try_send(Input::Key { code, down }).is_err() && !down {
+                let keys = keys.clone();
+                tauri::async_runtime::spawn(async move {
+                    let _ = keys.send(Input::Key { code, down }).await;
+                });
+            }
+        }),
+        Box::new(move || {
+            let _ = events.send(json_msg(json!({"type": "letGo"})));
+        }),
+    );
+    if !session.desk.has(line::desk::LAYOUT) {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut last: Option<layout::Layout> = None;
+        loop {
+            {
+                let st = app.state::<App>();
+                if !st.live.lock().await.as_ref().is_some_and(|l| l.generation == generation) {
+                    break;
+                }
+            }
+            // (Text Input Source Services and Windows' layout: on the window's thread)
+            let (otx, orx) = tokio::sync::oneshot::channel();
+            if app.run_on_main_thread(move || { let _ = otx.send(layout::current()); }).is_err() {
+                break;
+            }
+            let now = orx.await.ok().flatten();
+            if now.is_some() && now != last {
+                let l = now.clone().unwrap();
+                *sent.lock().unwrap() = Some(l.clone());
+                if tx.send(Input::Layout { layout: l.layout, variant: l.variant }).await.is_err() {
+                    break;
+                }
+                last = now;
+            }
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+        }
+    });
 }
 
 /// Keys, the pointer, buttons and the wheel, as the page saw them (already in
@@ -575,7 +646,14 @@ enum In {
     Mode { motion: bool },
     /// The page's decoder failed: the whole picture again
     Refresh,
+    /// For work: what an input method here composed (Chinese, Japanese, emoji)
+    Text { text: String },
+    /// For work: the Zirah's lock and power menu (Ctrl+Alt+Del, the bar's button)
+    Power,
 }
+
+/// The most text one go takes (an input method's composing is a word or a line)
+const MOST_TEXT: usize = 16 * 1024;
 
 #[tauri::command]
 async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
@@ -598,6 +676,13 @@ async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
             In::Pointer { x, y } => Input::Pointer { x, y },
             In::Button { button, down } => Input::Button { button, down },
             In::Wheel { dx, dy } => Input::Wheel { dx, dy },
+            In::Text { text } => {
+                if text.len() > MOST_TEXT {
+                    continue;
+                }
+                Input::Text(text)
+            }
+            In::Power => Input::Power,
         };
         if tx.send(i).await.is_err() {
             break;
@@ -628,8 +713,20 @@ async fn clipboard_to_zirah(st: State<'_, App>, last: Option<String>) -> Result<
     }
 }
 
+/// For work: this computer's shortcuts go to the Zirah (on), or stay here.
+/// The page asks while the picture fills the screen and the window has the
+/// keys. On the window's thread (not async: Tauri runs it there). Says what
+/// this system can do (keycap.rs: "tap", "permission", "hook", "grab", "none")
+#[tauri::command]
+fn capture_keys(window: tauri::WebviewWindow, on: bool, ask: bool) -> &'static str {
+    // (the window's own word on the keys, not only the page's)
+    keycap::focused(window.is_focused().unwrap_or(false));
+    keycap::set(on, ask)
+}
+
 async fn disconnect_now(st: &App) {
     let live = st.live.lock().await.take();
+    keycap::done();
     if let Some(l) = live {
         if let Some(tx) = l.input {
             let _ = tx.send(Input::Bye).await;
@@ -673,11 +770,17 @@ fn main() {
             sign_in,
             input,
             clipboard_to_zirah,
+            capture_keys,
             disconnect
         ])
         .build(tauri::generate_context!())
         .expect("Zirah Remote couldn’t start")
         .run(|app, event| {
+            // This computer's shortcuts go to the Zirah only while this window has the keys
+            if let tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::Focused(f), .. } = event {
+                keycap::focused(f);
+                return;
+            }
             // Quitting while connected: say bye, so the Zirah ends it at once
             if let tauri::RunEvent::Exit = event {
                 let st = app.state::<App>();

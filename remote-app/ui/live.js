@@ -21,7 +21,8 @@ const ZirahLive = (function () {
   const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 
   function create(opts) {
-    // opts: { stage: element, send(events) → Promise, mac: bool, onInfo(info), onProblem(text|null) }
+    // opts: { stage: element, send(events) → Promise, mac: bool, onInfo(info), onProblem(text|null),
+    //         power() (Ctrl+Alt+Del), letGo() (⌃⌥⇧L), pressed() (the picture was clicked) }
     const stage = opts.stage;
     const screen = document.createElement('div');
     screen.className = 'screen';
@@ -32,8 +33,22 @@ const ZirahLive = (function () {
     const sharp = document.createElement('canvas');
     const ring = document.createElement('div');
     ring.className = 'ring';
+    // For work (the Zirah takes text): where this computer's input method
+    // types (Chinese, Japanese, Korean, emoji), unseen; what it composes goes
+    // to the Zirah as text. Keys that aren't an input method's go as keys.
+    const ime = document.createElement('textarea');
+    ime.className = 'ime';
+    ime.setAttribute('aria-hidden', 'true');
+    ime.setAttribute('autocomplete', 'off');
+    ime.setAttribute('autocorrect', 'off');
+    ime.setAttribute('autocapitalize', 'off');
+    ime.spellcheck = false;
+    ime.tabIndex = -1;
+    Object.assign(ime.style, { position: 'absolute', left: '0px', top: '0px', width: '2px', height: '20px', opacity: '0', border: '0', padding: '0',
+                               resize: 'none', overflow: 'hidden', outline: 'none', background: 'transparent', color: 'transparent', caretColor: 'transparent', zIndex: '0',
+                               pointerEvents: 'none' });   // (clicks and the wheel are the picture's)
     screen.append(pic, sharp);
-    stage.append(screen, ring);
+    stage.append(screen, ring, ime);
     const pctx = pic.getContext('2d', { alpha: false, desynchronized: true });
     const tctx = sharp.getContext('2d');
 
@@ -44,8 +59,11 @@ const ZirahLive = (function () {
       tiles: [],          // {after, x, y, w, h, bmp}: what the tile layer holds
       drawn: [],          // {n, rects}: frames drawn lately, for skipping old tiles
       frames: 0, shown: 0, dropped: 0, keyWaits: 0, tileCount: 0, tileSkipped: 0, errors: 0,
-      decodeMs: 0, size: '', hardware: '', stopped: false
+      decodeMs: 0, size: '', hardware: '', stopped: false,
+      text: false, power: false   // for work: the Zirah takes text, and the power menu (its HELLO)
     };
+    const target = () => (L.text && L.can === 'use' ? ime : screen);
+    const focusTarget = () => target().focus({ preventScroll: true });
 
     // ---------------------------------------------------------- fitting
     function fit() {
@@ -293,13 +311,17 @@ const ZirahLive = (function () {
       const sr = stage.getBoundingClientRect();
       ring.style.left = (e.clientX - sr.left) + 'px';
       ring.style.top = (e.clientY - sr.top) + 'px';
+      // (an input method's candidates show by the pointer)
+      ime.style.left = Math.max(0, e.clientX - sr.left) + 'px';
+      ime.style.top = Math.max(0, e.clientY - sr.top) + 'px';
       ring.classList.toggle('on', slow && L.can === 'use');
       const p = place(e);
       if (p) send({ t: 'pointer', x: p.x, y: p.y });
     }
     screen.addEventListener('pointermove', moved);
     screen.addEventListener('pointerdown', (e) => {
-      screen.focus({ preventScroll: true });
+      focusTarget();
+      if (opts.pressed) opts.pressed();
       const b = BUTTONS[e.button];
       if (!b) return;
       e.preventDefault();
@@ -343,6 +365,8 @@ const ZirahLive = (function () {
       for (const code of held.values()) send({ t: 'key', code, down: false });
       held.clear();
     }
+    // An input method at work (composing, or a key it took): its text comes at compositionend
+    const imeKey = (e) => L.text && L.can === 'use' && (e.isComposing || e.keyCode === 229);
     function keydown(e) {
       if (L.stopped) return;
       // ⌘Q quits Zirah Remote, as on any Mac (its own menu has it)
@@ -350,8 +374,20 @@ const ZirahLive = (function () {
         releaseAll();
         return;
       }
+      if (imeKey(e)) return;
       e.preventDefault();
       e.stopPropagation();
+      // ⌃⌥⇧L: this computer's own shortcuts are its own again
+      if (e.code === 'KeyL' && e.ctrlKey && e.altKey && e.shiftKey && !e.metaKey) {
+        if (!e.repeat && opts.letGo) opts.letGo();
+        return;
+      }
+      // Ctrl+Alt+Del (this computer keeps those three for itself), ⌃⌥⌫ on a
+      // Mac, Ctrl+Alt+End as remote desktops have it: the Zirah's lock and power menu
+      if (L.power && e.ctrlKey && e.altKey && !e.shiftKey && (e.code === 'Delete' || e.code === 'Backspace' || e.code === 'End')) {
+        if (!e.repeat && opts.power) opts.power();
+        return;
+      }
       const code = ZirahKeys.evdev(e.code);
       if (!code) return;
       // macOS says Caps Lock went down when it turns on, up when it turns off
@@ -367,6 +403,7 @@ const ZirahLive = (function () {
     function keyup(e) {
       if (L.stopped) return;
       if (opts.mac && e.metaKey && e.code === 'KeyQ') return;
+      if (imeKey(e) && !held.has(e.code)) return;
       e.preventDefault();
       e.stopPropagation();
       const code = ZirahKeys.evdev(e.code);
@@ -385,6 +422,25 @@ const ZirahLive = (function () {
         }
       }
     }
+    // What an input method composed, and what a picker typed (the Mac's
+    // emoji and symbols, an accent held down): to the Zirah as text
+    let composed = null;
+    const sendText = (text) => {
+      if (!text || !L.text || L.can !== 'use') return;
+      send({ t: 'text', text });
+    };
+    ime.addEventListener('compositionend', (e) => {
+      composed = { text: e.data, at: performance.now() };
+      sendText(e.data);
+      ime.value = '';
+    });
+    ime.addEventListener('input', (e) => {
+      if (e.isComposing || String(e.inputType || '').includes('Composition')) return;
+      // (some web views also say "input" with the text just composed)
+      const again = composed && composed.text === e.data && performance.now() - composed.at < 80;
+      if (!again && e.data && (e.inputType === 'insertText' || e.inputType === 'insertReplacementText')) sendText(e.data);
+      ime.value = '';
+    });
     const away = () => releaseAll();
     const hidden = () => { if (document.hidden) releaseAll(); };
     window.addEventListener('keydown', keydown, true);
@@ -395,10 +451,12 @@ const ZirahLive = (function () {
     return {
       async go(g) {
         L.can = g.can === 'use' ? 'use' : 'see';
+        L.text = Array.isArray(g.desk) && g.desk.includes('text');
+        L.power = Array.isArray(g.desk) && g.desk.includes('power');
         screen.classList.toggle('see', L.can !== 'use');
         if (g.width && g.height) size(g.width, g.height);
         const ok = await configure(g.codec);
-        screen.focus({ preventScroll: true });
+        focusTarget();
         return ok;
       },
       screen(s) {
@@ -425,7 +483,7 @@ const ZirahLive = (function () {
         ring.classList.remove('on');
         screen.classList.add('see');
       },
-      focus: () => screen.focus({ preventScroll: true }),
+      focus: focusTarget,
       stop() {
         if (!L.stopped) {
           releaseAll();
@@ -442,6 +500,7 @@ const ZirahLive = (function () {
         L.tiles = [];
         screen.remove();
         ring.remove();
+        ime.remove();
       }
     };
   }
