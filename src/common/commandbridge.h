@@ -8,7 +8,11 @@
 // writes every list, every keyboard shortcut and every button that names a
 // command, ZIRAH_COMMANDS_DELAY ms (2500) after start, then quits. For
 // pictures (with ZIRAH_SNAPSHOT): ZIRAH_COMMANDS_SHOW="view" opens the first
-// window's card at a menu after a second, "view:zoom" searching for words.
+// window's card at a menu after a second, "view:zoom" searching for words;
+// ZIRAH_COMMANDS_RUN="sidebar" runs that command of its list then, and
+// ZIRAH_COMMANDS_KEYS="Down Down Return" (or "Down,Down,Return") presses those keys in that window after
+// it, a fifth of a second apart (to the part with the keyboard: not the window's
+// Shortcuts, which only the real keyboard reaches).
 // And Zirah.Ui's CommandHub is told where Help is (Appearance).
 //
 // Header only and part of zirahapp.cpp (registerAppTypes), so an app needs
@@ -21,6 +25,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QKeyEvent>
 #include <QKeySequence>
 #include <QPointer>
 #include <QQmlEngine>
@@ -49,6 +54,27 @@ class CommandBridge : public QObject
                     QMetaObject::invokeMethod(all.first(), "open", Q_ARG(QVariant, QVariant::fromValue<QObject *>(nullptr)), Q_ARG(QVariant, true),
                                               Q_ARG(QVariant, show.section(u':', 0, 0)), Q_ARG(QVariant, show.section(u':', 1)));
             });
+        }
+        if (const QString run = qEnvironmentVariable("ZIRAH_COMMANDS_RUN"); !run.isEmpty()) {
+            QTimer::singleShot(1000, this, [this, run] {
+                const QList<QObject *> all = lists();
+                if (!all.isEmpty()) QMetaObject::invokeMethod(all.first(), "run", Q_ARG(QVariant, run));
+            });
+        }
+        if (const QString keys = qEnvironmentVariable("ZIRAH_COMMANDS_KEYS"); !keys.isEmpty()) {
+            const QStringList each = QString(keys).replace(u',', u' ').split(u' ', Qt::SkipEmptyParts);
+            for (qsizetype i = 0; i < each.size(); ++i)
+                QTimer::singleShot(1300 + 200 * int(i), this, [this, key = each.at(i)] {
+                    const QList<QObject *> all = lists();
+                    auto *window = all.isEmpty() ? nullptr : qobject_cast<QWindow *>(windowOf(all.first()));
+                    const QKeySequence seq(key);
+                    if (!window || seq.isEmpty()) return;
+                    const QKeyCombination combo = seq[0];
+                    QKeyEvent press(QEvent::KeyPress, combo.key(), combo.keyboardModifiers());
+                    QKeyEvent release(QEvent::KeyRelease, combo.key(), combo.keyboardModifiers());
+                    QGuiApplication::sendEvent(window, &press);
+                    QGuiApplication::sendEvent(window, &release);
+                });
         }
         if (const QString dump = qEnvironmentVariable("ZIRAH_COMMANDS_DUMP"); !dump.isEmpty()) {
             const int delay = qEnvironmentVariableIntValue("ZIRAH_COMMANDS_DELAY");
