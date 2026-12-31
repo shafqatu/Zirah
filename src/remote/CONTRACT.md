@@ -428,8 +428,11 @@ closes, and the shell ends it (2 s, then kill) when the connection goes.
 ## Clipboard pictures and dropped files
 
 Two more parts for work, **pictures** and **files** (desk.rs), only in see
-and use, and only when both ends named them; the text clipboard works for
-every app as before.
+and use, and only when both ends named them. The text clipboard (CLIPBOARD)
+needs neither and works with every app, remote-v0.1.0 too: the app sent and
+took it from the start, but until Zirah 0.9.13 the Zirah's end of it wasn't
+there (nothing put the app's copies on the Zirah's clipboard or sent the
+Zirah's back).
 
 **The clipboard, both ways.** Copied on the app's computer, it goes over
 when the app's window comes to the front and on ⌘V/Ctrl+V; copied on the
