@@ -29,6 +29,16 @@ inline Way way(bool lent, bool covered, bool orphan, bool locked, qint64 idle, b
     return Way::AsBefore;
 }
 
+// While someone is in covered: the lock up by itself (nothing typed for its
+// lock time, or locked from the menu) ends their sessions, as "relocked"
+// (CONTRACT.md "Long days"). busy: someone's being let in, a lock screen
+// is being opened for them, it's being locked again to be uncovered or
+// uncovered, or someone here came back: none of those is the lock by itself
+inline bool lockedByItself(bool covered, bool anyoneIn, bool locked, bool busy)
+{
+    return covered && anyoneIn && locked && !busy;
+}
+
 // The cover's password field: one key, as the compositor hands it over
 // ("text" with its text, "back", "escape"); false: nothing changed.
 // Backspace takes a whole character (both halves of one outside the BMP)

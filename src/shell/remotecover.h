@@ -114,7 +114,7 @@ signals:
     void endAway();
     // The cover went without the shell's word (the compositor uncovered by
     // itself behind the lock, or the connection to it broke): these covered
-    // connections end now, as "locked"
+    // connections end now, as "relocked" (remotedesktop.cpp)
     void lost(const QStringList &ids);
 
 public:
@@ -149,6 +149,7 @@ private:
     void check();
     void relockThenUncover();
     void lockWaitTick();
+    void lockWatchTick();
     void uncover();
     void clearTyped();
     void coverGone(const char *why);
@@ -176,6 +177,8 @@ private:
     bool m_admitting = false;           // one admit at a time (decide() to finish())
     bool m_uncovering = false;          // asked the compositor to uncover
     QTimer m_shownWait, m_lockWait, m_doorWait;
+    QTimer m_lockWatch;                 // while someone's in covered: the lock by itself (lockWatchTick)
+    bool m_lockAsked = false;           // (one question at a time)
     QObject *m_shownOnce = nullptr;
     int m_lockTries = 0;
     int m_door = -1;
