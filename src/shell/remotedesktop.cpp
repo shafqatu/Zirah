@@ -153,14 +153,32 @@ QString refusedWords(const QString &why)
 }
 }   // namespace
 
+static void killScope(const QString &unit);
+
 RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent)
 {
     s_instance = this;
     // The security service keeps what Control Panel shows (the key's print, who is
     // in) only in memory: when it starts again (an update, a crash), it's told again
-    auto *w = new QDBusServiceWatcher(kService, QDBusConnection::systemBus(), QDBusServiceWatcher::WatchForRegistration, this);
+    auto *w = new QDBusServiceWatcher(kService, QDBusConnection::systemBus(),
+                                      QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
     connect(w, &QDBusServiceWatcher::serviceRegistered, this, [this] {
         if (m_on) tellSecurity();
+        // (a line through the relay stopped while it was gone starts again
+        // now, held again, as any line starts)
+        if (m_wanted && !m_line && !m_restarting) fetchDoor(true);
+    });
+    // Through a relay the line is held there in the firewall by the security
+    // service: with it gone nothing could hold it again if the firewall is
+    // loaded again, so it stops now, all of its scope (as a line that
+    // stopped: started again once the service is back). A line without a
+    // relay isn't held there, and stays
+    connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] {
+        if (!m_line || m_lineUnit.isEmpty()) return;
+        qWarning("zirah-shell: remote desktop: the security service stopped: Zirah Remote's line through the relay stops until it's back");
+        dropHeld();
+        m_line->kill();
+        killScope(m_lineUnit);
     });
 }
 
