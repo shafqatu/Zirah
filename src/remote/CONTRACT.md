@@ -179,7 +179,16 @@ Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED 
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
 `0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD · for work: `0x35` LAYOUT_SET ·
-`0x38` MIC · `0x39` CLIP_SET · `0x3a` FILE_GOT.
+`0x38` MIC · `0x39` CLIP_SET · `0x3a` FILE_GOT. Of STATS the app's line keeps
+only its numbers, by name (`kbps`, `sentKbps`, `gotKbps`, `rttMs`, `tripMs`,
+`baseRttMs`, `queueMs`, `loss`, `spares`, `fps`): no word from the Zirah
+reaches the app's page that way (the encoder comes with GO).
+
+The app's line reads the Zirah's streams of their own (TILES, and for work
+CLIP, PRINT, SEND) only as their bytes come, never making room first for
+what a header says, and 96 MiB at most at once in all (`app.rs` READING);
+it stops at its header one that wasn't agreed, a TILES over 32 MiB, and a
+CLIP over its biggest copy.
 
 After END the Zirah waits up to 1.5 s for the app to go, then closes the
 connection with the same word as its reason (application close, code 0):
@@ -336,7 +345,10 @@ real keyboard's do, and the shell tells the screen's program
 
 **Shortcuts in full screen** (W6). While the picture fills the screen and
 the app's window has the keys, the app takes this computer's own shortcuts
-and sends them as keys: macOS an event tap (needs Accessibility; ⌘Tab, ⌘`,
+and sends them as keys (the tap and the hook see this computer's keys only
+then: the Mac's tap is turned on, and Windows' hook made, when the keys go to
+the Zirah, and off and taken away when they come back): macOS an event tap
+(needs Accessibility; ⌘Tab, ⌘`,
 ⌘Space, ⌘H, ⌘M, ⌃⌘Q, ⇧⌘3/4/5, ⌃ and the arrows), Windows a low-level
 keyboard hook (the Win key and anything with it, Alt+Tab, Alt+Esc,
 Alt+Space, Alt+F4, Ctrl+Esc; never Ctrl+Alt+Del or Win+L), Linux the
@@ -437,7 +449,10 @@ Zirah's back).
 
 **The clipboard, both ways.** Copied on the app's computer, it goes over
 when the app's window comes to the front and on ⌘V/Ctrl+V; copied on the
-Zirah, it goes to the app at once. Text first; a picture (PNG, each side
+Zirah, it goes to the app at once, and the app puts it on its computer's
+clipboard while its window has the keys and the connection may see and use
+(else only the newest waits, until the window has the keys again): one at a
+time, 250 ms apart at least, 4 at once and then 1 a second. Text first; a picture (PNG, each side
 16384 pixels at most and 64 Mi pixels in all, 16 MiB) only when there's no
 plain text. With "pictures" the app sends what it copied on a stream of its
 own, `0x77` CLIP (below the picture: priority −1):
@@ -454,8 +469,11 @@ the app's ⌘V waits for that, 5 s at most. Without "pictures", text goes as
 `0x50` CLIPBOARD (60 KiB at most); the Zirah holds the keys after it until
 it's on its clipboard (500 ms at most). Copied on the Zirah: text up to 60
 KiB as `0x50` CLIPBOARD to every app, longer text and pictures as `0x77` CLIP
-(n 0) to apps that named "pictures". The line takes 4 copies at once, then 1
-a second, and checks each (carry.rs `read_clip`).
+(n 0) to apps that named "pictures". Each end's line takes 4 CLIPs at once,
+then 1 a second (more are stopped at their header), and checks each
+(carry.rs `read_clip`). A Mac's app puts the PNG on the pasteboard as it
+came, never opening it; Windows' opens it to put it there (32 Mi pixels at
+most).
 
 On the Zirah the shell is the only program with the clipboard's
 data-control (the compositor's gate): the screen's program hands copies to
@@ -537,21 +555,37 @@ app never names a file or a folder on the Zirah.
 **Printing.** While someone works here from another computer whose app named
 "print", that person (and only they) has one more printer, "On <computer>"
 (the name in the person's language; CUPS's own name `On-<computer>`, ASCII).
-It goes when they leave. What's printed to it goes to the app as a PDF, and
-the app's computer opens its own print window with it: a Mac the window's
-print sheet (PDFKit, the copies set); Windows and Linux the PDF in the
-computer's PDF app, to print from there (the copies are set there again).
-The app keeps the PDF in its own cache folder, a day at most.
+It goes when they leave. What's printed to it goes to the app as a PDF (256
+MiB at most there: `big`), which the app keeps in its own cache folder (a
+day at most, 2 GiB in all, the oldest going first) as `print-<n>.pdf`,
+marked as from elsewhere as downloads are, and opens nothing until the
+person says: a card "Pages from <Zirah>", the job's title under it, with
+Print… and Dismiss, one at a time (more pages while one waits: `busy`). Print…
+opens the computer's own print window with it: a Mac the window's print
+sheet (PDFKit, the copies set, 1–99); Windows and Linux the PDF in the
+computer's PDF app, to print from there (the copies are set there again). A
+PDF that doesn't open, or is dismissed, goes; so do pages still waiting when
+the connection ends.
 
 **Send to.** Files' right-click menu and its File menu have "Send to
 <computer>" for each such computer whose app named "send": the files, one
-after another, into that computer's Downloads, under their own name (made one
-that system takes: never a Windows stream or device name, no leading dot),
-never in place of one there ("name (2).txt"), marked as from elsewhere as
-the system marks downloads (a Mac's quarantine, Windows' Zone.Identifier
-ZoneId=3). Only the person's own regular files (no folder, device or pipe;
-a link chosen is the file it points to; 16 GiB at most each, 1000 at once). The shell's notification says how
-it went.
+after another, into that computer's Downloads (made if it isn't there; never
+the home folder instead), under their own name (made one that system takes:
+never a Windows stream or device name, no leading dot, no format characters
+or Hangul fillers, a run of spaces one space; on Windows a file its shell
+reads by itself, `.url .lnk .scf .library-ms .searchConnector-ms
+.settingcontent-ms .appref-ms .theme .themepack .desktop` and `desktop.ini`,
+gets `.txt` after its name), never in place of one there ("name (2).txt"),
+marked as from elsewhere as the system marks downloads (a Mac's quarantine,
+Windows' Zone.Identifier ZoneId=3; a file that can't be marked isn't kept:
+`error`; Linux, where the file system takes it, `user.xdg.origin.url`
+`zirah-remote://<Zirah>/`). A file goes straight in while the app's window
+has the keys and the person did something in it in the last 30 s; else the
+app's card asks first, Accept or Decline, while it comes (Decline, or no
+answer within 9 minutes of its end: `stopped`). Only the person's own
+regular files (no folder, device or pipe; a link chosen is the file it
+points to; 16 GiB at most each, 1000 at once). The shell's notification says
+how it went.
 
 **On the wire.** Each on a stream of its own from the Zirah, below the
 picture and the keys (priority −2), paced by the trip as dropped files are,
@@ -562,10 +596,15 @@ that it starts as a PDF and ends with its end mark, else it stops it:
 `short`), then its end. `0x7a` SEND starts with `0x7a` `{"n", "name", "size"}`
 (a name, never a path: carry.rs `plain_name`; 16 GiB at most), then exactly
 `size` bytes, then its end. The app answers on the control stream `0x3b`
-PRINT_GOT or `0x3c` SEND_GOT `{"n", "ok", "why"}` (why when not ok: `room`,
-`big`, `short`, `busy` (a print sheet is open), `off`, `stopped` (the person
-stopped it there), `error`), and stops the stream when it won't take it.
-Numbers only grow; a word on one that didn't go, or a second word, is dropped.
+PRINT_GOT (ok: the pages are here, waiting on the card) or `0x3c` SEND_GOT
+(ok: the file is in Downloads) `{"n", "ok", "why"}` (why when not ok: `room`
+(the app keeps 1 GiB and 2 % of its disk free, looked at again every 64
+MiB), `big`, `short`, `busy` (another is coming, or pages wait on the card),
+`off` (not in see and use), `stopped` (the person stopped or declined it
+there), `error`), and stops the stream when it won't take it. The app takes
+one at a time, print or file, each with a number above the last one's (else
+`error`). Numbers only grow; a word on one that didn't go, or a second word,
+is dropped.
 
 **On the Zirah.** The line never reads a file or a printer: the shell gives it
 one socket a connection, "print-out", and writes what goes on it.
