@@ -18,20 +18,52 @@ constexpr uint8_t kFrame = 0x02;       // u32 frame, u8 key, then u16 count, rec
 constexpr uint8_t kTiles = 0x03;       // u32 after, u16 count, then each u16 x, y, w, h, u32 length, PNG
 constexpr uint8_t kScreen = 0x04;      // u16 width, u16 height
 constexpr uint8_t kClipboard = 0x05;   // text
+// The app's other windows (full screen on a computer with more screens: one
+// feed each, 1…3; feed 0 is the app's own window, as above)
+constexpr uint8_t kFeedFrame = 0x06;   // u8 feed, then as kFrame
+constexpr uint8_t kFeedTiles = 0x07;   // u8 feed, then as kTiles
+constexpr uint8_t kFeedScreen = 0x08;  // u8 feed, u16 width, u16 height
+constexpr uint8_t kScreens = 0x09;     // JSON {"screens": [{"width", "height"}…], "shown": [screen of each feed…]}
+constexpr uint8_t kLayoutSet = 0x25;   // JSON {"layout", "variant", "ok"}: what it types with now (for work)
+constexpr uint8_t kSound = 0x26;       // one Opus packet (20 ms) of the Zirah's sound (sound.h)
+constexpr uint8_t kMicState = 0x27;    // JSON {"on", "why"}: the app's microphone here, now
+constexpr uint8_t kClipOut = 0x28;     // u8 what (1 text, 2 PNG), then a copy made here: for pictures (text goes as kClipboard)
+constexpr uint8_t kClipSet = 0x29;     // u32 n, u8 ok: this clipboard holds the app's copy n now
 // From the line
+constexpr uint8_t kLayout = 0x0a;      // JSON {"layout", "variant"}: type with the app computer's layout (for work)
+constexpr uint8_t kText = 0x0b;        // UTF-8: text an input method composed there, for the shell to type
+constexpr uint8_t kAsk = 0x0c;         // u8 1: the lock and power menu, for the shell to open; 2 the microphone on, 3 off
+constexpr uint8_t kSoundOn = 0x0d;     // u8 1: the app takes the Zirah's sound
+constexpr uint8_t kMic = 0x0e;         // a MIC datagram from the app, as it came (sound.h)
+constexpr uint8_t kClipIn = 0x0f;      // u32 n, u8 what (1 text, 2 PNG), then a copy from the app (the line checked it)
 constexpr uint8_t kCredit = 0x10;      // u16: frames it may make now
 constexpr uint8_t kRate = 0x11;        // u32 kbit/s
-constexpr uint8_t kRefresh = 0x12;
+constexpr uint8_t kRefresh = 0x12;     // [u8 feed]
 constexpr uint8_t kMode = 0x13;        // u8: 0 sharp text, 1 smooth motion
+constexpr uint8_t kView = 0x14;        // u16 width, u16 height (the app window's pixels), u16 its scale in 120ths [, u8 feed]
+constexpr uint8_t kShow = 0x15;        // u8 count, then the screen each feed shows (u8, from 0: kScreens' order)
 constexpr uint8_t kKey = 0x20;         // u16 Linux key code, u8 down
-constexpr uint8_t kPointer = 0x21;     // i32 x, i32 y
+constexpr uint8_t kPointer = 0x21;     // i32 x, i32 y [, u8 feed]
 constexpr uint8_t kButton = 0x22;      // u8 1 left, 2 middle, 3 right, 8 back, 9 forward; u8 down
 constexpr uint8_t kWheel = 0x23;       // i16 dx, i16 dy, 120ths of a notch
-constexpr uint8_t kClipboardIn = 0x24;
+constexpr uint8_t kClipboardIn = 0x24;  // text the app copied (on the control stream: keys after it wait for it)
 constexpr uint8_t kGo = 0x30;          // u8: 1 see and use, 0 see only
 constexpr uint8_t kStop = 0x31;
 
-constexpr size_t kMost = 16u << 20;    // a message, at most
+// A message, at most: a key frame, or a 16 MiB picture copied with what goes
+// before it (src/remote/line/src/wire.rs MAX_MEDIA)
+constexpr size_t kMost = (16u << 20) + 65536;
+
+// On the clipboard's socket to the shell (fd 6, see and use; the shell's
+// src/shell/remoteclip.h), the same framing
+namespace clip
+{
+constexpr uint8_t kPut = 0x01;      // to the shell: u32 n (0: text from the control stream), u8 what, the copy
+constexpr uint8_t kCopied = 0x02;   // from the shell: u8 what, a copy made here
+constexpr uint8_t kSet = 0x03;      // from the shell: u32 n, u8 ok: the clipboard holds it now
+constexpr uint8_t kText = 1;
+constexpr uint8_t kPng = 2;
+}
 
 inline void put16(std::vector<uint8_t> &v, uint16_t x) { v.push_back(uint8_t(x >> 8)); v.push_back(uint8_t(x)); }
 inline void put32(std::vector<uint8_t> &v, uint32_t x)

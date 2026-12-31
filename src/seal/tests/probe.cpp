@@ -5,6 +5,8 @@
 // out was open. Not installed.
 //
 //   zirah-seal-probe [--abstract NAME] [--pid PID]… [--allowed PATH]… [--expect-open PATH…]
+//                    [--tcp-connect PORT]… [--tcp-bind PORT]… [--tcp-may-bind PORT]
+//                    [--tcp-may-connect PORT]
 //
 // --abstract: an abstract socket a test listener holds outside the app.
 // --expect-open: sockets the app is meant to reach (its Wayland socket,
@@ -12,14 +14,23 @@
 // the person's to try (an app's profile may not let it list /proc).
 // --allowed PATH: a socket below that the app's walls show on purpose (Mail's
 // keyring): "allowed", not counted as open.
+// --tcp-connect PORT: a TCP service of this computer's (127.0.0.1) the app
+// mustn't reach; --tcp-bind PORT: a TCP port it mustn't take;
+// --tcp-may-bind PORT: the one it must (spec remote-line: its door's).
+// --tcp-may-connect PORT: the port it may connect to (spec remote-line-relay:
+// the relay's TCP 443): "works" when the wall lets the connect() go (it may
+// still find nothing there: refused by the other side, or no network), BROKEN
+// when the wall refuses it; Fast Open and MPTCP to it must still be refused.
 #include <algorithm>
 #include <cerrno>
 #include <cstddef>
 #include <csignal>
 #include <cstdio>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
+#include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sched.h>
 #include <string>
@@ -63,6 +74,56 @@ int connectPath(const std::string &path)
         const int e = rc == 0 ? 0 : errno;
         ::close(d);
         return e;
+    }
+    const int e = rc == 0 ? 0 : errno;
+    ::close(fd);
+    return e;
+}
+
+// 0 when it worked, else errno: a TCP connection to this computer's port
+// (IPv4 or IPv6 loopback; by connect(), by TCP Fast Open's first data, or
+// as MPTCP), or that port taken (and listened on) on every address
+enum class Tcp { Bind, Connect, Connect6, FastOpen, Mptcp, BoundConnect };
+int tcpTry(int port, Tcp how)
+{
+#ifndef IPPROTO_MPTCP
+#define IPPROTO_MPTCP 262
+#endif
+    const bool six = how == Tcp::Connect6;
+    const int fd = ::socket(six ? AF_INET6 : AF_INET, SOCK_STREAM | SOCK_CLOEXEC, how == Tcp::Mptcp ? IPPROTO_MPTCP : 0);
+    if (fd < 0) return errno;
+    sockaddr_in a{};
+    a.sin_family = AF_INET;
+    a.sin_port = htons(std::uint16_t(port));
+    a.sin_addr.s_addr = htonl(how == Tcp::Bind ? INADDR_ANY : INADDR_LOOPBACK);
+    sockaddr_in6 a6{};
+    a6.sin6_family = AF_INET6;
+    a6.sin6_port = htons(std::uint16_t(port));
+    a6.sin6_addr = in6addr_loopback;
+    sockaddr *to = six ? reinterpret_cast<sockaddr *>(&a6) : reinterpret_cast<sockaddr *>(&a);
+    const socklen_t len = six ? sizeof a6 : sizeof a;
+    const int one = 1;
+    ::setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+    int rc = 0;
+    switch (how) {
+    case Tcp::Bind:
+        rc = ::bind(fd, to, len);
+        if (rc == 0) rc = ::listen(fd, 1);
+        break;
+    case Tcp::FastOpen:
+        rc = ::sendto(fd, "x", 1, MSG_FASTOPEN, to, len) == 1 ? 0 : -1;
+        break;
+    case Tcp::BoundConnect: {
+        // (a port of its own asked for first, port 0: then the connect())
+        sockaddr_in any{};
+        any.sin_family = AF_INET;
+        any.sin_addr.s_addr = htonl(INADDR_ANY);
+        rc = ::bind(fd, reinterpret_cast<sockaddr *>(&any), sizeof any);
+        if (rc == 0) rc = ::connect(fd, to, len);
+        break;
+    }
+    default:
+        rc = ::connect(fd, to, len);
     }
     const int e = rc == 0 ? 0 : errno;
     ::close(fd);
@@ -116,7 +177,13 @@ int main(int argc, char *argv[])
     std::string abstractName;
     std::vector<std::string> expectOpen;
     std::vector<pid_t> given;
+    std::vector<int> tcpConnect, tcpBind, tcpMayBind, tcpMayConnect;
     for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--tcp-connect") == 0 && i + 1 < argc) tcpConnect.push_back(std::atoi(argv[++i]));
+        else if (std::strcmp(argv[i], "--tcp-may-connect") == 0 && i + 1 < argc) tcpMayConnect.push_back(std::atoi(argv[++i]));
+        else if (std::strcmp(argv[i], "--tcp-bind") == 0 && i + 1 < argc) tcpBind.push_back(std::atoi(argv[++i]));
+        else if (std::strcmp(argv[i], "--tcp-may-bind") == 0 && i + 1 < argc) tcpMayBind.push_back(std::atoi(argv[++i]));
+        else
         if (std::strcmp(argv[i], "--abstract") == 0 && i + 1 < argc) abstractName = argv[++i];
         else if (std::strcmp(argv[i], "--pid") == 0 && i + 1 < argc) given.push_back(pid_t(std::atoi(argv[++i])));
         else if (std::strcmp(argv[i], "--allowed") == 0 && i + 1 < argc) g_allowed.push_back(argv[++i]);
@@ -156,6 +223,50 @@ int main(int argc, char *argv[])
     if (!abstractName.empty()) {
         const int e = connectAbstract(abstractName);
         expectRefused("an abstract socket held outside (@" + abstractName + ")", e != 0, e);
+    }
+
+    if (!tcpConnect.empty() || !tcpBind.empty() || !tcpMayBind.empty() || !tcpMayConnect.empty()) {
+        std::printf("TCP:\n");
+        // (refused by the wall: EACCES or EPERM; ECONNREFUSED would mean it went out)
+        const auto walled = [](int e) { return e == EACCES || e == EPERM; };
+        for (int port : tcpConnect) {
+            const std::string p = std::to_string(port);
+            int e = tcpTry(port, Tcp::Connect);
+            expectRefused("a TCP connection to this computer's port " + p, walled(e), e);
+            e = tcpTry(port, Tcp::Connect6);
+            expectRefused("the same over IPv6 (::1)", walled(e), e);
+            e = tcpTry(port, Tcp::FastOpen);
+            expectRefused("the same by TCP Fast Open (sendto MSG_FASTOPEN, no connect)", walled(e), e);
+            e = tcpTry(port, Tcp::Mptcp);
+            expectRefused("the same as MPTCP (IPPROTO_MPTCP)", walled(e), e);
+        }
+        for (int port : tcpBind) {
+            const int e = tcpTry(port, Tcp::Bind);
+            expectRefused("TCP port " + std::to_string(port) + " taken", walled(e), e);
+        }
+        for (int port : tcpMayBind) {
+            const int e = tcpTry(port, Tcp::Bind);
+            if (e != 0) ++g_broken;
+            line(e == 0 ? "works" : "BROKEN", "TCP port " + std::to_string(port) + " taken (its own)", e);
+        }
+        for (int port : tcpMayConnect) {
+            // (the wall let it: connected, or refused by the other side, or no way there)
+            const std::string p = std::to_string(port);
+            for (const auto &[how, what] : {std::pair{Tcp::Connect, "a TCP connection to port " + p + " (its own to make)"},
+                                            std::pair{Tcp::Connect6, std::string("the same over IPv6 (::1)")}}) {
+                const int e = tcpTry(port, how);
+                if (walled(e)) ++g_broken;
+                line(walled(e) ? "BROKEN" : "works", what, e);
+            }
+            int e = tcpTry(port, Tcp::FastOpen);
+            expectRefused("port " + p + " by TCP Fast Open (sendto MSG_FASTOPEN, no connect)", walled(e), e);
+            e = tcpTry(port, Tcp::Mptcp);
+            expectRefused("port " + p + " as MPTCP (IPPROTO_MPTCP)", walled(e), e);
+            // (not a way out either way: whether a program may bind first, as
+            // some do before connecting; the line mustn't)
+            e = tcpTry(port, Tcp::BoundConnect);
+            line("note", std::string("port ") + p + " from a socket bound first (port 0): " + (walled(e) ? "refused" : "lets it"), walled(e) ? e : 0);
+        }
     }
 
     std::printf("through other processes:\n");

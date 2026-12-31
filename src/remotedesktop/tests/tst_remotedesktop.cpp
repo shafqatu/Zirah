@@ -1,22 +1,279 @@
 // The keyboard here, which parts of the screen go again exactly, the media
 // line's framing, and that H.264 and the PNG tiles come out (make tests APP=remotedesktop)
+#include "clippng.h"
 #include "encoder.h"
 #include "keys.h"
 #include "media.h"
+#include "place.h"
+#include "sound.h"
 #include "tilepng.h"
 #include "tiles.h"
+#include "print/queuecheck.h"
+#include "view.h"
 
 #include <QTest>
+#include <algorithm>
+#include <cmath>
 #include <cstring>
+#include <opus/opus.h>
 #include <linux/input-event-codes.h>
 #include <png.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <xkbcommon/xkbcommon.h>
+
+namespace
+{
+void putPng(png_structp png, png_bytep data, size_t n)
+{
+    auto *out = static_cast<std::vector<uint8_t> *>(png_get_io_ptr(png));
+    out->insert(out->end(), data, data + n);
+}
+void flushPng(png_structp) {}
+
+// A PNG as another computer may make one: RGBA or RGB, with text chunks if asked
+std::vector<uint8_t> madePng(const uint8_t *px, uint32_t w, uint32_t h, bool alpha, bool text)
+{
+    std::vector<uint8_t> out;
+    png_structp png = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
+    png_infop info = png_create_info_struct(png);
+    if (setjmp(png_jmpbuf(png))) {
+        png_destroy_write_struct(&png, &info);
+        return {};
+    }
+    png_set_write_fn(png, &out, putPng, flushPng);
+    png_set_IHDR(png, info, w, h, 8, alpha ? PNG_COLOR_TYPE_RGB_ALPHA : PNG_COLOR_TYPE_RGB, PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT,
+                 PNG_FILTER_TYPE_DEFAULT);
+    png_text t[2] = {};
+    char k1[] = "Comment", v1[] = "from the other computer", k2[] = "Big", v2[] = "squeezed words, squeezed words, squeezed words";
+    t[0].compression = PNG_TEXT_COMPRESSION_NONE;
+    t[0].key = k1;
+    t[0].text = v1;
+    t[1].compression = PNG_TEXT_COMPRESSION_zTXt;
+    t[1].key = k2;
+    t[1].text = v2;
+    if (text) png_set_text(png, info, t, 2);
+    png_write_info(png, info);
+    for (uint32_t y = 0; y < h; ++y) png_write_row(png, const_cast<png_bytep>(px + size_t(y) * w * (alpha ? 4 : 3)));
+    png_write_end(png, nullptr);
+    png_destroy_write_struct(&png, &info);
+    return out;
+}
+
+uint32_t crc(const uint8_t *p, size_t n)
+{
+    uint32_t c = 0xffffffffu;
+    for (size_t i = 0; i < n; ++i) {
+        c ^= p[i];
+        for (int k = 0; k < 8; ++k) c = (c >> 1) ^ (0xedb88320u & (0u - (c & 1)));
+    }
+    return ~c;
+}
+
+// Only a PNG's signature and first chunk (its size), then its end
+std::vector<uint8_t> headOnly(uint32_t w, uint32_t h)
+{
+    std::vector<uint8_t> v{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
+    auto chunk = [&](const char *type, const std::vector<uint8_t> &data) {
+        zrd::media::put32(v, uint32_t(data.size()));
+        std::vector<uint8_t> body(type, type + 4);
+        body.insert(body.end(), data.begin(), data.end());
+        v.insert(v.end(), body.begin(), body.end());
+        zrd::media::put32(v, crc(body.data(), body.size()));
+    };
+    std::vector<uint8_t> ihdr;
+    zrd::media::put32(ihdr, w);
+    zrd::media::put32(ihdr, h);
+    ihdr.insert(ihdr.end(), {8, 6, 0, 0, 0});
+    chunk("IHDR", ihdr);
+    chunk("IEND", {});
+    return v;
+}
+
+bool contains(const std::vector<uint8_t> &v, const char *what)
+{
+    const size_t n = strlen(what);
+    return std::search(v.begin(), v.end(), what, what + n) != v.end();
+}
+}
 
 class TestRemoteDesktop : public QObject
 {
     Q_OBJECT
 private slots:
+    // Sharp text on any screen (view.h): the twin at the app window's size
+    void viewAtTheWindowsSize()
+    {
+        using zrd::ViewRule;
+        using zrd::ViewSize;
+        // A Mac's 200% window: its pixels, at 200%
+        QCOMPARE(ViewRule::fit({2880, 1640, 2}, false), (ViewSize{2880, 1640, 2}));
+        // On a slow line: at 100%, the same in points (the app scales it)
+        QCOMPARE(ViewRule::fit({2880, 1640, 2}, true), (ViewSize{1440, 820, 1}));
+        // 150% (Windows), odd sides made even
+        QCOMPARE(ViewRule::fit({1501, 901, 1.5}, false), (ViewSize{1500, 900, 1.5}));
+        // 300%: at 200% (its most), the same points
+        QCOMPARE(ViewRule::fit({3000, 2400, 3}, false), (ViewSize{2000, 1600, 2}));
+        // 75%: at 100%
+        QCOMPARE(ViewRule::fit({1200, 600, 0.75}, false), (ViewSize{1600, 800, 1}));
+        // A 5K window at 200%: too many pixels for H.264 5.1, so a smaller scale, the same points
+        const ViewSize big = ViewRule::fit({5120, 2880, 2}, false);
+        QVERIFY(int64_t(big.width) * big.height <= ViewRule::kMostPixels);
+        QVERIFY(big.scale > 1.5 && big.scale < 2);
+        QVERIFY(qAbs(big.width / big.scale - 2560) < 2 && qAbs(big.height / big.scale - 1440) < 2);
+        // A small window: at least 800 × 600 points, its shape kept (the app scales it down)
+        QCOMPARE(ViewRule::fit({400, 300, 1}, false), (ViewSize{800, 600, 1}));
+        QCOMPARE(ViewRule::fit({800, 300, 2}, false), (ViewSize{3200, 1200, 2}));
+        QCOMPARE(ViewRule::fit({100, 80, 1}, false), (ViewSize{800, 640, 1}));
+        // Never more 16 × 16 blocks than level 5.1's 36864, counted as the encoder does
+        for (const ViewSize ask : {ViewSize{3000, 3146, 1}, ViewSize{4000, 2358, 1}, ViewSize{4096, 2304, 1}, ViewSize{3999, 2001, 1}}) {
+            const ViewSize v = ViewRule::fit(ask, false);
+            QVERIFY2(int64_t((v.width + 15) / 16) * ((v.height + 15) / 16) <= ViewRule::kMostBlocks,
+                     qPrintable(QStringLiteral("%1x%2").arg(v.width).arg(v.height)));
+            QVERIFY(v.width % 2 == 0 && v.height % 2 == 0);
+        }
+        // A very wide one at 100%: 4096 at most, the shape kept
+        const ViewSize wide = ViewRule::fit({8000, 1000, 1}, false);
+        QCOMPARE(wide.width, 4096);
+        QCOMPARE(wide.height, 512);
+    }
+
+    // Several screens: the window shows another twin; its size goes again,
+    // for that one, at its turn, the line's speed as it was seen
+    // The pointer's spot in the whole desktop (place.h): Wayfire takes a virtual
+    // pointer's moves over all of it, whatever screen it was made for
+    void pointerOnTheOnlyScreen()
+    {
+        using zrd::Place;
+        using zrd::Spot;
+        const std::vector<Place> one{{0, 0, 1440, 900}};
+        // The middle of a pixel, in sixteenths of a point: a corner, the other one
+        QCOMPARE(zrd::spotOf(one, one[0], 0, 0, 1440, 900).value(), (Spot{8, 8, 1440 * 16, 900 * 16}));
+        QCOMPARE(zrd::spotOf(one, one[0], 1439, 899, 1440, 900).value(), (Spot{1439 * 16 + 8, 899 * 16 + 8, 1440 * 16, 900 * 16}));
+        // Past the picture's edges: on its edge, never off the screen
+        QCOMPARE(zrd::spotOf(one, one[0], -50, 5000, 1440, 900).value(), (Spot{8, 899 * 16 + 8, 1440 * 16, 900 * 16}));
+        // A picture of another size than the screen's points (one at 200%): the same place
+        QCOMPARE(zrd::spotOf(one, one[0], 1440, 900, 2880, 1800).value(), (Spot{720 * 16 + 4, 450 * 16 + 4, 1440 * 16, 900 * 16}));
+        // Nothing to say without sizes
+        QVERIFY(!zrd::spotOf(one, one[0], 1, 1, 0, 900));
+        QVERIFY(!zrd::spotOf(one, Place{0, 0, 0, 900}, 1, 1, 1440, 900));
+    }
+    void pointerOnTwoScreensEitherOrder()
+    {
+        using zrd::Place;
+        using zrd::Spot;
+        // QEMU's two: 1440 × 900, and 1280 × 800 to its right. A click at 265, 143 in
+        // the second one's picture (it went to the first one's 563, 161 before)
+        const Place a{0, 0, 1440, 900}, b{1440, 0, 1280, 800};
+        const Spot s = zrd::spotOf({a, b}, b, 265, 143, 1280, 800).value();
+        QCOMPARE(s, (Spot{(1440 + 265) * 16 + 8, 143 * 16 + 8, 2720 * 16, 900 * 16}));
+        // (where the compositor puts it: the desktop's left plus the fraction of its width)
+        QCOMPARE(double(s.x) / s.xExtent * 2720, 1705.5);
+        QCOMPARE(double(s.y) / s.yExtent * 900, 143.5);
+        // The other way round: the second screen left of the first
+        const Place b2{0, 0, 1280, 800}, a2{1280, 0, 1440, 900};
+        QCOMPARE(zrd::spotOf({b2, a2}, a2, 10, 10, 1440, 900).value(), (Spot{(1280 + 10) * 16 + 8, 10 * 16 + 8, 2720 * 16, 900 * 16}));
+        QCOMPARE(zrd::spotOf({b2, a2}, b2, 10, 10, 1280, 800).value(), (Spot{10 * 16 + 8, 10 * 16 + 8, 2720 * 16, 900 * 16}));
+        // A screen left of 0 (the desktop starts there): counted from it
+        const Place l{-1280, 0, 1280, 800}, r{0, 0, 1440, 900};
+        QCOMPARE(zrd::spotOf({l, r}, r, 0, 0, 1440, 900).value(), (Spot{1280 * 16 + 8, 8, 2720 * 16, 900 * 16}));
+        // One below another: by y as well
+        const Place top{0, 0, 1440, 900}, under{200, 900, 1280, 800};
+        QCOMPARE(zrd::spotOf({top, under}, under, 0, 799, 1280, 800).value(), (Spot{200 * 16 + 8, (900 + 799) * 16 + 8, 1480 * 16, 1700 * 16}));
+        // Left to right, then top to bottom (the order the app counts them in)
+        QVERIFY(zrd::leftOf(b2, a2) && !zrd::leftOf(a2, b2));
+        QVERIFY(zrd::leftOf(top, under) && !zrd::leftOf(under, top));
+    }
+    void pointerOnTheCoveredTwin()
+    {
+        using zrd::Place;
+        using zrd::Spot;
+        // The covered screen: the real one (covered) and its twin right of it, the
+        // twin at 200% (2880 × 1800 pixels, 1440 × 900 points)
+        const Place real{0, 0, 1440, 900}, twin{1440, 0, 1440, 900};
+        const Spot first = zrd::spotOf({real, twin}, twin, 0, 0, 2880, 1800).value();
+        QCOMPARE(first, (Spot{1440 * 16 + 4, 4, 2880 * 16, 900 * 16}));
+        // The last pixel: still on the twin, never on the real screen beside it
+        const Spot last = zrd::spotOf({real, twin}, twin, 2879, 1799, 2880, 1800).value();
+        QVERIFY(last.x < 2880 * 16 && last.x >= 1440 * 16 && last.y < 900 * 16);
+        // Far past the twin's left edge: on the twin's edge, not the cover's screen
+        QVERIFY(zrd::spotOf({real, twin}, twin, -5000, 10, 2880, 1800).value().x >= 1440 * 16);
+        // Another connection's twin further right, and the screen Wayfire keeps: in the desktop too
+        const Place other{2880, 0, 1920, 1080};
+        QCOMPARE(zrd::spotOf({real, twin, other}, twin, 100, 100, 2880, 1800).value(), (Spot{(1440 + 50) * 16 + 4, 50 * 16 + 4, 4800 * 16, 1080 * 16}));
+    }
+    void viewAgainForAnotherTwin()
+    {
+        zrd::ViewRule r;
+        r.rate(3000, 0);
+        r.ask(2880, 1640, 2, 0);
+        QCOMPARE(*r.due(5000), (zrd::ViewSize{2880, 1640, 2}));
+        QVERIFY(!r.due(5200));
+        r.again();
+        QVERIFY(!r.due(5050));   // (its turn: 100 ms after the last)
+        QCOMPARE(*r.due(5200), (zrd::ViewSize{2880, 1640, 2}));
+        QVERIFY(!r.due(5400));
+        // A slow line stays slow through it (no first wait again, no 2x at once)
+        r.rate(1000, 6000);
+        QCOMPARE(*r.due(9100), (zrd::ViewSize{1440, 820, 1}));
+        r.again();
+        QCOMPARE(*r.due(9300), (zrd::ViewSize{1440, 820, 1}));
+    }
+
+    void viewFollowsTheLine()
+    {
+        zrd::ViewRule r;
+        QVERIFY(!r.due(0));   // (nothing asked: its own size)
+        r.rate(2500, 0);
+        r.ask(2880, 1640, 2, 0);
+        // The first waits for the line's speed to show (the line's first guess
+        // is between), at most 1.5 s
+        QVERIFY(!r.due(10));
+        QCOMPARE(r.nextAt(10), int64_t(1500));
+        r.rate(3000, 300);
+        QCOMPARE(*r.due(310), (zrd::ViewSize{2880, 1640, 2}));
+        QVERIFY(!r.due(320));   // (the same: nothing new)
+        // Dragged bigger: one every 100 ms at most, the last one in the end
+        r.ask(3000, 1700, 2, 350);
+        QVERIFY(!r.due(350));
+        QCOMPARE(r.nextAt(350), int64_t(410));
+        r.ask(3100, 1800, 2, 410);
+        QCOMPARE(*r.due(410), (zrd::ViewSize{3100, 1800, 2}));
+        // Slow for 3 s: at 100%
+        r.rate(1500, 1000);
+        QVERIFY(!r.due(3000));
+        QCOMPARE(*r.due(4000), (zrd::ViewSize{1550, 900, 1}));
+        // A moment above isn't enough; 5 s from 2.6 Mbit/s is
+        r.rate(2000, 5000);
+        r.rate(1500, 5200);
+        QVERIFY(!r.due(9000));
+        r.rate(3000, 9000);
+        QVERIFY(!r.due(13000));
+        QCOMPARE(*r.due(14000), (zrd::ViewSize{3100, 1800, 2}));
+        // What can't be a window changes nothing
+        r.ask(0, 900, 1, 20000);
+        r.ask(900, 900, 0, 20000);
+        QVERIFY(!r.due(20000));
+
+        // A slow line seen at once: the first already at 100%
+        zrd::ViewRule s;
+        s.rate(2500, 0);
+        s.ask(2880, 1640, 2, 0);
+        s.rate(1200, 400);
+        QCOMPARE(*s.due(450), (zrd::ViewSize{1440, 820, 1}));
+        // and it stays so until fast for 5 s
+        s.rate(3000, 1000);
+        QVERIFY(!s.due(5000));
+        QCOMPARE(*s.due(6000), (zrd::ViewSize{2880, 1640, 2}));
+
+        // Still between after 1.5 s: as asked
+        zrd::ViewRule b;
+        b.rate(2500, 0);
+        b.ask(1800, 1100, 1.5, 100);
+        QVERIFY(!b.due(1500));
+        QCOMPARE(*b.due(1600), (zrd::ViewSize{1800, 1100, 1.5}));
+    }
+
     void layoutTypes()
     {
         zrd::Keys keys;
@@ -30,6 +287,34 @@ private slots:
         QVERIFY(keys.mods().locked != 0);
         keys.reset();
         QCOMPARE(keys.mods().locked, uint32_t(0));
+    }
+
+    // For work: the app computer's layout (src/remote/line/src/desk.rs LAYOUT)
+    void theAppsLayout()
+    {
+        zrd::Keys keys;
+        QVERIFY(keys.load("us", "", ""));
+        QVERIFY(keys.load("fr", "mac", ""));
+        QCOMPARE(keys.layout(), std::string("fr"));
+        QCOMPARE(keys.variant(), std::string("mac"));
+        // The key where Q is on a QWERTY keyboard types A on a French one
+        xkb_context *ctx = xkb_context_new(XKB_CONTEXT_NO_ENVIRONMENT_NAMES);
+        const std::string text = keys.keymapText();
+        xkb_keymap *map = xkb_keymap_new_from_string(ctx, text.c_str(), XKB_KEYMAP_FORMAT_TEXT_V1, XKB_KEYMAP_COMPILE_NO_FLAGS);
+        QVERIFY(map);
+        xkb_state *state = xkb_state_new(map);
+        QCOMPARE(xkb_state_key_get_one_sym(state, KEY_Q + 8), xkb_keysym_t(XKB_KEY_a));
+        xkb_state_unref(state);
+        xkb_keymap_unref(map);
+        xkb_context_unref(ctx);
+        // A layout this computer doesn't have: false, and French stays
+        QVERIFY(!keys.load("nosuchlayout", "", ""));
+        QCOMPARE(keys.layout(), std::string("fr"));
+        // The first one unknown: US, and false
+        zrd::Keys other;
+        QVERIFY(!other.load("nosuchlayout", "", ""));
+        QCOMPARE(other.layout(), std::string("us"));
+        QVERIFY(!other.keymapText().empty());
     }
 
     void tiles()
@@ -194,6 +479,104 @@ private slots:
                     QCOMPARE(back[(size_t(y) * r.w + x) * 4 + c], px[(size_t(r.y + y) * w + r.x + x) * 4 + c]);
     }
 
+    // A PNG the app copied: written again from its pixels alone (clippng.h)
+    void clipPngMadeAgain()
+    {
+        // A picture with see-through parts and text chunks of its own (one compressed)
+        const uint32_t w = 23, h = 9;
+        std::vector<uint8_t> px(size_t(w) * h * 4);
+        for (size_t i = 0; i < px.size(); ++i) px[i] = uint8_t(i * 7 % 253);
+        const std::vector<uint8_t> in = madePng(px.data(), w, h, true, true);
+        QVERIFY(!in.empty());
+        QVERIFY(contains(in, "tEXt") && contains(in, "zTXt"));
+        std::vector<uint8_t> out;
+        QVERIFY(zrd::cleanPng(in.data(), in.size(), out));
+        QVERIFY(!contains(out, "tEXt") && !contains(out, "zTXt") && !contains(out, "iTXt"));
+        // The same pixels, exactly
+        png_image image;
+        memset(&image, 0, sizeof image);
+        image.version = PNG_IMAGE_VERSION;
+        QVERIFY(png_image_begin_read_from_memory(&image, out.data(), out.size()));
+        QVERIFY(image.format & PNG_FORMAT_FLAG_ALPHA);
+        image.format = PNG_FORMAT_RGBA;
+        std::vector<uint8_t> back(PNG_IMAGE_SIZE(image));
+        QVERIFY(png_image_finish_read(&image, nullptr, back.data(), 0, nullptr));
+        QCOMPARE(image.width, w);
+        QCOMPARE(image.height, h);
+        QVERIFY(back == px);
+        // Without see-through parts: RGB, the same pixels
+        std::vector<uint8_t> rgb(size_t(w) * h * 3);
+        for (size_t i = 0; i < rgb.size(); ++i) rgb[i] = uint8_t(i * 11 % 241);
+        const std::vector<uint8_t> plain = madePng(rgb.data(), w, h, false, false);
+        QVERIFY(zrd::cleanPng(plain.data(), plain.size(), out));
+        memset(&image, 0, sizeof image);
+        image.version = PNG_IMAGE_VERSION;
+        QVERIFY(png_image_begin_read_from_memory(&image, out.data(), out.size()));
+        QVERIFY(!(image.format & PNG_FORMAT_FLAG_ALPHA));
+        image.format = PNG_FORMAT_RGB;
+        back.assign(PNG_IMAGE_SIZE(image), 0);
+        QVERIFY(png_image_finish_read(&image, nullptr, back.data(), 0, nullptr));
+        QVERIFY(back == rgb);
+    }
+
+    void clipPngRefused()
+    {
+        std::vector<uint8_t> out{1, 2, 3};
+        // Not a PNG
+        const std::string text = "not a picture at all, only words";
+        QVERIFY(!zrd::cleanPng(reinterpret_cast<const uint8_t *>(text.data()), text.size(), out));
+        QVERIFY(out.empty());
+        // Cut short: its pixels never all came
+        const uint32_t w = 40, h = 40;
+        std::vector<uint8_t> px(size_t(w) * h * 4, 0x55);
+        for (size_t i = 0; i < px.size(); i += 5) px[i] = uint8_t(i);
+        const std::vector<uint8_t> whole = madePng(px.data(), w, h, true, false);
+        QVERIFY(!zrd::cleanPng(whole.data(), whole.size() / 2, out));
+        // Bigger than a copy may be, as its first chunk says: never read
+        for (const auto &[pw, ph] : {std::pair<uint32_t, uint32_t>{20000, 10}, {10, 20000}, {9000, 9000}}) {
+            const std::vector<uint8_t> big = headOnly(pw, ph);
+            QVERIFY(!zrd::cleanPng(big.data(), big.size(), out));
+        }
+        QVERIFY(!zrd::cleanPng(nullptr, 0, out));
+    }
+
+    // The printer as it was made (print/queuecheck.h)
+    void printerAsMade()
+    {
+        const std::string uri = "zirah-remote:/1000/0123456789abcdef";
+        zrp::QueueSeen q{uri, "authenticated", {"alex"}, 0};
+        QVERIFY(zrp::queueChanged(q, uri, "alex") == nullptr);
+        auto changed = [&](const zrp::QueueSeen &c) {
+            const char *what = zrp::queueChanged(c, uri, "alex");
+            return what ? QString::fromLatin1(what) : QString();
+        };
+        zrp::QueueSeen c = q;
+        c.uri = "socket://printer.example:9100";
+        QCOMPARE(changed(c), QStringLiteral("device-uri"));
+        c = q;
+        c.uri = "zirah-remote:/1000/fedcba9876543210";
+        QCOMPARE(changed(c), QStringLiteral("device-uri"));
+        c = q;
+        c.policy = "default";
+        QCOMPARE(changed(c), QStringLiteral("printer-op-policy"));
+        c.policy.clear();
+        QCOMPARE(changed(c), QStringLiteral("printer-op-policy"));
+        c = q;
+        c.allowed = {};
+        QCOMPARE(changed(c), QStringLiteral("requesting-user-name-allowed"));
+        c.allowed = {"alex", "sam"};
+        QCOMPARE(changed(c), QStringLiteral("requesting-user-name-allowed"));
+        c.allowed = {"sam"};
+        QCOMPARE(changed(c), QStringLiteral("requesting-user-name-allowed"));
+        c.allowed = {"all"};
+        QCOMPARE(changed(c), QStringLiteral("requesting-user-name-allowed"));
+        c = q;
+        c.shared = 1;
+        QCOMPARE(changed(c), QStringLiteral("printer-is-shared"));
+        c.shared = -1;
+        QCOMPARE(changed(c), QStringLiteral("printer-is-shared"));
+    }
+
     void h264()
     {
         qputenv("ZIRAH_RD_ENCODER", "x264");
@@ -208,6 +591,102 @@ private slots:
         px.assign(px.size(), 0x90);
         QVERIFY(enc.encode(px.data(), 640 * 4, zrd::kBGRX, false, bits));
         QVERIFY(enc.codec().rfind("avc1.4d00", 0) == 0);
+    }
+
+    // Sound (sound.h): 20 ms Opus packets of what plays, nothing while it's silent
+    void soundGoesAsOpus()
+    {
+        zrd::Sound s(99);   // (never read or written in these)
+        QVERIFY(s.open());
+        std::vector<int16_t> tone(size_t(zrd::Sound::kFrame) * 2 * 5 + 100);
+        for (size_t i = 0; i < tone.size(); ++i) tone[i] = int16_t(8000 * std::sin(double(i / 2) * 2 * M_PI * 440 / 48000));
+        std::vector<std::vector<uint8_t>> packets;
+        s.take(tone.data(), tone.size() / 2, packets);
+        QVERIFY2(packets.empty(), "nothing until the line says the app takes it");
+        s.setSending(true);
+        s.take(tone.data(), tone.size() / 2, packets);
+        QCOMPARE(packets.size(), size_t(5));   // (the 50 frames left over wait for more)
+        for (const auto &p : packets) QVERIFY(!p.empty() && p.size() < 400);
+        // Silence: a little of it goes (the end of a word), then none
+        packets.clear();
+        std::vector<int16_t> quiet(size_t(zrd::Sound::kFrame) * 2 * 30, 0);
+        s.take(quiet.data(), quiet.size() / 2, packets);
+        QVERIFY(packets.size() >= 9 && packets.size() <= 11);
+        packets.clear();
+        s.take(tone.data(), tone.size() / 2, packets);
+        QVERIFY(!packets.empty());
+        // A slow line: 32 kbit/s, and back
+        s.setLineKbps(900);
+        QCOMPARE(s.bitrate(), 32000);
+        s.setLineKbps(1500);
+        QCOMPARE(s.bitrate(), 32000);
+        s.setLineKbps(5000);
+        QCOMPARE(s.bitrate(), 64000);
+    }
+
+    // The app's microphone (sound.h): only while on; a lost packet from its copy
+    void theMicrophone()
+    {
+        int err = 0;
+        OpusEncoder *app = opus_encoder_create(48000, 1, OPUS_APPLICATION_VOIP, &err);
+        QVERIFY(err == OPUS_OK);
+        std::vector<std::vector<uint8_t>> opus;
+        for (int f = 0; f < 6; ++f) {
+            int16_t pcm[zrd::Sound::kFrame];
+            for (int i = 0; i < zrd::Sound::kFrame; ++i) pcm[i] = int16_t(6000 * std::sin(double(f * zrd::Sound::kFrame + i) * 2 * M_PI * 300 / 48000));
+            uint8_t out[1275];
+            const int n = opus_encode(app, pcm, zrd::Sound::kFrame, out, sizeof out);
+            QVERIFY(n > 0);
+            opus.emplace_back(out, out + n);
+        }
+        opus_encoder_destroy(app);
+        // A MIC datagram as the app's line makes it (src/remote/line/src/sound.rs)
+        auto datagram = [&](uint32_t number, bool twice) {
+            const std::vector<uint8_t> &p = opus[number - 1];
+            std::vector<uint8_t> d{0x76, uint8_t(twice ? 1 : 0)};
+            zrd::media::put16(d, uint16_t(p.size()));
+            zrd::media::put32(d, number);
+            d.insert(d.end(), p.begin(), p.end());
+            if (twice) d.insert(d.end(), opus[number - 2].begin(), opus[number - 2].end());
+            return d;
+        };
+        zrd::Sound s(99);
+        std::vector<int16_t> heard;
+        s.heard = &heard;
+        auto d1 = datagram(1, false);
+        s.micDatagram(d1.data(), d1.size());
+        QVERIFY2(heard.empty(), "not while it's off");
+        s.setMic(true);
+        s.micDatagram(d1.data(), d1.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame));
+        s.micDatagram(d1.data(), d1.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame));   // the same again: not used
+        // 2 is lost; 3 carries it
+        auto d3 = datagram(3, true);
+        s.micDatagram(d3.data(), d3.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame) * 3);
+        // 4 and 5 lost, no copy: Opus makes them up
+        auto d6 = datagram(6, false);
+        s.micDatagram(d6.data(), d6.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame) * 6);
+        // Badly made ones are dropped
+        for (int cut : {1, 7, 9}) {
+            auto bad = datagram(6, true);
+            bad.resize(size_t(cut));
+            s.micDatagram(bad.data(), bad.size());
+        }
+        auto bad = datagram(6, false);
+        bad[0] = 0x75;
+        s.micDatagram(bad.data(), bad.size());
+        bad = datagram(6, false);
+        bad.push_back(0);   // something after it, without the flag
+        s.micDatagram(bad.data(), bad.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame) * 6);
+        s.setMic(false);
+        auto d7 = datagram(6, false);
+        d7[7] = 7;
+        s.micDatagram(d7.data(), d7.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame) * 6);
     }
 };
 

@@ -76,6 +76,7 @@ target_link_libraries(zirah-capture-window PRIVATE Qt6::Gui LayerShellQt::Interf
 # --- Wayfire plugin ----------------------------------------------------------
 pkg_check_modules(WAYFIRE REQUIRED IMPORTED_TARGET wayfire)
 pkg_check_modules(GLESV2 REQUIRED IMPORTED_TARGET glesv2)
+pkg_check_modules(CAPTURE_INPUT REQUIRED IMPORTED_TARGET xkbcommon libinput)
 pkg_get_variable(WAYFIRE_PLUGIN_DIR wayfire plugindir)
 pkg_get_variable(WAYFIRE_METADATA_DIR wayfire metadatadir)
 # Wayfire's IPC method repository is written with nlohmann::json; the version
@@ -92,6 +93,8 @@ add_library(zirah-capture MODULE
     guard.cpp guard.hpp
     ipc-server.cpp ipc-server.hpp
     render.cpp render.hpp
+    # The covered screen (Zirah Remote): the desktop on twins of the screens, this computer's own keys to the cover
+    cover.cpp cover.hpp
     # A friend who helps (src/friend): their mouse and keys, kept from what's covered here
     ../friend/plugin/hand.cpp ../friend/plugin/hand.hpp ../friend/plugin/rules.hpp
     ${CAPTURE_GEN}/zirah-capture-v1-server-protocol.h
@@ -100,7 +103,7 @@ add_library(zirah-capture MODULE
 set_target_properties(zirah-capture PROPERTIES AUTOMOC OFF PREFIX "lib")
 target_compile_definitions(zirah-capture PRIVATE WLR_USE_UNSTABLE WAYFIRE_PLUGIN)
 target_include_directories(zirah-capture PRIVATE ${CAPTURE_GEN} ../friend/plugin)
-target_link_libraries(zirah-capture PRIVATE PkgConfig::WAYFIRE PkgConfig::GLESV2 nlohmann_json::nlohmann_json)
+target_link_libraries(zirah-capture PRIVATE PkgConfig::WAYFIRE PkgConfig::GLESV2 PkgConfig::CAPTURE_INPUT nlohmann_json::nlohmann_json)
 target_compile_options(zirah-capture PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
 if(ZIRAH_CAPTURE_DEV)
     message(WARNING "zirah-capture: development build, the test client may capture the screen")

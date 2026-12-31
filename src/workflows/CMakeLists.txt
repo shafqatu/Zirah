@@ -87,7 +87,8 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/agent/agent.cpp)
     add_executable(zirah-workflows-agent agent/agent.cpp agent/folderwatch.cpp agent/folderwatch.h agent/phones.cpp agent/phones.h
                    agent/hooks.cpp agent/hooks.h
                    ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
-                   ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h)
+                   ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h
+                   ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
     target_link_libraries(zirah-workflows-agent PRIVATE zirah-workflows-core Qt6::DBus Qt6::Network)
     target_include_directories(zirah-workflows-agent PRIVATE ${CMAKE_SOURCE_DIR}/common)   # mountwatch.h
     target_compile_options(zirah-workflows-agent PRIVATE -Wall -Wextra)
@@ -112,3 +113,8 @@ find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(zirah-workflows-tests EXCLUDE_FROM_ALL tests/tst_workflows.cpp agent/folderwatch.cpp agent/folderwatch.h agent/hooks.cpp agent/hooks.h agent/phones.cpp agent/phones.h)
 target_include_directories(zirah-workflows-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/agent)
 target_link_libraries(zirah-workflows-tests PRIVATE zirah-workflows-engine Qt6::Test Qt6::Network)
+
+# Who asked, when the asker left the bus already (src/common/buscaller.h; scripts/dev.sh tests buscaller)
+add_executable(zirah-buscaller-tests EXCLUDE_FROM_ALL tests/tst_buscaller.cpp
+               ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
+target_link_libraries(zirah-buscaller-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Test)

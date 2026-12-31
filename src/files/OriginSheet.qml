@@ -53,6 +53,7 @@ Item {
         if (by === "Downloads") return { id: "org.zirah.Downloads", icon: "", name: qsTr("Downloads") }
         if (by === "Mail") return { id: "org.zirah.Mail", icon: "", name: qsTr("Mail") }
         if (by === "Nearby Share") return { id: "org.zirah.Nearby", icon: "", name: qsTr("Nearby Share") }
+        if (by === "Zirah Remote") return { id: "", icon: "", name: qsTr("Remote desktop"), screen: true }
         const icons = { "Firefox": "firefox-esr", "Chromium": "chromium", "Google Chrome": "google-chrome", "Microsoft Edge": "microsoft-edge", "Brave": "brave-browser" }
         return { id: by, icon: icons[by] || "", name: by }
     }
@@ -143,6 +144,7 @@ Item {
                         width: way.stopW
                         label: sheet.origin.kind === "mail" ? sheet.person(sheet.origin.from || "")
                              : sheet.origin.kind === "nearby" ? (sheet.origin.from || "")
+                             : sheet.origin.kind === "remote" ? (sheet.origin.from || qsTr("Another computer"))
                              : (sheet.origin.site || qsTr("The internet"))
                         Avatar {
                             visible: sheet.origin.kind === "mail"
@@ -158,7 +160,8 @@ Item {
                             PathIcon {
                                 anchors.centerIn: parent
                                 size: 26; lineWidth: 1.8
-                                path: sheet.origin.kind === "nearby" ? "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3z M11 18h2" : sheet.globe
+                                path: sheet.origin.kind === "nearby" ? "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3z M11 18h2"
+                                    : sheet.origin.kind === "remote" ? "M4 5h16v11H4z M9 20h6 M12 16v4" : sheet.globe
                                 color: sheet.mono ? sheet.t.text : sheet.t.accent
                             }
                         }
@@ -168,7 +171,7 @@ Item {
                         width: way.stopW
                         label: sheet.saver.name || qsTr("An app")
                         AppIcon { id: saverIcon; visible: sheet.saver.icon !== "" || illustrated; size: 48; anchors.centerIn: parent; appId: sheet.saver.id; icon: sheet.saver.icon }
-                        IconTile { visible: !saverIcon.visible; size: 46; anchors.centerIn: parent; path: "M12 4v11 M7 10l5 5l5-5 M5 20h14"; fg: "#2563EB"; bg: "#DBEAFE" }
+                        IconTile { visible: !saverIcon.visible; size: 46; anchors.centerIn: parent; path: sheet.saver.screen ? "M4 5h16v11H4z M9 20h6 M12 16v4" : "M12 4v11 M7 10l5 5l5-5 M5 20h14"; fg: "#2563EB"; bg: "#DBEAFE" }
                     }
                     Way { width: way.wayW }
                     Stop {

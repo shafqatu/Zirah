@@ -4719,14 +4719,16 @@ dependencies = [
 
 [[package]]
 name = "zirah-remote"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
+ "libc",
  "openssl-src",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tokio",
+ "webkit2gtk",
  "zirah-remote-line",
 ]
 

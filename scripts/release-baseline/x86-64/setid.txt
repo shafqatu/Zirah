@@ -33,3 +33,10 @@ cap_net_bind_service,cap_net_admin,cap_sys_nice=ep root root /usr/lib/x86_64-lin
 # that owns no files and has no members; only its socket to the speech engine
 # is 0660 to it, and it gives the group up once connected (src/readaloud/play.cpp)
 2755 root zirah-read-play /usr/libexec/zirah/zirah-read-play
+
+# New in 0.9.13 (Zirah Remote's sound), looked at 31 Dec: the sound helper is
+# setgid to a group that owns no files and has no members; PipeWire's socket
+# keeps the group (SO_PEERCRED) and WirePlumber's hook knows the helper's sink
+# and microphone by it; it gives the group up once connected
+# (src/remotedesktop/soundhelper.cpp)
+2755 root zirah-remote-sound /usr/libexec/zirah/zirah-remote-sound

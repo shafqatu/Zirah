@@ -15,3 +15,11 @@
 # network's settings would be far more than either needs: refused quietly,
 # instead of a DENIED line at every start (the Acer, 29 Dec 2026)
 deny capability net_admin,
+#
+# Zirah Remote's printer for the app's computer: its backend runs under a
+# profile of its own (zirah.remote-print), not the third_party one Debian's
+# profile gives every other backend (this exact rule wins over that glob, as
+# cups-pdf's does), and cupsd talks with it on their side channel.
+/usr/lib/cups/backend/zirah-remote Px,
+signal (send) set=(term, kill, hup) peer=zirah-remote-print,
+unix peer=(label=zirah-remote-print),

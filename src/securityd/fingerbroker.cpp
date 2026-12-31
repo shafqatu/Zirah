@@ -34,12 +34,22 @@
 #include <unistd.h>
 
 namespace {
+#ifdef ZIRAH_FINGER_TESTS
+// (tests/tst_fingerbroker.cpp only: folders of its own)
+QString kSocketDir = QStringLiteral("/run/zirah-finger");
+QString kSocket = QStringLiteral("/run/zirah-finger/pam.sock");
+QString kState = QStringLiteral("/var/lib/zirah-security");
+QString kPeople = QStringLiteral("/var/lib/zirah-security/fingers");
+QString kSwitch = QStringLiteral("/var/lib/zirah-security/fingers.json");
+QString kLogFile = QStringLiteral("/var/lib/zirah-security/fingers-log.json");
+#else
 const QString kSocketDir = QStringLiteral("/run/zirah-finger");
 const QString kSocket = QStringLiteral("/run/zirah-finger/pam.sock");
 const QString kState = QStringLiteral("/var/lib/zirah-security");
 const QString kPeople = QStringLiteral("/var/lib/zirah-security/fingers");
 const QString kSwitch = QStringLiteral("/var/lib/zirah-security/fingers.json");
 const QString kLogFile = QStringLiteral("/var/lib/zirah-security/fingers-log.json");
+#endif
 
 const char kGreetd[] = "/usr/sbin/greetd";
 const char kPolkitHelper[] = "/usr/lib/polkit-1/polkit-agent-helper-1";
@@ -188,6 +198,21 @@ QString placeName(const QString &place)
 }
 }   // namespace
 
+#ifdef ZIRAH_FINGER_TESTS
+namespace fingertests {
+QString socketPath() { return kSocket; }
+void setFolder(const QString &dir)
+{
+    kSocketDir = dir + QStringLiteral("/run");
+    kSocket = kSocketDir + QStringLiteral("/pam.sock");
+    kState = dir + QStringLiteral("/state");
+    kPeople = kState + QStringLiteral("/fingers");
+    kSwitch = kState + QStringLiteral("/fingers.json");
+    kLogFile = kState + QStringLiteral("/fingers-log.json");
+}
+}
+#endif
+
 FingerBroker::FingerBroker(LevelFn level, RemoteFn remote, QObject *parent) : QObject(parent), m_level(std::move(level)), m_remote(std::move(remote))
 {
     m_finger = new FingerMethod(this);
@@ -196,6 +221,25 @@ FingerBroker::FingerBroker(LevelFn level, RemoteFn remote, QObject *parent) : QO
 
 FingerBroker::~FingerBroker()
 {
+    // The connections and the method go first, while what their handlers use
+    // is still here. C++ takes the members away before Qt deletes the child
+    // objects, and a connection still open then said "disconnected" into a
+    // freed m_conns: the security service's SIGSEGV when it stopped (found
+    // with the memory checker, 31 Dec 2026). Nothing of theirs is answered now.
+    m_server.close();
+    QSet<QLocalSocket *> sockets;
+    for (QLocalSocket *s : findChildren<QLocalSocket *>()) sockets.insert(s);
+    for (QLocalSocket *s : m_server.findChildren<QLocalSocket *>()) sockets.insert(s);
+    for (auto it = m_conns.cbegin(); it != m_conns.cend(); ++it) sockets.insert(it.key());
+    for (QLocalSocket *s : std::as_const(sockets)) s->disconnect(this);
+    qDeleteAll(sockets);
+    m_conns.clear();
+    if (m_finger) {
+        m_finger->disconnect(this);
+        delete m_finger;
+        m_finger = nullptr;
+        m_method = nullptr;
+    }
     for (auto it = m_people.begin(); it != m_people.end(); ++it) wipe(it.value());
     if (m_key) {
         explicit_bzero(m_key, 4096);
@@ -901,8 +945,11 @@ bool FingerBroker::handleLine(QLocalSocket *s, Conn &c, const QByteArray &line)
 
 uid_t FingerBroker::callerUid() const
 {
+    // A caller the bus can't name any more (it sent the call and left at
+    // once) is nobody, never root: a failed answer reads as 0
     if (!calledFromDBus()) return 0;
-    return connection().interface()->serviceUid(message().service()).value();
+    const QDBusReply<uint> who = connection().interface()->serviceUid(message().service());
+    return who.isValid() ? uid_t(who.value()) : kNoCaller;
 }
 
 QString FingerBroker::callerUser() const { return userName(callerUid()); }

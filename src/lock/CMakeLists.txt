@@ -21,6 +21,8 @@ qt_add_executable(zirah-lock
     ${CMAKE_SOURCE_DIR}/common/caretrest.cpp ${CMAKE_SOURCE_DIR}/common/caretrest.h
     lockscreen.cpp lockscreen.h
     sessionlock.cpp sessionlock.h
+    # Zirah Remote's covered screen: the shell's door to try the password someone signed in with
+    remoteunlock.cpp remoteunlock.h
     # An alarm or timer ringing while locked: Snooze and Stop (Zirah Clocks, src/clocks)
     lockalarm.cpp lockalarm.h
     ${CMAKE_SOURCE_DIR}/clocks/client/clocksclient.cpp ${CMAKE_SOURCE_DIR}/clocks/client/clocksclient.h ${CMAKE_SOURCE_DIR}/clocks/common/clockswire.h

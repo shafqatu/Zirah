@@ -1,0 +1,41 @@
+# zirah-relay in a container (README.md), for a company that runs its relay
+# on a container host rather than on a Zirah or a Debian computer. Built from
+# Debian 13's own Rust crates, as on Zirah, never crates.io. From the top of
+# Zirah's sources:
+#
+#   podman build -f src/remote/relay/Containerfile -t zirah-relay .
+#
+# Inside, it listens on 8443 (no root, no capability); the host's 443 goes
+# there, UDP and TCP both. Its key stays in the volume, its list in the
+# host's /etc/zirah-relay:
+#
+#   podman run --rm -v zirah-relay-key:/var/lib/zirah-relay zirah-relay key
+#   podman run --rm --user root -v /etc/zirah-relay:/etc/zirah-relay zirah-relay allow KEY "Office PC"
+#   podman run -d --name zirah-relay --restart=always -p 443:8443/udp -p 443:8443/tcp \
+#       -v zirah-relay-key:/var/lib/zirah-relay -v /etc/zirah-relay:/etc/zirah-relay:ro zirah-relay
+FROM docker.io/library/debian:trixie-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        cargo rustc \
+        librust-quinn-dev librust-quinn-proto-dev librust-rustls-dev librust-ring-dev librust-tokio-dev \
+        librust-spake2-dev librust-mdns-sd-dev librust-serde-json-dev librust-libc-dev librust-socket2-dev \
+        libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY src/remote/line/ ./
+RUN cargo --config debian-cargo.toml build --offline --release --bin zirah-relay
+
+FROM docker.io/library/debian:trixie-slim
+# libcrypto 3.5 (the seal's X25519MLKEM768 and ML-DSA-65), and nothing more
+RUN apt-get update && apt-get install -y --no-install-recommends libssl3t64 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin zirah-relay \
+    && install -d -o zirah-relay -g zirah-relay -m 0700 /var/lib/zirah-relay \
+    && install -d -m 0755 /etc/zirah-relay /usr/share/zirah-relay \
+    && printf '{\n  "port": 8443,\n  "tcpPort": 8443,\n  "keyFile": "/var/lib/zirah-relay/key.json",\n  "allowFile": "/etc/zirah-relay/allowed.json"\n}\n' \
+        > /usr/share/zirah-relay/container.json
+COPY --from=build /src/target/release/zirah-relay /usr/bin/zirah-relay
+USER zirah-relay
+EXPOSE 8443/udp 8443/tcp
+VOLUME /var/lib/zirah-relay
+ENTRYPOINT ["/usr/bin/zirah-relay", "--config", "/usr/share/zirah-relay/container.json"]
+CMD ["run"]

@@ -33,6 +33,10 @@ class SharingStatus : public QObject
     Q_PROPERTY(QString nearbyMode READ nearbyMode NOTIFY changed)
     // This computer's name on the network (the app finds it by this)
     Q_PROPERTY(QString computerName READ computerName CONSTANT)
+    // Zirah Remote's second step being set up: {link (for the QR code), key
+    // (to type)} while its card is open, else empty; why its numbers weren't taken
+    Q_PROPERTY(QVariantMap secondSetup READ secondSetup NOTIFY changed)
+    Q_PROPERTY(QString secondError READ secondError NOTIFY changed)
 
 public:
     explicit SharingStatus(QObject *parent = nullptr);
@@ -65,6 +69,33 @@ public:
     Q_INVOKABLE void stopPairing();
     Q_INVOKABLE void forgetApp(const QString &key);
     Q_INVOKABLE void setAppMay(const QString &key, const QString &may);
+    // How long a session whose line dropped is kept for its app (seconds)
+    Q_INVOKABLE void setComeBack(int seconds);
+    // Zirah Remote's sessions end this long after signing in (0: never)
+    Q_INVOKABLE void setEndAfter(int seconds);
+    // The second step at sign-in (six numbers from an authenticator app):
+    // set up (the administrator's password, then a new secret for the phone),
+    // its first six numbers save it; asked of: off | old | all; removed
+    Q_INVOKABLE void beginSecondStep();
+    Q_INVOKABLE void confirmSecondStep(const QString &code);
+    Q_INVOKABLE void cancelSecondStep();
+    Q_INVOKABLE void setSecondStep(const QString &require);
+    Q_INVOKABLE void removeSecondStep();
+    QVariantMap secondSetup() const { return m_secondSetup; }
+    QString secondError() const { return m_secondError; }
+    // Through a relay a company runs itself (CONTRACT.md "Through a relay"):
+    // its address as typed (a name or numbers, :port if not 443) and its key
+    // (64 digits and letters a to f, as zirah-relay key prints it); setting
+    // one asks for the administrator's password, removing it doesn't.
+    // The checks as they're typed: "" when it's fine (or nothing yet), else why not
+    Q_INVOKABLE QString relayAddressWhy(const QString &address) const;
+    Q_INVOKABLE QString relayKeyWhy(const QString &key) const;
+    // The key as typed, without spaces, in small letters
+    Q_INVOKABLE QString plainKey(const QString &key) const;
+    Q_INVOKABLE void setRelay(const QString &address, const QString &key);
+    Q_INVOKABLE void removeRelay();
+    // A key of 64 in eight groups of eight, for reading out
+    Q_INVOKABLE QString grouped(const QString &key) const;
     // Trust the network this computer is on now, or stop trusting it
     Q_INVOKABLE void setTrusted(bool on);
     // A public key pasted in: "" or why it can't be used
@@ -84,7 +115,14 @@ private:
     void call(const QString &method, const QVariantList &args, bool interactive);
     void readKeys();
     QString keysFile() const;
-    QVariantMap m_remote, m_network;
+    void forgetSetup();
+    static QString secondWords(const QString &said);
+    static QString relayWords(const QString &said);
+    // host, port (0: not a port), from an address as typed; false: not one
+    static bool splitAddress(const QString &address, QString *host, int *port);
+    QVariantMap m_remote, m_network, m_secondSetup;
+    QString m_secondError;
+    class QTimer *m_setupTimer = nullptr;
     QString m_nearbyMode = QStringLiteral("known");
     QVariantList m_keys;
     bool m_strict = false, m_busy = false;

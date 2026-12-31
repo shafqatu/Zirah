@@ -4,8 +4,18 @@
 //
 //   to the shell    live {"encoder": "vaapi|x264", "fps", "can": "use"|"see"}
 //                   stats {"fps", "kbps", "aimKbps", "encodeMs", "frames"}
+//                   view {"screen": twin, "width", "height", "scale"}   (covered: the twin
+//                        at the app window's size, view.h; the shell sets it)
 //                   bye {"why": "app|line|screen|stopped|no-screen|no-encoder|error"}
+//                   text {"text","n"}  for work (src/shell/remotedesk.h): text the app
+//                                      computer's input method composed, for the shell to type
+//                   ask {"what": "power"}   the lock and power menu
+//                   ask {"what": "mic", "on"}   the app's microphone here, on or off (sound.h)
 //   from the shell  stop {"why": "stopped|time|off"}
+//                   typed {"n"}        text n went: what came after it goes now
+//                   mac-keys {"on"}    the compositor keeps this keyboard's modifiers
+//                   mic {"on", "why"}  the app's microphone is on or off here now
+//                                      (why: asked, here: the top bar, locked, error)
 #include <QByteArray>
 #include <QJsonObject>
 #include <string>

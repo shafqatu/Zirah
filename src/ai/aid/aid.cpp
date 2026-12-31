@@ -3666,8 +3666,11 @@ QString AiService::Log(bool everyone)
 
 uint AiService::callerUid() const
 {
+    // A caller the bus can't name any more (it sent the call and left at
+    // once) is nobody, never root: a failed answer reads as 0
     if (!calledFromDBus()) return 0;
-    return connection().interface()->serviceUid(message().service()).value();
+    const QDBusReply<uint> who = connection().interface()->serviceUid(message().service());
+    return who.isValid() ? who.value() : kNoCaller;
 }
 
 // Like authorize(), but the reply carries a value (the log)

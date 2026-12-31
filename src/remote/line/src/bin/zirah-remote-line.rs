@@ -3,7 +3,9 @@
 //! and nothing else) while Zirah Remote is on, with its line to the shell on
 //! stdin (a SOCK_SEQPACKET socket, one message a packet: its kind, a space,
 //! JSON; zirah-seal lets nothing above fd 2 through). The screen's program's socket for each connection comes on that
-//! line too (SCM_RIGHTS, with "media").
+//! line too (SCM_RIGHTS, with "media"), and for work the file keeper's ("files")
+//! and what goes to the app's computer ("print-out": pages printed to it and
+//! files sent from Files).
 //!
 //!   zirah-remote-line            the door (the shell starts it)
 //!   zirah-remote-line --check    the seal tried here, both ends in this
@@ -88,9 +90,11 @@ fn peers_of(v: &serde_json::Value) -> Vec<PairedPeer> {
 fn to_shell_bytes(m: ToShell) -> Vec<u8> {
     use serde_json::json;
     match m {
-        ToShell::Ready { port, id, print } => text("ready", json!({"port": port, "id": id, "print": print})),
-        ToShell::Refused { address, why } => text("refused", json!({"address": address, "why": why})),
-        ToShell::Hello { id, address, name, system, key } => text("hello", json!({"id": id, "address": address, "name": name, "system": system, "key": key})),
+        ToShell::Ready { port, id, print, tcp } => text("ready", json!({"port": port, "id": id, "print": print, "tcp": tcp})),
+        ToShell::Refused { address, why, path } => text("refused", json!({"address": address, "why": why, "path": path})),
+        ToShell::Hello { id, address, name, system, key, offers, path } => {
+            text("hello", json!({"id": id, "address": address, "name": name, "system": system, "key": key, "offers": offers, "path": path}))
+        }
         ToShell::PairAsk { id, address, name, system, words } => text("pair-ask", json!({"id": id, "address": address, "name": name, "system": system, "words": words})),
         ToShell::Paired { id, peer, may } => {
             let mut p = serde_json::to_value(&peer).unwrap_or_default();
@@ -107,9 +111,31 @@ fn to_shell_bytes(m: ToShell) -> Vec<u8> {
             password.fill(0);
             out
         }
-        ToShell::Live { id, group, cipher } => text("live", json!({"id": id, "group": group, "cipher": cipher})),
+        ToShell::Code { id, mut code } => {
+            // As the password goes: the numbers alone after a newline
+            let mut out = text("code", json!({"id": id}));
+            out.push(b'\n');
+            out.extend_from_slice(&code);
+            code.fill(0);
+            out
+        }
+        ToShell::ComeBack { id, mut key, leave } => {
+            // As the password goes: the key alone after a newline, in hex
+            let mut out = text("come-back", json!({"id": id, "leave": leave}));
+            out.push(b'\n');
+            const HEX: &[u8; 16] = b"0123456789abcdef";
+            for k in &key {
+                out.push(HEX[(k >> 4) as usize]);
+                out.push(HEX[(k & 15) as usize]);
+            }
+            zirah_remote::wipe::bytes(&mut key);
+            out
+        }
+        ToShell::ComeBackGot { id } => text("come-back-got", json!({"id": id})),
+        ToShell::Live { id, group, cipher, desk } => text("live", json!({"id": id, "group": group, "cipher": cipher, "desk": desk})),
         ToShell::Stats { id, stats } => text("stats", json!({"id": id, "stats": stats})),
         ToShell::Bye { id, why } => text("bye", json!({"id": id, "why": why})),
+        ToShell::Relay(r) => text("relay", json!({"state": r.state, "why": r.why, "via": r.via, "address": r.address})),
     }
 }
 
@@ -202,8 +228,10 @@ fn main() {
             name: v["name"].as_str().unwrap_or("Zirah").to_string(),
             look: v["look"].as_str().unwrap_or("").to_string(),
             announce: v["announce"].as_bool().unwrap_or(false),
+            tcp: v["tcp"].as_bool().unwrap_or(false),
             identity,
             peers: peers_of(&v["peers"]),
+            relay: zirah_remote::relay::Setting::from_json(&v["relay"]),
         };
         let (tsx, mut tsr) = mpsc::channel::<ToShell>(64);
         let (fsx, fsr) = mpsc::channel::<FromShell>(64);
@@ -212,7 +240,11 @@ fn main() {
             tokio::select! {
                 m = tsr.recv() => {
                     let Some(m) = m else { break };
-                    if send_packet(line.get_ref().as_raw_fd(), &to_shell_bytes(m)).is_err() { break; }
+                    // (wiped once sent: a password or a come-back key may be in it)
+                    let mut out = to_shell_bytes(m);
+                    let sent = send_packet(line.get_ref().as_raw_fd(), &out);
+                    zirah_remote::wipe::bytes(&mut out);
+                    if sent.is_err() { break; }
                 }
                 g = line.readable() => {
                     let Ok(mut g) = g else { break };
@@ -222,7 +254,16 @@ fn main() {
                         Err(_) => continue,
                     };
                     if p.is_empty() { break; }   // the shell went
-                    let (k, body) = split(&p);
+                    // (wiped when done with: a come-back key may be in it)
+                    struct Wiped(Vec<u8>);
+                    impl Drop for Wiped { fn drop(&mut self) { zirah_remote::wipe::bytes(&mut self.0); } }
+                    let p = Wiped(p);
+                    let (k, body) = split(&p.0);
+                    // (a secret comes after a newline, after the JSON: the come-back key)
+                    let (body, secret) = match body.iter().position(|&b| b == b'\n') {
+                        Some(n) => (&body[..n], &body[n + 1..]),
+                        None => (body, &[][..]),
+                    };
                     let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
                     let s = |n: &str| v[n].as_str().unwrap_or("").to_string();
                     let m = match k {
@@ -230,7 +271,7 @@ fn main() {
                         "pair-open" => FromShell::PairOpen { code: s("code"), may: s("may"), seconds: v["seconds"].as_u64().unwrap_or(300) },
                         "pair-close" => FromShell::PairClose,
                         "pair-answer" => FromShell::PairAnswer { id: s("id"), ok: v["ok"] == true },
-                        "password-result" => FromShell::PasswordResult { id: s("id"), ok: v["ok"] == true, left: v["left"].as_u64().unwrap_or(0) as u32 },
+                        "password-result" => FromShell::PasswordResult { id: s("id"), ok: v["ok"] == true, left: v["left"].as_u64().unwrap_or(0) as u32, next: s("next") },
                         "asking" => FromShell::Asking { id: s("id"), seconds: v["seconds"].as_u64().unwrap_or(30) as u32 },
                         "media" => {
                             let Some(fd) = fd else { continue };
@@ -239,9 +280,32 @@ fn main() {
                             let Ok(stream) = tokio::net::UnixStream::from_std(std) else { continue };
                             FromShell::Media { id: s("id"), can: s("can"), stream: Box::new(stream) }
                         }
+                        "come-back-key" => {
+                            let key = std::str::from_utf8(secret).unwrap_or("");
+                            if key.len() != 64 || !key.bytes().all(|b| b.is_ascii_hexdigit()) { continue; }
+                            FromShell::ComeBackKey { id: s("id"), key: zirah_remote::wipe::Secret(key.to_string()), seconds: v["seconds"].as_u64().unwrap_or(600).min(8 * 3600) as u32 }
+                        }
+                        "come-back-result" => FromShell::ComeBackResult { id: s("id"), ok: v["ok"] == true, why: s("why") },
+                        "files" => {
+                            let Some(fd) = fd else { continue };
+                            let std = std::os::unix::net::UnixStream::from(fd);
+                            if std.set_nonblocking(true).is_err() { continue; }
+                            let Ok(stream) = tokio::net::UnixStream::from_std(std) else { continue };
+                            FromShell::Files { id: s("id"), stream: Box::new(stream) }
+                        }
+                        "print-out" => {
+                            let Some(fd) = fd else { continue };
+                            let std = std::os::unix::net::UnixStream::from(fd);
+                            if std.set_nonblocking(true).is_err() { continue; }
+                            let Ok(stream) = tokio::net::UnixStream::from_std(std) else { continue };
+                            FromShell::PrintOut { id: s("id"), stream: Box::new(stream) }
+                        }
                         "no" => FromShell::No { id: s("id"), why: s("why") },
                         "stop" => FromShell::Stop { id: s("id"), why: s("why") },
+                        "ends" => FromShell::Ends { id: s("id"), seconds: v["in"].as_u64().unwrap_or(0).min(48 * 3600) as u32 },
                         "stop-all" => FromShell::StopAll { why: s("why") },
+                        // (the same object as start's: {} or none for no relay)
+                        "relay" => FromShell::Relay(zirah_remote::relay::Setting::from_json(v.get("relay").unwrap_or(&v))),
                         "off" => FromShell::Off,
                         _ => continue,
                     };

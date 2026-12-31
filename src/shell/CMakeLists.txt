@@ -21,7 +21,11 @@ qt_add_executable(zirah-shell
     pwwatch.cpp pwwatch.h
     security.cpp security.h
     lockscreen.cpp lockscreen.h
-    remotedesktop.cpp remotedesktop.h
+    remotedesktop.cpp remotedesktop.h remoterelay.h remotedesk.cpp remotedesk.h remotesound.cpp remotesound.h remoteclip.cpp remoteclip.h remotefiles.cpp remotefiles.h remoteprint.cpp remoteprint.h remotechecks.h remotetries.h
+    # Its covered screen: the desktop on the compositor's twins, the cover on this computer's own screens
+    remotecover.cpp remotecover.h remotecoverrules.h
+    # Zirah Remote: the fonts for Chinese, Japanese and Korean, offered once
+    remotefonts.cpp remotefonts.h cjkletters.h
     capture.cpp capture.h
     wifiagent.cpp wifiagent.h
     cameraguard.cpp cameraguard.h
@@ -199,6 +203,7 @@ qt_add_qml_module(zirah-shell
         DesktopIcons.qml
         Overlay.qml
         GoodbyeScreen.qml
+        RemoteCoverScreen.qml
         AppDrag.qml
         StatusArea.qml
         MorePanel.qml
@@ -394,6 +399,11 @@ target_compile_definitions(zirah-keysheet-tests PRIVATE
     ZIRAH_WAYFIRE_INI="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/zirah/wayfire.ini")
 target_link_libraries(zirah-keysheet-tests PRIVATE Qt6::Core Qt6::Test)
 
+# Zirah Remote's covered screen: when it covers, and its password field (make tests APP=remotecover)
+add_executable(zirah-remotecover-tests EXCLUDE_FROM_ALL tests/tst_remotecover.cpp remotecoverrules.h ${CMAKE_SOURCE_DIR}/common/screens.h)
+target_include_directories(zirah-remotecover-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-remotecover-tests PRIVATE Qt6::Core Qt6::Test)
+
 # Which lamp is the screen's (src/common/backlight.h), on made-up laptops (make tests APP=backlight)
 add_executable(zirah-backlight-tests EXCLUDE_FROM_ALL tests/tst_backlight.cpp)
 target_include_directories(zirah-backlight-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
@@ -435,6 +445,29 @@ target_include_directories(zirah-dictation-tests PRIVATE ${CMAKE_CURRENT_SOURCE_
 # dictate.cpp includes whisper.h for its engine part; the tests use only its words
 target_compile_definitions(zirah-dictation-tests PRIVATE ZIRAH_DICTATE_WORDS_ONLY)
 target_link_libraries(zirah-dictation-tests PRIVATE Qt6::Core Qt6::Test)
+
+# Zirah Remote through a relay: what the line is given, when it starts again,
+# and what it says of its link (remoterelay.h; make tests APP=remoterelay)
+add_executable(zirah-remoterelay-tests EXCLUDE_FROM_ALL tests/tst_remoterelay.cpp remoterelay.h)
+target_include_directories(zirah-remoterelay-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-remoterelay-tests PRIVATE Qt6::Core Qt6::Test)
+
+# Zirah Remote's plain checks of files: Send to never through /proc's links, the
+# file keeper's parts left behind (remotechecks.h; make tests APP=remotechecks)
+add_executable(zirah-remotechecks-tests EXCLUDE_FROM_ALL tests/tst_remotechecks.cpp remotechecks.h)
+set_target_properties(zirah-remotechecks-tests PROPERTIES AUTOMOC ON)
+target_include_directories(zirah-remotechecks-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-remotechecks-tests PRIVATE Qt6::Core Qt6::Test)
+# Wrong passwords at remote desktop's door: by app, by place, through the
+# relay (remotetries.h; make tests APP=remotetries)
+add_executable(zirah-remotetries-tests EXCLUDE_FROM_ALL tests/tst_remotetries.cpp remotetries.h)
+target_include_directories(zirah-remotetries-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-remotetries-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test)
+
+# Which letters need the fonts for Chinese, Japanese and Korean (cjkletters.h; make tests APP=cjkletters)
+add_executable(zirah-cjkletters-tests EXCLUDE_FROM_ALL tests/tst_cjkletters.cpp cjkletters.h)
+target_include_directories(zirah-cjkletters-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-cjkletters-tests PRIVATE Qt6::Core Qt6::Test)
 
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
 add_executable(zirah-desktop-keeper keeper/keeper.cpp keeper/rules.h)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "netfilter.h"
+#include "linerules.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -68,6 +69,37 @@ bool setTailnet(bool reach, const QList<quint16> &tcp, const QList<quint16> &udp
         if (!udp.isEmpty()) script += "add element inet zirah tailnet_udp { " + portList(udp) + " }\n";
     }
     return nft(script);
+}
+
+bool setRemoteWeb(bool on, bool *missing)
+{
+    QByteArray script = "flush set inet zirah remote_web\n";
+    if (on) script += "add element inet zirah remote_web { 443 }\n";
+    if (missing) *missing = false;
+    if (nft(script)) return true;
+    // Which failure: the set isn't there, or nft didn't get to finish (it's
+    // stopped with this service, say)
+    if (missing) *missing = !nft({}, nullptr, {QStringLiteral("list"), QStringLiteral("set"), QStringLiteral("inet"), QStringLiteral("zirah"), QStringLiteral("remote_web")});
+    return false;
+}
+
+bool addRemoteLineScopes(const QStringList &scopes)
+{
+    const QByteArray script = linerules::scopesScript(scopes);
+    return script.isEmpty() || nft(script);
+}
+
+bool setRemoteLineFence(const linerules::Fence &fence)
+{
+    return nft(linerules::fenceScript(fence));
+}
+QByteArray remoteLineSet()
+{
+    QByteArray out;
+    if (!nft({}, &out, {QStringLiteral("-j"), QStringLiteral("list"), QStringLiteral("set"), QStringLiteral("inet"), QStringLiteral("zirah"),
+                        QStringLiteral("remote_line")}))
+        return {};
+    return out;
 }
 
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers)

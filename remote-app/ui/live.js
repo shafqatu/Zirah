@@ -21,8 +21,14 @@ const ZirahLive = (function () {
   const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 
   function create(opts) {
-    // opts: { stage: element, send(events) → Promise, mac: bool, onInfo(info), onProblem(text|null) }
+    // opts: { stage: element, send(events) → Promise, mac: bool, onInfo(info), onProblem(text|null),
+    //         power() (Ctrl+Alt+Del), letGo() (⌃⌥⇧L), pressed() (the picture was clicked),
+    //         feed: the window (0 the main one; 1…3 the others in full screen: CONTRACT.md "Several screens") }
     const stage = opts.stage;
+    const feed = opts.feed || 0;
+    // (the pointer, the size and a lost picture are this window's: the Zirah's screen it shows)
+    const own = (events) => (feed ? events.map((e) => (e.t === 'pointer' || e.t === 'view' || e.t === 'refresh' ? { ...e, feed } : e)) : events);
+    const sendOut = (events) => opts.send(own(events));
     const screen = document.createElement('div');
     screen.className = 'screen';
     screen.tabIndex = 0;
@@ -32,8 +38,22 @@ const ZirahLive = (function () {
     const sharp = document.createElement('canvas');
     const ring = document.createElement('div');
     ring.className = 'ring';
+    // For work (the Zirah takes text): where this computer's input method
+    // types (Chinese, Japanese, Korean, emoji), unseen; what it composes goes
+    // to the Zirah as text. Keys that aren't an input method's go as keys.
+    const ime = document.createElement('textarea');
+    ime.className = 'ime';
+    ime.setAttribute('aria-hidden', 'true');
+    ime.setAttribute('autocomplete', 'off');
+    ime.setAttribute('autocorrect', 'off');
+    ime.setAttribute('autocapitalize', 'off');
+    ime.spellcheck = false;
+    ime.tabIndex = -1;
+    Object.assign(ime.style, { position: 'absolute', left: '0px', top: '0px', width: '2px', height: '20px', opacity: '0', border: '0', padding: '0',
+                               resize: 'none', overflow: 'hidden', outline: 'none', background: 'transparent', color: 'transparent', caretColor: 'transparent', zIndex: '0',
+                               pointerEvents: 'none' });   // (clicks and the wheel are the picture's)
     screen.append(pic, sharp);
-    stage.append(screen, ring);
+    stage.append(screen, ring, ime);
     const pctx = pic.getContext('2d', { alpha: false, desynchronized: true });
     const tctx = sharp.getContext('2d');
 
@@ -44,27 +64,83 @@ const ZirahLive = (function () {
       tiles: [],          // {after, x, y, w, h, bmp}: what the tile layer holds
       drawn: [],          // {n, rects}: frames drawn lately, for skipping old tiles
       frames: 0, shown: 0, dropped: 0, keyWaits: 0, tileCount: 0, tileSkipped: 0, errors: 0,
-      decodeMs: 0, size: '', hardware: '', stopped: false
+      decodeMs: 0, size: '', hardware: '', stopped: false,
+      text: false, power: false,  // for work: the Zirah takes text, and the power menu (its HELLO)
+      view: false         // the Zirah draws at this window's size (go's view; CONTRACT.md "The app's window")
     };
+    const target = () => (L.text && L.can === 'use' ? ime : screen);
+    const focusTarget = () => target().focus({ preventScroll: true });
 
     // ---------------------------------------------------------- fitting
     function fit() {
       if (!L.W || !L.H) return;
       const sw = stage.clientWidth, sh = stage.clientHeight;
+      const dpr = window.devicePixelRatio || 1;
+      if (L.view && Math.abs(L.W - sw * dpr) <= 2 && Math.abs(L.H - sh * dpr) <= 2) {
+        // Drawn at this window's size: each of its pixels on one of this
+        // screen's, not scaled by a hair (and on whole pixels of it)
+        const w = L.W / dpr, h = L.H / dpr;
+        const left = Math.round((sw - w) / 2 * dpr) / dpr, top = Math.round((sh - h) / 2 * dpr) / dpr;
+        Object.assign(screen.style, { width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px' });
+        return;
+      }
       const s = Math.min(sw / L.W, sh / L.H);
       const w = Math.round(L.W * s), h = Math.round(L.H * s);
       Object.assign(screen.style, { width: w + 'px', height: h + 'px', left: Math.round((sw - w) / 2) + 'px', top: Math.round((sh - h) / 2) + 'px' });
     }
-    const ro = new ResizeObserver(fit);
+
+    // The window's size, for a Zirah that draws at it (go's view): its size
+    // in this screen's own pixels and the screen's scale, at the start and
+    // 150 ms after it stops changing (or the window goes to another screen)
+    let viewTimer = 0, lastView = '';
+    function viewNow() {
+      viewTimer = 0;
+      if (!L.view || L.stopped) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.round(stage.clientWidth * dpr), h = Math.round(stage.clientHeight * dpr);
+      if (w < 1 || h < 1) return;
+      const key = w + 'x' + h + '@' + dpr;
+      if (key === lastView) return;
+      lastView = key;
+      Promise.resolve(sendOut([{ t: 'view', width: w, height: h, scale: dpr }])).catch(() => {});
+    }
+    function viewSoon() {
+      if (!L.view || L.stopped) return;
+      clearTimeout(viewTimer);
+      viewTimer = setTimeout(viewNow, 150);
+    }
+    let dprQuery = null;
+    function watchScale() {
+      if (dprQuery) dprQuery.removeEventListener('change', scaleChanged);
+      dprQuery = window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
+      dprQuery.addEventListener('change', scaleChanged);
+    }
+    function scaleChanged() {
+      watchScale();
+      fit();
+      viewSoon();
+    }
+    watchScale();
+    const ro = new ResizeObserver(() => { fit(); viewSoon(); });
     ro.observe(stage);
 
     function size(w, h) {
       if (w === L.W && h === L.H) return;
+      // (the picture it had, scaled, until the new one comes: the new size's
+      // first picture may have come before the word of it)
+      let had = null;
+      if (L.W && L.H) {
+        had = document.createElement('canvas');
+        had.width = L.W;
+        had.height = L.H;
+        had.getContext('2d').drawImage(pic, 0, 0);
+      }
       L.W = w; L.H = h;
       pic.width = w; pic.height = h;
       sharp.width = w; sharp.height = h;
       pctx.fillStyle = '#05070B';
       pctx.fillRect(0, 0, w, h);
+      if (had) pctx.drawImage(had, 0, 0, w, h);
       for (const t of L.tiles) t.bmp.close && t.bmp.close();
       L.tiles = [];
       L.drawn = [];
@@ -93,6 +169,17 @@ const ZirahLive = (function () {
         problem('nocodec:' + L.codec);
         return false;
       }
+      // A bigger picture later (the window's size on a covered Zirah, or its
+      // own screen made bigger) may need a higher H.264 level than GO named:
+      // one with room for 4096 × 2304 (level 5.1), if this computer has it
+      L.goCodec = L.codec;
+      L.bigCodec = null;
+      if (/^avc1\.[0-9a-f]{4}[0-9a-f]{2}$/i.test(L.codec) && parseInt(L.codec.slice(-2), 16) < 0x33) {
+        const big = L.codec.slice(0, -2) + '33';
+        try {
+          if ((await VideoDecoder.isConfigSupported({ codec: big, optimizeForLatency: true })).supported) L.bigCodec = big;
+        } catch (e) { /* not this one: GO's stays */ }
+      }
       newDecoder();
       // The first key frame may have come with GO, before the decoder was ready
       const early = L.early.splice(0);
@@ -116,7 +203,7 @@ const ZirahLive = (function () {
       // A new decoder, fed again from the next key frame, which is asked for
       // now (also when it may only see: it moves nothing there)
       try { newDecoder(); } catch (x) { problem('decoder'); }
-      if (!L.stopped) Promise.resolve(opts.send([{ t: 'refresh' }])).catch(() => {});
+      if (!L.stopped) Promise.resolve(sendOut([{ t: 'refresh' }])).catch(() => {});
     }
 
     // A frame from the channel: [1] u32 number, u8 key, u16 count, rects, H.264
@@ -275,7 +362,7 @@ const ZirahLive = (function () {
       }
       const batch = Q.splice(0);
       flying = true;
-      Promise.resolve(opts.send(batch)).catch(() => {}).finally(() => {
+      Promise.resolve(sendOut(batch)).catch(() => {}).finally(() => {
         flying = false;
         flush();
       });
@@ -293,13 +380,17 @@ const ZirahLive = (function () {
       const sr = stage.getBoundingClientRect();
       ring.style.left = (e.clientX - sr.left) + 'px';
       ring.style.top = (e.clientY - sr.top) + 'px';
+      // (an input method's candidates show by the pointer)
+      ime.style.left = Math.max(0, e.clientX - sr.left) + 'px';
+      ime.style.top = Math.max(0, e.clientY - sr.top) + 'px';
       ring.classList.toggle('on', slow && L.can === 'use');
       const p = place(e);
       if (p) send({ t: 'pointer', x: p.x, y: p.y });
     }
     screen.addEventListener('pointermove', moved);
     screen.addEventListener('pointerdown', (e) => {
-      screen.focus({ preventScroll: true });
+      focusTarget();
+      if (opts.pressed) opts.pressed();
       const b = BUTTONS[e.button];
       if (!b) return;
       e.preventDefault();
@@ -343,6 +434,8 @@ const ZirahLive = (function () {
       for (const code of held.values()) send({ t: 'key', code, down: false });
       held.clear();
     }
+    // An input method at work (composing, or a key it took): its text comes at compositionend
+    const imeKey = (e) => L.text && L.can === 'use' && (e.isComposing || e.keyCode === 229);
     function keydown(e) {
       if (L.stopped) return;
       // ⌘Q quits Zirah Remote, as on any Mac (its own menu has it)
@@ -350,8 +443,20 @@ const ZirahLive = (function () {
         releaseAll();
         return;
       }
+      if (imeKey(e)) return;
       e.preventDefault();
       e.stopPropagation();
+      // ⌃⌥⇧L: this computer's own shortcuts are its own again
+      if (e.code === 'KeyL' && e.ctrlKey && e.altKey && e.shiftKey && !e.metaKey) {
+        if (!e.repeat && opts.letGo) opts.letGo();
+        return;
+      }
+      // Ctrl+Alt+Del (this computer keeps those three for itself), ⌃⌥⌫ on a
+      // Mac, Ctrl+Alt+End as remote desktops have it: the Zirah's lock and power menu
+      if (L.power && e.ctrlKey && e.altKey && !e.shiftKey && (e.code === 'Delete' || e.code === 'Backspace' || e.code === 'End')) {
+        if (!e.repeat && opts.power) opts.power();
+        return;
+      }
       const code = ZirahKeys.evdev(e.code);
       if (!code) return;
       // macOS says Caps Lock went down when it turns on, up when it turns off
@@ -367,6 +472,7 @@ const ZirahLive = (function () {
     function keyup(e) {
       if (L.stopped) return;
       if (opts.mac && e.metaKey && e.code === 'KeyQ') return;
+      if (imeKey(e) && !held.has(e.code)) return;
       e.preventDefault();
       e.stopPropagation();
       const code = ZirahKeys.evdev(e.code);
@@ -385,6 +491,25 @@ const ZirahLive = (function () {
         }
       }
     }
+    // What an input method composed, and what a picker typed (the Mac's
+    // emoji and symbols, an accent held down): to the Zirah as text
+    let composed = null;
+    const sendText = (text) => {
+      if (!text || !L.text || L.can !== 'use') return;
+      send({ t: 'text', text });
+    };
+    ime.addEventListener('compositionend', (e) => {
+      composed = { text: e.data, at: performance.now() };
+      sendText(e.data);
+      ime.value = '';
+    });
+    ime.addEventListener('input', (e) => {
+      if (e.isComposing || String(e.inputType || '').includes('Composition')) return;
+      // (some web views also say "input" with the text just composed)
+      const again = composed && composed.text === e.data && performance.now() - composed.at < 80;
+      if (!again && e.data && (e.inputType === 'insertText' || e.inputType === 'insertReplacementText')) sendText(e.data);
+      ime.value = '';
+    });
     const away = () => releaseAll();
     const hidden = () => { if (document.hidden) releaseAll(); };
     window.addEventListener('keydown', keydown, true);
@@ -395,15 +520,34 @@ const ZirahLive = (function () {
     return {
       async go(g) {
         L.can = g.can === 'use' ? 'use' : 'see';
+        L.text = Array.isArray(g.desk) && g.desk.includes('text');
+        L.power = Array.isArray(g.desk) && g.desk.includes('power');
+        L.view = g.view === true;
         screen.classList.toggle('see', L.can !== 'use');
         if (g.width && g.height) size(g.width, g.height);
+        viewNow();
         const ok = await configure(g.codec);
-        screen.focus({ preventScroll: true });
+        focusTarget();
         return ok;
       },
       screen(s) {
+        // A new size (or another of the Zirah's screens): its first picture is a
+        // whole one, which may have come before this word of it (the word comes
+        // on the line's stream, the pictures as datagrams); the pictures after it
+        // are right, so none is dropped here (a lost one is found by its number)
         if (s.width && s.height) size(s.width, s.height);
-        L.needKey = true;
+        // (more 16 × 16 blocks than level 4.2's 8704: a decoder told level 5.1;
+        // back to GO's when it's smaller again. A new decoder starts at a whole
+        // picture, so one is asked for: the one that came may have gone to the old)
+        if (L.dec && L.goCodec && s.width && s.height) {
+          const blocks = Math.ceil(s.width / 16) * Math.ceil(s.height / 16);
+          const want = blocks > 8704 && L.bigCodec ? L.bigCodec : L.goCodec;
+          if (want !== L.codec) {
+            L.codec = want;
+            try { newDecoder(); } catch (e) { problem('decoder'); }
+            if (!L.stopped) Promise.resolve(sendOut([{ t: 'refresh' }])).catch(() => {});
+          }
+        }
       },
       frame,
       tiles,
@@ -414,7 +558,7 @@ const ZirahLive = (function () {
       },
       info: () => ({ width: L.W, height: L.H, codec: L.codec, decoded: L.size, frames: L.frames, shown: L.shown, dropped: L.dropped,
                      keyWaits: L.keyWaits, errors: L.errors, tiles: L.tiles.length, tilesDrawn: L.tileCount, tilesSkipped: L.tileSkipped,
-                     decodeMs: Math.round(L.decodeMs * 10) / 10, waitingForKey: L.needKey }),
+                     decodeMs: Math.round(L.decodeMs * 10) / 10, waitingForKey: L.needKey, view: L.view }),
       releaseAll,
       /** The connection ended: the last picture stays, keys and the pointer stay here */
       end() {
@@ -425,7 +569,7 @@ const ZirahLive = (function () {
         ring.classList.remove('on');
         screen.classList.add('see');
       },
-      focus: () => screen.focus({ preventScroll: true }),
+      focus: focusTarget,
       stop() {
         if (!L.stopped) {
           releaseAll();
@@ -437,11 +581,14 @@ const ZirahLive = (function () {
         window.removeEventListener('blur', away);
         document.removeEventListener('visibilitychange', hidden);
         ro.disconnect();
+        clearTimeout(viewTimer);
+        if (dprQuery) dprQuery.removeEventListener('change', scaleChanged);
         if (L.dec) try { L.dec.close(); } catch (e) { /* closed */ }
         for (const t of L.tiles) t.bmp.close && t.bmp.close();
         L.tiles = [];
         screen.remove();
         ring.remove();
+        ime.remove();
       }
     };
   }

@@ -17,6 +17,8 @@
 //     commit<TAB>TEXT          type TEXT into the text box that has the focus
 //                              (answer: committed<TAB>1|0); voice typing's
 //                              words being said go first
+//     words<TAB>TEXT           as commit, but never into a password box (the
+//                              box's own word, here, as it is now)
 //     spaced<TAB>TEXT          voice typing's first words of a round: as
 //                              commit, with a space in front when the box says
 //                              the cursor is just after a letter, a digit or a
@@ -293,8 +295,9 @@ private:
         const size_t tab = packet.find('\t');
         const std::string what = packet.substr(0, tab);
         const std::string rest = tab == std::string::npos ? std::string() : packet.substr(tab + 1);
-        if (what == "commit") {
+        if (what == "commit" || what == "words") {
             fcitx::InputContext *ic = target();
+            if (ic && what == "words" && std::string(purposeOf(ic->capabilityFlags())) == "password") { send("committed\t0"); return; }
             if (ic) unsay(ic);
             if (ic && !rest.empty()) ic->commitString(rest);
             send(ic ? "committed\t1" : "committed\t0");

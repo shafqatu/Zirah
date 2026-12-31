@@ -307,6 +307,8 @@ private:
     void prune();
 
     // ---- polkit
+    // The caller's uid, or kNoCaller when the bus can't say (never 0 then)
+    static constexpr uint kNoCaller = uint(-1);
     uint callerUid() const;
     void authorize(const QString &action, const std::function<QString()> &then);
     void authorizeValue(const QString &action, const std::function<QString()> &value);

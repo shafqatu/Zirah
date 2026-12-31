@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
 #include <QHash>
+#include <QMap>
 #include <QObject>
 #include <QString>
+#include <QStringList>
+
+#include <algorithm>
 
 // Remote access, as Control Panel > Sharing shows it (the canvas board
 // "Remote access"): remote login with OpenSSH, and remote desktop by Zirah
@@ -50,6 +55,49 @@ public:
     QString setDesktop(bool on, const QJsonObject &choices, uint uid, const QString &networkId, const QString &networkName, bool strict);
     // "Keep on longer": as long again as first chosen
     void keepOn(const QString &which);
+    // Zirah Remote: how long a session whose line dropped is kept for its app
+    // to come back with its one-time key (CONTRACT.md "Coming back"), in
+    // seconds: 2 minutes to 8 hours, 10 minutes unless the owner chose
+    static constexpr int kComeBackLeast = 120, kComeBackMost = 8 * 3600, kComeBackDefault = 600;
+    int comeBack() const { return m_comeBack; }
+    void setComeBack(int seconds);
+    // Zirah Remote: a session ends this long after it signed in (CONTRACT.md
+    // "Long days"), in seconds: an hour to a day, or 0, never (the default).
+    // A session that came back after a drop keeps its first sign-in's time
+    static constexpr int kEndAfterLeast = 3600, kEndAfterMost = 24 * 3600;
+    static int endAfterOf(int seconds) { return seconds <= 0 ? 0 : std::clamp(seconds, kEndAfterLeast, kEndAfterMost); }
+    // (A ends sessions sooner than B: 0 is never)
+    static bool endsSooner(int a, int b) { return a != 0 && (b == 0 || a < b); }
+    int endAfter() const { return m_endAfter; }
+    void setEndAfter(int seconds);
+    // Zirah Remote's second step at sign-in (secondstep.h), the person's own.
+    // Its secret is kept in kKeys/<uid>.second (root's, 0600), written once
+    // when it's set up; who it's asked of and the last step used are in this
+    // service's settings (saved()). require: off, all (every paired app) or old
+    // (apps paired more than 30 days ago). Setting it up: begin (a new secret,
+    // waiting 10 minutes for its first six numbers, for the program that began
+    // it), then confirm with them, which saves it and asks it of every app
+    static constexpr qint64 kOldAfter = 30LL * 24 * 3600;
+    // {set, require, made}: a file there that can't be read is set, asked of
+    // every app (and its numbers are never right: Remove it)
+    QJsonObject secondStep(uint uid) const;
+    QString beginSecondStep(uint uid, const QString &caller, QString *link, QString *typed);
+    QString confirmSecondStep(uint uid, const QString &caller, const QString &code);
+    QString setSecondStepRequire(uint uid, const QString &require);
+    bool removeSecondStep(uint uid);
+    // Asked of this paired app now (its key id: the first 8 bytes of its
+    // Ed25519 key's SHA-256, hex)? The shell's door asks after a right
+    // password, so it never decides by an old status
+    bool secondStepAsked(uint uid, const QString &keyId) const;
+    // The six numbers an app (key id) typed, from the shell's door: "" when
+    // right, else why not: wrong, none (nothing set up, or its file can't be
+    // read), too-many. 10 wrong within 10 minutes from one app, and none of
+    // its own are taken for 10 minutes, then 20, 40… up to a day, until it
+    // types right ones; 20 from all apps together, and none at all (the same
+    // way). Slow guessing gets nowhere, and the person's other apps still work
+    QString checkCode(uint uid, const QString &keyId, const QString &code);
+    // off < old < all: asking more of every app
+    static bool asksMore(const QString &from, const QString &to);
     // Strict, or anything else that ends all remote access at once
     void allOff(const QString &why);
     // Travel mode: all of it off, and back as it was when the trip is over (what
@@ -61,6 +109,10 @@ public:
 
     // The ports to open on this network: TCP (remote login), UDP (Zirah Remote)
     QList<quint16> ports(const QString &networkId) const;
+    // Zirah Remote for networks without UDP: whether TCP 443 may be sent to
+    // its line's TCP port (4741) here (the firewall's remote_web), as remote
+    // desktop is on here. The service does it only for the line itself.
+    bool webDoor(const QString &networkId) const;
     QList<quint16> portsUdp(const QString &networkId) const;
     // The same, on a network counted as trusted (a tailnet the person let in)
     QList<quint16> portsTrusted() const;
@@ -88,6 +140,64 @@ public:
     QJsonArray apps(uint uid) const { return appsOf(uid); }
     // Every 2 seconds: turns off at the time chosen, notices logins
     void tick();
+    uint desktopOwner() const { return m_desktop.owner; }
+    bool desktopOn() const { return m_desktop.on; }
+
+    // Zirah Remote through a relay that a company (or the person) runs itself,
+    // zirah-relay (CONTRACT.md "Through a relay"): its host (a name or an
+    // address), its UDP port (443 unless said; TCP to it is always 443) and
+    // its Ed25519 key in full. Setting it takes the administrator's password,
+    // removing it doesn't. The line never looks up a name: while remote
+    // desktop is on, the host is looked up here (lookUp, which the service
+    // answers with lookedUp: each 10 minutes, when the network changes, and
+    // each minute while it isn't found), and the firewall lets the line reach
+    // exactly those addresses (Service::lineRules). Only where remote desktop
+    // may be reached: on a network it isn't on (turned on for trusted
+    // networks only), the line has no relay and the name isn't asked there
+    struct Relay {
+        QString host;   // a name in small letters, or an address (no brackets)
+        int port = 443;
+        QString key;    // 64 hex digits, small letters
+        bool operator==(const Relay &o) const { return host == o.host && port == o.port && key == o.key; }
+    };
+    static constexpr int kRelayPort = 443;
+    // (the line tries the first four: the firewall lets it reach no more)
+    static constexpr int kRelayAddresses = 4;
+    static constexpr int kRelayLookEvery = 600, kRelayLookAgain = 60;
+    // A setting {host, port, key} checked: "" (and *out, made plain) or why not
+    static QString checkRelay(const QJsonObject &in, Relay *out);
+    // The addresses a lookup found that the line may be given: no loopback,
+    // link-local, multicast or unspecified ones, none of this computer's own
+    // (IPv4 in IPv6 as IPv4), each once, at most kRelayAddresses; those of
+    // KEEP that are among them first (name servers that turn five or more
+    // round then give the line the same ones)
+    static QList<QHostAddress> usable(const QList<QHostAddress> &found, const QList<QHostAddress> &keep = {});
+    // "ip:port" or "[ip6]:port", as the line takes them
+    static QString withPort(const QHostAddress &a, int port);
+    // {host, port, key}, or {} to remove: "" or why not
+    QString setRelay(const QJsonObject &in, uint uid);
+    bool hasRelay() const { return !m_relay.host.isEmpty(); }
+    Relay relay() const { return m_relay; }
+    // The relay's addresses now ("ip:port"), and the same without ports;
+    // never one that is this computer's own now (looked at each time)
+    QStringList relayAddresses() const;
+    QStringList relayIps() const;
+    // Whether the line goes through the relay on networkId: a relay, and
+    // remote desktop on, on any network (with "none" too: a network with
+    // IPv6 alone is "none"), or on for trusted ones and networkId is one
+    bool relayUsed(const QString &networkId) const;
+    // Whether the line may reach the relay now: used there, and addresses
+    bool relayActive(const QString &networkId) const { return relayUsed(networkId) && !relayIps().isEmpty(); }
+    // {name, addresses, key}, as the shell starts the line with (RemoteDoor,
+    // with relayUsed); {} with none
+    QJsonObject relayForLine() const;
+    // Every 2 seconds, with the network the computer is on now
+    void relayTick(const QString &networkId);
+    // lookUp's answer: what it found, or an error's name (resolved's)
+    void lookedUp(quint64 ask, const QList<QHostAddress> &found, const QString &error);
+    // This computer's own Ed25519 key for Zirah Remote (uid's: its door made
+    // it the first time), 64 hex; "" when there's none yet or it can't be read
+    QString ownKey(uint uid) const;
 
     // Networks you trust (Control Panel > Network > a network's details, or
     // turning remote access on "only on networks you trust"): remote access
@@ -97,7 +207,12 @@ public:
 
 signals:
     void changed();
-    void logged(const QString &kind, const QString &text);
+    // Only saved() changed (the second step's last step used): saved, nothing else
+    void saveOnly();
+    // (uid: only that person sees it in Security Center, and root; -1 anyone)
+    void logged(const QString &kind, const QString &text, qint64 uid = -1);
+    // Look up the relay's host (off this thread); answer with lookedUp(ask, …)
+    void lookUp(quint64 ask, const QString &host);
 
 private:
     struct Part {
@@ -123,6 +238,23 @@ private:
 
     QJsonArray appsOf(uint uid) const { return m_apps.value(QString::number(uid)).toArray(); }
 
+    struct Second {
+        QByteArray key;               // wiped when this goes
+        qint64 last = -1;             // the last time step used (each code once)
+        qint64 made = 0;
+        QString require = QStringLiteral("all");
+        ~Second();
+    };
+    // 1: read; 0: no file (not set up); -1: there but unreadable or broken
+    int readSecond(uint uid, Second *out) const;
+    bool writeSecondKey(uint uid, const QByteArray &key, qint64 made);
+    struct Pending { QByteArray key; QString caller; qint64 until = 0; int wrong = 0; };
+    struct CodeLock { QList<qint64> wrong; qint64 until = 0; int level = 0; };
+    // (true: locked now; a wrong one counted, and locked when there are enough)
+    bool locked(CodeLock &lock, qint64 t) const;
+    bool countWrong(CodeLock &lock, qint64 t, int enough);
+    void prunePending();
+
     Part m_login, m_desktop;
     QJsonObject m_apps;           // uid → [{ed25519, mldsa, name, system, may, since}]: apps paired for Zirah Remote
     qint64 m_pairUntil = 0;       // pairing is open until then (not saved: ends with the service)
@@ -130,7 +262,45 @@ private:
     QJsonObject m_door;           // the shell's door now (not saved)
     QJsonObject m_held;           // {login, desktop}: what was on when travelling began
     QJsonObject m_trusted;        // network id → its name
+    int m_comeBack = kComeBackDefault;   // seconds a dropped Zirah Remote session is kept
+    int m_endAfter = 0;                  // seconds after signing in a Zirah Remote session ends (0: never)
     QList<Session> m_sessions;    // remote logins now (logind sessions of sshd)
+    QHash<uint, Pending> m_pendingSecond;    // a second step being set up (not saved)
+    // "uid/key id" and "uid": wrong six numbers lately, and the lock they made
+    // (a map: checkCode holds two of them while it adds and removes others)
+    QMap<QString, CodeLock> m_wrongCodes;
+    QJsonObject m_second;                    // uid → {require, last}: the second step's (saved; its secret isn't)
+    QHash<uint, qint64> m_usedStep;          // the last step used, also in memory (a failed write can't let a code in twice)
     QHash<QString, qint64> m_since;
     mutable QString m_fingerprint;
+
+    // The relay (saved), what its lookups found (not saved: looked up again),
+    // and its link as the shell's door said (state, why, via, address, since)
+    struct RelayLine { QString state, why, via, address; qint64 since = 0; };
+    void relayGone();
+    void askRelay();
+    // The line's word on its link (from the shell's door): true when it changed
+    bool relayFromDoor(const QJsonObject &said);
+    QString relayShown() const;
+    Relay m_relay;
+    QList<QHostAddress> m_relayIps;
+    QString m_relayFound;          // "" not yet, yes, no (the name has none), failed (no answer)
+    QString m_relayNet;            // the network when last looked at
+    quint64 m_relayAsk = 0;        // the question waiting for its answer (0: none)
+    quint64 m_relayAsks = 0;
+    qint64 m_relayAskedAt = 0, m_relayNext = 0;
+    bool m_relayToldFailed = false, m_relayToldUnreachable = false;
+    bool m_relayHere = false;      // relayUsed when last looked (each tick)
+    QStringList m_relayOwn;        // the relay's addresses that were this computer's own, last looked
+    RelayLine m_relayLine;
+    // (Security Center's lines on the link: at most kRelayLines an hour of
+    // each kind: 0 linked, lost and can't reach, 1 refused, 2 refused as its
+    // key isn't the one given, so the warning that someone may be in between
+    // is never pushed out by the others)
+    static constexpr int kRelayLines = 8;
+    qint64 m_relayLinesFrom[3] = {0, 0, 0};
+    int m_relayLines[3] = {0, 0, 0};
+    bool relayMaySay(const QString &relay, int kind);
+    struct OwnKey { qint64 size = -1, mtime = 0; QString key; };
+    mutable QHash<uint, OwnKey> m_ownKeys;
 };

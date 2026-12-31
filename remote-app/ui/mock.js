@@ -10,7 +10,8 @@
 //        Reaching · SignIn · Wrong · Waiting · Live · Panel · Ended · NoCodec ·
 //        KeyChanged · NoAnswer
 //   &empty=1 nothing paired yet · &none=1 nothing found on this network ·
-//   &see=1 see only · &slow=1 a slow, lossy line
+//   &see=1 see only · &slow=1 a slow, lossy line · &path=tcp, relay or
+//   relay-tcp the way the line went
 'use strict';
 window.ZirahMock = (function () {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -32,7 +33,7 @@ window.ZirahMock = (function () {
     ];
     const failures = {
       'key-changed': { code: 'key-changed', message: 'This isn’t the Zirah you paired with', detail: 'Its keys aren’t the ones kept when you paired, so someone may be in between. Nothing was sent to it. If the Zirah was set up again, forget it here and pair again.' },
-      'no-answer': { code: 'no-answer', message: 'The Zirah didn’t answer', detail: 'It may be off or asleep, on another network, or Zirah Remote may be off on it (Control Panel › Sharing).' },
+      'no-answer': { code: 'no-answer', message: 'The Zirah didn’t answer', detail: 'It may be off or asleep, Zirah Remote may be off on it (Control Panel › Sharing), or this network can’t reach it: it needs UDP port 4741, or TCP port 443 where UDP is blocked. From outside the Zirah’s own network, the router in front of the Zirah must pass one of those ports to it, or the Zirah can be reached through a relay its company runs (Control Panel › Sharing › Reach it through).' },
       'not-paired': { code: 'not-paired', message: 'The Zirah doesn’t know this computer any more', detail: 'It was forgotten on the Zirah, or not used for six months. Forget it here and pair again.' }
     };
     let channel = null;
@@ -50,7 +51,7 @@ window.ZirahMock = (function () {
 
     const handlers = {
       app_info: () => ({
-        version: '0.1.0', computer, theme: q.get('theme') || 'Frosted',
+        version: '0.1.1', computer, theme: q.get('theme') || 'Frosted',
         name: computer === 'Windows' ? 'ALEX-PC' : computer === 'Linux' ? 'alex-laptop' : 'Alex’s MacBook Air',
         print: '1A2B 3C4D 5E6F 7A8B', protocol: 1, crypto: 'stand-in', mock: null
       }),
@@ -100,7 +101,10 @@ window.ZirahMock = (function () {
         const err = go === 'KeyChanged' ? 'key-changed' : go === 'NoAnswer' ? 'no-answer' : q.get('error');
         if (err) throw failures[err] || failures['no-answer'];
         live = { z };
-        return { id, name: z.name, system: 'zirah', look: z.look, address: z.address, group: 'X25519MLKEM768', cipher: 'AES-256-GCM', signature: 'ML-DSA-65', print: z.print };
+        // (&path=relay or relay-tcp: through the Zirah's relay)
+        const path = q.get('path') || 'udp';
+        const relay = path.startsWith('relay') ? 'relay.example.com' : '';
+        return { id, name: z.name, system: 'zirah', look: z.look, address: relay ? '203.0.113.5:443' : z.address, group: 'X25519MLKEM768', cipher: 'AES-256-GCM', signature: 'ML-DSA-65', print: z.print, path, relay };
       },
       sign_in: async ({ password }) => {
         await wait(500);
@@ -121,13 +125,39 @@ window.ZirahMock = (function () {
       input: ({ events }) => {
         window.__mockInput.push(...events);
         if (window.__mockInput.length > 5000) window.__mockInput.splice(0, 2500);
+        // (?screens=2: a Zirah with two; SHOW answered as the Zirah does)
+        for (const e of events) {
+          if (e.t === 'show' && mockScreens()) send({ type: 'screens', screens: mockScreens(), shown: e.feeds });
+        }
       },
+      full_screens: () => null,
       clipboard_to_zirah: () => null,
+      files_stop: () => { window.__mockFilesStopped = true; },
+      incoming_stop: ({ n }) => { window.__mockIncomingStopped = n; },
+      incoming_accept: ({ n }) => { window.__mockIncomingAccepted = n; },
+      incoming_show: ({ n }) => { window.__mockIncomingShown = n; },
+      print_now: ({ n }) => { window.__mockPrinted = n; },
+      print_dismiss: ({ n }) => { window.__mockPrintDismissed = n; },
+      // The sound (sound.js): what the page can do; the microphone asked for
+      // and on after a moment (&nomic=1: the stand-in Zirah is locked); its packets counted
+      webview_can: () => null,
+      ask_mic: ({ on, zirah }) => {
+        if (!zirah || !live) return;
+        setTimeout(() => send(on && q.get('nomic') ? { type: 'mic', on: false, why: 'locked' } : { type: 'mic', on, why: 'asked' }), 400);
+      },
+      mic_packet: () => { window.__mockMic = (window.__mockMic || 0) + 1; },
+      // (for work: the stand-in has no system to take shortcuts from)
+      capture_keys: ({ on }) => (on ? 'none' : 'none'),
       disconnect: () => stopLive()
     };
 
     // -------------------------------------------------------- the made-up Zirah
     const W = 1440, H = 900;
+    // (?screens=N: that many screens, the first this size, the others 1280 × 800)
+    function mockScreens() {
+      const n = Math.min(Number(q.get('screens')) | 0, 4);
+      return n > 1 ? Array.from({ length: n }, (_, i) => (i ? { width: 1280, height: 800 } : { width: W, height: H })) : null;
+    }
     function scene(ctx, t, win) {
       const g = ctx.createLinearGradient(0, 0, W, H);
       g.addColorStop(0, '#0B3B66');
@@ -276,7 +306,10 @@ window.ZirahMock = (function () {
           } catch (e) { /* next */ }
         }
       }
-      send({ type: 'go', can: see ? 'see' : 'use', width: W, height: H, codec: codec || 'avc1.640033', encoder: codec ? 'stand-in H.264 (this browser’s encoder)' : 'stand-in (no encoder here: exact tiles only)' });
+      send({ type: 'go', can: see ? 'see' : 'use', width: W, height: H, codec: codec || 'avc1.640033', encoder: codec ? 'stand-in H.264 (this browser’s encoder)' : 'stand-in (no encoder here: exact tiles only)',
+             desk: ['layout', 'text', 'power', 'sound', 'mic', 'pictures', 'files'], screens: !!mockScreens() });
+      if (!see) setTimeout(() => send({ type: 'layout', layout: 'fr', variant: 'mac', ok: true, name: 'French' }), 600);
+      if (mockScreens()) send({ type: 'screens', screens: mockScreens(), shown: [0] });
       const canvas = new OffscreenCanvas(W, H);
       const ctx = canvas.getContext('2d');
       const pending = new Map();
@@ -347,6 +380,76 @@ window.ZirahMock = (function () {
         send({ type: 'stats', stats: { kbps: slow ? 640 : 2500 + Math.round(j() * 400), sentKbps: slow ? 590 + Math.round(j() * 60) : 2300 + Math.round(j() * 500), rttMs: slow ? 138 + Math.round(j() * 20) : 11 + Math.round(j() * 5), baseRttMs: slow ? 121 : 9,
           queueMs: slow ? 14 : 1, loss: slow ? 3.1 : 0.1, spares: slow ? 5 : 0, fps: 30, encoder: codec ? 'stand-in H.264' : 'stand-in', group: 'X25519MLKEM768', cipher: 'AES-256-GCM', appRttMs: slow ? 140 : 12 } });
       }, 1000));
+      // ?go=Drag: files over the window (?no=see|old: they can't go); ?go=Files: three dropped, one
+      // too big for the room left there, a folder said back
+      if (go === 'Drag') L.timers.push(setTimeout(() => send({ type: 'drag', on: true, count: 3, no: q.get('no') || '' }), 2500));
+      if (go === 'Files') {
+        const files = [{ n: 1, name: 'Quarterly report.pdf', size: 2_400_000 }, { n: 2, name: 'Site photos.zip', size: 48_000_000 }, { n: 3, name: 'Interview.mov', size: 9_200_000_000 }];
+        L.timers.push(setTimeout(() => send({ type: 'drag', on: true, count: 4, no: '' }), 2000));
+        L.timers.push(setTimeout(() => {
+          send({ type: 'drag', on: false });
+          send({ type: 'files', items: files, skipped: [{ name: 'Holiday', why: 'folder' }] });
+          let i = 0, at = 0;
+          const step = setInterval(() => {
+            if (!live.on || i >= files.length) return clearInterval(step);
+            const f = files[i];
+            if (f.n === 3 && at > 0.3 * f.size) {
+              send({ type: 'fileDone', n: 3, ok: false, why: 'room' });
+              i++;
+              at = 0;
+              return;
+            }
+            at = Math.min(f.size, at + Math.max(f.size / 12, 1_500_000));
+            send({ type: 'fileSent', n: f.n, sent: at });
+            if (at >= f.size) {
+              send({ type: 'fileDone', n: f.n, ok: true, why: '' });
+              i++;
+              at = 0;
+            }
+          }, 300);
+          L.timers.push(step);
+        }, 3800));
+      }
+      // ?go=Back: the Zirah prints here (the card waits for Print… or Dismiss), then sends two
+      // files, the second asked about first (&askall=1: both) and with no room here; then prints
+      // again while the first pages still wait
+      if (go === 'Back') {
+        L.timers.push(setTimeout(() => send({ type: 'printing', n: 1, title: 'Quarterly report', ok: true, why: '' }), 2000));
+        const back = [{ n: 2, name: 'Site plan.pdf', size: 6_300_000, ask: !!q.get('askall') }, { n: 3, name: 'Survey photos.zip', size: 410_000_000, ask: true }];
+        L.timers.push(setTimeout(() => {
+          let i = 0, at = 0;
+          send({ type: 'incoming', ...back[0] });
+          const step = setInterval(() => {
+            if (!live.on || i >= back.length) return clearInterval(step);
+            const f = back[i];
+            if (f.ask && window.__mockIncomingStopped === f.n) {
+              // Declined (or stopped) while it asked
+              send({ type: 'incomingDone', n: f.n, ok: false, why: 'stopped' });
+              i++;
+              at = 0;
+              if (back[i]) send({ type: 'incoming', ...back[i] });
+              return;
+            }
+            // (an asked file comes on, but waits at a third for Accept)
+            if (f.ask && window.__mockIncomingAccepted !== f.n && at >= 0.3 * f.size) return;
+            if (f.n === 3 && at > 0.4 * f.size) {
+              send({ type: 'incomingDone', n: 3, ok: false, why: 'room' });
+              i++;
+              send({ type: 'printing', n: 4, title: 'Minutes', ok: false, why: 'busy' });
+              return;
+            }
+            at = Math.min(f.size, at + Math.max(f.size / 10, 900_000));
+            send({ type: 'incomingGot', n: f.n, got: at });
+            if (at >= f.size) {
+              send({ type: 'incomingDone', n: f.n, ok: true, why: '' });
+              i++;
+              at = 0;
+              if (back[i]) send({ type: 'incoming', ...back[i] });
+            }
+          }, 300);
+          L.timers.push(step);
+        }, 4200));
+      }
       if (go === 'Ended') L.timers.push(setTimeout(() => send({ type: 'ended', why: 'stopped', title: 'Sharing was stopped on the Zirah', detail: 'Someone there pressed Stop, or Zirah Remote was turned off.' }), 3500));
       L.enc = enc;
     }
@@ -393,6 +496,9 @@ window.ZirahMock = (function () {
         case 'Waiting':
         case 'Live':
         case 'Panel':
+        case 'Drag':
+        case 'Files':
+        case 'Back':
         case 'Ended':
         case 'NoCodec': {
           const z = (q.get('see') ? zirahs[2] : zirahs[0]) || zirahs[0];

@@ -136,6 +136,29 @@ public slots:
     void CloseRemotePairing();
     void ForgetRemoteApp(const QString &key);
     void SetRemoteAppMay(const QString &key, const QString &may);
+    // Zirah Remote: how long a session whose line dropped is kept for its app to
+    // come back (seconds, 120..28800): shorter is anyone's, longer the administrator's
+    void SetRemoteComeBack(int seconds);
+    // Zirah Remote: sessions end this long after signing in (seconds, 3600..86400,
+    // or 0: never): sooner is anyone's at the computer, later or never the administrator's
+    void SetRemoteEndAfter(int seconds);
+    // Zirah Remote through a relay a company runs itself (remote.h, CONTRACT.md
+    // "Through a relay"): {host, port, key}, checked before anything is asked,
+    // then the administrator's password; {} removes it, which anyone at the
+    // computer may. Errors in plain words (Failed)
+    void SetRemoteRelay(const QString &json);
+    // Zirah Remote's second step at sign-in (remote.h): setting one up begins
+    // with the administrator (a new secret: {link, key} for the QR code, to the
+    // caller only) and is saved by its first six numbers (wrong ones:
+    // org.zirah.Security.WrongCode); require: off | old | all, less is the
+    // administrator's (it weakens the door); removing it too. The shell's door checks an app's six
+    // numbers: "" or wrong, none, too-many
+    QString BeginRemoteSecondStep();
+    void ConfirmRemoteSecondStep(const QString &code);
+    void SetRemoteSecondStep(const QString &require);
+    void RemoveRemoteSecondStep();
+    QString CheckRemoteCode(const QString &keyId, const QString &code);
+    bool RemoteSecondStepAsked(const QString &keyId);
     // The shell's door only (fromShell(), for its own person): {keys, apps}
     // (this computer's keys for it, "" the first time; the paired apps with
     // their ML-DSA keys); the keys its door made the first time; an app it
@@ -147,6 +170,18 @@ public slots:
     void RemotePairingClosed(const QString &why);
     void RemoteDoorState(const QString &json);
     void RemoteDoorLog(const QString &text);
+    // The shell's door only, for the person who turned remote desktop on: its
+    // line through a relay, started (pid) in its own scope, is held to the
+    // relay in the kernel's firewall too (linerules.h, nftables.conf's
+    // remote_line). Waits up to 3 s for the scope; "" once it holds, else
+    // why not (the shell then doesn't start the line)
+    QString FenceRemoteLine(uint pid);
+    // The firewall was loaded again (root only: nftables.service says so
+    // after it starts and after a reload, usr/lib/systemd/system/
+    // nftables.service.d/zirah-security.conf). Its sets came back empty, so
+    // they're filled again at once: the line's scopes and where it may go,
+    // and the open ports, remote_web, tailnet and cast_peers
+    void FirewallLoaded();
     // The network the computer is on now: {id, name, trusted}; trusting it
     // needs the administrator, not trusting it doesn't
     QString Network();
@@ -322,6 +357,37 @@ private:
     bool isCastProgram(uint pid) const;
     bool isFriendLine(const Listener &l) const;
     bool isRemoteLine(const Listener &l) const;
+    // Zirah Remote's line in the app firewall (linerules.h): the relay's
+    // addresses (its UDP port and TCP 443) while it's on with a relay and may
+    // be reached on this network, mDNS, its mDNS library's own wake-up, and
+    // nothing else new out of it, never this computer's loopback otherwise
+    // (written when they change)
+    void lineRules();
+    // The ports of the line's own UDP sockets on 127.0.0.1 now (its mDNS
+    // library wakes its thread with a datagram to one), each socket looked
+    // at once (m_lineSelf: socket inode → its port, or 0 for another program's;
+    // new ones in one look through /proc, so many at most: socketpids.h)
+    QList<quint16> lineSelfPorts();
+    QHash<quint64, quint16> m_lineSelf;
+    QList<quint16> m_lineSelfPorts;
+    // The same in the kernel's firewall for the line through a relay: where it
+    // may go (the script last loaded, so it's loaded only when it changes),
+    // and its scope put in remote_line: "" done, "wait" not there yet, or why not
+    QByteArray m_lineFence;
+    QString fenceLine(uint pid, uint uid, uint shell);
+    // The scopes it put in remote_line, while they're there; put back after
+    // the firewall is loaded again (refence, and each minute if they aren't
+    // in the set: a line that can't be held there again is stopped). Only
+    // ever added to the set, never emptied first
+    QStringList m_lineScopes;
+    QStringList lineScopesThere();
+    bool holdsLine(const QString &scope) const;
+    QStringList holdScopes(const QStringList &scopes);
+    QStringList refence();
+    void checkFence();
+    void refillFirewall();
+    // The relay's host looked up by resolved, without waiting for it here
+    void lookUpRelay(quint64 ask, const QString &host);
     bool isProgram(uint pid, const QString &program) const;
     bool isPhoneLinkDoor(const Listener &l) const;
     bool fromPhoneBridge();
@@ -351,12 +417,16 @@ private:
     // The same, where then() can still refuse: "" or why not (the caller's error)
     void authorizeWhy(const QString &action, const std::function<QString()> &then, bool interactive = false,
                       const std::function<void()> &refused = {});
+    // The caller's uid, or kNoCaller when the bus can't say (never 0 then)
+    static constexpr uint kNoCaller = uint(-1);
     uint callerUid() const;
     bool callerAtSeat() const;
     // The call comes from the person's kernel-protected shell, or from root
     // (or not over D-Bus); otherwise it's refused (an error reply) and false
     bool fromShell();
-    void log(const QString &kind, const QString &text);
+    // Remote access as remote.h says it, with the caller's own second step in desktop
+    QJsonObject remoteStatus(uint caller, const QString &networkId, const QString &networkName) const;
+    void log(const QString &kind, const QString &text, qint64 uid = -1);
     void loadState();
     void saveState();
     bool quietOn() const;
@@ -371,6 +441,10 @@ private:
     Tailscale m_tailscale{this};
     QList<quint16> m_tailTcp, m_tailUdp;    // what answers on the tailnet now
     bool m_tailReach = false, m_tailSet = false;
+    // Zirah Remote over TCP 443 (remote_web): sent to the line now; set once;
+    // the program that takes TCP 443 itself, so it isn't sent ("" if none)
+    bool m_remoteWeb = false, m_remoteWebSet = false;
+    QString m_webTakenBy;
     QString m_vpnShown;                     // the VPN state the shell was last told about
     QHash<QString, Question> m_questions;
     QHash<QString, QString> m_openFor;      // who.key|site|uid → question id

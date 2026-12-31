@@ -8,6 +8,7 @@
 #include <cerrno>
 #include <csignal>
 #include <cstddef>
+#include <cstdio>   // (RENAME_NOREPLACE)
 #include <cstring>
 #include <fcntl.h>
 #include <linux/audit.h>
@@ -74,6 +75,8 @@
 namespace
 {
 int g_landlockAbi = 0;
+const char *g_name = "zirah-remote-desktop";   // (whose walls: its messages say)
+bool g_keeper = false;                          // sealed as the file keeper (its own file size limit)
 
 bool limit(int resource, rlim_t value)
 {
@@ -88,10 +91,12 @@ constexpr rlim_t kOpenFiles = 128;
 constexpr qint64 kDataMB = 2048;    // a 4K screen in H.264 with its frames, and the graphics chip's driver
 constexpr qint64 kFileMB = 256;     // the screen's own picture buffers (memfd), nothing else grows
 
-bool setLimits()
+constexpr qint64 kKeptFileMB = 16 << 10;   // the file keeper: the biggest file (src/remote/line/src/carry.rs MOST_FILE)
+
+bool setLimits(zrd::walls::For who)
 {
     bool ok = limit(RLIMIT_DATA, rlim_t(kDataMB) << 20);
-    ok = limit(RLIMIT_FSIZE, rlim_t(kFileMB) << 20) && ok;
+    ok = limit(RLIMIT_FSIZE, rlim_t(who == zrd::walls::For::Files ? kKeptFileMB : kFileMB) << 20) && ok;
     ok = limit(RLIMIT_CORE, 0) && ok;
     ok = limit(RLIMIT_NOFILE, kOpenFiles) && ok;
     ok = limit(RLIMIT_MSGQUEUE, 0) && ok;
@@ -114,6 +119,17 @@ int threads()
 int llCreate(const landlock_ruleset_attr *attr, size_t size, __u32 flags) { return int(syscall(__NR_landlock_create_ruleset, attr, size, flags)); }
 int llAdd(int fd, landlock_rule_type type, const void *attr) { return int(syscall(__NR_landlock_add_rule, fd, type, attr, 0)); }
 int llRestrict(int fd) { return int(syscall(__NR_landlock_restrict_self, fd, 0)); }
+
+// The sound helper's (zirah-remote-sound): its libraries, PipeWire's own
+// configuration, and the person's for their PipeWire if they have one
+QList<QByteArray> soundPlaces()
+{
+    const QByteArray home = qgetenv("HOME"), config = qgetenv("XDG_CONFIG_HOME");
+    QList<QByteArray> places{"/usr", "/etc/ld.so.cache", "/etc/pipewire", "/etc/localtime", "/proc/self", "/proc/cpuinfo"};
+    if (config.startsWith('/')) places << config + "/pipewire";
+    else if (home.startsWith('/') && home != "/") places << home + "/.config/pipewire";
+    return places;
+}
 
 QList<QByteArray> readablePlaces()
 {
@@ -151,16 +167,21 @@ void hide()
 
 int landlockAbi() { return g_landlockAbi; }
 
-bool landlock()
+void name(const char *program) { g_name = program; }
+
+bool landlock(For who, int folder)
 {
     // Landlock covers the thread that asks and those it starts after: there must be no other yet
     if (const int n = threads(); n != 1) {
-        fprintf(stderr, "zirah-remote-desktop: %d threads before Landlock; expected 1\n", n);
+        fprintf(stderr, "%s: %d threads before Landlock; expected 1\n", g_name, n);
         return false;
     }
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) return false;
     const int abi = llCreate(nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
-    if (abi < 1) return true;   // the kernel has no Landlock: seccomp and AppArmor still hold
+    // The kernel has no Landlock: seccomp and AppArmor still hold. Not for the
+    // file keeper: Landlock is what keeps it to its folder
+    if (abi < 1) return who != For::Files;
+    if (who == For::Files && folder < 0) return false;
     __u64 fs = LANDLOCK_ACCESS_FS_EXECUTE | LANDLOCK_ACCESS_FS_WRITE_FILE | LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_READ_DIR
              | LANDLOCK_ACCESS_FS_REMOVE_DIR | LANDLOCK_ACCESS_FS_REMOVE_FILE | LANDLOCK_ACCESS_FS_MAKE_CHAR | LANDLOCK_ACCESS_FS_MAKE_DIR
              | LANDLOCK_ACCESS_FS_MAKE_REG | LANDLOCK_ACCESS_FS_MAKE_SOCK | LANDLOCK_ACCESS_FS_MAKE_FIFO | LANDLOCK_ACCESS_FS_MAKE_BLOCK
@@ -189,7 +210,7 @@ bool landlock()
 #endif
     const int ruleset = llCreate(&attr, size, 0);
     if (ruleset < 0) {
-        fprintf(stderr, "zirah-remote-desktop: Landlock: %s\n", strerror(errno));
+        fprintf(stderr, "%s: Landlock: %s\n", g_name, strerror(errno));
         return false;
     }
     auto allow = [&](const QByteArray &place, __u64 dirAccess, __u64 fileAccess) {
@@ -202,14 +223,29 @@ bool landlock()
         rule.parent_fd = fd;
         const int rc = llAdd(ruleset, LANDLOCK_RULE_PATH_BENEATH, &rule);
         close(fd);
-        if (rc != 0) fprintf(stderr, "zirah-remote-desktop: Landlock rule for %s: %s\n", place.constData(), strerror(errno));
+        if (rc != 0) fprintf(stderr, "%s: Landlock rule for %s: %s\n", g_name, place.constData(), strerror(errno));
         return rc == 0;
     };
     const __u64 read = LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_READ_DIR;
     bool ok = true;
-    for (const QByteArray &place : readablePlaces()) ok = allow(place, read, LANDLOCK_ACCESS_FS_READ_FILE) && ok;
+    const QList<QByteArray> places = who == For::Sound ? soundPlaces() : who == For::Files ? QList<QByteArray>{"/usr", "/proc/self"} : readablePlaces();
+    for (const QByteArray &place : places) ok = allow(place, read, LANDLOCK_ACCESS_FS_READ_FILE) && ok;
+    // The file keeper's folder: files made in it, written, renamed there (a
+    // rename takes the old name away: REMOVE_FILE; seccomp lets it take
+    // nothing away otherwise); nothing read, no folders, no links
+    if (who == For::Files) {
+        landlock_path_beneath_attr rule{};
+        rule.allowed_access = LANDLOCK_ACCESS_FS_MAKE_REG | LANDLOCK_ACCESS_FS_WRITE_FILE | LANDLOCK_ACCESS_FS_REMOVE_FILE
+                            | (abi >= 3 ? __u64(LANDLOCK_ACCESS_FS_TRUNCATE) : 0);
+        rule.parent_fd = folder;
+        if (llAdd(ruleset, LANDLOCK_RULE_PATH_BENEATH, &rule) != 0) {
+            fprintf(stderr, "%s: Landlock rule for its folder: %s\n", g_name, strerror(errno));
+            ok = false;
+        }
+    }
     // The graphics chip, for H.264 made there (VA-API): its render nodes, read, written, asked
-    ok = allow("/dev/dri", read | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev, LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev) && ok;
+    if (who == For::Screen)
+        ok = allow("/dev/dri", read | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev, LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev) && ok;
     if (!ok) {
         close(ruleset);
         return false;
@@ -217,7 +253,7 @@ bool landlock()
     const int rc = llRestrict(ruleset);
     close(ruleset);
     if (rc != 0) {
-        fprintf(stderr, "zirah-remote-desktop: Landlock: %s\n", strerror(errno));
+        fprintf(stderr, "%s: Landlock: %s\n", g_name, strerror(errno));
         return false;
     }
     g_landlockAbi = abi;
@@ -274,6 +310,21 @@ struct Program
         ret(SECCOMP_RET_ERRNO | EPERM);
         loadNr();
     }
+    // Refused unless the argument's bits under `mask` are one of `values`
+    void refuseUnlessMaskedIn(int nr, int arg, __u32 mask, std::initializer_list<__u32> values)
+    {
+        const int n = int(values.size());
+        jump(BPF_JMP | BPF_JEQ | BPF_K, __u32(nr), 0, __u8(n + 4));
+        loadArg(arg);
+        stmt(BPF_ALU | BPF_AND | BPF_K, mask);
+        int k = 0;
+        for (__u32 v : values) {
+            jump(BPF_JMP | BPF_JEQ | BPF_K, v, __u8(n - k), 0);
+            ++k;
+        }
+        ret(SECCOMP_RET_ERRNO | EPERM);
+        loadNr();
+    }
     void threadsOnly(int nr, __u32 namespaces)
     {
         jump(BPF_JMP | BPF_JEQ | BPF_K, __u32(nr), 0, 5);
@@ -285,8 +336,9 @@ struct Program
     }
 };
 
-std::vector<sock_filter> filter()
+std::vector<sock_filter> filter(zrd::walls::For who)
 {
+    const bool keeper = who == zrd::walls::For::Files;
     Program p;
     p.stmt(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, arch));
     p.jump(BPF_JMP | BPF_JEQ | BPF_K, ZRD_AUDIT_ARCH, 1, 0);
@@ -312,13 +364,21 @@ std::vector<sock_filter> filter()
                    __NR_io_uring_enter, __NR_io_uring_register, __NR_kexec_load, __NR_kexec_file_load, __NR_init_module,
                    __NR_finit_module, __NR_delete_module, __NR_open_by_handle_at, __NR_name_to_handle_at, __NR_personality})
         p.refuse(nr);
-    // Changing files and folders (it never writes any)
-    for (int nr : {__NR_unlinkat, __NR_renameat, __NR_renameat2, __NR_mkdirat, __NR_linkat, __NR_symlinkat, __NR_mknodat, __NR_fchmod,
-                   __NR_fchmodat, __NR_fchmodat2, __NR_fchown, __NR_fchownat, __NR_truncate, __NR_utimensat, __NR_setxattr,
-                   __NR_lsetxattr, __NR_fsetxattr, __NR_setxattrat, __NR_removexattr, __NR_lremovexattr, __NR_fremovexattr,
-                   __NR_removexattrat, __NR_fanotify_init, __NR_fanotify_mark, __NR_quotactl, __NR_quotactl_fd, __NR_swapon,
-                   __NR_swapoff, __NR_acct})
+    // Changing files and folders (it never writes any; the file keeper makes,
+    // writes and renames files in its folder, never over another, Landlock
+    // keeps it there, and marks where they came from on the file it has open;
+    // it takes nothing away: the shell does)
+    for (int nr : {__NR_mkdirat, __NR_linkat, __NR_symlinkat, __NR_mknodat, __NR_fchmod, __NR_fchmodat, __NR_fchmodat2, __NR_fchown,
+                   __NR_fchownat, __NR_truncate, __NR_utimensat, __NR_setxattr, __NR_lsetxattr, __NR_setxattrat, __NR_removexattr,
+                   __NR_lremovexattr, __NR_fremovexattr, __NR_removexattrat, __NR_fanotify_init, __NR_fanotify_mark, __NR_quotactl,
+                   __NR_quotactl_fd, __NR_swapon, __NR_swapoff, __NR_acct})
         p.refuse(nr);
+    if (!keeper) {
+        for (int nr : {__NR_unlinkat, __NR_renameat, __NR_renameat2, __NR_fsetxattr}) p.refuse(nr);
+    } else {
+        for (int nr : {__NR_unlinkat, __NR_renameat}) p.refuse(nr);
+        p.refuseUnlessEqual(__NR_renameat2, 4, RENAME_NOREPLACE);   // (never over a file, never two swapped)
+    }
     // The machine: rebooting, its log, its name, its clock
     for (int nr : {__NR_reboot, __NR_syslog, __NR_vhangup, __NR_sethostname, __NR_setdomainname, __NR_settimeofday,
                    __NR_clock_settime, __NR_clock_adjtime, __NR_adjtimex, __NR_lookup_dcookie, __NR_nfsservctl})
@@ -328,13 +388,22 @@ std::vector<sock_filter> filter()
                    __NR_mknod, __NR_chmod, __NR_chown, __NR_lchown, __NR_utime, __NR_utimes, __NR_futimesat, __NR_iopl, __NR_ioperm,
                    __NR_modify_ldt, __NR_uselib, __NR__sysctl, __NR_ustat, __NR_sysfs})
         p.refuse(nr);
-    p.refuseIfAnyBit(__NR_open, 1, O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND | (O_TMPFILE & ~O_DIRECTORY));
+    if (!keeper) p.refuseIfAnyBit(__NR_open, 1, O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND | (O_TMPFILE & ~O_DIRECTORY));
+    else p.refuse(__NR_open);   // (the keeper opens only in its folder: openat)
 #endif
     // Newer calls whose arguments can't be looked at: "not here", so the C library uses the older ones
     p.refuse(__NR_clone3, ENOSYS);
     p.refuse(__NR_openat2, ENOSYS);
-    // Files opened for reading only (the graphics chip's were opened before)
-    p.refuseIfAnyBit(__NR_openat, 2, O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND | (O_TMPFILE & ~O_DIRECTORY));
+    // Files opened for reading only (the graphics chip's were opened before);
+    // the file keeper's are new ones (O_EXCL), never one that's there
+    if (!keeper) {
+        p.refuseIfAnyBit(__NR_openat, 2, O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND | (O_TMPFILE & ~O_DIRECTORY));
+    } else {
+        // read only, or written only as a new file of its own (O_CREAT | O_EXCL):
+        // never one that's there, even in its folder
+        p.refuseIfAnyBit(__NR_openat, 2, O_TRUNC | O_APPEND | (O_TMPFILE & ~O_DIRECTORY));
+        p.refuseUnlessMaskedIn(__NR_openat, 2, O_ACCMODE | O_CREAT | O_EXCL, {O_RDONLY, O_WRONLY | O_CREAT | O_EXCL});
+    }
     // Threads, but no new processes and no namespaces
     p.threadsOnly(__NR_clone, CLONE_NEWNS | CLONE_NEWCGROUP | CLONE_NEWUTS | CLONE_NEWIPC | CLONE_NEWUSER | CLONE_NEWPID | CLONE_NEWNET
                                   | CLONE_NEWTIME);
@@ -354,19 +423,20 @@ std::vector<sock_filter> filter()
 }
 }
 
-bool seal()
+bool seal(For who)
 {
-    if (!setLimits()) {
-        fprintf(stderr, "zirah-remote-desktop: limits: %s\n", strerror(errno));
+    g_keeper = who == For::Files;
+    if (!setLimits(who)) {
+        fprintf(stderr, "%s: limits: %s\n", g_name, strerror(errno));
         return false;
     }
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 || prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0) return false;
-    std::vector<sock_filter> f = filter();
+    std::vector<sock_filter> f = filter(who);
     sock_fprog prog{static_cast<unsigned short>(f.size()), f.data()};
     // Every thread at once (the H.264 maker's too)
     const long rc = syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_TSYNC, &prog);
     if (rc != 0) {
-        fprintf(stderr, "zirah-remote-desktop: seccomp: %s\n", rc < 0 ? strerror(errno) : "a thread refused");
+        fprintf(stderr, "%s: seccomp: %s\n", g_name, rc < 0 ? strerror(errno) : "a thread refused");
         return false;
     }
     return true;
@@ -388,11 +458,11 @@ int check(const Works &works)
     const QByteArray home = qgetenv("HOME");
     for (const char *name : {"/.bashrc", "/.profile", "/.zshrc", "/.config/user-dirs.dirs", "/.ssh/known_hosts"})
         if (access((home + name).constData(), F_OK) == 0) { homeFile = home + name; break; }
-    out << "zirah-remote-desktop --check-sandbox\n";
+    out << g_name << " --check-sandbox\n";
     out << "  sealed   seccomp " << statusLine("Seccomp") << " (2 = filter), NoNewPrivs " << statusLine("NoNewPrivs") << ", dumpable "
         << prctl(PR_GET_DUMPABLE, 0, 0, 0, 0) << ", Landlock "
         << (g_landlockAbi ? QStringLiteral("ABI %1").arg(g_landlockAbi) : QStringLiteral("not in this kernel")) << "\n";
-    out << "  limits   data " << kDataMB << " MB, file size " << kFileMB << " MB, core 0, open files " << kOpenFiles << "\n";
+    out << "  limits   data " << kDataMB << " MB, file size " << (g_keeper ? kKeptFileMB : kFileMB) << " MB, core 0, open files " << kOpenFiles << "\n";
     int bad = 0;
     auto expectRefused = [&](const QString &what, bool refused, int err) {
         out << (refused ? "  refused  " : "  ALLOWED  ") << what.leftJustified(52) << (refused ? QString::fromLocal8Bit(strerror(err)) : QString()) << "\n";

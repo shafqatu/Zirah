@@ -1,10 +1,13 @@
 //! The app's side of the line: reach a Zirah, pair with it, sign in, and
 //! then the picture in and keys out. Used by the app (remote-app/) and by
 //! Zirah's own viewer.
+use crate::desk::{self, Agreed};
 use crate::fec::{self, Reassembler};
 use crate::keys::{hex, unhex, Identity, Peer};
 use crate::proof::{self, Confirm, Pairing};
 use crate::seal::{self, PinnedZirah};
+use crate::carry;
+use crate::sound;
 use crate::wire::{self, kind};
 use crate::{knock, PROTOCOL};
 use serde::{Deserialize, Serialize};
@@ -28,6 +31,9 @@ pub enum Refused {
     NotPaired,
     /// The Zirah's proof inside the seal didn't check
     BadProof,
+    /// UDP got no answer, and on TCP 443 something other than a Zirah
+    /// answered: a network that opens sealed lines to look inside (tcp.rs)
+    LooksInside,
     /// Anything else
     Failed { what: String },
 }
@@ -46,6 +52,14 @@ struct HelloBack {
     look: String,
     #[serde(default)]
     why: String,
+    #[serde(default)]
+    offers: serde_json::Value,
+    /// Its relay, "host:port", when it has one (CONTRACT.md "Through a relay")
+    #[serde(default)]
+    relay: String,
+    /// What it does for work (desk.rs); a Zirah without any says nothing
+    #[serde(default)]
+    desk: serde_json::Value,
 }
 
 /// What the app keeps of a Zirah, and what it learned this time
@@ -64,31 +78,111 @@ pub struct Zirah {
 /// What comes from the Zirah once in
 #[derive(Debug)]
 pub enum Event {
-    SignIn { ok: bool, left: u32, why: String },
+    /// next: "code" when the six numbers of a second step are asked for next
+    /// (after a right password, or numbers that were wrong, with tries left)
+    SignIn { ok: bool, left: u32, why: String, next: String },
     /// Someone at the Zirah is being asked (30 seconds)
     Waiting { seconds: u32 },
     Go { can: String, width: u32, height: u32, codec: String, encoder: String },
-    /// A whole frame: u16 count, rectangles (u16 x, y, w, h) that changed, then H.264 (Annex B)
-    Frame { number: u32, key: bool, data: Vec<u8> },
+    /// A whole frame: u16 count, rectangles (u16 x, y, w, h) that changed, then H.264 (Annex B).
+    /// feed: the window it's for (0 the app's own; 1…3 its others, CONTRACT.md "Several screens")
+    Frame { feed: u8, number: u32, key: bool, data: Vec<u8> },
     /// Exact tiles (CONTRACT.md "Exact tiles"): u32 after, u16 count, then each u16 x, y, w, h, u32 length, PNG
-    Tiles(Vec<u8>),
-    Screen { width: u32, height: u32 },
+    Tiles { feed: u8, body: Vec<u8> },
+    Screen { feed: u8, width: u32, height: u32 },
+    /// The Zirah's screens: {"screens": [{"width", "height"}, …], "shown": [screen of each window, -1: none]}
+    Screens(serde_json::Value),
     Clipboard(String),
+    /// A one-time key for coming back after a drop, kept only in memory, and
+    /// how long the Zirah keeps the session for it (CONTRACT.md "Coming back")
+    ComeBackKey { key: crate::wipe::Secret, seconds: u32 },
+    /// The answer to come_back: ok, and GO follows; else sign in with the password
+    ComeBack { ok: bool, why: String },
+    /// The session ends in this many seconds, the Zirah's limit (0: it doesn't
+    /// end); again when the Zirah's owner changes it (CONTRACT.md "Long days")
+    Ends { seconds: u32 },
+    /// The Zirah types with this layout now (desk "layout"); ok: false when
+    /// it has none of that name and kept the one it had
+    Layout { layout: String, variant: String, ok: bool },
     /// About the line, every second: kbps, rttMs, loss, spares, fps, encoder…
     Stats(serde_json::Value),
+    /// A SOUND datagram (sound.rs: a number, an Opus packet of 20 ms, maybe the
+    /// one before), as it came: the page plays it (desk "sound")
+    Sound(Vec<u8>),
+    /// This computer's microphone on the Zirah, now (desk "mic"); why: asked,
+    /// here (turned off at the Zirah), locked, error, see
+    Mic { on: bool, why: String },
+    /// A picture copied on the Zirah, PNG (desk "pictures", carry.rs);
+    /// its text comes as Clipboard
+    Picture(Vec<u8>),
+    /// The Zirah's clipboard holds this computer's copy n now (CLIP_SET)
+    ClipSet { n: u32, ok: bool },
+    /// This computer's file n is in the Zirah's Downloads, or why not
+    /// (FILE_GOT; why: room, big, many, locked, off, short, error)
+    FileGot { n: u32, ok: bool, why: String },
+    /// Pages printed on the Zirah to this computer's printer there (desk
+    /// "print"): a PDF comes on `from`. Say what became of it with
+    /// Session::got(kind::PRINT_GOT, n, …)
+    Print { n: u32, title: String, copies: u32, from: Incoming },
+    /// A file sent from the Zirah's Files (desk "send"): its plain name, its
+    /// size, its bytes on `from`. Say what became of it with
+    /// Session::got(kind::SEND_GOT, n, …)
+    Sent { n: u32, name: String, size: u64, from: Incoming },
     Ended { why: String },
+}
+
+/// Pages or a file coming from the Zirah on a stream of its own (carry.rs
+/// PRINT, SEND), after its header
+pub struct Incoming(quinn::RecvStream);
+
+impl std::fmt::Debug for Incoming {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Incoming")
+    }
+}
+
+impl Incoming {
+    /// Its next bytes; None at its end. Err: the Zirah stopped it, or the connection ended
+    pub async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>, String> {
+        self.0.read(buf).await.map_err(|e| e.to_string())
+    }
+    /// Not wanted after all (no room here, too big): the Zirah stops sending it
+    pub fn stop(&mut self) {
+        let _ = self.0.stop(1u32.into());
+    }
 }
 
 pub enum Input {
     Key { code: u16, down: bool },
-    Pointer { x: i32, y: i32 },
+    /// In that window's picture (feed 0: the app's own)
+    Pointer { feed: u8, x: i32, y: i32 },
     Button { button: u8, down: bool },
     Wheel { dx: i16, dy: i16 },
     Mode { motion: bool },
+    /// The window: its size in its own pixels, its screen's scale (only to a
+    /// Zirah that offers "view": `Session::offers`)
+    View { feed: u8, width: u32, height: u32, scale: f64 },
     Clipboard(String),
+    /// Type with this layout (XKB names: "fr" and "mac"), desk "layout"
+    Layout { layout: String, variant: String },
+    /// Text an input method composed here (desk "text"), cut to size by the line
+    Text(String),
+    /// The Zirah's lock and power menu (desk "power")
+    Power,
+    /// This computer's microphone on the Zirah: asked for, or let go (desk "mic")
+    MicAsk(bool),
+    /// An Opus packet of 20 ms from this computer's microphone (desk "mic"),
+    /// once the Zirah said it's on
+    Mic(Vec<u8>),
+    /// A copy on this computer's clipboard, numbered (desk "pictures";
+    /// carry::TEXT or carry::PNG): the Zirah says CLIP_SET once it holds it
+    Clip { n: u32, what: u8, data: Vec<u8> },
     /// The whole picture again (REFRESH): the viewer's decoder failed, so the
     /// changes that follow mean nothing until a key frame
-    Refresh,
+    Refresh { feed: u8 },
+    /// The screen each window shows, by its place in `Event::Screens` (only to
+    /// a Zirah that offers "screens")
+    Show(Vec<u8>),
     Bye,
 }
 
@@ -111,6 +205,104 @@ pub struct Session {
     pub group: String,
     pub cipher: String,
     pub address: SocketAddr,
+    /// What the Zirah offered beyond protocol 1, of those known here
+    /// (wire::OFFERS: "view" for `Input::View`, "screens" for `Input::Show`)
+    pub offers: Vec<String>,
+    /// How the line goes: UDP, or TCP 443 where a network lets no UDP through;
+    /// either of those to the Zirah's relay
+    pub path: Path,
+    /// The Zirah's relay as it said it ("host:port"), to keep with it
+    pub relay: Option<String>,
+    /// What this Zirah does for work, as both ends said (desk.rs)
+    pub desk: Agreed,
+}
+
+/// How a line goes (tcp.rs, relay.rs)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum Path {
+    #[serde(rename = "udp")]
+    Udp,
+    #[serde(rename = "tcp")]
+    Tcp,
+    /// Through the Zirah's relay, over UDP to it
+    #[serde(rename = "relay")]
+    Relay,
+    /// Through the relay, over TCP 443 to it
+    #[serde(rename = "relay-tcp")]
+    RelayTcp,
+}
+
+impl Path {
+    pub fn name(self) -> &'static str {
+        match self {
+            Path::Udp => "udp",
+            Path::Tcp => "tcp",
+            Path::Relay => "relay",
+            Path::RelayTcp => "relay-tcp",
+        }
+    }
+
+    pub fn through_relay(self) -> bool {
+        matches!(self, Path::Relay | Path::RelayTcp)
+    }
+}
+
+/// A relay as HELLO_BACK says it, "host:port", if it is one: a DNS name
+/// (letters, digits, hyphens, dots), an IPv4 address or [an IPv6 one], and
+/// a port; small letters. Anything else is no relay.
+pub fn relay_reach(r: &str) -> Option<String> {
+    let r = r.trim().to_ascii_lowercase();
+    let (host, port) = r.rsplit_once(':')?;
+    port.parse::<u16>().ok().filter(|p| *p > 0)?;
+    if let Some(v6) = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
+        v6.parse::<std::net::Ipv6Addr>().ok()?;
+        return Some(r);
+    }
+    if host.parse::<std::net::Ipv4Addr>().is_ok() {
+        return Some(r);
+    }
+    let label = |l: &str| !l.is_empty() && l.len() <= 63 && !l.starts_with('-') && !l.ends_with('-') && l.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    let name = host.strip_suffix('.').unwrap_or(host);
+    (!name.is_empty() && name.len() <= 253 && name.split('.').all(label) && !name.bytes().all(|b| b.is_ascii_digit() || b == b'.')).then_some(r)
+}
+
+/// The way to the Zirah: to it, or to its relay, its packets with the
+/// relay's first byte and the relay knock key's id before them (relay::app_prefix)
+#[derive(Clone)]
+enum Via {
+    Direct,
+    Relay(Vec<u8>),
+}
+
+impl Via {
+    fn knocked(&self, inner: Arc<dyn quinn::AsyncUdpSocket>, key: ring::hmac::Key) -> Arc<knock::Knock> {
+        match self {
+            Via::Direct => knock::Knock::new(inner, knock::Side::App(key)),
+            Via::Relay(prefix) => knock::Knock::app_via(inner, key, prefix.clone()),
+        }
+    }
+
+    fn path(&self, tcp: bool) -> Path {
+        match (self, tcp) {
+            (Via::Direct, false) => Path::Udp,
+            (Via::Direct, true) => Path::Tcp,
+            (Via::Relay(_), false) => Path::Relay,
+            (Via::Relay(_), true) => Path::RelayTcp,
+        }
+    }
+}
+
+/// How long the hybrid handshake may take on one way
+const HANDSHAKE: Duration = Duration::from_secs(8);
+/// UDP alone this long; then, if nothing at all came back, TCP 443 as well
+/// (the board W1: "when UDP gets no answer in 1.5 s")
+const UDP_ALONE: Duration = Duration::from_millis(1500);
+
+/// One way's handshake, done
+struct Reached {
+    conn: quinn::Connection,
+    endpoint: quinn::Endpoint,
+    path: Path,
 }
 
 fn failed(e: impl std::fmt::Display) -> Refused {
@@ -141,13 +333,133 @@ fn refused_for(why: &str) -> Refused {
     }
 }
 
-async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key) -> Result<quinn::Endpoint, Refused> {
+/// The most a TILES message may be
+const MOST_TILES: usize = 32 << 20;
+/// A CLIP's body at most: its number, what it is, and the biggest copy
+const MOST_CLIP: usize = 5 + if carry::MOST_PICTURE > carry::MOST_TEXT { carry::MOST_PICTURE } else { carry::MOST_TEXT };
+/// What the Zirah's streams may have read here at once, all together (three
+/// of the biggest tiles), counted in UNITs
+const READING: usize = 96 << 20;
+const UNIT: usize = 64 << 10;
+
+fn units(len: usize) -> u32 {
+    len.div_ceil(UNIT).clamp(1, READING / UNIT) as u32
+}
+
+/// A message's body of `len` bytes, kept as it comes (never made room for
+/// before): None if the stream ends first
+async fn body_of(s: &mut quinn::RecvStream, len: usize) -> Option<Vec<u8>> {
+    let mut body = Vec::with_capacity(len.min(UNIT));
+    while body.len() < len {
+        let c = s.read_chunk(len - body.len(), true).await.ok()??;
+        body.extend_from_slice(&c.bytes);
+    }
+    Some(body)
+}
+
+/// What the page may show of the Zirah's STATS: its numbers only, by name
+/// (a word from the Zirah never reaches the page this way)
+fn stats_of(v: &serde_json::Value) -> serde_json::Value {
+    const NUMBERS: &[&str] = &["kbps", "sentKbps", "gotKbps", "rttMs", "tripMs", "baseRttMs", "queueMs", "loss", "spares", "fps"];
+    let mut o = serde_json::Map::new();
+    for k in NUMBERS {
+        if let Some(n) = v.get(*k).filter(|n| n.as_f64().is_some_and(f64::is_finite)) {
+            o.insert((*k).into(), n.clone());
+        }
+    }
+    serde_json::Value::Object(o)
+}
+
+async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key, via: &Via) -> Result<(quinn::Endpoint, Arc<knock::Knock>), Refused> {
     let bind: SocketAddr = if addr.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
     let socket = std::net::UdpSocket::bind(bind).map_err(failed)?;
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(failed)?;
-    let socket = knock::Knock::new(inner, knock::Side::App(knock_key));
-    quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, socket, runtime).map_err(failed)
+    let knocked = via.knocked(inner, knock_key);
+    let e = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, knocked.clone(), runtime).map_err(failed)?;
+    Ok((e, knocked))
+}
+
+/// The handshake on one way, with the keys saved at pairing (or none, pairing)
+async fn handshake(identity: &Identity, endpoint: quinn::Endpoint, to: SocketAddr, expect: Option<[u8; 32]>, path: Path) -> Result<Reached, Refused> {
+    let pinned = PinnedZirah::new(expect);
+    let config = seal::client_config(identity, pinned.clone()).map_err(failed)?;
+    let connecting = endpoint.connect_with(config, to, seal::SERVER_NAME).map_err(failed)?;
+    match tokio::time::timeout(HANDSHAKE, connecting).await {
+        Err(_) => Err(Refused::NoAnswer),
+        Ok(Err(e)) => {
+            let text = e.to_string();
+            Err(if expect.is_some() && pinned.seen.lock().unwrap().is_some_and(|s| Some(s) != expect) {
+                Refused::KeyChanged
+            } else if text.contains("timed out") {
+                Refused::NoAnswer
+            } else if text.contains("certificate") || text.contains("42") || text.contains("46") {
+                Refused::NotPaired
+            } else {
+                Refused::Failed { what: text }
+            })
+        }
+        Ok(Ok(conn)) => Ok(Reached { conn, endpoint, path }),
+    }
+}
+
+/// The same line over TCP 443 (tcp.rs), to the same computer (or relay)
+async fn over_tcp(identity: &Identity, address: SocketAddr, knock_key: ring::hmac::Key, expect: Option<[u8; 32]>, via: &Via) -> Result<Reached, Refused> {
+    let to = SocketAddr::new(address.ip(), crate::tcp::web_port());
+    let client = crate::tcp::Client::connect(to, Duration::from_secs(4)).await.map_err(|_| Refused::NoAnswer)?;
+    let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
+    let knocked = via.knocked(client.clone(), knock_key);
+    let endpoint = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, knocked, runtime).map_err(failed)?;
+    match handshake(identity, endpoint, to, expect, via.path(true)).await {
+        Err(Refused::NoAnswer) | Err(Refused::Failed { .. }) if client.looks_inside() => Err(Refused::LooksInside),
+        r => r,
+    }
+}
+
+/// UDP first; TCP 443 too once UDP has had no answer at all for 1.5 s (or
+/// none in the end). The first handshake done is the line; a clear answer
+/// on UDP (a changed key, not paired) is said at once.
+async fn reach_either(identity: &Identity, address: SocketAddr, knock_key: ring::hmac::Key, expect: Option<[u8; 32]>, via: Via) -> Result<Reached, Refused> {
+    let (endpoint, knocked) = endpoint(&address, knock_key.clone(), &via).await?;
+    let via = &via;
+    let mut udp = Box::pin(handshake(identity, endpoint, address, expect, via.path(false)));
+    let mut tcp: Option<std::pin::Pin<Box<dyn std::future::Future<Output = Result<Reached, Refused>> + Send + '_>>> = None;
+    let alone = tokio::time::sleep(UDP_ALONE);
+    tokio::pin!(alone);
+    let (mut udp_said, mut tcp_said, mut waited) = (None::<Refused>, None::<Refused>, false);
+    loop {
+        tokio::select! {
+            r = &mut udp, if udp_said.is_none() => match r {
+                Ok(x) => return Ok(x),
+                Err(Refused::NoAnswer) => {
+                    udp_said = Some(Refused::NoAnswer);
+                    if tcp.is_none() {
+                        tcp = Some(Box::pin(over_tcp(identity, address, knock_key.clone(), expect, via)));
+                    }
+                }
+                Err(e) => return Err(e),
+            },
+            _ = &mut alone, if !waited && tcp.is_none() => {
+                waited = true;
+                if knocked.received() == 0 {
+                    tcp = Some(Box::pin(over_tcp(identity, address, knock_key.clone(), expect, via)));
+                }
+            }
+            r = async { tcp.as_mut().unwrap().await }, if tcp.is_some() && tcp_said.is_none() => match r {
+                Ok(x) => return Ok(x),
+                Err(e) => tcp_said = Some(e),
+            },
+        }
+        if let Some(u) = &udp_said {
+            if let Some(t) = tcp_said.take() {
+                // Both gave up: TCP's clear answer if it had one
+                return Err(match t {
+                    Refused::NoAnswer | Refused::Failed { .. } => u.clone(),
+                    t => t,
+                });
+            }
+        }
+    }
 }
 
 impl Session {
@@ -161,26 +473,29 @@ impl Session {
             Some(k) => knock::paired_key(k),
             None => knock::pairing_key(),
         };
-        let endpoint = endpoint(&address, knock_key).await?;
-        let pinned = PinnedZirah::new(expect);
-        let config = seal::client_config(identity, pinned.clone()).map_err(failed)?;
-        let connecting = endpoint.connect_with(config, address, seal::SERVER_NAME).map_err(failed)?;
-        let conn = match tokio::time::timeout(Duration::from_secs(8), connecting).await {
-            Err(_) => return Err(Refused::NoAnswer),
-            Ok(Err(e)) => {
-                let text = e.to_string();
-                return Err(if expect.is_some() && pinned.seen.lock().unwrap().is_some_and(|s| Some(s) != expect) {
-                    Refused::KeyChanged
-                } else if text.contains("timed out") {
-                    Refused::NoAnswer
-                } else if text.contains("certificate") || text.contains("42") || text.contains("46") {
-                    Refused::NotPaired
-                } else {
-                    Refused::Failed { what: text }
-                });
-            }
-            Ok(Ok(c)) => c,
-        };
+        let reached = reach_either(identity, address, knock_key, expect, Via::Direct).await?;
+        Self::hello(identity, reached, address, known, my_name, system).await
+    }
+
+    /// Reach a paired Zirah through its relay at `relay` (an address the app
+    /// looked up from the "host:port" the Zirah said): the same line, end to
+    /// end, its packets tagged with the relay knock key (never the one that
+    /// knocks on the Zirah directly). No pairing through a relay.
+    ///
+    /// Whatever stops it before the Zirah has proved its key (another key, a
+    /// refusal, another version) is NoAnswer: the relay, or anyone between
+    /// it and the app, can say those as well as the Zirah can. Only what the
+    /// Zirah says after (in HELLO_BACK) is its own.
+    pub async fn open_via(identity: &Identity, relay: SocketAddr, known: &Peer, my_name: &str, system: &str) -> Result<Session, Refused> {
+        let zirah = known.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?;
+        let relay_key = knock::relay_key_bytes(&zirah);
+        let via = Via::Relay(crate::relay::app_prefix(&zirah, &relay_key));
+        let reached = reach_either(identity, relay, knock::key_of(&relay_key), Some(zirah), via).await.map_err(|_| Refused::NoAnswer)?;
+        Self::hello(identity, reached, relay, Some(known), my_name, system).await
+    }
+
+    async fn hello(identity: &Identity, reached: Reached, address: SocketAddr, known: Option<&Peer>, my_name: &str, system: &str) -> Result<Session, Refused> {
+        let Reached { conn, endpoint, path } = reached;
         let (group, cipher) = seal::settled(&conn).map_err(failed)?;
         let zirah_ed25519 = seal::peer_key(&conn).ok_or(Refused::BadProof)?;
         let exporter = seal::exporter(&conn).map_err(failed)?;
@@ -193,7 +508,7 @@ impl Session {
             &mut send,
             kind::HELLO,
             &json!({"v": PROTOCOL, "name": my_name, "system": system, "mldsa": hex(&identity.mldsa_public), "sig": hex(&sig),
-                    "want": if known.is_some() { "use" } else { "pair" }}),
+                    "want": if known.is_some() { "use" } else { "pair" }, "offers": wire::OFFERS, "desk": desk::app_offer()}),
         )
         .await
         .map_err(|e| lost(&e))?;
@@ -222,6 +537,10 @@ impl Session {
             return Err(Refused::BadProof);
         }
         let _ = back.why;
+        let offers = wire::offered(&back.offers);
+        // ("host:port", a name or an address: nothing else is kept)
+        let relay = relay_reach(&back.relay);
+        let desk = Agreed::of(&back.desk, &desk::app_offer());
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -241,7 +560,16 @@ impl Session {
             group,
             cipher,
             address,
+            offers,
+            path,
+            relay,
+            desk,
         })
+    }
+
+    /// Whether the Zirah offered this (wire::OFFERS; an older one offers none)
+    pub fn offers(&self, what: &str) -> bool {
+        self.offers.iter().any(|o| o == what)
     }
 
     async fn read(&self) -> Result<(u8, Vec<u8>), String> {
@@ -256,6 +584,17 @@ impl Session {
 
     async fn write_json(&self, k: u8, v: &serde_json::Value) -> Result<(), String> {
         wire::write_json(&mut *self.send.lock().await, k, v).await.map_err(|e| e.to_string())
+    }
+
+    /// What became of pages the Zirah printed here (kind::PRINT_GOT: they're
+    /// here and the print window opened) or a file it sent (kind::SEND_GOT:
+    /// it's in Downloads); why, when not: room, big, short, busy, off, error
+    pub async fn got(&self, k: u8, n: u32, ok: bool, why: &str) -> Result<(), String> {
+        if !matches!(k, kind::PRINT_GOT | kind::SEND_GOT) {
+            return Err("not a word on one".into());
+        }
+        let v = if ok { json!({"n": n, "ok": true}) } else { json!({"n": n, "ok": false, "why": crate::carry::back::why(why)}) };
+        self.write_json(k, &v).await
     }
 
     /// Pairing, part one: SPAKE2 on the six numbers. Then the four words, to
@@ -320,6 +659,45 @@ impl Session {
         self.write_json(kind::SIGN_IN, &json!({"password": password})).await
     }
 
+    /// The second step's six numbers, from an authenticator app (after an
+    /// Event::SignIn with next "code"); the answer is another Event::SignIn
+    pub async fn code(&self, code: &str) -> Result<(), String> {
+        let digits: String = code.chars().filter(|c| !c.is_whitespace()).collect();
+        if digits.len() != 6 || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Err("six numbers".into());
+        }
+        let mut m = Vec::with_capacity(24);
+        m.extend_from_slice(b"{\"code\":\"");
+        m.extend_from_slice(digits.as_bytes());
+        m.extend_from_slice(b"\"}");
+        let r = wire::write(&mut *self.send.lock().await, kind::CODE, &m).await.map_err(|e| e.to_string());
+        crate::wipe::bytes(&mut m);
+        r
+    }
+
+    /// Instead of the password, after a dropped line: the one-time key the
+    /// Zirah gave in the session before (leave: end that session there, and
+    /// this connection too). The answer comes as Event::ComeBack
+    pub async fn come_back(&self, key: &str, leave: bool) -> Result<(), String> {
+        if !key.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err("not a key".into());
+        }
+        // (by hand, not json!, so the one copy here is wiped)
+        let mut m = Vec::with_capacity(96);
+        m.extend_from_slice(b"{\"key\":\"");
+        m.extend_from_slice(key.as_bytes());
+        m.extend_from_slice(if leave { b"\",\"leave\":true}" } else { b"\",\"leave\":false}" });
+        let r = wire::write(&mut *self.send.lock().await, kind::COME_BACK, &m).await.map_err(|e| e.to_string());
+        crate::wipe::bytes(&mut m);
+        r
+    }
+
+    /// Says the newest come-back key got here (kept safe): until then the
+    /// Zirah still takes the one before, so a drop right after it came loses nothing
+    pub async fn got_back_key(&self) -> Result<(), String> {
+        self.write_json(kind::COME_BACK_GOT, &json!({})).await
+    }
+
     /// From here on, events come on the channel and input goes in on the other
     pub async fn run(self: Arc<Self>) -> (mpsc::Receiver<Event>, mpsc::Sender<Input>) {
         let (etx, erx) = mpsc::channel::<Event>(256);
@@ -331,7 +709,7 @@ impl Session {
             let conn = self.conn.clone();
             tokio::spawn(async move {
                 loop {
-                    let m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
+                    let mut m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
                         Ok(Some(m)) => m,
                         Ok(None) => {
                             let _ = etx.send(Event::Ended { why: "ended".into() }).await;
@@ -343,12 +721,13 @@ impl Session {
                             break;
                         }
                     };
-                    let v: serde_json::Value = serde_json::from_slice(&m.1).unwrap_or_default();
+                    let mut v: serde_json::Value = serde_json::from_slice(&m.1).unwrap_or_default();
                     let ev = match m.0 {
                         kind::SIGN_IN_RESULT => Event::SignIn {
                             ok: v["ok"] == true,
                             left: v["left"].as_u64().unwrap_or(0) as u32,
                             why: v["why"].as_str().unwrap_or("").into(),
+                            next: v["next"].as_str().unwrap_or("").into(),
                         },
                         kind::WAITING => Event::Waiting { seconds: v["seconds"].as_u64().unwrap_or(30) as u32 },
                         kind::GO => Event::Go {
@@ -358,9 +737,49 @@ impl Session {
                             codec: v["codec"].as_str().unwrap_or("avc1.640033").into(),
                             encoder: v["encoder"].as_str().unwrap_or("").into(),
                         },
-                        kind::SCREEN => Event::Screen { width: v["width"].as_u64().unwrap_or(0) as u32, height: v["height"].as_u64().unwrap_or(0) as u32 },
-                        kind::STATS => Event::Stats(v),
+                        // (another window's, by its feed; one the app can't have: dropped,
+                        // not taken as the main window's)
+                        kind::SCREEN => match v.get("feed").map(|f| f.as_u64().filter(|&f| (f as usize) < crate::media::MOST_FEEDS)) {
+                            Some(None) => continue,
+                            feed => Event::Screen {
+                                feed: feed.flatten().unwrap_or(0) as u8,
+                                width: v["width"].as_u64().unwrap_or(0) as u32,
+                                height: v["height"].as_u64().unwrap_or(0) as u32,
+                            },
+                        },
+                        // (checked here too, as the door does: sizes and what each window shows only)
+                        kind::SCREENS => match crate::media::screens(&m.1) {
+                            Some(v) => Event::Screens(v),
+                            None => continue,
+                        },
+                        kind::STATS => Event::Stats(stats_of(&v)),
                         kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
+                        kind::COME_BACK_KEY => {
+                            // (the key moved out, its copies wiped)
+                            let k = match v.get_mut("key") {
+                                Some(serde_json::Value::String(s)) => crate::wipe::Secret(std::mem::take(s)),
+                                _ => crate::wipe::Secret(String::new()),
+                            };
+                            crate::wipe::bytes(&mut m.1);
+                            if k.0.len() != 64 || !k.0.bytes().all(|b| b.is_ascii_hexdigit()) {
+                                continue;
+                            }
+                            Event::ComeBackKey { key: k, seconds: v["seconds"].as_u64().unwrap_or(0).min(8 * 3600) as u32 }
+                        }
+                        kind::COME_BACK_RESULT => Event::ComeBack { ok: v["ok"] == true, why: v["why"].as_str().unwrap_or("").into() },
+                        kind::ENDS => Event::Ends { seconds: v["in"].as_u64().unwrap_or(0).min(48 * 3600) as u32 },
+                        kind::LAYOUT_SET => Event::Layout {
+                            layout: v["layout"].as_str().unwrap_or("").into(),
+                            variant: v["variant"].as_str().unwrap_or("").into(),
+                            ok: v["ok"] == true,
+                        },
+                        kind::MIC => Event::Mic { on: v["on"] == true, why: v["why"].as_str().unwrap_or("asked").chars().take(16).collect() },
+                        kind::CLIP_SET => Event::ClipSet { n: v["n"].as_u64().unwrap_or(0) as u32, ok: v["ok"] == true },
+                        kind::FILE_GOT => Event::FileGot {
+                            n: v["n"].as_u64().unwrap_or(0) as u32,
+                            ok: v["ok"] == true,
+                            why: if v["ok"] == true { String::new() } else { v["why"].as_str().unwrap_or("error").chars().take(16).collect() },
+                        },
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;
@@ -373,38 +792,59 @@ impl Session {
                 }
             });
         }
-        // The picture: datagrams, mended and put in order, and what came, every 100 ms
+        // The picture: datagrams, mended and put in order (each window's on its
+        // own: they count their frames each), and what came, every 100 ms
         {
             let me = self.clone();
             let etx = etx.clone();
             tokio::spawn(async move {
-                let mut r = Reassembler::default();
+                let mut rs: Vec<Reassembler> = (0..crate::media::MOST_FEEDS).map(|_| Reassembler::default()).collect();
                 let mut tick = tokio::time::interval(Duration::from_millis(100));
                 let mut last = Instant::now();
+                // (a lost frame: that window's picture again; the app's own as an older Zirah takes it)
+                let refresh = |feed: u8| if feed == 0 { Vec::new() } else { vec![feed] };
                 loop {
                     tokio::select! {
                         d = me.conn.read_datagram() => {
                             let Ok(d) = d else { break };
+                            // The Zirah's sound (sound.rs): straight to the page, never waited for
+                            if d.first() == Some(&sound::SOUND) {
+                                if me.desk.has(desk::SOUND) && sound::read(sound::SOUND, &d).is_some()
+                                    && etx.send(Event::Sound(d.to_vec())).await.is_err() { return; }
+                                continue;
+                            }
                             let now = Instant::now();
+                            let feed = fec::feed(&d);
+                            let Some(r) = rs.get_mut(feed as usize) else { continue };
                             r.push(&d, now);
                             let (frames, lost) = r.ready(now);
                             if lost > 0 {
-                                let _ = wire::write(&mut *me.send.lock().await, kind::REFRESH, &[]).await;
+                                let _ = wire::write(&mut *me.send.lock().await, kind::REFRESH, &refresh(feed)).await;
                             }
                             for f in frames {
-                                if etx.send(Event::Frame { number: f.number, key: f.key, data: f.data }).await.is_err() { return; }
+                                if etx.send(Event::Frame { feed, number: f.number, key: f.key, data: f.data }).await.is_err() { return; }
                             }
                         }
                         _ = tick.tick() => {
                             let now = Instant::now();
-                            let (frames, lost) = r.ready(now);
-                            if lost > 0 {
-                                let _ = wire::write(&mut *me.send.lock().await, kind::REFRESH, &[]).await;
+                            let mut c = fec::Counts::default();
+                            for (feed, r) in rs.iter_mut().enumerate() {
+                                let feed = feed as u8;
+                                let (frames, lost) = r.ready(now);
+                                if lost > 0 {
+                                    let _ = wire::write(&mut *me.send.lock().await, kind::REFRESH, &refresh(feed)).await;
+                                }
+                                for f in frames {
+                                    if etx.send(Event::Frame { feed, number: f.number, key: f.key, data: f.data }).await.is_err() { return; }
+                                }
+                                let n = r.take_counts();
+                                c.bytes += n.bytes;
+                                c.frames += n.frames;
+                                c.lost_frames += n.lost_frames;
+                                c.fragments += n.fragments;
+                                c.lost_fragments += n.lost_fragments;
+                                c.mended += n.mended;
                             }
-                            for f in frames {
-                                if etx.send(Event::Frame { number: f.number, key: f.key, data: f.data }).await.is_err() { return; }
-                            }
-                            let c = r.take_counts();
                             let ms = now.duration_since(last).as_millis() as u64;
                             last = now;
                             let fb = json!({"ms": ms, "bytes": c.bytes, "frames": c.frames, "lostFrames": c.lost_frames,
@@ -415,28 +855,83 @@ impl Session {
                 }
             });
         }
-        // Exact tiles: a stream each
+        // Exact tiles, and for work the copies, pages and files: a stream each.
+        // What a stream's header says it holds is only read as it comes, so much
+        // at a time in all (READING); copies past 4 at once, then 1 a second, and
+        // anything not agreed are stopped at the header, before any of it is read
         {
             let me = self.clone();
             let etx = etx.clone();
             tokio::spawn(async move {
+                let reading = Arc::new(tokio::sync::Semaphore::new(READING / UNIT));
+                let clips = Arc::new(std::sync::Mutex::new(desk::Bucket::new(4.0, 1.0)));
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
+                    let (reading, clips) = (reading.clone(), clips.clone());
+                    let (pictures, print, send) = (me.desk.has(desk::PICTURES), me.desk.has(desk::PRINT), me.desk.has(desk::SEND));
                     tokio::spawn(async move {
-                        if let Ok(Some((kind::TILES, body))) = wire::read(&mut s, 32 << 20).await {
-                            let _ = etx.send(Event::Tiles(body)).await;
+                        let Ok((k, len)) = carry::read_head(&mut s).await else { return };
+                        let fits = match k {
+                            kind::TILES | kind::FEED_TILES => len <= MOST_TILES,
+                            kind::CLIP => pictures && (6..=MOST_CLIP).contains(&len) && clips.lock().unwrap().take(Instant::now()),
+                            kind::PRINT => print && len <= carry::MOST_HEAD,
+                            kind::SEND => send && len <= carry::MOST_HEAD,
+                            _ => false,
+                        };
+                        if !fits {
+                            let _ = s.stop(2u32.into());
+                            return;
+                        }
+                        let Ok(_reading) = reading.acquire_many(units(len)).await else { return };
+                        // (16 MB on a slow line: minutes)
+                        let Ok(Some(body)) = tokio::time::timeout(Duration::from_secs(600), body_of(&mut s, len)).await else {
+                            let _ = s.stop(2u32.into());
+                            return;
+                        };
+                        match k {
+                            kind::TILES => { let _ = etx.send(Event::Tiles { feed: 0, body }).await; }
+                            // (one of the app's other windows, by its feed; one it can't have: dropped)
+                            kind::FEED_TILES => {
+                                let mut body = body;
+                                if !body.is_empty() && (body[0] as usize) < crate::media::MOST_FEEDS {
+                                    let feed = body.remove(0);
+                                    let _ = etx.send(Event::Tiles { feed, body }).await;
+                                }
+                            }
+                            // A copy made on the Zirah (carry.rs), checked
+                            kind::CLIP if pictures => match carry::read_clip(&body) {
+                                Some((_, carry::TEXT, t)) => { let _ = etx.send(Event::Clipboard(String::from_utf8_lossy(t).into_owned())).await; }
+                                Some((_, _, png)) => { let _ = etx.send(Event::Picture(png.to_vec())).await; }
+                                None => {}
+                            },
+                            // Pages printed there, and files sent from there (carry.rs), their headers checked
+                            kind::PRINT if print => match carry::PrintHead::check(&body) {
+                                Some(h) => { let _ = etx.send(Event::Print { n: h.n, title: h.title, copies: h.copies, from: Incoming(s) }).await; }
+                                None => { let _ = s.stop(2u32.into()); }
+                            },
+                            kind::SEND if send => match carry::FileHead::check(&body) {
+                                Some(h) => { let _ = etx.send(Event::Sent { n: h.n, name: h.name, size: h.size, from: Incoming(s) }).await; }
+                                None => { let _ = s.stop(2u32.into()); }
+                            },
+                            _ => { let _ = s.stop(2u32.into()); }
                         }
                     });
                 }
             });
         }
         // Input: keys and buttons as they come, the pointer at most every 4 ms
-        // (the newest place; a button sends the place first)
+        // (the newest place; a button, or a place in another window, sends the
+        // one waiting first)
         {
             let me = self.clone();
             tokio::spawn(async move {
-                let mut pending: Option<(i32, i32)> = None;
+                let mut pending: Option<(u8, i32, i32)> = None;
                 let mut sent_at = Instant::now() - Duration::from_secs(1);
+                // Keys down at the Zirah: each goes down once and up once, though
+                // two ways may say so (the page, and the app's shortcut capture)
+                let mut down: std::collections::HashSet<u16> = std::collections::HashSet::new();
+                // This computer's microphone, numbered, each with the one before (sound.rs)
+                let mut mic = sound::Packets::default();
                 loop {
                     let due = sent_at + Duration::from_millis(4);
                     let wait = async {
@@ -451,33 +946,91 @@ impl Session {
                             let Some(i) = i else { break };
                             let mut s = me.send.lock().await;
                             let r = match i {
-                                Input::Pointer { x, y } => {
+                                Input::Pointer { feed, x, y } => {
+                                    // (one waiting in another window goes first: either way it's replaced below)
+                                    if let Some((f, px, py)) = pending.filter(|p| p.0 != feed) {
+                                        let _ = wire::write(&mut *s, kind::POINTER, &wire::pointer_on(f, px, py)).await;
+                                    }
                                     if Instant::now() >= due {
                                         sent_at = Instant::now();
                                         pending = None;
-                                        wire::write(&mut *s, kind::POINTER, &wire::pointer(x, y)).await
+                                        wire::write(&mut *s, kind::POINTER, &wire::pointer_on(feed, x, y)).await
                                     } else {
-                                        pending = Some((x, y));
+                                        pending = Some((feed, x, y));
                                         Ok(())
                                     }
                                 }
-                                Input::Key { code, down } => wire::write(&mut *s, kind::KEY, &wire::key(code, down)).await,
+                                Input::Key { code, down: d } => {
+                                    if (d && down.len() < 256 && down.insert(code)) || (!d && down.remove(&code)) {
+                                        wire::write(&mut *s, kind::KEY, &wire::key(code, d)).await
+                                    } else {
+                                        Ok(())
+                                    }
+                                }
                                 Input::Button { button, down } => {
-                                    if let Some((x, y)) = pending.take() { let _ = wire::write(&mut *s, kind::POINTER, &wire::pointer(x, y)).await; }
+                                    if let Some((f, x, y)) = pending.take() { let _ = wire::write(&mut *s, kind::POINTER, &wire::pointer_on(f, x, y)).await; }
                                     wire::write(&mut *s, kind::BUTTON, &wire::button(button, down)).await
                                 }
                                 Input::Wheel { dx, dy } => wire::write(&mut *s, kind::WHEEL, &wire::wheel(dx, dy)).await,
                                 Input::Mode { motion } => wire::write_json(&mut *s, kind::MODE, &json!({"mode": if motion { "motion" } else { "text" }})).await,
+                                Input::View { feed, width, height, scale } if me.offers.iter().any(|o| o == "view") => {
+                                    let v = if feed == 0 {
+                                        json!({"width": width, "height": height, "scale": scale})
+                                    } else {
+                                        json!({"width": width, "height": height, "scale": scale, "feed": feed})
+                                    };
+                                    wire::write_json(&mut *s, kind::VIEW, &v).await
+                                }
+                                Input::View { .. } => Ok(()),
+                                Input::Show(feeds) if me.offers.iter().any(|o| o == "screens") => {
+                                    wire::write_json(&mut *s, kind::SHOW, &json!({"feeds": feeds})).await
+                                }
+                                Input::Show(_) => Ok(()),
                                 Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
-                                Input::Refresh => wire::write(&mut *s, kind::REFRESH, &[]).await,
+                                // (for work: only to a Zirah that said it does it)
+                                Input::Layout { layout, variant } if me.desk.has(desk::LAYOUT) => {
+                                    wire::write_json(&mut *s, kind::LAYOUT, &json!({"layout": layout, "variant": variant})).await
+                                }
+                                Input::Text(t) if me.desk.has(desk::TEXT) => {
+                                    let mut r = Ok(());
+                                    for p in desk::pieces(&t) {
+                                        r = wire::write(&mut *s, kind::TEXT, p.as_bytes()).await;
+                                        if r.is_err() { break; }
+                                    }
+                                    r
+                                }
+                                Input::Power if me.desk.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
+                                Input::MicAsk(on) if me.desk.has(desk::MIC) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
+                                Input::Mic(opus) if me.desk.has(desk::MIC) => {
+                                    // (a datagram: never waited for; one too big is dropped)
+                                    if let Some(d) = mic.datagram(sound::MIC, &opus, true, me.conn.max_datagram_size().unwrap_or(1200)) {
+                                        let _ = me.conn.send_datagram(d);
+                                    }
+                                    Ok(())
+                                }
+                                Input::Clip { n, what, data } if me.desk.has(desk::PICTURES) => {
+                                    // (a stream of its own, so the keys after it don't wait for it)
+                                    let conn = me.conn.clone();
+                                    tokio::spawn(async move {
+                                        if let Ok(mut c) = conn.open_uni().await {
+                                            let _ = c.set_priority(-1);
+                                            if wire::write(&mut c, kind::CLIP, &carry::clip(n, what, &data)).await.is_ok() {
+                                                let _ = c.finish();
+                                            }
+                                        }
+                                    });
+                                    Ok(())
+                                }
+                                Input::Layout { .. } | Input::Text(_) | Input::Power | Input::MicAsk(_) | Input::Mic(_) | Input::Clip { .. } => Ok(()),
+                                Input::Refresh { feed } => wire::write(&mut *s, kind::REFRESH, &if feed == 0 { Vec::new() } else { vec![feed] }).await,
                                 Input::Bye => { let _ = wire::write(&mut *s, kind::BYE, &[]).await; let _ = s.finish(); me.conn.close(0u32.into(), b"bye"); break; }
                             };
                             if r.is_err() { break; }
                         }
                         _ = wait => {
-                            if let Some((x, y)) = pending.take() {
+                            if let Some((f, x, y)) = pending.take() {
                                 sent_at = Instant::now();
-                                if wire::write(&mut *me.send.lock().await, kind::POINTER, &wire::pointer(x, y)).await.is_err() { break; }
+                                if wire::write(&mut *me.send.lock().await, kind::POINTER, &wire::pointer_on(f, x, y)).await.is_err() { break; }
                             }
                         }
                     }
@@ -490,5 +1043,198 @@ impl Session {
 
     pub fn rtt(&self) -> Duration {
         self.conn.rtt()
+    }
+
+    /// Lets the line go here at once (this computer slept past the Zirah's
+    /// wait): the events end with "lost: …", as when the line drops
+    pub fn drop_line(&self, why: &str) {
+        self.conn.close(0u32.into(), why.as_bytes());
+    }
+    /// A file to the Zirah's Downloads (desk "files", carry.rs): its own name
+    /// and its size, then its bytes, on a stream of its own below everything
+    /// else, and no faster than the line takes without the trip growing (so
+    /// the picture and the keys keep going while it goes). `sent` hears how
+    /// much has gone; `stop` set ends it. The Zirah's word on it comes as
+    /// FileGot n. Err: what went wrong here
+    pub async fn send_file<R: tokio::io::AsyncRead + Unpin>(
+        &self,
+        n: u32,
+        name: &str,
+        size: u64,
+        mut from: R,
+        mut sent: impl FnMut(u64),
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<(), String> {
+        use std::sync::atomic::Ordering;
+        use tokio::io::AsyncReadExt;
+        if !self.desk.has(desk::FILES) {
+            return Err("off".into());
+        }
+        let head = serde_json::to_vec(&carry::FileHead { n, name: carry::plain_name(name), size }).map_err(|e| e.to_string())?;
+        let mut s = self.conn.open_uni().await.map_err(|e| e.to_string())?;
+        let _ = s.set_priority(-2);
+        wire::write(&mut s, kind::FILE, &head).await.map_err(|e| e.to_string())?;
+        let mut pace = Pace::new(Instant::now());
+        let mut buf = vec![0u8; 64 * 1024];
+        let mut done: u64 = 0;
+        while done < size {
+            if stop.load(Ordering::Relaxed) {
+                let _ = s.reset(1u32.into());
+                return Err("stopped".into());
+            }
+            let want = ((size - done) as usize).min(buf.len());
+            let got = from.read(&mut buf[..want]).await.map_err(|e| e.to_string())?;
+            if got == 0 {
+                let _ = s.reset(1u32.into());
+                return Err("short".into());
+            }
+            tokio::time::sleep(pace.wait(got, self.conn.rtt(), Instant::now())).await;
+            // (the Zirah may stop it: no room, or it's locked; its word comes as FileGot)
+            s.write_all(&buf[..got]).await.map_err(|_| "refused".to_string())?;
+            done += got as u64;
+            sent(done);
+        }
+        s.finish().map_err(|e| e.to_string())?;
+        // Until the Zirah has all of it (or stops it)
+        let _ = s.stopped().await;
+        Ok(())
+    }
+}
+
+/// How fast a file goes: up while the trip stays near the shortest seen,
+/// down as soon as it grows (the file filling a queue somewhere on the way,
+/// which the picture's own acknowledgements would wait in)
+pub struct Pace {
+    bytes_per_sec: f64,
+    shortest: Duration,
+    shortest_at: Instant,
+    looked: Instant,
+    next: Instant,
+}
+
+impl Pace {
+    pub const FIRST: f64 = 1_000_000.0;
+    pub const SLOWEST: f64 = 64_000.0;
+    pub const FASTEST: f64 = 1_000_000_000.0;
+
+    pub fn new(now: Instant) -> Pace {
+        Pace { bytes_per_sec: Self::FIRST, shortest: Duration::from_secs(10), shortest_at: now, looked: now, next: now }
+    }
+
+    pub fn rate(&self) -> f64 {
+        self.bytes_per_sec
+    }
+
+    /// How long to wait before sending `bytes` more, with the trip as it is now
+    pub fn wait(&mut self, bytes: usize, trip: Duration, now: Instant) -> Duration {
+        // The shortest trip of the last 30 s: the line without a queue
+        if trip <= self.shortest || now.duration_since(self.shortest_at) > Duration::from_secs(30) {
+            self.shortest = trip;
+            self.shortest_at = now;
+        }
+        if now.duration_since(self.looked) >= Duration::from_millis(100) {
+            self.looked = now;
+            let queued = trip.saturating_sub(self.shortest);
+            if queued > Duration::from_millis(60) {
+                self.bytes_per_sec = (self.bytes_per_sec * 0.6).max(Self::SLOWEST);
+            } else if queued < Duration::from_millis(25) {
+                self.bytes_per_sec = (self.bytes_per_sec * 1.25).min(Self::FASTEST);
+            }
+        }
+        let at = self.next.max(now);
+        self.next = at + Duration::from_secs_f64(bytes as f64 / self.bytes_per_sec);
+        at.saturating_duration_since(now)
+    }
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::*;
+
+    #[test]
+    fn stats_are_numbers_only() {
+        let v = json!({"kbps": 2500, "rttMs": 11, "baseRttMs": 9, "loss": 0.1, "fps": "<div data-act=\"mic\"></div>",
+                       "spares": null, "encoder": "<b>x</b>", "group": "X25519MLKEM768", "other": 5, "tripMs": [1]});
+        assert_eq!(stats_of(&v), json!({"kbps": 2500, "rttMs": 11, "baseRttMs": 9, "loss": 0.1}));
+        assert_eq!(stats_of(&json!("a string")), json!({}));
+        assert_eq!(stats_of(&serde_json::Value::Null), json!({}));
+    }
+
+    #[test]
+    fn reading_is_counted_in_units() {
+        assert_eq!(units(0), 1);
+        assert_eq!(units(1), 1);
+        assert_eq!(units(UNIT), 1);
+        assert_eq!(units(UNIT + 1), 2);
+        // (the biggest tiles: a third of what may be read at once)
+        assert_eq!(units(MOST_TILES) as usize * 3, READING / UNIT);
+        assert_eq!(units(usize::MAX) as usize, READING / UNIT);
+        assert_eq!(MOST_CLIP, 5 + carry::MOST_PICTURE);
+    }
+}
+
+#[cfg(test)]
+mod pace_tests {
+    use super::Pace;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_file_gives_way_when_the_trip_grows() {
+        let t0 = Instant::now();
+        let mut p = Pace::new(t0);
+        let ms = Duration::from_millis;
+        // An empty line (a 20 ms trip): faster each tenth of a second
+        for i in 1..=10 {
+            p.wait(64 * 1024, ms(20), t0 + ms(100 * i));
+        }
+        let fast = p.rate();
+        assert!(fast > Pace::FIRST * 5.0, "{fast}");
+        // The file fills a queue (the trip 120 ms): slower at once, and on until it empties
+        p.wait(64 * 1024, ms(120), t0 + ms(1100));
+        assert!(p.rate() < fast * 0.7);
+        for i in 12..=30 {
+            p.wait(64 * 1024, ms(120), t0 + ms(100 * i));
+        }
+        assert_eq!(p.rate(), Pace::SLOWEST);
+        // Between the two: kept
+        let r = p.rate();
+        p.wait(64 * 1024, ms(60), t0 + ms(3100));
+        assert_eq!(p.rate(), r);
+        // Each piece waits its turn at that rate
+        let mut q = Pace::new(t0);
+        assert_eq!(q.wait(100_000, ms(20), t0), Duration::ZERO);
+        let w = q.wait(100_000, ms(20), t0);
+        assert!(w >= ms(99) && w <= ms(101), "{w:?}");
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::relay_reach;
+
+    #[test]
+    fn a_relay_is_a_host_and_a_port() {
+        for (said, kept) in [
+            ("relay.example.com:443", Some("relay.example.com:443")),
+            ("Relay.Example.COM:8443", Some("relay.example.com:8443")),
+            ("203.0.113.5:443", Some("203.0.113.5:443")),
+            ("[2001:db8::5]:443", Some("[2001:db8::5]:443")),
+            ("relay-1.example.com.:443", Some("relay-1.example.com.:443")),
+            ("", None),
+            ("relay.example.com", None),
+            ("relay.example.com:0", None),
+            ("relay.example.com:70000", None),
+            ("2001:db8::5:443", None),
+            ("[nonsense]:443", None),
+            ("-relay.example.com:443", None),
+            ("relay_example.com:443", None),
+            ("relay..example.com:443", None),
+            ("999.1.1.1:443", None),
+            ("relay.example.com:443/path", None),
+            ("user@relay.example.com:443", None),
+        ] {
+            assert_eq!(relay_reach(said).as_deref(), kept, "{said}");
+        }
     }
 }
