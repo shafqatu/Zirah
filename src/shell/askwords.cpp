@@ -83,6 +83,8 @@ QString known(const QString &action, const QString &message)
     // USBGuard's messages say the opposite of what's asked ("Prevents applying a policy…")
     if (action == QLatin1String("org.usbguard.Devices1.applyDevicePolicy") || is("org.usbguard.Policy1.")) return tr("To allow or block a USB device.");
     if (is("org.freedesktop.bolt.")) return tr("To allow a Thunderbolt device.");
+    if (action == QLatin1String("org.zirah.security.remote-second"))
+        return tr("To make signing in from another computer need less: its second step off, asked of fewer apps, removed or set up anew.");
     if (is("org.freedesktop.timedate1.")) return tr("To change this computer’s clock or time zone.");
     if (is("org.freedesktop.hostname1.set-")) return tr("To change this computer’s name.");
     if (is("org.freedesktop.locale1.")) return tr("To change the language or keyboard for everyone on this computer.");

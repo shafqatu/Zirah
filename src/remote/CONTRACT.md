@@ -33,7 +33,7 @@ The shell sends:
 | `pair-open` | `{"code": "123456", "may": "use"|"see", "seconds": 300}` |
 | `pair-close` | `{}` |
 | `pair-answer` | `{"id", "ok"}`: the person pressed Pair or Don't pair |
-| `password-result` | `{"id", "ok", "left"}` |
+| `password-result` | `{"id", "ok", "left", "next"}`: `next` is `code` when the six numbers of a second step come next (after a right password, or wrong numbers with tries left) |
 | `asking` | `{"id", "seconds"}`: the question is on the Zirah's screen (not sent in 0.9.12: a paired app's key skips the question) |
 | `media` + SCM_RIGHTS fd | `{"id", "can": "use"|"see"}`: in; the fd is the screen's program's socket |
 | `come-back-key` | `{"id", "seconds"}`, then a newline and the one-time key, 64 hex digits: sent on to an app that offered `come-back`, never to another |
@@ -56,6 +56,7 @@ The line sends:
 | `pair-closed` | `{"why": "time"|"tries"}` |
 | `hello` | `{"id", "address", "name", "system", "key", "offers": […]}`: a paired app is at the door |
 | `password` | `{"id"}`, then a newline and the password's bytes as typed |
+| `code` | `{"id"}`, then a newline and the second step's six numbers (only after `password-result` asked for them; the line passes at most 7 bytes, spaces taken out, and only six digits are ever right) |
 | `come-back` | `{"id", "leave": bool}`, then a newline and the come-back key the app sent, in hex (at most once a connection) |
 | `come-back-got` | `{"id"}`: the app has the newest come-back key (COME_BACK_GOT) |
 | `live` | `{"id", "group", "cipher"}` |
@@ -75,6 +76,8 @@ Control Panel never sees the keys or the six numbers.
 | `RemotePairingClosed(why)` | time or tries |
 | `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen |
 | `RemoteDoorLog(text)` | a line in Security Center |
+| `RemoteSecondStepAsked(keyId) → bool` | after a right password: is the second step asked of this paired app now (unreadable file: yes) |
+| `CheckRemoteCode(keyId, code) → why` | the second step's six numbers from this paired app, for the shell's own person: `""` (right), `wrong`, `none` (not set up, or its file can't be read), `too-many` |
 
 Control Panel calls `OpenRemotePairing(may)` (the administrator's
 password), `CloseRemotePairing`, `ForgetRemoteApp(key)` and
@@ -158,13 +161,82 @@ it through PAM: 3 tries per connection, 5 across connections. Then, if
 someone is at the Zirah, it asks them on screen (30 seconds) and sends
 WAITING. Then GO.
 
+## A second step
+
+After the password, six numbers from an authenticator app on the person's
+phone (W10, the board "A second step at sign-in", picked 31 Dec). Off until
+the owner sets it up in Control Panel › Sharing › Remote desktop.
+
+- **The numbers.** RFC 6238 TOTP: HMAC-SHA-1, 6 digits, 30 s, what every
+  authenticator app reads from an `otpauth://totp/Zirah:<account>@<computer>`
+  QR code (or the key typed in fours). The step before and after are taken
+  too (a phone's clock a little off), each code once: never a step at or
+  before the last one used. Compared in constant time (`CRYPTO_memcmp`).
+- **The secret.** 20 random bytes (`RAND_bytes`), made and kept by the
+  security service only: `/var/lib/zirah-security/remote/<uid>.second`, root's,
+  0600, beside the door's keys, written once when it's set up (who it's asked
+  of and the last step used are in the service's own settings, so the file is
+  never written again and the disk keeps no older copies). Never in the
+  person's home, never in any status, never to the shell: the shell passes
+  the numbers on and the service says right or wrong. The status reads only
+  whether the file is there. Removing it overwrites the file, then removes it
+  (on an SSD the old blocks may stay until trimmed: the disk's encryption is
+  what keeps them). A file that's there but can't be read counts as set and
+  asked of every app, and no numbers are right until it's removed.
+- **Setting it up.** `BeginRemoteSecondStep() → {"link", "key"}` (the
+  administrator's password; a new one in place of one set up already asks
+  `org.zirah.security.remote-second`, never kept) makes a new secret, kept in
+  memory for 10 minutes for the program that began it, and answers that
+  program alone; `ConfirmRemoteSecondStep(code)` from that same program, with
+  its first six numbers, saves it and asks it of every app (wrong:
+  `org.zirah.Security.WrongCode`, try again; from another program: refused,
+  set it up again). Another Begin meanwhile replaces it. Ten wrong first
+  numbers drop it; so does the 10 minutes (Control Panel closes its card
+  then). `SetRemoteSecondStep(require)`: `off`, `old` (apps paired more than
+  30 days ago) or `all`, anything else refused before any password; asking
+  less weakens the door and needs `org.zirah.security.remote-second`
+  (`auth_admin`, the administrator's password every time, never kept),
+  asking more needs only the active session (`remote-off`). It's decided
+  again when polkit answers: if it was raised meanwhile, a pick that needed
+  no password and now asks less is refused. `RemoveRemoteSecondStep()`
+  (`remote-second` too, after Control Panel's "Remove the second step?") is
+  for a new phone. The status JSON's `desktop` has the caller's own
+  `second {set, require, made}`. While anyone is connected from another
+  computer, Control Panel hides the QR code and key (they'd see them).
+- **Signing in.** After a right password the shell asks the service
+  `RemoteSecondStepAsked(keyId)`, which decides by the file and rule as they
+  are now (no answer: asked). If it's asked of this app, the shell answers
+  `password-result {"ok": true, "next": "code"}`; the line sends
+  `SIGN_IN_RESULT {"ok": true, "left": 0, "next": "code"}` and from then passes
+  on one `CODE {"code"}` (0x29) at a time, and nothing else (no SIGN_IN, no
+  COME_BACK). The shell matches each of the service's answers to the asking
+  it waits for (after the line restarts its ids start again). Wrong numbers
+  count as wrong tries, with the password's: 3 per connection, 5 across
+  connections, then the address waits 10 minutes (END `too-many-codes`). The
+  first wrong ones of a connection tell the person at the computer, in a
+  notice with Change password…: the password was typed right, the numbers
+  weren't. The service counts too, past addresses: 10 wrong within 10
+  minutes from one paired app and none of its numbers are taken for 10
+  minutes, then 20, 40… up to a day, until it types right ones; 20 from all
+  apps together and none of anyone's, the same way (END `too-many-codes`).
+  So guessing slowly gets nowhere, and the person's other apps still work.
+  The password is said to be right before the numbers are asked, as most
+  sign-ins do: the tries above keep guessing it slow.
+- **Older apps.** The app offers `second-step`; an app that doesn't (0.1.0)
+  never gets in while a second step is asked of it: after its right password
+  the shell ends it with `needs-second-step` (the app says to update).
+- **Coming back** skips it: a come-back key is given only to a session that
+  signed in fully, and works once. A session kept (its line dropped) when a
+  second step comes to be asked of it, that didn't pass one, is ended, and
+  its app signs in again with the numbers.
+
 ## Coming back
 
 A dropped line costs seconds, not a sign-in (the board "Coming back on its
 own", picked 31 Dec). Drops of up to 15 s never get this far: QUIC carries
 on by itself (its idle limit is 20 s, keep-alives every 4 s).
 
-- **Offers.** HELLO and HELLO_BACK carry `"offers": ["come-back"]`
+- **Offers.** HELLO and HELLO_BACK carry `"offers": ["come-back", "second-step"]`
   (`wire::OFFERS`). A thing is used only when both sides offer it, so an
   older app or Zirah goes on as in 0.9.12: no key, no come-back.
 - **The key.** When an app that offered it is let in (`live`), the shell makes
@@ -232,7 +304,7 @@ One bidirectional stream, opened by the app. Framing: u32 big-endian length,
 kind, body.
 
 App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM ·
-`0x20` SIGN_IN · `0x26` COME_BACK `{"key", "leave"}` · `0x28` COME_BACK_GOT `{}` · `0x30` KEY (u16 evdev code, u8 down) · `0x31` POINTER
+`0x20` SIGN_IN · `0x26` COME_BACK `{"key", "leave"}` · `0x28` COME_BACK_GOT `{}` · `0x29` CODE `{"code"}` · `0x30` KEY (u16 evdev code, u8 down) · `0x31` POINTER
 (i32 x, i32 y, in the Zirah's screen pixels) · `0x32` BUTTON (u8 1 left,
 2 middle, 3 right, 8 back, 9 forward; u8 down) · `0x33` WHEEL (i16 dx,
 i16 dy, in 120ths of a notch) · `0x40` FEEDBACK · `0x41` REFRESH (the line

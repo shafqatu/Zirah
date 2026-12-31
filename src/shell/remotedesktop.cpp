@@ -1,4 +1,5 @@
 #include "remotedesktop.h"
+#include "notifications.h"
 #include "security.h"
 #include "shell.h"
 #include "wayfireini.h"
@@ -200,6 +201,19 @@ void RemoteDesktop::apply(const QVariantMap &remote)
             if (k.state == State::Away && k.awayUntil - now() > keepNow) armKept(id, keepNow);
         }
     m_keep = keepNow;
+    // The second step (W10): set up for this person, and asked of which apps
+    const QVariantMap second = d.value(QStringLiteral("second")).toMap();
+    m_secondSet = second.value(QStringLiteral("set")).toBool();
+    const QString require = second.value(QStringLiteral("require")).toString();
+    m_secondRequire = m_secondSet && (require == QLatin1String("all") || require == QLatin1String("old")) ? require : QStringLiteral("off");
+    // Asked now of an app whose session is kept, which signed in without it:
+    // that session ends (it signs in again, with the numbers). A live one goes
+    // on: its person may be the one setting it up, from there
+    for (const QString &id : m_conns.keys()) {
+        const auto k = m_conns.constFind(id);
+        if (k == m_conns.cend() || k->state != State::Away || k->passedSecond || !needsSecondStep(k->key)) continue;
+        gone(id, QStringLiteral("%1's kept session ended: a second step is asked now, so it signs in again").arg(k->name.isEmpty() ? k->address : k->name));
+    }
     if (on) m_until = d.value(QStringLiteral("until")).toLongLong();
 
     if (on && !m_wanted) {
@@ -523,6 +537,10 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
     } else if (kind == "password") {
         auto it = m_conns.find(id);
         if (it != m_conns.end() && it->state == State::SigningIn) checkPassword(id, rest);
+    } else if (kind == "code") {
+        // The six numbers of the second step, after a right password
+        auto it = m_conns.find(id);
+        if (it != m_conns.end() && it->state == State::Numbers) checkNumbers(id, rest);
     } else if (kind == "come-back") {
         comeBack(id, rest, body.value(QLatin1String("leave")).toBool());
     } else if (kind == "live") {
@@ -551,9 +569,10 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
             if (it == m_conns.end()) return;
             qInfo("zirah-shell: remote desktop: %s (%s) connected (%s; %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
                   qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()));
-            log(QStringLiteral("%1 (%2) connected from %3; %4").arg(it->name, it->system, it->address,
-                                                                     it->can == QLatin1String("see") ? QStringLiteral("it can see the screen")
-                                                                                                     : QStringLiteral("it can see and use the screen")));
+            log(QStringLiteral("%1 (%2) connected from %3%4; %5").arg(it->name, it->system, it->address,
+                                                                       it->passedSecond ? QStringLiteral(" with the second step") : QString(),
+                                                                       it->can == QLatin1String("see") ? QStringLiteral("it can see the screen")
+                                                                                                       : QStringLiteral("it can see and use the screen")));
         }
         giveBackKey(id);
         tellSecurity();
@@ -664,7 +683,10 @@ void RemoteDesktop::hello(const QJsonObject &body)
     c.system = systemName(body.value(QLatin1String("system")).toString());
     c.key = key;
     c.may = may;
-    for (const QJsonValue &o : body.value(QLatin1String("offers")).toArray()) c.comeBack |= o.toString() == QLatin1String("come-back");
+    for (const QJsonValue &o : body.value(QLatin1String("offers")).toArray()) {
+        c.comeBack |= o.toString() == QLatin1String("come-back");
+        c.secondStep |= o.toString() == QLatin1String("second-step");
+    }
     m_conns.insert(id, c);
     qInfo("zirah-shell: remote desktop: %s (%s) is at the door", qPrintable(c.name), qPrintable(host));
 }
@@ -723,28 +745,165 @@ void RemoteDesktop::checked(const QString &id, bool ok)
     if (it == m_conns.end() || it->state != State::Checking) return;
     if (ok) {
         qInfo("zirah-shell: remote desktop: %s signed in with the account's password", qPrintable(it->address));
-        m_wrong.remove(it->address);
-        toLine("password-result", QJsonObject{{"id", id}, {"ok", true}, {"left", 0}});
-        // A paired app's key skips the question on this screen (decided on the
-        // boards): the password each time, Screen shared and Stop stand
-        letIn(id, m_can);
+        // A second step asked of this app? The security service decides, by
+        // its file and rule as they are now (still Checking meanwhile)
+        askSecondStep(id);
         return;
     }
+    wrongTry(id, false);
+}
+
+void RemoteDesktop::askSecondStep(const QString &id)
+{
+    Conn &c = m_conns[id];
+    const quint64 asking = c.asking = ++m_asked;
+    QDBusMessage m = security(QStringLiteral("RemoteSecondStepAsked"));
+    m << c.key;
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 15000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, id, asking](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusMessage r = w->reply();
+        // (no answer: asked, so it never goes in on the password alone)
+        secondStepDecided(id, asking, r.type() != QDBusMessage::ReplyMessage || r.arguments().isEmpty() || r.arguments().constFirst().toBool());
+    });
+}
+
+void RemoteDesktop::secondStepDecided(const QString &id, quint64 asking, bool asked)
+{
+    auto it = m_conns.find(id);
+    if (it == m_conns.end() || it->state != State::Checking || it->asking != asking) return;
+    it->asking = 0;
+    if (asked) {
+        if (!it->secondStep) {
+            // An app from before the second step (remote-v0.1.0) can't be
+            // asked for it, and never gets in without it
+            qInfo("zirah-shell: remote desktop: %s's app can't do the second step; not let in", qPrintable(it->address));
+            log(QStringLiteral("%1 (%2) signed in from %3 with an app that can't do the second step; it wasn't let in").arg(it->name, it->system, it->address));
+            end(id, QStringLiteral("needs-second-step"));
+            return;
+        }
+        // Its six numbers next. (The wrong tries go on counting from the
+        // password's: a wrong number is a wrong try, here and from there.)
+        it->state = State::Numbers;
+        toLine("password-result", QJsonObject{{"id", id}, {"ok", true}, {"left", 0}, {"next", "code"}});
+        return;
+    }
+    m_wrong.remove(it->address);
+    toLine("password-result", QJsonObject{{"id", id}, {"ok", true}, {"left", 0}});
+    // A paired app's key skips the question on this screen (decided on the
+    // boards): the password each time, Screen shared and Stop stand
+    letIn(id, m_can);
+}
+
+void RemoteDesktop::wrongTry(const QString &id, bool numbers)
+{
+    auto it = m_conns.find(id);
+    if (it == m_conns.end()) return;
     ++it->wrong;
     QList<qint64> &all = m_wrong[it->address];
     prune(all);
     all.append(now());
     const int left = std::max(0, std::min(kTriesEach - it->wrong, kTriesAll - int(all.size())));
-    qInfo("zirah-shell: remote desktop: %s typed a wrong password (%d more tries)", qPrintable(it->address), left);
-    toLine("password-result", QJsonObject{{"id", id}, {"ok", false}, {"left", left}});
+    qInfo("zirah-shell: remote desktop: %s typed %s (%d more tries)", qPrintable(it->address), numbers ? "the six numbers wrong" : "a wrong password", left);
+    QJsonObject answer{{"id", id}, {"ok", false}, {"left", left}};
+    if (numbers) answer.insert(QStringLiteral("next"), QStringLiteral("code"));
+    toLine("password-result", answer);
     if (left <= 0) {
-        log(QStringLiteral("%1 (%2) typed a wrong password too many times; that address is ignored for ten minutes").arg(it->name, it->address));
+        log(numbers ? QStringLiteral("%1 (%2) typed the six numbers of the second step wrong too many times; that address is ignored for ten minutes").arg(it->name, it->address)
+                    : QStringLiteral("%1 (%2) typed a wrong password too many times; that address is ignored for ten minutes").arg(it->name, it->address));
         m_blocked.insert(it->address, now() + 600);
         m_wrong.remove(it->address);
         it->state = State::Ending;   // (the line ends it: "too-many")
         return;
     }
-    it->state = State::SigningIn;
+    it->state = numbers ? State::Numbers : State::SigningIn;
+}
+
+bool RemoteDesktop::needsSecondStep(const QString &keyId) const
+{
+    if (!m_secondSet || m_secondRequire == QLatin1String("off")) return false;
+    if (m_secondRequire == QLatin1String("all")) return true;
+    // "old": apps paired more than a month ago
+    for (const QJsonValue &v : m_apps) {
+        const QJsonObject a = v.toObject();
+        if (keyIdOf(a.value(QLatin1String("ed25519")).toString()) != keyId) continue;
+        const qint64 since = a.value(QLatin1String("since")).toInteger();
+        return since <= 0 || now() - since > 30LL * 24 * 3600;
+    }
+    return true;
+}
+
+void RemoteDesktop::checkNumbers(const QString &id, QByteArray &code)
+{
+    // The security service has the secret and checks them (each code once);
+    // they pass through here only on their way
+    Conn &c = m_conns[id];
+    c.state = State::CheckingNumbers;
+    const quint64 asking = c.asking = ++m_asked;
+    QString text = QString::fromLatin1(code.left(16));
+    code.fill('\0');
+    QDBusMessage m = security(QStringLiteral("CheckRemoteCode"));
+    m << c.key << text;
+    text.fill(u'\0');
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 15000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, id, asking](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusMessage r = w->reply();
+        numbersChecked(id, asking, r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty() ? r.arguments().constFirst().toString()
+                                                                                                     : QStringLiteral("error"));
+    });
+}
+
+void RemoteDesktop::numbersChecked(const QString &id, quint64 asking, const QString &why)
+{
+    // (by the asking too: after the line restarts, its ids start again)
+    auto it = m_conns.find(id);
+    if (it == m_conns.end() || it->state != State::CheckingNumbers || it->asking != asking) return;
+    it->asking = 0;
+    if (why.isEmpty()) {
+        qInfo("zirah-shell: remote desktop: %s passed the second step", qPrintable(it->address));
+        it->passedSecond = true;
+        m_wrong.remove(it->address);
+        toLine("password-result", QJsonObject{{"id", id}, {"ok", true}, {"left", 0}});
+        letIn(id, m_can);
+        return;
+    }
+    if (why == QLatin1String("wrong")) {
+        tellWrongNumbers(*it);
+        wrongTry(id, true);
+        return;
+    }
+    // Ten wrong ones at this computer lately (from anywhere), none set up any
+    // more, or no answer: not let in (it never goes in without them)
+    qInfo("zirah-shell: remote desktop: %s's six numbers weren't checked (%s)", qPrintable(it->address), qPrintable(why));
+    end(id, why == QLatin1String("too-many") ? QStringLiteral("too-many-codes") : QStringLiteral("error"));
+}
+
+void RemoteDesktop::tellWrongNumbers(Conn &c)
+{
+    // Right password, wrong numbers: the person here hears of it at once (it
+    // may be a phone's clock, or someone who has the password), once a connection
+    if (c.toldWrong) return;
+    c.toldWrong = true;
+    NotificationServer *n = NotificationServer::instance();
+    if (!n) return;
+    if (!m_noteHooked) {
+        m_noteHooked = true;
+        connect(n, &NotificationServer::actionInvoked, this, [this](uint id, const QString &key) {
+            if (!m_wrongNote || id != m_wrongNote) return;
+            m_wrongNote = 0;
+            if (key == QLatin1String("users"))
+                if (ShellController *s = ShellController::instance()) s->openSettingsPage(QStringLiteral("users"));
+        });
+        connect(n, &NotificationServer::closed, this, [this](uint id, uint) { if (id == m_wrongNote) m_wrongNote = 0; });
+    }
+    m_wrongNote = n->notify(tr("Remote desktop"), m_wrongNote, QStringLiteral("org.zirah.ControlPanel"),
+                            tr("Password typed from another computer"),
+                            tr("%1 typed it right from %2, but not the six numbers from your phone, so it wasn’t let in. If that wasn’t you, change your password.")
+                                .arg(c.name, c.address),
+                            {QStringLiteral("users"), tr("Change password…")},
+                            {{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.ControlPanel")}, {QStringLiteral("urgency"), 2},
+                             {QStringLiteral("category"), QStringLiteral("x-zirah.remote")}}, 0);
 }
 
 QStringList RemoteDesktop::screenArgs(const QString &can) const
@@ -1033,6 +1192,16 @@ void RemoteDesktop::comeBack(const QString &id, QByteArray &keyHex, bool leave)
     const Conn &o = m_conns[from];
     const bool wasLive = o.state == State::Live;
     const qint64 since = o.since;
+    const bool passed = o.passedSecond;
+    // (a second step asked since it signed in, which it didn't pass: the
+    // password and the numbers then, as for a session no longer kept)
+    if (!passed && needsSecondStep(o.key)) {
+        const QString who = o.name.isEmpty() ? o.address : o.name;
+        if (wasLive) toLine("stop", QJsonObject{{"id", from}, {"why", "second-step"}});
+        gone(from, QStringLiteral("%1's kept session ended: a second step is asked now, so it signs in again").arg(who));
+        toLine("come-back-result", QJsonObject{{"id", id}, {"ok", false}, {"why", "gone"}});
+        return;
+    }
     const QString can = o.can, name = o.name.isEmpty() ? o.address : o.name;
     // Its line, if the line here hasn't seen the drop yet, ends without a word to the app
     if (wasLive) toLine("stop", QJsonObject{{"id", from}, {"why", "came-back"}});
@@ -1046,6 +1215,7 @@ void RemoteDesktop::comeBack(const QString &id, QByteArray &keyHex, bool leave)
     if (it == m_conns.end()) return;
     it->cameBack = true;
     it->since = since;
+    it->passedSecond = passed;
     // The app has this key until it says it has the next one (a drop before then: this one again)
     it->backHash = hash;
     qInfo("zirah-shell: remote desktop: %s (%s) is coming back", qPrintable(it->name), qPrintable(it->address));

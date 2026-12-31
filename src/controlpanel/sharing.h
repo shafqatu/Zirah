@@ -33,6 +33,10 @@ class SharingStatus : public QObject
     Q_PROPERTY(QString nearbyMode READ nearbyMode NOTIFY changed)
     // This computer's name on the network (the app finds it by this)
     Q_PROPERTY(QString computerName READ computerName CONSTANT)
+    // Zirah Remote's second step being set up: {link (for the QR code), key
+    // (to type)} while its card is open, else empty; why its numbers weren't taken
+    Q_PROPERTY(QVariantMap secondSetup READ secondSetup NOTIFY changed)
+    Q_PROPERTY(QString secondError READ secondError NOTIFY changed)
 
 public:
     explicit SharingStatus(QObject *parent = nullptr);
@@ -67,6 +71,16 @@ public:
     Q_INVOKABLE void setAppMay(const QString &key, const QString &may);
     // How long a session whose line dropped is kept for its app (seconds)
     Q_INVOKABLE void setComeBack(int seconds);
+    // The second step at sign-in (six numbers from an authenticator app):
+    // set up (the administrator's password, then a new secret for the phone),
+    // its first six numbers save it; asked of: off | old | all; removed
+    Q_INVOKABLE void beginSecondStep();
+    Q_INVOKABLE void confirmSecondStep(const QString &code);
+    Q_INVOKABLE void cancelSecondStep();
+    Q_INVOKABLE void setSecondStep(const QString &require);
+    Q_INVOKABLE void removeSecondStep();
+    QVariantMap secondSetup() const { return m_secondSetup; }
+    QString secondError() const { return m_secondError; }
     // Trust the network this computer is on now, or stop trusting it
     Q_INVOKABLE void setTrusted(bool on);
     // A public key pasted in: "" or why it can't be used
@@ -86,7 +100,11 @@ private:
     void call(const QString &method, const QVariantList &args, bool interactive);
     void readKeys();
     QString keysFile() const;
-    QVariantMap m_remote, m_network;
+    void forgetSetup();
+    static QString secondWords(const QString &said);
+    QVariantMap m_remote, m_network, m_secondSetup;
+    QString m_secondError;
+    class QTimer *m_setupTimer = nullptr;
     QString m_nearbyMode = QStringLiteral("known");
     QVariantList m_keys;
     bool m_strict = false, m_busy = false;

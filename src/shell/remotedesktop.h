@@ -78,7 +78,9 @@ signals:
     void changed();
 
 private:
-    enum class State { SigningIn, Checking, Letting, Live, Away, Ending };
+    // (Numbers: the password was right, the six numbers of its second step
+    // are asked for; CheckingNumbers: the security service checks them)
+    enum class State { SigningIn, Checking, Numbers, CheckingNumbers, Letting, Live, Away, Ending };
     struct Conn {
         QString address, name, system, key, may, can;   // may: what the app was paired for; can: what it got
         State state = State::SigningIn;
@@ -90,6 +92,10 @@ private:
         int control = -1;                  // the line to it (a SOCK_SEQPACKET pair)
         QSocketNotifier *notifier = nullptr;
         bool comeBack = false;             // the app offered coming back
+        bool secondStep = false;           // the app offered the second step (six numbers)
+        bool passedSecond = false;         // it typed the six numbers right (for the log)
+        bool toldWrong = false;            // the person here was told: the password, without the numbers
+        quint64 asking = 0;                // the security service's answer awaited (to this, not an older one)
         bool cameBack = false;             // it came back with its key (since is the first time's)
         bool lineStopped = false;          // the line stopped its screen: the line's bye, a moment later, says why
         QByteArray backHash;               // SHA-256 of the come-back key the app surely has (it said it got it, or came back with it)
@@ -126,6 +132,14 @@ private:
     bool ignored(const QString &address);
     QStringList screenArgs(const QString &can) const;
     QString mayOf(const QString &keyId) const;
+    // the second step (W10): asked of this app now? Then its six numbers, checked by the security service
+    bool needsSecondStep(const QString &keyId) const;
+    void askSecondStep(const QString &id);
+    void secondStepDecided(const QString &id, quint64 asking, bool asked);
+    void checkNumbers(const QString &id, QByteArray &code);
+    void numbersChecked(const QString &id, quint64 asking, const QString &why);
+    void tellWrongNumbers(Conn &c);
+    void wrongTry(const QString &id, bool numbers);
     // the security service
     void tellSecurity();
     void log(const QString &text);
@@ -134,6 +148,11 @@ private:
     qint64 m_until = 0;
     QString m_can = QStringLiteral("use"), m_network, m_appsSeen, m_print;
     int m_keep = 600;                      // seconds a dropped session is kept (the security service's comeBack)
+    bool m_secondSet = false;              // a second step is set up for this person (the security service's)
+    quint64 m_asked = 0;                   // the last asking (Conn::asking)
+    uint m_wrongNote = 0;                  // the notice: the password was typed, the six numbers weren't
+    bool m_noteHooked = false;
+    QString m_secondRequire = QStringLiteral("off");   // off | all | old (apps paired more than 30 days ago)
     QJsonArray m_apps;                     // paired apps, with their ML-DSA keys (the security service's)
     // the line
     QProcess *m_line = nullptr;

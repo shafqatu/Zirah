@@ -657,6 +657,123 @@ Column {
                 value: qsTr("Your account password")
                 hint: qsTr("Typed in the app each time it connects. After three wrong ones that computer waits 10 minutes.")
             }
+            // The second step at sign-in (W10): six numbers from an authenticator app
+            Item {
+                id: secondRow
+                width: parent.width
+                height: secondCol.implicitHeight + 14
+                readonly property var second: page.desk.second || ({})
+                readonly property bool setting: !!Sharing.secondSetup.link
+                // (someone connected from another computer sees this screen: the secret waits)
+                readonly property bool watched: (page.desk.sessions || []).length > 0
+                property bool sureRemove: false
+                Rectangle { width: parent.width; height: 1; color: page.c.divider }
+                Text { y: 9; width: 100; wrapMode: Text.Wrap; text: qsTr("Second step"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Column {
+                    id: secondCol
+                    x: 110; y: 7
+                    width: parent.width - 110
+                    spacing: 6
+                    // Not set up: what it is, and Set up…
+                    Row {
+                        visible: !secondRow.second.set && !secondRow.setting
+                        width: parent.width
+                        spacing: 10
+                        Text { width: parent.width - setUpBtn.width - 10; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap
+                               text: qsTr("Off. After the password, six numbers from an authenticator app on your phone can be asked too, so a password alone never lets an app in.")
+                               color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                        PushButton { id: setUpBtn; fontSize: 12; text: qsTr("Set up…"); enabled: !Sharing.busy; onClicked: Sharing.beginSecondStep() }
+                    }
+                    // Setting up: the phone scans the code (or types the key), then its first six numbers
+                    Rectangle {
+                        visible: secondRow.setting
+                        width: parent.width
+                        height: setupRow.implicitHeight + 24
+                        radius: page.c.square ? 0 : 8
+                        color: page.c.mono ? "transparent" : Qt.alpha(page.c.text, 0.04)
+                        border.width: 1; border.color: page.c.divider
+                        Row {
+                            id: setupRow
+                            x: 12; y: 12
+                            width: parent.width - 24
+                            spacing: 14
+                            Rectangle {
+                                width: 132; height: 132
+                                color: secondRow.watched ? "transparent" : "#FFFFFF"
+                                border.width: 1; border.color: page.c.mono ? page.c.text : page.c.divider
+                                QrCode { visible: !secondRow.watched; anchors.fill: parent; anchors.margins: 6; text: secondRow.watched ? "" : (Sharing.secondSetup.link || "")
+                                         Accessible.name: qsTr("QR code for an authenticator app") }
+                                PathIcon { visible: secondRow.watched; anchors.centerIn: parent; size: 34; color: page.c.muted
+                                           path: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M3 3l18 18" }
+                            }
+                            Column {
+                                width: parent.width - 132 - 14
+                                spacing: 6
+                                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("On your phone, open an authenticator app, add an account and scan this code.")
+                                       color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold }
+                                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Any app that shows six numbers changing every 30 seconds will do. Can’t scan? Type this key instead:")
+                                       color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                                Text { visible: !secondRow.watched; width: parent.width; wrapMode: Text.WrapAnywhere; text: secondRow.watched ? "" : (Sharing.secondSetup.key || "")
+                                       color: page.c.text; font.family: page.t.monoFont; font.pixelSize: Theme.fs(12); font.letterSpacing: 0.5 }
+                                Text { visible: secondRow.watched; width: parent.width; wrapMode: Text.Wrap
+                                       text: qsTr("Someone is connected from another computer and sees this screen, so the code and key are hidden. They show once nobody is connected.")
+                                       color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Then type the six numbers it shows:")
+                                       color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                                Row {
+                                    spacing: 8
+                                    Field {
+                                        id: firstCode
+                                        width: 120
+                                        mono: true
+                                        placeholder: "000 000"
+                                        name: qsTr("Six numbers from your phone")
+                                        input.maximumLength: 7
+                                        input.inputMethodHints: Qt.ImhDigitsOnly
+                                        onAccepted: turnOnSecond.clicked()
+                                    }
+                                    PushButton { id: turnOnSecond; fontSize: 12; text: qsTr("Turn on"); enabled: !Sharing.busy
+                                                 onClicked: { Sharing.confirmSecondStep(firstCode.text); firstCode.text = "" } }
+                                    LinkText { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Cancel"); onClicked: { firstCode.text = ""; Sharing.cancelSecondStep() } }
+                                }
+                                Text { visible: Sharing.secondError !== ""; width: parent.width; wrapMode: Text.Wrap; text: Sharing.secondError
+                                       color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("The secret stays on this computer and on your phone. Once on, every paired app asks for the six numbers.")
+                                       color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                            }
+                        }
+                    }
+                    // Set up: of which apps it's asked, and Remove (a new phone)
+                    Segmented {
+                        visible: !!secondRow.second.set && !secondRow.setting
+                        itemHeight: 24; fontSize: 11.5
+                        options: [{ label: qsTr("Every app"), value: "all" }, { label: qsTr("Apps paired over a month ago"), value: "old" },
+                                  { label: qsTr("Off"), value: "off" }]
+                        current: secondRow.second.require || "off"
+                        enabled: !Sharing.busy
+                        onPicked: (v) => Sharing.setSecondStep(v)
+                    }
+                    Text { visible: !!secondRow.second.set && !secondRow.setting; width: parent.width; wrapMode: Text.Wrap
+                           text: secondRow.second.require === "off"
+                                 ? qsTr("Set up, but not asked now: the password alone signs in.")
+                                 : qsTr("After the password, the app asks for six numbers from the authenticator app on your phone. Asking less needs an administrator’s password.")
+                           color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                    LinkText { visible: !!secondRow.second.set && !secondRow.setting && !secondRow.sureRemove; text: qsTr("Remove it (for a new phone)"); danger: true; enabled: !Sharing.busy
+                               onClicked: secondRow.sureRemove = true }
+                    // (removing asks less: sure first, then an administrator’s password)
+                    Row {
+                        visible: !!secondRow.second.set && !secondRow.setting && secondRow.sureRemove
+                        width: parent.width
+                        spacing: 10
+                        Text { width: parent.width - removeSure.width - keepIt.width - 20; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap
+                               text: qsTr("Remove the second step? The phone’s numbers stop working, and the password alone signs in until you set it up again.")
+                               color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                        PushButton { id: removeSure; fontSize: 12; danger: true; text: qsTr("Remove"); enabled: !Sharing.busy
+                                     onClicked: { secondRow.sureRemove = false; Sharing.removeSecondStep() } }
+                        LinkText { id: keepIt; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Keep it"); onClicked: secondRow.sureRemove = false }
+                    }
+                }
+            }
             DetailRow {
                 label: qsTr("Each time")
                 value: qsTr("A paired app with your password")
@@ -726,7 +843,9 @@ Column {
                     Repeater {
                         model: [qsTr("Get <b>Zirah Remote</b> from zirah.org/remote"),
                                 qsTr("Here: <b>Pair an app…</b>; there: type the six numbers, then <b>Pair</b> here if the four words match"),
-                                qsTr("<b>Connect</b>, and sign in with your account password")]
+                                (page.desk.second || {}).set && (page.desk.second || {}).require !== "off"
+                                    ? qsTr("<b>Connect</b>, and sign in with your account password, then six numbers from your phone")
+                                    : qsTr("<b>Connect</b>, and sign in with your account password")]
                         delegate: Row {
                             required property var modelData
                             required property int index

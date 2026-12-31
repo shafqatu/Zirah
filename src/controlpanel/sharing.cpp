@@ -16,6 +16,9 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSysInfo>
+#include <QTimer>
+
+#include <algorithm>
 
 #include <grp.h>
 #include <pwd.h>
@@ -52,6 +55,17 @@ QString typeWords(const QString &type)
 
 SharingStatus::SharingStatus(QObject *parent) : QObject(parent)
 {
+    // A setup waits 10 minutes in the security service: its card goes then too
+    m_setupTimer = new QTimer(this);
+    m_setupTimer->setSingleShot(true);
+    m_setupTimer->setInterval(600 * 1000);
+    connect(m_setupTimer, &QTimer::timeout, this, [this] {
+        if (m_secondSetup.isEmpty()) return;
+        forgetSetup();
+        m_secondError.clear();
+        m_error = tr("That took longer than 10 minutes. Set it up again.");
+        emit changed();
+    });
     QDBusConnection::systemBus().connect(kService, kPath, kInterface, QStringLiteral("Changed"), this, SLOT(serviceChanged()));
     refresh();
 }
@@ -132,7 +146,10 @@ void SharingStatus::call(const QString &method, const QVariantList &args, bool i
                 // shortening it while this one was on its way: service.cpp)
                 : r.errorMessage() == QLatin1String("The time was shortened meanwhile; a longer one needs an administrator")
                     ? tr("Nothing changed: the time was shortened meanwhile. Pick it again to give an administrator’s password.")
-                    : r.errorMessage();
+                // (and for the second step lowered the same way)
+                : r.errorMessage() == QLatin1String("The second step was raised meanwhile; asking less needs an administrator")
+                    ? tr("Nothing changed: the second step was raised meanwhile. Pick it again to give an administrator’s password.")
+                    : secondWords(r.errorMessage());
         refresh();
     });
 }
@@ -161,6 +178,111 @@ void SharingStatus::forgetApp(const QString &key) { call(QStringLiteral("ForgetR
 void SharingStatus::setAppMay(const QString &key, const QString &may) { call(QStringLiteral("SetRemoteAppMay"), {key, may}, true); }
 
 void SharingStatus::setComeBack(int seconds) { call(QStringLiteral("SetRemoteComeBack"), {seconds}, true); }
+
+// The security service's words about the second step (remote.cpp), in the person's language
+QString SharingStatus::secondWords(const QString &said)
+{
+    if (said == QLatin1String("That took longer than 10 minutes. Set it up again.")) return tr("That took longer than 10 minutes. Set it up again.");
+    if (said == QLatin1String("This computer couldn’t make a secret just now. Try again.")) return tr("This computer couldn’t make a secret just now. Try again.");
+    if (said == QLatin1String("The second step couldn’t be saved.")) return tr("The second step couldn’t be saved.");
+    if (said == QLatin1String("The second step couldn’t be removed.")) return tr("The second step couldn’t be removed.");
+    if (said == QLatin1String("Set up the second step first.")) return tr("Set up the second step first.");
+    if (said == QLatin1String("Those numbers were wrong 10 times. Set it up again.")) return tr("Those numbers were wrong 10 times. Set it up again.");
+    if (said == QLatin1String("Something else began setting it up meanwhile. Set it up again.")) return tr("Something else began setting it up meanwhile. Set it up again.");
+    if (said == QLatin1String("That isn’t a choice.")) return tr("That isn’t a choice.");
+    return said;
+}
+
+void SharingStatus::beginSecondStep()
+{
+    QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kInterface, QStringLiteral("BeginRemoteSecondStep"));
+    m.setInteractiveAuthorizationAllowed(true);
+    m_busy = true;
+    m_error.clear();
+    m_secondError.clear();
+    emit changed();
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusMessage r = w->reply();
+        m_busy = false;
+        if (r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty()) {
+            QString json = r.arguments().constFirst().toString();
+            QByteArray raw = json.toUtf8();
+            const QVariantMap got = QJsonDocument::fromJson(raw).object().toVariantMap();
+            raw.fill('\0');
+            json.fill(u'\0');
+            if (got.value(QStringLiteral("link")).toString().startsWith(QLatin1String("otpauth://"))) {
+                forgetSetup();
+                m_secondSetup = got;
+                m_setupTimer->start();
+            }
+        } else if (r.type() == QDBusMessage::ErrorMessage) {
+            m_error = r.errorName() == QLatin1String("org.freedesktop.DBus.Error.AccessDenied") && r.errorMessage() == QLatin1String("Not allowed.")
+                          ? tr("Nothing changed: that needs an administrator’s password.")
+                          : secondWords(r.errorMessage());
+        }
+        emit changed();
+    });
+}
+
+void SharingStatus::confirmSecondStep(const QString &code)
+{
+    QString digits = code;
+    digits.remove(u' ');
+    if (digits.size() != 6 || !std::all_of(digits.cbegin(), digits.cend(), [](QChar c) { return c >= u'0' && c <= u'9'; })) {
+        m_secondError = tr("Type the six numbers the app on your phone shows.");
+        emit changed();
+        return;
+    }
+    QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kInterface, QStringLiteral("ConfirmRemoteSecondStep"));
+    m.setArguments({digits});
+    m_busy = true;
+    m_secondError.clear();
+    emit changed();
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 15000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusMessage r = w->reply();
+        m_busy = false;
+        if (r.type() == QDBusMessage::ErrorMessage) {
+            // (wrong: the card stays for the newest numbers; anything else ends it)
+            if (r.errorName() == QLatin1String("org.zirah.Security.WrongCode")) {
+                m_secondError = tr("Those aren’t the numbers. Type the newest ones, and check that the phone’s clock is right.");
+            } else {
+                forgetSetup();
+                m_error = secondWords(r.errorMessage());
+            }
+            emit changed();
+            return;
+        }
+        forgetSetup();
+        refresh();
+    });
+}
+
+void SharingStatus::cancelSecondStep()
+{
+    forgetSetup();
+    m_secondError.clear();
+    emit changed();
+}
+
+void SharingStatus::forgetSetup()
+{
+    // (the secret's copies here: gone with the card)
+    for (const QString &k : {QStringLiteral("link"), QStringLiteral("key")}) {
+        QString v = m_secondSetup.value(k).toString();
+        m_secondSetup.remove(k);
+        v.fill(u'\0');
+    }
+    m_secondSetup.clear();
+    m_setupTimer->stop();
+}
+
+void SharingStatus::setSecondStep(const QString &require) { call(QStringLiteral("SetRemoteSecondStep"), {require}, true); }
+
+void SharingStatus::removeSecondStep() { call(QStringLiteral("RemoveRemoteSecondStep"), {}, true); }
 
 void SharingStatus::setTrusted(bool on) { call(QStringLiteral("SetTrusted"), {on}, true); }
 
