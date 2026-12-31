@@ -65,13 +65,22 @@ impl Replays {
     }
 }
 
-fn derive(salt: &[u8], ikm: &[u8]) -> hmac::Key {
+fn derive_bytes(salt: &[u8], ikm: &[u8]) -> [u8; 32] {
     let prk = ring::hkdf::Salt::new(ring::hkdf::HKDF_SHA256, salt).extract(ikm);
     let mut k = [0u8; 32];
     prk.expand(&[b"zirah-remote knock key"], ring::hkdf::HKDF_SHA256)
         .and_then(|okm| okm.fill(&mut k))
         .expect("32 bytes from HKDF");
-    hmac::Key::new(hmac::HMAC_SHA256, &k)
+    k
+}
+
+fn derive(salt: &[u8], ikm: &[u8]) -> hmac::Key {
+    key_of(&derive_bytes(salt, ikm))
+}
+
+/// A knock key from its 32 bytes (a relay's, as KEYS gives them: relay.rs)
+pub fn key_of(bytes: &[u8; 32]) -> hmac::Key {
+    hmac::Key::new(hmac::HMAC_SHA256, bytes)
 }
 
 /// The key of a paired app's knock: from the Zirah's own Ed25519 key
@@ -84,6 +93,25 @@ pub fn pairing_key() -> hmac::Key {
     derive(b"zirah-remote knock pairing v1", b"")
 }
 
+/// A relay knock key's bytes (CONTRACT.md "Through a relay"): what tags an
+/// app's packets through a relay, never what knocks on the Zirah directly,
+/// so a relay that learns it can't knock on the Zirah itself. `ikm` is the
+/// Zirah's Ed25519 key for now; a pairing's own secret once there is one.
+pub fn relay_key_bytes(ikm: &[u8]) -> [u8; 32] {
+    derive_bytes(b"zirah-remote knock relay v1", ikm)
+}
+
+pub fn relay_key(ikm: &[u8]) -> hmac::Key {
+    key_of(&relay_key_bytes(ikm))
+}
+
+/// The knock on a Zirah's link to its relay: from the relay's Ed25519 key,
+/// which only the Zirahs given it know, so the relay's port is silent to
+/// everyone else (its link packets are tagged as an app's are)
+pub fn link_key(relay_ed25519: &[u8; 32]) -> hmac::Key {
+    derive(b"zirah-relay knock v1", relay_ed25519)
+}
+
 pub(crate) fn tag(key: &hmac::Key, data: &[u8]) -> [u8; TAG] {
     let t = hmac::sign(key, data);
     let mut out = [0u8; TAG];
@@ -92,8 +120,16 @@ pub(crate) fn tag(key: &hmac::Key, data: &[u8]) -> [u8; TAG] {
 }
 
 pub(crate) fn tagged(keys: &[hmac::Key], data: &[u8], t: &[u8]) -> bool {
-    keys.iter().any(|k| crate::keys::same(&tag(k, data), t))
+    which(keys, data, t).is_some()
 }
+
+/// Which of `keys` tagged `data` (its place in the list), if one did
+pub fn which(keys: &[hmac::Key], data: &[u8], t: &[u8]) -> Option<usize> {
+    keys.iter().position(|k| crate::keys::same(&tag(k, data), t))
+}
+
+/// How many sources' first keys a door remembers (Knock::matched)
+const MOST_MATCHED: usize = 4096;
 
 pub enum Side {
     /// The app: tags what it sends
@@ -107,9 +143,15 @@ pub struct Knock {
     side: Side,
     /// The Zirah's side: first packets already taken (shared with tcp.rs)
     replays: Option<Arc<Replays>>,
+    /// The app's side through a relay: what goes in front of each datagram
+    /// (relay.rs: the relay's mark and the Zirah's id; the tag is the packet's)
+    prefix: Vec<u8>,
     dropped: std::sync::atomic::AtomicU64,
     /// The app's side: datagrams that came back (any at all: the way is open)
     received: std::sync::atomic::AtomicU64,
+    /// The Zirah's side: for each source, the place in the key list of the
+    /// key its latest first packet (QUIC Initial) was tagged with (matched())
+    matched: std::sync::Mutex<std::collections::HashMap<std::net::SocketAddr, usize>>,
 }
 
 impl fmt::Debug for Knock {
@@ -120,12 +162,17 @@ impl fmt::Debug for Knock {
 
 impl Knock {
     pub fn new(inner: Arc<dyn AsyncUdpSocket>, side: Side) -> Arc<Self> {
-        Arc::new(Self { inner, side, replays: None, dropped: Default::default(), received: Default::default() })
+        Arc::new(Self { inner, side, replays: None, prefix: Vec::new(), dropped: Default::default(), received: Default::default(), matched: Default::default() })
+    }
+
+    /// The app's side, to a relay: `prefix` before each tagged datagram
+    pub fn app_via(inner: Arc<dyn AsyncUdpSocket>, key: hmac::Key, prefix: Vec<u8>) -> Arc<Self> {
+        Arc::new(Self { inner, side: Side::App(key), replays: None, prefix, dropped: Default::default(), received: Default::default(), matched: Default::default() })
     }
 
     /// The Zirah's side, dropping a first packet that came before
     pub fn guarded(inner: Arc<dyn AsyncUdpSocket>, keys: Arc<RwLock<Vec<hmac::Key>>>, replays: Arc<Replays>) -> Arc<Self> {
-        Arc::new(Self { inner, side: Side::Zirah(keys), replays: Some(replays), dropped: Default::default(), received: Default::default() })
+        Arc::new(Self { inner, side: Side::Zirah(keys), replays: Some(replays), prefix: Vec::new(), dropped: Default::default(), received: Default::default(), matched: Default::default() })
     }
 
     pub fn dropped(&self) -> u64 {
@@ -135,6 +182,14 @@ impl Knock {
     /// The app's side: whether anything came back yet
     pub fn received(&self) -> u64 {
         self.received.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// The Zirah's side: which key (its place in the list then) tagged the
+    /// latest first packet from `from`, so a door can tell how a connection
+    /// knocked (a pairing that holds a secret of its own must not knock
+    /// with the public one); None once forgotten (4096 sources at most)
+    pub fn matched(&self, from: &std::net::SocketAddr) -> Option<usize> {
+        self.matched.lock().unwrap().get(from).copied()
     }
 }
 
@@ -148,10 +203,13 @@ impl AsyncUdpSocket for Knock {
             Side::Zirah(_) => return self.inner.try_send(t),
             Side::App(k) => k,
         };
-        // Each datagram of a batch (GSO) gets its own tag: segments grow by TAG
+        // Each datagram of a batch (GSO) gets its own tag (and prefix): segments
+        // grow by TAG (and the prefix's length)
         let seg = t.segment_size.unwrap_or(t.contents.len()).max(1);
-        let mut buf = Vec::with_capacity(t.contents.len() + (t.contents.len() / seg + 1) * TAG);
+        let more = TAG + self.prefix.len();
+        let mut buf = Vec::with_capacity(t.contents.len() + (t.contents.len() / seg + 1) * more);
         for chunk in t.contents.chunks(seg) {
+            buf.extend_from_slice(&self.prefix);
             buf.extend_from_slice(chunk);
             buf.extend_from_slice(&tag(key, chunk));
         }
@@ -159,7 +217,7 @@ impl AsyncUdpSocket for Knock {
             destination: t.destination,
             ecn: t.ecn,
             contents: &buf,
-            segment_size: t.segment_size.map(|s| s + TAG),
+            segment_size: t.segment_size.map(|s| s + more),
             src_ip: t.src_ip,
         };
         self.inner.try_send(&out)
@@ -192,7 +250,15 @@ impl AsyncUdpSocket for Knock {
                     while r < m.len {
                         let end = (r + stride).min(m.len);
                         let fresh = |p: &[u8], t: &[u8]| !is_initial(p) || self.replays.as_ref().is_none_or(|rp| rp.first(t));
-                        if end - r > TAG && tagged(&keys, &buf[r..end - TAG], &buf[end - TAG..end]) && fresh(&buf[r..end - TAG], &buf[end - TAG..end]) {
+                        let by = if end - r > TAG { which(&keys, &buf[r..end - TAG], &buf[end - TAG..end]) } else { None };
+                        if let Some(by) = by.filter(|_| fresh(&buf[r..end - TAG], &buf[end - TAG..end])) {
+                            if is_initial(&buf[r..end - TAG]) {
+                                let mut seen = self.matched.lock().unwrap();
+                                if seen.len() >= MOST_MATCHED && !seen.contains_key(&m.addr) {
+                                    seen.clear();
+                                }
+                                seen.insert(m.addr, by);
+                            }
                             let len = end - r - TAG;
                             buf.copy_within(r..r + len, w);
                             if first == 0 {

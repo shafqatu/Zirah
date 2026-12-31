@@ -62,9 +62,12 @@ pub fn reach_tcp_on(port: u16) {
     REACH_ON.store(port, Ordering::Relaxed);
 }
 /// The most a QUIC packet is (quinn's largest UDP payload) …
-const MOST_PACKET: usize = 1472;
+pub(crate) const MOST_PACKET: usize = 1472;
 /// … and the most a frame is, with the knock's tag
-const MOST_FRAME: usize = MOST_PACKET + knock::TAG;
+pub(crate) const MOST_FRAME: usize = MOST_PACKET + knock::TAG;
+/// The most a relay's frame is (relay.rs: a packet, its tag or MAC, and the
+/// relay's few bytes in front)
+pub(crate) const MOST_RELAYED: usize = MOST_FRAME + 16;
 /// Packets waiting to go on one connection: past this they're dropped
 const QUEUE: usize = 32;
 /// Packets come in from all connections, waiting for QUIC
@@ -90,13 +93,15 @@ const SETTLED_WITHIN: Duration = Duration::from_secs(3);
 /// Nothing at all for this long (QUIC keeps a live line busy every 4 s and
 /// gives up after 20): the connection goes
 const IDLE: Duration = Duration::from_secs(25);
+/// What may wait to go on a relay's link (all its flows'): tcp::Client's when tapped
+const LINK_QUEUE: usize = 512;
 /// A write the other side doesn't take for this long: the connection is
 /// dead for a picture (QUIC gave up on it long before)
 const STUCK: Duration = Duration::from_secs(10);
 
 /// quinn may always send: a full connection drops, it never waits
 #[derive(Debug)]
-struct AlwaysWritable;
+pub(crate) struct AlwaysWritable;
 
 impl UdpPoller for AlwaysWritable {
     fn poll_writable(self: Pin<&mut Self>, _cx: &mut Context) -> Poll<io::Result<()>> {
@@ -104,7 +109,7 @@ impl UdpPoller for AlwaysWritable {
     }
 }
 
-fn tune(stream: &TcpStream) {
+pub(crate) fn tune(stream: &TcpStream) {
     let _ = stream.set_nodelay(true);
     // Little unsent data in the system's buffer, so a full line shows here
     // (and drops) instead of queueing seconds of the picture there
@@ -131,7 +136,7 @@ fn tune(stream: &TcpStream) {
 }
 
 /// One frame from the stream: Ok(None) when it ended cleanly
-async fn read_frame<R: AsyncRead + Unpin>(r: &mut R, buf: &mut Vec<u8>) -> io::Result<Option<()>> {
+pub(crate) async fn read_frame<R: AsyncRead + Unpin>(r: &mut R, buf: &mut Vec<u8>, most: usize) -> io::Result<Option<()>> {
     let mut len = [0u8; 2];
     match r.read_exact(&mut len).await {
         Ok(_) => {}
@@ -139,7 +144,7 @@ async fn read_frame<R: AsyncRead + Unpin>(r: &mut R, buf: &mut Vec<u8>) -> io::R
         Err(e) => return Err(e),
     }
     let n = u16::from_be_bytes(len) as usize;
-    if n == 0 || n > MOST_FRAME {
+    if n == 0 || n > most {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "not a frame of the line"));
     }
     buf.resize(n, 0);
@@ -148,8 +153,8 @@ async fn read_frame<R: AsyncRead + Unpin>(r: &mut R, buf: &mut Vec<u8>) -> io::R
 }
 
 /// What's waiting to go, on the connection: in as few writes as it takes
-async fn write_out<W: AsyncWrite + Unpin>(mut w: W, mut rx: mpsc::Receiver<Vec<u8>>) {
-    let mut out = Vec::with_capacity(BATCH + MOST_FRAME + 2);
+pub(crate) async fn write_out<W: AsyncWrite + Unpin>(mut w: W, mut rx: mpsc::Receiver<Vec<u8>>) {
+    let mut out = Vec::with_capacity(BATCH + MOST_RELAYED + 2);
     while let Some(p) = rx.recv().await {
         out.clear();
         out.extend_from_slice(&(p.len() as u16).to_be_bytes());
@@ -172,7 +177,7 @@ async fn write_out<W: AsyncWrite + Unpin>(mut w: W, mut rx: mpsc::Receiver<Vec<u
 
 /// Who counts as one place for MOST_FROM_ONE: an IPv4 address, or an IPv6
 /// /64 (one network has as many addresses in it as it likes)
-fn place(ip: IpAddr) -> (bool, u128) {
+pub(crate) fn place(ip: IpAddr) -> (bool, u128) {
     match ip {
         IpAddr::V4(v4) => (false, u32::from(v4) as u128),
         IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
@@ -184,12 +189,12 @@ fn place(ip: IpAddr) -> (bool, u128) {
 
 /// Each datagram of a transmit (one, as `max_transmit_segments` is 1; split
 /// by its segment size all the same)
-fn datagrams<'a>(t: &'a Transmit<'a>) -> impl Iterator<Item = &'a [u8]> {
+pub(crate) fn datagrams<'a>(t: &'a Transmit<'a>) -> impl Iterator<Item = &'a [u8]> {
     let seg = t.segment_size.unwrap_or(t.contents.len()).max(1);
     t.contents.chunks(seg)
 }
 
-fn hand_over(bufs: &mut [IoSliceMut<'_>], meta: &mut [RecvMeta], i: usize, from: SocketAddr, p: &[u8]) {
+pub(crate) fn hand_over(bufs: &mut [IoSliceMut<'_>], meta: &mut [RecvMeta], i: usize, from: SocketAddr, p: &[u8]) {
     let n = p.len().min(bufs[i].len());
     bufs[i][..n].copy_from_slice(&p[..n]);
     meta[i] = RecvMeta { addr: from, len: n, stride: n, ecn: None, dst_ip: None };
@@ -386,7 +391,7 @@ impl Server {
                     let reading = tokio::spawn(async move {
                         let mut buf = Vec::with_capacity(MOST_FRAME);
                         // (a stream that ends, or says what isn't a frame, ends here)
-                        while let Ok(Some(())) = read_frame(&mut r, &mut buf).await {
+                        while let Ok(Some(())) = read_frame(&mut r, &mut buf, MOST_FRAME).await {
                             if ftx.send(buf.clone()).await.is_err() {
                                 break;
                             }
@@ -581,6 +586,10 @@ pub struct Client {
     reader: tokio::task::JoinHandle<()>,
 }
 
+/// Frames the other side sends that aren't QUIC packets for quinn (a
+/// relay's, relay.rs): true when it took the frame
+pub type Tap = Arc<dyn Fn(&[u8]) -> bool + Send + Sync>;
+
 impl Drop for Client {
     fn drop(&mut self) {
         // (the writer ends by itself once `out` goes, after what's left)
@@ -598,22 +607,30 @@ impl Client {
     /// One TCP connection to the Zirah at `peer` (its web port): quinn then
     /// connects to that same address over it
     pub async fn connect(peer: SocketAddr, within: Duration) -> io::Result<Arc<Client>> {
+        Self::connect_tapped(peer, within, None).await
+    }
+
+    /// The same, with frames `tap` takes kept from quinn (a relay's link)
+    pub async fn connect_tapped(peer: SocketAddr, within: Duration, tap: Option<Tap>) -> io::Result<Arc<Client>> {
         let stream = tokio::time::timeout(within, TcpStream::connect(peer))
             .await
             .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "no answer on TCP"))??;
         tune(&stream);
         let local = stream.local_addr()?;
         let (mut r, w) = stream.into_split();
-        let (out, out_rx) = mpsc::channel(QUEUE);
+        // (a link carries every flow's packets: room for more of them)
+        let (out, out_rx) = mpsc::channel(if tap.is_some() { LINK_QUEUE } else { QUEUE });
         tokio::spawn(write_out(w, out_rx));
         let (tx, inbox) = mpsc::channel(INBOX);
         let other = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let seen_other = other.clone();
         let reader = tokio::spawn(async move {
-            let mut buf = Vec::with_capacity(MOST_FRAME);
+            let mut buf = Vec::with_capacity(MOST_RELAYED);
             // (the Zirah's packets carry no tag: the seal is what proves them)
             loop {
-                match tokio::time::timeout(IDLE, read_frame(&mut r, &mut buf)).await {
+                let most = if tap.is_some() { MOST_RELAYED } else { MOST_FRAME };
+                match tokio::time::timeout(IDLE, read_frame(&mut r, &mut buf, most)).await {
+                    Ok(Ok(Some(()))) if tap.as_ref().is_some_and(|t| t(&buf)) => {}
                     Ok(Ok(Some(()))) if buf.len() <= MOST_PACKET => {
                         if tx.send(buf.clone()).await.is_err() {
                             break;
@@ -641,6 +658,20 @@ impl Client {
 
     pub fn dropped(&self) -> u64 {
         self.dropped.load(Ordering::Relaxed)
+    }
+
+    /// A frame as it is (a relay's link: relay.rs), dropped when the queue is full
+    pub fn send_frame(&self, f: Vec<u8>) -> bool {
+        let ok = self.out.try_send(f).is_ok();
+        if !ok {
+            self.dropped.fetch_add(1, Ordering::Relaxed);
+        }
+        ok
+    }
+
+    /// The connection ended (the other side closed it, or it went quiet)
+    pub fn ended(&self) -> bool {
+        self.reader.is_finished()
     }
 
     /// Whether something other than a Zirah answered on this connection: a
@@ -698,7 +729,7 @@ impl AsyncUdpSocket for Client {
 }
 
 /// The same address but for IPv4 written as IPv6 (::ffff:a.b.c.d) or not
-fn same_host(a: SocketAddr, b: SocketAddr) -> bool {
+pub(crate) fn same_host(a: SocketAddr, b: SocketAddr) -> bool {
     let plain = |ip: IpAddr| match ip {
         IpAddr::V6(v6) => v6.to_ipv4_mapped().map(IpAddr::V4).unwrap_or(IpAddr::V6(v6)),
         v4 => v4,

@@ -10,6 +10,7 @@ pub mod media;
 pub mod ossl;
 pub mod proof;
 pub mod rate;
+pub mod relay;
 pub mod seal;
 pub mod tcp;
 pub mod trips;
