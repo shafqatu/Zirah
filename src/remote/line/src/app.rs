@@ -99,7 +99,36 @@ pub enum Event {
     /// This computer's file n is in the Zirah's Downloads, or why not
     /// (FILE_GOT; why: room, big, many, locked, off, short, error)
     FileGot { n: u32, ok: bool, why: String },
+    /// Pages printed on the Zirah to this computer's printer there (desk
+    /// "print"): a PDF comes on `from`. Say what became of it with
+    /// Session::got(kind::PRINT_GOT, n, …)
+    Print { n: u32, title: String, copies: u32, from: Incoming },
+    /// A file sent from the Zirah's Files (desk "send"): its plain name, its
+    /// size, its bytes on `from`. Say what became of it with
+    /// Session::got(kind::SEND_GOT, n, …)
+    Sent { n: u32, name: String, size: u64, from: Incoming },
     Ended { why: String },
+}
+
+/// Pages or a file coming from the Zirah on a stream of its own (carry.rs
+/// PRINT, SEND), after its header
+pub struct Incoming(quinn::RecvStream);
+
+impl std::fmt::Debug for Incoming {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Incoming")
+    }
+}
+
+impl Incoming {
+    /// Its next bytes; None at its end. Err: the Zirah stopped it, or the connection ended
+    pub async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>, String> {
+        self.0.read(buf).await.map_err(|e| e.to_string())
+    }
+    /// Not wanted after all (no room here, too big): the Zirah stops sending it
+    pub fn stop(&mut self) {
+        let _ = self.0.stop(1u32.into());
+    }
 }
 
 pub enum Input {
@@ -299,6 +328,17 @@ impl Session {
         wire::write_json(&mut *self.send.lock().await, k, v).await.map_err(|e| e.to_string())
     }
 
+    /// What became of pages the Zirah printed here (kind::PRINT_GOT: they're
+    /// here and the print window opened) or a file it sent (kind::SEND_GOT:
+    /// it's in Downloads); why, when not: room, big, short, busy, off, error
+    pub async fn got(&self, k: u8, n: u32, ok: bool, why: &str) -> Result<(), String> {
+        if !matches!(k, kind::PRINT_GOT | kind::SEND_GOT) {
+            return Err("not a word on one".into());
+        }
+        let v = if ok { json!({"n": n, "ok": true}) } else { json!({"n": n, "ok": false, "why": crate::carry::back::why(why)}) };
+        self.write_json(k, &v).await
+    }
+
     /// Pairing, part one: SPAKE2 on the six numbers. Then the four words, to
     /// show while the Zirah asks the person there
     pub async fn pair(&self, code: &str) -> Result<[&'static str; 4], String> {
@@ -481,17 +521,41 @@ impl Session {
             tokio::spawn(async move {
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
-                    let pictures = me.desk.has(desk::PICTURES);
+                    let (pictures, print, send) = (me.desk.has(desk::PICTURES), me.desk.has(desk::PRINT), me.desk.has(desk::SEND));
                     tokio::spawn(async move {
-                        match wire::read(&mut s, 32 << 20).await {
-                            Ok(Some((kind::TILES, body))) => { let _ = etx.send(Event::Tiles(body)).await; }
+                        use tokio::io::AsyncReadExt;
+                        let Ok((k, len)) = carry::read_head(&mut s).await else { return };
+                        let most = match k {
+                            kind::TILES | kind::CLIP => 32 << 20,
+                            kind::PRINT | kind::SEND => carry::MOST_HEAD,
+                            _ => 0,
+                        };
+                        if len > most {
+                            let _ = s.stop(2u32.into());
+                            return;
+                        }
+                        let mut body = vec![0u8; len];
+                        if AsyncReadExt::read_exact(&mut s, &mut body).await.is_err() {
+                            return;
+                        }
+                        match k {
+                            kind::TILES => { let _ = etx.send(Event::Tiles(body)).await; }
                             // A copy made on the Zirah (carry.rs), checked
-                            Ok(Some((kind::CLIP, body))) if pictures => match carry::read_clip(&body) {
+                            kind::CLIP if pictures => match carry::read_clip(&body) {
                                 Some((_, carry::TEXT, t)) => { let _ = etx.send(Event::Clipboard(String::from_utf8_lossy(t).into_owned())).await; }
                                 Some((_, _, png)) => { let _ = etx.send(Event::Picture(png.to_vec())).await; }
                                 None => {}
                             },
-                            _ => {}
+                            // Pages printed there, and files sent from there (carry.rs), their headers checked
+                            kind::PRINT if print => match carry::PrintHead::check(&body) {
+                                Some(h) => { let _ = etx.send(Event::Print { n: h.n, title: h.title, copies: h.copies, from: Incoming(s) }).await; }
+                                None => { let _ = s.stop(2u32.into()); }
+                            },
+                            kind::SEND if send => match carry::FileHead::check(&body) {
+                                Some(h) => { let _ = etx.send(Event::Sent { n: h.n, name: h.name, size: h.size, from: Incoming(s) }).await; }
+                                None => { let _ = s.stop(2u32.into()); }
+                            },
+                            _ => { let _ = s.stop(2u32.into()); }
                         }
                     });
                 }

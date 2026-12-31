@@ -9,7 +9,7 @@ use crate::app::{Event, Input, Refused, Session};
 use crate::door::{self, FromShell, ToShell};
 use crate::keys::{hex, spki_of, Identity, Peer};
 use crate::media::{from_screen, to_screen};
-use crate::wire;
+use crate::wire::{self, kind};
 use serde_json::json;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -111,6 +111,56 @@ async fn keeper(stream: tokio::io::DuplexStream) {
     }
 }
 
+/// A small PDF, whole
+fn a_pdf() -> Vec<u8> {
+    let mut v = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n".to_vec();
+    v.extend_from_slice(&frame_bytes(40_000));
+    v.extend_from_slice(b"\nstartxref\n116\n%%EOF\n");
+    v
+}
+
+/// A stand-in for the shell's side of "print-out": pages printed (2 copies),
+/// a file sent, pages cut short on the way, and the word on each logged
+async fn printer(stream: tokio::io::DuplexStream, log: mpsc::Sender<String>) {
+    use crate::carry::back;
+    let (mut r, mut w) = tokio::io::split(stream);
+    async fn send(w: &mut tokio::io::WriteHalf<tokio::io::DuplexStream>, n: u32, head: serde_json::Value, data: Vec<u8>, end: bool) {
+        use crate::carry::{back, keeper::numbered};
+        let mut out = vec![(back::START, numbered(n, head.to_string().as_bytes()))];
+        for p in data.chunks(back::PIECE) {
+            out.push((back::DATA, numbered(n, p)));
+        }
+        out.push((if end { back::END } else { back::DROP }, numbered(n, &[])));
+        for (k, b) in out {
+            if wire::write(w, k, &b).await.is_err() {
+                break;
+            }
+        }
+    }
+    let mut cut = a_pdf();
+    cut.truncate(cut.len() - 9);
+    let writer = async {
+        send(&mut w, 1, json!({"what": "print", "title": "Quarterly report", "copies": 2}), a_pdf(), true).await;
+        send(&mut w, 2, json!({"what": "send", "name": "notes for the app.txt", "size": 300_000}), pattern(300_000), true).await;
+        send(&mut w, 3, json!({"what": "print", "title": "Cut short", "copies": 1}), cut, true).await;
+        // (a path from the Zirah is never a name at the app's end)
+        send(&mut w, 4, json!({"what": "send", "name": "../../.profile", "size": 3}), pattern(3), true).await;
+        // (one the app stops as it starts, its word coming while the line reads
+        // the shell's next piece; the one after it still whole)
+        send(&mut w, 5, json!({"what": "send", "name": "stop this.bin", "size": 8 << 20}), pattern(8 << 20), true).await;
+        send(&mut w, 6, json!({"what": "send", "name": "after.txt", "size": 1000}), pattern(1000), true).await;
+        std::future::pending::<()>().await;
+    };
+    let reader = async {
+        while let Ok(Some((k, b))) = wire::read(&mut r, 64).await {
+            if k == back::GOT && b.len() >= 5 {
+                let _ = log.send(format!("back {} {} {}", wire::u32_at(&b, 0), b[4] == 1, String::from_utf8_lossy(&b[5..]))).await;
+            }
+        }
+    };
+    tokio::select! { _ = writer => {}, _ = reader => {} }
+}
+
 fn pattern(n: usize) -> Vec<u8> {
     (0..n).map(|i| (i % 251) as u8).collect()
 }
@@ -143,7 +193,11 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                     let _ = to.send(FromShell::Media { id: id.clone(), can: "use".into(), stream: Box::new(a) }).await;
                     let (a, b) = tokio::io::duplex(1 << 20);
                     tokio::spawn(keeper(b));
-                    let _ = to.send(FromShell::Files { id, stream: Box::new(a) }).await;
+                    let _ = to.send(FromShell::Files { id: id.clone(), stream: Box::new(a) }).await;
+                    // (smaller than a piece, as a socket's buffer may be: the shell's pieces come in parts)
+                    let (a, b) = tokio::io::duplex(48 << 10);
+                    tokio::spawn(printer(b, log.clone()));
+                    let _ = to.send(FromShell::PrintOut { id, stream: Box::new(a) }).await;
                 }
             }
             ToShell::Refused { why, .. } => {
@@ -271,10 +325,26 @@ pub async fn run() -> Vec<(bool, String)> {
     let long_text = "Zirah ".repeat(12_000);
     let (mut set, mut picture_back, mut text_back) = (Vec::new(), false, false);
     let mut files_got: Vec<(u32, bool, String)> = Vec::new();
-    let done = |frames: &Vec<bool>, tiles: bool, heard: bool, set: &Vec<u32>, picture: bool, text: bool, files: &Vec<(u32, bool, String)>| {
-        frames.len() >= 3 && tiles && heard && set.len() == 2 && picture && text && files.len() == 2
+    // Pages and files from the Zirah: what came here, read whole
+    let (btx, mut brx) = mpsc::channel::<String>(8);
+    let mut came: Vec<String> = Vec::new();
+    let done = |frames: &Vec<bool>, tiles: bool, heard: bool, set: &Vec<u32>, picture: bool, text: bool, files: &Vec<(u32, bool, String)>, came: &Vec<String>| {
+        frames.len() >= 3 && tiles && heard && set.len() == 2 && picture && text && files.len() == 2 && came.iter().any(|c| c.starts_with("send 6 "))
     };
-    while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev.recv()).await {
+    loop {
+        let e = tokio::select! {
+            e = tokio::time::timeout(Duration::from_secs(10), ev.recv()) => match e {
+                Ok(Some(e)) => e,
+                _ => break,
+            },
+            Some(c) = brx.recv() => {
+                came.push(c);
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got, &came) {
+                    break;
+                }
+                continue;
+            }
+        };
         match e {
             Event::SignIn { ok: false, .. } if !signed => {
                 wrong_said = true;
@@ -297,37 +367,37 @@ pub async fn run() -> Vec<(bool, String)> {
             }
             Event::ClipSet { n, ok: true } => {
                 set.push(n);
-                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got, &came) {
                     break;
                 }
             }
             Event::Picture(p) => {
                 picture_back = p == a_png();
-                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got, &came) {
                     break;
                 }
             }
             Event::Clipboard(t) => {
                 text_back = t == long_text;
-                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got, &came) {
                     break;
                 }
             }
             Event::FileGot { n, ok, why } => {
                 files_got.push((n, ok, why));
-                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got, &came) {
                     break;
                 }
             }
             Event::Frame { number, data, .. } => {
                 frames.push(data == frame_bytes(30_000 + number as usize));
-                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got, &came) {
                     break;
                 }
             }
             Event::Tiles(_) => {
                 tiles = true;
-                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got, &came) {
                     break;
                 }
             }
@@ -335,7 +405,7 @@ pub async fn run() -> Vec<(bool, String)> {
                 Some((_, b"opus-from-the-zirah", _)) => sound = true,
                 Some((_, b"heard:opus-from-the-app", _)) => {
                     heard = true;
-                    if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got) {
+                    if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got, &came) {
                         break;
                     }
                 }
@@ -344,6 +414,42 @@ pub async fn run() -> Vec<(bool, String)> {
             Event::Mic { on: true, .. } => {
                 mic = true;
                 let _ = input.send(Input::Mic(b"opus-from-the-app".to_vec())).await;
+            }
+            // (read apart, as the app does, so the picture goes on meanwhile)
+            Event::Print { n, title, copies, mut from } => {
+                let (s, btx) = (session.clone(), btx.clone());
+                tokio::spawn(async move {
+                    let (mut all, mut buf) = (Vec::new(), vec![0u8; 65536]);
+                    let ended = loop {
+                        match from.read(&mut buf).await {
+                            Ok(Some(k)) => all.extend_from_slice(&buf[..k]),
+                            Ok(None) => break true,
+                            Err(_) => break false,
+                        }
+                    };
+                    let whole = ended && crate::carry::whole_pdf(&all, &all);
+                    let _ = s.got(kind::PRINT_GOT, n, whole, if whole { "" } else { "short" }).await;
+                    let _ = btx.send(format!("print {n} {title} x{copies} {}", if whole && all == a_pdf() { "whole" } else { "not whole" })).await;
+                });
+            }
+            Event::Sent { n, name, size, mut from } => {
+                let (s, btx) = (session.clone(), btx.clone());
+                tokio::spawn(async move {
+                    let (mut all, mut buf) = (Vec::new(), vec![0u8; 65536]);
+                    if name.starts_with("stop") {
+                        let _ = from.read(&mut buf).await;
+                        from.stop();
+                        let _ = s.got(kind::SEND_GOT, n, false, "stopped").await;
+                        let _ = btx.send(format!("send {n} {name} stopped")).await;
+                        return;
+                    }
+                    while let Ok(Some(k)) = from.read(&mut buf).await {
+                        all.extend_from_slice(&buf[..k]);
+                    }
+                    let whole = all.len() as u64 == size && all == pattern(size as usize);
+                    let _ = s.got(kind::SEND_GOT, n, whole, if whole { "" } else { "short" }).await;
+                    let _ = btx.send(format!("send {n} {name} {}", if whole { "whole" } else { "not whole" })).await;
+                });
             }
             Event::Ended { why } => {
                 out.push((false, format!("ended: {why}")));
@@ -366,6 +472,14 @@ pub async fn run() -> Vec<(bool, String)> {
     out.push((
         files_got == [(5, true, String::new()), (6, false, "room".into())],
         format!("dropped files: one there whole, one refused ({files_got:?})"),
+    ));
+    came.sort();
+    // (the one cut short may come here or not, as the line stops it: never as whole)
+    out.push((
+        came.iter().any(|c| c == "print 1 Quarterly report x2 whole") && came.iter().any(|c| c == "send 2 notes for the app.txt whole")
+            && !came.iter().any(|c| c == "print 3 Cut short x1 whole") && came.iter().any(|c| c == "send 4 .profile whole")
+            && came.iter().any(|c| c == "send 6 after.txt whole"),
+        format!("pages printed there and files sent from there, here whole ({came:?})"),
     ));
 
     let _ = input.send(Input::Bye).await;
@@ -397,6 +511,13 @@ pub async fn run() -> Vec<(bool, String)> {
     while let Ok(l) = lsr.try_recv() {
         logs.push(l);
     }
+    // The shell heard what became of each, once: the app's word, or the line's on one cut short
+    let mut backs: Vec<&String> = logs.iter().filter(|l| l.starts_with("back ")).collect();
+    backs.sort();
+    out.push((
+        backs == ["back 1 true ", "back 2 true ", "back 3 false short", "back 4 true ", "back 5 false stopped", "back 6 true "],
+        format!("the shell told of each, once ({backs:?})"),
+    ));
     for l in logs {
         out.push((true, format!("(door) {l}")));
     }

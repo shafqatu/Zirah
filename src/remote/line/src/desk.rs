@@ -34,8 +34,16 @@ pub const PICTURES: &str = "pictures";
 /// FILE streams, FILE_GOT)
 pub const FILES: &str = "files";
 
+/// The Zirah's printer for the app's computer ("On <computer>"): what's
+/// printed to it goes to the app as a PDF, and its computer's own print
+/// window opens (carry.rs: PRINT streams, PRINT_GOT)
+pub const PRINT: &str = "print";
+/// Files › Send to <computer> on the Zirah: into that computer's Downloads
+/// (carry.rs: SEND streams, SEND_GOT)
+pub const SEND: &str = "send";
+
 /// What this line can do, on either end
-pub const OFFER: &[&str] = &[LAYOUT, TEXT, POWER, MAC_KEYS, SOUND, MIC, PICTURES, FILES];
+pub const OFFER: &[&str] = &[LAYOUT, TEXT, POWER, MAC_KEYS, SOUND, MIC, PICTURES, FILES, PRINT, SEND];
 
 static APP_SOUND: AtomicBool = AtomicBool::new(false);
 static APP_MIC: AtomicBool = AtomicBool::new(false);
@@ -208,6 +216,16 @@ impl Desk {
     /// Copies made on the Zirah go to the app on CLIP streams (see and use, "pictures")
     pub fn pictures(&self) -> bool {
         self.using && self.agreed.has(PICTURES)
+    }
+
+    /// Pages printed on the Zirah may go to the app (see and use, "print")
+    pub fn print(&self) -> bool {
+        self.using && self.agreed.has(PRINT)
+    }
+
+    /// Files sent from the Zirah's Files may go to the app (see and use, "send")
+    pub fn send(&self) -> bool {
+        self.using && self.agreed.has(SEND)
     }
 
     /// A datagram from the app: its microphone (MIC, well made, not too

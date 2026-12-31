@@ -3,7 +3,9 @@
 //! and nothing else) while Zirah Remote is on, with its line to the shell on
 //! stdin (a SOCK_SEQPACKET socket, one message a packet: its kind, a space,
 //! JSON; zirah-seal lets nothing above fd 2 through). The screen's program's socket for each connection comes on that
-//! line too (SCM_RIGHTS, with "media"), and for work the file keeper's ("files").
+//! line too (SCM_RIGHTS, with "media"), and for work the file keeper's ("files")
+//! and what goes to the app's computer ("print-out": pages printed to it and
+//! files sent from Files).
 //!
 //!   zirah-remote-line            the door (the shell starts it)
 //!   zirah-remote-line --check    the seal tried here, both ends in this
@@ -245,6 +247,13 @@ fn main() {
                             if std.set_nonblocking(true).is_err() { continue; }
                             let Ok(stream) = tokio::net::UnixStream::from_std(std) else { continue };
                             FromShell::Files { id: s("id"), stream: Box::new(stream) }
+                        }
+                        "print-out" => {
+                            let Some(fd) = fd else { continue };
+                            let std = std::os::unix::net::UnixStream::from(fd);
+                            if std.set_nonblocking(true).is_err() { continue; }
+                            let Ok(stream) = tokio::net::UnixStream::from_std(std) else { continue };
+                            FromShell::PrintOut { id: s("id"), stream: Box::new(stream) }
                         }
                         "no" => FromShell::No { id: s("id"), why: s("why") },
                         "stop" => FromShell::Stop { id: s("id"), why: s("why") },

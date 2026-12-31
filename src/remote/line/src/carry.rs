@@ -11,6 +11,17 @@
 //!   at a time, and never decides where it goes or what it's called: the
 //!   keeper does, inside the walls the shell gave it, and the shell decides
 //!   whether it may.
+//! - PRINT (the Zirah to the app): pages printed to the Zirah's printer for
+//!   that computer ("On <computer>"), a small header and then a PDF to the
+//!   stream's end (desk "print"); the app opens its computer's own print
+//!   window and says PRINT_GOT.
+//! - SEND (the Zirah to the app): one file from the Zirah's Files (Send to
+//!   <computer>), a FILE's header and exactly its bytes (desk "send"); the app
+//!   puts it in its computer's Downloads and says SEND_GOT.
+//!   Both come to the line from the shell on a socket of its own ("print-out",
+//!   `back` below), one at a time: the shell reads the pages from the Zirah's
+//!   printing and the files from the person's own folders, so the line never
+//!   opens anything of theirs.
 use std::io;
 use tokio::io::{AsyncRead, AsyncReadExt};
 
@@ -28,6 +39,12 @@ pub const MOST_HEAD: usize = 4096;
 pub const MOST_NAME: usize = 255;
 /// The biggest file
 pub const MOST_FILE: u64 = 16 << 30;
+/// The most pages printed at once may be (a PDF)
+pub const MOST_PRINT: u64 = 1 << 30;
+/// A printed job's title, at most (bytes, UTF-8)
+pub const MOST_TITLE: usize = 255;
+/// Copies, at most (as the Zirah's print windows let one ask)
+pub const MOST_COPIES: u32 = 999;
 /// Text that goes on the control stream as CLIPBOARD (what remote-v0.1.0
 /// takes); longer text goes as CLIP, to an app that does "pictures"
 pub const MOST_CONTROL_TEXT: usize = 60 * 1024;
@@ -101,6 +118,44 @@ impl FileHead {
             && h.size <= MOST_FILE;
         good.then_some(h)
     }
+}
+
+/// A PRINT stream's header (JSON): the Zirah's number for it, the job's
+/// title as the program that printed it named it, and how many copies
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PrintHead {
+    pub n: u32,
+    pub title: String,
+    pub copies: u32,
+}
+
+impl PrintHead {
+    /// Made from what the shell says, so it's always one the app takes: the
+    /// title without control characters or ones that turn it around, cut at a
+    /// letter's edge; at least one copy
+    pub fn new(n: u32, title: &str, copies: u32) -> PrintHead {
+        let mut t: String = title.chars().filter(|&c| !c.is_control() && !turns(c)).collect();
+        while t.len() > MOST_TITLE {
+            t.pop();
+        }
+        PrintHead { n, title: t, copies: copies.clamp(1, MOST_COPIES) }
+    }
+
+    /// Well made (the app's end)
+    pub fn check(body: &[u8]) -> Option<PrintHead> {
+        let h: PrintHead = serde_json::from_slice(body).ok()?;
+        let good = h.title.len() <= MOST_TITLE
+            && !h.title.chars().any(|c| c.is_control() || turns(c))
+            && (1..=MOST_COPIES).contains(&h.copies);
+        good.then_some(h)
+    }
+}
+
+/// A PDF, whole: it starts as one, and its last 1024 bytes hold its end
+/// mark (a PDF cut short on the way has none)
+pub fn whole_pdf(start: &[u8], tail: &[u8]) -> bool {
+    let tail = &tail[tail.len().saturating_sub(1024)..];
+    start.starts_with(b"%PDF-") && tail.windows(5).any(|w| w == b"%%EOF")
 }
 
 /// Characters that turn text around or break it in two where it's shown
@@ -191,6 +246,41 @@ pub mod keeper {
     }
 }
 
+/// Between the shell and the line, for what goes to the app (the shell's
+/// "print-out" socket): wire.rs framing, each message's body starting with
+/// the shell's u32 number for it, one at a time
+pub mod back {
+    /// shell → line: JSON {"what": "print", "title", "copies"} or
+    /// {"what": "send", "name", "size"} after the number: it starts
+    pub const START: u8 = 0x01;
+    /// shell → line: a piece of it (at most PIECE bytes)
+    pub const DATA: u8 = 0x02;
+    /// shell → line: that was all of it
+    pub const END: u8 = 0x03;
+    /// shell → line: it won't come after all (stopped, or the file changed)
+    pub const DROP: u8 = 0x04;
+    /// line → shell: u8 ok, then why (ASCII: room, big, short, busy, off,
+    /// stopped, error)
+    pub const GOT: u8 = 0x06;
+    /// A piece, at most
+    pub const PIECE: usize = 256 * 1024;
+    /// The longest START
+    pub const MOST_START: usize = 4096;
+
+    /// The reasons the app may give (anything else reads as "error")
+    pub fn why(w: &str) -> &'static str {
+        match w {
+            "room" => "room",
+            "big" => "big",
+            "short" => "short",
+            "busy" => "busy",
+            "off" => "off",
+            "stopped" => "stopped",
+            _ => "error",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -242,6 +332,33 @@ mod tests {
         assert_eq!(ok(&format!(r#"{{"n":1,"name":"{}","size":10}}"#, "x".repeat(256))), None);
         assert_eq!(ok(r#"{"n":1,"name":"big.iso","size":17179869185}"#), None);
         assert_eq!(ok(r#"{"n":1,"name":"x"}"#), None, "no size");
+    }
+
+    #[test]
+    fn a_print_is_a_title_and_copies() {
+        let h = PrintHead::new(3, "Quarterly\u{7} report\u{202E}fdp.exe\n", 0);
+        assert_eq!(h, PrintHead { n: 3, title: "Quarterly reportfdp.exe".into(), copies: 1 });
+        assert_eq!(PrintHead::check(serde_json::to_string(&h).unwrap().as_bytes()), Some(h));
+        assert_eq!(PrintHead::new(1, &"é".repeat(200), 5000).copies, MOST_COPIES);
+        assert!(PrintHead::new(1, &"é".repeat(200), 2).title.len() <= MOST_TITLE);
+        assert!(PrintHead::check(br#"{"n":1,"title":"a\nb","copies":1}"#).is_none());
+        assert!(PrintHead::check(br#"{"n":1,"title":"a","copies":0}"#).is_none());
+        assert!(PrintHead::check(br#"{"n":1,"title":"a"}"#).is_none());
+    }
+
+    #[test]
+    fn a_pdf_cut_short_is_seen() {
+        let mut pdf = b"%PDF-1.7\n1 0 obj\n".to_vec();
+        pdf.extend(std::iter::repeat_n(b'x', 5000));
+        pdf.extend_from_slice(b"\nstartxref\n123\n%%EOF\n");
+        assert!(whole_pdf(&pdf[..16], &pdf));
+        assert!(!whole_pdf(&pdf[..16], &pdf[..pdf.len() - 8]), "cut short");
+        assert!(!whole_pdf(b"%!PS-Adobe", &pdf), "not a PDF");
+        let mut far = pdf.clone();
+        far.extend(std::iter::repeat_n(b' ', 2000));
+        assert!(!whole_pdf(&far[..16], &far), "its end mark too far from the end");
+        assert_eq!(back::why("room"), "room");
+        assert_eq!(back::why("anything"), "error");
     }
 
     #[test]

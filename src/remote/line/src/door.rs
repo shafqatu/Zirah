@@ -61,6 +61,9 @@ pub enum FromShell {
     Media { id: String, can: String, stream: Box<dyn MediaStream> },
     /// For work: the file keeper's socket (carry.rs), once the person is in
     Files { id: String, stream: Box<dyn MediaStream> },
+    /// For work: pages printed and files sent to the app's computer, from the
+    /// shell (carry::back), once the person is in
+    PrintOut { id: String, stream: Box<dyn MediaStream> },
     No { id: String, why: String },
     Stop { id: String, why: String },
     StopAll { why: String },
@@ -73,6 +76,7 @@ enum ToConn {
     Asking(u32),
     Media { can: String, stream: Box<dyn MediaStream> },
     Files(Box<dyn MediaStream>),
+    PrintOut(Box<dyn MediaStream>),
     No(String),
     Stop(String),
 }
@@ -244,6 +248,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                     FromShell::Asking { id, seconds } => route(&id, ToConn::Asking(seconds)),
                     FromShell::Media { id, can, stream } => route(&id, ToConn::Media { can, stream }),
                     FromShell::Files { id, stream } => route(&id, ToConn::Files(stream)),
+                    FromShell::PrintOut { id, stream } => route(&id, ToConn::PrintOut(stream)),
                     FromShell::No { id, why } => route(&id, ToConn::No(why)),
                     FromShell::Stop { id, why } => route(&id, ToConn::Stop(why)),
                     FromShell::StopAll { why } => {
@@ -412,8 +417,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
                 }
                 Some(ToConn::Media { can, stream }) => break (if may == "see" { "see".to_string() } else { can }, stream),
                 Some(ToConn::No(why)) | Some(ToConn::Stop(why)) => { end(&conn, &mut send, &why).await; return Some(why); }
-                // (the shell sends the file keeper's only once the person is in)
-                Some(ToConn::PairAnswer(_)) | Some(ToConn::Files(_)) => {}
+                // (the shell sends the file keeper's and the print-out only once the person is in)
+                Some(ToConn::PairAnswer(_)) | Some(ToConn::Files(_)) | Some(ToConn::PrintOut(_)) => {}
             },
             _ = wait => { end(&conn, &mut send, "time").await; return Some("time".into()); }
         }
@@ -623,6 +628,9 @@ async fn live(
     if desk.pictures() || desk.files() {
         tokio::spawn(carry_in(conn.clone(), own_tx.clone(), keeper.clone(), desk.pictures(), desk.files()));
     }
+    // Pages printed and files sent to the app (carry::back): the app's word on
+    // each goes to the task that carries them, which tells the shell
+    let mut back: Option<mpsc::Sender<(u8, u32, bool, &'static str)>> = None;
     let why = loop {
         let credit = async {
             match credit_at {
@@ -769,6 +777,16 @@ async fn live(
                         }
                     }
                     kind::BYE => break "app".into(),
+                    kind::PRINT_GOT | kind::SEND_GOT if back.is_some() => {
+                        let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+                        if let (Some(n), Some(tx)) = (v["n"].as_u64().and_then(|n| u32::try_from(n).ok()), back.as_ref()) {
+                            let ok = v["ok"] == true;
+                            let why = if ok { "" } else { crate::carry::back::why(v["why"].as_str().unwrap_or("")) };
+                            // (never waited for: a word too many is dropped)
+                            let _ = tx.try_send((k, n, ok, why));
+                        }
+                        Ok(())
+                    }
                     _ => match desk.from_app(k, &body, Instant::now()) {
                         Some((k, b)) => wire::write(&mut mwrite, k, &b).await,
                         None => Ok(()),
@@ -810,6 +828,12 @@ async fn live(
                     tokio::spawn(keeper_says(r, atx));
                     let keeper = keeper.clone();
                     tokio::spawn(async move { *keeper.lock().await = Some(Keeper { w, answers, last: 0 }); });
+                }
+                // What's printed to the app's computer and sent from Files ("print", "send"), from the shell
+                Some(ToConn::PrintOut(stream)) if (desk.print() || desk.send()) && back.is_none() => {
+                    let (tx, rx) = mpsc::channel(16);
+                    back = Some(tx);
+                    tokio::spawn(back_out(conn.clone(), stream, rx, desk.print(), desk.send()));
                 }
                 Some(_) => {}
             },
@@ -1074,6 +1098,207 @@ async fn keeper_says(mut r: tokio::io::ReadHalf<Box<dyn MediaStream>>, answers: 
             break;
         }
     }
+}
+
+// ---- For work: what the Zirah sends the app (carry::back) ------------------------
+
+/// One thing going to the app now
+struct Going {
+    n: u32,
+    /// kind::PRINT or kind::SEND
+    what: u8,
+    s: quinn::SendStream,
+    sent: u64,
+    /// SEND: exactly this many bytes
+    size: u64,
+    /// PRINT: its first bytes and its last (whole_pdf)
+    start: Vec<u8>,
+    tail: Vec<u8>,
+    pace: crate::app::Pace,
+}
+
+/// What the shell sends the app's computer, from its "print-out" socket:
+/// pages printed to that computer's printer and files from Files › Send to,
+/// one at a time, each on a stream of its own below everything else and no
+/// faster than the line takes without the trip growing (crate::app::Pace, as
+/// the app's own files), so the picture and the keys keep going meanwhile.
+/// The line checks each one's shape and size and never opens anything: the
+/// shell read them. The app's word on each (PRINT_GOT, SEND_GOT) comes from
+/// the live loop on `words`, and goes on to the shell
+async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut words: mpsc::Receiver<(u8, u32, bool, &'static str)>, print: bool, send: bool) {
+    use crate::carry::{self, back};
+    let (mut r, mut w) = tokio::io::split(stream);
+    // The shell's messages, read whole by a task of their own: a read raced
+    // against the app's words and dropped half-way would lose what it had read
+    let (ftx, mut frames) = mpsc::channel::<(u8, Vec<u8>)>(2);
+    let reader = tokio::spawn(async move {
+        while let Ok(Some(f)) = wire::read(&mut r, back::PIECE + 8).await {
+            if ftx.send(f).await.is_err() {
+                break;
+            }
+        }
+    });
+    let mut going: Option<Going> = None;
+    let mut last = 0u32;
+    // Sent whole and not answered yet: (number, what), oldest first
+    let mut waiting: std::collections::VecDeque<(u32, u8)> = Default::default();
+    loop {
+        tokio::select! {
+            m = frames.recv() => {
+                let Some((k, b)) = m else { break };
+                if b.len() < 4 {
+                    continue;
+                }
+                let n = wire::u32_at(&b, 0);
+                let body = &b[4..];
+                match k {
+                    back::START => {
+                        if let Some(g) = going.take() {
+                            // (a new one before the last one's end: that one's off)
+                            let mut s = g.s;
+                            let _ = s.reset(1u32.into());
+                            told(&mut w, g.n, false, "error").await;
+                        }
+                        if n <= last || body.len() > back::MOST_START {
+                            told(&mut w, n, false, "error").await;
+                            continue;
+                        }
+                        last = n;
+                        let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+                        let head = match v["what"].as_str() {
+                            Some("print") if print => {
+                                let copies = v["copies"].as_u64().unwrap_or(1).min(u32::MAX as u64) as u32;
+                                let h = carry::PrintHead::new(n, v["title"].as_str().unwrap_or(""), copies);
+                                Some((kind::PRINT, serde_json::to_vec(&h).unwrap_or_default(), 0))
+                            }
+                            Some("send") if send => {
+                                let h = carry::FileHead { n, name: carry::plain_name(v["name"].as_str().unwrap_or("")), size: v["size"].as_u64().unwrap_or(u64::MAX) };
+                                let b = serde_json::to_vec(&h).unwrap_or_default();
+                                carry::FileHead::check(&b).map(|h| (kind::SEND, b, h.size))
+                            }
+                            Some("print") | Some("send") => {
+                                told(&mut w, n, false, "off").await;
+                                continue;
+                            }
+                            _ => None,
+                        };
+                        let Some((what, head, size)) = head else {
+                            told(&mut w, n, false, if v["size"].as_u64().is_some_and(|s| s > carry::MOST_FILE) { "big" } else { "error" }).await;
+                            continue;
+                        };
+                        let opened = async {
+                            let mut s = conn.open_uni().await.ok()?;
+                            let _ = s.set_priority(-2);
+                            wire::write(&mut s, what, &head).await.ok()?;
+                            Some(s)
+                        };
+                        match tokio::time::timeout(Duration::from_secs(30), opened).await {
+                            Ok(Some(s)) => going = Some(Going { n, what, s, sent: 0, size, start: Vec::new(), tail: Vec::new(), pace: crate::app::Pace::new(Instant::now()) }),
+                            _ => told(&mut w, n, false, "error").await,
+                        }
+                    }
+                    back::DATA if going.as_ref().is_some_and(|g| g.n == n) => {
+                        let Some(g) = going.as_mut() else { continue };
+                        let over = match g.what {
+                            kind::PRINT => g.sent + body.len() as u64 > carry::MOST_PRINT,
+                            _ => g.sent + body.len() as u64 > g.size,
+                        };
+                        if over || body.is_empty() {
+                            let mut s = going.take().map(|g| g.s);
+                            if let Some(s) = s.as_mut() { let _ = s.reset(1u32.into()); }
+                            told(&mut w, n, false, if over { "big" } else { "error" }).await;
+                            continue;
+                        }
+                        if g.what == kind::PRINT {
+                            if g.start.len() < 8 {
+                                g.start.extend_from_slice(&body[..body.len().min(8 - g.start.len())]);
+                            }
+                            g.tail.extend_from_slice(body);
+                            let cut = g.tail.len().saturating_sub(1024);
+                            g.tail.drain(..cut);
+                        }
+                        tokio::time::sleep(g.pace.wait(body.len(), conn.rtt(), Instant::now())).await;
+                        // (the app may stop it: no room, or it's not one it takes; its word comes as *_GOT)
+                        let wrote = tokio::time::timeout(Duration::from_secs(120), g.s.write_all(body)).await;
+                        if !matches!(wrote, Ok(Ok(()))) {
+                            let what = g.what;
+                            let mut s = going.take().map(|g| g.s);
+                            if let Some(s) = s.as_mut() { let _ = s.reset(1u32.into()); }
+                            if wrote.is_err() {
+                                // (two minutes without room for a piece: it isn't read)
+                                told(&mut w, n, false, "error").await;
+                            } else {
+                                // (the app stopped it: its word may still come; if it doesn't, the shell gives up on it)
+                                remember(&mut waiting, n, what);
+                            }
+                            continue;
+                        }
+                        g.sent += body.len() as u64;
+                    }
+                    back::END if going.as_ref().is_some_and(|g| g.n == n) => {
+                        let Some(mut g) = going.take() else { continue };
+                        let whole = match g.what {
+                            kind::PRINT => carry::whole_pdf(&g.start, &g.tail),
+                            _ => g.sent == g.size,
+                        };
+                        if !whole {
+                            let _ = g.s.reset(1u32.into());
+                            told(&mut w, n, false, "short").await;
+                            continue;
+                        }
+                        if g.s.finish().is_err() {
+                            told(&mut w, n, false, "error").await;
+                            continue;
+                        }
+                        remember(&mut waiting, n, g.what);
+                    }
+                    back::DROP if going.as_ref().is_some_and(|g| g.n == n) => {
+                        if let Some(mut g) = going.take() {
+                            let _ = g.s.reset(1u32.into());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            a = words.recv() => {
+                let Some((k, n, ok, why)) = a else { break };
+                // (only a word on one that went, and only once)
+                let what = if k == kind::PRINT_GOT { kind::PRINT } else { kind::SEND };
+                if let Some(i) = waiting.iter().position(|x| *x == (n, what)) {
+                    waiting.remove(i);
+                    told(&mut w, n, ok, why).await;
+                } else if going.as_ref().is_some_and(|g| g.n == n && g.what == what) && !ok {
+                    // (refused while it's going: no room, too big)
+                    if let Some(mut g) = going.take() {
+                        let _ = g.s.reset(1u32.into());
+                    }
+                    told(&mut w, n, false, why).await;
+                }
+            }
+        }
+    }
+    reader.abort();
+    if let Some(mut g) = going.take() {
+        let _ = g.s.reset(1u32.into());
+    }
+}
+
+/// Sent whole (or stopped by the app): its word should come. A few at most
+fn remember(waiting: &mut std::collections::VecDeque<(u32, u8)>, n: u32, what: u8) {
+    if waiting.len() >= 32 {
+        waiting.pop_front();
+    }
+    waiting.push_back((n, what));
+}
+
+async fn told<W: AsyncWrite + Unpin>(w: &mut W, n: u32, ok: bool, why: &str) {
+    use crate::carry::back;
+    let mut b = n.to_be_bytes().to_vec();
+    b.push(ok as u8);
+    if !ok {
+        b.extend_from_slice(why.as_bytes());
+    }
+    let _ = wire::write(w, back::GOT, &b).await;
 }
 
 /// Copies made on the Zirah to the app, each on a stream of its own below the

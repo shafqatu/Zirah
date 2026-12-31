@@ -52,12 +52,24 @@ pub mod kind {
     /// JSON {"n", "ok", "why"?}: the app's file n is in the Zirah's Downloads,
     /// or why not (desk "files"; carry.rs)
     pub const FILE_GOT: u8 = 0x3a;
+    // the app → the Zirah, for work: its word on what the Zirah sent it
+    /// JSON {"n", "ok", "why"?}: pages printed on the Zirah (PRINT n) are on
+    /// this computer and its print window opened, or why not (desk "print")
+    pub const PRINT_GOT: u8 = 0x3b;
+    /// JSON {"n", "ok", "why"?}: a file sent from the Zirah (SEND n) is in
+    /// this computer's Downloads, or why not (desk "send")
+    pub const SEND_GOT: u8 = 0x3c;
     // the Zirah → the app (one stream each): exact tiles
     pub const TILES: u8 = 0x70;
     // either way, for work (one stream each; carry.rs): a copy on a clipboard
     pub const CLIP: u8 = 0x77;
     // the app → the Zirah, for work (one stream each; carry.rs): a dropped file
     pub const FILE: u8 = 0x78;
+    // the Zirah → the app, for work (one stream each; carry.rs): pages printed
+    // on the Zirah, as a PDF (desk "print"), and a file sent from its Files
+    // (desk "send")
+    pub const PRINT: u8 = 0x79;
+    pub const SEND: u8 = 0x7a;
 }
 
 pub async fn write<W: AsyncWrite + Unpin>(w: &mut W, kind: u8, body: &[u8]) -> io::Result<()> {
