@@ -3,6 +3,9 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
+
+namespace linerules { struct Fence; }
 
 // The firewall's moving parts (the fixed rules are /etc/nftables.conf)
 namespace netfilter {
@@ -18,6 +21,11 @@ bool setTailnet(bool reach, const QList<quint16> &tcp, const QList<quint16> &udp
 // Zirah Remote for networks without UDP: TCP 443 to this computer goes to the
 // line's own TCP port (remote_web, the nat prerouting chain), or doesn't
 bool setRemoteWeb(bool on);
+// Zirah Remote's line through a relay, held to it in the kernel too
+// (linerules.h): its scopes now (remote_line), and where it may start
+// connections (remote_line4, remote_line6). Each in one go
+bool setRemoteLineScopes(const QStringList &scopes);
+bool setRemoteLineFence(const linerules::Fence &fence);
 // Cast: these screens may reach these ports, and only they (cast_peers)
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers);
 // New connections from outside the firewall blocked since it started

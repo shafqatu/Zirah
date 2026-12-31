@@ -147,4 +147,85 @@ inline QList<QPair<QString, QJsonObject>> rules(const Want &w)
     return out;
 }
 
+// ---- The same in the kernel's firewall, through a relay ------------------------
+//
+// The engine above lets everything through when it stops (OpenSnitch's queue
+// has bypass), so with a relay the line is held to it in the kernel too:
+// nftables.conf's remote_line, remote_line4, remote_line6, the chain
+// remote_line_out. The shell starts the line through a relay in a scope of
+// its own (systemd-run --user --scope, in the person's app.slice), the
+// service puts that scope in remote_line (FenceRemoteLine) before the shell
+// lets the line start, and new connections from it may go only where the
+// other two sets say. nft takes a cgroup's number when it's added (the path
+// must be there then, and a scope made again is another number), so it's
+// added each time the line starts, never at boot.
+
+// The scope's level below the root (nftables.conf: socket cgroupv2 level 5)
+constexpr int kScopeLevel = 5;
+
+// The line's scope from its /proc/<pid>/cgroup (cgroup v2: one line,
+// "0::/<path>"), for the person uid: the path below /sys/fs/cgroup, as nft
+// takes it, or "" when it isn't the line's scope (yet: systemd-run moves
+// itself there before it starts the seal)
+inline QString scopeOf(const QByteArray &procCgroup, uint uid)
+{
+    const QByteArray l = procCgroup.endsWith('\n') ? procCgroup.chopped(1) : procCgroup;
+    if (uid < 1000 || !l.startsWith("0::/") || l.contains('\n')) return {};
+    const QString path = QString::fromUtf8(l.mid(4));
+    const QString slice = QStringLiteral("user.slice/user-%1.slice/user@%1.service/app.slice/").arg(uid);
+    static const QRegularExpression scope(QStringLiteral("^zirah-remote-line-[0-9]{6}\\.scope$"));
+    if (!path.startsWith(slice) || !scope.match(path.mid(slice.size())).hasMatch()) return {};
+    return path;
+}
+
+// Where new connections from it may go, as nft's elements ("address . udp . port"),
+// IPv4 and IPv6: what the engine's rules above let through, no more
+struct Fence {
+    QStringList four, six;
+    bool operator==(const Fence &o) const { return four == o.four && six == o.six; }
+    bool operator!=(const Fence &o) const { return !(*this == o); }
+};
+inline Fence fence(const Want &w)
+{
+    Fence f;
+    if (!w.may) return f;
+    const auto add = [&f](QHostAddress a, const char *proto, int port) {
+        if (port < 1 || port > 65535 || a.isNull() || !a.scopeId().isEmpty()) return;
+        bool v4 = false;
+        const quint32 four = a.toIPv4Address(&v4);
+        if (v4) a = QHostAddress(four);
+        QStringList &to = v4 ? f.four : f.six;
+        const QString e = a.toString() + QStringLiteral(" . ") + QLatin1String(proto) + QStringLiteral(" . ") + QString::number(port);
+        if (!to.contains(e)) to << e;
+    };
+    for (const QString &ip : w.relayIps) {
+        add(QHostAddress(ip), "udp", w.relayPort);
+        add(QHostAddress(ip), "tcp", 443);
+    }
+    for (const quint16 p : w.selfPorts) add(QHostAddress(QHostAddress::LocalHost), "udp", p);
+    add(QHostAddress(QStringLiteral("224.0.0.251")), "udp", 5353);
+    add(QHostAddress(QStringLiteral("ff02::fb")), "udp", 5353);
+    return f;
+}
+
+// The scripts (nft -f -), each in one go: the sets emptied and filled again
+inline QByteArray fenceScript(const Fence &f)
+{
+    QByteArray s = "flush set inet zirah remote_line4\nflush set inet zirah remote_line6\n";
+    if (!f.four.isEmpty()) s += "add element inet zirah remote_line4 { " + f.four.join(QStringLiteral(", ")).toLatin1() + " }\n";
+    if (!f.six.isEmpty()) s += "add element inet zirah remote_line6 { " + f.six.join(QStringLiteral(", ")).toLatin1() + " }\n";
+    return s;
+}
+// SCOPES: paths scopeOf gave (anything else is left out)
+inline QByteArray scopesScript(const QStringList &scopes)
+{
+    static const QRegularExpression plain(QStringLiteral("^[A-Za-z0-9@._/-]+$"));
+    QByteArrayList quoted;
+    for (const QString &s : scopes)
+        if (plain.match(s).hasMatch() && !s.contains(QLatin1String("..")) && !quoted.contains('"' + s.toLatin1() + '"')) quoted << '"' + s.toLatin1() + '"';
+    QByteArray out = "flush set inet zirah remote_line\n";
+    if (!quoted.isEmpty()) out += "add element inet zirah remote_line { " + quoted.join(", ") + " }\n";
+    return out;
+}
+
 }   // namespace linerules

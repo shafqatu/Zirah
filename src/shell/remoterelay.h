@@ -13,6 +13,8 @@
 //   - Another relay set (another name or key), or none where there was one,
 //     or one where there was none: the line starts again, behind the seal's
 //     spec remote-line-relay (TCP to port 443 too) or remote-line.
+//   - Through a relay the line runs in a scope of its own (lineUnit), held to
+//     the relay in the kernel's firewall by it before it gets start.
 //   - The line's relay messages ({state, why, via, address}) go to the
 //     security service with the rest of the door's state (RemoteDoorState),
 //     with the relay's name and key, so it knows which relay they're about.
@@ -120,6 +122,22 @@ inline Change change(const QString &walls, const QJsonObject &running, const QSt
 inline QString spec(const QString &walls)
 {
     return walls.isEmpty() ? QStringLiteral("remote-line") : QStringLiteral("remote-line-relay");
+}
+
+// Through a relay the line runs in a scope of its own, by which the security
+// service holds it to the relay in the kernel's firewall (FenceRemoteLine,
+// src/securityd/linerules.h) before it may start: systemd-run's words for it
+// in the person's app.slice (systemd-run moves itself there, then starts the
+// seal in its place, the same process). N: six digits
+inline QString lineUnit(int n)
+{
+    return QStringLiteral("zirah-remote-line-%1").arg(n);
+}
+inline QStringList scopeArgs(const QString &unit, const QString &seal, const QString &spec)
+{
+    return {QStringLiteral("--user"), QStringLiteral("--scope"), QStringLiteral("--quiet"), QStringLiteral("--collect"),
+            QStringLiteral("--slice=app.slice"), QStringLiteral("--unit=") + unit, QStringLiteral("--description=Zirah Remote"),
+            QStringLiteral("--"), seal, spec, QStringLiteral("--")};
 }
 
 // The line's word on its link, kept to what's known: {state, why, via, address}

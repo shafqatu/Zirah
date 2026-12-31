@@ -68,7 +68,8 @@ target_link_libraries(zirah-secondstep-tests PRIVATE Qt6::Core Qt6::Test OpenSSL
 # and the relay: its setting, its lookups, its link, the line's firewall rules (linerules.h)
 add_executable(zirah-remotesecond-tests EXCLUDE_FROM_ALL tests/tst_remotesecond.cpp remote.cpp remote.h secondstep.cpp secondstep.h linerules.h
                ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
-target_compile_definitions(zirah-remotesecond-tests PRIVATE ZIRAH_REMOTE_TESTS)
+target_compile_definitions(zirah-remotesecond-tests PRIVATE ZIRAH_REMOTE_TESTS
+    ZIRAH_NFTABLES_CONF="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/nftables.conf")
 target_link_libraries(zirah-remotesecond-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test OpenSSL::Crypto)
 install(FILES zirah-securityd.service DESTINATION lib/systemd/system)
 # VPNs: one OpenVPN unit per VPN (started by the service), and its names script

@@ -17,6 +17,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QProcess>
 #include <QQmlEngine>
 #include <QRandomGenerator>
@@ -42,6 +43,7 @@ constexpr int kAskSeconds = 30;               // the Pair question
 constexpr int kTriesEach = 3;                 // wrong passwords in one connection (from one app, place or the relay: remotetries.h)
 constexpr int kMostWaiting = 3, kMostLive = 4;
 const QString kSeal = QStringLiteral("/usr/libexec/zirah-seal");
+const QString kSystemdRun = QStringLiteral("/usr/bin/systemd-run");
 const QString kScreen = QStringLiteral("/usr/libexec/zirah-remote-desktop");
 const QString kCheck = QStringLiteral("/usr/libexec/zirah/zirah-remote-desktop-check");
 const QString kService = QStringLiteral("org.zirah.Security");
@@ -370,9 +372,9 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
         if (::dup2(theirs, 0) != 0) ::_exit(126);
     });
     connect(m_line, &QProcess::finished, this, [this] { lineGone(); });
-    connect(m_line, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
+    connect(m_line, &QProcess::errorOccurred, this, [this, line = m_line](QProcess::ProcessError e) {
         if (e != QProcess::FailedToStart) return;
-        qWarning("zirah-shell: remote desktop: %s isn't there", qPrintable(kSeal));
+        qWarning("zirah-shell: remote desktop: %s isn't there", qPrintable(line->program()));
         QTimer::singleShot(0, this, [this] { lineGone(); });
     });
     m_lineNotifier = new QSocketNotifier(qintptr(m_lineFd), QSocketNotifier::Read, this);
@@ -382,7 +384,16 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     m_relay = relay;
     m_relayLink = {};
     m_lineWalls = !relay.isEmpty() ? remoterelay::idOf(relay) : m_relaySet;
-    m_line->start(kSeal, {remoterelay::spec(m_lineWalls), QStringLiteral("--")});
+    // (through a relay, in a scope of its own: the security service holds it
+    // to the relay in the kernel's firewall by that, and it gets start only then)
+    const bool fenced = !m_lineWalls.isEmpty();
+    if (fenced) {
+        connect(m_line, &QProcess::started, this, [this, line = m_line] { fenceLine(line); });
+        const QString unit = remoterelay::lineUnit(int(QRandomGenerator::system()->bounded(100000, 1000000)));
+        m_line->start(kSystemdRun, remoterelay::scopeArgs(unit, kSeal, remoterelay::spec(m_lineWalls)));
+    } else {
+        m_line->start(kSeal, {remoterelay::spec(m_lineWalls), QStringLiteral("--")});
+    }
     ::close(theirs);
 
     QString name = QSysInfo::machineHostName();
@@ -394,11 +405,49 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     if (!m_relay.isEmpty()) body.insert(QStringLiteral("relay"), m_relay);
     QByteArray start = "start " + QJsonDocument(body).toJson(QJsonDocument::Compact);
     body = {};
-    sendPacket(m_lineFd, start, -1);
+    if (fenced) {
+        m_held = {start};
+        if (m_line->state() == QProcess::Running) fenceLine(m_line);   // (already started: its started() came before)
+    } else {
+        sendPacket(m_lineFd, start, -1);
+    }
     start.fill('\0');
     if (m_relay.isEmpty()) qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d)", kPort);
     else qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d), through the relay %s", kPort,
                qPrintable(m_relay.value(QLatin1String("name")).toString()));
+}
+
+void RemoteDesktop::fenceLine(QProcess *line)
+{
+    if (line != m_line || m_held.isEmpty()) return;
+    QDBusMessage m = security(QStringLiteral("FenceRemoteLine"));
+    m << uint(line->processId());
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 10000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, line = QPointer<QProcess>(line)] {
+        w->deleteLater();
+        if (!line || line != m_line || m_held.isEmpty()) return;   // (stopped meanwhile)
+        const QDBusPendingReply<QString> r = *w;
+        const QString why = r.isError() ? r.error().message() : r.value();
+        if (!why.isEmpty()) {
+            // Never through the relay without it (started again later, as a line that stopped)
+            qWarning("zirah-shell: remote desktop: Zirah Remote's line isn't held to its relay in the firewall (%s): it doesn't start",
+                     qPrintable(why));
+            dropHeld();
+            line->kill();
+            return;
+        }
+        for (QByteArray &p : m_held) {
+            sendPacket(m_lineFd, p, -1);
+            p.fill('\0');
+        }
+        m_held.clear();
+    });
+}
+
+void RemoteDesktop::dropHeld()
+{
+    for (QByteArray &p : m_held) p.fill('\0');
+    m_held.clear();
 }
 
 void RemoteDesktop::restartLine()
@@ -445,6 +494,7 @@ void RemoteDesktop::stopLine(const QString &why, bool atOnce)
     }
     if (m_line) {
         toLine("off", {});
+        dropHeld();
         QProcess *line = m_line;
         m_line = nullptr;
         line->disconnect(this);
@@ -477,6 +527,7 @@ void RemoteDesktop::lineGone()
     qWarning("zirah-shell: remote desktop: Zirah Remote's line stopped");
     m_line->deleteLater();
     m_line = nullptr;
+    dropHeld();
     if (m_lineNotifier) m_lineNotifier->deleteLater();
     m_lineNotifier = nullptr;
     if (m_lineFd >= 0) ::close(m_lineFd);
@@ -507,6 +558,16 @@ bool RemoteDesktop::toLine(const char *kind, const QJsonObject &body, int fd, co
     if (!secret.isEmpty()) {
         packet.append('\n');
         packet.append(secret);
+    }
+    // (before the line's fence holds: kept, in order, for after start)
+    if (!m_held.isEmpty()) {
+        if (fd >= 0) {
+            packet.fill('\0');
+            return false;
+        }
+        m_held << packet;
+        packet.fill('\0');
+        return true;
     }
     const bool ok = sendPacket(m_lineFd, packet, fd);
     packet.fill('\0');

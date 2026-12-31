@@ -126,6 +126,11 @@ private:
     void lineGone();
     void fromLine();
     bool toLine(const char *kind, const QJsonObject &body, int fd = -1, const QByteArray &secret = QByteArray());
+    // Through a relay: the security service holds the line to it in the
+    // kernel's firewall (FenceRemoteLine), then it gets start and what came
+    // meanwhile (m_held); if it can't, the line is stopped, never started
+    void fenceLine(QProcess *line);
+    void dropHeld();
     void lineSaid(const QByteArray &kind, const QJsonObject &body, QByteArray &rest);
     QJsonArray peers() const;
     // pairing
@@ -174,6 +179,7 @@ private:
     int m_lineFd = -1;
     QSocketNotifier *m_lineNotifier = nullptr;
     QList<qint64> m_lineStarts;
+    QList<QByteArray> m_held;              // start and what follows it, until the line's fence holds (fenceLine)
     // the relay the line has ({name, addresses, key}; {} none), its word on its
     // link ({state, why, via, address}), and a start again waiting for the old line
     QJsonObject m_relay, m_relayLink;

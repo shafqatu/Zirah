@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "netfilter.h"
+#include "linerules.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -75,6 +76,16 @@ bool setRemoteWeb(bool on)
     QByteArray script = "flush set inet zirah remote_web\n";
     if (on) script += "add element inet zirah remote_web { 443 }\n";
     return nft(script);
+}
+
+bool setRemoteLineScopes(const QStringList &scopes)
+{
+    return nft(linerules::scopesScript(scopes));
+}
+
+bool setRemoteLineFence(const linerules::Fence &fence)
+{
+    return nft(linerules::fenceScript(fence));
 }
 
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers)

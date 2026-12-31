@@ -167,6 +167,12 @@ public slots:
     void RemotePairingClosed(const QString &why);
     void RemoteDoorState(const QString &json);
     void RemoteDoorLog(const QString &text);
+    // The shell's door only, for the person who turned remote desktop on: its
+    // line through a relay, started (pid) in its own scope, is held to the
+    // relay in the kernel's firewall too (linerules.h, nftables.conf's
+    // remote_line). Waits up to 3 s for the scope; "" once it holds, else
+    // why not (the shell then doesn't start the line)
+    QString FenceRemoteLine(uint pid);
     // The network the computer is on now: {id, name, trusted}; trusting it
     // needs the administrator, not trusting it doesn't
     QString Network();
@@ -349,6 +355,11 @@ private:
     QList<quint16> lineSelfPorts();
     QHash<quint64, quint16> m_lineSelf;
     QList<quint16> m_lineSelfPorts;
+    // The same in the kernel's firewall for the line through a relay: where it
+    // may go (the script last loaded, so it's loaded only when it changes),
+    // and its scope put in remote_line: "" done, "wait" not there yet, or why not
+    QByteArray m_lineFence;
+    QString fenceLine(uint pid, uint uid, uint shell);
     // The relay's host looked up by resolved, without waiting for it here
     void lookUpRelay(quint64 ask, const QString &host);
     bool isProgram(uint pid, const QString &program) const;

@@ -76,6 +76,7 @@ Control Panel never sees the keys or the six numbers.
 | `RemotePairingClosed(why)` | time or tries |
 | `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen |
 | `RemoteDoorLog(text)` | a line in Security Center |
+| `FenceRemoteLine(pid) → why` | the line through a relay, started (pid, the shell's own child) in its own scope: the security service puts that scope in the kernel firewall's `remote_line` ("Through a relay"); waits up to 3 s for systemd-run to move it there; `""` once it holds, else why not, and then the shell stops the line without starting it |
 | `RemoteSecondStepAsked(keyId) → bool` | after a right password: is the second step asked of this paired app now (unreadable file: yes) |
 | `CheckRemoteCode(keyId, code) → why` | the second step's six numbers from this paired app, for the shell's own person: `""` (right), `wrong`, `none` (not set up, or its file can't be read), `too-many` |
 
@@ -394,8 +395,43 @@ line never looks up a name (its walls show it no resolver): the security
 service looks up the relay's host (each 10 minutes and when the network
 changes) and gives the addresses. The line's walls for this are the
 seal's spec `remote-line-relay`: `remote-line` and TCP to port 443,
-nowhere else; its firewall rule lets it reach the relay's addresses and
-nothing more.
+nowhere else; its firewall rules let it reach the relay's addresses and
+nothing more, in the app firewall (OpenSnitch's engine) and in the
+kernel's, whether the engine runs or not (its queue lets everything
+through when it stops):
+
+- The shell starts the line through a relay in a scope of its own:
+  `systemd-run --user --scope --unit=zirah-remote-line-<6 digits>
+  --slice=app.slice -- zirah-seal remote-line-relay --` (systemd-run moves
+  itself into the scope, then becomes the seal, then the line: one
+  process). Its cgroup is
+  `user.slice/user-<uid>.slice/user@<uid>.service/app.slice/zirah-remote-line-<n>.scope`,
+  level 5. The line can't leave it (its AppArmor profile only reads
+  /sys/fs/cgroup, and it has no systemd); its sockets are that cgroup's.
+- It calls `FenceRemoteLine(pid)` once the process has started, and keeps
+  `start` (and anything else for the line) until the answer: the line
+  opens no socket before `start`. The security service checks the pid is
+  the shell's own child, its person's, and in such a scope, then fills
+  /etc/nftables.conf's `remote_line` (type cgroupsv2) with it, and with
+  the person's other line scopes still there (one stopping while the next
+  starts), in one go. Any other answer: the line is stopped, never started
+  without it (and started again in 5 s, as a line that stopped).
+- nft takes a cgroup's number when it's added, so a path must be there
+  then: the rule (`socket cgroupv2 level 5 @remote_line jump
+  remote_line_out`, in the output chain) is loaded at boot with the set
+  empty, and the scope is added each time a line starts (another scope,
+  another number). A scope gone leaves a number that matches nothing,
+  until the next line's.
+- `remote_line_out`: answers (established, related) pass; new
+  connections only to `remote_line4` / `remote_line6` (address . protocol .
+  port), which the service fills while a relay is set, as the engine's
+  rules say: the relay's addresses at its UDP port and TCP 443 (where it's
+  used, once found), mDNS (224.0.0.251, ff02::fb, UDP 5353), and the
+  line's own UDP sockets on 127.0.0.1; nothing at all when Remote desktop
+  is blocked in Network Monitor. Everything else from the scope is dropped.
+  Without a relay both are empty, and the line runs as before (no scope).
+- `zirah-remote-line --check` runs outside it (by hand), so it needs no
+  loopback here.
 
 The shell's messages for it:
 

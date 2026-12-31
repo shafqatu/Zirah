@@ -25,7 +25,9 @@
 //   - Landlock (ABI 6): no abstract unix sockets made outside the app, no
 //     signals to processes outside it; for Zirah Remote's line, TCP only to
 //     take connections on its port, and with a relay, to connect to port 443
-//     (spec remote-line-relay; which addresses is the app firewall's rule);
+//     (spec remote-line-relay; which addresses is the firewall's: the app
+//     firewall's rule, and in the kernel's, the line's scope's: nftables.conf
+//     remote_line);
 //   - a seccomp filter: no new namespaces (so no undoing the above), no
 //     mounts, ptrace, BPF, keys, io_uring or kernel modules.
 //
@@ -234,8 +236,10 @@ const std::vector<Spec> &specs()
         {"remote-line", "/usr/libexec/zirah/zirah-remote-line", false, true, {}, false, 4741, true},
         // The same door with a relay set (the shell picks it then): all of the
         // above, and connect() over TCP to port 443 alone, for the relay's TCP
-        // when UDP to it gets nowhere. The security service's firewall rule
-        // for the line lets it reach the relay's addresses and nothing more.
+        // when UDP to it gets nowhere. The security service's firewall rules
+        // for the line let it reach the relay's addresses and nothing more:
+        // the app firewall's, and the kernel's for the scope the shell starts
+        // it in then (nftables.conf remote_line), whether OpenSnitch runs or not.
         {"remote-line-relay", "/usr/libexec/zirah/zirah-remote-line", false, true, {}, false, 4741, true, 443},
     };
     return all;

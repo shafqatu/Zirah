@@ -1442,6 +1442,77 @@ void Service::lineRules()
         rule.insert(QStringLiteral("updated"), stamp);
         writeRuleFile(file, QJsonDocument(rule));
     }
+    // The same in the kernel's firewall while a relay is set: the line
+    // through it is held there by its scope (FenceRemoteLine), whether the
+    // engine runs or not; nothing without one
+    const linerules::Fence fence = m_remote.hasRelay() ? linerules::fence(w) : linerules::Fence();
+    if (const QByteArray script = linerules::fenceScript(fence); script != m_lineFence && netfilter::setRemoteLineFence(fence)) m_lineFence = script;
+}
+
+QString Service::FenceRemoteLine(uint pid)
+{
+    if (!fromShell()) return QStringLiteral("no");
+    const uint uid = callerUid();
+    if (!calledFromDBus() || uid < 1000 || uid != m_remote.desktopOwner() || pid < 2)
+        return QStringLiteral("not the line of the person who turned remote desktop on");
+    const QDBusReply<uint> shell = connection().interface()->servicePid(message().service());
+    if (!shell.isValid()) return QStringLiteral("no");
+    // (systemd-run moves itself to the scope before it starts the seal, so
+    // the shell asks as soon as it has started it, and the answer waits)
+    setDelayedReply(true);
+    const QDBusMessage call = message();
+    const qint64 until = QDateTime::currentMSecsSinceEpoch() + 3000;
+    auto *wait = new QTimer(this);
+    connect(wait, &QTimer::timeout, this, [this, wait, call, bus = connection(), pid, uid, shell = shell.value(), until]() mutable {
+        QString why = fenceLine(pid, uid, shell);
+        if (why == QLatin1String("wait")) {
+            if (QDateTime::currentMSecsSinceEpoch() < until) return;
+            why = QStringLiteral("its scope wasn't there in 3 seconds");
+        }
+        wait->stop();
+        wait->deleteLater();
+        bus.send(call.createReply(why));
+    });
+    wait->start(20);
+    return {};
+}
+
+QString Service::fenceLine(uint pid, uint uid, uint shell)
+{
+    // The shell's own child, running as its person
+    QFile status(QStringLiteral("/proc/%1/status").arg(pid));
+    if (!status.open(QIODevice::ReadOnly)) return QStringLiteral("the line isn't running");
+    uint parent = 0;
+    bool theirs = false;
+    for (const QByteArray &l : status.readAll().split('\n')) {
+        if (l.startsWith("PPid:")) parent = l.mid(5).trimmed().toUInt();
+        if (l.startsWith("Uid:")) {
+            const QList<QByteArray> ids = l.mid(4).simplified().split(' ');
+            theirs = ids.size() == 4 && ids.at(0).toUInt() == uid && ids.at(1).toUInt() == uid;
+        }
+    }
+    if (parent != shell || !theirs) return QStringLiteral("that isn't the shell's own line");
+    QFile cgroup(QStringLiteral("/proc/%1/cgroup").arg(pid));
+    if (!cgroup.open(QIODevice::ReadOnly)) return QStringLiteral("the line isn't running");
+    const QString scope = linerules::scopeOf(cgroup.readAll(), uid);
+    if (scope.isEmpty()) return QStringLiteral("wait");
+    // Its other scopes still there (one stopping while the next starts) stay
+    // held too: the set is filled again in one go
+    QStringList scopes{scope};
+    const QString slice = scope.section(u'/', 0, -2);
+    for (const QString &d : QDir(QStringLiteral("/sys/fs/cgroup/") + slice).entryList({QStringLiteral("zirah-remote-line-*.scope")}, QDir::Dirs | QDir::NoDotAndDotDot)) {
+        const QString other = slice + u'/' + d;
+        if (scopes.size() < 16 && other != scope && !linerules::scopeOf("0::/" + other.toUtf8(), uid).isEmpty()) scopes << other;
+    }
+    // (one of those gone meanwhile: nft takes none of them, so this one alone)
+    if (!netfilter::setRemoteLineScopes(scopes) && (scopes.size() == 1 || !netfilter::setRemoteLineScopes({scope})))
+        return QStringLiteral("the firewall didn't take its scope");
+    // And where it may go, loaded again (the sets may have been emptied)
+    m_lineFence.clear();
+    lineRules();
+    if (m_lineFence.isEmpty()) return QStringLiteral("the firewall didn't take where it may go");
+    qInfo("zirah-securityd: Zirah Remote's line (%u) is held to its relay in the firewall: %s", pid, qPrintable(scope));
+    return {};
 }
 
 // Cast asks for its door: this screen to this port. The caller must be
