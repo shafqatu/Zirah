@@ -21,7 +21,7 @@ QVariantMap status(const QString &host, const QString &key, const QStringList &a
     return QVariantMap{{QStringLiteral("here"), true},
                        {QStringLiteral("relay"), QVariantMap{{QStringLiteral("host"), host}, {QStringLiteral("port"), 443},
                                                              {QStringLiteral("key"), key}, {QStringLiteral("addresses"), addresses},
-                                                             {QStringLiteral("state"), QStringLiteral("linked")}}}};
+                                                             {QStringLiteral("used"), true}, {QStringLiteral("state"), QStringLiteral("linked")}}}};
 }
 }   // namespace
 
@@ -47,12 +47,28 @@ private slots:
         QVERIFY(remoterelay::fromDoor(QJsonObject{{"keys", "x"}}).isEmpty());
         QVERIFY(remoterelay::fromStatus(QVariantMap{{QStringLiteral("relay"), QVariantMap()}}).isEmpty());
         QVERIFY(remoterelay::fromStatus(QVariantMap()).isEmpty());
-        // Where remote desktop can't be reached (on for trusted networks only): none
+        // Where it isn't used (on for trusted networks only, on one that
+        // isn't): none, but it's still the one set
         QVariantMap away = status(QStringLiteral("relay.example.com"), kKey, at);
-        away.insert(QStringLiteral("here"), false);
+        QVariantMap r = away.value(QStringLiteral("relay")).toMap();
+        r.insert(QStringLiteral("used"), false);
+        away.insert(QStringLiteral("relay"), r);
         QVERIFY(remoterelay::fromStatus(away).isEmpty());
-        away.remove(QStringLiteral("here"));
+        QCOMPARE(remoterelay::setOf(away), QStringLiteral("relay.example.com ") + kKey);
+        r.remove(QStringLiteral("used"));
+        away.insert(QStringLiteral("relay"), r);
         QVERIFY(remoterelay::fromStatus(away).isEmpty());
+        // (with no network at all, "here" is false, but on any network it's used)
+        QVariantMap none = status(QStringLiteral("relay.example.com"), kKey, at);
+        none.insert(QStringLiteral("here"), false);
+        QCOMPARE(remoterelay::fromStatus(none), a);
+        // The one set: by its name and key, as idOf says the one used
+        QCOMPARE(remoterelay::setOf(status(QStringLiteral("relay.example.com"), kKey, at)), remoterelay::idOf(a));
+        QCOMPARE(remoterelay::setOf(status(QStringLiteral("relay.example.com"), kKey, {})), remoterelay::idOf(a));
+        QCOMPARE(remoterelay::setOf(QVariantMap{{QStringLiteral("relay"), QVariantMap{{QStringLiteral("host"), QString()}, {QStringLiteral("key"), QString()}}}}), QString());
+        QCOMPARE(remoterelay::setOf(status(QStringLiteral("relay.example.com"), QString(), at)), QString());   // (not the owner: no key)
+        QCOMPARE(remoterelay::setOf(status(QStringLiteral("Relay.example.com"), kKey, at)), QString());
+        QCOMPARE(remoterelay::setOf(QVariantMap()), QString());
     }
 
     void onlyWhatItShouldBe()
@@ -87,25 +103,35 @@ private slots:
         const QJsonObject otherPort = remoterelay::make(QStringLiteral("relay.example.com"), kKey, QJsonArray{"203.0.113.5:8443"});
         const QJsonObject otherName = remoterelay::make(QStringLiteral("relay2.example.com"), kKey, QJsonArray{"203.0.113.5:443"});
         const QJsonObject otherKey = remoterelay::make(QStringLiteral("relay.example.com"), kOther, QJsonArray{"203.0.113.5:443"});
-        QCOMPARE(remoterelay::change(none, none), Change::None);
-        QCOMPARE(remoterelay::change(one, one), Change::None);
-        // Set, removed, another name or key: the line starts again
-        QCOMPARE(remoterelay::change(none, one), Change::Again);
-        QCOMPARE(remoterelay::change(one, none), Change::Again);
-        QCOMPARE(remoterelay::change(one, otherName), Change::Again);
-        QCOMPARE(remoterelay::change(one, otherKey), Change::Again);
+        const QString unset, set = remoterelay::idOf(one), setName = remoterelay::idOf(otherName), setKey = remoterelay::idOf(otherKey);
+        // (the line started for WALLS, going through RUNNING; the service says SET, NOW)
+        QCOMPARE(remoterelay::change(unset, none, unset, none), Change::None);
+        QCOMPARE(remoterelay::change(set, one, set, one), Change::None);
+        QCOMPARE(remoterelay::change(set, none, set, none), Change::None);
+        // Set, removed, another name or key: the line starts again (its walls)
+        QCOMPARE(remoterelay::change(unset, none, set, one), Change::Again);
+        QCOMPARE(remoterelay::change(unset, none, set, none), Change::Again);
+        QCOMPARE(remoterelay::change(set, one, unset, none), Change::Again);
+        QCOMPARE(remoterelay::change(set, none, unset, none), Change::Again);
+        QCOMPARE(remoterelay::change(set, one, setName, otherName), Change::Again);
+        QCOMPARE(remoterelay::change(set, one, setKey, otherKey), Change::Again);
+        QCOMPARE(remoterelay::change(set, none, setKey, none), Change::Again);
+        // Not used on this network any more, or used again: told, not started
+        // again (kept sessions stay kept)
+        QCOMPARE(remoterelay::change(set, one, set, none), Change::Tell);
+        QCOMPARE(remoterelay::change(set, none, set, one), Change::Tell);
         // New addresses (or another port, the same relay): told to the line
-        QCOMPARE(remoterelay::change(one, moved), Change::Addresses);
-        QCOMPARE(remoterelay::change(one, otherPort), Change::Addresses);
-        QCOMPARE(remoterelay::change(one, remoterelay::make(QStringLiteral("relay.example.com"), kKey, {})), Change::Addresses);
+        QCOMPARE(remoterelay::change(set, one, set, moved), Change::Tell);
+        QCOMPARE(remoterelay::change(set, one, set, otherPort), Change::Tell);
+        QCOMPARE(remoterelay::change(set, one, set, remoterelay::make(QStringLiteral("relay.example.com"), kKey, {})), Change::Tell);
         // The same addresses in another order: nothing for the line
         const QJsonObject two = remoterelay::make(QStringLiteral("relay.example.com"), kKey, QJsonArray{"203.0.113.5:443", "[2001:db8::5]:443"});
         const QJsonObject turned = remoterelay::make(QStringLiteral("relay.example.com"), kKey, QJsonArray{"[2001:db8::5]:443", "203.0.113.5:443"});
-        QCOMPARE(remoterelay::change(two, turned), Change::None);
-        QCOMPARE(remoterelay::change(two, one), Change::Addresses);
-        // The seal's walls
-        QCOMPARE(remoterelay::spec(none), QStringLiteral("remote-line"));
-        QCOMPARE(remoterelay::spec(one), QStringLiteral("remote-line-relay"));
+        QCOMPARE(remoterelay::change(set, two, set, turned), Change::None);
+        QCOMPARE(remoterelay::change(set, two, set, one), Change::Tell);
+        // The seal's walls: by the relay set, used here or not
+        QCOMPARE(remoterelay::spec(unset), QStringLiteral("remote-line"));
+        QCOMPARE(remoterelay::spec(set), QStringLiteral("remote-line-relay"));
     }
 
     void theLineSays()

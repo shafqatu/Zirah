@@ -216,6 +216,7 @@ void RemoteDesktop::apply(const QVariantMap &remote)
         gone(id, QStringLiteral("%1's kept session ended: a second step is asked now, so it signs in again").arg(k->name.isEmpty() ? k->address : k->name));
     }
     if (on) m_until = d.value(QStringLiteral("until")).toLongLong();
+    m_relaySet = remoterelay::setOf(d);
 
     if (on && !m_wanted) {
         m_wanted = true;
@@ -240,20 +241,29 @@ void RemoteDesktop::apply(const QVariantMap &remote)
         if (m_line) fetchDoor(false);
     }
 
-    // The relay (CONTRACT.md "Through a relay"): another one, or none where
-    // there was one, starts the line again (its walls differ); new addresses
-    // for the same one are told to it. (A line starting gets it from RemoteDoor.)
+    // The relay (CONTRACT.md "Through a relay"): another one set, or none
+    // where there was one, starts the line again (its walls differ); the
+    // same one at new addresses, or used again or no longer on this network,
+    // is told to it, and kept sessions stay kept. (A line starting gets it
+    // from RemoteDoor.)
     if (m_line && !m_restarting) {
         const QJsonObject relay = remoterelay::fromStatus(d);
-        switch (remoterelay::change(m_relay, relay)) {
+        switch (remoterelay::change(m_lineWalls, m_relay, m_relaySet, relay)) {
         case remoterelay::Change::Again:
             restartLine();
             break;
-        case remoterelay::Change::Addresses:
+        case remoterelay::Change::Tell:
+            if (relay.isEmpty())
+                qInfo("zirah-shell: remote desktop: not through the relay %s on this network", qPrintable(m_relay.value(QLatin1String("name")).toString()));
+            else
+                qInfo("zirah-shell: remote desktop: the relay %s is at %s now", qPrintable(relay.value(QLatin1String("name")).toString()),
+                      qPrintable(QJsonDocument(relay.value(QLatin1String("addresses")).toArray()).toJson(QJsonDocument::Compact)));
+            if (remoterelay::idOf(relay) != remoterelay::idOf(m_relay) && !m_relayLink.isEmpty()) {
+                m_relayLink = {};
+                tellSecurity();
+            }
             m_relay = relay;
             toLine("relay", relay);
-            qInfo("zirah-shell: remote desktop: the relay %s is at %s now", qPrintable(relay.value(QLatin1String("name")).toString()),
-                  qPrintable(QJsonDocument(relay.value(QLatin1String("addresses")).toArray()).toJson(QJsonDocument::Compact)));
             break;
         case remoterelay::Change::None:
             break;
@@ -366,11 +376,12 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     });
     m_lineNotifier = new QSocketNotifier(qintptr(m_lineFd), QSocketNotifier::Read, this);
     connect(m_lineNotifier, &QSocketNotifier::activated, this, [this] { fromLine(); });
-    // (with a relay its walls let it connect to TCP 443 too: the relay's, which
-    // its firewall rule is for)
+    // (with a relay set its walls let it connect to TCP 443 too: the relay's,
+    // which its firewall rule is for, while it's used)
     m_relay = relay;
     m_relayLink = {};
-    m_line->start(kSeal, {remoterelay::spec(m_relay), QStringLiteral("--")});
+    m_lineWalls = !relay.isEmpty() ? remoterelay::idOf(relay) : m_relaySet;
+    m_line->start(kSeal, {remoterelay::spec(m_lineWalls), QStringLiteral("--")});
     ::close(theirs);
 
     QString name = QSysInfo::machineHostName();

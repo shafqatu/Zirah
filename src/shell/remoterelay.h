@@ -7,9 +7,11 @@
 //
 //   - The security service keeps the setting and looks the relay's host up;
 //     the line gets {name, addresses, key} in start (from RemoteDoor), and in
-//     a relay message when only the addresses change.
-//   - Another relay (another name or key), or none where there was one, or
-//     one where there was none: the line starts again, behind the seal's
+//     a relay message when the addresses change, or when it's used again on
+//     this network ({} when it isn't: remote desktop on for trusted networks
+//     only, on one that isn't). Kept sessions stay kept for those.
+//   - Another relay set (another name or key), or none where there was one,
+//     or one where there was none: the line starts again, behind the seal's
 //     spec remote-line-relay (TCP to port 443 too) or remote-line.
 //   - The line's relay messages ({state, why, via, address}) go to the
 //     security service with the rest of the door's state (RemoteDoorState),
@@ -68,12 +70,13 @@ inline QJsonObject fromDoor(const QJsonObject &door)
     return make(r.value(QLatin1String("name")).toString(), r.value(QLatin1String("key")).toString(), r.value(QLatin1String("addresses")).toArray());
 }
 
-// (none where remote desktop can't be reached: on for trusted networks only,
-// on one that isn't; the security service's RemoteDoor gives none there too)
+// The relay the line goes through now: {} where it isn't used (remote
+// desktop on for trusted networks only, on one that isn't; the security
+// service's RemoteDoor gives none there too)
 inline QJsonObject fromStatus(const QVariantMap &desktop)
 {
-    if (!desktop.value(QStringLiteral("here")).toBool()) return {};
     const QJsonObject r = QJsonObject::fromVariantMap(desktop.value(QStringLiteral("relay")).toMap());
+    if (!r.value(QLatin1String("used")).toBool()) return {};
     return make(r.value(QLatin1String("host")).toString(), r.value(QLatin1String("key")).toString(), r.value(QLatin1String("addresses")).toArray());
 }
 
@@ -83,27 +86,40 @@ inline QString idOf(const QJsonObject &relay)
     return relay.isEmpty() ? QString() : relay.value(QLatin1String("name")).toString() + u' ' + relay.value(QLatin1String("key")).toString();
 }
 
-enum class Change { None, Addresses, Again };
-
-// What the line running with RUNNING does when the security service says NOW
-// (the same addresses in another order: nothing)
-inline Change change(const QJsonObject &running, const QJsonObject &now)
+// Which relay is set, used on this network or not ("" for none): the line's
+// walls are for it
+inline QString setOf(const QVariantMap &desktop)
 {
-    if (idOf(running) != idOf(now)) return Change::Again;
+    const QVariantMap r = desktop.value(QStringLiteral("relay")).toMap();
+    const QString host = r.value(QStringLiteral("host")).toString(), key = r.value(QStringLiteral("key")).toString();
+    return isName(host) && isKey(key) ? host + u' ' + key : QString();
+}
+
+enum class Change { None, Tell, Again };
+
+// What the line started for the relay WALLS (setOf), going through RUNNING,
+// does when the security service says SET and NOW: starts again for another
+// relay set, or none, or one; is told (a relay message) when it's used or
+// not on this network, or at other addresses; the same addresses in another
+// order are nothing
+inline Change change(const QString &walls, const QJsonObject &running, const QString &set, const QJsonObject &now)
+{
+    if (walls != set) return Change::Again;
+    if (idOf(running) != idOf(now)) return Change::Tell;
     const auto sorted = [](const QJsonObject &r) {
         QStringList out;
         for (const QJsonValue &a : r.value(QLatin1String("addresses")).toArray()) out << a.toString();
         out.sort();
         return out;
     };
-    if (sorted(running) != sorted(now)) return Change::Addresses;
+    if (sorted(running) != sorted(now)) return Change::Tell;
     return Change::None;
 }
 
-// The seal's spec for the line: with a relay it may connect to TCP 443 too
-inline QString spec(const QJsonObject &relay)
+// The seal's spec for the line: with a relay set it may connect to TCP 443 too
+inline QString spec(const QString &walls)
 {
-    return relay.isEmpty() ? QStringLiteral("remote-line") : QStringLiteral("remote-line-relay");
+    return walls.isEmpty() ? QStringLiteral("remote-line") : QStringLiteral("remote-line-relay");
 }
 
 // The line's word on its link, kept to what's known: {state, why, via, address}

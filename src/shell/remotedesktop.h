@@ -169,6 +169,8 @@ private:
     // the relay the line has ({name, addresses, key}; {} none), its word on its
     // link ({state, why, via, address}), and a start again waiting for the old line
     QJsonObject m_relay, m_relayLink;
+    // (the relay set, from the status, and the one the line's walls are for)
+    QString m_relaySet, m_lineWalls;
     bool m_restarting = false;
     // pairing: open until (the security service's), the six numbers (here only)
     qint64 m_pairUntil = 0;
