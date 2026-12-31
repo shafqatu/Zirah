@@ -362,11 +362,22 @@ fn writable(dir: &Path) -> bool {
     ok
 }
 
-/// The person's Downloads folder (else their home)
+/// The person's Downloads folder, made if it isn't there (never their home instead)
 pub fn downloads() -> Option<PathBuf> {
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)?;
+    downloads_in(&home)
+}
+
+fn downloads_in(home: &Path) -> Option<PathBuf> {
+    if !home.is_absolute() || !home.is_dir() {
+        return None;
+    }
     let d = home.join("Downloads");
-    Some(if d.is_dir() { d } else { home })
+    if !d.is_dir() {
+        // (as the system makes a new folder; one made meanwhile is as good)
+        let _ = std::fs::create_dir(&d);
+    }
+    d.is_dir().then_some(d)
 }
 
 /// Puts a new Zirah Remote.app (unpacked from `zip` into `work`) in place of
@@ -626,6 +637,23 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[test]
+    fn downloads_is_made_never_home() {
+        let home = std::env::temp_dir().join(format!("zirah-remote-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).unwrap();
+        let d = downloads_in(&home).expect("made");
+        assert_eq!(d, home.join("Downloads"));
+        assert!(d.is_dir());
+        assert_eq!(downloads_in(&home), Some(d.clone()), "there already");
+        // A file where it would be: none, not the home folder
+        std::fs::remove_dir(&d).unwrap();
+        std::fs::write(&d, b"x").unwrap();
+        assert_eq!(downloads_in(&home), None);
+        assert_eq!(downloads_in(Path::new("relative")), None);
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]

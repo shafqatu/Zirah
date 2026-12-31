@@ -62,6 +62,9 @@ class FileOps : public QObject
     // with nothing on it, to format. encrypted: protected with a password.
     // busy: "", "opening", "ejecting" or "formatting".
     Q_PROPERTY(QVariantList drives READ drives NOTIFY drivesChanged)
+    // Computers working at this Zirah with Zirah Remote whose app takes files
+    // (the shell's org.zirah.Shell.Remote): [{ id, name }], for Send to <name>
+    Q_PROPERTY(QVariantList remoteComputers READ remoteComputers NOTIFY remoteComputersChanged)
     // The disk your home folder is on: { total, free, freeText, totalText, used }, and its health
     // when it needs care (Zirah's disk watcher): health (warn | bad), healthText, healthKey. A
     // plugged-in drive's row carries the same three.
@@ -224,10 +227,15 @@ class FileOps : public QObject
     Q_INVOKABLE QString openApp(const QString &appId);
     /** Nearby Share with these files ready to send (its window picks the device). "" or why not. */
     Q_INVOKABLE QString sendNearby(const QStringList &paths);
+    /** These files to the Downloads of a computer working here with Zirah Remote
+     *  (remoteComputers' id): what to say (they're on their way, or why some aren't). */
+    Q_INVOKABLE QString sendToComputer(const QString &id, const QStringList &paths);
+    QVariantList remoteComputers() const { return m_remote; }
     /** Ask the shell to uninstall an app (its dialog asks first); "" or why not. */
     Q_INVOKABLE QString uninstallApp(const QString &appId);
 
   signals:
+    void remoteComputersChanged();
     void clipboardChanged();
     void busyChanged();
     void trashChanged();
@@ -255,8 +263,10 @@ class FileOps : public QObject
 
   private slots:
     void udisksChanged();
+    void readRemoteComputers();
 
   private:
+    QVariantList m_remote;   // remoteComputers
     // What udisks2 knows (fileops-drives.cpp)
     struct UdBlock {
         QString object, device, drive, table, label, fsType, usage;

@@ -16,6 +16,9 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSysInfo>
+#include <QTimer>
+
+#include <algorithm>
 
 #include <grp.h>
 #include <pwd.h>
@@ -52,6 +55,17 @@ QString typeWords(const QString &type)
 
 SharingStatus::SharingStatus(QObject *parent) : QObject(parent)
 {
+    // A setup waits 10 minutes in the security service: its card goes then too
+    m_setupTimer = new QTimer(this);
+    m_setupTimer->setSingleShot(true);
+    m_setupTimer->setInterval(600 * 1000);
+    connect(m_setupTimer, &QTimer::timeout, this, [this] {
+        if (m_secondSetup.isEmpty()) return;
+        forgetSetup();
+        m_secondError.clear();
+        m_error = tr("That took longer than 10 minutes. Set it up again.");
+        emit changed();
+    });
     QDBusConnection::systemBus().connect(kService, kPath, kInterface, QStringLiteral("Changed"), this, SLOT(serviceChanged()));
     refresh();
 }
@@ -128,7 +142,14 @@ void SharingStatus::call(const QString &method, const QVariantList &args, bool i
         m_error = r.type() != QDBusMessage::ErrorMessage ? QString()
                 : r.errorName() == QLatin1String("org.freedesktop.DBus.Error.AccessDenied") && r.errorMessage() == QLatin1String("Not allowed.")
                     ? tr("Nothing changed: that needs an administrator’s password.")
-                    : r.errorMessage();
+                // (the service's words for a come-back time made longer by someone
+                // shortening it while this one was on its way: service.cpp)
+                : r.errorMessage() == QLatin1String("The time was shortened meanwhile; a longer one needs an administrator")
+                    ? tr("Nothing changed: the time was shortened meanwhile. Pick it again to give an administrator’s password.")
+                // (and for the second step lowered the same way)
+                : r.errorMessage() == QLatin1String("The second step was raised meanwhile; asking less needs an administrator")
+                    ? tr("Nothing changed: the second step was raised meanwhile. Pick it again to give an administrator’s password.")
+                    : relayWords(secondWords(r.errorMessage()));
         refresh();
     });
 }
@@ -155,6 +176,220 @@ void SharingStatus::stopPairing() { call(QStringLiteral("CloseRemotePairing"), {
 void SharingStatus::forgetApp(const QString &key) { call(QStringLiteral("ForgetRemoteApp"), {key}, true); }
 
 void SharingStatus::setAppMay(const QString &key, const QString &may) { call(QStringLiteral("SetRemoteAppMay"), {key, may}, true); }
+
+void SharingStatus::setComeBack(int seconds) { call(QStringLiteral("SetRemoteComeBack"), {seconds}, true); }
+void SharingStatus::setEndAfter(int seconds) { call(QStringLiteral("SetRemoteEndAfter"), {seconds}, true); }
+
+// The security service's words about the second step (remote.cpp), in the person's language
+QString SharingStatus::secondWords(const QString &said)
+{
+    if (said == QLatin1String("That took longer than 10 minutes. Set it up again.")) return tr("That took longer than 10 minutes. Set it up again.");
+    if (said == QLatin1String("This computer couldn’t make a secret just now. Try again.")) return tr("This computer couldn’t make a secret just now. Try again.");
+    if (said == QLatin1String("The second step couldn’t be saved.")) return tr("The second step couldn’t be saved.");
+    if (said == QLatin1String("The second step couldn’t be removed.")) return tr("The second step couldn’t be removed.");
+    if (said == QLatin1String("Set up the second step first.")) return tr("Set up the second step first.");
+    if (said == QLatin1String("Those numbers were wrong 10 times. Set it up again.")) return tr("Those numbers were wrong 10 times. Set it up again.");
+    if (said == QLatin1String("Something else began setting it up meanwhile. Set it up again.")) return tr("Something else began setting it up meanwhile. Set it up again.");
+    if (said == QLatin1String("That isn’t a choice.")) return tr("That isn’t a choice.");
+    return said;
+}
+
+void SharingStatus::beginSecondStep()
+{
+    QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kInterface, QStringLiteral("BeginRemoteSecondStep"));
+    m.setInteractiveAuthorizationAllowed(true);
+    m_busy = true;
+    m_error.clear();
+    m_secondError.clear();
+    emit changed();
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusMessage r = w->reply();
+        m_busy = false;
+        if (r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty()) {
+            QString json = r.arguments().constFirst().toString();
+            QByteArray raw = json.toUtf8();
+            const QVariantMap got = QJsonDocument::fromJson(raw).object().toVariantMap();
+            raw.fill('\0');
+            json.fill(u'\0');
+            if (got.value(QStringLiteral("link")).toString().startsWith(QLatin1String("otpauth://"))) {
+                forgetSetup();
+                m_secondSetup = got;
+                m_setupTimer->start();
+            }
+        } else if (r.type() == QDBusMessage::ErrorMessage) {
+            m_error = r.errorName() == QLatin1String("org.freedesktop.DBus.Error.AccessDenied") && r.errorMessage() == QLatin1String("Not allowed.")
+                          ? tr("Nothing changed: that needs an administrator’s password.")
+                          : secondWords(r.errorMessage());
+        }
+        emit changed();
+    });
+}
+
+void SharingStatus::confirmSecondStep(const QString &code)
+{
+    QString digits = code;
+    digits.remove(u' ');
+    if (digits.size() != 6 || !std::all_of(digits.cbegin(), digits.cend(), [](QChar c) { return c >= u'0' && c <= u'9'; })) {
+        m_secondError = tr("Type the six numbers the app on your phone shows.");
+        emit changed();
+        return;
+    }
+    QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kInterface, QStringLiteral("ConfirmRemoteSecondStep"));
+    m.setArguments({digits});
+    m_busy = true;
+    m_secondError.clear();
+    emit changed();
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 15000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusMessage r = w->reply();
+        m_busy = false;
+        if (r.type() == QDBusMessage::ErrorMessage) {
+            // (wrong: the card stays for the newest numbers; anything else ends it)
+            if (r.errorName() == QLatin1String("org.zirah.Security.WrongCode")) {
+                m_secondError = tr("Those aren’t the numbers. Type the newest ones, and check that the phone’s clock is right.");
+            } else {
+                forgetSetup();
+                m_error = secondWords(r.errorMessage());
+            }
+            emit changed();
+            return;
+        }
+        forgetSetup();
+        refresh();
+    });
+}
+
+void SharingStatus::cancelSecondStep()
+{
+    forgetSetup();
+    m_secondError.clear();
+    emit changed();
+}
+
+void SharingStatus::forgetSetup()
+{
+    // (the secret's copies here: gone with the card)
+    for (const QString &k : {QStringLiteral("link"), QStringLiteral("key")}) {
+        QString v = m_secondSetup.value(k).toString();
+        m_secondSetup.remove(k);
+        v.fill(u'\0');
+    }
+    m_secondSetup.clear();
+    m_setupTimer->stop();
+}
+
+void SharingStatus::setSecondStep(const QString &require) { call(QStringLiteral("SetRemoteSecondStep"), {require}, true); }
+
+void SharingStatus::removeSecondStep() { call(QStringLiteral("RemoveRemoteSecondStep"), {}, true); }
+
+// ---- Through a relay ----
+
+// The security service's words about a relay's setting (remote.cpp checkRelay,
+// setRelay; service.cpp SetRemoteRelay), in the person's language
+QString SharingStatus::relayWords(const QString &said)
+{
+    if (said == QLatin1String("That isn’t a relay’s setting.")) return tr("That isn’t a relay’s setting.");
+    if (said == QLatin1String("Type the relay’s address.")) return tr("Type the relay’s address.");
+    if (said == QLatin1String("That isn’t an address: a name like relay.example.com, or numbers like 203.0.113.5."))
+        return tr("That isn’t an address: a name like relay.example.com, or numbers like 203.0.113.5.");
+    if (said == QLatin1String("That address is this computer itself, or not one another computer can have."))
+        return tr("That address is this computer itself, or not one another computer can have.");
+    if (said == QLatin1String("A port is a number from 1 to 65535.")) return tr("A port is a number from 1 to 65535.");
+    if (said == QLatin1String("The relay’s key is 64 digits and letters a to f: zirah-relay key prints it on the relay."))
+        return tr("The relay’s key is 64 digits and letters a to f: zirah-relay key prints it on the relay.");
+    if (said == QLatin1String("That’s this computer’s own key. The relay’s is the one zirah-relay key prints on the relay."))
+        return tr("That’s this computer’s own key. The relay’s is the one zirah-relay key prints on the relay.");
+    return said;
+}
+
+bool SharingStatus::splitAddress(const QString &address, QString *host, int *port)
+{
+    // relay.example.com · relay.example.com:4433 · 203.0.113.5:4433 ·
+    // 2001:db8::5 · [2001:db8::5]:4433 (an IPv6 address's port after brackets)
+    const QString a = address.trimmed();
+    *port = 443;
+    static const QRegularExpression bracketed(QStringLiteral("^\\[([^\\]]*)\\](?::([0-9]*))?\\z"));
+    static const QRegularExpression number(QStringLiteral("^[0-9]{1,5}\\z"));
+    QString portText;
+    const QRegularExpressionMatch m = bracketed.match(a);
+    if (m.hasMatch()) {
+        *host = m.captured(1);
+        // ("[…]:" with nothing after it isn't a port)
+        if (m.capturedStart(2) >= 0) portText = m.captured(2).isEmpty() ? QStringLiteral("x") : m.captured(2);
+    } else if (a.count(u':') == 1) {
+        *host = a.section(u':', 0, 0);
+        portText = a.section(u':', 1);
+        if (portText.isEmpty()) portText = QStringLiteral("x");
+    } else {
+        *host = a;
+    }
+    if (portText.isEmpty()) return true;
+    if (!number.match(portText).hasMatch()) {
+        *port = 0;
+        return false;
+    }
+    *port = portText.toInt();
+    return *port >= 1 && *port <= 65535;
+}
+
+QString SharingStatus::relayAddressWhy(const QString &address) const
+{
+    if (address.trimmed().isEmpty()) return {};
+    QString host;
+    int port = 0;
+    if (!splitAddress(address, &host, &port)) return tr("A port is a number from 1 to 65535.");
+    // (the rest as the security service checks it, which says why after Save)
+    static const QRegularExpression allowed(QStringLiteral("^[A-Za-z0-9.:-]{1,253}\\.?\\z"));
+    if (!allowed.match(host).hasMatch() || host.startsWith(u'.') || host.contains(QLatin1String("..")))
+        return tr("That isn’t an address: a name like relay.example.com, or numbers like 203.0.113.5.");
+    return {};
+}
+
+QString SharingStatus::plainKey(const QString &key) const
+{
+    QString k = key.toLower();
+    k.remove(QRegularExpression(QStringLiteral("\\s")));
+    return k;
+}
+
+QString SharingStatus::relayKeyWhy(const QString &key) const
+{
+    const QString k = plainKey(key);
+    if (k.isEmpty()) return {};
+    static const QRegularExpression hex(QStringLiteral("^[0-9a-f]*\\z"));
+    if (!hex.match(k).hasMatch()) return tr("Only digits and the letters a to f.");
+    if (k.size() < 64) return tr("%1 of 64 so far.").arg(k.size());
+    if (k.size() > 64) return tr("%1 of 64: that’s too many.").arg(k.size());
+    if (k == m_remote.value(QStringLiteral("desktop")).toMap().value(QStringLiteral("ownKey")).toString())
+        return tr("That’s this computer’s own key. The relay’s is the one zirah-relay key prints on the relay.");
+    if (k == QString(64, u'0')) return tr("The relay’s key is 64 digits and letters a to f: zirah-relay key prints it on the relay.");
+    return {};
+}
+
+void SharingStatus::setRelay(const QString &address, const QString &key)
+{
+    QString host;
+    int port = 0;
+    if (!splitAddress(address, &host, &port)) {
+        m_error = tr("A port is a number from 1 to 65535.");
+        emit changed();
+        return;
+    }
+    const QJsonObject o{{"host", host}, {"port", port}, {"key", plainKey(key)}};
+    call(QStringLiteral("SetRemoteRelay"), {QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact))}, true);
+}
+
+void SharingStatus::removeRelay() { call(QStringLiteral("SetRemoteRelay"), {QStringLiteral("{}")}, true); }
+
+QString SharingStatus::grouped(const QString &key) const
+{
+    QStringList parts;
+    for (qsizetype i = 0; i < key.size(); i += 8) parts << key.mid(i, 8);
+    return parts.join(u' ');
+}
 
 void SharingStatus::setTrusted(bool on) { call(QStringLiteral("SetTrusted"), {on}, true); }
 

@@ -3,9 +3,11 @@
 # nothing else) while remote desktop is on, with its line to the shell on
 # stdin. It's what strangers on the network reach first: the knock, QUIC,
 # TLS 1.3 with X25519MLKEM768 (OpenSSL 3.5), pairing, the picture as
-# datagrams. So this profile assumes it has been taken over: it may use UDP
-# and learn the computer's own addresses (announcing itself while pairing is
-# open, mDNS), read its libraries, and talk on the two sockets it was given
+# datagrams. So this profile assumes it has been taken over: it may use UDP,
+# and TCP for the same line where a network lets no UDP through (its own TCP
+# port, which the firewall sends TCP 443 to), learn the computer's own
+# addresses (announcing itself while pairing is open, mDNS), read its
+# libraries, and talk on the two sockets it was given
 # (the shell's line; each picture's socket the shell passes it). No files of
 # the person's, no screen, no D-Bus, nothing that runs. Who may come in, the
 # password and the question are the shell's; the keys are kept by the
@@ -18,11 +20,14 @@ profile zirah-remote-line /usr/libexec/zirah/zirah-remote-line {
 
   network inet dgram,
   network inet6 dgram,
+  # The same line over TCP (src/remote/line/src/tcp.rs). Only to take
+  # connections on its own port: the seal's Landlock rules let it bind TCP
+  # 4741 and no other port, and connect nowhere over TCP (src/seal/main.cpp)
+  network inet stream,
+  network inet6 stream,
   # The computer's own addresses (mDNS on each network it's on)
   network netlink raw,
   network netlink dgram,
-  deny network inet stream,
-  deny network inet6 stream,
   deny network packet,
   # The shell's line (stdin) and the pictures' sockets it was handed
   unix (send, receive, getattr, getopt, setopt, shutdown) type=seqpacket,

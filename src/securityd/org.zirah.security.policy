@@ -55,6 +55,16 @@
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
   </action>
+  <action id="org.zirah.security.remote-second">
+    <description>Ask less at remote sign-in: turn off, remove or replace the second step</description>
+    <message>An administrator’s password is needed to make signing in from another computer need less.</message>
+    <icon_name>preferences-system-sharing</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
   <action id="org.zirah.security.remote-off">
     <description>Turn off remote access, or disconnect someone</description>
     <message>Turning remote access off needs someone at the computer.</message>

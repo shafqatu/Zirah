@@ -136,6 +136,29 @@ public slots:
     void CloseRemotePairing();
     void ForgetRemoteApp(const QString &key);
     void SetRemoteAppMay(const QString &key, const QString &may);
+    // Zirah Remote: how long a session whose line dropped is kept for its app to
+    // come back (seconds, 120..28800): shorter is anyone's, longer the administrator's
+    void SetRemoteComeBack(int seconds);
+    // Zirah Remote: sessions end this long after signing in (seconds, 3600..86400,
+    // or 0: never): sooner is anyone's at the computer, later or never the administrator's
+    void SetRemoteEndAfter(int seconds);
+    // Zirah Remote through a relay a company runs itself (remote.h, CONTRACT.md
+    // "Through a relay"): {host, port, key}, checked before anything is asked,
+    // then the administrator's password; {} removes it, which anyone at the
+    // computer may. Errors in plain words (Failed)
+    void SetRemoteRelay(const QString &json);
+    // Zirah Remote's second step at sign-in (remote.h): setting one up begins
+    // with the administrator (a new secret: {link, key} for the QR code, to the
+    // caller only) and is saved by its first six numbers (wrong ones:
+    // org.zirah.Security.WrongCode); require: off | old | all, less is the
+    // administrator's (it weakens the door); removing it too. The shell's door checks an app's six
+    // numbers: "" or wrong, none, too-many
+    QString BeginRemoteSecondStep();
+    void ConfirmRemoteSecondStep(const QString &code);
+    void SetRemoteSecondStep(const QString &require);
+    void RemoveRemoteSecondStep();
+    QString CheckRemoteCode(const QString &keyId, const QString &code);
+    bool RemoteSecondStepAsked(const QString &keyId);
     // The shell's door only (fromShell(), for its own person): {keys, apps}
     // (this computer's keys for it, "" the first time; the paired apps with
     // their ML-DSA keys); the keys its door made the first time; an app it
@@ -322,6 +345,20 @@ private:
     bool isCastProgram(uint pid) const;
     bool isFriendLine(const Listener &l) const;
     bool isRemoteLine(const Listener &l) const;
+    // Zirah Remote's line in the app firewall (linerules.h): the relay's
+    // addresses (its UDP port and TCP 443) while it's on with a relay and may
+    // be reached on this network, mDNS, its mDNS library's own wake-up, and
+    // nothing else new out of it, never this computer's loopback otherwise
+    // (written when they change)
+    void lineRules();
+    // The ports of the line's own UDP sockets on 127.0.0.1 now (its mDNS
+    // library wakes its thread with a datagram to one), each socket looked
+    // at once (m_lineSelf: socket inode → its port, or 0 for another program's)
+    QList<quint16> lineSelfPorts();
+    QHash<quint64, quint16> m_lineSelf;
+    QList<quint16> m_lineSelfPorts;
+    // The relay's host looked up by resolved, without waiting for it here
+    void lookUpRelay(quint64 ask, const QString &host);
     bool isProgram(uint pid, const QString &program) const;
     bool isPhoneLinkDoor(const Listener &l) const;
     bool fromPhoneBridge();
@@ -358,7 +395,9 @@ private:
     // The call comes from the person's kernel-protected shell, or from root
     // (or not over D-Bus); otherwise it's refused (an error reply) and false
     bool fromShell();
-    void log(const QString &kind, const QString &text);
+    // Remote access as remote.h says it, with the caller's own second step in desktop
+    QJsonObject remoteStatus(uint caller, const QString &networkId, const QString &networkName) const;
+    void log(const QString &kind, const QString &text, qint64 uid = -1);
     void loadState();
     void saveState();
     bool quietOn() const;
@@ -373,6 +412,10 @@ private:
     Tailscale m_tailscale{this};
     QList<quint16> m_tailTcp, m_tailUdp;    // what answers on the tailnet now
     bool m_tailReach = false, m_tailSet = false;
+    // Zirah Remote over TCP 443 (remote_web): sent to the line now; set once;
+    // the program that takes TCP 443 itself, so it isn't sent ("" if none)
+    bool m_remoteWeb = false, m_remoteWebSet = false;
+    QString m_webTakenBy;
     QString m_vpnShown;                     // the VPN state the shell was last told about
     QHash<QString, Question> m_questions;
     QHash<QString, QString> m_openFor;      // who.key|site|uid → question id

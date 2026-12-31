@@ -27,6 +27,7 @@ Column {
     property string asking: ""          // login | desktop: the Turn on question is open
     property bool addingKey: false
     property bool fullPrint: false
+    property bool settingRelay: false   // the relay's Set up… card is open
 
     function until(p) {
         if (!p.until) return qsTr("Only when you turn it off")
@@ -79,6 +80,68 @@ Column {
             Text { anchors.verticalCenter: parent.verticalCenter; text: pill.text; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.Medium }
         }
     }
+    // The relay row's drawing: a computer, its name under it
+    component Station: Column {
+        id: st
+        property string glyph
+        property string label
+        property color tone: page.hue.ink
+        property bool lit: true
+        width: 92
+        spacing: 3
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 36; height: 36; radius: page.c.square ? 0 : 10
+            color: page.c.mono ? page.c.bg : Paint.alpha(st.tone, st.lit ? 0.16 : 0.07)
+            border.width: page.c.mono ? 1 : 0; border.color: page.c.text
+            PathIcon { anchors.centerIn: parent; size: 19; color: page.c.mono ? page.c.text : st.tone; path: st.glyph }
+        }
+        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: st.label
+               color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
+    }
+    // …and the line between two: solid, dashed while it's being made, crossed
+    // where it can't be; sealed packets run along it a few times once it's up
+    component LinkLine: Item {
+        id: ll
+        property color tone: page.c.muted
+        property bool dashed: false
+        property bool broken: false
+        property bool flowing: false
+        property string note
+        height: 2
+        Rectangle { visible: !ll.dashed; anchors.fill: parent; radius: 1; color: page.c.mono ? page.c.text : ll.tone }
+        Row {
+            visible: ll.dashed
+            width: parent.width; height: 2; spacing: 4; clip: true
+            Repeater { model: ll.dashed ? Math.max(0, Math.ceil(ll.width / 8)) : 0
+                       delegate: Rectangle { width: 4; height: 2; radius: 1; color: page.c.mono ? page.c.text : ll.tone } }
+        }
+        Text { visible: ll.note !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+               anchors.bottom: parent.top; anchors.bottomMargin: 4; text: ll.note
+               color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
+        Rectangle {
+            visible: ll.broken
+            anchors.centerIn: parent
+            width: 16; height: 16; radius: page.c.square ? 0 : 8
+            color: page.c.card
+            PathIcon { anchors.centerIn: parent; size: 12; lineWidth: 3; color: page.c.mono ? page.c.text : ll.tone; path: "M6 6l12 12 M18 6L6 18" }
+        }
+        Rectangle {
+            id: packet
+            visible: run.running
+            y: -2; width: 6; height: 6; radius: page.c.square ? 0 : 3
+            color: page.c.mono ? page.c.text : ll.tone
+        }
+        SequentialAnimation {
+            id: run
+            loops: 3
+            NumberAnimation { target: packet; property: "x"; from: 0; to: Math.max(0, ll.width - 6); duration: 1400; easing.type: Easing.InOutSine }
+            NumberAnimation { target: packet; property: "x"; from: Math.max(0, ll.width - 6); to: 0; duration: 1400; easing.type: Easing.InOutSine }
+        }
+        onFlowingChanged: if (flowing && !Theme.reduceMotion) run.restart(); else if (!flowing) run.stop()
+        Component.onCompleted: if (flowing && !Theme.reduceMotion) run.restart()
+    }
+
     // The screens in the tiles' drawings
     readonly property color ink: c.mono ? c.text : Paint.mix(hueColor, "#0F172A", 0.55)
     readonly property color screenFill: c.mono ? c.bg : "#0F172A"
@@ -562,6 +625,152 @@ Column {
                 hint: !page.desk.here ? qsTr("It can’t be reached on this network: it’s on only on the network where it was turned on")
                       : page.remote.address ? qsTr("The app finds it on this network by itself while pairing is open; elsewhere, type %1").arg(page.remote.address) : ""
             }
+            // How apps reach it: directly, or through the relay the company runs
+            // (CONTRACT.md "Through a relay"; the canvas board W2)
+            Item {
+                id: relayRow
+                width: parent.width
+                height: relayCol.implicitHeight + 14
+                readonly property var relay: page.desk.relay || ({})
+                readonly property bool set: !!relayRow.relay.host
+                readonly property string host: relayRow.set ? (relayRow.relay.host.indexOf(":") >= 0 ? "[" + relayRow.relay.host + "]" : relayRow.relay.host)
+                                                              + (relayRow.relay.port && relayRow.relay.port !== 443 ? ":" + relayRow.relay.port : "") : ""
+                readonly property bool noAddress: relayRow.set && (relayRow.relay.addresses || []).length === 0
+                                                  && (relayRow.relay.found === "no" || relayRow.relay.found === "failed")
+                // linked | linking | unreachable | refused, lookup when its name has no
+                // address, or away where it isn't used (on for trusted networks only, on
+                // one that isn't: the line has no relay there)
+                readonly property string link: !relayRow.set ? "" : relayRow.relay.used !== true ? "away" : relayRow.noAddress ? "lookup"
+                                                : relayRow.relay.state === "linked" || relayRow.relay.state === "unreachable" || relayRow.relay.state === "refused" ? relayRow.relay.state
+                                                : "linking"
+                readonly property string why: relayRow.relay.why || ""
+                readonly property string kind: relayRow.link === "linked" ? "ok" : relayRow.link === "linking" || relayRow.link === "away" ? "none"
+                                               : relayRow.link === "refused" && relayRow.why === "key-changed" ? "bad" : "warn"
+                readonly property color tone: relayRow.kind === "ok" ? page.c.ok : relayRow.kind === "warn" ? page.c.warn : relayRow.kind === "bad" ? page.c.bad : page.c.muted
+                property bool sureRemove: false
+                Rectangle { width: parent.width; height: 1; color: page.c.divider }
+                Text { y: 9; width: 100; wrapMode: Text.Wrap; text: qsTr("Reach it through"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Column {
+                    id: relayCol
+                    x: 110; y: 7
+                    width: parent.width - 110
+                    spacing: 8
+                    // The way drawn: an app, the relay if there is one, this computer
+                    Item {
+                        id: relayPic
+                        width: Math.min(parent.width, 420)
+                        height: 58
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: relayRow.set ? qsTr("An app, then the relay %1, then this computer").arg(relayRow.host) : qsTr("An app, then this computer, directly")
+                        Station { id: stApp; y: 4; glyph: "M5 5h14v10H5z M2.5 18.5h19"; label: qsTr("An app") }
+                        Station {
+                            id: stRelay
+                            visible: relayRow.set
+                            x: (relayPic.width - width) / 2; y: 4
+                            glyph: "M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"
+                            label: relayRow.relay.host || ""
+                            tone: relayRow.kind === "none" ? page.hue.ink : relayRow.tone
+                            lit: relayRow.link === "linked"
+                        }
+                        Station { id: stHere; x: relayPic.width - width; y: 4; glyph: "M3 4h18v12H3z M8 20h8 M12 16v4"; label: qsTr("This computer") }
+                        // (lines from icon to icon: the icons are 36 wide in the middle of 92)
+                        LinkLine {
+                            visible: !relayRow.set
+                            x: stApp.x + 46 + 24; y: 4 + 17
+                            width: stHere.x + 46 - 24 - x
+                            tone: page.hue.ink
+                        }
+                        LinkLine {
+                            visible: relayRow.set
+                            x: stApp.x + 46 + 24; y: 4 + 17
+                            width: stRelay.x + 46 - 24 - x
+                            tone: page.c.muted
+                            dashed: relayRow.link !== "linked"
+                        }
+                        LinkLine {
+                            visible: relayRow.set
+                            x: stRelay.x + 46 + 24; y: 4 + 17
+                            width: stHere.x + 46 - 24 - x
+                            tone: relayRow.kind === "none" ? page.c.muted : relayRow.tone
+                            dashed: relayRow.link !== "linked"
+                            broken: relayRow.link === "unreachable" || relayRow.link === "refused" || relayRow.link === "lookup"
+                            flowing: relayRow.link === "linked" && relayRow.visible
+                            note: relayRow.link === "linked" ? (relayRow.relay.via === "tcp" ? "TCP 443" : "UDP") : ""
+                        }
+                    }
+                    // In words: which way, and how it is now
+                    Row {
+                        width: parent.width
+                        spacing: 10
+                        Column {
+                            width: parent.width - relayActs.width - 10
+                            spacing: 2
+                            Text { width: parent.width; wrapMode: Text.Wrap
+                                   text: relayRow.set ? qsTr("The relay your company runs") : qsTr("Directly")
+                                   color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
+                            Text { visible: relayRow.set; width: parent.width; wrapMode: Text.WrapAnywhere; text: relayRow.host
+                                   color: page.c.text; font.family: page.t.monoFont; font.pixelSize: Theme.fs(12.5) }
+                            Text { visible: !relayRow.set; width: parent.width; wrapMode: Text.Wrap
+                                   text: qsTr("Apps reach this computer itself: on this network, or where its router lets them in. Where neither side can be reached, a relay your company runs can pass the line along.")
+                                   color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                        }
+                        Row {
+                            id: relayActs
+                            spacing: 12
+                            PushButton { visible: !relayRow.set; fontSize: 12; text: qsTr("Set up…"); enabled: !Sharing.busy; onClicked: page.settingRelay = true }
+                            LinkText { visible: relayRow.set; text: qsTr("Change…"); onClicked: page.settingRelay = true }
+                        }
+                    }
+                    Row {
+                        visible: relayRow.set
+                        width: parent.width
+                        spacing: 8
+                        Pill {
+                            id: relayPill
+                            kind: relayRow.kind
+                            text: relayRow.link === "linked" ? qsTr("Linked over %1").arg(relayRow.relay.via === "tcp" ? "TCP 443" : "UDP")
+                                  : relayRow.link === "linking" ? qsTr("Linking…")
+                                  : relayRow.why === "key-changed" ? qsTr("Not the relay set up") : qsTr("Not linked")
+                        }
+                        Text {
+                            width: parent.width - relayPill.width - 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            wrapMode: Text.Wrap
+                            text: relayRow.link === "linked" ? qsTr("Apps reach this computer through it, wherever they are.")
+                                  : relayRow.link === "linking" ? qsTr("This computer is opening its line to the relay.")
+                                  : relayRow.link === "away" ? qsTr("It can’t be reached on this network: it’s on only on the network where it was turned on")
+                                  : relayRow.link === "unreachable" ? qsTr("This computer can’t reach the relay on its UDP port or on TCP 443. It tries again by itself.")
+                                  : relayRow.link === "lookup" ? (relayRow.relay.found === "no" ? qsTr("The name %1 has no address. It’s looked up again each minute.").arg(relayRow.relay.host)
+                                                                                                 : qsTr("The network’s name servers didn’t answer for %1. It’s tried again each minute.").arg(relayRow.relay.host))
+                                  : relayRow.why === "not-allowed" ? qsTr("The relay doesn’t know this computer yet: give its administrator this computer’s key.")
+                                  : relayRow.why === "key-changed" ? qsTr("The relay’s key isn’t the one given here, so this computer doesn’t use it. Check the key with its administrator.")
+                                  : relayRow.why === "other-version" ? qsTr("The relay runs another version. Its administrator can update it.")
+                                  : relayRow.why === "full" ? qsTr("The relay carries as many computers as it may. Its administrator can let it carry more.")
+                                  : qsTr("The relay didn’t say why.")
+                            color: relayRow.kind === "bad" ? page.c.bad : page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+                        }
+                    }
+                    // (the key its administrator needs, at hand where it's asked for)
+                    Row {
+                        visible: relayRow.set && relayRow.link === "refused" && relayRow.why === "not-allowed" && !!page.desk.ownKey
+                        spacing: 12
+                        LinkText { text: qsTr("Copy this computer’s key"); onClicked: Sharing.copy(page.desk.ownKey) }
+                    }
+                    LinkText { visible: relayRow.set && !relayRow.sureRemove; text: qsTr("Remove the relay"); danger: true; enabled: !Sharing.busy
+                               onClicked: relayRow.sureRemove = true }
+                    Row {
+                        visible: relayRow.set && relayRow.sureRemove
+                        width: parent.width
+                        spacing: 10
+                        Text { width: parent.width - removeRelaySure.width - keepRelay.width - 20; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap
+                               text: qsTr("Stop going through the relay? Apps then reach this computer only directly, and anyone connected through it now connects again.")
+                               color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                        PushButton { id: removeRelaySure; fontSize: 12; danger: true; text: qsTr("Remove"); enabled: !Sharing.busy
+                                     onClicked: { relayRow.sureRemove = false; Sharing.removeRelay() } }
+                        LinkText { id: keepRelay; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Keep it"); onClicked: relayRow.sureRemove = false }
+                    }
+                }
+            }
             DetailRow {
                 label: qsTr("This computer’s key")
                 value: page.desk.print || qsTr("Being made…")
@@ -657,6 +866,123 @@ Column {
                 value: qsTr("Your account password")
                 hint: qsTr("Typed in the app each time it connects. After three wrong ones that computer waits 10 minutes.")
             }
+            // The second step at sign-in (W10): six numbers from an authenticator app
+            Item {
+                id: secondRow
+                width: parent.width
+                height: secondCol.implicitHeight + 14
+                readonly property var second: page.desk.second || ({})
+                readonly property bool setting: !!Sharing.secondSetup.link
+                // (someone connected from another computer sees this screen: the secret waits)
+                readonly property bool watched: (page.desk.sessions || []).length > 0
+                property bool sureRemove: false
+                Rectangle { width: parent.width; height: 1; color: page.c.divider }
+                Text { y: 9; width: 100; wrapMode: Text.Wrap; text: qsTr("Second step"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Column {
+                    id: secondCol
+                    x: 110; y: 7
+                    width: parent.width - 110
+                    spacing: 6
+                    // Not set up: what it is, and Set up…
+                    Row {
+                        visible: !secondRow.second.set && !secondRow.setting
+                        width: parent.width
+                        spacing: 10
+                        Text { width: parent.width - setUpBtn.width - 10; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap
+                               text: qsTr("Off. After the password, six numbers from an authenticator app on your phone can be asked too, so a password alone never lets an app in.")
+                               color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                        PushButton { id: setUpBtn; fontSize: 12; text: qsTr("Set up…"); enabled: !Sharing.busy; onClicked: Sharing.beginSecondStep() }
+                    }
+                    // Setting up: the phone scans the code (or types the key), then its first six numbers
+                    Rectangle {
+                        visible: secondRow.setting
+                        width: parent.width
+                        height: setupRow.implicitHeight + 24
+                        radius: page.c.square ? 0 : 8
+                        color: page.c.mono ? "transparent" : Qt.alpha(page.c.text, 0.04)
+                        border.width: 1; border.color: page.c.divider
+                        Row {
+                            id: setupRow
+                            x: 12; y: 12
+                            width: parent.width - 24
+                            spacing: 14
+                            Rectangle {
+                                width: 132; height: 132
+                                color: secondRow.watched ? "transparent" : "#FFFFFF"
+                                border.width: 1; border.color: page.c.mono ? page.c.text : page.c.divider
+                                QrCode { visible: !secondRow.watched; anchors.fill: parent; anchors.margins: 6; text: secondRow.watched ? "" : (Sharing.secondSetup.link || "")
+                                         Accessible.name: qsTr("QR code for an authenticator app") }
+                                PathIcon { visible: secondRow.watched; anchors.centerIn: parent; size: 34; color: page.c.muted
+                                           path: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M3 3l18 18" }
+                            }
+                            Column {
+                                width: parent.width - 132 - 14
+                                spacing: 6
+                                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("On your phone, open an authenticator app, add an account and scan this code.")
+                                       color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold }
+                                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Any app that shows six numbers changing every 30 seconds will do. Can’t scan? Type this key instead:")
+                                       color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                                Text { visible: !secondRow.watched; width: parent.width; wrapMode: Text.WrapAnywhere; text: secondRow.watched ? "" : (Sharing.secondSetup.key || "")
+                                       color: page.c.text; font.family: page.t.monoFont; font.pixelSize: Theme.fs(12); font.letterSpacing: 0.5 }
+                                Text { visible: secondRow.watched; width: parent.width; wrapMode: Text.Wrap
+                                       text: qsTr("Someone is connected from another computer and sees this screen, so the code and key are hidden. They show once nobody is connected.")
+                                       color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Then type the six numbers it shows:")
+                                       color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                                Row {
+                                    spacing: 8
+                                    Field {
+                                        id: firstCode
+                                        width: 120
+                                        mono: true
+                                        placeholder: "000 000"
+                                        name: qsTr("Six numbers from your phone")
+                                        input.maximumLength: 7
+                                        input.inputMethodHints: Qt.ImhDigitsOnly
+                                        onAccepted: turnOnSecond.clicked()
+                                    }
+                                    PushButton { id: turnOnSecond; fontSize: 12; text: qsTr("Turn on"); enabled: !Sharing.busy
+                                                 onClicked: { Sharing.confirmSecondStep(firstCode.text); firstCode.text = "" } }
+                                    LinkText { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Cancel"); onClicked: { firstCode.text = ""; Sharing.cancelSecondStep() } }
+                                }
+                                Text { visible: Sharing.secondError !== ""; width: parent.width; wrapMode: Text.Wrap; text: Sharing.secondError
+                                       color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("The secret stays on this computer and on your phone. Once on, every paired app asks for the six numbers.")
+                                       color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                            }
+                        }
+                    }
+                    // Set up: of which apps it's asked, and Remove (a new phone)
+                    Segmented {
+                        visible: !!secondRow.second.set && !secondRow.setting
+                        itemHeight: 24; fontSize: 11.5
+                        options: [{ label: qsTr("Every app"), value: "all" }, { label: qsTr("Apps paired over a month ago"), value: "old" },
+                                  { label: qsTr("Off"), value: "off" }]
+                        current: secondRow.second.require || "off"
+                        enabled: !Sharing.busy
+                        onPicked: (v) => Sharing.setSecondStep(v)
+                    }
+                    Text { visible: !!secondRow.second.set && !secondRow.setting; width: parent.width; wrapMode: Text.Wrap
+                           text: secondRow.second.require === "off"
+                                 ? qsTr("Set up, but not asked now: the password alone signs in.")
+                                 : qsTr("After the password, the app asks for six numbers from the authenticator app on your phone. Asking less needs an administrator’s password.")
+                           color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                    LinkText { visible: !!secondRow.second.set && !secondRow.setting && !secondRow.sureRemove; text: qsTr("Remove it (for a new phone)"); danger: true; enabled: !Sharing.busy
+                               onClicked: secondRow.sureRemove = true }
+                    // (removing asks less: sure first, then an administrator’s password)
+                    Row {
+                        visible: !!secondRow.second.set && !secondRow.setting && secondRow.sureRemove
+                        width: parent.width
+                        spacing: 10
+                        Text { width: parent.width - removeSure.width - keepIt.width - 20; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap
+                               text: qsTr("Remove the second step? The phone’s numbers stop working, and the password alone signs in until you set it up again.")
+                               color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                        PushButton { id: removeSure; fontSize: 12; danger: true; text: qsTr("Remove"); enabled: !Sharing.busy
+                                     onClicked: { secondRow.sureRemove = false; Sharing.removeSecondStep() } }
+                        LinkText { id: keepIt; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Keep it"); onClicked: secondRow.sureRemove = false }
+                    }
+                }
+            }
             DetailRow {
                 label: qsTr("Each time")
                 value: qsTr("A paired app with your password")
@@ -668,9 +994,58 @@ Column {
             }
             DetailRow {
                 label: qsTr("Connected")
-                value: (page.desk.sessions || []).length === 0 ? qsTr("Nobody now")
-                       : (page.desk.sessions || []).map(s => s.name + " · " + s.address).join(", ")
+                value: (page.desk.sessions || []).length + (page.desk.away || []).length === 0 ? qsTr("Nobody now")
+                       : (page.desk.sessions || []).map(s => s.name + " · " + s.address)
+                             .concat((page.desk.away || []).map(s => qsTr("%1 (coming back)").arg(s.name))).join(", ")
                 hint: qsTr("The top bar says Screen shared while anyone is, with Stop")
+            }
+            // How long a session whose line dropped waits for its app (the board "Coming back on its own")
+            Item {
+                width: parent.width
+                height: backCol.implicitHeight + 14
+                Rectangle { width: parent.width; height: 1; color: page.c.divider }
+                Text { y: 9; width: 100; wrapMode: Text.Wrap; text: qsTr("If the line drops"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Column {
+                    id: backCol
+                    x: 110; y: 7
+                    width: parent.width - 110
+                    spacing: 4
+                    Segmented {
+                        itemHeight: 24; fontSize: 11.5
+                        options: [{ label: qsTr("2 min"), value: 120 }, { label: qsTr("10 min"), value: 600 },
+                                  { label: qsTr("1 hour"), value: 3600 }, { label: qsTr("8 hours"), value: 28800 }]
+                        current: page.desk.comeBack || 600
+                        enabled: !Sharing.busy
+                        onPicked: (v) => Sharing.setComeBack(v)
+                    }
+                    Text { width: parent.width; wrapMode: Text.Wrap
+                           text: qsTr("The app comes back by itself within this time, without your password. Your session waits as you left it. Longer asks for an administrator’s password.")
+                           color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                }
+            }
+            // How long a session may last (the board "Long days": for shared offices)
+            Item {
+                width: parent.width
+                height: endCol.implicitHeight + 14
+                Rectangle { width: parent.width; height: 1; color: page.c.divider }
+                Text { y: 9; width: 100; wrapMode: Text.Wrap; text: qsTr("End sessions after"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Column {
+                    id: endCol
+                    x: 110; y: 7
+                    width: parent.width - 110
+                    spacing: 4
+                    Segmented {
+                        itemHeight: 24; fontSize: 11.5
+                        options: [{ label: qsTr("Never"), value: 0 }, { label: qsTr("4 hours"), value: 14400 },
+                                  { label: qsTr("8 hours"), value: 28800 }, { label: qsTr("12 hours"), value: 43200 }]
+                        current: page.desk.endAfter || 0
+                        enabled: !Sharing.busy
+                        onPicked: (v) => Sharing.setEndAfter(v)
+                    }
+                    Text { width: parent.width; wrapMode: Text.Wrap
+                           text: qsTr("A session ends this long after signing in, and its app says so 10 minutes before. Signing in again starts a new one. Later, or Never, asks for an administrator’s password.")
+                           color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                }
             }
             DetailRow {
                 label: qsTr("Turns off")
@@ -701,7 +1076,9 @@ Column {
                     Repeater {
                         model: [qsTr("Get <b>Zirah Remote</b> from zirah.org/remote"),
                                 qsTr("Here: <b>Pair an app…</b>; there: type the six numbers, then <b>Pair</b> here if the four words match"),
-                                qsTr("<b>Connect</b>, and sign in with your account password")]
+                                (page.desk.second || {}).set && (page.desk.second || {}).require !== "off"
+                                    ? qsTr("<b>Connect</b>, and sign in with your account password, then six numbers from your phone")
+                                    : qsTr("<b>Connect</b>, and sign in with your account password")]
                         delegate: Row {
                             required property var modelData
                             required property int index
@@ -825,7 +1202,7 @@ Column {
                         width: parent.width - 24; wrapMode: Text.Wrap; lineHeight: 1.15
                         text: question.isLogin
                               ? qsTr("Uses OpenSSH, which comes with Zirah switched off. The firewall opens port 22 only while this is on, only on the networks you chose.")
-                              : qsTr("For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.")
+                              : qsTr("For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 and TCP port 443 only while this is on, only on the networks you chose.")
                         color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
@@ -848,6 +1225,196 @@ Column {
                                 : { can: question.can, where: question.where, hours: question.hours }
                             page.asking = ""
                             Sharing.turnOn(which, choices)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- Through a relay: its address and key, and this computer's key for it ----
+    Item {
+        id: relayAsk
+        parent: page.host ? page.host.contentItem : page
+        anchors.fill: parent
+        z: 120
+        visible: page.settingRelay
+        readonly property var relay: page.desk.relay || ({})
+        readonly property string ownKey: page.desk.ownKey || ""
+        readonly property string addressWhy: Sharing.relayAddressWhy(relayAddress.text)
+        readonly property string keyTyped: Sharing.plainKey(relayKey.text)
+        readonly property string keyWhy: Sharing.relayKeyWhy(relayKey.text)
+        readonly property bool keyOk: relayAsk.keyTyped.length === 64 && relayAsk.keyWhy === ""
+        // (wrong, not just not finished: "%1 of 64 so far" is only a count)
+        readonly property bool keyBad: relayAsk.keyWhy !== "" && (relayAsk.keyTyped.length >= 64 || !/^[0-9a-f]*$/.test(relayAsk.keyTyped))
+        readonly property bool canSave: relayAddress.text.trim() !== "" && relayAsk.addressWhy === "" && relayAsk.keyOk && !Sharing.busy
+        property bool saving: false
+        property string said: ""
+        // (saved: the card closes; not: the service's words stay on it)
+        readonly property bool busyNow: Sharing.busy
+        onBusyNowChanged: if (!busyNow && saving) {
+            saving = false
+            if (Sharing.error === "") page.settingRelay = false
+            else said = Sharing.error
+        }
+        onVisibleChanged: if (visible) {
+            const r = relayAsk.relay
+            relayAddress.text = r.host ? (r.host.indexOf(":") >= 0 ? "[" + r.host + "]" : r.host) + (r.port && r.port !== 443 ? ":" + r.port : "") : ""
+            relayKey.text = r.key || ""
+            saving = false
+            said = ""
+            rCard.forceActiveFocus()
+            relayAddress.input.forceActiveFocus()
+        }
+
+        Rectangle { anchors.fill: parent; color: page.c.ovBg !== undefined ? page.c.ovBg : Qt.rgba(0, 0, 0, 0.25) }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // modal
+
+        Glass {
+            id: rCard
+            kind: "menu"
+            anchors.centerIn: parent
+            width: 540
+            height: rCol.implicitHeight + 44
+            focus: true
+            Keys.onEscapePressed: page.settingRelay = false
+            Accessible.role: Accessible.Dialog
+            Accessible.name: rTitle.text
+            Column {
+                id: rCol
+                x: 24; y: 22
+                width: parent.width - 48
+                spacing: 12
+                Row {
+                    spacing: 14
+                    width: parent.width
+                    Rectangle {
+                        width: 46; height: 46; radius: page.c.square ? 0 : 11
+                        color: page.c.mono ? "transparent" : page.hue.soft
+                        border.width: page.c.mono ? 1 : 0; border.color: page.c.text
+                        PathIcon { anchors.centerIn: parent; size: 26; color: page.hue.ink; path: "M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01" }
+                    }
+                    Column {
+                        width: parent.width - 60
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text { id: rTitle; text: qsTr("Reach it through a relay")
+                               color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
+                        Text { width: parent.width; wrapMode: Text.Wrap
+                               text: qsTr("For networks where apps can’t reach this computer itself. A small program your company runs on its own server, zirah-relay, passes the line along.")
+                               color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
+                    }
+                }
+                // The relay's address
+                Column {
+                    width: parent.width
+                    spacing: 4
+                    Text { text: qsTr("The relay’s address"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                    Field {
+                        id: relayAddress
+                        width: parent.width
+                        mono: true
+                        placeholder: "relay.example.com"
+                        name: qsTr("The relay’s address")
+                        warn: relayAsk.addressWhy !== ""
+                        input.maximumLength: 262
+                        onAccepted: relayKey.input.forceActiveFocus()
+                    }
+                    Text { width: parent.width; wrapMode: Text.Wrap
+                           text: relayAsk.addressWhy !== "" ? relayAsk.addressWhy : qsTr("A name or numbers. Port 443 unless you add another, like relay.example.com:4433.")
+                           color: relayAsk.addressWhy !== "" ? page.c.warn : page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                }
+                // The relay's key, in full
+                Column {
+                    width: parent.width
+                    spacing: 4
+                    Text { text: qsTr("The relay’s key"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                    Field {
+                        id: relayKey
+                        width: parent.width
+                        mono: true
+                        placeholder: qsTr("64 digits and letters a to f")
+                        name: qsTr("The relay’s key")
+                        warn: relayAsk.keyBad
+                        input.maximumLength: 140
+                        onAccepted: if (relayAsk.canSave) saveRelay.clicked()
+                    }
+                    Row {
+                        width: parent.width
+                        spacing: 6
+                        PathIcon { visible: relayAsk.keyOk; anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2.6; color: page.c.ok; path: "M5 12.5l4.5 4.5L19 7.5" }
+                        Text { width: parent.width - (relayAsk.keyOk ? 19 : 0); wrapMode: Text.Wrap
+                               text: relayAsk.keyOk ? qsTr("64 of 64. This computer takes this relay only, and no other that claims its address.")
+                                     : relayAsk.keyWhy !== "" ? relayAsk.keyWhy : qsTr("On the relay, zirah-relay key prints it.")
+                               color: relayAsk.keyBad ? page.c.warn : relayAsk.keyOk ? page.c.ok : page.t.muted
+                               font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                    }
+                }
+                // This computer's key, for the relay's list
+                Rectangle {
+                    width: parent.width
+                    height: ownCol.implicitHeight + 20
+                    radius: page.c.square ? 0 : 8
+                    color: page.c.mono ? "transparent" : Qt.alpha(page.c.text, 0.04)
+                    border.width: 1; border.color: page.c.divider
+                    Column {
+                        id: ownCol
+                        x: 12; y: 10
+                        width: parent.width - 24
+                        spacing: 6
+                        Row {
+                            width: parent.width
+                            Text { width: parent.width - copyOwn.width; text: qsTr("This computer’s key"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                            LinkText { id: copyOwn; visible: relayAsk.ownKey !== ""; text: qsTr("Copy"); onClicked: Sharing.copy(relayAsk.ownKey) }
+                        }
+                        // (eight groups of eight, to read out over the phone)
+                        Text { visible: relayAsk.ownKey !== ""; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.2
+                               text: Sharing.grouped(relayAsk.ownKey.slice(0, 32)) + "\n" + Sharing.grouped(relayAsk.ownKey.slice(32))
+                               color: page.t.text; font.family: page.t.monoFont; font.pixelSize: Theme.fs(13); font.letterSpacing: 0.4 }
+                        Text { visible: relayAsk.ownKey !== ""; width: parent.width; wrapMode: Text.Wrap
+                               text: qsTr("On the relay, its administrator adds it to the relay’s list with zirah-relay allow, this key and this computer’s name.")
+                               color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                        Text { visible: relayAsk.ownKey !== ""; width: parent.width; wrapMode: Text.WrapAnywhere
+                               text: "zirah-relay allow " + relayAsk.ownKey + " " + (Sharing.computerName || "zirah")
+                               color: page.t.muted; font.family: page.t.monoFont; font.pixelSize: Theme.fs(11) }
+                        LinkText { visible: relayAsk.ownKey !== ""; text: qsTr("Copy the whole command")
+                                   onClicked: Sharing.copy("zirah-relay allow " + relayAsk.ownKey + " " + (Sharing.computerName || "zirah")) }
+                        Text { visible: relayAsk.ownKey === ""; width: parent.width; wrapMode: Text.Wrap
+                               text: qsTr("It shows here once remote desktop has started, to the person who turned it on.")
+                               color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                    }
+                }
+                // What a relay sees
+                Row {
+                    width: parent.width
+                    spacing: 10
+                    PathIcon { size: 18; color: page.hue.ink; path: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z M9.5 11V9.5a2.5 2.5 0 0 1 5 0V11 M9 11h6v4.5H9z" }
+                    Text { width: parent.width - 28; wrapMode: Text.Wrap; lineHeight: 1.15
+                           text: qsTr("The relay passes sealed packets and sees nothing inside them: never the screen, what’s typed or your password. It does learn which apps meet this computer, when, and how much passes.")
+                           color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                }
+                Text { visible: relayAsk.said !== ""; width: parent.width; wrapMode: Text.Wrap; text: relayAsk.said
+                       color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Text {
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: qsTr("Saving asks for an administrator’s password. Anyone connected now connects again, through the relay or directly.")
+                    color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+                }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 8
+                    PushButton { text: qsTr("Cancel"); onClicked: page.settingRelay = false }
+                    PushButton {
+                        id: saveRelay
+                        primary: true
+                        text: relayAsk.saving ? qsTr("Saving…") : qsTr("Save")
+                        enabled: relayAsk.canSave && !relayAsk.saving
+                        onClicked: {
+                            relayAsk.said = ""
+                            relayAsk.saving = true
+                            Sharing.setRelay(relayAddress.text, relayKey.text)
+                            // (not sent at all: its words, at once)
+                            if (!Sharing.busy) { relayAsk.saving = false; relayAsk.said = Sharing.error }
                         }
                     }
                 }

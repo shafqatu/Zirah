@@ -21,7 +21,11 @@ public:
     Keys &operator=(const Keys &) = delete;
 
     // The layout and variant as XKB names them ("us", "de" + "nodeadkeys"); false: not known
+    // (and the one it had, if any, stays)
     bool load(const std::string &layout, const std::string &variant, const std::string &options);
+    // The one it has now ("us" when what it was asked for wasn't known at the start)
+    const std::string &layout() const { return m_layout; }
+    const std::string &variant() const { return m_variant; }
     std::string keymapText() const;   // for the virtual keyboard
 
     // A key went down or up: the modifiers that are now down, latched, locked, and the group
@@ -35,5 +39,6 @@ private:
     xkb_context *m_ctx = nullptr;
     xkb_keymap *m_map = nullptr;
     xkb_state *m_state = nullptr;
+    std::string m_layout, m_variant;
 };
 }

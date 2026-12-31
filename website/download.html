@@ -143,11 +143,13 @@
       <ol class="how3">
         <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="24" rx="3"/><path d="M4 39h40M18 21h12"/></svg><div><h3>Turn it on</h3><p>On the Zirah: <b>Control Panel › Sharing &amp; Casting › Remote desktop</b>, with the administrator’s password.</p></div></li>
         <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="14" width="30" height="20" rx="3"/><path d="M15 24h3M22.5 24h3M30 24h3"/></svg><div><h3>Pair the app</h3><p>Choose <b>Pair an app</b>. Type the six numbers the Zirah’s screen shows into the app, check that both show the same four words, and press <b>Pair</b>.</p></div></li>
-        <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l15 6v11c0 10-6.5 17-15 21C15.5 39 9 32 9 22V11z"/><path d="m17 24 5 5 9.5-10"/></svg><div><h3>Connect</h3><p>Choose the Zirah in the app and give the account’s password. The Zirah’s top bar shows Screen shared, with Stop, while you’re in.</p></div></li>
+        <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l15 6v11c0 10-6.5 17-15 21C15.5 39 9 32 9 22V11z"/><path d="m17 24 5 5 9.5-10"/></svg><div><h3>Connect</h3><p>Choose the Zirah in the app and give the account’s password, and six numbers from your phone if its owner asks for them. The Zirah’s top bar shows Screen shared, with Stop, while you’re in.</p></div></li>
       </ol>
       <div class="um" data-rm></div>
     </div>
     <p class="small">The first time, Windows and macOS say they can’t check Zirah Remote, as with USB Maker: <b>More info › Run anyway</b> on Windows, <b>System Settings › Privacy &amp; Security › Open Anyway</b> on a Mac.</p>
+    <p class="small">For more than a password, set up a <b>second step</b> in the same place: an authenticator app on your phone scans a code once, and from then on the app asks for its six numbers after the password. The secret stays on the Zirah and on your phone, and each set of numbers works once.</p>
+    <p class="small"><b>Through your company’s relay:</b> where neither side can be reached, as behind most office routers, a small program your company runs on its own server, <b>zirah-relay</b>, passes the line along. Its administrator runs <b>zirah-relay key</b> and gives you the relay’s key, adds the Zirah with <b>zirah-relay allow</b> and its key, and opens UDP and TCP port 443 to the relay. On the Zirah, type the relay’s address and key at <b>Reach it through</b>. The relay passes sealed packets and never sees the screen, what’s typed or the password; it does learn which apps meet which Zirah, and when.</p>
     <p class="small">Once it’s there, the app asks GitHub once a day whether a newer Zirah Remote is out, and says so. Press <b>Update</b> and it downloads the new one, and uses it only if both of Zirah’s signatures check out.</p>
     <details><summary>What does Zirah Remote need?</summary><div>
       <p>We measured it on every kind of line, from a home network to a satellite:</p>
@@ -155,8 +157,8 @@
         <li><b>Speed:</b> it works when the Zirah can send 512 kbit/s, and a still screen is exact within 8 seconds. For a working day, 1 Mbit/s or more (within 4 seconds); from 4 Mbit/s, within 2 seconds.</li>
         <li><b>Round trip:</b> up to 600 ms works, as over a satellite: a letter you type shows about two thirds of a second later. Under 150 ms it feels like sitting at it.</li>
         <li><b>Lost packets:</b> with 4 in 100 lost, the picture stays sharp; scrolling is less smooth.</li>
-        <li><b>A dropped line:</b> for up to 15 seconds, it carries on by itself. After longer, connect again with your password.</li>
-        <li><b>The network:</b> UDP must get through to port 4741 on the Zirah, or both computers use Tailscale.</li>
+        <li><b>A dropped line:</b> for up to 15 seconds (about 10 over TCP port 443), it carries on by itself. After longer, the app comes back by itself without your password, while the Zirah keeps your session: 10 minutes, or what its owner chose, from 2 minutes to 8 hours.</li>
+        <li><b>The network:</b> UDP must get through to port 4741 on the Zirah. Where a network blocks UDP, as many hotels and offices do, the app goes over TCP port 443 instead, sealed the same; from outside, the Zirah’s router must then let TCP 443 through. Or both computers use Tailscale. A network that opens sealed connections to look inside can’t carry it, and the app says so.</li>
         <li><b>The computer you use:</b> a Mac with macOS 11 or newer; Windows 10 or 11, on a PC or on ARM (the installer adds Microsoft’s WebView2 if it isn’t there); or Linux on a PC or ARM with glibc 2.35 or newer, such as Ubuntu 22.04 or Debian 12.</li>
       </ul>
     </div></details>

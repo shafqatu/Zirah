@@ -8,8 +8,9 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 /// The longest message on the control stream (a hello is about 7 KB)
 pub const MAX_CONTROL: usize = 64 * 1024;
-/// The longest between the line and the screen's program (a key frame)
-pub const MAX_MEDIA: usize = 16 * 1024 * 1024;
+/// The longest between the line and the screen's program: a key frame, or a
+/// picture copied (carry.rs MOST_PICTURE) with what goes before it
+pub const MAX_MEDIA: usize = 16 * 1024 * 1024 + 65536;
 
 pub mod kind {
     // the app → the Zirah (control stream)
@@ -17,6 +18,12 @@ pub mod kind {
     pub const PAIR_START: u8 = 0x10;
     pub const PAIR_CONFIRM: u8 = 0x12;
     pub const SIGN_IN: u8 = 0x20;
+    /// Instead of the password, after a dropped line: {"key": hex, "leave": bool}
+    pub const COME_BACK: u8 = 0x26;
+    /// Got the newest COME_BACK_KEY {} (until then the one before still works)
+    pub const COME_BACK_GOT: u8 = 0x28;
+    /// The second step's six numbers {"code"}, after a SIGN_IN_RESULT with "next": "code"
+    pub const CODE: u8 = 0x29;
     pub const KEY: u8 = 0x30;
     pub const POINTER: u8 = 0x31;
     pub const BUTTON: u8 = 0x32;
@@ -26,6 +33,10 @@ pub mod kind {
     pub const MODE: u8 = 0x42;
     pub const CLIPBOARD: u8 = 0x50;
     pub const BYE: u8 = 0x7f;
+    // the app → the Zirah, for work (desk.rs; only once both ends said so in HELLO)
+    pub const LAYOUT: u8 = 0x34;
+    pub const TEXT: u8 = 0x36;
+    pub const ASK: u8 = 0x37;
     // the Zirah → the app (control stream)
     pub const HELLO_BACK: u8 = 0x02;
     pub const PAIR_ANSWER: u8 = 0x11;
@@ -35,10 +46,62 @@ pub mod kind {
     pub const WAITING: u8 = 0x22;
     pub const GO: u8 = 0x23;
     pub const END: u8 = 0x24;
+    /// Once in: a one-time key for coming back after a drop {"key": hex, "seconds"}
+    pub const COME_BACK_KEY: u8 = 0x25;
+    /// The answer to COME_BACK {"ok", "why"}; GO follows when ok
+    pub const COME_BACK_RESULT: u8 = 0x27;
+    /// Once in, and again when it changes: the session ends in this many seconds,
+    /// the Zirah's limit {"in": n} ({"in": 0}: it doesn't end); then END "time-up"
+    pub const ENDS: u8 = 0x2a;
     pub const SCREEN: u8 = 0x60;
     pub const STATS: u8 = 0x61;
+    // the Zirah → the app, for work
+    pub const LAYOUT_SET: u8 = 0x35;
+    /// JSON {"on", "why"}: the microphone on the Zirah, now (desk "mic")
+    pub const MIC: u8 = 0x38;
+    /// JSON {"n", "ok"}: the Zirah's clipboard holds the app's copy n now
+    /// (desk "pictures"; carry.rs)
+    pub const CLIP_SET: u8 = 0x39;
+    /// JSON {"n", "ok", "why"?}: the app's file n is in the Zirah's Downloads,
+    /// or why not (desk "files"; carry.rs)
+    pub const FILE_GOT: u8 = 0x3a;
+    // the app → the Zirah, for work: its word on what the Zirah sent it
+    /// JSON {"n", "ok", "why"?}: pages printed on the Zirah (PRINT n) are on
+    /// this computer and its print window opened, or why not (desk "print")
+    pub const PRINT_GOT: u8 = 0x3b;
+    /// JSON {"n", "ok", "why"?}: a file sent from the Zirah (SEND n) is in
+    /// this computer's Downloads, or why not (desk "send")
+    pub const SEND_GOT: u8 = 0x3c;
     // the Zirah → the app (one stream each): exact tiles
     pub const TILES: u8 = 0x70;
+    // either way, for work (one stream each; carry.rs): a copy on a clipboard
+    pub const CLIP: u8 = 0x77;
+    // the app → the Zirah, for work (one stream each; carry.rs): a dropped file
+    pub const FILE: u8 = 0x78;
+    // the Zirah → the app, for work (one stream each; carry.rs): pages printed
+    // on the Zirah, as a PDF (desk "print"), and a file sent from its Files
+    // (desk "send")
+    pub const PRINT: u8 = 0x79;
+    pub const SEND: u8 = 0x7a;
+}
+
+/// What this side can do beyond protocol 1, said in HELLO and HELLO_BACK
+/// ("offers"): a thing is used only when both sides offer it, so an older app
+/// or Zirah goes on as before
+pub const OFFERS: &[&str] = &["come-back", "second-step"];
+
+/// The offers both sides make: the other side's list, kept to the ones known here
+pub fn offered(theirs: &serde_json::Value) -> Vec<String> {
+    let Some(list) = theirs.as_array() else { return Vec::new() };
+    let mut out: Vec<String> = Vec::new();
+    for v in list.iter().take(32) {
+        if let Some(t) = v.as_str() {
+            if OFFERS.contains(&t) && !out.iter().any(|o| o == t) {
+                out.push(t.to_string());
+            }
+        }
+    }
+    out
 }
 
 pub async fn write<W: AsyncWrite + Unpin>(w: &mut W, kind: u8, body: &[u8]) -> io::Result<()> {
@@ -115,4 +178,23 @@ pub fn wheel(dx: i16, dy: i16) -> Vec<u8> {
     let mut v = dx.to_be_bytes().to_vec();
     v.extend_from_slice(&dy.to_be_bytes());
     v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_known_offers_count_once() {
+        // An older side says nothing: nothing is used
+        assert!(offered(&serde_json::Value::Null).is_empty());
+        assert!(offered(&serde_json::json!("come-back")).is_empty());
+        // What this side doesn't know is left out; twice is once
+        let v = offered(&serde_json::json!(["come-back", "teleport", "come-back", 7]));
+        assert_eq!(v, vec!["come-back".to_string()]);
+        // A long list is read only so far
+        let mut many: Vec<serde_json::Value> = (0..40).map(|i| serde_json::json!(format!("x{i}"))).collect();
+        many.push(serde_json::json!("come-back"));
+        assert!(offered(&serde_json::Value::Array(many)).is_empty());
+    }
 }

@@ -17,13 +17,15 @@
 //     bus, no systemd, no keys agents, no PipeWire, no Podman;
 //   - a /tmp of its own (other programs' sockets live in the shared one);
 //   - the system bus, seatd, sshd's local socket and systemd's credentials
-//     service covered over; without network also systemd-resolved (names can
-//     carry data out) and Avahi;
+//     service covered over; without network (or names: spec remote-line) also
+//     systemd-resolved (names can carry data out) and Avahi;
 //   - for specs without network: a network namespace of its own, with nothing
 //     in it (no network, and no abstract sockets at all); for all, an IPC
 //     namespace (no other programs' System V shared memory or queues);
 //   - Landlock (ABI 6): no abstract unix sockets made outside the app, no
-//     signals to processes outside it;
+//     signals to processes outside it; for Zirah Remote's line, TCP only to
+//     take connections on its port, and with a relay, to connect to port 443
+//     (spec remote-line-relay; which addresses is the app firewall's rule);
 //   - a seccomp filter: no new namespaces (so no undoing the above), no
 //     mounts, ptrace, BPF, keys, io_uring or kernel modules.
 //
@@ -38,6 +40,7 @@
 #include <cctype>
 #include <cerrno>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -45,6 +48,7 @@
 #include <vector>
 
 #include <fcntl.h>
+#include <netinet/in.h>
 #include <linux/audit.h>
 #include <linux/filter.h>
 #include <linux/landlock.h>
@@ -53,6 +57,7 @@
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/prctl.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <termios.h>
@@ -107,6 +112,20 @@ struct Spec
     // fresh one: LibreOffice 26.8 keeps the pipe between its copies in /tmp, so
     // a second start must see the first's (spec "office")
     bool sharedTmp = false;
+    // >0: TCP only to accept connections on this port (Landlock): it may take
+    // no other TCP port, and connect to nothing over TCP, anywhere
+    int tcpListenOnly = 0;
+    // With network but no name lookups (systemd-resolved, Avahi covered over as
+    // for specs without network): a lookup is sent by resolved, not the app, so
+    // it would pass by the app's own firewall rules (spec "remote-line", whose
+    // rules let it reach no one but a relay; it never looks up a name)
+    bool noNames = false;
+    // >0 (with tcpListenOnly): connect() over TCP to this port too, at any
+    // address (Landlock knows ports, not addresses: the app firewall's rule
+    // for the app says which), and still to no other port. Spec
+    // "remote-line-relay": the relay's TCP 443 (src/remote/CONTRACT.md
+    // "Through a relay"). TCP Fast Open and other streams stay refused
+    int tcpConnectOnly = 0;
 };
 
 // zirah-open: the opener's socket (zirah-open.socket), so links and Files
@@ -207,8 +226,17 @@ const std::vector<Spec> &specs()
         {"friend-line", "/usr/libexec/zirah/zirah-friend-line", false, true, {}},
         {"friend-view", "/usr/libexec/zirah/zirah-friend-view", false, false, {}},
         // Zirah Remote's door (src/remote/line): the network and nothing else; its
-        // line to the shell is stdin, and each person's screen comes over it
-        {"remote-line", "/usr/libexec/zirah/zirah-remote-line", false, true, {}},
+        // line to the shell is stdin, and each person's screen comes over it.
+        // UDP, and TCP only to take connections on its port (the same line for
+        // networks without UDP): a door taken over can't reach this computer's
+        // own TCP services, or the network's, or anywhere's. No name lookups:
+        // it's given addresses (a relay's by the security service).
+        {"remote-line", "/usr/libexec/zirah/zirah-remote-line", false, true, {}, false, 4741, true},
+        // The same door with a relay set (the shell picks it then): all of the
+        // above, and connect() over TCP to port 443 alone, for the relay's TCP
+        // when UDP to it gets nowhere. The security service's firewall rule
+        // for the line lets it reach the relay's addresses and nothing more.
+        {"remote-line-relay", "/usr/libexec/zirah/zirah-remote-line", false, true, {}, false, 4741, true, 443},
     };
     return all;
 }
@@ -314,19 +342,53 @@ void coverSocket(const char *path)
 }
 
 // ---- Landlock: no abstract sockets or signals across its edge ------------------
+// (and for a spec with tcpListenOnly, TCP only to take connections on that
+// port, and to connect to tcpConnectOnly's if it has one)
 
-bool landlockScope()
+bool landlockScope(int tcpListenOnly, int tcpConnectOnly)
 {
+    if (tcpConnectOnly > 0 && tcpListenOnly <= 0) return false;   // (a port to connect to is only in the TCP wall)
 #ifdef LANDLOCK_SCOPE_SIGNAL
     const long abi = ::syscall(__NR_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
-    if (abi < 6) {
-        std::fprintf(stderr, "zirah-seal: this kernel's Landlock (ABI %ld) can't scope abstract sockets and signals\n", abi < 0 ? 0 : abi);
-        return true;   // the namespaces still hold; 6.12 has ABI 6
+    // A TCP wall the kernel can't make is no wall: not started (ABI 4 is 6.7's)
+    if (tcpListenOnly > 0 && abi < 4) {
+        std::fprintf(stderr, "zirah-seal: this kernel's Landlock (ABI %ld) can't keep the app's TCP to its own port\n", abi < 0 ? 0 : abi);
+        return false;
     }
+    if (abi < 6) std::fprintf(stderr, "zirah-seal: this kernel's Landlock (ABI %ld) can't scope abstract sockets and signals\n", abi < 0 ? 0 : abi);
+    if (abi < 6 && tcpListenOnly <= 0) return true;   // the namespaces still hold; 6.12 has ABI 6
     landlock_ruleset_attr attr{};
-    attr.scoped = LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | LANDLOCK_SCOPE_SIGNAL;
-    const int fd = int(::syscall(__NR_landlock_create_ruleset, &attr, offsetof(landlock_ruleset_attr, scoped) + sizeof attr.scoped, 0));
+    size_t size = offsetof(landlock_ruleset_attr, scoped);   // (ABI 4 and 5: the network rules alone)
+    if (abi >= 6) {
+        attr.scoped = LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | LANDLOCK_SCOPE_SIGNAL;
+        size += sizeof attr.scoped;
+    }
+    // (ABI 4 and later: binding and connecting TCP sockets, by port)
+    if (tcpListenOnly > 0) attr.handled_access_net = LANDLOCK_ACCESS_NET_BIND_TCP | LANDLOCK_ACCESS_NET_CONNECT_TCP;
+    const int fd = int(::syscall(__NR_landlock_create_ruleset, &attr, size, 0));
     if (fd < 0) return false;
+    if (tcpListenOnly > 0) {
+        // Binding its one port, and nothing else: no connect() is allowed at
+        // all, but to tcpConnectOnly's port when the spec has one. (A
+        // connect() binds a port of its own without asking Landlock; a bind()
+        // first, even to port 0, is refused.)
+        landlock_net_port_attr port{};
+        port.allowed_access = LANDLOCK_ACCESS_NET_BIND_TCP;
+        port.port = std::uint64_t(tcpListenOnly);
+        if (::syscall(__NR_landlock_add_rule, fd, LANDLOCK_RULE_NET_PORT, &port, 0) != 0) {
+            ::close(fd);
+            return false;
+        }
+        if (tcpConnectOnly > 0) {
+            landlock_net_port_attr to{};
+            to.allowed_access = LANDLOCK_ACCESS_NET_CONNECT_TCP;
+            to.port = std::uint64_t(tcpConnectOnly);
+            if (::syscall(__NR_landlock_add_rule, fd, LANDLOCK_RULE_NET_PORT, &to, 0) != 0) {
+                ::close(fd);
+                return false;
+            }
+        }
+    }
     // Allowed without no_new_privs: it holds CAP_SYS_ADMIN in its own user
     // namespace. The app keeps the right to change AppArmor profiles at exec
     // (no_new_privs would stop Zirah Reader starting its reader under its own).
@@ -362,6 +424,23 @@ struct Program
         ret(SECCOMP_RET_ERRNO | EPERM);
         loadNr();
     }
+    // socket(): an inet stream that isn't plain TCP (MPTCP, SCTP), which
+    // Landlock's TCP rules don't cover (they're for TCP sockets alone)
+    void refuseStreamsButTcp()
+    {
+        jump(BPF_JMP | BPF_JEQ | BPF_K, __u32(__NR_socket), 0, 10);
+        loadArg(0);
+        jump(BPF_JMP | BPF_JEQ | BPF_K, AF_INET, 1, 0);
+        jump(BPF_JMP | BPF_JEQ | BPF_K, AF_INET6, 0, 7);
+        loadArg(1);
+        stmt(BPF_ALU | BPF_AND | BPF_K, 0xf);   // (SOCK_NONBLOCK and SOCK_CLOEXEC aside)
+        jump(BPF_JMP | BPF_JEQ | BPF_K, SOCK_STREAM, 0, 4);
+        loadArg(2);
+        jump(BPF_JMP | BPF_JEQ | BPF_K, 0, 2, 0);
+        jump(BPF_JMP | BPF_JEQ | BPF_K, IPPROTO_TCP, 1, 0);
+        ret(SECCOMP_RET_ERRNO | EACCES);
+        loadNr();
+    }
     void refuseIfEqual(int nr, int arg, std::initializer_list<__u32> values)
     {
         const int n = int(values.size());
@@ -379,7 +458,11 @@ struct Program
 
 // What the apps never need and a taken-over app would use to undo the walls
 // or reach past them. Everything else is allowed (AppArmor still applies).
-std::vector<sock_filter> filter()
+// tcpWall: the spec's TCP is only to take connections (Landlock), and to
+// connect to one port where it has one, so also nothing that opens a TCP
+// connection without connect(), which Landlock checks: TCP Fast Open's
+// MSG_FASTOPEN, and streams that aren't plain TCP.
+std::vector<sock_filter> filter(bool tcpWall)
 {
     Program p;
     p.stmt(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, arch));
@@ -412,13 +495,19 @@ std::vector<sock_filter> filter()
                      CLONE_NEWNS | CLONE_NEWCGROUP | CLONE_NEWUTS | CLONE_NEWIPC | CLONE_NEWUSER | CLONE_NEWPID | CLONE_NEWNET | CLONE_NEWTIME);
     // No typing into a terminal
     p.refuseIfEqual(__NR_ioctl, 1, {TIOCSTI, TIOCLINUX});
+    if (tcpWall) {
+        p.refuseStreamsButTcp();
+        p.refuseIfAnyBit(__NR_sendto, 3, MSG_FASTOPEN);
+        p.refuseIfAnyBit(__NR_sendmsg, 2, MSG_FASTOPEN);
+        p.refuseIfAnyBit(__NR_sendmmsg, 3, MSG_FASTOPEN);
+    }
     p.ret(SECCOMP_RET_ALLOW);
     return p.f;
 }
 
-bool seccomp()
+bool seccomp(bool tcpWall)
 {
-    std::vector<sock_filter> f = filter();
+    std::vector<sock_filter> f = filter(tcpWall);
     sock_fprog prog{static_cast<unsigned short>(f.size()), f.data()};
     // Without no_new_privs, as Landlock above (CAP_SYS_ADMIN in its namespace)
     return ::syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, 0, &prog) == 0;
@@ -505,20 +594,28 @@ int main(int argc, char *argv[])
     else if (::mount("zirah-seal", "/tmp", "tmpfs", MS_NOSUID | MS_NODEV, "mode=0700") != 0) fail("can't make the app's /tmp");
     for (const char *f : kHiddenFolders) coverFolder(f);
     for (const char *s : kHiddenSockets) coverSocket(s);
-    if (!spec->network)
+    if (!spec->network || spec->noNames)
         for (const char *f : kHiddenFoldersOffline) coverFolder(f);
 
-    if (!landlockScope()) fail("Landlock refused the app's scope");
-    if (!seccomp()) fail("seccomp refused the app's filter");
+    if (!landlockScope(spec->tcpListenOnly, spec->tcpConnectOnly)) fail("Landlock refused the app's scope");
+    if (!seccomp(spec->tcpListenOnly > 0)) fail("seccomp refused the app's filter");
 
     // ---- Start the app -----------------------------------------------------------
     ::unsetenv("DBUS_SESSION_BUS_ADDRESS");   // there's no bus in here
     if (!spec->screen) ::unsetenv("WAYLAND_DISPLAY");
     ::setenv("ZIRAH_SEALED", spec->name, 1);
+#ifdef ZIRAH_SEAL_TESTS
+    // (zirah-seal-tests only, never installed: a spec's walls around another
+    // program, zirah-seal-probe, where the spec's own isn't installed)
+    const char *instead = std::getenv("ZIRAH_SEAL_TEST_PROGRAM");
+    const char *program = instead && *instead ? instead : spec->program;
+#else
+    const char *program = spec->program;
+#endif
     std::vector<char *> args;
-    args.push_back(const_cast<char *>(spec->program));
+    args.push_back(const_cast<char *>(program));
     for (int i = 3; i < argc; ++i) args.push_back(argv[i]);
     args.push_back(nullptr);
-    ::execv(spec->program, args.data());
-    fail(std::string("can't start ") + spec->program);
+    ::execv(program, args.data());
+    fail(std::string("can't start ") + program);
 }

@@ -660,7 +660,7 @@ QString FolderModel::originOf(const QString &path) const
     const origin::Facts f = origin::Facts::of(path);
     QStringList parts;
     QString by = f.by;
-    if (f.nearby) parts << tr("From %1").arg(f.device);
+    if (f.nearby || f.remote) parts << (f.device.isEmpty() ? tr("From another computer") : tr("From %1").arg(f.device));
     else if (!f.mark.mailFrom.isEmpty()) parts << tr("From %1").arg(f.mark.mailFrom);
     else if (const QString site = f.mark.site(); !site.isEmpty()) {
         parts << tr("From %1").arg(site);
@@ -677,6 +677,7 @@ QString FolderModel::originOf(const QString &path) const
                   : QLocale().toString(when, QLocale::ShortFormat));
     }
     if (f.nearby) parts << tr("by Nearby Share");
+    else if (f.remote) parts << tr("by Zirah Remote");
     else if (by == QLatin1String("Firefox")) parts << tr("by Firefox");
     // (or another app's big download Downloads listed and checked: an app in a Linux box, a store app)
     else if (!by.isEmpty()) parts << tr("by %1").arg(by);

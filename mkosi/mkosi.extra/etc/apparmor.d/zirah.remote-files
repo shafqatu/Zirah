@@ -1,0 +1,54 @@
+# Zirah: zirah-remote-files, Zirah Remote's file keeper (src/remotedesktop/fileshelper.cpp).
+# The shell starts one for each person working at this Zirah from another
+# computer (see and use) whose app sends files, with a socket to the line
+# (fd 3: the files that person dropped on the app's window, one at a time), a
+# line back to the shell (fd 4) and the one folder it may write in (fd 5):
+# Downloads › From <their computer>, which the shell made and opened. It makes
+# each file new there (never over one that's there), marks where it came from
+# and names it; it reads nothing of the person's. No network, no D-Bus,
+# nothing it can start. It walls itself in too: Landlock keeps it to that one
+# folder (without Landlock it doesn't run), seccomp to new files only
+# (walls.h).
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-remote-files /usr/libexec/zirah/zirah-remote-files {
+  include <abstractions/base>
+
+  # Its two sockets (given); none of its own
+  unix (send, receive, getattr, getopt, setopt, shutdown) type=stream,
+  unix (send, receive, getattr, getopt, setopt, shutdown) type=seqpacket,
+  deny unix (create, connect, bind, listen, accept),
+  deny @{run}/user/@{uid}/bus rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+  deny network inet,
+  deny network inet6,
+  deny network netlink,
+  deny network packet,
+
+  /usr/libexec/zirah/zirah-remote-files mr,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/ld.so.cache r,
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  /etc/xdg/QtProject/qtlogging.ini r,
+  /dev/null rw,
+  @{PROC}/@{pid}/** r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm w,
+  @{sys}/devices/system/cpu/** r,
+
+  # Its folder, a folder in Downloads (its name is in the person's language):
+  # files in it made, written and renamed. AppArmor asks for "r" on what's
+  # renamed, so its own hidden files have it; Landlock still lets it read
+  # nothing there (walls.cpp), and seccomp take nothing away
+  owner @{HOME}/{Downloads,@{XDG_DOWNLOAD_DIR}}/*/ r,
+  owner @{HOME}/{Downloads,@{XDG_DOWNLOAD_DIR}}/*/* w,
+  owner @{HOME}/{Downloads,@{XDG_DOWNLOAD_DIR}}/*/.zirah-remote-*.part r,
+
+  # The shell ends it; it may signal itself
+  signal (receive) set=(kill, term, hup) peer=unconfined,
+  signal (send, receive) peer=zirah-remote-files,
+
+  include if exists <local/zirah.remote-files>
+}

@@ -15,6 +15,11 @@ bool setOpenPorts(const QList<quint16> &tcp, const QList<quint16> &udp);
 // Tailscale: whether the tailnet may reach this computer, and what answers
 // there then (tailnet_if, tailnet_tcp, tailnet_udp)
 bool setTailnet(bool reach, const QList<quint16> &tcp, const QList<quint16> &udp);
+// Zirah Remote for networks without UDP: TCP 443 to this computer goes to the
+// line's own TCP port (remote_web, the nat prerouting chain), or doesn't
+// (false and *missing: the firewall has no remote_web set, one from before
+// 0.9.13; false alone: nft failed this time, so try again)
+bool setRemoteWeb(bool on, bool *missing = nullptr);
 // Cast: these screens may reach these ports, and only they (cast_peers)
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers);
 // New connections from outside the firewall blocked since it started

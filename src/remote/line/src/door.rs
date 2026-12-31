@@ -3,12 +3,14 @@
 //! about people: the shell does (who's paired, the password through PAM, the
 //! question on screen, see or use, Stop), and starts the screen's program
 //! whose socket comes here once someone's let in. See CONTRACT.md.
+use crate::desk::{self, Desk};
 use crate::fec;
 use crate::keys::{hex, key_id, unhex, Identity, Peer};
 use crate::knock;
 use crate::media::{from_screen, to_screen};
 use crate::proof::{self, Pairing};
 use crate::rate::Rate;
+use crate::relay;
 use crate::seal::{self, PairedApps};
 use crate::wire::{self, kind};
 use crate::PROTOCOL;
@@ -18,8 +20,11 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex as StdMutex, RwLock};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
+/// Connections not live yet (their handshake, a password): at most this
+/// many by UDP and TCP, and as many again through the relay, so nobody
+/// holding a relay knock key (the relay itself) can keep others out
 pub const MOST_WAITING: usize = 3;
 pub const MOST_LIVE: usize = 4;
 const PAIR_TRIES: u32 = 3;
@@ -36,16 +41,28 @@ pub struct PairedPeer {
 /// To the shell
 #[derive(Debug)]
 pub enum ToShell {
-    Ready { port: u16, id: String, print: String },
+    /// tcp: the port of the same line over TCP, 0 when it has none
+    Ready { port: u16, id: String, print: String, tcp: u16 },
     Refused { address: String, why: String },
-    Hello { id: String, address: String, name: String, system: String, key: String },
+    /// path: "udp", "tcp" (the same line over TCP, tcp.rs), "relay" or
+    /// "relay-tcp" (through the relay, which the app reached over UDP or TCP)
+    Hello { id: String, address: String, name: String, system: String, key: String, offers: Vec<String>, path: String },
     PairAsk { id: String, address: String, name: String, system: String, words: Vec<String> },
     Paired { id: String, peer: Peer, may: String },
     PairClosed { why: String },
     Password { id: String, password: Vec<u8> },
-    Live { id: String, group: String, cipher: String },
+    /// The second step's six numbers, after a right password (CONTRACT.md "A second step")
+    Code { id: String, code: Vec<u8> },
+    /// The come-back key the app gave instead of a password (CONTRACT.md "Coming back")
+    ComeBack { id: String, key: Vec<u8>, leave: bool },
+    /// The app has the newest come-back key
+    ComeBackGot { id: String },
+    /// desk: the parts for work both ends said they do (desk.rs)
+    Live { id: String, group: String, cipher: String, desk: Vec<String> },
     Stats { id: String, stats: serde_json::Value },
     Bye { id: String, why: String },
+    /// The link to the relay (CONTRACT.md "Through a relay"), as it changes
+    Relay(relay::Report),
 }
 
 /// From the shell
@@ -54,20 +71,38 @@ pub enum FromShell {
     PairOpen { code: String, may: String, seconds: u64 },
     PairClose,
     PairAnswer { id: String, ok: bool },
-    PasswordResult { id: String, ok: bool, left: u32 },
+    /// next: "code" when the six numbers of a second step come next (with ok: the password was right)
+    PasswordResult { id: String, ok: bool, left: u32, next: String },
     Asking { id: String, seconds: u32 },
     Media { id: String, can: String, stream: Box<dyn MediaStream> },
+    ComeBackKey { id: String, key: crate::wipe::Secret, seconds: u32 },
+    ComeBackResult { id: String, ok: bool, why: String },
+    /// For work: the file keeper's socket (carry.rs), once the person is in
+    Files { id: String, stream: Box<dyn MediaStream> },
+    /// For work: pages printed and files sent to the app's computer, from the
+    /// shell (carry::back), once the person is in
+    PrintOut { id: String, stream: Box<dyn MediaStream> },
     No { id: String, why: String },
     Stop { id: String, why: String },
+    /// The session ends in this many seconds, the Zirah's limit (0: it doesn't)
+    Ends { id: String, seconds: u32 },
     StopAll { why: String },
+    /// The relay: new addresses for it (the network changed), or another, or none
+    Relay(Option<relay::Setting>),
     Off,
 }
 
 enum ToConn {
     PairAnswer(bool),
-    Password { ok: bool, left: u32 },
+    Password { ok: bool, left: u32, next: String },
     Asking(u32),
     Media { can: String, stream: Box<dyn MediaStream> },
+    ComeBackKey { key: crate::wipe::Secret, seconds: u32 },
+    ComeBack { ok: bool, why: String },
+    /// The session ends in this many seconds (0: it doesn't): the Zirah's limit, told to the app
+    Ends(u32),
+    Files(Box<dyn MediaStream>),
+    PrintOut(Box<dyn MediaStream>),
     No(String),
     Stop(String),
 }
@@ -83,12 +118,17 @@ struct Window {
 struct State {
     name: String,
     look: String,
-    identity: Identity,
+    identity: Arc<Identity>,
     apps: Arc<PairedApps>,
+    /// The keys apps through the relay may have: the paired ones, never pairing
+    relay_apps: Arc<PairedApps>,
+    relay: watch::Sender<Option<relay::Setting>>,
     knock_keys: Arc<RwLock<Vec<ring::hmac::Key>>>,
     peers: StdMutex<HashMap<[u8; 32], PairedPeer>>,
     window: StdMutex<Option<Window>>,
     conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool)>>,   // id → (its line, live)
+    /// The ids of those through the relay
+    relayed: StdMutex<std::collections::HashSet<String>>,
     to_shell: mpsc::Sender<ToShell>,
 }
 
@@ -112,6 +152,7 @@ impl State {
             }
         }
         *self.apps.known.write().unwrap() = map.keys().copied().collect();
+        *self.relay_apps.known.write().unwrap() = map.keys().copied().collect();
         *self.peers.lock().unwrap() = map;
     }
 
@@ -126,8 +167,21 @@ pub struct Config {
     pub look: String,
     /// Say on this network that it's here (mDNS), for apps pairing on it
     pub announce: bool,
+    /// The same line over TCP too, on the same port number (tcp.rs): the
+    /// firewall sends TCP 443 there while Remote desktop is on
+    pub tcp: bool,
     pub identity: Identity,
     pub peers: Vec<PairedPeer>,
+    /// A relay to keep a link to, for apps that can't reach this Zirah directly
+    pub relay: Option<relay::Setting>,
+}
+
+/// How a connection came in
+#[derive(Clone)]
+enum Way {
+    Udp,
+    Tcp(Arc<crate::tcp::Server>),
+    Relay(Arc<relay::Flows>),
 }
 
 fn classify(e: &str) -> &'static str {
@@ -163,6 +217,15 @@ fn bind_both(port: u16) -> std::io::Result<std::net::UdpSocket> {
     }
 }
 
+/// QUIC version 1 alone (what an app of Zirah's speaks): the knock's replay
+/// check knows its first packets (knock::is_initial), and quinn would also
+/// take drafts' otherwise
+fn endpoint_config() -> quinn::EndpointConfig {
+    let mut c = quinn::EndpointConfig::default();
+    c.supported_versions(vec![1]);
+    c
+}
+
 /// Until the shell says off (or goes)
 pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: mpsc::Receiver<FromShell>) -> Result<(), String> {
     let apps = Arc::new(PairedApps::default());
@@ -171,54 +234,149 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     let socket = bind_both(cfg.port).map_err(|e| format!("can't take UDP port {}: {e}", cfg.port))?;
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(|e| e.to_string())?;
-    let knocked = knock::Knock::new(inner, knock::Side::Zirah(knock_keys.clone()));
-    let endpoint = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), Some(server), knocked, runtime).map_err(|e| e.to_string())?;
+    // (first packets already taken, over UDP or TCP: never taken again)
+    let replays = knock::Replays::new();
+    let knocked = knock::Knock::guarded(inner, knock_keys.clone(), replays.clone());
+    let endpoint = quinn::Endpoint::new_with_abstract_socket(endpoint_config(), Some(server.clone()), knocked, runtime.clone())
+        .map_err(|e| e.to_string())?;
     let port = endpoint.local_addr().map(|a| a.port()).unwrap_or(cfg.port);
+    // The same line over TCP (W1): a second endpoint on the tunnel, the same
+    // seal, the same knock keys. Without it UDP still works: said, not fatal.
+    // A line never moves to another TCP connection (one per QUIC connection:
+    // a packet of it on another is someone else's), so no migration there.
+    let (tunnel, tcp_endpoint) = if cfg.tcp {
+        let mut over_tcp = server.clone();
+        over_tcp.migration(false);
+        let made = crate::tcp::bind_both(port)
+            .and_then(tokio::net::TcpListener::from_std)
+            .and_then(|l| crate::tcp::Server::serve(l, knock_keys.clone(), replays.clone()))
+            .map_err(|e| e.to_string())
+            .and_then(|t| {
+                quinn::Endpoint::new_with_abstract_socket(endpoint_config(), Some(over_tcp), t.clone(), runtime.clone())
+                    .map(|e| (t, e))
+                    .map_err(|e| e.to_string())
+            });
+        match made {
+            Ok((t, e)) => (Some(t), Some(e)),
+            Err(e) => {
+                log::warn!("zirah-remote-line: no TCP port {port}: {e}");
+                (None, None)
+            }
+        }
+    } else {
+        (None, None)
+    };
+    let tcp_port = if tunnel.is_some() { port } else { 0 };
+    // Through a relay (W2): a third way in, its packets the relay's flows,
+    // each at an address of its own (relay::Flows). The same seal, but only
+    // for apps already paired (no pairing through a relay), and the knock
+    // again, here with the relay knock keys alone (the relay checked them
+    // too, and never knows the direct ones), and the same replay record.
+    let identity = Arc::new(cfg.identity);
+    let relay_apps = Arc::new(PairedApps::default());
+    let flows = relay::Flows::new();
+    let relay_knock = relay_keys(&identity);
+    let relay_endpoint = {
+        let mut through = seal::server_config(&identity, relay_apps.clone())?;
+        through.migration(false);
+        let keys = Arc::new(RwLock::new(relay_knock.iter().map(knock::key_of).collect()));
+        let knocked = knock::Knock::guarded(flows.clone(), keys, replays.clone());
+        quinn::Endpoint::new_with_abstract_socket(endpoint_config(), Some(through), knocked, runtime.clone()).map_err(|e| e.to_string())?
+    };
+    let (relay_setting, setting_rx) = watch::channel(cfg.relay);
+    let (_relay_keys, keys_rx) = watch::channel(relay_knock);
+    let (reports_tx, mut reports) = mpsc::channel(16);
+    let link = tokio::spawn(relay::keep_up(identity.clone(), setting_rx, keys_rx, flows.clone(), reports_tx));
 
-    let id = cfg.identity.id();
-    let print = cfg.identity.print();
+    let id = identity.id();
+    let print = identity.print();
     let state = Arc::new(State {
         name: cfg.name.clone(),
         look: cfg.look,
-        identity: cfg.identity,
+        identity,
         apps,
+        relay_apps,
+        relay: relay_setting,
         knock_keys,
         peers: StdMutex::new(HashMap::new()),
         window: StdMutex::new(None),
         conns: StdMutex::new(HashMap::new()),
+        relayed: StdMutex::default(),
         to_shell,
     });
     state.set_peers(cfg.peers);
     let mdns = if cfg.announce { crate::discover::announce(&cfg.name, &id, port).ok() } else { None };
-    state.tell(ToShell::Ready { port, id, print }).await;
+    state.tell(ToShell::Ready { port, id, print, tcp: tcp_port }).await;
 
     let mut next = 0u64;
     let mut tick = tokio::time::interval(Duration::from_secs(1));
+    let mut tcp_open = tcp_endpoint.is_some();
+    let mut reports_open = true;
+    // One for each way in: the same limits, the same handling
+    let take = |incoming: quinn::Incoming, via: Way, next: &mut u64| {
+        let through = matches!(via, Way::Relay(_));
+        let (waiting, live) = {
+            let c = state.conns.lock().unwrap();
+            let r = state.relayed.lock().unwrap();
+            (c.iter().filter(|(id, (_, l))| !l && r.contains(*id) == through).count(), c.values().filter(|(_, l)| *l).count())
+        };
+        if waiting >= MOST_WAITING || live >= MOST_LIVE {
+            incoming.refuse();
+            return;
+        }
+        *next += 1;
+        let cid = format!("remote-{next}");
+        let (tx, rx) = mpsc::channel(16);
+        state.conns.lock().unwrap().insert(cid.clone(), (tx, false));
+        if through {
+            state.relayed.lock().unwrap().insert(cid.clone());
+        }
+        let st = state.clone();
+        let from = incoming.remote_address();
+        tokio::spawn(async move {
+            let mut number = None;
+            let why = connection(&st, &cid, incoming, rx, &via, &mut number).await;
+            st.conns.lock().unwrap().remove(&cid);
+            st.relayed.lock().unwrap().remove(&cid);
+            if let Some(why) = why {
+                st.tell(ToShell::Bye { id: cid, why }).await;
+            }
+            // Its TCP connection goes too, once QUIC's last word has left (one
+            // whose handshake never finished goes by itself: tcp.rs); a
+            // relay's flow is let go (GONE)
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            match (via, number) {
+                (Way::Tcp(t), Some(n)) => t.close(&from, n),
+                (Way::Relay(f), _) => f.close(&from),
+                _ => {}
+            }
+        });
+    };
     loop {
         tokio::select! {
             incoming = endpoint.accept() => {
                 let Some(incoming) = incoming else { break };
-                let (waiting, live) = {
-                    let c = state.conns.lock().unwrap();
-                    (c.values().filter(|(_, l)| !l).count(), c.values().filter(|(_, l)| *l).count())
-                };
-                if waiting >= MOST_WAITING || live >= MOST_LIVE {
-                    incoming.refuse();
-                    continue;
-                }
-                next += 1;
-                let cid = format!("remote-{next}");
-                let (tx, rx) = mpsc::channel(16);
-                state.conns.lock().unwrap().insert(cid.clone(), (tx, false));
-                let st = state.clone();
-                tokio::spawn(async move {
-                    let why = connection(&st, &cid, incoming, rx).await;
-                    st.conns.lock().unwrap().remove(&cid);
-                    if let Some(why) = why {
-                        st.tell(ToShell::Bye { id: cid, why }).await;
-                    }
-                });
+                take(incoming, Way::Udp, &mut next);
             }
+            incoming = async { tcp_endpoint.as_ref().unwrap().accept().await }, if tcp_open => {
+                match (incoming, tunnel.clone()) {
+                    (Some(incoming), Some(t)) => take(incoming, Way::Tcp(t), &mut next),
+                    _ => tcp_open = false,
+                }
+            }
+            incoming = relay_endpoint.accept() => {
+                let Some(incoming) = incoming else { break };
+                // (only a flow the relay said: its app's address and way are known)
+                if flows.info(&incoming.remote_address()).is_some() {
+                    take(incoming, Way::Relay(flows.clone()), &mut next);
+                } else {
+                    incoming.ignore();
+                }
+            }
+            r = reports.recv(), if reports_open => match r {
+                Some(r) => state.tell(ToShell::Relay(r)).await,
+                None => reports_open = false,
+            },
             m = from_shell.recv() => {
                 let Some(m) = m else { break };
                 let route = |id: &str, m: ToConn| {
@@ -235,14 +393,30 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                     }
                     FromShell::PairClose => state.set_window(None),
                     FromShell::PairAnswer { id, ok } => route(&id, ToConn::PairAnswer(ok)),
-                    FromShell::PasswordResult { id, ok, left } => route(&id, ToConn::Password { ok, left }),
+                    FromShell::PasswordResult { id, ok, left, next } => route(&id, ToConn::Password { ok, left, next }),
                     FromShell::Asking { id, seconds } => route(&id, ToConn::Asking(seconds)),
                     FromShell::Media { id, can, stream } => route(&id, ToConn::Media { can, stream }),
+                    FromShell::ComeBackKey { id, key, seconds } => route(&id, ToConn::ComeBackKey { key, seconds }),
+                    FromShell::ComeBackResult { id, ok, why } => route(&id, ToConn::ComeBack { ok, why }),
+                    FromShell::Files { id, stream } => route(&id, ToConn::Files(stream)),
+                    FromShell::PrintOut { id, stream } => route(&id, ToConn::PrintOut(stream)),
                     FromShell::No { id, why } => route(&id, ToConn::No(why)),
                     FromShell::Stop { id, why } => route(&id, ToConn::Stop(why)),
+                    FromShell::Ends { id, seconds } => route(&id, ToConn::Ends(seconds)),
                     FromShell::StopAll { why } => {
                         let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
                         for t in all { let _ = t.try_send(ToConn::Stop(why.clone())); }
+                    }
+                    FromShell::Relay(new) => {
+                        // (the same again, its addresses in another order too: the
+                        // link stays as it is)
+                        state.relay.send_if_modified(|now| {
+                            if relay::same_setting(now.as_ref(), new.as_ref()) {
+                                return false;
+                            }
+                            *now = new;
+                            true
+                        });
                     }
                     FromShell::Off => break,
                 }
@@ -262,10 +436,43 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     }
     tokio::time::sleep(Duration::from_millis(300)).await;
     endpoint.close(0u32.into(), b"off");
+    relay_endpoint.close(0u32.into(), b"off");
+    link.abort();
+    if let Some(e) = &tcp_endpoint {
+        e.close(0u32.into(), b"off");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    if let Some(t) = &tunnel {
+        t.stop();
+    }
     if let Some(d) = mdns {
         let _ = d.shutdown();
     }
     Ok(())
+}
+
+/// The relay knock keys (KEYS): one for now, from this Zirah's own key; one
+/// for each pairing once each has a secret of its own
+fn relay_keys(identity: &Identity) -> Vec<[u8; 32]> {
+    vec![knock::relay_key_bytes(&identity.ed25519)]
+}
+
+/// A come-back key as the app sent it: 32 bytes in hex, else nothing
+fn come_back_key(text: &str) -> Option<Vec<u8>> {
+    let b = unhex(text)?;
+    (b.len() == 32).then_some(b)
+}
+
+/// Why the app's control stream ended: "lost" when the line went (QUIC gave up
+/// on it, so the app may come back), "app" when the app closed it itself
+fn ended_why(conn: &quinn::Connection) -> String {
+    match conn.close_reason() {
+        Some(quinn::ConnectionError::TimedOut) | Some(quinn::ConnectionError::Reset) => "lost".into(),
+        // The app's computer slept past a quiet line: it let the line go
+        // itself, to come back at once with its key (app.rs drop_line)
+        Some(quinn::ConnectionError::ApplicationClosed(c)) if &c.reason[..] == b"slept" => "lost".into(),
+        _ => "app".into(),
+    }
 }
 
 async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) {
@@ -278,13 +485,21 @@ async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) 
     conn.close(0u32.into(), why.as_bytes());
 }
 
-/// One connection; Some(why) once it got as far as saying hello to the shell
-async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx: mpsc::Receiver<ToConn>) -> Option<String> {
+/// One connection; Some(why) once it got as far as saying hello to the shell.
+/// Over TCP (`via`): its handshake done is said there, and `number` is its
+/// TCP connection's, for closing it. Through the relay: the app's address
+/// and its way to the relay are the ones the relay said (FLOW).
+async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx: mpsc::Receiver<ToConn>, via: &Way, number: &mut Option<u64>) -> Option<String> {
     let address = incoming.remote_address();
-    let address_text = match address.ip() {
-        std::net::IpAddr::V6(v6) => v6.to_ipv4_mapped().map(|v4| v4.to_string()).unwrap_or_else(|| v6.to_string()),
-        ip => ip.to_string(),
+    let (seen, path) = match via {
+        Way::Udp => (address, "udp"),
+        Way::Tcp(_) => (address, "tcp"),
+        Way::Relay(f) => match f.info(&address) {
+            Some(k) => (k.from, k.via),
+            None => return None,
+        },
     };
+    let address_text = relay::plain(seen).ip().to_string();
     let conn = match tokio::time::timeout(Duration::from_secs(10), incoming).await {
         Ok(Ok(c)) => c,
         Ok(Err(e)) => {
@@ -293,6 +508,9 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
         }
         Err(_) => return None,
     };
+    if let Way::Tcp(t) = via {
+        *number = t.settled(&address);
+    }
     let (group, cipher) = match seal::settled(&conn) {
         Ok(s) => s,
         Err(_) => return None,
@@ -315,6 +533,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     }
     let name = plain_name(hello["name"].as_str().unwrap_or(""));
     let system = plain_name(hello["system"].as_str().unwrap_or(""));
+    let offers = wire::offered(&hello["offers"]);
+    let come_back = offers.iter().any(|o| o == "come-back");
     let mldsa = hello["mldsa"].as_str().and_then(unhex).unwrap_or_default();
     let sig = hello["sig"].as_str().and_then(unhex).unwrap_or_default();
     if !proof::check(&mldsa, &transcript, true, &sig) {
@@ -336,7 +556,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
             return None;
         }
         None => {
-            let open = st.window.lock().unwrap().as_ref().is_some_and(|w| !w.busy && Instant::now() < w.until);
+            // (never through a relay: pairing is on the same network, or by its address)
+            let open = !matches!(via, Way::Relay(_)) && st.window.lock().unwrap().as_ref().is_some_and(|w| !w.busy && Instant::now() < w.until);
             if !open || hello["want"].as_str() != Some("pair") {
                 end(&conn, &mut send, "not-paired").await;
                 st.tell(ToShell::Refused { address: address_text, why: "unknown-key".into() }).await;
@@ -345,14 +566,14 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
         }
     }
     let Ok(sig) = proof::sign(&st.identity, &transcript, false) else { return None };
-    if wire::write_json(
-        &mut send,
-        kind::HELLO_BACK,
-        &json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look}),
-    )
-    .await
-    .is_err()
-    {
+    let mut back = json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
+                          "offers": wire::OFFERS, "desk": desk::OFFER});
+    // Its relay, "host:port" as given (never an address looked up), so the
+    // app can come through it when it can't come directly
+    if let Some(r) = st.relay.borrow().as_ref().map(|s| s.reach()).filter(|r| !r.is_empty()) {
+        back["relay"] = json!(r);
+    }
+    if wire::write_json(&mut send, kind::HELLO_BACK, &back).await.is_err() {
         return None;
     }
 
@@ -368,7 +589,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     }
 
     // Signed in with the account's password, checked by the shell (PAM)
-    st.tell(ToShell::Hello { id: id.into(), address: address_text.clone(), name: name.clone(), system: system.clone(), key: key_id(&app_key) }).await;
+    st.tell(ToShell::Hello { id: id.into(), address: address_text.clone(), name: name.clone(), system: system.clone(), key: key_id(&app_key), offers: offers.clone(), path: path.into() }).await;
     let (incoming_tx, mut control) = mpsc::channel::<(u8, Vec<u8>)>(256);
     tokio::spawn(async move {
         while let Ok(Some(m)) = wire::read(&mut recv, wire::MAX_CONTROL).await {
@@ -379,33 +600,80 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     });
     let deadline = Instant::now() + Duration::from_secs(300);
     let mut asked = false;
+    // (one come-back key a connection: a wrong or old one, and it's the password)
+    let mut came_back = false;
+    // The password was right and the shell asks for the six numbers of a
+    // second step: they're passed on from then, and nothing else is
+    let mut numbers = false;
     let (can, stream) = loop {
         let wait = tokio::time::sleep_until(deadline.into());
         tokio::select! {
             m = control.recv() => match m {
                 None => return Some("app".into()),
-                Some((kind::SIGN_IN, b)) if !asked => {
+                Some((kind::SIGN_IN, b)) if !asked && !numbers => {
                     let mut v: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
                     let password = v["password"].as_str().unwrap_or("").as_bytes().to_vec();
                     if let Some(s) = v.get_mut("password") { *s = serde_json::Value::Null; }
                     st.tell(ToShell::Password { id: id.into(), password }).await;
+                }
+                Some((kind::CODE, mut b)) if !asked && numbers => {
+                    let mut v: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
+                    crate::wipe::bytes(&mut b);
+                    let mut text = match v.get_mut("code") {
+                        Some(serde_json::Value::String(s)) => std::mem::take(s),
+                        _ => String::new(),
+                    };
+                    // (six numbers, spaces allowed: nothing longer goes on)
+                    let code: Vec<u8> = text.bytes().filter(|b| *b != b' ').take(7).collect();
+                    crate::wipe::string(&mut text);
+                    numbers = false;   // (one at a time: the answer says if another may come)
+                    st.tell(ToShell::Code { id: id.into(), code }).await;
+                }
+                Some((kind::COME_BACK, mut b)) if !asked && !came_back && come_back && !numbers => {
+                    came_back = true;
+                    let mut v: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
+                    crate::wipe::bytes(&mut b);
+                    let mut text = match v.get_mut("key") {
+                        Some(serde_json::Value::String(s)) => std::mem::take(s),
+                        _ => String::new(),
+                    };
+                    let key = come_back_key(&text);
+                    crate::wipe::string(&mut text);
+                    let leave = v["leave"] == true;
+                    match key {
+                        Some(key) => st.tell(ToShell::ComeBack { id: id.into(), key, leave }).await,
+                        None => { let _ = wire::write_json(&mut send, kind::COME_BACK_RESULT, &json!({"ok": false, "why": "wrong"})).await; }
+                    }
                 }
                 Some((kind::BYE, _)) => return Some("app".into()),
                 _ => {}
             },
             m = rx.recv() => match m {
                 None => return Some("off".into()),
-                Some(ToConn::Password { ok, left }) => {
-                    let _ = wire::write_json(&mut send, kind::SIGN_IN_RESULT, &json!({"ok": ok, "left": left})).await;
-                    if !ok && left == 0 { end(&conn, &mut send, "too-many").await; return Some("too-many".into()); }
+                Some(ToConn::Password { ok, left, next }) => {
+                    let mut answer = json!({"ok": ok, "left": left});
+                    if next == "code" && (ok || left > 0) {
+                        answer["next"] = json!("code");
+                        numbers = true;
+                    }
+                    let _ = wire::write_json(&mut send, kind::SIGN_IN_RESULT, &answer).await;
+                    if !ok && left == 0 {
+                        let why = if next == "code" { "too-many-codes" } else { "too-many" };
+                        end(&conn, &mut send, why).await;
+                        return Some(why.into());
+                    }
                 }
                 Some(ToConn::Asking(seconds)) => {
                     asked = true;
                     let _ = wire::write_json(&mut send, kind::WAITING, &json!({"seconds": seconds})).await;
                 }
+                Some(ToConn::ComeBack { ok, why }) => {
+                    let _ = wire::write_json(&mut send, kind::COME_BACK_RESULT, &json!({"ok": ok, "why": why})).await;
+                }
                 Some(ToConn::Media { can, stream }) => break (if may == "see" { "see".to_string() } else { can }, stream),
                 Some(ToConn::No(why)) | Some(ToConn::Stop(why)) => { end(&conn, &mut send, &why).await; return Some(why); }
-                Some(ToConn::PairAnswer(_)) => {}
+                // (the shell sends the file keeper's and the print-out only once the person is in)
+                Some(ToConn::PairAnswer(_)) | Some(ToConn::ComeBackKey { .. }) | Some(ToConn::Ends(_)) | Some(ToConn::Files(_)) | Some(ToConn::PrintOut(_)) => {}
             },
             _ = wait => { end(&conn, &mut send, "time").await; return Some("time".into()); }
         }
@@ -413,8 +681,9 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     if let Some((_, live)) = st.conns.lock().unwrap().get_mut(id) {
         *live = true;
     }
-    st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone() }).await;
-    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher).await;
+    let agreed = desk::Agreed::of(&hello["desk"], desk::OFFER);
+    st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone(), desk: agreed.names().to_vec() }).await;
+    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, agreed).await;
     conn.close(0u32.into(), why.as_bytes());
     Some(why)
 }
@@ -509,6 +778,7 @@ async fn pair(
     st.set_window(None);
     st.peers.lock().unwrap().insert(*app_key, PairedPeer { peer: peer.clone(), may: may.clone() });
     st.apps.known.write().unwrap().insert(*app_key);
+    st.relay_apps.known.write().unwrap().insert(*app_key);
     st.tell(ToShell::Paired { id: id.into(), peer, may: may.clone() }).await;
     let _ = wire::write_json(send, kind::PAIR_DONE, &json!({"ok": true, "may": may})).await;
     Some(may)
@@ -544,6 +814,37 @@ impl Budget {
     }
 }
 
+/// The screen's credit for frames: it spends one on each frame and sends none
+/// without, and each one comes back when the line has room again (Budget). Counted,
+/// not only timed: two frames before the credit's turn (a whole picture asked for
+/// while another was being made) get two back. One lost would leave the screen
+/// waiting for good, the picture standing still while keys still went in
+#[derive(Default)]
+struct Owed {
+    frames: u16,
+    at: Option<Instant>,
+}
+
+impl Owed {
+    /// A frame came: its credit goes back at `at` (all owed then, the latest frame's turn)
+    fn frame(&mut self, at: Instant) {
+        self.frames = self.frames.saturating_add(1);
+        self.at = Some(at);
+    }
+    fn due(&self) -> Option<Instant> {
+        self.at
+    }
+    /// Not yet (QUIC's queue is backing up): again at `at`
+    fn later(&mut self, at: Instant) {
+        self.at = Some(at);
+    }
+    /// The credits to give back now
+    fn take(&mut self) -> u16 {
+        self.at = None;
+        std::mem::take(&mut self.frames)
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn live(
     st: &Arc<State>,
@@ -556,6 +857,8 @@ async fn live(
     can: &str,
     group: &str,
     cipher: &str,
+    come_back: bool,
+    agreed: desk::Agreed,
 ) -> String {
     let (mut mread, mut mwrite) = tokio::io::split(stream);
     // Its hello: the screen's size and the encoder
@@ -588,16 +891,37 @@ async fn live(
     });
 
     let mut budget = Budget { bytes: 0.0, at: Instant::now() };
-    let mut credit_at: Option<Instant> = None;
+    let mut owed = Owed::default();
     let mut stats = tokio::time::interval(Duration::from_secs(1));
     let mut keys_rolled = Instant::now();
     let (mut frames, mut sent_bytes, mut fb_at) = (0u32, 0u64, Instant::now());
     // (what QUIC had acked and sent at the last report: trips.rs counts from the handshake)
     let (mut fb_acked, mut fb_sent) = crate::trips::since(&conn, fb_at).map_or((0, 0), |(_, s)| (s.acked, s.sent));
     let use_input = can == "use";
+    let mut desk = Desk::new(agreed, use_input);
+    // Sound (sound.rs): its datagrams go first; the picture's wait in the pacer
+    // while there's sound, a little at a time (only then: as before without)
+    let (mut sound, mut pacer, paced) = (crate::sound::Packets::default(), crate::sound::Pacer::default(), desk.sound());
+    if paced {
+        let _ = wire::write(&mut mwrite, to_screen::SOUND, &[1]).await;
+    }
+    // The app's datagrams (its microphone) are read even when they aren't used, so none pile up
+    let mut datagrams = true;
+    // Copies on the clipboard and dropped files, on streams of the app's own
+    // (carry.rs; see and use, once agreed): read apart from this loop, so a
+    // big one never holds up the keys
+    let (own_tx, mut own) = mpsc::channel::<Own>(4);
+    let outbox = Outbox::default();
+    let keeper: Arc<tokio::sync::Mutex<Option<Keeper>>> = Arc::new(tokio::sync::Mutex::new(None));
+    if desk.pictures() || desk.files() {
+        tokio::spawn(carry_in(conn.clone(), own_tx.clone(), keeper.clone(), desk.pictures(), desk.files()));
+    }
+    // Pages printed and files sent to the app (carry::back): the app's word on
+    // each goes to the task that carries them, which tells the shell
+    let mut back: Option<mpsc::Sender<(u8, u32, bool, &'static str)>> = None;
     let why = loop {
         let credit = async {
-            match credit_at {
+            match owed.due() {
                 Some(t) => tokio::time::sleep_until(t.into()).await,
                 None => std::future::pending::<()>().await,
             }
@@ -613,17 +937,21 @@ async fn live(
                         let max = conn.max_datagram_size().unwrap_or(1200);
                         let g = rate.group();
                         let packets = fec::packets(number, key, payload, max, g);
-                        let mut n = 0u64;
-                        for p in packets {
-                            n += p.len() as u64;
-                            if conn.send_datagram(p).is_err() { break; }
+                        let n: u64 = packets.iter().map(|p| p.len() as u64).sum();
+                        if paced {
+                            pacer.push(packets);
+                            pacer.feed(|| conn.datagram_send_buffer_space(), |p| conn.send_datagram(p).is_ok(), crate::sound::Pacer::low(rate.kbps));
+                        } else {
+                            for p in packets {
+                                if conn.send_datagram(p).is_err() { break; }
+                            }
                         }
                         frames += 1;
                         sent_bytes += n;
                         let now = Instant::now();
                         budget.refill(rate.kbps, now);
                         budget.bytes -= n as f64;
-                        credit_at = Some(now + budget.wait(rate.kbps));
+                        owed.frame(now + budget.wait(rate.kbps));
                     }
                     from_screen::TILES => {
                         let now = Instant::now();
@@ -647,27 +975,59 @@ async fn live(
                         let (w, h) = (wire::u16_at(&body, 0), wire::u16_at(&body, 2));
                         let _ = wire::write_json(&mut send, kind::SCREEN, &json!({"width": w, "height": h})).await;
                     }
-                    from_screen::CLIPBOARD => { let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await; }
-                    _ => {}
+                    // A copy on the Zirah: text that fits on the control stream as
+                    // before; longer text and pictures on a stream of their own, to
+                    // an app that takes them (as the tiles: below the frames, in
+                    // their budget, never more than a tenth of a second behind)
+                    from_screen::CLIPBOARD if use_input => {
+                        if body.len() <= crate::carry::MOST_CONTROL_TEXT {
+                            let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await;
+                        } else if desk.pictures() && body.len() <= crate::carry::MOST_TEXT {
+                            let c = crate::carry::clip(0, crate::carry::TEXT, &body);
+                            budget.bytes = (budget.bytes - c.len() as f64).max((-(rate.kbps as f64 * 1000.0 / 8.0 * 0.1)).min(budget.bytes));
+                            sent_bytes += c.len() as u64;
+                            outbox.put(&conn, c);
+                        }
+                    }
+                    from_screen::CLIP if desk.pictures() && !body.is_empty() => {
+                        let c = crate::carry::clip(0, body[0], &body[1..]);
+                        if crate::carry::read_clip(&c).is_some() {
+                            budget.bytes = (budget.bytes - c.len() as f64).max((-(rate.kbps as f64 * 1000.0 / 8.0 * 0.1)).min(budget.bytes));
+                            sent_bytes += c.len() as u64;
+                            outbox.put(&conn, c);
+                        }
+                    }
+                    from_screen::SOUND if paced => {
+                        // Ahead of the picture, and out of its share
+                        let twice = rate.loss >= 0.01;
+                        if let Some(d) = sound.datagram(crate::sound::SOUND, &body, twice, conn.max_datagram_size().unwrap_or(1200)) {
+                            let now = Instant::now();
+                            budget.refill(rate.kbps, now);
+                            budget.bytes -= d.len() as f64;
+                            sent_bytes += d.len() as u64;
+                            let _ = conn.send_datagram(d);
+                        }
+                    }
+                    _ => if let Some((k, b)) = desk.from_screen(k, &body) { let _ = wire::write(&mut send, k, &b).await; },
                 }
             }
             _ = credit => {
                 // Room again in the bucket, and QUIC's own queue for datagrams isn't backing up
-                if conn.datagram_send_buffer_space() < (1 << 20) {
-                    credit_at = Some(Instant::now() + Duration::from_millis(5));
+                if conn.datagram_send_buffer_space() < (1 << 20) || pacer.waiting() > (2 << 20) {
+                    owed.later(Instant::now() + Duration::from_millis(5));
                 } else {
-                    credit_at = None;
-                    if wire::write(&mut mwrite, to_screen::CREDIT, &1u16.to_be_bytes()).await.is_err() { break "screen".into(); }
+                    let n = owed.take();
+                    if wire::write(&mut mwrite, to_screen::CREDIT, &n.to_be_bytes()).await.is_err() { break "screen".into(); }
                 }
             }
             m = control.recv() => {
-                let Some((k, body)) = m else { break "app".to_string() };
+                let Some((k, body)) = m else { break ended_why(conn) };
                 let r = match k {
                     kind::KEY if use_input => wire::write(&mut mwrite, to_screen::KEY, &body).await,
                     kind::POINTER if use_input => wire::write(&mut mwrite, to_screen::POINTER, &body).await,
                     kind::BUTTON if use_input => wire::write(&mut mwrite, to_screen::BUTTON, &body).await,
                     kind::WHEEL if use_input => wire::write(&mut mwrite, to_screen::WHEEL, &body).await,
-                    kind::CLIPBOARD if use_input => wire::write(&mut mwrite, to_screen::CLIPBOARD, &body).await,
+                    kind::CLIPBOARD if use_input && desk.clipboard(Instant::now()) => wire::write(&mut mwrite, to_screen::CLIPBOARD, &body).await,
                     kind::REFRESH => wire::write(&mut mwrite, to_screen::REFRESH, &[]).await,
                     kind::MODE => {
                         let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
@@ -705,10 +1065,46 @@ async fn live(
                         }
                     }
                     kind::BYE => break "app".into(),
-                    _ => Ok(()),
+                    kind::COME_BACK_GOT if come_back => {
+                        st.tell(ToShell::ComeBackGot { id: id.into() }).await;
+                        Ok(())
+                    }
+                    kind::PRINT_GOT | kind::SEND_GOT if back.is_some() => {
+                        let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+                        if let (Some(n), Some(tx)) = (v["n"].as_u64().and_then(|n| u32::try_from(n).ok()), back.as_ref()) {
+                            let ok = v["ok"] == true;
+                            let why = if ok { "" } else { crate::carry::back::why(v["why"].as_str().unwrap_or("")) };
+                            // (never waited for: a word too many is dropped)
+                            let _ = tx.try_send((k, n, ok, why));
+                        }
+                        Ok(())
+                    }
+                    _ => match desk.from_app(k, &body, Instant::now()) {
+                        Some((k, b)) => wire::write(&mut mwrite, k, &b).await,
+                        None => Ok(()),
+                    },
                 };
                 if r.is_err() { break "screen".into(); }
             }
+            _ = tokio::time::sleep(Duration::from_millis(2)), if pacer.waiting() > 0 => {
+                pacer.feed(|| conn.datagram_send_buffer_space(), |p| conn.send_datagram(p).is_ok(), crate::sound::Pacer::low(rate.kbps));
+            }
+            o = own.recv() => match o {
+                Some(Own::Clip(b)) => if let Some((k, b)) = desk.clip(&b, Instant::now()) {
+                    if wire::write(&mut mwrite, k, &b).await.is_err() { break "screen".into(); }
+                },
+                Some(Own::FileGot { n, ok, why }) => {
+                    let v = if ok { json!({"n": n, "ok": true}) } else { json!({"n": n, "ok": false, "why": why}) };
+                    let _ = wire::write_json(&mut send, kind::FILE_GOT, &v).await;
+                }
+                None => {}
+            },
+            d = conn.read_datagram(), if datagrams => match d {
+                Ok(d) => if let Some((k, b)) = desk.mic_datagram(&d, Instant::now()) {
+                    if wire::write(&mut mwrite, k, &b).await.is_err() { break "screen".into(); }
+                },
+                Err(_) => datagrams = false,   // (the connection's end: the control stream says why)
+            },
             m = rx.recv() => match m {
                 None => break "off".into(),
                 Some(ToConn::Stop(why)) | Some(ToConn::No(why)) => {
@@ -716,6 +1112,34 @@ async fn live(
                     end(conn, &mut send, &why).await;
                     tokio::time::sleep(Duration::from_millis(300)).await;
                     break why;
+                }
+                // The file keeper (see and use, "files"), from the shell
+                Some(ToConn::Files(stream)) if desk.files() => {
+                    let (r, w) = tokio::io::split(stream);
+                    let (atx, answers) = mpsc::channel(8);
+                    tokio::spawn(keeper_says(r, atx));
+                    let keeper = keeper.clone();
+                    tokio::spawn(async move { *keeper.lock().await = Some(Keeper { w, answers, last: 0 }); });
+                }
+                // What's printed to the app's computer and sent from Files ("print", "send"), from the shell
+                Some(ToConn::PrintOut(stream)) if (desk.print() || desk.send()) && back.is_none() => {
+                    let (tx, rx) = mpsc::channel(16);
+                    back = Some(tx);
+                    tokio::spawn(back_out(conn.clone(), stream, rx, desk.print(), desk.send()));
+                }
+                // (only to an app that offered coming back: an older one never sees it)
+                Some(ToConn::ComeBackKey { key, seconds }) if come_back => {
+                    // (by hand, not json!, so the one copy here is wiped)
+                    let mut m = Vec::with_capacity(96);
+                    m.extend_from_slice(b"{\"key\":\"");
+                    m.extend_from_slice(key.0.as_bytes());
+                    m.extend_from_slice(format!("\",\"seconds\":{seconds}}}").as_bytes());
+                    let _ = wire::write(&mut send, kind::COME_BACK_KEY, &m).await;
+                    crate::wipe::bytes(&mut m);
+                }
+                // (an older app skips a kind it doesn't know)
+                Some(ToConn::Ends(seconds)) => {
+                    let _ = wire::write_json(&mut send, kind::ENDS, &json!({"in": seconds})).await;
                 }
                 Some(_) => {}
             },
@@ -742,4 +1166,530 @@ async fn live(
     };
     let _ = wire::write(&mut mwrite, to_screen::STOP, &[]).await;
     why
+}
+
+// ---- For work: copies and files on streams of the app's own (carry.rs) ----------
+
+/// What the streams of the app's own give the live loop
+enum Own {
+    /// A CLIP body, read whole (desk.rs checks it)
+    Clip(Vec<u8>),
+    /// A dropped file is in the Zirah's Downloads, or why not
+    FileGot { n: u32, ok: bool, why: &'static str },
+}
+
+/// The file keeper (zirah-remote-files): what goes to it, and its answers
+struct Keeper {
+    w: tokio::io::WriteHalf<Box<dyn MediaStream>>,
+    answers: mpsc::Receiver<(u32, Answer)>,
+    /// The last file's number: each new one's is higher (so an answer about
+    /// one is never taken for another's)
+    last: u32,
+}
+
+#[derive(Debug)]
+enum Answer {
+    Ready,
+    Got(bool, &'static str),
+}
+
+impl Keeper {
+    /// Its answer about file n (others are old: passed over); None when it
+    /// went quiet or is gone
+    async fn answer(&mut self, n: u32, within: Duration) -> Option<Answer> {
+        let until = tokio::time::Instant::now() + within;
+        loop {
+            match tokio::time::timeout_at(until, self.answers.recv()).await {
+                Ok(Some((m, a))) if m == n => return Some(a),
+                Ok(Some(_)) => continue,
+                _ => return None,
+            }
+        }
+    }
+}
+
+/// How many of the app's streams may be open at once (each waits its turn:
+/// one file at a time, a copy at a time)
+const MOST_CARRIED: usize = 8;
+/// How many copies may be read at once (each up to 16 MiB, kept whole)
+const MOST_CLIPS_READ: usize = 2;
+
+/// What the app's streams share, one connection
+struct Carrying {
+    own: mpsc::Sender<Own>,
+    keeper: Arc<tokio::sync::Mutex<Option<Keeper>>>,
+    pictures: bool,
+    files: bool,
+    /// Copies: a few at once, then one a second, counted before one is read
+    clips: std::sync::Mutex<crate::desk::Bucket>,
+    reading: tokio::sync::Semaphore,
+}
+
+async fn carry_in(conn: quinn::Connection, own: mpsc::Sender<Own>, keeper: Arc<tokio::sync::Mutex<Option<Keeper>>>, pictures: bool, files: bool) {
+    let open = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let c = Arc::new(Carrying {
+        own,
+        keeper,
+        pictures,
+        files,
+        clips: std::sync::Mutex::new(crate::desk::Bucket::new(4.0, 1.0)),
+        reading: tokio::sync::Semaphore::new(MOST_CLIPS_READ),
+    });
+    while let Ok(mut s) = conn.accept_uni().await {
+        use std::sync::atomic::Ordering;
+        if open.load(Ordering::Relaxed) >= MOST_CARRIED {
+            let _ = s.stop(1u32.into());
+            continue;
+        }
+        open.fetch_add(1, Ordering::Relaxed);
+        let (c, open) = (c.clone(), open.clone());
+        tokio::spawn(async move {
+            carried(&mut s, &c).await;
+            open.fetch_sub(1, Ordering::Relaxed);
+        });
+    }
+}
+
+/// One stream of the app's own: a copy, read whole, or a file, handed on
+async fn carried(s: &mut quinn::RecvStream, c: &Carrying) {
+    use crate::carry;
+    use tokio::io::AsyncReadExt;
+    let Ok(Ok((k, len))) = tokio::time::timeout(Duration::from_secs(30), carry::read_head(s)).await else {
+        let _ = s.stop(2u32.into());
+        return;
+    };
+    let (own, keeper, pictures, files) = (&c.own, &*c.keeper, c.pictures, c.files);
+    match k {
+        kind::CLIP if pictures && (6..=5 + carry::MOST_PICTURE).contains(&len) => {
+            // (counted, and only two read at once, before any room is made for it)
+            let Ok(_reading) = c.reading.try_acquire() else {
+                let _ = s.stop(1u32.into());
+                return;
+            };
+            if !c.clips.lock().unwrap().take(Instant::now()) {
+                let _ = s.stop(1u32.into());
+                return;
+            }
+            let mut body = vec![0u8; len];
+            // (16 MB on a slow line: minutes)
+            match tokio::time::timeout(Duration::from_secs(600), AsyncReadExt::read_exact(s, &mut body)).await {
+                Ok(Ok(_)) => { let _ = own.send(Own::Clip(body)).await; }
+                _ => { let _ = s.stop(2u32.into()); }
+            }
+        }
+        kind::FILE if files && len <= carry::MOST_HEAD => {
+            let mut head = vec![0u8; len];
+            let read = tokio::time::timeout(Duration::from_secs(30), AsyncReadExt::read_exact(s, &mut head)).await;
+            let Some(h) = read.ok().and_then(|r| r.ok()).and_then(|_| carry::FileHead::check(&head)) else {
+                let _ = s.stop(2u32.into());
+                return;
+            };
+            let (ok, why) = relay(s, &h, keeper).await;
+            let _ = own.send(Own::FileGot { n: h.n, ok, why }).await;
+        }
+        _ => { let _ = s.stop(2u32.into()); }
+    }
+}
+
+/// A file from the app to the keeper, one at a time: may it come, then its
+/// pieces as they come, then its end; the keeper's word on it
+async fn relay(s: &mut quinn::RecvStream, h: &crate::carry::FileHead, keeper: &tokio::sync::Mutex<Option<Keeper>>) -> (bool, &'static str) {
+    use crate::carry::keeper;
+    use tokio::io::AsyncReadExt;
+    let mut g = keeper.lock().await;
+    let Some(k) = g.as_mut() else {
+        let _ = s.stop(3u32.into());
+        return (false, "off");
+    };
+    if h.n <= k.last {
+        let _ = s.stop(2u32.into());
+        return (false, "error");
+    }
+    k.last = h.n;
+    let ask = keeper::numbered(h.n, json!({"name": h.name, "size": h.size}).to_string().as_bytes());
+    if wire::write(&mut k.w, keeper::FILE, &ask).await.is_err() {
+        *g = None;
+        let _ = s.stop(3u32.into());
+        return (false, "error");
+    }
+    // (the shell decides: a moment)
+    match k.answer(h.n, Duration::from_secs(20)).await {
+        Some(Answer::Ready) => {}
+        // (it says so before any of it comes: never "yes" before READY)
+        Some(Answer::Got(_, why)) => {
+            let _ = s.stop(3u32.into());
+            return (false, why);
+        }
+        None => {
+            // (it may still say yes: it's told this one's off)
+            drop_file(&mut k.w, h.n).await;
+            let _ = s.stop(3u32.into());
+            return (false, "error");
+        }
+    }
+    let mut got: u64 = 0;
+    let mut piece = vec![0u8; keeper::PIECE];
+    loop {
+        // The app's next piece; meanwhile the keeper may say it can't go on (no room)
+        let n = tokio::select! {
+            r = tokio::time::timeout(Duration::from_secs(60), AsyncReadExt::read(s, &mut piece)) => match r {
+                Ok(Ok(n)) => n,
+                _ => {
+                    drop_file(&mut k.w, h.n).await;
+                    let _ = s.stop(3u32.into());
+                    return (false, "short");
+                }
+            },
+            a = k.answers.recv() => match a {
+                Some((m, Answer::Got(false, why))) if m == h.n => {
+                    let _ = s.stop(3u32.into());
+                    return (false, why);
+                }
+                Some(_) => continue,
+                None => {
+                    *g = None;
+                    let _ = s.stop(3u32.into());
+                    return (false, "error");
+                }
+            },
+        };
+        if n == 0 {
+            break;
+        }
+        got += n as u64;
+        if got > h.size {
+            drop_file(&mut k.w, h.n).await;
+            let _ = s.stop(3u32.into());
+            return (false, "error");
+        }
+        if wire::write(&mut k.w, keeper::DATA, &keeper::numbered(h.n, &piece[..n])).await.is_err() {
+            *g = None;
+            let _ = s.stop(3u32.into());
+            return (false, "error");
+        }
+    }
+    if got != h.size {
+        drop_file(&mut k.w, h.n).await;
+        return (false, "short");
+    }
+    if wire::write(&mut k.w, keeper::END, &keeper::numbered(h.n, &[])).await.is_err() {
+        *g = None;
+        return (false, "error");
+    }
+    // (it writes the last of it to the disk first: on a slow one, a while)
+    match k.answer(h.n, Duration::from_secs(300)).await {
+        Some(Answer::Got(ok, why)) => (ok, if ok { "" } else { why }),
+        _ => (false, "error"),
+    }
+}
+
+async fn drop_file(w: &mut tokio::io::WriteHalf<Box<dyn MediaStream>>, n: u32) {
+    let _ = wire::write(w, crate::carry::keeper::DROP, &crate::carry::keeper::numbered(n, &[])).await;
+}
+
+/// The keeper's answers, as they come (READY n, GOT n ok why)
+async fn keeper_says(mut r: tokio::io::ReadHalf<Box<dyn MediaStream>>, answers: mpsc::Sender<(u32, Answer)>) {
+    use crate::carry::keeper;
+    while let Ok(Some((k, b))) = wire::read(&mut r, keeper::MOST_ANSWER).await {
+        if b.len() < 4 {
+            continue;
+        }
+        let n = wire::u32_at(&b, 0);
+        let a = match k {
+            keeper::READY => Answer::Ready,
+            keeper::GOT if b.len() >= 5 => Answer::Got(b[4] == 1, keeper::why(std::str::from_utf8(&b[5..]).unwrap_or(""))),
+            _ => continue,
+        };
+        if answers.send((n, a)).await.is_err() {
+            break;
+        }
+    }
+}
+
+// ---- For work: what the Zirah sends the app (carry::back) ------------------------
+
+/// One thing going to the app now
+struct Going {
+    n: u32,
+    /// kind::PRINT or kind::SEND
+    what: u8,
+    s: quinn::SendStream,
+    sent: u64,
+    /// SEND: exactly this many bytes
+    size: u64,
+    /// PRINT: its first bytes and its last (whole_pdf)
+    start: Vec<u8>,
+    tail: Vec<u8>,
+    pace: crate::app::Pace,
+}
+
+/// What the shell sends the app's computer, from its "print-out" socket:
+/// pages printed to that computer's printer and files from Files › Send to,
+/// one at a time, each on a stream of its own below everything else and no
+/// faster than the line takes without the trip growing (crate::app::Pace, as
+/// the app's own files), so the picture and the keys keep going meanwhile.
+/// The line checks each one's shape and size and never opens anything: the
+/// shell read them. The app's word on each (PRINT_GOT, SEND_GOT) comes from
+/// the live loop on `words`, and goes on to the shell
+async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut words: mpsc::Receiver<(u8, u32, bool, &'static str)>, print: bool, send: bool) {
+    use crate::carry::{self, back};
+    let (mut r, mut w) = tokio::io::split(stream);
+    // The shell's messages, read whole by a task of their own: a read raced
+    // against the app's words and dropped half-way would lose what it had read
+    let (ftx, mut frames) = mpsc::channel::<(u8, Vec<u8>)>(2);
+    let reader = tokio::spawn(async move {
+        while let Ok(Some(f)) = wire::read(&mut r, back::PIECE + 8).await {
+            if ftx.send(f).await.is_err() {
+                break;
+            }
+        }
+    });
+    let mut going: Option<Going> = None;
+    let mut last = 0u32;
+    // Sent whole and not answered yet: (number, what), oldest first
+    let mut waiting: std::collections::VecDeque<(u32, u8)> = Default::default();
+    loop {
+        tokio::select! {
+            m = frames.recv() => {
+                let Some((k, b)) = m else { break };
+                if b.len() < 4 {
+                    continue;
+                }
+                let n = wire::u32_at(&b, 0);
+                let body = &b[4..];
+                match k {
+                    back::START => {
+                        if let Some(g) = going.take() {
+                            // (a new one before the last one's end: that one's off)
+                            let mut s = g.s;
+                            let _ = s.reset(1u32.into());
+                            told(&mut w, g.n, false, "error").await;
+                        }
+                        if n <= last || body.len() > back::MOST_START {
+                            told(&mut w, n, false, "error").await;
+                            continue;
+                        }
+                        last = n;
+                        let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+                        let head = match v["what"].as_str() {
+                            Some("print") if print => {
+                                let copies = v["copies"].as_u64().unwrap_or(1).min(u32::MAX as u64) as u32;
+                                let h = carry::PrintHead::new(n, v["title"].as_str().unwrap_or(""), copies);
+                                Some((kind::PRINT, serde_json::to_vec(&h).unwrap_or_default(), 0))
+                            }
+                            Some("send") if send => {
+                                let h = carry::FileHead { n, name: carry::plain_name(v["name"].as_str().unwrap_or("")), size: v["size"].as_u64().unwrap_or(u64::MAX) };
+                                let b = serde_json::to_vec(&h).unwrap_or_default();
+                                carry::FileHead::check(&b).map(|h| (kind::SEND, b, h.size))
+                            }
+                            Some("print") | Some("send") => {
+                                told(&mut w, n, false, "off").await;
+                                continue;
+                            }
+                            _ => None,
+                        };
+                        let Some((what, head, size)) = head else {
+                            told(&mut w, n, false, if v["size"].as_u64().is_some_and(|s| s > carry::MOST_FILE) { "big" } else { "error" }).await;
+                            continue;
+                        };
+                        let opened = async {
+                            let mut s = conn.open_uni().await.ok()?;
+                            let _ = s.set_priority(-2);
+                            wire::write(&mut s, what, &head).await.ok()?;
+                            Some(s)
+                        };
+                        match tokio::time::timeout(Duration::from_secs(30), opened).await {
+                            Ok(Some(s)) => going = Some(Going { n, what, s, sent: 0, size, start: Vec::new(), tail: Vec::new(), pace: crate::app::Pace::new(Instant::now()) }),
+                            _ => told(&mut w, n, false, "error").await,
+                        }
+                    }
+                    back::DATA if going.as_ref().is_some_and(|g| g.n == n) => {
+                        let Some(g) = going.as_mut() else { continue };
+                        let over = match g.what {
+                            kind::PRINT => g.sent + body.len() as u64 > carry::MOST_PRINT,
+                            _ => g.sent + body.len() as u64 > g.size,
+                        };
+                        if over || body.is_empty() {
+                            let mut s = going.take().map(|g| g.s);
+                            if let Some(s) = s.as_mut() { let _ = s.reset(1u32.into()); }
+                            told(&mut w, n, false, if over { "big" } else { "error" }).await;
+                            continue;
+                        }
+                        if g.what == kind::PRINT {
+                            if g.start.len() < 8 {
+                                g.start.extend_from_slice(&body[..body.len().min(8 - g.start.len())]);
+                            }
+                            g.tail.extend_from_slice(body);
+                            let cut = g.tail.len().saturating_sub(1024);
+                            g.tail.drain(..cut);
+                        }
+                        tokio::time::sleep(g.pace.wait(body.len(), conn.rtt(), Instant::now())).await;
+                        // (the app may stop it: no room, or it's not one it takes; its word comes as *_GOT)
+                        let wrote = tokio::time::timeout(Duration::from_secs(120), g.s.write_all(body)).await;
+                        if !matches!(wrote, Ok(Ok(()))) {
+                            let what = g.what;
+                            let mut s = going.take().map(|g| g.s);
+                            if let Some(s) = s.as_mut() { let _ = s.reset(1u32.into()); }
+                            if wrote.is_err() {
+                                // (two minutes without room for a piece: it isn't read)
+                                told(&mut w, n, false, "error").await;
+                            } else {
+                                // (the app stopped it: its word may still come; if it doesn't, the shell gives up on it)
+                                remember(&mut waiting, n, what);
+                            }
+                            continue;
+                        }
+                        g.sent += body.len() as u64;
+                    }
+                    back::END if going.as_ref().is_some_and(|g| g.n == n) => {
+                        let Some(mut g) = going.take() else { continue };
+                        let whole = match g.what {
+                            kind::PRINT => carry::whole_pdf(&g.start, &g.tail),
+                            _ => g.sent == g.size,
+                        };
+                        if !whole {
+                            let _ = g.s.reset(1u32.into());
+                            told(&mut w, n, false, "short").await;
+                            continue;
+                        }
+                        if g.s.finish().is_err() {
+                            told(&mut w, n, false, "error").await;
+                            continue;
+                        }
+                        remember(&mut waiting, n, g.what);
+                    }
+                    back::DROP if going.as_ref().is_some_and(|g| g.n == n) => {
+                        if let Some(mut g) = going.take() {
+                            let _ = g.s.reset(1u32.into());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            a = words.recv() => {
+                let Some((k, n, ok, why)) = a else { break };
+                // (only a word on one that went, and only once)
+                let what = if k == kind::PRINT_GOT { kind::PRINT } else { kind::SEND };
+                if let Some(i) = waiting.iter().position(|x| *x == (n, what)) {
+                    waiting.remove(i);
+                    told(&mut w, n, ok, why).await;
+                } else if going.as_ref().is_some_and(|g| g.n == n && g.what == what) && !ok {
+                    // (refused while it's going: no room, too big)
+                    if let Some(mut g) = going.take() {
+                        let _ = g.s.reset(1u32.into());
+                    }
+                    told(&mut w, n, false, why).await;
+                }
+            }
+        }
+    }
+    reader.abort();
+    if let Some(mut g) = going.take() {
+        let _ = g.s.reset(1u32.into());
+    }
+}
+
+/// Sent whole (or stopped by the app): its word should come. A few at most
+fn remember(waiting: &mut std::collections::VecDeque<(u32, u8)>, n: u32, what: u8) {
+    if waiting.len() >= 32 {
+        waiting.pop_front();
+    }
+    waiting.push_back((n, what));
+}
+
+async fn told<W: AsyncWrite + Unpin>(w: &mut W, n: u32, ok: bool, why: &str) {
+    use crate::carry::back;
+    let mut b = n.to_be_bytes().to_vec();
+    b.push(ok as u8);
+    if !ok {
+        b.extend_from_slice(why.as_bytes());
+    }
+    let _ = wire::write(w, back::GOT, &b).await;
+}
+
+/// Copies made on the Zirah to the app, each on a stream of its own below the
+/// frames: one at a time, and of those made meanwhile only the last (an app
+/// that doesn't read them never has more than two here)
+#[derive(Default, Clone)]
+struct Outbox(Arc<std::sync::Mutex<(bool, Option<Vec<u8>>)>>);
+
+impl Outbox {
+    fn put(&self, conn: &quinn::Connection, body: Vec<u8>) {
+        {
+            let mut g = self.0.lock().unwrap();
+            if g.0 {
+                g.1 = Some(body);
+                return;
+            }
+            g.0 = true;
+        }
+        let (me, conn) = (self.clone(), conn.clone());
+        tokio::spawn(async move {
+            let mut body = body;
+            loop {
+                if let Ok(mut s) = conn.open_uni().await {
+                    let _ = s.set_priority(-1);
+                    // (16 MB on a slow line: minutes; one that isn't read: given up)
+                    match tokio::time::timeout(Duration::from_secs(300), wire::write(&mut s, kind::CLIP, &body)).await {
+                        Ok(Ok(())) => { let _ = s.finish(); }
+                        _ => { let _ = s.reset(0u32.into()); }
+                    }
+                }
+                let mut g = me.0.lock().unwrap();
+                match g.1.take() {
+                    Some(next) => body = next,
+                    None => {
+                        g.0 = false;
+                        break;
+                    }
+                }
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_frame_gets_its_credit_back() {
+        let t0 = Instant::now();
+        let mut owed = Owed::default();
+        assert_eq!(owed.due(), None);
+        // One frame, its credit at its turn
+        owed.frame(t0 + Duration::from_millis(40));
+        assert_eq!(owed.due(), Some(t0 + Duration::from_millis(40)));
+        assert_eq!(owed.take(), 1);
+        assert_eq!(owed.due(), None);
+        // Two before the turn (a whole picture, then the one being made): two back, at the latest's turn
+        owed.frame(t0 + Duration::from_millis(60));
+        owed.frame(t0 + Duration::from_millis(90));
+        assert_eq!(owed.due(), Some(t0 + Duration::from_millis(90)));
+        assert_eq!(owed.take(), 2);
+        assert_eq!(owed.take(), 0);
+    }
+
+    #[test]
+    fn put_off_keeps_what_is_owed() {
+        let t0 = Instant::now();
+        let mut owed = Owed::default();
+        owed.frame(t0);
+        // QUIC's queue backing up: later, still owed, and a frame meanwhile adds to it
+        owed.later(t0 + Duration::from_millis(5));
+        owed.frame(t0 + Duration::from_millis(7));
+        owed.later(t0 + Duration::from_millis(12));
+        assert_eq!(owed.due(), Some(t0 + Duration::from_millis(12)));
+        assert_eq!(owed.take(), 2);
+    }
+
+    #[test]
+    fn many_frames_never_wrap() {
+        let mut owed = Owed::default();
+        let t0 = Instant::now();
+        for _ in 0..70_000 {
+            owed.frame(t0);
+        }
+        assert_eq!(owed.take(), u16::MAX);
+    }
 }

@@ -2,6 +2,7 @@
 #include "service.h"
 #include "camerastrict.h"
 #include "incominggone.h"
+#include "linerules.h"
 #include "localnet.h"
 #include "ludodoor.h"
 #include "netfilter.h"
@@ -10,6 +11,7 @@
 #include "../common/devboard.h"
 #include "../common/passwordwait.h"
 #include "../common/protectedcaller.h"
+#include "../keyring/secure.h"
 #include "../capture/trust.hpp"
 
 #include <QRegularExpression>
@@ -32,8 +34,10 @@
 #include <QSaveFile>
 #include <QUuid>
 
+#include <algorithm>
 #include <climits>
 #include <fcntl.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -307,13 +311,17 @@ bool Service::start()
     if (!cleared.isEmpty())
         log(QStringLiteral("rule"), QStringLiteral("Scripts and network tools now ask one script at a time: what you allowed for %1 as a whole was cleared")
                                         .arg(cleared.join(QStringLiteral(", "))));
-    connect(&m_remote, &RemoteAccess::logged, this, [this](const QString &kind, const QString &text) { log(kind, text); });
+    connect(&m_remote, &RemoteAccess::logged, this, [this](const QString &kind, const QString &text, qint64 uid) { log(kind, text, uid); });
+    connect(&m_remote, &RemoteAccess::saveOnly, this, [this] { saveState(); });
     connect(&m_remote, &RemoteAccess::changed, this, [this] {
         saveState();
         scanListeners();   // its ports open or close at once
+        lineRules();       // and where its line may go
         emit Changed();
     });
+    connect(&m_remote, &RemoteAccess::lookUp, this, &Service::lookUpRelay);
     m_remote.applyAtStart(m_level == QLatin1String("strict"));
+    lineRules();
 
     // The network's extras: VPNs, the hotspot, metered networks
     auto relayLog = [this](const QString &kind, const QString &text) { log(kind, text); };
@@ -399,6 +407,7 @@ bool Service::start()
         m_remote.tick();
         {
             const auto net = currentNetwork();
+            m_remote.relayTick(net.first);
             m_netUse.tick(net.first, net.second, m_traffic);
             m_vpns.setOpenFirst(m_travel.anyone(QStringLiteral("vpn")), net.first != QLatin1String("none") && m_wifiOpen && m_wifiId == net.first);
             m_vpns.tick(net.first);
@@ -406,6 +415,11 @@ bool Service::start()
             m_hotspot.tick(m_netUse.metered());
         }
         scanListeners();
+        // (the line's own sockets come and go with it: its rule follows)
+        if (const QList<quint16> self = lineSelfPorts(); self != m_lineSelfPorts) {
+            m_lineSelfPorts = self;
+            lineRules();
+        }
         if (m_ticks % 5 == 0) dropEndedRules();
         nudgeEngine();
         if (m_quietUntil > 0 && now() >= m_quietUntil) {
@@ -1220,6 +1234,50 @@ void Service::scanListeners()
     }
     for (quint16 port : m_remote.ports(net.first)) if (!tcp.contains(port)) tcp.append(port);
     for (quint16 port : m_remote.portsUdp(net.first)) if (!udp.contains(port)) udp.append(port);
+    // Zirah Remote for networks without UDP: TCP 443 goes to its line's TCP
+    // port (4741), while remote desktop may be reached here, and only while
+    // the line itself listens there; never where another program (a web
+    // server, a box's) takes 443 itself. 4741 is never opened as it is: the
+    // firewall lets in on it only what it sent there from 443.
+    {
+        bool web = false;
+        QString takenBy;
+        if (m_remote.webDoor(net.first)) {
+            bool lineTcp = false, otherOn4741 = false;
+            for (const Listener &l : std::as_const(m_listeners)) {
+                if (l.proto != QLatin1String("tcp")) continue;
+                if (l.port == 4741) (isRemoteLine(l) ? lineTcp : otherOn4741) = true;
+                else if (l.port == 443) takenBy = l.who.name.isEmpty() ? l.who.key : l.who.name;
+            }
+            web = lineTcp && !otherOn4741 && takenBy.isEmpty();
+        }
+        if (takenBy != m_webTakenBy) {
+            if (!takenBy.isEmpty())
+                log(QStringLiteral("rule"), QStringLiteral("Zirah Remote isn’t reached over TCP 443 here: %1 listens on that port itself").arg(takenBy));
+            m_webTakenBy = takenBy;
+        }
+        if (!m_remoteWebSet || web != m_remoteWeb) {
+            // (a firewall from before 0.9.13 has no remote_web set: tried once, not
+            // every tick. nft failing otherwise: not marked done, so the next look
+            // tries again, and a 443 that should be shut doesn't stay open)
+            bool missing = false;
+            const bool set = netfilter::setRemoteWeb(web, &missing);
+            if (set) {
+                if (m_remoteWebSet || web)
+                    log(web ? QStringLiteral("allowed") : QStringLiteral("rule"),
+                        web ? QStringLiteral("Zirah Remote may be reached over TCP 443 on %1").arg(net.second)
+                            : QStringLiteral("Zirah Remote is no longer reached over TCP 443"));
+                m_remoteWebSet = true;
+                m_remoteWeb = web;
+            } else if (missing) {
+                if (!m_remoteWebSet) qWarning("zirah-securityd: the firewall has no remote_web set (one from before 0.9.13)");
+                m_remoteWebSet = true;
+                m_remoteWeb = web;
+            } else {
+                qWarning("zirah-securityd: the firewall's remote_web couldn't be changed; tried again at the next look");
+            }
+        }
+    }
     // The tailnet, when the person lets it reach this computer: what they
     // share on a network they trust (remote login and desktop, Nearby Share,
     // apps allowed on every network), nothing else
@@ -1369,6 +1427,82 @@ bool Service::isProgram(uint pid, const QString &program) const
     for (const QByteArray &kv : environ.read(1 << 20).split('\0'))
         if (kv.startsWith("LD_")) return false;
     return true;
+}
+
+// ---- Zirah Remote's line in the app firewall (linerules.h) -------------------------
+
+QList<quint16> Service::lineSelfPorts()
+{
+    QList<quint16> out;
+    const uint owner = m_remote.desktopOwner();
+    if (!m_remote.desktopOn() || owner < 1000) {
+        m_lineSelf.clear();
+        return out;
+    }
+    QFile f(QStringLiteral("/proc/net/udp"));
+    if (!f.open(QIODevice::ReadOnly)) return out;
+    QSet<quint64> present;
+    for (const QByteArray &row : f.readAll().split('\n').mid(1)) {   // readAll: /proc, size 0
+        const QList<QByteArray> w = row.simplified().split(' ');
+        if (w.size() < 10) continue;
+        // (bound to 127.0.0.1, not connected, the owner's)
+        const QList<QByteArray> local = w[1].split(':');
+        if (local.value(0) != "0100007F" || w[2] != "00000000:0000" || w[3] != "07" || w[7].toUInt() != owner) continue;
+        const quint16 port = quint16(local.value(1).toUInt(nullptr, 16));
+        const quint64 inode = w[9].toULongLong();
+        if (port < 1024 || inode == 0) continue;
+        present.insert(inode);
+        auto it = m_lineSelf.find(inode);
+        if (it == m_lineSelf.end()) {
+            const uint pid = pidOfSocket(inode, owner);
+            it = m_lineSelf.insert(inode, pid && isProgram(pid, kRemoteLine) ? port : quint16(0));
+        }
+        if (*it && !out.contains(*it)) out << *it;
+    }
+    for (auto it = m_lineSelf.begin(); it != m_lineSelf.end();) it = present.contains(it.key()) ? std::next(it) : m_lineSelf.erase(it);
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+void Service::lineRules()
+{
+    const uint owner = m_remote.desktopOwner();
+    bool blocked = false;
+    for (const QJsonObject &r : zirahRules()) {
+        const QJsonObject m = r.value(QLatin1String("meta")).toObject();
+        if (m.value(QLatin1String("key")).toString() == QLatin1String("zirah:remote") && uint(m.value(QLatin1String("uid")).toInteger()) == owner
+            && m.value(QLatin1String("verdict")).toString() == QLatin1String("deny") && m.value(QLatin1String("scope")).toString() == QLatin1String("any")
+            && r.value(QLatin1String("enabled")).toBool())
+            blocked = true;
+    }
+    linerules::Want w;
+    w.program = kRemoteLine;
+    w.owner = owner;
+    w.may = owner >= 1000 && !blocked;
+    w.selfPorts = m_lineSelfPorts;
+    if (m_remote.relayActive(currentNetwork().first)) {
+        w.relayIps = m_remote.relayIps();
+        w.relayPort = m_remote.relay().port;
+        w.relayHost = m_remote.relay().host;
+    }
+    QDir().mkpath(kRules);
+    for (const auto &[name, want] : linerules::rules(w)) {
+        // (written only when what it says changed: the engine reloads a file each time it's written to)
+        const QString file = kRules + u'/' + name + QStringLiteral(".json");
+        if (want.isEmpty()) {
+            QFile::remove(file);
+            continue;
+        }
+        QJsonObject old = readJson(file);
+        old.remove(QStringLiteral("created"));
+        old.remove(QStringLiteral("updated"));
+        if (old == want) continue;
+        QJsonObject rule = want;
+        const QString stamp = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+        rule.insert(QStringLiteral("created"), stamp);
+        rule.insert(QStringLiteral("updated"), stamp);
+        writeRuleFile(file, QJsonDocument(rule));
+    }
 }
 
 // Cast asks for its door: this screen to this port. The caller must be
@@ -1808,7 +1942,7 @@ QString Service::Status()
         {"quiet", QJsonObject{{"on", quietOn()}, {"until", m_quietUntil < 0 ? qint64(0) : m_quietUntil}, {"forever", m_quietUntil < 0}}},
         {"engine", QJsonObject{{"connected", awake() - m_engineSeen < 10}, {"version", m_engineVersion}}},
         {"blockedIn", m_blockedIn}, {"blocklists", lists}, {"asking", asking}, {"later", m_later.size()},
-        {"network", net.second}, {"firewall", m_firewallOn}, {"remote", m_remote.status(net.first, net.second)},
+        {"network", net.second}, {"firewall", m_firewallOn}, {"remote", remoteStatus(caller, net.first, net.second)},
         {"usb", QDBusConnection::systemBus().interface()->isServiceRegistered(QStringLiteral("org.usbguard1")).value()}});
 }
 
@@ -2088,6 +2222,8 @@ void Service::SetAppRule(const QString &key, const QString &verdict)
         }
         log(QStringLiteral("rule"), QStringLiteral("%1: %2").arg(meta.value(QLatin1String("name")).toString(),
             verdict == QLatin1String("allow") ? QStringLiteral("may go online") : verdict == QLatin1String("deny") ? QStringLiteral("stays offline") : QStringLiteral("asks again")));
+        // (Remote desktop blocked or let go again: its line's own rules follow)
+        if (key == QLatin1String("zirah:remote")) lineRules();
         emit Changed();
     });
 }
@@ -2368,7 +2504,31 @@ void Service::usbPolicy(uint id, uint oldTarget, uint newTarget, const QString &
 QString Service::Remote()
 {
     const auto net = currentNetwork();
-    return compact(m_remote.status(net.first, net.second));
+    return compact(remoteStatus(callerUid(), net.first, net.second));
+}
+
+QJsonObject Service::remoteStatus(uint caller, const QString &networkId, const QString &networkName) const
+{
+    // (the caller's own second step: whether it's set up and asked for, never its secret)
+    QJsonObject r = m_remote.status(networkId, networkName);
+    QJsonObject d = r.value(QLatin1String("desktop")).toObject();
+    d.insert(QStringLiteral("second"), m_remote.secondStep(caller));
+    // This computer's own key for the relay's list (zirah-relay allow): the
+    // line's, so only for the one who turned remote desktop on
+    const bool owner = d.value(QLatin1String("on")).toBool() && caller == m_remote.desktopOwner();
+    d.insert(QStringLiteral("ownKey"), owner ? m_remote.ownKey(caller) : QString());
+    // The relay's key knocks on the relay (CONTRACT.md "The link's knock"),
+    // and its addresses are where this computer's line goes: both only for
+    // the same one; to others, which relay and how its link is
+    if (!owner && d.contains(QLatin1String("relay"))) {
+        QJsonObject relay = d.value(QLatin1String("relay")).toObject();
+        relay.remove(QStringLiteral("key"));
+        relay.remove(QStringLiteral("addresses"));
+        relay.remove(QStringLiteral("address"));
+        d.insert(QStringLiteral("relay"), relay);
+    }
+    r.insert(QStringLiteral("desktop"), d);
+    return r;
 }
 
 void Service::SetRemoteLogin(bool on, const QString &choices)
@@ -2463,11 +2623,140 @@ void Service::SetRemoteAppMay(const QString &key, const QString &may)
               [this, key, see] { m_remote.setAppMay(key, see ? QStringLiteral("see") : QStringLiteral("use")); }, true);
 }
 
+void Service::SetRemoteComeBack(int seconds)
+{
+    // Keeping a dropped session for less time is less: anyone at the computer.
+    // Longer is more (its one-time key works longer): the administrator
+    const int s = std::clamp(seconds, RemoteAccess::kComeBackLeast, RemoteAccess::kComeBackMost);
+    const bool longer = s > m_remote.comeBack();
+    // (decided again once polkit answers: shortened meanwhile, a "not longer"
+    // asked before would now be longer, which only the administrator may)
+    authorizeWhy(longer ? QStringLiteral("org.zirah.security.remote") : QStringLiteral("org.zirah.security.remote-off"), [this, s, longer] {
+        if (!longer && s > m_remote.comeBack())
+            return QStringLiteral("The time was shortened meanwhile; a longer one needs an administrator");
+        m_remote.setComeBack(s);
+        return QString();
+    }, true);
+}
+
+void Service::SetRemoteEndAfter(int seconds)
+{
+    // Sessions ending sooner is less: anyone at the computer. Later, or never,
+    // is more (someone stays in longer without the password): the administrator
+    const int s = RemoteAccess::endAfterOf(seconds);
+    const bool less = s == m_remote.endAfter() || RemoteAccess::endsSooner(s, m_remote.endAfter());
+    // (decided again once polkit answers, as SetRemoteComeBack)
+    authorizeWhy(less ? QStringLiteral("org.zirah.security.remote-off") : QStringLiteral("org.zirah.security.remote"), [this, s, less] {
+        if (less && s != m_remote.endAfter() && !RemoteAccess::endsSooner(s, m_remote.endAfter()))
+            return QStringLiteral("The time was changed meanwhile; a later one needs an administrator");
+        m_remote.setEndAfter(s);
+        return QString();
+    }, true);
+}
+
+// ---- Zirah Remote's second step (remote.h, secondstep.h) --------------------------
+
+QString Service::BeginRemoteSecondStep()
+{
+    // A new secret for the person's phone: the administrator's (it decides who
+    // may sign in). The reply carries the link for the QR code and the typed
+    // key, to Control Panel only: never in the status, never to the shell
+    // (one set up already: a new one replaces it, which asks every time,
+    // as turning it off does)
+    const auto begin = [this](uint uid, const QString &caller, QString *why) {
+        QString link, typed;
+        *why = m_remote.beginSecondStep(uid, caller, &link, &typed);
+        QString json = compact(QJsonObject{{"link", link}, {"key", typed}});
+        keyring::wipe(link);
+        keyring::wipe(typed);
+        return json;
+    };
+    if (calledFromDBus() && callerUid() != 0) {
+        setDelayedReply(true);
+        const QDBusMessage msg = message();
+        QDBusConnection conn = connection();
+        const uint uid = callerUid();
+        const QString caller = msg.service();
+        const bool replacing = m_remote.secondStep(uid).value(QLatin1String("set")).toBool();
+        authorizeWhy(replacing ? QStringLiteral("org.zirah.security.remote-second") : QStringLiteral("org.zirah.security.remote"),
+                     [msg, conn, uid, caller, begin]() mutable {
+            QString why;
+            QString json = begin(uid, caller, &why);
+            conn.send(why.isEmpty() ? msg.createReply(json) : msg.createErrorReply(QDBusError::Failed, why));
+            keyring::wipe(json);
+            return QStringLiteral("\x01");   // replied already
+        }, true);
+        return {};
+    }
+    QString why;
+    const QString json = begin(callerUid(), calledFromDBus() ? message().service() : QString(), &why);
+    if (!why.isEmpty() && calledFromDBus()) sendErrorReply(QDBusError::Failed, why);
+    return json;
+}
+
+void Service::ConfirmRemoteSecondStep(const QString &code)
+{
+    // (only the secret begun for this person, with the administrator, minutes ago)
+    const QString why = m_remote.confirmSecondStep(callerUid(), calledFromDBus() ? message().service() : QString(), code);
+    if (!why.isEmpty()) sendErrorReply(why == QLatin1String("wrong") ? QStringLiteral("org.zirah.Security.WrongCode") : QStringLiteral("org.freedesktop.DBus.Error.Failed"), why);
+}
+
+void Service::SetRemoteSecondStep(const QString &require)
+{
+    // Asking more of the apps (every app, or the old ones where it was off)
+    // is anyone's at the computer: it only makes the door harder. Asking less
+    // (off, or only the old ones) weakens it: the administrator's. (Decided
+    // again when polkit answers: raised meanwhile, a pick that needed no
+    // password may now be asking less.)
+    if (require != QLatin1String("off") && require != QLatin1String("old") && require != QLatin1String("all")) {
+        sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("That isn’t a choice."));
+        return;
+    }
+    const uint uid = callerUid();
+    const QString now = m_remote.secondStep(uid).value(QLatin1String("require")).toString();
+    const bool less = RemoteAccess::asksMore(require, now);
+    // (less asks for the password every time: its own action, never kept)
+    authorizeWhy(less ? QStringLiteral("org.zirah.security.remote-second") : QStringLiteral("org.zirah.security.remote-off"), [this, uid, require, less] {
+        if (!less && RemoteAccess::asksMore(require, m_remote.secondStep(uid).value(QLatin1String("require")).toString()))
+            return QStringLiteral("The second step was raised meanwhile; asking less needs an administrator");
+        return m_remote.setSecondStepRequire(uid, require);
+    }, true);
+}
+
+void Service::RemoveRemoteSecondStep()
+{
+    const uint uid = callerUid();
+    authorizeWhy(QStringLiteral("org.zirah.security.remote-second"), [this, uid] {
+        return m_remote.removeSecondStep(uid) ? QString() : QStringLiteral("The second step couldn’t be removed.");
+    }, true);
+}
+
+bool Service::RemoteSecondStepAsked(const QString &keyId)
+{
+    // The shell's door only, after a right password: decided here, by the
+    // file and the rule as they are now (unreadable: asked)
+    if (!fromShell()) return true;
+    return m_remote.secondStepAsked(callerUid(), keyId);
+}
+
+QString Service::CheckRemoteCode(const QString &keyId, const QString &code)
+{
+    // The shell's door only, for its own person: an app's six numbers
+    if (!fromShell()) return QStringLiteral("none");
+    return m_remote.checkCode(callerUid(), keyId, code);
+}
+
 QString Service::RemoteDoor()
 {
     if (!fromShell()) return {};
     const uint uid = callerUid();
-    return compact(QJsonObject{{"keys", QString::fromUtf8(m_remote.keys(uid))}, {"apps", m_remote.apps(uid)}});
+    QJsonObject door{{"keys", QString::fromUtf8(m_remote.keys(uid))}, {"apps", m_remote.apps(uid)}};
+    // (the relay as the line's start takes it, CONTRACT.md "Through a relay":
+    // only for the line of the one who turned remote desktop on, and only
+    // where it's used, as the status's desktop.relay.used says)
+    const QJsonObject relay = uid == m_remote.desktopOwner() && m_remote.relayUsed(currentNetwork().first) ? m_remote.relayForLine() : QJsonObject();
+    if (!relay.isEmpty()) door.insert(QStringLiteral("relay"), relay);
+    return compact(door);
 }
 
 bool Service::SaveRemoteKeys(const QString &json)
@@ -2498,6 +2787,71 @@ void Service::RemoteDoorLog(const QString &text)
 {
     if (!fromShell()) return;
     m_remote.doorLog(callerUid(), text);
+}
+
+void Service::SetRemoteRelay(const QString &json)
+{
+    // Checked first: nothing is asked for a setting that can't be one
+    if (json.size() > 4096) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("That isn’t a relay’s setting."));
+        return;
+    }
+    QJsonParseError e{};
+    const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8(), &e);
+    if (e.error != QJsonParseError::NoError || !doc.isObject()) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("That isn’t a relay’s setting."));
+        return;
+    }
+    const QJsonObject in = doc.object();
+    if (!in.isEmpty()) {
+        const QString why = RemoteAccess::checkRelay(in, nullptr);
+        if (!why.isEmpty()) {
+            sendErrorReply(QDBusError::Failed, why);
+            return;
+        }
+    }
+    // A relay takes the administrator (the line goes out to it); none, anyone
+    const uint uid = callerUid();
+    authorizeWhy(in.isEmpty() ? QStringLiteral("org.zirah.security.remote-off") : QStringLiteral("org.zirah.security.remote"),
+                 [this, in, uid] { return m_remote.setRelay(in, uid); }, true);
+}
+
+void Service::lookUpRelay(quint64 ask, const QString &host)
+{
+    // (this service has no internet sockets of its own: resolved asks, and
+    // its answer comes back here as a call's reply, so nothing waits for it).
+    // Over DNS alone (SD_RESOLVED_DNS), never LLMNR or mDNS, which anyone on
+    // the network may answer; no search domains (NO_SEARCH) and nothing made
+    // up on this computer (NO_SYNTHESIZE: its own name, _gateway, /etc/hosts)
+    constexpr quint64 dnsOnly = (quint64(1) << 0) | (quint64(1) << 8) | (quint64(1) << 11);
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.resolve1"), QStringLiteral("/org/freedesktop/resolve1"),
+                                                    QStringLiteral("org.freedesktop.resolve1.Manager"), QStringLiteral("ResolveHostname"));
+    m << 0 << host << 0 /* AF_UNSPEC */ << dnsOnly;
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 10000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, ask](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusMessage r = w->reply();
+        if (r.type() != QDBusMessage::ReplyMessage || r.arguments().isEmpty()) {
+            m_remote.lookedUp(ask, {}, r.type() == QDBusMessage::ErrorMessage ? r.errorName() : QStringLiteral("none"));
+            return;
+        }
+        QList<QHostAddress> found;
+        const QDBusArgument arg = r.arguments().first().value<QDBusArgument>();
+        arg.beginArray();
+        while (!arg.atEnd() && found.size() < 64) {
+            int ifindex = 0, family = 0;
+            QByteArray bytes;
+            arg.beginStructure();
+            arg >> ifindex >> family >> bytes;
+            arg.endStructure();
+            if (family == AF_INET && bytes.size() == 4)
+                found << QHostAddress(quint32((uchar(bytes[0]) << 24) | (uchar(bytes[1]) << 16) | (uchar(bytes[2]) << 8) | uchar(bytes[3])));
+            else if (family == AF_INET6 && bytes.size() == 16)
+                found << QHostAddress(reinterpret_cast<const quint8 *>(bytes.constData()));
+        }
+        arg.endArray();
+        m_remote.lookedUp(ask, found, QString());
+    });
 }
 
 void Service::DisconnectRemote(const QString &session)
@@ -2820,9 +3174,11 @@ void Service::authorizeWhy(const QString &action, const std::function<QString()>
     });
 }
 
-void Service::log(const QString &kind, const QString &text)
+void Service::log(const QString &kind, const QString &text, qint64 uid)
 {
-    m_activity.prepend(QJsonObject{{"time", now()}, {"kind", kind}, {"text", text}});
+    QJsonObject e{{"time", now()}, {"kind", kind}, {"text", text}};
+    if (uid >= 0) e.insert(QStringLiteral("uid"), uid);   // (Activity: that person's, and root's)
+    m_activity.prepend(e);
     while (m_activity.size() > 200) m_activity.removeLast();
     writeJson(kState + QStringLiteral("/activity.json"), QJsonDocument(m_activity));
 }

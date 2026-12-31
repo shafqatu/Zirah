@@ -18,6 +18,12 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 pub const ALPN: &[u8] = b"zirah-remote/1";
+/// A Zirah's link to a relay (relay.rs): the same seal, another protocol, so
+/// neither is ever taken for the other
+pub const ALPN_LINK: &[u8] = b"zirah-relay/1";
+pub const LINK_EXPORTER_LABEL: &[u8] = b"EXPORTER-zirah-relay-link-1";
+/// The name a Zirah asks its relay for (TLS's form only, as SERVER_NAME)
+pub const LINK_SERVER_NAME: &str = "zirah-relay";
 /// The name the app asks for (there are no names in raw keys; it's only TLS's form)
 pub const SERVER_NAME: &str = "zirah-remote";
 pub const EXPORTER_LABEL: &[u8] = b"EXPORTER-zirah-remote-1";
@@ -212,11 +218,14 @@ impl ServerCertVerifier for PinnedZirah {
 }
 
 /// The Zirah's check of the app: a key paired here, or any key while the
-/// pairing window is open (the pairing itself then decides)
+/// pairing window is open (the pairing itself then decides). `hashed`: the
+/// keys are known by their SHA-256 (a relay's list of Zirahs: its file
+/// never holds a key)
 #[derive(Debug, Default)]
 pub struct PairedApps {
     pub known: RwLock<HashSet<[u8; 32]>>,
     pub pairing: RwLock<bool>,
+    pub hashed: bool,
 }
 
 impl ClientCertVerifier for PairedApps {
@@ -228,7 +237,11 @@ impl ClientCertVerifier for PairedApps {
         if !intermediates.is_empty() {
             return Err(Error::InvalidCertificate(CertificateError::BadEncoding));
         }
-        let key = ed25519_of_spki(end_entity.as_ref()).ok_or(Error::InvalidCertificate(CertificateError::BadEncoding))?;
+        let mut key = ed25519_of_spki(end_entity.as_ref()).ok_or(Error::InvalidCertificate(CertificateError::BadEncoding))?;
+        if self.hashed {
+            let d = ring::digest::digest(&ring::digest::SHA256, &key);
+            key.copy_from_slice(d.as_ref());
+        }
         if self.known.read().unwrap().contains(&key) || *self.pairing.read().unwrap() {
             Ok(ClientCertVerified::assertion())
         } else {
@@ -264,24 +277,15 @@ fn transport() -> quinn::TransportConfig {
     t.initial_mtu(1200);
     t.max_concurrent_bidi_streams(4u32.into());
     t.max_concurrent_uni_streams(256u32.into());
+    // What either end keeps of the other's streams before it reads them, all
+    // streams together: the tiles, and for work the copies and files the app
+    // sends (quinn's default has no such bound, and 256 streams of 1.25 MB each)
+    t.receive_window((32u32 << 20).into());
     t
 }
 
 pub fn server_config(identity: &Identity, apps: Arc<PairedApps>) -> Result<quinn::ServerConfig, String> {
-    let provider = provider();
-    let ck = certified(identity, &provider).map_err(|e| e.to_string())?;
-    let mut tls = rustls::ServerConfig::builder_with_provider(provider)
-        .with_protocol_versions(&[&rustls::version::TLS13])
-        .map_err(|e| e.to_string())?
-        .with_client_cert_verifier(apps)
-        .with_cert_resolver(Arc::new(rustls::server::AlwaysResolvesServerRawPublicKeys::new(ck)));
-    tls.alpn_protocols = vec![ALPN.to_vec()];
-    tls.session_storage = Arc::new(rustls::server::NoServerSessionStorage {});
-    tls.send_tls13_tickets = 0;
-    tls.max_early_data_size = 0;
-    tls.ignore_client_order = true;
-    let quic = quinn::crypto::rustls::QuicServerConfig::with_initial(Arc::new(tls), initial()).map_err(|e| e.to_string())?;
-    let mut sc = quinn::ServerConfig::with_crypto(Arc::new(quic));
+    let mut sc = server_with(identity, apps, ALPN)?;
     let mut t = transport();
     // (quinn's own congestion control, which also notes the trips: trips.rs)
     t.congestion_controller_factory(crate::trips::factory());
@@ -290,7 +294,84 @@ pub fn server_config(identity: &Identity, apps: Arc<PairedApps>) -> Result<quinn
     Ok(sc)
 }
 
+/// The link's QUIC: kept up every 15 s (a NAT forgets a quiet line in 30 s
+/// or so), nothing but its control stream in it, so its packets stay small
+/// (no MTU probes: 1200 bytes and the knock's tag fit IPv6's least MTU)
+fn link_transport() -> quinn::TransportConfig {
+    let mut t = quinn::TransportConfig::default();
+    t.max_idle_timeout(Some(quinn::IdleTimeout::try_from(Duration::from_secs(45)).unwrap()));
+    t.keep_alive_interval(Some(Duration::from_secs(15)));
+    t.initial_mtu(1200);
+    t.mtu_discovery_config(None);
+    t.max_concurrent_bidi_streams(1u32.into());
+    t.max_concurrent_uni_streams(0u32.into());
+    t.datagram_receive_buffer_size(None);
+    t
+}
+
+/// Both ends of a link: QUIC version 1 only, and the fixed bit never
+/// greased (RFC 9287: neither side offers it), so every link packet's first
+/// byte is 0x40 or more and never a relay's own 0x01 or 0x02
+pub fn link_endpoint_config() -> quinn::EndpointConfig {
+    let mut c = quinn::EndpointConfig::default();
+    c.supported_versions(vec![1]);
+    c.grease_quic_bit(false);
+    c
+}
+
+/// The relay's side of a link: Zirahs whose keys are on its list (`zirahs`;
+/// `pairing` stays false)
+pub fn link_server_config(identity: &Identity, zirahs: Arc<PairedApps>) -> Result<quinn::ServerConfig, String> {
+    let mut sc = server_with(identity, zirahs, ALPN_LINK)?;
+    sc.transport_config(Arc::new(link_transport()));
+    Ok(sc)
+}
+
+/// A Zirah's side of its link: the relay's key, given in full
+pub fn link_client_config(identity: &Identity, relay: Arc<PinnedZirah>) -> Result<quinn::ClientConfig, String> {
+    let mut cc = client_with(identity, relay, ALPN_LINK)?;
+    cc.transport_config(Arc::new(link_transport()));
+    Ok(cc)
+}
+
+/// A link's handshake was the link's protocol
+pub fn link_settled(conn: &quinn::Connection) -> bool {
+    conn.handshake_data()
+        .and_then(|d| d.downcast::<quinn::crypto::rustls::HandshakeData>().ok())
+        .is_some_and(|d| d.protocol.as_deref() == Some(ALPN_LINK))
+}
+
+/// The key a link's packets are signed with (relay.rs), from its handshake
+pub fn link_exporter(conn: &quinn::Connection) -> Result<[u8; 32], String> {
+    let mut out = [0u8; 32];
+    conn.export_keying_material(&mut out, LINK_EXPORTER_LABEL, b"").map_err(|_| "no exporter".to_string())?;
+    Ok(out)
+}
+
+fn server_with(identity: &Identity, verifier: Arc<PairedApps>, alpn: &[u8]) -> Result<quinn::ServerConfig, String> {
+    let provider = provider();
+    let ck = certified(identity, &provider).map_err(|e| e.to_string())?;
+    let mut tls = rustls::ServerConfig::builder_with_provider(provider)
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .map_err(|e| e.to_string())?
+        .with_client_cert_verifier(verifier)
+        .with_cert_resolver(Arc::new(rustls::server::AlwaysResolvesServerRawPublicKeys::new(ck)));
+    tls.alpn_protocols = vec![alpn.to_vec()];
+    tls.session_storage = Arc::new(rustls::server::NoServerSessionStorage {});
+    tls.send_tls13_tickets = 0;
+    tls.max_early_data_size = 0;
+    tls.ignore_client_order = true;
+    let quic = quinn::crypto::rustls::QuicServerConfig::with_initial(Arc::new(tls), initial()).map_err(|e| e.to_string())?;
+    Ok(quinn::ServerConfig::with_crypto(Arc::new(quic)))
+}
+
 pub fn client_config(identity: &Identity, zirah: Arc<PinnedZirah>) -> Result<quinn::ClientConfig, String> {
+    let mut cc = client_with(identity, zirah, ALPN)?;
+    cc.transport_config(Arc::new(transport()));
+    Ok(cc)
+}
+
+fn client_with(identity: &Identity, zirah: Arc<PinnedZirah>, alpn: &[u8]) -> Result<quinn::ClientConfig, String> {
     let provider = provider();
     let ck = certified(identity, &provider).map_err(|e| e.to_string())?;
     let mut tls = rustls::ClientConfig::builder_with_provider(provider)
@@ -299,13 +380,11 @@ pub fn client_config(identity: &Identity, zirah: Arc<PinnedZirah>) -> Result<qui
         .dangerous()
         .with_custom_certificate_verifier(zirah)
         .with_client_cert_resolver(Arc::new(rustls::client::AlwaysResolvesClientRawPublicKeys::new(ck)));
-    tls.alpn_protocols = vec![ALPN.to_vec()];
+    tls.alpn_protocols = vec![alpn.to_vec()];
     tls.resumption = rustls::client::Resumption::disabled();
     tls.enable_early_data = false;
     let quic = quinn::crypto::rustls::QuicClientConfig::with_initial(Arc::new(tls), initial()).map_err(|e| e.to_string())?;
-    let mut cc = quinn::ClientConfig::new(Arc::new(quic));
-    cc.transport_config(Arc::new(transport()));
-    Ok(cc)
+    Ok(quinn::ClientConfig::new(Arc::new(quic)))
 }
 
 /// What the handshake settled on, for the log and "This connection": the group

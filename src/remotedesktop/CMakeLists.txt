@@ -2,7 +2,7 @@
 # a Mac, a Windows PC or another Linux (remote-app/). Not RDP, not VNC; how the
 # pieces talk is src/remote/CONTRACT.md.
 #
-#   zirah-remote-line            /usr/libexec/zirah; the door on UDP (QUIC, X25519MLKEM768,
+#   zirah-remote-line            /usr/libexec/zirah; the door on UDP, and over TCP (QUIC, X25519MLKEM768,
 #                                pairing, the picture as datagrams): Rust, src/remote/line,
 #                                built offline from Debian 13's own crates. The shell starts
 #                                it behind zirah-seal (spec "remote-line") while it's on
@@ -12,6 +12,20 @@
 #                                The shell starts it once someone is let in
 #   zirah-remote-desktop-check   /usr/libexec/zirah; the password check (PAM, its own small
 #                                process, as the lock screen's), started by the shell
+#   zirah-relay                  /usr/bin; the relay a company runs itself, for Zirahs nobody
+#                                can reach directly (src/remote/relay/README.md): built with
+#                                the line, its unit installed off (zirah-relay.service)
+#   zirah-remote-sound           /usr/libexec/zirah; the sound for one person working here
+#                                (see and use): a PipeWire sink every program plays to while
+#                                they're in, and their microphone once asked; plain samples to
+#                                and from their screen program, which makes and reads the Opus
+#   zirah-remote-files           /usr/libexec/zirah; the files one person working here drops on
+#                                the app's window: made in Downloads › From <their computer>,
+#                                the one folder the shell opened for it (Landlock, nothing read)
+#   zirah-remote-printer         /usr/libexec/zirah; root, from its socket: the printer "On
+#                                <their computer>" while they're connected (print/printer.cpp)
+#   zirah-remote                 /usr/lib/cups/backend, 0700; that printer's backend (root, then lp): each
+#                                job's PDF to their shell (print/backend.cpp)
 #
 #   zirah-remote-desktop --check-sandbox   its walls, tried
 #   zirah-remote-desktop --encoders        which H.264 makers this computer has
@@ -20,6 +34,8 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Core)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(RD_AV REQUIRED IMPORTED_TARGET libavcodec libavutil libswscale)
 pkg_check_modules(RD_WL REQUIRED IMPORTED_TARGET wayland-client xkbcommon libpng)
+pkg_check_modules(RD_OPUS REQUIRED IMPORTED_TARGET opus)
+pkg_check_modules(RD_PW REQUIRED IMPORTED_TARGET libpipewire-0.3)
 
 enable_language(C)   # wayland-scanner writes C
 pkg_get_variable(RD_WAYLAND_SCANNER wayland-scanner wayland_scanner)
@@ -48,14 +64,64 @@ add_executable(zirah-remote-desktop
     keys.cpp keys.h
     encoder.cpp encoder.h
     tilepng.cpp tilepng.h
+    clippng.cpp clippng.h
     control.cpp control.h
+    sound.cpp sound.h
     walls.cpp walls.h
     ${RD_WL_SOURCES})
 set_target_properties(zirah-remote-desktop PROPERTIES AUTOMOC OFF)
 target_include_directories(zirah-remote-desktop PRIVATE ${RD_WL_GEN} ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(zirah-remote-desktop PRIVATE -Wall -Wextra)
-target_link_libraries(zirah-remote-desktop PRIVATE Qt6::Core PkgConfig::RD_AV PkgConfig::RD_WL)
+target_link_libraries(zirah-remote-desktop PRIVATE Qt6::Core PkgConfig::RD_AV PkgConfig::RD_WL PkgConfig::RD_OPUS)
 install(TARGETS zirah-remote-desktop RUNTIME DESTINATION libexec)
+
+# The sound helper (soundhelper.cpp): PipeWire for one person working here from
+# another computer, plain samples to and from that person's screen program;
+# its own AppArmor profile (zirah.remote-sound) and the screen's walls; only
+# for the protected shell (../capture/trust.cpp)
+add_executable(zirah-remote-sound soundhelper.cpp control.cpp control.h walls.cpp walls.h
+    ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp)
+set_target_properties(zirah-remote-sound PROPERTIES AUTOMOC OFF)
+target_include_directories(zirah-remote-sound PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/capture)
+target_compile_options(zirah-remote-sound PRIVATE -Wall -Wextra)
+target_link_libraries(zirah-remote-sound PRIVATE Qt6::Core PkgConfig::RD_PW)
+install(TARGETS zirah-remote-sound RUNTIME DESTINATION libexec/zirah)
+
+# The file keeper (fileshelper.cpp): what one person working here from another
+# computer drops on the app's window, into the folder the shell made for it;
+# its own AppArmor profile (zirah.remote-files) and the screen's walls
+add_executable(zirah-remote-files fileshelper.cpp media.cpp media.h control.cpp control.h walls.cpp walls.h)
+set_target_properties(zirah-remote-files PROPERTIES AUTOMOC OFF)
+target_include_directories(zirah-remote-files PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(zirah-remote-files PRIVATE -Wall -Wextra)
+target_link_libraries(zirah-remote-files PRIVATE Qt6::Core)
+install(TARGETS zirah-remote-files RUNTIME DESTINATION libexec/zirah)
+
+# The printer for the app's computer (print/, CONTRACT.md "Printing and files
+# back"): zirah-remote-printer (root, one a connection from the protected shell,
+# zirah-remote-printer.socket) makes a CUPS printer named after that computer for
+# the person working from it, and takes it away when they go; cupsd's backend
+# zirah-remote (root, then lp, its own AppArmor profile zirah.remote-print,
+# Landlock and seccomp) hands each job's PDF to that person's shell
+pkg_check_modules(RD_CUPS REQUIRED IMPORTED_TARGET cups)
+add_executable(zirah-remote-printer print/printer.cpp ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp)
+set_target_properties(zirah-remote-printer PROPERTIES AUTOMOC OFF)
+target_include_directories(zirah-remote-printer PRIVATE ${CMAKE_SOURCE_DIR}/capture)
+target_compile_options(zirah-remote-printer PRIVATE -Wall -Wextra)
+target_link_libraries(zirah-remote-printer PRIVATE PkgConfig::RD_CUPS)
+install(TARGETS zirah-remote-printer RUNTIME DESTINATION libexec/zirah)
+add_executable(zirah-remote-backend print/backend.cpp)
+set_target_properties(zirah-remote-backend PROPERTIES AUTOMOC OFF OUTPUT_NAME zirah-remote)
+target_compile_options(zirah-remote-backend PRIVATE -Wall -Wextra)
+# (0700, root's alone: cupsd runs a backend that others can't read or run as
+# root, backend(7), so it connects to the helper as root, which lp can't, then
+# becomes lp itself; mkosi.postinst.chroot sees that the image keeps the mode)
+install(TARGETS zirah-remote-backend RUNTIME DESTINATION lib/cups/backend
+        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+install(FILES print/zirah-remote.ppd DESTINATION share/zirah/remote)
+install(FILES print/zirah-remote-printer.socket print/zirah-remote-printer@.service print/zirah-remote-printer-tidy.service
+        DESTINATION lib/systemd/system)
+install(FILES print/zirah-remote-print.tmpfiles DESTINATION lib/tmpfiles.d RENAME zirah-remote-print.conf)
 
 # The password check: PAM in a process of its own, never in the shell's or the line's
 find_path(RD_PAM_INCLUDE_DIR security/pam_appl.h REQUIRED)
@@ -74,28 +140,34 @@ find_program(RD_CARGO cargo REQUIRED)
 set(RD_LINE_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../remote/line)
 set(RD_LINE_COPY ${CMAKE_CURRENT_BINARY_DIR}/line)
 set(RD_LINE_BIN ${CMAKE_CURRENT_BINARY_DIR}/cargo/release/zirah-remote-line)
+set(RD_RELAY_BIN ${CMAKE_CURRENT_BINARY_DIR}/cargo/release/zirah-relay)
 file(GLOB_RECURSE RD_LINE_FILES CONFIGURE_DEPENDS ${RD_LINE_SRC}/src/*.rs)
 set(RD_CARGO_RUN ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${CMAKE_CURRENT_BINARY_DIR}/cargo CARGO_HOME=${CMAKE_CURRENT_BINARY_DIR}/cargo-home
     CARGO_BUILD_JOBS=2 ${RD_CARGO})
-add_custom_command(OUTPUT ${RD_LINE_BIN}
+add_custom_command(OUTPUT ${RD_LINE_BIN} ${RD_RELAY_BIN}
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${RD_LINE_COPY}/src
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${RD_LINE_SRC}/src ${RD_LINE_COPY}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${RD_LINE_SRC}/Cargo.toml ${RD_LINE_SRC}/build.rs ${RD_LINE_SRC}/debian-cargo.toml ${RD_LINE_COPY}/
     COMMAND ${RD_CARGO_RUN} --config ${RD_LINE_COPY}/debian-cargo.toml build --offline --release --manifest-path ${RD_LINE_COPY}/Cargo.toml
     DEPENDS ${RD_LINE_FILES} ${RD_LINE_SRC}/Cargo.toml ${RD_LINE_SRC}/build.rs ${RD_LINE_SRC}/debian-cargo.toml
-    COMMENT "cargo: zirah-remote-line (Debian's crates, offline)"
+    COMMENT "cargo: zirah-remote-line and zirah-relay (Debian's crates, offline)"
     VERBATIM)
-add_custom_target(zirah-remote-line ALL DEPENDS ${RD_LINE_BIN})
+add_custom_target(zirah-remote-line ALL DEPENDS ${RD_LINE_BIN} ${RD_RELAY_BIN})
 install(PROGRAMS ${RD_LINE_BIN} DESTINATION libexec/zirah)
+# The relay: never on by itself (its unit waits for /etc/zirah-relay/allowed.json too)
+install(PROGRAMS ${RD_RELAY_BIN} DESTINATION bin)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../remote/relay/zirah-relay.service DESTINATION lib/systemd/system)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../remote/relay/README.md DESTINATION share/doc/zirah-relay)
 
 # Tests (make tests APP=remotedesktop): the keyboard, the tiles, the media framing,
-# PNG and H.264; and the line's own (cargo test, which runs both ends of it)
+# PNG (the tiles', and the clipboard's made again), H.264, the printer's look at
+# its queue; and the line's own (cargo test, which runs both ends of it)
 find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(zirah-remotedesktop-tests EXCLUDE_FROM_ALL tests/tst_remotedesktop.cpp keys.cpp keys.h screen.h tiles.h encoder.cpp encoder.h
-    media.cpp media.h tilepng.cpp tilepng.h)
+    media.cpp media.h tilepng.cpp tilepng.h clippng.cpp clippng.h sound.cpp sound.h print/queuecheck.h)
 set_target_properties(zirah-remotedesktop-tests PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-remotedesktop-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(zirah-remotedesktop-tests PRIVATE Qt6::Core Qt6::Test PkgConfig::RD_AV PkgConfig::RD_WL)
+target_link_libraries(zirah-remotedesktop-tests PRIVATE Qt6::Core Qt6::Test PkgConfig::RD_AV PkgConfig::RD_WL PkgConfig::RD_OPUS)
 # make tests runs each zirah-NAME-tests program it finds in the build folder,
 # so the line's tests are a script of that name: building the target compiles
 # them (cargo test --no-run), and the script runs them (cargo test, already

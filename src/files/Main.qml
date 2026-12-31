@@ -798,6 +798,9 @@ Window {
         }
         // To a phone or computer nearby (Nearby Share, LocalSend's protocol)
         if (folder.path.startsWith("/")) list.push({ id: "nearby", label: qsTr("Send to a Nearby Device…") })
+        // To the computer working here with Zirah Remote: into its Downloads
+        if (folder.path.startsWith("/") && !(one && item && item.isDir))
+            for (const c of FileOps.remoteComputers) list.push({ id: "remote:" + c.id, label: qsTr("Send to %1").arg(c.name) })
         // Cloud drives: keep a folder here, share a link, the service's page
         if (inCloud && one) {
             const kept = Clouds.keptFor(selection[0])
@@ -998,6 +1001,7 @@ Window {
             { id: "unpack", label: qsTr("Unpack"), enabled: one && plain && FileOps.isArchive(selection[0]), reason: qsTr("Select an archive"), words: qsTr("extract unzip archive") },
             { id: "compress", label: n > 1 ? qsTr("Compress %1 Items to Zip").arg(n) : qsTr("Compress to Zip"), enabled: n > 0 && plain && !busy && !(one && FileOps.isArchive(selection[0])), reason: busy ? qsTr("Wait for the copy to finish") : some, words: qsTr("zip archive pack") },
             { id: "nearby", label: qsTr("Send to a Nearby Device…"), enabled: n > 0 && plain && folder.path.startsWith("/"), reason: some, words: qsTr("share phone localsend") },
+            ...FileOps.remoteComputers.map(c => ({ id: "remote:" + c.id, label: qsTr("Send to %1").arg(c.name), enabled: n > 0 && plain && folder.path.startsWith("/"), reason: some, words: qsTr("remote desktop computer downloads") })),
             { id: "wallpaper", label: qsTr("Set as Wallpaper"), enabled: one && /\.(jpe?g|png|webp)$/i.test(selection[0]), reason: qsTr("Select a picture"), words: qsTr("background desktop") } ]
         if (FileOps.canCheckViruses())
             file.push({ id: "viruses", label: qsTr("Check for Viruses"), enabled: n > 0 && !apps && !selection.slice(0, 300).some(online), reason: some, words: qsTr("scan malware antivirus") })
@@ -1137,6 +1141,7 @@ Window {
         if (id.startsWith("cloudpage:")) { showCloudPage(id.slice(10)); return }   // (tests: "cloudpage:all", "cloudpage:bin:<id>")
         if (id.startsWith("tag:")) { toggleTag(id.slice(4)); return }
         if (id.startsWith("wf:")) { const why = FileWorkflows.run(id.slice(3), workflowFiles); if (why) toast(why); return }
+        if (id.startsWith("remote:")) { const said = FileOps.sendToComputer(id.slice(7), selection); if (said) toast(said); return }
         // Go's places, drives and cloud drives, by their place in the sidebar's lists
         if (id.startsWith("place:")) {
             const p = goPlaces()[Number(id.slice(6))]

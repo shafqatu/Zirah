@@ -70,6 +70,18 @@ bool setTailnet(bool reach, const QList<quint16> &tcp, const QList<quint16> &udp
     return nft(script);
 }
 
+bool setRemoteWeb(bool on, bool *missing)
+{
+    QByteArray script = "flush set inet zirah remote_web\n";
+    if (on) script += "add element inet zirah remote_web { 443 }\n";
+    if (missing) *missing = false;
+    if (nft(script)) return true;
+    // Which failure: the set isn't there, or nft didn't get to finish (it's
+    // stopped with this service, say)
+    if (missing) *missing = !nft({}, nullptr, {QStringLiteral("list"), QStringLiteral("set"), QStringLiteral("inet"), QStringLiteral("zirah"), QStringLiteral("remote_web")});
+    return false;
+}
+
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers)
 {
     QByteArray script = "flush set inet zirah cast_peers\n";
