@@ -3,7 +3,7 @@
 # for phones), so a booby-trapped message must not reach the rest of your
 # account. It may use the network (securityd opens its port only while it
 # hosts, on a trusted network or "Open here for this game"), the session bus
-# and the system bus (securityd's Network and LudoHere), and play its sounds.
+# and the system bus (securityd's LocalNetwork and LudoHere), and play its sounds.
 # It keeps its settings, its key for encrypted links and this computer's
 # scoreboard; none of your other files, nothing that runs later, no other
 # app's data. It runs no other program but zirah-open (Help).

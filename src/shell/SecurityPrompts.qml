@@ -109,6 +109,9 @@ Window {
     // Pictures (zirah-shell's ZIRAH_SHELL_PICTURE_EXPLAIN)
     function explainQuestion(id) { for (const q of list) if (q.id === id) SecurityExplain.explain(q) }
     function site(q) { return q.host || q.ip || "" }
+    // An app asking to accept connections while the computer has no default
+    // route (securityd's network "none")
+    function noRoute(q) { return q.kind === "in" && (q.network || {}).id === "none" }
     function appName(q) {
         if (once(q)) return q.app.name.replace(/, just this once$/, "")   // (its line below says so)
         return q.app ? q.app.name : (q.name || "")
@@ -218,8 +221,14 @@ Window {
         if (q.kind === "in") {
             const net = !q.network || q.network.name === "this Wi-Fi network" ? qsTr("this network")
                       : q.network.name === "this wired network" ? qsTr("the wired network") : q.network.name
+            // No default route: securityd knows a network by its router and
+            // has none to go by, so "this network" is every time the computer
+            // has no way to the internet, on whatever it's joined then (a
+            // Wi-Fi without internet, a hotspot it makes, a cable), and the
+            // way in opens to every device there (31 Dec 2026)
             const ins = [
-                { k: qsTr("From"), v: qsTr("Devices on %1, the network you’re on now").arg(net) },
+                { k: qsTr("From"), v: noRoute(q) ? qsTr("Any device on the networks this computer is on now. It has no way to the internet, so Zirah can’t tell one network from another.")
+                                                 : qsTr("Devices on %1, the network you’re on now").arg(net) },
                 { k: qsTr("Opens"), v: qsTr("One way in for %1 only (port %2). Everything else stays blocked.").arg(appName(q)).arg(q.port) }
             ]
             // Containers' ports are held by Podman's helper: say whose it is
@@ -500,7 +509,8 @@ Window {
                             Text { width: 70; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Where"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5) }
                             Segmented {
                                 itemHeight: 26; fontSize: 12
-                                options: [{ label: qsTr("Only on this network"), value: "this" }, { label: qsTr("On any network"), value: "any" }]
+                                options: [{ label: win.noRoute(card.q) ? qsTr("Only while there’s no internet") : qsTr("Only on this network"), value: "this" },
+                                          { label: qsTr("On any network"), value: "any" }]
                                 current: card.network
                                 onPicked: (v) => card.network = v
                             }

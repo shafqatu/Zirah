@@ -5,14 +5,97 @@
 #include <algorithm>
 #include <cerrno>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <elf.h>
+#include <fcntl.h>
 #include <link.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include <unordered_map>
 
 namespace
 {
+// ---- LibreOffice's windows keep the size they opened with ---------------
+
+// A window of LibreOffice's (or a part of one) and the whole size it first had
+// on a screen, until the surface goes
+struct kept_t
+{
+    wl_listener destroy;
+    wlr_surface *surface;
+    int32_t scale;
+};
+std::unordered_map<wlr_surface*, kept_t*> kept;
+
+void forget_surface(wl_listener *listener, void*)
+{
+    kept_t *k = wl_container_of(listener, k, destroy);
+    wl_list_remove(&k->destroy.link);
+    kept.erase(k->surface);
+    delete k;
+}
+
+// Each app connected now: whether it's LibreOffice
+struct client_t
+{
+    wl_listener destroy;
+    wl_client *client;
+    bool office;
+};
+std::unordered_map<wl_client*, client_t*> clients;
+
+void forget_client(wl_listener *listener, void*)
+{
+    client_t *c = wl_container_of(listener, c, destroy);
+    wl_list_remove(&c->destroy.link);
+    clients.erase(c->client);
+    delete c;
+}
+
+// LibreOffice's program is soffice.bin: its name in /proc (comm, which
+// anyone may read; the program's path would need ptrace's say-so). Asked
+// once for each app, when it first draws on a screen.
+bool is_office(wl_client *client)
+{
+    if (auto it = clients.find(client); it != clients.end())
+    {
+        return it->second->office;
+    }
+
+    pid_t pid = 0;
+    uid_t uid = 0;
+    gid_t gid = 0;
+    wl_client_get_credentials(client, &pid, &uid, &gid);
+    bool office = false;
+    if (pid > 0)
+    {
+        char path[48];
+        std::snprintf(path, sizeof path, "/proc/%d/comm", (int)pid);
+        const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
+        if (fd >= 0)
+        {
+            char name[32] = {};
+            const ssize_t n = ::read(fd, name, sizeof name - 1);
+            ::close(fd);
+            office = n >= 11 && std::strncmp(name, "soffice.bin", 11) == 0 && (name[11] == '\n' || name[11] == 0);
+        }
+    }
+
+    auto *c = new client_t{};
+    c->client = client;
+    c->office = office;
+    c->destroy.notify = forget_client;
+    wl_client_add_destroy_listener(client, &c->destroy);
+    clients[client] = c;
+    if (office)
+    {
+        LOGI("zirah-desktop: LibreOffice (", pid, ")'s windows keep the size they open with");
+    }
+
+    return office;
+}
+
 // What Wayfire's core calls with the largest scale of the screens a window is
 // on, cut down to a whole number: wlroots' function, with that scale rounded up
 // instead. Screens the window is on are wlroots' list (the enter and leave
@@ -28,7 +111,7 @@ void set_scale_up(wlr_surface *surface, int32_t scale)
     }
 
     wlr_surface_set_preferred_buffer_scale(surface,
-        largest > 0 ? std::max(scale, zirah_whole_scale::whole(largest)) : scale);
+        largest > 0 ? zirah_whole_scale::for_surface(surface, std::max(scale, zirah_whole_scale::whole(largest))) : scale);
 }
 
 struct search_t
@@ -179,6 +262,35 @@ int32_t zirah_whole_scale::whole(float scale)
     return std::max(1, (int32_t)std::ceil(scale - 1.0f / 240));
 }
 
+int32_t zirah_whole_scale::for_surface(wlr_surface *surface, int32_t scale)
+{
+    if (!surface || !surface->resource)
+    {
+        return scale;
+    }
+
+    if (auto it = kept.find(surface); it != kept.end())
+    {
+        return it->second->scale;
+    }
+
+    // (its windows, their menus and their parts; not the pointer's picture,
+    // which Qt draws at whatever size it's told)
+    if ((!wlr_xdg_surface_try_from_wlr_surface(surface) && !wlr_subsurface_try_from_wlr_surface(surface))
+        || !is_office(wl_resource_get_client(surface->resource)))
+    {
+        return scale;
+    }
+
+    auto *k = new kept_t{};
+    k->surface = surface;
+    k->scale   = scale;
+    k->destroy.notify = forget_surface;
+    wl_signal_add(&surface->events.destroy, &k->destroy);
+    kept[surface] = k;
+    return scale;
+}
+
 void zirah_whole_scale::init()
 {
     search_t search{"wlr_surface_set_preferred_buffer_scale",
@@ -211,4 +323,18 @@ void zirah_whole_scale::fini()
     }
 
     slot = nullptr;
+    for (auto& [surface, k] : kept)
+    {
+        wl_list_remove(&k->destroy.link);
+        delete k;
+    }
+
+    kept.clear();
+    for (auto& [client, c] : clients)
+    {
+        wl_list_remove(&c->destroy.link);
+        delete c;
+    }
+
+    clients.clear();
 }

@@ -59,6 +59,7 @@ bool Finder::open()
     }
     if (!joined) joined = m_socket->joinMulticastGroup(group());
     if (!joined) qWarning("ludo: couldn't join the group for finding games");
+    useInterface();
     connect(m_socket, &QUdpSocket::readyRead, this, &Finder::read);
     return true;
 }
@@ -101,6 +102,22 @@ void Finder::stop()
         m_games.clear();
         emit gamesChanged();
     }
+}
+
+void Finder::setInterface(const QString &name)
+{
+    if (name == m_interface) return;
+    m_interface = name;
+    useInterface();
+}
+
+void Finder::useInterface()
+{
+    if (!m_socket || m_interface.isEmpty()) return;
+    const QNetworkInterface i = QNetworkInterface::interfaceFromName(m_interface);
+    const auto f = i.flags();
+    if (i.isValid() && (f & QNetworkInterface::IsUp) && (f & QNetworkInterface::CanMulticast) && !(f & QNetworkInterface::IsPointToPoint))
+        m_socket->setMulticastInterface(i);
 }
 
 void Finder::announce()

@@ -233,18 +233,26 @@
     if (s.kind === "computer") return t("The computer");
     return s.name || t(COLOURS[c]);
   }
-  // The last move, as the window's Last moves says it
-  function lastMove(st) {
+  // Who a seat's player is in a sentence: this phone's own ("you"), a
+  // computer player, or someone by name
+  function whoIn(st, c, you) {
+    if (c === you) return "you";
+    return ((st.seats || [])[c] || {}).kind === "computer" ? "computer" : "name";
+  }
+  // The last move, as the window's Last moves says it: the host's sentence
+  // for the line and the players in it ("@lines", src/ludo/engine/lines.h),
+  // %1 the one who acted, %2 whose piece went home (or the seat's colour)
+  function lastMove(st, you) {
     const log = st.log || [];
     const l = log[log.length - 1];
     if (!l) return "";
-    const who = seatName(st, l.c), other = l.o !== undefined ? seatName(st, l.o) : "";
-    return ({ out: t("%1 brought a piece out", who), sent: t("%1 sent %2’s piece home", who, other), home: t("%1 brought a piece home", who),
-              star: t("%1 landed on a star: safe", who), six: t("%1 rolled a 6 and went again", who),
-              three: t("%1 rolled three 6s: the turn passes", who), none: t("%1 rolled but no piece could move", who),
-              away: t("%1 went quiet: the computer took %2", who, t(COLOURS[l.c])), back: t("%1 is back", who),
-              slow: t("%1 waited too long: the computer moved", who), won: t("%1 won the game", who),
-              handed: t("The computer plays for %1 now", who) })[l.k] || "";
+    const other = l.k === "sent" && l.o !== undefined ? whoIn(st, l.o, you) : "name";
+    return sentence(l.k, whoIn(st, l.c, you), other, seatName(st, l.c), l.k === "away" ? t(COLOURS[l.c]) : l.o !== undefined ? seatName(st, l.o) : "");
+  }
+  // The host's sentence for a kind of line and who is in it, with %1 and %2 filled in once
+  function sentence(kind, who, other, one, two) {
+    const s = (W["@lines"] || {})[kind + "/" + who + "/" + other];
+    return s ? s.replace(/%([12])/g, (m, d) => (d === "1" ? one : two)) : "";
   }
   function only(id) { ["join", "wait", "play"].forEach((s) => { $(s).hidden = s !== id; }); }
   function drawSeats(room) {
@@ -327,9 +335,8 @@
       $("turnSub").textContent = t("Game over");
     } else if (st.phase === "pass") {
       // Nothing to do with this dice: it stays a moment, then the next player
-      const who = st.turn === v.you ? t("You") : seatName(st, st.turn);
-      $("turnTitle").textContent = st.pass === "three" ? t("%1 rolled three 6s", who) : st.pass === "left" ? t("No piece can move with what’s left")
-                                   : t("%1 rolled %2: no piece can move", who, st.dice);
+      $("turnTitle").textContent = st.pass === "left" ? t("No piece can move with what’s left")
+                                   : sentence(st.pass === "three" ? "turn-three" : "turn-none", whoIn(st, st.turn, v.you), "name", seatName(st, st.turn), String(st.dice));
       $("turnSub").textContent = t("The turn passes to the next player.");
     } else if (handed) {
       $("turnTitle").textContent = t("The computer is playing for you");
@@ -337,10 +344,10 @@
     } else if (mine) {
       $("turnTitle").textContent = st.phase === "roll" ? (stacking && rolls.length ? t("You rolled a 6: roll again") : t("Your turn: roll the dice"))
                                    : many ? t("Tap a dice, then a piece with a ring") : t("You rolled %1: tap a piece with a ring", st.dice);
-      $("turnSub").textContent = lastMove(st);
+      $("turnSub").textContent = lastMove(st, v.you);
     } else {
       $("turnTitle").textContent = t("%1’s turn", seatName(st, st.turn));
-      $("turnSub").textContent = lastMove(st);
+      $("turnSub").textContent = lastMove(st, v.you);
     }
     const svg = $("board");
     svg.setAttribute("aria-label", t("Ludo board"));

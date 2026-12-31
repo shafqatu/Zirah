@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "table.h"
+#include "engine/lines.h"
 #include "net/finder.h"
 #include "net/host.h"
 #include "net/link.h"
@@ -248,6 +249,12 @@ void Table::setProblem(const QString &p)
 
 QString Table::shortFingerprint() const { return Identity::shortForm(m_identity.fingerprint()); }
 
+QString Table::lineText(const QString &kind, int who, int other, const QString &whoName, const QString &otherName) const
+{
+    const auto role = [](int r) { return r == 1 ? ludo::Who::You : r == 2 ? ludo::Who::Computer : ludo::Who::Named; };
+    return ludo::lineText(kind, role(who), role(other), whoName, otherName);
+}
+
 // The phone page's words, in this computer's language: the page asks for
 // them (GET /api/words) and falls back on English for any it doesn't get
 QJsonObject Table::phoneWords() const
@@ -305,22 +312,8 @@ QJsonObject Table::phoneWords() const
         tr("Good luck"),
         tr("Oops"),
         tr("Well played"),
-        // The last move, under the turn (as in the window's Last moves)
-        tr("%1 brought a piece out"),
-        tr("%1 sent %2’s piece home"),
-        tr("%1 brought a piece home"),
-        tr("%1 landed on a star: safe"),
-        tr("%1 rolled a 6 and went again"),
-        tr("%1 rolled three 6s: the turn passes"),
-        tr("%1 rolled but no piece could move"),
-        tr("%1 went quiet: the computer took %2"),
-        tr("%1 is back"),
-        tr("%1 waited too long: the computer moved"),
-        tr("%1 won the game"),
         // A turn nobody can play, and a seat the computer plays for someone
         tr("You", "a Ludo seat played at this computer"),
-        tr("%1 rolled three 6s"),
-        tr("%1 rolled %2: no piece can move"),
         tr("The turn passes to the next player."),
         tr("The computer is playing for you"),
         tr("Tap Play again to take your seat back."),
@@ -386,20 +379,7 @@ QJsonObject Table::phoneWords() const
         "Good luck",
         "Oops",
         "Well played",
-        "%1 brought a piece out",
-        "%1 sent %2’s piece home",
-        "%1 brought a piece home",
-        "%1 landed on a star: safe",
-        "%1 rolled a 6 and went again",
-        "%1 rolled three 6s: the turn passes",
-        "%1 rolled but no piece could move",
-        "%1 went quiet: the computer took %2",
-        "%1 is back",
-        "%1 waited too long: the computer moved",
-        "%1 won the game",
         "You",
-        "%1 rolled three 6s",
-        "%1 rolled %2: no piece can move",
         "The turn passes to the next player.",
         "The computer is playing for you",
         "Tap Play again to take your seat back.",
@@ -411,9 +391,18 @@ QJsonObject Table::phoneWords() const
         "No piece can move with what’s left",
         "Move with the %1",
     };
-    static_assert(sizeof(keys) / sizeof(keys[0]) == 76, "every phone word has its key");
+    static_assert(sizeof(keys) / sizeof(keys[0]) == 63, "every phone word has its key");
+    // (the page puts names in for %1 and %2; languages written from the
+    // right have %L1 and %L2 in their translations, for the digits)
+    static const QRegularExpression localDigits(QStringLiteral("%L([12])"));
     QJsonObject out;
-    for (qsizetype i = 0; i < words.size() && i < qsizetype(sizeof(keys) / sizeof(keys[0])); ++i) out.insert(QString::fromUtf8(keys[i]), words.at(i));
+    for (qsizetype i = 0; i < words.size() && i < qsizetype(sizeof(keys) / sizeof(keys[0])); ++i)
+        out.insert(QString::fromUtf8(keys[i]), QString(words.at(i)).replace(localDigits, QStringLiteral("%\\1")));
+    // The last move, under the turn (as in the window's Last moves): every
+    // line's sentence, as engine/lines.h picks them, "kind/who/other"
+    QJsonObject lines = ludo::lineSentences();
+    for (auto it = lines.begin(); it != lines.end(); ++it) it.value() = it.value().toString().replace(localDigits, QStringLiteral("%\\1"));
+    out.insert(QStringLiteral("@lines"), lines);
     out.insert(QStringLiteral("@dir"), QLocale().textDirection() == Qt::RightToLeft ? QStringLiteral("rtl") : QStringLiteral("ltr"));
     out.insert(QStringLiteral("@lang"), QLocale().bcp47Name());
     return out;
@@ -604,6 +593,7 @@ void Table::applyDoor()
     if (m_host->listening() && m_letNearby && m_match->phase() == QLatin1String("waiting") && m_host->letting()) {
         if (!m_finder) {
             m_finder = new Finder(this);
+            m_finder->setInterface(m_netId.section(u'/', 0, 0));
             m_finder->host([this] { return m_host ? m_host->game() : QJsonObject(); });
         }
     }
@@ -984,7 +974,12 @@ void Table::followNetwork()
         fallback();
         return;
     }
-    const QDBusMessage call = QDBusMessage::createMethodCall(kSecurity, kSecurityPath, kSecurityIface, QStringLiteral("Network"));
+    // The network people nearby reach this computer on, internet or not:
+    // securityd's Network() is the default route's, and says "none" on a home
+    // Wi-Fi with no way out or a hotspot this computer makes, where a game
+    // nearby plays as well (0.9.13's check, 31 Dec 2026). The door opens by
+    // the same one (src/securityd/localnet.h).
+    const QDBusMessage call = QDBusMessage::createMethodCall(kSecurity, kSecurityPath, kSecurityIface, QStringLiteral("LocalNetwork"));
     auto *w = new QDBusPendingCallWatcher(bus.asyncCall(call, 8000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, fallback](QDBusPendingCallWatcher *w) {
         w->deleteLater();
@@ -995,12 +990,13 @@ void Table::followNetwork()
         }
         const QJsonObject net = QJsonDocument::fromJson(reply.value().toUtf8()).object();
         const QString id = net.value(QLatin1String("id")).toString();
+        // (its address: one the network gave before one the computer gave itself)
         QHostAddress address;
         if (!id.isEmpty() && id != QLatin1String("none"))
             for (const QNetworkAddressEntry &e : QNetworkInterface::interfaceFromName(id.section(u'/', 0, 0)).addressEntries())
-                if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && !e.ip().isLoopback()) {
+                if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && !e.ip().isLoopback() && (address.isNull() || address.isLinkLocal())) {
                     address = e.ip();
-                    break;
+                    if (!address.isLinkLocal()) break;
                 }
         m_securityd = true;
         m_netId = id == QLatin1String("none") ? QString() : id;
@@ -1008,6 +1004,7 @@ void Table::followNetwork()
         m_trusted = net.value(QLatin1String("trusted")).toBool();
         if (m_hereNet != m_netId) m_hereNet.clear();   // opened here: on that network only
         m_address = address;
+        if (m_finder) m_finder->setInterface(m_netId.section(u'/', 0, 0));
         applyDoor();
     });
 }
