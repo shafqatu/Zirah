@@ -90,7 +90,9 @@ password), `CloseRemotePairing`, `ForgetRemoteApp(key)` and
 `SetRemoteComeBack(seconds)` (120 to 28800; longer than now asks the
 administrator's password, shorter doesn't) and `SetRemoteEndAfter(seconds)`
 (0, never, or 3600 to 86400; later than now, or never, asks the
-administrator's password, sooner doesn't). The status JSON's `desktop` has
+administrator's password, sooner doesn't). Longer and later are polkit's
+`org.zirah.security.remote-longer` (the password card: "To let sessions
+from other computers last longer."), shorter and sooner `remote-off`. The status JSON's `desktop` has
 `apps`, `pairing {open, until, may}`, `print`, `sessions`, `away`,
 `comeBack` (600 unless the owner chose) and `endAfter` (0 unless the owner
 chose). When pairing opens, the shell makes the six numbers
@@ -222,7 +224,7 @@ which Zirah and when, and how much; never the picture, the input, the
 password or a private key. What it does learn: each Zirah's public
 Ed25519 key, when it links (its TLS key, which the relay checks against
 its list), and the relay knock keys (KEYS). Until each pairing has a
-knock secret of its own (0.1.1), the Zirah's public key is what its
+knock secret of its own (a later version), the Zirah's public key is what its
 direct knock key is made from, so a relay that is taken over could knock
 on the Zirah's own port where that can be reached, as a paired app can:
 it still gets no further than TLS, which takes paired apps' keys only.
@@ -288,11 +290,11 @@ within 10 s (a Zirah that reads none) ends the link.
 **The relay knock keys**: an app tags its packets through a relay with a
 relay knock key, never with a key that knocks on the Zirah directly, so
 the relay, which checks the tags, is never given one that does (though
-until 0.1.1 it can work the Zirah's out from its public key: see above). A relay
+until then it can work the Zirah's out from its public key: see above). A relay
 knock key is `HKDF(salt "zirah-remote knock relay v1", ikm)`, expanded as
 the knock's keys (info `zirah-remote knock key`, 32 bytes). For now there
 is one, ikm the Zirah's Ed25519 public key; once each pairing has a secret
-of its own (0.1.1), one for each pairing, ikm its secret. An app's
+of its own (a later version), one for each pairing, ikm its secret. An app's
 packets name the key they're tagged with by its id, the first 8 bytes of
 SHA-256("zirah-relay id v1" ‖ key), so the relay checks one tag for each.
 Until a Zirah's KEYS has come, the relay makes no flows for it. A key
@@ -601,6 +603,10 @@ picked 31 Dec).
   session is live, the line tells the app ENDS `{"in": seconds}`, and at the
   end the shell stops it with `time-up` (END `time-up`); a kept session just
   ends. A limit made shorter during a session leaves it at least 5 minutes.
+  The end is a time on the Zirah's clock, and a live session's timer counts
+  the time that passes: an administrator who moves the clock back lengthens
+  live sessions by that much (moved forward, none ends early), while a
+  come-back always goes by the clock.
   The app shows a chip for the last 15 minutes and a note at 10, 5 and 1.
   An older app skips ENDS and is told only at the end.
 - **The 24-hour test**, on both chips, before zirah.org says "for work": a

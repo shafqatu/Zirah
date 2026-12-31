@@ -2631,7 +2631,7 @@ void Service::SetRemoteComeBack(int seconds)
     const bool longer = s > m_remote.comeBack();
     // (decided again once polkit answers: shortened meanwhile, a "not longer"
     // asked before would now be longer, which only the administrator may)
-    authorizeWhy(longer ? QStringLiteral("org.zirah.security.remote") : QStringLiteral("org.zirah.security.remote-off"), [this, s, longer] {
+    authorizeWhy(longer ? QStringLiteral("org.zirah.security.remote-longer") : QStringLiteral("org.zirah.security.remote-off"), [this, s, longer] {
         if (!longer && s > m_remote.comeBack())
             return QStringLiteral("The time was shortened meanwhile; a longer one needs an administrator");
         m_remote.setComeBack(s);
@@ -2646,7 +2646,7 @@ void Service::SetRemoteEndAfter(int seconds)
     const int s = RemoteAccess::endAfterOf(seconds);
     const bool less = s == m_remote.endAfter() || RemoteAccess::endsSooner(s, m_remote.endAfter());
     // (decided again once polkit answers, as SetRemoteComeBack)
-    authorizeWhy(less ? QStringLiteral("org.zirah.security.remote-off") : QStringLiteral("org.zirah.security.remote"), [this, s, less] {
+    authorizeWhy(less ? QStringLiteral("org.zirah.security.remote-off") : QStringLiteral("org.zirah.security.remote-longer"), [this, s, less] {
         if (less && s != m_remote.endAfter() && !RemoteAccess::endsSooner(s, m_remote.endAfter()))
             return QStringLiteral("The time was changed meanwhile; a later one needs an administrator");
         m_remote.setEndAfter(s);

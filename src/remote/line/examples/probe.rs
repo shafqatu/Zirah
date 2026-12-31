@@ -15,6 +15,12 @@
 //!                                    back with the key, take the picture for
 //!                                    SECONDS (5), then try the used key again
 //!                                    (must be refused) and leave with the new
+//!   probe long ADDRESS [SECONDS]     the long-session run: sign in (password
+//!                                    on stdin), the pointer moving and Shift
+//!                                    every 5 s for SECONDS (28800); after a
+//!                                    dropped line, back with the come-back key;
+//!                                    after the Zirah's limit (time-up), signed in
+//!                                    again; MIN lines a minute, SUMMARY at the end
 //!
 //! ADDRESS is ip:port (QEMU on the Mac: 127.0.0.1:14741). Built with the
 //! system's libcrypto: on a Mac, ZIRAH_REMOTE_OPENSSL_LIB=$(brew --prefix openssl@3)/lib.
@@ -418,6 +424,206 @@ async fn main() {
             let _ = input.send(Input::Bye).await;
             tokio::time::sleep(Duration::from_millis(500)).await;
             println!("LEFT");
+        }
+        "long" => {
+            // The long-session run (CONTRACT.md "Long days"; 0.9.13's 8-hour run):
+            // sign in, keep the picture moving (the pointer along the dock and
+            // back) and press Shift every 5 s for SECONDS; after a dropped line,
+            // come back with the come-back key and carry on. A line a minute
+            // (MIN), each event as it comes (t= seconds since the start), and
+            // SUMMARY at the end. The run itself judges nothing: long.sh does.
+            let k = kept();
+            let me = Identity::from_json(&k.me).unwrap();
+            let z = k.zirah.expect("pair first");
+            let secs: u64 = args.get(3).and_then(|a| a.parse().ok()).unwrap_or(28800);
+            let mut pw = String::new();
+            std::io::stdin().read_to_string(&mut pw).unwrap();
+            let pw = pw.trim_end_matches(['\n', '\r']).to_string();
+            let t0 = Instant::now();
+            let at = move || t0.elapsed().as_secs();
+            let end = t0 + Duration::from_secs(secs);
+            let mut s = match open(&me, addr, &z.peer, "Probe").await {
+                Ok(s) => Arc::new(s),
+                Err(e) => return println!("REFUSED {e:?}"),
+            };
+            println!("t={} sealed over {}: {} {}", at(), s.path.name(), s.group, s.cipher);
+            s.sign_in(&pw).await.unwrap();
+            let mut signed = Instant::now();
+            let mut said: Option<(Instant, u32)> = None;
+            let mut key: Option<String> = None;
+            let (mut frames_all, mut frames_min, mut minutes, mut empty, mut away_minutes) = (0u64, 0u64, 0u64, 0u64, 0u64);
+            let (mut drops, mut backs, mut time_ups) = (0u32, 0u32, 0u32);
+            let (mut fps_low, mut fps_sum, mut counted) = (f64::MAX, 0f64, 0u64);
+            let mut stats = serde_json::Value::Null;
+            let mut ends: Vec<u32> = Vec::new();
+            let mut away = true; // (until GO, and while coming back: those minutes aren't empty ones)
+            let mut tick = tokio::time::interval(Duration::from_secs(60));
+            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            tick.tick().await;
+            let finished = 'sessions: loop {
+                let (mut ev, input) = s.clone().run().await;
+                let mut pump: Option<tokio::task::JoinHandle<()>> = None;
+                let ended = loop {
+                    let left = end.saturating_duration_since(Instant::now());
+                    if left.is_zero() {
+                        if let Some(p) = pump.take() {
+                            p.abort();
+                        }
+                        let _ = input.send(Input::Bye).await;
+                        tokio::time::sleep(Duration::from_millis(500)).await;
+                        break 'sessions String::from("done");
+                    }
+                    tokio::select! {
+                        _ = tick.tick() => {
+                            minutes += 1;
+                            let got = frames_min as f64 / 60.0;
+                            println!("MIN {minutes} t={} frames={frames_min} fps={got:.1} zirah-fps={} kbps={} rtt={} loss={}{}", at(),
+                                stats.get("fps").cloned().unwrap_or_default(), stats.get("gotKbps").cloned().unwrap_or_default(),
+                                stats.get("rttMs").cloned().unwrap_or_default(), stats.get("loss").cloned().unwrap_or_default(),
+                                if away { " (away)" } else { "" });
+                            if away {
+                                away_minutes += 1;
+                            } else {
+                                if frames_min == 0 {
+                                    empty += 1;
+                                }
+                                fps_low = fps_low.min(got);
+                                fps_sum += got;
+                                counted += 1;
+                            }
+                            frames_min = 0;
+                        }
+                        _ = tokio::time::sleep(left) => {}
+                        e = ev.recv() => match e {
+                            Some(Event::Go { can, width, height, .. }) => {
+                                println!("t={} GO can={can} {width}x{height}", at());
+                                away = false;
+                                if let Some(p) = pump.take() {
+                                    p.abort();
+                                }
+                                let input = input.clone();
+                                let (w, h) = (width as i32, height as i32);
+                                pump = Some(tokio::spawn(async move {
+                                    let t = Instant::now();
+                                    let mut keyed = Instant::now();
+                                    loop {
+                                        let f = (t.elapsed().as_millis() % 4000) as i32;
+                                        let x = w * 28 / 100 + (w * 44 / 100) * (if f < 2000 { f } else { 4000 - f }) / 2000;
+                                        if input.send(Input::Pointer { x, y: h - 40 }).await.is_err() {
+                                            return;
+                                        }
+                                        if keyed.elapsed() >= Duration::from_secs(5) {
+                                            keyed = Instant::now();
+                                            if input.send(Input::Key { code: 42, down: true }).await.is_err()
+                                                || input.send(Input::Key { code: 42, down: false }).await.is_err()
+                                            {
+                                                return;
+                                            }
+                                        }
+                                        tokio::time::sleep(Duration::from_millis(33)).await;
+                                    }
+                                }));
+                            }
+                            Some(Event::Frame { .. }) => {
+                                frames_all += 1;
+                                frames_min += 1;
+                            }
+                            Some(Event::Stats(v)) => stats = v,
+                            Some(Event::ComeBackKey { key: k, seconds }) => {
+                                let _ = s.got_back_key().await;
+                                key = Some(k.0.clone());
+                                println!("t={} KEY for {seconds} s", at());
+                            }
+                            Some(Event::ComeBack { ok, why }) => {
+                                println!("t={} COME-BACK ok={ok} {why}", at());
+                                if !ok {
+                                    break 'sessions format!("come-back refused ({why})");
+                                }
+                                backs += 1;
+                            }
+                            Some(Event::Ends { seconds }) => {
+                                println!("t={} ENDS in {seconds} s", at());
+                                ends.push(seconds);
+                                said = Some((Instant::now(), seconds));
+                            }
+                            Some(Event::SignIn { ok, why, next, .. }) => {
+                                println!("t={} SIGN-IN ok={ok} next={next} {why}", at());
+                                if !ok || next == "code" {
+                                    break 'sessions format!("sign-in ok={ok} next={next} {why}");
+                                }
+                            }
+                            Some(Event::Ended { why }) => break why,
+                            Some(_) => {}
+                            None => break String::from("lost: closed"),
+                        }
+                    }
+                };
+                if let Some(p) = pump.take() {
+                    p.abort();
+                }
+                println!("t={} ENDED {ended}", at());
+                // The Zirah's limit: a new session, with the password, as a person would
+                if ended == "time-up" {
+                    time_ups += 1;
+                    let late = said.map(|(t, n)| t.elapsed().as_secs_f64() - n as f64);
+                    println!(
+                        "t={} TIME-UP {:.0} s after signing in; {} the last ENDS said",
+                        at(),
+                        signed.elapsed().as_secs_f64(),
+                        late.map_or("no ENDS came, so not as".into(), |l| format!("{l:+.1} s from what"))
+                    );
+                    if end.saturating_duration_since(Instant::now()) < Duration::from_secs(60) {
+                        break 'sessions String::from("done (at the limit)");
+                    }
+                    key = None;
+                    said = None;
+                    away = true;
+                    s = match open(&me, addr, &z.peer, "Probe").await {
+                        Ok(n) => Arc::new(n),
+                        Err(e) => break 'sessions format!("signing in again refused ({e:?})"),
+                    };
+                    if let Err(e) = s.sign_in(&pw).await {
+                        break 'sessions format!("signing in again failed ({e})");
+                    }
+                    signed = Instant::now();
+                    println!("t={} SIGNED IN AGAIN", at());
+                    continue 'sessions;
+                }
+                // Only a dropped line comes back; the Zirah ending it otherwise (stopped…) ends the run
+                if !ended.starts_with("lost") {
+                    break 'sessions format!("ended by the Zirah ({ended})");
+                }
+                let Some(k) = key.take() else { break 'sessions String::from("dropped, with no come-back key") };
+                drops += 1;
+                away = true;
+                let dropped = Instant::now();
+                let mut tries = 0u32;
+                s = loop {
+                    tries += 1;
+                    if Instant::now() >= end {
+                        break 'sessions String::from("done (while coming back)");
+                    }
+                    if dropped.elapsed() > Duration::from_secs(600) {
+                        break 'sessions String::from("not back within 10 minutes");
+                    }
+                    let Ok(Ok(b)) = tokio::time::timeout(Duration::from_secs(4), open(&me, addr, &z.peer, "Probe")).await else {
+                        tokio::time::sleep(Duration::from_secs(2)).await;
+                        continue;
+                    };
+                    let b = Arc::new(b);
+                    if b.come_back(&k, false).await.is_err() {
+                        continue;
+                    }
+                    println!("t={} BACK on try {tries}, {:.1} s after the drop was seen", at(), dropped.elapsed().as_secs_f64());
+                    break b;
+                };
+            };
+            let avg = if counted > 0 { fps_sum / counted as f64 } else { 0.0 };
+            let low = if counted > 0 { fps_low } else { 0.0 };
+            println!(
+                "SUMMARY t={} end={finished} frames={frames_all} minutes={minutes} empty_minutes={empty} away_minutes={away_minutes} fps_avg={avg:.1} fps_lowest_minute={low:.1} drops={drops} come_backs={backs} time_ups={time_ups} ends={ends:?}",
+                at()
+            );
         }
         "stranger" => {
             let me = Identity::generate().unwrap();
