@@ -8,8 +8,9 @@
 # (the Opus decoder is there, behind that program's walls). No network, no
 # D-Bus, no files of the person's but their PipeWire settings, nothing it can
 # start. It walls itself in too (Landlock before its first thread, seccomp once
-# PipeWire is connected: walls.h). It runs setgid zirah-remote-sound and gives
-# the group up once connected; WirePlumber's Zirah hook knows its nodes by that
+# PipeWire is connected: walls.h). It runs setgid zirah-remote-sound, checks
+# first that the protected shell started it (else it gives the group up and
+# ends), and gives the group up once connected; WirePlumber's Zirah hook knows its nodes by that
 # group on its PipeWire socket (pipewire.sec.gid) and makes only them the
 # defaults (scripts/zirah/remote-sound.lua).
 abi <abi/4.0>,
@@ -46,10 +47,12 @@ profile zirah-remote-sound /usr/libexec/zirah/zirah-remote-sound {
   owner @{PROC}/@{pid}/task/@{tid}/comm w,
   @{sys}/devices/system/cpu/** r,
   @{sys}/devices/system/node/** r,
+  # Started by the protected shell, or it gives its group up: the shell's
+  # group, looked up by name (src/capture/trust.cpp), and its status
+  /etc/nsswitch.conf r,
+  /etc/group r,
   # (PipeWire asks who the account is: the name it shows for a client; not needed)
   deny /etc/passwd r,
-  deny /etc/nsswitch.conf r,
-  deny /etc/group r,
 
   # The shell ends it; it may signal itself
   signal (receive) set=(kill, term, hup) peer=unconfined,

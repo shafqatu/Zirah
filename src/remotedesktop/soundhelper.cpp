@@ -33,9 +33,18 @@
 //                    mic {"on": bool, "why"?: "error"}
 //                    bye {"why": "pipewire|error|shell"}
 //
-//   zirah-remote-sound --id ID --name "Sound on …"
+//   zirah-remote-sound --id ID            (ZIRAH_REMOTE_NAME="Sound on …": the
+//                                         computer's name never in its arguments,
+//                                         which every account here may read)
 //   zirah-remote-sound --check-sandbox    its walls, tried (with PipeWire, if it's there)
+//
+// Only the protected shell starts it (src/capture/trust.hpp: fd 4 is a
+// socket pair the shell made, so its peer is the shell): it's setgid
+// zirah-remote-sound, the group WirePlumber's hook trusts, and run by any
+// other program it gives that group up before it connects to anything, and
+// ends (--check-sandbox goes on, without the group).
 #include "control.h"
+#include "trust.hpp"
 #include "walls.h"
 
 #include <QByteArray>
@@ -77,7 +86,7 @@ constexpr uint32_t kMicMost = kRate * 200 / 1000;   // more than this: the oldes
 
 struct Args
 {
-    std::string id, name;
+    std::string id;
     bool check = false;
 };
 
@@ -88,7 +97,6 @@ Args parse(int argc, char **argv)
         const std::string o = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : std::string(); };
         if (o == "--id") a.id = next();
-        else if (o == "--name") a.name = next();
         else if (o == "--check-sandbox") a.check = true;
     }
     return a;
@@ -433,6 +441,23 @@ bool isSocket(int fd, int type)
 }
 }
 
+// Started by the protected shell: its line (fd 4) is a socket pair the shell
+// made (SO_PEERCRED and the pidfd are the shell's), the same account's
+bool fromTheShell()
+{
+    ucred cred{};
+    socklen_t len = sizeof cred;
+    return isSocket(4, SOCK_SEQPACKET) && getsockopt(4, SOL_SOCKET, SO_PEERCRED, &cred, &len) == 0 && cred.uid == getuid()
+           && zirah_trust::peer_is_protected(4, zirah_trust::protected_program::shell);
+}
+
+// zirah-remote-sound's group, given up for good (all three ids)
+bool giveUpGroup()
+{
+    const gid_t mine = getgid();
+    return getegid() == mine || setresgid(mine, mine, mine) == 0;
+}
+
 // It runs setgid zirah-remote-sound: of what it was started with, only where
 // PipeWire is and its own settings (not where it loads plugins from)
 void keepOnly()
@@ -447,11 +472,24 @@ void keepOnly()
 
 int main(int argc, char **argv)
 {
+    // (the sink's name, from the shell: never an argument)
+    const char *named = getenv("ZIRAH_REMOTE_NAME");
+    const std::string name = named ? std::string(named).substr(0, 512) : std::string();
     keepOnly();
     zrd::walls::name("zirah-remote-sound");
     zrd::walls::early();
     zrd::walls::hide();
     const Args args = parse(argc, argv);
+    // Only for the protected shell: anyone else gets no group, before anything
+    // is connected
+    if (!fromTheShell()) {
+        if (!giveUpGroup()) return 1;
+        if (!args.check) {
+            fprintf(stderr, "zirah-remote-sound: only the desktop (the protected shell) starts this\n");
+            return 2;
+        }
+        printf("  --       not started by the desktop: tried without zirah-remote-sound's group\n");
+    }
     // Before its first thread (PipeWire's start theirs)
     if (!zrd::walls::landlock(zrd::walls::For::Sound)) {
         fprintf(stderr, "zirah-remote-sound: couldn't put up its walls\n");
@@ -462,7 +500,7 @@ int main(int argc, char **argv)
     if (!getenv("PIPEWIRE_DEBUG")) pw_log_set_level(SPA_LOG_LEVEL_ERROR);
     Helper h;
     h.id = args.id.empty() ? "check" : args.id;
-    h.name = shown(args.name.empty() ? "Zirah Remote" : args.name);
+    h.name = shown(name.empty() ? "Zirah Remote" : name);
 
     if (args.check) {
         const bool pipewire = connect(h);

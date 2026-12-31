@@ -73,10 +73,12 @@ install(TARGETS zirah-remote-desktop RUNTIME DESTINATION libexec)
 
 # The sound helper (soundhelper.cpp): PipeWire for one person working here from
 # another computer, plain samples to and from that person's screen program;
-# its own AppArmor profile (zirah.remote-sound) and the screen's walls
-add_executable(zirah-remote-sound soundhelper.cpp control.cpp control.h walls.cpp walls.h)
+# its own AppArmor profile (zirah.remote-sound) and the screen's walls; only
+# for the protected shell (../capture/trust.cpp)
+add_executable(zirah-remote-sound soundhelper.cpp control.cpp control.h walls.cpp walls.h
+    ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp)
 set_target_properties(zirah-remote-sound PROPERTIES AUTOMOC OFF)
-target_include_directories(zirah-remote-sound PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(zirah-remote-sound PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/capture)
 target_compile_options(zirah-remote-sound PRIVATE -Wall -Wextra)
 target_link_libraries(zirah-remote-sound PRIVATE Qt6::Core PkgConfig::RD_PW)
 install(TARGETS zirah-remote-sound RUNTIME DESTINATION libexec/zirah)
