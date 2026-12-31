@@ -71,6 +71,8 @@ public:
     Q_INVOKABLE void setAppMay(const QString &key, const QString &may);
     // How long a session whose line dropped is kept for its app (seconds)
     Q_INVOKABLE void setComeBack(int seconds);
+    // Zirah Remote's sessions end this long after signing in (0: never)
+    Q_INVOKABLE void setEndAfter(int seconds);
     // The second step at sign-in (six numbers from an authenticator app):
     // set up (the administrator's password, then a new secret for the phone),
     // its first six numbers save it; asked of: off | old | all; removed

@@ -1023,6 +1023,30 @@ Column {
                            color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
             }
+            // How long a session may last (the board "Long days": for shared offices)
+            Item {
+                width: parent.width
+                height: endCol.implicitHeight + 14
+                Rectangle { width: parent.width; height: 1; color: page.c.divider }
+                Text { y: 9; width: 100; wrapMode: Text.Wrap; text: qsTr("End sessions after"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Column {
+                    id: endCol
+                    x: 110; y: 7
+                    width: parent.width - 110
+                    spacing: 4
+                    Segmented {
+                        itemHeight: 24; fontSize: 11.5
+                        options: [{ label: qsTr("Never"), value: 0 }, { label: qsTr("4 hours"), value: 14400 },
+                                  { label: qsTr("8 hours"), value: 28800 }, { label: qsTr("12 hours"), value: 43200 }]
+                        current: page.desk.endAfter || 0
+                        enabled: !Sharing.busy
+                        onPicked: (v) => Sharing.setEndAfter(v)
+                    }
+                    Text { width: parent.width; wrapMode: Text.Wrap
+                           text: qsTr("A session ends this long after signing in, and its app says so 10 minutes before. Signing in again starts a new one. Later, or Never, asks for an administrator’s password.")
+                           color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                }
+            }
             DetailRow {
                 label: qsTr("Turns off")
                 value: page.until(page.desk)

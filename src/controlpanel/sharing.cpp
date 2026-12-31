@@ -178,6 +178,7 @@ void SharingStatus::forgetApp(const QString &key) { call(QStringLiteral("ForgetR
 void SharingStatus::setAppMay(const QString &key, const QString &may) { call(QStringLiteral("SetRemoteAppMay"), {key, may}, true); }
 
 void SharingStatus::setComeBack(int seconds) { call(QStringLiteral("SetRemoteComeBack"), {seconds}, true); }
+void SharingStatus::setEndAfter(int seconds) { call(QStringLiteral("SetRemoteEndAfter"), {seconds}, true); }
 
 // The security service's words about the second step (remote.cpp), in the person's language
 QString SharingStatus::secondWords(const QString &said)
