@@ -12,6 +12,9 @@
 #                                The shell starts it once someone is let in
 #   zirah-remote-desktop-check   /usr/libexec/zirah; the password check (PAM, its own small
 #                                process, as the lock screen's), started by the shell
+#   zirah-relay                  /usr/bin; the relay a company runs itself, for Zirahs nobody
+#                                can reach directly (src/remote/relay/README.md): built with
+#                                the line, its unit installed off (zirah-relay.service)
 #
 #   zirah-remote-desktop --check-sandbox   its walls, tried
 #   zirah-remote-desktop --encoders        which H.264 makers this computer has
@@ -74,19 +77,24 @@ find_program(RD_CARGO cargo REQUIRED)
 set(RD_LINE_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../remote/line)
 set(RD_LINE_COPY ${CMAKE_CURRENT_BINARY_DIR}/line)
 set(RD_LINE_BIN ${CMAKE_CURRENT_BINARY_DIR}/cargo/release/zirah-remote-line)
+set(RD_RELAY_BIN ${CMAKE_CURRENT_BINARY_DIR}/cargo/release/zirah-relay)
 file(GLOB_RECURSE RD_LINE_FILES CONFIGURE_DEPENDS ${RD_LINE_SRC}/src/*.rs)
 set(RD_CARGO_RUN ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${CMAKE_CURRENT_BINARY_DIR}/cargo CARGO_HOME=${CMAKE_CURRENT_BINARY_DIR}/cargo-home
     CARGO_BUILD_JOBS=2 ${RD_CARGO})
-add_custom_command(OUTPUT ${RD_LINE_BIN}
+add_custom_command(OUTPUT ${RD_LINE_BIN} ${RD_RELAY_BIN}
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${RD_LINE_COPY}/src
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${RD_LINE_SRC}/src ${RD_LINE_COPY}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${RD_LINE_SRC}/Cargo.toml ${RD_LINE_SRC}/build.rs ${RD_LINE_SRC}/debian-cargo.toml ${RD_LINE_COPY}/
     COMMAND ${RD_CARGO_RUN} --config ${RD_LINE_COPY}/debian-cargo.toml build --offline --release --manifest-path ${RD_LINE_COPY}/Cargo.toml
     DEPENDS ${RD_LINE_FILES} ${RD_LINE_SRC}/Cargo.toml ${RD_LINE_SRC}/build.rs ${RD_LINE_SRC}/debian-cargo.toml
-    COMMENT "cargo: zirah-remote-line (Debian's crates, offline)"
+    COMMENT "cargo: zirah-remote-line and zirah-relay (Debian's crates, offline)"
     VERBATIM)
-add_custom_target(zirah-remote-line ALL DEPENDS ${RD_LINE_BIN})
+add_custom_target(zirah-remote-line ALL DEPENDS ${RD_LINE_BIN} ${RD_RELAY_BIN})
 install(PROGRAMS ${RD_LINE_BIN} DESTINATION libexec/zirah)
+# The relay: never on by itself (its unit waits for /etc/zirah-relay/allowed.json too)
+install(PROGRAMS ${RD_RELAY_BIN} DESTINATION bin)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../remote/relay/zirah-relay.service DESTINATION lib/systemd/system)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../remote/relay/README.md DESTINATION share/doc/zirah-relay)
 
 # Tests (make tests APP=remotedesktop): the keyboard, the tiles, the media framing,
 # PNG and H.264; and the line's own (cargo test, which runs both ends of it)

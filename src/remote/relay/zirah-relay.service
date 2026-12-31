@@ -1,0 +1,64 @@
+# zirah-relay: a relay a company runs itself, for Zirah Remote's lines to
+# Zirahs nobody can reach directly (src/remote/relay/README.md). Installed
+# with Zirah but never on by itself: `systemctl enable --now zirah-relay`
+# after `zirah-relay allow KEY`, on the computer that is to be the relay.
+[Unit]
+Description=Zirah Remote relay
+Documentation=file:///usr/share/doc/zirah-relay/README.md
+Wants=network-online.target
+After=network-online.target
+# (nothing to carry until a Zirah is on its list)
+ConditionPathExists=/etc/zirah-relay/allowed.json
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/zirah-relay run
+Restart=on-failure
+RestartSec=2
+
+# A user of its own, made for it each time; its key in /var/lib/zirah-relay
+# (only it may read it), its settings and list in /etc/zirah-relay (read only)
+DynamicUser=yes
+StateDirectory=zirah-relay
+StateDirectoryMode=0700
+ConfigurationDirectory=zirah-relay
+ConfigurationDirectoryMode=0755
+UMask=0077
+
+# Port 443 and nothing else a root's: no other power at all
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+
+# What it sees of the computer: nothing it doesn't need
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+
+# 1000 links and their flows, each a few kilobytes
+LimitNOFILE=65536
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target
