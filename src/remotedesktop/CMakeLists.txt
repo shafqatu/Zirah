@@ -19,6 +19,10 @@
 #   zirah-remote-files           /usr/libexec/zirah; the files one person working here drops on
 #                                the app's window: made in Downloads › From <their computer>,
 #                                the one folder the shell opened for it (Landlock, nothing read)
+#   zirah-remote-printer         /usr/libexec/zirah; root, from its socket: the printer "On
+#                                <their computer>" while they're connected (print/printer.cpp)
+#   zirah-remote                 /usr/lib/cups/backend; that printer's backend (lp): each
+#                                job's PDF to their shell (print/backend.cpp)
 #
 #   zirah-remote-desktop --check-sandbox   its walls, tried
 #   zirah-remote-desktop --encoders        which H.264 makers this computer has
@@ -86,6 +90,30 @@ target_include_directories(zirah-remote-files PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 target_compile_options(zirah-remote-files PRIVATE -Wall -Wextra)
 target_link_libraries(zirah-remote-files PRIVATE Qt6::Core)
 install(TARGETS zirah-remote-files RUNTIME DESTINATION libexec/zirah)
+
+# The printer for the app's computer (print/, CONTRACT.md "Printing and files
+# back"): zirah-remote-printer (root, one a connection from the protected shell,
+# zirah-remote-printer.socket) makes a CUPS printer named after that computer for
+# the person working from it, and takes it away when they go; cupsd's backend
+# zirah-remote (as lp, its own AppArmor profile zirah.remote-print, Landlock and
+# seccomp) hands each job's PDF to that person's shell
+pkg_check_modules(RD_CUPS REQUIRED IMPORTED_TARGET cups)
+add_executable(zirah-remote-printer print/printer.cpp ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp)
+set_target_properties(zirah-remote-printer PROPERTIES AUTOMOC OFF)
+target_include_directories(zirah-remote-printer PRIVATE ${CMAKE_SOURCE_DIR}/capture)
+target_compile_options(zirah-remote-printer PRIVATE -Wall -Wextra)
+target_link_libraries(zirah-remote-printer PRIVATE PkgConfig::RD_CUPS)
+install(TARGETS zirah-remote-printer RUNTIME DESTINATION libexec/zirah)
+add_executable(zirah-remote-backend print/backend.cpp)
+set_target_properties(zirah-remote-backend PROPERTIES AUTOMOC OFF OUTPUT_NAME zirah-remote)
+target_compile_options(zirah-remote-backend PRIVATE -Wall -Wextra)
+# (world-executable: cupsd runs it as lp, never as root)
+install(TARGETS zirah-remote-backend RUNTIME DESTINATION lib/cups/backend
+        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+install(FILES print/zirah-remote.ppd DESTINATION share/zirah/remote)
+install(FILES print/zirah-remote-printer.socket print/zirah-remote-printer@.service print/zirah-remote-printer-tidy.service
+        DESTINATION lib/systemd/system)
+install(FILES print/zirah-remote-print.tmpfiles DESTINATION lib/tmpfiles.d RENAME zirah-remote-print.conf)
 
 # The password check: PAM in a process of its own, never in the shell's or the line's
 find_path(RD_PAM_INCLUDE_DIR security/pam_appl.h REQUIRED)

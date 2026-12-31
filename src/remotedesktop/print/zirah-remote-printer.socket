@@ -1,0 +1,16 @@
+# Zirah Remote's printer for the app's computer (src/remotedesktop/print/printer.cpp):
+# the shell asks here for one while someone works from another computer and
+# their app prints. One helper a connection, and only for the protected shell
+# (it checks first); the printer goes when the connection does.
+[Unit]
+Description=Zirah Remote: the printer for the app's computer
+
+[Socket]
+ListenSequentialPacket=/run/zirah-remote-printer.sock
+SocketMode=0666
+Accept=yes
+MaxConnections=16
+MaxConnectionsPerSource=4
+
+[Install]
+WantedBy=sockets.target

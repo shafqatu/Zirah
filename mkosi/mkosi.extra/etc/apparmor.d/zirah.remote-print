@@ -1,0 +1,50 @@
+# Zirah: zirah-remote, the CUPS backend of Zirah Remote's printer for the
+# app's computer (src/remotedesktop/print/backend.cpp). cupsd runs it as lp
+# for each job printed to a printer zirah-remote-printer made for someone
+# working here from another computer (local/usr.sbin.cupsd moves it here from
+# cupsd's own profile). It reads the job's PDF from cupsd's filters (stdin)
+# or its spool file, looks up the job's account, and passes the pages to that
+# person's shell through the one socket root made for the printer, in
+# /run/zirah-remote-print. No network, no D-Bus, nothing it can start, and
+# nothing of anyone's home. It walls itself in too: not dumpable, Landlock
+# (no file at all once the socket is open) and seccomp (reading, writing,
+# waiting). zirah-remote-printer hands the shell only connections from a
+# process under this profile.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-remote-print /usr/lib/cups/backend/zirah-remote {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+
+  /usr/lib/cups/backend/zirah-remote mr,
+
+  # The job: from cupsd's filters, or its spool file
+  /var/spool/cups/d[0-9]* r,
+
+  # The printer's socket (in a root:lp 0710 folder it can't list); none of its own
+  /run/zirah-remote-print/[0-9]*-[0-9a-f]*.sock rw,
+  network unix seqpacket,
+  network unix stream,
+  unix (create, connect, send, receive, getattr, getopt, setopt, shutdown) type=seqpacket,
+  # cupsd's side channel and its pipes, which it starts with
+  unix (send, receive) type=stream peer=(label=/usr/sbin/cupsd),
+  unix (getattr, getopt, setopt, shutdown) type=stream,
+  deny unix (bind, listen, accept),
+  deny network inet,
+  deny network inet6,
+  deny network netlink,
+  deny network packet,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+  deny @{HOME}/** rwlkmx,
+
+  @{PROC}/@{pid}/** r,
+  /dev/null rw,
+
+  # cupsd ends a job it cancels
+  signal (receive) set=(term, kill, hup) peer=/usr/sbin/cupsd,
+  signal (send, receive) peer=zirah-remote-print,
+
+  include if exists <local/zirah.remote-print>
+}

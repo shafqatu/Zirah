@@ -1,0 +1,4 @@
+# Zirah Remote's printer sockets (src/remotedesktop/print): root makes one for
+# each printer; cupsd's backend (lp) reaches its own by name, nobody else, and
+# lp can't list them (0710)
+d /run/zirah-remote-print 0710 root lp -
