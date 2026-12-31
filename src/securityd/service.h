@@ -170,6 +170,18 @@ public slots:
     void RemotePairingClosed(const QString &why);
     void RemoteDoorState(const QString &json);
     void RemoteDoorLog(const QString &text);
+    // The shell's door only, for the person who turned remote desktop on: its
+    // line through a relay, started (pid) in its own scope, is held to the
+    // relay in the kernel's firewall too (linerules.h, nftables.conf's
+    // remote_line). Waits up to 3 s for the scope; "" once it holds, else
+    // why not (the shell then doesn't start the line)
+    QString FenceRemoteLine(uint pid);
+    // The firewall was loaded again (root only: nftables.service says so
+    // after it starts and after a reload, usr/lib/systemd/system/
+    // nftables.service.d/zirah-security.conf). Its sets came back empty, so
+    // they're filled again at once: the line's scopes and where it may go,
+    // and the open ports, remote_web, tailnet and cast_peers
+    void FirewallLoaded();
     // The network the computer is on now: {id, name, trusted}; trusting it
     // needs the administrator, not trusting it doesn't
     QString Network();
@@ -353,10 +365,24 @@ private:
     void lineRules();
     // The ports of the line's own UDP sockets on 127.0.0.1 now (its mDNS
     // library wakes its thread with a datagram to one), each socket looked
-    // at once (m_lineSelf: socket inode → its port, or 0 for another program's)
+    // at once (m_lineSelf: socket inode → its port, or 0 for another program's;
+    // new ones in one look through /proc, so many at most: socketpids.h)
     QList<quint16> lineSelfPorts();
     QHash<quint64, quint16> m_lineSelf;
     QList<quint16> m_lineSelfPorts;
+    // The same in the kernel's firewall for the line through a relay: where it
+    // may go (the script last loaded, so it's loaded only when it changes),
+    // and its scope put in remote_line: "" done, "wait" not there yet, or why not
+    QByteArray m_lineFence;
+    QString fenceLine(uint pid, uint uid, uint shell);
+    // The scopes it put in remote_line, while they're there; put back after
+    // the firewall is loaded again (refence, and each minute if they aren't
+    // in the set: a line that can't be held there again is stopped)
+    QStringList m_lineScopes;
+    QStringList lineScopesThere();
+    bool refence();
+    void checkFence();
+    void refillFirewall();
     // The relay's host looked up by resolved, without waiting for it here
     void lookUpRelay(quint64 ask, const QString &host);
     bool isProgram(uint pid, const QString &program) const;

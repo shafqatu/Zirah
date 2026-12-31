@@ -20,7 +20,7 @@ use line::keys::{hex, Identity};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::HashMap;
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::{Duration, Instant, SystemTime};
@@ -568,6 +568,59 @@ fn may_be_a_relay(ip: IpAddr) -> bool {
     }
 }
 
+/// This computer's own addresses, its interfaces' (getifaddrs)
+#[cfg(unix)]
+fn own_addresses() -> Vec<IpAddr> {
+    let mut out = Vec::new();
+    let mut list: *mut libc::ifaddrs = std::ptr::null_mut();
+    // SAFETY: getifaddrs makes a list that freeifaddrs frees, read in
+    // between; an entry's address may be null, and is read as the family says
+    unsafe {
+        if libc::getifaddrs(&mut list) != 0 {
+            return out;
+        }
+        let mut p = list;
+        while !p.is_null() {
+            let a = (*p).ifa_addr;
+            if !a.is_null() {
+                match i32::from((*a).sa_family) {
+                    libc::AF_INET => out.push(IpAddr::V4(Ipv4Addr::from(u32::from_be((*(a as *const libc::sockaddr_in)).sin_addr.s_addr)))),
+                    libc::AF_INET6 => out.push(IpAddr::V6(Ipv6Addr::from((*(a as *const libc::sockaddr_in6)).sin6_addr.s6_addr))),
+                    _ => {}
+                }
+            }
+            p = (*p).ifa_next;
+        }
+        libc::freeifaddrs(list);
+    }
+    out
+}
+
+#[cfg(not(unix))]
+fn own_addresses() -> Vec<IpAddr> {
+    Vec::new()
+}
+
+/// Whether `ip` is this computer's own: one of its interfaces' (`own`), or
+/// one it would send to from that same address (a UDP socket "connected"
+/// there, which sends nothing, takes it as its own: Windows too)
+fn is_own(ip: IpAddr, own: &[IpAddr]) -> bool {
+    let ip = match ip {
+        IpAddr::V6(v6) => v6.to_ipv4_mapped().map(IpAddr::V4).unwrap_or(ip),
+        v4 => v4,
+    };
+    if own.contains(&ip) {
+        return true;
+    }
+    let bind: SocketAddr = if ip.is_ipv4() { (Ipv4Addr::UNSPECIFIED, 0).into() } else { (Ipv6Addr::UNSPECIFIED, 0).into() };
+    std::net::UdpSocket::bind(bind)
+        .and_then(|s| {
+            s.connect((ip, 9))?;
+            s.local_addr()
+        })
+        .is_ok_and(|at| at.ip() == ip)
+}
+
 /// Why a saved Zirah wasn't reached, and the relay tried (that didn't answer either)
 struct NotReached {
     why: line::app::Refused,
@@ -593,7 +646,8 @@ async fn reach(identity: &Identity, saved: &Saved, first: Vec<SocketAddr>, each:
         // (the app looks the relay's name up itself: the Zirah gave a name, not
         // an address; never this computer's own, nor one no relay can be at)
         let found = resolve(&relay).await.unwrap_or_default();
-        for a in found.into_iter().filter(|a| may_be_a_relay(a.ip())).take(2) {
+        let own = own_addresses();
+        for a in found.into_iter().filter(|a| may_be_a_relay(a.ip()) && !is_own(a.ip(), &own)).take(2) {
             let me = my_name();
             let open = Session::open_via(identity, a, &saved.zirah.peer, &me, system());
             let r = match each {
@@ -1761,5 +1815,40 @@ mod tests {
         assert!(!ok("file:///etc/passwd"));
         assert!(!ok("data:text/html,hi"));
         assert!(!ok("javascript:alert(1)"));
+    }
+
+    #[test]
+    fn where_a_relay_may_be() {
+        for a in ["127.0.0.1", "127.8.9.1", "0.0.0.0", "224.0.0.251", "255.255.255.255", "169.254.10.1", "::1", "::", "ff02::fb", "fe80::1", "::ffff:127.0.0.1", "::ffff:169.254.1.1"] {
+            assert!(!may_be_a_relay(a.parse().unwrap()), "{a}");
+        }
+        for a in ["203.0.113.5", "192.168.1.20", "10.0.0.1", "2001:db8::5", "::ffff:203.0.113.5"] {
+            assert!(may_be_a_relay(a.parse().unwrap()), "{a}");
+        }
+    }
+
+    #[test]
+    fn this_computers_own_addresses() {
+        let own = own_addresses();
+        #[cfg(unix)]
+        assert!(own.contains(&IpAddr::V4(Ipv4Addr::LOCALHOST)), "{own:?}");
+        // Each of its interfaces' (a relay a Zirah names is never one of them), by the list and without it
+        for ip in &own {
+            assert!(is_own(*ip, &own), "{ip}");
+        }
+        for ip in own.iter().filter(|ip| ip.is_ipv4()) {
+            assert!(is_own(*ip, &[]), "{ip}, found by the system alone");
+        }
+        assert!(is_own("127.0.0.1".parse().unwrap(), &[]));
+        if let Some(v4) = own.iter().find_map(|ip| match ip {
+            IpAddr::V4(v4) => Some(*v4),
+            _ => None,
+        }) {
+            assert!(is_own(IpAddr::V6(v4.to_ipv6_mapped()), &own), "{v4} written as IPv6");
+        }
+        // Somewhere else: not its own
+        for a in ["192.0.2.1", "203.0.113.77", "2001:db8::77"] {
+            assert!(!is_own(a.parse().unwrap(), &own), "{a}");
+        }
     }
 }

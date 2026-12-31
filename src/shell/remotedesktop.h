@@ -15,7 +15,9 @@
 //     same card asks "Pair?" with four words both sides show
 //   - signing in: a paired app's password is checked with PAM for this
 //     account only (zirah-remote-desktop-check); 3 tries a connection, 5 from
-//     one address in ten minutes, then that address is ignored for ten
+//     one app (its key) and 5 from one address (an IPv6 /64) in ten minutes,
+//     then that app and that address are ignored for ten; through the relay
+//     none by the address it says, 20 through it in all (remotetries.h)
 //   - no question on this screen: a paired app's key skips it (decided on
 //     the Zirah Remote boards); the password each time, and Screen shared
 //     with Stop in the top bar, always stand
@@ -40,6 +42,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
+
+#include "remotetries.h"
 
 class QJSEngine;
 class QProcess;
@@ -113,6 +117,11 @@ private:
         bool screenLive = false, deskOn = false;
         int sound = -1;                    // see and use: the sound socket's end for the sound helper (remotesound.h), until it starts
         int clip = -1;                     // see and use: the clipboard socket's end (remoteclip.h), until it's live
+        bool throughRelay() const { return path.startsWith(QLatin1String("relay")); }
+        // whom its wrong tries count against (remotetries.h)
+        remotetries::Who who() const;
+        // where it came from, for Security Center: through the relay, "… (as the relay says)"
+        QString from() const;
     };
 
     // the line
@@ -124,6 +133,11 @@ private:
     void lineGone();
     void fromLine();
     bool toLine(const char *kind, const QJsonObject &body, int fd = -1, const QByteArray &secret = QByteArray());
+    // Through a relay: the security service holds the line to it in the
+    // kernel's firewall (FenceRemoteLine), then it gets start and what came
+    // meanwhile (m_held); if it can't, the line is stopped, never started
+    void fenceLine(QProcess *line);
+    void dropHeld();
     void lineSaid(const QByteArray &kind, const QJsonObject &body, QByteArray &rest);
     QJsonArray peers() const;
     // pairing
@@ -147,7 +161,6 @@ private:
     void limits();
     void tellEnds(const QString &id);
     void comeBack(const QString &id, QByteArray &keyHex, bool leave);
-    bool ignored(const QString &address);
     QStringList screenArgs(const QString &can) const;
     QString mayOf(const QString &keyId) const;
     // the second step (W10): asked of this app now? Then its six numbers, checked by the security service
@@ -180,9 +193,11 @@ private:
     QJsonArray m_apps;                     // paired apps, with their ML-DSA keys (the security service's)
     // the line
     QProcess *m_line = nullptr;
+    QString m_lineUnit;                    // its scope's unit, through a relay (killScope)
     int m_lineFd = -1;
     QSocketNotifier *m_lineNotifier = nullptr;
     QList<qint64> m_lineStarts;
+    QList<QByteArray> m_held;              // start and what follows it, until the line's fence holds (fenceLine)
     // the relay the line has ({name, addresses, key}; {} none), its word on its
     // link ({state, why, via, address}), and a start again waiting for the old line
     QJsonObject m_relay, m_relayLink;
@@ -195,7 +210,6 @@ private:
     QHash<QString, QTimer *> m_pairAsks;   // "remote-pair-<the line's id>" → its 30 seconds
     // people, by the line's id for the connection
     QHash<QString, Conn> m_conns;
-    QHash<QString, QList<qint64>> m_wrong;   // address → when
-    QHash<QString, qint64> m_blocked;                     // address → until
+    remotetries::Tries m_tries;            // wrong passwords and numbers: by app, by place, through the relay
     QHash<QString, qint64> m_logged;                      // what was said to Security Center → when
 };

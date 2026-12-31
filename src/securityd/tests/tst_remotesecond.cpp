@@ -3,11 +3,13 @@
 // once, and the locks on wrong numbers (one app's, and all apps' together);
 // where the line over TCP is let in (W1); and the relay (W2): its setting's
 // checks, its lookups, what the shell's door gets and says, the status, this
-// computer's own key, and the line's rules in the app firewall
+// computer's own key, and the line's rules in the app firewall, and in the
+// kernel's through a relay (its scope, where it may go)
 #include "../linerules.h"
 #include "../remote.h"
 #include "../secondstep.h"
 #include "../../keyring/totp.h"
+#include "../../shell/remoterelay.h"
 
 #include <QCryptographicHash>
 #include <QFile>
@@ -859,6 +861,17 @@ private slots:
         QCOMPARE(r.ownKey(m_uid + 100), kPublic);
         write(m_uid + 101, keysJson(kSeed, {}, false));
         QCOMPARE(r.ownKey(m_uid + 101), kPublic);
+        // As the line writes it (ring: the public key as [1] IMPLICIT, 83 bytes)
+        const QByteArray ring = QByteArray::fromHex("3051020101300506032b657004220420") + kSeed + QByteArray::fromHex("812100")
+                                + QByteArray::fromHex(kPublic.toLatin1());
+        write(m_uid + 105, QJsonDocument(QJsonObject{{"v", 1}, {"ed25519_pkcs8", QString::fromLatin1(ring.toHex())}, {"mldsa_private", "00"}})
+                               .toJson(QJsonDocument::Compact));
+        QCOMPARE(r.ownKey(m_uid + 105), kPublic);
+        QByteArray ringOther = ring;
+        ringOther[60] = char(ringOther[60] ^ 1);
+        write(m_uid + 106, QJsonDocument(QJsonObject{{"v", 1}, {"ed25519_pkcs8", QString::fromLatin1(ringOther.toHex())}, {"mldsa_private", "00"}})
+                               .toJson(QJsonDocument::Compact));
+        QCOMPARE(r.ownKey(m_uid + 106), QString());
         // A public key that isn't the secret's: none (never one to tell a relay)
         QByteArray other = QByteArray::fromHex(kPublic.toLatin1());
         other[0] = char(other[0] ^ 1);
@@ -980,6 +993,96 @@ private slots:
         w.may = false;
         for (const auto &r : linerules::rules(w))
             QCOMPARE(r.second.isEmpty(), !(r.first == QLatin1String("000-zirah-remote-line-loopback") || r.first.startsWith(QLatin1String("060-"))));
+    }
+
+    void lineFence()
+    {
+        // The line's scope, as systemd-run makes it from the shell's words
+        // (remoterelay.h), and nothing else: only that person's, only there
+        const QStringList args = remoterelay::scopeArgs(remoterelay::lineUnit(123456), QStringLiteral("/usr/libexec/zirah-seal"), QStringLiteral("remote-line-relay"));
+        QVERIFY(args.contains(QStringLiteral("--user")) && args.contains(QStringLiteral("--scope")) && args.contains(QStringLiteral("--slice=app.slice")));
+        QCOMPARE(args.mid(args.indexOf(QStringLiteral("--"))), (QStringList{"--", "/usr/libexec/zirah-seal", "remote-line-relay", "--"}));
+        QString unit;
+        for (const QString &a : args) if (a.startsWith(QLatin1String("--unit="))) unit = a.mid(7);
+        QCOMPARE(unit, QStringLiteral("zirah-remote-line-123456"));
+        const QString path = QStringLiteral("user.slice/user-1000.slice/user@1000.service/app.slice/") + unit + QStringLiteral(".scope");
+        QCOMPARE(linerules::scopeOf("0::/" + path.toUtf8() + '\n', 1000), path);
+        QCOMPARE(linerules::scopeOf("0::/" + path.toUtf8(), 1000), path);
+        QCOMPARE(path.count(u'/') + 1, linerules::kScopeLevel);
+        // (and the folder the shell stops it all by, cgroup.kill: the same one)
+        QCOMPARE(remoterelay::scopeDir(1000, unit), QStringLiteral("/sys/fs/cgroup/") + path);
+        QVERIFY(linerules::scopeOf("0::/" + path.toUtf8(), 1001).isEmpty());
+        QVERIFY(linerules::scopeOf("0::/" + path.toUtf8(), 0).isEmpty());
+        for (const char *no : {"0::/user.slice/user-1000.slice/session-2.scope",
+                               "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-zirah-org.zirah.Files-123456.scope",
+                               "0::/user.slice/user-1000.slice/user@1000.service/app.slice/zirah-remote-line-12345.scope",
+                               "0::/user.slice/user-1000.slice/user@1000.service/app.slice/zirah-remote-line-1234567.scope",
+                               "0::/user.slice/user-1000.slice/user@1000.service/app.slice/zirah-remote-line-123456.scope/more",
+                               "0::/user.slice/user-1000.slice/user@1000.service/background.slice/zirah-remote-line-123456.scope",
+                               "0::/user.slice/user-10000.slice/user@10000.service/app.slice/zirah-remote-line-123456.scope",
+                               "0::/system.slice/zirah-remote-line-123456.scope",
+                               "1:name=systemd:/x\n0::/user.slice/user-1000.slice/user@1000.service/app.slice/zirah-remote-line-123456.scope",
+                               "0::/user.slice/user-1000.slice/user@1000.service/app.slice/zirah-remote-line-123456.scope\n\n",
+                               "0::user.slice/user-1000.slice/user@1000.service/app.slice/zirah-remote-line-123456.scope", ""})
+            QVERIFY2(linerules::scopeOf(QByteArray(no), 1000).isEmpty(), no);
+
+        // Where it may start connections: what the engine's rules let through
+        linerules::Want w;
+        w.program = QStringLiteral("/usr/libexec/zirah/zirah-remote-line");
+        w.owner = 1000;
+        w.may = true;
+        w.relayIps = QStringList{"203.0.113.5", "2001:DB8::5", "::ffff:198.51.100.7", "fe80::1%eth0", "not one", "203.0.113.5"};
+        w.relayPort = 4433;
+        w.selfPorts = {41234, 0, 35000, 41234};
+        linerules::Fence f = linerules::fence(w);
+        QCOMPARE(f.four, (QStringList{"203.0.113.5 . udp . 4433", "203.0.113.5 . tcp . 443", "198.51.100.7 . udp . 4433", "198.51.100.7 . tcp . 443",
+                                      "127.0.0.1 . udp . 41234", "127.0.0.1 . udp . 35000", "224.0.0.251 . udp . 5353"}));
+        QCOMPARE(f.six, (QStringList{"2001:db8::5 . udp . 4433", "2001:db8::5 . tcp . 443", "ff02::fb . udp . 5353"}));
+        QCOMPARE(linerules::fenceScript(f),
+                 QByteArray("flush set inet zirah remote_line4\nflush set inet zirah remote_line6\n"
+                            "add element inet zirah remote_line4 { 203.0.113.5 . udp . 4433, 203.0.113.5 . tcp . 443, 198.51.100.7 . udp . 4433, "
+                            "198.51.100.7 . tcp . 443, 127.0.0.1 . udp . 41234, 127.0.0.1 . udp . 35000, 224.0.0.251 . udp . 5353 }\n"
+                            "add element inet zirah remote_line6 { 2001:db8::5 . udp . 4433, 2001:db8::5 . tcp . 443, ff02::fb . udp . 5353 }\n"));
+        // No relay on this network (or its addresses not found yet): mDNS and itself
+        w.relayIps.clear();
+        w.selfPorts.clear();
+        f = linerules::fence(w);
+        QCOMPARE(f.four, QStringList{"224.0.0.251 . udp . 5353"});
+        QCOMPARE(f.six, QStringList{"ff02::fb . udp . 5353"});
+        // Remote desktop blocked (or nobody turned it on): nothing new at all
+        w.relayIps = QStringList{"203.0.113.5"};
+        w.may = false;
+        f = linerules::fence(w);
+        QVERIFY(f.four.isEmpty() && f.six.isEmpty());
+        QCOMPARE(linerules::fenceScript(f), QByteArray("flush set inet zirah remote_line4\nflush set inet zirah remote_line6\n"));
+        QVERIFY(f == linerules::Fence());
+
+        // Its scopes, in one go; anything that isn't plainly a path is left out
+        QCOMPARE(linerules::scopesScript({path, path, QStringLiteral("a\" b"), QStringLiteral("a b"), QStringLiteral("../x"), QString()}),
+                 QByteArray("flush set inet zirah remote_line\nadd element inet zirah remote_line { \"") + path.toLatin1() + "\" }\n");
+        QCOMPARE(linerules::scopesScript({}), QByteArray("flush set inet zirah remote_line\n"));
+
+        // And the firewall's fixed part has them, at the scope's level, jumped
+        // to from the output chain only for that scope
+        QFile conf(QStringLiteral(ZIRAH_NFTABLES_CONF));
+        QVERIFY(conf.open(QIODevice::ReadOnly));
+        const QString nft = QString::fromUtf8(conf.readAll());
+        for (const char *set : {"set remote_line {\n\t\ttype cgroupsv2\n", "set remote_line4 {\n\t\ttype ipv4_addr . inet_proto . inet_service\n",
+                                "set remote_line6 {\n\t\ttype ipv6_addr . inet_proto . inet_service\n"})
+            QVERIFY2(nft.contains(QLatin1String(set)), set);
+        QVERIFY(nft.contains(QStringLiteral("socket cgroupv2 level %1 @remote_line jump remote_line_out\n").arg(linerules::kScopeLevel)));
+        const qsizetype out = nft.indexOf(QLatin1String("chain remote_line_out {"));
+        QVERIFY(out > 0);
+        QCOMPARE(nft.mid(out, nft.indexOf(QLatin1String("\n\t}"), out) - out + 3),
+                 QStringLiteral("chain remote_line_out {\n"
+                                "\t\t# Answers only (the reply direction of a connection that came in, as\n"
+                                "\t\t# the input chain decided): never another program's flow that the\n"
+                                "\t\t# line's packet happens to fit (a port another socket just closed)\n"
+                                "\t\tct direction reply accept\n"
+                                "\t\tmeta l4proto { tcp, udp } ip daddr . meta l4proto . th dport @remote_line4 accept\n"
+                                "\t\tmeta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
+                                "\t\tcounter drop\n"
+                                "\t}"));
     }
 
     void removing()

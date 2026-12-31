@@ -33,6 +33,8 @@ add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.
                ludodoor.h localnet.h
                # Zirah Remote's line in the app firewall: its relay, mDNS, nothing else (W2)
                linerules.h
+               # Which processes hold sockets, new ones in one look (socketpids.h)
+               socketpids.h
                # The camera at Strict: only PipeWire may open it (camerastrict.h)
                camerastrict.cpp camerastrict.h
                # Fingerprint login: the finger broker and fprintd (fingerbroker.h)
@@ -58,6 +60,9 @@ target_link_libraries(zirah-ludodoor-tests PRIVATE Qt6::Core Qt6::Test)
 # An app's "accept connections" question goes once nothing listens behind it (incominggone.h; make tests APP=incominggone)
 add_executable(zirah-incominggone-tests EXCLUDE_FROM_ALL tests/tst_incominggone.cpp incominggone.h)
 target_link_libraries(zirah-incominggone-tests PRIVATE Qt6::Core Qt6::Test)
+# Which processes hold sockets, all new ones in one look through /proc (socketpids.h; make tests APP=socketpids)
+add_executable(zirah-socketpids-tests EXCLUDE_FROM_ALL tests/tst_socketpids.cpp socketpids.h)
+target_link_libraries(zirah-socketpids-tests PRIVATE Qt6::Core Qt6::Test)
 # Zirah Remote's second step: RFC 6238's codes, each once, a clock a little off (secondstep.h; make tests APP=secondstep)
 add_executable(zirah-secondstep-tests EXCLUDE_FROM_ALL tests/tst_secondstep.cpp secondstep.cpp secondstep.h
                ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
@@ -66,7 +71,8 @@ target_link_libraries(zirah-secondstep-tests PRIVATE Qt6::Core Qt6::Test OpenSSL
 # and the relay: its setting, its lookups, its link, the line's firewall rules (linerules.h)
 add_executable(zirah-remotesecond-tests EXCLUDE_FROM_ALL tests/tst_remotesecond.cpp remote.cpp remote.h secondstep.cpp secondstep.h linerules.h
                ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
-target_compile_definitions(zirah-remotesecond-tests PRIVATE ZIRAH_REMOTE_TESTS)
+target_compile_definitions(zirah-remotesecond-tests PRIVATE ZIRAH_REMOTE_TESTS
+    ZIRAH_NFTABLES_CONF="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/nftables.conf")
 target_link_libraries(zirah-remotesecond-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test OpenSSL::Crypto)
 # The finger broker going away with connections open (31 Dec 2026: the
 # service's SIGSEGV when it stopped): run under the memory checker by make asan-check

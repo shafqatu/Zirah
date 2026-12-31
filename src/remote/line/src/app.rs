@@ -478,7 +478,7 @@ impl Session {
     pub async fn open_via(identity: &Identity, relay: SocketAddr, known: &Peer, my_name: &str, system: &str) -> Result<Session, Refused> {
         let zirah = known.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?;
         let relay_key = knock::relay_key_bytes(&zirah);
-        let via = Via::Relay(crate::relay::app_prefix(&relay_key));
+        let via = Via::Relay(crate::relay::app_prefix(&zirah, &relay_key));
         let reached = reach_either(identity, relay, knock::key_of(&relay_key), Some(zirah), via).await.map_err(|_| Refused::NoAnswer)?;
         Self::hello(identity, reached, relay, Some(known), my_name, system).await
     }

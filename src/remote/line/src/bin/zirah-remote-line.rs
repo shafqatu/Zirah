@@ -91,7 +91,7 @@ fn to_shell_bytes(m: ToShell) -> Vec<u8> {
     use serde_json::json;
     match m {
         ToShell::Ready { port, id, print, tcp } => text("ready", json!({"port": port, "id": id, "print": print, "tcp": tcp})),
-        ToShell::Refused { address, why } => text("refused", json!({"address": address, "why": why})),
+        ToShell::Refused { address, why, path } => text("refused", json!({"address": address, "why": why, "path": path})),
         ToShell::Hello { id, address, name, system, key, offers, path } => {
             text("hello", json!({"id": id, "address": address, "name": name, "system": system, "key": key, "offers": offers, "path": path}))
         }

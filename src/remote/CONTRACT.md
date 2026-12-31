@@ -55,11 +55,11 @@ The line sends:
 |---|---|
 | `keys` | `{"keys": "<identity JSON>"}`: the first time, the keys it made; the shell hands them to the security service (`SaveRemoteKeys`), which keeps them once, 0600, in `/var/lib/zirah-security/remote/<uid>.json`, never in the person's home |
 | `ready` | `{"port", "id", "print", "tcp"}`: the door is open; `print` is the key's fingerprint shown in Control Panel; `tcp` the TCP port of the same line, 0 if it couldn't take one (UDP works without it) |
-| `refused` | `{"address", "why"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up` |
+| `refused` | `{"address", "why", "path"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up`; `path` as `hello`'s (`""` while pairing) |
 | `pair-ask` | `{"id", "address", "name", "system", "words": [4]}`: show "Pair with …?" with the four words |
 | `paired` | peer JSON + `"id"`: save it |
 | `pair-closed` | `{"why": "time"|"tries"}` |
-| `hello` | `{"id", "address", "name", "system", "key", "offers": […], "path"}`: a paired app is at the door; `path` is `udp`, or `tcp` over TCP |
+| `hello` | `{"id", "address", "name", "system", "key", "offers": […], "path"}`: a paired app is at the door; `path` is `udp`, or `tcp` over TCP, or `relay` / `relay-tcp` through a relay (`address` is then the one the relay said: the shell counts nothing by it) |
 | `password` | `{"id"}`, then a newline and the password's bytes as typed |
 | `code` | `{"id"}`, then a newline and the second step's six numbers (only after `password-result` asked for them; the line passes at most 7 bytes, spaces taken out, and only six digits are ever right) |
 | `come-back` | `{"id", "leave": bool}`, then a newline and the come-back key the app sent, in hex (at most once a connection) |
@@ -81,6 +81,7 @@ Control Panel never sees the keys or the six numbers.
 | `RemotePairingClosed(why)` | time or tries |
 | `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen |
 | `RemoteDoorLog(text)` | a line in Security Center |
+| `FenceRemoteLine(pid) → why` | the line through a relay, started (pid, the shell's own child) in its own scope: the security service puts that scope in the kernel firewall's `remote_line` ("Through a relay"); waits up to 3 s for systemd-run to move it there; `""` once it holds, else why not, and then the shell stops the line without starting it |
 | `RemoteSecondStepAsked(keyId) → bool` | after a right password: is the second step asked of this paired app now (unreadable file: yes) |
 | `CheckRemoteCode(keyId, code) → why` | the second step's six numbers from this paired app, for the shell's own person: `""` (right), `wrong`, `none` (not set up, or its file can't be read), `too-many` |
 
@@ -238,7 +239,8 @@ administrator's password): the relay's address, `host` or `host:port`
 key, 64 hex digits (`zirah-relay key` prints it). The full key, never a
 short print: the Zirah pins it, and nothing else is the relay. The page
 shows this Zirah's own key (64 hex, Copy), which the relay's administrator
-adds with `zirah-relay allow KEY [NAME]`.
+adds with `zirah-relay allow KEY [NAME]` (which refuses a key anyone could
+sign for, as the security service's weakKey: of small order, or y ≥ p).
 
 **The link** (the Zirah to the relay): QUIC v1, TLS 1.3 with the same seal
 (X25519MLKEM768, raw Ed25519 keys both ways, no resumption), ALPN
@@ -269,7 +271,13 @@ untagged one without a word and takes each first packet (Initial) once
 (a record of its own, as the Zirah's), so to strangers its port looks
 closed. A Zirah given another key than the relay's gets no answer either:
 it says `unreachable`, not `key-changed`, which it says when something
-does answer at the relay's address with another key (someone in between).
+does answer at the relay's address with another key (someone in between),
+and then still tries the other addresses and TCP (anyone between can
+answer so, and `key-changed` stays the outcome only if none links). A
+refusal ends a try only once the relay proved its key (TLS 1.3's
+CertificateVerify, which comes before it would refuse the Zirah's): a
+close before that can be anyone's, as an Initial's keys are no secret,
+and is taken as no answer.
 
 Control on one bidirectional stream the Zirah opens, as the app's control
 stream (a kind byte, a u32 big-endian length, JSON; 32 KiB at most):
@@ -279,7 +287,7 @@ stream (a kind byte, a u32 big-endian length, JSON; 32 KiB at most):
 | `0x01` HELLO | Zirah → relay | `{"v": 1}` |
 | `0x02` OK | relay → Zirah | `{"flows": 64}` (the most flows it carries for this Zirah) |
 | `0x03` END | relay → Zirah | `{"why": "other-version"|"full"|"forgotten"}`, then the link is closed with the same word; `forgotten` (not on its list) the Zirah says as `not-allowed`. A Zirah taken off the list while linked, or linking again, isn't sent END: its link is closed at once with the word `forgotten` |
-| `0x04` FLOW | relay → Zirah | `{"flow": n, "from": "ip:port", "via": "udp"|"tcp"}`: a new flow, sent before its first packet |
+| `0x04` FLOW | relay → Zirah | `{"flow": n, "from": "ip:port", "via": "udp"|"tcp"}`: a new flow, sent before its first packet; `n` random (1 to 2^32−1, none in use), so it says nothing of other Zirahs' flows |
 | `0x05` GONE | either way | `{"flow": n}`: the relay forgot it (idle 30 s, its TCP connection closed, its key gone from KEYS), or the Zirah closed it |
 | `0x06` KEYS | Zirah → relay | `{"keys": ["<64 hex>", …]}`: the relay knock keys, at most 256, right after OK and again whenever they change; each list replaces the one before |
 
@@ -296,11 +304,22 @@ the knock's keys (info `zirah-remote knock key`, 32 bytes). For now there
 is one, ikm the Zirah's Ed25519 public key; once each pairing has a secret
 of its own (a later version), one for each pairing, ikm its secret. An app's
 packets name the key they're tagged with by its id, the first 8 bytes of
-SHA-256("zirah-relay id v1" ‖ key), so the relay checks one tag for each.
-Until a Zirah's KEYS has come, the relay makes no flows for it. A key
-whose id another linked Zirah has said already isn't taken (and the relay
-logs it). Each flow keeps its key, and its packets are checked with that
-one alone. New KEYS without a flow's key: the flow is forgotten (GONE).
+SHA-256("zirah-relay id v2" ‖ the Zirah's Ed25519 public key (32 bytes) ‖
+key), so the relay checks one tag for each. The id is bound to the Zirah:
+the relay works out each id of a KEYS from the key that Zirah's link
+proved (TLS), and the app from the Zirah key it pinned at pairing, so a
+Zirah that says another's key (it can work that one out from its public
+key until each pairing has its own, or learn a pairing's) only gets an id of its own for it,
+which no app of the other's names: never the other's flows. Until a
+Zirah's KEYS has come, the relay makes no flows for it. An id another
+linked Zirah has already (two the same: 2^64 to one) isn't taken (and the
+relay logs it). For now a Zirah has the one key, so its id is the
+same for all its apps: the relay (and anyone watching apps' packets to
+it) can tell which packets go to the same Zirah, though not whose apps
+they are; with a key for each pairing, the id tells one pairing's from
+another's only. Each flow keeps its key, and its packets are checked with
+that one alone. New KEYS without a flow's key: the flow is forgotten
+(GONE).
 
 **Packets** on the relay's UDP port, told apart by their first byte:
 
@@ -335,11 +354,22 @@ the Zirah it names (its KEYS), and drops what is untagged without
 answering, so to strangers its UDP port looks closed. A flow is made only
 by a tagged QUIC v1 Initial it has never seen (its own replay record, as
 the Zirah's); a packet of no flow that isn't one is dropped. Flows are by
-the app's address and the Zirah (UDP) or by the connection (TCP). Limits,
-each in `/etc/zirah-relay/relay.json`: links 1000; flows per Zirah 64;
-flows from one place (an IPv4 address, an IPv6 /64) 8, and at most 10 new
-a minute; each flow at most 60 Mbit/s each way; a flow whose app has sent
-nothing for 30 s is forgotten (GONE; the Zirah's packets don't keep it).
+the app's address and the Zirah (UDP) or by the connection (TCP). Over
+UDP a new flow's address isn't proven (anyone with a relay knock key can
+write any address on a packet), and until it is the flow counts toward
+none of the limits below, its app's packets don't keep it (it goes 10 s
+after it came), no more than 3 times the bytes that came from that
+address go back to it, and a Zirah has at most 16 such, the oldest going
+(GONE) for a new one. It's proven once the app sends a packet to a
+connection id the Zirah gave on it (the source id of the Zirah's Retry or
+Initial, 8 bytes at least: only what gets the Zirah's packets at that
+address knows it); then it counts, and is forgotten if there's no room
+for it. Over TCP the connection proved it. Limits, each in
+`/etc/zirah-relay/relay.json`, of proven flows: links 1000; flows per
+Zirah 64; flows from one place (an IPv4 address, an IPv6 /64) 8, and at
+most 10 new a minute; each flow at most 60 Mbit/s each way; a flow whose
+app has sent nothing for 30 s is forgotten (GONE; the Zirah's packets
+don't keep it).
 Only packets with the link's MAC go on to apps, and over UDP only from the
 link's own address, over TCP only on the link's connection: nobody can
 make the relay send for a Zirah by writing its address on a packet. A
@@ -356,7 +386,10 @@ first 8 bytes of it.
 connection at an address of its own, `[100::L:L:F:F]:443` (RFC 6666's
 discard prefix: never a real address; the link's number and the flow's,
 so a new link's flows never meet an old one's), with migration off, QUIC
-v1 only and the same limits as the other ways in, but connections not
+v1 only, a Retry first for each through the relay over UDP (its app's
+address proved before any handshake, and the relay counts the flow from
+the app's answer; over TCP its connection proved it), and the same limits
+as the other ways in, but connections not
 live yet counted apart: 3 by UDP and TCP, and 3 through the relay, so
 handshakes the relay (or anyone with a relay knock key) starts never keep
 others out. Each packet's knock tag is checked again, with the relay
@@ -368,14 +401,82 @@ taken this way (TLS refuses any other key; pairing never). A packet that
 comes before its flow's FLOW waits for it (8 a flow, 64 flows, 3 s at
 most). When the Zirah is done with a connection it says GONE. The shell
 sees `path` `relay` or `relay-tcp` (the app's way to the relay) and the
-app's own address from FLOW. HELLO_BACK gets `"relay": "host:port"`, the relay's name as given
-and the port of its first address, only when the Zirah has a relay. The
+app's own address from FLOW, as the relay says: it counts wrong passwords
+through the relay by the app's key and all through the relay together,
+never by that address. HELLO_BACK gets `"relay": "host:port"`, the relay's name as given
+and the port of its first address, only when the Zirah has a relay and
+only for an app already paired (one pairing hears it when it comes back
+to sign in). The
 line never looks up a name (its walls show it no resolver): the security
 service looks up the relay's host (each 10 minutes and when the network
 changes) and gives the addresses. The line's walls for this are the
 seal's spec `remote-line-relay`: `remote-line` and TCP to port 443,
-nowhere else; its firewall rule lets it reach the relay's addresses and
-nothing more.
+nowhere else; its firewall rules let it reach the relay's addresses and
+nothing more, in the app firewall (OpenSnitch's engine) and in the
+kernel's, whether the engine runs or not (its queue lets everything
+through when it stops):
+
+- The shell starts the line through a relay in a scope of its own:
+  `systemd-run --user --scope --unit=zirah-remote-line-<6 digits>
+  --slice=app.slice -- zirah-seal remote-line-relay --` (systemd-run moves
+  itself into the scope, then becomes the seal, then the line: one
+  process). Its cgroup is
+  `user.slice/user-<uid>.slice/user@<uid>.service/app.slice/zirah-remote-line-<n>.scope`,
+  level 5. The line itself can't leave it: its AppArmor profile only reads
+  /sys/fs/cgroup (and denies writing there, whatever a local addition
+  says), it has no systemd (the seal hides the person's bus and user
+  manager), and the seal's seccomp refuses clone3, so no
+  CLONE_INTO_CGROUP (a cgroup folder's fd would pass AppArmor and
+  Landlock by, and the person owns cgroup.procs there). Its sockets are
+  that cgroup's. (The person's own other programs could move it; that
+  takes a foothold outside it already.)
+- It calls `FenceRemoteLine(pid)` once the process has started, and keeps
+  `start` (and anything else for the line) until the answer: the line
+  opens no socket before `start`. The security service checks the pid is
+  the shell's own child, its person's, and in such a scope, then fills
+  /etc/nftables.conf's `remote_line` (type cgroupsv2) with it, and with
+  the person's other line scopes still there (one stopping while the next
+  starts), in one go. Any other answer: the line is stopped, never started
+  without it (and started again in 5 s, as a line that stopped).
+- nft takes a cgroup's number when it's added, so a path must be there
+  then: the rule (`socket cgroupv2 level 5 @remote_line jump
+  remote_line_out`, in the output chain) is loaded at boot with the set
+  empty, and the scope is added each time a line starts (another scope,
+  another number). A scope gone leaves a number that matches nothing,
+  until the next line's.
+- `remote_line_out`: answers pass (`ct direction reply`: the reply side
+  of a connection that came in, as the input chain let it); everything
+  the line sends itself, new or not, only to `remote_line4` /
+  `remote_line6` (address . protocol . port). Not `ct state
+  established`: conntrack knows a flow by its addresses and ports, not
+  its socket, so a line binding a port another program's UDP flow just
+  left (resolved's to its DNS server, say) would pass by that one. The
+  service fills them while a relay is set, as the engine's rules say: the
+  relay's addresses at its UDP port and TCP 443 (where it's used, once
+  found), mDNS (224.0.0.251, ff02::fb, UDP 5353), and the line's own UDP
+  sockets on 127.0.0.1; nothing at all when Remote desktop is blocked in
+  Network Monitor (the link to the relay stops at once then too).
+  Everything else from the scope is dropped and counted. (What stays
+  reachable by design: mDNS on the network, the kernel's own IGMP/MLD for
+  the groups it joins, and answers to whoever reaches it first.) Without
+  a relay both are empty, and the line runs as before (no scope).
+- The firewall loaded again (`systemctl restart` or `reload nftables`,
+  `nft -f`) comes back with these sets empty. nftables.service says so
+  to the service (`FirewallLoaded`, root only; a drop-in
+  usr/lib/systemd/system/nftables.service.d/zirah-security.conf, after its
+  start and after a reload), which puts back the scopes it fenced (still
+  there), where the line may go, and its other sets (open ports,
+  remote_web, tailnet, cast_peers) at once: for that moment the engine
+  alone holds the line. Loaded another way, by hand, the service's minute
+  check finds its scopes missing from `remote_line` and puts them back;
+  if it can't (the table gone), it stops the line's whole scope
+  (cgroup.kill), and the line starts again only once it's held.
+- The shell stops a line through a relay by its whole scope (cgroup.kill
+  in its folder, next to killing the line itself): when its fence fails,
+  when it's stopped, and when it ends, so nothing it may have started
+  outlives it.
+- `zirah-remote-line --check` runs outside it (by hand), so it needs no
+  loopback here.
 
 The shell's messages for it:
 
@@ -393,12 +494,15 @@ status JSON's `desktop` gets `relay` `{"host", "port", "key", "state",
 `relay` as the line said) and `ownKey` (this Zirah's Ed25519 key, 64 hex).
 
 **The app** learns the relay from HELLO_BACK's `relay` (`"host:port"`, only
-when the Zirah has one: none said, none kept), at pairing and each time it
-reaches the Zirah, and keeps it with that Zirah: only a DNS name (letters,
+when the Zirah has one: none said, none kept), each time it reaches the
+Zirah by its saved keys (never while pairing: the Zirah says it only to
+apps paired already), and keeps it with that Zirah: only a DNS name (letters,
 digits, hyphens, dots), an IPv4 address or [an IPv6 one], and a port;
 anything else is no relay. It looks the relay's name up itself, and never
-goes to an address of its own computer's, nor an unspecified, multicast
-or link-local one. It tries the relay 2 s after it starts trying the
+goes to an address of its own computer's (loopback, or one of its
+interfaces': getifaddrs, and on any system one a UDP socket connected
+there takes as its own), nor an unspecified, multicast, broadcast or
+link-local one. It tries the relay 2 s after it starts trying the
 Zirah's own addresses, at once if the last line went through the relay
 or when those have all given up; the first handshake done is the line,
 else the clearer answer of the two. Through the relay only with the keys

@@ -43,7 +43,9 @@ pub struct PairedPeer {
 pub enum ToShell {
     /// tcp: the port of the same line over TCP, 0 when it has none
     Ready { port: u16, id: String, print: String, tcp: u16 },
-    Refused { address: String, why: String },
+    /// path: as Hello's ("" while pairing, never through a relay); through the
+    /// relay, the address is the one it said
+    Refused { address: String, why: String, path: String },
     /// path: "udp", "tcp" (the same line over TCP, tcp.rs), "relay" or
     /// "relay-tcp" (through the relay, which the app reached over UDP or TCP)
     Hello { id: String, address: String, name: String, system: String, key: String, offers: Vec<String>, path: String },
@@ -367,10 +369,18 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
             incoming = relay_endpoint.accept() => {
                 let Some(incoming) = incoming else { break };
                 // (only a flow the relay said: its app's address and way are known)
-                if flows.info(&incoming.remote_address()).is_some() {
-                    take(incoming, Way::Relay(flows.clone()), &mut next);
-                } else {
-                    incoming.ignore();
+                match flows.info(&incoming.remote_address()) {
+                    // Through the relay over UDP, the app's address is proved
+                    // first: a Retry (a few bytes) before any handshake, and the
+                    // relay counts the flow once the app answers it (over TCP
+                    // its connection proved it)
+                    Some(k) if k.via == "relay" && !incoming.remote_address_validated() => {
+                        if let Err(e) = incoming.retry() {
+                            e.into_incoming().ignore();
+                        }
+                    }
+                    Some(_) => take(incoming, Way::Relay(flows.clone()), &mut next),
+                    None => incoming.ignore(),
                 }
             }
             r = reports.recv(), if reports_open => match r {
@@ -503,7 +513,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let conn = match tokio::time::timeout(Duration::from_secs(10), incoming).await {
         Ok(Ok(c)) => c,
         Ok(Err(e)) => {
-            st.tell(ToShell::Refused { address: address_text, why: classify(&format!("{e:?} {e}")).into() }).await;
+            st.tell(ToShell::Refused { address: address_text, why: classify(&format!("{e:?} {e}")).into(), path: path.into() }).await;
             return None;
         }
         Err(_) => return None,
@@ -528,7 +538,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     };
     if hello["v"].as_u64() != Some(PROTOCOL as u64) {
         end(&conn, &mut send, "other-version").await;
-        st.tell(ToShell::Refused { address: address_text, why: "other-version".into() }).await;
+        st.tell(ToShell::Refused { address: address_text, why: "other-version".into(), path: path.into() }).await;
         return None;
     }
     let name = plain_name(hello["name"].as_str().unwrap_or(""));
@@ -539,7 +549,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let sig = hello["sig"].as_str().and_then(unhex).unwrap_or_default();
     if !proof::check(&mldsa, &transcript, true, &sig) {
         end(&conn, &mut send, "bad-proof").await;
-        st.tell(ToShell::Refused { address: address_text, why: "bad-proof".into() }).await;
+        st.tell(ToShell::Refused { address: address_text, why: "bad-proof".into(), path: path.into() }).await;
         return None;
     }
     let saved = st.peers.lock().unwrap().get(&app_key).map(|p| (p.peer.mldsa_key(), p.may.clone(), p.peer.name.clone()));
@@ -552,7 +562,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
         }
         Some(_) => {
             end(&conn, &mut send, "key-changed").await;
-            st.tell(ToShell::Refused { address: address_text, why: "key-changed".into() }).await;
+            st.tell(ToShell::Refused { address: address_text, why: "key-changed".into(), path: path.into() }).await;
             return None;
         }
         None => {
@@ -560,7 +570,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
             let open = !matches!(via, Way::Relay(_)) && st.window.lock().unwrap().as_ref().is_some_and(|w| !w.busy && Instant::now() < w.until);
             if !open || hello["want"].as_str() != Some("pair") {
                 end(&conn, &mut send, "not-paired").await;
-                st.tell(ToShell::Refused { address: address_text, why: "unknown-key".into() }).await;
+                st.tell(ToShell::Refused { address: address_text, why: "unknown-key".into(), path: path.into() }).await;
                 return None;
             }
         }
@@ -569,8 +579,9 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let mut back = json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
                           "offers": wire::OFFERS, "desk": desk::OFFER});
     // Its relay, "host:port" as given (never an address looked up), so the
-    // app can come through it when it can't come directly
-    if let Some(r) = st.relay.borrow().as_ref().map(|s| s.reach()).filter(|r| !r.is_empty()) {
+    // app can come through it when it can't come directly: only to an app
+    // paired already (one pairing hears it when it comes back to sign in)
+    if let Some(r) = st.relay.borrow().as_ref().map(|s| s.reach()).filter(|r| known && !r.is_empty()) {
         back["relay"] = json!(r);
     }
     if wire::write_json(&mut send, kind::HELLO_BACK, &back).await.is_err() {
@@ -743,7 +754,7 @@ async fn pair(
             })
         };
         let _ = wire::write_json(send, kind::PAIR_DONE, &json!({"ok": false, "why": "numbers"})).await;
-        st.tell(ToShell::Refused { address: address.into(), why: "wrong-numbers".into() }).await;
+        st.tell(ToShell::Refused { address: address.into(), why: "wrong-numbers".into(), path: String::new() }).await;
         if spent == Some(true) {
             st.set_window(None);
             st.tell(ToShell::PairClosed { why: "tries".into() }).await;

@@ -14,7 +14,7 @@
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use zirah_remote::keys::{hex, unhex32};
+use zirah_remote::keys::{hex, unhex32, weak_ed25519};
 use zirah_remote::relay::serve::Relay;
 use zirah_remote::relay::setup::{self, Allowed, Config};
 use zirah_remote::relay::zirah_id;
@@ -66,6 +66,10 @@ fn main() {
         }
         ["allow", key] | ["allow", key, _] => {
             let k = unhex32(&key.trim().to_ascii_lowercase()).unwrap_or_else(|| fail("a Zirah's key is 64 hex digits (Control Panel > Sharing > Reach it through shows it)"));
+            // (one anyone can sign for: never a Zirah's)
+            if weak_ed25519(&k) {
+                fail("that's no Zirah's key: one anyone could sign for (check it in Control Panel > Sharing > Reach it through)");
+            }
             let name = setup::plain(args.get(2).map(String::as_str).unwrap_or(""));
             let mut list = setup::load_allowed(&c.allow_file).unwrap_or_else(|e| fail(e));
             let new = Allowed::of(&k, name.clone(), now());

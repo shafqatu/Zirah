@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "netfilter.h"
+#include "linerules.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -80,6 +81,24 @@ bool setRemoteWeb(bool on, bool *missing)
     // stopped with this service, say)
     if (missing) *missing = !nft({}, nullptr, {QStringLiteral("list"), QStringLiteral("set"), QStringLiteral("inet"), QStringLiteral("zirah"), QStringLiteral("remote_web")});
     return false;
+}
+
+bool setRemoteLineScopes(const QStringList &scopes)
+{
+    return nft(linerules::scopesScript(scopes));
+}
+
+bool setRemoteLineFence(const linerules::Fence &fence)
+{
+    return nft(linerules::fenceScript(fence));
+}
+QByteArray remoteLineSet()
+{
+    QByteArray out;
+    if (!nft({}, &out, {QStringLiteral("-j"), QStringLiteral("list"), QStringLiteral("set"), QStringLiteral("inet"), QStringLiteral("zirah"),
+                        QStringLiteral("remote_line")}))
+        return {};
+    return out;
 }
 
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers)

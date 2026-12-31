@@ -1063,9 +1063,13 @@ QString publicOf(const QByteArray &pkcs8)
     static const unsigned char v2[16] = {0x30, 0x53, 0x02, 0x01, 0x01, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20};
     static const unsigned char v1[16] = {0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20};
     static const unsigned char pub[5] = {0xa1, 0x23, 0x03, 0x21, 0x00};
+    // (as the line's ring writes it: the public key as [1] IMPLICIT, 83 bytes)
+    static const unsigned char ring[16] = {0x30, 0x51, 0x02, 0x01, 0x01, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20};
+    static const unsigned char ringPub[3] = {0x81, 0x21, 0x00};
     const auto *d = reinterpret_cast<const unsigned char *>(pkcs8.constData());
     QByteArray embedded;
     if (pkcs8.size() == 85 && std::memcmp(d, v2, 16) == 0 && std::memcmp(d + 48, pub, 5) == 0) embedded = pkcs8.mid(53, 32);
+    else if (pkcs8.size() == 83 && std::memcmp(d, ring, 16) == 0 && std::memcmp(d + 48, ringPub, 3) == 0) embedded = pkcs8.mid(51, 32);
     else if (pkcs8.size() != 48 || std::memcmp(d, v1, 16) != 0) return {};
     EVP_PKEY *k = EVP_PKEY_new_raw_private_key(EVP_PKEY_ED25519, nullptr, d + 16, 32);
     if (!k) return {};
