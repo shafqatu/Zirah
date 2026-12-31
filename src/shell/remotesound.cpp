@@ -5,6 +5,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QSocketNotifier>
 #include <QTimer>
 
@@ -74,7 +75,12 @@ void RemoteSound::start(const QString &id, int fd, const QString &computer, cons
     connect(h.notifier, &QSocketNotifier::activated, this, [this, id] { fromHelper(id); });
     QProcess *p = h.process;
     m_helpers.insert(id, h);
-    p->start(kHelper, {QStringLiteral("--id"), id, QStringLiteral("--name"), tr("Sound on %1").arg(computer)});
+    // (the computer's name in its environment, never in its arguments: every
+    // account here may read a program's arguments, only this one its environment)
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("ZIRAH_REMOTE_NAME"), tr("Sound on %1").arg(computer));
+    p->setProcessEnvironment(env);
+    p->start(kHelper, {QStringLiteral("--id"), id});
     ::close(theirPcm);
     ::close(theirLine);
 }

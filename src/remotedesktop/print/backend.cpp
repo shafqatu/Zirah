@@ -1,9 +1,11 @@
 // zirah-remote: the CUPS backend of Zirah Remote's printer for the app's
 // computer ("On <computer>", src/remote/CONTRACT.md "Printing and files
-// back"). cupsd runs it for each job printed to that printer, as lp (it's
-// world-executable), with DEVICE_URI=zirah-remote:/<uid>/<token>: the job's
-// PDF on stdin (or in the file argv[6]), from CUPS's own filters
-// (application/vnd.cups-pdf, pdftopdf), and the copies to make in argv[4].
+// back"). cupsd runs it for each job printed to that printer, as root: it's
+// 0700 root:root, and cupsd runs a backend that others can't read or run as
+// root (backend(7)); one anyone may run it runs as lp. DEVICE_URI is
+// zirah-remote:/<uid>/<token>; the job's PDF comes on stdin (or in the file
+// argv[6]), from CUPS's own filters (application/vnd.cups-pdf, pdftopdf), and
+// the copies to make in argv[4].
 //
 // It hands the job to the shell of the person the printer was made for and
 // waits for its word: the shell sends it on to the app over the sealed line,
@@ -12,14 +14,20 @@
 //   - only that person's own jobs (argv[2] is the account the URI names; cupsd
 //     lets nobody else print there either, requesting-user-name-allowed)
 //   - only to the socket zirah-remote-printer (root) made for that printer in
-//     /run/zirah-remote-print (root:lp 0710), and only when root listens there
-//   - once that's open: no files at all (Landlock), no new sockets, programs
-//     or anything but reading, writing and waiting (seccomp), not dumpable;
-//     and its own AppArmor profile (zirah.remote-print)
+//     /run/zirah-remote-print (root:lp 0710), and only when root listens there.
+//     It connects as root, so the helper knows it's cupsd's backend and not lp
+//     (who can't make a connection as root); it waits there, as root and
+//     nothing read yet, until the helper has looked at it ('G')
+//   - then it's lp for good (its groups, group and user, all three ids), not
+//     dumpable, and walled in before it reads any of the job: no files at all
+//     (Landlock), no new sockets, programs or anything but reading, writing
+//     and waiting (seccomp), no new rights (no_new_privs); and its own
+//     AppArmor profile all along (zirah-remote-print)
 //
 // To the shell, one packet each (SOCK_SEQPACKET): 'J' and JSON {"job",
 // "user", "title", "copies"}, then 'D' and up to 64 KiB of the PDF, then
-// 'E'. From the shell: 'R' and JSON {"ok", "why"}.
+// 'E'. From the shell: 'R' and JSON {"ok", "why"}. From the helper, once,
+// before any of that: 'G'.
 #include <linux/audit.h>
 #include <linux/filter.h>
 #include <linux/landlock.h>
@@ -34,6 +42,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
+#include <grp.h>
 #include <poll.h>
 #include <pwd.h>
 #include <string>
@@ -192,6 +201,35 @@ bool seccomp()
     return syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, 0, &prog) == 0;
 }
 
+// lp for good: its groups, group and user (real, effective, saved), and no way
+// back (the kernel takes root's capabilities with the last uid 0)
+bool becomeLp(uid_t uid, gid_t gid)
+{
+    if (setgroups(1, &gid) != 0 || setresgid(gid, gid, gid) != 0 || setresuid(uid, uid, uid) != 0) return false;
+    uid_t r = 0, e = 0, s = 0;
+    gid_t gr = 0, ge = 0, gs = 0;
+    if (getresuid(&r, &e, &s) != 0 || getresgid(&gr, &ge, &gs) != 0) return false;
+    if (r != uid || e != uid || s != uid || gr != gid || ge != gid || gs != gid) return false;
+    // Nobody else of lp's reads its memory or steers it
+    if (prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0) return false;
+    return setresuid(0, 0, 0) != 0 && setresgid(0, 0, 0) != 0;
+}
+
+// The helper's go ('G'): it looked at this process and it's cupsd's backend
+bool helperSaysGo(int sock)
+{
+    pollfd p{sock, POLLIN, 0};
+    for (;;) {
+        const int r = poll(&p, 1, 30000);
+        if (r < 0 && errno == EINTR) continue;
+        if (r <= 0) return false;
+        char b[8];
+        const ssize_t n = recv(sock, b, sizeof b, 0);
+        if (n < 0 && errno == EINTR) continue;
+        return n == 1 && b[0] == 'G';
+    }
+}
+
 // The shell's word: 'R' and JSON {"ok", "why"}; "" when it never came
 std::string answer(int sock, int timeoutMs)
 {
@@ -246,8 +284,11 @@ int main(int argc, char **argv)
         fprintf(stderr, "Usage: %s job-id user title copies options [file]\n", argv[0]);
         return kFailed;
     }
-    // Nobody else of lp's reads its memory or steers it
-    prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+    // cupsd's, as root (its mode is 0700); never anyone else's
+    if (getuid() != 0 || geteuid() != 0) {
+        tell("ERROR", "Zirah Remote's printer starts only from cupsd, as root (its backend's mode is 0700)");
+        return kFailed;
+    }
 
     uid_t uid = 0;
     std::string token;
@@ -261,6 +302,15 @@ int main(int argc, char **argv)
         tell("ERROR", "Only the person working from that computer prints to it");
         return kFailed;
     }
+    // cupsd's own account for what it starts (its User and Group: lp)
+    const passwd *lpw = getpwnam("lp");
+    const group *lpg = getgrnam("lp");
+    if (!lpw || !lpg || lpw->pw_uid == 0 || lpg->gr_gid == 0) {
+        tell("ERROR", "This computer has no lp account");
+        return kFailed;
+    }
+    const uid_t lpUid = lpw->pw_uid;
+    const gid_t lpGid = lpg->gr_gid;
     const std::string user = argv[2];
     const std::string title = std::string(argv[3]).substr(0, 1024);
     long copies = strtol(argv[4], nullptr, 10);
@@ -268,16 +318,8 @@ int main(int argc, char **argv)
     if (copies > 999) copies = 999;
     const long job = strtol(argv[1], nullptr, 10);
 
-    int in = 0;
-    if (argc == 7) {
-        in = open(argv[6], O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
-        if (in < 0) {
-            tell("ERROR", "The job's file can't be read");
-            return kFailed;
-        }
-    }
-
-    // The shell's socket for this printer, which root made and listens on
+    // The shell's socket for this printer, which root made and listens on;
+    // connected as root, which lp can never be
     const int sock = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
     sockaddr_un addr{};
     addr.sun_family = AF_UNIX;
@@ -292,13 +334,30 @@ int main(int argc, char **argv)
         tell("ERROR", "This printer's socket isn't Zirah Remote's");
         return kFailed;
     }
+    tell("STATE", "+connecting-to-device");
+    if (!helperSaysGo(sock)) {
+        tell("ERROR", "This printer's socket isn't Zirah Remote's");
+        return kFailed;
+    }
 
+    // From here on lp, and walled in, before anything of the job is read
+    if (!becomeLp(lpUid, lpGid)) {
+        tell("ERROR", "Zirah Remote's printer couldn't wall itself in");
+        return kFailed;
+    }
+    int in = 0;
+    if (argc == 7) {
+        in = open(argv[6], O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+        if (in < 0) {
+            tell("ERROR", "The job's file can't be read");
+            return kFailed;
+        }
+    }
     if (!landlock() || !seccomp()) {
         tell("ERROR", "Zirah Remote's printer couldn't wall itself in");
         return kFailed;
     }
 
-    tell("STATE", "+connecting-to-device");
     char head[1536];
     const int hl = snprintf(head, sizeof head, "{\"job\":%ld,\"user\":%s,\"title\":%s,\"copies\":%ld}", job, quoted(user).c_str(),
                             quoted(title).c_str(), copies);

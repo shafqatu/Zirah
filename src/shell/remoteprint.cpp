@@ -1,5 +1,6 @@
 #include "remoteprint.h"
 #include "notifications.h"
+#include "remotechecks.h"
 #include "remotefiles.h"
 #include "typing.h"
 
@@ -26,8 +27,10 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 #include <cerrno>
+#include <climits>
 #include <cstring>
 #include <fcntl.h>
 #include <poll.h>
@@ -283,10 +286,12 @@ void Courier::carry(Item &it)
     } else {
         // The file asked for, and still that very one (its device and inode):
         // the person's own, regular, opened only now (never a device or a pipe
-        // put in its place: O_PATH opens nothing, and it's read only after)
-        const int at = ::open(it.path.constData(), O_PATH | O_CLOEXEC);
+        // put in its place: O_PATH opens nothing, and it's read only after),
+        // looked up as an ordinary path (never one of /proc's links to the
+        // shell's own files: remotechecks.h)
+        const int at = zirah::remote::openPlainly(it.path.constData());
         struct stat st{};
-        if (at < 0 || ::fstat(at, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != ::getuid() || st.st_dev != it.dev || st.st_ino != it.ino) {
+        if (at < 0 || zirah::remote::sendWhy(at, ::getuid(), LLONG_MAX, &st) || st.st_dev != it.dev || st.st_ino != it.ino) {
             if (at >= 0) ::close(at);
             return finish(false, QStringLiteral("unreadable"));
         }
@@ -426,7 +431,11 @@ public slots:
             qWarning("zirah-shell: remote desktop: a Send to that isn't from Zirah Files, refused%s%s", why.isEmpty() ? "" : ": ", qPrintable(why));
             return QStringLiteral("{\"error\":\"files\"}");
         }
-        return m_p->sendTo(id, paths);
+        const QString now = m_p->sendTo(id, paths, message());
+        if (!now.isEmpty()) return now;
+        // (the answer once the files were looked at)
+        setDelayedReply(true);
+        return {};
     }
 signals:
     void ComputersChanged();
@@ -567,14 +576,119 @@ QJsonArray RemotePrint::computers() const
     return out;
 }
 
-QString RemotePrint::sendTo(const QString &id, const QStringList &paths)
+// ---- Send to's look at the files, off the shell's thread ------------------------------
+//
+// Looking at a file on a drive whose server went away (sshfs, SMB, a cloud
+// drive) stands still until that server answers, for minutes or for good:
+// never in the shell's thread, which draws the top bar and asks the security
+// questions. Each SendTo looks at its files in a thread of its own; Files has
+// its answer once that's done, or once one file takes over 3 s (that one and
+// the rest: "unreadable"), 10 s at most in all (Files waits 15). A thread
+// stuck on such a drive ends when the drive answers; while 4 are, SendTo
+// says "slow".
+
+namespace
+{
+constexpr qint64 kLookOne = 3000, kLookAll = 10000;
+constexpr int kMostLooking = 4;
+std::atomic<int> g_looking{0};   // threads looking, stuck ones too
+}
+
+struct RemotePrint::Look {
+    struct Seen {
+        QByteArray why;   // "" when it may go
+        dev_t dev = 0;
+        ino_t ino = 0;
+        qint64 size = 0;
+    };
+    QList<QByteArray> paths;            // as Files named them ("" for one that's no path)
+    std::mutex m;
+    std::vector<Seen> seen;             // one for each looked at, in order
+    std::atomic<int64_t> since{0};      // when it began the one it looks at now
+    std::atomic<bool> finished{false};
+    bool over = false;                  // answered: nothing more is kept
+
+    static void run(std::shared_ptr<Look> look, quint64 key)
+    {
+        const uid_t me = ::getuid();
+        for (const QByteArray &path : std::as_const(look->paths)) {
+            look->since = nowMs();
+            Seen seen;
+            const int fd = path.isEmpty() ? -1 : zirah::remote::openPlainly(path.constData());
+            struct stat st{};
+            const char *why = zirah::remote::sendWhy(fd, me, kMostFile, &st);
+            if (fd >= 0) ::close(fd);
+            seen.why = why ? QByteArray(why) : QByteArray();
+            seen.dev = st.st_dev;
+            seen.ino = st.st_ino;
+            seen.size = st.st_size;
+            std::lock_guard<std::mutex> g(look->m);
+            if (look->over) break;
+            look->seen.push_back(seen);
+        }
+        look->finished = true;
+        --g_looking;
+        QMetaObject::invokeMethod(RemotePrint::instance(), [key] { RemotePrint::instance()->looked(key); }, Qt::QueuedConnection);
+    }
+};
+
+QString RemotePrint::sendTo(const QString &id, const QStringList &paths, const QDBusMessage &call)
 {
     auto it = m_conns.find(id);
     auto error = [](const char *why) { return QStringLiteral("{\"error\":\"%1\"}").arg(QLatin1String(why)); };
     if (it == m_conns.end() || !it->send) return error("gone");
     if (Typing::locked()) return error("locked");
     if (paths.isEmpty()) return error("none");
-    if (paths.size() > kMostFiles || it->courier->waiting(false) + paths.size() > kMostFiles) return error("many");
+    int asked = 0;
+    for (const Asked &a : std::as_const(m_asked)) asked += a.id == id ? int(a.paths.size()) : 0;
+    if (paths.size() > kMostFiles || it->courier->waiting(false) + asked + paths.size() > kMostFiles) return error("many");
+    if (g_looking >= kMostLooking) return error("slow");
+    auto look = std::make_shared<Look>();
+    for (const QString &path : paths)
+        look->paths.append(path.startsWith(u'/') && !QFileInfo(path).fileName().isEmpty() ? QFile::encodeName(path) : QByteArray());
+    const quint64 key = ++m_nextLook;
+    m_asked.insert(key, Asked{look, id, paths, call, nowMs()});
+    if (!m_looking) {
+        m_looking = new QTimer(this);
+        m_looking->setInterval(250);
+        connect(m_looking, &QTimer::timeout, this, [this] {
+            const int64_t now = nowMs();
+            QList<quint64> late;
+            for (auto a = m_asked.constBegin(); a != m_asked.constEnd(); ++a)
+                if (!a->look->finished && (now - a->look->since > kLookOne || now - a->started > kLookAll)) late.append(a.key());
+            for (quint64 k : std::as_const(late)) {
+                qWarning("zirah-shell: remote desktop: Send to: a file took too long to look at (a drive that doesn't answer?)");
+                looked(k);
+            }
+        });
+    }
+    if (!m_looking->isActive()) m_looking->start();
+    ++g_looking;
+    look->since = nowMs();
+    std::thread([look, key] { Look::run(look, key); }).detach();
+    return {};
+}
+
+void RemotePrint::looked(quint64 key)
+{
+    auto a = m_asked.find(key);
+    if (a == m_asked.end()) return;   // (answered already)
+    const Asked asked = *a;
+    m_asked.erase(a);
+    if (m_asked.isEmpty() && m_looking) m_looking->stop();
+    {
+        std::lock_guard<std::mutex> g(asked.look->m);
+        asked.look->over = true;
+    }
+    QDBusConnection::sessionBus().send(asked.call.createReply(queueLooked(asked.id, asked.paths, *asked.look)));
+}
+
+QString RemotePrint::queueLooked(const QString &id, const QStringList &paths, const Look &look)
+{
+    auto it = m_conns.find(id);
+    auto error = [](const char *why) { return QStringLiteral("{\"error\":\"%1\"}").arg(QLatin1String(why)); };
+    if (it == m_conns.end() || !it->send) return error("gone");
+    if (Typing::locked()) return error("locked");
     const quint64 batch = ++m_nextBatch;
     Batch &b = it->batches[batch];
     QJsonArray skipped;
@@ -582,35 +696,36 @@ QString RemotePrint::sendTo(const QString &id, const QStringList &paths)
         if (skipped.size() < 50) skipped.append(QJsonObject{{"name", name}, {"why", QLatin1String(why)}});
         ++b.failed;
     };
-    for (const QString &path : paths) {
+    // The person's own regular files (a link chosen in Files is the file it
+    // points to; never a device or a pipe, never through /proc's links): looked
+    // at in the thread, opened by the courier when it's its turn (so a
+    // thousand of them hold no files open meanwhile), and only if it's still
+    // that file. (look.over is set: its seen list doesn't change any more)
+    for (int i = 0; i < paths.size(); ++i) {
+        const QString &path = paths.at(i);
         const QString name = QFileInfo(path).fileName();
-        if (!path.startsWith(u'/') || name.isEmpty()) {
+        if (look.paths.at(i).isEmpty()) {
             skip(path.left(255), "unreadable");
             continue;
         }
-        // The person's own regular file (a link chosen in Files is the file it
-        // points to; never a device or a pipe): looked at here, opened by the
-        // courier when it's its turn (so a thousand of them hold no files open
-        // meanwhile), and only if it's still that file
-        struct stat st{};
-        if (::stat(QFile::encodeName(path).constData(), &st) != 0) {
+        // (one it didn't get to in time)
+        if (i >= int(look.seen.size())) {
             skip(name, "unreadable");
             continue;
         }
-        const char *why = S_ISDIR(st.st_mode) ? "folder" : !S_ISREG(st.st_mode) ? "special"
-                        : st.st_uid != ::getuid() ? "theirs" : st.st_size > kMostFile ? "big" : nullptr;
-        if (why) {
-            skip(name, why);
+        const Look::Seen &seen = look.seen.at(size_t(i));
+        if (!seen.why.isEmpty()) {
+            skip(name, seen.why.constData());
             continue;
         }
-        Courier::Item i;
-        i.path = QFile::encodeName(path);
-        i.dev = st.st_dev;
-        i.ino = st.st_ino;
-        i.name = name.toUtf8();
-        i.size = st.st_size;
-        i.batch = batch;
-        if (!it->courier->add(i)) {
+        Courier::Item item;
+        item.path = look.paths.at(i);
+        item.dev = seen.dev;
+        item.ino = seen.ino;
+        item.name = name.toUtf8();
+        item.size = seen.size;
+        item.batch = batch;
+        if (!it->courier->add(item)) {
             skip(name, "many");
             continue;
         }

@@ -21,7 +21,7 @@
 #                                the one folder the shell opened for it (Landlock, nothing read)
 #   zirah-remote-printer         /usr/libexec/zirah; root, from its socket: the printer "On
 #                                <their computer>" while they're connected (print/printer.cpp)
-#   zirah-remote                 /usr/lib/cups/backend; that printer's backend (lp): each
+#   zirah-remote                 /usr/lib/cups/backend, 0700; that printer's backend (root, then lp): each
 #                                job's PDF to their shell (print/backend.cpp)
 #
 #   zirah-remote-desktop --check-sandbox   its walls, tried
@@ -61,6 +61,7 @@ add_executable(zirah-remote-desktop
     keys.cpp keys.h
     encoder.cpp encoder.h
     tilepng.cpp tilepng.h
+    clippng.cpp clippng.h
     control.cpp control.h
     sound.cpp sound.h
     walls.cpp walls.h
@@ -73,10 +74,12 @@ install(TARGETS zirah-remote-desktop RUNTIME DESTINATION libexec)
 
 # The sound helper (soundhelper.cpp): PipeWire for one person working here from
 # another computer, plain samples to and from that person's screen program;
-# its own AppArmor profile (zirah.remote-sound) and the screen's walls
-add_executable(zirah-remote-sound soundhelper.cpp control.cpp control.h walls.cpp walls.h)
+# its own AppArmor profile (zirah.remote-sound) and the screen's walls; only
+# for the protected shell (../capture/trust.cpp)
+add_executable(zirah-remote-sound soundhelper.cpp control.cpp control.h walls.cpp walls.h
+    ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp)
 set_target_properties(zirah-remote-sound PROPERTIES AUTOMOC OFF)
-target_include_directories(zirah-remote-sound PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(zirah-remote-sound PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/capture)
 target_compile_options(zirah-remote-sound PRIVATE -Wall -Wextra)
 target_link_libraries(zirah-remote-sound PRIVATE Qt6::Core PkgConfig::RD_PW)
 install(TARGETS zirah-remote-sound RUNTIME DESTINATION libexec/zirah)
@@ -95,8 +98,8 @@ install(TARGETS zirah-remote-files RUNTIME DESTINATION libexec/zirah)
 # back"): zirah-remote-printer (root, one a connection from the protected shell,
 # zirah-remote-printer.socket) makes a CUPS printer named after that computer for
 # the person working from it, and takes it away when they go; cupsd's backend
-# zirah-remote (as lp, its own AppArmor profile zirah.remote-print, Landlock and
-# seccomp) hands each job's PDF to that person's shell
+# zirah-remote (root, then lp, its own AppArmor profile zirah.remote-print,
+# Landlock and seccomp) hands each job's PDF to that person's shell
 pkg_check_modules(RD_CUPS REQUIRED IMPORTED_TARGET cups)
 add_executable(zirah-remote-printer print/printer.cpp ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp)
 set_target_properties(zirah-remote-printer PROPERTIES AUTOMOC OFF)
@@ -107,9 +110,11 @@ install(TARGETS zirah-remote-printer RUNTIME DESTINATION libexec/zirah)
 add_executable(zirah-remote-backend print/backend.cpp)
 set_target_properties(zirah-remote-backend PROPERTIES AUTOMOC OFF OUTPUT_NAME zirah-remote)
 target_compile_options(zirah-remote-backend PRIVATE -Wall -Wextra)
-# (world-executable: cupsd runs it as lp, never as root)
+# (0700, root's alone: cupsd runs a backend that others can't read or run as
+# root, backend(7), so it connects to the helper as root, which lp can't, then
+# becomes lp itself; mkosi.postinst.chroot sees that the image keeps the mode)
 install(TARGETS zirah-remote-backend RUNTIME DESTINATION lib/cups/backend
-        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
 install(FILES print/zirah-remote.ppd DESTINATION share/zirah/remote)
 install(FILES print/zirah-remote-printer.socket print/zirah-remote-printer@.service print/zirah-remote-printer-tidy.service
         DESTINATION lib/systemd/system)
@@ -147,10 +152,11 @@ add_custom_target(zirah-remote-line ALL DEPENDS ${RD_LINE_BIN})
 install(PROGRAMS ${RD_LINE_BIN} DESTINATION libexec/zirah)
 
 # Tests (make tests APP=remotedesktop): the keyboard, the tiles, the media framing,
-# PNG and H.264; and the line's own (cargo test, which runs both ends of it)
+# PNG (the tiles', and the clipboard's made again), H.264, the printer's look at
+# its queue; and the line's own (cargo test, which runs both ends of it)
 find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(zirah-remotedesktop-tests EXCLUDE_FROM_ALL tests/tst_remotedesktop.cpp keys.cpp keys.h screen.h tiles.h encoder.cpp encoder.h
-    media.cpp media.h tilepng.cpp tilepng.h sound.cpp sound.h)
+    media.cpp media.h tilepng.cpp tilepng.h clippng.cpp clippng.h sound.cpp sound.h print/queuecheck.h)
 set_target_properties(zirah-remotedesktop-tests PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-remotedesktop-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-remotedesktop-tests PRIVATE Qt6::Core Qt6::Test PkgConfig::RD_AV PkgConfig::RD_WL PkgConfig::RD_OPUS)

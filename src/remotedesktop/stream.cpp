@@ -1,4 +1,5 @@
 #include "stream.h"
+#include "clippng.h"
 #include "control.h"
 #include "tilepng.h"
 
@@ -10,6 +11,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 
 namespace zrd
 {
@@ -245,6 +247,19 @@ void Stream::clipIn(const media::Message &m)
     if (m_clip.fd() < 0 || m_clipGone) {
         if (m.kind == media::kClipIn) m_link.send(media::kClipSet, std::vector<uint8_t>{b[0], b[1], b[2], b[3], 0});
         return;
+    }
+    // A picture: made again here, behind this program's walls (clippng.h), so
+    // an app that pastes it reads a PNG this Zirah wrote, never the other
+    // computer's bytes
+    if (m.kind == media::kClipIn && b[4] == media::clip::kPng) {
+        std::vector<uint8_t> clean;
+        if (!cleanPng(b.data() + 5, b.size() - 5, clean)) {
+            fprintf(stderr, "zirah-remote-desktop: a picture the app copied isn't one it takes (not a PNG, or too big)\n");
+            m_link.send(media::kClipSet, std::vector<uint8_t>{b[0], b[1], b[2], b[3], 0});
+            return;
+        }
+        put.resize(5);
+        put.insert(put.end(), clean.begin(), clean.end());
     }
     m_clip.send(media::clip::kPut, put);
     if (m.kind == media::kClipboardIn) {

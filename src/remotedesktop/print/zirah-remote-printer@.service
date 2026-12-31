@@ -13,8 +13,12 @@ ExecStopPost=/usr/libexec/zirah/zirah-remote-printer --tidy
 StandardInput=socket
 StandardOutput=journal
 StandardError=journal
-# Its printer's socket for lp (chown), and the shell's and the backend's
-# /proc, which neither lets others read (SYS_PTRACE)
+# Its printer's socket for lp (chown), and the backend's /proc while that is
+# root (print/backend.cpp) and PID 1's namespaces (SYS_PTRACE: the kernel
+# lets a process read another's /proc only with all of that one's
+# capabilities, or this one). Its own AppArmor profile (zirah.remote-printer)
+# lets it read only those two (never trace, never their memory) and the
+# shell's status, which anyone may
 CapabilityBoundingSet=CAP_CHOWN CAP_SYS_PTRACE
 NoNewPrivileges=yes
 ProtectSystem=strict
