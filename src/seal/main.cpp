@@ -64,6 +64,9 @@
 #include <sys/syscall.h>
 #include <termios.h>
 #include <unistd.h>
+#ifdef ZIRAH_SEAL_TESTS
+#include <sys/wait.h>
+#endif
 
 #if defined(__x86_64__)
 #define SEAL_AUDIT_ARCH AUDIT_ARCH_X86_64
@@ -517,6 +520,80 @@ bool seccomp(bool tcpWall)
     return ::syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, 0, &prog) == 0;
 }
 
+#ifdef ZIRAH_SEAL_TESTS
+// zirah-seal-tests with no arguments (scripts/dev.sh tests seal): Zirah
+// Remote's two specs' TCP walls, tried with zirah-seal-probe in the line's
+// place. Each case runs this program again as "SPEC -- PROBE'S ARGS" and
+// reads what the probe said.
+struct SelfCase
+{
+    const char *what;
+    const char *spec;
+    std::vector<const char *> args;
+    bool clean;              // the probe finds everything refused and what it needs working
+    const char *mustSay;     // a line it must print (or nullptr)
+};
+
+int selfTest()
+{
+    char self[4096] = {0};
+    const ssize_t n = ::readlink("/proc/self/exe", self, sizeof self - 1);
+    if (n <= 0) { std::printf("FAIL: can't tell where this program is\n"); return 1; }
+    std::string probe(self, size_t(n));
+    probe = probe.substr(0, probe.rfind('/') + 1) + "zirah-seal-probe";
+    if (::access(probe.c_str(), X_OK) != 0) { std::printf("FAIL: %s isn't built\n", probe.c_str()); return 1; }
+    const std::string run = "/run/user/" + std::to_string(::getuid());
+    struct stat st{};
+    if (::getuid() == 0 || ::lstat(run.c_str(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != ::getuid()) {
+        std::printf("SKIP (seal) no runtime folder of the person's own (%s): the walls need one\n", run.c_str());
+        return 0;
+    }
+    const std::vector<SelfCase> cases = {
+        {"remote-line: no TCP out (443, 22, 80), its own port 4741 only", "remote-line",
+         {"--tcp-connect", "443", "--tcp-connect", "22", "--tcp-connect", "80", "--tcp-bind", "4742", "--tcp-may-bind", "4741"}, true, nullptr},
+        {"remote-line-relay: TCP out to 443 only (not 22 or 80, not Fast Open or MPTCP to 443), its own port 4741 only",
+         "remote-line-relay",
+         {"--tcp-may-connect", "443", "--tcp-connect", "22", "--tcp-connect", "80", "--tcp-bind", "4742", "--tcp-may-bind", "4741"}, true, nullptr},
+        {"remote-line refuses what remote-line-relay lets through (the check can fail)", "remote-line",
+         {"--tcp-may-connect", "443"}, false, "BROKEN   a TCP connection to port 443"},
+    };
+    int failed = 0;
+    for (const SelfCase &c : cases) {
+        int out[2];
+        if (::pipe2(out, O_CLOEXEC) != 0) { std::printf("FAIL: no pipe\n"); return 1; }
+        const pid_t pid = ::fork();
+        if (pid < 0) { std::printf("FAIL: can't fork\n"); return 1; }
+        if (pid == 0) {
+            ::dup2(out[1], 1);
+            ::dup2(out[1], 2);
+            ::setenv("ZIRAH_SEAL_TEST_PROGRAM", probe.c_str(), 1);
+            std::vector<char *> argv{self, const_cast<char *>(c.spec), const_cast<char *>("--")};
+            for (const char *a : c.args) argv.push_back(const_cast<char *>(a));
+            argv.push_back(nullptr);
+            ::execv(self, argv.data());
+            ::_exit(127);
+        }
+        ::close(out[1]);
+        std::string said;
+        char buf[4096];
+        for (ssize_t r; (r = ::read(out[0], buf, sizeof buf)) > 0;) said.append(buf, size_t(r));
+        ::close(out[0]);
+        int status = 0;
+        ::waitpid(pid, &status, 0);
+        const bool exited = WIFEXITED(status);
+        const int code = exited ? WEXITSTATUS(status) : -1;
+        const bool ok = exited && (c.clean ? code == 0 : code == 1) && (!c.mustSay || said.find(c.mustSay) != std::string::npos);
+        std::printf("%s: %s (exit %d)\n", ok ? "PASS" : "FAIL", c.what, code);
+        if (!ok) {
+            ++failed;
+            std::printf("%s", said.c_str());
+        }
+    }
+    std::printf("%d of %zu failed\n", failed, cases.size());
+    return failed ? 1 : 0;
+}
+#endif
+
 int usage()
 {
     std::fprintf(stderr, "usage: zirah-seal SPEC -- ARGS…   (SPEC:");
@@ -528,6 +605,9 @@ int usage()
 
 int main(int argc, char *argv[])
 {
+#ifdef ZIRAH_SEAL_TESTS
+    if (argc == 1) return selfTest();
+#endif
     if (argc < 3 || std::strcmp(argv[2], "--") != 0) return usage();
     const Spec *spec = findSpec(argv[1]);
     if (!spec) return usage();

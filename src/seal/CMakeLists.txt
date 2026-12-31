@@ -17,6 +17,9 @@ set_target_properties(zirah-seal-probe PROPERTIES AUTOMOC OFF)
 # The same walls around zirah-seal-probe in a spec's place, where the spec's
 # own program isn't installed (the build VM): not installed, never in an image
 #   ZIRAH_SEAL_TEST_PROGRAM=$PWD/seal/zirah-seal-probe seal/zirah-seal-tests remote-line-relay -- --tcp-may-connect 443 …
+# With no arguments it tries Zirah Remote's two specs' TCP walls that way by itself
+# (scripts/dev.sh tests seal)
 add_executable(zirah-seal-tests EXCLUDE_FROM_ALL main.cpp)
 set_target_properties(zirah-seal-tests PROPERTIES AUTOMOC OFF)
 target_compile_definitions(zirah-seal-tests PRIVATE ZIRAH_SEAL_TESTS)
+add_dependencies(zirah-seal-tests zirah-seal-probe)
