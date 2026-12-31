@@ -26,6 +26,7 @@
 #include <QObject>
 #include <QSet>
 #include <QStringList>
+#include <QElapsedTimer>
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
@@ -88,6 +89,10 @@ public:
     bool isCovered(const QString &id) const { return m_ids.contains(id); }
     // The twins a covered connection's screen program shows (none: not covered)
     QStringList screensFor(const QString &id) const { return m_ids.contains(id) ? m_twins : QStringList(); }
+    // Its screen program asks for the twin it shows at the app window's size
+    // (src/remotedesktop/view.h): set while they're the only one in, covered;
+    // with two or more, every twin is its real screen's size again
+    void fit(const QString &id, const QJsonObject &view);
 
     // Security Center's log (remotedesktop.cpp keeps its words)
     std::function<void(const QString &)> log;
@@ -142,12 +147,18 @@ private:
     void uncover();
     void clearTyped();
     void coverGone(const char *why);
+    void applyFits();
 
     WayfireIpc *m_ipc;
     bool m_covered = false, m_quiet = false, m_back = false, m_relocking = false, m_lockedAtAdmit = false;
     QStringList m_real, m_twins;
     QHash<QString, QString> m_twinOf;   // real screen → its twin
     QSet<QString> m_ids;                // covered connections
+    QHash<QString, QJsonObject> m_views; // what each one's screen program asked for (fit())
+    QHash<QString, QJsonObject> m_fitted; // twin → what it was set to (none: its own)
+    QHash<QString, qint64> m_fitAt, m_scaleAt;   // twin → when a size, a scale was set last (applyFits)
+    QTimer m_fitWait;
+    QElapsedTimer m_clock;
     QString m_who;
     qint64 m_since = 0;
     QString m_typed;                    // the password field (wiped as it goes)

@@ -807,6 +807,10 @@ void RemoteDesktop::fromScreen(const QString &id)
                   qPrintable(body.value(QLatin1String("encoder")).toString()));
         } else if (kind == "bye") {
             if (it->state != State::Ending) end(id, body.value(QLatin1String("why")).toString());
+        } else if (kind == "view") {
+            // (covered: the twin at their window's size; not for see only, as
+            // the desktop there is laid out again)
+            if (it->state == State::Live && it->can == QLatin1String("use")) m_cover->fit(id, body);
         }
     }
 }

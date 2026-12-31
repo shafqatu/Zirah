@@ -106,6 +106,9 @@ RemoteCover::RemoteCover(QObject *parent) : QObject(parent), m_ipc(new WayfireIp
     m_shownWait.setInterval(kShownMs);
     m_lockWait.setInterval(250);
     connect(&m_lockWait, &QTimer::timeout, this, &RemoteCover::lockWaitTick);
+    m_fitWait.setSingleShot(true);
+    connect(&m_fitWait, &QTimer::timeout, this, &RemoteCover::applyFits);
+    m_clock.start();
     m_doorWait.setSingleShot(true);
     connect(&m_doorWait, &QTimer::timeout, this, [this] {
         // (no answer from the lock screen: nothing was given back, and with
@@ -212,6 +215,11 @@ void RemoteCover::read(const QJsonObject &state)
     m_twins = twins;
     m_twinOf = twinOf;
     if (!m_covered) {
+        m_views.clear();
+        m_fitted.clear();
+        m_fitAt.clear();
+        m_scaleAt.clear();
+        m_fitWait.stop();
         // Not by the shell's word (behind the lock, by itself): theirs end
         if (was && !m_back && !m_uncovering) coverGone("uncovered by the compositor");
         m_ids.clear();
@@ -500,7 +508,10 @@ void RemoteCover::finish(quint64 serial, const QString &failure)
     if (why.isEmpty() && p.wantCover && !m_covered) why = kLocked;
     // Covered and they're in: theirs too, until they leave (not if they went meanwhile)
     const bool covered = why.isEmpty() && m_covered && p.done;
-    if (covered) m_ids.insert(p.id);
+    if (covered) {
+        m_ids.insert(p.id);
+        applyFits();   // (two in now: their own sizes again)
+    }
     if (p.done) p.done(covered ? m_twins : QStringList(), why);
     m_admitting = false;
     // Covered for them only, and they're not let in: locked again, then uncovered
@@ -517,8 +528,12 @@ QString RemoteCover::left(const QString &id)
 {
     for (Pending &p : m_pending)
         if (p.id == id) p.done = nullptr;   // (gone while waiting: not let in)
+    m_views.remove(id);
     if (!m_ids.remove(id)) return {};
-    if (!m_ids.isEmpty()) return QStringLiteral("shared");   // others still in, covered
+    if (!m_ids.isEmpty()) {
+        applyFits();   // (the one left: theirs again)
+        return QStringLiteral("shared");   // others still in, covered
+    }
     if (m_back) return QStringLiteral("back");               // (uncovered by check(), unlocked)
     // Someone else being let in meanwhile: covered for them, or (not let
     // in) locked again then, by finish()
@@ -581,6 +596,67 @@ void RemoteCover::uncover()
         if (m_covered && m_ids.isEmpty() && !m_admitting) relockThenUncover();
         next();
     });
+}
+
+// ---- the app window's size (W4) ------------------------------------------------
+
+void RemoteCover::fit(const QString &id, const QJsonObject &view)
+{
+    if (!m_ids.contains(id)) return;
+    m_views.insert(id, view);
+    applyFits();
+}
+
+// One in: the twin they see at their window's size; the others, and every
+// twin with two or more in, their real screens' size (the compositor checks
+// the numbers: cover.hpp "cover-fit"). Each twin a new size at most every
+// 500 ms and a new scale at most every 3 s, the last one asked once its turn
+// comes: each one has every app there lay itself out and draw itself again
+// (and the screen's program make a whole picture), so a restless or hostile
+// app can't keep the desktop doing that. Their real screens' size again (a
+// second one in) at once
+void RemoteCover::applyFits()
+{
+    static constexpr qint64 kFitEveryMs = 500, kScaleEveryMs = 3000;
+    if (!m_covered || m_back || m_uncovering) return;
+    QHash<QString, QJsonObject> want;
+    if (m_ids.size() == 1) {
+        const QJsonObject v = m_views.value(*m_ids.cbegin());
+        const QString twin = v.value(QLatin1String("screen")).toString();
+        if (m_twins.contains(twin))
+            want.insert(twin, QJsonObject{{QStringLiteral("screen"), twin},
+                                          {QStringLiteral("width"), v.value(QLatin1String("width")).toInt()},
+                                          {QStringLiteral("height"), v.value(QLatin1String("height")).toInt()},
+                                          {QStringLiteral("scale"), v.value(QLatin1String("scale")).toDouble()}});
+    }
+    const qint64 at = m_clock.elapsed();
+    qint64 wake = -1;
+    for (const QString &twin : m_twins) {
+        const QJsonObject to = want.value(twin, QJsonObject{{QStringLiteral("screen"), twin}, {QStringLiteral("own"), true}});
+        const QJsonObject was = m_fitted.value(twin, QJsonObject{{QStringLiteral("screen"), twin}, {QStringLiteral("own"), true}});
+        if (to == was) continue;
+        const bool fitted = !to.contains(QLatin1String("own"));
+        const bool newScale = fitted && (!was.contains(QLatin1String("scale")) ||
+                                         qAbs(was.value(QLatin1String("scale")).toDouble() - to.value(QLatin1String("scale")).toDouble()) > 0.001);
+        if (fitted) {
+            qint64 due = m_fitAt.contains(twin) ? m_fitAt.value(twin) + kFitEveryMs : at;
+            if (newScale && m_scaleAt.contains(twin)) due = qMax(due, m_scaleAt.value(twin) + kScaleEveryMs);
+            if (at < due) {
+                wake = wake < 0 ? due : qMin(wake, due);
+                continue;
+            }
+        }
+        m_fitAt.insert(twin, at);
+        if (newScale) m_scaleAt.insert(twin, at);
+        m_fitted.insert(twin, to);
+        m_ipc->call(QStringLiteral("zirah-capture/cover-fit"), to, [this, twin](const QJsonObject &reply) {
+            if (!reply.contains(QLatin1String("error"))) return;
+            qWarning("zirah-shell: covered screen: %s keeps its size (%s)", qPrintable(twin), qPrintable(reply.value(QLatin1String("error")).toString()));
+            // (not known what it has: set again with the next, whatever that is)
+            m_fitted.insert(twin, QJsonObject{});
+        });
+    }
+    if (wake >= 0 && (!m_fitWait.isActive() || m_fitWait.remainingTime() > wake - at)) m_fitWait.start(int(qMax<qint64>(wake - at, 1)));
 }
 
 // ---- the password field --------------------------------------------------------
