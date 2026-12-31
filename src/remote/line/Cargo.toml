@@ -24,6 +24,12 @@ name = "zirah-remote-line"
 path = "src/bin/zirah-remote-line.rs"
 required-features = ["line"]
 
+# The relay a company runs itself (CONTRACT.md "Through a relay", src/remote/relay/)
+[[bin]]
+name = "zirah-relay"
+path = "src/bin/zirah-relay.rs"
+required-features = ["line"]
+
 [features]
 default = ["system-crypto", "line"]
 # Link the system's libcrypto (Debian's OpenSSL 3.5). The app turns it off
