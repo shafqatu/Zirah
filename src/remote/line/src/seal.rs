@@ -14,6 +14,7 @@ use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
 use rustls::sign::CertifiedKey;
 use rustls::{CertificateError, DigitallySignedStruct, DistinguishedName, Error, NamedGroup, PeerMisbehaved, SignatureScheme};
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
@@ -169,12 +170,21 @@ fn certified(identity: &Identity, provider: &CryptoProvider) -> Result<Arc<Certi
 #[derive(Debug)]
 pub struct PinnedZirah {
     expect: Option<[u8; 32]>,
+    /// The key the other end showed (before anything proved it has it)
     pub seen: Mutex<Option<[u8; 32]>>,
+    /// The other end signed the handshake with the key expected (TLS 1.3's
+    /// CertificateVerify): what it says from then on is its own, never
+    /// someone's in between
+    proved: AtomicBool,
 }
 
 impl PinnedZirah {
     pub fn new(expect: Option<[u8; 32]>) -> Arc<Self> {
-        Arc::new(Self { expect, seen: Mutex::new(None) })
+        Arc::new(Self { expect, seen: Mutex::new(None), proved: AtomicBool::new(false) })
+    }
+
+    pub fn proved(&self) -> bool {
+        self.proved.load(Ordering::SeqCst)
     }
 }
 
@@ -205,7 +215,13 @@ impl ServerCertVerifier for PinnedZirah {
     }
 
     fn verify_tls13_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, Error> {
-        check_ed25519(message, cert, dss)
+        let valid = check_ed25519(message, cert, dss)?;
+        // (the key verify_server_cert took: the one expected, or any while pairing)
+        let key = ed25519_of_spki(cert.as_ref());
+        if key.is_some() && *self.seen.lock().unwrap() == key && self.expect.is_none_or(|want| Some(want) == key) {
+            self.proved.store(true, Ordering::SeqCst);
+        }
+        Ok(valid)
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {

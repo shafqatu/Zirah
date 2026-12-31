@@ -516,7 +516,15 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
         Some((addr, _ep)) => {
             let _ = shell.send(FromShell::Relay(Some(Setting { addresses: vec![addr], ..setting.clone() }))).await;
             match wait(links, Duration::from_secs(6), |r| r.state == "refused").await {
-                Ok(r) => out.push((r.why == "key-changed" && r.via == "udp", format!("someone else at the relay's address: refused, {}", r.why))),
+                Ok(r) => {
+                    out.push((r.why == "key-changed" && r.via == "udp", format!("someone else at the relay's address: said, {}", r.why)));
+                    // (anyone between can answer with a key of its own: the
+                    // other ways are still tried, and the relay itself is at TCP 443 there)
+                    match wait(links, Duration::from_secs(12), |r| r.state == "linked").await {
+                        Ok(r) => out.push((r.via == "tcp" && r.address == a_tcp.to_string(), format!("and the other ways still tried: linked over {} ({})", r.via, r.address))),
+                        Err(e) => out.push((false, format!("someone else at the relay's address, the other ways: {e}"))),
+                    }
+                }
                 Err(e) => out.push((false, format!("someone else at the relay's address: {e}"))),
             }
         }

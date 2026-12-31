@@ -661,7 +661,11 @@ impl Drop for Unlink {
 enum Failed {
     /// Nothing that says why: the next way, or the next address
     NoAnswer,
-    /// A clear answer: not-allowed, key-changed, other-version, full
+    /// Another key than the relay's answered: said (key-changed), and the
+    /// other ways still tried, as anyone between can answer with a key of its own
+    KeyChanged,
+    /// A clear answer from the relay itself, its key proved first (TLS 1.3's
+    /// CertificateVerify): not-allowed, other-version, full
     Refused(String),
 }
 
@@ -709,9 +713,14 @@ fn refused_word(why: &str) -> String {
 }
 
 /// Why the relay closed the link, if it said: its own word, or TLS's alert
-/// for a key it doesn't take (bad or unknown certificate, access denied)
-fn closed_why(conn: &quinn::Connection) -> Option<String> {
-    match conn.close_reason()? {
+/// for a key it doesn't take (bad or unknown certificate, access denied).
+/// Only once it proved its key (`proved`): a close before that can be
+/// anyone's (an Initial's keys are no secret), so it says nothing.
+fn closed_why(why: &quinn::ConnectionError, proved: bool) -> Option<String> {
+    if !proved {
+        return None;
+    }
+    match why {
         quinn::ConnectionError::ApplicationClosed(c) => match &c.reason[..] {
             b"full" | b"other-version" | b"forgotten" | b"not-allowed" => Some(refused_word(&String::from_utf8_lossy(&c.reason))),
             _ => None,
@@ -725,28 +734,30 @@ fn closed_why(conn: &quinn::Connection) -> Option<String> {
     }
 }
 
-/// The handshake, the relay's key pinned
-async fn handshake(identity: &Identity, s: &Setting, endpoint: &quinn::Endpoint, to: SocketAddr, within: Duration) -> Result<quinn::Connection, Failed> {
+/// The handshake, the relay's key pinned: the connection, and whether the
+/// relay proved its key
+async fn handshake(identity: &Identity, s: &Setting, endpoint: &quinn::Endpoint, to: SocketAddr, within: Duration) -> Result<(quinn::Connection, Arc<PinnedZirah>), Failed> {
     let pinned = PinnedZirah::new(Some(s.key));
     let config = seal::link_client_config(identity, pinned.clone()).map_err(|_| Failed::NoAnswer)?;
     let connecting = endpoint.connect_with(config, to, seal::LINK_SERVER_NAME).map_err(|_| Failed::NoAnswer)?;
     match tokio::time::timeout(within, connecting).await {
         Err(_) => Err(Failed::NoAnswer),
-        Ok(Err(_)) => {
+        Ok(Err(e)) => {
             let seen = *pinned.seen.lock().unwrap();
             if seen.is_some_and(|k| !crate::keys::same(&k, &s.key)) {
-                Err(Failed::Refused("key-changed".into()))
+                Err(Failed::KeyChanged)
             } else {
-                Err(Failed::NoAnswer)
+                Err(closed_why(&e, pinned.proved()).map(Failed::Refused).unwrap_or(Failed::NoAnswer))
             }
         }
-        Ok(Ok(c)) => Ok(c),
+        Ok(Ok(c)) => Ok((c, pinned)),
     }
 }
 
 /// HELLO, and the relay's OK (or END)
-async fn hello(conn: &quinn::Connection) -> Result<(quinn::SendStream, quinn::RecvStream), Failed> {
-    let said = |conn: &quinn::Connection| closed_why(conn).map(Failed::Refused).unwrap_or(Failed::NoAnswer);
+async fn hello(conn: &quinn::Connection, pinned: &PinnedZirah) -> Result<(quinn::SendStream, quinn::RecvStream), Failed> {
+    // (the handshake done, the relay proved its key: what it says is its own)
+    let said = |conn: &quinn::Connection| conn.close_reason().and_then(|e| closed_why(&e, pinned.proved())).map(Failed::Refused).unwrap_or(Failed::NoAnswer);
     if !seal::link_settled(conn) {
         return Err(Failed::Refused("other-version".into()));
     }
@@ -784,8 +795,8 @@ async fn udp_up(identity: &Identity, s: &Setting, to: SocketAddr, flows: &Arc<Fl
     let link = Arc::new(LinkUdp { base: base.clone(), inbox: Mutex::new(rx), relay: to });
     let knocked = knock::Knock::new(link, knock::Side::App(knock::link_key(&s.key)));
     let endpoint = quinn::Endpoint::new_with_abstract_socket(seal::link_endpoint_config(), None, knocked, runtime).map_err(|_| Failed::NoAnswer)?;
-    let conn = handshake(identity, s, &endpoint, to, UDP_WITHIN).await?;
-    let (send, recv) = hello(&conn).await?;
+    let (conn, pinned) = handshake(identity, s, &endpoint, to, UDP_WITHIN).await?;
+    let (send, recv) = hello(&conn, &pinned).await?;
     let mac = mac_key(&seal::link_exporter(&conn).map_err(|_| Failed::NoAnswer)?);
     Ok(Up { conn, endpoint, number, mac, out: Out::Udp(base), address: to, via: "udp", send, recv, _reader: Some(reader), client: None })
 }
@@ -808,7 +819,7 @@ async fn tcp_up(identity: &Identity, s: &Setting, ip: IpAddr, flows: &Arc<Flows>
     let endpoint = quinn::Endpoint::new_with_abstract_socket(seal::link_endpoint_config(), None, knocked, runtime).map_err(|_| Failed::NoAnswer)?;
     // A relay that didn't take the knock (another key than this one's) closes
     // the connection after 2 s without a word: no answer, then, not 8 s on
-    let conn = {
+    let (conn, pinned) = {
         let hs = handshake(identity, s, &endpoint, to, TCP_WITHIN);
         tokio::pin!(hs);
         tokio::select! {
@@ -819,7 +830,7 @@ async fn tcp_up(identity: &Identity, s: &Setting, ip: IpAddr, flows: &Arc<Flows>
             },
         }
     };
-    let (send, recv) = hello(&conn).await?;
+    let (send, recv) = hello(&conn, &pinned).await?;
     let mac = mac_key(&seal::link_exporter(&conn).map_err(|_| Failed::NoAnswer)?);
     Ok(Up { conn, endpoint, number, mac, out: Out::Tcp(client.clone()), address: to, via: "tcp", send, recv, _reader: None, client: Some(client) })
 }
@@ -913,7 +924,8 @@ async fn run(up: Up, keys: &mut watch::Receiver<Vec<[u8; 32]>>, flows: &Arc<Flow
                 Event::Control(Some(_)) => {}
                 Event::Control(None) | Event::Closed => {
                     let _ = tokio::time::timeout(Duration::from_millis(300), conn.closed()).await;
-                    break match closed_why(&conn) {
+                    // (linked: the relay proved its key in the handshake)
+                    break match conn.close_reason().and_then(|e| closed_why(&e, true)) {
                         Some(why) => Outcome::Refused(why, via, address),
                         None => Outcome::Dropped,
                     };
@@ -948,12 +960,22 @@ async fn run(up: Up, keys: &mut watch::Receiver<Vec<[u8; 32]>>, flows: &Arc<Flow
 }
 
 /// One try: UDP to each address (3 s each), then TCP 443 to each, until one
-/// links; then the link, until it goes
+/// links; then the link, until it goes. Only the relay itself, its key
+/// proved, ends the try with a refusal; another key answering is said
+/// (key-changed) and the other ways are still tried, and it's the outcome if
+/// none links.
 async fn link_once(identity: &Identity, s: &Setting, keys: &mut watch::Receiver<Vec<[u8; 32]>>, flows: &Arc<Flows>, tell: &mut impl FnMut(Report)) -> Outcome {
+    let mut changed: Option<(&'static str, SocketAddr)> = None;
     for &a in s.addresses.iter().take(4) {
         match udp_up(identity, s, a, flows).await {
             Ok(up) => return run(up, keys, flows, tell).await,
             Err(Failed::Refused(why)) => return Outcome::Refused(why, "udp", a),
+            Err(Failed::KeyChanged) => {
+                if changed.is_none() {
+                    tell(Report { state: "refused", why: "key-changed".into(), via: "udp", address: a.to_string() });
+                }
+                changed.get_or_insert(("udp", a));
+            }
             Err(Failed::NoAnswer) => {}
         }
     }
@@ -964,13 +986,23 @@ async fn link_once(identity: &Identity, s: &Setting, keys: &mut watch::Receiver<
         }
     }
     for ip in ips {
+        let at = SocketAddr::new(ip, tcp::web_port());
         match tcp_up(identity, s, ip, flows).await {
             Ok(up) => return run(up, keys, flows, tell).await,
-            Err(Failed::Refused(why)) => return Outcome::Refused(why, "tcp", SocketAddr::new(ip, tcp::web_port())),
+            Err(Failed::Refused(why)) => return Outcome::Refused(why, "tcp", at),
+            Err(Failed::KeyChanged) => {
+                if changed.is_none() {
+                    tell(Report { state: "refused", why: "key-changed".into(), via: "tcp", address: at.to_string() });
+                }
+                changed.get_or_insert(("tcp", at));
+            }
             Err(Failed::NoAnswer) => {}
         }
     }
-    Outcome::Unreachable
+    match changed {
+        Some((via, at)) => Outcome::Refused("key-changed".into(), via, at),
+        None => Outcome::Unreachable,
+    }
 }
 
 /// Whether a new setting leaves the link up at `at` as it is: the same relay
@@ -1080,6 +1112,29 @@ pub async fn keep_up(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn refusals_only_once_the_relay_proved_its_key() {
+        let app = |r: &[u8]| quinn::ConnectionError::ApplicationClosed(quinn::ApplicationClose { error_code: quinn::VarInt::from_u32(0), reason: r.to_vec().into() });
+        let tls = |alert: u8| {
+            quinn::ConnectionError::ConnectionClosed(quinn::ConnectionClose { error_code: quinn::TransportErrorCode::crypto(alert), frame_type: None, reason: Vec::new().into() })
+        };
+        // Its key proved: its own words, and TLS's for a key it doesn't take
+        assert_eq!(closed_why(&app(b"full"), true).as_deref(), Some("full"));
+        assert_eq!(closed_why(&app(b"other-version"), true).as_deref(), Some("other-version"));
+        assert_eq!(closed_why(&app(b"forgotten"), true).as_deref(), Some("not-allowed"));
+        for alert in [42, 46, 48, 49] {
+            assert_eq!(closed_why(&tls(alert), true).as_deref(), Some("not-allowed"));
+        }
+        assert_eq!(closed_why(&tls(40), true), None);
+        assert_eq!(closed_why(&app(b"bye"), true), None);
+        assert_eq!(closed_why(&quinn::ConnectionError::TimedOut, true), None);
+        // Before that, a close can be anyone's (an Initial's keys are no
+        // secret): it says nothing, and the other ways are tried
+        for e in [app(b"full"), app(b"not-allowed"), app(b"forgotten"), tls(42), tls(48), tls(49)] {
+            assert_eq!(closed_why(&e, false), None);
+        }
+    }
 
     #[test]
     fn the_wire() {

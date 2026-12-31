@@ -253,7 +253,13 @@ untagged one without a word and takes each first packet (Initial) once
 (a record of its own, as the Zirah's), so to strangers its port looks
 closed. A Zirah given another key than the relay's gets no answer either:
 it says `unreachable`, not `key-changed`, which it says when something
-does answer at the relay's address with another key (someone in between).
+does answer at the relay's address with another key (someone in between),
+and then still tries the other addresses and TCP (anyone between can
+answer so, and `key-changed` stays the outcome only if none links). A
+refusal ends a try only once the relay proved its key (TLS 1.3's
+CertificateVerify, which comes before it would refuse the Zirah's): a
+close before that can be anyone's, as an Initial's keys are no secret,
+and is taken as no answer.
 
 Control on one bidirectional stream the Zirah opens, as the app's control
 stream (a kind byte, a u32 big-endian length, JSON; 32 KiB at most):
