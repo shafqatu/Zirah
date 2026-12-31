@@ -102,7 +102,8 @@ const ICON = {
   soundOff: 'M4 9.5h3.5L12 6v12l-4.5-3.5H4z M16 9.5l5 5 M21 9.5l-5 5',
   mic: 'M12 3.5a3 3 0 0 1 3 3v4.5a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3z M6 11a6 6 0 0 0 12 0 M12 17v3.5',
   keys: 'M3 7h18v10H3z M6.5 10.5h.01 M10 10.5h.01 M13.5 10.5h.01 M17 10.5h.01 M8 14h8',
-  down: 'M12 4v11 M7 10l5 5l5-5 M5 20h14'
+  down: 'M12 4v11 M7 10l5 5l5-5 M5 20h14',
+  printer: 'M7 9V4h10v5 M5 9h14v7h-3 M8 16H5V9 M8 13h8v7H8z'
 };
 
 // ---------------------------------------------------------------- pieces
@@ -627,11 +628,11 @@ function livePanel(k) {
     ${row('Proofs', `ML-DSA-65 and Ed25519 <span style="color:${c.muted};font-weight:400;">(keys kept at pairing)</span>`)}
     ${row('Cipher', esc(st.cipher || info.cipher || 'AES-256-GCM'))}
     <span style="height:1px;background:${c.line};margin:7px 0;"></span>
-    ${row('Round trip', st.rttMs != null ? `${st.rttMs} ms <span style="color:${c.muted};font-weight:400;">(at best ${st.baseRttMs ?? '—'})</span>` : '—', spark(k, hist.rtt, 80, 20, col))}
+    ${row('Round trip', st.rttMs != null ? `${esc(st.rttMs)} ms <span style="color:${c.muted};font-weight:400;">(at best ${esc(st.baseRttMs ?? '—')})</span>` : '—', spark(k, hist.rtt, 80, 20, col))}
     ${row('Speed', kbps, spark(k, hist.kbps, 80, 20, col))}
     ${row('Loss', st.loss != null ? `${Number(st.loss).toFixed(1)} %` : '—')}
     ${row('Spares', esc(spares))}
-    ${row('Frames', `${st.fps ?? '—'} a second${e.decoded ? ` <span style="color:${c.muted};font-weight:400;">· decoded ${esc(e.decoded)}</span>` : ''}`)}
+    ${row('Frames', `${esc(st.fps ?? '—')} a second${e.decoded ? ` <span style="color:${c.muted};font-weight:400;">· decoded ${esc(e.decoded)}</span>` : ''}`)}
     ${row('Encoder', esc(st.encoder || g.encoder || '—'))}
     ${row('Picture', `${esc(g.codec || '')} ${g.width ? `· ${g.width}×${g.height}` : ''}${e.tiles ? ` · ${e.tiles} sharp ${e.tiles === 1 ? 'tile' : 'tiles'}` : ''}`)}
     ${row('Sound', esc(soundNow()))}
@@ -700,18 +701,41 @@ function liveFiles(k) {
 
 // ---------------------------------------------------------------- from the Zirah (back.rs)
 // Files sent from the Zirah's Files come into this computer's Downloads: a
-// card in the corner says how far they are, with Stop, then Show. Pages
-// printed there to this computer open its print window (a toast if not)
+// card in the corner says how far they are, with Stop, then Show. One that
+// starts while the person isn't at this window asks first (Accept, Decline).
+// Pages printed there to this computer wait on a card of their own: nothing
+// opens them until Print… (Dismiss: they go)
 const IN_WHY = {
   room: 'No room on this computer', big: 'Too big', short: 'Didn’t arrive whole', stopped: 'Stopped',
-  error: 'Couldn’t be saved here', gone: 'The connection ended'
+  error: 'Couldn’t be saved here', gone: 'The connection ended',
+  mark: 'Couldn’t be marked as from elsewhere, so it wasn’t kept'
 };
 const PRINT_WHY = {
-  busy: 'A print window is open already: close it, then print again on the Zirah',
-  big: 'Pages over 1 GB don’t come over', short: 'The pages didn’t arrive whole',
+  busy: 'Pages from the Zirah wait here already: print or dismiss them, then print again on the Zirah',
+  big: 'Pages over 256 MB don’t come over', short: 'The pages didn’t arrive whole',
   room: 'There’s no room on this computer for the pages', gone: 'The connection ended before the pages came',
-  error: 'The pages couldn’t be opened here'
+  error: 'The pages couldn’t be kept here',
+  mark: 'The pages couldn’t be marked as from elsewhere, so they weren’t kept'
 };
+const PRINT_NOW_WHY = {
+  busy: 'A print window is open already: close it, then press Print… again',
+  gone: 'Those pages aren’t here any more', error: 'The pages couldn’t be opened here'
+};
+
+function livePrint(k) {
+  const { c } = k;
+  const C = S.conn;
+  const P = C.print;
+  if (!P) return '';
+  const p = k.c.pop;
+  const bg = c.mono ? '#FFFFFF' : c.dark ? 'rgba(11,24,46,0.9)' : c.classic ? p.bg : 'rgba(255,255,255,0.93)';
+  const col = c.mono ? '#000000' : c.accent;
+  const name = (C.info && C.info.name) || C.zirah.name;
+  return `<section id="liveprint" aria-label="Pages from the Zirah" aria-live="polite" style="width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
+    <span style="display:flex;align-items:center;gap:8px;">${svg(ICON.printer, 17, col, 2.2)}<span style="display:flex;flex-direction:column;flex:1;min-width:0;"><span style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(`Pages from ${name}`)}</span><span style="font-size:11.5px;color:${c.muted};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(P.title || 'Printed on the Zirah')}</span></span></span>
+    <span style="display:flex;justify-content:flex-end;gap:8px;">${button(k, 'Dismiss', 'printDismiss', 'secondary', { small: true, arg: P.n, disabled: P.opening })}${button(k, 'Print…', 'printNow', 'primary', { small: true, arg: P.n, disabled: P.opening })}</span>
+  </section>`;
+}
 
 function liveIncoming(k) {
   const { c } = k;
@@ -722,24 +746,26 @@ function liveIncoming(k) {
   const bg = c.mono ? '#FFFFFF' : c.dark ? 'rgba(11,24,46,0.9)' : c.classic ? p.bg : 'rgba(255,255,255,0.93)';
   const items = I.order.map((n) => I.items[n]);
   const now = items.find((f) => f.state === 'coming');
+  const asking = now && now.ask;
   const done = items.filter((f) => f.state === 'done');
   const failed = items.filter((f) => f.state === 'failed').length;
   const col = c.mono ? '#000000' : c.accent;
   const name = (C.info && C.info.name) || C.zirah.name;
   const pct = now ? Math.min(100, Math.floor(now.got * 100 / (now.size || 1))) : 100;
-  const title = now ? `From ${name}` : failed && !done.length ? `Files from ${name} didn’t come` : `From ${name}`;
-  const sub = now ? `${size(now.got)} of ${size(now.size)} · ${pct}%` : `${done.length} in Downloads${failed ? ` · ${failed} didn’t come` : ''}`;
+  const title = asking ? `${name} sends a file: keep it?` : now ? `From ${name}` : failed && !done.length ? `Files from ${name} didn’t come` : `From ${name}`;
+  const sub = asking ? `${size(now.size)}, into Downloads once you accept it` : now ? `${size(now.got)} of ${size(now.size)} · ${pct}%` : `${done.length} in Downloads${failed ? ` · ${failed} didn’t come` : ''}`;
   const last = done[done.length - 1];
   const shown = items.slice(-5);
   const row = (f) => {
-    const state = f.state === 'coming' ? 'Coming' : f.state === 'done' ? 'In Downloads' : IN_WHY[f.why] || 'Didn’t come';
+    const state = f.state === 'coming' ? (f.ask ? 'Waiting for you' : 'Coming') : f.state === 'done' ? 'In Downloads' : f.declined ? 'Declined' : IN_WHY[f.why] || 'Didn’t come';
     const tone = f.state === 'failed' ? (c.mono ? '#000000' : c.danger) : f.state === 'done' ? (c.mono ? '#000000' : c.ok) : c.muted;
     return `<span style="display:flex;align-items:center;gap:10px;min-height:22px;"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:500;">${esc(f.name)}</span><span style="flex-shrink:0;font-size:11.5px;color:${tone};">${esc(state)}</span></span>`;
   };
   const close = `<button type="button" data-act="incomingClose" class="btn" aria-label="Close" title="Close" style="height:26px;width:26px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:inherit;border-radius:${c.square ? 0 : 6}px;">${svg(ICON.close, 13, 'currentColor', 2.2)}</button>`;
   return `<section id="liveincoming" aria-label="Files from the Zirah" aria-live="polite" style="width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
     <span style="display:flex;align-items:center;gap:8px;">${svg(ICON.down, 17, failed && !now && !done.length ? (c.mono ? '#000000' : c.danger) : col, 2.2)}<span style="display:flex;flex-direction:column;flex:1;min-width:0;"><span style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title)}</span><span style="font-size:11.5px;color:${c.muted};">${esc(sub)}</span></span>
-      ${now ? button(k, 'Stop', 'incomingStop', 'secondary', { small: true, arg: now.n }) : `${last ? button(k, 'Show', 'incomingShow', 'secondary', { small: true, arg: last.n }) : ''}${close}`}</span>
+      ${asking ? '' : now ? button(k, 'Stop', 'incomingStop', 'secondary', { small: true, arg: now.n }) : `${last ? button(k, 'Show', 'incomingShow', 'secondary', { small: true, arg: last.n }) : ''}${close}`}</span>
+    ${asking ? `<span style="display:flex;justify-content:flex-end;gap:8px;">${button(k, 'Decline', 'incomingDecline', 'secondary', { small: true, arg: now.n })}${button(k, 'Accept', 'incomingAccept', 'primary', { small: true, arg: now.n })}</span>` : ''}
     ${now ? `<span role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="height:4px;margin:4px 0 2px;border-radius:${c.square ? 0 : 2}px;background:${c.line};overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:${col};transition:width .25s;"></span></span>` : ''}
     ${shown.map(row).join('')}
   </section>`;
@@ -751,22 +777,23 @@ function backNews(m) {
   const name = (C.info && C.info.name) || C.zirah.name;
   if (m.type === 'printing') {
     if (m.ok) {
-      toast(mac() ? `Pages from ${name}: print them here, or cancel` : `Pages from ${name} are open in this computer’s PDF app: print them from there`, 4500);
-      announce(`Pages from ${name} to print`);
+      C.print = { n: m.n, title: m.title || '', opening: false };
+      announce(`Pages from ${name} to print: Print or Dismiss`);
     } else {
       toast(PRINT_WHY[m.why] || PRINT_WHY.error, 5000);
     }
+    if (S.page === 'Live') renderLiveOver();
     return;
   }
   if (m.type === 'incoming') {
     if (!C.incoming) C.incoming = { items: {}, order: [] };
     const I = C.incoming;
     clearTimeout(I.hide);
-    I.items[m.n] = { n: m.n, name: m.name, size: m.size, got: 0, state: 'coming' };
+    I.items[m.n] = { n: m.n, name: m.name, size: m.size, got: 0, state: 'coming', ask: !!m.ask };
     I.order.push(m.n);
     // (the last 50 at most)
     while (I.order.length > 50) delete I.items[I.order.shift()];
-    announce(`${m.name} is coming from ${name}`);
+    announce(m.ask ? `${name} sends ${m.name}: accept or decline it` : `${m.name} is coming from ${name}`);
   } else if (m.type === 'incomingGot') {
     const f = C.incoming && C.incoming.items[m.n];
     if (f && f.state === 'coming') f.got = m.got;
@@ -787,7 +814,7 @@ function backNews(m) {
 
 // The corner's cards: what comes from the Zirah above what goes to it
 function liveCorner(k) {
-  const inner = liveIncoming(k) + liveFiles(k);
+  const inner = livePrint(k) + liveIncoming(k) + liveFiles(k);
   return inner ? `<div style="position:absolute;right:14px;bottom:14px;z-index:5;display:flex;flex-direction:column;gap:8px;align-items:flex-end;">${inner}</div>` : '';
 }
 
@@ -1416,6 +1443,42 @@ const ACT = {
   incomingShow: (n) => api.invoke('incoming_show', { n: Number(n) }).catch(() => toast('It isn’t there any more', 3000)),
   incomingClose: () => {
     if (S.conn) S.conn.incoming = null;
+    renderLiveOver();
+  },
+  incomingAccept: (n) => {
+    const f = S.conn && S.conn.incoming && S.conn.incoming.items[n];
+    if (f) f.ask = false;
+    api.invoke('incoming_accept', { n: Number(n) }).catch(() => {});
+    renderLiveOver();
+  },
+  incomingDecline: (n) => {
+    const f = S.conn && S.conn.incoming && S.conn.incoming.items[n];
+    if (f) f.declined = true;
+    api.invoke('incoming_stop', { n: Number(n) }).catch(() => {});
+  },
+  printNow: async (n) => {
+    const C = S.conn;
+    if (!C || !C.print || C.print.opening) return;
+    const P = C.print;
+    P.opening = true;
+    renderLiveOver();
+    const name = (C.info && C.info.name) || C.zirah.name;
+    try {
+      await api.invoke('print_now', { n: Number(n) });
+      if (C.print === P) C.print = null;
+      if (!mac()) toast(`Pages from ${name} are open in this computer’s PDF app: print them from there`, 4500);
+    } catch (e) {
+      const why = typeof e === 'string' ? e : 'error';
+      if (why !== 'busy' && C.print === P) C.print = null;
+      toast(PRINT_NOW_WHY[why] || PRINT_NOW_WHY.error, 5000);
+    }
+    P.opening = false;
+    if (S.conn === C && S.page === 'Live') renderLiveOver();
+  },
+  printDismiss: (n) => {
+    const C = S.conn;
+    if (C && C.print && C.print.n === Number(n)) C.print = null;
+    api.invoke('print_dismiss', { n: Number(n) }).catch(() => {});
     renderLiveOver();
   },
   update: async () => {

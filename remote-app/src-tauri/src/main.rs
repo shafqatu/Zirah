@@ -23,7 +23,7 @@ use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use store::{Settings, Store};
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Manager, State};
@@ -60,6 +60,23 @@ mod to_page {
 /// the system asks the person the first time)
 static MIC_PRESSED: AtomicBool = AtomicBool::new(false);
 
+/// This app's window has the keys (Tauri's window events)
+static WINDOW_FOCUSED: AtomicBool = AtomicBool::new(false);
+/// When the person last did something in this window (keys, the pointer,
+/// buttons, the wheel, text; the shortcuts taken in full screen)
+static TOUCHED: StdMutex<Option<Instant>> = StdMutex::new(None);
+
+fn touched() {
+    *TOUCHED.lock().unwrap() = Some(Instant::now());
+}
+
+/// The person is at this window: it has the keys, and they did something in
+/// it in the last 30 s (a file from the Zirah goes straight into Downloads
+/// then; else the page asks first)
+fn present() -> bool {
+    WINDOW_FOCUSED.load(Ordering::SeqCst) && TOUCHED.lock().unwrap().is_some_and(|t| t.elapsed() < Duration::from_secs(30))
+}
+
 struct App {
     store: Store,
     identity: StdMutex<Option<Arc<Identity>>>,
@@ -85,6 +102,26 @@ struct Live {
     files: Arc<files::Queue>,
     /// For work ("print", "send"): pages and files from the Zirah (back.rs)
     back: Arc<back::Back>,
+    /// Copies made on the Zirah, on their way to this computer's clipboard
+    from_zirah: Arc<FromZirah>,
+}
+
+/// Copies made on the Zirah, on their way to this computer's clipboard: only
+/// the newest waits (clip_writer)
+#[derive(Default)]
+struct FromZirah {
+    newest: StdMutex<Option<clip::Copy>>,
+    came: tokio::sync::Notify,
+}
+
+impl FromZirah {
+    fn put(&self, c: clip::Copy) {
+        *self.newest.lock().unwrap() = Some(c);
+        self.came.notify_waiters();
+    }
+    fn waiting(&self) -> bool {
+        self.newest.lock().unwrap().is_some()
+    }
 }
 
 /// The copies' numbers (never 0: that's the Zirah's own)
@@ -507,6 +544,7 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
         clips: Default::default(),
         files: Default::default(),
         back: Default::default(),
+        from_zirah: Default::default(),
     });
     Ok(info)
 }
@@ -529,8 +567,13 @@ async fn sign_in(app: AppHandle, st: State<'_, App>, mut password: String) -> Re
     sent.map_err(|e| Failure::new("lost", "The line to the Zirah was lost", e))?;
     if !running {
         let (rx, tx) = session.clone().run().await;
+        let mut held = None;
         if let Some(l) = st.live.lock().await.as_mut().filter(|l| l.generation == generation) {
             l.input = Some(tx);
+            held = Some(l.from_zirah.clone());
+        }
+        if let Some(held) = held {
+            tauri::async_runtime::spawn(clip_writer(app.clone(), held, events.clone(), generation));
         }
         tauri::async_runtime::spawn(pump(app, rx, events, session, generation));
     }
@@ -547,9 +590,9 @@ pub(crate) fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
 async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<InvokeResponseBody>, session: Arc<Session>, generation: u64) {
     let st = app.state::<App>();
     let mut ended = false;
-    let (clips, dropped, back) = match st.live.lock().await.as_ref().filter(|l| l.generation == generation) {
-        Some(l) => (l.clips.clone(), l.files.clone(), l.back.clone()),
-        None => (Default::default(), Default::default(), Default::default()),
+    let (clips, dropped, back, held) = match st.live.lock().await.as_ref().filter(|l| l.generation == generation) {
+        Some(l) => (l.clips.clone(), l.files.clone(), l.back.clone(), l.from_zirah.clone()),
+        None => (Default::default(), Default::default(), Default::default(), Default::default()),
     };
     while let Some(ev) = rx.recv().await {
         let msg = match ev {
@@ -590,15 +633,14 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
             }
             Event::Screen { width, height } => json_msg(json!({"type": "screen", "width": width, "height": height})),
             Event::Clipboard(text) => {
-                // Copied on the Zirah: on this computer's clipboard too
-                let n = text.chars().count();
-                tauri::async_runtime::spawn_blocking(move || clip::write(&text));
-                json_msg(json!({"type": "clipboard", "chars": n}))
+                // Copied on the Zirah: on this computer's clipboard too, once it may (clip_writer)
+                held.put(clip::Copy::Text(text));
+                continue;
             }
             Event::Picture(png) => {
-                // A picture copied on the Zirah ("pictures"): here too
-                tauri::async_runtime::spawn_blocking(move || clip::write_picture(&png));
-                json_msg(json!({"type": "clipboard", "picture": true}))
+                // A picture copied on the Zirah ("pictures"): here too, as text is
+                held.put(clip::Copy::Picture(png));
+                continue;
             }
             Event::ClipSet { n, ok } => {
                 // What was copied here is on the Zirah's clipboard now (or isn't): ⌘V may go
@@ -613,13 +655,15 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 continue;
             }
             Event::Print { n, title, copies, from } => {
-                // Printed on the Zirah to this computer: its print window (back.rs)
-                tauri::async_runtime::spawn(back.clone().print(app.clone(), session.clone(), events.clone(), n, title, copies, from));
+                // Printed on the Zirah to this computer: kept for the card's Print… (back.rs)
+                let now = back_now(&st, generation, &session).await;
+                tauri::async_runtime::spawn(back.clone().print(app.clone(), session.clone(), events.clone(), now, n, title, copies, from));
                 continue;
             }
             Event::Sent { n, name, size, from } => {
                 // Sent from the Zirah's Files: into Downloads (back.rs)
-                tauri::async_runtime::spawn(back.clone().receive(session.clone(), events.clone(), n, name, size, from));
+                let now = back_now(&st, generation, &session).await;
+                tauri::async_runtime::spawn(back.clone().receive(session.clone(), events.clone(), now, n, name, size, from));
                 continue;
             }
             Event::Stats(mut v) => {
@@ -654,11 +698,54 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
         let (title, detail) = words::ended("ended");
         let _ = events.send(json_msg(json!({"type": "ended", "why": "ended", "title": title, "detail": detail})));
     }
+    back.end();
     let mut live = st.live.lock().await;
     if live.as_ref().is_some_and(|l| l.generation == generation) {
         *live = None;
         keycap::done();
         MIC_PRESSED.store(false, Ordering::Relaxed);
+    }
+}
+
+/// What back.rs needs to know as pages or a file start coming
+async fn back_now(st: &App, generation: u64, session: &Session) -> back::Now {
+    let can_use = st.live.lock().await.as_ref().is_some_and(|l| l.generation == generation && l.can_use);
+    back::Now { can_use, present: present(), zirah: session.zirah_name.clone() }
+}
+
+/// The Zirah's copies onto this computer's clipboard, one at a time (clip.rs
+/// Gate): only while this window has the keys and the connection may see and
+/// use; until then only the newest waits. The page hears of each once it's there
+async fn clip_writer(app: AppHandle, held: Arc<FromZirah>, events: Channel<InvokeResponseBody>, generation: u64) {
+    let mut gate = clip::Gate::new();
+    loop {
+        // (made before looking: a copy that comes meanwhile still wakes it)
+        let came = held.came.notified();
+        let can_use = {
+            let st = app.state::<App>();
+            let live = st.live.lock().await;
+            match live.as_ref().filter(|l| l.generation == generation) {
+                Some(l) => l.can_use,
+                None => return,
+            }
+        };
+        if !held.waiting() {
+            let _ = tokio::time::timeout(Duration::from_secs(5), came).await;
+            continue;
+        }
+        if let Err(wait) = gate.may(Instant::now(), can_use && WINDOW_FOCUSED.load(Ordering::SeqCst)) {
+            let _ = tokio::time::timeout(wait, came).await;
+            continue;
+        }
+        let Some(copy) = held.newest.lock().unwrap().take() else { continue };
+        let said = match &copy {
+            clip::Copy::Text(t) => json!({"type": "clipboard", "chars": t.chars().count()}),
+            clip::Copy::Picture(_) => json!({"type": "clipboard", "picture": true}),
+        };
+        let wrote = tauri::async_runtime::spawn_blocking(move || copy.write()).await.unwrap_or(false);
+        if wrote && events.send(json_msg(said)).is_err() {
+            return;
+        }
     }
 }
 
@@ -669,6 +756,7 @@ fn at_work(app: &AppHandle, session: &Arc<Session>, tx: mpsc::Sender<Input>, sen
     let keys = tx.clone();
     keycap::prepare(
         Box::new(move |code, down| {
+            touched();
             // (from the system's own key thread: never waits there; a key's way
             // up that finds the queue full goes a moment later, never lost)
             if keys.try_send(Input::Key { code, down }).is_err() && !down {
@@ -746,6 +834,9 @@ async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
     };
     let Some((tx, can_use)) = tx else { return Ok(()) };
     for e in events {
+        if !matches!(e, In::Mode { .. } | In::Refresh) {
+            touched();
+        }
         let i = match e {
             // See only: nothing from here moves anything there (the Zirah
             // ignores it too); the picture's mode is still the viewer's choice
@@ -786,6 +877,11 @@ async fn clipboard_to_zirah(st: State<'_, App>, last: Option<String>) -> Result<
         }
     };
     let Some((tx, pictures, clips)) = work else { return Ok(None) };
+    // (a copy from the Zirah waits to go on this computer's clipboard: that's
+    // the newest, and the Zirah has it already)
+    if st.live.lock().await.as_ref().is_some_and(|l| l.from_zirah.waiting()) {
+        return Ok(None);
+    }
     // (a password manager's copy stays here)
     if tauri::async_runtime::spawn_blocking(clip::secret).await.unwrap_or(true) {
         return Ok(None);
@@ -870,11 +966,38 @@ async fn files_stop(st: State<'_, App>) -> Result<(), ()> {
     Ok(())
 }
 
-/// A file coming from the Zirah, not wanted after all
+/// A file coming from the Zirah, not wanted after all (Stop, or Decline on the card)
 #[tauri::command]
 async fn incoming_stop(st: State<'_, App>, n: u32) -> Result<(), ()> {
     if let Some(l) = st.live.lock().await.as_ref() {
         l.back.stop(n);
+    }
+    Ok(())
+}
+
+/// Accept on the card: a file from the Zirah may go into Downloads
+#[tauri::command]
+async fn incoming_accept(st: State<'_, App>, n: u32) -> Result<(), ()> {
+    if let Some(l) = st.live.lock().await.as_ref() {
+        l.back.accept(n);
+    }
+    Ok(())
+}
+
+/// Print… on the card: this computer's print window with the Zirah's pages,
+/// or why not ("busy": one is open; "gone"; "error")
+#[tauri::command]
+async fn print_now(app: AppHandle, st: State<'_, App>, n: u32) -> Result<(), String> {
+    let back = st.live.lock().await.as_ref().map(|l| l.back.clone());
+    let Some(back) = back else { return Err("gone".into()) };
+    back.print_now(&app, n).await.map_err(String::from)
+}
+
+/// Dismiss on the card: the Zirah's pages go
+#[tauri::command]
+async fn print_dismiss(st: State<'_, App>, n: u32) -> Result<(), ()> {
+    if let Some(l) = st.live.lock().await.as_ref() {
+        l.back.dismiss(n);
     }
     Ok(())
 }
@@ -887,13 +1010,28 @@ async fn incoming_show(st: State<'_, App>, n: u32) -> Result<(), ()> {
     let shown = if cfg!(target_os = "macos") {
         std::process::Command::new("/usr/bin/open").arg("-R").arg(&path).spawn()
     } else if cfg!(windows) {
-        let mut select = std::ffi::OsString::from("/select,");
-        select.push(path.as_os_str());
-        std::process::Command::new("explorer").arg(select).spawn()
+        explorer_select(&path)
     } else {
         std::process::Command::new("xdg-open").arg(path.parent().unwrap_or(&path)).spawn()
     };
     shown.map(|_| ()).map_err(|_| ())
+}
+
+/// Explorer with the file chosen in its folder: its path in quotes (Explorer
+/// reads commas in what it's given as its own)
+fn explorer_select(path: &std::path::Path) -> std::io::Result<std::process::Child> {
+    let mut select = std::ffi::OsString::from("/select,\"");
+    select.push(path.as_os_str());
+    select.push("\"");
+    let mut c = std::process::Command::new("explorer");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.raw_arg(select);
+    }
+    #[cfg(not(windows))]
+    c.arg(select);
+    c.spawn()
 }
 
 /// For work: this computer's shortcuts go to the Zirah (on), or stay here.
@@ -961,6 +1099,7 @@ async fn disconnect_now(st: &App) {
     MIC_PRESSED.store(false, Ordering::Relaxed);
     if let Some(l) = live {
         l.files.stop();
+        l.back.end();
         if let Some(tx) = l.input {
             let _ = tx.send(Input::Bye).await;
             tokio::time::sleep(Duration::from_millis(80)).await;
@@ -995,8 +1134,20 @@ fn linux_mic(app: &tauri::App) {
 #[cfg(not(target_os = "linux"))]
 fn linux_mic(_: &tauri::App) {}
 
+/// The window shows only the app's own pages (ui/): a link or a form in
+/// anything shown in it goes nowhere. tauri://localhost on macOS and Linux,
+/// http://tauri.localhost on Windows
+fn own_page(url: &tauri::Url) -> bool {
+    match url.scheme() {
+        "tauri" => url.host_str() == Some("localhost"),
+        "http" | "https" => url.host_str() == Some("tauri.localhost"),
+        _ => false,
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri::plugin::Builder::<tauri::Wry>::new("own-pages").on_navigation(|_, url| own_page(url)).build())
         .setup(|app| {
             let dir = app.path().app_config_dir().map_err(|e| format!("no config folder: {e}"))?;
             linux_mic(app);
@@ -1040,7 +1191,10 @@ fn main() {
             clipboard_to_zirah,
             files_stop,
             incoming_stop,
+            incoming_accept,
             incoming_show,
+            print_now,
+            print_dismiss,
             capture_keys,
             disconnect
         ])
@@ -1049,6 +1203,7 @@ fn main() {
         .run(|app, event| {
             // This computer's shortcuts go to the Zirah only while this window has the keys
             if let tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::Focused(f), .. } = event {
+                WINDOW_FOCUSED.store(f, Ordering::SeqCst);
                 keycap::focused(f);
                 return;
             }
@@ -1072,4 +1227,24 @@ fn main() {
                 });
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_apps_own_pages() {
+        let ok = |u: &str| own_page(&tauri::Url::parse(u).unwrap());
+        assert!(ok("tauri://localhost/"));
+        assert!(ok("tauri://localhost/index.html"));
+        assert!(ok("http://tauri.localhost/index.html"));
+        assert!(ok("https://tauri.localhost/"));
+        assert!(!ok("https://zirah.org/"));
+        assert!(!ok("http://tauri.localhost.example.com/"));
+        assert!(!ok("tauri://example.com/"));
+        assert!(!ok("file:///etc/passwd"));
+        assert!(!ok("data:text/html,hi"));
+        assert!(!ok("javascript:alert(1)"));
+    }
 }

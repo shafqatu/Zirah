@@ -4,10 +4,64 @@
 //! on Wayland, else xclip or xsel (whichever is there; without them the
 //! clipboard stays local). Pictures, as PNG: macOS the pasteboard itself
 //! (AppKit, through the Objective-C runtime every Mac has; TIFF, which most
-//! Mac apps copy, made PNG); Windows PowerShell with .NET's clipboard; Linux
-//! wl-paste/wl-copy or xclip with image/png.
+//! Mac apps copy, made PNG; the Zirah's PNG goes on as it came, never opened
+//! here); Windows PowerShell with .NET's clipboard (32 Mi pixels at most);
+//! Linux wl-paste/wl-copy or xclip with image/png.
+//!
+//! Copies from the Zirah go on this computer's clipboard only while this
+//! window has the keys and the connection may see and use; until then only
+//! the newest waits (main.rs). One at a time, 250 ms apart at least, 4 at
+//! once and then 1 a second (`Gate`).
 use std::io::Write;
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+/// A copy made on the Zirah
+pub enum Copy {
+    Text(String),
+    Picture(Vec<u8>),
+}
+
+impl Copy {
+    /// Onto this computer's clipboard
+    pub fn write(&self) -> bool {
+        match self {
+            Copy::Text(t) => write(t),
+            Copy::Picture(p) => write_picture(p),
+        }
+    }
+}
+
+/// When the next copy may go on the clipboard
+pub struct Gate {
+    bucket: line::desk::Bucket,
+    last: Option<Instant>,
+}
+
+impl Gate {
+    /// At least this far apart
+    pub const APART: Duration = Duration::from_millis(250);
+
+    pub fn new() -> Gate {
+        Gate { bucket: line::desk::Bucket::new(4.0, 1.0), last: None }
+    }
+
+    /// Now (Ok, counted), or how long to wait first: `here` says this
+    /// window has the keys and the connection may use
+    pub fn may(&mut self, now: Instant, here: bool) -> Result<(), Duration> {
+        if !here {
+            return Err(Self::APART);
+        }
+        if let Some(next) = self.last.map(|l| l + Self::APART).filter(|&next| next > now) {
+            return Err(next - now);
+        }
+        if !self.bucket.take(now) {
+            return Err(self.bucket.wait(now).max(Duration::from_millis(1)));
+        }
+        self.last = Some(now);
+        Ok(())
+    }
+}
 
 fn quiet(cmd: &mut Command) -> &mut Command {
     #[cfg(windows)]
@@ -188,6 +242,18 @@ pub fn read_picture() -> Option<Vec<u8>> {
     }
 }
 
+/// The most pixels a picture from the Zirah may have where it's opened to go
+/// on the clipboard (Windows: .NET opens it); a Mac's pasteboard and Linux's
+/// tools take the PNG as it is
+#[cfg_attr(not(windows), allow(dead_code))]
+pub const MOST_OPENED: u64 = 32 << 20;
+
+/// A picture small enough to open
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn openable(png: &[u8]) -> bool {
+    line::carry::png_size(png).is_some_and(|(w, h)| w > 0 && h > 0 && w as u64 * h as u64 <= MOST_OPENED)
+}
+
 /// A PNG picture onto this computer's clipboard (copied on the Zirah)
 pub fn write_picture(png: &[u8]) -> bool {
     if !is_png(png) {
@@ -199,6 +265,9 @@ pub fn write_picture(png: &[u8]) -> bool {
     }
     #[cfg(windows)]
     {
+        if !openable(png) {
+            return false;
+        }
         let mut c = Command::new("powershell");
         c.args(["-NoProfile", "-NonInteractive", "-STA", "-Command",
                 "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \
@@ -404,6 +473,8 @@ mod mac {
             }
         }
 
+        /// The PNG as it came, never opened in this app (the app it's
+        /// pasted in opens it)
         pub fn write_png(&self, png: &[u8]) -> bool {
             let _pool = Pool::new();
             unsafe {
@@ -411,18 +482,8 @@ mod mac {
                 if data.is_null() {
                     return false;
                 }
-                // TIFF too, for the apps that only read that
-                let rep = id1(class(c"NSBitmapImageRep"), c"imageRepWithData:", data);
-                if rep.is_null() {
-                    return false;
-                }
-                let tiff = id0(rep, c"TIFFRepresentation");
                 usize0(self.board, c"clearContents");
-                let ok = bool2(self.board, c"setData:forType:", data, NSPasteboardTypePNG);
-                if !tiff.is_null() {
-                    bool2(self.board, c"setData:forType:", tiff, NSPasteboardTypeTIFF);
-                }
-                ok
+                bool2(self.board, c"setData:forType:", data, NSPasteboardTypePNG)
             }
         }
 
@@ -516,6 +577,36 @@ mod tests {
         assert!(is_png(&png()));
         assert!(!is_png(b"GIF89a....."));
         assert!(!write_picture(b"\x89PNG"));
+    }
+
+    #[test]
+    fn pictures_opened_here_are_smaller() {
+        let mut p = png();
+        assert!(openable(&p));
+        // 8192 × 4096: 32 Mi pixels; one row more is too many
+        p[16..24].copy_from_slice(&[0, 0, 0x20, 0, 0, 0, 0x10, 0]);
+        assert!(openable(&p));
+        p[16..24].copy_from_slice(&[0, 0, 0x20, 0, 0, 0, 0x10, 1]);
+        assert!(!openable(&p));
+        assert!(!openable(b"not a png at all, not at all, not at all"));
+    }
+
+    #[test]
+    fn copies_one_at_a_time_and_counted() {
+        let t0 = Instant::now();
+        let ms = Duration::from_millis;
+        let mut g = Gate::new();
+        assert_eq!(g.may(t0, false), Err(Gate::APART), "not while this window hasn't the keys");
+        assert_eq!(g.may(t0, true), Ok(()));
+        assert_eq!(g.may(t0 + ms(100), true), Err(ms(150)), "250 ms apart");
+        for i in 1..=4 {
+            assert_eq!(g.may(t0 + ms(250 * i), true), Ok(()), "{i}");
+        }
+        // Five in a second: then one a second
+        let w = g.may(t0 + ms(1250), true).unwrap_err();
+        assert!(w > ms(700) && w <= ms(750), "{w:?}");
+        assert_eq!(g.may(t0 + ms(2000), true), Ok(()));
+        assert!(g.may(t0 + ms(2250), true).is_err());
     }
 
     // A pasteboard of the test's own: a picture there and back, PNG as it

@@ -125,7 +125,10 @@ window.ZirahMock = (function () {
       clipboard_to_zirah: () => null,
       files_stop: () => { window.__mockFilesStopped = true; },
       incoming_stop: ({ n }) => { window.__mockIncomingStopped = n; },
+      incoming_accept: ({ n }) => { window.__mockIncomingAccepted = n; },
       incoming_show: ({ n }) => { window.__mockIncomingShown = n; },
+      print_now: ({ n }) => { window.__mockPrinted = n; },
+      print_dismiss: ({ n }) => { window.__mockPrintDismissed = n; },
       // The sound (sound.js): what the page can do; the microphone asked for
       // and on after a moment (&nomic=1: the stand-in Zirah is locked); its packets counted
       webview_can: () => null,
@@ -392,17 +395,28 @@ window.ZirahMock = (function () {
           L.timers.push(step);
         }, 3800));
       }
-      // ?go=Back: the Zirah prints here (the window opens), then sends two files, the second
-      // with no room here; then prints while the print window is open
+      // ?go=Back: the Zirah prints here (the card waits for Print… or Dismiss), then sends two
+      // files, the second asked about first (&askall=1: both) and with no room here; then prints
+      // again while the first pages still wait
       if (go === 'Back') {
         L.timers.push(setTimeout(() => send({ type: 'printing', n: 1, title: 'Quarterly report', ok: true, why: '' }), 2000));
-        const back = [{ n: 2, name: 'Site plan.pdf', size: 6_300_000 }, { n: 3, name: 'Survey photos.zip', size: 410_000_000 }];
+        const back = [{ n: 2, name: 'Site plan.pdf', size: 6_300_000, ask: !!q.get('askall') }, { n: 3, name: 'Survey photos.zip', size: 410_000_000, ask: true }];
         L.timers.push(setTimeout(() => {
           let i = 0, at = 0;
           send({ type: 'incoming', ...back[0] });
           const step = setInterval(() => {
             if (!live.on || i >= back.length) return clearInterval(step);
             const f = back[i];
+            if (f.ask && window.__mockIncomingStopped === f.n) {
+              // Declined (or stopped) while it asked
+              send({ type: 'incomingDone', n: f.n, ok: false, why: 'stopped' });
+              i++;
+              at = 0;
+              if (back[i]) send({ type: 'incoming', ...back[i] });
+              return;
+            }
+            // (an asked file comes on, but waits at a third for Accept)
+            if (f.ask && window.__mockIncomingAccepted !== f.n && at >= 0.3 * f.size) return;
             if (f.n === 3 && at > 0.4 * f.size) {
               send({ type: 'incomingDone', n: 3, ok: false, why: 'room' });
               i++;
