@@ -428,6 +428,11 @@ target_include_directories(zirah-dictation-tests PRIVATE ${CMAKE_CURRENT_SOURCE_
 target_compile_definitions(zirah-dictation-tests PRIVATE ZIRAH_DICTATE_WORDS_ONLY)
 target_link_libraries(zirah-dictation-tests PRIVATE Qt6::Core Qt6::Test)
 
+# Which letters need the fonts for Chinese, Japanese and Korean (cjkletters.h; make tests APP=cjkletters)
+add_executable(zirah-cjkletters-tests EXCLUDE_FROM_ALL tests/tst_cjkletters.cpp cjkletters.h)
+target_include_directories(zirah-cjkletters-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-cjkletters-tests PRIVATE Qt6::Core Qt6::Test)
+
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
 add_executable(zirah-desktop-keeper keeper/keeper.cpp keeper/rules.h)
 install(TARGETS zirah-desktop-keeper RUNTIME DESTINATION libexec/zirah)
