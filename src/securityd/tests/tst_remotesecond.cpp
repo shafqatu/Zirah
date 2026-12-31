@@ -1062,7 +1062,10 @@ private slots:
         QVERIFY(out > 0);
         QCOMPARE(nft.mid(out, nft.indexOf(QLatin1String("\n\t}"), out) - out + 3),
                  QStringLiteral("chain remote_line_out {\n"
-                                "\t\tct state established,related accept\n"
+                                "\t\t# Answers only (the reply direction of a connection that came in, as\n"
+                                "\t\t# the input chain decided): never another program's flow that the\n"
+                                "\t\t# line's packet happens to fit (a port another socket just closed)\n"
+                                "\t\tct direction reply accept\n"
                                 "\t\tmeta l4proto { tcp, udp } ip daddr . meta l4proto . th dport @remote_line4 accept\n"
                                 "\t\tmeta l4proto { tcp, udp } ip6 daddr . meta l4proto . th dport @remote_line6 accept\n"
                                 "\t\tcounter drop\n"

@@ -422,14 +422,22 @@ through when it stops):
   empty, and the scope is added each time a line starts (another scope,
   another number). A scope gone leaves a number that matches nothing,
   until the next line's.
-- `remote_line_out`: answers (established, related) pass; new
-  connections only to `remote_line4` / `remote_line6` (address . protocol .
-  port), which the service fills while a relay is set, as the engine's
-  rules say: the relay's addresses at its UDP port and TCP 443 (where it's
-  used, once found), mDNS (224.0.0.251, ff02::fb, UDP 5353), and the
-  line's own UDP sockets on 127.0.0.1; nothing at all when Remote desktop
-  is blocked in Network Monitor. Everything else from the scope is dropped.
-  Without a relay both are empty, and the line runs as before (no scope).
+- `remote_line_out`: answers pass (`ct direction reply`: the reply side
+  of a connection that came in, as the input chain let it); everything
+  the line sends itself, new or not, only to `remote_line4` /
+  `remote_line6` (address . protocol . port). Not `ct state
+  established`: conntrack knows a flow by its addresses and ports, not
+  its socket, so a line binding a port another program's UDP flow just
+  left (resolved's to its DNS server, say) would pass by that one. The
+  service fills them while a relay is set, as the engine's rules say: the
+  relay's addresses at its UDP port and TCP 443 (where it's used, once
+  found), mDNS (224.0.0.251, ff02::fb, UDP 5353), and the line's own UDP
+  sockets on 127.0.0.1; nothing at all when Remote desktop is blocked in
+  Network Monitor (the link to the relay stops at once then too).
+  Everything else from the scope is dropped and counted. (What stays
+  reachable by design: mDNS on the network, the kernel's own IGMP/MLD for
+  the groups it joins, and answers to whoever reaches it first.) Without
+  a relay both are empty, and the line runs as before (no scope).
 - `zirah-remote-line --check` runs outside it (by hand), so it needs no
   loopback here.
 
