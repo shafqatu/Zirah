@@ -99,6 +99,9 @@ pub fn ended(why: &str) -> (String, String) {
         "no-answer" => ("Nobody answered at the Zirah", "The person there didn’t answer the question on its screen within 30 seconds."),
         "turned-away" => ("The person at the Zirah said no", ""),
         "too-many" => ("Too many wrong passwords", "The Zirah takes no more tries for a while."),
+        // The second step (CONTRACT.md "A second step")
+        "too-many-codes" => ("Too many wrong numbers", "The Zirah takes no more tries for a while. Check that your phone’s clock is right."),
+        "needs-second-step" => ("The Zirah asks for a second step", "Six numbers from your phone after the password. Update Zirah Remote on this computer to sign in."),
         "no-screen" => ("The Zirah couldn’t share its screen", "Nobody may be signed in there, or its screen is off."),
         "key-changed" => ("This isn’t the Zirah you paired with", "Its keys changed. Nothing was sent."),
         "not-paired" => ("The Zirah doesn’t know this computer any more", "Forget it here and pair again."),
@@ -136,6 +139,7 @@ mod tests {
         assert!(refused(Refused::KeyChanged, false).detail.contains("someone may be in between"));
         assert_eq!(pairing("numbers").code, "numbers");
         assert_eq!(ended("too-many").0, "Too many wrong passwords");
+        assert_eq!(ended("too-many-codes").0, "Too many wrong numbers");
         assert_eq!(ended("kept-over").0, "The Zirah no longer keeps your session");
         assert!(ended("lost: timed out").0.contains("lost"));
     }

@@ -31,7 +31,8 @@ const S = {
   // stage working|done|failed, what was done, or why not
   update: { offer: null, stage: null, done: null, error: null }
 };
-// A connection: { zirah (as saved), stage: reaching|password|checking|waiting|live|failed,
+// A connection: { zirah (as saved), stage: reaching|password|checking|code|codeChecking|waiting|live|failed
+// (code: the password was right and the Zirah asks for the six numbers of a second step),
 //   info (from connect), left, wrong, deadline, error, ended, go, stats, hist, panel, motion, problem, engine }
 
 // ---------------------------------------------------------------- helpers
@@ -545,6 +546,24 @@ function pageConnect(k) {
       </span>
       <span style="display:flex;gap:7px;align-items:flex-start;font-size:11.5px;line-height:1.5;color:${c.muted};">${svg(ICON.lock, 14, c.mono ? '#000000' : c.ok, 2, 'style="flex-shrink:0;margin-top:1px"')}<span>The Zirah has proved it’s the one you paired with (its ML-DSA-65 signature checked) before the password is sent.</span></span>
     </form>`;
+  } else if (C.stage === 'code' || C.stage === 'codeChecking') {
+    // The second step (CONTRACT.md "A second step"): six numbers from an
+    // authenticator app on the person's phone, set up on the Zirah
+    const busy = C.stage === 'codeChecking';
+    const wrong = C.codeWrong ? banner(k, 'danger', 'Those aren’t the numbers', `${C.left != null ? `${C.left} ${C.left === 1 ? 'try' : 'tries'} left on this connection. ` : ''}If they keep failing, check that your phone’s clock is right.`) : '';
+    right = `<form id="code-form" style="display:flex;flex-direction:column;gap:12px;margin:0;" autocomplete="off">
+      <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:${c.muted};">${svg(ICON.check, 13, c.mono ? '#000000' : c.ok, 2.4)}<span>The password is right · step 2 of 2</span></span>
+      <h2 style="font-size:21px;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.01em'};">Six numbers from your phone</h2>
+      <p style="margin:0;line-height:1.55;color:${c.muted};">Open the authenticator app you set up for ${esc((info && info.name) || z.name)} and type the six numbers it shows now. They change every 30 seconds.</p>
+      ${wrong}
+      <label for="code" style="font-size:12px;font-weight:600;margin-top:2px;">Six numbers from your phone</label>
+      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" spellcheck="false" placeholder="000 000" ${busy ? 'disabled' : ''} style="width:190px;height:44px;padding:0 14px;box-sizing:border-box;border-radius:${c.fr}px;border:${k.t.fieldBorder};background:${c.fieldBg};color:${c.fieldText};font-size:22px;font-family:${c.monoFont};letter-spacing:0.12em;">
+      <span style="display:flex;gap:8px;margin-top:2px;">
+        ${button(k, 'Cancel', 'disconnect', 'secondary', { style: 'height:36px;' })}
+        ${button(k, busy ? 'Checking…' : 'Sign in', 'sendCode', 'primary', { id: 'code-btn', disabled: busy, style: 'height:36px;' })}
+      </span>
+      <span style="display:flex;gap:7px;align-items:flex-start;font-size:11.5px;line-height:1.5;color:${c.muted};">${svg(ICON.lock, 14, c.mono ? '#000000' : c.ok, 2, 'style="flex-shrink:0;margin-top:1px"')}<span>Each set of numbers works once. The Zirah keeps the secret behind them; nothing about it is kept here.</span></span>
+    </form>`;
   } else if (C.stage === 'waiting') {
     right = `<div style="display:flex;flex-direction:column;gap:14px;">
       <h2 style="font-size:21px;font-weight:600;">Someone at the Zirah is being asked</h2>
@@ -680,8 +699,9 @@ function render() {
   document.documentElement.style.setProperty('--focus', c.mono ? '#000000' : c.accent);
   if (S.page === 'Live') return renderLive(k);
   const focused = document.activeElement && document.activeElement.id;
-  const pw = document.getElementById('password');
+  const pw = document.getElementById('password') || document.getElementById('code');
   const typed = pw ? pw.value : '';
+  const typedIn = pw ? pw.id : '';
   const body = { Zirahs: pageZirahs, Find: pageFind, Connect: pageConnect }[S.page](k);
   document.getElementById('app').innerHTML = `
   <div class="win ${c.dark ? 'dark' : ''}" style="position:relative;width:100vw;height:100vh;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;background:${c.wall};${c.wallPixel ? 'image-rendering:pixelated;' : ''}color:${c.text};font-family:${c.font};font-size:13px;">
@@ -694,9 +714,9 @@ function render() {
       </main>
     </div>
   </div>`;
-  const pw2 = document.getElementById('password');
+  const pw2 = document.getElementById('password') || document.getElementById('code');
   if (pw2) {
-    pw2.value = typed;
+    if (pw2.id === typedIn) pw2.value = typed;
     if (!pw2.disabled) pw2.focus();
   } else if (S.page === 'Find' && S.find.stage === 'numbers') {
     const i = Math.min(S.find.digits.length, 5);
@@ -884,6 +904,30 @@ async function signIn() {
   }
 }
 
+async function sendCode() {
+  const C = S.conn;
+  const el = document.getElementById('code');
+  if (!C || !el || C.stage !== 'code') return;
+  const code = el.value.replace(/\s+/g, '');
+  if (!/^[0-9]{6}$/.test(code)) {
+    C.codeWrong = false;
+    announce('Type the six numbers your phone shows');
+    el.focus();
+    return;
+  }
+  el.value = '';
+  C.stage = 'codeChecking';
+  C.codeWrong = false;
+  render();
+  try {
+    await api.invoke('send_code', { code });
+  } catch (e) {
+    C.stage = 'failed';
+    C.error = failureOf(e);
+    render();
+  }
+}
+
 // What comes on the connection's channel (main.rs, to_page)
 function fromZirah(buf) {
   const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
@@ -905,8 +949,18 @@ function onEvent(m) {
   const C = S.conn;
   switch (m.type) {
     case 'signIn':
+      if (m.next === 'code') {
+        // The second step: right password, or numbers wrong with tries left
+        const again = !m.ok;
+        C.stage = 'code';
+        C.codeWrong = again;
+        C.left = again ? m.left : null;
+        render();
+        announce(again ? 'Those aren’t the numbers' : 'The password is right. Now the six numbers from your phone');
+        return;
+      }
       if (m.ok) {
-        if (C.stage === 'checking') render();
+        if (C.stage === 'checking' || C.stage === 'codeChecking') render();
         return;
       }
       C.stage = 'password';
@@ -971,6 +1025,7 @@ function onEvent(m) {
       C.stats = null;
       C.stage = 'password';
       C.wrong = false;
+      C.codeWrong = false;
       C.left = null;
       C.backRefused = true;
       S.page = 'Connect';
@@ -1141,6 +1196,7 @@ const ACT = {
   },
   connect: (id) => connect(id),
   signIn,
+  sendCode,
   forgetAsk: (id) => {
     S.forgetAsk = id;
     render();
@@ -1205,6 +1261,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   if (e.target.id === 'signin') signIn();
+  if (e.target.id === 'code-form') sendCode();
 });
 document.addEventListener('input', (e) => {
   const t = e.target;

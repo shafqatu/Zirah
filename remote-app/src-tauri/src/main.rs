@@ -523,6 +523,24 @@ async fn sign_in(app: AppHandle, st: State<'_, App>, mut password: String) -> Re
     Ok(())
 }
 
+/// The second step's six numbers, from an authenticator app on the person's
+/// phone, after the Zirah asked for them (signIn with next "code")
+#[tauri::command]
+async fn send_code(st: State<'_, App>, mut code: String) -> Result<(), Failure> {
+    let session = {
+        let live = st.live.lock().await;
+        let Some(l) = live.as_ref() else {
+            return Err(Failure::new("gone", "The connection is closed", "Connect again."));
+        };
+        l.session.clone()
+    };
+    let sent = session.code(&code).await;
+    unsafe { code.as_bytes_mut().fill(0) };
+    drop(code);
+    sent.map_err(|e| if e == "six numbers" { Failure::new("numbers", "That isn’t six numbers", "Type the six numbers your phone shows.") }
+                     else { Failure::new("lost", "The line to the Zirah was lost", e) })
+}
+
 fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
     let mut b = vec![to_page::JSON];
     b.extend_from_slice(v.to_string().as_bytes());
@@ -550,7 +568,7 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 b.extend_from_slice(&body);
                 InvokeResponseBody::Raw(b)
             }
-            Event::SignIn { ok, left, why } => json_msg(json!({"type": "signIn", "ok": ok, "left": left, "why": why})),
+            Event::SignIn { ok, left, why, next } => json_msg(json!({"type": "signIn", "ok": ok, "left": left, "why": why, "next": next})),
             Event::Waiting { seconds } => json_msg(json!({"type": "waiting", "seconds": seconds})),
             Event::Go { can, width, height, codec, encoder } => {
                 if let Some(l) = st.live.lock().await.as_mut().filter(|l| l.generation == generation) {
@@ -1026,6 +1044,7 @@ fn main() {
             pair_cancel,
             connect,
             sign_in,
+            send_code,
             input,
             clipboard_to_zirah,
             disconnect
