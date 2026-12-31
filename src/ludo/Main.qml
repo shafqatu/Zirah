@@ -133,24 +133,20 @@ Window {
         const s = Math.max(0, Math.round((clock.now - ms) / 1000))
         return s < 10 ? qsTr("just now") : s < 60 ? qsTr("%1 s", "seconds ago").arg(s) : qsTr("%n min", "minutes ago", Math.floor(s / 60))
     }
+    // Who a seat's player is in a sentence: 1 the one reading it (the seat
+    // seatTitle marks "(you)"), 2 a computer player, 0 by name
+    function whoIn(i) {
+        const s = (game.seats || [])[i] || {}
+        if ((s.kind === "you" && role !== "guest") || (role === "guest" && i === (Ludo.join.you ?? -1))) return 1
+        return s.kind === "computer" ? 2 : 0
+    }
+    // A line of Last moves: one whole sentence for each kind of line and
+    // each player in it, "You sent the computer’s piece home", never a name
+    // pasted into one frame for everyone (engine/lines.h)
     function logText(line) {
-        const who = seatName(line.c), other = line.o !== undefined ? seatName(line.o) : ""
-        switch (line.k) {
-        case "out": return qsTr("%1 brought a piece out").arg(who)
-        case "sent": return qsTr("%1 sent %2’s piece home").arg(who).arg(other)
-        case "home": return qsTr("%1 brought a piece home").arg(who)
-        case "star": return qsTr("%1 landed on a star: safe").arg(who)
-        case "six": return qsTr("%1 rolled a 6 and went again").arg(who)
-        case "three": return qsTr("%1 rolled three 6s: the turn passes").arg(who)
-        case "none": return qsTr("%1 rolled but no piece could move").arg(who)
-        case "away": return qsTr("%1 went quiet: the computer took %2").arg(who).arg(colourName(line.c))
-        case "back": return qsTr("%1 is back").arg(who)
-        case "handed": return qsTr("The computer plays for %1 now").arg(who)
-        case "slow": return qsTr("%1 waited too long: the computer moved").arg(who)
-        case "won": return qsTr("%1 won the game").arg(who)
-        case "stopped": return qsTr("The host ended the game")
-        }
-        return ""
+        const sent = line.k === "sent" && line.o !== undefined
+        return Ludo.lineText(line.k, whoIn(line.c), sent ? whoIn(line.o) : 0, seatName(line.c),
+                             line.k === "away" ? colourName(line.c) : sent ? seatName(line.o) : "")
     }
     function reactionText(r) {
         return r === "nice" ? qsTr("Nice!") : r === "luck" ? qsTr("Good luck") : r === "oops" ? qsTr("Oops") : r === "played" ? qsTr("Well played") : ""

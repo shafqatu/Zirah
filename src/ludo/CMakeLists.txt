@@ -12,6 +12,7 @@ find_package(OpenSSL 3 REQUIRED)
 add_library(zirah-ludo-core STATIC
     engine/rules.cpp engine/rules.h
     engine/match.cpp engine/match.h
+    engine/lines.cpp engine/lines.h
     net/wire.cpp net/wire.h
     net/finder.cpp net/finder.h
     net/host.cpp net/host.h

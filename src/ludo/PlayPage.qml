@@ -74,9 +74,9 @@ Item {
         const many = rollCount > 1
         if (game.paused) return [qsTr("The game waits for %1").arg(name), qsTr("%1 opens the same page again to take the seat back.").arg(name)]
         // Nothing to do with this dice: it stays a moment, then the next player
-        if (win.phase === "pass") return [game.pass === "three" ? qsTr("%1 rolled three 6s").arg(name)
-                                          : game.pass === "left" ? qsTr("No piece can move with what’s left")
-                                          : qsTr("%1 rolled %2: no piece can move").arg(name).arg(dice),
+        // ("You rolled three 6s", "The computer rolled…": a whole sentence each, engine/lines.h)
+        if (win.phase === "pass") return [game.pass === "left" ? qsTr("No piece can move with what’s left")
+                                          : Ludo.lineText(game.pass === "three" ? "turn-three" : "turn-none", win.whoIn(turn), 0, name, String(dice)),
                                           qsTr("The turn passes to the next player.")]
         if (game.computer && turnSeat.handed) return [qsTr("%1’s turn: the computer, for %2").arg(colour).arg(name),
                                                      Ludo.you.indexOf(turn) >= 0 ? qsTr("Click Play again to take your seat back.") : qsTr("%1 can take the seat back at any time.").arg(name)]

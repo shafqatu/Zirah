@@ -117,6 +117,10 @@ public:
     Q_INVOKABLE void demo(const QString &view);
     // Words for the computer's level and a log line (also the phone page's)
     Q_INVOKABLE QString shortFingerprint() const;
+    // A line of Last moves as a sentence (engine/lines.h): who acted and,
+    // for "sent", whose piece went home, each 0 by name, 1 the one reading
+    // it, 2 a computer player; their names (for "away", other is the colour)
+    Q_INVOKABLE QString lineText(const QString &kind, int who, int other, const QString &whoName, const QString &otherName) const;
 
 signals:
     void changed();

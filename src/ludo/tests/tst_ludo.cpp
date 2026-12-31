@@ -2,6 +2,7 @@
 // Ludo's rules, the host's game, the computer players, the wire and the door:
 // a Zirah computer joining over TLS on 127.0.0.1, and a phone's page with its
 // code word and its Host header.
+#include "engine/lines.h"
 #include "engine/match.h"
 #include "engine/rules.h"
 #include "identity.h"
@@ -14,6 +15,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRandomGenerator>
+#include <QSet>
 #include <QSignalSpy>
 #include <QSslSocket>
 #include <QTcpSocket>
@@ -882,6 +884,123 @@ private slots:
         }
         QVERIFY(isReaction(QStringLiteral("nice")));
         QVERIFY(!isReaction(QStringLiteral("anything typed")));   // reactions only: no chat
+    }
+
+    // Last moves' lines: a whole sentence for each kind and each player in
+    // it. With three computer players the window read "The computer sent The
+    // computer’s piece home" (0.9.13's check, 31 Dec 2026), and a piece of
+    // yours sent home read with your own name, not "your piece".
+    void lines()
+    {
+        const Who N = Who::Named, Y = Who::You, C = Who::Computer;
+        // What each kind says, for everyone it can be about (Match::log)
+        const QStringList everyone{"out", "sent", "home", "star", "six", "three", "none", "won", "turn-three", "turn-none"};
+        const QStringList nearbyOnly{"away", "back", "slow", "handed"};   // someone on another device
+        const auto check = [](const QString &kind, Who who, Who other) {
+            const char *s = lineSentence(kind, who, other);
+            QVERIFY2(s, qPrintable(kind));
+            const QString t = QString::fromUtf8(s);
+            const QString what = QStringLiteral("%1 (%2/%3): %4").arg(kind).arg(int(who)).arg(int(other)).arg(t);
+            // the one who acted: by name only when they have one
+            QVERIFY2(t.contains(QLatin1String("%1")) == (who == N), qPrintable(what));
+            if (who == Y) QVERIFY2(t.startsWith(QLatin1String("You")) || t.contains(QLatin1String(" you ")), qPrintable(what));
+            if (who == C) QVERIFY2(t.startsWith(QLatin1String("The computer ")), qPrintable(what));
+            const bool dice = kind == QLatin1String("turn-none");   // (its %2 is the dice)
+            if (kind != QLatin1String("sent") && kind != QLatin1String("away")) QVERIFY2(t.contains(QLatin1String("%2")) == dice, qPrintable(what));
+            if (kind == QLatin1String("sent")) {
+                QVERIFY2(t.endsWith(QLatin1String(" piece home")), qPrintable(what));
+                QVERIFY2(t.contains(QLatin1String("%2")) == (other == N), qPrintable(what));
+                if (other == Y) QVERIFY2(t.contains(QLatin1String("your piece")), qPrintable(what));
+                if (other == C) QVERIFY2(t.contains(QStringLiteral("computer’s piece")), qPrintable(what));
+            }
+        };
+        for (const QString &kind : everyone)
+            for (Who who : {N, Y, C})
+                for (Who other : {N, Y, C}) {
+                    if (kind == QLatin1String("sent") && who == other && who != N && who != C) continue;   // (never your own)
+                    check(kind, who, other);
+                    if (QTest::currentTestFailed()) return;
+                }
+        for (const QString &kind : nearbyOnly)
+            for (Who who : {N, Y}) {
+                check(kind, who, N);
+                if (QTest::currentTestFailed()) return;
+            }
+
+        // As the window shows them (no translations here: English)
+        QCOMPARE(lineText(QStringLiteral("sent"), C, C, QStringLiteral("The computer"), QStringLiteral("The computer")),
+                 QStringLiteral("The computer sent another computer’s piece home"));
+        QCOMPARE(lineText(QStringLiteral("sent"), C, Y, QStringLiteral("The computer"), QStringLiteral("Zirah")), QStringLiteral("The computer sent your piece home"));
+        QCOMPARE(lineText(QStringLiteral("sent"), Y, C, QStringLiteral("Zirah"), QStringLiteral("The computer")), QStringLiteral("You sent the computer’s piece home"));
+        QCOMPARE(lineText(QStringLiteral("sent"), Y, N, QStringLiteral("Zirah"), QStringLiteral("Amira")), QStringLiteral("You sent Amira’s piece home"));
+        QCOMPARE(lineText(QStringLiteral("sent"), N, Y, QStringLiteral("Amira"), QStringLiteral("Zirah")), QStringLiteral("Amira sent your piece home"));
+        QCOMPARE(lineText(QStringLiteral("sent"), N, C, QStringLiteral("Amira"), QStringLiteral("The computer")), QStringLiteral("Amira sent the computer’s piece home"));
+        QCOMPARE(lineText(QStringLiteral("sent"), C, N, QStringLiteral("The computer"), QStringLiteral("Amira")), QStringLiteral("The computer sent Amira’s piece home"));
+        QCOMPARE(lineText(QStringLiteral("sent"), N, N, QStringLiteral("Amira"), QStringLiteral("Rehan")), QStringLiteral("Amira sent Rehan’s piece home"));
+        QCOMPARE(lineText(QStringLiteral("star"), Y, N, QStringLiteral("Zirah"), QString()), QStringLiteral("You landed on a star: safe"));
+        QCOMPARE(lineText(QStringLiteral("won"), C, N, QStringLiteral("The computer"), QString()), QStringLiteral("The computer won the game"));
+        QCOMPARE(lineText(QStringLiteral("away"), N, N, QStringLiteral("Amira"), QStringLiteral("Green")), QStringLiteral("Amira went quiet: the computer took Green"));
+        QCOMPARE(lineText(QStringLiteral("away"), Y, N, QStringLiteral("Zirah"), QStringLiteral("Green")), QStringLiteral("You went quiet: the computer took your seat"));
+        QCOMPARE(lineText(QStringLiteral("handed"), Y, N, QStringLiteral("Zirah"), QString()), QStringLiteral("The computer plays for you now"));
+        QCOMPARE(lineText(QStringLiteral("back"), Y, N, QStringLiteral("Zirah"), QString()), QStringLiteral("You’re back"));
+        QCOMPARE(lineText(QStringLiteral("stopped"), Y, N, QStringLiteral("Zirah"), QString()), QStringLiteral("The host ended the game"));
+        // (an "other" only counts for "sent"; pairs no game has get the sentence with the name)
+        QCOMPARE(lineText(QStringLiteral("out"), Y, C, QStringLiteral("Zirah"), QStringLiteral("x")), QStringLiteral("You brought a piece out"));
+        QCOMPARE(lineText(QStringLiteral("slow"), C, N, QStringLiteral("Blue"), QString()), QStringLiteral("Blue waited too long: the computer moved"));
+        QCOMPARE(lineText(QStringLiteral("sent"), Y, Y, QStringLiteral("Zirah"), QStringLiteral("Zirah")), QStringLiteral("You sent Zirah’s piece home"));
+        QCOMPARE(lineText(QStringLiteral("no such line"), Y, N, QStringLiteral("Zirah"), QString()), QString());
+        // The turn card while a turn passes
+        QCOMPARE(lineText(QStringLiteral("turn-three"), Y, N, QStringLiteral("Zirah"), QStringLiteral("6")), QStringLiteral("You rolled three 6s"));
+        QCOMPARE(lineText(QStringLiteral("turn-none"), C, N, QStringLiteral("The computer"), QStringLiteral("3")), QStringLiteral("The computer rolled 3: no piece can move"));
+        QCOMPARE(lineText(QStringLiteral("turn-none"), N, N, QStringLiteral("Amira"), QStringLiteral("5")), QStringLiteral("Amira rolled 5: no piece can move"));
+
+        // Names go in once: a name with %2 in it stays as typed; the
+        // translations for languages written from the right have %L1
+        QCOMPARE(fillNames(QStringLiteral("%1 sent %2’s piece home"), QStringLiteral("A%2"), QStringLiteral("B%1")), QStringLiteral("A%2 sent B%1’s piece home"));
+        QCOMPARE(fillNames(QStringLiteral("\u2068%L1\u2069 x \u2068%L2\u2069"), QStringLiteral("a"), QStringLiteral("b")), QStringLiteral("\u2068a\u2069 x \u2068b\u2069"));
+        QCOMPARE(fillNames(QStringLiteral("100% %3 %"), QStringLiteral("a"), QStringLiteral("b")), QStringLiteral("100% %3 %"));
+
+        // The phone page's copy: every kind, every player, as lineSentence picks them
+        const QJsonObject phone = lineSentences();
+        QCOMPARE(phone.size(), 14 * 3 + 9);
+        QCOMPARE(phone.value(QLatin1String("turn-none/you/name")).toString(), QStringLiteral("You rolled %2: no piece can move"));
+        QCOMPARE(phone.value(QLatin1String("sent/computer/computer")).toString(), QStringLiteral("The computer sent another computer’s piece home"));
+        QCOMPARE(phone.value(QLatin1String("sent/name/you")).toString(), QStringLiteral("%1 sent your piece home"));
+        QCOMPARE(phone.value(QLatin1String("star/you/name")).toString(), QStringLiteral("You landed on a star: safe"));
+        QCOMPARE(phone.value(QLatin1String("away/computer/name")).toString(), QStringLiteral("%1 went quiet: the computer took %2"));
+        for (auto it = phone.begin(); it != phone.end(); ++it) QVERIFY2(!it.value().toString().isEmpty(), qPrintable(it.key()));
+
+        // A whole game's lines, read by Red's player (with Green a friend by
+        // name, Yellow and Blue computer players): each has its sentence,
+        // none pastes "The computer" or a name where "you" belongs
+        Match m;
+        m.setPace(0);
+        quint32 x = 11;
+        m.setRandom([&x](quint32 n) { x = x * 1664525u + 1013904223u; return (x >> 8) % n; });
+        for (int c = 0; c < 4; ++c) m.setSeat(c, seat("computer"));
+        QList<QJsonObject> all;
+        connect(&m, &Match::happened, this, [&all](const QJsonObject &l) { all << l; });
+        QCOMPARE(m.start(), QString());
+        for (int steps = 0; m.phase() != QLatin1String("over") && steps < 40000; ++steps) QVERIFY(m.tick());
+        QCOMPARE(m.phase(), QStringLiteral("over"));
+        const Who roles[] = {Y, N, C, C};
+        const QString names[] = {QStringLiteral("Zirah"), QStringLiteral("Amira"), QStringLiteral("The computer"), QStringLiteral("The computer")};
+        QSet<QString> kinds;
+        int sent = 0;
+        for (const QJsonObject &l : std::as_const(all)) {
+            const QString kind = l.value(QLatin1String("k")).toString();
+            const int c = l.value(QLatin1String("c")).toInt(), o = l.value(QLatin1String("o")).toInt(-1);
+            const bool other = kind == QLatin1String("sent") && o >= 0;
+            const QString text = lineText(kind, roles[c], other ? roles[o] : N, names[c], other ? names[o] : QString());
+            QVERIFY2(!text.isEmpty(), qPrintable(kind));
+            QVERIFY2(!text.contains(QStringLiteral("The computer’s")) && !text.contains(QLatin1String("Zirah")) && !text.contains(u'%'), qPrintable(text));
+            QVERIFY2(text.startsWith(QLatin1String(c == 0 ? "You" : c == 1 ? "Amira" : "The computer")), qPrintable(text));
+            kinds.insert(kind);
+            sent += kind == QLatin1String("sent");
+        }
+        QVERIFY(sent > 0);
+        qInfo("lines: a game of %lld lines, %d of them a piece sent home; kinds %s", qsizetype(all.size()), sent,
+              qPrintable(QStringList(kinds.begin(), kinds.end()).join(u' ')));
     }
 
     // ---- the door: a Zirah computer over TLS ----
