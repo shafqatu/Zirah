@@ -1328,6 +1328,17 @@ void RemoteDesktop::fromScreen(const QString &id)
     }
 }
 
+void RemoteDesktop::coverQuiet()
+{
+    // Covered, and one of those covered has this Zirah's sound (remotesound.h:
+    // every program plays to "Sound on <computer>", so its own speakers are
+    // quiet): the cover says so (RemoteCoverScreen.qml)
+    bool quiet = false;
+    for (auto c = m_conns.cbegin(); c != m_conns.cend(); ++c)
+        if (c->deskOn && c->desk.contains(QLatin1String("sound")) && m_cover->isCovered(c.key())) quiet = true;
+    m_cover->setQuiet(quiet);
+}
+
 void RemoteDesktop::forWork(const QString &id)
 {
     // For work (remotedesk.h): once the line says the person is in and the
@@ -1349,6 +1360,7 @@ void RemoteDesktop::forWork(const QString &id)
         ::close(it->sound);
     }
     it->sound = -1;
+    coverQuiet();
     // The clipboard both ways (remoteclip.h): text for every app, pictures for those that take them
     RemoteClip::instance()->start(id, it->clip);
     it->clip = -1;
@@ -1436,6 +1448,7 @@ void RemoteDesktop::gone(const QString &id, const QString &said, bool quiet)
     const bool wasLive = c.state == State::Live || c.state == State::Away;
     // The covered screen: the last of them left, so it's locked again, then uncovered
     const QString cover = m_cover->left(id);
+    coverQuiet();
     if (c.timer) c.timer->deleteLater();
     if (c.check) {
         c.check->disconnect(this);
@@ -1524,6 +1537,7 @@ void RemoteDesktop::keep(const QString &id, const QString &why)
     it->sound = it->clip = -1;
     it->deskOn = it->screenLive = false;
     it->desk.clear();
+    coverQuiet();
     const QString name = it->name.isEmpty() ? it->address : it->name;
     armKept(id, m_keep);
     qInfo("zirah-shell: remote desktop: %s's line dropped (%s): kept for %d s", qPrintable(it->address), qPrintable(why), m_keep);

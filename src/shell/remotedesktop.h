@@ -142,6 +142,7 @@ private:
     void letIn(const QString &id, const QString &can);
     void fromScreen(const QString &id);
     void forWork(const QString &id);   // once the line and the screen's program both said live
+    void coverQuiet();                 // the cover's word on this Zirah's sound (remotecover.h quiet)
     void end(const QString &id, const QString &why);
     // said: Security Center's line ("" says "disconnected"); quiet: none
     void gone(const QString &id, const QString &said = QString(), bool quiet = false);
