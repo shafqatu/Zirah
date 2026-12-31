@@ -376,7 +376,9 @@ sees `path` `relay` or `relay-tcp` (the app's way to the relay) and the
 app's own address from FLOW, as the relay says: it counts wrong passwords
 through the relay by the app's key and all through the relay together,
 never by that address. HELLO_BACK gets `"relay": "host:port"`, the relay's name as given
-and the port of its first address, only when the Zirah has a relay. The
+and the port of its first address, only when the Zirah has a relay and
+only for an app already paired (one pairing hears it when it comes back
+to sign in). The
 line never looks up a name (its walls show it no resolver): the security
 service looks up the relay's host (each 10 minutes and when the network
 changes) and gives the addresses. The line's walls for this are the

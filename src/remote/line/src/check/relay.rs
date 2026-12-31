@@ -387,6 +387,15 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
         }
         Err(e) => out.push((false, format!("an app through the relay over UDP: {e:?}"))),
     }
+    // An app pairing (straight here): it isn't told the relay, only apps
+    // paired already are
+    let _ = shell.send(FromShell::PairOpen { code: super::CODE.into(), may: "use".into(), seconds: 30 }).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    match Session::open(&Identity::generate().unwrap(), door, None, "New App", "linux").await {
+        Ok(s) => out.push((!s.paired && s.relay.is_none(), format!("an app pairing: the Zirah doesn't say its relay to it ({:?})", s.relay))),
+        Err(e) => out.push((false, format!("an app pairing: {e:?}"))),
+    }
+    let _ = shell.send(FromShell::PairClose).await;
 
     // Through a socket that sees both ways: a first packet sent again is
     // dropped (from elsewhere: no flow; on the flow itself: not taken), and a

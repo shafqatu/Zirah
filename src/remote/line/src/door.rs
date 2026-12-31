@@ -563,8 +563,9 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let mut back = json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
                           "offers": wire::OFFERS});
     // Its relay, "host:port" as given (never an address looked up), so the
-    // app can come through it when it can't come directly
-    if let Some(r) = st.relay.borrow().as_ref().map(|s| s.reach()).filter(|r| !r.is_empty()) {
+    // app can come through it when it can't come directly: only to an app
+    // paired already (one pairing hears it when it comes back to sign in)
+    if let Some(r) = st.relay.borrow().as_ref().map(|s| s.reach()).filter(|r| known && !r.is_empty()) {
         back["relay"] = json!(r);
     }
     if wire::write_json(&mut send, kind::HELLO_BACK, &back).await.is_err() {
