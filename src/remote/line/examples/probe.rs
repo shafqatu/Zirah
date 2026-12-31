@@ -21,6 +21,8 @@
 //! PROBE_TCP=PORT: the same line over TCP goes to that port instead of 443
 //! (QEMU's forward of the guest's 443); give a UDP port nothing answers on to
 //! see it go over TCP.
+//! PROBE_LOCK=TAP_FOR,TYPE_AT (see, with PROBE_STILL=1): Shift every 5 s for
+//! TAP_FOR seconds, then nothing, then the password and Enter at TYPE_AT.
 //! PROBE_RELAY=HOST:PORT: see, back and stranger go through the Zirah's relay
 //! there instead (ADDRESS is then not used); with PROBE_TCP, the relay's TCP
 //! port is that one.
@@ -173,6 +175,59 @@ async fn main() {
                                 }
                             });
                         }
+                        // PROBE_LOCK=TAP_FOR,TYPE_AT (the lock rule, W7): Shift every 5 s
+                        // until TAP_FOR seconds (the Zirah mustn't lock meanwhile), then
+                        // nothing (it locks after its own lock time), and at TYPE_AT
+                        // seconds the password and Enter, as keys (it unlocks)
+                        if let Some((tap_for, type_at)) = std::env::var("PROBE_LOCK").ok().and_then(|v| {
+                            let (a, b) = v.split_once(',')?;
+                            Some((a.parse::<u64>().ok()?, b.parse::<u64>().ok()?))
+                        }) {
+                            let input = input.clone();
+                            let pw = pw.clone();
+                            tokio::spawn(async move {
+                                let t0 = Instant::now();
+                                let tap = |code: u16, down: bool| Input::Key { code, down };
+                                while t0.elapsed() < Duration::from_secs(tap_for) {
+                                    tokio::time::sleep(Duration::from_secs(5)).await;
+                                    if input.send(tap(42, true)).await.is_err() || input.send(tap(42, false)).await.is_err() {
+                                        return;
+                                    }
+                                }
+                                println!("TAPPED Shift every 5 s for {tap_for} s; nothing from now");
+                                tokio::time::sleep(Duration::from_secs(type_at.saturating_sub(tap_for))).await;
+                                // (evdev codes; the password itself is never printed)
+                                const ROW: &str = "qwertyuiop\0asdfghjkl\0zxcvbnm";
+                                let mut n = 0;
+                                for c in pw.chars() {
+                                    let lower = c.to_ascii_lowercase();
+                                    let code = match lower {
+                                        '1'..='9' => Some(lower as u16 - '1' as u16 + 2),
+                                        '0' => Some(11),
+                                        _ => ROW.find(lower).map(|i| match i {
+                                            0..=9 => 16 + i as u16,
+                                            11..=19 => 30 + (i - 11) as u16,
+                                            _ => 44 + (i - 21) as u16,
+                                        }),
+                                    };
+                                    let Some(code) = code else { return println!("TYPE: a character without a key here") };
+                                    let shift = c.is_ascii_uppercase();
+                                    if shift {
+                                        let _ = input.send(tap(42, true)).await;
+                                    }
+                                    let _ = input.send(tap(code, true)).await;
+                                    let _ = input.send(tap(code, false)).await;
+                                    if shift {
+                                        let _ = input.send(tap(42, false)).await;
+                                    }
+                                    n += 1;
+                                    tokio::time::sleep(Duration::from_millis(60)).await;
+                                }
+                                let _ = input.send(tap(28, true)).await;
+                                let _ = input.send(tap(28, false)).await;
+                                println!("TYPED the password ({n} keys) and Enter at {} s", t0.elapsed().as_secs());
+                            });
+                        }
                         // Input from the start: the pointer along the dock and back for the
                         // whole run (the dock's hover changes the screen: frames), ending at
                         // MOVE_TO, where the Zirah's own screenshot should show the pointer
@@ -288,6 +343,7 @@ async fn main() {
                             println!("FRAMES coming; block the line now");
                         }
                     }
+                    Ok(Some(Event::Ends { seconds })) => println!("ENDS in {seconds} s"),
                     Ok(Some(Event::Ended { why })) => {
                         println!("ENDED {why}");
                         break Instant::now();
@@ -336,6 +392,7 @@ async fn main() {
                         frames += 1;
                         keys += whole as u32;
                     }
+                    Ok(Some(Event::Ends { seconds })) => println!("ENDS again in {seconds} s"),
                     Ok(Some(Event::Ended { why })) => return println!("ENDED again {why}"),
                     Ok(Some(_)) => {}
                     _ => break,
