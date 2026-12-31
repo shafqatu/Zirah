@@ -1,13 +1,16 @@
 // The keyboard here, which parts of the screen go again exactly, the media
 // line's framing, and that H.264 and the PNG tiles come out (make tests APP=remotedesktop)
+#include "clippng.h"
 #include "encoder.h"
 #include "keys.h"
 #include "media.h"
 #include "sound.h"
 #include "tilepng.h"
 #include "tiles.h"
+#include "print/queuecheck.h"
 
 #include <QTest>
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <opus/opus.h>
@@ -16,6 +19,81 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #include <xkbcommon/xkbcommon.h>
+
+namespace
+{
+void putPng(png_structp png, png_bytep data, size_t n)
+{
+    auto *out = static_cast<std::vector<uint8_t> *>(png_get_io_ptr(png));
+    out->insert(out->end(), data, data + n);
+}
+void flushPng(png_structp) {}
+
+// A PNG as another computer may make one: RGBA or RGB, with text chunks if asked
+std::vector<uint8_t> madePng(const uint8_t *px, uint32_t w, uint32_t h, bool alpha, bool text)
+{
+    std::vector<uint8_t> out;
+    png_structp png = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
+    png_infop info = png_create_info_struct(png);
+    if (setjmp(png_jmpbuf(png))) {
+        png_destroy_write_struct(&png, &info);
+        return {};
+    }
+    png_set_write_fn(png, &out, putPng, flushPng);
+    png_set_IHDR(png, info, w, h, 8, alpha ? PNG_COLOR_TYPE_RGB_ALPHA : PNG_COLOR_TYPE_RGB, PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT,
+                 PNG_FILTER_TYPE_DEFAULT);
+    png_text t[2] = {};
+    char k1[] = "Comment", v1[] = "from the other computer", k2[] = "Big", v2[] = "squeezed words, squeezed words, squeezed words";
+    t[0].compression = PNG_TEXT_COMPRESSION_NONE;
+    t[0].key = k1;
+    t[0].text = v1;
+    t[1].compression = PNG_TEXT_COMPRESSION_zTXt;
+    t[1].key = k2;
+    t[1].text = v2;
+    if (text) png_set_text(png, info, t, 2);
+    png_write_info(png, info);
+    for (uint32_t y = 0; y < h; ++y) png_write_row(png, const_cast<png_bytep>(px + size_t(y) * w * (alpha ? 4 : 3)));
+    png_write_end(png, nullptr);
+    png_destroy_write_struct(&png, &info);
+    return out;
+}
+
+uint32_t crc(const uint8_t *p, size_t n)
+{
+    uint32_t c = 0xffffffffu;
+    for (size_t i = 0; i < n; ++i) {
+        c ^= p[i];
+        for (int k = 0; k < 8; ++k) c = (c >> 1) ^ (0xedb88320u & (0u - (c & 1)));
+    }
+    return ~c;
+}
+
+// Only a PNG's signature and first chunk (its size), then its end
+std::vector<uint8_t> headOnly(uint32_t w, uint32_t h)
+{
+    std::vector<uint8_t> v{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
+    auto chunk = [&](const char *type, const std::vector<uint8_t> &data) {
+        zrd::media::put32(v, uint32_t(data.size()));
+        std::vector<uint8_t> body(type, type + 4);
+        body.insert(body.end(), data.begin(), data.end());
+        v.insert(v.end(), body.begin(), body.end());
+        zrd::media::put32(v, crc(body.data(), body.size()));
+    };
+    std::vector<uint8_t> ihdr;
+    zrd::media::put32(ihdr, w);
+    zrd::media::put32(ihdr, h);
+    ihdr.insert(ihdr.end(), {8, 6, 0, 0, 0});
+    chunk("IHDR", ihdr);
+    chunk("IEND", {});
+    return v;
+}
+
+bool contains(const std::vector<uint8_t> &v, const char *what)
+{
+    const size_t n = strlen(what);
+    return std::search(v.begin(), v.end(), what, what + n) != v.end();
+}
+}
 
 class TestRemoteDesktop : public QObject
 {
@@ -224,6 +302,104 @@ private slots:
             for (int x = 0; x < r.w; ++x)
                 for (int c = 0; c < 3; ++c)
                     QCOMPARE(back[(size_t(y) * r.w + x) * 4 + c], px[(size_t(r.y + y) * w + r.x + x) * 4 + c]);
+    }
+
+    // A PNG the app copied: written again from its pixels alone (clippng.h)
+    void clipPngMadeAgain()
+    {
+        // A picture with see-through parts and text chunks of its own (one compressed)
+        const uint32_t w = 23, h = 9;
+        std::vector<uint8_t> px(size_t(w) * h * 4);
+        for (size_t i = 0; i < px.size(); ++i) px[i] = uint8_t(i * 7 % 253);
+        const std::vector<uint8_t> in = madePng(px.data(), w, h, true, true);
+        QVERIFY(!in.empty());
+        QVERIFY(contains(in, "tEXt") && contains(in, "zTXt"));
+        std::vector<uint8_t> out;
+        QVERIFY(zrd::cleanPng(in.data(), in.size(), out));
+        QVERIFY(!contains(out, "tEXt") && !contains(out, "zTXt") && !contains(out, "iTXt"));
+        // The same pixels, exactly
+        png_image image;
+        memset(&image, 0, sizeof image);
+        image.version = PNG_IMAGE_VERSION;
+        QVERIFY(png_image_begin_read_from_memory(&image, out.data(), out.size()));
+        QVERIFY(image.format & PNG_FORMAT_FLAG_ALPHA);
+        image.format = PNG_FORMAT_RGBA;
+        std::vector<uint8_t> back(PNG_IMAGE_SIZE(image));
+        QVERIFY(png_image_finish_read(&image, nullptr, back.data(), 0, nullptr));
+        QCOMPARE(image.width, w);
+        QCOMPARE(image.height, h);
+        QVERIFY(back == px);
+        // Without see-through parts: RGB, the same pixels
+        std::vector<uint8_t> rgb(size_t(w) * h * 3);
+        for (size_t i = 0; i < rgb.size(); ++i) rgb[i] = uint8_t(i * 11 % 241);
+        const std::vector<uint8_t> plain = madePng(rgb.data(), w, h, false, false);
+        QVERIFY(zrd::cleanPng(plain.data(), plain.size(), out));
+        memset(&image, 0, sizeof image);
+        image.version = PNG_IMAGE_VERSION;
+        QVERIFY(png_image_begin_read_from_memory(&image, out.data(), out.size()));
+        QVERIFY(!(image.format & PNG_FORMAT_FLAG_ALPHA));
+        image.format = PNG_FORMAT_RGB;
+        back.assign(PNG_IMAGE_SIZE(image), 0);
+        QVERIFY(png_image_finish_read(&image, nullptr, back.data(), 0, nullptr));
+        QVERIFY(back == rgb);
+    }
+
+    void clipPngRefused()
+    {
+        std::vector<uint8_t> out{1, 2, 3};
+        // Not a PNG
+        const std::string text = "not a picture at all, only words";
+        QVERIFY(!zrd::cleanPng(reinterpret_cast<const uint8_t *>(text.data()), text.size(), out));
+        QVERIFY(out.empty());
+        // Cut short: its pixels never all came
+        const uint32_t w = 40, h = 40;
+        std::vector<uint8_t> px(size_t(w) * h * 4, 0x55);
+        for (size_t i = 0; i < px.size(); i += 5) px[i] = uint8_t(i);
+        const std::vector<uint8_t> whole = madePng(px.data(), w, h, true, false);
+        QVERIFY(!zrd::cleanPng(whole.data(), whole.size() / 2, out));
+        // Bigger than a copy may be, as its first chunk says: never read
+        for (const auto &[pw, ph] : {std::pair<uint32_t, uint32_t>{20000, 10}, {10, 20000}, {9000, 9000}}) {
+            const std::vector<uint8_t> big = headOnly(pw, ph);
+            QVERIFY(!zrd::cleanPng(big.data(), big.size(), out));
+        }
+        QVERIFY(!zrd::cleanPng(nullptr, 0, out));
+    }
+
+    // The printer as it was made (print/queuecheck.h)
+    void printerAsMade()
+    {
+        const std::string uri = "zirah-remote:/1000/0123456789abcdef";
+        zrp::QueueSeen q{uri, "authenticated", {"alex"}, 0};
+        QVERIFY(zrp::queueChanged(q, uri, "alex") == nullptr);
+        auto changed = [&](const zrp::QueueSeen &c) {
+            const char *what = zrp::queueChanged(c, uri, "alex");
+            return what ? QString::fromLatin1(what) : QString();
+        };
+        zrp::QueueSeen c = q;
+        c.uri = "socket://printer.example:9100";
+        QCOMPARE(changed(c), QStringLiteral("device-uri"));
+        c = q;
+        c.uri = "zirah-remote:/1000/fedcba9876543210";
+        QCOMPARE(changed(c), QStringLiteral("device-uri"));
+        c = q;
+        c.policy = "default";
+        QCOMPARE(changed(c), QStringLiteral("printer-op-policy"));
+        c.policy.clear();
+        QCOMPARE(changed(c), QStringLiteral("printer-op-policy"));
+        c = q;
+        c.allowed = {};
+        QCOMPARE(changed(c), QStringLiteral("requesting-user-name-allowed"));
+        c.allowed = {"alex", "sam"};
+        QCOMPARE(changed(c), QStringLiteral("requesting-user-name-allowed"));
+        c.allowed = {"sam"};
+        QCOMPARE(changed(c), QStringLiteral("requesting-user-name-allowed"));
+        c.allowed = {"all"};
+        QCOMPARE(changed(c), QStringLiteral("requesting-user-name-allowed"));
+        c = q;
+        c.shared = 1;
+        QCOMPARE(changed(c), QStringLiteral("printer-is-shared"));
+        c.shared = -1;
+        QCOMPARE(changed(c), QStringLiteral("printer-is-shared"));
     }
 
     void h264()

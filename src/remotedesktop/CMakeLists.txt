@@ -61,6 +61,7 @@ add_executable(zirah-remote-desktop
     keys.cpp keys.h
     encoder.cpp encoder.h
     tilepng.cpp tilepng.h
+    clippng.cpp clippng.h
     control.cpp control.h
     sound.cpp sound.h
     walls.cpp walls.h
@@ -151,10 +152,11 @@ add_custom_target(zirah-remote-line ALL DEPENDS ${RD_LINE_BIN})
 install(PROGRAMS ${RD_LINE_BIN} DESTINATION libexec/zirah)
 
 # Tests (make tests APP=remotedesktop): the keyboard, the tiles, the media framing,
-# PNG and H.264; and the line's own (cargo test, which runs both ends of it)
+# PNG (the tiles', and the clipboard's made again), H.264, the printer's look at
+# its queue; and the line's own (cargo test, which runs both ends of it)
 find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(zirah-remotedesktop-tests EXCLUDE_FROM_ALL tests/tst_remotedesktop.cpp keys.cpp keys.h screen.h tiles.h encoder.cpp encoder.h
-    media.cpp media.h tilepng.cpp tilepng.h sound.cpp sound.h)
+    media.cpp media.h tilepng.cpp tilepng.h clippng.cpp clippng.h sound.cpp sound.h print/queuecheck.h)
 set_target_properties(zirah-remotedesktop-tests PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-remotedesktop-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-remotedesktop-tests PRIVATE Qt6::Core Qt6::Test PkgConfig::RD_AV PkgConfig::RD_WL PkgConfig::RD_OPUS)
