@@ -1057,10 +1057,13 @@ private slots:
         QCOMPARE(linerules::fenceScript(f), QByteArray("flush set inet zirah remote_line4\nflush set inet zirah remote_line6\n"));
         QVERIFY(f == linerules::Fence());
 
-        // Its scopes, in one go; anything that isn't plainly a path is left out
+        // Its scopes, in one go, added (the set never emptied: a scope in it
+        // stays held); anything that isn't plainly a path is left out
         QCOMPARE(linerules::scopesScript({path, path, QStringLiteral("a\" b"), QStringLiteral("a b"), QStringLiteral("../x"), QString()}),
-                 QByteArray("flush set inet zirah remote_line\nadd element inet zirah remote_line { \"") + path.toLatin1() + "\" }\n");
-        QCOMPARE(linerules::scopesScript({}), QByteArray("flush set inet zirah remote_line\n"));
+                 QByteArray("add element inet zirah remote_line { \"") + path.toLatin1() + "\" }\n");
+        QCOMPARE(linerules::scopesScript({}), QByteArray());
+        QCOMPARE(linerules::scopesScript({QStringLiteral("../x")}), QByteArray());
+        QVERIFY(!linerules::scopesScript({path, path + QStringLiteral("x")}).contains("flush"));
 
         // And the firewall's fixed part has them, at the scope's level, jumped
         // to from the output chain only for that scope

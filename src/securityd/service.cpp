@@ -1497,22 +1497,13 @@ QString Service::fenceLine(uint pid, uint uid, uint shell)
     if (!cgroup.open(QIODevice::ReadOnly)) return QStringLiteral("the line isn't running");
     const QString scope = linerules::scopeOf(cgroup.readAll(), uid);
     if (scope.isEmpty()) return QStringLiteral("wait");
-    // Its other scopes still there (one stopping while the next starts) stay
-    // held too: the set is filled again in one go
-    QStringList scopes{scope};
-    const QString slice = scope.section(u'/', 0, -2);
-    for (const QString &d : QDir(QStringLiteral("/sys/fs/cgroup/") + slice).entryList({QStringLiteral("zirah-remote-line-*.scope")}, QDir::Dirs | QDir::NoDotAndDotDot)) {
-        const QString other = slice + u'/' + d;
-        if (scopes.size() < 16 && other != scope && !linerules::scopeOf("0::/" + other.toUtf8(), uid).isEmpty()) scopes << other;
-    }
-    // (one of those gone meanwhile: nft takes none of them, so this one alone)
-    if (netfilter::setRemoteLineScopes(scopes)) {
-        m_lineScopes = scopes;
-    } else if (scopes.size() > 1 && netfilter::setRemoteLineScopes({scope})) {
-        m_lineScopes = {scope};
-    } else {
-        return QStringLiteral("the firewall didn't take its scope");
-    }
+    // Added to the ones in remote_line (never emptied: another line's scope,
+    // one stopping while this one starts, stays held)
+    if (!netfilter::addRemoteLineScopes({scope})) return QStringLiteral("the firewall didn't take its scope");
+    QStringList kept{scope};
+    for (const QString &s : std::as_const(m_lineScopes))
+        if (s != scope && QFileInfo(QStringLiteral("/sys/fs/cgroup/") + s).isDir()) kept << s;
+    m_lineScopes = kept;
     // And where it may go, loaded again (the sets may have been emptied)
     m_lineFence.clear();
     lineRules();
@@ -1523,36 +1514,64 @@ QString Service::fenceLine(uint pid, uint uid, uint shell)
 
 QStringList Service::lineScopesThere()
 {
-    // The ones it put there, and the person's line scopes there now (one
-    // fenced before this service started again, which it didn't keep)
+    // The ones it put there, still there; and the person's line scopes that
+    // hold the line itself now (fenced before this service started again,
+    // which it didn't keep). An empty folder, or one of the person's other
+    // programs, has nothing of the line to hold: such ones are left out, so
+    // they never push a real line past the 16
     QStringList there;
     for (const QString &s : std::as_const(m_lineScopes))
-        if (QFileInfo(QStringLiteral("/sys/fs/cgroup/") + s).isDir()) there << s;
+        if (!there.contains(s) && QFileInfo(QStringLiteral("/sys/fs/cgroup/") + s).isDir()) there << s;
     const uint uid = m_remote.desktopOwner();
-    if (uid >= 1000) {
-        const QString slice = QStringLiteral("user.slice/user-%1.slice/user@%1.service/app.slice").arg(uid);
-        for (const QString &d : QDir(QStringLiteral("/sys/fs/cgroup/") + slice).entryList({QStringLiteral("zirah-remote-line-*.scope")}, QDir::Dirs | QDir::NoDotAndDotDot)) {
-            const QString s = slice + u'/' + d;
-            if (there.size() < 16 && !there.contains(s) && !linerules::scopeOf("0::/" + s.toUtf8(), uid).isEmpty()) there << s;
-        }
+    if (uid < 1000) return there;
+    const QString slice = QStringLiteral("user.slice/user-%1.slice/user@%1.service/app.slice").arg(uid);
+    int found = 0;
+    for (const QString &d : QDir(QStringLiteral("/sys/fs/cgroup/") + slice).entryList({QStringLiteral("zirah-remote-line-*.scope")}, QDir::Dirs | QDir::NoDotAndDotDot)) {
+        if (found >= 16) break;
+        const QString s = slice + u'/' + d;
+        if (there.contains(s) || linerules::scopeOf("0::/" + s.toUtf8(), uid).isEmpty() || !holdsLine(s)) continue;
+        there << s;
+        ++found;
     }
     return there;
 }
 
-bool Service::refence()
+bool Service::holdsLine(const QString &scope) const
 {
-    // (only those still there: nft takes no cgroup that isn't, and a gone
-    // one has nothing left to hold)
+    // (the line is its scope's first process: its first few looked at, whole
+    // lines only)
+    QFile procs(QStringLiteral("/sys/fs/cgroup/") + scope + QStringLiteral("/cgroup.procs"));
+    if (!procs.open(QIODevice::ReadOnly)) return false;
+    const QList<QByteArray> pids = procs.read(4096).split('\n');
+    for (qsizetype i = 0; i < std::min<qsizetype>(8, pids.size() - 1); ++i)
+        if (const uint pid = pids.at(i).toUInt(); pid > 1 && isProgram(pid, kRemoteLine)) return true;
+    return false;
+}
+
+QStringList Service::holdScopes(const QStringList &scopes)
+{
+    // In one go, else one by one (one gone meanwhile, and nft takes none of
+    // a go): those it couldn't hold that are still there
+    if (netfilter::addRemoteLineScopes(scopes)) return {};
+    QStringList missed;
+    for (const QString &s : scopes)
+        if (!netfilter::addRemoteLineScopes({s}) && QFileInfo(QStringLiteral("/sys/fs/cgroup/") + s).isDir()) missed << s;
+    return missed;
+}
+
+QStringList Service::refence()
+{
+    // Added to what's in remote_line, never emptied first (only those still
+    // there: nft takes no cgroup that isn't, and a gone one has nothing left
+    // to hold), and where the line may go loaded again. What it couldn't
+    // hold: all of them when where it may go wasn't taken
     const QStringList there = lineScopesThere();
     m_lineScopes = there;
+    const QStringList missed = holdScopes(there);
     m_lineFence.clear();
-    if (there.isEmpty()) {
-        lineRules();
-        return true;
-    }
-    if (!netfilter::setRemoteLineScopes(there)) return false;
     lineRules();
-    return !m_lineFence.isEmpty();
+    if (!there.isEmpty() && m_lineFence.isEmpty()) return there;
+    return missed;
 }
 
 void Service::checkFence()
@@ -1567,21 +1586,22 @@ void Service::checkFence()
     for (const QString &s : std::as_const(there)) all = all && set.contains('"' + s.toLatin1() + '"');
     if (all) return;
     qWarning("zirah-securityd: Zirah Remote's line wasn't held to its relay in the firewall any more: held again");
-    if (refence()) return;
+    const QStringList unheld = refence();
+    if (unheld.isEmpty()) return;
     // Never through the relay without it: the line stops (all of its scope;
     // the shell starts it again, and it starts only once it holds)
-    for (const QString &s : std::as_const(there)) {
+    for (const QString &s : unheld) {
         QFile kill(QStringLiteral("/sys/fs/cgroup/") + s + QStringLiteral("/cgroup.kill"));
         if (kill.open(QIODevice::WriteOnly | QIODevice::Unbuffered)) kill.write("1");
+        m_lineScopes.removeAll(s);
     }
-    m_lineScopes.clear();
     qWarning("zirah-securityd: Zirah Remote's line couldn't be held to its relay in the firewall again: it was stopped");
 }
 
 void Service::refillFirewall()
 {
     netfilter::setOffline(m_offline);
-    if (!refence()) checkFence();
+    if (!refence().isEmpty()) checkFence();
     netfilter::setOpenPorts(m_openTcp, m_openUdp);
     if (m_remoteWebSet) netfilter::setRemoteWeb(m_remoteWeb);
     if (m_tailSet) netfilter::setTailnet(m_tailReach, m_tailTcp, m_tailUdp);
