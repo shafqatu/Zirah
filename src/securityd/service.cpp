@@ -1521,13 +1521,29 @@ QString Service::fenceLine(uint pid, uint uid, uint shell)
     return {};
 }
 
+QStringList Service::lineScopesThere()
+{
+    // The ones it put there, and the person's line scopes there now (one
+    // fenced before this service started again, which it didn't keep)
+    QStringList there;
+    for (const QString &s : std::as_const(m_lineScopes))
+        if (QFileInfo(QStringLiteral("/sys/fs/cgroup/") + s).isDir()) there << s;
+    const uint uid = m_remote.desktopOwner();
+    if (uid >= 1000) {
+        const QString slice = QStringLiteral("user.slice/user-%1.slice/user@%1.service/app.slice").arg(uid);
+        for (const QString &d : QDir(QStringLiteral("/sys/fs/cgroup/") + slice).entryList({QStringLiteral("zirah-remote-line-*.scope")}, QDir::Dirs | QDir::NoDotAndDotDot)) {
+            const QString s = slice + u'/' + d;
+            if (there.size() < 16 && !there.contains(s) && !linerules::scopeOf("0::/" + s.toUtf8(), uid).isEmpty()) there << s;
+        }
+    }
+    return there;
+}
+
 bool Service::refence()
 {
     // (only those still there: nft takes no cgroup that isn't, and a gone
     // one has nothing left to hold)
-    QStringList there;
-    for (const QString &s : std::as_const(m_lineScopes))
-        if (QFileInfo(QStringLiteral("/sys/fs/cgroup/") + s).isDir()) there << s;
+    const QStringList there = lineScopesThere();
     m_lineScopes = there;
     m_lineFence.clear();
     if (there.isEmpty()) {
@@ -1543,9 +1559,7 @@ void Service::checkFence()
 {
     // A minute's look (the firewall loaded again without saying so, nft -f
     // by hand): the scopes it holds the line by still in remote_line?
-    QStringList there;
-    for (const QString &s : std::as_const(m_lineScopes))
-        if (QFileInfo(QStringLiteral("/sys/fs/cgroup/") + s).isDir()) there << s;
+    const QStringList there = lineScopesThere();
     m_lineScopes = there;
     if (there.isEmpty()) return;
     const QByteArray set = netfilter::remoteLineSet();

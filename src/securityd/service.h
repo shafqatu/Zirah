@@ -370,6 +370,7 @@ private:
     // the firewall is loaded again (refence, and each minute if they aren't
     // in the set: a line that can't be held there again is stopped)
     QStringList m_lineScopes;
+    QStringList lineScopesThere();
     bool refence();
     void checkFence();
     void refillFirewall();
