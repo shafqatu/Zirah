@@ -5,6 +5,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod clip;
+mod files;
 mod keycap;
 mod layout;
 mod signed;
@@ -17,8 +18,9 @@ use line::discover;
 use line::keys::{hex, Identity};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 use store::{Settings, Store};
@@ -38,7 +40,10 @@ const THEMES: &[&str] = &["Frosted", "Glass", "Gel", "Unix Classic", "Gray Class
 ///          for work, when the page said it plays it (webview_can)
 ///   JSON   UTF-8 JSON {"type": …}: signIn, waiting, go, screen, stats, clipboard, ended;
 ///          for work: layout (what the Zirah types with), letGo (⌃⌥⇧L),
-///          mic {"on", "why"} (this computer's microphone on the Zirah)
+///          mic {"on", "why"} (this computer's microphone on the Zirah),
+///          clipboard {"picture": true} (a picture copied there), drag {"on",
+///          "count", "no"} (files over the window; "no": why they can't go),
+///          files, fileSent, fileDone (dropped files, files.rs)
 /// All of it as raw bytes (InvokeResponseBody::Raw), in order: Tauri numbers
 /// a channel's messages and the page's Channel hands them on in that order.
 mod to_page {
@@ -72,7 +77,14 @@ struct Live {
     can_use: bool,
     /// This computer's layout as last sent to the Zirah (for work, LAYOUT)
     layout: Arc<StdMutex<Option<layout::Layout>>>,
+    /// For work ("pictures"): copies sent to the Zirah, waiting for its word (CLIP_SET)
+    clips: Arc<StdMutex<HashMap<u32, tokio::sync::oneshot::Sender<bool>>>>,
+    /// For work ("files"): files dropped on the window, on their way
+    files: Arc<files::Queue>,
 }
+
+/// The copies' numbers (never 0: that's the Zirah's own)
+static CLIP_N: AtomicU32 = AtomicU32::new(0);
 
 impl App {
     fn identity(&self) -> Result<Arc<Identity>, Failure> {
@@ -481,7 +493,16 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
                       "print": line::keys::print_of(&session.zirah_ed25519, &session.zirah_mldsa),
                       "key": hex(&session.zirah_ed25519[..4])});
     let generation = st.generation.fetch_add(1, Ordering::SeqCst) + 1;
-    *st.live.lock().await = Some(Live { generation, session: Arc::new(session), events, input: None, can_use: false, layout: Arc::new(StdMutex::new(None)) });
+    *st.live.lock().await = Some(Live {
+        generation,
+        session: Arc::new(session),
+        events,
+        input: None,
+        can_use: false,
+        layout: Arc::new(StdMutex::new(None)),
+        clips: Default::default(),
+        files: Default::default(),
+    });
     Ok(info)
 }
 
@@ -511,7 +532,7 @@ async fn sign_in(app: AppHandle, st: State<'_, App>, mut password: String) -> Re
     Ok(())
 }
 
-fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
+pub(crate) fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
     let mut b = vec![to_page::JSON];
     b.extend_from_slice(v.to_string().as_bytes());
     InvokeResponseBody::Raw(b)
@@ -521,6 +542,10 @@ fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
 async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<InvokeResponseBody>, session: Arc<Session>, generation: u64) {
     let st = app.state::<App>();
     let mut ended = false;
+    let (clips, dropped) = match st.live.lock().await.as_ref().filter(|l| l.generation == generation) {
+        Some(l) => (l.clips.clone(), l.files.clone()),
+        None => (Default::default(), Default::default()),
+    };
     while let Some(ev) = rx.recv().await {
         let msg = match ev {
             Event::Frame { number, key, data } => {
@@ -564,6 +589,23 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 let n = text.chars().count();
                 tauri::async_runtime::spawn_blocking(move || clip::write(&text));
                 json_msg(json!({"type": "clipboard", "chars": n}))
+            }
+            Event::Picture(png) => {
+                // A picture copied on the Zirah ("pictures"): here too
+                tauri::async_runtime::spawn_blocking(move || clip::write_picture(&png));
+                json_msg(json!({"type": "clipboard", "picture": true}))
+            }
+            Event::ClipSet { n, ok } => {
+                // What was copied here is on the Zirah's clipboard now (or isn't): ⌘V may go
+                let waiter = clips.lock().unwrap().remove(&n);
+                if let Some(tx) = waiter {
+                    let _ = tx.send(ok);
+                }
+                continue;
+            }
+            Event::FileGot { n, ok, why } => {
+                dropped.got(n, ok, why);
+                continue;
             }
             Event::Stats(mut v) => {
                 if let Some(o) = v.as_object_mut() {
@@ -715,25 +757,102 @@ async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
 }
 
 /// This computer's clipboard to the Zirah's (when the window comes to the
-/// front, and on ⌘V/Ctrl+V), if it holds text that changed
+/// front, and on ⌘V/Ctrl+V), if it changed: text, or (a Zirah that takes
+/// them, "pictures") a picture. Then, with "pictures", until the Zirah says
+/// it's on its clipboard (5 s at most), so the ⌘V after it pastes it. The
+/// page keeps what this returns and gives it back as `last`
 #[tauri::command]
 async fn clipboard_to_zirah(st: State<'_, App>, last: Option<String>) -> Result<Option<String>, ()> {
-    let tx = {
+    let work = {
         let live = st.live.lock().await;
         match live.as_ref() {
-            Some(Live { input: Some(tx), can_use: true, .. }) => Some(tx.clone()),
+            Some(Live { input: Some(tx), can_use: true, session, clips, .. }) => Some((tx.clone(), session.desk.has(line::desk::PICTURES), clips.clone())),
             _ => None,
         }
     };
-    let Some(tx) = tx else { return Ok(None) };
-    let text = tauri::async_runtime::spawn_blocking(clip::read).await.ok().flatten();
-    match text {
-        Some(t) if !t.is_empty() && t.len() <= 1 << 20 && Some(&t) != last.as_ref() => {
-            let _ = tx.send(Input::Clipboard(t.clone())).await;
-            Ok(Some(t))
-        }
-        _ => Ok(None),
+    let Some((tx, pictures, clips)) = work else { return Ok(None) };
+    // (a password manager's copy stays here)
+    if tauri::async_runtime::spawn_blocking(clip::secret).await.unwrap_or(true) {
+        return Ok(None);
     }
+    let text = tauri::async_runtime::spawn_blocking(clip::read).await.ok().flatten();
+    if let Some(t) = text.filter(|t| !t.is_empty() && t.len() <= line::carry::MOST_TEXT) {
+        if Some(&t) == last.as_ref() {
+            return Ok(None);
+        }
+        if !pictures {
+            let _ = tx.send(Input::Clipboard(t.clone())).await;
+        } else {
+            clip_over(&tx, &clips, line::carry::TEXT, t.clone().into_bytes()).await;
+        }
+        return Ok(Some(t));
+    }
+    if !pictures {
+        return Ok(None);
+    }
+    let Some(png) = tauri::async_runtime::spawn_blocking(clip::read_picture).await.ok().flatten() else { return Ok(None) };
+    let mark = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        png.hash(&mut h);
+        format!("picture {} {:016x}", png.len(), h.finish())
+    };
+    if Some(&mark) == last.as_ref() {
+        return Ok(None);
+    }
+    clip_over(&tx, &clips, line::carry::PNG, png).await;
+    Ok(Some(mark))
+}
+
+/// A copy to the Zirah ("pictures"), then its word on it
+async fn clip_over(tx: &mpsc::Sender<Input>, clips: &StdMutex<HashMap<u32, tokio::sync::oneshot::Sender<bool>>>, what: u8, data: Vec<u8>) -> bool {
+    let n = CLIP_N.fetch_add(1, Ordering::Relaxed).wrapping_add(1).max(1);
+    let (otx, orx) = tokio::sync::oneshot::channel();
+    clips.lock().unwrap().insert(n, otx);
+    if tx.send(Input::Clip { n, what, data }).await.is_err() {
+        clips.lock().unwrap().remove(&n);
+        return false;
+    }
+    let ok = tokio::time::timeout(Duration::from_secs(5), orx).await.ok().and_then(|r| r.ok()).unwrap_or(false);
+    clips.lock().unwrap().remove(&n);
+    ok
+}
+
+/// Files over the window and dropped on it (for work, "files"): to the Zirah's
+/// Downloads, one after another (files.rs); the page shows them going
+async fn dragged(app: AppHandle, d: tauri::DragDropEvent) {
+    let st = app.state::<App>();
+    let live = st.live.lock().await;
+    // (only on the live page: signed in, the picture there)
+    let Some(l) = live.as_ref().filter(|l| l.input.is_some()) else { return };
+    let no = if !l.can_use { "see" } else if !l.session.desk.has(line::desk::FILES) { "old" } else { "" };
+    match d {
+        tauri::DragDropEvent::Enter { paths, .. } => {
+            let _ = l.events.send(json_msg(json!({"type": "drag", "on": true, "count": paths.len(), "no": no})));
+        }
+        tauri::DragDropEvent::Leave => {
+            let _ = l.events.send(json_msg(json!({"type": "drag", "on": false})));
+        }
+        tauri::DragDropEvent::Drop { paths, .. } => {
+            let _ = l.events.send(json_msg(json!({"type": "drag", "on": false})));
+            if no.is_empty() {
+                let m = l.files.add(paths, l.session.clone(), l.events.clone());
+                let _ = l.events.send(m);
+            } else {
+                let _ = l.events.send(json_msg(json!({"type": "filesNo", "why": no, "count": paths.len()})));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The files panel's Stop: the file going now and those waiting
+#[tauri::command]
+async fn files_stop(st: State<'_, App>) -> Result<(), ()> {
+    if let Some(l) = st.live.lock().await.as_ref() {
+        l.files.stop();
+    }
+    Ok(())
 }
 
 /// For work: this computer's shortcuts go to the Zirah (on), or stay here.
@@ -800,6 +919,7 @@ async fn disconnect_now(st: &App) {
     keycap::done();
     MIC_PRESSED.store(false, Ordering::Relaxed);
     if let Some(l) = live {
+        l.files.stop();
         if let Some(tx) = l.input {
             let _ = tx.send(Input::Bye).await;
             tokio::time::sleep(Duration::from_millis(80)).await;
@@ -856,6 +976,7 @@ fn main() {
             sign_in,
             input,
             clipboard_to_zirah,
+            files_stop,
             capture_keys,
             disconnect
         ])
@@ -865,6 +986,18 @@ fn main() {
             // This computer's shortcuts go to the Zirah only while this window has the keys
             if let tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::Focused(f), .. } = event {
                 keycap::focused(f);
+                return;
+            }
+            // Files over the window, dropped on it
+            let drag = match &event {
+                tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::DragDrop(d), .. } => Some(d.clone()),
+                tauri::RunEvent::WebviewEvent { event: tauri::WebviewEvent::DragDrop(d), .. } => Some(d.clone()),
+                _ => None,
+            };
+            if let Some(d) = drag {
+                if !matches!(d, tauri::DragDropEvent::Over { .. }) {
+                    tauri::async_runtime::spawn(dragged(app.clone(), d));
+                }
                 return;
             }
             // Quitting while connected: say bye, so the Zirah ends it at once

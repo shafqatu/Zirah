@@ -641,6 +641,126 @@ function livePanel(k) {
   </section>`;
 }
 
+// ---------------------------------------------------------------- files (files.rs)
+// Dropped on the window: to the Zirah's Downloads, one after another. A card
+// in the corner says how far they are, with Stop
+const FILE_WHY = {
+  room: 'No room on the Zirah', big: 'Too big (16 GB at most)', many: 'Too many at once', locked: 'The Zirah is locked',
+  off: 'The Zirah said no', short: 'Didn’t arrive whole', error: 'Didn’t go', stopped: 'Stopped', gone: 'The connection ended',
+  folder: 'A folder (drop the files in it)', unreadable: 'Can’t be read here'
+};
+const NO_FILES = {
+  see: 'This connection may only see the Zirah, so files can’t go to it',
+  old: 'This Zirah doesn’t take files yet (a newer Zirah does)'
+};
+function size(n) {
+  if (n < 1000) return `${n} B`;
+  const u = ['kB', 'MB', 'GB', 'TB'];
+  let v = n, i = -1;
+  while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${u[i]}`;
+}
+
+function liveFiles(k) {
+  const { c } = k;
+  const C = S.conn;
+  const F = C.files;
+  if (!F || !F.order.length) return '';
+  const p = k.c.pop;
+  const bg = c.mono ? '#FFFFFF' : c.dark ? 'rgba(11,24,46,0.9)' : c.classic ? p.bg : 'rgba(255,255,255,0.93)';
+  const items = F.order.map((n) => F.items[n]);
+  const total = items.reduce((a, f) => a + f.size, 0) || 1;
+  const sent = items.reduce((a, f) => a + (f.state === 'done' ? f.size : f.state === 'failed' ? 0 : f.sent), 0);
+  const going = items.some((f) => f.state === 'waiting' || f.state === 'sending');
+  const done = items.filter((f) => f.state === 'done').length;
+  const failed = items.filter((f) => f.state === 'failed').length;
+  const pct = Math.min(100, Math.floor(sent * 100 / total));
+  const col = c.mono ? '#000000' : c.accent;
+  const name = (C.info && C.info.name) || C.zirah.name;
+  const title = going ? `Sending to ${name}` : failed && !done ? 'Files didn’t go' : `Sent to ${name}`;
+  const sub = going ? `${done + failed + 1} of ${items.length} · ${pct}%` : `${done} in its Downloads${failed ? ` · ${failed} didn’t go` : ''}`;
+  // (five at most: from the one before the one going now)
+  const at = Math.max(0, items.findIndex((f) => f.state === 'waiting' || f.state === 'sending'));
+  const from = Math.max(0, Math.min(at - 1, items.length - 5));
+  // (once all are over, those that didn't go first)
+  const shown = going ? items.slice(from, from + 5) : [...items.filter((f) => f.state === 'failed'), ...items.filter((f) => f.state !== 'failed')].slice(0, 5);
+  const row = (f) => {
+    const state = f.state === 'sending' ? `${size(f.sent)} of ${size(f.size)}` : f.state === 'waiting' ? 'Waiting' : f.state === 'done' ? 'Done' : FILE_WHY[f.why] || 'Didn’t go';
+    const tone = f.state === 'failed' ? (c.mono ? '#000000' : c.danger) : f.state === 'done' ? (c.mono ? '#000000' : c.ok) : c.muted;
+    return `<span style="display:flex;align-items:center;gap:10px;min-height:22px;"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:500;">${esc(f.name)}</span><span style="flex-shrink:0;font-size:11.5px;color:${tone};">${esc(state)}</span></span>`;
+  };
+  return `<section id="livefiles" aria-label="Files to the Zirah" aria-live="polite" style="position:absolute;right:14px;bottom:14px;z-index:5;width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
+    <span style="display:flex;align-items:center;gap:8px;">${svg(ICON.down, 17, failed && !going && !done ? (c.mono ? '#000000' : c.danger) : col, 2.2)}<span style="display:flex;flex-direction:column;flex:1;min-width:0;"><span style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title)}</span><span style="font-size:11.5px;color:${c.muted};">${esc(sub)}</span></span>
+      ${going ? button(k, 'Stop', 'filesStop', 'secondary', { small: true }) : `<button type="button" data-act="filesClose" class="btn" aria-label="Close" title="Close" style="height:26px;width:26px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:inherit;border-radius:${c.square ? 0 : 6}px;">${svg(ICON.close, 13, 'currentColor', 2.2)}</button>`}</span>
+    ${going ? `<span role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="height:4px;margin:4px 0 2px;border-radius:${c.square ? 0 : 2}px;background:${c.line};overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:${col};transition:width .25s;"></span></span>` : ''}
+    ${shown.map(row).join('')}
+    ${!going && done ? `<span style="font-size:11.5px;color:${c.muted};margin-top:2px;">On the Zirah: Downloads, in the folder named after this computer.</span>` : ''}
+  </section>`;
+}
+
+// Files over the window: where they'd go, or why they can't
+function liveDrop(k) {
+  const { c } = k;
+  const C = S.conn;
+  if (!C.drag || !C.drag.on || C.ended) return '';
+  const no = NO_FILES[C.drag.no];
+  const col = no ? (c.mono ? '#000000' : c.warn.icon) : c.mono ? '#000000' : c.accent;
+  const name = (C.info && C.info.name) || C.zirah.name;
+  const n = C.drag.count || 0;
+  return `<div style="position:absolute;inset:10px;z-index:6;display:flex;align-items:center;justify-content:center;pointer-events:none;border:2px dashed ${col};border-radius:${c.square ? 0 : 16}px;background:${c.mono ? 'rgba(255,255,255,0.85)' : 'rgba(2,6,23,0.55)'};">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;max-width:420px;text-align:center;color:${c.mono ? '#000000' : '#FFFFFF'};">
+      ${svg(no ? ICON.warn : ICON.down, 34, col, 2)}
+      <span style="font-size:17px;font-weight:600;">${esc(no ? 'These can’t go' : `Drop to send ${n === 1 ? 'it' : n > 1 ? `these ${n}` : 'them'} to ${name}`)}</span>
+      <span style="font-size:13px;line-height:1.5;opacity:.85;">${esc(no || 'Into its Downloads, one after another. The picture and the keys keep going meanwhile.')}</span>
+    </div>
+  </div>`;
+}
+
+function filesNews(m) {
+  const C = S.conn;
+  if (!C) return;
+  if (m.type === 'drag') {
+    C.drag = m.on ? { on: true, count: m.count, no: m.no || '' } : null;
+  } else if (m.type === 'filesNo') {
+    toast(NO_FILES[m.why] || 'Files can’t go to this Zirah', 4000);
+  } else if (m.type === 'files') {
+    // A new drop after the last one is over starts a new list
+    if (!C.files || !C.files.order.some((n) => ['waiting', 'sending'].includes(C.files.items[n].state))) C.files = { items: {}, order: [] };
+    clearTimeout(C.files.hide);
+    for (const f of m.items || []) {
+      C.files.items[f.n] = { ...f, sent: 0, state: 'waiting' };
+      C.files.order.push(f.n);
+    }
+    const skipped = m.skipped || [];
+    if (skipped.length) {
+      const why = FILE_WHY[skipped[0].why] || 'Didn’t go';
+      const low = why.charAt(0).toLowerCase() + why.slice(1);
+      toast(skipped.length === 1 ? `“${skipped[0].name}” didn’t go: ${low}` : `${skipped.length} didn’t go (the first: ${low})`, 4500);
+    }
+    if (m.items && m.items.length) announce(`Sending ${m.items.length === 1 ? m.items[0].name : `${m.items.length} files`} to the Zirah`);
+  } else if (m.type === 'fileSent') {
+    const f = C.files && C.files.items[m.n];
+    if (f && f.state !== 'done' && f.state !== 'failed') {
+      f.state = 'sending';
+      f.sent = m.sent;
+    }
+  } else if (m.type === 'fileDone') {
+    const f = C.files && C.files.items[m.n];
+    if (!f) return;
+    f.state = m.ok ? 'done' : 'failed';
+    f.why = m.why;
+    const F = C.files;
+    const all = F.order.map((n) => F.items[n]);
+    if (!all.some((x) => x.state === 'waiting' || x.state === 'sending')) {
+      const done = all.filter((x) => x.state === 'done').length;
+      announce(done === all.length ? `${done === 1 ? f.name + ' is' : done + ' files are'} on the Zirah` : `${all.length - done} of ${all.length} didn’t go`);
+      // (all of them there: the card goes by itself after a while)
+      if (done === all.length) F.hide = setTimeout(() => { if (S.conn === C && C.files === F) { C.files = null; renderLiveOver(); } }, 8000);
+    }
+  }
+  if (S.page === 'Live') renderLiveOver();
+}
+
 function liveOverlay(k) {
   const { c } = k;
   const C = S.conn;
@@ -747,7 +867,7 @@ function renderLive(k) {
 function renderLiveOver(k = tokens(S.info.theme)) {
   const el = document.getElementById('liveover');
   if (!el) return;
-  el.innerHTML = liveBar(k) + livePanel(k) + liveOverlay(k);
+  el.innerHTML = liveBar(k) + livePanel(k) + liveFiles(k) + liveDrop(k) + liveOverlay(k);
 }
 
 // ---------------------------------------------------------------- the flows
@@ -944,7 +1064,14 @@ function onEvent(m) {
       return;
     }
     case 'clipboard':
-      toast(`Copied on the Zirah: now on this computer’s clipboard too`);
+      toast(m.picture ? 'A picture copied on the Zirah: now on this computer’s clipboard too' : `Copied on the Zirah: now on this computer’s clipboard too`);
+      return;
+    case 'drag':
+    case 'filesNo':
+    case 'files':
+    case 'fileSent':
+    case 'fileDone':
+      filesNews(m);
       return;
     case 'layout': {
       const first = !C.layout;
@@ -1181,6 +1308,11 @@ async function stopLive() {
 
 // ---------------------------------------------------------------- actions
 const ACT = {
+  filesStop: () => api.invoke('files_stop').catch(() => {}),
+  filesClose: () => {
+    if (S.conn) S.conn.files = null;
+    renderLiveOver();
+  },
   update: async () => {
     const U = S.update;
     if (!U.offer || U.stage === 'working' || U.stage === 'done') return;
