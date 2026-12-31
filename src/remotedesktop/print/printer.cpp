@@ -14,11 +14,24 @@
 // and cupsd knows who prints: the printer's policy is Debian's "authenticated"
 // one (a job needs its account, by the socket's peer or a password), not a
 // name anyone may give. Each job the backend brings to the socket is checked
-// (lp's, that very backend file, not traced, its own AppArmor profile, and a
+// (root's, that very backend file, not traced, its own AppArmor profile, and a
 // job cupsd is printing on this printer for that person, once) and handed to
 // the shell with SCM_RIGHTS: "job". When the shell's connection closes (the
 // person left, the shell ended) the printer goes, with its socket. Each one
 // holds a lock (<uid>-<token>.lock) while it's there.
+//
+// The backend is cupsd's own because it connects as root (0700, cupsd runs it
+// as root: lp, whose programs parse what anyone prints, can never connect as
+// root) and runs that very file, in its own profile; it waits, as root and
+// nothing of the job read, until this has looked, then becomes lp and walls
+// itself in. (Looking at a root process's /proc takes CAP_SYS_PTRACE all the
+// same: the kernel lets one process read another's only with all of that
+// one's capabilities, or that one; this one's AppArmor profile lets it read
+// only the backend's and PID 1's.) Before each job the
+// printer is looked at again (zrp::queueChanged: still printing to its own
+// socket, for this person alone, the "authenticated" policy, not shared): an
+// administrator's program could change it over IPP without a password. A
+// printer changed so takes no more jobs, and goes.
 //
 //   zirah-remote-printer           (from systemd: the shell's connection on stdin)
 //   zirah-remote-printer --tidy    printers of connections that are over
@@ -26,6 +39,7 @@
 //
 // It runs nothing and opens nothing of anyone's; libcups speaks to cupsd on
 // its own socket, as root.
+#include "queuecheck.h"
 #include "trust.hpp"
 
 #include <cups/cups.h>
@@ -302,15 +316,28 @@ std::string labelOf(pid_t pid)
     return {};
 }
 
-// A job's connection: from cupsd's zirah-remote backend itself, as lp
-bool fromBackend(int fd, uid_t lp)
+// A job's connection: from cupsd's zirah-remote backend itself, which
+// connected as root (lp, or anyone else but root, can't), runs that very file,
+// in the computer's own namespaces, not traced, in its own AppArmor profile.
+// It waits for this to look before it becomes lp ('G')
+bool fromBackend(int fd)
 {
     ucred cred{};
     socklen_t len = sizeof cred;
-    if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0 || cred.uid != lp || cred.pid <= 0) return false;
-    if (!zirah_trust::runs_plainly(cred.pid, kBackend) || zirah_trust::traced(cred.pid)) return false;
-    if (appArmorOn() && labelOf(cred.pid) != std::string(kLabel) + " (enforce)") return false;
-    return true;
+    if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0 || cred.uid != 0 || cred.pid <= 0) return false;
+#ifndef SO_PEERPIDFD
+#define SO_PEERPIDFD 77
+#endif
+    int pidfd = -1;
+    len = sizeof pidfd;
+    if (getsockopt(fd, SOL_SOCKET, SO_PEERPIDFD, &pidfd, &len) != 0 || pidfd < 0) return false;
+    bool ok = zirah_trust::runs_plainly(cred.pid, kBackend) && !zirah_trust::traced(cred.pid)
+              && (!appArmorOn() || labelOf(cred.pid) == std::string(kLabel) + " (enforce)");
+    // (still that process once it was looked at: it didn't end and leave its number to another)
+    pollfd p{pidfd, POLLIN, 0};
+    ok = ok && poll(&p, 1, 0) == 0;
+    close(pidfd);
+    return ok && send(fd, "G", 1, MSG_NOSIGNAL) == 1;
 }
 
 // The printer's address as cupsd says it (Get-Printer-Attributes): to take away only our own
@@ -329,24 +356,52 @@ std::string deviceOf(http_t *h, const std::string &name)
     return uri;
 }
 
+// The printer as cupsd says it is now: to see that it's still the one made
+zrp::QueueSeen queueNow(http_t *h, const std::string &name)
+{
+    zrp::QueueSeen q;
+    ipp_t *req = ippNewRequest(IPP_OP_GET_PRINTER_ATTRIBUTES);
+    ippAddString(req, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr, printerUri(name).c_str());
+    ippAddString(req, IPP_TAG_OPERATION, IPP_TAG_NAME, "requesting-user-name", nullptr, "root");
+    static const char *const want[] = {"device-uri", "printer-op-policy", "requesting-user-name-allowed", "printer-is-shared"};
+    ippAddStrings(req, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "requested-attributes", 4, nullptr, want);
+    ipp_t *resp = cupsDoRequest(h, req, "/");
+    if (!resp) return q;
+    const auto text = [&](const char *attr, int i) -> std::string {
+        ipp_attribute_t *a = ippFindAttribute(resp, attr, IPP_TAG_ZERO);
+        const char *v = a && i < ippGetCount(a) ? ippGetString(a, i, nullptr) : nullptr;
+        return v ? v : "";
+    };
+    q.uri = text("device-uri", 0);
+    q.policy = text("printer-op-policy", 0);
+    if (ipp_attribute_t *a = ippFindAttribute(resp, "requesting-user-name-allowed", IPP_TAG_ZERO))
+        for (int i = 0; i < ippGetCount(a) && i < 64; ++i) q.allowed.push_back(text("requesting-user-name-allowed", i));
+    if (ipp_attribute_t *a = ippFindAttribute(resp, "printer-is-shared", IPP_TAG_BOOLEAN)) q.shared = ippGetBoolean(a, 0) ? 1 : 0;
+    ippDelete(resp);
+    return q;
+}
+
+enum class Job { Real, Refused, Changed };
+
 // The job the backend says it brings ('J' {"job": n, …}, its first packet,
 // read without taking it): one cupsd is printing now, on this printer, for
-// this person, and not one brought before
-bool realJob(int job, const std::string &queue, const std::string &user, std::set<int> &seen)
+// this person, and not one brought before; and the printer still the one made
+// (Changed: it isn't, and takes no more)
+Job realJob(int job, const std::string &queue, const std::string &uri, const std::string &user, std::set<int> &seen)
 {
     pollfd p{job, POLLIN, 0};
-    if (poll(&p, 1, 5000) <= 0) return false;
+    if (poll(&p, 1, 5000) <= 0) return Job::Refused;
     char b[2048];
     const ssize_t n = recv(job, b, sizeof b - 1, MSG_PEEK | MSG_DONTWAIT);
-    if (n < 2 || b[0] != 'J') return false;
+    if (n < 2 || b[0] != 'J') return Job::Refused;
     b[n] = 0;
     const char *at = strstr(b + 1, "\"job\":");
-    if (!at) return false;
+    if (!at) return Job::Refused;
     char *end = nullptr;
     const long id = strtol(at + 6, &end, 10);
-    if (id <= 0 || id > INT_MAX || end == at + 6 || seen.count(int(id))) return false;
+    if (id <= 0 || id > INT_MAX || end == at + 6 || seen.count(int(id))) return Job::Refused;
     http_t *h = cups();
-    if (!h) return false;
+    if (!h) return Job::Refused;
     ipp_t *req = ippNewRequest(IPP_OP_GET_JOB_ATTRIBUTES);
     ippAddString(req, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr, printerUri(queue).c_str());
     ippAddInteger(req, IPP_TAG_OPERATION, IPP_TAG_INTEGER, "job-id", int(id));
@@ -354,8 +409,10 @@ bool realJob(int job, const std::string &queue, const std::string &user, std::se
     static const char *const want[] = {"job-printer-uri", "job-state", "job-originating-user-name"};
     ippAddStrings(req, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "requested-attributes", 3, nullptr, want);
     ipp_t *resp = cupsDoRequest(h, req, "/");
-    httpClose(h);
-    if (!resp) return false;
+    if (!resp) {
+        httpClose(h);
+        return Job::Refused;
+    }
     ipp_attribute_t *printer = ippFindAttribute(resp, "job-printer-uri", IPP_TAG_URI);
     ipp_attribute_t *state = ippFindAttribute(resp, "job-state", IPP_TAG_ENUM);
     ipp_attribute_t *owner = ippFindAttribute(resp, "job-originating-user-name", IPP_TAG_NAME);
@@ -366,11 +423,21 @@ bool realJob(int job, const std::string &queue, const std::string &user, std::se
     const bool ok = puri && pl >= tail.size() && !strcasecmp(puri + pl - tail.size(), tail.c_str()) && state
                     && ippGetInteger(state, 0) == IPP_JSTATE_PROCESSING && who && user == who;
     ippDelete(resp);
-    if (ok) {
-        if (seen.size() >= 4096) seen.erase(seen.begin());
-        seen.insert(int(id));
+    if (!ok) {
+        httpClose(h);
+        return Job::Refused;
     }
-    return ok;
+    // The printer as it was made, still
+    const char *changed = zrp::queueChanged(queueNow(h, queue), uri, user);
+    httpClose(h);
+    if (changed) {
+        fprintf(stderr, "zirah-remote-printer: refused job %ld: %s's %s isn't as it was made (changed over IPP); the printer goes\n", id,
+                queue.c_str(), changed);
+        return Job::Changed;
+    }
+    if (seen.size() >= 4096) seen.erase(seen.begin());
+    seen.insert(int(id));
+    return Job::Real;
 }
 
 // One connection from the shell, on fd 0
@@ -385,14 +452,12 @@ int serve()
     socklen_t clen = sizeof cred;
     if (getsockopt(shell, SOL_SOCKET, SO_PEERCRED, &cred, &clen) != 0 || cred.uid == 0) return 1;
     const passwd *pw = getpwuid(cred.uid);
-    const passwd *lpw = getpwnam("lp");
     const group *lpg = getgrnam("lp");
-    if (!pw || !lpw || !lpg) {
+    if (!pw || !lpg) {
         say("no such account");
         return 1;
     }
     const std::string user = pw->pw_name;
-    const uid_t lp = lpw->pw_uid;
 
     // Its ask
     pollfd p{shell, POLLIN, 0};
@@ -405,7 +470,9 @@ int serve()
     const std::string computer = plainText(field(ask, "computer"), 127);
     if (info.empty()) return 1;
 
-    // Its socket, new: a token nobody else knows the name of
+    // Its socket, new, named with a token of its own (lp knows it: it's the
+    // printer's address; what keeps lp out is that a job's backend connects
+    // as root)
     unsigned char raw[8];
     if (getrandom(raw, sizeof raw, 0) != ssize_t(sizeof raw)) return 1;
     char token[17];
@@ -514,15 +581,19 @@ int serve()
         if (fds[1].revents & POLLIN) {
             const int job = accept4(lsock, nullptr, nullptr, SOCK_CLOEXEC);
             if (job < 0) continue;
-            if (fromBackend(job, lp) && realJob(job, name, user, seen)) {
-                if (!sendTo(shell, "job {}", job)) {
-                    close(job);
-                    break;
-                }
-            } else {
+            if (!fromBackend(job)) {
                 say("refused a connection to the printer's socket: not its backend");
+                close(job);
+                continue;
             }
+            const Job j = realJob(job, name, uri, user, seen);
+            if (j == Job::Real && !sendTo(shell, "job {}", job)) {
+                close(job);
+                break;
+            }
+            if (j == Job::Refused) say("refused a job on the printer's socket: not one cupsd is printing there for this person");
             close(job);
+            if (j == Job::Changed) break;
         }
     }
 

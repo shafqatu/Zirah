@@ -1,0 +1,78 @@
+# Zirah: zirah-remote-printer, Zirah Remote's printer helper
+# (src/remotedesktop/print/printer.cpp). Root, one a connection, from its
+# socket (zirah-remote-printer.socket, Accept=yes): for the protected shell
+# only, a CUPS printer named after the app's computer, made and taken away
+# over IPP on cupsd's own socket, and its socket for cupsd's backend in
+# /run/zirah-remote-print, which it hands to the shell job by job. It looks at
+# the shell (its status) and at each backend that connects (its program,
+# namespaces, environment, AppArmor label) and at PID 1's namespaces, and
+# touches no process: no ptrace but reading those two, no process's memory.
+# Its unit's walls say the rest: CAP_CHOWN and CAP_SYS_PTRACE alone, no
+# network, no home, no devices.
+# --tidy (at start and after each connection) is the same program.
+abi <abi/4.0>,
+include <tunables/global>
+
+# (attach_disconnected: it runs in a mount namespace of its own, the unit's,
+# so the backend's program, which runs in the computer's, has no name here
+# without it)
+profile zirah-remote-printer /usr/libexec/zirah/zirah-remote-printer flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+
+  /usr/libexec/zirah/zirah-remote-printer mr,
+
+  # Its printer's socket goes to lp
+  capability chown,
+  # Reading a root process's /proc (the backend's, PID 1's namespaces): the
+  # kernel lets a process read another's only with all of that one's
+  # capabilities, or this one; only to read, and only those two (below)
+  capability sys_ptrace,
+
+  # The shell's connection (systemd's), its printer's socket (made here) and cupsd's
+  network unix seqpacket,
+  network unix stream,
+  unix (create, bind, listen, accept, send, receive, getattr, getopt, setopt, shutdown) type=seqpacket,
+  unix (create, connect, send, receive, getattr, getopt, setopt, shutdown) type=stream,
+  /run/cups/cups.sock rw,
+  /run/zirah-remote-print/ r,
+  /run/zirah-remote-print/** rwk,
+  deny network inet,
+  deny network inet6,
+  deny network netlink,
+  deny network packet,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+
+  # CUPS: the client's settings, the printers (to tidy), the printer's PPD
+  /etc/cups/client.conf r,
+  /etc/cups/printers.conf r,
+  /usr/share/zirah/remote/zirah-remote.ppd r,
+
+  # Who connected (src/capture/trust.cpp): the shell's status, the backend's
+  # program, namespaces, environment and label, PID 1's namespaces; /usr's
+  # layers to know the backend's file
+  @{PROC}/@{pid}/status r,
+  @{PROC}/@{pid}/environ r,
+  @{PROC}/@{pid}/ns/mnt r,
+  @{PROC}/@{pid}/ns/user r,
+  @{PROC}/@{pid}/attr/current r,
+  @{PROC}/@{pid}/attr/apparmor/current r,
+  owner @{PROC}/@{pid}/fdinfo/[0-9]* r,
+  owner @{PROC}/@{pid}/mountinfo r,
+  owner @{PROC}/@{pid}/uid_map r,
+  /sys/module/apparmor/parameters/enabled r,
+  /usr/lib/cups/backend/zirah-remote r,
+  /usr/lib/os-release r,
+  /usr/lib/extension-release.d/{,*} r,
+  ptrace (read) peer=zirah-remote-print,
+  ptrace (read) peer=unconfined,
+  deny ptrace (trace),
+  deny @{PROC}/*/mem rw,
+
+  # systemd ends it
+  signal (receive) set=(term, hup, kill) peer=unconfined,
+  signal (send, receive) peer=zirah-remote-printer,
+
+  include if exists <local/zirah.remote-printer>
+}

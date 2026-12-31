@@ -335,6 +335,16 @@ if [ -e /usr/libexec/zirah/zirah-remote-sound ]; then
     chmod 2755 /usr/libexec/zirah/zirah-remote-sound
 fi
 
+# Zirah Remote's printer backend (src/remotedesktop/print/backend.cpp) is
+# root's alone, 0700: cupsd runs a backend that others can't read or run as
+# root (backend(7)), and only so does it connect to its helper as root, which
+# lp, who runs every other backend and filter, can't; then it becomes lp. One
+# anyone may run would run as lp, and the helper refuses it (nothing prints).
+if [ -e /usr/lib/cups/backend/zirah-remote ]; then
+    chown root:root /usr/lib/cups/backend/zirah-remote
+    chmod 0700 /usr/lib/cups/backend/zirah-remote
+fi
+
 # Fewer programs with raised rights (0.9.8, scripts/release-audit): Debian
 # installs these setuid root for setups Zirah doesn't have. Zirah runs
 # ntfs-3g and mount.cifs only from its own root helpers (src/admin), pppd only

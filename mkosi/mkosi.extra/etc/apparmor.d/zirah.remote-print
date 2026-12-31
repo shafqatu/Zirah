@@ -1,15 +1,15 @@
 # Zirah: zirah-remote, the CUPS backend of Zirah Remote's printer for the
-# app's computer (src/remotedesktop/print/backend.cpp). cupsd runs it as lp
-# for each job printed to a printer zirah-remote-printer made for someone
-# working here from another computer (local/usr.sbin.cupsd moves it here from
-# cupsd's own profile). It reads the job's PDF from cupsd's filters (stdin)
-# or its spool file, looks up the job's account, and passes the pages to that
-# person's shell through the one socket root made for the printer, in
-# /run/zirah-remote-print. No network, no D-Bus, nothing it can start, and
-# nothing of anyone's home. It walls itself in too: not dumpable, Landlock
-# (no file at all once the socket is open) and seccomp (reading, writing,
-# waiting). zirah-remote-printer hands the shell only connections from a
-# process under this profile.
+# app's computer (src/remotedesktop/print/backend.cpp). cupsd runs it for each
+# job printed to a printer zirah-remote-printer made for someone working here
+# from another computer (local/usr.sbin.cupsd moves it here from cupsd's own
+# profile), as root: it's 0700, root's alone. As root it only connects to the
+# one socket root made for the printer, in /run/zirah-remote-print, and waits
+# while zirah-remote-printer looks at it (this profile, that very file); then
+# it becomes lp (setgid, setuid) and reads the job's PDF from cupsd's filters
+# (stdin) or its spool file, and passes the pages to that person's shell. No
+# network, no D-Bus, nothing it can start, and nothing of anyone's home. It
+# walls itself in too: not dumpable, Landlock (no file at all once the socket
+# is open) and seccomp (reading, writing, waiting).
 abi <abi/4.0>,
 include <tunables/global>
 
@@ -18,6 +18,14 @@ profile zirah-remote-print /usr/lib/cups/backend/zirah-remote {
   include <abstractions/nameservice>
 
   /usr/lib/cups/backend/zirah-remote mr,
+
+  # Root at the start: lp for good before anything of the job is read
+  capability setgid,
+  capability setuid,
+
+  # The root helper looks at it (its program, namespaces, environment) before
+  # it says go; nothing else does
+  ptrace (readby) peer=zirah-remote-printer,
 
   # The job: from cupsd's filters, or its spool file
   /var/spool/cups/d[0-9]* r,
