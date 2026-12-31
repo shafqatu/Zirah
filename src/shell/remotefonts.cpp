@@ -152,8 +152,9 @@ void RemoteFonts::offer()
     choose(QStringLiteral("offered"));   // once: never again, also after a restart
     qInfo("zirah-shell: remote desktop: the fonts for Chinese, Japanese and Korean offered (once)");
     // A banner for half a minute (Do Not Disturb keeps it in the list only), then in the list with its buttons
-    m_offer = n->notify(tr("Remote desktop"), 0, kIcon, tr("Get the fonts for Chinese, Japanese and Korean?"),
-                        tr("Letters that came with Zirah Remote show as boxes until their fonts are here (55 MB). "
+    // (a short title: the card shows one line of it)
+    m_offer = n->notify(tr("Remote desktop"), 0, kIcon, tr("Some letters show as boxes"),
+                        tr("They need the fonts for Chinese, Japanese and Korean (55 MB). "
                            "Getting them needs an administrator’s password."),
                         {QStringLiteral("get"), tr("Get the fonts"), QStringLiteral("no"), tr("No, thanks")},
                         {{QStringLiteral("x-zirah-tag"), kOfferTag}}, 30000);
