@@ -261,6 +261,7 @@ private:
         QJsonObject json;
         std::vector<Promise> waiters;
         QTimer *timer = nullptr;
+        bool answering = false;    // the person's answer is on its way (polkit checks them)
     };
     struct UsbWait {
         QString rule;
@@ -335,9 +336,12 @@ private:
     mutable bool m_wifiFound = false;
     mutable bool m_wifiOpen = false;                  // and that it has no password of its own
     // Bits
-    void authorize(const QString &action, const std::function<void()> &then, bool interactive = false);
+    // (refused, if given, runs when polkit doesn't let the caller through)
+    void authorize(const QString &action, const std::function<void()> &then, bool interactive = false,
+                   const std::function<void()> &refused = {});
     // The same, where then() can still refuse: "" or why not (the caller's error)
-    void authorizeWhy(const QString &action, const std::function<QString()> &then, bool interactive = false);
+    void authorizeWhy(const QString &action, const std::function<QString()> &then, bool interactive = false,
+                      const std::function<void()> &refused = {});
     uint callerUid() const;
     bool callerAtSeat() const;
     // The call comes from the person's kernel-protected shell, or from root

@@ -15,6 +15,7 @@
 // host's); its log goes to stderr. It ends when stdin does.
 #include "runtime.h"
 #include "wall.h"
+#include "../../common/surroundingcap.h"
 
 #include <widgetfeed.h>
 #include <widgetlayer.h>
@@ -340,6 +341,8 @@ int main(int argc, char *argv[])
     int qtArgc = 1;
     char *qtArgv[] = {argv[0], nullptr};
     QGuiApplication app(qtArgc, qtArgv);
+    // A widget's own text box keeps long lines typable, as the apps' (surroundingcap.h)
+    zirah::keepSurroundingTextShort();
     QCoreApplication::setApplicationName(QStringLiteral("zirah-widget-walled"));
     QCoreApplication::setOrganizationName(QStringLiteral("Zirah"));
 

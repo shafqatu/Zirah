@@ -4,6 +4,7 @@
 #include "helpmark.h"
 #include "nvidiaout.h"
 #include "passwordboxes.h"
+#include "surroundingcap.h"
 #include "themeicon.h"
 #include "texturesheets.h"
 #include "tipwatch.h"
@@ -87,6 +88,8 @@ void prepareRendering()
 Q_COREAPP_STARTUP_FUNCTION(restCaretsSoon)
 // Every app's tips go away on a click or a key, and words cut short show in full (tipwatch.h)
 Q_COREAPP_STARTUP_FUNCTION(watchTipsSoon)
+// Every app's long lines stay typable: what the input method is told of them is cut short (surroundingcap.h)
+Q_COREAPP_STARTUP_FUNCTION(keepSurroundingTextShort)
 
 Appearance::Appearance(QObject *parent) : QObject(parent)
 {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "service.h"
 #include "camerastrict.h"
+#include "incominggone.h"
 #include "ludodoor.h"
 #include "netfilter.h"
 #include "onlykeyboard.h"
@@ -634,6 +635,8 @@ void Service::Answer(const QString &id, const QString &json)
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("This question is for someone else."));
         return;
     }
+    // (an app that stops listening meanwhile keeps its question until this lands: incominggone.h)
+    m_questions[id].answering = true;
     authorize(QStringLiteral("org.zirah.security.answer"), [this, id, json] {
         auto it = m_questions.find(id);
         if (it == m_questions.end()) return;
@@ -693,6 +696,10 @@ void Service::Answer(const QString &id, const QString &json)
                                                                                     verdict == QLatin1String("allow") ? QStringLiteral("allowed") : QStringLiteral("blocked"), when));
         finish(id, verdict);
         emit Changed();
+    }, false, [this, id] {
+        // Not let through: no answer on its way any more
+        auto it = m_questions.find(id);
+        if (it != m_questions.end()) it->answering = false;
     });
 }
 
@@ -1044,6 +1051,27 @@ void Service::scanListeners()
         m_listeners.insert(k, Listener{s.proto, s.port, pid, m_ids.identifyPid(pid)});
     }
     for (auto it = m_listeners.begin(); it != m_listeners.end();) it = present.contains(it.key()) ? std::next(it) : m_listeners.erase(it);
+    // Questions about accepting connections that nothing listens behind any
+    // more (the app quit or closed that port) go, and their cards with them
+    // (incominggone.h)
+    {
+        QHash<QString, zirah::incoming::Door> asked;
+        QSet<QString> answering;
+        for (auto it = m_questions.cbegin(); it != m_questions.cend(); ++it) {
+            if (it->kind != QLatin1String("in")) continue;
+            asked.insert(it.key(), {it->who.key, it->who.uid, it->proto, it->port});
+            if (it->answering) answering.insert(it.key());
+        }
+        if (!asked.isEmpty()) {
+            QList<zirah::incoming::Door> listening;
+            for (const Listener &l : std::as_const(m_listeners)) listening.append({l.who.key, l.who.uid, l.proto, l.port});
+            for (const QString &id : zirah::incoming::gone(asked, answering, listening)) {
+                const zirah::incoming::Door d = asked.value(id);
+                qInfo("%s stopped listening on %s %u before an answer", qPrintable(d.key), qPrintable(d.proto), unsigned(d.port));
+                finish(id, QStringLiteral("gone"));
+            }
+        }
+    }
 
     const auto net = currentNetwork();
     QList<quint16> tcp, udp;
@@ -2685,12 +2713,12 @@ void Service::AnswerUsb(uint device, bool allow, bool remember)
 
 // Ask polkit whether the caller may do this, then do it and reply. The reply
 // waits (for the administrator's password, when the action needs one).
-void Service::authorize(const QString &action, const std::function<void()> &then, bool interactive)
+void Service::authorize(const QString &action, const std::function<void()> &then, bool interactive, const std::function<void()> &refused)
 {
-    authorizeWhy(action, [then] { then(); return QString(); }, interactive);
+    authorizeWhy(action, [then] { then(); return QString(); }, interactive, refused);
 }
 
-void Service::authorizeWhy(const QString &action, const std::function<QString()> &then, bool interactive)
+void Service::authorizeWhy(const QString &action, const std::function<QString()> &then, bool interactive, const std::function<void()> &refused)
 {
     // Root can change all of this anyway (the files are root's)
     if (!calledFromDBus() || callerUid() == 0) {
@@ -2721,7 +2749,7 @@ void Service::authorizeWhy(const QString &action, const std::function<QString()>
     const QString cancelId = QStringLiteral("zirah-securityd-%1").arg(++asked);
     call << QVariant::fromValue(subject) << action << QVariant::fromValue(details) << uint(interactive ? 1 : 0) << cancelId;
     auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, ZirahPassword::kServiceWaitMs), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [msg, conn, then, cancelId](QDBusPendingCallWatcher *w) mutable {
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [msg, conn, then, refused, cancelId](QDBusPendingCallWatcher *w) mutable {
         w->deleteLater();
         bool authorized = false;
         const QDBusMessage reply = w->reply();
@@ -2739,6 +2767,7 @@ void Service::authorizeWhy(const QString &action, const std::function<QString()>
             arg.endStructure();
         }
         if (!authorized) {
+            if (refused) refused();
             conn.send(msg.createErrorReply(QDBusError::AccessDenied, QStringLiteral("Not allowed.")));
             return;
         }
