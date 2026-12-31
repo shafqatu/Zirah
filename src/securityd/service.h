@@ -139,6 +139,18 @@ public slots:
     // Zirah Remote: how long a session whose line dropped is kept for its app to
     // come back (seconds, 120..28800): shorter is anyone's, longer the administrator's
     void SetRemoteComeBack(int seconds);
+    // Zirah Remote's second step at sign-in (remote.h): setting one up begins
+    // with the administrator (a new secret: {link, key} for the QR code, to the
+    // caller only) and is saved by its first six numbers (wrong ones:
+    // org.zirah.Security.WrongCode); require: off | old | all, less is the
+    // administrator's (it weakens the door); removing it too. The shell's door checks an app's six
+    // numbers: "" or wrong, none, too-many
+    QString BeginRemoteSecondStep();
+    void ConfirmRemoteSecondStep(const QString &code);
+    void SetRemoteSecondStep(const QString &require);
+    void RemoveRemoteSecondStep();
+    QString CheckRemoteCode(const QString &keyId, const QString &code);
+    bool RemoteSecondStepAsked(const QString &keyId);
     // The shell's door only (fromShell(), for its own person): {keys, apps}
     // (this computer's keys for it, "" the first time; the paired apps with
     // their ML-DSA keys); the keys its door made the first time; an app it
@@ -346,6 +358,8 @@ private:
     // The call comes from the person's kernel-protected shell, or from root
     // (or not over D-Bus); otherwise it's refused (an error reply) and false
     bool fromShell();
+    // Remote access as remote.h says it, with the caller's own second step in desktop
+    QJsonObject remoteStatus(uint caller, const QString &networkId, const QString &networkName) const;
     void log(const QString &kind, const QString &text);
     void loadState();
     void saveState();

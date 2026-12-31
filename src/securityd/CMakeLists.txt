@@ -23,7 +23,8 @@ set_target_properties(zirah-opensnitch-proto PROPERTIES AUTOMOC OFF POSITION_IND
 target_include_directories(zirah-opensnitch-proto PUBLIC ${GEN})
 target_link_libraries(zirah-opensnitch-proto PUBLIC protobuf::libprotobuf PkgConfig::GRPCPP)
 
-add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.h snitch.cpp snitch.h identity.cpp identity.h
+add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.h secondstep.cpp secondstep.h
+               ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp snitch.cpp snitch.h identity.cpp identity.h
                traffic.cpp traffic.h netfilter.cpp netfilter.h tools.h vpn.cpp vpn.h hotspot.cpp hotspot.h netuse.cpp netuse.h
                downloadwatch.cpp downloadwatch.h rosenpass.cpp rosenpass.h tailscale.cpp tailscale.h
                # The only keyboard at the sign-in or lock screen (0.9.9)
@@ -52,6 +53,15 @@ target_link_libraries(zirah-onlykeyboard-tests PRIVATE Qt6::Core Qt6::Test)
 # Ludo's door: its port, the networks it opens on, "Open here for this game" (ludodoor.h; make tests APP=ludodoor)
 add_executable(zirah-ludodoor-tests EXCLUDE_FROM_ALL tests/tst_ludodoor.cpp ludodoor.h)
 target_link_libraries(zirah-ludodoor-tests PRIVATE Qt6::Core Qt6::Test)
+# Zirah Remote's second step: RFC 6238's codes, each once, a clock a little off (secondstep.h; make tests APP=secondstep)
+add_executable(zirah-secondstep-tests EXCLUDE_FROM_ALL tests/tst_secondstep.cpp secondstep.cpp secondstep.h
+               ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
+target_link_libraries(zirah-secondstep-tests PRIVATE Qt6::Core Qt6::Test OpenSSL::Crypto)
+# The security service's side of it: setting up, the rule, the locks on wrong numbers (remote.h; make tests APP=remotesecond)
+add_executable(zirah-remotesecond-tests EXCLUDE_FROM_ALL tests/tst_remotesecond.cpp remote.cpp remote.h secondstep.cpp secondstep.h
+               ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
+target_compile_definitions(zirah-remotesecond-tests PRIVATE ZIRAH_REMOTE_TESTS)
+target_link_libraries(zirah-remotesecond-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test OpenSSL::Crypto)
 install(FILES zirah-securityd.service DESTINATION lib/systemd/system)
 # VPNs: one OpenVPN unit per VPN (started by the service), and its names script
 install(FILES zirah-vpn@.service DESTINATION lib/systemd/system)

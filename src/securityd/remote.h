@@ -5,6 +5,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QHash>
+#include <QMap>
 #include <QObject>
 #include <QString>
 
@@ -56,6 +57,34 @@ public:
     static constexpr int kComeBackLeast = 120, kComeBackMost = 8 * 3600, kComeBackDefault = 600;
     int comeBack() const { return m_comeBack; }
     void setComeBack(int seconds);
+    // Zirah Remote's second step at sign-in (secondstep.h), the person's own.
+    // Its secret is kept in kKeys/<uid>.second (root's, 0600), written once
+    // when it's set up; who it's asked of and the last step used are in this
+    // service's settings (saved()). require: off, all (every paired app) or old
+    // (apps paired more than 30 days ago). Setting it up: begin (a new secret,
+    // waiting 10 minutes for its first six numbers, for the program that began
+    // it), then confirm with them, which saves it and asks it of every app
+    static constexpr qint64 kOldAfter = 30LL * 24 * 3600;
+    // {set, require, made}: a file there that can't be read is set, asked of
+    // every app (and its numbers are never right: Remove it)
+    QJsonObject secondStep(uint uid) const;
+    QString beginSecondStep(uint uid, const QString &caller, QString *link, QString *typed);
+    QString confirmSecondStep(uint uid, const QString &caller, const QString &code);
+    QString setSecondStepRequire(uint uid, const QString &require);
+    bool removeSecondStep(uint uid);
+    // Asked of this paired app now (its key id: the first 8 bytes of its
+    // Ed25519 key's SHA-256, hex)? The shell's door asks after a right
+    // password, so it never decides by an old status
+    bool secondStepAsked(uint uid, const QString &keyId) const;
+    // The six numbers an app (key id) typed, from the shell's door: "" when
+    // right, else why not: wrong, none (nothing set up, or its file can't be
+    // read), too-many. 10 wrong within 10 minutes from one app, and none of
+    // its own are taken for 10 minutes, then 20, 40… up to a day, until it
+    // types right ones; 20 from all apps together, and none at all (the same
+    // way). Slow guessing gets nowhere, and the person's other apps still work
+    QString checkCode(uint uid, const QString &keyId, const QString &code);
+    // off < old < all: asking more of every app
+    static bool asksMore(const QString &from, const QString &to);
     // Strict, or anything else that ends all remote access at once
     void allOff(const QString &why);
     // Travel mode: all of it off, and back as it was when the trip is over (what
@@ -103,6 +132,8 @@ public:
 
 signals:
     void changed();
+    // Only saved() changed (the second step's last step used): saved, nothing else
+    void saveOnly();
     void logged(const QString &kind, const QString &text);
 
 private:
@@ -129,6 +160,23 @@ private:
 
     QJsonArray appsOf(uint uid) const { return m_apps.value(QString::number(uid)).toArray(); }
 
+    struct Second {
+        QByteArray key;               // wiped when this goes
+        qint64 last = -1;             // the last time step used (each code once)
+        qint64 made = 0;
+        QString require = QStringLiteral("all");
+        ~Second();
+    };
+    // 1: read; 0: no file (not set up); -1: there but unreadable or broken
+    int readSecond(uint uid, Second *out) const;
+    bool writeSecondKey(uint uid, const QByteArray &key, qint64 made);
+    struct Pending { QByteArray key; QString caller; qint64 until = 0; int wrong = 0; };
+    struct CodeLock { QList<qint64> wrong; qint64 until = 0; int level = 0; };
+    // (true: locked now; a wrong one counted, and locked when there are enough)
+    bool locked(CodeLock &lock, qint64 t) const;
+    bool countWrong(CodeLock &lock, qint64 t, int enough);
+    void prunePending();
+
     Part m_login, m_desktop;
     QJsonObject m_apps;           // uid → [{ed25519, mldsa, name, system, may, since}]: apps paired for Zirah Remote
     qint64 m_pairUntil = 0;       // pairing is open until then (not saved: ends with the service)
@@ -138,6 +186,12 @@ private:
     QJsonObject m_trusted;        // network id → its name
     int m_comeBack = kComeBackDefault;   // seconds a dropped Zirah Remote session is kept
     QList<Session> m_sessions;    // remote logins now (logind sessions of sshd)
+    QHash<uint, Pending> m_pendingSecond;    // a second step being set up (not saved)
+    // "uid/key id" and "uid": wrong six numbers lately, and the lock they made
+    // (a map: checkCode holds two of them while it adds and removes others)
+    QMap<QString, CodeLock> m_wrongCodes;
+    QJsonObject m_second;                    // uid → {require, last}: the second step's (saved; its secret isn't)
+    QHash<uint, qint64> m_usedStep;          // the last step used, also in memory (a failed write can't let a code in twice)
     QHash<QString, qint64> m_since;
     mutable QString m_fingerprint;
 };

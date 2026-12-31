@@ -1,18 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "remote.h"
 
+#include "secondstep.h"
+
+#include <openssl/crypto.h>
+
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QNetworkInterface>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSysInfo>
 
 #include <pwd.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <algorithm>
 
@@ -23,7 +31,13 @@ constexpr quint16 kDesktopPort = 4741;   // Zirah Remote, UDP (the shell's door,
 constexpr int kPairSeconds = 300;
 // A paired app unused this long is forgotten by itself (the Zirah Remote boards: 6 months)
 constexpr qint64 kUnusedSeconds = 183LL * 24 * 3600;
+#ifdef ZIRAH_REMOTE_TESTS
+// (tests/tst_remotesecond.cpp only: a folder of its own and a clock it moves)
+QString kKeys = QStringLiteral("/var/lib/zirah-security/remote");
+qint64 testClock = 0;
+#else
 const QString kKeys = QStringLiteral("/var/lib/zirah-security/remote");   // <uid>.json: this computer's keys for Zirah Remote
+#endif
 
 // An app's own name for itself, as the shell passed it on: shown, so letters,
 // digits and a few marks only
@@ -53,7 +67,11 @@ bool hexOf(const QString &s, int bytes)
     return s.size() == bytes * 2 && hex.match(s).hasMatch();
 }
 
+#ifdef ZIRAH_REMOTE_TESTS
+qint64 now() { return testClock ? testClock : QDateTime::currentSecsSinceEpoch(); }
+#else
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
+#endif
 
 QString userName(uint uid)
 {
@@ -88,6 +106,13 @@ QString addressOn(const QString &networkId)
 
 RemoteAccess::RemoteAccess(QObject *parent) : QObject(parent) {}
 
+#ifdef ZIRAH_REMOTE_TESTS
+namespace remotetests {
+void setKeys(const QString &dir) { kKeys = dir; }
+void setClock(qint64 t) { testClock = t; }
+}
+#endif
+
 // ---- saved state ---------------------------------------------------------
 
 static QJsonObject partJson(bool on, uint owner, qint64 until, int hours, const QString &where, const QJsonArray &networks, const QJsonObject &choices)
@@ -116,6 +141,7 @@ void RemoteAccess::load(const QJsonObject &saved)
     for (auto it = trusted.begin(); it != trusted.end(); ++it) m_trusted.insert(it.key(), it.value());
     m_apps = saved.value(QLatin1String("apps")).toObject();
     m_comeBack = std::clamp(saved.value(QLatin1String("comeBack")).toInt(kComeBackDefault), kComeBackLeast, kComeBackMost);
+    m_second = saved.value(QLatin1String("second")).toObject();
 }
 
 QJsonObject RemoteAccess::saved() const
@@ -123,7 +149,7 @@ QJsonObject RemoteAccess::saved() const
     return QJsonObject{
         {"login", partJson(m_login.on, m_login.owner, m_login.until, m_login.hours, m_login.where, m_login.networks, m_login.choices)},
         {"desktop", partJson(m_desktop.on, m_desktop.owner, m_desktop.until, m_desktop.hours, m_desktop.where, m_desktop.networks, m_desktop.choices)},
-        {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}, {"comeBack", m_comeBack}};
+        {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}, {"comeBack", m_comeBack}, {"second", m_second}};
 }
 
 void RemoteAccess::setComeBack(int seconds)
@@ -135,6 +161,250 @@ void RemoteAccess::setComeBack(int seconds)
                                        : QStringLiteral("%1 minutes").arg(s / 60);
     emit logged(QStringLiteral("remote"), QStringLiteral("A Zirah Remote session whose line dropped is now kept for %1 for its app to come back").arg(kept));
     emit changed();
+}
+
+// ---- Zirah Remote's second step ------------------------------------------------
+
+namespace {
+QString secondFile(uint uid) { return kKeys + u'/' + QString::number(uid) + QStringLiteral(".second"); }
+void wipeBytes(QByteArray &b) { if (!b.isEmpty()) OPENSSL_cleanse(b.data(), size_t(b.size())); }
+void wipeText(QString &s) { if (!s.isEmpty()) s.fill(u'\0'); }
+QString requireOf(const QJsonObject &o)
+{
+    // (nothing said, or something unknown: every app, never less than asked)
+    const QString r = o.value(QLatin1String("require")).toString();
+    return r == QLatin1String("off") || r == QLatin1String("old") ? r : QStringLiteral("all");
+}
+}
+
+RemoteAccess::Second::~Second() { wipeBytes(key); }
+
+int RemoteAccess::readSecond(uint uid, Second *out) const
+{
+    QFile f(secondFile(uid));
+    if (!f.exists()) return 0;
+    if (!f.open(QIODevice::ReadOnly)) return -1;
+    QByteArray raw = f.readAll();
+    QJsonParseError e;
+    QJsonObject o = QJsonDocument::fromJson(raw, &e).object();
+    wipeBytes(raw);
+    QString text = o.value(QLatin1String("key")).toString();
+    out->made = o.value(QLatin1String("made")).toInteger();
+    o = QJsonObject();
+    QByteArray hex = text.toLatin1();
+    wipeText(text);
+    out->key = QByteArray::fromHex(hex);
+    wipeBytes(hex);
+    if (e.error != QJsonParseError::NoError || out->key.size() != secondstep::kKeyBytes) {
+        wipeBytes(out->key);
+        out->key.clear();
+        return -1;
+    }
+    const QJsonObject s = m_second.value(QString::number(uid)).toObject();
+    out->last = std::max(s.value(QLatin1String("last")).toInteger(-1), m_usedStep.value(uid, -1));
+    out->require = requireOf(s);
+    return 1;
+}
+
+bool RemoteAccess::writeSecondKey(uint uid, const QByteArray &key, qint64 made)
+{
+    // Written once, when it's set up (what changes later is in saved()), so
+    // the disk holds no older copies of it
+    QDir().mkpath(kKeys);
+    ::chmod(kKeys.toLocal8Bit().constData(), 0700);
+    QSaveFile f(secondFile(uid));
+    if (!f.open(QIODevice::WriteOnly)) return false;
+    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    QByteArray hex = key.toHex();
+    QByteArray json = QByteArrayLiteral("{\"key\":\"") + hex + QByteArrayLiteral("\",\"made\":") + QByteArray::number(made) + '}';
+    wipeBytes(hex);
+    const bool ok = f.write(json) == json.size() && f.commit();
+    wipeBytes(json);
+    return ok;
+}
+
+bool RemoteAccess::asksMore(const QString &from, const QString &to)
+{
+    const auto rank = [](const QString &r) { return r == QLatin1String("all") ? 2 : r == QLatin1String("old") ? 1 : 0; };
+    return rank(to) > rank(from);
+}
+
+QJsonObject RemoteAccess::secondStep(uint uid) const
+{
+    // (whether it's there and asked of whom: the secret itself isn't read)
+    QFile f(secondFile(uid));
+    if (!f.exists()) return QJsonObject{{"set", false}, {"require", "off"}};
+    const QJsonObject s = m_second.value(QString::number(uid)).toObject();
+    const QFileInfo i(f);
+    return QJsonObject{{"set", true}, {"require", requireOf(s)}, {"made", i.lastModified().toSecsSinceEpoch()}};
+}
+
+bool RemoteAccess::secondStepAsked(uint uid, const QString &keyId) const
+{
+    Second s;
+    const int read = readSecond(uid, &s);
+    if (read == 0) return false;
+    if (read < 0 || s.require == QLatin1String("all")) return true;
+    if (s.require == QLatin1String("off")) return false;
+    // "old": apps paired more than 30 days ago (an app that isn't listed: asked)
+    for (const QJsonValue &v : appsOf(uid)) {
+        const QJsonObject a = v.toObject();
+        const QByteArray id = QCryptographicHash::hash(QByteArray::fromHex(a.value(QLatin1String("ed25519")).toString().toLatin1()),
+                                                       QCryptographicHash::Sha256).left(8).toHex();
+        if (QString::fromLatin1(id) != keyId.toLower()) continue;
+        const qint64 since = a.value(QLatin1String("since")).toInteger();
+        return since <= 0 || now() - since > kOldAfter;
+    }
+    return true;
+}
+
+void RemoteAccess::prunePending()
+{
+    const qint64 t = now();
+    for (auto it = m_pendingSecond.begin(); it != m_pendingSecond.end();) {
+        if (it->until < t) {
+            wipeBytes(it->key);
+            it = m_pendingSecond.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+QString RemoteAccess::beginSecondStep(uint uid, const QString &caller, QString *link, QString *typed)
+{
+    prunePending();
+    Pending p{secondstep::makeKey(), caller, now() + 600, 0};
+    if (p.key.isEmpty()) return QStringLiteral("This computer couldn’t make a secret just now. Try again.");
+    const QString computer = QSysInfo::machineHostName();
+    *link = secondstep::link(p.key, userName(uid), computer.isEmpty() ? QStringLiteral("zirah") : computer);
+    *typed = secondstep::typed(p.key);
+    // (another one begun before: gone, and its program's numbers are refused)
+    if (auto old = m_pendingSecond.find(uid); old != m_pendingSecond.end()) wipeBytes(old->key);
+    m_pendingSecond.insert(uid, p);
+    return {};
+}
+
+QString RemoteAccess::confirmSecondStep(uint uid, const QString &caller, const QString &code)
+{
+    prunePending();
+    auto p = m_pendingSecond.find(uid);
+    if (p == m_pendingSecond.end()) return QStringLiteral("That took longer than 10 minutes. Set it up again.");
+    // Only the program that began it, which showed its secret
+    if (p->caller != caller) return QStringLiteral("Something else began setting it up meanwhile. Set it up again.");
+    const qint64 step = secondstep::check(p->key, code, now(), -1);
+    if (step < 0) {
+        // (10 wrong ones and this secret is dropped: set it up again)
+        if (++p->wrong >= 10) {
+            wipeBytes(p->key);
+            m_pendingSecond.erase(p);
+            return QStringLiteral("Those numbers were wrong 10 times. Set it up again.");
+        }
+        return QStringLiteral("wrong");
+    }
+    const qint64 made = now();
+    const bool ok = writeSecondKey(uid, p->key, made);
+    wipeBytes(p->key);
+    m_pendingSecond.erase(p);
+    if (!ok) return QStringLiteral("The second step couldn’t be saved.");
+    m_usedStep.insert(uid, step);
+    for (auto it = m_wrongCodes.begin(); it != m_wrongCodes.end();)
+        it = it.key() == QString::number(uid) || it.key().startsWith(QString::number(uid) + u'/') ? m_wrongCodes.erase(it) : std::next(it);
+    m_second.insert(QString::number(uid), QJsonObject{{"require", "all"}, {"last", step}});
+    emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: a second step was set up for %1; every paired app now needs six numbers from an authenticator app").arg(userName(uid)));
+    emit changed();
+    return {};
+}
+
+QString RemoteAccess::setSecondStepRequire(uint uid, const QString &require)
+{
+    if (require != QLatin1String("off") && require != QLatin1String("all") && require != QLatin1String("old")) return QStringLiteral("That isn’t a choice.");
+    if (!QFile::exists(secondFile(uid))) return require == QLatin1String("off") ? QString() : QStringLiteral("Set up the second step first.");
+    QJsonObject s = m_second.value(QString::number(uid)).toObject();
+    if (requireOf(s) == require && s.contains(QLatin1String("require"))) return {};
+    s.insert(QStringLiteral("require"), require);
+    m_second.insert(QString::number(uid), s);
+    const QString which = require == QLatin1String("all") ? QStringLiteral("every paired app")
+                        : require == QLatin1String("old") ? QStringLiteral("apps paired more than a month ago")
+                                                          : QString();
+    emit logged(QStringLiteral("remote"), which.isEmpty() ? QStringLiteral("Zirah Remote: the second step is off for %1").arg(userName(uid))
+                                                          : QStringLiteral("Zirah Remote: the second step is needed of %1 for %2").arg(which, userName(uid)));
+    emit changed();
+    return {};
+}
+
+bool RemoteAccess::removeSecondStep(uint uid)
+{
+    if (QFile::exists(secondFile(uid))) {
+        // (its bytes overwritten first, then gone: it was written once, so
+        // this is the only copy the file system knows of)
+        {
+            QFile f(secondFile(uid));
+            if (f.open(QIODevice::ReadWrite)) {
+                const qint64 n = f.size();
+                f.write(QByteArray(int(n), '\0'));
+                f.flush();
+                ::fsync(f.handle());
+            }
+        }
+        if (!QFile::remove(secondFile(uid))) return false;
+    }
+    m_second.remove(QString::number(uid));
+    m_usedStep.remove(uid);
+    for (auto it = m_wrongCodes.begin(); it != m_wrongCodes.end();)
+        it = it.key() == QString::number(uid) || it.key().startsWith(QString::number(uid) + u'/') ? m_wrongCodes.erase(it) : std::next(it);
+    emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: the second step was removed for %1").arg(userName(uid)));
+    emit changed();
+    return true;
+}
+
+bool RemoteAccess::locked(CodeLock &lock, qint64 t) const
+{
+    lock.wrong.erase(std::remove_if(lock.wrong.begin(), lock.wrong.end(), [t](qint64 w) { return t - w >= 600; }), lock.wrong.end());
+    return t < lock.until;
+}
+
+bool RemoteAccess::countWrong(CodeLock &lock, qint64 t, int enough)
+{
+    lock.wrong.append(t);
+    if (lock.wrong.size() < enough) return false;
+    // Locked, for longer each time: 10 minutes, 20, 40… a day at most
+    const qint64 minutes = std::min<qint64>(10LL << std::min(lock.level, 8), 24 * 60);
+    lock.until = t + minutes * 60;
+    ++lock.level;
+    lock.wrong.clear();
+    return true;
+}
+
+QString RemoteAccess::checkCode(uint uid, const QString &keyId, const QString &code)
+{
+    const qint64 t = now();
+    const QString all = QString::number(uid);
+    const QString one = all + u'/' + keyId.toLower();
+    CodeLock &account = m_wrongCodes[all];
+    CodeLock &app = m_wrongCodes[one];
+    if (locked(account, t) || locked(app, t)) return QStringLiteral("too-many");
+    Second s;
+    if (readSecond(uid, &s) != 1) return QStringLiteral("none");
+    const qint64 step = secondstep::check(s.key, code, t, s.last);
+    if (step < 0) {
+        const auto said = [this, uid](const QString &who, const CodeLock &l) {
+            emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: %1 typed the six numbers of %2’s second step wrong 10 times or more; none are taken from it until %3")
+                                                       .arg(who, userName(uid), QDateTime::fromSecsSinceEpoch(l.until).toString(QStringLiteral("d MMM HH:mm"))));
+        };
+        if (countWrong(app, t, 10)) said(QStringLiteral("an app"), app);
+        if (countWrong(account, t, 20)) said(QStringLiteral("apps together"), account);
+        return QStringLiteral("wrong");
+    }
+    // (right ones end this app's lock and the account's count, not another app's)
+    m_wrongCodes.remove(one);
+    account.wrong.clear();
+    m_usedStep.insert(uid, step);
+    QJsonObject saved = m_second.value(QString::number(uid)).toObject();
+    saved.insert(QStringLiteral("last"), step);
+    m_second.insert(QString::number(uid), saved);
+    emit saveOnly();
+    return {};
 }
 
 void RemoteAccess::applyAtStart(bool strict)
@@ -443,6 +713,7 @@ void RemoteAccess::refreshSessions()
 void RemoteAccess::tick()
 {
     const qint64 t = now();
+    prunePending();   // (a setup nobody finished: its secret goes)
     if (m_login.on && m_login.until > 0 && t >= m_login.until) stopLogin(QStringLiteral("by itself"));
     if (m_desktop.on && m_desktop.until > 0 && t >= m_desktop.until) {
         m_desktop.on = false;
