@@ -654,7 +654,7 @@ async fn main() {
                                     loop {
                                         let f = (t.elapsed().as_millis() % 4000) as i32;
                                         let x = w * 28 / 100 + (w * 44 / 100) * (if f < 2000 { f } else { 4000 - f }) / 2000;
-                                        if input.send(Input::Pointer { x, y: h - 40 }).await.is_err() {
+                                        if input.send(Input::Pointer { feed: 0, x, y: h - 40 }).await.is_err() {
                                             return;
                                         }
                                         if keyed.elapsed() >= Duration::from_secs(5) {
