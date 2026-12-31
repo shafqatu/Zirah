@@ -35,6 +35,19 @@ private slots:
         QCOMPARE(way(false, false, false, true, 900, true), Way::AsBefore);
     }
 
+    void lockedByItself()
+    {
+        using zirah::cover::lockedByItself;
+        // Covered, someone in, the lock up: theirs end
+        QVERIFY(lockedByItself(true, true, true, false));
+        // Not covered (in use here when they came: the lock screen in the app), nobody in, not locked
+        QVERIFY(!lockedByItself(false, true, true, false));
+        QVERIFY(!lockedByItself(true, false, true, false));
+        QVERIFY(!lockedByItself(true, true, false, false));
+        // The lock while someone's let in, opened for them, locked to be uncovered, or someone here came back
+        QVERIFY(!lockedByItself(true, true, true, true));
+    }
+
     void field()
     {
         using zirah::cover::edit;

@@ -192,13 +192,14 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new Rem
         }
         stopAll();
     });
-    // The cover went without the shell's word (behind the lock): theirs end
+    // The cover went without the shell's word (behind the lock: it locked by
+    // itself, or the compositor's connection broke): theirs end, as relocked
     connect(m_cover, &RemoteCover::lost, this, [this](const QStringList &ids) {
         for (const QString &id : ids) {
             auto it = m_conns.find(id);
             if (it == m_conns.end()) continue;
             const QPointer<QProcess> screen = it->screen;
-            end(id, QStringLiteral("locked"));
+            end(id, QStringLiteral("relocked"));
             if (screen) screen->kill();   // (its keys and pointer: gone at once)
         }
     });

@@ -33,6 +33,7 @@ constexpr int kShownMs = 5000;            // the most the cover's first frames a
 constexpr int kAnswerMs = 15000;          // the lock screen's PAM
 constexpr int kUnlockedMs = 15000;        // the compositor saying it's unlocked, once it was given back
 constexpr int kRelockEveryMs = 10000;     // the lock asked for again, while it doesn't come
+constexpr int kLockWatchMs = 1000;        // while someone's in covered: how often the lock is looked at
 constexpr int kMostTyped = 256;
 const QString kLocked = QStringLiteral("locked");
 const QString kNoCover = QStringLiteral("no-cover");
@@ -106,6 +107,8 @@ RemoteCover::RemoteCover(QObject *parent) : QObject(parent), m_ipc(new WayfireIp
     m_shownWait.setInterval(kShownMs);
     m_lockWait.setInterval(250);
     connect(&m_lockWait, &QTimer::timeout, this, &RemoteCover::lockWaitTick);
+    m_lockWatch.setInterval(kLockWatchMs);
+    connect(&m_lockWatch, &QTimer::timeout, this, &RemoteCover::lockWatchTick);
     m_fitWait.setSingleShot(true);
     connect(&m_fitWait, &QTimer::timeout, this, &RemoteCover::applyFits);
     m_clock.start();
@@ -231,6 +234,7 @@ void RemoteCover::read(const QJsonObject &state)
         m_back = false;
         m_relocking = false;
         m_lockWait.stop();
+        m_lockWatch.stop();
         // (whoever waited: in turn, once this is done)
         QTimer::singleShot(0, this, &RemoteCover::next);
     }
@@ -241,13 +245,14 @@ void RemoteCover::read(const QJsonObject &state)
     emit changed();
 }
 
-// Whoever is in covered ends, as "locked" (remotedesktop.cpp)
+// Whoever is in covered ends, as "relocked" (remotedesktop.cpp)
 void RemoteCover::coverGone(const char *why)
 {
     if (m_ids.isEmpty()) return;
     qWarning("zirah-shell: covered screen: %s; the covered connections end", why);
     const QStringList ids(m_ids.cbegin(), m_ids.cend());
     m_ids.clear();
+    m_lockWatch.stop();
     emit lost(ids);
 }
 
@@ -512,6 +517,7 @@ void RemoteCover::finish(quint64 serial, const QString &failure)
     if (covered) {
         m_ids.insert(p.id);
         applyFits();   // (two in now: their own sizes again)
+        if (!m_lockWatch.isActive()) m_lockWatch.start();
     }
     if (p.done) p.done(covered ? m_twins : QStringList(), why);
     m_admitting = false;
@@ -587,6 +593,30 @@ void RemoteCover::lockWaitTick()
         // (asked again now and then: a lock that didn't come)
         if (++m_lockTries % (kRelockEveryMs / 250) == 0 && m_door < 0)
             QProcess::startDetached(QStringLiteral("loginctl"), {QStringLiteral("lock-session")});
+    });
+}
+
+// While someone's in covered, the lock up by itself (nothing typed for its
+// lock time, or locked from the menu): their sessions end, as "relocked",
+// and it's uncovered behind the lock, as when the last one leaves. The
+// compositor keeps the cover up behind a lock; only the shell ends theirs
+void RemoteCover::lockWatchTick()
+{
+    if (!m_covered || m_ids.isEmpty()) {
+        m_lockWatch.stop();
+        return;
+    }
+    if (m_lockAsked) return;
+    m_lockAsked = true;
+    ask({}, [this](const QJsonObject &r) {
+        m_lockAsked = false;
+        if (r.contains(QLatin1String("error"))) return;
+        read(r);
+        const bool locked = r.value(QLatin1String("locked")).toBool() || r.value(QLatin1String("lockUp")).toBool();
+        const bool busy = m_admitting || m_relocking || m_uncovering || m_back || m_door >= 0;
+        if (!zirah::cover::lockedByItself(m_covered, !m_ids.isEmpty(), locked, busy)) return;
+        coverGone("it locked by itself");
+        relockThenUncover();
     });
 }
 
