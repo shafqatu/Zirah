@@ -47,6 +47,14 @@ bool H264::openChip()
     return false;
 }
 
+bool H264::shareChip(const H264 &other)
+{
+    if (m_device || !other.m_device) return m_device != nullptr;
+    m_device = av_buffer_ref(other.m_device);
+    m_chipName = other.m_chipName;
+    return m_device != nullptr;
+}
+
 int H264::level() const
 {
     // H.264's levels by the pictures a second they carry (Table A-1)

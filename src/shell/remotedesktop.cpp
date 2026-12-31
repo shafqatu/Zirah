@@ -1,6 +1,7 @@
 #include "remotedesktop.h"
 #include "notifications.h"
 #include "remoteclip.h"
+#include "remotecover.h"
 #include "remotedesk.h"
 #include "remotefiles.h"
 #include "remoteprint.h"
@@ -28,6 +29,7 @@
 #include <QSocketNotifier>
 #include <QStandardPaths>
 #include <QSysInfo>
+#include <QPointer>
 #include <QTimer>
 
 #include <fcntl.h>
@@ -165,9 +167,50 @@ QString refusedWords(const QString &why)
 }
 }   // namespace
 
-RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent)
+RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new RemoteCover(this))
 {
     s_instance = this;
+    // The covered screen: its lines in Security Center's log; the password typed on it ends every connection it covers
+    m_cover->log = [this](const QString &text) { log(text); };
+    connect(m_cover, &RemoteCover::cameBack, this, [this] {
+        for (auto it = m_conns.begin(); it != m_conns.end(); ++it) {
+            if (!m_cover->isCovered(it.key())) continue;
+            // The line tells the app why first; then the screen's program goes, its
+            // keys and pointer with it, before the desktop is back here (300 ms)
+            const QPointer<QProcess> screen = it->screen;
+            end(it.key(), QStringLiteral("back"));
+            QTimer::singleShot(100, this, [screen] { if (screen) screen->kill(); });
+        }
+        stopAll();
+    });
+    // The cover went without the shell's word (behind the lock): theirs end
+    connect(m_cover, &RemoteCover::lost, this, [this](const QStringList &ids) {
+        for (const QString &id : ids) {
+            auto it = m_conns.find(id);
+            if (it == m_conns.end()) continue;
+            const QPointer<QProcess> screen = it->screen;
+            end(id, QStringLiteral("locked"));
+            if (screen) screen->kill();   // (its keys and pointer: gone at once)
+        }
+    });
+    // A screen plugged in while covered has a twin of its own (src/capture/cover.cpp):
+    // each covered screen's program is named the twins again, so the app hears of it
+    // (SCREENS) as it does uncovered. Never none (that would be this computer's own)
+    connect(m_cover, &RemoteCover::changed, this, [this] {
+        for (auto it = m_conns.begin(); it != m_conns.end(); ++it) {
+            if (it->control < 0 || !it->screen || it->state == State::Ending || it->twins.isEmpty()) continue;
+            const QStringList twins = m_cover->screensFor(it.key());
+            if (twins.isEmpty() || twins == it->twins) continue;
+            it->twins = twins;
+            const QByteArray said = "screens " + QJsonDocument(QJsonObject{{"screens", QJsonArray::fromStringList(twins)}}).toJson(QJsonDocument::Compact);
+            ::send(it->control, said.constData(), size_t(said.size()), MSG_NOSIGNAL | MSG_DONTWAIT);
+        }
+    });
+    // Esc on the cover: those away (W3, "Coming back for …"), as their Stop in the top bar
+    connect(m_cover, &RemoteCover::endAway, this, [this] {
+        for (const QVariant &v : sessions())
+            if (const QVariantMap m = v.toMap(); m.value(QStringLiteral("away")).toBool()) stop(m.value(QStringLiteral("id")).toString());
+    });
     // The security service keeps what Control Panel shows (the key's print, who is
     // in) only in memory: when it starts again (an update, a crash), it's told again
     auto *w = new QDBusServiceWatcher(kService, QDBusConnection::systemBus(),
@@ -883,6 +926,7 @@ void RemoteDesktop::checkPassword(const QString &id, QByteArray &password)
         checked(id, false);
         return;
     }
+    c.secret = QByteArray(password.constData(), password.size());   // (for the lock screen, if it's covered: remotecover.h)
     password.append('\n');
     const ssize_t w = ::write(pipefd[1], password.constData(), size_t(password.size()));
     password.fill('\0');
@@ -970,15 +1014,39 @@ void RemoteDesktop::secondStepDecided(const QString &id, quint64 asking, bool as
     }
     m_wrong.remove(it->address);
     toLine("password-result", QJsonObject{{"id", id}, {"ok", true}, {"left", 0}});
+    admit(id);
+}
+
+void RemoteDesktop::admit(const QString &id)
+{
+    auto it = m_conns.find(id);
+    if (it == m_conns.end()) return;
     // A paired app's key skips the question on this screen (decided on the
-    // boards): the password each time, Screen shared and Stop stand
-    letIn(id, m_can);
+    // boards): the password each time, Screen shared and Stop stand.
+    // Locked, or nobody here for 5 minutes: unlocked for them, and covered
+    bool sharedHere = false;   // (someone in already, uncovered: as before for this one too)
+    for (auto o = m_conns.cbegin(); o != m_conns.cend(); ++o)
+        if (o.key() != id && o->screen && !m_cover->isCovered(o.key())) sharedHere = true;
+    // (still checking meanwhile: the password's, or the six numbers')
+    const State at = it->state;
+    m_cover->admit(id, it->name, it->secret, sharedHere, [this, id, at](const QStringList &, const QString &failure) {
+        auto c = m_conns.find(id);
+        if (c == m_conns.end() || c->state != at) return;
+        if (failure.isEmpty()) letIn(id, m_can);
+        else end(id, failure);
+    });
 }
 
 void RemoteDesktop::wrongTry(const QString &id, bool numbers)
 {
     auto it = m_conns.find(id);
     if (it == m_conns.end()) return;
+    // (the password for the covered screen: a wrong one is no use; with the
+    // six numbers wrong it was right, and is kept until they're right too)
+    if (!numbers) {
+        it->secret.fill('\0');
+        it->secret.clear();
+    }
     ++it->wrong;
     QList<qint64> &all = m_wrong[it->address];
     prune(all);
@@ -1045,7 +1113,7 @@ void RemoteDesktop::numbersChecked(const QString &id, quint64 asking, const QStr
         it->passedSecond = true;
         m_wrong.remove(it->address);
         toLine("password-result", QJsonObject{{"id", id}, {"ok", true}, {"left", 0}});
-        letIn(id, m_can);
+        admit(id);
         return;
     }
     if (why == QLatin1String("wrong")) {
@@ -1086,13 +1154,16 @@ void RemoteDesktop::tellWrongNumbers(Conn &c)
                              {QStringLiteral("category"), QStringLiteral("x-zirah.remote")}}, 0);
 }
 
-QStringList RemoteDesktop::screenArgs(const QString &can) const
+QStringList RemoteDesktop::screenArgs(const QString &id, const QString &can) const
 {
     // (Control Panel › Keyboard's first layout: keys come as key codes and become this computer's letters)
     const QString layout = firstOf(inputOption(QStringLiteral("input/xkb_layout")));
     const QString variant = firstOf(inputOption(QStringLiteral("input/xkb_variant")));
-    return {QStringLiteral("--can"), can, QStringLiteral("--layout"), layout.isEmpty() ? QStringLiteral("us") : layout,
-            QStringLiteral("--variant"), variant, QStringLiteral("--xkb-options"), inputOption(QStringLiteral("input/xkb_options"))};
+    QStringList args{QStringLiteral("--can"), can, QStringLiteral("--layout"), layout.isEmpty() ? QStringLiteral("us") : layout,
+                     QStringLiteral("--variant"), variant, QStringLiteral("--xkb-options"), inputOption(QStringLiteral("input/xkb_options"))};
+    // Covered: the twins of the screens, where the desktop is (remotecover.h)
+    if (const QStringList twins = m_cover->screensFor(id); !twins.isEmpty()) args << QStringLiteral("--screens") << twins.join(u',');
+    return args;
 }
 
 void RemoteDesktop::letIn(const QString &id, const QString &asked)
@@ -1186,7 +1257,8 @@ void RemoteDesktop::letIn(const QString &id, const QString &asked)
     it->notifier = new QSocketNotifier(qintptr(it->control), QSocketNotifier::Read, this);
     connect(it->notifier, &QSocketNotifier::activated, this, [this, id] { fromScreen(id); });
     QProcess *screen = it->screen;
-    screen->start(kScreen, screenArgs(can));
+    it->twins = m_cover->screensFor(id);
+    screen->start(kScreen, screenArgs(id, can));
     ::close(theirMedia);
     ::close(theirLine);
     if (theirSound >= 0) ::close(theirSound);
@@ -1236,6 +1308,15 @@ void RemoteDesktop::fromScreen(const QString &id)
             } else if (it->state != State::Ending) {
                 end(id, why);
             }
+        } else if (kind == "view") {
+            // (covered: the twin at their window's size; not for see only, as
+            // the desktop there is laid out again)
+            if (it->state == State::Live && it->can == QLatin1String("use")) m_cover->fit(id, body);
+        } else if (kind == "showing") {
+            // (the twins its windows show: only those are set to a window's size)
+            QStringList twins;
+            for (const QJsonValue &v : body.value(QLatin1String("screens")).toArray()) twins << v.toString();
+            m_cover->showing(id, twins);
         } else {
             RemoteDesk::fromScreen(id, using_, kind, body, RemoteDesk::answerTo(id, [this](const QString &i) {
                 auto c = m_conns.constFind(i);
@@ -1338,6 +1419,7 @@ void RemoteDesktop::gone(const QString &id, const QString &said, bool quiet)
 {
     auto it = m_conns.find(id);
     if (it == m_conns.end()) return;
+    it->secret.fill('\0');
     Conn c = *it;
     m_conns.erase(it);
     c.backHash.fill('\0');
@@ -1350,6 +1432,8 @@ void RemoteDesktop::gone(const QString &id, const QString &said, bool quiet)
     if (c.sound >= 0) ::close(c.sound);
     if (c.clip >= 0) ::close(c.clip);
     const bool wasLive = c.state == State::Live || c.state == State::Away;
+    // The covered screen: the last of them left, so it's locked again, then uncovered
+    const QString cover = m_cover->left(id);
     if (c.timer) c.timer->deleteLater();
     if (c.check) {
         c.check->disconnect(this);
@@ -1359,10 +1443,18 @@ void RemoteDesktop::gone(const QString &id, const QString &said, bool quiet)
     if (c.notifier) c.notifier->deleteLater();
     if (c.control >= 0) ::close(c.control);
     if (c.screen) letScreenGo(c.screen, this);
+    const QString who = c.name.isEmpty() ? c.address : c.name;
+    if (cover == QLatin1String("locked")) {
+        // (Security Center keeps 40 letters, digits and spaces of a line)
+        log(QStringLiteral("%1 left (locked again)").arg(who));
+    }
     if (wasLive) {
         if (!quiet) {
             qInfo("zirah-shell: remote desktop: %s disconnected", qPrintable(c.address));
-            log(said.isEmpty() ? QStringLiteral("%1 disconnected").arg(c.name.isEmpty() ? c.address : c.name) : said);
+            // (covered, the last one: "left (locked again)" says it; ended by the
+            // password typed on the cover: the cover's own line does)
+            if (!said.isEmpty()) log(said);
+            else if (cover.isEmpty() || cover == QLatin1String("shared")) log(QStringLiteral("%1 disconnected").arg(who));
         }
         tellSecurity();
         emit changed();

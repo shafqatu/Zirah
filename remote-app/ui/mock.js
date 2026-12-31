@@ -125,7 +125,12 @@ window.ZirahMock = (function () {
       input: ({ events }) => {
         window.__mockInput.push(...events);
         if (window.__mockInput.length > 5000) window.__mockInput.splice(0, 2500);
+        // (?screens=2: a Zirah with two; SHOW answered as the Zirah does)
+        for (const e of events) {
+          if (e.t === 'show' && mockScreens()) send({ type: 'screens', screens: mockScreens(), shown: e.feeds });
+        }
       },
+      full_screens: () => null,
       clipboard_to_zirah: () => null,
       files_stop: () => { window.__mockFilesStopped = true; },
       incoming_stop: ({ n }) => { window.__mockIncomingStopped = n; },
@@ -148,6 +153,11 @@ window.ZirahMock = (function () {
 
     // -------------------------------------------------------- the made-up Zirah
     const W = 1440, H = 900;
+    // (?screens=N: that many screens, the first this size, the others 1280 × 800)
+    function mockScreens() {
+      const n = Math.min(Number(q.get('screens')) | 0, 4);
+      return n > 1 ? Array.from({ length: n }, (_, i) => (i ? { width: 1280, height: 800 } : { width: W, height: H })) : null;
+    }
     function scene(ctx, t, win) {
       const g = ctx.createLinearGradient(0, 0, W, H);
       g.addColorStop(0, '#0B3B66');
@@ -297,8 +307,9 @@ window.ZirahMock = (function () {
         }
       }
       send({ type: 'go', can: see ? 'see' : 'use', width: W, height: H, codec: codec || 'avc1.640033', encoder: codec ? 'stand-in H.264 (this browser’s encoder)' : 'stand-in (no encoder here: exact tiles only)',
-             desk: ['layout', 'text', 'power', 'sound', 'mic', 'pictures', 'files'] });
+             desk: ['layout', 'text', 'power', 'sound', 'mic', 'pictures', 'files'], screens: !!mockScreens() });
       if (!see) setTimeout(() => send({ type: 'layout', layout: 'fr', variant: 'mac', ok: true, name: 'French' }), 600);
+      if (mockScreens()) send({ type: 'screens', screens: mockScreens(), shown: [0] });
       const canvas = new OffscreenCanvas(W, H);
       const ctx = canvas.getContext('2d');
       const pending = new Map();

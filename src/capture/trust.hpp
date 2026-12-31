@@ -182,4 +182,23 @@ bool is_protected(pid_t pid, int pidfd, protected_program program, uid_t uid);
 
 /** The peer of a connected Unix socket is that program, run by the socket's own user (SO_PEERCRED, SO_PEERPIDFD). */
 bool peer_is_protected(int socket, protected_program program);
+
+/**
+ * The same, and it held the program's group as its effective group when it
+ * connected or listened: SO_PEERCRED's group is what the kernel recorded
+ * then, not what the process is now. peer_is_protected alone looks at the
+ * process as it is: a program that made a socket, then executed the
+ * protected file and was stopped there (the same person may stop it), would
+ * pass it with a socket of its own. Only the protected program's own code
+ * can make a socket while holding the group (hold_group).
+ */
+bool peer_held_group(int socket, protected_program program);
+
+/**
+ * This process, the protected program holding its group as its saved group
+ * id: the effective group set to it (on) or back to the real one (off), for
+ * a socket() and connect() or bind() and listen() that peer_held_group knows
+ * it by. false: it doesn't hold it (a build tree), or the kernel said no.
+ */
+bool hold_group(protected_program program, bool on);
 }

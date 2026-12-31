@@ -578,7 +578,7 @@ pub async fn run() -> Vec<(bool, String)> {
                     break;
                 }
             }
-            Event::Tiles(_) => {
+            Event::Tiles { .. } => {
                 tiles = true;
                 if done(&frames, tiles, heard, &set, picture_back, text_back, &files_got, &came, back_key.is_some()) {
                     break;

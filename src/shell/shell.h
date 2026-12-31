@@ -133,6 +133,11 @@ public:
         (from → to, "HH:MM"); temperature in kelvin at night (3000–5500). */
     void setNightLightOptions(const QString &mode, const QString &from, const QString &to, int temperature);
     QString mainScreen() const { return m_mainScreen; }
+    // Zirah Remote's covered screen (remotecover.h): while covered, the bar
+    // and the rest of the main screen's parts are on its twin (twin: "" when
+    // uncovered); this computer's own main screen meanwhile
+    void coverMain(const QString &twin);
+    QString ownMainScreen() const { return m_ownMain.isEmpty() ? m_mainScreen : m_ownMain; }
     /** Screens as ~/.config/zirah/displays.json has them: sizes, places, the main screen, mirroring. */
     void applyDisplays();
     /** A window made after start-up (another screen's wallpaper, the bar on a new main screen):
@@ -416,6 +421,7 @@ private:
     bool m_displaysAgain = false;
     QTimer m_displaysTimer;                // screens plugged in or out settle first
     QString m_mainScreen;
+    QString m_ownMain;   // this computer's own main screen while the twin of it has the bar (coverMain)
     QStringList m_mirrored;                // screens showing the main screen's picture
     bool m_mirrorChecked = false;          // asked Wayfire once whether a screen still mirrors (a restarted shell)
     QStringList m_unmirror;                // screens that stop mirroring: given their own picture again, whatever wlr-randr says
