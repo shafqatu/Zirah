@@ -605,13 +605,24 @@ async fn limits(app: &Identity, zirah: &[u8; 32], shell: &mpsc::Sender<FromShell
     // key could send, with any address on them): taken, none proven, so
     // none counts toward the 2
     let packets: Vec<Vec<u8>> = (10..13).map(|n| to_relay(zirah, &rk, &first_packet(n), &key)).collect();
-    let _a = send_each(c.udp_address(), &packets).await;
-    // (all three taken, as soon as the relay has read them: a slow
-    // computer may take longer than 300 ms; within its 2 s idle limit)
+    let socks = send_each(c.udp_address(), &packets).await;
+    // Each sent again until the relay has a flow for it, as an app's QUIC
+    // does: the Zirah says "linked" once its KEYS are written, and on a slow
+    // computer a first packet can come before the relay has read them (not
+    // linked yet: dropped). Within the relay's 2 s idle limit
     let until = tokio::time::Instant::now() + Duration::from_millis(1800);
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    while c.flows() < 3 && tokio::time::Instant::now() < until {
-        tokio::time::sleep(Duration::from_millis(25)).await;
+    loop {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let mut waiting = 0;
+        for (s, p) in socks.iter().zip(&packets) {
+            if c.flow_of(s.local_addr().unwrap(), zirah, &rk).is_none() {
+                waiting += 1;
+                let _ = s.send_to(p, c.udp_address()).await;
+            }
+        }
+        if waiting == 0 || tokio::time::Instant::now() >= until {
+            break;
+        }
     }
     let (all, unproven) = (c.flows(), c.unproven());
     out.push((all == 3 && unproven == 3, format!("first packets from addresses that never answer: {all} flows, {unproven} of them not proven, counted toward nothing")));
