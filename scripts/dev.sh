@@ -51,6 +51,18 @@ configure() {
   if ! compgen -G "/usr/include/$ma/qt6/QtWaylandClient/*/QtWaylandClient/private" > /dev/null; then
     priv="$DEV/qtpriv"
     if ! compgen -G "$priv/usr/include/$ma/qt6/QtWaylandClient/*/QtWaylandClient/private" > /dev/null; then
+      # Another build folder in the VM may already have them: copy those, no download
+      local have
+      for have in /var/tmp/ferrix-dev*/qtpriv; do
+        [ "$have" != "$priv" ] || continue
+        if compgen -G "$have/usr/include/$ma/qt6/QtWaylandClient/*/QtWaylandClient/private" > /dev/null; then
+          echo "Copying Qt's Wayland private headers for the lock screen from $have (no download)"
+          rm -rf "$priv"; cp -a "$have" "$priv"
+          break
+        fi
+      done
+    fi
+    if ! compgen -G "$priv/usr/include/$ma/qt6/QtWaylandClient/*/QtWaylandClient/private" > /dev/null; then
       echo "Unpacking Qt's Wayland private headers for the lock screen into $priv (Debian's qt6-wayland-private-dev, about 190 KB; nothing is installed)"
       rm -rf "$priv"; mkdir -p "$priv"
       (cd "$priv" && apt-get download -q qt6-wayland-private-dev > /dev/null && dpkg-deb -x qt6-wayland-private-dev_*.deb . && rm -f ./*.deb)
