@@ -388,8 +388,10 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
                 {
                     scale = std::max(scale, 1.0f);
                     wlr_fractional_scale_v1_notify_scale(surface, scale);
-                    // (the next whole size up, as wholescale.hpp has Wayfire's own call do)
-                    wlr_surface_set_preferred_buffer_scale(surface, zirah_whole_scale::whole(scale));
+                    // (the next whole size up, as wholescale.hpp has Wayfire's own
+                    // call do; LibreOffice's windows keep the size they opened with)
+                    wlr_surface_set_preferred_buffer_scale(surface,
+                        zirah_whole_scale::for_surface(surface, zirah_whole_scale::whole(scale)));
                 }
             }
         }
