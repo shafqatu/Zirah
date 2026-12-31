@@ -51,7 +51,7 @@ window.ZirahMock = (function () {
 
     const handlers = {
       app_info: () => ({
-        version: '0.1.0', computer, theme: q.get('theme') || 'Frosted',
+        version: '0.1.1', computer, theme: q.get('theme') || 'Frosted',
         name: computer === 'Windows' ? 'ALEX-PC' : computer === 'Linux' ? 'alex-laptop' : 'Alex’s MacBook Air',
         print: '1A2B 3C4D 5E6F 7A8B', protocol: 1, crypto: 'stand-in', mock: null
       }),
