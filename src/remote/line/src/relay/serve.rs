@@ -745,11 +745,10 @@ impl Relay {
                     // Over UDP its address proved first (QUIC's Retry: nothing bigger
                     // than what came goes to an address that may not be its), then
                     // at most 2 handshakes under way from one place, 64 in all
+                    // (no may_retry() in Debian's quinn 0.11.6: a Retry refused is ignored)
                     if !incoming.remote_address_validated() {
-                        if incoming.may_retry() {
-                            let _ = incoming.retry();
-                        } else {
-                            incoming.ignore();
+                        if let Err(e) = incoming.retry() {
+                            e.into_incoming().ignore();
                         }
                         continue;
                     }
