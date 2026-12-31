@@ -427,9 +427,10 @@ void RemoteDesktop::fenceLine(QProcess *line)
         w->deleteLater();
         if (!line || line != m_line || m_held.isEmpty()) return;   // (stopped meanwhile)
         const QDBusPendingReply<QString> r = *w;
-        const QString why = r.isError() ? r.error().message() : r.value();
-        if (!why.isEmpty()) {
-            // Never through the relay without it (started again later, as a line that stopped)
+        // Never through the relay without it (started again later, as a line
+        // that stopped): an error of any kind, and any answer but ""
+        const QString why = r.isError() ? QStringLiteral("no answer: %1 %2").arg(r.error().name(), r.error().message()) : r.value();
+        if (r.isError() || !why.isEmpty()) {
             qWarning("zirah-shell: remote desktop: Zirah Remote's line isn't held to its relay in the firewall (%s): it doesn't start",
                      qPrintable(why));
             dropHeld();
