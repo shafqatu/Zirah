@@ -3,14 +3,21 @@
 //   zirah-cast-tests auth DIR     the genuine-device check against fakecast.py's last answer in DIR:
 //                                  "not proven" against Google's roots, genuine against DIR/test-root.pem,
 //                                  and refused when the nonce or the TLS certificate is swapped
-//   zirah-cast-tests units        protobuf, WebVTT shifting, ffprobe JSON and the plans
+//   zirah-cast-tests units        protobuf, WebVTT shifting, ffprobe JSON and the plans,
+//                                  and Miracast's RTSP side going away with a display connected
 #include "deviceauth.h"
 #include "media.h"
+#include "miracast/wfd.h"
 #include "pb.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QFile>
+#include <QTcpServer>
+#include <QTcpSocket>
+
+#include <functional>
 
 #include <cstdio>
 
@@ -60,6 +67,86 @@ int auth(const QString &dir)
     check(!deviceauth::verifyWithRoots(QByteArray("\x12\x03\x0a\x01", 4), nonce, peer, now, testRoot).genuine, "a cut-short answer is refused");
     check(deviceauth::rootsPem().count("BEGIN CERTIFICATE") == 2, "both Cast roots are built in");
     return failures ? 1 : 0;
+}
+
+// Events for up to `ms`, or until `done`
+bool waitFor(const std::function<bool()> &done, int ms = 3000)
+{
+    QElapsedTimer t;
+    t.start();
+    while (!done() && t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    return done();
+}
+
+// Deletes a source; true when nothing of its connection ran meanwhile.
+// (Its fail() says "ended": run while the source goes, it stopped timers
+// already freed. The memory checker can't see that one, as the freed timers
+// are read inside Qt's own code, which it doesn't watch; "ended" can.)
+bool goneQuietly(wfd::Source *src)
+{
+    int ended = 0;
+    QObject watcher;
+    QObject::connect(src, &wfd::Source::ended, &watcher, [&ended] { ++ended; });
+    delete src;
+    return ended == 0;
+}
+
+// Miracast's RTSP side (wfd::Source) going away while a display is still
+// connected, as when the person logs out mid-cast before the display ends
+// its TEARDOWN: nothing of the connection's may run on what's gone. (31 Dec
+// 2026: the display's socket is the listening socket's, which C++ takes
+// apart after the timers, and its "disconnected" ran fail(), which stopped
+// those freed timers; the finger broker's fault.)
+void miracastGoes()
+{
+    // A free port on this computer's own address
+    quint16 port = 0;
+    {
+        QTcpServer probe;
+        if (probe.listen(QHostAddress::LocalHost, 0)) port = probe.serverPort();
+    }
+    const QHostAddress here(QHostAddress::LocalHost);
+    // The display, connected: the source asks its OPTIONS (M1)
+    auto connectedDisplay = [&](wfd::Source *src, QTcpSocket *display) {
+        display->connectToHost(here, port);
+        return display->waitForConnected(3000) && waitFor([&] { return src->state() == wfd::Source::Exchanging && display->bytesAvailable() > 0; });
+    };
+    bool ok = port != 0;
+    for (int round = 0; round < 5 && ok; ++round) {
+        auto *src = new wfd::Source;
+        QTcpSocket display;
+        ok = src->listen(here, here, port) && connectedDisplay(src, &display);
+        ok = goneQuietly(src) && ok;
+        ok = ok && waitFor([&] { return display.state() == QAbstractSocket::UnconnectedState; });
+    }
+    check(ok, "Miracast: the source goes away with the display connected, and starts again (5 times)");
+
+    // Asked to end: TEARDOWN sent, the display's answer not in yet
+    {
+        auto *src = new wfd::Source;
+        QTcpSocket display;
+        bool sent = src->listen(here, here, port) && connectedDisplay(src, &display);
+        if (sent) {
+            display.readAll();
+            src->stop();
+            sent = waitFor([&] { return display.bytesAvailable() > 0; });
+        }
+        sent = goneQuietly(src) && sent;
+        check(sent && waitFor([&] { return display.state() == QAbstractSocket::UnconnectedState; }),
+              "Miracast: the source goes away while the display is still to answer its TEARDOWN");
+    }
+
+    // A display the source hasn't taken in yet (its newConnection not run)
+    {
+        auto *src = new wfd::Source;
+        QTcpSocket display;
+        bool in = src->listen(here, here, port);
+        display.connectToHost(here, port);
+        in = in && display.waitForConnected(3000);
+        in = goneQuietly(src) && in;
+        check(in && waitFor([&] { return display.state() == QAbstractSocket::UnconnectedState; }),
+              "Miracast: the source goes away with a display not taken in yet");
+    }
 }
 
 int units()
@@ -124,6 +211,7 @@ int units()
     check(media::plan(QStringLiteral("/x/a.mp4"), probeOf("mov,mp4", QByteArray(hevc4k) + "," + aac), caps).how == media::Plan::Transcode
               && media::plan(QStringLiteral("/x/a.mp4"), probeOf("mov,mp4", QByteArray(hevc4k) + "," + aac), gtv).how == media::Plan::AsIs,
           "4K HEVC: converted for a first Chromecast, as it is for Google TV");
+    miracastGoes();
     return failures ? 1 : 0;
 }
 }
