@@ -1,6 +1,7 @@
 #include "wfd.h"
 
 #include "pipereader.h"
+#include "../../common/dropconnections.h"
 
 #include <QDateTime>
 #include <QRandomGenerator>
@@ -131,7 +132,12 @@ Source::Source(QObject *parent)
 
 Source::~Source()
 {
-    m_server.close();
+    // The display's connection first: it's m_server's, which C++ takes apart
+    // after the timers, and one still open (logging out mid-cast, the
+    // display not done with its TEARDOWN yet) then said "disconnected" and
+    // fail() stopped freed timers (the finger broker's fault, 31 Dec 2026)
+    zirah::dropConnections({&m_server});
+    m_socket = nullptr;
 }
 
 bool Source::listen(const QHostAddress &local, const QHostAddress &peer, quint16 port)

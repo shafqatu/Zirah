@@ -74,6 +74,7 @@ class Agent : public QObject
     Q_OBJECT
   public:
     explicit Agent(QObject *parent = nullptr);
+    ~Agent() override;
     bool listen();
 
   private:

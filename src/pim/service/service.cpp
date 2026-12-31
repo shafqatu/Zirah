@@ -1,6 +1,7 @@
 #include "service.h"
 
 #include "accountsfile.h"
+#include "dropconnections.h"
 #include "holidays.h"
 #include "secrets.h"
 #include "wire.h"
@@ -15,6 +16,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
+#include <utility>
 
 PimService::PimService(QObject *parent) : QObject(parent)
 {
@@ -23,7 +25,12 @@ PimService::PimService(QObject *parent) : QObject(parent)
 
 PimService::~PimService()
 {
-    qDeleteAll(m_clients);
+    // The apps' connections first: they're m_full's and m_mail's, which C++
+    // takes apart after this, and one still open then said "disconnected",
+    // read its Client (freed just before) and freed it again. Nothing of
+    // theirs runs now (the finger broker's fault, 31 Dec 2026)
+    zirah::dropConnections({&m_full, &m_mail});
+    qDeleteAll(std::exchange(m_clients, {}));
 }
 
 bool PimService::start(QString *error)
