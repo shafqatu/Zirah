@@ -71,11 +71,14 @@ pub enum Event {
     /// Someone at the Zirah is being asked (30 seconds)
     Waiting { seconds: u32 },
     Go { can: String, width: u32, height: u32, codec: String, encoder: String },
-    /// A whole frame: u16 count, rectangles (u16 x, y, w, h) that changed, then H.264 (Annex B)
-    Frame { number: u32, key: bool, data: Vec<u8> },
+    /// A whole frame: u16 count, rectangles (u16 x, y, w, h) that changed, then H.264 (Annex B).
+    /// feed: the window it's for (0 the app's own; 1…3 its others, CONTRACT.md "Several screens")
+    Frame { feed: u8, number: u32, key: bool, data: Vec<u8> },
     /// Exact tiles (CONTRACT.md "Exact tiles"): u32 after, u16 count, then each u16 x, y, w, h, u32 length, PNG
-    Tiles(Vec<u8>),
-    Screen { width: u32, height: u32 },
+    Tiles { feed: u8, body: Vec<u8> },
+    Screen { feed: u8, width: u32, height: u32 },
+    /// The Zirah's screens: {"screens": [{"width", "height"}, …], "shown": [screen of each window, -1: none]}
+    Screens(serde_json::Value),
     Clipboard(String),
     /// About the line, every second: kbps, rttMs, loss, spares, fps, encoder…
     Stats(serde_json::Value),
@@ -84,17 +87,21 @@ pub enum Event {
 
 pub enum Input {
     Key { code: u16, down: bool },
-    Pointer { x: i32, y: i32 },
+    /// In that window's picture (feed 0: the app's own)
+    Pointer { feed: u8, x: i32, y: i32 },
     Button { button: u8, down: bool },
     Wheel { dx: i16, dy: i16 },
     Mode { motion: bool },
     /// The window: its size in its own pixels, its screen's scale (only to a
     /// Zirah that offers "view": `Session::offers`)
-    View { width: u32, height: u32, scale: f64 },
+    View { feed: u8, width: u32, height: u32, scale: f64 },
     Clipboard(String),
     /// The whole picture again (REFRESH): the viewer's decoder failed, so the
     /// changes that follow mean nothing until a key frame
-    Refresh,
+    Refresh { feed: u8 },
+    /// The screen each window shows, by its place in `Event::Screens` (only to
+    /// a Zirah that offers "screens")
+    Show(Vec<u8>),
     Bye,
 }
 
@@ -111,7 +118,7 @@ pub struct Session {
     pub zirah_system: String,
     pub zirah_look: String,
     pub paired: bool,
-    /// What this Zirah does beyond version 1 ("view": `Input::View`)
+    /// What this Zirah does beyond version 1 ("view": `Input::View`; "screens": `Input::Show`)
     pub offers: Vec<String>,
     my_mldsa: Vec<u8>,
     my_name: String,
@@ -367,7 +374,12 @@ impl Session {
                             codec: v["codec"].as_str().unwrap_or("avc1.640033").into(),
                             encoder: v["encoder"].as_str().unwrap_or("").into(),
                         },
-                        kind::SCREEN => Event::Screen { width: v["width"].as_u64().unwrap_or(0) as u32, height: v["height"].as_u64().unwrap_or(0) as u32 },
+                        kind::SCREEN => Event::Screen {
+                            feed: v["feed"].as_u64().filter(|&f| (f as usize) < crate::media::MOST_FEEDS).unwrap_or(0) as u8,
+                            width: v["width"].as_u64().unwrap_or(0) as u32,
+                            height: v["height"].as_u64().unwrap_or(0) as u32,
+                        },
+                        kind::SCREENS => Event::Screens(v),
                         kind::STATS => Event::Stats(v),
                         kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
                         kind::END => {
@@ -382,38 +394,53 @@ impl Session {
                 }
             });
         }
-        // The picture: datagrams, mended and put in order, and what came, every 100 ms
+        // The picture: datagrams, mended and put in order (each window's on its
+        // own: they count their frames each), and what came, every 100 ms
         {
             let me = self.clone();
             let etx = etx.clone();
             tokio::spawn(async move {
-                let mut r = Reassembler::default();
+                let mut rs: Vec<Reassembler> = (0..crate::media::MOST_FEEDS).map(|_| Reassembler::default()).collect();
                 let mut tick = tokio::time::interval(Duration::from_millis(100));
                 let mut last = Instant::now();
+                // (a lost frame: that window's picture again; the app's own as an older Zirah takes it)
+                let refresh = |feed: u8| if feed == 0 { Vec::new() } else { vec![feed] };
                 loop {
                     tokio::select! {
                         d = me.conn.read_datagram() => {
                             let Ok(d) = d else { break };
                             let now = Instant::now();
+                            let feed = fec::feed(&d);
+                            let Some(r) = rs.get_mut(feed as usize) else { continue };
                             r.push(&d, now);
                             let (frames, lost) = r.ready(now);
                             if lost > 0 {
-                                let _ = wire::write(&mut *me.send.lock().await, kind::REFRESH, &[]).await;
+                                let _ = wire::write(&mut *me.send.lock().await, kind::REFRESH, &refresh(feed)).await;
                             }
                             for f in frames {
-                                if etx.send(Event::Frame { number: f.number, key: f.key, data: f.data }).await.is_err() { return; }
+                                if etx.send(Event::Frame { feed, number: f.number, key: f.key, data: f.data }).await.is_err() { return; }
                             }
                         }
                         _ = tick.tick() => {
                             let now = Instant::now();
-                            let (frames, lost) = r.ready(now);
-                            if lost > 0 {
-                                let _ = wire::write(&mut *me.send.lock().await, kind::REFRESH, &[]).await;
+                            let mut c = fec::Counts::default();
+                            for (feed, r) in rs.iter_mut().enumerate() {
+                                let feed = feed as u8;
+                                let (frames, lost) = r.ready(now);
+                                if lost > 0 {
+                                    let _ = wire::write(&mut *me.send.lock().await, kind::REFRESH, &refresh(feed)).await;
+                                }
+                                for f in frames {
+                                    if etx.send(Event::Frame { feed, number: f.number, key: f.key, data: f.data }).await.is_err() { return; }
+                                }
+                                let n = r.take_counts();
+                                c.bytes += n.bytes;
+                                c.frames += n.frames;
+                                c.lost_frames += n.lost_frames;
+                                c.fragments += n.fragments;
+                                c.lost_fragments += n.lost_fragments;
+                                c.mended += n.mended;
                             }
-                            for f in frames {
-                                if etx.send(Event::Frame { number: f.number, key: f.key, data: f.data }).await.is_err() { return; }
-                            }
-                            let c = r.take_counts();
                             let ms = now.duration_since(last).as_millis() as u64;
                             last = now;
                             let fb = json!({"ms": ms, "bytes": c.bytes, "frames": c.frames, "lostFrames": c.lost_frames,
@@ -432,19 +459,27 @@ impl Session {
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
                     tokio::spawn(async move {
-                        if let Ok(Some((kind::TILES, body))) = wire::read(&mut s, 32 << 20).await {
-                            let _ = etx.send(Event::Tiles(body)).await;
+                        match wire::read(&mut s, 32 << 20).await {
+                            Ok(Some((kind::TILES, body))) => {
+                                let _ = etx.send(Event::Tiles { feed: 0, body }).await;
+                            }
+                            Ok(Some((kind::FEED_TILES, mut body))) if !body.is_empty() && (body[0] as usize) < crate::media::MOST_FEEDS => {
+                                let feed = body.remove(0);
+                                let _ = etx.send(Event::Tiles { feed, body }).await;
+                            }
+                            _ => {}
                         }
                     });
                 }
             });
         }
         // Input: keys and buttons as they come, the pointer at most every 4 ms
-        // (the newest place; a button sends the place first)
+        // (the newest place; a button, or a place in another window, sends the
+        // one waiting first)
         {
             let me = self.clone();
             tokio::spawn(async move {
-                let mut pending: Option<(i32, i32)> = None;
+                let mut pending: Option<(u8, i32, i32)> = None;
                 let mut sent_at = Instant::now() - Duration::from_secs(1);
                 loop {
                     let due = sent_at + Duration::from_millis(4);
@@ -460,37 +495,50 @@ impl Session {
                             let Some(i) = i else { break };
                             let mut s = me.send.lock().await;
                             let r = match i {
-                                Input::Pointer { x, y } => {
+                                Input::Pointer { feed, x, y } => {
+                                    // (one waiting in another window goes first: either way it's replaced below)
+                                    if let Some((f, px, py)) = pending.filter(|p| p.0 != feed) {
+                                        let _ = wire::write(&mut *s, kind::POINTER, &wire::pointer_on(f, px, py)).await;
+                                    }
                                     if Instant::now() >= due {
                                         sent_at = Instant::now();
                                         pending = None;
-                                        wire::write(&mut *s, kind::POINTER, &wire::pointer(x, y)).await
+                                        wire::write(&mut *s, kind::POINTER, &wire::pointer_on(feed, x, y)).await
                                     } else {
-                                        pending = Some((x, y));
+                                        pending = Some((feed, x, y));
                                         Ok(())
                                     }
                                 }
                                 Input::Key { code, down } => wire::write(&mut *s, kind::KEY, &wire::key(code, down)).await,
                                 Input::Button { button, down } => {
-                                    if let Some((x, y)) = pending.take() { let _ = wire::write(&mut *s, kind::POINTER, &wire::pointer(x, y)).await; }
+                                    if let Some((f, x, y)) = pending.take() { let _ = wire::write(&mut *s, kind::POINTER, &wire::pointer_on(f, x, y)).await; }
                                     wire::write(&mut *s, kind::BUTTON, &wire::button(button, down)).await
                                 }
                                 Input::Wheel { dx, dy } => wire::write(&mut *s, kind::WHEEL, &wire::wheel(dx, dy)).await,
                                 Input::Mode { motion } => wire::write_json(&mut *s, kind::MODE, &json!({"mode": if motion { "motion" } else { "text" }})).await,
-                                Input::View { width, height, scale } if me.offers.iter().any(|o| o == "view") => {
-                                    wire::write_json(&mut *s, kind::VIEW, &json!({"width": width, "height": height, "scale": scale})).await
+                                Input::View { feed, width, height, scale } if me.offers.iter().any(|o| o == "view") => {
+                                    let v = if feed == 0 {
+                                        json!({"width": width, "height": height, "scale": scale})
+                                    } else {
+                                        json!({"width": width, "height": height, "scale": scale, "feed": feed})
+                                    };
+                                    wire::write_json(&mut *s, kind::VIEW, &v).await
                                 }
                                 Input::View { .. } => Ok(()),
+                                Input::Show(feeds) if me.offers.iter().any(|o| o == "screens") => {
+                                    wire::write_json(&mut *s, kind::SHOW, &json!({"feeds": feeds})).await
+                                }
+                                Input::Show(_) => Ok(()),
                                 Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
-                                Input::Refresh => wire::write(&mut *s, kind::REFRESH, &[]).await,
+                                Input::Refresh { feed } => wire::write(&mut *s, kind::REFRESH, &if feed == 0 { Vec::new() } else { vec![feed] }).await,
                                 Input::Bye => { let _ = wire::write(&mut *s, kind::BYE, &[]).await; let _ = s.finish(); me.conn.close(0u32.into(), b"bye"); break; }
                             };
                             if r.is_err() { break; }
                         }
                         _ = wait => {
-                            if let Some((x, y)) = pending.take() {
+                            if let Some((f, x, y)) = pending.take() {
                                 sent_at = Instant::now();
-                                if wire::write(&mut *me.send.lock().await, kind::POINTER, &wire::pointer(x, y)).await.is_err() { break; }
+                                if wire::write(&mut *me.send.lock().await, kind::POINTER, &wire::pointer_on(f, x, y)).await.is_err() { break; }
                             }
                         }
                     }

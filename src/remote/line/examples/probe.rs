@@ -13,7 +13,12 @@
 //! With see: PROBE_VIEW="WxH@S[;WxH@S…]" tells the app window's size in pixels
 //! and its scale (VIEW, only if the Zirah offers it), the first 1 s after GO,
 //! then one every PROBE_VIEW_EVERY (10) s; SCREEN then says how long after.
-//! PROBE_SAVE=DIR keeps each set of exact tiles as it came (tiles-NNNNN.bin).
+//! PROBE_SAVE=DIR keeps each set of exact tiles as it came (tiles-NNNNN.bin;
+//! another window's feedN-tiles-NNNNN.bin). PROBE_SHOW="S[,S…][;…]" says
+//! which screen each window shows (SHOW, "1": the app's window on the second;
+//! "0,1": a second window), 3 s after GO, then every PROBE_SHOW_EVERY (8) s;
+//! PROBE_POINT_FEED=N moves the pointer in window N's picture (PROBE_POINT_SIZE=WxH
+//! its size, if not GO's; PROBE_CLICK=1 clicks where it ends).
 //!
 //! ADDRESS is ip:port (QEMU on the Mac: 127.0.0.1:14741). Built with the
 //! system's libcrypto: on a Mac, ZIRAH_REMOTE_OPENSSL_LIB=$(brew --prefix openssl@3)/lib.
@@ -100,6 +105,7 @@ async fn main() {
             let (mut ev, input) = s.clone().run().await;
             let end = Instant::now() + Duration::from_secs(secs + 30);
             let (mut frames, mut keys, mut bytes, mut tiles, mut tile_bytes) = (0u32, 0u32, 0usize, 0u32, 0usize);
+            let mut feed_frames = [0u32; 4];
             let mut live_at: Option<Instant> = None;
             let mut first_frame: Option<Duration> = None;
             let mut stats = serde_json::Value::Null;
@@ -140,10 +146,30 @@ async fn main() {
                                         tokio::time::sleep(Duration::from_secs(every)).await;
                                     }
                                     VIEW_AT.lock().unwrap().replace(Instant::now());
-                                    if input.send(Input::View { width, height, scale }).await.is_err() {
+                                    if input.send(Input::View { feed: 0, width, height, scale }).await.is_err() {
                                         return;
                                     }
                                     println!("VIEW {width}x{height}@{scale}");
+                                }
+                            });
+                        }
+                        // (zrs, 31 Dec) PROBE_SHOW="S[,S…][;…]": the screen each window shows
+                        // (SHOW), 3 s after GO and then every PROBE_SHOW_EVERY s (8); "1" is
+                        // the app's window on the second screen, "0,1" two windows
+                        if let Ok(list) = std::env::var("PROBE_SHOW") {
+                            let input = input.clone();
+                            let every: u64 = std::env::var("PROBE_SHOW_EVERY").ok().and_then(|s| s.parse().ok()).unwrap_or(8);
+                            let shows: Vec<Vec<u8>> = list.split(';').map(|v| v.split(',').filter_map(|n| n.trim().parse().ok()).collect()).collect();
+                            tokio::spawn(async move {
+                                tokio::time::sleep(Duration::from_secs(3)).await;
+                                for (i, feeds) in shows.into_iter().enumerate() {
+                                    if i > 0 {
+                                        tokio::time::sleep(Duration::from_secs(every)).await;
+                                    }
+                                    println!("SHOW {feeds:?}");
+                                    if input.send(Input::Show(feeds)).await.is_err() {
+                                        return;
+                                    }
                                 }
                             });
                         }
@@ -153,7 +179,7 @@ async fn main() {
                             let input = input.clone();
                             tokio::spawn(async move {
                                 tokio::time::sleep(Duration::from_secs(2)).await;
-                                if input.send(Input::Refresh).await.is_ok() {
+                                if input.send(Input::Refresh { feed: 0 }).await.is_ok() {
                                     println!("ASKED for the whole picture");
                                 }
                             });
@@ -165,25 +191,40 @@ async fn main() {
                         // PROBE_STILL=1: never, to use the Zirah's own screen meanwhile)
                         if (can == "use" || std::env::var_os("PROBE_PUSH").is_some()) && std::env::var_os("PROBE_STILL").is_none() {
                             let input = input.clone();
-                            let (w, h) = (width as i32, height as i32);
+                            // (PROBE_POINT_SIZE=WxH: that window's picture, if not GO's size)
+                            let (w, h) = std::env::var("PROBE_POINT_SIZE")
+                                .ok()
+                                .and_then(|s| s.split_once('x').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))))
+                                .unwrap_or((width as i32, height as i32));
+                            // (PROBE_POINT_FEED=N: in that window's picture, the screen it shows)
+                            let feed: u8 = std::env::var("PROBE_POINT_FEED").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
                             tokio::spawn(async move {
                                 tokio::time::sleep(Duration::from_millis(500)).await;
                                 let t0 = Instant::now();
                                 while t0.elapsed() < Duration::from_secs(secs.saturating_sub(2)) {
                                     let f = (t0.elapsed().as_millis() % 4000) as i32;
                                     let x = w * 28 / 100 + (w * 44 / 100) * (if f < 2000 { f } else { 4000 - f }) / 2000;
-                                    if input.send(Input::Pointer { x, y: h - 40 }).await.is_err() {
+                                    if input.send(Input::Pointer { feed, x, y: h - 40 }).await.is_err() {
                                         return;
                                     }
                                     tokio::time::sleep(Duration::from_millis(16)).await;
                                 }
-                                let _ = input.send(Input::Pointer { x: w / 2, y: h / 3 }).await;
+                                let _ = input.send(Input::Pointer { feed, x: w / 2, y: h / 3 }).await;
                                 println!("MOVED the pointer, ending at {},{}", w / 2, h / 3);
+                                // (PROBE_CLICK=1: and a left click there)
+                                if std::env::var_os("PROBE_CLICK").is_some() {
+                                    tokio::time::sleep(Duration::from_millis(200)).await;
+                                    let _ = input.send(Input::Button { button: 1, down: true }).await;
+                                    tokio::time::sleep(Duration::from_millis(80)).await;
+                                    let _ = input.send(Input::Button { button: 1, down: false }).await;
+                                    println!("CLICKED there");
+                                }
                             });
                         }
                     }
-                    Event::Frame { key, data, .. } => {
+                    Event::Frame { feed, key, data, .. } => {
                         frames += 1;
+                        feed_frames[(feed as usize).min(3)] += 1;
                         keys += key as u32;
                         bytes += data.len();
                         if first_frame.is_none() {
@@ -196,20 +237,27 @@ async fn main() {
                             let _ = input.send(Input::Key { code: 42, down: false }).await;
                         }
                     }
-                    Event::Tiles(d) => {
+                    Event::Tiles { feed, body: d } => {
                         tiles += 1;
                         tile_bytes += d.len();
                         if let Some(dir) = std::env::var_os("PROBE_SAVE") {
-                            let _ = std::fs::write(std::path::Path::new(&dir).join(format!("tiles-{tiles:05}.bin")), &d);
+                            // (the app's own window's as before; the others' by their feed)
+                            let name = if feed == 0 { format!("tiles-{tiles:05}.bin") } else { format!("feed{feed}-tiles-{tiles:05}.bin") };
+                            let _ = std::fs::write(std::path::Path::new(&dir).join(name), &d);
                         }
                     }
-                    Event::Screen { width, height } => {
+                    Event::Screens(v) => println!("SCREENS {v}"),
+                    Event::Screen { feed, width, height } => {
                         let after = VIEW_AT
                             .lock()
                             .unwrap()
                             .map(|t| format!(" ({} ms after the VIEW)", t.elapsed().as_millis()))
                             .unwrap_or_default();
-                        println!("SCREEN {width}x{height}{after}");
+                        if feed == 0 {
+                            println!("SCREEN {width}x{height}{after}");
+                        } else {
+                            println!("SCREEN {width}x{height} in window {feed}{after}");
+                        }
                     }
                     Event::Clipboard(_) => {}
                     Event::Stats(v) => {
@@ -230,6 +278,9 @@ async fn main() {
             let _ = input.send(Input::Bye).await;
             let live = live_at.map(|t| t.elapsed().as_secs_f64()).unwrap_or(0.0);
             println!("FRAMES {frames} ({keys} whole), {} KB in {live:.1} s; first after {:?}", bytes / 1024, first_frame);
+            if feed_frames[1..].iter().any(|&n| n > 0) {
+                println!("FRAMES by window {feed_frames:?}");
+            }
             println!("TILES {tiles} sets, {} KB", tile_bytes / 1024);
             println!("STATS {stats}");
             tokio::time::sleep(Duration::from_millis(300)).await;

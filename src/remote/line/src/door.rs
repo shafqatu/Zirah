@@ -607,13 +607,16 @@ async fn live(
             m = media.recv() => {
                 let Some((k, body)) = m else { break "screen".to_string() };
                 match k {
-                    from_screen::FRAME if body.len() >= 5 => {
+                    // (the app's own window's, or with the feed first, one of its others':
+                    // every window's frames share the line's budget)
+                    from_screen::FRAME | from_screen::FEED_FRAME if body.len() >= 5 + (k == from_screen::FEED_FRAME) as usize => {
+                        let (feed, body) = if k == from_screen::FEED_FRAME { (body[0], &body[1..]) } else { (0, &body[..]) };
                         let number = u32::from_be_bytes([body[0], body[1], body[2], body[3]]);
                         let key = body[4] != 0;
                         let payload = &body[5..];
                         let max = conn.max_datagram_size().unwrap_or(1200);
                         let g = rate.group();
-                        let packets = fec::packets(number, key, payload, max, g);
+                        let packets = fec::packets_for(feed, number, key, payload, max, g);
                         let mut n = 0u64;
                         for p in packets {
                             n += p.len() as u64;
@@ -626,7 +629,8 @@ async fn live(
                         budget.bytes -= n as f64;
                         credit_at = Some(now + budget.wait(rate.kbps));
                     }
-                    from_screen::TILES => {
+                    from_screen::TILES | from_screen::FEED_TILES => {
+                        let tiles_kind = if k == from_screen::FEED_TILES { kind::FEED_TILES } else { kind::TILES };
                         let now = Instant::now();
                         budget.refill(rate.kbps, now);
                         // Tiles go on a stream below the frames (QUIC sends datagrams,
@@ -639,7 +643,7 @@ async fn live(
                         if let Ok(mut s) = conn.open_uni().await {
                             let _ = s.set_priority(-1);
                             tokio::spawn(async move {
-                                let _ = wire::write(&mut s, kind::TILES, &body).await;
+                                let _ = wire::write(&mut s, tiles_kind, &body).await;
                                 let _ = s.finish();
                             });
                         }
@@ -647,6 +651,16 @@ async fn live(
                     from_screen::SCREEN if body.len() >= 4 => {
                         let (w, h) = (wire::u16_at(&body, 0), wire::u16_at(&body, 2));
                         let _ = wire::write_json(&mut send, kind::SCREEN, &json!({"width": w, "height": h})).await;
+                    }
+                    from_screen::FEED_SCREEN if body.len() >= 5 => {
+                        let (w, h) = (wire::u16_at(&body, 1), wire::u16_at(&body, 3));
+                        let _ = wire::write_json(&mut send, kind::SCREEN, &json!({"width": w, "height": h, "feed": body[0]})).await;
+                    }
+                    // (an older app reads past a kind it doesn't know)
+                    from_screen::SCREENS => {
+                        if let Some(v) = crate::media::screens(&body) {
+                            let _ = wire::write_json(&mut send, kind::SCREENS, &v).await;
+                        }
                     }
                     from_screen::CLIPBOARD => { let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await; }
                     _ => {}
@@ -669,7 +683,8 @@ async fn live(
                     kind::BUTTON if use_input => wire::write(&mut mwrite, to_screen::BUTTON, &body).await,
                     kind::WHEEL if use_input => wire::write(&mut mwrite, to_screen::WHEEL, &body).await,
                     kind::CLIPBOARD if use_input => wire::write(&mut mwrite, to_screen::CLIPBOARD, &body).await,
-                    kind::REFRESH => wire::write(&mut mwrite, to_screen::REFRESH, &[]).await,
+                    // (with the window it's for, if not the app's own)
+                    kind::REFRESH => wire::write(&mut mwrite, to_screen::REFRESH, &body[..body.len().min(1)]).await,
                     kind::MODE => {
                         let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
                         wire::write(&mut mwrite, to_screen::MODE, &[(v["mode"] == "motion") as u8]).await
@@ -678,6 +693,12 @@ async fn live(
                     // not for see only)
                     kind::VIEW if use_input => match crate::media::view(&body) {
                         Some(b) => wire::write(&mut mwrite, to_screen::VIEW, &b).await,
+                        None => Ok(()),
+                    },
+                    // (another screen, or more in more windows: seeing moves nothing
+                    // there, so for see only too)
+                    kind::SHOW => match crate::media::show(&body) {
+                        Some(b) => wire::write(&mut mwrite, to_screen::SHOW, &b).await,
                         None => Ok(()),
                     },
                     kind::FEEDBACK => {

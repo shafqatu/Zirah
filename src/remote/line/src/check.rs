@@ -198,7 +198,7 @@ pub async fn run() -> Vec<(bool, String)> {
                     break;
                 }
             }
-            Event::Tiles(_) => {
+            Event::Tiles { .. } => {
                 tiles = true;
                 if frames.len() == 3 {
                     break;

@@ -11,7 +11,8 @@
 //!   0  kind     1 fragment, 2 spare
 //!   1  flags    bit 0: key frame
 //!   2  group    fragments per spare (0: no spares)
-//!   3  (0)
+//!   3  feed     the app's window it's for (0 its own; 1…3 its others, full
+//!               screen on a computer with more screens: CONTRACT.md "Several screens")
 //!   4  frame    u32, counting up from 1
 //!   8  index    u16: the fragment's number, or the spare's group
 //!   10 count    u16: fragments in the frame
@@ -27,6 +28,11 @@ const SPARE: u8 = 2;
 
 /// The datagrams of one frame
 pub fn packets(frame: u32, key: bool, payload: &[u8], max_datagram: usize, group: u8) -> Vec<Bytes> {
+    packets_for(0, frame, key, payload, max_datagram, group)
+}
+
+/// The same for one of the app's windows (frames count from 1 in each)
+pub fn packets_for(feed: u8, frame: u32, key: bool, payload: &[u8], max_datagram: usize, group: u8) -> Vec<Bytes> {
     let size = max_datagram.saturating_sub(HEADER).clamp(64, u16::MAX as usize);
     let count = payload.len().div_ceil(size).max(1);
     let count16 = count.min(u16::MAX as usize) as u16;
@@ -36,7 +42,7 @@ pub fn packets(frame: u32, key: bool, payload: &[u8], max_datagram: usize, group
         b.put_u8(kind);
         b.put_u8(key as u8);
         b.put_u8(group);
-        b.put_u8(0);
+        b.put_u8(feed);
         b.put_u32(frame);
         b.put_u16(index);
         b.put_u16(count16);
@@ -72,6 +78,15 @@ pub fn packets(frame: u32, key: bool, payload: &[u8], max_datagram: usize, group
         }
     }
     out
+}
+
+/// The app's window a datagram is for (its header's byte 3; 0 for one too short)
+pub fn feed(d: &[u8]) -> u8 {
+    if d.len() < HEADER {
+        0
+    } else {
+        d[3]
+    }
 }
 
 /// A whole frame, as it came

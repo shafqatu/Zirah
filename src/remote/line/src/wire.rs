@@ -24,8 +24,11 @@ pub mod kind {
     pub const FEEDBACK: u8 = 0x40;
     pub const REFRESH: u8 = 0x41;
     pub const MODE: u8 = 0x42;
-    /// JSON {"width", "height", "scale"}: the app's window (only to a Zirah that offers "view")
+    /// JSON {"width", "height", "scale"[, "feed"]}: the app's window (only to a Zirah that offers "view")
     pub const VIEW: u8 = 0x43;
+    /// JSON {"feeds": [screen, …]}: the screen each of the app's windows shows, by
+    /// its place in SCREENS (only to a Zirah that offers "screens")
+    pub const SHOW: u8 = 0x44;
     pub const CLIPBOARD: u8 = 0x50;
     pub const BYE: u8 = 0x7f;
     // the Zirah → the app (control stream)
@@ -37,10 +40,15 @@ pub mod kind {
     pub const WAITING: u8 = 0x22;
     pub const GO: u8 = 0x23;
     pub const END: u8 = 0x24;
+    /// JSON {"screens": [{"width", "height"}, …], "shown": [screen of each window, -1: none]}
+    pub const SCREENS: u8 = 0x45;
+    /// JSON {"width", "height"[, "feed"]}: the picture's new size
     pub const SCREEN: u8 = 0x60;
     pub const STATS: u8 = 0x61;
     // the Zirah → the app (one stream each): exact tiles
     pub const TILES: u8 = 0x70;
+    /// u8 feed (one of the app's other windows), then as TILES
+    pub const FEED_TILES: u8 = 0x71;
 }
 
 pub async fn write<W: AsyncWrite + Unpin>(w: &mut W, kind: u8, body: &[u8]) -> io::Result<()> {
@@ -106,6 +114,14 @@ pub fn key(code: u16, down: bool) -> Vec<u8> {
 pub fn pointer(x: i32, y: i32) -> Vec<u8> {
     let mut v = x.to_be_bytes().to_vec();
     v.extend_from_slice(&y.to_be_bytes());
+    v
+}
+/// The same in one of the app's other windows (feed 1…3: the screen it shows)
+pub fn pointer_on(feed: u8, x: i32, y: i32) -> Vec<u8> {
+    let mut v = pointer(x, y);
+    if feed > 0 {
+        v.push(feed);
+    }
     v
 }
 /// A button: 1 left, 2 middle, 3 right, 8 back, 9 forward
