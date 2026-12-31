@@ -125,8 +125,10 @@ public slots:
     void SetPower(const QString &key, int value) { m_c->session()->setPower(key, value); }
     // Control Panel › Desktop & Dock, Accessibility, Language & Region ("" or why not)
     QString SetPref(const QString &key, const QString &value) { return m_c->setPref(key, value); }
-    // A hot corner (Wayfire runs "zirah-shell --corner tl"), the invert key
+    // A hot corner (Wayfire runs "zirah-shell --corner tl --corner-screen 2": on that
+    // screen, Wayfire's output ID), the invert key
     void Corner(const QString &which) { m_c->corner(which); }
+    void CornerOn(const QString &which, int screen) { m_c->corner(which, screen); }
     void ToggleInvert() { m_c->toggleInvert(); }
     // The input plugin's keys and gestures when the shell wasn't watching yet
     void InputAction(const QString &what) { m_c->inputAction(what); }
@@ -562,6 +564,7 @@ int main(int argc, char *argv[])
     QCommandLineOption dockOpt("set-dock", "Move the running shell's dock (bottom, left, right)", "position");
     QCommandLineOption powerOpt("power-menu", "Open the running shell's power menu (the power button)");
     QCommandLineOption cornerOpt("corner", "A hot corner was reached (tl, bl, br)", "corner");
+    QCommandLineOption cornerScreenOpt("corner-screen", "With --corner: the screen it's on (Wayfire's output ID)", "id");
     QCommandLineOption invertOpt("invert", "Invert the screen's colours, or put them back");
     QCommandLineOption pinOpt("pin-on-top", "Pin the window in front on top of the others, or unpin it");
     QCommandLineOption inputOpt("input-action", "What a Mac keyboard's key or a touchpad gesture asked for (src/input-plugin)", "name");
@@ -569,7 +572,7 @@ int main(int argc, char *argv[])
     QCommandLineOption lendNoteOpt("lend-note", "Open the running shell's note of a lending (its id, yyyyMMdd-HHmmss)", "id");
     QCommandLineOption professorOpt("professor", "Open or close Ask Professor, or give the keyboard to the card that's up (Super+F1)");
     parser.addOptions({clipboardOpt, emojiOpt, lookUpOpt, inputOpt, professorOpt, lendOpt, lendNoteOpt});
-    parser.addOptions({pinOpt, launcherOpt, searchOpt, overviewOpt, windowsOpt, lockOpt, dumpOpt, repaintOpt, themeOpt, dockOpt, powerOpt, cornerOpt, invertOpt});
+    parser.addOptions({pinOpt, launcherOpt, searchOpt, overviewOpt, windowsOpt, lockOpt, dumpOpt, repaintOpt, themeOpt, dockOpt, powerOpt, cornerOpt, cornerScreenOpt, invertOpt});
     parser.process(app);
     if (parser.isSet(launcherOpt)) return sendAction("ToggleLauncher");
     if (parser.isSet(searchOpt)) return sendAction("OpenSearch");
@@ -592,6 +595,8 @@ int main(int argc, char *argv[])
     if (parser.isSet(themeOpt)) return sendAction("SetTheme", {parser.value(themeOpt)});
     if (parser.isSet(dockOpt)) return sendAction("SetDockPosition", {parser.value(dockOpt)});
     if (parser.isSet(powerOpt)) return sendAction("TogglePanel", {QStringLiteral("power")});
+    if (parser.isSet(cornerOpt) && parser.isSet(cornerScreenOpt))
+        return sendAction("CornerOn", {parser.value(cornerOpt), parser.value(cornerScreenOpt).toInt()});
     if (parser.isSet(cornerOpt)) return sendAction("Corner", {parser.value(cornerOpt)});
     if (parser.isSet(invertOpt)) return sendAction("ToggleInvert");
     if (parser.isSet(pinOpt)) return sendAction("PinOnTop");

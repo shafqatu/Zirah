@@ -2601,12 +2601,16 @@ void ShellController::applyPrefsToCompositor()
                  {"zirah-input/hold_delay", qRound(m_prefs.value("sheet.hold").toString().toDouble() * 1000)}});
 }
 
-void ShellController::corner(const QString &which)
+void ShellController::corner(const QString &which, int screen)
 {
     const QString what = m_prefs.value("corner." + which).toString();
-    if (what == "windows") toggleWindowsOverview();
-    else if (what == "desktops") toggleOverview();
-    else if (what == "desktop") showDesktop();
+    // On the screen whose corner it was: the bottom right one hid the windows of the
+    // screen in front instead (31 Dec 2026). Wayfire's calls take its output's ID
+    // (without one, the screen with the focus).
+    const QJsonObject on = screen >= 0 ? QJsonObject{{"output_id", screen}} : QJsonObject{};
+    if (what == "windows") { closePanels(); m_ipc->call("scale/toggle", on); }
+    else if (what == "desktops") { closePanels(); m_ipc->call("expo/toggle", on); }
+    else if (what == "desktop") m_ipc->call("wm-actions/toggle_showdesktop", on);
     else if (what == "apps") toggleLauncher();
     else if (what == "lock") lock();
 }

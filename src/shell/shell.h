@@ -198,8 +198,9 @@ public:
     Q_INVOKABLE QString setPref(const QString &key, const QVariant &value);
     /** The home folders were renamed (Guide.renameFolders): old path → new, for the wallpapers */
     Q_INVOKABLE void foldersMoved(const QVariantMap &moved);
-    // A hot corner was reached (tl, bl, br): do what it was set to
-    Q_INVOKABLE void corner(const QString &which);
+    // A hot corner was reached (tl, bl, br): do what it was set to, on the screen it's on
+    // (Wayfire's output ID; -1: the one in front)
+    Q_INVOKABLE void corner(const QString &which, int screen = -1);
     Q_INVOKABLE void toggleInvert();
     // A Mac keyboard's key or a touchpad gesture (src/input-plugin), or a sound/brightness key
     Q_INVOKABLE void inputAction(const QString &what);

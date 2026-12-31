@@ -11,8 +11,9 @@
 // Hot corners: Wayfire's own hotspots follow only relative pointer motion, so
 // a pointer that reports where it is instead (a virtual machine's, a tablet, a
 // touchpad in absolute mode) never reaches them. These follow both, and run
-// "zirah-shell --corner tl|bl|br" once each time the pointer rests in a
-// corner; the shell does what that corner was set to.
+// "zirah-shell --corner tl|bl|br --corner-screen ID" once each time the
+// pointer rests in a corner; the shell does what that corner was set to, on
+// that screen (Wayfire's output ID).
 //
 // Apps that stop answering turn grey, and the shell hears of it: frozen.hpp.
 //
@@ -1126,6 +1127,8 @@ class zirah_corners
         const wf::pointf_t p = wf::get_core().get_cursor_position();
         wf::output_t *out = wf::get_core().output_layout->get_output_at(p.x, p.y);
         std::string corner;
+        // (its screen's own: the shell acts on that screen, not the one in front, 31 Dec 2026)
+        const std::string screen = out ? std::to_string(out->get_id()) : "";
         if (out)
         {
             const wf::geometry_t g = out->get_layout_geometry();
@@ -1135,6 +1138,11 @@ class zirah_corners
             if (top && left && tl) corner = "tl";
             else if (bottom && left && bl) corner = "bl";
             else if (bottom && right && br) corner = "br";
+        }
+
+        if (!corner.empty())
+        {
+            corner += " --corner-screen " + screen;
         }
 
         if (corner == current) return;
