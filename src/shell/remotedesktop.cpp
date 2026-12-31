@@ -1,4 +1,5 @@
 #include "remotedesktop.h"
+#include "remotedesk.h"
 #include "security.h"
 #include "shell.h"
 #include "wayfireini.h"
@@ -486,6 +487,8 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         if (it == m_conns.end() || it->state != State::Letting) return;
         it->state = State::Live;
         it->since = now();
+        for (const QJsonValue &v : body.value(QLatin1String("desk")).toArray())
+            if (v.isString() && it->desk.size() < 16) it->desk.append(v.toString().left(32));
         qInfo("zirah-shell: remote desktop: %s (%s) connected (%s; %s, %s)", qPrintable(it->name), qPrintable(it->address),
               it->can == QLatin1String("see") ? "can see the screen" : "can see and use the screen",
               qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()));
@@ -494,6 +497,7 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
                                                                                                  : QStringLiteral("it can see and use the screen")));
         tellSecurity();
         emit changed();
+        forWork(id);
     } else if (kind == "bye") {
         gone(id);
     }
@@ -757,13 +761,36 @@ void RemoteDesktop::fromScreen(const QString &id)
         const int sp = packet.indexOf(' ');
         const QByteArray kind = sp < 0 ? packet : packet.left(sp);
         const QJsonObject body = QJsonDocument::fromJson(sp < 0 ? QByteArray() : packet.mid(sp + 1)).object();
+        const bool using_ = it->state == State::Live && it->can == QLatin1String("use");
         if (kind == "live") {
             qInfo("zirah-shell: remote desktop: the screen goes to %s as H.264 by %s", qPrintable(it->address),
                   qPrintable(body.value(QLatin1String("encoder")).toString()));
+            it->screenLive = body.value(QLatin1String("can")).toString() == QLatin1String("use");
+            // (the line's "live" for it comes first nearly always, but on another socket)
+            forWork(id);
         } else if (kind == "bye") {
             if (it->state != State::Ending) end(id, body.value(QLatin1String("why")).toString());
+        } else {
+            RemoteDesk::fromScreen(id, using_, kind, body, RemoteDesk::answerTo(id, [this](const QString &i) {
+                auto c = m_conns.constFind(i);
+                return c == m_conns.constEnd() ? -1 : c->control;
+            }));
         }
     }
+}
+
+void RemoteDesktop::forWork(const QString &id)
+{
+    // For work (remotedesk.h): once the line says the person is in and the
+    // screen's program says its keyboard is there, with see and use
+    auto it = m_conns.find(id);
+    if (it == m_conns.end() || it->deskOn || it->state != State::Live || !it->screenLive || it->can != QLatin1String("use")) return;
+    it->deskOn = true;
+    RemoteDesk::live(id, it->screen ? it->screen->processId() : 0, it->system, it->desk,
+                     RemoteDesk::answerTo(id, [this](const QString &i) {
+                         auto c = m_conns.constFind(i);
+                         return c == m_conns.constEnd() ? -1 : c->control;
+                     }));
 }
 
 // ---- the end ---------------------------------------------------------------------
@@ -805,6 +832,7 @@ void RemoteDesktop::gone(const QString &id)
     if (it == m_conns.end()) return;
     const Conn c = *it;
     m_conns.erase(it);
+    RemoteDesk::ended(id);
     const bool wasLive = c.state == State::Live;
     if (c.timer) c.timer->deleteLater();
     if (c.check) {

@@ -795,8 +795,9 @@ void Typing::keyText(const QString &text)
 void Typing::commit(const QString &text)
 {
     if (text.isEmpty() || text.size() > kMaxCommit) return;
-    // Never into a password box: a password is typed by the person, key by key (keyText)
-    if (m_ready && m_textFocus && m_purpose != QLatin1String("password")) send({QStringLiteral("commit"), text});
+    // Never into a password box: a password is typed by the person, key by key
+    // (keyText); Fcitx checks again, the box as it is when the text comes
+    if (m_ready && m_textFocus && m_purpose != QLatin1String("password")) send({QStringLiteral("words"), text});
 }
 
 void Typing::commitSpaced(const QString &text)

@@ -82,6 +82,8 @@ private:
         QProcess *screen = nullptr;        // zirah-remote-desktop, once let in
         int control = -1;                  // the line to it (a SOCK_SEQPACKET pair)
         QSocketNotifier *notifier = nullptr;
+        QStringList desk;                  // for work: what the app and the line both do (remotedesk.h)
+        bool screenLive = false, deskOn = false;
     };
 
     // the line
@@ -102,6 +104,7 @@ private:
     void checked(const QString &id, bool ok);
     void letIn(const QString &id, const QString &can);
     void fromScreen(const QString &id);
+    void forWork(const QString &id);   // once the line and the screen's program both said live
     void end(const QString &id, const QString &why);
     void gone(const QString &id);
     bool ignored(const QString &address);
