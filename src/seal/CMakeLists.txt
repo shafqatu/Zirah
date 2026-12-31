@@ -14,3 +14,9 @@ install(TARGETS zirah-seal RUNTIME DESTINATION libexec)
 
 add_executable(zirah-seal-probe EXCLUDE_FROM_ALL tests/probe.cpp)
 set_target_properties(zirah-seal-probe PROPERTIES AUTOMOC OFF)
+# The same walls around zirah-seal-probe in a spec's place, where the spec's
+# own program isn't installed (the build VM): not installed, never in an image
+#   ZIRAH_SEAL_TEST_PROGRAM=$PWD/seal/zirah-seal-probe seal/zirah-seal-tests remote-line-relay -- --tcp-may-connect 443 …
+add_executable(zirah-seal-tests EXCLUDE_FROM_ALL main.cpp)
+set_target_properties(zirah-seal-tests PROPERTIES AUTOMOC OFF)
+target_compile_definitions(zirah-seal-tests PRIVATE ZIRAH_SEAL_TESTS)

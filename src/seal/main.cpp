@@ -23,7 +23,9 @@
 //     in it (no network, and no abstract sockets at all); for all, an IPC
 //     namespace (no other programs' System V shared memory or queues);
 //   - Landlock (ABI 6): no abstract unix sockets made outside the app, no
-//     signals to processes outside it;
+//     signals to processes outside it; for Zirah Remote's line, TCP only to
+//     take connections on its port, and with a relay, to connect to port 443
+//     (spec remote-line-relay; which addresses is the app firewall's rule);
 //   - a seccomp filter: no new namespaces (so no undoing the above), no
 //     mounts, ptrace, BPF, keys, io_uring or kernel modules.
 //
@@ -118,6 +120,12 @@ struct Spec
     // it would pass by the app's own firewall rules (spec "remote-line", whose
     // rules let it reach no one but a relay; it never looks up a name)
     bool noNames = false;
+    // >0 (with tcpListenOnly): connect() over TCP to this port too, at any
+    // address (Landlock knows ports, not addresses: the app firewall's rule
+    // for the app says which), and still to no other port. Spec
+    // "remote-line-relay": the relay's TCP 443 (src/remote/CONTRACT.md
+    // "Through a relay"). TCP Fast Open and other streams stay refused
+    int tcpConnectOnly = 0;
 };
 
 // zirah-open: the opener's socket (zirah-open.socket), so links and Files
@@ -224,6 +232,11 @@ const std::vector<Spec> &specs()
         // own TCP services, or the network's, or anywhere's. No name lookups:
         // it's given addresses (a relay's by the security service).
         {"remote-line", "/usr/libexec/zirah/zirah-remote-line", false, true, {}, false, 4741, true},
+        // The same door with a relay set (the shell picks it then): all of the
+        // above, and connect() over TCP to port 443 alone, for the relay's TCP
+        // when UDP to it gets nowhere. The security service's firewall rule
+        // for the line lets it reach the relay's addresses and nothing more.
+        {"remote-line-relay", "/usr/libexec/zirah/zirah-remote-line", false, true, {}, false, 4741, true, 443},
     };
     return all;
 }
@@ -329,10 +342,12 @@ void coverSocket(const char *path)
 }
 
 // ---- Landlock: no abstract sockets or signals across its edge ------------------
-// (and for a spec with tcpListenOnly, TCP only to take connections on that port)
+// (and for a spec with tcpListenOnly, TCP only to take connections on that
+// port, and to connect to tcpConnectOnly's if it has one)
 
-bool landlockScope(int tcpListenOnly)
+bool landlockScope(int tcpListenOnly, int tcpConnectOnly)
 {
+    if (tcpConnectOnly > 0 && tcpListenOnly <= 0) return false;   // (a port to connect to is only in the TCP wall)
 #ifdef LANDLOCK_SCOPE_SIGNAL
     const long abi = ::syscall(__NR_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
     // A TCP wall the kernel can't make is no wall: not started (ABI 4 is 6.7's)
@@ -353,13 +368,25 @@ bool landlockScope(int tcpListenOnly)
     const int fd = int(::syscall(__NR_landlock_create_ruleset, &attr, size, 0));
     if (fd < 0) return false;
     if (tcpListenOnly > 0) {
-        // Binding its one port, and nothing else: no connect() is allowed at all
+        // Binding its one port, and nothing else: no connect() is allowed at
+        // all, but to tcpConnectOnly's port when the spec has one. (A
+        // connect() binds a port of its own without asking Landlock; a bind()
+        // first, even to port 0, is refused.)
         landlock_net_port_attr port{};
         port.allowed_access = LANDLOCK_ACCESS_NET_BIND_TCP;
         port.port = std::uint64_t(tcpListenOnly);
         if (::syscall(__NR_landlock_add_rule, fd, LANDLOCK_RULE_NET_PORT, &port, 0) != 0) {
             ::close(fd);
             return false;
+        }
+        if (tcpConnectOnly > 0) {
+            landlock_net_port_attr to{};
+            to.allowed_access = LANDLOCK_ACCESS_NET_CONNECT_TCP;
+            to.port = std::uint64_t(tcpConnectOnly);
+            if (::syscall(__NR_landlock_add_rule, fd, LANDLOCK_RULE_NET_PORT, &to, 0) != 0) {
+                ::close(fd);
+                return false;
+            }
         }
     }
     // Allowed without no_new_privs: it holds CAP_SYS_ADMIN in its own user
@@ -431,9 +458,10 @@ struct Program
 
 // What the apps never need and a taken-over app would use to undo the walls
 // or reach past them. Everything else is allowed (AppArmor still applies).
-// tcpWall: the spec's TCP is only to take connections (Landlock), so also
-// nothing that opens a TCP connection without connect(), which Landlock
-// checks: TCP Fast Open's MSG_FASTOPEN, and streams that aren't plain TCP.
+// tcpWall: the spec's TCP is only to take connections (Landlock), and to
+// connect to one port where it has one, so also nothing that opens a TCP
+// connection without connect(), which Landlock checks: TCP Fast Open's
+// MSG_FASTOPEN, and streams that aren't plain TCP.
 std::vector<sock_filter> filter(bool tcpWall)
 {
     Program p;
@@ -569,17 +597,25 @@ int main(int argc, char *argv[])
     if (!spec->network || spec->noNames)
         for (const char *f : kHiddenFoldersOffline) coverFolder(f);
 
-    if (!landlockScope(spec->tcpListenOnly)) fail("Landlock refused the app's scope");
+    if (!landlockScope(spec->tcpListenOnly, spec->tcpConnectOnly)) fail("Landlock refused the app's scope");
     if (!seccomp(spec->tcpListenOnly > 0)) fail("seccomp refused the app's filter");
 
     // ---- Start the app -----------------------------------------------------------
     ::unsetenv("DBUS_SESSION_BUS_ADDRESS");   // there's no bus in here
     if (!spec->screen) ::unsetenv("WAYLAND_DISPLAY");
     ::setenv("ZIRAH_SEALED", spec->name, 1);
+#ifdef ZIRAH_SEAL_TESTS
+    // (zirah-seal-tests only, never installed: a spec's walls around another
+    // program, zirah-seal-probe, where the spec's own isn't installed)
+    const char *instead = std::getenv("ZIRAH_SEAL_TEST_PROGRAM");
+    const char *program = instead && *instead ? instead : spec->program;
+#else
+    const char *program = spec->program;
+#endif
     std::vector<char *> args;
-    args.push_back(const_cast<char *>(spec->program));
+    args.push_back(const_cast<char *>(program));
     for (int i = 3; i < argc; ++i) args.push_back(argv[i]);
     args.push_back(nullptr);
-    ::execv(spec->program, args.data());
-    fail(std::string("can't start ") + spec->program);
+    ::execv(program, args.data());
+    fail(std::string("can't start ") + program);
 }
