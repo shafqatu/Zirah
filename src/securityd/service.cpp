@@ -428,6 +428,7 @@ bool Service::start()
         }
         if (m_ticks % 30 == 0) {   // every minute
             checkChangedApps();
+            checkFence();
             const qint64 blocked = netfilter::blockedIn();
             if (m_blockedIn >= 0 && blocked > m_blockedIn)
                 log(QStringLiteral("blocked"), blocked - m_blockedIn == 1 ? QStringLiteral("A connection from outside")
@@ -1505,14 +1506,84 @@ QString Service::fenceLine(uint pid, uint uid, uint shell)
         if (scopes.size() < 16 && other != scope && !linerules::scopeOf("0::/" + other.toUtf8(), uid).isEmpty()) scopes << other;
     }
     // (one of those gone meanwhile: nft takes none of them, so this one alone)
-    if (!netfilter::setRemoteLineScopes(scopes) && (scopes.size() == 1 || !netfilter::setRemoteLineScopes({scope})))
+    if (netfilter::setRemoteLineScopes(scopes)) {
+        m_lineScopes = scopes;
+    } else if (scopes.size() > 1 && netfilter::setRemoteLineScopes({scope})) {
+        m_lineScopes = {scope};
+    } else {
         return QStringLiteral("the firewall didn't take its scope");
+    }
     // And where it may go, loaded again (the sets may have been emptied)
     m_lineFence.clear();
     lineRules();
     if (m_lineFence.isEmpty()) return QStringLiteral("the firewall didn't take where it may go");
     qInfo("zirah-securityd: Zirah Remote's line (%u) is held to its relay in the firewall: %s", pid, qPrintable(scope));
     return {};
+}
+
+bool Service::refence()
+{
+    // (only those still there: nft takes no cgroup that isn't, and a gone
+    // one has nothing left to hold)
+    QStringList there;
+    for (const QString &s : std::as_const(m_lineScopes))
+        if (QFileInfo(QStringLiteral("/sys/fs/cgroup/") + s).isDir()) there << s;
+    m_lineScopes = there;
+    m_lineFence.clear();
+    if (there.isEmpty()) {
+        lineRules();
+        return true;
+    }
+    if (!netfilter::setRemoteLineScopes(there)) return false;
+    lineRules();
+    return !m_lineFence.isEmpty();
+}
+
+void Service::checkFence()
+{
+    // A minute's look (the firewall loaded again without saying so, nft -f
+    // by hand): the scopes it holds the line by still in remote_line?
+    QStringList there;
+    for (const QString &s : std::as_const(m_lineScopes))
+        if (QFileInfo(QStringLiteral("/sys/fs/cgroup/") + s).isDir()) there << s;
+    m_lineScopes = there;
+    if (there.isEmpty()) return;
+    const QByteArray set = netfilter::remoteLineSet();
+    bool all = !set.isEmpty();
+    for (const QString &s : std::as_const(there)) all = all && set.contains('"' + s.toLatin1() + '"');
+    if (all) return;
+    qWarning("zirah-securityd: Zirah Remote's line wasn't held to its relay in the firewall any more: held again");
+    if (refence()) return;
+    // Never through the relay without it: the line stops (all of its scope;
+    // the shell starts it again, and it starts only once it holds)
+    for (const QString &s : std::as_const(there)) {
+        QFile kill(QStringLiteral("/sys/fs/cgroup/") + s + QStringLiteral("/cgroup.kill"));
+        if (kill.open(QIODevice::WriteOnly | QIODevice::Unbuffered)) kill.write("1");
+    }
+    m_lineScopes.clear();
+    qWarning("zirah-securityd: Zirah Remote's line couldn't be held to its relay in the firewall again: it was stopped");
+}
+
+void Service::refillFirewall()
+{
+    netfilter::setOffline(m_offline);
+    if (!refence()) checkFence();
+    netfilter::setOpenPorts(m_openTcp, m_openUdp);
+    if (m_remoteWebSet) netfilter::setRemoteWeb(m_remoteWeb);
+    if (m_tailSet) netfilter::setTailnet(m_tailReach, m_tailTcp, m_tailUdp);
+    QList<QPair<QString, quint16>> cast;
+    for (const QString &k : std::as_const(m_castOpen)) cast.append({k.section(u'|', 0, 0), quint16(k.section(u'|', 1).toUInt())});
+    netfilter::setCastPeers(cast);
+}
+
+void Service::FirewallLoaded()
+{
+    if (calledFromDBus() && callerUid() != 0) {
+        sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the firewall's own service can say this."));
+        return;
+    }
+    qInfo("zirah-securityd: the firewall was loaded again: its sets are filled again");
+    refillFirewall();
 }
 
 // Cast asks for its door: this screen to this port. The caller must be

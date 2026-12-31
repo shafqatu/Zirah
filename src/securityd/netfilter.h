@@ -26,6 +26,8 @@ bool setRemoteWeb(bool on);
 // connections (remote_line4, remote_line6). Each in one go
 bool setRemoteLineScopes(const QStringList &scopes);
 bool setRemoteLineFence(const linerules::Fence &fence);
+// remote_line as nft says it (JSON; empty if it isn't there)
+QByteArray remoteLineSet();
 // Cast: these screens may reach these ports, and only they (cast_peers)
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers);
 // New connections from outside the firewall blocked since it started

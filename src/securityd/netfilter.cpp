@@ -87,6 +87,14 @@ bool setRemoteLineFence(const linerules::Fence &fence)
 {
     return nft(linerules::fenceScript(fence));
 }
+QByteArray remoteLineSet()
+{
+    QByteArray out;
+    if (!nft({}, &out, {QStringLiteral("-j"), QStringLiteral("list"), QStringLiteral("set"), QStringLiteral("inet"), QStringLiteral("zirah"),
+                        QStringLiteral("remote_line")}))
+        return {};
+    return out;
+}
 
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers)
 {

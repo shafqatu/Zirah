@@ -173,6 +173,12 @@ public slots:
     // remote_line). Waits up to 3 s for the scope; "" once it holds, else
     // why not (the shell then doesn't start the line)
     QString FenceRemoteLine(uint pid);
+    // The firewall was loaded again (root only: nftables.service says so
+    // after it starts and after a reload, usr/lib/systemd/system/
+    // nftables.service.d/zirah-security.conf). Its sets came back empty, so
+    // they're filled again at once: the line's scopes and where it may go,
+    // and the open ports, remote_web, tailnet and cast_peers
+    void FirewallLoaded();
     // The network the computer is on now: {id, name, trusted}; trusting it
     // needs the administrator, not trusting it doesn't
     QString Network();
@@ -360,6 +366,13 @@ private:
     // and its scope put in remote_line: "" done, "wait" not there yet, or why not
     QByteArray m_lineFence;
     QString fenceLine(uint pid, uint uid, uint shell);
+    // The scopes it put in remote_line, while they're there; put back after
+    // the firewall is loaded again (refence, and each minute if they aren't
+    // in the set: a line that can't be held there again is stopped)
+    QStringList m_lineScopes;
+    bool refence();
+    void checkFence();
+    void refillFirewall();
     // The relay's host looked up by resolved, without waiting for it here
     void lookUpRelay(quint64 ask, const QString &host);
     bool isProgram(uint pid, const QString &program) const;

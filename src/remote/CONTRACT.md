@@ -438,6 +438,17 @@ through when it stops):
   reachable by design: mDNS on the network, the kernel's own IGMP/MLD for
   the groups it joins, and answers to whoever reaches it first.) Without
   a relay both are empty, and the line runs as before (no scope).
+- The firewall loaded again (`systemctl restart` or `reload nftables`,
+  `nft -f`) comes back with these sets empty. nftables.service says so
+  to the service (`FirewallLoaded`, root only; a drop-in
+  usr/lib/systemd/system/nftables.service.d/zirah-security.conf, after its
+  start and after a reload), which puts back the scopes it fenced (still
+  there), where the line may go, and its other sets (open ports,
+  remote_web, tailnet, cast_peers) at once: for that moment the engine
+  alone holds the line. Loaded another way, by hand, the service's minute
+  check finds its scopes missing from `remote_line` and puts them back;
+  if it can't (the table gone), it stops the line's whole scope
+  (cgroup.kill), and the line starts again only once it's held.
 - `zirah-remote-line --check` runs outside it (by hand), so it needs no
   loopback here.
 
