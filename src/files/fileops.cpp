@@ -3,6 +3,8 @@
 
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusServiceWatcher>
 #include "opener.h"
 #include "folder.h"
@@ -98,6 +100,10 @@ bool removeAny(const QString &path)
 FileOps::FileOps(QObject *parent) : QObject(parent)
 {
     m_encrypted = rootIsEncrypted();
+    // Computers working here with Zirah Remote (Send to): the shell says when they come and go
+    QDBusConnection::sessionBus().connect(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell/Remote"), QStringLiteral("org.zirah.Shell.Remote"),
+                                          QStringLiteral("ComputersChanged"), this, SLOT(readRemoteComputers()));
+    readRemoteComputers();
     // Zirah for Mac: the Mac's shared folders, which the Mac app can change any time
     if (QFileInfo::exists(QStringLiteral("/run/zirah-mac"))) {
         m_onMac = true;
@@ -529,9 +535,9 @@ QString FileOps::checkForViruses(const QStringList &paths)
 QVariantMap FileOps::cameFrom(const QString &path) const
 {
     const origin::Facts f = origin::Facts::of(path);
-    if (!f.nearby && !f.mark.known()) return {{"known", false}};
+    if (!f.nearby && !f.remote && !f.mark.known()) return {{"known", false}};
     QVariantMap m{{"known", true}, {"site", f.mark.site()}, {"url", f.mark.url}, {"page", f.mark.page}, {"by", f.by},
-                  {"from", f.nearby ? f.device : f.mark.mailFrom}, {"newSender", f.mark.newSender && !f.mark.mailFrom.isEmpty()}};
+                  {"from", f.nearby || f.remote ? f.device : f.mark.mailFrom}, {"newSender", f.mark.newSender && !f.mark.mailFrom.isEmpty()}};
     if (f.mark.when.isValid()) m.insert("when", FolderModel::whenText(f.mark.when.toLocalTime()));
     const QString algo = f.checksum.startsWith("sha512") ? QStringLiteral("SHA-512") : QStringLiteral("SHA-256");
     if (f.checksum.endsWith(" match")) m.insert("check", tr("%1 matches", "a checksum").arg(algo));
@@ -540,6 +546,11 @@ QVariantMap FileOps::cameFrom(const QString &path) const
     if (f.nearby) {
         m.insert("kind", "nearby");
         m.insert("line", tr("%1, with Nearby Share", "where a file came from: a phone or computer").arg(f.device));
+    } else if (f.remote) {
+        // (dropped on the Zirah Remote app on that computer, by the person working here from it)
+        m.insert("kind", "remote");
+        m.insert("line", f.device.isEmpty() ? tr("Another computer, with Zirah Remote", "where a file came from")
+                                            : tr("%1, with Zirah Remote", "where a file came from: a computer").arg(f.device));
     } else if (!f.mark.mailFrom.isEmpty()) {
         m.insert("kind", "mail");
         m.insert("line", tr("%1, by mail", "where a file came from: a person").arg(f.mark.mailFrom));
@@ -1120,6 +1131,66 @@ QString FileOps::sendNearby(const QStringList &paths)
     if (paths.isEmpty()) return {};
     if (zirah::launchApp(QStringLiteral("org.zirah.Nearby"), paths)) return {};
     return tr("Nearby Share didn’t start.");
+}
+
+void FileOps::readRemoteComputers()
+{
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell/Remote"),
+                                                    QStringLiteral("org.zirah.Shell.Remote"), QStringLiteral("Computers"));
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m, 5000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
+        w->deleteLater();
+        const QDBusPendingReply<QString> reply = *w;
+        QVariantList list;
+        if (!reply.isError()) {
+            for (const QJsonValue &v : QJsonDocument::fromJson(reply.value().toUtf8()).array()) {
+                const QJsonObject o = v.toObject();
+                const QString id = o.value(QLatin1String("id")).toString(), name = o.value(QLatin1String("name")).toString().left(64);
+                if (!id.isEmpty() && !name.isEmpty() && list.size() < 8) list.append(QVariantMap{{"id", id}, {"name", name}});
+            }
+        }
+        if (list != m_remote) {
+            m_remote = list;
+            emit remoteComputersChanged();
+        }
+    });
+}
+
+QString FileOps::sendToComputer(const QString &id, const QStringList &paths)
+{
+    QString name;
+    for (const QVariant &v : std::as_const(m_remote))
+        if (v.toMap().value("id").toString() == id) name = v.toMap().value("name").toString();
+    if (name.isEmpty()) return tr("That computer isn’t connected any more.");
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell/Remote"),
+                                                    QStringLiteral("org.zirah.Shell.Remote"), QStringLiteral("SendTo"));
+    m.setArguments({id, paths});
+    const QDBusMessage reply = QDBusConnection::sessionBus().call(m, QDBus::Block, 15000);
+    if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) return tr("The desktop isn’t running, so nothing was sent.");
+    const QJsonObject o = QJsonDocument::fromJson(reply.arguments().constFirst().toString().toUtf8()).object();
+    const QString error = o.value(QLatin1String("error")).toString();
+    if (error == QLatin1String("gone")) return tr("%1 isn’t connected any more.").arg(name);
+    if (error == QLatin1String("locked")) return tr("Nothing goes to another computer while this one is locked.");
+    if (error == QLatin1String("many")) return tr("That’s too many at once: send at most 1,000 files.");
+    if (!error.isEmpty()) return tr("Nothing was sent.");
+    const int sent = o.value(QLatin1String("sent")).toInt();
+    const QJsonArray skipped = o.value(QLatin1String("skipped")).toArray();
+    auto why = [](const QString &w) {
+        return w == QLatin1String("folder") ? tr("folders don’t go, the files in them do")
+             : w == QLatin1String("theirs") ? tr("only your own files go")
+             : w == QLatin1String("big") ? tr("it’s over 16 GB")
+             : w == QLatin1String("special") || w == QLatin1String("link") ? tr("it isn’t a file")
+             : w == QLatin1String("many") ? tr("too many at once")
+             : tr("it can’t be read");
+    };
+    QString said = sent ? tr("Sending %n file(s) to %1. They go into its Downloads.", "", sent).arg(name) : QString();
+    if (!skipped.isEmpty()) {
+        const QJsonObject first = skipped.first().toObject();
+        const QString one = skipped.size() == 1 ? tr("“%1” didn’t go: %2.").arg(first.value(QLatin1String("name")).toString().left(80), why(first.value(QLatin1String("why")).toString()))
+                                                : tr("%n didn’t go (the first: %1).", "", int(skipped.size())).arg(why(first.value(QLatin1String("why")).toString()));
+        said = said.isEmpty() ? one : said + u' ' + one;
+    }
+    return said;
 }
 
 QString FileOps::uninstallApp(const QString &appId)

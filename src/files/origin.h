@@ -135,6 +135,7 @@ struct Facts
     QString checksum;    // "sha256 match", "sha512 kept"…
     QString by;          // the app that saved it, or ""
     bool nearby = false;
+    bool remote = false; // dropped on the Zirah Remote app on that computer (src/remotedesktop/fileshelper.cpp)
 
     static Facts of(const QString &path)
     {
@@ -142,10 +143,12 @@ struct Facts
         f.mark = zirah::once::originOf(path);
         const QString via = zirah::once::readMark(path, "user.zirah.via");
         f.nearby = via == QLatin1String("nearby");
+        f.remote = via == QLatin1String("remote");
         f.device = zirah::once::readMark(path, "user.zirah.from");
         f.checksum = zirah::once::readMark(path, kChecksum);
         // The one who asked for it, when Downloads fetched it for another app
         if (f.nearby) f.by = QStringLiteral("Nearby Share");
+        else if (f.remote) f.by = QStringLiteral("Zirah Remote");
         else if (via == QLatin1String("firefox")) f.by = QStringLiteral("Firefox");
         else if (!via.isEmpty() && via != QLatin1String("you") && via != QLatin1String("test")) f.by = via;
         else f.by = f.mark.savedBy;
