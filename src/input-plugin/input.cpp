@@ -57,6 +57,14 @@
 //   fn+⌃+arrows (fn+arrows are Home/End/PgUp/PgDn from hid-apple) and
 //   fn+⌃+F / R tile the window, fn+E emoji. Control+click is a right click.
 //
+//   Zirah Remote (src/remotedesktop): the keyboard of a connection from an
+//   app on a Mac counts as a Mac keyboard (not Apple's: no top row, no fn),
+//   once the shell says which program's it is (zirah-input/remote, by the
+//   process the shell started). A virtual keyboard's keys don't change
+//   xkb's state by themselves (its program sends the modifiers): this one's
+//   do, as a real keyboard's, so Command's stand-ins work; the shell then
+//   tells the program to leave the modifiers to the compositor.
+//
 //   How keys change. wlroots keeps the keys down in keyboard->keycodes and
 //   drops a press of a key already in it and a release of one not in it, so:
 //   a key that becomes another is changed in place on its way down (xkb and
@@ -118,6 +126,10 @@
 //   zirah-input/press     {"binding":"<super> KEY_T"}: does what those keys do
 //                          (Wayfire's bindings and the shell's own); no app
 //                          gets a key. {"done":bool}
+//   zirah-input/remote    {"pid":N,"mac":bool}: the virtual keyboards the
+//                          program N has now (Zirah Remote's screen program,
+//                          started by the shell) are a Mac keyboard, or no
+//                          longer. {"found": how many are}
 //   With nobody watching, an action runs "zirah-shell --input-action NAME".
 //
 //   Any keyboard, again. A key that opens a text box (Ctrl+L, Ctrl+F) goes
@@ -560,6 +572,7 @@ class plugin_t : public wf::plugin_interface_t
         std::map<uint32_t, held_t> held;  // keys changed on their way down
         std::map<uint32_t, std::vector<uint32_t>> clicks;   // buttons that became right clicks, and the Controls let go for them
         std::set<uint32_t> repressed;     // Alt keys pressed again for xkb, no key since
+        bool remote = false;              // Zirah Remote's, for an app on a Mac (zirah-input/remote)
     };
     std::map<wlr_input_device*, keyboard_t> keyboards;
     int injecting = 0;
@@ -622,6 +635,7 @@ class plugin_t : public wf::plugin_interface_t
         ipc->register_method("zirah-input/keyboard", ipc_keyboard);
         ipc->register_method("zirah-input/press", ipc_press);
         ipc->register_method("zirah-input/idle", ipc_idle);
+        ipc->register_method("zirah-input/remote", ipc_remote);
         wf::get_core().connect(&on_motion);
         wf::get_core().connect(&on_motion_absolute);
         wf::get_core().bindings->add_key(probe_key, &probe);
@@ -641,6 +655,7 @@ class plugin_t : public wf::plugin_interface_t
         ipc->unregister_method("zirah-input/keyboard");
         ipc->unregister_method("zirah-input/press");
         ipc->unregister_method("zirah-input/idle");
+        ipc->unregister_method("zirah-input/remote");
         wf::get_core().bindings->rem_binding(&probe);
         hold_state.timer.disconnect();
         for (auto& [dev, kb] : keyboards)
@@ -729,6 +744,20 @@ class plugin_t : public wf::plugin_interface_t
     {
         const uint32_t v = libinput_device_get_id_vendor(ld);
         return v == VENDOR_APPLE_USB || v == VENDOR_APPLE_BT;
+    }
+
+    // The program a virtual keyboard belongs to (0: none)
+    static pid_t client_pid(wlr_input_device *dev)
+    {
+        auto board = dev ? wlr_input_device_get_virtual_keyboard(dev) : nullptr;
+        if (!board || !board->resource)
+        {
+            return 0;
+        }
+
+        pid_t pid = 0;
+        wl_client_get_credentials(wl_resource_get_client(board->resource), &pid, nullptr, nullptr);
+        return pid;
     }
 
     void added(wlr_input_device *dev)
@@ -896,6 +925,11 @@ class plugin_t : public wf::plugin_interface_t
         auto out = nlohmann::json::array();
         for (const auto& [dev, kb] : keyboards)
         {
+            if (kb.remote)
+            {
+                continue;
+            }
+
             out.push_back({{"name", kb.name}, {"apple", kb.apple}, {"mac", kb.mac}, {"fn_key", kb.fn_key},
                 {"product", kb.product}});
         }
@@ -1840,6 +1874,12 @@ class plugin_t : public wf::plugin_interface_t
 
         keyboard_t& kb = it->second;
         auto ev = sig->event;
+        // (Zirah Remote's keyboard: its keys move xkb's state, as a real one's do)
+        if (kb.remote)
+        {
+            ev->update_state = true;
+        }
+
         const uint32_t code = ev->keycode;
         const bool press    = ev->state == WL_KEYBOARD_KEY_STATE_PRESSED;
         auto consume = [&] ()
@@ -2266,6 +2306,51 @@ class plugin_t : public wf::plugin_interface_t
         }
 
         return {{"result", "ok"}, {"done", wf::get_core().bindings->handle_key(*binding, 0)}};
+    };
+
+    wf::ipc::method_callback ipc_remote = [this] (nlohmann::json data) -> nlohmann::json
+    {
+        if (!data.contains("pid") || !data["pid"].is_number_integer() || (data["pid"].get<int64_t>() <= 1) ||
+            !data.contains("mac") || !data["mac"].is_boolean())
+        {
+            return wf::ipc::json_error("pid and mac");
+        }
+
+        // Only the keyboards that program has now, kept no longer than they
+        // are (a keyboard that goes is forgotten, as any other): nothing is
+        // kept for a program to come
+        const pid_t pid = pid_t(data["pid"].get<int64_t>());
+        const bool mac  = data["mac"].get<bool>();
+        int found = 0;
+        for (auto& dev : wf::get_core().get_input_devices())
+        {
+            auto h = dev->get_wlr_handle();
+            if (!h || (h->type != WLR_INPUT_DEVICE_KEYBOARD) || !wlr_input_device_get_virtual_keyboard(h) ||
+                (client_pid(h) != pid))
+            {
+                continue;
+            }
+
+            auto it = keyboards.find(h);
+            if (mac && (it == keyboards.end()))
+            {
+                keyboard_t kb;
+                kb.kbd    = wlr_keyboard_from_input_device(h);
+                kb.name   = "Zirah Remote";
+                kb.mac    = true;
+                kb.remote = true;
+                keyboards[h] = std::move(kb);
+                LOGI("zirah-input: Zirah Remote's keyboard (program ", pid, ") is a Mac's");
+            } else if (!mac && (it != keyboards.end()) && it->second.remote)
+            {
+                reset(it->second);
+                keyboards.erase(it);
+            }
+
+            found += (keyboards.count(h) && keyboards[h].remote) ? 1 : 0;
+        }
+
+        return {{"result", "ok"}, {"found", found}};
     };
 
     wf::signal::connection_t<wf::ipc::client_disconnected_signal> on_client_disconnected =
