@@ -92,7 +92,8 @@ From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps
 
 To the screen: `0x10` CREDIT u16 (frames it may make now; it waits for
 credit) · `0x11` RATE u32 kbit/s · `0x12` REFRESH · `0x13` MODE u8 (0 sharp
-text, 1 smooth motion) · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
+text, 1 smooth motion) · `0x14` VIEW u16 width, u16 height, u16 scale in
+120ths (the app's window, "The app's window") · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
 `0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
 use, 0 see only) · `0x31` STOP.
 
@@ -163,12 +164,18 @@ App → Zirah: `0x01` HELLO · `0x10` PAIR_START · `0x12` PAIR_CONFIRM ·
 2 middle, 3 right, 8 back, 9 forward; u8 down) · `0x33` WHEEL (i16 dx,
 i16 dy, in 120ths of a notch) · `0x40` FEEDBACK · `0x41` REFRESH (the line
 after a lost frame, the app after its decoder failed) ·
-`0x42` MODE · `0x50` CLIPBOARD · `0x7f` BYE.
+`0x42` MODE · `0x43` VIEW `{"width", "height", "scale"}` (only to a Zirah
+whose HELLO_BACK offers `"view"`) · `0x50` CLIPBOARD · `0x7f` BYE.
 
 Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED ·
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
 `0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD.
+
+HELLO_BACK's `"offers"` (a list, none from an older Zirah) names what this
+Zirah does beyond what version 1 began with; an app uses each only if it's
+offered, and an older app (remote-v0.1.0) never sends them, so both go on as
+before: `"view"` (VIEW, "The app's window").
 
 After END the Zirah waits up to 1.5 s for the app to go, then closes the
 connection with the same word as its reason (application close, code 0):
@@ -271,6 +278,57 @@ session). The Zirah ends a session whose app stopped reporting for 30 s
 while its connection lives on (a hung app). Until 31 Dec 2026 that was
 15 s, which ended sessions that QUIC would have kept.
 
+## The app's window
+
+Sharp text on any screen (W4, pick A). While this computer's screen is
+covered, the twin someone sees is drawn at their app window's size, in that
+screen's own pixels, with its scale, so each of the Zirah's pixels is one of
+theirs and the app doesn't scale the picture at all.
+
+- The app sends VIEW `{"width", "height", "scale"}` (the picture's area in
+  its own pixels, its screen's scale) once it's live and 150 ms after the
+  window stops changing or goes to another screen, only to a Zirah that
+  offers `"view"`. The line checks the numbers (sides 1–16384, scale
+  0.25–8) and passes them on as VIEW, for an app that may use the screen
+  only: a new size lays the desktop there out again, which see only
+  mustn't (the screen's program and the shell check that too). The app's
+  decoder is made again for a picture bigger than GO's codec string has
+  room for (more than level 4.2's 8704 blocks of 16 × 16: level 5.1, if
+  that computer has it).
+- The screen's program (`remotedesktop/view.h`), covered only, makes the
+  twin's size of it: the scale kept between 100% and 200% (above 200%: 200%,
+  the same size in points); at least 800 × 600 points, the window's shape
+  kept (a smaller window: the app scales the picture down); even sides,
+  240–4096, and no more pixels than H.264 level 5.1 has room for (4096 ×
+  2304, 36864 blocks of 16 × 16 counted as the encoder does: a smaller
+  scale, the same size in points). A new size at most every 100 ms. On a slow line (under
+  1.8 Mbit/s for 3 s, until 2.6 Mbit/s for 5 s) it's drawn at 100% instead,
+  the same size in points, and the app scales it, as before. The first size
+  waits until the line's speed is seen on one side or the other (the line's
+  first guess, 2.5 Mbit/s, is between), at most 1.5 s, and goes by the speed
+  as it is then: a slow line's first whole picture at 200% took seconds,
+  only to change again. It tells the shell
+  `view {"screen": twin, "width", "height", "scale"}`.
+- The shell sets the twin (`cover-fit`) while that's the only covered
+  connection; with two or more in, every twin is its real screen's size
+  again at once (and the one left gets theirs back). A twin gets a new size
+  at most every 500 ms and a new scale at most every 3 s, the last one
+  asked once its turn comes: each has every app there draw itself again,
+  so a restless or hostile app can't keep the desktop at it. The compositor
+  takes at least 640 × 480 points, and sets a twin at most 6 times in 2 s
+  (the last size asked once that's over).
+- Wayfire reading its configuration again (any option set over IPC, the
+  dock's room among them, set again when the twin's size moves the dock)
+  gives every screen what its section says: a twin's section says what the
+  twin has (size, place, scale), held against the file too, until it goes.
+  Before, a twin went back to scale 1 at each reading and here again,
+  round and round.
+- The new size comes to the app as SCREEN, with a whole picture (the
+  screen's program asks for it again 100 ms after the compositor couldn't
+  make one at the old size; until 31 Dec 2026 that waited up to a second).
+- When someone here types the password, or the last one leaves, the twins
+  go: this computer's own screens never changed.
+
 ## The covered screen
 
 Decided 30 Dec 2026 ("Unlock, cover this screen"). A paired app signs in
@@ -344,6 +402,16 @@ programs are killed first, so their keys and pointer are gone), and any
 sign-in on its way then; then it's uncovered, unlocked: someone here came
 back. A wrong one says so under the field.
 
+**Uncovering**, the twins go in two steps: first for the clients (each
+twin's wl_output goes, so the lock screen takes its surface off it, the
+shell its panels), then for the compositor once no client's surface is on
+it, at most 2 s later (the desktop's windows are on the real screens from
+the first step, a window opening on one meanwhile goes there too, and a new
+cover's twins go right of them). Wayfire's session lock lets go of a lock surface only
+while its screen is there: a twin taken away under the lock screen's
+surface, and the lock screen's next frame on it, crashed Wayfire (31 Dec
+2026, relocked as they left, the twin at scale 2).
+
 **If the shell goes** while covered, or a twin goes that the compositor
 didn't take away (anyone's wlr-randr): this computer's own input stays
 kept from the desktop ("lockdown") until the lock is up, `loginctl
@@ -368,7 +436,7 @@ process that is the shell now.
 | `zirah-capture/cover` | `{}` | `{"covered", "locked": asked for or up, "lockUp", "lockdown", "orphan", "idle": s since this computer's own keys or pointer, "real": [names], "screens": [{"name", "of", "width", "height", "scale", "own", "x", "y"}]}` |
 | `zirah-capture/cover` | `{"on": true}` | covers (the caller gets the keys, below); the same answer. Covered by another shell that's still there: an error |
 | `zirah-capture/cover` | `{"on": false, "back": bool}` | uncovers, only for the connection that covered, and only while the lock is up or with `"back": true` (the password was typed on the cover); else an error; the same answer |
-| `zirah-capture/cover-fit` | `{"screen", "width", "height", "scale"}` or `{"screen", "own": true}` | the connection that covered only: a twin at that size (even, 240…7680 × 240…4320) and scale (1–3, in 1/120), or back at its real screen's; the same answer |
+| `zirah-capture/cover-fit` | `{"screen", "width", "height", "scale"}` or `{"screen", "own": true}` | the connection that covered only: a twin at that size (even, 240…7680 × 240…4320, at least 640 × 480 points) and scale (1–3, in 1/120), or back at its real screen's; the same answer |
 
 Events, to the shell that covered only: `{"event": "zirah-capture/cover-key",
 "key": "text", "text": "é"}`, or `"key": "back" | "enter" | "escape"`;
