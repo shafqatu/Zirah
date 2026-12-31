@@ -1669,7 +1669,7 @@
  "For everyone · /var/lib/flatpak": "供所有人使用 · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "适用于较旧的系统，以及要求使用 RSA 的机构",
  "For reaching this computer while you’re away": "用于你不在时访问这台电脑",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.": "适用于 Mac、Windows 电脑或其他 Linux 上的 Zirah Remote 应用，且仅限你配对的应用。它们用你的账户密码登录，并以后量子密钥加密。仅在开启期间，防火墙才会开放 UDP 4741 端口，且仅限你选择的网络。",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "适用于 Mac、Windows 电脑或其他 Linux 上的 Zirah Remote 应用，且仅限你配对的应用。它们用你的账户密码登录，并以后量子密钥加密。仅在开启期间，防火墙才会开放 4741 端口（UDP 和 TCP）和 TCP 443 端口，且仅限你选择的网络。",
  "For the next time the hotspot starts.": "适用于热点下次启动时。",
  "For the number keys on the right of a full keyboard": "适用于完整键盘右侧的数字键",
  "For the trip: the disk stays shut without it.": "为了旅途：没有它，磁盘保持锁定。",

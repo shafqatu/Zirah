@@ -1692,7 +1692,7 @@
  "For everyone · /var/lib/flatpak": "For alle · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "For eldre systemer og organisasjoner som ber om RSA",
  "For reaching this computer while you’re away": "For å nå denne datamaskinen mens du er borte",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.": "For appen Zirah Remote på en Mac, en Windows-PC eller en annen Linux-maskin, og bare apper du kobler sammen. De logger på med kontopassordet ditt, forseglet med postkvantenøkler. Brannmuren åpner UDP-port 4741 bare mens dette er på, og bare på nettverkene du valgte.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "For appen Zirah Remote på en Mac, en Windows-PC eller en annen Linux-maskin, og bare apper du kobler sammen. De logger på med kontopassordet ditt, forseglet med postkvantenøkler. Brannmuren åpner port 4741 (UDP og TCP) og TCP-port 443 bare mens dette er på, og bare på nettverkene du valgte.",
  "For the next time the hotspot starts.": "For neste gang hotspot starter.",
  "For the number keys on the right of a full keyboard": "For talltastene til høyre på et fullt tastatur",
  "For the trip: the disk stays shut without it.": "For reisen: disken forblir lukket uten den.",

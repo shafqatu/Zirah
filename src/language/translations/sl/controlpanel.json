@@ -1736,7 +1736,7 @@
  "For everyone · /var/lib/flatpak": "Za vse · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "Za starejše sisteme in organizacije, ki zahtevajo RSA",
  "For reaching this computer while you’re away": "Za dostop do tega računalnika, ko vas ni",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.": "Za aplikacijo Zirah Remote v Macu, računalniku z Windows ali drugem Linuxu, in samo za aplikacije, ki jih seznanite. Prijavijo se z geslom vašega računa, zapečatenim s postkvantnimi ključi. Požarni zid odpre vrata UDP 4741 samo, dokler je to vklopljeno, in samo v omrežjih, ki ste jih izbrali.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Za aplikacijo Zirah Remote v Macu, računalniku z Windows ali drugem Linuxu, in samo za aplikacije, ki jih seznanite. Prijavijo se z geslom vašega računa, zapečatenim s postkvantnimi ključi. Požarni zid odpre vrata 4741 (UDP in TCP) in vrata TCP 443 samo, dokler je to vklopljeno, in samo v omrežjih, ki ste jih izbrali.",
  "For the next time the hotspot starts.": "Za naslednji zagon dostopne točke.",
  "For the number keys on the right of a full keyboard": "Za številske tipke na desni strani polne tipkovnice",
  "For the trip: the disk stays shut without it.": "Za pot: brez tega disk ostane zaklenjen.",

@@ -1690,7 +1690,7 @@
  "For everyone · /var/lib/flatpak": "Kõigile · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "Vanemate süsteemide ja RSA-d nõudvate organisatsioonide jaoks",
  "For reaching this computer while you’re away": "Arvutiga ühendumiseks, kui te ära olete",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.": "Rakendusele Zirah Remote Macis, Windowsi arvutis või teises Linuxi arvutis ja ainult teie seotud rakendustele. Need logivad sisse teie konto parooliga, mis on pitseeritud postkvantvõtmetega. Tulemüür avab UDP-pordi 4741 ainult siis, kui see on sees, ja ainult valitud võrkudes.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Rakendusele Zirah Remote Macis, Windowsi arvutis või teises Linuxi arvutis ja ainult teie seotud rakendustele. Need logivad sisse teie konto parooliga, mis on pitseeritud postkvantvõtmetega. Tulemüür avab pordi 4741 (UDP ja TCP) ja TCP-pordi 443 ainult siis, kui see on sees, ja ainult valitud võrkudes.",
  "For the next time the hotspot starts.": "Järgmiseks korraks, kui kuumkoht käivitub.",
  "For the number keys on the right of a full keyboard": "Täisklaviatuuri paremal asuvate numbriklahvide jaoks",
  "For the trip: the disk stays shut without it.": "Reisiks: ilma selleta jääb ketas lukku.",

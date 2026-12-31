@@ -11,8 +11,8 @@ numbers are in `line/src/wire.rs`, `line/src/media.rs` and
 | piece | what | walls |
 |---|---|---|
 | the shell (`src/shell/remotedesktop.cpp`) | decides everything about people: the six numbers on its card, Pair, the password (PAM), the question on screen, see or use, Stop | — |
-| the security service (`src/securityd/remote.cpp`) | keeps what lasts: on or off, the networks, the paired apps, this Zirah's keys, the pairing window, the Security Center log; opens UDP 4741 on the chosen networks | the system service's own |
-| `zirah-remote-line` (Rust, `line/`) | the door on UDP: the seal, the knock, pairing, the picture as datagrams, input back | zirah-seal spec `remote-line`: the network and nothing else (no files, no screen) |
+| the security service (`src/securityd/remote.cpp`) | keeps what lasts: on or off, the networks, the paired apps, this Zirah's keys, the pairing window, the Security Center log; opens UDP and TCP 4741 on the chosen networks, and sends TCP 443 to TCP 4741 there ("Over TCP") | the system service's own |
+| `zirah-remote-line` (Rust, `line/`) | the door on UDP, and the same door over TCP: the seal, the knock, pairing, the picture as datagrams, input back | zirah-seal spec `remote-line`: the network and nothing else (no files, no screen) |
 | `zirah-remote-desktop` (C++, `src/remotedesktop/`) | the screen through the compositor's gate, H.264, exact tiles, input into the compositor | its own (walls.cpp), no network |
 
 The line and the screen's program never meet except through a socket pair
@@ -28,7 +28,7 @@ The shell sends:
 
 | kind | JSON |
 |---|---|
-| `start` (first) | `{"keys": "<identity JSON or empty>", "port": 4741, "name": "…", "look": "…", "announce": bool, "peers": [peer…]}` |
+| `start` (first) | `{"keys": "<identity JSON or empty>", "port": 4741, "name": "…", "look": "…", "announce": bool, "tcp": bool, "peers": [peer…]}`: `tcp`, the same line over TCP on the same port number too ("Over TCP") |
 | `peers` | `{"peers": [peer…]}`: the paired list changed (Forget, may see/use) |
 | `pair-open` | `{"code": "123456", "may": "use"|"see", "seconds": 300}` |
 | `pair-close` | `{}` |
@@ -49,12 +49,12 @@ The line sends:
 | kind | JSON |
 |---|---|
 | `keys` | `{"keys": "<identity JSON>"}`: the first time, the keys it made; the shell hands them to the security service (`SaveRemoteKeys`), which keeps them once, 0600, in `/var/lib/zirah-security/remote/<uid>.json`, never in the person's home |
-| `ready` | `{"port", "id", "print"}`: the door is open; `print` is the key's fingerprint shown in Control Panel |
+| `ready` | `{"port", "id", "print", "tcp"}`: the door is open; `print` is the key's fingerprint shown in Control Panel; `tcp` the TCP port of the same line, 0 if it couldn't take one (UDP works without it) |
 | `refused` | `{"address", "why"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up` |
 | `pair-ask` | `{"id", "address", "name", "system", "words": [4]}`: show "Pair with …?" with the four words |
 | `paired` | peer JSON + `"id"`: save it |
 | `pair-closed` | `{"why": "time"|"tries"}` |
-| `hello` | `{"id", "address", "name", "system", "key", "offers": […]}`: a paired app is at the door |
+| `hello` | `{"id", "address", "name", "system", "key", "offers": […], "path"}`: a paired app is at the door; `path` is `udp`, or `tcp` over TCP |
 | `password` | `{"id"}`, then a newline and the password's bytes as typed |
 | `code` | `{"id"}`, then a newline and the second step's six numbers (only after `password-result` asked for them; the line passes at most 7 bytes, spaces taken out, and only six digits are ever right) |
 | `come-back` | `{"id", "leave": bool}`, then a newline and the come-back key the app sent, in hex (at most once a connection) |
@@ -135,6 +135,40 @@ answers it, so to a stranger the port looks closed. The key is
 `HKDF(salt "zirah-remote knock v1", the Zirah's Ed25519 public key)`, which
 only paired apps know. While pairing is open, the Zirah also takes
 `HKDF(salt "zirah-remote knock pairing v1", "")`.
+
+## Over TCP
+
+For networks that let no UDP through (many hotels, trains and offices): the
+same QUIC line, packet for packet, inside one TCP connection. Each packet
+goes as a 2-byte length (big-endian) and the packet; the app's packets end
+in the knock's tag, as on UDP. Nothing else changes: the seal, the keys
+pinned at pairing, the proofs, pairing, signing in and the second step are
+the ones above, so nothing weaker is ever taken over TCP.
+
+- **The app** tries UDP first. If nothing at all has come back after 1.5 s
+  (or UDP gives up), it also opens TCP to port 443 of the same address; the
+  first handshake done is the line. A clear answer on UDP (a changed key,
+  not paired) is said at once. "This connection" says which way it went.
+- **The Zirah**: the line listens on TCP 4741 as well. While remote desktop
+  may be reached on this network, and only while the line itself listens on
+  TCP 4741 (no other program), the firewall opens TCP 4741 and sends TCP 443
+  for this computer there (`remote_web` and the `prerouting` chain in
+  `/etc/nftables.conf`); not where another program listens on TCP 443
+  itself (the log says which). From outside its own network, the Zirah's
+  router must pass TCP 443 to it.
+- **The knock over TCP**: the first packet must come within 5 s and every
+  packet must carry a right tag, or the connection is closed at once. A
+  stranger sees TCP 443 (and 4741) take a connection, but never gets a
+  byte. At most 16 connections, 4 from one address; one with nothing for
+  25 s is closed (QUIC sends something every 4 s on a live line).
+- **Nothing queues**: when a connection's queue is full (32 packets, and on
+  Linux and macOS 16 KB unsent in the system's buffer, TCP_NOTSENT_LOWAT),
+  packets are dropped, as a busy UDP path drops them. QUIC's loss recovery
+  and the line's rate slow down: the picture skips, never lags behind.
+- **A network that opens sealed lines to look inside** answers on 443 in
+  the Zirah's place (a TLS alert, an HTTP page). The app sees bytes that
+  aren't the line's frames and says so ("This network won't carry a sealed
+  line"); it never connects through it.
 
 ## Pairing
 

@@ -1713,7 +1713,7 @@
  "For everyone · /var/lib/flatpak": "Dla wszystkich · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "Dla starszych systemów i organizacji, które wymagają RSA",
  "For reaching this computer while you’re away": "Do łączenia się z tym komputerem podczas twojej nieobecności",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.": "Dla aplikacji Zirah Remote na Macu, komputerze z Windows lub innym Linuksie, i tylko dla aplikacji, które sparujesz. Logują się hasłem do twojego konta, zapieczętowanym kluczami postkwantowymi. Zapora otwiera port UDP 4741 tylko wtedy, gdy jest włączone, i tylko w wybranych sieciach.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Dla aplikacji Zirah Remote na Macu, komputerze z Windows lub innym Linuksie, i tylko dla aplikacji, które sparujesz. Logują się hasłem do twojego konta, zapieczętowanym kluczami postkwantowymi. Zapora otwiera port 4741 (UDP i TCP) i port TCP 443 tylko wtedy, gdy jest włączone, i tylko w wybranych sieciach.",
  "For the next time the hotspot starts.": "Na następne uruchomienie hotspotu.",
  "For the number keys on the right of a full keyboard": "Dla klawiszy numerycznych po prawej stronie pełnej klawiatury",
  "For the trip: the disk stays shut without it.": "Na czas podróży: bez niego dysk pozostaje zamknięty.",

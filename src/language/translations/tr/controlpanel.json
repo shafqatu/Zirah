@@ -1665,7 +1665,7 @@
  "For everyone · /var/lib/flatpak": "Herkes için · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "Eski sistemler ve RSA isteyen kuruluşlar için",
  "For reaching this computer while you’re away": "Siz yokken bu bilgisayara erişmek için",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.": "Mac, Windows PC veya başka bir Linux’taki Zirah Remote uygulaması ve yalnızca eşleştirdiğiniz uygulamalar için. Hesap parolanızla, kuantum sonrası anahtarlarla mühürlenmiş olarak oturum açarlar. Güvenlik duvarı UDP 4741 numaralı bağlantı noktasını yalnızca bu açıkken ve yalnızca seçtiğiniz ağlarda açar.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Mac, Windows PC veya başka bir Linux’taki Zirah Remote uygulaması ve yalnızca eşleştirdiğiniz uygulamalar için. Hesap parolanızla, kuantum sonrası anahtarlarla mühürlenmiş olarak oturum açarlar. Güvenlik duvarı 4741 numaralı bağlantı noktasını (UDP ve TCP) ve TCP 443 numaralı bağlantı noktasını yalnızca bu açıkken ve yalnızca seçtiğiniz ağlarda açar.",
  "For the next time the hotspot starts.": "Erişim noktasının bir sonraki başlayışı için.",
  "For the number keys on the right of a full keyboard": "Tam klavyenin sağındaki sayı tuşları için",
  "For the trip: the disk stays shut without it.": "Seyahat için: bu olmadan disk kapalı kalır.",

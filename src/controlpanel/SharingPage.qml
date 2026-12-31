@@ -969,7 +969,7 @@ Column {
                         width: parent.width - 24; wrapMode: Text.Wrap; lineHeight: 1.15
                         text: question.isLogin
                               ? qsTr("Uses OpenSSH, which comes with Zirah switched off. The firewall opens port 22 only while this is on, only on the networks you chose.")
-                              : qsTr("For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.")
+                              : qsTr("For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.")
                         color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }

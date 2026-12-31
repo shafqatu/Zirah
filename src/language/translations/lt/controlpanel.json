@@ -1713,7 +1713,7 @@
  "For everyone · /var/lib/flatpak": "Visiems · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "Senesnėms sistemoms ir organizacijoms, kurios reikalauja RSA",
  "For reaching this computer while you’re away": "Norint pasiekti šį kompiuterį, kai jūsų nėra",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.": "Programai Zirah Remote Mac, Windows kompiuteryje ar kitame Linux kompiuteryje ir tik jūsų susietoms programoms. Jos prisijungia jūsų paskyros slaptažodžiu, užantspauduotu postkvantiniais raktais. Ugniasienė atveria UDP 4741 prievadą tik kol tai įjungta ir tik jūsų pasirinktuose tinkluose.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Programai Zirah Remote Mac, Windows kompiuteryje ar kitame Linux kompiuteryje ir tik jūsų susietoms programoms. Jos prisijungia jūsų paskyros slaptažodžiu, užantspauduotu postkvantiniais raktais. Ugniasienė atveria 4741 prievadą (UDP ir TCP) ir TCP 443 prievadą tik kol tai įjungta ir tik jūsų pasirinktuose tinkluose.",
  "For the next time the hotspot starts.": "Kitam interneto prieigos taško paleidimui.",
  "For the number keys on the right of a full keyboard": "Skaičių klavišams pilnos klaviatūros dešinėje",
  "For the trip: the disk stays shut without it.": "Kelionei: be jo diskas lieka užrakintas.",

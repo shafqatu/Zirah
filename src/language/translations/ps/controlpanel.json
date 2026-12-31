@@ -1698,7 +1698,7 @@
  "For everyone · /var/lib/flatpak": "د ټولو دپاره · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "د زړو سسټمونو دپاره، او هغه ادارو دپاره چې RSA غواړي",
  "For reaching this computer while you’re away": "چې تاسو دلته نۀ يئ، دې کمپيوټر ته د رسېدو دپاره",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 only while this is on, only on the networks you chose.": "په Mac، Windows PC يا بل Linux د Zirah Remote ايپ دپاره، او صرف هغه ايپونه چې تاسو ئې پېئر کړئ. دا ايپونه ستاسو د اکاؤنټ په پاس ورډ سائن اِن کوي، په پوسټ کوانټم کۍ انکرپټ شوي. فائر وال UDP پورټ 4741 صرف تر هغې کولاؤ ساتي چې دا آن وي، او صرف په هغه نېټ ورکونو چې تاسو خوښ کړي.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "په Mac، Windows PC يا بل Linux د Zirah Remote ايپ دپاره، او صرف هغه ايپونه چې تاسو ئې پېئر کړئ. دا ايپونه ستاسو د اکاؤنټ په پاس ورډ سائن اِن کوي، په پوسټ کوانټم کۍ انکرپټ شوي. فائر وال پورټ 4741 (UDP او TCP) او TCP پورټ 443 صرف تر هغې کولاؤ ساتي چې دا آن وي، او صرف په هغه نېټ ورکونو چې تاسو خوښ کړي.",
  "For the next time the hotspot starts.": "د هغه وخت دپاره چې هاټ سپاټ بل ځل شروع شي.",
  "For the number keys on the right of a full keyboard": "د پوره کي بورډ ښي اړخ ته د نمبرونو د بټنونو دپاره",
  "For the trip: the disk stays shut without it.": "د سفر دپاره: ډسک بې له دې بند پاتې کېږي.",
