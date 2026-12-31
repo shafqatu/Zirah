@@ -130,6 +130,8 @@ bool landlock()
     const int abi = llCreate(nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
     // (a kernel without it: no printing, rather than fewer walls)
     if (abi < 1) return false;
+    // (a process without CAP_SYS_ADMIN may wall itself in only after this)
+    if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) return false;
     landlock_ruleset_attr attr{};
     __u64 fs = LANDLOCK_ACCESS_FS_EXECUTE | LANDLOCK_ACCESS_FS_WRITE_FILE | LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_READ_DIR
              | LANDLOCK_ACCESS_FS_REMOVE_DIR | LANDLOCK_ACCESS_FS_REMOVE_FILE | LANDLOCK_ACCESS_FS_MAKE_CHAR | LANDLOCK_ACCESS_FS_MAKE_DIR
@@ -201,6 +203,9 @@ std::string answer(int sock, int timeoutMs)
         char buf[512];
         const ssize_t n = recv(sock, buf, sizeof buf, 0);
         if (n < 0 && errno == EINTR) continue;
+        // (the shell closed it with pages of ours unread, after its word: the
+        // kernel tells that once, before the word itself)
+        if (n < 0 && errno == ECONNRESET) continue;
         if (n <= 1 || buf[0] != 'R') return {};
         return std::string(buf + 1, size_t(n - 1));
     }
