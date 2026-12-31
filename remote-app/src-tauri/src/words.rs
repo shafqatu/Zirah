@@ -55,8 +55,8 @@ pub fn refused(r: Refused, pairing: bool) -> Failure {
         ),
         Refused::LooksInside => Failure::new(
             "looks-inside",
-            "This network won’t carry a sealed line",
-            "It lets no UDP through, and on TCP port 443 something other than the Zirah answered: networks do that when they open sealed connections to look inside. Zirah Remote never lets its seal be opened, so it didn’t connect. Use another network, such as your phone’s hotspot.",
+            "Something else answered in the Zirah’s place",
+            "Nothing came back over UDP, and on TCP port 443 something other than the Zirah answered: this network’s sign-in page, a network that opens sealed connections to look inside, or another device at that address, such as a router. Zirah Remote never lets its seal be opened, so it didn’t connect. If this network has a sign-in page, sign in there first. Otherwise use another network, such as your phone’s hotspot. A router in front of the Zirah must pass TCP port 443 to it.",
         ),
         Refused::BadProof => Failure::new(
             "bad-proof",
