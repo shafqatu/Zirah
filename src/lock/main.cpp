@@ -14,6 +14,7 @@
 //                        Lend it safely's faces, from a status of one's own
 #include "../capture/capture.h"
 #include "lockscreen.h"
+#include "remoteunlock.h"
 #include "sessionlock.h"
 #include "texturesheets.h"
 
@@ -325,6 +326,9 @@ int main(int argc, char *argv[])
         settle();
     });
     QObject::connect(&app, &QGuiApplication::primaryScreenChanged, &app, [&](QScreen *) { settle(); });
+    // Zirah Remote's covered screen: the shell's door to try a password here (remoteunlock.h)
+    RemoteUnlock remote(&controller);
+    remote.listen();
 
     const int code = app.exec();
     // On the way out (the session already given back, or the lock ended): the
