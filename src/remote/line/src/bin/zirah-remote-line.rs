@@ -3,7 +3,9 @@
 //! and nothing else) while Zirah Remote is on, with its line to the shell on
 //! stdin (a SOCK_SEQPACKET socket, one message a packet: its kind, a space,
 //! JSON; zirah-seal lets nothing above fd 2 through). The screen's program's socket for each connection comes on that
-//! line too (SCM_RIGHTS, with "media").
+//! line too (SCM_RIGHTS, with "media"), and for work the file keeper's ("files")
+//! and what goes to the app's computer ("print-out": pages printed to it and
+//! files sent from Files).
 //!
 //!   zirah-remote-line            the door (the shell starts it)
 //!   zirah-remote-line --check    the seal tried here, both ends in this
@@ -130,7 +132,7 @@ fn to_shell_bytes(m: ToShell) -> Vec<u8> {
             out
         }
         ToShell::ComeBackGot { id } => text("come-back-got", json!({"id": id})),
-        ToShell::Live { id, group, cipher } => text("live", json!({"id": id, "group": group, "cipher": cipher})),
+        ToShell::Live { id, group, cipher, desk } => text("live", json!({"id": id, "group": group, "cipher": cipher, "desk": desk})),
         ToShell::Stats { id, stats } => text("stats", json!({"id": id, "stats": stats})),
         ToShell::Bye { id, why } => text("bye", json!({"id": id, "why": why})),
         ToShell::Relay(r) => text("relay", json!({"state": r.state, "why": r.why, "via": r.via, "address": r.address})),
@@ -284,6 +286,20 @@ fn main() {
                             FromShell::ComeBackKey { id: s("id"), key: zirah_remote::wipe::Secret(key.to_string()), seconds: v["seconds"].as_u64().unwrap_or(600).min(8 * 3600) as u32 }
                         }
                         "come-back-result" => FromShell::ComeBackResult { id: s("id"), ok: v["ok"] == true, why: s("why") },
+                        "files" => {
+                            let Some(fd) = fd else { continue };
+                            let std = std::os::unix::net::UnixStream::from(fd);
+                            if std.set_nonblocking(true).is_err() { continue; }
+                            let Ok(stream) = tokio::net::UnixStream::from_std(std) else { continue };
+                            FromShell::Files { id: s("id"), stream: Box::new(stream) }
+                        }
+                        "print-out" => {
+                            let Some(fd) = fd else { continue };
+                            let std = std::os::unix::net::UnixStream::from(fd);
+                            if std.set_nonblocking(true).is_err() { continue; }
+                            let Ok(stream) = tokio::net::UnixStream::from_std(std) else { continue };
+                            FromShell::PrintOut { id: s("id"), stream: Box::new(stream) }
+                        }
                         "no" => FromShell::No { id: s("id"), why: s("why") },
                         "stop" => FromShell::Stop { id: s("id"), why: s("why") },
                         "ends" => FromShell::Ends { id: s("id"), seconds: v["in"].as_u64().unwrap_or(0).min(48 * 3600) as u32 },

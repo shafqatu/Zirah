@@ -76,6 +76,8 @@ public:
     // Ends one connection, or all of them
     Q_INVOKABLE void stop(const QString &id);
     Q_INVOKABLE void stopAll();
+    // The top bar's Turn off: the other computer's microphone, here (remotesound.h)
+    Q_INVOKABLE void micOff(const QString &id);
 
 signals:
     void changed();
@@ -107,6 +109,10 @@ private:
         QByteArray nextHash;               // SHA-256 of the newest key, given but not yet confirmed (both work until it is)
         qint64 awayUntil = 0;              // State::Away: kept until then
         qint64 endsAt = 0;                 // the owner's limit ends it then (0: never); a come-back keeps it
+        QStringList desk;                  // for work: what the app and the line both do (remotedesk.h)
+        bool screenLive = false, deskOn = false;
+        int sound = -1;                    // see and use: the sound socket's end for the sound helper (remotesound.h), until it starts
+        int clip = -1;                     // see and use: the clipboard socket's end (remoteclip.h), until it's live
     };
 
     // the line
@@ -129,6 +135,7 @@ private:
     void checked(const QString &id, bool ok);
     void letIn(const QString &id, const QString &can);
     void fromScreen(const QString &id);
+    void forWork(const QString &id);   // once the line and the screen's program both said live
     void end(const QString &id, const QString &why);
     // said: Security Center's line ("" says "disconnected"); quiet: none
     void gone(const QString &id, const QString &said = QString(), bool quiet = false);

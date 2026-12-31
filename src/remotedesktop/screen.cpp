@@ -311,17 +311,29 @@ void Screen::frameFailed()
 
 // ---- keys and the pointer ------------------------------------------------------------------
 
+namespace
+{
+// The keymap's text in sealed memory, for the compositor to read
+int keymapFd(const std::string &keymap, size_t &size)
+{
+    const int fd = memfd_create("zirah-remote-desktop-keymap", MFD_CLOEXEC | MFD_ALLOW_SEALING);
+    if (fd < 0) return -1;
+    size = keymap.size() + 1;
+    if (write(fd, keymap.c_str(), size) != ssize_t(size)) {
+        close(fd);
+        return -1;
+    }
+    fcntl(fd, F_ADD_SEALS, F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_WRITE | F_SEAL_SEAL);
+    return fd;
+}
+}
+
 bool Screen::startInput(const std::string &keymap)
 {
     if (m_keyboard || !canType() || !m_seat) return m_keyboard != nullptr;
-    const int fd = memfd_create("zirah-remote-desktop-keymap", MFD_CLOEXEC | MFD_ALLOW_SEALING);
+    size_t size = 0;
+    const int fd = keymapFd(keymap, size);
     if (fd < 0) return false;
-    const size_t size = keymap.size() + 1;
-    if (write(fd, keymap.c_str(), size) != ssize_t(size)) {
-        close(fd);
-        return false;
-    }
-    fcntl(fd, F_ADD_SEALS, F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_WRITE | F_SEAL_SEAL);
     m_keyboard = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(m_keyboardMaker, m_seat);
     zwp_virtual_keyboard_v1_keymap(m_keyboard, WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1, fd, uint32_t(size));
     close(fd);
@@ -352,14 +364,39 @@ void Screen::stopInput()
     if (m_display) wl_display_flush(m_display);
 }
 
-void Screen::key(uint32_t evdev, bool down)
+void Screen::releaseKeys()
 {
-    if (!m_keyboard || evdev == 0) return;
+    if (!m_keyboard) return;
+    for (uint32_t k : m_keysDown) zwp_virtual_keyboard_v1_key(m_keyboard, now(), k, WL_KEYBOARD_KEY_STATE_RELEASED);
+    m_keysDown.clear();
+    zwp_virtual_keyboard_v1_modifiers(m_keyboard, 0, 0, 0, 0);
+    if (m_display) wl_display_flush(m_display);
+}
+
+bool Screen::setKeymap(const std::string &keymap)
+{
+    if (!m_keyboard || keymap.empty()) return false;
+    size_t size = 0;
+    const int fd = keymapFd(keymap, size);
+    if (fd < 0) return false;
+    releaseKeys();
+    // (the compositor gives its apps this keyboard's new keymap when it next types;
+    // the computer's own keyboard keeps its own, so its layout comes back by itself)
+    zwp_virtual_keyboard_v1_keymap(m_keyboard, WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1, fd, uint32_t(size));
+    close(fd);
+    wl_display_flush(m_display);
+    return true;
+}
+
+bool Screen::key(uint32_t evdev, bool down)
+{
+    if (!m_keyboard || evdev == 0) return false;
     // A key held down comes again and again from the other computer: once here,
     // where the apps repeat it themselves; and never let go of one it didn't press
-    if (down && !m_keysDown.insert(evdev).second) return;
-    if (!down && !m_keysDown.erase(evdev)) return;
+    if (down && !m_keysDown.insert(evdev).second) return false;
+    if (!down && !m_keysDown.erase(evdev)) return false;
     zwp_virtual_keyboard_v1_key(m_keyboard, now(), evdev, down ? WL_KEYBOARD_KEY_STATE_PRESSED : WL_KEYBOARD_KEY_STATE_RELEASED);
+    return true;
 }
 
 void Screen::modifiers(uint32_t depressed, uint32_t latched, uint32_t locked, uint32_t group)

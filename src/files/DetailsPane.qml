@@ -109,7 +109,7 @@ Item {
         const from = count === 1 && !trash && item && !item.isDir ? FileOps.cameFrom(sel[0]) : ({ known: false })
         if (from.known) {
             add(qsTr("Came from"), from.line, "origin")
-            add(from.kind === "nearby" ? qsTr("Received") : qsTr("Saved"), [info.arrived, from.check].filter(x => !!x).join(" · "))
+            add(from.kind === "nearby" || from.kind === "remote" ? qsTr("Received") : qsTr("Saved"), [info.arrived, from.check].filter(x => !!x).join(" · "))
         }
         add(qsTr("Links to"), info.linksTo)
         if (count === 0 && host.volume.freeText) add(qsTr("Free space"), qsTr("%1 of %2").arg(host.volume.freeText).arg(FileOps.sizeText(host.volume.total)))

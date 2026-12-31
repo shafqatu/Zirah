@@ -1,0 +1,40 @@
+# Zirah Remote's printers are for connections: one still in CUPS at start
+# belongs to a connection that's over (the computer was turned off with it).
+# Only when there's one: otherwise cupsd isn't started for nothing.
+[Unit]
+Description=Zirah Remote: printers of connections that are over
+After=cups.socket
+ConditionPathExists=/etc/cups/printers.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-remote-printer --tidy
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/run/zirah-remote-print
+ProtectHome=yes
+PrivateTmp=disconnected
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

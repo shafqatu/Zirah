@@ -25,10 +25,19 @@
 
 namespace zrd::walls
 {
+// Whose walls: the screen's program, the sound helper (zirah-remote-sound,
+// soundhelper.cpp: PipeWire's socket, opened before seal(), and nothing else
+// of the screen's: no graphics chip, no fonts), or the file keeper
+// (zirah-remote-files, fileshelper.cpp: files made, written, renamed and
+// removed in the one folder the shell opened for it, nothing read; without
+// Landlock in the kernel it doesn't run at all)
+enum class For { Screen, Sound, Files };
+void name(const char *program);   // for its messages ("zirah-remote-desktop")
 void early();
 void hide();
-bool landlock();
-bool seal();
+// `folder`: For::Files, the folder's descriptor
+bool landlock(For who = For::Screen, int folder = -1);
+bool seal(For who = For::Screen);
 int landlockAbi();
 QByteArray statusLine(const char *key);
 

@@ -1,6 +1,11 @@
 #include "remotedesktop.h"
 #include "notifications.h"
+#include "remoteclip.h"
+#include "remotedesk.h"
+#include "remotefiles.h"
+#include "remoteprint.h"
 #include "remoterelay.h"
+#include "remotesound.h"
 #include "security.h"
 #include "shell.h"
 #include "wayfireini.h"
@@ -184,6 +189,10 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent)
     });
     // Gone from the bus (stopped, crashed): the door as it was, for a while
     connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] { serviceAway(); });
+    // The other computer's microphone, on or off here: the top bar shows it
+    connect(RemoteSound::instance(), &RemoteSound::changed, this, &RemoteDesktop::changed);
+    // (Files asks it which computers files may be sent to: there from the start)
+    RemotePrint::instance();
 }
 
 void RemoteDesktop::serviceAway()
@@ -237,7 +246,8 @@ QVariantList RemoteDesktop::sessions() const
         out.append(QVariantMap{{QStringLiteral("id"), it.key()}, {QStringLiteral("address"), who}, {QStringLiteral("name"), it->name.isEmpty() ? it->address : it->name},
                                {QStringLiteral("since"), it->since}, {QStringLiteral("can"), it->can},
                                {QStringLiteral("away"), it->state == State::Away}, {QStringLiteral("until"), it->awayUntil},
-                               {QStringLiteral("ends"), it->endsAt}});
+                               {QStringLiteral("ends"), it->endsAt},
+                               {QStringLiteral("mic"), RemoteSound::instance()->micOn(it.key())}});
     }
     return out;
 }
@@ -701,6 +711,11 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         auto it = m_conns.find(id);
         if (it == m_conns.end() || it->state != State::Letting) return;
         it->state = State::Live;
+        // For work (desk.rs): what the app and the line both do, as this
+        // connection said (one that came back says it again)
+        it->desk.clear();
+        for (const QJsonValue &v : body.value(QLatin1String("desk")).toArray())
+            if (v.isString() && it->desk.size() < 16) it->desk.append(v.toString().left(32));
         const char *can = it->can == QLatin1String("see") ? "can see the screen" : "can see and use the screen";
         if (it->cameBack) {
             qInfo("zirah-shell: remote desktop: %s (%s) came back (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
@@ -737,6 +752,7 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         limits();
         tellSecurity();
         emit changed();
+        forWork(id);
     } else if (kind == "come-back-got") {
         // The app has the newest key: from now on only that one brings it back
         auto it = m_conns.find(id);
@@ -1112,18 +1128,49 @@ void RemoteDesktop::letIn(const QString &id, const QString &asked)
         return;
     }
     fcntl(theirLine, F_SETFL, fcntl(theirLine, F_GETFL) & ~O_NONBLOCK);
+    // See and use: the sound socket (remotesound.h), its program's end on fd 5
+    int theirSound = -1;
+    if (can == QLatin1String("use")) {
+        int sound[2];
+        if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, sound) == 0) {
+            theirSound = fcntl(sound[1], F_DUPFD_CLOEXEC, 10);
+            ::close(sound[1]);
+            if (theirSound >= 0) it->sound = sound[0];
+            else ::close(sound[0]);
+        }
+    }
+    // See and use: the clipboard's socket (remoteclip.h), its program's end on fd 6
+    int theirClip = -1;
+    if (can == QLatin1String("use")) {
+        int clip[2];
+        if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, clip) == 0) {
+            theirClip = fcntl(clip[1], F_DUPFD_CLOEXEC, 10);
+            ::close(clip[1]);
+            if (theirClip >= 0) it->clip = clip[0];
+            else ::close(clip[0]);
+        }
+    }
     it->state = State::Letting;
     it->can = can;
     it->control = ctl[0];
     it->screen = new QProcess(this);
     it->screen->setProcessChannelMode(QProcess::ForwardedChannels);   // its messages go to the journal with the shell's
     it->screen->setStandardInputFile(QProcess::nullDevice());
-    // Ends with the shell (the kernel's word), the picture's socket on 3, its line to the shell on 4
-    it->screen->setChildProcessModifier([us = ::getpid(), theirMedia, theirLine] {
+    // Ends with the shell (the kernel's word), the picture's socket on 3, its
+    // line to the shell on 4, the sound's on 5 and the clipboard's on 6 (see
+    // and use, remotesound.h, remoteclip.h)
+    it->screen->setChildProcessModifier([us = ::getpid(), theirMedia, theirLine, theirSound, theirClip] {
         ::prctl(PR_SET_PDEATHSIG, SIGTERM);
         if (::getppid() != us) ::_exit(127);
         if (::dup2(theirMedia, 3) != 3 || ::dup2(theirLine, 4) != 4) ::_exit(126);
+        if (theirSound >= 0 ? ::dup2(theirSound, 5) != 5 : (::close(5), false)) ::_exit(126);
+        if (theirClip >= 0 ? ::dup2(theirClip, 6) != 6 : (::close(6), false)) ::_exit(126);
     });
+    // and nothing else of the shell's (Qt closes the rest after the modifier ran)
+    QProcess::UnixProcessParameters params;
+    params.flags = QProcess::UnixProcessFlag::CloseFileDescriptors | QProcess::UnixProcessFlag::ResetSignalHandlers;
+    params.lowestFileDescriptorToClose = 7;
+    it->screen->setUnixProcessParameters(params);
     connect(it->screen, &QProcess::finished, this, [this, id] {
         auto c = m_conns.find(id);
         if (c == m_conns.end()) return;
@@ -1142,6 +1189,8 @@ void RemoteDesktop::letIn(const QString &id, const QString &asked)
     screen->start(kScreen, screenArgs(can));
     ::close(theirMedia);
     ::close(theirLine);
+    if (theirSound >= 0) ::close(theirSound);
+    if (theirClip >= 0) ::close(theirClip);
     // The line's end, passed to it; this copy closed (the line keeps its own)
     toLine("media", QJsonObject{{"id", id}, {"can", can}}, media[0]);
     ::close(media[0]);
@@ -1163,9 +1212,13 @@ void RemoteDesktop::fromScreen(const QString &id)
         const int sp = packet.indexOf(' ');
         const QByteArray kind = sp < 0 ? packet : packet.left(sp);
         const QJsonObject body = QJsonDocument::fromJson(sp < 0 ? QByteArray() : packet.mid(sp + 1)).object();
+        const bool using_ = it->state == State::Live && it->can == QLatin1String("use");
         if (kind == "live") {
             qInfo("zirah-shell: remote desktop: the screen goes to %s as H.264 by %s", qPrintable(it->address),
                   qPrintable(body.value(QLatin1String("encoder")).toString()));
+            it->screenLive = body.value(QLatin1String("can")).toString() == QLatin1String("use");
+            // (the line's "live" for it comes first nearly always, but on another socket)
+            forWork(id);
         } else if (kind == "bye") {
             const QString why = body.value(QLatin1String("why")).toString();
             if (it->state == State::Live && why == QLatin1String("app")) {
@@ -1183,6 +1236,58 @@ void RemoteDesktop::fromScreen(const QString &id)
             } else if (it->state != State::Ending) {
                 end(id, why);
             }
+        } else {
+            RemoteDesk::fromScreen(id, using_, kind, body, RemoteDesk::answerTo(id, [this](const QString &i) {
+                auto c = m_conns.constFind(i);
+                return c == m_conns.constEnd() ? -1 : c->control;
+            }));
+        }
+    }
+}
+
+void RemoteDesktop::forWork(const QString &id)
+{
+    // For work (remotedesk.h): once the line says the person is in and the
+    // screen's program says its keyboard is there, with see and use
+    auto it = m_conns.find(id);
+    if (it == m_conns.end() || it->deskOn || it->state != State::Live || !it->screenLive || it->can != QLatin1String("use")) return;
+    it->deskOn = true;
+    const RemoteDesk::Answer answer = RemoteDesk::answerTo(id, [this](const QString &i) {
+        auto c = m_conns.constFind(i);
+        return c == m_conns.constEnd() ? -1 : c->control;
+    });
+    RemoteDesk::live(id, it->screen ? it->screen->processId() : 0, it->system, it->desk, answer);
+    // Its sound (remotesound.h): this Zirah's speakers quiet from now, the sound
+    // to the app; only for an app that takes it (an older one, without "sound",
+    // leaves the sound here, or it would go nowhere)
+    if (it->desk.contains(QLatin1String("sound"))) {
+        RemoteSound::instance()->start(id, it->sound, it->name.isEmpty() ? it->address : it->name, answer);
+    } else if (it->sound >= 0) {
+        ::close(it->sound);
+    }
+    it->sound = -1;
+    // The clipboard both ways (remoteclip.h): text for every app, pictures for those that take them
+    RemoteClip::instance()->start(id, it->clip);
+    it->clip = -1;
+    // Files dropped on the app's window (remotefiles.h): the keeper, and the line
+    // its socket's other end
+    if (it->desk.contains(QLatin1String("files"))) {
+        int files[2];
+        if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, files) == 0) {
+            if (RemoteFiles::instance()->start(id, files[1], it->name.isEmpty() ? it->address : it->name))
+                toLine("files", QJsonObject{{"id", id}}, files[0]);
+            ::close(files[0]);
+        }
+    }
+    // Printing to the app's computer and Files › Send to it (remoteprint.h): the
+    // shell reads the pages and the files, the line its socket's other end
+    const bool print = it->desk.contains(QLatin1String("print")), send = it->desk.contains(QLatin1String("send"));
+    if (print || send) {
+        int out[2];
+        if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, out) == 0) {
+            RemotePrint::instance()->start(id, out[1], it->name.isEmpty() ? it->address : it->name, print, send);
+            toLine("print-out", QJsonObject{{"id", id}}, out[0]);
+            ::close(out[0]);
         }
     }
 }
@@ -1237,6 +1342,13 @@ void RemoteDesktop::gone(const QString &id, const QString &said, bool quiet)
     m_conns.erase(it);
     c.backHash.fill('\0');
     c.nextHash.fill('\0');
+    RemoteDesk::ended(id);
+    RemoteSound::instance()->ended(id);
+    RemoteClip::instance()->ended(id);
+    RemoteFiles::instance()->ended(id);
+    RemotePrint::instance()->ended(id);
+    if (c.sound >= 0) ::close(c.sound);
+    if (c.clip >= 0) ::close(c.clip);
     const bool wasLive = c.state == State::Live || c.state == State::Away;
     if (c.timer) c.timer->deleteLater();
     if (c.check) {
@@ -1258,6 +1370,8 @@ void RemoteDesktop::gone(const QString &id, const QString &said, bool quiet)
 }
 
 void RemoteDesktop::stop(const QString &id) { end(id, QStringLiteral("stopped")); }
+
+void RemoteDesktop::micOff(const QString &id) { RemoteSound::instance()->micOff(id); }
 
 void RemoteDesktop::stopAll()
 {

@@ -284,6 +284,8 @@ async fn main() {
                         println!("ENDED {why}");
                         break;
                     }
+                    // (what's for work: nothing the probe looks at)
+                    _ => {}
                 }
                 if live_at.is_some_and(|t| t.elapsed() > Duration::from_secs(secs)) {
                     break;

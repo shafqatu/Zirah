@@ -1,6 +1,8 @@
 //! Zirah Remote's line: see src/remote/CONTRACT.md.
 pub mod app;
+pub mod carry;
 pub mod check;
+pub mod desk;
 pub mod discover;
 pub mod door;
 pub mod fec;
@@ -12,6 +14,7 @@ pub mod proof;
 pub mod rate;
 pub mod relay;
 pub mod seal;
+pub mod sound;
 pub mod tcp;
 pub mod trips;
 pub mod wipe;

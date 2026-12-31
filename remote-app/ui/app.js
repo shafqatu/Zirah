@@ -100,7 +100,12 @@ const ICON = {
   text: 'M5 6h14 M12 6v13 M8.5 19h7',
   motion: 'M4 12h4l2-5l4 10l2-5h4',
   clip: 'M9 4h6v3H9z M7 5.5H5v14.5h14V5.5h-2',
-  down: 'M12 4v11 M7 10l5 5l5-5 M5 20h14'
+  sound: 'M4 9.5h3.5L12 6v12l-4.5-3.5H4z M15.5 9.2a4 4 0 0 1 0 5.6 M18.2 6.6a7.6 7.6 0 0 1 0 10.8',
+  soundOff: 'M4 9.5h3.5L12 6v12l-4.5-3.5H4z M16 9.5l5 5 M21 9.5l-5 5',
+  mic: 'M12 3.5a3 3 0 0 1 3 3v4.5a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3z M6 11a6 6 0 0 0 12 0 M12 17v3.5',
+  keys: 'M3 7h18v10H3z M6.5 10.5h.01 M10 10.5h.01 M13.5 10.5h.01 M17 10.5h.01 M8 14h8',
+  down: 'M12 4v11 M7 10l5 5l5-5 M5 20h14',
+  printer: 'M7 9V4h10v5 M5 9h14v7h-3 M8 16H5V9 M8 13h8v7H8z'
 };
 
 // ---------------------------------------------------------------- pieces
@@ -632,6 +637,9 @@ function liveBar(k) {
     ${small('Sharper text', 'mode', ICON.text, { arg: 'text', on: !C.motion })}
     ${small('Smoother motion', 'mode', ICON.motion, { arg: 'motion', on: C.motion })}
     ${small(S.full ? 'Leave full screen' : 'Full screen', 'full', S.full ? ICON.unfull : ICON.full)}
+    ${g.can === 'use' && desk('power') ? small(mac() ? 'The Zirah’s lock and power menu (⌃⌥⌫)' : 'The Zirah’s lock and power menu (Ctrl+Alt+End)', 'power', ICON.lock) : ''}
+    ${C.sound ? small(C.sound.muted ? 'Play the Zirah’s sound here' : 'Mute the Zirah’s sound here', 'sound', C.sound.muted ? ICON.soundOff : ICON.sound) : ''}
+    ${g.can === 'use' && desk('mic') ? small(C.mic === 'on' ? 'Turn off this computer’s microphone on the Zirah' : C.mic === 'opening' ? 'Opening the microphone…' : 'Let the Zirah hear this computer’s microphone', 'mic', ICON.mic, { on: C.mic !== 'off' && !!C.mic, text: C.mic === 'on' ? 'Mic on' : '' }) : ''}
     ${sep}
     ${small('Disconnect', 'disconnect', ICON.power, { text: 'Disconnect', danger: true })}
     ${C.toast ? `<span style="position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:${c.square ? 0 : 8}px;background:${bg};border:${p.border};box-shadow:${p.shadow};font-size:11.5px;">${esc(C.toast)}</span>` : ''}
@@ -662,14 +670,257 @@ function livePanel(k) {
     ${row('Cipher', esc(st.cipher || info.cipher || 'AES-256-GCM'))}
     ${C.endsAt ? row('Ends', `at ${esc(new Date(C.endsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))} <span style="color:${c.muted};font-weight:400;">(the Zirah’s limit; sign in again then)</span>`) : ''}
     <span style="height:1px;background:${c.line};margin:7px 0;"></span>
-    ${row('Round trip', st.rttMs != null ? `${st.rttMs} ms <span style="color:${c.muted};font-weight:400;">(at best ${st.baseRttMs ?? '—'})</span>` : '—', spark(k, hist.rtt, 80, 20, col))}
+    ${row('Round trip', st.rttMs != null ? `${esc(st.rttMs)} ms <span style="color:${c.muted};font-weight:400;">(at best ${esc(st.baseRttMs ?? '—')})</span>` : '—', spark(k, hist.rtt, 80, 20, col))}
     ${row('Speed', kbps, spark(k, hist.kbps, 80, 20, col))}
     ${row('Loss', st.loss != null ? `${Number(st.loss).toFixed(1)} %` : '—')}
     ${row('Spares', esc(spares))}
-    ${row('Frames', `${st.fps ?? '—'} a second${e.decoded ? ` <span style="color:${c.muted};font-weight:400;">· decoded ${esc(e.decoded)}</span>` : ''}`)}
+    ${row('Frames', `${esc(st.fps ?? '—')} a second${e.decoded ? ` <span style="color:${c.muted};font-weight:400;">· decoded ${esc(e.decoded)}</span>` : ''}`)}
     ${row('Encoder', esc(st.encoder || g.encoder || '—'))}
     ${row('Picture', `${esc(g.codec || '')} ${g.width ? `· ${g.width}×${g.height}` : ''}${e.tiles ? ` · ${e.tiles} sharp ${e.tiles === 1 ? 'tile' : 'tiles'}` : ''}`)}
+    ${row('Sound', esc(soundNow()))}
+    ${g.can === 'use' && desk('mic') ? row('Microphone', esc(C.mic === 'on' ? 'On: the Zirah hears this computer' : C.mic === 'opening' ? 'Opening…' : 'Off')) : ''}
+    ${g.can === 'use' ? row('Keyboard', esc(typingAs())) : ''}
+    ${g.can === 'use' && S.full ? row('Shortcuts', esc(shortcutsNow())) : ''}
   </section>`;
+}
+
+// ---------------------------------------------------------------- files (files.rs)
+// Dropped on the window: to the Zirah's Downloads, one after another. A card
+// in the corner says how far they are, with Stop
+const FILE_WHY = {
+  room: 'No room on the Zirah', big: 'Too big (16 GB at most)', many: 'Too many at once', locked: 'The Zirah is locked',
+  off: 'The Zirah said no', short: 'Didn’t arrive whole', error: 'Didn’t go', stopped: 'Stopped', gone: 'The connection ended',
+  folder: 'A folder (drop the files in it)', unreadable: 'Can’t be read here'
+};
+const NO_FILES = {
+  see: 'This connection may only see the Zirah, so files can’t go to it',
+  old: 'This Zirah doesn’t take files yet (a newer Zirah does)'
+};
+function size(n) {
+  if (n < 1000) return `${n} B`;
+  const u = ['kB', 'MB', 'GB', 'TB'];
+  let v = n, i = -1;
+  while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${u[i]}`;
+}
+
+function liveFiles(k) {
+  const { c } = k;
+  const C = S.conn;
+  const F = C.files;
+  if (!F || !F.order.length) return '';
+  const p = k.c.pop;
+  const bg = c.mono ? '#FFFFFF' : c.dark ? 'rgba(11,24,46,0.9)' : c.classic ? p.bg : 'rgba(255,255,255,0.93)';
+  const items = F.order.map((n) => F.items[n]);
+  const total = items.reduce((a, f) => a + f.size, 0) || 1;
+  const sent = items.reduce((a, f) => a + (f.state === 'done' ? f.size : f.state === 'failed' ? 0 : f.sent), 0);
+  const going = items.some((f) => f.state === 'waiting' || f.state === 'sending');
+  const done = items.filter((f) => f.state === 'done').length;
+  const failed = items.filter((f) => f.state === 'failed').length;
+  const pct = Math.min(100, Math.floor(sent * 100 / total));
+  const col = c.mono ? '#000000' : c.accent;
+  const name = (C.info && C.info.name) || C.zirah.name;
+  const title = going ? `Sending to ${name}` : failed && !done ? 'Files didn’t go' : `Sent to ${name}`;
+  const sub = going ? `${done + failed + 1} of ${items.length} · ${pct}%` : `${done} in its Downloads${failed ? ` · ${failed} didn’t go` : ''}`;
+  // (five at most: from the one before the one going now)
+  const at = Math.max(0, items.findIndex((f) => f.state === 'waiting' || f.state === 'sending'));
+  const from = Math.max(0, Math.min(at - 1, items.length - 5));
+  // (once all are over, those that didn't go first)
+  const shown = going ? items.slice(from, from + 5) : [...items.filter((f) => f.state === 'failed'), ...items.filter((f) => f.state !== 'failed')].slice(0, 5);
+  const row = (f) => {
+    const state = f.state === 'sending' ? `${size(f.sent)} of ${size(f.size)}` : f.state === 'waiting' ? 'Waiting' : f.state === 'done' ? 'Done' : FILE_WHY[f.why] || 'Didn’t go';
+    const tone = f.state === 'failed' ? (c.mono ? '#000000' : c.danger) : f.state === 'done' ? (c.mono ? '#000000' : c.ok) : c.muted;
+    return `<span style="display:flex;align-items:center;gap:10px;min-height:22px;"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:500;">${esc(f.name)}</span><span style="flex-shrink:0;font-size:11.5px;color:${tone};">${esc(state)}</span></span>`;
+  };
+  return `<section id="livefiles" aria-label="Files to the Zirah" aria-live="polite" style="width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
+    <span style="display:flex;align-items:center;gap:8px;">${svg(ICON.down, 17, failed && !going && !done ? (c.mono ? '#000000' : c.danger) : col, 2.2)}<span style="display:flex;flex-direction:column;flex:1;min-width:0;"><span style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title)}</span><span style="font-size:11.5px;color:${c.muted};">${esc(sub)}</span></span>
+      ${going ? button(k, 'Stop', 'filesStop', 'secondary', { small: true }) : `<button type="button" data-act="filesClose" class="btn" aria-label="Close" title="Close" style="height:26px;width:26px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:inherit;border-radius:${c.square ? 0 : 6}px;">${svg(ICON.close, 13, 'currentColor', 2.2)}</button>`}</span>
+    ${going ? `<span role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="height:4px;margin:4px 0 2px;border-radius:${c.square ? 0 : 2}px;background:${c.line};overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:${col};transition:width .25s;"></span></span>` : ''}
+    ${shown.map(row).join('')}
+    ${!going && done ? `<span style="font-size:11.5px;color:${c.muted};margin-top:2px;">On the Zirah: Downloads, in the folder named after this computer.</span>` : ''}
+  </section>`;
+}
+
+// ---------------------------------------------------------------- from the Zirah (back.rs)
+// Files sent from the Zirah's Files come into this computer's Downloads: a
+// card in the corner says how far they are, with Stop, then Show. One that
+// starts while the person isn't at this window asks first (Accept, Decline).
+// Pages printed there to this computer wait on a card of their own: nothing
+// opens them until Print… (Dismiss: they go)
+const IN_WHY = {
+  room: 'No room on this computer', big: 'Too big', short: 'Didn’t arrive whole', stopped: 'Stopped',
+  error: 'Couldn’t be saved here', gone: 'The connection ended',
+  mark: 'Couldn’t be marked as from elsewhere, so it wasn’t kept'
+};
+const PRINT_WHY = {
+  busy: 'Pages from the Zirah wait here already: print or dismiss them, then print again on the Zirah',
+  big: 'Pages over 256 MB don’t come over', short: 'The pages didn’t arrive whole',
+  room: 'There’s no room on this computer for the pages', gone: 'The connection ended before the pages came',
+  error: 'The pages couldn’t be kept here',
+  mark: 'The pages couldn’t be marked as from elsewhere, so they weren’t kept'
+};
+const PRINT_NOW_WHY = {
+  busy: 'A print window is open already: close it, then press Print… again',
+  gone: 'Those pages aren’t here any more', error: 'The pages couldn’t be opened here'
+};
+
+function livePrint(k) {
+  const { c } = k;
+  const C = S.conn;
+  const P = C.print;
+  if (!P) return '';
+  const p = k.c.pop;
+  const bg = c.mono ? '#FFFFFF' : c.dark ? 'rgba(11,24,46,0.9)' : c.classic ? p.bg : 'rgba(255,255,255,0.93)';
+  const col = c.mono ? '#000000' : c.accent;
+  const name = (C.info && C.info.name) || C.zirah.name;
+  return `<section id="liveprint" aria-label="Pages from the Zirah" aria-live="polite" style="width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
+    <span style="display:flex;align-items:center;gap:8px;">${svg(ICON.printer, 17, col, 2.2)}<span style="display:flex;flex-direction:column;flex:1;min-width:0;"><span style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(`Pages from ${name}`)}</span><span style="font-size:11.5px;color:${c.muted};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(P.title || 'Printed on the Zirah')}</span></span></span>
+    <span style="display:flex;justify-content:flex-end;gap:8px;">${button(k, 'Dismiss', 'printDismiss', 'secondary', { small: true, arg: P.n, disabled: P.opening })}${button(k, 'Print…', 'printNow', 'primary', { small: true, arg: P.n, disabled: P.opening })}</span>
+  </section>`;
+}
+
+function liveIncoming(k) {
+  const { c } = k;
+  const C = S.conn;
+  const I = C.incoming;
+  if (!I || !I.order.length) return '';
+  const p = k.c.pop;
+  const bg = c.mono ? '#FFFFFF' : c.dark ? 'rgba(11,24,46,0.9)' : c.classic ? p.bg : 'rgba(255,255,255,0.93)';
+  const items = I.order.map((n) => I.items[n]);
+  const now = items.find((f) => f.state === 'coming');
+  const asking = now && now.ask;
+  const done = items.filter((f) => f.state === 'done');
+  const failed = items.filter((f) => f.state === 'failed').length;
+  const col = c.mono ? '#000000' : c.accent;
+  const name = (C.info && C.info.name) || C.zirah.name;
+  const pct = now ? Math.min(100, Math.floor(now.got * 100 / (now.size || 1))) : 100;
+  const title = asking ? `${name} sends a file: keep it?` : now ? `From ${name}` : failed && !done.length ? `Files from ${name} didn’t come` : `From ${name}`;
+  const sub = asking ? `${size(now.size)}, into Downloads once you accept it` : now ? `${size(now.got)} of ${size(now.size)} · ${pct}%` : `${done.length} in Downloads${failed ? ` · ${failed} didn’t come` : ''}`;
+  const last = done[done.length - 1];
+  const shown = items.slice(-5);
+  const row = (f) => {
+    const state = f.state === 'coming' ? (f.ask ? 'Waiting for you' : 'Coming') : f.state === 'done' ? 'In Downloads' : f.declined ? 'Declined' : IN_WHY[f.why] || 'Didn’t come';
+    const tone = f.state === 'failed' ? (c.mono ? '#000000' : c.danger) : f.state === 'done' ? (c.mono ? '#000000' : c.ok) : c.muted;
+    return `<span style="display:flex;align-items:center;gap:10px;min-height:22px;"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:500;">${esc(f.name)}</span><span style="flex-shrink:0;font-size:11.5px;color:${tone};">${esc(state)}</span></span>`;
+  };
+  const close = `<button type="button" data-act="incomingClose" class="btn" aria-label="Close" title="Close" style="height:26px;width:26px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:inherit;border-radius:${c.square ? 0 : 6}px;">${svg(ICON.close, 13, 'currentColor', 2.2)}</button>`;
+  return `<section id="liveincoming" aria-label="Files from the Zirah" aria-live="polite" style="width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
+    <span style="display:flex;align-items:center;gap:8px;">${svg(ICON.down, 17, failed && !now && !done.length ? (c.mono ? '#000000' : c.danger) : col, 2.2)}<span style="display:flex;flex-direction:column;flex:1;min-width:0;"><span style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title)}</span><span style="font-size:11.5px;color:${c.muted};">${esc(sub)}</span></span>
+      ${asking ? '' : now ? button(k, 'Stop', 'incomingStop', 'secondary', { small: true, arg: now.n }) : `${last ? button(k, 'Show', 'incomingShow', 'secondary', { small: true, arg: last.n }) : ''}${close}`}</span>
+    ${asking ? `<span style="display:flex;justify-content:flex-end;gap:8px;">${button(k, 'Decline', 'incomingDecline', 'secondary', { small: true, arg: now.n })}${button(k, 'Accept', 'incomingAccept', 'primary', { small: true, arg: now.n })}</span>` : ''}
+    ${now ? `<span role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="height:4px;margin:4px 0 2px;border-radius:${c.square ? 0 : 2}px;background:${c.line};overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:${col};transition:width .25s;"></span></span>` : ''}
+    ${shown.map(row).join('')}
+  </section>`;
+}
+
+function backNews(m) {
+  const C = S.conn;
+  if (!C) return;
+  const name = (C.info && C.info.name) || C.zirah.name;
+  if (m.type === 'printing') {
+    if (m.ok) {
+      C.print = { n: m.n, title: m.title || '', opening: false };
+      announce(`Pages from ${name} to print: Print or Dismiss`);
+    } else {
+      toast(PRINT_WHY[m.why] || PRINT_WHY.error, 5000);
+    }
+    if (S.page === 'Live') renderLiveOver();
+    return;
+  }
+  if (m.type === 'incoming') {
+    if (!C.incoming) C.incoming = { items: {}, order: [] };
+    const I = C.incoming;
+    clearTimeout(I.hide);
+    I.items[m.n] = { n: m.n, name: m.name, size: m.size, got: 0, state: 'coming', ask: !!m.ask };
+    I.order.push(m.n);
+    // (the last 50 at most)
+    while (I.order.length > 50) delete I.items[I.order.shift()];
+    announce(m.ask ? `${name} sends ${m.name}: accept or decline it` : `${m.name} is coming from ${name}`);
+  } else if (m.type === 'incomingGot') {
+    const f = C.incoming && C.incoming.items[m.n];
+    if (f && f.state === 'coming') f.got = m.got;
+  } else if (m.type === 'incomingDone') {
+    const I = C.incoming;
+    const f = I && I.items[m.n];
+    if (!f) return;
+    f.state = m.ok ? 'done' : 'failed';
+    f.why = m.why;
+    if (m.ok) f.got = f.size;
+    announce(m.ok ? `${f.name} is in this computer’s Downloads` : `${f.name} didn’t come: ${(IN_WHY[m.why] || 'it couldn’t be saved').toLowerCase()}`);
+    // (all of them here: the card goes by itself after a while, unless another comes)
+    const all = I.order.map((n) => I.items[n]);
+    if (all.every((x) => x.state === 'done')) I.hide = setTimeout(() => { if (S.conn === C && C.incoming === I) { C.incoming = null; renderLiveOver(); } }, 12000);
+  }
+  if (S.page === 'Live') renderLiveOver();
+}
+
+// The corner's cards: what comes from the Zirah above what goes to it
+function liveCorner(k) {
+  const inner = livePrint(k) + liveIncoming(k) + liveFiles(k);
+  return inner ? `<div style="position:absolute;right:14px;bottom:14px;z-index:5;display:flex;flex-direction:column;gap:8px;align-items:flex-end;">${inner}</div>` : '';
+}
+
+// Files over the window: where they'd go, or why they can't
+function liveDrop(k) {
+  const { c } = k;
+  const C = S.conn;
+  if (!C.drag || !C.drag.on || C.ended) return '';
+  const no = NO_FILES[C.drag.no];
+  const col = no ? (c.mono ? '#000000' : c.warn.icon) : c.mono ? '#000000' : c.accent;
+  const name = (C.info && C.info.name) || C.zirah.name;
+  const n = C.drag.count || 0;
+  return `<div style="position:absolute;inset:10px;z-index:6;display:flex;align-items:center;justify-content:center;pointer-events:none;border:2px dashed ${col};border-radius:${c.square ? 0 : 16}px;background:${c.mono ? 'rgba(255,255,255,0.85)' : 'rgba(2,6,23,0.55)'};">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;max-width:420px;text-align:center;color:${c.mono ? '#000000' : '#FFFFFF'};">
+      ${svg(no ? ICON.warn : ICON.down, 34, col, 2)}
+      <span style="font-size:17px;font-weight:600;">${esc(no ? 'These can’t go' : `Drop to send ${n === 1 ? 'it' : n > 1 ? `these ${n}` : 'them'} to ${name}`)}</span>
+      <span style="font-size:13px;line-height:1.5;opacity:.85;">${esc(no || 'Into its Downloads, one after another. The picture and the keys keep going meanwhile.')}</span>
+    </div>
+  </div>`;
+}
+
+function filesNews(m) {
+  const C = S.conn;
+  if (!C) return;
+  if (m.type === 'drag') {
+    C.drag = m.on ? { on: true, count: m.count, no: m.no || '' } : null;
+  } else if (m.type === 'filesNo') {
+    toast(NO_FILES[m.why] || 'Files can’t go to this Zirah', 4000);
+  } else if (m.type === 'files') {
+    // A new drop after the last one is over starts a new list
+    if (!C.files || !C.files.order.some((n) => ['waiting', 'sending'].includes(C.files.items[n].state))) C.files = { items: {}, order: [] };
+    clearTimeout(C.files.hide);
+    for (const f of m.items || []) {
+      C.files.items[f.n] = { ...f, sent: 0, state: 'waiting' };
+      C.files.order.push(f.n);
+    }
+    const skipped = m.skipped || [];
+    if (skipped.length) {
+      const why = FILE_WHY[skipped[0].why] || 'Didn’t go';
+      const low = why.charAt(0).toLowerCase() + why.slice(1);
+      toast(skipped.length === 1 ? `“${skipped[0].name}” didn’t go: ${low}` : `${skipped.length} didn’t go (the first: ${low})`, 4500);
+    }
+    if (m.items && m.items.length) announce(`Sending ${m.items.length === 1 ? m.items[0].name : `${m.items.length} files`} to the Zirah`);
+  } else if (m.type === 'fileSent') {
+    const f = C.files && C.files.items[m.n];
+    if (f && f.state !== 'done' && f.state !== 'failed') {
+      f.state = 'sending';
+      f.sent = m.sent;
+    }
+  } else if (m.type === 'fileDone') {
+    const f = C.files && C.files.items[m.n];
+    if (!f) return;
+    f.state = m.ok ? 'done' : 'failed';
+    f.why = m.why;
+    const F = C.files;
+    const all = F.order.map((n) => F.items[n]);
+    if (!all.some((x) => x.state === 'waiting' || x.state === 'sending')) {
+      const done = all.filter((x) => x.state === 'done').length;
+      announce(done === all.length ? `${done === 1 ? f.name + ' is' : done + ' files are'} on the Zirah` : `${all.length - done} of ${all.length} didn’t go`);
+      // (all of them there: the card goes by itself after a while)
+      if (done === all.length) F.hide = setTimeout(() => { if (S.conn === C && C.files === F) { C.files = null; renderLiveOver(); } }, 8000);
+    }
+  }
+  if (S.page === 'Live') renderLiveOver();
 }
 
 function liveOverlay(k) {
@@ -795,7 +1046,7 @@ function renderLive(k) {
 function renderLiveOver(k = tokens(S.info.theme)) {
   const el = document.getElementById('liveover');
   if (!el) return;
-  el.innerHTML = liveBar(k) + livePanel(k) + liveOverlay(k);
+  el.innerHTML = liveBar(k) + livePanel(k) + liveCorner(k) + liveDrop(k) + liveOverlay(k);
 }
 
 // ---------------------------------------------------------------- the flows
@@ -957,6 +1208,7 @@ function fromZirah(buf) {
   if (!C) return;
   if (b[0] === 1) return C.engine && C.engine.frame(b);
   if (b[0] === 2) return C.engine && C.engine.tiles(b);
+  if (b[0] === 3) return C.sound && C.sound.packet(b.subarray(1));
   if (b[0] !== 16) return;
   let m;
   try {
@@ -1013,6 +1265,7 @@ function onEvent(m) {
       S.page = 'Live';
       render();
       startEngine(m);
+      startSound();
       announce(again ? `Back on ${C.zirah.name}` : `Connected to ${C.zirah.name}${m.can === 'see' ? ', to see only' : ''}`);
       return;
     }
@@ -1083,12 +1336,40 @@ function onEvent(m) {
       return;
     }
     case 'clipboard':
-      toast(`Copied on the Zirah: now on this computer’s clipboard too`);
+      toast(m.picture ? 'A picture copied on the Zirah: now on this computer’s clipboard too' : `Copied on the Zirah: now on this computer’s clipboard too`);
+      return;
+    case 'drag':
+    case 'filesNo':
+    case 'files':
+    case 'fileSent':
+    case 'fileDone':
+      filesNews(m);
+      return;
+    case 'incoming':
+    case 'incomingGot':
+    case 'incomingDone':
+    case 'printing':
+      backNews(m);
+      return;
+    case 'layout': {
+      const first = !C.layout;
+      C.layout = m;
+      if (first || m.ok !== false) toast(typingAs().replace('As this computer: ', 'The Zirah types as this computer: '));
+      if (S.page === 'Live') renderLiveOver();
+      return;
+    }
+    case 'letGo':
+      letGo();
+      return;
+    case 'mic':
+      micAnswer(m);
       return;
     case 'ended':
       C.ended = m;
       C.away = null;
       if (C.engine) C.engine.end();
+      stopSound(C);
+      wantKeys();
       if (S.page === 'Live') renderLiveOver();
       else {
         C.stage = 'failed';
@@ -1144,6 +1425,127 @@ function awayTicks(C) {
   }, 1000);
 }
 
+// ---------------------------------------------------------------- for work
+// What the Zirah does beside the picture (its HELLO's "desk", main.rs)
+const desk = (what) => !!(S.conn && S.conn.go && Array.isArray(S.conn.go.desk) && S.conn.go.desk.includes(what));
+
+// ---------------------------------------------------------------- sound (sound.js)
+// The Zirah's sound plays here once in to see and use (its own speakers are
+// quiet meanwhile); this computer's microphone only when the person turns it
+// on, each time, and the Zirah says it's on
+
+function startSound() {
+  const C = S.conn;
+  if (!C || C.sound || !desk('sound')) return;
+  C.sound = window.ZirahSound.player();
+  if (C.sound && S.soundMuted) C.sound.muted = true;
+  C.mic = 'off';
+}
+
+function stopSound(C) {
+  if (!C) return;
+  clearTimeout(C.micTimer);
+  if (C.micHere) C.micHere.stop();
+  C.micHere = null;
+  if (C.mic && C.mic !== 'off') api.invoke('ask_mic', { on: false, zirah: false }).catch(() => {});
+  C.mic = 'off';
+  if (C.sound) C.sound.stop();
+  C.sound = null;
+}
+
+function soundNow() {
+  const C = S.conn;
+  const g = (C && C.go) || {};
+  if (g.can !== 'use') return 'It plays on the Zirah (see only)';
+  if (!C.sound) return desk('sound') ? 'This computer can’t play it' : window.ZirahSound.can.sound ? 'This Zirah doesn’t send it' : 'This computer can’t play it';
+  if (C.sound.muted) return 'Muted here (quiet on the Zirah too)';
+  const i = C.sound.info();
+  if (!i.playing) return 'Waiting for a click in the window';
+  return `Plays here, ${i.held || 60} ms behind${i.lost ? ` · ${num(i.lost)} lost` : ''}`;
+}
+
+// The microphone off: here, and on the Zirah (unless it's the Zirah that said so)
+function micOff(tellZirah) {
+  const C = S.conn;
+  if (!C) return;
+  clearTimeout(C.micTimer);
+  if (C.micHere) C.micHere.stop();
+  C.micHere = null;
+  C.mic = 'off';
+  api.invoke('ask_mic', { on: false, zirah: tellZirah }).catch(() => {});
+  if (S.page === 'Live') renderLiveOver();
+}
+
+function micAnswer(m) {
+  const C = S.conn;
+  if (!C) return;
+  clearTimeout(C.micTimer);
+  if (m.on) {
+    // (on while not wanted here any more: off again)
+    if (C.mic !== 'opening' || !C.micHere) return micOff(true);
+    C.mic = 'on';
+    toast('The Zirah hears this computer’s microphone now');
+    announce('Microphone on');
+  } else {
+    const was = C.mic;
+    micOff(false);
+    if (was && was !== 'off') {
+      toast({
+        here: 'The microphone was turned off at the Zirah',
+        locked: 'The Zirah is locked. Unlock it, then turn the microphone on.',
+        error: 'The Zirah couldn’t give this computer’s microphone to its programs',
+        see: 'The microphone is only for see and use'
+      }[m.why] || 'The microphone is off', 4000);
+      announce('Microphone off');
+    }
+  }
+  if (S.page === 'Live') renderLiveOver();
+}
+const letGoKeys = () => (mac() ? '⌃⌥⇧L' : 'Ctrl+Alt+Shift+L');
+
+function typingAs() {
+  const C = S.conn;
+  if (!desk('layout')) return 'With the Zirah’s own layout';
+  const l = C.layout;
+  if (!l) return 'With the Zirah’s own layout (this computer’s has no match there)';
+  const name = l.name || (l.variant ? `${l.layout} (${l.variant})` : l.layout);
+  return l.ok ? `As this computer: ${name}` : `With the Zirah’s own layout (it has no ${name})`;
+}
+
+function shortcutsNow() {
+  const C = S.conn;
+  if (!C) return '';
+  if (C.letGo) return `This computer’s (click the picture to give them to the Zirah)`;
+  if (C.keysKind === 'permission') return 'This computer’s: Zirah Remote needs Accessibility in System Settings › Privacy & Security';
+  if (C.keysKind === 'none') return 'This computer’s (it doesn’t let them go)';
+  return `The Zirah’s; ${letGoKeys()} lets go`;
+}
+
+// This computer's shortcuts go to the Zirah while its picture fills the
+// screen and this window has the keys, until ⌃⌥⇧L (keycap.rs)
+async function wantKeys() {
+  const C = S.conn;
+  if (!C) return;
+  const on = !!(C.go && C.go.can === 'use' && C.stage === 'live' && !C.ended && S.full && !C.letGo && document.hasFocus());
+  if (on === !!C.capturing) return;
+  C.capturing = on;
+  let kind = 'none';
+  try { kind = await api.invoke('capture_keys', { on, ask: on }); } catch (e) { /* stays here */ }
+  if (S.conn !== C) return;
+  C.keysKind = kind;
+  if (on) {
+    // Said once, the first time
+    let seen = false;
+    try { seen = localStorage.getItem('zirah-remote.keys-hint') === '1'; } catch (e) { /* no storage */ }
+    if (kind === 'permission') toast('To send ⌘Tab and ⌘Space to the Zirah, turn on Zirah Remote in System Settings › Privacy & Security › Accessibility', 7000);
+    else if (!seen && kind !== 'none') {
+      toast(`Your shortcuts go to the Zirah now. ${letGoKeys()} lets go.`, 6000);
+      try { localStorage.setItem('zirah-remote.keys-hint', '1'); } catch (e) { /* no storage */ }
+    }
+  }
+  if (S.page === 'Live') renderLiveOver();
+}
+
 function startEngine(go) {
   const C = S.conn;
   const stage = document.getElementById('stage');
@@ -1153,12 +1555,20 @@ function startEngine(go) {
     mac: mac(),
     send: (events) => api.invoke('input', { events }),
     beforePaste: () => clipboardOver(),
+    power: () => ACT.power(),
+    letGo: () => letGo(),
+    pressed: () => {
+      if (C.letGo) {
+        C.letGo = false;
+        wantKeys();
+      }
+    },
     onProblem: (p) => {
       C.problem = p;
       renderLiveOver();
     }
   });
-  C.engine.go(go).then(() => renderLiveOver());
+  C.engine.go(go).then(() => { renderLiveOver(); wantKeys(); });
   // the "Waiting for the picture" note goes when the first frame shows
   const watch = setInterval(() => {
     if (!S.conn || S.conn !== C || !C.engine) return clearInterval(watch);
@@ -1179,7 +1589,7 @@ async function clipboardOver() {
   } catch (e) { /* stays local */ }
 }
 
-function toast(text) {
+function toast(text, ms = 2600) {
   const C = S.conn;
   if (!C) return;
   C.toast = text;
@@ -1188,14 +1598,27 @@ function toast(text) {
   C.toastTimer = setTimeout(() => {
     C.toast = null;
     if (S.page === 'Live') renderLiveOver();
-  }, 2600);
+  }, ms);
+}
+
+// ⌃⌥⇧L, from the page or from keycap.rs: this computer's shortcuts are its own again
+function letGo() {
+  const C = S.conn;
+  if (!C || C.letGo) return;
+  C.letGo = true;
+  if (C.engine) C.engine.releaseAll();
+  wantKeys();
+  toast('Your shortcuts are this computer’s again. Click the picture to give them back.', 4000);
+  announce('Your shortcuts are this computer’s again');
 }
 
 async function stopLive() {
   const C = S.conn;
   if (!C) return;
   if (C.engine) C.engine.stop();
+  stopSound(C);
   C.engine = null;
+  if (C.capturing) api.invoke('capture_keys', { on: false, ask: false }).catch(() => {});
   S.conn = null;
   try {
     await api.invoke('disconnect');
@@ -1208,6 +1631,53 @@ async function stopLive() {
 
 // ---------------------------------------------------------------- actions
 const ACT = {
+  filesStop: () => api.invoke('files_stop').catch(() => {}),
+  filesClose: () => {
+    if (S.conn) S.conn.files = null;
+    renderLiveOver();
+  },
+  incomingStop: (n) => api.invoke('incoming_stop', { n: Number(n) }).catch(() => {}),
+  incomingShow: (n) => api.invoke('incoming_show', { n: Number(n) }).catch(() => toast('It isn’t there any more', 3000)),
+  incomingClose: () => {
+    if (S.conn) S.conn.incoming = null;
+    renderLiveOver();
+  },
+  incomingAccept: (n) => {
+    const f = S.conn && S.conn.incoming && S.conn.incoming.items[n];
+    if (f) f.ask = false;
+    api.invoke('incoming_accept', { n: Number(n) }).catch(() => {});
+    renderLiveOver();
+  },
+  incomingDecline: (n) => {
+    const f = S.conn && S.conn.incoming && S.conn.incoming.items[n];
+    if (f) f.declined = true;
+    api.invoke('incoming_stop', { n: Number(n) }).catch(() => {});
+  },
+  printNow: async (n) => {
+    const C = S.conn;
+    if (!C || !C.print || C.print.opening) return;
+    const P = C.print;
+    P.opening = true;
+    renderLiveOver();
+    const name = (C.info && C.info.name) || C.zirah.name;
+    try {
+      await api.invoke('print_now', { n: Number(n) });
+      if (C.print === P) C.print = null;
+      if (!mac()) toast(`Pages from ${name} are open in this computer’s PDF app: print them from there`, 4500);
+    } catch (e) {
+      const why = typeof e === 'string' ? e : 'error';
+      if (why !== 'busy' && C.print === P) C.print = null;
+      toast(PRINT_NOW_WHY[why] || PRINT_NOW_WHY.error, 5000);
+    }
+    P.opening = false;
+    if (S.conn === C && S.page === 'Live') renderLiveOver();
+  },
+  printDismiss: (n) => {
+    const C = S.conn;
+    if (C && C.print && C.print.n === Number(n)) C.print = null;
+    api.invoke('print_dismiss', { n: Number(n) }).catch(() => {});
+    renderLiveOver();
+  },
   update: async () => {
     const U = S.update;
     if (!U.offer || U.stage === 'working' || U.stage === 'done') return;
@@ -1306,6 +1776,51 @@ const ACT = {
     try { await api.win.setFullscreen(S.full); } catch (e) { S.full = false; }
     render();
     if (S.conn && S.conn.engine) S.conn.engine.focus();
+    wantKeys();
+  },
+  // The Zirah's sound, muted or played here
+  sound: () => {
+    const C = S.conn;
+    if (!C || !C.sound) return;
+    C.sound.muted = S.soundMuted = !C.sound.muted;
+    renderLiveOver();
+  },
+  // This computer's microphone on the Zirah: opened here first (the system
+  // may ask), then asked of the Zirah, which says when it's on
+  mic: async () => {
+    const C = S.conn;
+    if (!C || !C.go || C.go.can !== 'use' || C.ended || !desk('mic')) return;
+    if (C.mic === 'on' || C.mic === 'opening') return micOff(true);
+    C.mic = 'opening';
+    renderLiveOver();
+    let here = null;
+    try {
+      await api.invoke('ask_mic', { on: true, zirah: false });
+      here = await window.ZirahSound.microphone((b) => {
+        if (S.conn === C && C.mic === 'on') api.invoke('mic_packet', b).catch(() => {});
+      });
+    } catch (e) {
+      if (S.conn !== C || C.mic !== 'opening') return;
+      micOff(false);
+      toast(e && e.name === 'NotAllowedError'
+        ? 'This computer didn’t let Zirah Remote use its microphone. Allow it in the system’s settings, then try again.'
+        : 'This computer’s microphone couldn’t be opened', 5000);
+      return;
+    }
+    if (S.conn !== C || C.mic !== 'opening') return here.stop();   // turned off meanwhile
+    C.micHere = here;
+    api.invoke('ask_mic', { on: true, zirah: true }).catch(() => {});
+    C.micTimer = setTimeout(() => {
+      if (S.conn !== C || C.mic !== 'opening') return;
+      micOff(true);
+      toast('The Zirah didn’t answer about the microphone');
+    }, 6000);
+  },
+  // The Zirah's lock and power menu (as Ctrl+Alt+Del would open it)
+  power: () => {
+    if (!S.conn || !S.conn.go || S.conn.go.can !== 'use' || S.conn.ended || !desk('power')) return;
+    api.invoke('input', { events: [{ t: 'power' }] }).catch(() => {});
+    toast('The Zirah’s lock and power menu is open there');
   },
   close: async () => {
     if (S.conn) await stopLive();
@@ -1404,10 +1919,15 @@ document.addEventListener('pointermove', (e) => {
   }, near ? 6000 : 2500);
 });
 
-// Back to the window: this computer's clipboard to the Zirah, if it changed
+// Back to the window: this computer's clipboard to the Zirah, if it changed;
+// the shortcuts go to the Zirah only while this window has the keys
 window.addEventListener('focus', () => {
   if (S.page === 'Live') clipboardOver();
+  // (the app lets go by itself when the window loses the keys: asked again)
+  if (S.conn) S.conn.capturing = null;
+  wantKeys();
 });
+window.addEventListener('blur', () => wantKeys());
 
 // ---------------------------------------------------------------- start
 (async function start() {
@@ -1424,6 +1944,11 @@ window.addEventListener('focus', () => {
     S.info = { ...S.info, ...(await api.invoke('app_info')) };
   }
   if (!THEMES[S.info.theme]) S.info.theme = 'Frosted';
+  // What this webview can do with sound, before any connection says so in its HELLO
+  try {
+    const can = await Promise.race([window.ZirahSound.ready, new Promise((r) => setTimeout(() => r({ sound: false, mic: false }), 2000))]);
+    await api.invoke('webview_can', { sound: !!can.sound, mic: !!can.mic });
+  } catch (e) { /* the stand-in */ }
   await loadZirahs();
   render();
   checkUpdate(false);

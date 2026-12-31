@@ -1,10 +1,13 @@
 //! The app's side of the line: reach a Zirah, pair with it, sign in, and
 //! then the picture in and keys out. Used by the app (remote-app/) and by
 //! Zirah's own viewer.
+use crate::desk::{self, Agreed};
 use crate::fec::{self, Reassembler};
 use crate::keys::{hex, unhex, Identity, Peer};
 use crate::proof::{self, Confirm, Pairing};
 use crate::seal::{self, PinnedZirah};
+use crate::carry;
+use crate::sound;
 use crate::wire::{self, kind};
 use crate::{knock, PROTOCOL};
 use serde::{Deserialize, Serialize};
@@ -54,6 +57,9 @@ struct HelloBack {
     /// Its relay, "host:port", when it has one (CONTRACT.md "Through a relay")
     #[serde(default)]
     relay: String,
+    /// What it does for work (desk.rs); a Zirah without any says nothing
+    #[serde(default)]
+    desk: serde_json::Value,
 }
 
 /// What the app keeps of a Zirah, and what it learned this time
@@ -92,9 +98,55 @@ pub enum Event {
     /// The session ends in this many seconds, the Zirah's limit (0: it doesn't
     /// end); again when the Zirah's owner changes it (CONTRACT.md "Long days")
     Ends { seconds: u32 },
+    /// The Zirah types with this layout now (desk "layout"); ok: false when
+    /// it has none of that name and kept the one it had
+    Layout { layout: String, variant: String, ok: bool },
     /// About the line, every second: kbps, rttMs, loss, spares, fps, encoder…
     Stats(serde_json::Value),
+    /// A SOUND datagram (sound.rs: a number, an Opus packet of 20 ms, maybe the
+    /// one before), as it came: the page plays it (desk "sound")
+    Sound(Vec<u8>),
+    /// This computer's microphone on the Zirah, now (desk "mic"); why: asked,
+    /// here (turned off at the Zirah), locked, error, see
+    Mic { on: bool, why: String },
+    /// A picture copied on the Zirah, PNG (desk "pictures", carry.rs);
+    /// its text comes as Clipboard
+    Picture(Vec<u8>),
+    /// The Zirah's clipboard holds this computer's copy n now (CLIP_SET)
+    ClipSet { n: u32, ok: bool },
+    /// This computer's file n is in the Zirah's Downloads, or why not
+    /// (FILE_GOT; why: room, big, many, locked, off, short, error)
+    FileGot { n: u32, ok: bool, why: String },
+    /// Pages printed on the Zirah to this computer's printer there (desk
+    /// "print"): a PDF comes on `from`. Say what became of it with
+    /// Session::got(kind::PRINT_GOT, n, …)
+    Print { n: u32, title: String, copies: u32, from: Incoming },
+    /// A file sent from the Zirah's Files (desk "send"): its plain name, its
+    /// size, its bytes on `from`. Say what became of it with
+    /// Session::got(kind::SEND_GOT, n, …)
+    Sent { n: u32, name: String, size: u64, from: Incoming },
     Ended { why: String },
+}
+
+/// Pages or a file coming from the Zirah on a stream of its own (carry.rs
+/// PRINT, SEND), after its header
+pub struct Incoming(quinn::RecvStream);
+
+impl std::fmt::Debug for Incoming {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Incoming")
+    }
+}
+
+impl Incoming {
+    /// Its next bytes; None at its end. Err: the Zirah stopped it, or the connection ended
+    pub async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>, String> {
+        self.0.read(buf).await.map_err(|e| e.to_string())
+    }
+    /// Not wanted after all (no room here, too big): the Zirah stops sending it
+    pub fn stop(&mut self) {
+        let _ = self.0.stop(1u32.into());
+    }
 }
 
 pub enum Input {
@@ -104,6 +156,20 @@ pub enum Input {
     Wheel { dx: i16, dy: i16 },
     Mode { motion: bool },
     Clipboard(String),
+    /// Type with this layout (XKB names: "fr" and "mac"), desk "layout"
+    Layout { layout: String, variant: String },
+    /// Text an input method composed here (desk "text"), cut to size by the line
+    Text(String),
+    /// The Zirah's lock and power menu (desk "power")
+    Power,
+    /// This computer's microphone on the Zirah: asked for, or let go (desk "mic")
+    MicAsk(bool),
+    /// An Opus packet of 20 ms from this computer's microphone (desk "mic"),
+    /// once the Zirah said it's on
+    Mic(Vec<u8>),
+    /// A copy on this computer's clipboard, numbered (desk "pictures";
+    /// carry::TEXT or carry::PNG): the Zirah says CLIP_SET once it holds it
+    Clip { n: u32, what: u8, data: Vec<u8> },
     /// The whole picture again (REFRESH): the viewer's decoder failed, so the
     /// changes that follow mean nothing until a key frame
     Refresh,
@@ -136,6 +202,8 @@ pub struct Session {
     pub path: Path,
     /// The Zirah's relay as it said it ("host:port"), to keep with it
     pub relay: Option<String>,
+    /// What this Zirah does for work, as both ends said (desk.rs)
+    pub desk: Agreed,
 }
 
 /// How a line goes (tcp.rs, relay.rs)
@@ -252,6 +320,43 @@ fn refused_for(why: &str) -> Refused {
         "not-paired" | "key-changed" => Refused::NotPaired,
         _ => Refused::Failed { what: why.into() },
     }
+}
+
+/// The most a TILES message may be
+const MOST_TILES: usize = 32 << 20;
+/// A CLIP's body at most: its number, what it is, and the biggest copy
+const MOST_CLIP: usize = 5 + if carry::MOST_PICTURE > carry::MOST_TEXT { carry::MOST_PICTURE } else { carry::MOST_TEXT };
+/// What the Zirah's streams may have read here at once, all together (three
+/// of the biggest tiles), counted in UNITs
+const READING: usize = 96 << 20;
+const UNIT: usize = 64 << 10;
+
+fn units(len: usize) -> u32 {
+    len.div_ceil(UNIT).clamp(1, READING / UNIT) as u32
+}
+
+/// A message's body of `len` bytes, kept as it comes (never made room for
+/// before): None if the stream ends first
+async fn body_of(s: &mut quinn::RecvStream, len: usize) -> Option<Vec<u8>> {
+    let mut body = Vec::with_capacity(len.min(UNIT));
+    while body.len() < len {
+        let c = s.read_chunk(len - body.len(), true).await.ok()??;
+        body.extend_from_slice(&c.bytes);
+    }
+    Some(body)
+}
+
+/// What the page may show of the Zirah's STATS: its numbers only, by name
+/// (a word from the Zirah never reaches the page this way)
+fn stats_of(v: &serde_json::Value) -> serde_json::Value {
+    const NUMBERS: &[&str] = &["kbps", "sentKbps", "gotKbps", "rttMs", "tripMs", "baseRttMs", "queueMs", "loss", "spares", "fps"];
+    let mut o = serde_json::Map::new();
+    for k in NUMBERS {
+        if let Some(n) = v.get(*k).filter(|n| n.as_f64().is_some_and(f64::is_finite)) {
+            o.insert((*k).into(), n.clone());
+        }
+    }
+    serde_json::Value::Object(o)
 }
 
 async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key, via: &Via) -> Result<(quinn::Endpoint, Arc<knock::Knock>), Refused> {
@@ -392,7 +497,7 @@ impl Session {
             &mut send,
             kind::HELLO,
             &json!({"v": PROTOCOL, "name": my_name, "system": system, "mldsa": hex(&identity.mldsa_public), "sig": hex(&sig),
-                    "want": if known.is_some() { "use" } else { "pair" }, "offers": wire::OFFERS}),
+                    "want": if known.is_some() { "use" } else { "pair" }, "offers": wire::OFFERS, "desk": desk::app_offer()}),
         )
         .await
         .map_err(|e| lost(&e))?;
@@ -424,6 +529,7 @@ impl Session {
         let offers = wire::offered(&back.offers);
         // ("host:port", a name or an address: nothing else is kept)
         let relay = relay_reach(&back.relay);
+        let desk = Agreed::of(&back.desk, &desk::app_offer());
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -446,6 +552,7 @@ impl Session {
             offers,
             path,
             relay,
+            desk,
         })
     }
 
@@ -466,6 +573,17 @@ impl Session {
 
     async fn write_json(&self, k: u8, v: &serde_json::Value) -> Result<(), String> {
         wire::write_json(&mut *self.send.lock().await, k, v).await.map_err(|e| e.to_string())
+    }
+
+    /// What became of pages the Zirah printed here (kind::PRINT_GOT: they're
+    /// here and the print window opened) or a file it sent (kind::SEND_GOT:
+    /// it's in Downloads); why, when not: room, big, short, busy, off, error
+    pub async fn got(&self, k: u8, n: u32, ok: bool, why: &str) -> Result<(), String> {
+        if !matches!(k, kind::PRINT_GOT | kind::SEND_GOT) {
+            return Err("not a word on one".into());
+        }
+        let v = if ok { json!({"n": n, "ok": true}) } else { json!({"n": n, "ok": false, "why": crate::carry::back::why(why)}) };
+        self.write_json(k, &v).await
     }
 
     /// Pairing, part one: SPAKE2 on the six numbers. Then the four words, to
@@ -609,7 +727,7 @@ impl Session {
                             encoder: v["encoder"].as_str().unwrap_or("").into(),
                         },
                         kind::SCREEN => Event::Screen { width: v["width"].as_u64().unwrap_or(0) as u32, height: v["height"].as_u64().unwrap_or(0) as u32 },
-                        kind::STATS => Event::Stats(v),
+                        kind::STATS => Event::Stats(stats_of(&v)),
                         kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
                         kind::COME_BACK_KEY => {
                             // (the key moved out, its copies wiped)
@@ -625,6 +743,18 @@ impl Session {
                         }
                         kind::COME_BACK_RESULT => Event::ComeBack { ok: v["ok"] == true, why: v["why"].as_str().unwrap_or("").into() },
                         kind::ENDS => Event::Ends { seconds: v["in"].as_u64().unwrap_or(0).min(48 * 3600) as u32 },
+                        kind::LAYOUT_SET => Event::Layout {
+                            layout: v["layout"].as_str().unwrap_or("").into(),
+                            variant: v["variant"].as_str().unwrap_or("").into(),
+                            ok: v["ok"] == true,
+                        },
+                        kind::MIC => Event::Mic { on: v["on"] == true, why: v["why"].as_str().unwrap_or("asked").chars().take(16).collect() },
+                        kind::CLIP_SET => Event::ClipSet { n: v["n"].as_u64().unwrap_or(0) as u32, ok: v["ok"] == true },
+                        kind::FILE_GOT => Event::FileGot {
+                            n: v["n"].as_u64().unwrap_or(0) as u32,
+                            ok: v["ok"] == true,
+                            why: if v["ok"] == true { String::new() } else { v["why"].as_str().unwrap_or("error").chars().take(16).collect() },
+                        },
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;
@@ -649,6 +779,12 @@ impl Session {
                     tokio::select! {
                         d = me.conn.read_datagram() => {
                             let Ok(d) = d else { break };
+                            // The Zirah's sound (sound.rs): straight to the page, never waited for
+                            if d.first() == Some(&sound::SOUND) {
+                                if me.desk.has(desk::SOUND) && sound::read(sound::SOUND, &d).is_some()
+                                    && etx.send(Event::Sound(d.to_vec())).await.is_err() { return; }
+                                continue;
+                            }
                             let now = Instant::now();
                             r.push(&d, now);
                             let (frames, lost) = r.ready(now);
@@ -679,16 +815,57 @@ impl Session {
                 }
             });
         }
-        // Exact tiles: a stream each
+        // Exact tiles, and for work the copies, pages and files: a stream each.
+        // What a stream's header says it holds is only read as it comes, so much
+        // at a time in all (READING); copies past 4 at once, then 1 a second, and
+        // anything not agreed are stopped at the header, before any of it is read
         {
             let me = self.clone();
             let etx = etx.clone();
             tokio::spawn(async move {
+                let reading = Arc::new(tokio::sync::Semaphore::new(READING / UNIT));
+                let clips = Arc::new(std::sync::Mutex::new(desk::Bucket::new(4.0, 1.0)));
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
+                    let (reading, clips) = (reading.clone(), clips.clone());
+                    let (pictures, print, send) = (me.desk.has(desk::PICTURES), me.desk.has(desk::PRINT), me.desk.has(desk::SEND));
                     tokio::spawn(async move {
-                        if let Ok(Some((kind::TILES, body))) = wire::read(&mut s, 32 << 20).await {
-                            let _ = etx.send(Event::Tiles(body)).await;
+                        let Ok((k, len)) = carry::read_head(&mut s).await else { return };
+                        let fits = match k {
+                            kind::TILES => len <= MOST_TILES,
+                            kind::CLIP => pictures && (6..=MOST_CLIP).contains(&len) && clips.lock().unwrap().take(Instant::now()),
+                            kind::PRINT => print && len <= carry::MOST_HEAD,
+                            kind::SEND => send && len <= carry::MOST_HEAD,
+                            _ => false,
+                        };
+                        if !fits {
+                            let _ = s.stop(2u32.into());
+                            return;
+                        }
+                        let Ok(_reading) = reading.acquire_many(units(len)).await else { return };
+                        // (16 MB on a slow line: minutes)
+                        let Ok(Some(body)) = tokio::time::timeout(Duration::from_secs(600), body_of(&mut s, len)).await else {
+                            let _ = s.stop(2u32.into());
+                            return;
+                        };
+                        match k {
+                            kind::TILES => { let _ = etx.send(Event::Tiles(body)).await; }
+                            // A copy made on the Zirah (carry.rs), checked
+                            kind::CLIP if pictures => match carry::read_clip(&body) {
+                                Some((_, carry::TEXT, t)) => { let _ = etx.send(Event::Clipboard(String::from_utf8_lossy(t).into_owned())).await; }
+                                Some((_, _, png)) => { let _ = etx.send(Event::Picture(png.to_vec())).await; }
+                                None => {}
+                            },
+                            // Pages printed there, and files sent from there (carry.rs), their headers checked
+                            kind::PRINT if print => match carry::PrintHead::check(&body) {
+                                Some(h) => { let _ = etx.send(Event::Print { n: h.n, title: h.title, copies: h.copies, from: Incoming(s) }).await; }
+                                None => { let _ = s.stop(2u32.into()); }
+                            },
+                            kind::SEND if send => match carry::FileHead::check(&body) {
+                                Some(h) => { let _ = etx.send(Event::Sent { n: h.n, name: h.name, size: h.size, from: Incoming(s) }).await; }
+                                None => { let _ = s.stop(2u32.into()); }
+                            },
+                            _ => { let _ = s.stop(2u32.into()); }
                         }
                     });
                 }
@@ -701,6 +878,11 @@ impl Session {
             tokio::spawn(async move {
                 let mut pending: Option<(i32, i32)> = None;
                 let mut sent_at = Instant::now() - Duration::from_secs(1);
+                // Keys down at the Zirah: each goes down once and up once, though
+                // two ways may say so (the page, and the app's shortcut capture)
+                let mut down: std::collections::HashSet<u16> = std::collections::HashSet::new();
+                // This computer's microphone, numbered, each with the one before (sound.rs)
+                let mut mic = sound::Packets::default();
                 loop {
                     let due = sent_at + Duration::from_millis(4);
                     let wait = async {
@@ -725,7 +907,13 @@ impl Session {
                                         Ok(())
                                     }
                                 }
-                                Input::Key { code, down } => wire::write(&mut *s, kind::KEY, &wire::key(code, down)).await,
+                                Input::Key { code, down: d } => {
+                                    if (d && down.len() < 256 && down.insert(code)) || (!d && down.remove(&code)) {
+                                        wire::write(&mut *s, kind::KEY, &wire::key(code, d)).await
+                                    } else {
+                                        Ok(())
+                                    }
+                                }
                                 Input::Button { button, down } => {
                                     if let Some((x, y)) = pending.take() { let _ = wire::write(&mut *s, kind::POINTER, &wire::pointer(x, y)).await; }
                                     wire::write(&mut *s, kind::BUTTON, &wire::button(button, down)).await
@@ -733,6 +921,41 @@ impl Session {
                                 Input::Wheel { dx, dy } => wire::write(&mut *s, kind::WHEEL, &wire::wheel(dx, dy)).await,
                                 Input::Mode { motion } => wire::write_json(&mut *s, kind::MODE, &json!({"mode": if motion { "motion" } else { "text" }})).await,
                                 Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                // (for work: only to a Zirah that said it does it)
+                                Input::Layout { layout, variant } if me.desk.has(desk::LAYOUT) => {
+                                    wire::write_json(&mut *s, kind::LAYOUT, &json!({"layout": layout, "variant": variant})).await
+                                }
+                                Input::Text(t) if me.desk.has(desk::TEXT) => {
+                                    let mut r = Ok(());
+                                    for p in desk::pieces(&t) {
+                                        r = wire::write(&mut *s, kind::TEXT, p.as_bytes()).await;
+                                        if r.is_err() { break; }
+                                    }
+                                    r
+                                }
+                                Input::Power if me.desk.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
+                                Input::MicAsk(on) if me.desk.has(desk::MIC) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
+                                Input::Mic(opus) if me.desk.has(desk::MIC) => {
+                                    // (a datagram: never waited for; one too big is dropped)
+                                    if let Some(d) = mic.datagram(sound::MIC, &opus, true, me.conn.max_datagram_size().unwrap_or(1200)) {
+                                        let _ = me.conn.send_datagram(d);
+                                    }
+                                    Ok(())
+                                }
+                                Input::Clip { n, what, data } if me.desk.has(desk::PICTURES) => {
+                                    // (a stream of its own, so the keys after it don't wait for it)
+                                    let conn = me.conn.clone();
+                                    tokio::spawn(async move {
+                                        if let Ok(mut c) = conn.open_uni().await {
+                                            let _ = c.set_priority(-1);
+                                            if wire::write(&mut c, kind::CLIP, &carry::clip(n, what, &data)).await.is_ok() {
+                                                let _ = c.finish();
+                                            }
+                                        }
+                                    });
+                                    Ok(())
+                                }
+                                Input::Layout { .. } | Input::Text(_) | Input::Power | Input::MicAsk(_) | Input::Mic(_) | Input::Clip { .. } => Ok(()),
                                 Input::Refresh => wire::write(&mut *s, kind::REFRESH, &[]).await,
                                 Input::Bye => { let _ = wire::write(&mut *s, kind::BYE, &[]).await; let _ = s.finish(); me.conn.close(0u32.into(), b"bye"); break; }
                             };
@@ -761,7 +984,164 @@ impl Session {
     pub fn drop_line(&self, why: &str) {
         self.conn.close(0u32.into(), why.as_bytes());
     }
+    /// A file to the Zirah's Downloads (desk "files", carry.rs): its own name
+    /// and its size, then its bytes, on a stream of its own below everything
+    /// else, and no faster than the line takes without the trip growing (so
+    /// the picture and the keys keep going while it goes). `sent` hears how
+    /// much has gone; `stop` set ends it. The Zirah's word on it comes as
+    /// FileGot n. Err: what went wrong here
+    pub async fn send_file<R: tokio::io::AsyncRead + Unpin>(
+        &self,
+        n: u32,
+        name: &str,
+        size: u64,
+        mut from: R,
+        mut sent: impl FnMut(u64),
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<(), String> {
+        use std::sync::atomic::Ordering;
+        use tokio::io::AsyncReadExt;
+        if !self.desk.has(desk::FILES) {
+            return Err("off".into());
+        }
+        let head = serde_json::to_vec(&carry::FileHead { n, name: carry::plain_name(name), size }).map_err(|e| e.to_string())?;
+        let mut s = self.conn.open_uni().await.map_err(|e| e.to_string())?;
+        let _ = s.set_priority(-2);
+        wire::write(&mut s, kind::FILE, &head).await.map_err(|e| e.to_string())?;
+        let mut pace = Pace::new(Instant::now());
+        let mut buf = vec![0u8; 64 * 1024];
+        let mut done: u64 = 0;
+        while done < size {
+            if stop.load(Ordering::Relaxed) {
+                let _ = s.reset(1u32.into());
+                return Err("stopped".into());
+            }
+            let want = ((size - done) as usize).min(buf.len());
+            let got = from.read(&mut buf[..want]).await.map_err(|e| e.to_string())?;
+            if got == 0 {
+                let _ = s.reset(1u32.into());
+                return Err("short".into());
+            }
+            tokio::time::sleep(pace.wait(got, self.conn.rtt(), Instant::now())).await;
+            // (the Zirah may stop it: no room, or it's locked; its word comes as FileGot)
+            s.write_all(&buf[..got]).await.map_err(|_| "refused".to_string())?;
+            done += got as u64;
+            sent(done);
+        }
+        s.finish().map_err(|e| e.to_string())?;
+        // Until the Zirah has all of it (or stops it)
+        let _ = s.stopped().await;
+        Ok(())
+    }
 }
+
+/// How fast a file goes: up while the trip stays near the shortest seen,
+/// down as soon as it grows (the file filling a queue somewhere on the way,
+/// which the picture's own acknowledgements would wait in)
+pub struct Pace {
+    bytes_per_sec: f64,
+    shortest: Duration,
+    shortest_at: Instant,
+    looked: Instant,
+    next: Instant,
+}
+
+impl Pace {
+    pub const FIRST: f64 = 1_000_000.0;
+    pub const SLOWEST: f64 = 64_000.0;
+    pub const FASTEST: f64 = 1_000_000_000.0;
+
+    pub fn new(now: Instant) -> Pace {
+        Pace { bytes_per_sec: Self::FIRST, shortest: Duration::from_secs(10), shortest_at: now, looked: now, next: now }
+    }
+
+    pub fn rate(&self) -> f64 {
+        self.bytes_per_sec
+    }
+
+    /// How long to wait before sending `bytes` more, with the trip as it is now
+    pub fn wait(&mut self, bytes: usize, trip: Duration, now: Instant) -> Duration {
+        // The shortest trip of the last 30 s: the line without a queue
+        if trip <= self.shortest || now.duration_since(self.shortest_at) > Duration::from_secs(30) {
+            self.shortest = trip;
+            self.shortest_at = now;
+        }
+        if now.duration_since(self.looked) >= Duration::from_millis(100) {
+            self.looked = now;
+            let queued = trip.saturating_sub(self.shortest);
+            if queued > Duration::from_millis(60) {
+                self.bytes_per_sec = (self.bytes_per_sec * 0.6).max(Self::SLOWEST);
+            } else if queued < Duration::from_millis(25) {
+                self.bytes_per_sec = (self.bytes_per_sec * 1.25).min(Self::FASTEST);
+            }
+        }
+        let at = self.next.max(now);
+        self.next = at + Duration::from_secs_f64(bytes as f64 / self.bytes_per_sec);
+        at.saturating_duration_since(now)
+    }
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::*;
+
+    #[test]
+    fn stats_are_numbers_only() {
+        let v = json!({"kbps": 2500, "rttMs": 11, "baseRttMs": 9, "loss": 0.1, "fps": "<div data-act=\"mic\"></div>",
+                       "spares": null, "encoder": "<b>x</b>", "group": "X25519MLKEM768", "other": 5, "tripMs": [1]});
+        assert_eq!(stats_of(&v), json!({"kbps": 2500, "rttMs": 11, "baseRttMs": 9, "loss": 0.1}));
+        assert_eq!(stats_of(&json!("a string")), json!({}));
+        assert_eq!(stats_of(&serde_json::Value::Null), json!({}));
+    }
+
+    #[test]
+    fn reading_is_counted_in_units() {
+        assert_eq!(units(0), 1);
+        assert_eq!(units(1), 1);
+        assert_eq!(units(UNIT), 1);
+        assert_eq!(units(UNIT + 1), 2);
+        // (the biggest tiles: a third of what may be read at once)
+        assert_eq!(units(MOST_TILES) as usize * 3, READING / UNIT);
+        assert_eq!(units(usize::MAX) as usize, READING / UNIT);
+        assert_eq!(MOST_CLIP, 5 + carry::MOST_PICTURE);
+    }
+}
+
+#[cfg(test)]
+mod pace_tests {
+    use super::Pace;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_file_gives_way_when_the_trip_grows() {
+        let t0 = Instant::now();
+        let mut p = Pace::new(t0);
+        let ms = Duration::from_millis;
+        // An empty line (a 20 ms trip): faster each tenth of a second
+        for i in 1..=10 {
+            p.wait(64 * 1024, ms(20), t0 + ms(100 * i));
+        }
+        let fast = p.rate();
+        assert!(fast > Pace::FIRST * 5.0, "{fast}");
+        // The file fills a queue (the trip 120 ms): slower at once, and on until it empties
+        p.wait(64 * 1024, ms(120), t0 + ms(1100));
+        assert!(p.rate() < fast * 0.7);
+        for i in 12..=30 {
+            p.wait(64 * 1024, ms(120), t0 + ms(100 * i));
+        }
+        assert_eq!(p.rate(), Pace::SLOWEST);
+        // Between the two: kept
+        let r = p.rate();
+        p.wait(64 * 1024, ms(60), t0 + ms(3100));
+        assert_eq!(p.rate(), r);
+        // Each piece waits its turn at that rate
+        let mut q = Pace::new(t0);
+        assert_eq!(q.wait(100_000, ms(20), t0), Duration::ZERO);
+        let w = q.wait(100_000, ms(20), t0);
+        assert!(w >= ms(99) && w <= ms(101), "{w:?}");
+    }
+}
+
 
 #[cfg(test)]
 mod tests {

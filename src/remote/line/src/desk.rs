@@ -1,0 +1,508 @@
+//! Zirah Remote for work (CONTRACT.md "For work"): what the two ends add to
+//! the picture and the keys. Each part is offered in HELLO and HELLO_BACK
+//! ("desk": a list of names) and used only when both ends named it, so an
+//! app or a Zirah without it (remote-v0.1.0) works on as before.
+//!
+//! The line only carries these: it checks each message's shape and size and
+//! how often it comes, never decides anything about people (the shell does),
+//! and passes nothing on in "see only".
+use serde_json::json;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+
+/// The Zirah types with the app computer's layout (LAYOUT, LAYOUT_SET)
+pub const LAYOUT: &str = "layout";
+/// Text as an input method on the app's computer composed it (TEXT)
+pub const TEXT: &str = "text";
+/// The Zirah's lock and power menu, from the app's bar (ASK)
+pub const POWER: &str = "power";
+
+/// The Zirah takes ⌘ from an app on a Mac as a Mac keyboard's (no message:
+/// the shell tells Zirah's input plugin; an app before this sent ⌘ as Super)
+pub const MAC_KEYS: &str = "mac-keys";
+
+/// The Zirah's sound plays on the app's computer (sound.rs: SOUND datagrams)
+pub const SOUND: &str = "sound";
+/// The app computer's microphone on the Zirah, once asked (ASK, MIC; sound.rs: MIC datagrams)
+pub const MIC: &str = "mic";
+
+/// Pictures on the clipboard both ways, and text longer than the control
+/// stream takes (carry.rs: CLIP streams, CLIP_SET); text that fits goes as
+/// CLIPBOARD, as it did before
+pub const PICTURES: &str = "pictures";
+/// Files dropped on the app's window go to the Zirah's Downloads (carry.rs:
+/// FILE streams, FILE_GOT)
+pub const FILES: &str = "files";
+
+/// The Zirah's printer for the app's computer ("On <computer>"): what's
+/// printed to it goes to the app as a PDF, and its computer's own print
+/// window opens (carry.rs: PRINT streams, PRINT_GOT)
+pub const PRINT: &str = "print";
+/// Files › Send to <computer> on the Zirah: into that computer's Downloads
+/// (carry.rs: SEND streams, SEND_GOT)
+pub const SEND: &str = "send";
+
+/// What this line can do, on either end
+pub const OFFER: &[&str] = &[LAYOUT, TEXT, POWER, MAC_KEYS, SOUND, MIC, PICTURES, FILES, PRINT, SEND];
+
+static APP_SOUND: AtomicBool = AtomicBool::new(false);
+static APP_MIC: AtomicBool = AtomicBool::new(false);
+
+/// The app's end: whether its page can play Opus and make it from the
+/// microphone (a web view without them says neither, so neither is offered)
+pub fn app_can(sound: bool, mic: bool) {
+    APP_SOUND.store(sound, Ordering::Relaxed);
+    APP_MIC.store(mic, Ordering::Relaxed);
+}
+
+/// What the app's end offers in HELLO: everything but what its page can't
+pub fn app_offer() -> Vec<&'static str> {
+    offer_for(APP_SOUND.load(Ordering::Relaxed), APP_MIC.load(Ordering::Relaxed))
+}
+
+fn offer_for(sound: bool, mic: bool) -> Vec<&'static str> {
+    OFFER.iter().copied().filter(|w| (*w != SOUND || sound) && (*w != MIC || mic)).collect()
+}
+
+/// The longest TEXT (the app cuts longer text at a letter's edge)
+pub const MOST_TEXT: usize = 1024;
+
+/// What both ends said they do
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Agreed(Vec<String>);
+
+impl Agreed {
+    /// Theirs ("desk" in their hello: a list of names, or nothing) with ours
+    pub fn of(theirs: &serde_json::Value, ours: &[&str]) -> Agreed {
+        let mut v: Vec<String> = theirs
+            .as_array()
+            .map(|a| a.iter().filter_map(|x| x.as_str()).filter(|x| ours.contains(x)).map(String::from).collect())
+            .unwrap_or_default();
+        v.sort();
+        v.dedup();
+        Agreed(v)
+    }
+    pub fn has(&self, what: &str) -> bool {
+        self.0.iter().any(|x| x == what)
+    }
+    pub fn names(&self) -> &[String] {
+        &self.0
+    }
+}
+
+/// An XKB layout or variant name as Zirah has them ("us", "fr", "mac",
+/// "nodeadkeys", "dvorak-intl", "macOS"): letters, digits, _ and -
+pub fn xkb_name(s: &str, most: usize, empty_ok: bool) -> bool {
+    (empty_ok || !s.is_empty()) && s.len() <= most && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
+/// What may go on from text an input method composed: no control
+/// characters (Enter and Tab are keys), MOST_TEXT bytes at most
+pub fn clean_text(body: &[u8]) -> Option<String> {
+    let text = std::str::from_utf8(body).ok()?;
+    let clean: String = text.chars().filter(|c| !c.is_control() && *c != '\u{2028}' && *c != '\u{2029}').collect();
+    (!clean.is_empty() && clean.len() <= MOST_TEXT).then_some(clean)
+}
+
+/// Text cut into pieces the line takes, each ending at a letter's edge
+pub fn pieces(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for c in text.chars() {
+        if cur.len() + c.len_utf8() > MOST_TEXT {
+            out.push(std::mem::take(&mut cur));
+        }
+        cur.push(c);
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// ASK's byte to the screen's program
+pub mod ask {
+    pub const POWER: u8 = 1;
+    pub const MIC_ON: u8 = 2;
+    pub const MIC_OFF: u8 = 3;
+}
+
+/// So many at once, then so many a second (the app counts the Zirah's copies with one too)
+pub struct Bucket {
+    left: f64,
+    most: f64,
+    per_sec: f64,
+    at: Instant,
+}
+
+impl Bucket {
+    pub fn new(most: f64, per_sec: f64) -> Self {
+        Bucket { left: most, most, per_sec, at: Instant::now() }
+    }
+    /// How long until one may be taken (zero: now)
+    pub fn wait(&self, now: Instant) -> std::time::Duration {
+        let left = (self.left + self.per_sec * now.saturating_duration_since(self.at).as_secs_f64()).min(self.most);
+        if left >= 1.0 || self.per_sec <= 0.0 {
+            std::time::Duration::ZERO
+        } else {
+            std::time::Duration::from_secs_f64((1.0 - left) / self.per_sec)
+        }
+    }
+    pub fn take(&mut self, now: Instant) -> bool {
+        self.left = (self.left + self.per_sec * now.saturating_duration_since(self.at).as_secs_f64()).min(self.most);
+        self.at = now;
+        if self.left >= 1.0 {
+            self.left -= 1.0;
+            true
+        } else {
+            false
+        }
+    }
+}
+
+/// The Zirah's side, one connection: from the app to the screen's program
+/// and back. Each message's own checks are here, so door.rs only routes.
+pub struct Desk {
+    agreed: Agreed,
+    using: bool,
+    text: Bucket,
+    layout: Bucket,
+    ask: Bucket,
+    mic: Bucket,
+    clips: Bucket,
+    /// The microphone was asked on and not off since, or the Zirah said it's
+    /// on: only then does an off go (once), so offs can't flood the shell
+    mic_wanted: bool,
+}
+
+impl Desk {
+    /// `using`: see and use (the shell's word); see only takes none of these
+    pub fn new(agreed: Agreed, using: bool) -> Self {
+        Desk {
+            agreed,
+            using,
+            text: Bucket::new(64.0, 30.0),
+            layout: Bucket::new(4.0, 2.0),
+            ask: Bucket::new(4.0, 1.0),
+            // a packet each 20 ms, and some that came close together after a bump
+            mic: Bucket::new(100.0, 60.0),
+            clips: Bucket::new(4.0, 1.0),
+            mic_wanted: false,
+        }
+    }
+
+    pub fn agreed(&self) -> &Agreed {
+        &self.agreed
+    }
+
+    /// The Zirah's sound goes to the app (see and use only: a person who only
+    /// sees isn't sent the sound, and the speakers here keep it)
+    pub fn sound(&self) -> bool {
+        self.using && self.agreed.has(SOUND)
+    }
+
+    /// A copy from the app on a CLIP stream (see and use, "pictures"; at most
+    /// a few at once, then one a second): what goes to the screen's program
+    pub fn clip(&mut self, body: &[u8], now: Instant) -> Option<(u8, Vec<u8>)> {
+        if !self.using || !self.agreed.has(PICTURES) {
+            return None;
+        }
+        crate::carry::read_clip(body)?;
+        self.clips.take(now).then(|| (crate::media::to_screen::CLIP, body.to_vec()))
+    }
+
+    /// A copy from the app on the control stream (CLIPBOARD, every app; see
+    /// and use): with the CLIP streams', at most a few at once, then one a second
+    pub fn clipboard(&mut self, now: Instant) -> bool {
+        self.using && self.clips.take(now)
+    }
+
+    /// Files dropped on the app's window may come (see and use, "files")
+    pub fn files(&self) -> bool {
+        self.using && self.agreed.has(FILES)
+    }
+
+    /// Copies made on the Zirah go to the app on CLIP streams (see and use, "pictures")
+    pub fn pictures(&self) -> bool {
+        self.using && self.agreed.has(PICTURES)
+    }
+
+    /// Pages printed on the Zirah may go to the app (see and use, "print")
+    pub fn print(&self) -> bool {
+        self.using && self.agreed.has(PRINT)
+    }
+
+    /// Files sent from the Zirah's Files may go to the app (see and use, "send")
+    pub fn send(&self) -> bool {
+        self.using && self.agreed.has(SEND)
+    }
+
+    /// A datagram from the app: its microphone (MIC, well made, not too
+    /// often) goes to the screen's program, which uses it only while the
+    /// shell said the microphone is on
+    pub fn mic_datagram(&mut self, d: &[u8], now: Instant) -> Option<(u8, Vec<u8>)> {
+        if !self.using || !self.agreed.has(MIC) {
+            return None;
+        }
+        crate::sound::read(crate::sound::MIC, d)?;
+        self.mic.take(now).then(|| (crate::media::to_screen::MIC, d.to_vec()))
+    }
+
+    /// A control message from the app that is one of these: what goes to the
+    /// screen's program (kind and body), if anything
+    pub fn from_app(&mut self, k: u8, body: &[u8], now: Instant) -> Option<(u8, Vec<u8>)> {
+        use crate::media::to_screen;
+        use crate::wire::kind;
+        if !self.using {
+            return None;
+        }
+        match k {
+            kind::LAYOUT if self.agreed.has(LAYOUT) => {
+                let v: serde_json::Value = serde_json::from_slice(body).ok()?;
+                let layout = v["layout"].as_str()?;
+                let variant = v["variant"].as_str().unwrap_or("");
+                if !xkb_name(layout, 32, false) || !xkb_name(variant, 48, true) || !self.layout.take(now) {
+                    return None;
+                }
+                Some((to_screen::LAYOUT, json!({"layout": layout, "variant": variant}).to_string().into_bytes()))
+            }
+            kind::TEXT if self.agreed.has(TEXT) => {
+                let text = clean_text(body)?;
+                self.text.take(now).then(|| (to_screen::TEXT, text.into_bytes()))
+            }
+            kind::ASK => {
+                let v: serde_json::Value = serde_json::from_slice(body).ok()?;
+                let what = match v["what"].as_str()? {
+                    "power" if self.agreed.has(POWER) => ask::POWER,
+                    "mic" if self.agreed.has(MIC) && v["on"] == true => ask::MIC_ON,
+                    "mic" if self.agreed.has(MIC) && v["on"] == false => ask::MIC_OFF,
+                    _ => return None,
+                };
+                // (turning it off is never held back, but goes once)
+                let go = match what {
+                    ask::MIC_OFF => std::mem::replace(&mut self.mic_wanted, false),
+                    _ if self.ask.take(now) => {
+                        if what == ask::MIC_ON {
+                            self.mic_wanted = true;
+                        }
+                        true
+                    }
+                    _ => false,
+                };
+                go.then(|| (to_screen::ASK, vec![what]))
+            }
+            _ => None,
+        }
+    }
+
+    /// A message from the screen's program that is one of these: what goes to
+    /// the app on the control stream (kind and body), if anything
+    pub fn from_screen(&mut self, k: u8, body: &[u8]) -> Option<(u8, Vec<u8>)> {
+        use crate::media::from_screen;
+        use crate::wire::kind;
+        match k {
+            from_screen::LAYOUT_SET if self.agreed.has(LAYOUT) => {
+                let v: serde_json::Value = serde_json::from_slice(body).ok()?;
+                let layout = v["layout"].as_str().filter(|s| xkb_name(s, 32, false))?;
+                let variant = v["variant"].as_str().filter(|s| xkb_name(s, 48, true)).unwrap_or("");
+                Some((kind::LAYOUT_SET, json!({"layout": layout, "variant": variant, "ok": v["ok"] == true}).to_string().into_bytes()))
+            }
+            from_screen::MIC if self.agreed.has(MIC) => {
+                let v: serde_json::Value = serde_json::from_slice(body).ok()?;
+                let on = v["on"].as_bool()?;
+                self.mic_wanted = on;
+                let why = v["why"].as_str().filter(|w| matches!(*w, "asked" | "here" | "locked" | "error" | "see")).unwrap_or("asked");
+                Some((kind::MIC, json!({"on": on, "why": why}).to_string().into_bytes()))
+            }
+            from_screen::CLIP_SET if self.pictures() && body.len() >= 5 => {
+                let n = crate::wire::u32_at(body, 0);
+                Some((kind::CLIP_SET, json!({"n": n, "ok": body[4] == 1}).to_string().into_bytes()))
+            }
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::media::{from_screen, to_screen};
+    use crate::wire::kind;
+    use std::time::Duration;
+
+    fn all() -> Agreed {
+        Agreed::of(&json!(OFFER), OFFER)
+    }
+
+    #[test]
+    fn only_what_both_said() {
+        assert_eq!(Agreed::of(&json!(null), OFFER), Agreed::default());
+        assert_eq!(Agreed::of(&json!("layout"), OFFER), Agreed::default());
+        let a = Agreed::of(&json!(["text", "teleport", 3, "text", "layout"]), OFFER);
+        assert_eq!(a.names(), ["layout", "text"]);
+        assert!(!a.has(POWER));
+        assert!(!a.has("teleport"));
+    }
+
+    #[test]
+    fn nothing_in_see_only_or_unagreed() {
+        let now = Instant::now();
+        let mut d = Desk::new(all(), false);
+        assert!(d.from_app(kind::TEXT, "你好".as_bytes(), now).is_none());
+        let mut d = Desk::new(Agreed::of(&json!(["layout"]), OFFER), true);
+        assert!(d.from_app(kind::TEXT, "你好".as_bytes(), now).is_none());
+        assert!(d.from_app(kind::ASK, br#"{"what":"power"}"#, now).is_none());
+        assert!(d.from_app(kind::LAYOUT, br#"{"layout":"fr","variant":"mac"}"#, now).is_some());
+    }
+
+    #[test]
+    fn layouts_are_names_only() {
+        let now = Instant::now();
+        let mut d = Desk::new(all(), true);
+        let (k, b) = d.from_app(kind::LAYOUT, br#"{"layout":"fr","variant":"mac","name":"French","x":1}"#, now).unwrap();
+        assert_eq!(k, to_screen::LAYOUT);
+        let v: serde_json::Value = serde_json::from_slice(&b).unwrap();
+        assert_eq!(v, json!({"layout": "fr", "variant": "mac"}));
+        for bad in [r#"{"layout":"../../etc"}"#, r#"{"layout":"f r"}"#, r#"{"layout":""}"#, r#"{"layout":"us","variant":"a b"}"#, r#"{"variant":"mac"}"#, "fr"] {
+            assert!(d.from_app(kind::LAYOUT, bad.as_bytes(), now).is_none(), "{bad}");
+        }
+        // four at once, then two a second
+        let later = now + Duration::from_secs(10);
+        let n = (0..10).filter(|_| d.from_app(kind::LAYOUT, br#"{"layout":"de"}"#, later).is_some()).count();
+        assert_eq!(n, 4);
+    }
+
+    #[test]
+    fn text_is_clean_and_short() {
+        assert_eq!(clean_text("日本語".as_bytes()).as_deref(), Some("日本語"));
+        assert_eq!(clean_text("a\u{0}b\r\nc\u{1b}[2J\u{2028}".as_bytes()).as_deref(), Some("abc[2J"));
+        assert!(clean_text(b"\n\t").is_none());
+        assert!(clean_text(&[0xff, 0xfe]).is_none());
+        assert!(clean_text("é".repeat(600).as_bytes()).is_none());
+        let p = pieces(&"😀".repeat(700));
+        assert!(p.iter().all(|x| x.len() <= MOST_TEXT && clean_text(x.as_bytes()).is_some()));
+        assert_eq!(p.concat(), "😀".repeat(700));
+        let now = Instant::now();
+        let mut d = Desk::new(all(), true);
+        let n = (0..200).filter(|_| d.from_app(kind::TEXT, b"x", now).is_some()).count();
+        assert_eq!(n, 64);
+    }
+
+    #[test]
+    fn copies_only_when_agreed_well_made_and_not_too_often() {
+        use crate::carry;
+        let now = Instant::now();
+        let text = carry::clip(1, carry::TEXT, b"hello");
+        let mut d = Desk::new(Agreed::of(&json!(["text"]), OFFER), true);
+        assert!(d.clip(&text, now).is_none(), "not agreed");
+        assert!(!d.files() && !d.pictures());
+        let mut d = Desk::new(all(), false);
+        assert!(d.clip(&text, now).is_none(), "see only");
+        assert!(!d.files() && !d.pictures());
+        assert!(d.from_screen(from_screen::CLIP_SET, &[0, 0, 0, 1, 1]).is_none());
+        let mut d = Desk::new(all(), true);
+        assert!(d.files() && d.pictures());
+        assert_eq!(d.clip(&text, now), Some((to_screen::CLIP, text.clone())));
+        assert!(d.clip(&carry::clip(2, carry::PNG, b"no picture"), now).is_none());
+        let n = (0..10).filter(|_| d.clip(&text, now).is_some()).count();
+        assert_eq!(n, 3, "four at once");
+        assert!(d.clip(&text, now + Duration::from_millis(1100)).is_some(), "then one a second");
+        let (k, b) = d.from_screen(from_screen::CLIP_SET, &[0, 0, 0, 7, 1]).unwrap();
+        assert_eq!(k, kind::CLIP_SET);
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&b).unwrap(), json!({"n": 7, "ok": true}));
+        assert!(d.from_screen(from_screen::CLIP_SET, &[0, 0, 7]).is_none());
+        // The control stream's copies (every app) too: a few, then one a second
+        let mut d = Desk::new(Agreed::of(&json!([]), OFFER), true);
+        assert_eq!((0..10).filter(|_| d.clipboard(now)).count(), 4);
+        assert!(d.clipboard(now + Duration::from_millis(1100)));
+        assert!(!Desk::new(all(), false).clipboard(now), "see only");
+    }
+
+    #[test]
+    fn power_only() {
+        let now = Instant::now();
+        let mut d = Desk::new(all(), true);
+        assert_eq!(d.from_app(kind::ASK, br#"{"what":"power"}"#, now), Some((to_screen::ASK, vec![1])));
+        assert!(d.from_app(kind::ASK, br#"{"what":"shell"}"#, now + Duration::from_secs(5)).is_none());
+    }
+
+    #[test]
+    fn the_microphone_only_when_agreed_and_well_made() {
+        let now = Instant::now();
+        let mut d = Desk::new(all(), true);
+        assert_eq!(d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now), Some((to_screen::ASK, vec![ask::MIC_ON])));
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":"yes"}"#, now).is_none());
+        // many asks: held back, but off always goes
+        let n = (0..10).filter(|_| d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now).is_some()).count();
+        assert!(n <= 4);
+        assert_eq!(d.from_app(kind::ASK, br#"{"what":"mic","on":false}"#, now), Some((to_screen::ASK, vec![ask::MIC_OFF])));
+        // an off goes once: more offs aren't passed on (they'd only keep the shell busy)
+        assert!((0..100).all(|_| d.from_app(kind::ASK, br#"{"what":"mic","on":false}"#, now).is_none()));
+        // the Zirah says it's on: an off goes again; it says off: none
+        let _ = d.from_screen(from_screen::MIC, br#"{"on":true,"why":"asked"}"#);
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":false}"#, now).is_some());
+        let _ = d.from_screen(from_screen::MIC, br#"{"on":false,"why":"here"}"#);
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":false}"#, now).is_none());
+        let mut p = crate::sound::Packets::default();
+        let dg = p.datagram(crate::sound::MIC, b"opus", true, 1200).unwrap();
+        assert_eq!(d.mic_datagram(&dg, now), Some((to_screen::MIC, dg.to_vec())));
+        assert!(d.mic_datagram(&dg[..5], now).is_none());
+        let snd = p.datagram(crate::sound::SOUND, b"opus", false, 1200).unwrap();
+        assert!(d.mic_datagram(&snd, now).is_none(), "not the microphone's kind");
+        // see only, or not agreed: nothing
+        let mut d = Desk::new(all(), false);
+        assert!(d.mic_datagram(&dg, now).is_none());
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now).is_none());
+        assert!(!d.sound());
+        let mut d = Desk::new(Agreed::of(&json!(["sound"]), OFFER), true);
+        assert!(d.mic_datagram(&dg, now).is_none());
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now).is_none());
+        assert!(d.sound());
+        // the state back: only true or false, and a known why
+        let mut d = Desk::new(all(), true);
+        let (k, b) = d.from_screen(from_screen::MIC, br#"{"on":true,"why":"<script>"}"#).unwrap();
+        assert_eq!(k, kind::MIC);
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&b).unwrap(), json!({"on": true, "why": "asked"}));
+        assert!(d.from_screen(from_screen::MIC, br#"{"on":1}"#).is_none());
+    }
+
+    #[test]
+    fn the_app_offers_what_its_page_can() {
+        assert!(!offer_for(false, false).contains(&SOUND) && !offer_for(false, false).contains(&MIC));
+        assert!(offer_for(true, false).contains(&SOUND) && !offer_for(true, false).contains(&MIC));
+        assert_eq!(offer_for(true, true), OFFER);
+    }
+
+    #[test]
+    fn the_answer_is_checked_too() {
+        let mut d = Desk::new(all(), true);
+        let (k, b) = d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"fr","variant":"mac","ok":true,"more":"x"}"#).unwrap();
+        assert_eq!(k, kind::LAYOUT_SET);
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&b).unwrap(), json!({"layout": "fr", "variant": "mac", "ok": true}));
+        assert!(d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"<b>"}"#).is_none());
+        let mut d = Desk::new(Agreed::default(), true);
+        assert!(d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"fr"}"#).is_none());
+    }
+
+    #[test]
+    fn four_at_once_then_one_a_second() {
+        let t0 = Instant::now();
+        let ms = std::time::Duration::from_millis;
+        let mut b = Bucket::new(4.0, 1.0);
+        for _ in 0..4 {
+            assert_eq!(b.wait(t0), ms(0));
+            assert!(b.take(t0));
+        }
+        assert!(!b.take(t0));
+        let w = b.wait(t0);
+        assert!(w > ms(990) && w <= ms(1000), "{w:?}");
+        assert!(!b.take(t0 + ms(500)));
+        assert!(b.wait(t0 + ms(500)) <= ms(500));
+        assert!(b.take(t0 + ms(1001)));
+        assert!(!b.take(t0 + ms(1002)));
+        // (a long quiet fills it again, never past four)
+        let later = t0 + ms(60_000);
+        assert!((0..4).all(|_| b.take(later)));
+        assert!(!b.take(later));
+    }
+}

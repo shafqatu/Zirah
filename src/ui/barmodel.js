@@ -242,6 +242,10 @@ function build(d) {
     // amber "Coming back" while a session whose line dropped waits for its app
     // (nobody sees the screen through it; the same panel, with End)
     tips.away = rem.away > 0 ? qsTr("A remote desktop session is waiting for its app to come back") : "";
+    // Another computer's microphone, open here while its person works at this
+    // Zirah (they asked for it): red, beside Screen shared, so nobody here wonders
+    var remMic = rem.mic || [];
+    tips.remoteMic = remMic.length > 0 ? qsTr("The microphone of %1 is on here: programs on this computer hear it").arg(remMic.join(", ")) : "";
     function remoteGroups() {
         var out = [];
         if (rem.shared > 0)
@@ -250,6 +254,9 @@ function build(d) {
         else if (rem.away > 0)
             out.push(solid(P.warn, [cell({ parts: white([lit("M3 4h18v12H3z M8 20h8 M12 16v4", P.warn)], onHue(P.warn)), text: level < 3 ? qsTr("Coming back", "a remote desktop session waiting for its app") : "",
                                           fg: onHue(P.warn), bold: true, action: "screenshared", tip: tips.away })]));
+        if (remMic.length > 0)
+            out.push(solid(P.red, [cell({ parts: white(micro(P.red), onHue(P.red)), text: level < 3 ? qsTr("Their mic", "another computer's microphone is on here") : "",
+                                         fg: onHue(P.red), bold: true, action: "screenshared", tip: tips.remoteMic })]));
         if (rem.on)
             out.push(solid(P.warn, [cell({ parts: white([lit("M4 5h16v14H4z M7.5 9.5l3 2.5-3 2.5 M12.5 15h4", P.warn)], onHue(P.warn)),
                                           text: level < 2 ? qsTr("Remote", "remote access is on") + (rem.count > 0 ? " · " + rem.count : "") : "",

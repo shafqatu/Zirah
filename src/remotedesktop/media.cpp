@@ -54,6 +54,8 @@ bool Link::read(std::vector<Message> &out)
             break;
         }
         m_in.insert(m_in.end(), buf, buf + n);
+        // (one that sends faster than this reads waits for the next time round)
+        if (m_in.size() > kMost + sizeof buf) break;
     }
     size_t at = 0;
     while (m_in.size() - at >= 4) {

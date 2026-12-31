@@ -26,12 +26,16 @@ Item {
         spacing: 12
         Repeater {
             model: RemoteDesktop.sessions
-            delegate: Row {
+            delegate: Column {
+                id: one
                 required property var modelData
                 width: col.width
+                spacing: 8
+              Row {
+                width: parent.width
                 spacing: 12
                 Rectangle {
-                    readonly property color tone: modelData.away ? panel.t.muted : panel.t.danger
+                    readonly property color tone: one.modelData.away ? panel.t.muted : panel.t.danger
                     width: 38; height: 38
                     radius: panel.square ? 0 : 9
                     color: Qt.alpha(tone, panel.t.style === "mono" ? 0 : 0.14)
@@ -45,14 +49,14 @@ Item {
                     spacing: 2
                     Text {
                         width: parent.width; elide: Text.ElideRight
-                        text: modelData.away ? qsTr("Coming back for %1…").arg(modelData.name)
-                              : modelData.can === "see" ? qsTr("%1 sees your screen").arg(modelData.address) : qsTr("%1 is using your screen").arg(modelData.address)
+                        text: one.modelData.away ? qsTr("Coming back for %1…").arg(one.modelData.name)
+                              : one.modelData.can === "see" ? qsTr("%1 sees your screen").arg(one.modelData.address) : qsTr("%1 is using your screen").arg(one.modelData.address)
                         color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                     }
                     Text {
                         width: parent.width; elide: Text.ElideRight
-                        text: modelData.away ? qsTr("Its line dropped · kept until %1").arg(panel.since(modelData.until))
-                                             : qsTr("Remote desktop · since %1").arg(panel.since(modelData.since))
+                        text: one.modelData.away ? qsTr("Its line dropped · kept until %1").arg(panel.since(one.modelData.until))
+                                                 : qsTr("Remote desktop · since %1").arg(panel.since(one.modelData.since))
                         color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
@@ -60,8 +64,35 @@ Item {
                     id: stopOne
                     anchors.verticalCenter: parent.verticalCenter
                     fontSize: 12; padding: 12
-                    text: modelData.away ? qsTr("End", "verb") : qsTr("Stop")
-                    onClicked: RemoteDesktop.stop(modelData.id)
+                    text: one.modelData.away ? qsTr("End", "verb") : qsTr("Stop")
+                    onClicked: RemoteDesktop.stop(one.modelData.id)
+                }
+              }
+                // Their microphone, open here (they asked for it from their computer):
+                // a line of its own under theirs, so its button never sits on Stop
+                Item {
+                    visible: one.modelData.mic === true
+                    x: 50
+                    width: parent.width - 50
+                    height: turnOff.height
+                    PathIcon { id: micIcon; anchors.verticalCenter: parent.verticalCenter; size: 14; color: panel.t.danger
+                               path: "M12 3.5a3 3 0 0 1 3 3v4.5a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3z M6 11a6 6 0 0 0 12 0 M12 17v3.5" }
+                    Text {
+                        anchors.left: micIcon.right; anchors.leftMargin: 6
+                        anchors.right: turnOff.left; anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideRight
+                        text: qsTr("Their microphone is on here")
+                        color: panel.t.danger; font.family: panel.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
+                    }
+                    PushButton {
+                        id: turnOff
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        fontSize: 11; padding: 10
+                        text: qsTr("Turn off")
+                        onClicked: RemoteDesktop.micOff(one.modelData.id)
+                    }
                 }
             }
         }

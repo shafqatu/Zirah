@@ -4,7 +4,11 @@
 // app.rs is what this file drives. src/remote/CONTRACT.md has the design.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod back;
 mod clip;
+mod files;
+mod keycap;
+mod layout;
 mod signed;
 mod store;
 mod update;
@@ -15,8 +19,9 @@ use line::discover;
 use line::keys::{hex, Identity};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::{Duration, Instant, SystemTime};
 use store::{Saved, Settings, Store};
@@ -31,14 +36,47 @@ const THEMES: &[&str] = &["Frosted", "Glass", "Gel", "Unix Classic", "Gray Class
 ///   FRAME  u32 frame number, u8 key, then the frame as the line gives it
 ///          (u16 count, that many u16 x, y, w, h that changed, then H.264, Annex B)
 ///   TILES  the tiles message (u32 after, u16 count, each u16 x, y, w, h, u32 length, PNG)
+///   SOUND  the Zirah's sound: a SOUND datagram as it came (line sound.rs: u8 kind,
+///          u8 flags, u16 length, u32 number, Opus of 20 ms, maybe the one before);
+///          for work, when the page said it plays it (webview_can)
 ///   JSON   UTF-8 JSON {"type": …}: signIn, waiting, go, screen, stats, clipboard, ended;
-///          and coming back after a drop: away, trying, back, backRefused
+///          coming back after a drop: away, trying, back, backRefused; the
+///          Zirah's limit: ends;
+///          for work: layout (what the Zirah types with), letGo (⌃⌥⇧L),
+///          mic {"on", "why"} (this computer's microphone on the Zirah),
+///          clipboard {"picture": true} (a picture copied there), drag {"on",
+///          "count", "no"} (files over the window; "no": why they can't go),
+///          files, fileSent, fileDone (dropped files, files.rs),
+///          incoming, incomingGot, incomingDone, printing (from the Zirah, back.rs)
 /// All of it as raw bytes (InvokeResponseBody::Raw), in order: Tauri numbers
 /// a channel's messages and the page's Channel hands them on in that order.
 mod to_page {
     pub const FRAME: u8 = 1;
     pub const TILES: u8 = 2;
+    pub const SOUND: u8 = 3;
     pub const JSON: u8 = 16;
+}
+
+/// The person pressed the microphone button and it isn't off again: only then
+/// may the page have this computer's microphone (the webview asks main(), and
+/// the system asks the person the first time)
+static MIC_PRESSED: AtomicBool = AtomicBool::new(false);
+
+/// This app's window has the keys (Tauri's window events)
+static WINDOW_FOCUSED: AtomicBool = AtomicBool::new(false);
+/// When the person last did something in this window (keys, the pointer,
+/// buttons, the wheel, text; the shortcuts taken in full screen)
+static TOUCHED: StdMutex<Option<Instant>> = StdMutex::new(None);
+
+fn touched() {
+    *TOUCHED.lock().unwrap() = Some(Instant::now());
+}
+
+/// The person is at this window: it has the keys, and they did something in
+/// it in the last 30 s (a file from the Zirah goes straight into Downloads
+/// then; else the page asks first)
+fn present() -> bool {
+    WINDOW_FOCUSED.load(Ordering::SeqCst) && TOUCHED.lock().unwrap().is_some_and(|t| t.elapsed() < Duration::from_secs(30))
 }
 
 struct App {
@@ -61,11 +99,21 @@ struct Live {
     /// The saved Zirah's id (for coming back)
     zirah: String,
     /// The one-time key for coming back after a drop, once the Zirah gave one
-    back: Option<BackKey>,
+    back_key: Option<BackKey>,
     /// The line dropped: coming back with the key (come_back), until then
     away: Option<SystemTime>,
     /// Try now (the page's button), or this computer woke up
     wake: Arc<Notify>,
+    /// This computer's layout as last sent to the Zirah (for work, LAYOUT)
+    layout: Arc<StdMutex<Option<layout::Layout>>>,
+    /// For work ("pictures"): copies sent to the Zirah, waiting for its word (CLIP_SET)
+    clips: Arc<StdMutex<HashMap<u32, tokio::sync::oneshot::Sender<bool>>>>,
+    /// For work ("files"): files dropped on the window, on their way
+    files: Arc<files::Queue>,
+    /// For work ("print", "send"): pages and files from the Zirah (back.rs)
+    back: Arc<back::Back>,
+    /// Copies made on the Zirah, on their way to this computer's clipboard
+    from_zirah: Arc<FromZirah>,
 }
 
 /// The Zirah's one-time key for coming back after a drop (CONTRACT.md
@@ -81,6 +129,27 @@ struct BackKey {
 fn dropped(why: &str) -> bool {
     why.starts_with("lost") || why == "app-gone"
 }
+
+/// Copies made on the Zirah, on their way to this computer's clipboard: only
+/// the newest waits (clip_writer)
+#[derive(Default)]
+struct FromZirah {
+    newest: StdMutex<Option<clip::Copy>>,
+    came: tokio::sync::Notify,
+}
+
+impl FromZirah {
+    fn put(&self, c: clip::Copy) {
+        *self.newest.lock().unwrap() = Some(c);
+        self.came.notify_waiters();
+    }
+    fn waiting(&self) -> bool {
+        self.newest.lock().unwrap().is_some()
+    }
+}
+
+/// The copies' numbers (never 0: that's the Zirah's own)
+static CLIP_N: AtomicU32 = AtomicU32::new(0);
 
 impl App {
     fn identity(&self) -> Result<Arc<Identity>, Failure> {
@@ -450,8 +519,22 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
                       "print": line::keys::print_of(&session.zirah_ed25519, &session.zirah_mldsa),
                       "key": hex(&session.zirah_ed25519[..4])});
     let generation = st.generation.fetch_add(1, Ordering::SeqCst) + 1;
-    *st.live.lock().await = Some(Live { generation, session: Arc::new(session), events, input: None, can_use: false, zirah: id, back: None, away: None,
-                                        wake: Arc::new(Notify::new()) });
+    *st.live.lock().await = Some(Live {
+        generation,
+        session: Arc::new(session),
+        events,
+        input: None,
+        can_use: false,
+        zirah: id,
+        back_key: None,
+        away: None,
+        wake: Arc::new(Notify::new()),
+        layout: Arc::new(StdMutex::new(None)),
+        clips: Default::default(),
+        files: Default::default(),
+        back: Default::default(),
+        from_zirah: Default::default(),
+    });
     Ok(info)
 }
 
@@ -625,8 +708,13 @@ async fn sign_in(app: AppHandle, st: State<'_, App>, mut password: String) -> Re
     sent.map_err(|e| Failure::new("lost", "The line to the Zirah was lost", e))?;
     if !running {
         let (rx, tx) = session.clone().run().await;
+        let mut held = None;
         if let Some(l) = st.live.lock().await.as_mut().filter(|l| l.generation == generation) {
             l.input = Some(tx);
+            held = Some(l.from_zirah.clone());
+        }
+        if let Some(held) = held {
+            tauri::async_runtime::spawn(clip_writer(app.clone(), held, events.clone(), generation));
         }
         tauri::async_runtime::spawn(pump(app, rx, events, session, generation));
     }
@@ -651,7 +739,7 @@ async fn send_code(st: State<'_, App>, mut code: String) -> Result<(), Failure> 
                      else { Failure::new("lost", "The line to the Zirah was lost", e) })
 }
 
-fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
+pub(crate) fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
     let mut b = vec![to_page::JSON];
     b.extend_from_slice(v.to_string().as_bytes());
     InvokeResponseBody::Raw(b)
@@ -662,6 +750,10 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
     let st = app.state::<App>();
     let mut ended = false;
     tauri::async_runtime::spawn(watch_sleep(app.clone(), generation, session.clone()));
+    let (clips, dropped_files, back, held) = match st.live.lock().await.as_ref().filter(|l| l.generation == generation) {
+        Some(l) => (l.clips.clone(), l.files.clone(), l.back.clone(), l.from_zirah.clone()),
+        None => (Default::default(), Default::default(), Default::default(), Default::default()),
+    };
     while let Some(ev) = rx.recv().await {
         let msg = match ev {
             Event::Frame { number, key, data } => {
@@ -681,17 +773,58 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
             Event::SignIn { ok, left, why, next } => json_msg(json!({"type": "signIn", "ok": ok, "left": left, "why": why, "next": next})),
             Event::Waiting { seconds } => json_msg(json!({"type": "waiting", "seconds": seconds})),
             Event::Go { can, width, height, codec, encoder } => {
+                let mut work = None;
                 if let Some(l) = st.live.lock().await.as_mut().filter(|l| l.generation == generation) {
                     l.can_use = can == "use";
+                    if l.can_use {
+                        work = l.input.clone().map(|tx| (tx, l.layout.clone()));
+                    }
                 }
-                json_msg(json!({"type": "go", "can": can, "width": width, "height": height, "codec": codec, "encoder": encoder}))
+                if let Some((tx, sent)) = work {
+                    at_work(&app, &session, tx, sent, events.clone(), generation);
+                }
+                json_msg(json!({"type": "go", "can": can, "width": width, "height": height, "codec": codec, "encoder": encoder,
+                                "desk": session.desk.names()}))
+            }
+            Event::Layout { layout, variant, ok } => {
+                let here = st.live.lock().await.as_ref().filter(|l| l.generation == generation).and_then(|l| l.layout.lock().unwrap().clone());
+                let name = here.filter(|h| h.layout == layout && h.variant == variant).map(|h| h.name);
+                json_msg(json!({"type": "layout", "layout": layout, "variant": variant, "ok": ok, "name": name}))
             }
             Event::Screen { width, height } => json_msg(json!({"type": "screen", "width": width, "height": height})),
             Event::Clipboard(text) => {
-                // Copied on the Zirah: on this computer's clipboard too
-                let n = text.chars().count();
-                tauri::async_runtime::spawn_blocking(move || clip::write(&text));
-                json_msg(json!({"type": "clipboard", "chars": n}))
+                // Copied on the Zirah: on this computer's clipboard too, once it may (clip_writer)
+                held.put(clip::Copy::Text(text));
+                continue;
+            }
+            Event::Picture(png) => {
+                // A picture copied on the Zirah ("pictures"): here too, as text is
+                held.put(clip::Copy::Picture(png));
+                continue;
+            }
+            Event::ClipSet { n, ok } => {
+                // What was copied here is on the Zirah's clipboard now (or isn't): ⌘V may go
+                let waiter = clips.lock().unwrap().remove(&n);
+                if let Some(tx) = waiter {
+                    let _ = tx.send(ok);
+                }
+                continue;
+            }
+            Event::FileGot { n, ok, why } => {
+                dropped_files.got(n, ok, why);
+                continue;
+            }
+            Event::Print { n, title, copies, from } => {
+                // Printed on the Zirah to this computer: kept for the card's Print… (back.rs)
+                let now = back_now(&st, generation, &session).await;
+                tauri::async_runtime::spawn(back.clone().print(app.clone(), session.clone(), events.clone(), now, n, title, copies, from));
+                continue;
+            }
+            Event::Sent { n, name, size, from } => {
+                // Sent from the Zirah's Files: into Downloads (back.rs)
+                let now = back_now(&st, generation, &session).await;
+                tauri::async_runtime::spawn(back.clone().receive(session.clone(), events.clone(), now, n, name, size, from));
+                continue;
             }
             Event::Stats(mut v) => {
                 if let Some(o) = v.as_object_mut() {
@@ -702,7 +835,7 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
             Event::ComeBackKey { key, seconds } => {
                 let kept = match st.live.lock().await.as_mut().filter(|l| l.generation == generation) {
                     Some(l) => {
-                        l.back = Some(BackKey { key, seconds });
+                        l.back_key = Some(BackKey { key, seconds });
                         true
                     }
                     None => false,
@@ -720,12 +853,24 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 let at = if seconds > 0 { unix_ms(SystemTime::now() + Duration::from_secs(seconds as u64)) } else { 0 };
                 json_msg(json!({"type": "ends", "seconds": seconds, "at": at}))
             }
+            Event::Sound(d) => {
+                let mut b = Vec::with_capacity(1 + d.len());
+                b.push(to_page::SOUND);
+                b.extend_from_slice(&d);
+                InvokeResponseBody::Raw(b)
+            }
+            Event::Mic { on, why } => {
+                if !on {
+                    MIC_PRESSED.store(false, Ordering::Relaxed);
+                }
+                json_msg(json!({"type": "mic", "on": on, "why": why}))
+            }
             Event::Ended { why } => {
                 // The line dropped and the Zirah keeps the session: come back with its key
                 if dropped(&why) {
                     let mut live = st.live.lock().await;
-                    if let Some(l) = live.as_mut().filter(|l| l.generation == generation && l.back.is_some() && l.away.is_none()) {
-                        let seconds = l.back.as_ref().map_or(0, |b| b.seconds);
+                    if let Some(l) = live.as_mut().filter(|l| l.generation == generation && l.back_key.is_some() && l.away.is_none()) {
+                        let seconds = l.back_key.as_ref().map_or(0, |b| b.seconds);
                         let until = SystemTime::now() + Duration::from_secs(seconds as u64);
                         l.away = Some(until);
                         l.input = None;
@@ -749,9 +894,12 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
         let (title, detail) = words::ended("ended");
         let _ = events.send(json_msg(json!({"type": "ended", "why": "ended", "title": title, "detail": detail})));
     }
+    back.end();
     let mut live = st.live.lock().await;
     if live.as_ref().is_some_and(|l| l.generation == generation) {
         *live = None;
+        keycap::done();
+        MIC_PRESSED.store(false, Ordering::Relaxed);
     }
 }
 
@@ -856,7 +1004,7 @@ async fn come_back_with(app: AppHandle, generation: u64) {
         let (key, until, zirah, wake, events, last) = {
             let live = st.live.lock().await;
             match live.as_ref() {
-                Some(l) if l.generation == generation => match (&l.back, l.away) {
+                Some(l) if l.generation == generation => match (&l.back_key, l.away) {
                     // (a line through the relay was at the relay's address, not the Zirah's)
                     (Some(b), Some(until)) => {
                         let last = (!l.session.path.through_relay()).then_some(l.session.address);
@@ -969,7 +1117,7 @@ async fn come_back_with(app: AppHandle, generation: u64) {
                 // ok: the key stays until the next one comes (the Zirah takes
                 // it until then). Not: the Zirah no longer keeps it
                 if !ok {
-                    l.back = None;
+                    l.back_key = None;
                 }
                 drop(live);
                 // ok: in again (GO follows, with a fresh picture). Not: the
@@ -1039,6 +1187,101 @@ async fn come_back_now(st: State<'_, App>) -> Result<(), ()> {
     Ok(())
 }
 
+/// What back.rs needs to know as pages or a file start coming
+async fn back_now(st: &App, generation: u64, session: &Session) -> back::Now {
+    let can_use = st.live.lock().await.as_ref().is_some_and(|l| l.generation == generation && l.can_use);
+    back::Now { can_use, present: present(), zirah: session.zirah_name.clone() }
+}
+
+/// The Zirah's copies onto this computer's clipboard, one at a time (clip.rs
+/// Gate): only while this window has the keys and the connection may see and
+/// use; until then only the newest waits. The page hears of each once it's there
+async fn clip_writer(app: AppHandle, held: Arc<FromZirah>, events: Channel<InvokeResponseBody>, generation: u64) {
+    let mut gate = clip::Gate::new();
+    loop {
+        // (made before looking: a copy that comes meanwhile still wakes it)
+        let came = held.came.notified();
+        let can_use = {
+            let st = app.state::<App>();
+            let live = st.live.lock().await;
+            match live.as_ref().filter(|l| l.generation == generation) {
+                Some(l) => l.can_use,
+                None => return,
+            }
+        };
+        if !held.waiting() {
+            let _ = tokio::time::timeout(Duration::from_secs(5), came).await;
+            continue;
+        }
+        if let Err(wait) = gate.may(Instant::now(), can_use && WINDOW_FOCUSED.load(Ordering::SeqCst)) {
+            let _ = tokio::time::timeout(wait, came).await;
+            continue;
+        }
+        let Some(copy) = held.newest.lock().unwrap().take() else { continue };
+        let said = match &copy {
+            clip::Copy::Text(t) => json!({"type": "clipboard", "chars": t.chars().count()}),
+            clip::Copy::Picture(_) => json!({"type": "clipboard", "picture": true}),
+        };
+        let wrote = tauri::async_runtime::spawn_blocking(move || copy.write()).await.unwrap_or(false);
+        if wrote && events.send(json_msg(said)).is_err() {
+            return;
+        }
+    }
+}
+
+/// For work, once in with see and use: this computer's layout to the Zirah
+/// (now and whenever it changes), and its shortcuts once the page says the
+/// picture fills the screen (keycap.rs)
+fn at_work(app: &AppHandle, session: &Arc<Session>, tx: mpsc::Sender<Input>, sent: Arc<StdMutex<Option<layout::Layout>>>, events: Channel<InvokeResponseBody>, generation: u64) {
+    let keys = tx.clone();
+    keycap::prepare(
+        Box::new(move |code, down| {
+            touched();
+            // (from the system's own key thread: never waits there; a key's way
+            // up that finds the queue full goes a moment later, never lost)
+            if keys.try_send(Input::Key { code, down }).is_err() && !down {
+                let keys = keys.clone();
+                tauri::async_runtime::spawn(async move {
+                    let _ = keys.send(Input::Key { code, down }).await;
+                });
+            }
+        }),
+        Box::new(move || {
+            let _ = events.send(json_msg(json!({"type": "letGo"})));
+        }),
+    );
+    if !session.desk.has(line::desk::LAYOUT) {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut last: Option<layout::Layout> = None;
+        loop {
+            {
+                let st = app.state::<App>();
+                if !st.live.lock().await.as_ref().is_some_and(|l| l.generation == generation) {
+                    break;
+                }
+            }
+            // (Text Input Source Services and Windows' layout: on the window's thread)
+            let (otx, orx) = tokio::sync::oneshot::channel();
+            if app.run_on_main_thread(move || { let _ = otx.send(layout::current()); }).is_err() {
+                break;
+            }
+            let now = orx.await.ok().flatten();
+            if now.is_some() && now != last {
+                let l = now.clone().unwrap();
+                *sent.lock().unwrap() = Some(l.clone());
+                if tx.send(Input::Layout { layout: l.layout, variant: l.variant }).await.is_err() {
+                    break;
+                }
+                last = now;
+            }
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+        }
+    });
+}
+
 /// Keys, the pointer, buttons and the wheel, as the page saw them (already in
 /// the Zirah's terms: Linux key codes, its screen's pixels)
 #[derive(Deserialize)]
@@ -1051,7 +1294,14 @@ enum In {
     Mode { motion: bool },
     /// The page's decoder failed: the whole picture again
     Refresh,
+    /// For work: what an input method here composed (Chinese, Japanese, emoji)
+    Text { text: String },
+    /// For work: the Zirah's lock and power menu (Ctrl+Alt+Del, the bar's button)
+    Power,
 }
+
+/// The most text one go takes (an input method's composing is a word or a line)
+const MOST_TEXT: usize = 16 * 1024;
 
 #[tauri::command]
 async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
@@ -1064,6 +1314,9 @@ async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
     };
     let Some((tx, can_use)) = tx else { return Ok(()) };
     for e in events {
+        if !matches!(e, In::Mode { .. } | In::Refresh) {
+            touched();
+        }
         let i = match e {
             // See only: nothing from here moves anything there (the Zirah
             // ignores it too); the picture's mode is still the viewer's choice
@@ -1074,6 +1327,13 @@ async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
             In::Pointer { x, y } => Input::Pointer { x, y },
             In::Button { button, down } => Input::Button { button, down },
             In::Wheel { dx, dy } => Input::Wheel { dx, dy },
+            In::Text { text } => {
+                if text.len() > MOST_TEXT {
+                    continue;
+                }
+                Input::Text(text)
+            }
+            In::Power => Input::Power,
         };
         if tx.send(i).await.is_err() {
             break;
@@ -1083,9 +1343,200 @@ async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
 }
 
 /// This computer's clipboard to the Zirah's (when the window comes to the
-/// front, and on ⌘V/Ctrl+V), if it holds text that changed
+/// front, and on ⌘V/Ctrl+V), if it changed: text, or (a Zirah that takes
+/// them, "pictures") a picture. Then, with "pictures", until the Zirah says
+/// it's on its clipboard (5 s at most), so the ⌘V after it pastes it. The
+/// page keeps what this returns and gives it back as `last`
 #[tauri::command]
 async fn clipboard_to_zirah(st: State<'_, App>, last: Option<String>) -> Result<Option<String>, ()> {
+    let work = {
+        let live = st.live.lock().await;
+        match live.as_ref() {
+            Some(Live { input: Some(tx), can_use: true, session, clips, .. }) => Some((tx.clone(), session.desk.has(line::desk::PICTURES), clips.clone())),
+            _ => None,
+        }
+    };
+    let Some((tx, pictures, clips)) = work else { return Ok(None) };
+    // (a copy from the Zirah waits to go on this computer's clipboard: that's
+    // the newest, and the Zirah has it already)
+    if st.live.lock().await.as_ref().is_some_and(|l| l.from_zirah.waiting()) {
+        return Ok(None);
+    }
+    // (a password manager's copy stays here)
+    if tauri::async_runtime::spawn_blocking(clip::secret).await.unwrap_or(true) {
+        return Ok(None);
+    }
+    let text = tauri::async_runtime::spawn_blocking(clip::read).await.ok().flatten();
+    if let Some(t) = text.filter(|t| !t.is_empty() && t.len() <= line::carry::MOST_TEXT) {
+        if Some(&t) == last.as_ref() {
+            return Ok(None);
+        }
+        if !pictures {
+            let _ = tx.send(Input::Clipboard(t.clone())).await;
+        } else {
+            clip_over(&tx, &clips, line::carry::TEXT, t.clone().into_bytes()).await;
+        }
+        return Ok(Some(t));
+    }
+    if !pictures {
+        return Ok(None);
+    }
+    let Some(png) = tauri::async_runtime::spawn_blocking(clip::read_picture).await.ok().flatten() else { return Ok(None) };
+    let mark = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        png.hash(&mut h);
+        format!("picture {} {:016x}", png.len(), h.finish())
+    };
+    if Some(&mark) == last.as_ref() {
+        return Ok(None);
+    }
+    clip_over(&tx, &clips, line::carry::PNG, png).await;
+    Ok(Some(mark))
+}
+
+/// A copy to the Zirah ("pictures"), then its word on it
+async fn clip_over(tx: &mpsc::Sender<Input>, clips: &StdMutex<HashMap<u32, tokio::sync::oneshot::Sender<bool>>>, what: u8, data: Vec<u8>) -> bool {
+    let n = CLIP_N.fetch_add(1, Ordering::Relaxed).wrapping_add(1).max(1);
+    let (otx, orx) = tokio::sync::oneshot::channel();
+    clips.lock().unwrap().insert(n, otx);
+    if tx.send(Input::Clip { n, what, data }).await.is_err() {
+        clips.lock().unwrap().remove(&n);
+        return false;
+    }
+    let ok = tokio::time::timeout(Duration::from_secs(5), orx).await.ok().and_then(|r| r.ok()).unwrap_or(false);
+    clips.lock().unwrap().remove(&n);
+    ok
+}
+
+/// Files over the window and dropped on it (for work, "files"): to the Zirah's
+/// Downloads, one after another (files.rs); the page shows them going
+async fn dragged(app: AppHandle, d: tauri::DragDropEvent) {
+    let st = app.state::<App>();
+    let live = st.live.lock().await;
+    // (only on the live page: signed in, the picture there)
+    let Some(l) = live.as_ref().filter(|l| l.input.is_some()) else { return };
+    let no = if !l.can_use { "see" } else if !l.session.desk.has(line::desk::FILES) { "old" } else { "" };
+    match d {
+        tauri::DragDropEvent::Enter { paths, .. } => {
+            let _ = l.events.send(json_msg(json!({"type": "drag", "on": true, "count": paths.len(), "no": no})));
+        }
+        tauri::DragDropEvent::Leave => {
+            let _ = l.events.send(json_msg(json!({"type": "drag", "on": false})));
+        }
+        tauri::DragDropEvent::Drop { paths, .. } => {
+            let _ = l.events.send(json_msg(json!({"type": "drag", "on": false})));
+            if no.is_empty() {
+                let m = l.files.add(paths, l.session.clone(), l.events.clone());
+                let _ = l.events.send(m);
+            } else {
+                let _ = l.events.send(json_msg(json!({"type": "filesNo", "why": no, "count": paths.len()})));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The files panel's Stop: the file going now and those waiting
+#[tauri::command]
+async fn files_stop(st: State<'_, App>) -> Result<(), ()> {
+    if let Some(l) = st.live.lock().await.as_ref() {
+        l.files.stop();
+    }
+    Ok(())
+}
+
+/// A file coming from the Zirah, not wanted after all (Stop, or Decline on the card)
+#[tauri::command]
+async fn incoming_stop(st: State<'_, App>, n: u32) -> Result<(), ()> {
+    if let Some(l) = st.live.lock().await.as_ref() {
+        l.back.stop(n);
+    }
+    Ok(())
+}
+
+/// Accept on the card: a file from the Zirah may go into Downloads
+#[tauri::command]
+async fn incoming_accept(st: State<'_, App>, n: u32) -> Result<(), ()> {
+    if let Some(l) = st.live.lock().await.as_ref() {
+        l.back.accept(n);
+    }
+    Ok(())
+}
+
+/// Print… on the card: this computer's print window with the Zirah's pages,
+/// or why not ("busy": one is open; "gone"; "error")
+#[tauri::command]
+async fn print_now(app: AppHandle, st: State<'_, App>, n: u32) -> Result<(), String> {
+    let back = st.live.lock().await.as_ref().map(|l| l.back.clone());
+    let Some(back) = back else { return Err("gone".into()) };
+    back.print_now(&app, n).await.map_err(String::from)
+}
+
+/// Dismiss on the card: the Zirah's pages go
+#[tauri::command]
+async fn print_dismiss(st: State<'_, App>, n: u32) -> Result<(), ()> {
+    if let Some(l) = st.live.lock().await.as_ref() {
+        l.back.dismiss(n);
+    }
+    Ok(())
+}
+
+/// A file that came from the Zirah, shown where it is (only ones this put there)
+#[tauri::command]
+async fn incoming_show(st: State<'_, App>, n: u32) -> Result<(), ()> {
+    let path = st.live.lock().await.as_ref().and_then(|l| l.back.placed(n));
+    let Some(path) = path else { return Err(()) };
+    let shown = if cfg!(target_os = "macos") {
+        std::process::Command::new("/usr/bin/open").arg("-R").arg(&path).spawn()
+    } else if cfg!(windows) {
+        explorer_select(&path)
+    } else {
+        std::process::Command::new("xdg-open").arg(path.parent().unwrap_or(&path)).spawn()
+    };
+    shown.map(|_| ()).map_err(|_| ())
+}
+
+/// Explorer with the file chosen in its folder: its path in quotes (Explorer
+/// reads commas in what it's given as its own)
+fn explorer_select(path: &std::path::Path) -> std::io::Result<std::process::Child> {
+    let mut select = std::ffi::OsString::from("/select,\"");
+    select.push(path.as_os_str());
+    select.push("\"");
+    let mut c = std::process::Command::new("explorer");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.raw_arg(select);
+    }
+    #[cfg(not(windows))]
+    c.arg(select);
+    c.spawn()
+}
+
+/// For work: this computer's shortcuts go to the Zirah (on), or stay here.
+/// The page asks while the picture fills the screen and the window has the
+/// keys. On the window's thread (not async: Tauri runs it there). Says what
+/// this system can do (keycap.rs: "tap", "permission", "hook", "grab", "none")
+#[tauri::command]
+fn capture_keys(window: tauri::WebviewWindow, on: bool, ask: bool) -> &'static str {
+    // (the window's own word on the keys, not only the page's)
+    keycap::focused(window.is_focused().unwrap_or(false));
+    keycap::set(on, ask)
+}
+
+/// What this webview can do with sound (ui/sound.js asks it at the start):
+/// the line offers the Zirah only those ("sound", "mic" in HELLO)
+#[tauri::command]
+fn webview_can(sound: bool, mic: bool) {
+    line::desk::app_can(sound, mic);
+}
+
+/// The microphone button: `on` says the person wants this computer's
+/// microphone for the Zirah (the webview may open it), `zirah` asks the Zirah
+/// too (in see and use). Off always goes; the Zirah answers with a mic event
+#[tauri::command]
+async fn ask_mic(st: State<'_, App>, on: bool, zirah: bool) -> Result<(), ()> {
     let tx = {
         let live = st.live.lock().await;
         match live.as_ref() {
@@ -1093,15 +1544,33 @@ async fn clipboard_to_zirah(st: State<'_, App>, last: Option<String>) -> Result<
             _ => None,
         }
     };
-    let Some(tx) = tx else { return Ok(None) };
-    let text = tauri::async_runtime::spawn_blocking(clip::read).await.ok().flatten();
-    match text {
-        Some(t) if !t.is_empty() && t.len() <= 1 << 20 && Some(&t) != last.as_ref() => {
-            let _ = tx.send(Input::Clipboard(t.clone())).await;
-            Ok(Some(t))
-        }
-        _ => Ok(None),
+    MIC_PRESSED.store(on && tx.is_some(), Ordering::Relaxed);
+    if let (Some(tx), true) = (tx, zirah) {
+        let _ = tx.send(Input::MicAsk(on)).await;
     }
+    Ok(())
+}
+
+/// One Opus packet of 20 ms from this computer's microphone (the raw body),
+/// while the button is on
+#[tauri::command]
+async fn mic_packet(st: State<'_, App>, request: tauri::ipc::Request<'_>) -> Result<(), ()> {
+    let tauri::ipc::InvokeBody::Raw(opus) = request.body() else { return Ok(()) };
+    if opus.is_empty() || opus.len() > line::sound::MOST_OPUS || !MIC_PRESSED.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+    let tx = {
+        let live = st.live.lock().await;
+        match live.as_ref() {
+            Some(Live { input: Some(tx), can_use: true, .. }) => Some(tx.clone()),
+            _ => None,
+        }
+    };
+    if let Some(tx) = tx {
+        // (a packet that finds the queue full is dropped: it's sound, late is no use)
+        let _ = tx.try_send(Input::Mic(opus.clone()));
+    }
+    Ok(())
 }
 
 /// Returns the leave told to a Zirah that keeps the session (when it was
@@ -1109,14 +1578,18 @@ async fn clipboard_to_zirah(st: State<'_, App>, last: Option<String>) -> Result<
 async fn disconnect_now(st: &App) -> Option<tauri::async_runtime::JoinHandle<()>> {
     let live = st.live.lock().await.take();
     let mut leaving = None;
+    keycap::done();
+    MIC_PRESSED.store(false, Ordering::Relaxed);
     if let Some(mut l) = live {
+        l.files.stop();
+        l.back.end();
         if let Some(tx) = l.input.take() {
             let _ = tx.send(Input::Bye).await;
             tokio::time::sleep(Duration::from_millis(80)).await;
         }
         // Left while coming back: the Zirah is told (once, briefly), so the
         // session it keeps ends there now, not when its time is over
-        if let (Some(_), Some(back)) = (l.away, l.back.take()) {
+        if let (Some(_), Some(back)) = (l.away, l.back_key.take()) {
             if let (Ok(identity), Some(saved)) = (st.identity(), st.store.zirahs().into_iter().find(|s| s.id() == l.zirah)) {
                 let last = (!l.session.path.through_relay()).then_some(l.session.address);
                 leaving = Some(tauri::async_runtime::spawn(async move {
@@ -1141,10 +1614,43 @@ async fn disconnect(st: State<'_, App>) -> Result<(), ()> {
     Ok(())
 }
 
+/// Linux: WebKitGTK gives the page no microphone at all unless its
+/// enable-media-stream setting is on (wry leaves it off). On, the page may
+/// still have it only as on the other systems: after the person pressed the
+/// button, each time (on_permission_request below); the system's sound server
+/// decides which microphone
+#[cfg(target_os = "linux")]
+fn linux_mic(app: &tauri::App) {
+    use webkit2gtk::{SettingsExt, WebViewExt};
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.with_webview(|v| {
+            if let Some(settings) = v.inner().settings() {
+                settings.set_enable_media_stream(true);
+            }
+        });
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn linux_mic(_: &tauri::App) {}
+
+/// The window shows only the app's own pages (ui/): a link or a form in
+/// anything shown in it goes nowhere. tauri://localhost on macOS and Linux,
+/// http://tauri.localhost on Windows
+fn own_page(url: &tauri::Url) -> bool {
+    match url.scheme() {
+        "tauri" => url.host_str() == Some("localhost"),
+        "http" | "https" => url.host_str() == Some("tauri.localhost"),
+        _ => false,
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri::plugin::Builder::<tauri::Wry>::new("own-pages").on_navigation(|_, url| own_page(url)).build())
         .setup(|app| {
             let dir = app.path().app_config_dir().map_err(|e| format!("no config folder: {e}"))?;
+            linux_mic(app);
             app.manage(App {
                 store: Store::new(dir),
                 identity: StdMutex::new(None),
@@ -1154,7 +1660,21 @@ fn main() {
             });
             Ok(())
         })
+        // The webview asks before the page has this computer's microphone: yes
+        // only after the person pressed its button (the system asks them too,
+        // the first time); sound may play without a click; nothing else
+        .on_permission_request(|_, kind| {
+            use tauri::webview::{PermissionKind, PermissionResponse};
+            match kind {
+                PermissionKind::Microphone if MIC_PRESSED.load(Ordering::Relaxed) => PermissionResponse::Allow,
+                PermissionKind::Autoplay => PermissionResponse::Allow,
+                _ => PermissionResponse::Deny,
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            webview_can,
+            ask_mic,
+            mic_packet,
             app_info,
             update_check,
             come_back_now,
@@ -1171,11 +1691,36 @@ fn main() {
             send_code,
             input,
             clipboard_to_zirah,
+            files_stop,
+            incoming_stop,
+            incoming_accept,
+            incoming_show,
+            print_now,
+            print_dismiss,
+            capture_keys,
             disconnect
         ])
         .build(tauri::generate_context!())
         .expect("Zirah Remote couldn’t start")
         .run(|app, event| {
+            // This computer's shortcuts go to the Zirah only while this window has the keys
+            if let tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::Focused(f), .. } = event {
+                WINDOW_FOCUSED.store(f, Ordering::SeqCst);
+                keycap::focused(f);
+                return;
+            }
+            // Files over the window, dropped on it
+            let drag = match &event {
+                tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::DragDrop(d), .. } => Some(d.clone()),
+                tauri::RunEvent::WebviewEvent { event: tauri::WebviewEvent::DragDrop(d), .. } => Some(d.clone()),
+                _ => None,
+            };
+            if let Some(d) = drag {
+                if !matches!(d, tauri::DragDropEvent::Over { .. }) {
+                    tauri::async_runtime::spawn(dragged(app.clone(), d));
+                }
+                return;
+            }
             // Quitting while connected: say bye, so the Zirah ends it at once
             if let tauri::RunEvent::Exit = event {
                 let st = app.state::<App>();
@@ -1187,4 +1732,24 @@ fn main() {
                 });
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_apps_own_pages() {
+        let ok = |u: &str| own_page(&tauri::Url::parse(u).unwrap());
+        assert!(ok("tauri://localhost/"));
+        assert!(ok("tauri://localhost/index.html"));
+        assert!(ok("http://tauri.localhost/index.html"));
+        assert!(ok("https://tauri.localhost/"));
+        assert!(!ok("https://zirah.org/"));
+        assert!(!ok("http://tauri.localhost.example.com/"));
+        assert!(!ok("tauri://example.com/"));
+        assert!(!ok("file:///etc/passwd"));
+        assert!(!ok("data:text/html,hi"));
+        assert!(!ok("javascript:alert(1)"));
+    }
 }

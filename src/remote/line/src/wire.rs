@@ -8,8 +8,9 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 /// The longest message on the control stream (a hello is about 7 KB)
 pub const MAX_CONTROL: usize = 64 * 1024;
-/// The longest between the line and the screen's program (a key frame)
-pub const MAX_MEDIA: usize = 16 * 1024 * 1024;
+/// The longest between the line and the screen's program: a key frame, or a
+/// picture copied (carry.rs MOST_PICTURE) with what goes before it
+pub const MAX_MEDIA: usize = 16 * 1024 * 1024 + 65536;
 
 pub mod kind {
     // the app → the Zirah (control stream)
@@ -32,6 +33,10 @@ pub mod kind {
     pub const MODE: u8 = 0x42;
     pub const CLIPBOARD: u8 = 0x50;
     pub const BYE: u8 = 0x7f;
+    // the app → the Zirah, for work (desk.rs; only once both ends said so in HELLO)
+    pub const LAYOUT: u8 = 0x34;
+    pub const TEXT: u8 = 0x36;
+    pub const ASK: u8 = 0x37;
     // the Zirah → the app (control stream)
     pub const HELLO_BACK: u8 = 0x02;
     pub const PAIR_ANSWER: u8 = 0x11;
@@ -50,8 +55,34 @@ pub mod kind {
     pub const ENDS: u8 = 0x2a;
     pub const SCREEN: u8 = 0x60;
     pub const STATS: u8 = 0x61;
+    // the Zirah → the app, for work
+    pub const LAYOUT_SET: u8 = 0x35;
+    /// JSON {"on", "why"}: the microphone on the Zirah, now (desk "mic")
+    pub const MIC: u8 = 0x38;
+    /// JSON {"n", "ok"}: the Zirah's clipboard holds the app's copy n now
+    /// (desk "pictures"; carry.rs)
+    pub const CLIP_SET: u8 = 0x39;
+    /// JSON {"n", "ok", "why"?}: the app's file n is in the Zirah's Downloads,
+    /// or why not (desk "files"; carry.rs)
+    pub const FILE_GOT: u8 = 0x3a;
+    // the app → the Zirah, for work: its word on what the Zirah sent it
+    /// JSON {"n", "ok", "why"?}: pages printed on the Zirah (PRINT n) are on
+    /// this computer and its print window opened, or why not (desk "print")
+    pub const PRINT_GOT: u8 = 0x3b;
+    /// JSON {"n", "ok", "why"?}: a file sent from the Zirah (SEND n) is in
+    /// this computer's Downloads, or why not (desk "send")
+    pub const SEND_GOT: u8 = 0x3c;
     // the Zirah → the app (one stream each): exact tiles
     pub const TILES: u8 = 0x70;
+    // either way, for work (one stream each; carry.rs): a copy on a clipboard
+    pub const CLIP: u8 = 0x77;
+    // the app → the Zirah, for work (one stream each; carry.rs): a dropped file
+    pub const FILE: u8 = 0x78;
+    // the Zirah → the app, for work (one stream each; carry.rs): pages printed
+    // on the Zirah, as a PDF (desk "print"), and a file sent from its Files
+    // (desk "send")
+    pub const PRINT: u8 = 0x79;
+    pub const SEND: u8 = 0x7a;
 }
 
 /// What this side can do beyond protocol 1, said in HELLO and HELLO_BACK
