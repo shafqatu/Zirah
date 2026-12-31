@@ -30,8 +30,15 @@ public:
     // Ask for a seat (after the room came)
     void ask(const QString &name, int seat, const QString &code, const QString &device);
     void roll() { send({{"t", "roll"}}); }
-    // roll: which of the turn's rolls (Match::rolls()); -1, the first that moves anything
-    void move(int piece, int roll = -1) { send({{"t", "move"}, {"piece", piece}, {"roll", roll}}); }
+    // roll: which of the turn's rolls (Match::rolls()); -1, the first that
+    // moves anything. left: how many rolls the state we show has (the host
+    // refuses a move from a state older than its last move)
+    void move(int piece, int roll = -1, int left = -1)
+    {
+        QJsonObject m{{"t", "move"}, {"piece", piece}, {"roll", roll}};
+        if (left >= 0) m.insert(QStringLiteral("left"), left);
+        send(m);
+    }
     void say(const QString &reaction) { send({{"t", "say"}, {"r", reaction}}); }
     void takeBack() { send({{"t", "back"}}); }   // the host let the computer play for us: ours again
     void leave();

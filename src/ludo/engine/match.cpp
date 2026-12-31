@@ -212,9 +212,10 @@ void Match::moveOn(bool moved)
     pass(moved ? QStringLiteral("left") : QStringLiteral("none"));
 }
 
-bool Match::move(int colour, int piece, int roll)
+bool Match::move(int colour, int piece, int roll, int left)
 {
     if (m_phase != QLatin1String("move") || colour != m_turn || m_paused) return false;
+    if (left >= 0 && left != m_rolls.size()) return false;
     const int i = roll >= 0 && roll < m_rolls.size() ? roll : usable();
     if (i < 0) return false;
     const int d = m_rolls.at(i);
