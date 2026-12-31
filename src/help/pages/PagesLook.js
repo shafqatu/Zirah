@@ -193,6 +193,18 @@ var pages = [
       label: "Open Keyboard & Mouse", open: { page: "input" },
       about: ["page:input", "page:language"], also: ["region", "emoji"] },
 
+    { id: "letters-boxes", q: "Show Chinese, Japanese and Korean letters",
+      words: "boxes squares tofu missing letters characters font fonts chinese japanese korean kanji hanzi hangul kana cjk add-on zirah remote other computer typed copied pasted file names",
+      sure: "boxes tofu",
+      steps: [{ t: "Open Control Panel, then Language & Region.", at: { cp: "language" } },
+              { t: "Under Typing, press Get the fonts and type an administrator’s password.",
+                at: { page: "language", rows: [["Typing", "Ctrl+Space switches; the top bar shows which one is on.", ""], ["Add a way to type", "Chinese, Japanese, Korean", ""], ["字あ한", "Chinese, Japanese and Korean letters show as boxes until their fonts are here (55 MB).", "Get the fonts"]], n: 2,
+                      find: ["Get the fonts"] } }],
+      note: "With Zirah Remote, these letters from the other computer show once the fonts are here. Zirah offers them once.",
+      say: "Open Control Panel, then Language & Region, and press Get the fonts under Typing.",
+      label: "Open Language & Region", open: { page: "language/fonts" },
+      about: ["page:language"], also: ["language", "remote"] },
+
     { id: "region", q: "Set your language and country",
       words: "region format formats date dates time zone clock hour money currency numbers system english american british week celsius change wrong",
       steps: [{ t: "Open Control Panel, then Language & Region.", at: { cp: "language" } },
