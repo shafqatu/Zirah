@@ -361,8 +361,13 @@ every program's stream to it, one that picked the speakers too (only a stream
 with `node.dont-reconnect` stays). It knows the helper by its group: the
 helper runs setgid `zirah-remote-sound` (958, no members, no files), connects
 to PipeWire and gives the group up, and the socket keeps it
-(`pipewire.sec.gid`, SO_PEERCRED). Nothing is kept, so the speakers are back
-when it goes. If the helper isn't there or ends, the sound plays here as
+(`pipewire.sec.gid`, SO_PEERCRED). Only for the protected shell: before it
+connects to anything, the helper checks that its line (fd 4, a socket pair
+the shell made) is the shell's (src/capture/trust.hpp `peer_is_protected`, the
+same account); started by any other program it gives the group up and ends
+(`--check-sandbox` goes on without it). The sink's name comes in its
+environment (`ZIRAH_REMOTE_NAME`), never its arguments, which every account
+here may read. Nothing is kept, so the speakers are back when it goes. If the helper isn't there or ends, the sound plays here as
 before and the app gets none. In see only the speakers keep playing and
 nothing is sent.
 
@@ -459,7 +464,13 @@ a second, and checks each (carry.rs `read_clip`).
 
 On the Zirah the shell is the only program with the clipboard's
 data-control (the compositor's gate): the screen's program hands copies to
-it and gets the Zirah's from it on a socket of its own (its fd 6). The shell
+it and gets the Zirah's from it on a socket of its own (its fd 6). A picture
+the app copied is made again there first, behind that program's walls
+(clippng.h, libpng: read, each side and the pixels checked from its first
+chunk, then written anew from its pixels alone, 8-bit RGB or RGBA), so an
+app here that pastes it reads a PNG the Zirah made, never the other
+computer's bytes (no text, colour profile or other chunk of theirs); one it
+can't read, or that would be over 16 MiB, gets CLIP_SET ok false. The shell
 puts a copy there as an ordinary copy (origin "remote", so clipboard history
 doesn't keep it), never while the Zirah is locked; it sends none while the
 Zirah is locked, never a copy marked secret (Zirah Passwords, the keyring),
@@ -510,10 +521,18 @@ program from it is asked about before it runs), then gives it its name
 (RENAME_NOREPLACE; "name (2).ext" when that's taken). The keeper takes
 nothing away itself: a file that doesn't come whole it empties and leaves to
 the shell (`drop`), which removes only a name of that connection's tag
-(`.zirah-remote-<tag>-….part`, no "/"), through the folder it holds open.
+(`.zirah-remote-<tag>-….part`, no "/"), through the folder it holds open; one
+it's told to end (SIGTERM, SIGHUP) empties the file that was coming first.
 At the end the shell removes what parts are left, and the folder if it made
 it, nothing came, it is still the same folder (device and inode) and no other
-connection from that computer uses it. The shell's notification says what
+connection from that computer uses it. Parts a keeper or a shell that ended
+badly left behind (killed, the power) go at the first connection with files
+after the shell starts, in a thread of its own: in Downloads' own folders,
+never one that's another drive mounted there, only the keeper's names
+(remotechecks.h `isPartName`), only the person's own regular files, a day
+after they last changed, each through its folder's descriptor. The keeper
+has the computer's name in its environment (`ZIRAH_REMOTE_FROM`), never its
+arguments, which every account here may read. The shell's notification says what
 came, with Open folder; it re-checks the lock every second while a file
 comes.
 
@@ -583,8 +602,12 @@ and tells the shell each one's word once.
 
 `zirah-remote-printer` (root, one process a connection, `@.service` walls:
 no network, no home, /run/zirah-remote-print the only place it writes;
-capabilities CAP_CHOWN and CAP_SYS_PTRACE only) takes only the protected
-shell (src/capture/trust.hpp, its saved group). Shell → helper `on {"name",
+capabilities CAP_CHOWN and CAP_SYS_PTRACE only: the kernel lets a process
+read another's /proc only with all of that one's capabilities, or this one,
+so looking at a root backend and at PID 1's namespaces takes it; its own
+AppArmor profile, `zirah-remote-printer`, lets it read only those two, never
+trace or read their memory) takes only the protected shell
+(src/capture/trust.hpp, its saved group). Shell → helper `on {"name",
 "computer"}` (once); helper → shell `ready {"queue"}` or `no {"why"}`, then
 `job {}` with each job's connection; shell → helper `off {}`, or its
 connection closing: the printer and its socket go. The printer is made over
@@ -597,18 +620,34 @@ zirah-remote.ppd (PDF only, through CUPS's own pdftopdf; copies made by the
 app's computer). Its name is one no printer has, whatever the case (CUPS's
 names are), chosen and made one helper at a time (`names.lock`); it never
 changes a printer that's there, and takes away only one whose address is its
-own. It hands on only connections from cupsd's backend: lp's, that very file
+own. It hands on only connections from cupsd's backend: root's (lp can make
+none: a program of lp's, a filter, a driver or the backend after it's
+broken into, never brings it a job), that very file
 (`/usr/lib/cups/backend/zirah-remote`, not one put in its place), not traced,
-in its AppArmor profile, bringing a job (its first packet, peeked) that cupsd
-is printing on that printer for that person, each job once. Each helper holds
-`<uid>-<token>.lock` while its printer is there; `--tidy` (at start and after
-each connection) takes away zirah-remote printers whose lock nobody holds.
+in its AppArmor profile, still the process it looked at (its pidfd), bringing
+a job (its first packet, peeked) that cupsd is printing on that printer for
+that person, each job once. Before each job it looks at the printer again
+(Get-Printer-Attributes: device-uri, printer-op-policy,
+requesting-user-name-allowed, printer-is-shared): changed since it made it (an
+administrator, or anyone allowed to, over IPP), the job is refused and the
+helper ends, so the printer goes. Each helper holds `<uid>-<token>.lock` while
+its printer is there; `--tidy` (at start and after each connection) takes away
+zirah-remote printers whose lock nobody holds. The printer, its name and its
+info line ("On <computer>") are seen by every account here, as CUPS shows
+every printer to all; that's as meant (they can't print to it): only the
+person's own programs get the computer's name otherwise.
 
-The backend `zirah-remote` (cupsd runs it as lp for each job) takes only a
-URI it can read (uid, never 0; a 16-hex token), a job of that very person,
-and a socket whose other end is root; then Landlock (no files at all; a
-kernel without Landlock prints nothing), seccomp (reading, writing, waiting;
-nothing else) and not dumpable. Backend →
+The backend `zirah-remote` is installed 0700 root:root (the image's postinst
+makes sure), so cupsd runs it as root for each job (CUPS runs a backend
+without group or other permissions as root; with them, as lp). It takes only
+a URI it can read (uid, never 0; a 16-hex token) and a job of that very
+person; as root it connects to the printer's socket (its other end must be
+root) and waits for the helper's `G` (30 s at most): the helper has looked at
+it. Then, before it reads any of the job, it becomes lp for good
+(only lp's group; all three uids and gids; setting root back must fail), not
+dumpable, opens the job's file, and walls itself in: Landlock (no files at
+all; a kernel without Landlock prints nothing), seccomp (reading, writing,
+waiting; nothing else) and its AppArmor profile. Backend →
 shell `J` `{"job", "user", "title", "copies"}`, `D` and up to 64 KiB of the
 PDF each, `E`; shell → backend `R` `{"ok", "why"}`, the job done or aborted.
 The shell checks the user is its own and that it starts as a PDF, says
@@ -622,10 +661,19 @@ process and pidfd as Workflows' callers are) asks the shell over D-Bus,
 `org.zirah.Shell` `/org/zirah/Shell/Remote` `org.zirah.Shell.Remote`:
 `Computers() → s` JSON `[{"id", "name"}]` (the computers files may go to now),
 `SendTo(s id, as paths) → s` JSON `{"sent", "skipped": [{"name", "why"}]}` or
-`{"error": "gone"|"locked"|"many"|"none"|"files"}`, signal `ComputersChanged`.
-The shell looks at each file when asked (stat: a regular file, the person's
-own, 16 GiB at most) and opens it only when it's its turn: O_PATH, fstat (the
-same device and inode, still regular and theirs), then for reading through
-/proc/self/fd, so nothing else is ever opened in its place and a thousand
-waiting hold no file open. It sends its bytes, never its path; one that gets
-shorter while it goes is DROPped (`short`).
+`{"error": "gone"|"locked"|"many"|"none"|"files"|"slow"}`, signal
+`ComputersChanged`. The shell looks at the files in a thread of its own for
+each SendTo, never its own (a drive whose server went away answers in minutes
+or never), and answers once that's done, or once one file takes over 3 s or
+all of them over 10 s (Files waits 15): those not looked at by then are
+skipped as `unreadable`; with 4 such threads still stuck it says `slow`. Each
+file is opened as O_PATH with openat2 RESOLVE_NO_MAGICLINKS (never through
+/proc's own links, such as /proc/self/fd/N or /proc/<pid>/cwd, from a link
+or a path) and must be a regular file, the person's own, on a drive that
+isn't /proc and in a folder still (not a memfd or one taken away), 16 GiB at
+most (remotechecks.h). It's opened again only when it's its turn, the same
+way: the same device and inode, still regular and theirs, then for reading
+through /proc/self/fd (the shell's own descriptor), so nothing else is ever
+opened in its place and a thousand waiting hold no file open. It sends its
+bytes, never its path; one that gets shorter while it goes is DROPped
+(`short`).
