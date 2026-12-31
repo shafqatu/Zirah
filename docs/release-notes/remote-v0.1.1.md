@@ -15,7 +15,7 @@ It talks over the same line as before: QUIC with TLS 1.3, its keys exchanged wit
 - **Several screens.** A Zirah with two or more shows one at a time, with a switch in the bar (‹ 1 of 2 ›), and only the one you see is sent. With two or more screens here, full screen puts each of the Zirah's on one of yours.
 - **Sharp on hi-DPI screens.** The app tells the Zirah its window's size and scale. When the Zirah covers its own screen for you, the picture is drawn for your window, pixel for pixel. On a line under about 1.8 Mbit/s it's drawn at 100% and scaled here, as before.
 - **Long days.** When the Zirah's owner ends sessions after a set time, the app shows when, with a clock for the last 15 minutes and a note at 10, 5 and 1 minute.
-- **Clearer words** when a Zirah ends a session: its time limit, too many wrong numbers, someone at the Zirah typing the password on its covered screen, a Zirah that stayed locked, or one that locked while its screen was covered for you (connect again with your password).
+- **Clearer words** when a Zirah ends a session: its time limit, too many wrong numbers, someone at the Zirah typing the password on its covered screen, or a Zirah that stayed locked.
 - **Through your company's relay.** When the Zirah uses one, an app already paired learns it from the Zirah each time it reaches the Zirah directly (never while pairing), and goes through it when the Zirah's own address doesn't answer. **This connection** says "through the relay".
 
 ## Safer

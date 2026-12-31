@@ -114,7 +114,7 @@ signals:
     void endAway();
     // The cover went without the shell's word (the compositor uncovered by
     // itself behind the lock, or the connection to it broke): these covered
-    // connections end now, as "relocked" (remotedesktop.cpp)
+    // connections end now, as "locked"
     void lost(const QStringList &ids);
 
 public:
