@@ -102,20 +102,26 @@ pub fn sha256(b: &[u8]) -> [u8; 32] {
 }
 
 /// A relay knock key's id, as an app's packets name it: the first 8 bytes of
-/// SHA-256("zirah-relay id v1" ‖ the key). The relay finds the key (and its
-/// Zirah) by it, so one tag is checked for each packet; nobody learns the
-/// key from it, and each pairing's key (0.1.1) has an id of its own.
-pub fn key_id(relay_key: &[u8; 32]) -> [u8; ID] {
+/// SHA-256("zirah-relay id v2" ‖ the Zirah's Ed25519 key ‖ the key). The
+/// relay finds the key (and its Zirah) by it, so one tag is checked for each
+/// packet; nobody learns the key from it, and each pairing's key (0.1.1) has
+/// an id of its own. It's bound to the Zirah: the relay works each id out
+/// from the key the Zirah's link proved (TLS), the app from the one it
+/// pinned at pairing, so a Zirah that says another's key (it can work it
+/// out from that one's public key until 0.1.1, or learn it) gets an id of
+/// its own for it, never the other's, nor its flows.
+pub fn key_id(zirah: &[u8; 32], relay_key: &[u8; 32]) -> [u8; ID] {
     let mut id = [0u8; ID];
-    id.copy_from_slice(&sha256(&[&b"zirah-relay id v1"[..], relay_key].concat())[..ID]);
+    id.copy_from_slice(&sha256(&[&b"zirah-relay id v2"[..], zirah, relay_key].concat())[..ID]);
     id
 }
 
 /// What goes in front of each of an app's packets to a relay: the first
-/// byte and the id of the relay knock key (knock::relay_key_bytes) it tags them with
-pub fn app_prefix(relay_key: &[u8; 32]) -> Vec<u8> {
+/// byte and the id of the relay knock key (knock::relay_key_bytes) it tags
+/// them with, for the Zirah with that Ed25519 key
+pub fn app_prefix(zirah: &[u8; 32], relay_key: &[u8; 32]) -> Vec<u8> {
     let mut p = vec![FROM_APP];
-    p.extend_from_slice(&key_id(relay_key));
+    p.extend_from_slice(&key_id(zirah, relay_key));
     p
 }
 
@@ -1082,14 +1088,16 @@ mod tests {
         assert_eq!(hex(&zirah_id(&k)), crate::keys::key_id(&k));
         // An app's packets name the relay knock key, never the Zirah's key
         let relay_key = knock::relay_key_bytes(&k);
-        let p = app_prefix(&relay_key);
+        let p = app_prefix(&k, &relay_key);
         assert_eq!(p.len(), 1 + ID);
         assert_eq!(p[0], FROM_APP);
-        assert_eq!(&p[1..], &key_id(&relay_key));
+        assert_eq!(&p[1..], &key_id(&k, &relay_key));
         assert_ne!(&p[1..], &zirah_id(&k));
-        assert_ne!(key_id(&relay_key), key_id(&knock::relay_key_bytes(&[8u8; 32])));
-        let digest = ring::digest::digest(&ring::digest::SHA256, &[&b"zirah-relay id v1"[..], &relay_key].concat());
-        assert_eq!(&key_id(&relay_key)[..], &digest.as_ref()[..ID]);
+        assert_ne!(key_id(&k, &relay_key), key_id(&k, &knock::relay_key_bytes(&[8u8; 32])));
+        let digest = ring::digest::digest(&ring::digest::SHA256, &[&b"zirah-relay id v2"[..], &k, &relay_key].concat());
+        assert_eq!(&key_id(&k, &relay_key)[..], &digest.as_ref()[..ID]);
+        // Bound to the Zirah: the same key said by another has an id of its own
+        assert_ne!(key_id(&k, &relay_key), key_id(&[8u8; 32], &relay_key));
         // At IPv6's least MTU: an app's 1200-byte first packet goes as 1225 and
         // on to the Zirah as 1229; the Zirah's come back as 1221: all within 1232
         assert_eq!(p.len() + 1200 + knock::TAG, 1225);

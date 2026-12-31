@@ -280,11 +280,18 @@ the knock's keys (info `zirah-remote knock key`, 32 bytes). For now there
 is one, ikm the Zirah's Ed25519 public key; once each pairing has a secret
 of its own (0.1.1), one for each pairing, ikm its secret. An app's
 packets name the key they're tagged with by its id, the first 8 bytes of
-SHA-256("zirah-relay id v1" ‖ key), so the relay checks one tag for each.
-Until a Zirah's KEYS has come, the relay makes no flows for it. A key
-whose id another linked Zirah has said already isn't taken (and the relay
-logs it). Each flow keeps its key, and its packets are checked with that
-one alone. New KEYS without a flow's key: the flow is forgotten (GONE).
+SHA-256("zirah-relay id v2" ‖ the Zirah's Ed25519 public key (32 bytes) ‖
+key), so the relay checks one tag for each. The id is bound to the Zirah:
+the relay works out each id of a KEYS from the key that Zirah's link
+proved (TLS), and the app from the Zirah key it pinned at pairing, so a
+Zirah that says another's key (it can work that one out from its public
+key until 0.1.1, or learn a pairing's) only gets an id of its own for it,
+which no app of the other's names: never the other's flows. Until a
+Zirah's KEYS has come, the relay makes no flows for it. An id another
+linked Zirah has already (two the same: 2^64 to one) isn't taken (and the
+relay logs it). Each flow keeps its key, and its packets are checked with
+that one alone. New KEYS without a flow's key: the flow is forgotten
+(GONE).
 
 **Packets** on the relay's UDP port, told apart by their first byte:
 

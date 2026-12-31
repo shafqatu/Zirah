@@ -379,8 +379,10 @@ impl Inner {
     }
 
     /// A Zirah's new KEYS, in place of the ones before: its flows made with a
-    /// key no longer there are forgotten. A key another linked Zirah has
-    /// already (by its id) isn't taken: the number of those
+    /// key no longer there are forgotten. Each key's id is worked out here
+    /// from `zirah`, the key its link proved (key_id), so no Zirah can say
+    /// one that names another's flows. An id another linked Zirah has
+    /// already (two the same: 2^64 to one) isn't taken: the number of those
     fn set_keys(&mut self, zirah: &[u8; 32], number: u64, keys: Vec<[u8; 32]>) -> usize {
         if self.links.get(zirah).is_none_or(|l| l.number != number) {
             return 0;
@@ -389,7 +391,7 @@ impl Inner {
         let mut taken = Vec::new();
         let mut clashes = 0;
         for key in keys {
-            let id = key_id(&key);
+            let id = key_id(zirah, &key);
             if self.by_key.contains_key(&id) {
                 clashes += 1;
                 continue;
@@ -1020,7 +1022,7 @@ impl Relay {
                     if let Some(keys) = keys_of(&b) {
                         let clashes = self.inner.lock().unwrap().set_keys(&key, number, keys);
                         if clashes > 0 {
-                            self.say(format!("{name}: {clashes} of its relay keys another Zirah linked has already; not taken"));
+                            self.say(format!("{name}: {clashes} of its relay keys have the id of another linked Zirah's; not taken"));
                         }
                     }
                     Ok(())
@@ -1305,10 +1307,11 @@ impl Relay {
         self.dropped.load(Ordering::Relaxed)
     }
 
-    /// The flow of the app at `app` (UDP) tagged with that relay knock key (the checks')
+    /// The flow of the app at `app` (UDP) tagged with that relay knock key of
+    /// that Zirah's (the checks')
     #[doc(hidden)]
-    pub fn flow_of(&self, app: SocketAddr, relay_key: &[u8; 32]) -> Option<u32> {
-        self.inner.lock().unwrap().udp_flows.get(&(app, key_id(relay_key))).copied()
+    pub fn flow_of(&self, app: SocketAddr, zirah: &[u8; 32], relay_key: &[u8; 32]) -> Option<u32> {
+        self.inner.lock().unwrap().udp_flows.get(&(app, key_id(zirah, relay_key))).copied()
     }
 
     /// Off: every link and connection goes
@@ -1390,19 +1393,21 @@ mod tests {
         (g, rx)
     }
 
-    /// An app's first packet, tagged with `key` and naming relay key `named` by its id
-    fn try_named(g: &mut Inner, limits: &Limits, named: &[u8; 32], key: &hmac::Key, from: &str, n: u8, replays: &knock::Replays) -> Result<u32, NoFlow> {
+    /// An app's first packet, tagged with `key` and naming relay key `named` of `zirah`'s by its id
+    #[allow(clippy::too_many_arguments)]
+    fn try_named(g: &mut Inner, limits: &Limits, zirah: &[u8; 32], named: &[u8; 32], key: &hmac::Key, from: &str, n: u8, replays: &knock::Replays) -> Result<u32, NoFlow> {
         let p = initial(n);
         let t = knock::tag(key, &p);
         let from: SocketAddr = from.parse().unwrap();
         let now = Instant::now();
-        let found = g.admit(limits, &key_id(named), &p, &t, from, now, replays)?;
-        g.add(found, key_id(named), AppWay::Udp(from), from, "udp", now).map(|(f, _, _)| f)
+        let id = key_id(zirah, named);
+        let found = g.admit(limits, &id, &p, &t, from, now, replays)?;
+        g.add(found, id, AppWay::Udp(from), from, "udp", now).map(|(f, _, _)| f)
     }
 
     /// The same, tagged with the key it names
-    fn try_flow(g: &mut Inner, limits: &Limits, relay_key: &[u8; 32], from: &str, n: u8, replays: &knock::Replays) -> Result<u32, NoFlow> {
-        try_named(g, limits, relay_key, &knock::key_of(relay_key), from, n, replays)
+    fn try_flow(g: &mut Inner, limits: &Limits, zirah: &[u8; 32], relay_key: &[u8; 32], from: &str, n: u8, replays: &knock::Replays) -> Result<u32, NoFlow> {
+        try_named(g, limits, zirah, relay_key, &knock::key_of(relay_key), from, n, replays)
     }
 
     #[test]
@@ -1413,27 +1418,28 @@ mod tests {
         let replays = knock::Replays::new();
         // Before KEYS: no flows at all
         let (mut g, _rx) = linked(zirah, None);
-        assert_eq!(try_flow(&mut g, &limits, &relay, "192.0.2.1:1000", 1, &replays), Err(NoFlow::NotLinked));
+        assert_eq!(try_flow(&mut g, &limits, &zirah, &relay, "192.0.2.1:1000", 1, &replays), Err(NoFlow::NotLinked));
         let (mut g, mut rx) = linked(zirah, Some(vec![relay]));
         // The direct key (the one that knocks on the Zirah itself): never,
         // named by its own id or the relay key's
-        assert_eq!(try_named(&mut g, &limits, &relay, &knock::paired_key(&zirah), "192.0.2.1:1000", 1, &replays), Err(NoFlow::Untagged));
-        assert_eq!(try_named(&mut g, &limits, &relay, &knock::pairing_key(), "192.0.2.1:1000", 1, &replays), Err(NoFlow::Untagged));
+        assert_eq!(try_named(&mut g, &limits, &zirah, &relay, &knock::paired_key(&zirah), "192.0.2.1:1000", 1, &replays), Err(NoFlow::Untagged));
+        assert_eq!(try_named(&mut g, &limits, &zirah, &relay, &knock::pairing_key(), "192.0.2.1:1000", 1, &replays), Err(NoFlow::Untagged));
         // (nor the Zirah's own id, as the list and log know it)
         let p = initial(1);
         let t = knock::tag(&knock::key_of(&relay), &p);
         assert_eq!(g.admit(&limits, &zirah_id(&zirah), &p, &t, "192.0.2.1:1000".parse().unwrap(), Instant::now(), &replays).err(), Some(NoFlow::NotLinked));
-        // A Zirah that isn't linked: nothing
-        assert_eq!(try_flow(&mut g, &limits, &knock::relay_key_bytes(&[4u8; 32]), "192.0.2.1:1000", 1, &replays), Err(NoFlow::NotLinked));
+        // A Zirah that isn't linked: nothing; nor this one's key under another's id
+        assert_eq!(try_flow(&mut g, &limits, &[4u8; 32], &knock::relay_key_bytes(&[4u8; 32]), "192.0.2.1:1000", 1, &replays), Err(NoFlow::NotLinked));
+        assert_eq!(try_flow(&mut g, &limits, &[4u8; 32], &relay, "192.0.2.1:1000", 1, &replays), Err(NoFlow::NotLinked));
         // The relay key: a flow, said first (FLOW), and the Zirah gets it with the relay's MAC
-        let f = try_flow(&mut g, &limits, &relay, "192.0.2.1:1000", 1, &replays).unwrap();
+        let f = try_flow(&mut g, &limits, &zirah, &relay, "192.0.2.1:1000", 1, &replays).unwrap();
         assert!(matches!(rx.try_recv(), Ok(Ctl::Flow { flow, via: "udp", .. }) if flow == f));
         // The same Initial again (recorded and sent again): no
-        assert_eq!(try_flow(&mut g, &limits, &relay, "192.0.2.2:1000", 1, &replays), Err(NoFlow::Replayed));
+        assert_eq!(try_flow(&mut g, &limits, &zirah, &relay, "192.0.2.2:1000", 1, &replays), Err(NoFlow::Replayed));
         // A packet that isn't an Initial makes no flow
         let p = b"\x41 later".to_vec();
         let t = knock::tag(&knock::key_of(&relay), &p);
-        assert_eq!(g.admit(&limits, &key_id(&relay), &p, &t, "192.0.2.3:1".parse().unwrap(), Instant::now(), &replays).err(), Some(NoFlow::NotInitial));
+        assert_eq!(g.admit(&limits, &key_id(&zirah, &relay), &p, &t, "192.0.2.3:1".parse().unwrap(), Instant::now(), &replays).err(), Some(NoFlow::NotInitial));
         // Its later packets: its own key, once each Initial; on to the Zirah as
         // 0x02, the flow, the packet, the tag and the relay's MAC
         let key = knock::key_of(&relay);
@@ -1455,40 +1461,77 @@ mod tests {
         let limits = Limits::default();
         let replays = knock::Replays::new();
         let (mut g, mut rx) = linked(zirah, Some(vec![k1]));
-        let f1 = try_flow(&mut g, &limits, &k1, "192.0.2.1:1", 1, &replays).unwrap();
+        let f1 = try_flow(&mut g, &limits, &zirah, &k1, "192.0.2.1:1", 1, &replays).unwrap();
         let _ = rx.try_recv();
         // New keys: the flow made with the one gone is forgotten (GONE), and
         // that key makes no more
         g.set_keys(&zirah, 1, vec![k2]);
         assert!(!g.flows.contains_key(&f1));
         assert!(matches!(rx.try_recv(), Ok(Ctl::Gone(f)) if f == f1));
-        assert_eq!(try_flow(&mut g, &limits, &k1, "192.0.2.1:2", 2, &replays), Err(NoFlow::NotLinked));
-        let f2 = try_flow(&mut g, &limits, &k2, "192.0.2.1:2", 3, &replays).unwrap();
+        assert_eq!(try_flow(&mut g, &limits, &zirah, &k1, "192.0.2.1:2", 2, &replays), Err(NoFlow::NotLinked));
+        let f2 = try_flow(&mut g, &limits, &zirah, &k2, "192.0.2.1:2", 3, &replays).unwrap();
         // Keys that stay keep their flows
         g.set_keys(&zirah, 1, vec![k1, k2]);
         assert!(g.flows.contains_key(&f2));
         // (another link's number: nothing changes)
         g.set_keys(&zirah, 2, vec![]);
         assert!(g.flows.contains_key(&f2));
-        // Another Zirah saying a key this one has: not taken from it, its flows
-        // and new ones still this one's
+        // Another Zirah saying a key this one has (until 0.1.1 anyone can work
+        // it out from this one's public key): its own, by an id of its own, so
+        // this one's flows and new ones stay this one's
         let other = [6u8; 32];
         let _rx2 = link_one(&mut g, other, 2, None);
-        assert_eq!(g.set_keys(&other, 2, vec![k2, knock::relay_key_bytes(b"three")]), 1);
+        let three = knock::relay_key_bytes(b"three");
+        assert_eq!(g.set_keys(&other, 2, vec![k2, three]), 0);
         assert!(g.flows.contains_key(&f2));
-        let f3 = try_flow(&mut g, &limits, &k2, "192.0.2.1:3", 4, &replays).unwrap();
+        let f3 = try_flow(&mut g, &limits, &zirah, &k2, "192.0.2.1:3", 4, &replays).unwrap();
         assert_eq!(g.flows[&f3].zirah, zirah);
-        let f4 = try_flow(&mut g, &limits, &knock::relay_key_bytes(b"three"), "192.0.2.1:4", 5, &replays).unwrap();
+        let f4 = try_flow(&mut g, &limits, &other, &three, "192.0.2.1:4", 5, &replays).unwrap();
         assert_eq!(g.flows[&f4].zirah, other);
+        let f5 = try_flow(&mut g, &limits, &other, &k2, "192.0.2.1:5", 6, &replays).unwrap();
+        assert_eq!(g.flows[&f5].zirah, other);
+        assert_eq!(try_flow(&mut g, &limits, &zirah, &three, "192.0.2.1:6", 7, &replays), Err(NoFlow::NotLinked), "the other's key under this one's id");
+        // Two ids the same (2^64 to one: made by hand here): the second isn't taken, and is said
+        let four = knock::relay_key_bytes(b"four");
+        g.by_key.insert(key_id(&zirah, &four), KeyOf { zirah: other, link: 2, key: four, hkey: knock::key_of(&four) });
+        assert_eq!(g.set_keys(&zirah, 1, vec![k1, k2, four]), 1);
+        assert!(g.flows.contains_key(&f3) && g.flows.contains_key(&f2));
+        assert_eq!(g.by_key[&key_id(&zirah, &four)].zirah, other);
         // Its link gone: its keys with it, and the other's flows stay
         g.unlink(&zirah, 1);
-        assert_eq!(try_flow(&mut g, &limits, &k2, "192.0.2.1:5", 6, &replays), Err(NoFlow::NotLinked));
-        assert!(g.flows.contains_key(&f4) && !g.flows.contains_key(&f3));
+        assert_eq!(try_flow(&mut g, &limits, &zirah, &k2, "192.0.2.1:7", 8, &replays), Err(NoFlow::NotLinked));
+        assert!(g.flows.contains_key(&f4) && g.flows.contains_key(&f5) && !g.flows.contains_key(&f3));
         assert!(g.by_key.values().all(|k| k.zirah == other));
         assert_eq!(keys_of(br#"{"keys": ["zz", "0000000000000000000000000000000000000000000000000000000000000001"]}"#).unwrap().len(), 1);
         let many: Vec<String> = (0..300u32).map(|i| hex(&knock::relay_key_bytes(&i.to_be_bytes()))).collect();
         assert_eq!(keys_of(json!({"keys": many}).to_string().as_bytes()).unwrap().len(), MOST_KEYS);
         assert!(keys_of(b"not json").is_none());
+    }
+
+    #[test]
+    fn another_zirah_saying_its_key_first_takes_none_of_its_flows() {
+        // Zirah A links first and says B's relay key (made from B's public
+        // key until 0.1.1); then B links and says it too
+        let (a, b) = ([0x0au8; 32], [0x0bu8; 32]);
+        let kb = knock::relay_key_bytes(&b);
+        let limits = Limits::default();
+        let replays = knock::Replays::new();
+        let mut g = Inner::default();
+        let _ra = link_one(&mut g, a, 1, Some(vec![kb]));
+        let mut rb = link_one(&mut g, b, 2, None);
+        assert_eq!(g.set_keys(&b, 2, vec![kb]), 0, "nothing of B's taken already");
+        // An app of B's (its packets name B's key by B's id): B's flow, said to B
+        let f = try_flow(&mut g, &limits, &b, &kb, "192.0.2.1:1000", 1, &replays).unwrap();
+        assert_eq!(g.flows[&f].zirah, b);
+        assert!(matches!(rb.try_recv(), Ok(Ctl::Flow { flow, .. }) if flow == f));
+        // What A gets is only what names A's own id for the key: no app of B's sends that
+        let fa = try_flow(&mut g, &limits, &a, &kb, "192.0.2.1:1001", 2, &replays).unwrap();
+        assert_eq!(g.flows[&fa].zirah, a);
+        // A's link gone, or A saying other keys: B's flows stay B's
+        g.set_keys(&a, 1, vec![]);
+        g.unlink(&a, 1);
+        assert!(g.flows.contains_key(&f));
+        assert_eq!(try_flow(&mut g, &limits, &b, &kb, "192.0.2.1:1002", 3, &replays).map(|f| g.flows[&f].zirah), Ok(b));
     }
 
     #[test]
@@ -1501,31 +1544,31 @@ mod tests {
         let limits = Limits { new_a_minute: 100, ..Limits::default() };
         let (mut g, _rx) = linked(zirah, Some(vec![k]));
         for i in 0..8u8 {
-            try_flow(&mut g, &limits, &k, &format!("[2001:db8:1:2::{}]:1000", i + 1), i, &replays).unwrap();
+            try_flow(&mut g, &limits, &zirah, &k, &format!("[2001:db8:1:2::{}]:1000", i + 1), i, &replays).unwrap();
         }
-        assert_eq!(try_flow(&mut g, &limits, &k, "[2001:db8:1:2:ffff::9]:1000", 50, &replays), Err(NoFlow::PlaceFull));
-        try_flow(&mut g, &limits, &k, "[2001:db8:1:3::1]:1000", 51, &replays).unwrap();
+        assert_eq!(try_flow(&mut g, &limits, &zirah, &k, "[2001:db8:1:2:ffff::9]:1000", 50, &replays), Err(NoFlow::PlaceFull));
+        try_flow(&mut g, &limits, &zirah, &k, "[2001:db8:1:3::1]:1000", 51, &replays).unwrap();
         // One gone makes room
-        let one = *g.udp_flows.get(&("[2001:db8:1:2::1]:1000".parse().unwrap(), key_id(&k))).unwrap();
+        let one = *g.udp_flows.get(&("[2001:db8:1:2::1]:1000".parse().unwrap(), key_id(&zirah, &k))).unwrap();
         g.forget(one, true);
-        try_flow(&mut g, &limits, &k, "[2001:db8:1:2::77]:1000", 52, &replays).unwrap();
+        try_flow(&mut g, &limits, &zirah, &k, "[2001:db8:1:2::77]:1000", 52, &replays).unwrap();
         let _ = key;
         // Ten new a minute from one place, even with room
         let limits = Limits::default();
         let (mut g, _rx) = linked(zirah, Some(vec![k]));
         for i in 0..10u8 {
-            let f = try_flow(&mut g, &limits, &k, &format!("198.51.100.7:{}", 1000 + i as u16), 100 + i, &replays).unwrap();
+            let f = try_flow(&mut g, &limits, &zirah, &k, &format!("198.51.100.7:{}", 1000 + i as u16), 100 + i, &replays).unwrap();
             g.forget(f, true);
         }
-        assert_eq!(try_flow(&mut g, &limits, &k, "198.51.100.7:2000", 120, &replays), Err(NoFlow::TooMany));
-        try_flow(&mut g, &limits, &k, "198.51.100.8:2000", 121, &replays).unwrap();
+        assert_eq!(try_flow(&mut g, &limits, &zirah, &k, "198.51.100.7:2000", 120, &replays), Err(NoFlow::TooMany));
+        try_flow(&mut g, &limits, &zirah, &k, "198.51.100.8:2000", 121, &replays).unwrap();
         // 64 a Zirah
         let limits = Limits { from_one_place: 1000, new_a_minute: 1000, ..Limits::default() };
         let (mut g, _rx) = linked(zirah, Some(vec![k]));
         for i in 0..64u16 {
-            try_flow(&mut g, &limits, &k, &format!("203.0.113.1:{}", 1000 + i), (i % 200) as u8 ^ 0x55, &knock::Replays::new()).unwrap();
+            try_flow(&mut g, &limits, &zirah, &k, &format!("203.0.113.1:{}", 1000 + i), (i % 200) as u8 ^ 0x55, &knock::Replays::new()).unwrap();
         }
-        assert_eq!(try_flow(&mut g, &limits, &k, "203.0.113.2:1", 9, &replays), Err(NoFlow::ZirahFull));
+        assert_eq!(try_flow(&mut g, &limits, &zirah, &k, "203.0.113.2:1", 9, &replays), Err(NoFlow::ZirahFull));
     }
 
     #[test]
@@ -1533,7 +1576,7 @@ mod tests {
         let zirah = [7u8; 32];
         let k = knock::relay_key_bytes(&zirah);
         let (mut g, _rx) = linked(zirah, Some(vec![k]));
-        let f = try_flow(&mut g, &Limits::default(), &k, "192.0.2.5:4000", 1, &knock::Replays::new()).unwrap();
+        let f = try_flow(&mut g, &Limits::default(), &zirah, &k, "192.0.2.5:4000", 1, &knock::Replays::new()).unwrap();
         let link_mac = mac_key(&[1u8; 32]);
         let packet = b"\x41 to the app".to_vec();
         let make = |m: [u8; MAC]| [&[RELAYED][..], &f.to_be_bytes(), &packet, &m].concat();
