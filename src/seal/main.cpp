@@ -17,8 +17,8 @@
 //     bus, no systemd, no keys agents, no PipeWire, no Podman;
 //   - a /tmp of its own (other programs' sockets live in the shared one);
 //   - the system bus, seatd, sshd's local socket and systemd's credentials
-//     service covered over; without network also systemd-resolved (names can
-//     carry data out) and Avahi;
+//     service covered over; without network (or names: spec remote-line) also
+//     systemd-resolved (names can carry data out) and Avahi;
 //   - for specs without network: a network namespace of its own, with nothing
 //     in it (no network, and no abstract sockets at all); for all, an IPC
 //     namespace (no other programs' System V shared memory or queues);
@@ -113,6 +113,11 @@ struct Spec
     // >0: TCP only to accept connections on this port (Landlock): it may take
     // no other TCP port, and connect to nothing over TCP, anywhere
     int tcpListenOnly = 0;
+    // With network but no name lookups (systemd-resolved, Avahi covered over as
+    // for specs without network): a lookup is sent by resolved, not the app, so
+    // it would pass by the app's own firewall rules (spec "remote-line", whose
+    // rules let it reach no one but a relay; it never looks up a name)
+    bool noNames = false;
 };
 
 // zirah-open: the opener's socket (zirah-open.socket), so links and Files
@@ -216,8 +221,9 @@ const std::vector<Spec> &specs()
         // line to the shell is stdin, and each person's screen comes over it.
         // UDP, and TCP only to take connections on its port (the same line for
         // networks without UDP): a door taken over can't reach this computer's
-        // own TCP services, or the network's, or anywhere's.
-        {"remote-line", "/usr/libexec/zirah/zirah-remote-line", false, true, {}, false, 4741},
+        // own TCP services, or the network's, or anywhere's. No name lookups:
+        // it's given addresses (a relay's by the security service).
+        {"remote-line", "/usr/libexec/zirah/zirah-remote-line", false, true, {}, false, 4741, true},
     };
     return all;
 }
@@ -560,7 +566,7 @@ int main(int argc, char *argv[])
     else if (::mount("zirah-seal", "/tmp", "tmpfs", MS_NOSUID | MS_NODEV, "mode=0700") != 0) fail("can't make the app's /tmp");
     for (const char *f : kHiddenFolders) coverFolder(f);
     for (const char *s : kHiddenSockets) coverSocket(s);
-    if (!spec->network)
+    if (!spec->network || spec->noNames)
         for (const char *f : kHiddenFoldersOffline) coverFolder(f);
 
     if (!landlockScope(spec->tcpListenOnly)) fail("Landlock refused the app's scope");
