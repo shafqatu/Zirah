@@ -861,6 +861,17 @@ private slots:
         QCOMPARE(r.ownKey(m_uid + 100), kPublic);
         write(m_uid + 101, keysJson(kSeed, {}, false));
         QCOMPARE(r.ownKey(m_uid + 101), kPublic);
+        // As the line writes it (ring: the public key as [1] IMPLICIT, 83 bytes)
+        const QByteArray ring = QByteArray::fromHex("3051020101300506032b657004220420") + kSeed + QByteArray::fromHex("812100")
+                                + QByteArray::fromHex(kPublic.toLatin1());
+        write(m_uid + 105, QJsonDocument(QJsonObject{{"v", 1}, {"ed25519_pkcs8", QString::fromLatin1(ring.toHex())}, {"mldsa_private", "00"}})
+                               .toJson(QJsonDocument::Compact));
+        QCOMPARE(r.ownKey(m_uid + 105), kPublic);
+        QByteArray ringOther = ring;
+        ringOther[60] = char(ringOther[60] ^ 1);
+        write(m_uid + 106, QJsonDocument(QJsonObject{{"v", 1}, {"ed25519_pkcs8", QString::fromLatin1(ringOther.toHex())}, {"mldsa_private", "00"}})
+                               .toJson(QJsonDocument::Compact));
+        QCOMPARE(r.ownKey(m_uid + 106), QString());
         // A public key that isn't the secret's: none (never one to tell a relay)
         QByteArray other = QByteArray::fromHex(kPublic.toLatin1());
         other[0] = char(other[0] ^ 1);
