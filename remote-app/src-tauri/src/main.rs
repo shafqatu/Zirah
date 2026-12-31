@@ -441,7 +441,7 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
     let address = session.address.to_string();
     st.store.seen(&id, &address, &session.zirah_name, &session.zirah_look);
     let info = json!({"id": id, "name": session.zirah_name, "system": session.zirah_system, "look": session.zirah_look,
-                      "address": address, "group": session.group, "cipher": session.cipher, "signature": "ML-DSA-65",
+                      "address": address, "group": session.group, "cipher": session.cipher, "signature": "ML-DSA-65", "path": session.path.name(),
                       "print": line::keys::print_of(&session.zirah_ed25519, &session.zirah_mldsa),
                       "key": hex(&session.zirah_ed25519[..4])});
     let generation = st.generation.fetch_add(1, Ordering::SeqCst) + 1;
@@ -855,7 +855,7 @@ async fn come_back_with(app: AppHandle, generation: u64) {
                 drop(live);
                 // ok: in again (GO follows, with a fresh picture). Not: the
                 // password, here, on this connection
-                let _ = events.send(json_msg(json!({"type": if ok { "back" } else { "backRefused" }, "why": why})));
+                let _ = events.send(json_msg(json!({"type": if ok { "back" } else { "backRefused" }, "why": why, "path": session.path.name()})));
                 tauri::async_runtime::spawn(pump(app.clone(), rx, events, session, generation));
                 return;
             }

@@ -27,7 +27,7 @@ pub fn refused(r: Refused, pairing: bool) -> Failure {
         Refused::NoAnswer => Failure::new(
             "no-answer",
             "The Zirah didn’t answer",
-            "It may be off or asleep, on another network, or Zirah Remote may be off on it (Control Panel › Sharing).",
+            "It may be off or asleep, Zirah Remote may be off on it (Control Panel › Sharing), or this network can’t reach it: it needs UDP port 4741, or TCP port 443 where UDP is blocked.",
         ),
         Refused::KeyChanged => Failure::new(
             "key-changed",
@@ -52,6 +52,11 @@ pub fn refused(r: Refused, pairing: bool) -> Failure {
             } else {
                 "Update the older of the two: this app, or Zirah.".to_string()
             },
+        ),
+        Refused::LooksInside => Failure::new(
+            "looks-inside",
+            "This network won’t carry a sealed line",
+            "It lets no UDP through, and on TCP port 443 something other than the Zirah answered: networks do that when they open sealed connections to look inside. Zirah Remote never lets its seal be opened, so it didn’t connect. Use another network, such as your phone’s hotspot.",
         ),
         Refused::BadProof => Failure::new(
             "bad-proof",
@@ -128,6 +133,7 @@ mod tests {
             Refused::NotPaired,
             Refused::OtherVersion { theirs: 2 },
             Refused::BadProof,
+            Refused::LooksInside,
             Refused::Failed { what: "x".into() },
         ] {
             for p in [false, true] {
