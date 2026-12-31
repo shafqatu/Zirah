@@ -354,7 +354,7 @@ others close and the window shows the one it showed.
   uncovered, the Zirah's real screens left to right (by x, then y, where
   xdg-output says they are), never a headless or noop output (another session's, or a compositor's own). The
   screen's program sends SCREENS `{"screens": [{"width", "height"}…],
-  "shown": [screen of each window, -1: none]}` when it starts, after each
+  "shown": [screen of each window, -1: its screen went]}` when it starts, after each
   SHOW, and whenever a screen comes, goes or changes size; the line checks
   it (at most 16 screens, sides at most 16384, at most 4 windows) and passes it on
   as SCREENS, sizes and what each window shows only: no output names reach the app (the
@@ -396,7 +396,8 @@ others close and the window shows the one it showed.
   nearest twin), as the screen's program goes by where the screens were
   when it last heard, and a twin set to a window's size moves the others.
 - **A screen gone.** A window on it: the app's own shows the first screen
-  (a whole picture, then SCREEN); one of its others gets -1 in SCREENS and
+  (a whole picture, then SCREEN); one of its others gets -1 in SCREENS (once: after
+  that the closed window is left out of `shown`) and
   the app leaves full screen everywhere (its windows are the Zirah's
   screens in order, so one gone would leave a gap). One of the others
   closed by the computer itself (⌘W, Alt+F4): the same; the main one: the

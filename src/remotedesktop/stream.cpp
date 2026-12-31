@@ -262,9 +262,11 @@ void Stream::screensChanged()
             f.reset();
         }
     }
+    // (told first: a window whose screen went hears -1, the last one too;
+    // after that the closed window is no longer one, and is left out)
+    tell();
     while (m_feeds.size() > 1 && !m_feeds.back()) m_feeds.pop_back();
     share();
-    tell();
 }
 
 // What the app may show, and what each of its windows does (-1: that one has
