@@ -5,6 +5,7 @@
 // out was open. Not installed.
 //
 //   zirah-seal-probe [--abstract NAME] [--pid PID]… [--allowed PATH]… [--expect-open PATH…]
+//                    [--tcp-connect PORT]… [--tcp-bind PORT]… [--tcp-may-bind PORT]
 //
 // --abstract: an abstract socket a test listener holds outside the app.
 // --expect-open: sockets the app is meant to reach (its Wayland socket,
@@ -12,14 +13,19 @@
 // the person's to try (an app's profile may not let it list /proc).
 // --allowed PATH: a socket below that the app's walls show on purpose (Mail's
 // keyring): "allowed", not counted as open.
+// --tcp-connect PORT: a TCP service of this computer's (127.0.0.1) the app
+// mustn't reach; --tcp-bind PORT: a TCP port it mustn't take;
+// --tcp-may-bind PORT: the one it must (spec remote-line: its door's).
 #include <algorithm>
 #include <cerrno>
 #include <cstddef>
 #include <csignal>
 #include <cstdio>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
+#include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sched.h>
 #include <string>
@@ -64,6 +70,25 @@ int connectPath(const std::string &path)
         ::close(d);
         return e;
     }
+    const int e = rc == 0 ? 0 : errno;
+    ::close(fd);
+    return e;
+}
+
+// 0 when it worked, else errno: a TCP connection to 127.0.0.1:port, or that
+// port taken (and listened on) on every address
+int tcpTry(int port, bool bindIt)
+{
+    const int fd = ::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return errno;
+    sockaddr_in a{};
+    a.sin_family = AF_INET;
+    a.sin_port = htons(std::uint16_t(port));
+    a.sin_addr.s_addr = htonl(bindIt ? INADDR_ANY : INADDR_LOOPBACK);
+    const int one = 1;
+    ::setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+    int rc = bindIt ? ::bind(fd, reinterpret_cast<sockaddr *>(&a), sizeof a) : ::connect(fd, reinterpret_cast<sockaddr *>(&a), sizeof a);
+    if (rc == 0 && bindIt) rc = ::listen(fd, 1);
     const int e = rc == 0 ? 0 : errno;
     ::close(fd);
     return e;
@@ -116,7 +141,12 @@ int main(int argc, char *argv[])
     std::string abstractName;
     std::vector<std::string> expectOpen;
     std::vector<pid_t> given;
+    std::vector<int> tcpConnect, tcpBind, tcpMayBind;
     for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--tcp-connect") == 0 && i + 1 < argc) tcpConnect.push_back(std::atoi(argv[++i]));
+        else if (std::strcmp(argv[i], "--tcp-bind") == 0 && i + 1 < argc) tcpBind.push_back(std::atoi(argv[++i]));
+        else if (std::strcmp(argv[i], "--tcp-may-bind") == 0 && i + 1 < argc) tcpMayBind.push_back(std::atoi(argv[++i]));
+        else
         if (std::strcmp(argv[i], "--abstract") == 0 && i + 1 < argc) abstractName = argv[++i];
         else if (std::strcmp(argv[i], "--pid") == 0 && i + 1 < argc) given.push_back(pid_t(std::atoi(argv[++i])));
         else if (std::strcmp(argv[i], "--allowed") == 0 && i + 1 < argc) g_allowed.push_back(argv[++i]);
@@ -156,6 +186,24 @@ int main(int argc, char *argv[])
     if (!abstractName.empty()) {
         const int e = connectAbstract(abstractName);
         expectRefused("an abstract socket held outside (@" + abstractName + ")", e != 0, e);
+    }
+
+    if (!tcpConnect.empty() || !tcpBind.empty() || !tcpMayBind.empty()) {
+        std::printf("TCP:\n");
+        for (int port : tcpConnect) {
+            const int e = tcpTry(port, false);
+            // (refused by the wall: EACCES; ECONNREFUSED would mean it went out)
+            expectRefused("a TCP connection to this computer's port " + std::to_string(port), e == EACCES, e);
+        }
+        for (int port : tcpBind) {
+            const int e = tcpTry(port, true);
+            expectRefused("TCP port " + std::to_string(port) + " taken", e == EACCES, e);
+        }
+        for (int port : tcpMayBind) {
+            const int e = tcpTry(port, true);
+            if (e != 0) ++g_broken;
+            line(e == 0 ? "works" : "BROKEN", "TCP port " + std::to_string(port) + " taken (its own)", e);
+        }
     }
 
     std::printf("through other processes:\n");

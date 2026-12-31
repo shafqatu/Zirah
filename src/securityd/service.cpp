@@ -1166,9 +1166,10 @@ void Service::scanListeners()
     for (quint16 port : m_remote.ports(net.first)) if (!tcp.contains(port)) tcp.append(port);
     for (quint16 port : m_remote.portsUdp(net.first)) if (!udp.contains(port)) udp.append(port);
     // Zirah Remote for networks without UDP: TCP 443 goes to its line's TCP
-    // port, while remote desktop may be reached here, and only while the line
-    // itself listens there (TCP 4741 opens for nothing else); never where
-    // another program (a web server, a box's) takes 443 itself
+    // port (4741), while remote desktop may be reached here, and only while
+    // the line itself listens there; never where another program (a web
+    // server, a box's) takes 443 itself. 4741 is never opened as it is: the
+    // firewall lets in on it only what it sent there from 443.
     {
         bool web = false;
         QString takenBy;
@@ -1180,7 +1181,6 @@ void Service::scanListeners()
                 else if (l.port == 443) takenBy = l.who.name.isEmpty() ? l.who.key : l.who.name;
             }
             web = lineTcp && !otherOn4741 && takenBy.isEmpty();
-            if (web && !tcp.contains(4741)) tcp.append(4741);
         }
         if (takenBy != m_webTakenBy) {
             if (!takenBy.isEmpty())

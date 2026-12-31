@@ -38,6 +38,7 @@
 #include <cctype>
 #include <cerrno>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -107,6 +108,9 @@ struct Spec
     // fresh one: LibreOffice 26.8 keeps the pipe between its copies in /tmp, so
     // a second start must see the first's (spec "office")
     bool sharedTmp = false;
+    // >0: TCP only to accept connections on this port (Landlock): it may take
+    // no other TCP port, and connect to nothing over TCP, anywhere
+    int tcpListenOnly = 0;
 };
 
 // zirah-open: the opener's socket (zirah-open.socket), so links and Files
@@ -207,8 +211,11 @@ const std::vector<Spec> &specs()
         {"friend-line", "/usr/libexec/zirah/zirah-friend-line", false, true, {}},
         {"friend-view", "/usr/libexec/zirah/zirah-friend-view", false, false, {}},
         // Zirah Remote's door (src/remote/line): the network and nothing else; its
-        // line to the shell is stdin, and each person's screen comes over it
-        {"remote-line", "/usr/libexec/zirah/zirah-remote-line", false, true, {}},
+        // line to the shell is stdin, and each person's screen comes over it.
+        // UDP, and TCP only to take connections on its port (the same line for
+        // networks without UDP): a door taken over can't reach this computer's
+        // own TCP services, or the network's, or anywhere's.
+        {"remote-line", "/usr/libexec/zirah/zirah-remote-line", false, true, {}, false, 4741},
     };
     return all;
 }
@@ -314,8 +321,9 @@ void coverSocket(const char *path)
 }
 
 // ---- Landlock: no abstract sockets or signals across its edge ------------------
+// (and for a spec with tcpListenOnly, TCP only to take connections on that port)
 
-bool landlockScope()
+bool landlockScope(int tcpListenOnly)
 {
 #ifdef LANDLOCK_SCOPE_SIGNAL
     const long abi = ::syscall(__NR_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
@@ -325,8 +333,20 @@ bool landlockScope()
     }
     landlock_ruleset_attr attr{};
     attr.scoped = LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | LANDLOCK_SCOPE_SIGNAL;
+    // (ABI 4 and later: binding and connecting TCP sockets, by port)
+    if (tcpListenOnly > 0) attr.handled_access_net = LANDLOCK_ACCESS_NET_BIND_TCP | LANDLOCK_ACCESS_NET_CONNECT_TCP;
     const int fd = int(::syscall(__NR_landlock_create_ruleset, &attr, offsetof(landlock_ruleset_attr, scoped) + sizeof attr.scoped, 0));
     if (fd < 0) return false;
+    if (tcpListenOnly > 0) {
+        // Binding its one port, and nothing else: no connect() is allowed at all
+        landlock_net_port_attr port{};
+        port.allowed_access = LANDLOCK_ACCESS_NET_BIND_TCP;
+        port.port = std::uint64_t(tcpListenOnly);
+        if (::syscall(__NR_landlock_add_rule, fd, LANDLOCK_RULE_NET_PORT, &port, 0) != 0) {
+            ::close(fd);
+            return false;
+        }
+    }
     // Allowed without no_new_privs: it holds CAP_SYS_ADMIN in its own user
     // namespace. The app keeps the right to change AppArmor profiles at exec
     // (no_new_privs would stop Zirah Reader starting its reader under its own).
@@ -508,7 +528,7 @@ int main(int argc, char *argv[])
     if (!spec->network)
         for (const char *f : kHiddenFoldersOffline) coverFolder(f);
 
-    if (!landlockScope()) fail("Landlock refused the app's scope");
+    if (!landlockScope(spec->tcpListenOnly)) fail("Landlock refused the app's scope");
     if (!seccomp()) fail("seccomp refused the app's filter");
 
     // ---- Start the app -----------------------------------------------------------

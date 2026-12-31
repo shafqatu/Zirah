@@ -20,7 +20,9 @@ profile zirah-remote-line /usr/libexec/zirah/zirah-remote-line {
 
   network inet dgram,
   network inet6 dgram,
-  # The same line over TCP (src/remote/line/src/tcp.rs)
+  # The same line over TCP (src/remote/line/src/tcp.rs). Only to take
+  # connections on its own port: the seal's Landlock rules let it bind TCP
+  # 4741 and no other port, and connect nowhere over TCP (src/seal/main.cpp)
   network inet stream,
   network inet6 stream,
   # The computer's own addresses (mDNS on each network it's on)

@@ -271,9 +271,10 @@ private slots:
         QCOMPARE(r.checkCode(m_uid, QStringLiteral("0011223344556677"), QStringLiteral("123456")), QStringLiteral("none"));
     }
 
-    // Zirah Remote over TCP (W1): the line's TCP port, and TCP 443 sent to it,
-    // exactly where and while UDP 4741 is open, nowhere else (the service then
-    // opens it only for the line itself: service.cpp scanListeners)
+    // Zirah Remote over TCP (W1): TCP 443 sent to the line's TCP port exactly
+    // where and while UDP 4741 is open, nowhere else (the service then does it
+    // only for the line itself: service.cpp scanListeners). 4741 itself is
+    // never an open port: the firewall takes only what it sent there.
     void tcpWhereTheDesktopIs()
     {
         RemoteAccess r;

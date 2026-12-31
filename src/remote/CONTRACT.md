@@ -131,7 +131,12 @@ use, 0 see only) · `0x31` STOP.
 
 Every datagram from an app ends in a 16-byte HMAC-SHA256 tag. The Zirah
 drops any datagram without a right tag before QUIC sees it, and never
-answers it, so to a stranger the port looks closed. The key is
+answers it, so to a stranger the port looks closed. A tag is the same
+each time the same datagram is sent, so a first packet (a QUIC Initial)
+is taken once: its tag is kept for at least 30 minutes (an hour unless a
+flood of new first packets, which takes the key, comes), over UDP and TCP
+alike, so nobody can make the Zirah start handshakes with packets they
+only recorded. The key is
 `HKDF(salt "zirah-remote knock v1", the Zirah's Ed25519 public key)`, which
 only paired apps know. While pairing is open, the Zirah also takes
 `HKDF(salt "zirah-remote knock pairing v1", "")`.
@@ -151,24 +156,37 @@ the ones above, so nothing weaker is ever taken over TCP.
   not paired) is said at once. "This connection" says which way it went.
 - **The Zirah**: the line listens on TCP 4741 as well. While remote desktop
   may be reached on this network, and only while the line itself listens on
-  TCP 4741 (no other program), the firewall opens TCP 4741 and sends TCP 443
-  for this computer there (`remote_web` and the `prerouting` chain in
-  `/etc/nftables.conf`); not where another program listens on TCP 443
-  itself (the log says which). From outside its own network, the Zirah's
-  router must pass TCP 443 to it.
-- **The knock over TCP**: the first packet must come within 5 s and every
-  packet must carry a right tag, or the connection is closed at once. A
-  stranger sees TCP 443 (and 4741) take a connection, but never gets a
-  byte. At most 16 connections, 4 from one address; one with nothing for
-  25 s is closed (QUIC sends something every 4 s on a live line).
+  TCP 4741 (no other program), the firewall sends TCP 443 for this computer
+  there (`remote_web` and the `prerouting` chain in `/etc/nftables.conf`);
+  not where another program listens on TCP 443 itself (the log says which).
+  TCP 4741 itself is shut: only what was sent there from 443 gets in. From
+  outside its own network, the Zirah's router must pass TCP 443 to it.
+  The line's walls (zirah-seal, spec `remote-line`: Landlock) let it take
+  TCP port 4741 and no other, and connect to nothing over TCP.
+- **The knock over TCP**: the first packet must come within 2 s: a QUIC
+  Initial with a right tag, never taken before. Otherwise nothing is said
+  and the connection is closed when its 2 s are up, whatever was sent (so
+  a stranger sees TCP 443 take a connection, never a byte, and the same end
+  every time; unlike UDP, a TCP port that takes connections isn't hidden).
+  After that every packet needs its tag (one without ends the connection
+  at once), and the QUIC handshake must be done within 10 s. At most 16
+  connections, 4 from one place (an IPv4 address, an IPv6 /64); when full,
+  the oldest that hasn't knocked yet, from the place with the most of
+  those, makes room: those that knocked are never pushed out. One with
+  nothing for 25 s is closed (QUIC sends something every 4 s on a live
+  line). QUIC sees each TCP connection at an address of its own (its IP, a
+  port the line gives it) and never moves a line from one to another (no
+  migration over TCP).
 - **Nothing queues**: when a connection's queue is full (32 packets, and on
   Linux and macOS 16 KB unsent in the system's buffer, TCP_NOTSENT_LOWAT),
   packets are dropped, as a busy UDP path drops them. QUIC's loss recovery
   and the line's rate slow down: the picture skips, never lags behind.
 - **A network that opens sealed lines to look inside** answers on 443 in
-  the Zirah's place (a TLS alert, an HTTP page). The app sees bytes that
-  aren't the line's frames and says so ("This network won't carry a sealed
-  line"); it never connects through it.
+  the Zirah's place (a TLS alert, an HTTP page), as does a network's
+  sign-in page or another device at that address (a router). The app sees
+  bytes that aren't the line's frames and says so ("Something else answered
+  in the Zirah's place", with each of those and what to do); it never
+  connects through it.
 
 ## Pairing
 

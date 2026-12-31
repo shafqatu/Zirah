@@ -96,9 +96,9 @@ public:
 
     // The ports to open on this network: TCP (remote login), UDP (Zirah Remote)
     QList<quint16> ports(const QString &networkId) const;
-    // Zirah Remote for networks without UDP: whether its line's TCP port (4741)
-    // may be open here and TCP 443 sent to it (the firewall's remote_web), as
-    // remote desktop is on here. The service opens it only for the line itself.
+    // Zirah Remote for networks without UDP: whether TCP 443 may be sent to
+    // its line's TCP port (4741) here (the firewall's remote_web), as remote
+    // desktop is on here. The service does it only for the line itself.
     bool webDoor(const QString &networkId) const;
     QList<quint16> portsUdp(const QString &networkId) const;
     // The same, on a network counted as trusted (a tailnet the person let in)
