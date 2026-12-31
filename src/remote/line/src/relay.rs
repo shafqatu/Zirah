@@ -15,14 +15,13 @@
 //! OK, END, FLOW and GONE.
 //!
 //! Each app the relay carries is a flow: its packets come over the link's
-//! own UDP socket (or TCP connection) as `0x02`, the flow, the packet and
-//! the app's knock tag, and go back as `0x02`, the flow, the packet and a
-//! MAC under the link's key (the exporter). `Flows` is what the door's
-//! third endpoint reads them from: each flow at an address of its own,
-//! `[100::link:flow]:443` (RFC 6666's discard prefix, never a real address),
-//! the tags checked again there (knock::Knock::guarded, with the relay keys
-//! and the door's own replay record), so a relay can't start a handshake
-//! the Zirah wouldn't take.
+//! own UDP socket (or TCP connection) as `0x02`, the flow, the packet, the
+//! app's knock tag and the relay's MAC under the link's key (the exporter),
+//! and go back as `0x02`, the flow, the packet and the Zirah's MAC. `Flows`
+//! is what the door's third endpoint reads them from: each flow at an
+//! address of its own, `[100::link:flow]:443` (RFC 6666's discard prefix,
+//! never a real address), the tags checked again there (knock::Knock::guarded,
+//! with the relay keys and the door's own replay record).
 use crate::keys::{hex, unhex32, Identity};
 use crate::knock;
 use crate::seal::{self, PinnedZirah};
@@ -50,14 +49,18 @@ pub mod setup;
 
 // ---- The wire --------------------------------------------------------------------
 
-/// An app's packet to the relay: this, the Zirah's id, the packet, its tag
+/// An app's packet to the relay: this, the id of the relay knock key it's
+/// tagged with (key_id), the packet, its tag
 pub const FROM_APP: u8 = 0x01;
 /// Between the relay and a Zirah: this, the flow (u32), the packet, then the
-/// app's tag (to the Zirah) or the link's MAC (from it)
+/// app's tag and the relay's MAC (to the Zirah), or the Zirah's MAC (from it)
 pub const RELAYED: u8 = 0x02;
-/// A Zirah's id: the first 8 bytes of SHA-256 of its Ed25519 key (keys::key_id's)
+/// A relay knock key's id, and a Zirah's on the relay's list and in its log: 8 bytes
 pub const ID: usize = 8;
+/// The Zirah's MAC on its packets to the relay
 pub const MAC: usize = 16;
+/// The relay's MAC on its packets to the Zirah (after the app's 16-byte tag)
+pub const MAC_TO_ZIRAH: usize = 8;
 /// The link's own version (HELLO)
 pub const VERSION: u64 = 1;
 /// KEYS holds this many at most
@@ -84,35 +87,77 @@ pub mod ctl {
     pub const KEYS: u8 = 0x06;
 }
 
-/// A Zirah's id as the relay's packets carry it
+/// A Zirah's id on the relay's list and in its log: the first 8 bytes of
+/// SHA-256 of its Ed25519 key (keys::key_id's), so of the list's hash too
 pub fn zirah_id(ed25519: &[u8; 32]) -> [u8; ID] {
-    let d = ring::digest::digest(&ring::digest::SHA256, ed25519);
     let mut id = [0u8; ID];
-    id.copy_from_slice(&d.as_ref()[..ID]);
+    id.copy_from_slice(&sha256(ed25519)[..ID]);
     id
 }
 
-/// What goes in front of each of an app's packets to a relay
-pub fn app_prefix(zirah_ed25519: &[u8; 32]) -> Vec<u8> {
-    let mut p = vec![FROM_APP];
-    p.extend_from_slice(&zirah_id(zirah_ed25519));
-    p
-}
-
-/// A Zirah's packet's MAC: HMAC-SHA256(link key, flow ‖ packet), its first 16 bytes
-pub fn mac(key: &hmac::Key, flow: u32, packet: &[u8]) -> [u8; MAC] {
-    let mut c = hmac::Context::with_key(key);
-    c.update(&flow.to_be_bytes());
-    c.update(packet);
-    let t = c.sign();
-    let mut out = [0u8; MAC];
-    out.copy_from_slice(&t.as_ref()[..MAC]);
+pub fn sha256(b: &[u8]) -> [u8; 32] {
+    let mut out = [0u8; 32];
+    out.copy_from_slice(ring::digest::digest(&ring::digest::SHA256, b).as_ref());
     out
 }
 
-/// The link's key (TLS's exporter EXPORTER-zirah-relay-link-1) as the MAC's key
-pub fn mac_key(exporter: &[u8; 32]) -> hmac::Key {
-    hmac::Key::new(hmac::HMAC_SHA256, exporter)
+/// A relay knock key's id, as an app's packets name it: the first 8 bytes of
+/// SHA-256("zirah-relay id v1" ‖ the key). The relay finds the key (and its
+/// Zirah) by it, so one tag is checked for each packet; nobody learns the
+/// key from it, and each pairing's key (0.1.1) has an id of its own.
+pub fn key_id(relay_key: &[u8; 32]) -> [u8; ID] {
+    let mut id = [0u8; ID];
+    id.copy_from_slice(&sha256(&[&b"zirah-relay id v1"[..], relay_key].concat())[..ID]);
+    id
+}
+
+/// What goes in front of each of an app's packets to a relay: the first
+/// byte and the id of the relay knock key (knock::relay_key_bytes) it tags them with
+pub fn app_prefix(relay_key: &[u8; 32]) -> Vec<u8> {
+    let mut p = vec![FROM_APP];
+    p.extend_from_slice(&key_id(relay_key));
+    p
+}
+
+/// The link's two MAC keys, each way its own, from TLS's exporter
+/// (EXPORTER-zirah-relay-link-1): HMAC-SHA256(exporter, "zirah-relay from
+/// zirah") and HMAC-SHA256(exporter, "zirah-relay to zirah")
+#[derive(Clone)]
+pub struct LinkMac {
+    pub from_zirah: hmac::Key,
+    pub to_zirah: hmac::Key,
+}
+
+pub fn mac_key(exporter: &[u8; 32]) -> LinkMac {
+    let k = hmac::Key::new(hmac::HMAC_SHA256, exporter);
+    let derive = |label: &[u8]| hmac::Key::new(hmac::HMAC_SHA256, hmac::sign(&k, label).as_ref());
+    LinkMac { from_zirah: derive(b"zirah-relay from zirah"), to_zirah: derive(b"zirah-relay to zirah") }
+}
+
+fn hmac_of(key: &hmac::Key, flow: u32, parts: &[&[u8]]) -> hmac::Tag {
+    let mut c = hmac::Context::with_key(key);
+    c.update(&flow.to_be_bytes());
+    for p in parts {
+        c.update(p);
+    }
+    c.sign()
+}
+
+/// A Zirah's packet's MAC: HMAC-SHA256(from-zirah key, flow ‖ packet), its first 16 bytes
+pub fn mac(keys: &LinkMac, flow: u32, packet: &[u8]) -> [u8; MAC] {
+    let mut out = [0u8; MAC];
+    out.copy_from_slice(&hmac_of(&keys.from_zirah, flow, &[packet]).as_ref()[..MAC]);
+    out
+}
+
+/// The relay's MAC on a packet it carries to the Zirah: HMAC-SHA256(to-zirah
+/// key, flow ‖ packet ‖ the app's tag), its first 8 bytes. Nobody but the
+/// relay can send the Zirah packets for its flows, whatever address they
+/// say they're from.
+pub fn mac_to_zirah(keys: &LinkMac, flow: u32, packet: &[u8], tag: &[u8]) -> [u8; MAC_TO_ZIRAH] {
+    let mut out = [0u8; MAC_TO_ZIRAH];
+    out.copy_from_slice(&hmac_of(&keys.to_zirah, flow, &[packet, tag]).as_ref()[..MAC_TO_ZIRAH]);
+    out
 }
 
 /// Where the door's QUIC sees a flow: 100::/64 (RFC 6666, discard only), the
@@ -234,7 +279,7 @@ enum Out {
 
 struct Current {
     number: u32,
-    mac: hmac::Key,
+    mac: LinkMac,
     out: Out,
     relay: SocketAddr,
 }
@@ -306,16 +351,25 @@ impl Flows {
         self.now.read().unwrap().as_ref().map(|c| c.number)
     }
 
-    /// A `0x02` packet from the relay on link `link`: the app's packet and tag
-    /// go to the door at the flow's address (once the flow is said)
+    /// A `0x02` packet from the relay on link `link`: with the relay's MAC,
+    /// the app's packet and tag go to the door at the flow's address (once
+    /// the flow is said)
     pub(crate) fn got(&self, link: u32, d: &[u8]) {
-        if d.len() < 1 + 4 + 1 + knock::TAG || d[0] != RELAYED || self.current() != Some(link) {
+        let fine = d.len() >= 1 + 4 + 1 + knock::TAG + MAC_TO_ZIRAH && d[0] == RELAYED && {
+            let now = self.now.read().unwrap();
+            now.as_ref().filter(|c| c.number == link).is_some_and(|c| {
+                let (rest, m) = d[5..].split_at(d.len() - 5 - MAC_TO_ZIRAH);
+                let (p, t) = rest.split_at(rest.len() - knock::TAG);
+                crate::keys::same(&mac_to_zirah(&c.mac, u32::from_be_bytes([d[1], d[2], d[3], d[4]]), p, t), m)
+            })
+        };
+        if !fine {
             self.dropped.fetch_add(1, Ordering::Relaxed);
             return;
         }
         let flow = u32::from_be_bytes([d[1], d[2], d[3], d[4]]);
         let at = flow_address(link, flow);
-        let p = d[5..].to_vec();
+        let p = d[5..d.len() - MAC_TO_ZIRAH].to_vec();
         let mut t = self.table.lock().unwrap();
         if t.known.contains_key(&at) {
             drop(t);
@@ -411,6 +465,11 @@ impl Flows {
     /// Whether a link is up now
     pub fn linked(&self) -> bool {
         self.current().is_some()
+    }
+
+    /// The relay's address the link is up to now
+    fn linked_at(&self) -> Option<SocketAddr> {
+        self.now.read().unwrap().as_ref().map(|c| c.relay)
     }
 
     pub fn dropped(&self) -> u64 {
@@ -601,18 +660,24 @@ enum Failed {
 }
 
 enum Outcome {
-    /// It was up, and went
+    /// It was up, and went (run's own)
     Dropped,
+    /// It was up for this long, and went
+    Went(Duration),
     Unreachable,
     Refused(String, &'static str, SocketAddr),
 }
+
+/// A link up at least this long that goes is tried again after 1 s; one that
+/// went sooner waits longer each time, as one that never came up
+const STAYED: Duration = Duration::from_secs(30);
 
 /// A link done with its HELLO: up from here
 struct Up {
     conn: quinn::Connection,
     endpoint: quinn::Endpoint,
     number: u32,
-    mac: hmac::Key,
+    mac: LinkMac,
     out: Out,
     address: SocketAddr,
     via: &'static str,
@@ -786,10 +851,12 @@ async fn run(up: Up, keys: &mut watch::Receiver<Vec<[u8; 32]>>, flows: &Arc<Flow
     }
     let _close = Close(conn.clone(), endpoint);
     let list = keys.borrow_and_update().clone();
+    let mut linked = None;
     let outcome = if write_keys(&mut send, &list).await.is_err() {
         Outcome::Dropped
     } else {
         flows.link_up(Current { number, mac, out, relay: address });
+        linked = Some(Instant::now());
         tell(Report { state: "linked", why: String::new(), via, address: address.to_string() });
         let (ctx, mut crx) = mpsc::channel(64);
         let _control = Task(tokio::spawn(async move {
@@ -868,7 +935,10 @@ async fn run(up: Up, keys: &mut watch::Receiver<Vec<[u8; 32]>>, flows: &Arc<Flow
         };
         outcome
     };
-    outcome
+    match outcome {
+        Outcome::Dropped => Outcome::Went(linked.map(|t| t.elapsed()).unwrap_or_default()),
+        o => o,
+    }
 }
 
 /// One try: UDP to each address (3 s each), then TCP 443 to each, until one
@@ -895,6 +965,30 @@ async fn link_once(identity: &Identity, s: &Setting, keys: &mut watch::Receiver<
         }
     }
     Outcome::Unreachable
+}
+
+/// Whether a new setting leaves the link up at `at` as it is: the same relay
+/// (name and key), and `at` still one of its addresses (over TCP, its IP)
+fn keeps_link(old: &Setting, new: Option<&Setting>, at: Option<SocketAddr>) -> bool {
+    let (Some(new), Some(at)) = (new, at) else { return false };
+    new.name == old.name
+        && crate::keys::same(&new.key, &old.key)
+        && new.addresses.iter().take(4).any(|a| *a == at || (at.port() == tcp::web_port() && a.ip() == at.ip()))
+}
+
+/// The same relay at the same addresses, whatever their order
+pub fn same_setting(a: Option<&Setting>, b: Option<&Setting>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => {
+            let mut x = a.addresses.clone();
+            let mut y = b.addresses.clone();
+            x.sort();
+            y.sort();
+            a.name == b.name && a.key == b.key && x == y
+        }
+        _ => false,
+    }
 }
 
 /// The Zirah's link to its relay, kept up for as long as the door runs: tried
@@ -929,13 +1023,24 @@ pub async fn keep_up(
         if fails == 0 {
             tell(Report::new("linking"));
         }
-        let outcome = tokio::select! {
-            o = link_once(&identity, &s, &mut keys, &flows, &mut tell) => Some(o),
-            c = setting.changed() => {
-                if c.is_err() {
-                    return;
+        let outcome = {
+            let once = link_once(&identity, &s, &mut keys, &flows, &mut tell);
+            tokio::pin!(once);
+            loop {
+                tokio::select! {
+                    o = &mut once => break Some(o),
+                    c = setting.changed() => {
+                        if c.is_err() {
+                            return;
+                        }
+                        // (the same relay, its addresses looked up again: a link up to
+                        // one that's still among them stays, and its flows with it)
+                        if keeps_link(&s, setting.borrow().as_ref(), flows.linked_at()) {
+                            continue;
+                        }
+                        break None;
+                    }
                 }
-                None
             }
         };
         match outcome {
@@ -943,8 +1048,10 @@ pub async fn keep_up(
                 fails = 0;
                 continue;
             }
-            Some(Outcome::Dropped) => {
-                fails = 0;
+            Some(Outcome::Dropped) | Some(Outcome::Went(_)) => {
+                if !matches!(outcome, Some(Outcome::Went(t)) if t < STAYED) {
+                    fails = 0;
+                }
                 tell(Report::new("linking"));
             }
             Some(Outcome::Unreachable) => tell(Report::new("unreachable")),
@@ -971,23 +1078,63 @@ mod tests {
     #[test]
     fn the_wire() {
         let k = [7u8; 32];
-        // The id is key_id's digest, as bytes
+        // A Zirah's id on the list is key_id's digest, as bytes
         assert_eq!(hex(&zirah_id(&k)), crate::keys::key_id(&k));
-        let p = app_prefix(&k);
+        // An app's packets name the relay knock key, never the Zirah's key
+        let relay_key = knock::relay_key_bytes(&k);
+        let p = app_prefix(&relay_key);
         assert_eq!(p.len(), 1 + ID);
         assert_eq!(p[0], FROM_APP);
-        // At IPv6's least MTU: an app's 1200-byte first packet goes as 1225,
-        // the Zirah's come back as 1221, both within 1232
+        assert_eq!(&p[1..], &key_id(&relay_key));
+        assert_ne!(&p[1..], &zirah_id(&k));
+        assert_ne!(key_id(&relay_key), key_id(&knock::relay_key_bytes(&[8u8; 32])));
+        let digest = ring::digest::digest(&ring::digest::SHA256, &[&b"zirah-relay id v1"[..], &relay_key].concat());
+        assert_eq!(&key_id(&relay_key)[..], &digest.as_ref()[..ID]);
+        // At IPv6's least MTU: an app's 1200-byte first packet goes as 1225 and
+        // on to the Zirah as 1229; the Zirah's come back as 1221: all within 1232
         assert_eq!(p.len() + 1200 + knock::TAG, 1225);
+        assert_eq!(1 + 4 + 1200 + knock::TAG + MAC_TO_ZIRAH, 1229);
         assert_eq!(1 + 4 + 1200 + MAC, 1221);
-        // The MAC is over the flow and the packet
-        let key = mac_key(&[3u8; 32]);
+        // Each way's MAC is over the flow and the packet (and the tag), under a key of its own
+        let exporter = [3u8; 32];
+        let key = mac_key(&exporter);
         let m = mac(&key, 5, b"packet");
         assert_ne!(m, mac(&key, 6, b"packet"));
         assert_ne!(m, mac(&key, 5, b"packeu"));
         assert_ne!(m, mac(&mac_key(&[4u8; 32]), 5, b"packet"));
-        let full = hmac::sign(&key, &[&5u32.to_be_bytes()[..], b"packet"].concat());
-        assert_eq!(&m[..], &full.as_ref()[..MAC]);
+        let k0 = hmac::Key::new(hmac::HMAC_SHA256, &exporter);
+        let from = hmac::Key::new(hmac::HMAC_SHA256, hmac::sign(&k0, b"zirah-relay from zirah").as_ref());
+        let to = hmac::Key::new(hmac::HMAC_SHA256, hmac::sign(&k0, b"zirah-relay to zirah").as_ref());
+        assert_eq!(&m[..], &hmac::sign(&from, &[&5u32.to_be_bytes()[..], b"packet"].concat()).as_ref()[..MAC]);
+        let r = mac_to_zirah(&key, 5, b"packet", b"tag");
+        assert_eq!(&r[..], &hmac::sign(&to, &[&5u32.to_be_bytes()[..], b"packet", b"tag"].concat()).as_ref()[..MAC_TO_ZIRAH]);
+        assert_ne!(&r[..], &m[..MAC_TO_ZIRAH], "each way its own key");
+        assert_ne!(r, mac_to_zirah(&key, 5, b"packet", b"tah"));
+    }
+
+    #[test]
+    fn a_new_lookup_of_the_same_relay_keeps_its_link() {
+        let s = Setting::from_json(&json!({"name": "relay.example.com", "addresses": ["203.0.113.5:443", "[2001:db8::5]:443"], "key": hex(&[9u8; 32])})).unwrap();
+        let mut swapped = s.clone();
+        swapped.addresses.reverse();
+        assert!(same_setting(Some(&s), Some(&swapped)), "the same addresses in another order");
+        assert!(!same_setting(Some(&s), None));
+        assert!(same_setting(None, None));
+        let mut other = s.clone();
+        other.addresses.push("198.51.100.7:443".parse().unwrap());
+        assert!(!same_setting(Some(&s), Some(&other)));
+        // Linked to one still there (UDP, or TCP 443 to its IP): the link stays
+        let mut fewer = s.clone();
+        fewer.addresses = vec!["[2001:db8::5]:443".parse().unwrap(), "198.51.100.7:443".parse().unwrap()];
+        assert!(keeps_link(&s, Some(&fewer), Some("[2001:db8::5]:443".parse().unwrap())));
+        assert!(!keeps_link(&s, Some(&fewer), Some("203.0.113.5:443".parse().unwrap())), "its address is gone");
+        let mut port = s.clone();
+        port.addresses = vec!["203.0.113.5:4741".parse().unwrap()];
+        assert!(keeps_link(&port, Some(&port.clone()), Some(SocketAddr::new("203.0.113.5".parse().unwrap(), tcp::web_port()))));
+        assert!(!keeps_link(&s, Some(&fewer), None), "not linked: tried again at once");
+        let mut renamed = fewer.clone();
+        renamed.key = [8u8; 32];
+        assert!(!keeps_link(&s, Some(&renamed), Some("[2001:db8::5]:443".parse().unwrap())), "another relay");
     }
 
     #[test]
@@ -1031,12 +1178,22 @@ mod tests {
         assert_eq!(secs, vec![1, 2, 4, 8, 16, 32, 60, 60, 60]);
     }
 
-    fn relayed(flow: u32, packet: &[u8], key: &hmac::Key) -> Vec<u8> {
+    fn relayed_with(flow: u32, packet: &[u8], key: &hmac::Key, link: &LinkMac) -> Vec<u8> {
+        let t = knock::tag(key, packet);
         let mut d = vec![RELAYED];
         d.extend_from_slice(&flow.to_be_bytes());
         d.extend_from_slice(packet);
-        d.extend_from_slice(&knock::tag(key, packet));
+        d.extend_from_slice(&t);
+        d.extend_from_slice(&mac_to_zirah(link, flow, packet, &t));
         d
+    }
+
+    fn link_mac() -> LinkMac {
+        mac_key(&[1u8; 32])
+    }
+
+    fn relayed(flow: u32, packet: &[u8], key: &hmac::Key) -> Vec<u8> {
+        relayed_with(flow, packet, key, &link_mac())
     }
 
     async fn next(s: &dyn AsyncUdpSocket) -> Option<(SocketAddr, Vec<u8>)> {
@@ -1066,7 +1223,7 @@ mod tests {
         // (a link whose packets go to the discard port: nobody)
         let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
         let base = quinn::Runtime::wrap_udp_socket(&quinn::TokioRuntime, sock).unwrap();
-        flows.link_up(Current { number, mac: mac_key(&[1u8; 32]), out: Out::Udp(base), relay: "127.0.0.1:9".parse().unwrap() });
+        flows.link_up(Current { number, mac: link_mac(), out: Out::Udp(base), relay: "127.0.0.1:9".parse().unwrap() });
         let keys = Arc::new(RwLock::new(vec![relay_key.clone()]));
         let door = knock::Knock::guarded(flows.clone(), keys, knock::Replays::new());
         let mut initial = vec![0xc0, 0, 0, 0, 1];
@@ -1093,6 +1250,25 @@ mod tests {
         // An old link's packets: nothing
         flows.got(number + 1, &relayed(7, b"\x41 later", &relay_key));
         assert!(next(&*door).await.is_none());
+        // Without the relay's MAC (anyone writing the relay's address on a
+        // packet), or with another link's: nothing, held or handed over
+        let short = b"\x41 short header".to_vec();
+        let mut forged = relayed(7, &short, &relay_key);
+        let n = forged.len();
+        forged[n - 1] ^= 1;
+        flows.got(number, &forged);
+        flows.got(number, &relayed_with(7, &short, &relay_key, &mac_key(&[2u8; 32])));
+        let mut bare = vec![RELAYED];
+        bare.extend_from_slice(&7u32.to_be_bytes());
+        bare.extend_from_slice(&short);
+        bare.extend_from_slice(&knock::tag(&relay_key, &short));
+        flows.got(number, &bare);
+        assert!(next(&*door).await.is_none(), "no relay's MAC: dropped");
+        flows.got(number, &relayed(9, &initial, &relay_key));
+        flows.got(number, &relayed_with(10, &initial, &relay_key, &mac_key(&[2u8; 32])));
+        assert_eq!(flows.table.lock().unwrap().held.len(), 1, "only the right MAC's is held");
+        flows.got(number, &relayed(7, &short, &relay_key));
+        assert_eq!(next(&*door).await.unwrap().1, short);
         // GONE: nothing more of it
         flows.forget(number, 7);
         flows.got(number, &relayed(7, b"\x41 after gone", &relay_key));

@@ -1,7 +1,8 @@
 //! zirah-relay's files (src/remote/relay/README.md): its settings
 //! (/etc/zirah-relay/relay.json), the Zirahs it takes
-//! (/etc/zirah-relay/allowed.json, written by `zirah-relay allow`) and its
-//! own keys (/var/lib/zirah-relay/key.json, only its owner may read it).
+//! (/etc/zirah-relay/allowed.json, written by `zirah-relay allow`: the
+//! SHA-256 of each one's key, never the key) and its own keys
+//! (/var/lib/zirah-relay/key.json, only its owner may read it).
 use super::serve::Limits;
 use crate::keys::{hex, unhex32, Identity};
 use serde_json::json;
@@ -106,13 +107,26 @@ impl Config {
     }
 }
 
-/// One Zirah it takes: its Ed25519 key, a name the administrator gave it, when
+/// One Zirah it takes: the SHA-256 of its Ed25519 key (a file that's read
+/// by others, or kept in a backup, gives nobody a Zirah's key), a name the
+/// administrator gave it, when
 #[derive(Clone, Debug, PartialEq)]
 pub struct Allowed {
-    pub key: [u8; 32],
+    pub hash: [u8; 32],
     pub name: String,
     /// Seconds since 1970
     pub added: u64,
+}
+
+impl Allowed {
+    pub fn of(key: &[u8; 32], name: String, added: u64) -> Self {
+        Allowed { hash: super::sha256(key), name, added }
+    }
+
+    /// Its id, as `list` and the log show it (zirah_id of its key)
+    pub fn id(&self) -> String {
+        hex(&self.hash[..super::ID])
+    }
 }
 
 /// The Zirahs it takes. A file that isn't there: none.
@@ -128,18 +142,18 @@ pub fn load_allowed(path: &Path) -> Result<Vec<Allowed>, String> {
     }
     let mut out: Vec<Allowed> = Vec::new();
     for z in v["zirahs"].as_array().ok_or(format!("{}: no \"zirahs\"", path.display()))? {
-        let key = z["key"].as_str().and_then(unhex32).ok_or(format!("{}: a key that isn't 64 hex digits", path.display()))?;
-        if !out.iter().any(|a| a.key == key) {
-            out.push(Allowed { key, name: plain(z["name"].as_str().unwrap_or("")), added: z["added"].as_u64().unwrap_or(0) });
+        let hash = z["sha256"].as_str().and_then(unhex32).ok_or(format!("{}: a \"sha256\" that isn't 64 hex digits", path.display()))?;
+        if !out.iter().any(|a| a.hash == hash) {
+            out.push(Allowed { hash, name: plain(z["name"].as_str().unwrap_or("")), added: z["added"].as_u64().unwrap_or(0) });
         }
     }
     Ok(out)
 }
 
 pub fn save_allowed(path: &Path, list: &[Allowed]) -> Result<(), String> {
-    let zirahs: Vec<serde_json::Value> = list.iter().map(|a| json!({"key": hex(&a.key), "name": a.name, "added": a.added})).collect();
+    let zirahs: Vec<serde_json::Value> = list.iter().map(|a| json!({"sha256": hex(&a.hash), "name": a.name, "added": a.added})).collect();
     let text = serde_json::to_string_pretty(&json!({"v": 1, "zirahs": zirahs})).unwrap_or_default() + "\n";
-    // (keys and names only: the relay, another user, reads it)
+    // (hashes and names only: the relay, another user, reads it)
     write_file(path, text.as_bytes(), 0o644).map_err(|e| format!("{}: {e}", path.display()))
 }
 
@@ -152,10 +166,11 @@ pub fn plain(name: &str) -> String {
 pub fn find(list: &[Allowed], what: &str) -> Option<usize> {
     let what = what.trim().to_ascii_lowercase();
     if let Some(k) = unhex32(&what) {
-        return list.iter().position(|a| a.key == k);
+        let h = super::sha256(&k);
+        return list.iter().position(|a| a.hash == h);
     }
     if what.len() == 16 {
-        return list.iter().position(|a| hex(&super::zirah_id(&a.key)) == what);
+        return list.iter().position(|a| a.id() == what);
     }
     None
 }
@@ -225,16 +240,20 @@ mod tests {
         let list = dir.join("allowed.json");
         let _ = std::fs::remove_file(&list);
         assert_eq!(load_allowed(&list).unwrap(), vec![]);
-        let a = Allowed { key: [1u8; 32], name: plain("Office\n PC \u{7}"), added: 5 };
+        let a = Allowed::of(&[1u8; 32], plain("Office\n PC \u{7}"), 5);
         assert_eq!(a.name, "Office PC");
-        save_allowed(&list, &[a.clone(), Allowed { key: [2u8; 32], name: String::new(), added: 6 }]).unwrap();
+        save_allowed(&list, &[a.clone(), Allowed::of(&[2u8; 32], String::new(), 6)]).unwrap();
         let back = load_allowed(&list).unwrap();
         assert_eq!(back.len(), 2);
         assert_eq!(back[0], a);
         assert_eq!(find(&back, &hex(&[2u8; 32])), Some(1));
         assert_eq!(find(&back, &hex(&super::super::zirah_id(&[1u8; 32]))), Some(0));
+        assert_eq!(a.id(), hex(&super::super::zirah_id(&[1u8; 32])));
         assert_eq!(find(&back, "abcd"), None);
-        std::fs::write(&list, br#"{"v": 1, "zirahs": [{"key": "short"}]}"#).unwrap();
+        // The file holds no key: only its SHA-256
+        let text = std::fs::read_to_string(&list).unwrap();
+        assert!(!text.contains(&hex(&[1u8; 32])) && text.contains(&hex(&super::super::sha256(&[1u8; 32]))));
+        std::fs::write(&list, br#"{"v": 1, "zirahs": [{"sha256": "short"}]}"#).unwrap();
         assert!(load_allowed(&list).is_err(), "a broken list is said, never taken as empty");
         let key = dir.join("state").join("key.json");
         let _ = std::fs::remove_file(&key);

@@ -123,8 +123,9 @@ fn first_packet(n: u32) -> Vec<u8> {
     p
 }
 
-fn to_relay(zirah: &[u8; 32], p: &[u8], key: &ring::hmac::Key) -> Vec<u8> {
-    let mut d = relay::app_prefix(zirah);
+/// An app's packet to a relay: naming relay knock key `named` by its id, tagged with `key`
+fn to_relay(named: &[u8; 32], p: &[u8], key: &ring::hmac::Key) -> Vec<u8> {
+    let mut d = relay::app_prefix(named);
     d.extend_from_slice(p);
     d.extend_from_slice(&knock::tag(key, p));
     d
@@ -156,12 +157,15 @@ async fn caught_first(app: &Identity, pin: [u8; 32], link: bool, key: Option<rin
     Some(b)
 }
 
-/// A handshake of the line to `to`, its packets tagged with `key` (and the
-/// relay's prefix when `via` is given): whether it was done within 3 s
-async fn handshake(app: &Identity, zirah: &[u8; 32], to: SocketAddr, key: ring::hmac::Key, via: bool) -> bool {
+/// A handshake of the line to `to`, its packets tagged with `key` (through
+/// a relay, naming relay knock key `named` by its id): whether it was done within 3 s
+async fn handshake(app: &Identity, zirah: &[u8; 32], to: SocketAddr, key: ring::hmac::Key, named: Option<[u8; 32]>) -> bool {
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let Ok(inner) = runtime.wrap_udp_socket(std::net::UdpSocket::bind("127.0.0.1:0").unwrap()) else { return false };
-    let socket = if via { knock::Knock::app_via(inner, key, relay::app_prefix(zirah)) } else { knock::Knock::new(inner, knock::Side::App(key)) };
+    let socket = match named {
+        Some(n) => knock::Knock::app_via(inner, key, relay::app_prefix(&n)),
+        None => knock::Knock::new(inner, knock::Side::App(key)),
+    };
     let Ok(ep) = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, socket, runtime) else { return false };
     let Ok(client) = seal::client_config(app, PinnedZirah::new(Some(*zirah))) else { return false };
     let Ok(c) = ep.connect_with(client, to, seal::SERVER_NAME) else { return false };
@@ -267,7 +271,7 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
     let a_tcp = a.tcp_address().unwrap();
     // (the relay's TCP port stands for 443, for the link and for apps)
     crate::tcp::reach_tcp_on(a_tcp.port());
-    a.allow(&[(*zirah, "Check Zirah".into())]);
+    a.allow(&[(relay::sha256(zirah), "Check Zirah".into())]);
     let setting = Setting { name: "relay.check".into(), addresses: vec![a_udp], key: a_key };
     let _ = shell.send(FromShell::Relay(Some(setting.clone()))).await;
     match wait(links, Duration::from_secs(8), |r| r.state == "linked").await {
@@ -282,7 +286,8 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
     }
 
     // Strangers at the relay: nothing comes back, whatever they send
-    let id = relay::zirah_id(zirah);
+    let rk = knock::relay_key_bytes(zirah);
+    let id = relay::key_id(&rk);
     let p = first_packet(1);
     let mut other = vec![relay::FROM_APP, 9, 9, 9, 9, 9, 9, 9, 9];
     other.extend_from_slice(&p);
@@ -296,13 +301,31 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
     no_flow.extend_from_slice(&[0u8; 16]);
     let link_first = caught_first(app, a_key, true, None).await.unwrap_or_default();
     let line_first = caught_first(app, *zirah, false, None).await.unwrap_or_default();
-    let tagged_direct = to_relay(zirah, &first_packet(2), &knock::paired_key(zirah));
-    let strangers = [b"hello?".to_vec(), vec![0u8; 1200], other, untagged, no_flow, link_first.clone(), line_first, tagged_direct, Vec::new()];
+    let tagged_direct = to_relay(&rk, &first_packet(2), &knock::paired_key(zirah));
+    // (the relay key's tag, the Zirah's own id: a key no Zirah said)
+    let mut own_id = vec![relay::FROM_APP];
+    own_id.extend_from_slice(&relay::zirah_id(zirah));
+    own_id.extend_from_slice(&first_packet(3));
+    own_id.extend_from_slice(&knock::tag(&knock::key_of(&rk), &first_packet(3)));
+    let strangers = [b"hello?".to_vec(), vec![0u8; 1200], other, untagged, no_flow, link_first.clone(), line_first, tagged_direct, own_id, Vec::new()];
     let quiet = unanswered(a_udp, &strangers).await;
     out.push((
         quiet.iter().all(|q| *q) && link_first.first().is_some_and(|b| *b >= 0x40) && a.flows() == 0,
-         format!("strangers at the relay's UDP port: {} of {} kinds of packet answered (junk, zeros, another Zirah's, untagged, the direct key's, no flow, a link's and the line's own first packets, empty)", quiet.iter().filter(|q| !**q).count(), quiet.len()),
+         format!("strangers at the relay's UDP port: {} of {} kinds of packet answered (junk, zeros, another Zirah's, untagged, the direct key's, the Zirah's own id, no flow, a link's and the line's own first packets, empty)", quiet.iter().filter(|q| !**q).count(), quiet.len()),
     ));
+    // A link's first packet, tagged: QUIC's Retry first (its address proved
+    // before a handshake), smaller than what came; the same packet again: nothing
+    match caught_first(app, a_key, true, Some(knock::link_key(&a_key))).await {
+        Some(tagged) => {
+            let socks = send_each(a_udp, std::slice::from_ref(&tagged)).await;
+            let mut b = [0u8; 2048];
+            let got = tokio::time::timeout(Duration::from_secs(1), socks[0].recv_from(&mut b)).await;
+            let retry = matches!(got, Ok(Ok((n, _))) if n < tagged.len() / 2 && b[0] & 0xf0 == 0xf0);
+            let again = unanswered(a_udp, std::slice::from_ref(&tagged)).await;
+            out.push((retry && again[0], format!("a link's first packet: a Retry back first ({}), the same again nothing", match got { Ok(Ok((n, _))) => format!("{n} bytes for {}", tagged.len()), _ => "none".into() })));
+        }
+        None => out.push((false, "a link's first packet: not caught".into())),
+    }
     // (all at once: each waits its 2 s side by side) nothing; a web
     // browser's words; an app's frame untagged; a link's first packet untagged
     let (t1, t2, t3, t4) = tokio::join!(
@@ -316,6 +339,25 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
         tcp_said.iter().all(|(ok, _)| *ok),
         format!("strangers at its TCP port: not a byte back, the end after {} s", tcp_said.iter().map(|(_, t)| format!("{t:.1}")).collect::<Vec<_>>().join(", ")),
     ));
+    // More from one place than it holds (4 that haven't knocked): the oldest
+    // goes at once, not 2 s on, so nobody can hold its files open
+    {
+        use tokio::io::AsyncReadExt;
+        let mut held = Vec::new();
+        for _ in 0..5 {
+            if let Ok(c) = tokio::net::TcpStream::connect(a_tcp).await {
+                held.push(c);
+            }
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+        let t = Instant::now();
+        let ended = match held.first_mut() {
+            Some(c) => matches!(tokio::time::timeout(Duration::from_millis(1500), c.read(&mut [0u8; 16])).await, Ok(Ok(0)) | Ok(Err(_))),
+            None => false,
+        };
+        let took = t.elapsed().as_secs_f32();
+        out.push((held.len() == 5 && ended && took < 1.0, format!("five that say nothing from one place: the oldest gone at once ({took:.2} s)")));
+    }
 
     // An app through it over UDP, to the picture
     match Session::open_via(app, a_udp, peer, "Check App", "linux").await {
@@ -341,12 +383,12 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
             let elsewhere = send_each(a_udp, std::slice::from_ref(&first)).await;
             tokio::time::sleep(Duration::from_millis(1200)).await;
             let answered = elsewhere[0].try_recv_from(&mut [0u8; 2048]).is_ok();
-            let flow = elsewhere[0].local_addr().ok().and_then(|at| a.flow_of(at, zirah));
+            let flow = elsewhere[0].local_addr().ok().and_then(|at| a.flow_of(at, &rk));
             let initial = first.len() > 1 + relay::ID + knock::TAG && knock::is_initial(&first[1 + relay::ID..]);
             out.push((!answered && flow.is_none() && initial, format!("an app's first packet sent again from elsewhere: dropped (answered: {answered}, a flow: {flow:?})")));
             let _ = b.socket.send_to(&first, a_udp).await;
             const MARK: &[u8] = b"forged by a stranger";
-            match a.flow_of(b.addr, zirah) {
+            match a.flow_of(b.addr, &rk) {
                 Some(flow) => {
                     let forged = |m: [u8; 16]| [&[relay::RELAYED][..], &flow.to_be_bytes(), b"\x41", MARK, &m].concat();
                     let made_up = relay::mac(&relay::mac_key(&[3u8; 32]), flow, &[b"\x41", MARK].concat());
@@ -365,9 +407,9 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
 
     // The knock keys: the direct one never through the relay, the relay's
     // never directly; and an app that isn't paired gets nowhere through it
-    out.push((!handshake(app, zirah, a_udp, knock::paired_key(zirah), true).await, "tagged with the key that knocks directly: nothing through the relay".into()));
-    out.push((!handshake(app, zirah, door, knock::relay_key(zirah), false).await, "tagged with the relay's key: nothing on the Zirah's own port".into()));
-    out.push((handshake(app, zirah, a_udp, knock::relay_key(zirah), true).await, "tagged with the relay's key, through it: the handshake".into()));
+    out.push((!handshake(app, zirah, a_udp, knock::paired_key(zirah), Some(rk)).await, "tagged with the key that knocks directly: nothing through the relay".into()));
+    out.push((!handshake(app, zirah, door, knock::relay_key(zirah), None).await, "tagged with the relay's key: nothing on the Zirah's own port".into()));
+    out.push((handshake(app, zirah, a_udp, knock::relay_key(zirah), Some(rk)).await, "tagged with the relay's key, through it: the handshake".into()));
     let stranger = Identity::generate().unwrap();
     match Session::open_via(&stranger, a_udp, peer, "Stranger", "linux").await {
         Err(Refused::NotPaired) | Err(Refused::Failed { .. }) | Err(Refused::NoAnswer) => out.push((true, "an app that isn't paired, through the relay: refused".into())),
@@ -405,10 +447,22 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
     }
     drop(hole);
 
-    // Back on UDP; then forgotten at the relay (END), and on its list again
+    // Its addresses looked up again with the one it's linked to still there
+    // (here every one is 127.0.0.1: TCP 443 to it is the same): the link stays
+    let _ = shell.send(FromShell::Relay(Some(setting.clone()))).await;
+    let stayed = wait(links, Duration::from_millis(1500), |_| true).await;
+    out.push((stayed.is_err() && a.links() == 1, format!("looked up again, its address still there: the link stays ({})", stayed.err().unwrap_or_else(|| "it went".into()))));
+    // None, then the relay again: the link again at once, UDP first
+    let _ = shell.send(FromShell::Relay(None)).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
     let _ = shell.send(FromShell::Relay(Some(setting.clone()))).await;
     let back = wait(links, Duration::from_secs(8), |r| r.state == "linked" && r.via == "udp").await;
-    out.push((back.is_ok(), "the network changed: the link again at once, over UDP".into()));
+    out.push((back.is_ok(), "no relay, then the relay again: the link again at once, over UDP".into()));
+    // The same addresses in another order, or more of them: nothing changes
+    let _ = shell.send(FromShell::Relay(Some(Setting { addresses: vec![quiet_addr, a_udp], ..setting.clone() }))).await;
+    let _ = shell.send(FromShell::Relay(Some(Setting { addresses: vec![a_udp, quiet_addr], ..setting.clone() }))).await;
+    let stayed = wait(links, Duration::from_millis(1500), |_| true).await;
+    out.push((stayed.is_err() && a.links() == 1, "more addresses, in another order: the link stays".into()));
     a.allow(&[]);
     match wait(links, Duration::from_secs(6), |r| r.state == "refused").await {
         Ok(r) => {
@@ -420,7 +474,7 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
         }
         Err(e) => out.push((false, format!("forgotten at the relay: {e}"))),
     }
-    a.allow(&[(*zirah, "Check Zirah".into())]);
+    a.allow(&[(relay::sha256(zirah), "Check Zirah".into())]);
     let again = wait(links, Duration::from_secs(12), |r| r.state == "linked").await;
     out.push((again.is_ok() && a.links() == 1, "on its list again: linked again by itself".into()));
 
@@ -469,14 +523,15 @@ async fn limits(zirah: &[u8; 32], shell: &mpsc::Sender<FromShell>, links: &mut m
     let Some((c, c_key)) = relay_on(Limits { links: 1, flows_per_zirah: 2, idle: Duration::from_secs(2), ..Limits::default() }) else {
         return vec![(false, "a relay with small limits: no ports".into())];
     };
-    c.allow(&[(*zirah, String::new())]);
+    c.allow(&[(relay::sha256(zirah), String::new())]);
     let _ = shell.send(FromShell::Relay(Some(Setting { name: "small.check".into(), addresses: vec![c.udp_address()], key: c_key }))).await;
     if let Err(e) = wait(links, Duration::from_secs(8), |r| r.state == "linked").await {
         c.stop();
         return vec![(false, format!("a relay with small limits: {e}"))];
     }
-    let key = knock::relay_key(zirah);
-    let packets: Vec<Vec<u8>> = (10..13).map(|n| to_relay(zirah, &first_packet(n), &key)).collect();
+    let rk = knock::relay_key_bytes(zirah);
+    let key = knock::key_of(&rk);
+    let packets: Vec<Vec<u8>> = (10..13).map(|n| to_relay(&rk, &first_packet(n), &key)).collect();
     let _a = send_each(c.udp_address(), &packets[..2]).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     let two = c.flows();
@@ -488,11 +543,11 @@ async fn limits(zirah: &[u8; 32], shell: &mpsc::Sender<FromShell>, links: &mut m
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     out.push((c.flows() == 0 && t.elapsed() >= Duration::from_millis(900), format!("nothing for 2 s: forgotten (GONE), after {:.1} s more", t.elapsed().as_secs_f32())));
-    let _ = unanswered(c.udp_address(), &[to_relay(zirah, &first_packet(14), &key)]).await;
+    let _ = unanswered(c.udp_address(), &[to_relay(&rk, &first_packet(14), &key)]).await;
     out.push((c.flows() == 1, "then a new one is taken".into()));
     // One link here at most: a second Zirah is refused as full
     let other = Identity::generate().unwrap();
-    c.allow(&[(*zirah, String::new()), (other.ed25519, String::new())]);
+    c.allow(&[(relay::sha256(zirah), String::new()), (relay::sha256(&other.ed25519), String::new())]);
     let (_s, setting) = watch::channel(Some(Setting { name: "small.check".into(), addresses: vec![c.udp_address()], key: c_key }));
     let (_k, keys) = watch::channel(vec![knock::relay_key_bytes(&other.ed25519)]);
     let (tx, mut rx) = mpsc::channel(16);
@@ -515,7 +570,7 @@ async fn keys_replaced(app: &Identity) -> Out {
     };
     let z = Identity::generate().unwrap();
     let zk = z.ed25519;
-    d.allow(&[(zk, "Stand-in".into())]);
+    d.allow(&[(relay::sha256(&zk), "Stand-in".into())]);
     let (k1, k2) = (knock::relay_key_bytes(b"one pairing's secret"), knock::relay_key_bytes(b"another's"));
     // The stand-in Zirah's third way in, as the door's: the same keys checked again
     let flows = relay::Flows::new();
@@ -550,14 +605,14 @@ async fn keys_replaced(app: &Identity) -> Out {
         d.stop();
         return vec![(false, format!("a stand-in Zirah's link: {e}"))];
     }
-    let first = handshake(app, &zk, d.udp_address(), knock::key_of(&k1), true).await;
+    let first = handshake(app, &zk, d.udp_address(), knock::key_of(&k1), Some(k1)).await;
     let made = d.flows();
     keys_tx.send_replace(vec![k2]);
     *guard.write().unwrap() = vec![knock::key_of(&k2)];
     tokio::time::sleep(Duration::from_millis(500)).await;
     let gone = d.flows();
-    let old = handshake(app, &zk, d.udp_address(), knock::key_of(&k1), true).await;
-    let new = handshake(app, &zk, d.udp_address(), knock::key_of(&k2), true).await;
+    let old = handshake(app, &zk, d.udp_address(), knock::key_of(&k1), Some(k1)).await;
+    let new = handshake(app, &zk, d.udp_address(), knock::key_of(&k2), Some(k2)).await;
     out.push((first && made == 1, "KEYS: a handshake by the key the Zirah gave".into()));
     out.push((gone == 0 && !old && new, format!("KEYS replaced while linked: its flows forgotten ({made} → {gone}), the old key gets nothing, the new one a handshake")));
     link.abort();

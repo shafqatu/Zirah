@@ -218,11 +218,14 @@ impl ServerCertVerifier for PinnedZirah {
 }
 
 /// The Zirah's check of the app: a key paired here, or any key while the
-/// pairing window is open (the pairing itself then decides)
+/// pairing window is open (the pairing itself then decides). `hashed`: the
+/// keys are known by their SHA-256 (a relay's list of Zirahs: its file
+/// never holds a key)
 #[derive(Debug, Default)]
 pub struct PairedApps {
     pub known: RwLock<HashSet<[u8; 32]>>,
     pub pairing: RwLock<bool>,
+    pub hashed: bool,
 }
 
 impl ClientCertVerifier for PairedApps {
@@ -234,7 +237,11 @@ impl ClientCertVerifier for PairedApps {
         if !intermediates.is_empty() {
             return Err(Error::InvalidCertificate(CertificateError::BadEncoding));
         }
-        let key = ed25519_of_spki(end_entity.as_ref()).ok_or(Error::InvalidCertificate(CertificateError::BadEncoding))?;
+        let mut key = ed25519_of_spki(end_entity.as_ref()).ok_or(Error::InvalidCertificate(CertificateError::BadEncoding))?;
+        if self.hashed {
+            let d = ring::digest::digest(&ring::digest::SHA256, &key);
+            key.copy_from_slice(d.as_ref());
+        }
         if self.known.read().unwrap().contains(&key) || *self.pairing.read().unwrap() {
             Ok(ClientCertVerified::assertion())
         } else {

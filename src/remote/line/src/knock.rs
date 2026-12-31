@@ -94,9 +94,9 @@ pub fn pairing_key() -> hmac::Key {
 }
 
 /// A relay knock key's bytes (CONTRACT.md "Through a relay"): what tags an
-/// app's packets through a relay, never what knocks on the Zirah directly,
-/// so a relay that learns it can't knock on the Zirah itself. `ikm` is the
-/// Zirah's Ed25519 key for now; a pairing's own secret once there is one.
+/// app's packets through a relay (the relay checks them, so it knows it),
+/// never what knocks on the Zirah directly, and the other way round. `ikm`
+/// is the Zirah's Ed25519 key for now; a pairing's own secret once there is one.
 pub fn relay_key_bytes(ikm: &[u8]) -> [u8; 32] {
     derive_bytes(b"zirah-remote knock relay v1", ikm)
 }

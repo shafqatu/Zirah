@@ -165,8 +165,27 @@ impl Path {
     }
 }
 
+/// A relay as HELLO_BACK says it, "host:port", if it is one: a DNS name
+/// (letters, digits, hyphens, dots), an IPv4 address or [an IPv6 one], and
+/// a port; small letters. Anything else is no relay.
+pub fn relay_reach(r: &str) -> Option<String> {
+    let r = r.trim().to_ascii_lowercase();
+    let (host, port) = r.rsplit_once(':')?;
+    port.parse::<u16>().ok().filter(|p| *p > 0)?;
+    if let Some(v6) = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
+        v6.parse::<std::net::Ipv6Addr>().ok()?;
+        return Some(r);
+    }
+    if host.parse::<std::net::Ipv4Addr>().is_ok() {
+        return Some(r);
+    }
+    let label = |l: &str| !l.is_empty() && l.len() <= 63 && !l.starts_with('-') && !l.ends_with('-') && l.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    let name = host.strip_suffix('.').unwrap_or(host);
+    (!name.is_empty() && name.len() <= 253 && name.split('.').all(label) && !name.bytes().all(|b| b.is_ascii_digit() || b == b'.')).then_some(r)
+}
+
 /// The way to the Zirah: to it, or to its relay, its packets with the
-/// relay's first byte and the Zirah's id before them (relay::app_prefix)
+/// relay's first byte and the relay knock key's id before them (relay::app_prefix)
 #[derive(Clone)]
 enum Via {
     Direct,
@@ -343,10 +362,16 @@ impl Session {
     /// looked up from the "host:port" the Zirah said): the same line, end to
     /// end, its packets tagged with the relay knock key (never the one that
     /// knocks on the Zirah directly). No pairing through a relay.
+    ///
+    /// Whatever stops it before the Zirah has proved its key (another key, a
+    /// refusal, another version) is NoAnswer: the relay, or anyone between
+    /// it and the app, can say those as well as the Zirah can. Only what the
+    /// Zirah says after (in HELLO_BACK) is its own.
     pub async fn open_via(identity: &Identity, relay: SocketAddr, known: &Peer, my_name: &str, system: &str) -> Result<Session, Refused> {
         let zirah = known.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?;
-        let via = Via::Relay(crate::relay::app_prefix(&zirah));
-        let reached = reach_either(identity, relay, knock::relay_key(&zirah), Some(zirah), via).await?;
+        let relay_key = knock::relay_key_bytes(&zirah);
+        let via = Via::Relay(crate::relay::app_prefix(&relay_key));
+        let reached = reach_either(identity, relay, knock::key_of(&relay_key), Some(zirah), via).await.map_err(|_| Refused::NoAnswer)?;
         Self::hello(identity, reached, relay, Some(known), my_name, system).await
     }
 
@@ -395,7 +420,7 @@ impl Session {
         let _ = back.why;
         let offers = wire::offered(&back.offers);
         // ("host:port", a name or an address: nothing else is kept)
-        let relay = Some(back.relay).filter(|r| !r.is_empty() && r.len() <= 260 && r.bytes().all(|b| b.is_ascii_graphic()));
+        let relay = relay_reach(&back.relay);
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -731,5 +756,35 @@ impl Session {
     /// wait): the events end with "lost: …", as when the line drops
     pub fn drop_line(&self, why: &str) {
         self.conn.close(0u32.into(), why.as_bytes());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::relay_reach;
+
+    #[test]
+    fn a_relay_is_a_host_and_a_port() {
+        for (said, kept) in [
+            ("relay.example.com:443", Some("relay.example.com:443")),
+            ("Relay.Example.COM:8443", Some("relay.example.com:8443")),
+            ("203.0.113.5:443", Some("203.0.113.5:443")),
+            ("[2001:db8::5]:443", Some("[2001:db8::5]:443")),
+            ("relay-1.example.com.:443", Some("relay-1.example.com.:443")),
+            ("", None),
+            ("relay.example.com", None),
+            ("relay.example.com:0", None),
+            ("relay.example.com:70000", None),
+            ("2001:db8::5:443", None),
+            ("[nonsense]:443", None),
+            ("-relay.example.com:443", None),
+            ("relay_example.com:443", None),
+            ("relay..example.com:443", None),
+            ("999.1.1.1:443", None),
+            ("relay.example.com:443/path", None),
+            ("user@relay.example.com:443", None),
+        ] {
+            assert_eq!(relay_reach(said).as_deref(), kept, "{said}");
+        }
     }
 }

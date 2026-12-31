@@ -68,9 +68,10 @@ fn main() {
             let k = unhex32(&key.trim().to_ascii_lowercase()).unwrap_or_else(|| fail("a Zirah's key is 64 hex digits (Control Panel > Sharing > Reach it through shows it)"));
             let name = setup::plain(args.get(2).map(String::as_str).unwrap_or(""));
             let mut list = setup::load_allowed(&c.allow_file).unwrap_or_else(|e| fail(e));
-            match list.iter_mut().find(|a| a.key == k) {
+            let new = Allowed::of(&k, name.clone(), now());
+            match list.iter_mut().find(|a| a.hash == new.hash) {
                 Some(a) => a.name = name.clone(),
-                None => list.push(Allowed { key: k, name: name.clone(), added: now() }),
+                None => list.push(new),
             }
             setup::save_allowed(&c.allow_file, &list).unwrap_or_else(|e| fail(e));
             println!("Takes {}{}: {} in all", hex(&zirah_id(&k)), if name.is_empty() { String::new() } else { format!(" ({name})") }, zirahs(list.len()));
@@ -80,15 +81,16 @@ fn main() {
             let Some(i) = setup::find(&list, what) else { fail("no Zirah with that key or id on the list (zirah-relay list)") };
             let gone = list.remove(i);
             setup::save_allowed(&c.allow_file, &list).unwrap_or_else(|e| fail(e));
-            println!("No longer takes {}{}: {} in all", hex(&zirah_id(&gone.key)), if gone.name.is_empty() { String::new() } else { format!(" ({})", gone.name) }, zirahs(list.len()));
+            println!("No longer takes {}{}: {} in all", gone.id(), if gone.name.is_empty() { String::new() } else { format!(" ({})", gone.name) }, zirahs(list.len()));
         }
         ["list"] => {
             let list = setup::load_allowed(&c.allow_file).unwrap_or_else(|e| fail(e));
             if list.is_empty() {
                 println!("It takes no Zirahs yet: zirah-relay allow KEY [NAME]");
             }
+            // (its id, and the name it was given: the list keeps no key, only each one's SHA-256)
             for a in &list {
-                println!("{}  {}  {}", hex(&a.key), hex(&zirah_id(&a.key)), a.name);
+                println!("{}  {}", a.id(), a.name);
             }
         }
         ["help"] | ["--help"] | ["-h"] => print!("{USAGE}"),
@@ -133,7 +135,7 @@ fn run(c: Config) {
         let tcp = if c.tcp_port == 0 { None } else { Some(tcp_listener(&c).unwrap_or_else(|e| fail(format!("can't take TCP port {}: {e}", c.tcp_port)))) };
         let key = hex(&identity.ed25519);
         let relay = Relay::serve(identity, udp, tcp, c.limits.clone(), true).unwrap_or_else(|e| fail(e));
-        let pairs = |l: &[Allowed]| l.iter().map(|a| (a.key, a.name.clone())).collect::<Vec<_>>();
+        let pairs = |l: &[Allowed]| l.iter().map(|a| (a.hash, a.name.clone())).collect::<Vec<_>>();
         relay.allow(&pairs(&list));
         if made {
             eprintln!("zirah-relay: made its key ({})", c.key_file.display());
@@ -146,7 +148,9 @@ fn run(c: Config) {
         );
         // The list again whenever its file changes (`allow`, `forget`): no
         // signal needed, and a Zirah forgotten is let go at once
+        // A list that doesn't read is tried again each time (said once).
         let mut seen = setup::stamp(&c.allow_file);
+        let mut said = None;
         let mut every = tokio::time::interval(Duration::from_secs(2));
         loop {
             every.tick().await;
@@ -154,14 +158,18 @@ fn run(c: Config) {
             if now == seen {
                 continue;
             }
-            seen = now;
             match setup::load_allowed(&c.allow_file) {
                 Ok(list) => {
+                    seen = now;
                     relay.allow(&pairs(&list));
                     eprintln!("zirah-relay: takes {} now", zirahs(list.len()));
                 }
                 // (half written by hand, say: the old list until it's right)
-                Err(e) => eprintln!("zirah-relay: {e}; still the list it had"),
+                Err(e) if said != Some(now) => {
+                    said = Some(now);
+                    eprintln!("zirah-relay: {e}; still the list it had");
+                }
+                Err(_) => {}
             }
         }
     });

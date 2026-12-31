@@ -2,21 +2,23 @@
 //! port and TCP 443, told apart by each packet's first byte (on TCP, by a
 //! connection's first frame):
 //!
-//!   0x01      an app's packet: the Zirah's id, the QUIC packet, its knock tag
+//!   0x01      an app's packet: its relay knock key's id, the QUIC packet, its knock tag
 //!   0x02      a Zirah's packet for one of its flows, with the link's MAC
 //!   0x40…     a Zirah's link (QUIC, never greased), with the link's knock tag
 //!
 //! Nothing untagged gets an answer, so to strangers the UDP port looks closed
 //! and TCP 443 takes a connection and says nothing (closing it 2 s later,
 //! whatever was sent). A link is taken only from a Zirah whose key is on the
-//! list (`allow`), with the seal of the line itself. A flow is made only by
-//! a QUIC v1 Initial tagged with one of the Zirah's relay keys (its KEYS),
-//! never seen before (the relay's own replay record), within the limits;
-//! each flow remembers the key it was made with. Only packets with the
-//! link's MAC go to apps. The relay keeps no packets, and logs links coming
-//! and going and how many flows they carried, never what's in them nor who
-//! the apps are.
-use super::{ctl, each_datagram, mac, mac_key, plain, zirah_id, FROM_APP, ID, MAC, MAX_CONTROL, MOST_KEYS, RELAYED, VERSION};
+//! list (`allow`; the list keeps their SHA-256, never the keys), with the
+//! seal of the line itself, its address proved first (QUIC's Retry). A flow
+//! is made only by a QUIC v1 Initial tagged with one of the Zirah's relay
+//! keys (its KEYS: the packet names the key by its id, so one tag is
+//! checked), never seen before (the relay's own replay record), within the
+//! limits; each flow keeps the key it was made with. Only packets with the
+//! link's MAC go to apps, and the relay's to the Zirah carry its own. The
+//! relay keeps no packets, and logs links coming and going and how many
+//! flows they carried, never what's in them nor who the apps are.
+use super::{ctl, each_datagram, key_id, mac, mac_key, mac_to_zirah, plain, sha256, zirah_id, LinkMac, FROM_APP, ID, MAC, MAC_TO_ZIRAH, MAX_CONTROL, MOST_KEYS, RELAYED, VERSION};
 use crate::keys::{hex, unhex32, Identity};
 use crate::knock;
 use crate::seal;
@@ -65,8 +67,14 @@ impl Default for Limits {
 /// TCP connections that haven't knocked yet: from one place, and in all
 const WAITING_FROM_ONE: usize = 4;
 const MOST_WAITING: usize = 256;
-/// Links knocked over TCP whose handshake isn't done: from one place
+/// Links knocked whose handshake isn't done: from one place (UDP and TCP
+/// each), and over UDP in all
 const HALFWAY_FROM_ONE: usize = 2;
+const MOST_HALFWAY: usize = 64;
+/// TCP connections in all, knocked or not (each a file: the unit lets it have 65536)
+const MOST_TCP: usize = 16384;
+/// A control message to a Zirah that can't go in this long: the link goes
+const CTL_WITHIN: Duration = Duration::from_secs(10);
 /// The first frame, by then (as tcp.rs)
 const FIRST_WITHIN: Duration = Duration::from_secs(2);
 /// A link's handshake over TCP, done by then
@@ -81,8 +89,7 @@ const LINK_QUEUE: usize = 512;
 enum Ctl {
     Flow { flow: u32, from: SocketAddr, via: &'static str },
     Gone(u32),
-    End(&'static str),
-    /// Its TCP connection ended
+    /// Its TCP connection ended, or it was let go (forgotten, or the Zirah linked again)
     Dropped,
 }
 
@@ -110,11 +117,13 @@ impl LinkWay {
 struct Link {
     number: u64,
     id: [u8; ID],
-    mac: hmac::Key,
+    mac: LinkMac,
     way: LinkWay,
+    /// Its QUIC connection (the tests' links have none)
+    conn: Option<quinn::Connection>,
     ctl: mpsc::Sender<Ctl>,
-    /// Its relay knock keys (KEYS): none until they come, and no flows till then
-    keys: Option<(Vec<[u8; 32]>, Vec<hmac::Key>)>,
+    /// Its relay knock keys (KEYS), those taken: none until they come, and no flows till then
+    keys: Vec<[u8; 32]>,
     flows: HashSet<u32>,
     /// Flows it carried, for the log
     carried: u64,
@@ -150,9 +159,18 @@ impl Bucket {
     }
 }
 
+/// A relay knock key, by its id (key_id): whose it is
+struct KeyOf {
+    zirah: [u8; 32],
+    link: u64,
+    key: [u8; 32],
+    hkey: hmac::Key,
+}
+
 struct Flow {
     zirah: [u8; 32],
     link: u64,
+    /// Its key's id, as its packets say it
     id: [u8; ID],
     /// The relay key it was made with: its later packets are checked with it alone
     key: [u8; 32],
@@ -182,8 +200,8 @@ impl Place {
 /// Why a packet made no flow (the tests' only: nobody is told)
 #[derive(Debug, PartialEq, Eq)]
 enum NoFlow {
+    /// No linked Zirah has a relay key of that id (none before its KEYS)
     NotLinked,
-    NoKeys,
     Untagged,
     NotInitial,
     ZirahFull,
@@ -213,6 +231,8 @@ enum Taken {
 struct Inner {
     links: HashMap<[u8; 32], Link>,
     by_id: HashMap<[u8; ID], [u8; 32]>,
+    /// The linked Zirahs' relay knock keys, by id
+    by_key: HashMap<[u8; ID], KeyOf>,
     flows: HashMap<u32, Flow>,
     udp_flows: HashMap<(SocketAddr, [u8; ID]), u32>,
     places: HashMap<(bool, u128), Place>,
@@ -222,13 +242,15 @@ struct Inner {
 
 impl Inner {
     /// May this packet make a flow for the app at `from`? (the knock first:
-    /// strangers cost one look-up and no more)
+    /// strangers cost one look-up and one tag at most)
     #[allow(clippy::too_many_arguments)]
-    fn admit(&mut self, limits: &Limits, id: &[u8; ID], p: &[u8], t: &[u8], from: SocketAddr, now: Instant, replays: &knock::Replays) -> Result<([u8; 32], usize), NoFlow> {
-        let zirah = *self.by_id.get(id).ok_or(NoFlow::NotLinked)?;
-        let link = self.links.get(&zirah).ok_or(NoFlow::NotLinked)?;
-        let (_, keys) = link.keys.as_ref().ok_or(NoFlow::NoKeys)?;
-        let which = knock::which(keys, p, t).ok_or(NoFlow::Untagged)?;
+    fn admit(&mut self, limits: &Limits, id: &[u8; ID], p: &[u8], t: &[u8], from: SocketAddr, now: Instant, replays: &knock::Replays) -> Result<([u8; 32], [u8; 32], hmac::Key), NoFlow> {
+        let k = self.by_key.get(id).ok_or(NoFlow::NotLinked)?;
+        let link = self.links.get(&k.zirah).filter(|l| l.number == k.link).ok_or(NoFlow::NotLinked)?;
+        if !crate::keys::same(&knock::tag(&k.hkey, p), t) {
+            return Err(NoFlow::Untagged);
+        }
+        let found = (k.zirah, k.key, k.hkey.clone());
         if !knock::is_initial(p) {
             return Err(NoFlow::NotInitial);
         }
@@ -246,7 +268,7 @@ impl Inner {
         if !replays.first(t) {
             return Err(NoFlow::Replayed);
         }
-        Ok((zirah, which))
+        Ok(found)
     }
 
     fn next_flow(&mut self) -> u32 {
@@ -260,15 +282,13 @@ impl Inner {
 
     /// A new flow, said to the Zirah (FLOW) before its first packet goes
     #[allow(clippy::too_many_arguments)]
-    fn add(&mut self, zirah: [u8; 32], which: usize, id: [u8; ID], app: AppWay, from: SocketAddr, via: &'static str, now: Instant) -> Result<(u32, LinkWay), NoFlow> {
+    fn add(&mut self, (zirah, key, hkey): ([u8; 32], [u8; 32], hmac::Key), id: [u8; ID], app: AppWay, from: SocketAddr, via: &'static str, now: Instant) -> Result<(u32, LinkWay, LinkMac), NoFlow> {
         let flow = self.next_flow();
         let link = self.links.get_mut(&zirah).ok_or(NoFlow::NotLinked)?;
-        let (bytes, keys) = link.keys.as_ref().ok_or(NoFlow::NoKeys)?;
-        let (key, hkey) = (bytes[which], keys[which].clone());
         link.ctl.try_send(Ctl::Flow { flow, from, via }).map_err(|_| NoFlow::Busy)?;
         link.flows.insert(flow);
         link.carried += 1;
-        let (link_number, way) = (link.number, link.way.clone());
+        let (link_number, way, link_mac) = (link.number, link.way.clone(), link.mac.clone());
         let place = tcp::place(from.ip());
         if let Some(p) = self.places.get_mut(&place) {
             p.flows += 1;
@@ -278,7 +298,7 @@ impl Inner {
             self.udp_flows.insert((*a, id), flow);
         }
         self.flows.insert(flow, Flow { zirah, link: link_number, id, key, hkey, app, place, last: now, up: Bucket::new(now), down: Bucket::new(now) });
-        Ok((flow, way))
+        Ok((flow, way, link_mac))
     }
 
     /// The app's next packet on its flow
@@ -289,20 +309,16 @@ impl Inner {
             return Taken::Wrong;
         }
         let Some(link) = links.get(&f.zirah).filter(|l| l.number == f.link) else { return Taken::Dropped };
-        if !f.up.take(1 + 4 + p.len() + t.len(), rate, now) {
+        if !f.up.take(1 + 4 + p.len() + t.len() + MAC_TO_ZIRAH, rate, now) {
             return Taken::Dropped;
         }
         f.last = now;
-        let mut d = Vec::with_capacity(1 + 4 + p.len() + t.len());
-        d.push(RELAYED);
-        d.extend_from_slice(&flow.to_be_bytes());
-        d.extend_from_slice(p);
-        d.extend_from_slice(t);
-        Taken::Send(link.way.send(d))
+        Taken::Send(link.way.send(to_zirah(&link.mac, flow, p, t)))
     }
 
     /// A Zirah's packet for flow `d[1..5]`, if its MAC is right and it came
-    /// the link's way: from the link's own address (UDP), or on its TCP connection
+    /// the link's way: from the link's own address (UDP), or on its TCP
+    /// connection. (It doesn't keep the flow from going idle: only the app's do.)
     fn zirah_packet(&mut self, d: &[u8], over: Over, now: Instant, rate: f64) -> Option<Send> {
         if d.len() < 1 + 4 + 1 + MAC {
             return None;
@@ -320,7 +336,6 @@ impl Inner {
         if !way_ok || !crate::keys::same(&mac(&link.mac, flow, p), m) || !f.down.take(p.len(), rate, now) {
             return None;
         }
-        f.last = now;
         Some(match &f.app {
             AppWay::Udp(a) => Send::Udp(*a, p.to_vec()),
             AppWay::Tcp { out, .. } => Send::Tcp(out.clone(), p.to_vec()),
@@ -356,22 +371,53 @@ impl Inner {
         if self.by_id.get(&link.id) == Some(zirah) {
             self.by_id.remove(&link.id);
         }
+        self.by_key.retain(|_, k| !(k.zirah == *zirah && k.link == number));
         for flow in link.flows.iter().copied().collect::<Vec<_>>() {
             self.forget(flow, false);
         }
         Some(link)
     }
 
-    /// A Zirah's new KEYS: its flows made with a key no longer there are forgotten
-    fn set_keys(&mut self, zirah: &[u8; 32], number: u64, keys: Vec<[u8; 32]>) {
-        let Some(link) = self.links.get_mut(zirah).filter(|l| l.number == number) else { return };
-        let hkeys = keys.iter().map(knock::key_of).collect();
-        let stale: Vec<u32> = link.flows.iter().copied().filter(|f| self.flows.get(f).is_some_and(|f| !keys.contains(&f.key))).collect();
-        link.keys = Some((keys, hkeys));
+    /// A Zirah's new KEYS, in place of the ones before: its flows made with a
+    /// key no longer there are forgotten. A key another linked Zirah has
+    /// already (by its id) isn't taken: the number of those
+    fn set_keys(&mut self, zirah: &[u8; 32], number: u64, keys: Vec<[u8; 32]>) -> usize {
+        if self.links.get(zirah).is_none_or(|l| l.number != number) {
+            return 0;
+        }
+        self.by_key.retain(|_, k| !(k.zirah == *zirah && k.link == number));
+        let mut taken = Vec::new();
+        let mut clashes = 0;
+        for key in keys {
+            let id = key_id(&key);
+            if self.by_key.contains_key(&id) {
+                clashes += 1;
+                continue;
+            }
+            self.by_key.insert(id, KeyOf { zirah: *zirah, link: number, key, hkey: knock::key_of(&key) });
+            taken.push(key);
+        }
+        let Inner { links, flows, .. } = self;
+        let Some(link) = links.get_mut(zirah) else { return clashes };
+        let stale: Vec<u32> = link.flows.iter().copied().filter(|f| flows.get(f).is_some_and(|f| !taken.contains(&f.key))).collect();
+        link.keys = taken;
         for f in stale {
             self.forget(f, true);
         }
+        clashes
     }
+}
+
+/// A packet the relay carries to a Zirah: 0x02, the flow, the app's packet
+/// and tag, the relay's MAC
+fn to_zirah(link: &LinkMac, flow: u32, p: &[u8], t: &[u8]) -> Vec<u8> {
+    let mut d = Vec::with_capacity(1 + 4 + p.len() + t.len() + MAC_TO_ZIRAH);
+    d.push(RELAYED);
+    d.extend_from_slice(&flow.to_be_bytes());
+    d.extend_from_slice(p);
+    d.extend_from_slice(t);
+    d.extend_from_slice(&mac_to_zirah(link, flow, p, t));
+    d
 }
 
 /// The keys in a KEYS message: 64 hex each, at most MOST_KEYS (more: the first that many)
@@ -572,12 +618,41 @@ enum TcpKind {
     Link { at: SocketAddr, settled: Arc<AtomicBool> },
 }
 
+/// A UDP link's handshake under way, from that place (its room back when it's done)
+struct Halfway(Arc<Relay>, (bool, u128));
+
+impl Drop for Halfway {
+    fn drop(&mut self) {
+        let mut h = self.0.halfway.lock().unwrap();
+        if let Some(n) = h.get_mut(&self.1) {
+            *n = n.saturating_sub(1);
+            if *n == 0 {
+                h.remove(&self.1);
+            }
+        }
+    }
+}
+
+/// A link over TCP: its connection goes when the link does
+struct EndTcp(Arc<Relay>, u64);
+
+impl Drop for EndTcp {
+    fn drop(&mut self) {
+        if let Some(c) = self.0.tcp.lock().unwrap().get(&self.1) {
+            c.gone.notify_one();
+        }
+    }
+}
+
 pub struct Relay {
     inner: Mutex<Inner>,
     udp: Arc<dyn AsyncUdpSocket>,
-    /// The Zirahs it takes (their Ed25519 keys): the links' TLS check
+    /// The Zirahs it takes (the SHA-256 of their Ed25519 keys): the links' TLS check
     zirahs: Arc<seal::PairedApps>,
+    /// Their names, by the same
     names: RwLock<HashMap<[u8; 32], String>>,
+    /// UDP links halfway through their handshake, by place
+    halfway: Mutex<HashMap<(bool, u128), usize>>,
     limits: Limits,
     link_knock: hmac::Key,
     /// First packets taken: apps' and links'
@@ -629,19 +704,21 @@ impl Relay {
             outs: Mutex::default(),
             local: local_tcp.unwrap_or(SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), 0)),
         });
-        let zirahs = Arc::new(seal::PairedApps::default());
+        let zirahs = Arc::new(seal::PairedApps { hashed: true, ..Default::default() });
         let link_knock = knock::link_key(&identity.ed25519);
-        let server = seal::link_server_config(&identity, zirahs.clone()).map_err(io::Error::other)?;
-        let mut over_tcp = server.clone();
-        over_tcp.migration(false);
-        let on_udp = quinn::Endpoint::new_with_abstract_socket(seal::link_endpoint_config(), Some(server), udp_links.clone(), runtime.clone())?;
-        let on_tcp = quinn::Endpoint::new_with_abstract_socket(seal::link_endpoint_config(), Some(over_tcp), tcp_links.clone(), runtime)?;
+        let mut server = seal::link_server_config(&identity, zirahs.clone()).map_err(io::Error::other)?;
+        // (a link never moves: a packet from another address isn't its, whatever
+        // it says, and a Zirah whose NAT changed links again)
+        server.migration(false);
+        let on_udp = quinn::Endpoint::new_with_abstract_socket(seal::link_endpoint_config(), Some(server.clone()), udp_links.clone(), runtime.clone())?;
+        let on_tcp = quinn::Endpoint::new_with_abstract_socket(seal::link_endpoint_config(), Some(server), tcp_links.clone(), runtime)?;
         let (stop, _) = watch::channel(false);
         let relay = Arc::new(Relay {
             inner: Mutex::default(),
             udp: base,
             zirahs,
             names: RwLock::default(),
+            halfway: Mutex::default(),
             limits,
             link_knock,
             replays: knock::Replays::new(),
@@ -660,7 +737,28 @@ impl Relay {
             let r = relay.clone();
             tokio::spawn(async move {
                 while let Some(incoming) = endpoint.accept().await {
-                    tokio::spawn(r.clone().link(incoming, over_tcp));
+                    if over_tcp {
+                        // (TCP proved the address; its halfway ones are counted by connection)
+                        tokio::spawn(r.clone().link(incoming, true, None));
+                        continue;
+                    }
+                    // Over UDP its address proved first (QUIC's Retry: nothing bigger
+                    // than what came goes to an address that may not be its), then
+                    // at most 2 handshakes under way from one place, 64 in all
+                    if !incoming.remote_address_validated() {
+                        if incoming.may_retry() {
+                            let _ = incoming.retry();
+                        } else {
+                            incoming.ignore();
+                        }
+                        continue;
+                    }
+                    match r.clone().halfway_room(tcp::place(incoming.remote_address().ip())) {
+                        Some(room) => {
+                            tokio::spawn(r.clone().link(incoming, false, Some(room)));
+                        }
+                        None => incoming.ignore(),
+                    }
                 }
             });
         }
@@ -680,6 +778,22 @@ impl Relay {
         }
         tokio::spawn(relay.clone().sweep());
         Ok(relay)
+    }
+
+    fn halfway_room(self: Arc<Self>, place: (bool, u128)) -> Option<Halfway> {
+        {
+            let mut h = self.halfway.lock().unwrap();
+            let all: usize = h.values().sum();
+            let here = h.entry(place).or_insert(0);
+            if *here >= HALFWAY_FROM_ONE || all >= MOST_HALFWAY {
+                if *here == 0 {
+                    h.remove(&place);
+                }
+                return None;
+            }
+            *here += 1;
+        }
+        Some(Halfway(self, place))
     }
 
     fn say(&self, what: String) {
@@ -706,26 +820,32 @@ impl Relay {
         }
     }
 
-    /// The Zirahs it takes, with their names (the list's file changed)
+    /// The Zirahs it takes (the SHA-256 of each one's key), with their names
+    /// (the list's file changed). A linked one no longer there is let go at
+    /// once, its link closed with the word `forgotten`, whatever its control
+    /// stream is doing.
     pub fn allow(&self, list: &[([u8; 32], String)]) {
-        let keys: HashSet<[u8; 32]> = list.iter().map(|(k, _)| *k).collect();
-        *self.zirahs.known.write().unwrap() = keys.clone();
-        *self.names.write().unwrap() = list.iter().cloned().collect();
+        let hashes: HashSet<[u8; 32]> = list.iter().map(|(h, _)| *h).collect();
+        *self.zirahs.known.write().unwrap() = hashes.clone();
+        let names_before = std::mem::replace(&mut *self.names.write().unwrap(), list.iter().cloned().collect());
         // (after the list: a link that registers meanwhile looks at the new one)
-        let g = self.inner.lock().unwrap();
-        for (k, l) in &g.links {
-            if !keys.contains(k) {
-                let _ = l.ctl.try_send(Ctl::End("forgotten"));
+        let gone: Vec<([u8; 32], Link)> = {
+            let mut g = self.inner.lock().unwrap();
+            let out: Vec<([u8; 32], u64)> = g.links.iter().filter(|(k, _)| !hashes.contains(&sha256(&k[..]))).map(|(k, l)| (*k, l.number)).collect();
+            out.into_iter().filter_map(|(k, n)| g.unlink(&k, n).map(|l| (k, l))).collect()
+        };
+        for (k, l) in gone {
+            if let Some(c) = &l.conn {
+                c.close(0u32.into(), b"forgotten");
             }
+            let _ = l.ctl.try_send(Ctl::Dropped);
+            let links = self.links();
+            self.say(format!("link down: {}: no longer on the list, after {} s, {} flows carried; {links} linked", named(&names_before, &k), l.since.elapsed().as_secs(), l.carried));
         }
     }
 
     fn name_of(&self, key: &[u8; 32]) -> String {
-        let id = hex(&zirah_id(key));
-        match self.names.read().unwrap().get(key).filter(|n| !n.is_empty()) {
-            Some(n) => format!("{n} ({id})"),
-            None => id,
-        }
+        named(&self.names.read().unwrap(), key)
     }
 
     /// One datagram on the UDP port, by its first byte
@@ -771,14 +891,9 @@ impl Relay {
     /// A first packet that may make a flow; its way to the Zirah if it does
     #[allow(clippy::too_many_arguments)]
     fn new_flow(&self, g: &mut Inner, id: [u8; ID], p: &[u8], t: &[u8], from: SocketAddr, app: AppWay, via: &'static str, now: Instant) -> Result<(u32, Send), NoFlow> {
-        let (zirah, which) = g.admit(&self.limits, &id, p, t, from, now, &self.replays)?;
-        let (flow, way) = g.add(zirah, which, id, app, plain(from), via, now)?;
-        let mut d = Vec::with_capacity(1 + 4 + p.len() + t.len());
-        d.push(RELAYED);
-        d.extend_from_slice(&flow.to_be_bytes());
-        d.extend_from_slice(p);
-        d.extend_from_slice(t);
-        Ok((flow, way.send(d)))
+        let found = g.admit(&self.limits, &id, p, t, from, now, &self.replays)?;
+        let (flow, way, link_mac) = g.add(found, id, app, plain(from), via, now)?;
+        Ok((flow, way.send(to_zirah(&link_mac, flow, p, t))))
     }
 
     /// A link's QUIC on UDP: tagged with the link's knock, a first packet once
@@ -795,13 +910,18 @@ impl Relay {
         }
     }
 
-    /// A Zirah's link, from its handshake until it goes
-    async fn link(self: Arc<Self>, incoming: quinn::Incoming, over_tcp: bool) {
+    /// A Zirah's link, from its handshake until it goes. `room`: a UDP one's
+    /// place among those halfway, given back once it's registered (or not)
+    async fn link(self: Arc<Self>, incoming: quinn::Incoming, over_tcp: bool, room: Option<Halfway>) {
         let from = incoming.remote_address();
         let Ok(Ok(conn)) = tokio::time::timeout(Duration::from_secs(10), incoming).await else { return };
+        let mut _tcp_end = None;
         let tcp_way = if over_tcp {
             match self.tcp_links.settled(&from) {
-                Some((number, out)) => Some(LinkWay::Tcp { number, out }),
+                Some((number, out)) => {
+                    _tcp_end = Some(EndTcp(self.clone(), number));
+                    Some(LinkWay::Tcp { number, out })
+                }
                 None => return conn.close(0u32.into(), b"gone"),
             }
         } else {
@@ -827,7 +947,7 @@ impl Relay {
         let registered = {
             let mut g = self.inner.lock().unwrap();
             let now = Instant::now();
-            if !self.zirahs.known.read().unwrap().contains(&key) {
+            if !self.zirahs.known.read().unwrap().contains(&sha256(&key)) {
                 Err("forgotten")
             } else if !g.links.contains_key(&key) && g.links.len() >= self.limits.links {
                 Err("full")
@@ -835,26 +955,32 @@ impl Relay {
                 // (two Zirahs of one id: 2^64 to one, and never taken)
                 Err("full")
             } else {
-                // A Zirah linking again (its old link dead to it): the new one is the one
+                // A Zirah linking again (its old link dead to it): the new one is
+                // the one, the old one closed at once
                 if let Some(old) = g.links.get(&key).map(|l| l.number) {
                     if let Some(l) = g.unlink(&key, old) {
-                        let _ = l.ctl.try_send(Ctl::End("forgotten"));
+                        if let Some(c) = &l.conn {
+                            c.close(0u32.into(), b"forgotten");
+                        }
+                        let _ = l.ctl.try_send(Ctl::Dropped);
                     }
                 }
                 g.next_link += 1;
                 let number = g.next_link;
-                g.links.insert(key, Link { number, id, mac: mac_key(&exporter), way, ctl: ctl_tx, keys: None, flows: HashSet::new(), carried: 0, since: now });
+                let link = Link { number, id, mac: mac_key(&exporter), way, conn: Some(conn.clone()), ctl: ctl_tx, keys: Vec::new(), flows: HashSet::new(), carried: 0, since: now };
+                g.links.insert(key, link);
                 g.by_id.insert(id, key);
                 Ok((number, g.links.len()))
             }
         };
+        drop(room);
         let (number, links) = match registered {
             Ok(r) => r,
             Err(why) => return end(&conn, &mut send, why).await,
         };
         let name = self.name_of(&key);
         self.say(format!("link up: {name} over {}; {links} linked", if over_tcp { "TCP" } else { "UDP" }));
-        let ok = wire::write_json(&mut send, ctl::OK, &json!({"flows": self.limits.flows_per_zirah})).await.is_ok();
+        let ok = say(&mut send, ctl::OK, json!({"flows": self.limits.flows_per_zirah})).await.is_ok();
         let (rtx, mut rrx) = mpsc::channel(64);
         let reader = tokio::spawn(async move {
             loop {
@@ -893,7 +1019,10 @@ impl Relay {
                 }
                 Ev::From(Some((ctl::KEYS, b))) => {
                     if let Some(keys) = keys_of(&b) {
-                        self.inner.lock().unwrap().set_keys(&key, number, keys);
+                        let clashes = self.inner.lock().unwrap().set_keys(&key, number, keys);
+                        if clashes > 0 {
+                            self.say(format!("{name}: {clashes} of its relay keys another Zirah linked has already; not taken"));
+                        }
                     }
                     Ok(())
                 }
@@ -904,15 +1033,8 @@ impl Relay {
                     why = "off";
                     break;
                 }
-                Ev::To(Some(Ctl::Flow { flow, from, via })) => {
-                    wire::write_json(&mut send, ctl::FLOW, &json!({"flow": flow, "from": from.to_string(), "via": via})).await
-                }
-                Ev::To(Some(Ctl::Gone(flow))) => wire::write_json(&mut send, ctl::GONE, &json!({"flow": flow})).await,
-                Ev::To(Some(Ctl::End(w))) => {
-                    why = w;
-                    end(&conn, &mut send, w).await;
-                    break;
-                }
+                Ev::To(Some(Ctl::Flow { flow, from, via })) => say(&mut send, ctl::FLOW, json!({"flow": flow, "from": from.to_string(), "via": via})).await,
+                Ev::To(Some(Ctl::Gone(flow))) => say(&mut send, ctl::GONE, json!({"flow": flow})).await,
             };
             if wrote.is_err() {
                 break;
@@ -980,8 +1102,10 @@ impl Relay {
             number += 1;
             let gone = Arc::new(Notify::new());
             {
+                // (one pushed out to make room goes at once; with every one in
+                // knocked and the most there are, this one goes at once)
                 let mut o = self.tcp.lock().unwrap();
-                if !make_room(&mut o, tcp::place(real.ip())) {
+                if !make_room(&mut o, tcp::place(real.ip())) || o.len() >= MOST_TCP {
                     continue;
                 }
                 o.insert(number, Conn { number, real, knocked: false, link: None, gone: gone.clone() });
@@ -1050,11 +1174,14 @@ impl Relay {
             }
         });
         let mut off = self.stop.subscribe();
+        // (None: pushed out to make room, or the relay stopping: it goes at once)
         let first = tokio::select! {
-            f = tokio::time::timeout_at(since + FIRST_WITHIN, frx.recv()) => f.ok().flatten(),
+            f = tokio::time::timeout_at(since + FIRST_WITHIN, frx.recv()) => Some(f.ok().flatten()),
             _ = gone.notified() => None,
             _ = off.wait_for(|s| *s) => None,
         };
+        let pushed_out = first.is_none();
+        let first = first.flatten();
         let cap = match first.as_ref().and_then(|f| f.first()) {
             Some(&FROM_APP) => APP_QUEUE,
             Some(x) if *x >= 0x40 => LINK_QUEUE,
@@ -1065,11 +1192,13 @@ impl Relay {
         let Some(kind) = kind else {
             self.drop_one();
             // Before it knocked: no word at all, and the end only when its 2
-            // seconds are up, whatever it sent
-            tokio::select! {
-                _ = tokio::time::sleep_until(since + FIRST_WITHIN) => {}
-                _ = gone.notified() => {}
-                _ = off.wait_for(|s| *s) => {}
+            // seconds are up, whatever it sent (or at once, pushed out)
+            if !pushed_out {
+                tokio::select! {
+                    _ = tokio::time::sleep_until(since + FIRST_WITHIN) => {}
+                    _ = gone.notified() => {}
+                    _ = off.wait_for(|s| *s) => {}
+                }
             }
             reading.abort();
             drop(w);
@@ -1177,10 +1306,10 @@ impl Relay {
         self.dropped.load(Ordering::Relaxed)
     }
 
-    /// The flow of the app at `app` (UDP) for the Zirah with that key (the checks')
+    /// The flow of the app at `app` (UDP) tagged with that relay knock key (the checks')
     #[doc(hidden)]
-    pub fn flow_of(&self, app: SocketAddr, zirah: &[u8; 32]) -> Option<u32> {
-        self.inner.lock().unwrap().udp_flows.get(&(app, zirah_id(zirah))).copied()
+    pub fn flow_of(&self, app: SocketAddr, relay_key: &[u8; 32]) -> Option<u32> {
+        self.inner.lock().unwrap().udp_flows.get(&(app, key_id(relay_key))).copied()
     }
 
     /// Off: every link and connection goes
@@ -1195,12 +1324,30 @@ impl Relay {
     }
 }
 
+/// A control message to the Zirah, within CTL_WITHIN (a Zirah that takes
+/// none, its stream's window shut, is let go)
+async fn say(send: &mut quinn::SendStream, kind: u8, v: serde_json::Value) -> io::Result<()> {
+    match tokio::time::timeout(CTL_WITHIN, wire::write_json(send, kind, &v)).await {
+        Ok(r) => r,
+        Err(_) => Err(io::ErrorKind::TimedOut.into()),
+    }
+}
+
 /// END, then the close with the same word once the Zirah has read it (1 s at most)
 async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) {
-    let _ = wire::write_json(send, ctl::END, &json!({"why": why})).await;
+    let _ = tokio::time::timeout(Duration::from_secs(1), wire::write_json(send, ctl::END, &json!({"why": why}))).await;
     let _ = send.finish();
     let _ = tokio::time::timeout(Duration::from_secs(1), conn.closed()).await;
     conn.close(0u32.into(), why.as_bytes());
+}
+
+/// "Office PC (4773d12e2371bb93)", or the id alone
+fn named(names: &HashMap<[u8; 32], String>, key: &[u8; 32]) -> String {
+    let id = hex(&zirah_id(key));
+    match names.get(&sha256(key)).filter(|n| !n.is_empty()) {
+        Some(n) => format!("{n} ({id})"),
+        None => id,
+    }
 }
 
 #[cfg(test)]
@@ -1213,30 +1360,50 @@ mod tests {
         p
     }
 
-    /// A relay's state with one Zirah linked (over a TCP stand-in), its KEYS given or not
-    fn linked(zirah: [u8; 32], keys: Option<Vec<[u8; 32]>>) -> (Inner, mpsc::Receiver<Ctl>) {
-        let mut g = Inner::default();
+    /// One more Zirah linked (over a TCP stand-in, link `number`), its KEYS given or not
+    fn link_one(g: &mut Inner, zirah: [u8; 32], number: u64, keys: Option<Vec<[u8; 32]>>) -> mpsc::Receiver<Ctl> {
         let (ctl, rx) = mpsc::channel(256);
         let (out, _) = mpsc::channel(4);
-        let keys = keys.map(|k| {
-            let h = k.iter().map(knock::key_of).collect();
-            (k, h)
-        });
-        g.links.insert(
-            zirah,
-            Link { number: 1, id: zirah_id(&zirah), mac: mac_key(&[1u8; 32]), way: LinkWay::Tcp { number: 9, out }, ctl, keys, flows: HashSet::new(), carried: 0, since: Instant::now() },
-        );
+        let link = Link {
+            number,
+            id: zirah_id(&zirah),
+            mac: mac_key(&[1u8; 32]),
+            way: LinkWay::Tcp { number: 8 + number, out },
+            conn: None,
+            ctl,
+            keys: Vec::new(),
+            flows: HashSet::new(),
+            carried: 0,
+            since: Instant::now(),
+        };
+        g.links.insert(zirah, link);
         g.by_id.insert(zirah_id(&zirah), zirah);
+        if let Some(k) = keys {
+            assert_eq!(g.set_keys(&zirah, number, k), 0);
+        }
+        rx
+    }
+
+    /// A relay's state with one Zirah linked (link 1, over TCP connection 9)
+    fn linked(zirah: [u8; 32], keys: Option<Vec<[u8; 32]>>) -> (Inner, mpsc::Receiver<Ctl>) {
+        let mut g = Inner::default();
+        let rx = link_one(&mut g, zirah, 1, keys);
         (g, rx)
     }
 
-    fn try_flow(g: &mut Inner, limits: &Limits, zirah: &[u8; 32], key: &hmac::Key, from: &str, n: u8, replays: &knock::Replays) -> Result<u32, NoFlow> {
+    /// An app's first packet, tagged with `key` and naming relay key `named` by its id
+    fn try_named(g: &mut Inner, limits: &Limits, named: &[u8; 32], key: &hmac::Key, from: &str, n: u8, replays: &knock::Replays) -> Result<u32, NoFlow> {
         let p = initial(n);
         let t = knock::tag(key, &p);
         let from: SocketAddr = from.parse().unwrap();
         let now = Instant::now();
-        let (z, which) = g.admit(limits, &zirah_id(zirah), &p, &t, from, now, replays)?;
-        g.add(z, which, zirah_id(zirah), AppWay::Udp(from), from, "udp", now).map(|(f, _)| f)
+        let found = g.admit(limits, &key_id(named), &p, &t, from, now, replays)?;
+        g.add(found, key_id(named), AppWay::Udp(from), from, "udp", now).map(|(f, _, _)| f)
+    }
+
+    /// The same, tagged with the key it names
+    fn try_flow(g: &mut Inner, limits: &Limits, relay_key: &[u8; 32], from: &str, n: u8, replays: &knock::Replays) -> Result<u32, NoFlow> {
+        try_named(g, limits, relay_key, &knock::key_of(relay_key), from, n, replays)
     }
 
     #[test]
@@ -1247,25 +1414,36 @@ mod tests {
         let replays = knock::Replays::new();
         // Before KEYS: no flows at all
         let (mut g, _rx) = linked(zirah, None);
-        assert_eq!(try_flow(&mut g, &limits, &zirah, &knock::key_of(&relay), "192.0.2.1:1000", 1, &replays), Err(NoFlow::NoKeys));
+        assert_eq!(try_flow(&mut g, &limits, &relay, "192.0.2.1:1000", 1, &replays), Err(NoFlow::NotLinked));
         let (mut g, mut rx) = linked(zirah, Some(vec![relay]));
-        // The direct key (the one that knocks on the Zirah itself): never
-        assert_eq!(try_flow(&mut g, &limits, &zirah, &knock::paired_key(&zirah), "192.0.2.1:1000", 1, &replays), Err(NoFlow::Untagged));
-        assert_eq!(try_flow(&mut g, &limits, &zirah, &knock::pairing_key(), "192.0.2.1:1000", 1, &replays), Err(NoFlow::Untagged));
+        // The direct key (the one that knocks on the Zirah itself): never,
+        // named by its own id or the relay key's
+        assert_eq!(try_named(&mut g, &limits, &relay, &knock::paired_key(&zirah), "192.0.2.1:1000", 1, &replays), Err(NoFlow::Untagged));
+        assert_eq!(try_named(&mut g, &limits, &relay, &knock::pairing_key(), "192.0.2.1:1000", 1, &replays), Err(NoFlow::Untagged));
+        // (nor the Zirah's own id, as the list and log know it)
+        let p = initial(1);
+        let t = knock::tag(&knock::key_of(&relay), &p);
+        assert_eq!(g.admit(&limits, &zirah_id(&zirah), &p, &t, "192.0.2.1:1000".parse().unwrap(), Instant::now(), &replays).err(), Some(NoFlow::NotLinked));
         // A Zirah that isn't linked: nothing
-        assert_eq!(try_flow(&mut g, &limits, &[4u8; 32], &knock::relay_key(&[4u8; 32]), "192.0.2.1:1000", 1, &replays), Err(NoFlow::NotLinked));
-        // The relay key: a flow, said first (FLOW)
-        let f = try_flow(&mut g, &limits, &zirah, &knock::key_of(&relay), "192.0.2.1:1000", 1, &replays).unwrap();
+        assert_eq!(try_flow(&mut g, &limits, &knock::relay_key_bytes(&[4u8; 32]), "192.0.2.1:1000", 1, &replays), Err(NoFlow::NotLinked));
+        // The relay key: a flow, said first (FLOW), and the Zirah gets it with the relay's MAC
+        let f = try_flow(&mut g, &limits, &relay, "192.0.2.1:1000", 1, &replays).unwrap();
         assert!(matches!(rx.try_recv(), Ok(Ctl::Flow { flow, via: "udp", .. }) if flow == f));
         // The same Initial again (recorded and sent again): no
-        assert_eq!(try_flow(&mut g, &limits, &zirah, &knock::key_of(&relay), "192.0.2.2:1000", 1, &replays), Err(NoFlow::Replayed));
+        assert_eq!(try_flow(&mut g, &limits, &relay, "192.0.2.2:1000", 1, &replays), Err(NoFlow::Replayed));
         // A packet that isn't an Initial makes no flow
         let p = b"\x41 later".to_vec();
         let t = knock::tag(&knock::key_of(&relay), &p);
-        assert_eq!(g.admit(&limits, &zirah_id(&zirah), &p, &t, "192.0.2.3:1".parse().unwrap(), Instant::now(), &replays), Err(NoFlow::NotInitial));
-        // Its later packets: its own key, once each Initial
+        assert_eq!(g.admit(&limits, &key_id(&relay), &p, &t, "192.0.2.3:1".parse().unwrap(), Instant::now(), &replays).err(), Some(NoFlow::NotInitial));
+        // Its later packets: its own key, once each Initial; on to the Zirah as
+        // 0x02, the flow, the packet, the tag and the relay's MAC
         let key = knock::key_of(&relay);
-        assert!(matches!(g.app_packet(f, &p, &knock::tag(&key, &p), Instant::now(), &replays, 1e9), Taken::Send(_)));
+        match g.app_packet(f, &p, &knock::tag(&key, &p), Instant::now(), &replays, 1e9) {
+            Taken::Send(Send::Tcp(_, d)) => {
+                assert_eq!(d, [&[RELAYED][..], &f.to_be_bytes(), &p, &knock::tag(&key, &p), &mac_to_zirah(&mac_key(&[1u8; 32]), f, &p, &knock::tag(&key, &p))].concat());
+            }
+            _ => panic!("not sent on"),
+        }
         assert!(matches!(g.app_packet(f, &p, &knock::tag(&knock::paired_key(&zirah), &p), Instant::now(), &replays, 1e9), Taken::Wrong));
         let again = initial(1);
         assert!(matches!(g.app_packet(f, &again, &knock::tag(&key, &again), Instant::now(), &replays, 1e9), Taken::Wrong), "a first packet seen before");
@@ -1278,21 +1456,36 @@ mod tests {
         let limits = Limits::default();
         let replays = knock::Replays::new();
         let (mut g, mut rx) = linked(zirah, Some(vec![k1]));
-        let f1 = try_flow(&mut g, &limits, &zirah, &knock::key_of(&k1), "192.0.2.1:1", 1, &replays).unwrap();
+        let f1 = try_flow(&mut g, &limits, &k1, "192.0.2.1:1", 1, &replays).unwrap();
         let _ = rx.try_recv();
         // New keys: the flow made with the one gone is forgotten (GONE), and
         // that key makes no more
         g.set_keys(&zirah, 1, vec![k2]);
         assert!(!g.flows.contains_key(&f1));
         assert!(matches!(rx.try_recv(), Ok(Ctl::Gone(f)) if f == f1));
-        assert_eq!(try_flow(&mut g, &limits, &zirah, &knock::key_of(&k1), "192.0.2.1:2", 2, &replays), Err(NoFlow::Untagged));
-        let f2 = try_flow(&mut g, &limits, &zirah, &knock::key_of(&k2), "192.0.2.1:2", 3, &replays).unwrap();
+        assert_eq!(try_flow(&mut g, &limits, &k1, "192.0.2.1:2", 2, &replays), Err(NoFlow::NotLinked));
+        let f2 = try_flow(&mut g, &limits, &k2, "192.0.2.1:2", 3, &replays).unwrap();
         // Keys that stay keep their flows
         g.set_keys(&zirah, 1, vec![k1, k2]);
         assert!(g.flows.contains_key(&f2));
         // (another link's number: nothing changes)
         g.set_keys(&zirah, 2, vec![]);
         assert!(g.flows.contains_key(&f2));
+        // Another Zirah saying a key this one has: not taken from it, its flows
+        // and new ones still this one's
+        let other = [6u8; 32];
+        let _rx2 = link_one(&mut g, other, 2, None);
+        assert_eq!(g.set_keys(&other, 2, vec![k2, knock::relay_key_bytes(b"three")]), 1);
+        assert!(g.flows.contains_key(&f2));
+        let f3 = try_flow(&mut g, &limits, &k2, "192.0.2.1:3", 4, &replays).unwrap();
+        assert_eq!(g.flows[&f3].zirah, zirah);
+        let f4 = try_flow(&mut g, &limits, &knock::relay_key_bytes(b"three"), "192.0.2.1:4", 5, &replays).unwrap();
+        assert_eq!(g.flows[&f4].zirah, other);
+        // Its link gone: its keys with it, and the other's flows stay
+        g.unlink(&zirah, 1);
+        assert_eq!(try_flow(&mut g, &limits, &k2, "192.0.2.1:5", 6, &replays), Err(NoFlow::NotLinked));
+        assert!(g.flows.contains_key(&f4) && !g.flows.contains_key(&f3));
+        assert!(g.by_key.values().all(|k| k.zirah == other));
         assert_eq!(keys_of(br#"{"keys": ["zz", "0000000000000000000000000000000000000000000000000000000000000001"]}"#).unwrap().len(), 1);
         let many: Vec<String> = (0..300u32).map(|i| hex(&knock::relay_key_bytes(&i.to_be_bytes()))).collect();
         assert_eq!(keys_of(json!({"keys": many}).to_string().as_bytes()).unwrap().len(), MOST_KEYS);
@@ -1309,30 +1502,31 @@ mod tests {
         let limits = Limits { new_a_minute: 100, ..Limits::default() };
         let (mut g, _rx) = linked(zirah, Some(vec![k]));
         for i in 0..8u8 {
-            try_flow(&mut g, &limits, &zirah, &key, &format!("[2001:db8:1:2::{}]:1000", i + 1), i, &replays).unwrap();
+            try_flow(&mut g, &limits, &k, &format!("[2001:db8:1:2::{}]:1000", i + 1), i, &replays).unwrap();
         }
-        assert_eq!(try_flow(&mut g, &limits, &zirah, &key, "[2001:db8:1:2:ffff::9]:1000", 50, &replays), Err(NoFlow::PlaceFull));
-        try_flow(&mut g, &limits, &zirah, &key, "[2001:db8:1:3::1]:1000", 51, &replays).unwrap();
+        assert_eq!(try_flow(&mut g, &limits, &k, "[2001:db8:1:2:ffff::9]:1000", 50, &replays), Err(NoFlow::PlaceFull));
+        try_flow(&mut g, &limits, &k, "[2001:db8:1:3::1]:1000", 51, &replays).unwrap();
         // One gone makes room
-        let one = *g.udp_flows.get(&("[2001:db8:1:2::1]:1000".parse().unwrap(), zirah_id(&zirah))).unwrap();
+        let one = *g.udp_flows.get(&("[2001:db8:1:2::1]:1000".parse().unwrap(), key_id(&k))).unwrap();
         g.forget(one, true);
-        try_flow(&mut g, &limits, &zirah, &key, "[2001:db8:1:2::77]:1000", 52, &replays).unwrap();
+        try_flow(&mut g, &limits, &k, "[2001:db8:1:2::77]:1000", 52, &replays).unwrap();
+        let _ = key;
         // Ten new a minute from one place, even with room
         let limits = Limits::default();
         let (mut g, _rx) = linked(zirah, Some(vec![k]));
         for i in 0..10u8 {
-            let f = try_flow(&mut g, &limits, &zirah, &key, &format!("198.51.100.7:{}", 1000 + i as u16), 100 + i, &replays).unwrap();
+            let f = try_flow(&mut g, &limits, &k, &format!("198.51.100.7:{}", 1000 + i as u16), 100 + i, &replays).unwrap();
             g.forget(f, true);
         }
-        assert_eq!(try_flow(&mut g, &limits, &zirah, &key, "198.51.100.7:2000", 120, &replays), Err(NoFlow::TooMany));
-        try_flow(&mut g, &limits, &zirah, &key, "198.51.100.8:2000", 121, &replays).unwrap();
+        assert_eq!(try_flow(&mut g, &limits, &k, "198.51.100.7:2000", 120, &replays), Err(NoFlow::TooMany));
+        try_flow(&mut g, &limits, &k, "198.51.100.8:2000", 121, &replays).unwrap();
         // 64 a Zirah
         let limits = Limits { from_one_place: 1000, new_a_minute: 1000, ..Limits::default() };
         let (mut g, _rx) = linked(zirah, Some(vec![k]));
         for i in 0..64u16 {
-            try_flow(&mut g, &limits, &zirah, &key, &format!("203.0.113.1:{}", 1000 + i), (i % 200) as u8 ^ 0x55, &knock::Replays::new()).unwrap();
+            try_flow(&mut g, &limits, &k, &format!("203.0.113.1:{}", 1000 + i), (i % 200) as u8 ^ 0x55, &knock::Replays::new()).unwrap();
         }
-        assert_eq!(try_flow(&mut g, &limits, &zirah, &key, "203.0.113.2:1", 9, &replays), Err(NoFlow::ZirahFull));
+        assert_eq!(try_flow(&mut g, &limits, &k, "203.0.113.2:1", 9, &replays), Err(NoFlow::ZirahFull));
     }
 
     #[test]
@@ -1340,7 +1534,7 @@ mod tests {
         let zirah = [7u8; 32];
         let k = knock::relay_key_bytes(&zirah);
         let (mut g, _rx) = linked(zirah, Some(vec![k]));
-        let f = try_flow(&mut g, &Limits::default(), &zirah, &knock::key_of(&k), "192.0.2.5:4000", 1, &knock::Replays::new()).unwrap();
+        let f = try_flow(&mut g, &Limits::default(), &k, "192.0.2.5:4000", 1, &knock::Replays::new()).unwrap();
         let link_mac = mac_key(&[1u8; 32]);
         let packet = b"\x41 to the app".to_vec();
         let make = |m: [u8; MAC]| [&[RELAYED][..], &f.to_be_bytes(), &packet, &m].concat();
@@ -1359,6 +1553,11 @@ mod tests {
         assert!(g.zirah_packet(&make(mac(&link_mac, f, &packet)), Over::Udp("192.0.2.9:1".parse().unwrap()), Instant::now(), 1e9).is_none(), "the link is over TCP: not taken on UDP");
         assert!(g.zirah_packet(&make(mac(&link_mac, f, &packet)), Over::Tcp(8), Instant::now(), 1e9).is_none());
         assert!(g.zirah_packet(&[RELAYED, 0, 0, 0], Over::Tcp(9), Instant::now(), 1e9).is_none());
+        // The Zirah's packets don't keep a flow from going idle: only the app's
+        let before = g.flows[&f].last;
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(g.zirah_packet(&make(mac(&link_mac, f, &packet)), Over::Tcp(9), Instant::now(), 1e9).is_some());
+        assert_eq!(g.flows[&f].last, before);
     }
 
     #[test]
