@@ -15,7 +15,9 @@
 // notification says what came and opens the folder. The keeper takes nothing
 // away; the shell takes away its hidden files that didn't come whole
 // (.zirah-remote-<its tag>-….part, by the folder's descriptor), and at the
-// end the folder too if it made it and nothing's in it.
+// end the folder too if it made it and nothing's in it. Parts a keeper or a
+// shell that ended badly left behind go a day later: at the first
+// connection with files after the shell started (remotechecks.h).
 //
 //   from it   may {"n", "name", "size"}   got {"n", "name", "size"}
 //             drop {"n", "part"}   bye {"why"}
@@ -87,4 +89,5 @@ private:
     QHash<uint, QString> m_notes;   // its notifications: the folder each opens
     QTimer *m_lock = nullptr;       // looks at the lock while a file comes
     bool m_listening = false;
+    bool m_swept = false;   // parts left behind, looked for (once a shell)
 };

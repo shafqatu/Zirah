@@ -1,5 +1,7 @@
 #include "remotefiles.h"
+#include "drivemounts.h"
 #include "notifications.h"
+#include "remotechecks.h"
 #include "shell.h"
 #include "typing.h"
 
@@ -10,12 +12,14 @@
 #include <QJsonObject>
 #include <QLocale>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QRandomGenerator>
 #include <QSocketNotifier>
 #include <QStandardPaths>
 #include <QTimer>
 
 #include <csignal>
+#include <ctime>
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/prctl.h>
@@ -23,9 +27,69 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <string>
+#include <thread>
+#include <vector>
+
 namespace
 {
 const QString kKeeper = QStringLiteral("/usr/libexec/zirah/zirah-remote-files");
+
+// Hidden parts no keeper finishes any more: a keeper or a shell that ended
+// badly (killed, a crash, the power) left them, emptied or half full of what
+// came from the other computer, where nobody sees them. Taken away once a day
+// has gone by: in Downloads' own folders (From <computer>, in whatever
+// language it was then), never in one that's another drive (mounted there:
+// a server that's gone never answers), only the keeper's own names, only the
+// person's own regular files, each through its folder's descriptor. In a
+// thread of its own: never the shell's
+void sweepParts(const QByteArray &downloads)
+{
+    const QStringList mounts = zirah::mountsBelow(zirah::mountTable(), {QFile::decodeName(downloads)});
+    const int down = ::open(downloads.constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (down < 0) return;
+    std::vector<std::string> folders;
+    const int listed = ::dup(down);
+    if (DIR *d = listed >= 0 ? ::fdopendir(listed) : nullptr) {
+        while (const dirent *e = ::readdir(d)) {
+            const QByteArray name(e->d_name);
+            if (name.startsWith('.') || (e->d_type != DT_DIR && e->d_type != DT_UNKNOWN)) continue;
+            const QString path = QFile::decodeName(downloads + '/' + name);
+            bool mounted = false;
+            for (const QString &m : mounts) mounted = mounted || m == path || m.startsWith(path + u'/');
+            if (!mounted && folders.size() < 4096) folders.push_back(name.toStdString());
+        }
+        ::closedir(d);
+    } else if (listed >= 0) {
+        ::close(listed);
+    }
+    const uid_t me = ::getuid();
+    const time_t now = ::time(nullptr);
+    int gone = 0;
+    for (const std::string &folder : folders) {
+        const int dir = ::openat(down, folder.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        struct stat st{};
+        if (dir < 0 || ::fstat(dir, &st) != 0 || st.st_uid != me) {
+            if (dir >= 0) ::close(dir);
+            continue;
+        }
+        DIR *d = ::fdopendir(dir);
+        if (!d) {
+            ::close(dir);
+            continue;
+        }
+        std::vector<std::string> parts;
+        while (const dirent *e = ::readdir(d))
+            if (zirah::remote::isPartName(e->d_name) && parts.size() < 100000) parts.push_back(e->d_name);
+        for (const std::string &part : parts)
+            if (::fstatat(dir, part.c_str(), &st, AT_SYMLINK_NOFOLLOW) == 0 && zirah::remote::isLeftBehind(st, me, now)
+                && ::unlinkat(dir, part.c_str(), 0) == 0)
+                ++gone;
+        ::closedir(d);
+    }
+    ::close(down);
+    if (gone) qInfo("zirah-shell: remote desktop: took away %d hidden part(s) of dropped files a connection that ended badly left in Downloads", gone);
+}
 }
 
 RemoteFiles *RemoteFiles::instance()
@@ -80,6 +144,10 @@ bool RemoteFiles::start(const QString &id, int fd, const QString &computer)
     if (downloads.isEmpty() || QDir::cleanPath(downloads) == QDir::cleanPath(QDir::homePath()) || !QDir().mkpath(downloads)) return fail("no Downloads");
     const int down = ::open(QFile::encodeName(downloads).constData(), O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (down < 0) return fail("no Downloads");
+    if (!m_swept) {
+        m_swept = true;
+        std::thread([where = QFile::encodeName(downloads)] { sweepParts(where); }).detach();
+    }
     const QString name = folderName(computer);
     const QByteArray nameBytes = QFile::encodeName(name);
     bool made = ::mkdirat(down, nameBytes.constData(), 0755) == 0;
@@ -147,7 +215,12 @@ bool RemoteFiles::start(const QString &id, int fd, const QString &computer)
     connect(k.notifier, &QSocketNotifier::activated, this, [this, id] { fromKeeper(id); });
     QProcess *p = k.process;
     m_keepers.insert(id, k);
-    p->start(kKeeper, {QStringLiteral("--from"), computer.left(128), QStringLiteral("--tag"), QString::fromLatin1(k.tag)});
+    // (the computer's name in its environment, never in its arguments: every
+    // account here may read a program's arguments, only this one its environment)
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("ZIRAH_REMOTE_FROM"), computer.left(128));
+    p->setProcessEnvironment(env);
+    p->start(kKeeper, {QStringLiteral("--tag"), QString::fromLatin1(k.tag)});
     for (int f : {theirLine, theirShell, theirFolder}) ::close(f);
     return true;
 }

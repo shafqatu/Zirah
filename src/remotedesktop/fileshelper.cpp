@@ -36,7 +36,9 @@
 //                                                 emptied file the shell takes away)
 //                    bye {"why": "line|shell|error"}
 //
-//   zirah-remote-files --from "<computer>" --tag <hex>
+//   zirah-remote-files --tag <hex>      (ZIRAH_REMOTE_FROM="<computer>": the
+//                                       computer's name never in its arguments,
+//                                       which every account here may read)
 #include "control.h"
 #include "media.h"
 #include "walls.h"
@@ -48,8 +50,10 @@
 #include <QStringDecoder>
 
 #include <cerrno>
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <fcntl.h>
@@ -74,6 +78,12 @@ constexpr int64_t kShellWait = 15000;             // ms for the shell's word
 constexpr int64_t kQuiet = 120000;                // ms the line may say nothing while a file comes
 constexpr uint64_t kRoomAgain = 256ull << 20;     // room looked at again after so much
 constexpr int kFolder = 5;
+
+// SIGTERM: the shell went (PDEATHSIG) or ends it; the file that was coming is
+// emptied before it ends (its hidden part stays for the shell, or a later one,
+// to take away: remotechecks.h)
+volatile sig_atomic_t g_ended = 0;
+void onEnd(int) { g_ended = 1; }
 
 int64_t nowMs()
 {
@@ -372,12 +382,12 @@ int main(int argc, char **argv)
     zrd::walls::name("zirah-remote-files");
     zrd::walls::early();
     zrd::walls::hide();
-    std::string from, tag;
+    const char *named = getenv("ZIRAH_REMOTE_FROM");
+    std::string from = named ? named : "", tag;
     bool check = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
-        if (a == "--from" && i + 1 < argc) from = argv[++i];
-        else if (a == "--tag" && i + 1 < argc) tag = argv[++i];
+        if (a == "--tag" && i + 1 < argc) tag = argv[++i];
         else if (a == "--check-sandbox") check = true;
     }
     if (from.size() > 128) from.resize(128);
@@ -451,6 +461,18 @@ int main(int argc, char **argv)
     fcntl(3, F_SETFL, fcntl(3, F_GETFL) | O_NONBLOCK);
     fcntl(4, F_SETFL, fcntl(4, F_GETFL) | O_NONBLOCK);
     zrd::Control shell(4);
+    // (held back but while it waits: ppoll() hears of it, never between a look and a wait)
+    struct sigaction end{};
+    end.sa_handler = onEnd;
+    sigaction(SIGTERM, &end, nullptr);
+    sigaction(SIGHUP, &end, nullptr);
+    sigset_t ends, inWait;
+    sigemptyset(&ends);
+    sigaddset(&ends, SIGTERM);
+    sigaddset(&ends, SIGHUP);
+    sigprocmask(SIG_BLOCK, &ends, &inWait);
+    sigdelset(&inWait, SIGTERM);
+    sigdelset(&inWait, SIGHUP);
     if (!zrd::walls::landlock(zrd::walls::For::Files, kFolder) || !zrd::walls::seal(zrd::walls::For::Files)) {
         fprintf(stderr, "zirah-remote-files: couldn't put up its walls\n");
         shell.send("bye", QJsonObject{{QStringLiteral("why"), QStringLiteral("error")}});
@@ -467,7 +489,12 @@ int main(int argc, char **argv)
         // (while the shell is asked, what the line sends next waits in the socket)
         const bool waiting = k.file && k.file->asking;
         pollfd p[2] = {{3, short((waiting ? 0 : POLLIN) | (line.pending() ? POLLOUT : 0)), 0}, {4, POLLIN, 0}};
-        const int n = poll(p, 2, k.file ? 1000 : -1);
+        const timespec second{1, 0};
+        const int n = ppoll(p, 2, k.file ? &second : nullptr, &inWait);
+        if (g_ended) {
+            k.why = "shell";
+            break;
+        }
         if (waiting && nowMs() - k.file->askedAt > kShellWait) {
             const uint32_t f = k.file->n;
             k.file.reset();
