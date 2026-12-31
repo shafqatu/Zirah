@@ -473,6 +473,18 @@ fn relay_name(r: &str) -> String {
     host.trim_start_matches('[').trim_end_matches(']').to_string()
 }
 
+/// Where a relay a Zirah names may be: not this computer, nor an address
+/// that's never one computer's (unspecified, multicast, link-local)
+fn may_be_a_relay(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => !(v4.is_loopback() || v4.is_unspecified() || v4.is_multicast() || v4.is_broadcast() || v4.is_link_local()),
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => may_be_a_relay(IpAddr::V4(v4)),
+            None => !(v6.is_loopback() || v6.is_unspecified() || v6.is_multicast() || (v6.segments()[0] & 0xffc0) == 0xfe80),
+        },
+    }
+}
+
 /// Why a saved Zirah wasn't reached, and the relay tried (that didn't answer either)
 struct NotReached {
     why: line::app::Refused,
@@ -495,8 +507,10 @@ async fn reach(identity: &Identity, saved: &Saved, first: Vec<SocketAddr>, each:
     };
     let through = async {
         let mut said = Refused::NoAnswer;
-        // (the app looks the relay's name up itself: the Zirah gave a name, not an address)
-        for a in resolve(&relay).await.unwrap_or_default().into_iter().take(2) {
+        // (the app looks the relay's name up itself: the Zirah gave a name, not
+        // an address; never this computer's own, nor one no relay can be at)
+        let found = resolve(&relay).await.unwrap_or_default();
+        for a in found.into_iter().filter(|a| may_be_a_relay(a.ip())).take(2) {
             let me = my_name();
             let open = Session::open_via(identity, a, &saved.zirah.peer, &me, system());
             let r = match each {
