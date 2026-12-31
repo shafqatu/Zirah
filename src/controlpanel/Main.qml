@@ -8,15 +8,17 @@ import "Items.js" as Items
 // Control Panel: a home grid of everything, grouped and searchable; a page
 // opens with the groups in a sidebar. The title bar has Back on a page, and
 // a switch between the grid and the list (the sidebar), which is remembered
-// for next time. Task Manager, Console and Disk Usage
+// for next time. In a window under 1100 wide the sidebar isn't beside the
+// page: the Sidebar button by the menus floats it over the page, and a pick,
+// Esc or a click outside puts it away. Task Manager, Console and Disk Usage
 // open in their own windows. Wayfire adds the theme's outline, shadow and
 // resize margin around the window.
 Window {
     id: win
     width: 1100; height: 740
-    // (a page beside the sidebar gets 674 wide: the pages' cards, pictures and
-    // rows were drawn for that, and meet or spill below it)
-    minimumWidth: 1000; minimumHeight: 480
+    // (the pages' cards, pictures and rows were drawn for 674 wide: what a page
+    // gets beside the sidebar at 1100, and alone, without it, at 760)
+    minimumWidth: 760; minimumHeight: 480
     // (asked only for "Connect AirPods": that window alone)
     visible: ControlPanel.startPage !== "bluetooth/connect"
     color: "transparent"
@@ -51,6 +53,22 @@ Window {
     readonly property string helpFor: page !== "" ? "page:" + page : "app:org.zirah.ControlPanel"
     property string query: ""
     readonly property var current: page ? Items.byId(page) : null
+    // Under 1100 wide: no sidebar beside the page; it floats over it while navOpen
+    readonly property bool narrow: width < 1100
+    property bool navOpen: false
+    onNarrowChanged: navOpen = false
+    onPageChanged: if (page === "") navOpen = false
+    function showNav() {
+        if (!narrow || page === "") return
+        navOpen = true
+        Qt.callLater(nav.focusCurrent)      // (the arrows go through it from there)
+    }
+    // keys: it was put away from the keyboard, which goes back to the button
+    function hideNav(keys) {
+        if (!navOpen) return
+        navOpen = false
+        if (keys) navButton.forceActiveFocus(Qt.TabFocusReason)
+    }
 
     property string subPage: ""                  // a tab inside the page ("env/path")
     // Where we are as open() takes it: "" (the grid), "fonts", "env/path"
@@ -155,6 +173,7 @@ Window {
         case "find": { const go = () => { open("", false, true); home.focusSearch() }; if (!askLeave("", go)) go(); break }
         case "showGrid": showGrid(); break
         case "showList": showList(); break
+        case "sidebar": if (navOpen) hideNav(true); else showNav(); break
         case "back": back(); break
         case "home": goHome(); break
         }
@@ -175,6 +194,8 @@ Window {
             commands.std("find", { label: qsTr("Search the Control Panel"), words: qsTr("find look for settings") }),
             { id: "showGrid", menu: "view", label: qsTr("Grid"), checked: page === "", words: qsTr("tiles everything") },
             { id: "showList", menu: "view", label: qsTr("List"), checked: page !== "", words: qsTr("sidebar") },
+            { id: "sidebar", menu: "view", label: qsTr("Sidebar"), checked: page !== "" && (!narrow || navOpen), enabled: page !== "" && narrow,
+              reason: page === "" ? qsTr("All settings are showing") : qsTr("Shown beside the page") },
             { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Alt+Left", enabled: page !== "" || trail.length > 0, reason: qsTr("Nothing to go back to") },
             { id: "home", menu: "go", label: qsTr("All Settings"), shortcut: "Alt+Home", enabled: page !== "", reason: qsTr("All settings are showing"), words: qsTr("home grid everything") },
             { separator: true, menu: "go" }
@@ -205,7 +226,7 @@ Window {
         return top
     }
     Shortcut { sequence: "Esc"; enabled: win.page !== "" && !menuPopup.visible && !confirmDialog.visible && !pickerPopup.visible
-               onActivated: { const s = win.topSheet(); if (s) s.close(); else win.back() } }
+               onActivated: { if (win.navOpen) { win.hideNav(true); return } const s = win.topSheet(); if (s) s.close(); else win.back() } }
 
     // ---- window ----------------------------------------------------------------
     Item {
@@ -231,18 +252,33 @@ Window {
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
             commands: commands
-            // Back, beside the window buttons, on a page
-            leading: TitlePill {
-                visible: win.page !== ""
-                ink: titleBar.ink
-                TitleTool {
+            // On a page: the floating sidebar's button in a narrow window, and Back
+            leading: [
+                TitlePill {
+                    visible: win.narrow && win.page !== ""
                     ink: titleBar.ink
-                    icon: "M15 6l-6 6l6 6"; lineWidth: 2.2
-                    label: qsTr("Back")      // the tip: the command's words and keys, "Back (Alt+Left)"
-                    command: "back"; commands: commands
-                    onClicked: win.run("back")
+                    TitleTool {
+                        id: navButton
+                        ink: titleBar.ink
+                        icon: "M4 5h16v14H4z M9 5v14"; lineWidth: 2
+                        label: qsTr("Sidebar")
+                        command: "sidebar"; commands: commands
+                        checked: win.navOpen
+                        onClicked: win.run("sidebar")
+                    }
+                },
+                TitlePill {
+                    visible: win.page !== ""
+                    ink: titleBar.ink
+                    TitleTool {
+                        ink: titleBar.ink
+                        icon: "M15 6l-6 6l6 6"; lineWidth: 2.2
+                        label: qsTr("Back")      // the tip: the command's words and keys, "Back (Alt+Left)"
+                        command: "back"; commands: commands
+                        onClicked: win.run("back")
+                    }
                 }
-            }
+            ]
             // The grid or the list, at the right
             TitlePill {
                 ink: titleBar.ink
@@ -294,23 +330,58 @@ Window {
             x: frame.gap; y: titleBar.height
             width: parent.width - 2 * frame.gap; height: parent.height - titleBar.height - frame.gap
 
+            // Floating over the page (a narrow window): a click anywhere else puts
+            // the sidebar away and does nothing more, the title bar's buttons too
+            MouseArea {
+                visible: win.narrow && win.navOpen
+                z: 69
+                x: -pageArea.x; y: -pageArea.y
+                width: frame.width; height: frame.height
+                acceptedButtons: Qt.AllButtons
+                onPressed: win.hideNav(false)
+            }
+            // and under it the sidebar's own solid colour, with a menu's soft shadow
+            Item {
+                visible: win.narrow && win.navOpen
+                z: 70
+                width: navPanel.width; height: navPanel.height
+                Repeater {
+                    model: win.t.hardShadow ? 0 : 3
+                    delegate: Rectangle {
+                        required property int index
+                        x: -index; y: 2 + index * 2
+                        width: parent.width + 2 * index; height: parent.height + index
+                        radius: win.t.panelRadius + index
+                        color: Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.10 - index * 0.03)
+                    }
+                }
+                Rectangle { anchors.fill: parent; radius: win.t.panelRadius; color: win.t.sideSolid }
+            }
+
             Panel {
                 id: navPanel
                 readonly property bool helpLast: true      // (a page's own words first: src/common/helpmark.h)
                 kind: "side"
+                visible: !win.narrow || win.navOpen
+                z: win.narrow ? 71 : 0
                 width: 236; height: parent.height
                 Nav {
                     id: nav
                     floating: true
                     anchors.fill: parent
                     current: win.page
-                    onOpened: (id) => win.open(id)
+                    onOpened: (id) => {
+                        const keys = nav.byKeys
+                        win.open(id)
+                        win.hideNav(keys)
+                    }
                 }
             }
 
             Panel {
                 id: pagePanel
-                anchors.left: navPanel.right; anchors.leftMargin: frame.gap; anchors.right: parent.right
+                x: win.narrow ? 0 : navPanel.width + frame.gap
+                width: parent.width - x
                 height: parent.height
             Flickable {
                 id: scroller
