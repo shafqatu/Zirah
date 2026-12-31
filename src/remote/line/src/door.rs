@@ -601,6 +601,14 @@ async fn live(
     let (mut fb_acked, mut fb_sent) = crate::trips::since(&conn, fb_at).map_or((0, 0), |(_, s)| (s.acked, s.sent));
     let use_input = can == "use";
     let mut desk = Desk::new(agreed, use_input);
+    // Sound (sound.rs): its datagrams go first; the picture's wait in the pacer
+    // while there's sound, a little at a time (only then: as before without)
+    let (mut sound, mut pacer, paced) = (crate::sound::Packets::default(), crate::sound::Pacer::default(), desk.sound());
+    if paced {
+        let _ = wire::write(&mut mwrite, to_screen::SOUND, &[1]).await;
+    }
+    // The app's datagrams (its microphone) are read even when they aren't used, so none pile up
+    let mut datagrams = true;
     let why = loop {
         let credit = async {
             match credit_at {
@@ -619,10 +627,14 @@ async fn live(
                         let max = conn.max_datagram_size().unwrap_or(1200);
                         let g = rate.group();
                         let packets = fec::packets(number, key, payload, max, g);
-                        let mut n = 0u64;
-                        for p in packets {
-                            n += p.len() as u64;
-                            if conn.send_datagram(p).is_err() { break; }
+                        let n: u64 = packets.iter().map(|p| p.len() as u64).sum();
+                        if paced {
+                            pacer.push(packets);
+                            pacer.feed(|| conn.datagram_send_buffer_space(), |p| conn.send_datagram(p).is_ok(), crate::sound::Pacer::low(rate.kbps));
+                        } else {
+                            for p in packets {
+                                if conn.send_datagram(p).is_err() { break; }
+                            }
                         }
                         frames += 1;
                         sent_bytes += n;
@@ -654,12 +666,23 @@ async fn live(
                         let _ = wire::write_json(&mut send, kind::SCREEN, &json!({"width": w, "height": h})).await;
                     }
                     from_screen::CLIPBOARD => { let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await; }
+                    from_screen::SOUND if paced => {
+                        // Ahead of the picture, and out of its share
+                        let twice = rate.loss >= 0.01;
+                        if let Some(d) = sound.datagram(crate::sound::SOUND, &body, twice, conn.max_datagram_size().unwrap_or(1200)) {
+                            let now = Instant::now();
+                            budget.refill(rate.kbps, now);
+                            budget.bytes -= d.len() as f64;
+                            sent_bytes += d.len() as u64;
+                            let _ = conn.send_datagram(d);
+                        }
+                    }
                     _ => if let Some((k, b)) = desk.from_screen(k, &body) { let _ = wire::write(&mut send, k, &b).await; },
                 }
             }
             _ = credit => {
                 // Room again in the bucket, and QUIC's own queue for datagrams isn't backing up
-                if conn.datagram_send_buffer_space() < (1 << 20) {
+                if conn.datagram_send_buffer_space() < (1 << 20) || pacer.waiting() > (2 << 20) {
                     credit_at = Some(Instant::now() + Duration::from_millis(5));
                 } else {
                     credit_at = None;
@@ -718,6 +741,15 @@ async fn live(
                 };
                 if r.is_err() { break "screen".into(); }
             }
+            _ = tokio::time::sleep(Duration::from_millis(2)), if pacer.waiting() > 0 => {
+                pacer.feed(|| conn.datagram_send_buffer_space(), |p| conn.send_datagram(p).is_ok(), crate::sound::Pacer::low(rate.kbps));
+            }
+            d = conn.read_datagram(), if datagrams => match d {
+                Ok(d) => if let Some((k, b)) = desk.mic_datagram(&d, Instant::now()) {
+                    if wire::write(&mut mwrite, k, &b).await.is_err() { break "screen".into(); }
+                },
+                Err(_) => datagrams = false,   // (the connection's end: the control stream says why)
+            },
             m = rx.recv() => match m {
                 None => break "off".into(),
                 Some(ToConn::Stop(why)) | Some(ToConn::No(why)) => {

@@ -6,6 +6,7 @@ use crate::fec::{self, Reassembler};
 use crate::keys::{hex, unhex, Identity, Peer};
 use crate::proof::{self, Confirm, Pairing};
 use crate::seal::{self, PinnedZirah};
+use crate::sound;
 use crate::wire::{self, kind};
 use crate::{knock, PROTOCOL};
 use serde::{Deserialize, Serialize};
@@ -83,6 +84,12 @@ pub enum Event {
     Layout { layout: String, variant: String, ok: bool },
     /// About the line, every second: kbps, rttMs, loss, spares, fps, encoder…
     Stats(serde_json::Value),
+    /// A SOUND datagram (sound.rs: a number, an Opus packet of 20 ms, maybe the
+    /// one before), as it came: the page plays it (desk "sound")
+    Sound(Vec<u8>),
+    /// This computer's microphone on the Zirah, now (desk "mic"); why: asked,
+    /// here (turned off at the Zirah), locked, error, see
+    Mic { on: bool, why: String },
     Ended { why: String },
 }
 
@@ -99,6 +106,11 @@ pub enum Input {
     Text(String),
     /// The Zirah's lock and power menu (desk "power")
     Power,
+    /// This computer's microphone on the Zirah: asked for, or let go (desk "mic")
+    MicAsk(bool),
+    /// An Opus packet of 20 ms from this computer's microphone (desk "mic"),
+    /// once the Zirah said it's on
+    Mic(Vec<u8>),
     /// The whole picture again (REFRESH): the viewer's decoder failed, so the
     /// changes that follow mean nothing until a key frame
     Refresh,
@@ -208,7 +220,7 @@ impl Session {
             &mut send,
             kind::HELLO,
             &json!({"v": PROTOCOL, "name": my_name, "system": system, "mldsa": hex(&identity.mldsa_public), "sig": hex(&sig),
-                    "want": if known.is_some() { "use" } else { "pair" }, "desk": desk::OFFER}),
+                    "want": if known.is_some() { "use" } else { "pair" }, "desk": desk::app_offer()}),
         )
         .await
         .map_err(|e| lost(&e))?;
@@ -237,7 +249,7 @@ impl Session {
             return Err(Refused::BadProof);
         }
         let _ = back.why;
-        let desk = Agreed::of(&back.desk, desk::OFFER);
+        let desk = Agreed::of(&back.desk, &desk::app_offer());
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -383,6 +395,7 @@ impl Session {
                             variant: v["variant"].as_str().unwrap_or("").into(),
                             ok: v["ok"] == true,
                         },
+                        kind::MIC => Event::Mic { on: v["on"] == true, why: v["why"].as_str().unwrap_or("asked").chars().take(16).collect() },
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;
@@ -407,6 +420,12 @@ impl Session {
                     tokio::select! {
                         d = me.conn.read_datagram() => {
                             let Ok(d) = d else { break };
+                            // The Zirah's sound (sound.rs): straight to the page, never waited for
+                            if d.first() == Some(&sound::SOUND) {
+                                if me.desk.has(desk::SOUND) && sound::read(sound::SOUND, &d).is_some()
+                                    && etx.send(Event::Sound(d.to_vec())).await.is_err() { return; }
+                                continue;
+                            }
                             let now = Instant::now();
                             r.push(&d, now);
                             let (frames, lost) = r.ready(now);
@@ -462,6 +481,8 @@ impl Session {
                 // Keys down at the Zirah: each goes down once and up once, though
                 // two ways may say so (the page, and the app's shortcut capture)
                 let mut down: std::collections::HashSet<u16> = std::collections::HashSet::new();
+                // This computer's microphone, numbered, each with the one before (sound.rs)
+                let mut mic = sound::Packets::default();
                 loop {
                     let due = sent_at + Duration::from_millis(4);
                     let wait = async {
@@ -513,7 +534,15 @@ impl Session {
                                     r
                                 }
                                 Input::Power if me.desk.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
-                                Input::Layout { .. } | Input::Text(_) | Input::Power => Ok(()),
+                                Input::MicAsk(on) if me.desk.has(desk::MIC) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
+                                Input::Mic(opus) if me.desk.has(desk::MIC) => {
+                                    // (a datagram: never waited for; one too big is dropped)
+                                    if let Some(d) = mic.datagram(sound::MIC, &opus, true, me.conn.max_datagram_size().unwrap_or(1200)) {
+                                        let _ = me.conn.send_datagram(d);
+                                    }
+                                    Ok(())
+                                }
+                                Input::Layout { .. } | Input::Text(_) | Input::Power | Input::MicAsk(_) | Input::Mic(_) => Ok(()),
                                 Input::Refresh => wire::write(&mut *s, kind::REFRESH, &[]).await,
                                 Input::Bye => { let _ = wire::write(&mut *s, kind::BYE, &[]).await; let _ = s.finish(); me.conn.close(0u32.into(), b"bye"); break; }
                             };

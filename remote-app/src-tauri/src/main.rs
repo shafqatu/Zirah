@@ -18,7 +18,7 @@ use line::keys::{hex, Identity};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::net::{IpAddr, SocketAddr};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 use store::{Settings, Store};
@@ -33,15 +33,25 @@ const THEMES: &[&str] = &["Frosted", "Glass", "Gel", "Unix Classic", "Gray Class
 ///   FRAME  u32 frame number, u8 key, then the frame as the line gives it
 ///          (u16 count, that many u16 x, y, w, h that changed, then H.264, Annex B)
 ///   TILES  the tiles message (u32 after, u16 count, each u16 x, y, w, h, u32 length, PNG)
+///   SOUND  the Zirah's sound: a SOUND datagram as it came (line sound.rs: u8 kind,
+///          u8 flags, u16 length, u32 number, Opus of 20 ms, maybe the one before);
+///          for work, when the page said it plays it (webview_can)
 ///   JSON   UTF-8 JSON {"type": …}: signIn, waiting, go, screen, stats, clipboard, ended;
-///          for work: layout (what the Zirah types with), letGo (⌃⌥⇧L)
+///          for work: layout (what the Zirah types with), letGo (⌃⌥⇧L),
+///          mic {"on", "why"} (this computer's microphone on the Zirah)
 /// All of it as raw bytes (InvokeResponseBody::Raw), in order: Tauri numbers
 /// a channel's messages and the page's Channel hands them on in that order.
 mod to_page {
     pub const FRAME: u8 = 1;
     pub const TILES: u8 = 2;
+    pub const SOUND: u8 = 3;
     pub const JSON: u8 = 16;
 }
+
+/// The person pressed the microphone button and it isn't off again: only then
+/// may the page have this computer's microphone (the webview asks main(), and
+/// the system asks the person the first time)
+static MIC_PRESSED: AtomicBool = AtomicBool::new(false);
 
 struct App {
     store: Store,
@@ -561,6 +571,18 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 }
                 json_msg(json!({"type": "stats", "stats": v}))
             }
+            Event::Sound(d) => {
+                let mut b = Vec::with_capacity(1 + d.len());
+                b.push(to_page::SOUND);
+                b.extend_from_slice(&d);
+                InvokeResponseBody::Raw(b)
+            }
+            Event::Mic { on, why } => {
+                if !on {
+                    MIC_PRESSED.store(false, Ordering::Relaxed);
+                }
+                json_msg(json!({"type": "mic", "on": on, "why": why}))
+            }
             Event::Ended { why } => {
                 ended = true;
                 let (title, detail) = words::ended(&why);
@@ -579,6 +601,7 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
     if live.as_ref().is_some_and(|l| l.generation == generation) {
         *live = None;
         keycap::done();
+        MIC_PRESSED.store(false, Ordering::Relaxed);
     }
 }
 
@@ -724,9 +747,58 @@ fn capture_keys(window: tauri::WebviewWindow, on: bool, ask: bool) -> &'static s
     keycap::set(on, ask)
 }
 
+/// What this webview can do with sound (ui/sound.js asks it at the start):
+/// the line offers the Zirah only those ("sound", "mic" in HELLO)
+#[tauri::command]
+fn webview_can(sound: bool, mic: bool) {
+    line::desk::app_can(sound, mic);
+}
+
+/// The microphone button: `on` says the person wants this computer's
+/// microphone for the Zirah (the webview may open it), `zirah` asks the Zirah
+/// too (in see and use). Off always goes; the Zirah answers with a mic event
+#[tauri::command]
+async fn ask_mic(st: State<'_, App>, on: bool, zirah: bool) -> Result<(), ()> {
+    let tx = {
+        let live = st.live.lock().await;
+        match live.as_ref() {
+            Some(Live { input: Some(tx), can_use: true, .. }) => Some(tx.clone()),
+            _ => None,
+        }
+    };
+    MIC_PRESSED.store(on && tx.is_some(), Ordering::Relaxed);
+    if let (Some(tx), true) = (tx, zirah) {
+        let _ = tx.send(Input::MicAsk(on)).await;
+    }
+    Ok(())
+}
+
+/// One Opus packet of 20 ms from this computer's microphone (the raw body),
+/// while the button is on
+#[tauri::command]
+async fn mic_packet(st: State<'_, App>, request: tauri::ipc::Request<'_>) -> Result<(), ()> {
+    let tauri::ipc::InvokeBody::Raw(opus) = request.body() else { return Ok(()) };
+    if opus.is_empty() || opus.len() > line::sound::MOST_OPUS || !MIC_PRESSED.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+    let tx = {
+        let live = st.live.lock().await;
+        match live.as_ref() {
+            Some(Live { input: Some(tx), can_use: true, .. }) => Some(tx.clone()),
+            _ => None,
+        }
+    };
+    if let Some(tx) = tx {
+        // (a packet that finds the queue full is dropped: it's sound, late is no use)
+        let _ = tx.try_send(Input::Mic(opus.clone()));
+    }
+    Ok(())
+}
+
 async fn disconnect_now(st: &App) {
     let live = st.live.lock().await.take();
     keycap::done();
+    MIC_PRESSED.store(false, Ordering::Relaxed);
     if let Some(l) = live {
         if let Some(tx) = l.input {
             let _ = tx.send(Input::Bye).await;
@@ -755,7 +827,21 @@ fn main() {
             });
             Ok(())
         })
+        // The webview asks before the page has this computer's microphone: yes
+        // only after the person pressed its button (the system asks them too,
+        // the first time); sound may play without a click; nothing else
+        .on_permission_request(|_, kind| {
+            use tauri::webview::{PermissionKind, PermissionResponse};
+            match kind {
+                PermissionKind::Microphone if MIC_PRESSED.load(Ordering::Relaxed) => PermissionResponse::Allow,
+                PermissionKind::Autoplay => PermissionResponse::Allow,
+                _ => PermissionResponse::Deny,
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            webview_can,
+            ask_mic,
+            mic_packet,
             app_info,
             update_check,
             update_install,

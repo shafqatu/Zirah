@@ -43,6 +43,8 @@ pub mod kind {
     pub const STATS: u8 = 0x61;
     // the Zirah → the app, for work
     pub const LAYOUT_SET: u8 = 0x35;
+    /// JSON {"on", "why"}: the microphone on the Zirah, now (desk "mic")
+    pub const MIC: u8 = 0x38;
     // the Zirah → the app (one stream each): exact tiles
     pub const TILES: u8 = 0x70;
 }

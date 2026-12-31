@@ -1,7 +1,8 @@
 //! The whole line tried in one process: a door with a stand-in shell and a
 //! stand-in screen, and the app's side against it: pairing, a wrong and a
-//! right password, the picture, a second connection by the saved keys, and
-//! what must be refused (an unknown key, a changed key, X25519 alone).
+//! right password, the picture, the sound both ways, a second connection by
+//! the saved keys, and what must be refused (an unknown key, a changed key,
+//! X25519 alone).
 //! `zirah-remote-line --check` prints it; `cargo test` runs it too.
 use crate::app::{Event, Input, Refused, Session};
 use crate::door::{self, FromShell, ToShell};
@@ -20,12 +21,14 @@ fn frame_bytes(n: usize) -> Vec<u8> {
     (0..n).map(|i| (i * 7 % 253) as u8).collect()
 }
 
-/// A stand-in for zirah-remote-desktop: its hello, then a frame for each credit, and tiles once
+/// A stand-in for zirah-remote-desktop: its hello, then a frame for each credit, and tiles once;
+/// once the line says the app takes the sound, a packet of it; the microphone on when asked,
+/// and what came from it back as sound (desk.rs, sound.rs)
 async fn screen(stream: tokio::io::DuplexStream) {
     let (mut r, mut w) = tokio::io::split(stream);
     let _ = wire::write_json(&mut w, from_screen::HELLO, &json!({"width": 1280, "height": 800, "encoder": "check", "codec": "avc1.640033", "fps": 30})).await;
     let mut n = 0u32;
-    while let Ok(Some((k, _))) = wire::read(&mut r, wire::MAX_MEDIA).await {
+    while let Ok(Some((k, b))) = wire::read(&mut r, wire::MAX_MEDIA).await {
         match k {
             to_screen::CREDIT if n < 3 => {
                 n += 1;
@@ -37,6 +40,15 @@ async fn screen(stream: tokio::io::DuplexStream) {
                     let mut t = 3u32.to_be_bytes().to_vec();
                     t.extend_from_slice(&0u16.to_be_bytes());
                     let _ = wire::write(&mut w, from_screen::TILES, &t).await;
+                }
+            }
+            to_screen::SOUND => { let _ = wire::write(&mut w, from_screen::SOUND, b"opus-from-the-zirah").await; }
+            to_screen::ASK if b == [crate::desk::ask::MIC_ON] => { let _ = wire::write_json(&mut w, from_screen::MIC, &json!({"on": true, "why": "asked"})).await; }
+            to_screen::MIC => {
+                if let Some((_, opus, _)) = crate::sound::read(crate::sound::MIC, &b) {
+                    let mut back = b"heard:".to_vec();
+                    back.extend_from_slice(opus);
+                    let _ = wire::write(&mut w, from_screen::SOUND, &back).await;
                 }
             }
             to_screen::STOP => break,
@@ -131,6 +143,8 @@ async fn odd_app(addr: SocketAddr, zirah: &[u8; 32], me: &Identity, aes128_only:
 
 pub async fn run() -> Vec<(bool, String)> {
     let mut out = Vec::new();
+    // (this app's page can play sound and use the microphone)
+    crate::desk::app_can(true, true);
     let zirah = Identity::generate().unwrap();
     let zirah_key = zirah.ed25519;
     let app = Identity::generate().unwrap();
@@ -176,6 +190,7 @@ pub async fn run() -> Vec<(bool, String)> {
         }
     };
     out.push((session.paired, "back by the keys saved at pairing".into()));
+    out.push((session.desk.has(crate::desk::SOUND) && session.desk.has(crate::desk::MIC), format!("for work: {}", session.desk.names().join(", "))));
     let session = Arc::new(session);
     let _ = session.sign_in("wrong").await;
     let (mut ev, input) = session.clone().run().await;
@@ -184,6 +199,8 @@ pub async fn run() -> Vec<(bool, String)> {
     let mut tiles = false;
     let mut went = false;
     let mut signed = false;
+    let (mut sound, mut mic, mut heard) = (false, false, false);
+    let done = |frames: &Vec<bool>, tiles: bool, heard: bool| frames.len() >= 3 && tiles && heard;
     while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev.recv()).await {
         match e {
             Event::SignIn { ok: false, .. } if !signed => {
@@ -191,18 +208,35 @@ pub async fn run() -> Vec<(bool, String)> {
                 let _ = session.sign_in("right").await;
             }
             Event::SignIn { ok: true, .. } => signed = true,
-            Event::Go { can, width, height, .. } => went = can == "use" && width == 1280 && height == 800,
+            Event::Go { can, width, height, .. } => {
+                went = can == "use" && width == 1280 && height == 800;
+                let _ = input.send(Input::MicAsk(true)).await;
+            }
             Event::Frame { number, data, .. } => {
                 frames.push(data == frame_bytes(30_000 + number as usize));
-                if frames.len() == 3 && tiles {
+                if done(&frames, tiles, heard) {
                     break;
                 }
             }
             Event::Tiles(_) => {
                 tiles = true;
-                if frames.len() == 3 {
+                if done(&frames, tiles, heard) {
                     break;
                 }
+            }
+            Event::Sound(d) => match crate::sound::read(crate::sound::SOUND, &d) {
+                Some((_, b"opus-from-the-zirah", _)) => sound = true,
+                Some((_, b"heard:opus-from-the-app", _)) => {
+                    heard = true;
+                    if done(&frames, tiles, heard) {
+                        break;
+                    }
+                }
+                _ => {}
+            },
+            Event::Mic { on: true, .. } => {
+                mic = true;
+                let _ = input.send(Input::Mic(b"opus-from-the-app".to_vec())).await;
             }
             Event::Ended { why } => {
                 out.push((false, format!("ended: {why}")));
@@ -215,6 +249,8 @@ pub async fn run() -> Vec<(bool, String)> {
     out.push((signed && went, "the right one: in, to see and use".into()));
     out.push((frames.len() == 3 && frames.iter().all(|f| *f), format!("the picture: {} frames whole", frames.iter().filter(|f| **f).count())));
     out.push((tiles, "exact tiles on a stream of their own".into()));
+    out.push((sound, "the Zirah's sound, as a datagram".into()));
+    out.push((mic && heard, "this computer's microphone: asked, on, and its packets there".into()));
     let _ = input.send(Input::Bye).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
 

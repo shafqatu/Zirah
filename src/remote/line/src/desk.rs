@@ -7,6 +7,7 @@
 //! how often it comes, never decides anything about people (the shell does),
 //! and passes nothing on in "see only".
 use serde_json::json;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 /// The Zirah types with the app computer's layout (LAYOUT, LAYOUT_SET)
@@ -20,8 +21,32 @@ pub const POWER: &str = "power";
 /// the shell tells Zirah's input plugin; an app before this sent ⌘ as Super)
 pub const MAC_KEYS: &str = "mac-keys";
 
+/// The Zirah's sound plays on the app's computer (sound.rs: SOUND datagrams)
+pub const SOUND: &str = "sound";
+/// The app computer's microphone on the Zirah, once asked (ASK, MIC; sound.rs: MIC datagrams)
+pub const MIC: &str = "mic";
+
 /// What this line can do, on either end
-pub const OFFER: &[&str] = &[LAYOUT, TEXT, POWER, MAC_KEYS];
+pub const OFFER: &[&str] = &[LAYOUT, TEXT, POWER, MAC_KEYS, SOUND, MIC];
+
+static APP_SOUND: AtomicBool = AtomicBool::new(false);
+static APP_MIC: AtomicBool = AtomicBool::new(false);
+
+/// The app's end: whether its page can play Opus and make it from the
+/// microphone (a web view without them says neither, so neither is offered)
+pub fn app_can(sound: bool, mic: bool) {
+    APP_SOUND.store(sound, Ordering::Relaxed);
+    APP_MIC.store(mic, Ordering::Relaxed);
+}
+
+/// What the app's end offers in HELLO: everything but what its page can't
+pub fn app_offer() -> Vec<&'static str> {
+    offer_for(APP_SOUND.load(Ordering::Relaxed), APP_MIC.load(Ordering::Relaxed))
+}
+
+fn offer_for(sound: bool, mic: bool) -> Vec<&'static str> {
+    OFFER.iter().copied().filter(|w| (*w != SOUND || sound) && (*w != MIC || mic)).collect()
+}
 
 /// The longest TEXT (the app cuts longer text at a letter's edge)
 pub const MOST_TEXT: usize = 1024;
@@ -79,6 +104,13 @@ pub fn pieces(text: &str) -> Vec<String> {
     out
 }
 
+/// ASK's byte to the screen's program
+pub mod ask {
+    pub const POWER: u8 = 1;
+    pub const MIC_ON: u8 = 2;
+    pub const MIC_OFF: u8 = 3;
+}
+
 /// So many at once, then so many a second
 struct Bucket {
     left: f64,
@@ -111,16 +143,46 @@ pub struct Desk {
     text: Bucket,
     layout: Bucket,
     ask: Bucket,
+    mic: Bucket,
+    /// The microphone was asked on and not off since, or the Zirah said it's
+    /// on: only then does an off go (once), so offs can't flood the shell
+    mic_wanted: bool,
 }
 
 impl Desk {
     /// `using`: see and use (the shell's word); see only takes none of these
     pub fn new(agreed: Agreed, using: bool) -> Self {
-        Desk { agreed, using, text: Bucket::new(64.0, 30.0), layout: Bucket::new(4.0, 2.0), ask: Bucket::new(2.0, 1.0) }
+        Desk {
+            agreed,
+            using,
+            text: Bucket::new(64.0, 30.0),
+            layout: Bucket::new(4.0, 2.0),
+            ask: Bucket::new(4.0, 1.0),
+            // a packet each 20 ms, and some that came close together after a bump
+            mic: Bucket::new(100.0, 60.0),
+            mic_wanted: false,
+        }
     }
 
     pub fn agreed(&self) -> &Agreed {
         &self.agreed
+    }
+
+    /// The Zirah's sound goes to the app (see and use only: a person who only
+    /// sees isn't sent the sound, and the speakers here keep it)
+    pub fn sound(&self) -> bool {
+        self.using && self.agreed.has(SOUND)
+    }
+
+    /// A datagram from the app: its microphone (MIC, well made, not too
+    /// often) goes to the screen's program, which uses it only while the
+    /// shell said the microphone is on
+    pub fn mic_datagram(&mut self, d: &[u8], now: Instant) -> Option<(u8, Vec<u8>)> {
+        if !self.using || !self.agreed.has(MIC) {
+            return None;
+        }
+        crate::sound::read(crate::sound::MIC, d)?;
+        self.mic.take(now).then(|| (crate::media::to_screen::MIC, d.to_vec()))
     }
 
     /// A control message from the app that is one of these: what goes to the
@@ -145,9 +207,26 @@ impl Desk {
                 let text = clean_text(body)?;
                 self.text.take(now).then(|| (to_screen::TEXT, text.into_bytes()))
             }
-            kind::ASK if self.agreed.has(POWER) => {
+            kind::ASK => {
                 let v: serde_json::Value = serde_json::from_slice(body).ok()?;
-                (v["what"] == "power" && self.ask.take(now)).then(|| (to_screen::ASK, vec![1]))
+                let what = match v["what"].as_str()? {
+                    "power" if self.agreed.has(POWER) => ask::POWER,
+                    "mic" if self.agreed.has(MIC) && v["on"] == true => ask::MIC_ON,
+                    "mic" if self.agreed.has(MIC) && v["on"] == false => ask::MIC_OFF,
+                    _ => return None,
+                };
+                // (turning it off is never held back, but goes once)
+                let go = match what {
+                    ask::MIC_OFF => std::mem::replace(&mut self.mic_wanted, false),
+                    _ if self.ask.take(now) => {
+                        if what == ask::MIC_ON {
+                            self.mic_wanted = true;
+                        }
+                        true
+                    }
+                    _ => false,
+                };
+                go.then(|| (to_screen::ASK, vec![what]))
             }
             _ => None,
         }
@@ -164,6 +243,13 @@ impl Desk {
                 let layout = v["layout"].as_str().filter(|s| xkb_name(s, 32, false))?;
                 let variant = v["variant"].as_str().filter(|s| xkb_name(s, 48, true)).unwrap_or("");
                 Some((kind::LAYOUT_SET, json!({"layout": layout, "variant": variant, "ok": v["ok"] == true}).to_string().into_bytes()))
+            }
+            from_screen::MIC if self.agreed.has(MIC) => {
+                let v: serde_json::Value = serde_json::from_slice(body).ok()?;
+                let on = v["on"].as_bool()?;
+                self.mic_wanted = on;
+                let why = v["why"].as_str().filter(|w| matches!(*w, "asked" | "here" | "locked" | "error" | "see")).unwrap_or("asked");
+                Some((kind::MIC, json!({"on": on, "why": why}).to_string().into_bytes()))
             }
             _ => None,
         }
@@ -241,6 +327,53 @@ mod tests {
         let mut d = Desk::new(all(), true);
         assert_eq!(d.from_app(kind::ASK, br#"{"what":"power"}"#, now), Some((to_screen::ASK, vec![1])));
         assert!(d.from_app(kind::ASK, br#"{"what":"shell"}"#, now + Duration::from_secs(5)).is_none());
+    }
+
+    #[test]
+    fn the_microphone_only_when_agreed_and_well_made() {
+        let now = Instant::now();
+        let mut d = Desk::new(all(), true);
+        assert_eq!(d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now), Some((to_screen::ASK, vec![ask::MIC_ON])));
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":"yes"}"#, now).is_none());
+        // many asks: held back, but off always goes
+        let n = (0..10).filter(|_| d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now).is_some()).count();
+        assert!(n <= 4);
+        assert_eq!(d.from_app(kind::ASK, br#"{"what":"mic","on":false}"#, now), Some((to_screen::ASK, vec![ask::MIC_OFF])));
+        // an off goes once: more offs aren't passed on (they'd only keep the shell busy)
+        assert!((0..100).all(|_| d.from_app(kind::ASK, br#"{"what":"mic","on":false}"#, now).is_none()));
+        // the Zirah says it's on: an off goes again; it says off: none
+        let _ = d.from_screen(from_screen::MIC, br#"{"on":true,"why":"asked"}"#);
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":false}"#, now).is_some());
+        let _ = d.from_screen(from_screen::MIC, br#"{"on":false,"why":"here"}"#);
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":false}"#, now).is_none());
+        let mut p = crate::sound::Packets::default();
+        let dg = p.datagram(crate::sound::MIC, b"opus", true, 1200).unwrap();
+        assert_eq!(d.mic_datagram(&dg, now), Some((to_screen::MIC, dg.to_vec())));
+        assert!(d.mic_datagram(&dg[..5], now).is_none());
+        let snd = p.datagram(crate::sound::SOUND, b"opus", false, 1200).unwrap();
+        assert!(d.mic_datagram(&snd, now).is_none(), "not the microphone's kind");
+        // see only, or not agreed: nothing
+        let mut d = Desk::new(all(), false);
+        assert!(d.mic_datagram(&dg, now).is_none());
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now).is_none());
+        assert!(!d.sound());
+        let mut d = Desk::new(Agreed::of(&json!(["sound"]), OFFER), true);
+        assert!(d.mic_datagram(&dg, now).is_none());
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now).is_none());
+        assert!(d.sound());
+        // the state back: only true or false, and a known why
+        let mut d = Desk::new(all(), true);
+        let (k, b) = d.from_screen(from_screen::MIC, br#"{"on":true,"why":"<script>"}"#).unwrap();
+        assert_eq!(k, kind::MIC);
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&b).unwrap(), json!({"on": true, "why": "asked"}));
+        assert!(d.from_screen(from_screen::MIC, br#"{"on":1}"#).is_none());
+    }
+
+    #[test]
+    fn the_app_offers_what_its_page_can() {
+        assert!(!offer_for(false, false).contains(&SOUND) && !offer_for(false, false).contains(&MIC));
+        assert!(offer_for(true, false).contains(&SOUND) && !offer_for(true, false).contains(&MIC));
+        assert_eq!(offer_for(true, true), OFFER);
     }
 
     #[test]

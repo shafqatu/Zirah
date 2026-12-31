@@ -12,6 +12,7 @@ pub mod ossl;
 pub mod proof;
 pub mod rate;
 pub mod seal;
+pub mod sound;
 pub mod trips;
 pub mod wire;
 
