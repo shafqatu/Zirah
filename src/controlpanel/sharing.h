@@ -81,6 +81,19 @@ public:
     Q_INVOKABLE void removeSecondStep();
     QVariantMap secondSetup() const { return m_secondSetup; }
     QString secondError() const { return m_secondError; }
+    // Through a relay a company runs itself (CONTRACT.md "Through a relay"):
+    // its address as typed (a name or numbers, :port if not 443) and its key
+    // (64 digits and letters a to f, as zirah-relay key prints it); setting
+    // one asks for the administrator's password, removing it doesn't.
+    // The checks as they're typed: "" when it's fine (or nothing yet), else why not
+    Q_INVOKABLE QString relayAddressWhy(const QString &address) const;
+    Q_INVOKABLE QString relayKeyWhy(const QString &key) const;
+    // The key as typed, without spaces, in small letters
+    Q_INVOKABLE QString plainKey(const QString &key) const;
+    Q_INVOKABLE void setRelay(const QString &address, const QString &key);
+    Q_INVOKABLE void removeRelay();
+    // A key of 64 in eight groups of eight, for reading out
+    Q_INVOKABLE QString grouped(const QString &key) const;
     // Trust the network this computer is on now, or stop trusting it
     Q_INVOKABLE void setTrusted(bool on);
     // A public key pasted in: "" or why it can't be used
@@ -102,6 +115,9 @@ private:
     QString keysFile() const;
     void forgetSetup();
     static QString secondWords(const QString &said);
+    static QString relayWords(const QString &said);
+    // host, port (0: not a port), from an address as typed; false: not one
+    static bool splitAddress(const QString &address, QString *host, int *port);
     QVariantMap m_remote, m_network, m_secondSetup;
     QString m_secondError;
     class QTimer *m_setupTimer = nullptr;
