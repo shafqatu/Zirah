@@ -139,6 +139,11 @@ public slots:
     // Zirah Remote: how long a session whose line dropped is kept for its app to
     // come back (seconds, 120..28800): shorter is anyone's, longer the administrator's
     void SetRemoteComeBack(int seconds);
+    // Zirah Remote through a relay a company runs itself (remote.h, CONTRACT.md
+    // "Through a relay"): {host, port, key}, checked before anything is asked,
+    // then the administrator's password; {} removes it, which anyone at the
+    // computer may. Errors in plain words (Failed)
+    void SetRemoteRelay(const QString &json);
     // Zirah Remote's second step at sign-in (remote.h): setting one up begins
     // with the administrator (a new secret: {link, key} for the QR code, to the
     // caller only) and is saved by its first six numbers (wrong ones:
@@ -331,6 +336,14 @@ private:
     bool isCastProgram(uint pid) const;
     bool isFriendLine(const Listener &l) const;
     bool isRemoteLine(const Listener &l) const;
+    // Zirah Remote's line in the app firewall (linerules.h): the relay's
+    // addresses (its UDP port and TCP 443) while it's on with a relay and may
+    // be reached on this network, mDNS, its mDNS library's own wake-up, and
+    // nothing else new out of it, never this computer's loopback otherwise
+    // (written when they change)
+    void lineRules();
+    // The relay's host looked up by resolved, without waiting for it here
+    void lookUpRelay(quint64 ask, const QString &host);
     bool isProgram(uint pid, const QString &program) const;
     bool isPhoneLinkDoor(const Listener &l) const;
     bool fromPhoneBridge();

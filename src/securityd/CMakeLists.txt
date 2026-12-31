@@ -31,6 +31,8 @@ add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.
                onlykeyboard.h
                # Ludo's door (0.9.11)
                ludodoor.h
+               # Zirah Remote's line in the app firewall: its relay, mDNS, nothing else (W2)
+               linerules.h
                # The camera at Strict: only PipeWire may open it (camerastrict.h)
                camerastrict.cpp camerastrict.h
                # Fingerprint login: the finger broker and fprintd (fingerbroker.h)
@@ -57,8 +59,9 @@ target_link_libraries(zirah-ludodoor-tests PRIVATE Qt6::Core Qt6::Test)
 add_executable(zirah-secondstep-tests EXCLUDE_FROM_ALL tests/tst_secondstep.cpp secondstep.cpp secondstep.h
                ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
 target_link_libraries(zirah-secondstep-tests PRIVATE Qt6::Core Qt6::Test OpenSSL::Crypto)
-# The security service's side of it: setting up, the rule, the locks on wrong numbers (remote.h; make tests APP=remotesecond)
-add_executable(zirah-remotesecond-tests EXCLUDE_FROM_ALL tests/tst_remotesecond.cpp remote.cpp remote.h secondstep.cpp secondstep.h
+# The security service's side of it: setting up, the rule, the locks on wrong numbers (remote.h; make tests APP=remotesecond),
+# and the relay: its setting, its lookups, its link, the line's firewall rules (linerules.h)
+add_executable(zirah-remotesecond-tests EXCLUDE_FROM_ALL tests/tst_remotesecond.cpp remote.cpp remote.h secondstep.cpp secondstep.h linerules.h
                ${CMAKE_SOURCE_DIR}/keyring/totp.cpp ${CMAKE_SOURCE_DIR}/keyring/secure.cpp)
 target_compile_definitions(zirah-remotesecond-tests PRIVATE ZIRAH_REMOTE_TESTS)
 target_link_libraries(zirah-remotesecond-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test OpenSSL::Crypto)

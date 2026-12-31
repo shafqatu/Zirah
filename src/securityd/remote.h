@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
@@ -8,6 +9,7 @@
 #include <QMap>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 // Remote access, as Control Panel > Sharing shows it (the canvas board
 // "Remote access"): remote login with OpenSSH, and remote desktop by Zirah
@@ -127,6 +129,57 @@ public:
     QJsonArray apps(uint uid) const { return appsOf(uid); }
     // Every 2 seconds: turns off at the time chosen, notices logins
     void tick();
+    uint desktopOwner() const { return m_desktop.owner; }
+
+    // Zirah Remote through a relay that a company (or the person) runs itself,
+    // zirah-relay (CONTRACT.md "Through a relay"): its host (a name or an
+    // address), its UDP port (443 unless said; TCP to it is always 443) and
+    // its Ed25519 key in full. Setting it takes the administrator's password,
+    // removing it doesn't. The line never looks up a name: while remote
+    // desktop is on, the host is looked up here (lookUp, which the service
+    // answers with lookedUp: each 10 minutes, when the network changes, and
+    // each minute while it isn't found), and the firewall lets the line reach
+    // exactly those addresses (Service::lineRules). Only where remote desktop
+    // may be reached: on a network it isn't on (turned on for trusted
+    // networks only), the line has no relay and the name isn't asked there
+    struct Relay {
+        QString host;   // a name in small letters, or an address (no brackets)
+        int port = 443;
+        QString key;    // 64 hex digits, small letters
+        bool operator==(const Relay &o) const { return host == o.host && port == o.port && key == o.key; }
+    };
+    static constexpr int kRelayPort = 443;
+    // (the line tries the first four: the firewall lets it reach no more)
+    static constexpr int kRelayAddresses = 4;
+    static constexpr int kRelayLookEvery = 600, kRelayLookAgain = 60;
+    // A setting {host, port, key} checked: "" (and *out, made plain) or why not
+    static QString checkRelay(const QJsonObject &in, Relay *out);
+    // The addresses a lookup found that the line may be given: no loopback,
+    // link-local, multicast or unspecified ones, none of this computer's own
+    // (IPv4 in IPv6 as IPv4), each once, at most kRelayAddresses
+    static QList<QHostAddress> usable(const QList<QHostAddress> &found);
+    // "ip:port" or "[ip6]:port", as the line takes them
+    static QString withPort(const QHostAddress &a, int port);
+    // {host, port, key}, or {} to remove: "" or why not
+    QString setRelay(const QJsonObject &in, uint uid);
+    bool hasRelay() const { return !m_relay.host.isEmpty(); }
+    Relay relay() const { return m_relay; }
+    // The relay's addresses now ("ip:port"), and the same without ports
+    QStringList relayAddresses() const;
+    QStringList relayIps() const;
+    // Whether the line may reach the relay now, on networkId: remote desktop
+    // on and reachable there, a relay, addresses
+    bool relayActive(const QString &networkId) const { return reachable(m_desktop, networkId) && hasRelay() && !m_relayIps.isEmpty(); }
+    // {name, addresses, key}, as the shell gives the line (RemoteDoor, start);
+    // {} with none, or where remote desktop can't be reached (networkId)
+    QJsonObject relayForLine(const QString &networkId) const;
+    // Every 2 seconds, with the network the computer is on now
+    void relayTick(const QString &networkId);
+    // lookUp's answer: what it found, or an error's name (resolved's)
+    void lookedUp(quint64 ask, const QList<QHostAddress> &found, const QString &error);
+    // This computer's own Ed25519 key for Zirah Remote (uid's: its door made
+    // it the first time), 64 hex; "" when there's none yet or it can't be read
+    QString ownKey(uint uid) const;
 
     // Networks you trust (Control Panel > Network > a network's details, or
     // turning remote access on "only on networks you trust"): remote access
@@ -139,6 +192,8 @@ signals:
     // Only saved() changed (the second step's last step used): saved, nothing else
     void saveOnly();
     void logged(const QString &kind, const QString &text);
+    // Look up the relay's host (off this thread); answer with lookedUp(ask, …)
+    void lookUp(quint64 ask, const QString &host);
 
 private:
     struct Part {
@@ -198,4 +253,30 @@ private:
     QHash<uint, qint64> m_usedStep;          // the last step used, also in memory (a failed write can't let a code in twice)
     QHash<QString, qint64> m_since;
     mutable QString m_fingerprint;
+
+    // The relay (saved), what its lookups found (not saved: looked up again),
+    // and its link as the shell's door said (state, why, via, address, since)
+    struct RelayLine { QString state, why, via, address; qint64 since = 0; };
+    void relayGone();
+    void askRelay();
+    // The line's word on its link (from the shell's door): true when it changed
+    bool relayFromDoor(const QJsonObject &said);
+    QString relayShown() const;
+    Relay m_relay;
+    QList<QHostAddress> m_relayIps;
+    QString m_relayFound;          // "" not yet, yes, no (the name has none), failed (no answer)
+    QString m_relayNet;            // the network when last looked at
+    quint64 m_relayAsk = 0;        // the question waiting for its answer (0: none)
+    quint64 m_relayAsks = 0;
+    qint64 m_relayAskedAt = 0, m_relayNext = 0;
+    bool m_relayToldFailed = false, m_relayToldUnreachable = false;
+    bool m_relayHere = false;      // whether remote desktop could be reached on m_relayNet
+    RelayLine m_relayLine;
+    // (Security Center's lines on the link: at most kRelayLines an hour)
+    static constexpr int kRelayLines = 8;
+    qint64 m_relayLinesFrom = 0;
+    int m_relayLines = 0;
+    bool relayMaySay(const QString &relay);
+    struct OwnKey { qint64 size = -1, mtime = 0; QString key; };
+    mutable QHash<uint, OwnKey> m_ownKeys;
 };
