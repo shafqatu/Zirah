@@ -128,7 +128,7 @@ fn a_pdf() -> Vec<u8> {
 
 /// A stand-in for the shell's side of "print-out": pages printed (2 copies),
 /// a file sent, pages cut short on the way, and the word on each logged
-async fn printer(stream: tokio::io::DuplexStream, log: mpsc::Sender<String>) {
+async fn printer(stream: tokio::io::DuplexStream, log: mpsc::Sender<String>, jobs: bool) {
     use crate::carry::back;
     let (mut r, mut w) = tokio::io::split(stream);
     async fn send(w: &mut tokio::io::WriteHalf<tokio::io::DuplexStream>, n: u32, head: serde_json::Value, data: Vec<u8>, end: bool) {
@@ -147,6 +147,10 @@ async fn printer(stream: tokio::io::DuplexStream, log: mpsc::Sender<String>) {
     let mut cut = a_pdf();
     cut.truncate(cut.len() - 9);
     let writer = async {
+        // (a later session's printer is quiet: nobody prints there)
+        if !jobs {
+            std::future::pending::<()>().await;
+        }
         send(&mut w, 1, json!({"what": "print", "title": "Quarterly report", "copies": 2}), a_pdf(), true).await;
         send(&mut w, 2, json!({"what": "send", "name": "notes for the app.txt", "size": 300_000}), pattern(300_000), true).await;
         send(&mut w, 3, json!({"what": "print", "title": "Cut short", "copies": 1}), cut, true).await;
@@ -178,6 +182,9 @@ fn a_png() -> Vec<u8> {
     v
 }
 
+/// The stand-in shell's printer has its pages and files for the first session
+/// that signs in alone (the one whose app reads them), not for those after it
+static PRINTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The come-back key the stand-in shell gives (the real shell makes a random one each time)
 /// The stand-in shell heard the app say it has the key (COME_BACK_GOT)
 static GOT_KEY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -227,7 +234,7 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                     let _ = to.send(FromShell::Files { id: id.clone(), stream: Box::new(a) }).await;
                     // (smaller than a piece, as a socket's buffer may be: the shell's pieces come in parts)
                     let (a, b) = tokio::io::duplex(48 << 10);
-                    tokio::spawn(printer(b, log.clone()));
+                    tokio::spawn(printer(b, log.clone(), !PRINTED.swap(true, std::sync::atomic::Ordering::SeqCst)));
                     let _ = to.send(FromShell::PrintOut { id, stream: Box::new(a) }).await;
                 }
             }
