@@ -27,8 +27,10 @@
 #include <QSysInfo>
 #include <QTimer>
 
+#include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <utility>
 #include <string.h>
 #include <sys/prctl.h>
 #include <sys/socket.h>
@@ -390,8 +392,10 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     if (fenced) {
         connect(m_line, &QProcess::started, this, [this, line = m_line] { fenceLine(line); });
         const QString unit = remoterelay::lineUnit(int(QRandomGenerator::system()->bounded(100000, 1000000)));
+        m_lineUnit = unit;
         m_line->start(kSystemdRun, remoterelay::scopeArgs(unit, kSeal, remoterelay::spec(m_lineWalls)));
     } else {
+        m_lineUnit.clear();
         m_line->start(kSeal, {remoterelay::spec(m_lineWalls), QStringLiteral("--")});
     }
     ::close(theirs);
@@ -417,6 +421,20 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
                qPrintable(m_relay.value(QLatin1String("name")).toString()));
 }
 
+// A line's whole scope, at once: whatever it started stops with it (the line
+// is the scope's main process; QProcess::kill reaches only that one)
+static void killScope(const QString &unit)
+{
+    if (unit.isEmpty()) return;
+    const int fd = ::open(QFile::encodeName(remoterelay::scopeDir(::getuid(), unit)).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (fd < 0) return;   // (gone already: nothing of it is left)
+    const int kill = ::openat(fd, "cgroup.kill", O_WRONLY | O_CLOEXEC);
+    ::close(fd);
+    if (kill < 0) return;
+    if (::write(kill, "1", 1) != 1) qWarning("zirah-shell: remote desktop: couldn't stop all of %s: %s", qPrintable(unit), strerror(errno));
+    ::close(kill);
+}
+
 void RemoteDesktop::fenceLine(QProcess *line)
 {
     if (line != m_line || m_held.isEmpty()) return;
@@ -435,6 +453,7 @@ void RemoteDesktop::fenceLine(QProcess *line)
                      qPrintable(why));
             dropHeld();
             line->kill();
+            killScope(m_lineUnit);
             return;
         }
         for (QByteArray &p : m_held) {
@@ -497,6 +516,7 @@ void RemoteDesktop::stopLine(const QString &why, bool atOnce)
         toLine("off", {});
         dropHeld();
         QProcess *line = m_line;
+        const QString unit = std::exchange(m_lineUnit, QString());
         m_line = nullptr;
         line->disconnect(this);
         if (m_lineNotifier) m_lineNotifier->deleteLater();
@@ -505,10 +525,16 @@ void RemoteDesktop::stopLine(const QString &why, bool atOnce)
         m_lineFd = -1;
         if (atOnce) {
             line->kill();
+            killScope(unit);
             line->waitForFinished(500);
             line->deleteLater();
         } else {
-            QTimer::singleShot(3000, line, [line] { line->kill(); });
+            // (all of its scope too, once it's gone or in 3 s)
+            QTimer::singleShot(3000, line, [line, unit] {
+                line->kill();
+                killScope(unit);
+            });
+            connect(line, &QProcess::finished, line, [unit] { killScope(unit); });
             connect(line, &QProcess::finished, line, &QObject::deleteLater);
         }
     }
@@ -528,6 +554,7 @@ void RemoteDesktop::lineGone()
     qWarning("zirah-shell: remote desktop: Zirah Remote's line stopped");
     m_line->deleteLater();
     m_line = nullptr;
+    killScope(std::exchange(m_lineUnit, QString()));   // (what it may have left behind)
     dropHeld();
     if (m_lineNotifier) m_lineNotifier->deleteLater();
     m_lineNotifier = nullptr;

@@ -998,6 +998,8 @@ private slots:
         QCOMPARE(linerules::scopeOf("0::/" + path.toUtf8() + '\n', 1000), path);
         QCOMPARE(linerules::scopeOf("0::/" + path.toUtf8(), 1000), path);
         QCOMPARE(path.count(u'/') + 1, linerules::kScopeLevel);
+        // (and the folder the shell stops it all by, cgroup.kill: the same one)
+        QCOMPARE(remoterelay::scopeDir(1000, unit), QStringLiteral("/sys/fs/cgroup/") + path);
         QVERIFY(linerules::scopeOf("0::/" + path.toUtf8(), 1001).isEmpty());
         QVERIFY(linerules::scopeOf("0::/" + path.toUtf8(), 0).isEmpty());
         for (const char *no : {"0::/user.slice/user-1000.slice/session-2.scope",

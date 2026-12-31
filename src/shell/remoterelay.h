@@ -133,6 +133,12 @@ inline QString lineUnit(int n)
 {
     return QStringLiteral("zirah-remote-line-%1").arg(n);
 }
+// Its scope's folder, as systemd makes it from scopeArgs (the person owns it:
+// cgroup.kill there stops all of it, the line's children too)
+inline QString scopeDir(uint uid, const QString &unit)
+{
+    return QStringLiteral("/sys/fs/cgroup/user.slice/user-%1.slice/user@%1.service/app.slice/%2.scope").arg(uid).arg(unit);
+}
 inline QStringList scopeArgs(const QString &unit, const QString &seal, const QString &spec)
 {
     return {QStringLiteral("--user"), QStringLiteral("--scope"), QStringLiteral("--quiet"), QStringLiteral("--collect"),

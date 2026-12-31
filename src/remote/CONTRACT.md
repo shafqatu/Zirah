@@ -449,6 +449,10 @@ through when it stops):
   check finds its scopes missing from `remote_line` and puts them back;
   if it can't (the table gone), it stops the line's whole scope
   (cgroup.kill), and the line starts again only once it's held.
+- The shell stops a line through a relay by its whole scope (cgroup.kill
+  in its folder, next to killing the line itself): when its fence fails,
+  when it's stopped, and when it ends, so nothing it may have started
+  outlives it.
 - `zirah-remote-line --check` runs outside it (by hand), so it needs no
   loopback here.
 
