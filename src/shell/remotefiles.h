@@ -47,6 +47,9 @@ public:
     // The folder's name for files from `computer` (one level, never hidden,
     // nothing of a path in it). Public for the tests
     static QString folderName(const QString &computer);
+    // The computer's name as the app gave it, made one to show: never a path,
+    // no control characters, at most 64 letters; empty when it gave none
+    static QString plainComputer(const QString &computer);
 
 private:
     explicit RemoteFiles(QObject *parent) : QObject(parent) {}

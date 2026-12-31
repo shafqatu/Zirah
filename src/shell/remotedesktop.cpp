@@ -2,6 +2,7 @@
 #include "remoteclip.h"
 #include "remotedesk.h"
 #include "remotefiles.h"
+#include "remoteprint.h"
 #include "remotesound.h"
 #include "security.h"
 #include "shell.h"
@@ -133,6 +134,8 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent)
     });
     // The other computer's microphone, on or off here: the top bar shows it
     connect(RemoteSound::instance(), &RemoteSound::changed, this, &RemoteDesktop::changed);
+    // (Files asks it which computers files may be sent to: there from the start)
+    RemotePrint::instance();
 }
 
 RemoteDesktop::~RemoteDesktop()
@@ -853,6 +856,17 @@ void RemoteDesktop::forWork(const QString &id)
             ::close(files[0]);
         }
     }
+    // Printing to the app's computer and Files › Send to it (remoteprint.h): the
+    // shell reads the pages and the files, the line its socket's other end
+    const bool print = it->desk.contains(QLatin1String("print")), send = it->desk.contains(QLatin1String("send"));
+    if (print || send) {
+        int out[2];
+        if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, out) == 0) {
+            RemotePrint::instance()->start(id, out[1], it->name.isEmpty() ? it->address : it->name, print, send);
+            toLine("print-out", QJsonObject{{"id", id}}, out[0]);
+            ::close(out[0]);
+        }
+    }
 }
 
 // ---- the end ---------------------------------------------------------------------
@@ -898,6 +912,7 @@ void RemoteDesktop::gone(const QString &id)
     RemoteSound::instance()->ended(id);
     RemoteClip::instance()->ended(id);
     RemoteFiles::instance()->ended(id);
+    RemotePrint::instance()->ended(id);
     if (c.sound >= 0) ::close(c.sound);
     if (c.clip >= 0) ::close(c.clip);
     const bool wasLive = c.state == State::Live;

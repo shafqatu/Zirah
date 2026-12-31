@@ -34,7 +34,7 @@ RemoteFiles *RemoteFiles::instance()
     return s;
 }
 
-static QString plainComputer(const QString &computer)
+QString RemoteFiles::plainComputer(const QString &computer)
 {
     // The computer's name as the app gave it (the line keeps only letters, digits
     // and a few marks): a name, never a path; empty when it gave none
