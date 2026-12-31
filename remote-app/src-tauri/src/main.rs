@@ -974,6 +974,18 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                         l.back = Default::default();
                         MIC_PRESSED.store(false, Ordering::Relaxed);
                         drop(live);
+                        // Its other windows (full screen on more screens) close: their
+                        // pictures went with the Zirah's screen program, and coming
+                        // back starts with this window's alone. Out of full screen
+                        // here too, as when they close (full_screens_now)
+                        let had = (1..MOST_FEEDS).any(|n| app.get_webview_window(&feed_label(n)).is_some());
+                        close_feeds(&app, 1);
+                        if had {
+                            if let Some(main) = app.get_webview_window("main") {
+                                let _ = main.set_fullscreen(false);
+                            }
+                            let _ = events.send(json_msg(json!({"type": "full", "on": false})));
+                        }
                         let _ = events.send(json_msg(json!({"type": "away", "why": why, "seconds": seconds, "until": unix_ms(until)})));
                         tauri::async_runtime::spawn(come_back(app.clone(), generation));
                         return;
