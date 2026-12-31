@@ -62,6 +62,7 @@ Item {
             width: parent.width - preview.width - 26
             height: parent.height
             Column {
+                id: side
                 width: parent.width
                 spacing: 10
                 Words { text: qsTr("New game"); size: 20; weight: Font.Bold }
@@ -146,6 +147,7 @@ Item {
                     LinkText { text: qsTr("Change…"); onClicked: page.win.rulesOpen = true }
                 }
                 FactCard {
+                    id: nearbyCard
                     width: parent.width
                     lu: page.lu
                     icon: I.P.wifi
@@ -158,11 +160,14 @@ Item {
                 }
                 Row {
                     spacing: 7
+                    // (left out of a window too short for it above the buttons: at 980x700 it lay under them)
+                    visible: nearbyCard.y + nearbyCard.height + side.spacing + implicitHeight <= side.parent.height - foot.height - 12
                     PathIcon { size: 16; path: I.P.keys; color: win.c.muted; anchors.verticalCenter: parent.verticalCenter }
                     Words { text: qsTr("Keys work too: Space rolls, the arrow keys pick a piece, Enter moves it."); size: 12; muted: true; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
             Row {
+                id: foot
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 spacing: 10
