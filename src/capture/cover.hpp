@@ -44,6 +44,9 @@
 //                                       or {"screen", "own": true}: its real screen's again
 // A twin: {"name": "HEADLESS-1", "of": "eDP-1", "width", "height", "scale", "x", "y"}
 //   (width × height in pixels; x, y its place in the layout, in points)
+// Wayfire reading its configuration again (any option set over IPC) gives each
+// screen what its section says: a twin's section says what the twin has, held
+// against the file too, until the twin goes (hold).
 // Events to the client that covered:
 //   {"event": "zirah-capture/cover-key", "key": "text", "text": "é"}
 //   {"event": "zirah-capture/cover-key", "key": "back" | "enter" | "escape"}
@@ -62,6 +65,11 @@
 #include <set>
 #include <string>
 #include <vector>
+
+namespace wf::config
+{
+class section_t;
+}
 
 struct wlr_backend;
 struct wlr_keyboard;
@@ -124,6 +132,8 @@ class cover_t
         bool swapped = false;      // the real screen's desktop is on it
         int64_t set_since = 0;     // (configure: how often it was set lately)
         int sets = 0;
+        std::shared_ptr<wf::config::section_t> held;   // its output section, held at its size (hold())
+        std::unique_ptr<wf::wl_listener_wrapper> destroyed;   // (leaving: destroyed by something else)
         std::shared_ptr<wf::workspace_set_t> fresh;   // the empty one the real screen shows meanwhile
     };
 
@@ -131,6 +141,8 @@ class cover_t
     wf::shared_data::ref_ptr_t<wf::ipc::method_repository_t> ipc;
     wlr_backend *backend = nullptr;
     std::vector<twin_t> twins;
+    std::vector<twin_t> leaving;   // uncovered: gone for the clients, going for the compositor (leave)
+    wf::wl_timer<true> leave_watch;
     std::map<std::string, wf::point_t> pinned;   // real screens Wayfire placed by itself, held while covered
     wf::ipc::client_interface_t *owner = nullptr;
     bool orphan = false;           // the shell that covered went: locking, then uncovering
@@ -153,10 +165,15 @@ class cover_t
     twin_t *twin_named(const std::string& name);
     bool cover();
     void uncover(const char *why);
+    void leave(std::vector<twin_t>&& gone);
+    bool let_twins_go(bool now);
     void refresh_soon();
     void refresh();
     void settle();
     void configure(twin_t& t);
+    void hold(twin_t& t);
+    static void let_go(twin_t& t);
+    void pointer_safe();
     void place();
     void guard_views();
     void pointers(bool on);
@@ -176,6 +193,9 @@ class cover_t
     wf::signal::connection_t<wf::input_device_added_signal> on_device_added;
     wf::signal::connection_t<wf::reload_config_signal> on_reload;
     wf::wl_idle_call reload_later;
+    bool pointer_new = false;          // Wayfire's pointer theme made again, its image not yet set (pointer_safe)
+    wf::wl_timer<false> pointer_set;
+    wf::wl_timer<false> place_later;   // a twin's size asked for too often: set once that's over
     wf::signal::connection_t<wf::input_device_removed_signal> on_device_removed;
     wf::signal::connection_t<wf::view_mapped_signal> on_view_mapped;
     wf::signal::connection_t<wf::view_moved_to_wset_signal> on_view_moved;

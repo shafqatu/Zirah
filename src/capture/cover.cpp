@@ -1,6 +1,8 @@
 // The covered screen: cover.hpp says what and why.
 #include "cover.hpp"
 
+#include <wayfire/config-backend.hpp>
+#include <wayfire/config/section.hpp>
 #include <wayfire/core.hpp>
 #include <wayfire/input-device.hpp>
 #include <wayfire/nonstd/wlroots-full.hpp>
@@ -8,6 +10,7 @@
 #include <wayfire/output.hpp>
 #include <wayfire/seat.hpp>
 #include <wayfire/toplevel-view.hpp>
+#include <wayfire/unstable/wlr-surface-node.hpp>
 #include <wayfire/util/log.hpp>
 #include <wayfire/workspace-set.hpp>
 
@@ -33,6 +36,38 @@ int64_t now_ms()
         std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+// A client's surface anywhere on the screen: a window, a panel, a lock surface
+bool holds_surfaces(wf::scene::node_t *node)
+{
+    if (dynamic_cast<wf::scene::wlr_surface_node_t*>(node))
+    {
+        return true;
+    }
+
+    for (auto& child : node->get_children())
+    {
+        if (holds_surfaces(child.get()))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool holds_surfaces(wf::output_t *output)
+{
+    for (size_t l = 0; l < size_t(wf::scene::layer::ALL_LAYERS); ++l)
+    {
+        if (auto node = output->node_for_layer(wf::scene::layer(l)); node && holds_surfaces(node.get()))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // This computer's own devices come through libinput; Zirah Remote's keyboard
 // and pointer (virtual-keyboard, wlr-virtual-pointer) and a friend's hand
 // (src/friend: a headless backend's) don't
@@ -51,6 +86,9 @@ wlr_input_device *device_of(wlr_input_device *given, T *base)
 // scales Zirah offers its own screens
 constexpr int min_side = 240, max_width = 7680, max_height = 4320;
 constexpr double min_scale = 1.0, max_scale = 3.0;
+// (a desktop of fewer points has the bar and the dock take it all, and every
+// window squeezed: the screen's program asks for 800 × 600 at least)
+constexpr double min_points_w = 640, min_points_h = 480;
 // While covered: how often the lock's coming and going is looked at
 constexpr int watch_ms = 250;
 // The shell that covered went: how long the lock may take before it's asked again
@@ -145,7 +183,7 @@ cover_t::cover_t(std::function<bool()> locked_) : locked(std::move(locked_))
             const int w = data["width"].get<int>(), h = data["height"].get<int>();
             const double s = data["scale"].get<double>();
             if ((w < min_side) || (h < min_side) || (w > max_width) || (h > max_height) || !(s >= min_scale) ||
-                !(s <= max_scale))
+                !(s <= max_scale) || (w / s < min_points_w) || (h / s < min_points_h))
             {
                 return wf::ipc::json_error("that size or scale isn't one a screen may have");
             }
@@ -196,6 +234,7 @@ cover_t::cover_t(std::function<bool()> locked_) : locked(std::move(locked_))
         // (this computer's own input stays kept from the desktop until the
         // lock is up, twins or not: lockdown)
         LOGW("zirah-capture: cover: ", it->name, " went while covered; locking the screen");
+        let_go(*it);
         twins.erase(it);
         lockdown = true;
         relock("a twin went");
@@ -234,6 +273,12 @@ cover_t::cover_t(std::function<bool()> locked_) : locked(std::move(locked_))
     // Wayfire reading its configuration again switches devices back on
     on_reload = [this] (wf::reload_config_signal*)
     {
+        // It makes its pointer's theme again too, freeing the old one, and
+        // sets the pointer's image from the new one only when idle: until
+        // then a screen coming or changing its scale has wlroots load the
+        // image from the freed theme (pointer_safe)
+        pointer_new = true;
+        pointer_set.set_timeout(5, [this] { pointer_new = false; });
         if (covered() || lockdown)
         {
             reload_later.run_once([this] { pointers(!blocking()); });
@@ -254,7 +299,23 @@ cover_t::cover_t(std::function<bool()> locked_) : locked(std::move(locked_))
         }
     };
 
-    on_view_mapped = [this] (wf::view_mapped_signal*) { refresh_soon(); };
+    on_view_mapped = [this] (wf::view_mapped_signal *ev)
+    {
+        // A window opening on a twin that's going (uncovered: at most 2 s): on
+        // this computer's own screen instead
+        if (auto view = wf::toplevel_cast(ev->view); view && view->get_output() && !leaving.empty())
+        {
+            const bool on_leaving = std::any_of(leaving.begin(), leaving.end(),
+                [&] (const twin_t& t) { return t.handle == view->get_output()->handle; });
+            const auto reals = real_outputs();
+            if (on_leaving && !reals.empty())
+            {
+                wf::move_view_to_output(view, reals.front(), true);
+            }
+        }
+
+        refresh_soon();
+    };
     on_view_moved  = [this] (wf::view_moved_to_wset_signal*) { refresh_soon(); };
 
     // --- This computer's own keys and pointers ---------------------------
@@ -545,6 +606,8 @@ cover_t::~cover_t()
     // (the desktop goes back where it came from)
     lockdown = false;
     uncover("the compositor is going");
+    leave_watch.disconnect();
+    let_twins_go(true);
     pointers(true);
     if (backend)
     {
@@ -771,6 +834,7 @@ void cover_t::add_twin(wf::output_t *real)
     t.height = h;
     t.scale  = real->handle->scale > 0 ? real->handle->scale : 1;
     // (Wayfire sets it up as it comes: output_added, inside this call)
+    pointer_safe();
     t.handle = wlr_headless_add_output(backend, w, h);
     if (!t.handle)
     {
@@ -857,12 +921,14 @@ void cover_t::configure(twin_t& t)
         (st.position.get_x() == t.x) && (st.position.get_y() == 0);
     if (same)
     {
+        hold(t);
         return;
     }
 
-    // Set at most 4 times in 2 s: applying the layout says it changed, which
+    // Set at most 6 times in 2 s: applying the layout says it changed, which
     // brings this back here; if something keeps setting it otherwise, the
-    // twin keeps what it has rather than going round and round
+    // twin keeps what it has rather than going round and round. What was
+    // asked last (an app window dragged bigger) is set once that's over
     const int64_t at = now_ms();
     if (at - t.set_since > 2000)
     {
@@ -870,9 +936,14 @@ void cover_t::configure(twin_t& t)
         t.sets = 0;
     }
 
-    if (++t.sets > 4)
+    if (++t.sets > 6)
     {
-        if (t.sets == 5)
+        if (!place_later.is_connected())
+        {
+            place_later.set_timeout(uint32_t(std::max<int64_t>(t.set_since + 2010 - at, 10)), [this] { place(); });
+        }
+
+        if (t.sets == 7)
         {
             LOGW("zirah-capture: cover: ", t.name, " keeps changing: source ", int(st.source), " mode ",
                 st.mode.width, "×", st.mode.height, "@", st.mode.refresh, " scale ", st.scale, " transform ",
@@ -911,9 +982,90 @@ void cover_t::configure(twin_t& t)
     st.scale     = t.scale;
     st.transform = WL_OUTPUT_TRANSFORM_NORMAL;
     st.position  = wf::output_config::position_t(t.x, 0);
+    hold(t);
+    pointer_safe();
     if (!layout.apply_configuration(config))
     {
         LOGW("zirah-capture: cover: ", t.name, " didn't take ", t.width, "×", t.height, " at ", t.scale);
+    }
+}
+
+// Wayfire reading its configuration again (any option set over IPC: the
+// dock's room, Displays…) gives every screen what its output section says,
+// a twin's by default scale 1 at a place of Wayfire's own: the twin would go
+// to that and back here again, its windows laid out twice, the dock moved and
+// its room set again (another reading), round and round. So its section says
+// what it has, held against the configuration file too, until it goes
+void cover_t::hold(twin_t& t)
+{
+    if (!t.held)
+    {
+        auto& backend = wf::get_core().config_backend;
+        t.held = backend ? backend->get_output_section(t.handle) : nullptr;
+        if (!t.held)
+        {
+            return;
+        }
+
+        for (const char *name : {"mode", "position", "scale", "transform"})
+        {
+            if (auto opt = t.held->get_option_or(name))
+            {
+                opt->set_locked(true);
+            }
+        }
+    }
+
+    const std::pair<const char*, std::string> want[] = {
+        {"mode", std::to_string(t.width) + "x" + std::to_string(t.height) + "@60000"},
+        {"position", std::to_string(t.x) + ", 0"},
+        {"scale", wf::option_type::to_string<double>(t.scale)},
+        {"transform", "normal"},
+    };
+    for (const auto& [name, value] : want)
+    {
+        auto opt = t.held->get_option_or(name);
+        if (opt && (opt->get_value_str() != value) && !opt->set_value_str(value))
+        {
+            LOGW("zirah-capture: cover: ", t.name, "'s ", name, " can't be ", value);
+        }
+    }
+}
+
+// The twin goes: its section as it was (the next twin may have its name)
+void cover_t::let_go(twin_t& t)
+{
+    if (!t.held)
+    {
+        return;
+    }
+
+    for (const char *name : {"mode", "position", "scale", "transform"})
+    {
+        if (auto opt = t.held->get_option_or(name))
+        {
+            opt->reset_to_default();
+            opt->set_locked(false);
+        }
+    }
+
+    t.held = nullptr;
+}
+
+// Right after Wayfire made its pointer's theme again (on_reload) and before
+// it sets the pointer's image from it, the pointer still names an image of
+// the freed theme: a screen that comes, or changes its scale, then has
+// wlroots load that image at its scale from the freed theme (Wayfire
+// crashed: a twin set to scale 2 while the shell set the dock's room). The
+// image is let go of first; Wayfire's own setting it comes next, as always
+// after reading its configuration (a hidden pointer has none to let go of)
+void cover_t::pointer_safe()
+{
+    if (pointer_new)
+    {
+        auto& core = wf::get_core();
+        wlr_cursor_unset_image(core.get_wlr_cursor());
+        core.set_cursor("default");
     }
 }
 
@@ -926,6 +1078,16 @@ void cover_t::place()
     {
         const auto g = o->get_layout_geometry();
         right = std::max(right, g.x + g.width);
+    }
+
+    // (and of twins still going: a new one never on top of one)
+    for (auto& t : leaving)
+    {
+        if (auto o = t.handle ? wf::get_core().output_layout->find_output(t.handle) : nullptr)
+        {
+            const auto g = o->get_layout_geometry();
+            right = std::max(right, g.x + g.width);
+        }
     }
 
     for (auto& t : twins)
@@ -1034,14 +1196,16 @@ void cover_t::uncover(const char *why)
         }
     }
 
+    // (and whatever else is on a twin: onto its real screen, or the first)
     for (auto& t : gone)
     {
         auto twin = layout.find_output(t.handle);
-        if (twin && main && !layout.find_output(t.real))
+        auto to   = layout.find_output(t.real) ? layout.find_output(t.real) : main;
+        if (twin && to)
         {
             for (auto& view : twin->wset()->get_views())
             {
-                wf::move_view_to_output(view, main, true);
+                wf::move_view_to_output(view, to, true);
             }
         }
     }
@@ -1069,10 +1233,8 @@ void cover_t::uncover(const char *why)
     orphan = false;
 
     later.disconnect();
-    for (auto& t : gone)
-    {
-        wlr_output_destroy(t.handle);
-    }
+    place_later.disconnect();
+    leave(std::move(gone));
 
     // The real screens Wayfire placed by itself before: so again, unless
     // something placed them meanwhile (Displays)
@@ -1100,6 +1262,86 @@ void cover_t::uncover(const char *why)
     }
 
     LOGI("zirah-capture: cover: the desktop is on this computer's own screens again (", why, ")");
+}
+
+// The twins go: first for the clients (their wl_output goes), then, once
+// nothing of a client is on one (at most 2 s), for the compositor. Wayfire's
+// session lock lets go of a lock surface only while its screen is there: a
+// screen taken away under the lock screen's surface left that surface's
+// controller on the gone screen's layer, and the lock screen's next frame
+// there crashed Wayfire (31 Dec 2026: relocked as they left, a twin at scale
+// 2, the lock drawing it slower). Seeing its screen go, a client takes its
+// surfaces off it itself (the lock screen its window, the shell its panels)
+void cover_t::leave(std::vector<twin_t>&& gone)
+{
+    const int64_t at = now_ms();
+    for (auto& t : gone)
+    {
+        wlr_output_destroy_global(t.handle);
+        t.set_since = at;
+        // Destroyed meanwhile by something else (anyone's destroy-headless-
+        // output): forgotten, never destroyed again (as at the end here: the
+        // entry is gone by then, and only the listener goes)
+        t.destroyed = std::make_unique<wf::wl_listener_wrapper>();
+        auto *listener = t.destroyed.get();
+        wlr_output *handle = t.handle;
+        listener->set_callback([this, listener, handle] (void*)
+        {
+            listener->disconnect();
+            for (auto& l : leaving)
+            {
+                if (l.handle == handle)
+                {
+                    let_go(l);
+                    l.handle = nullptr;
+                }
+            }
+        });
+        listener->connect(&t.handle->events.destroy);
+        leaving.push_back(std::move(t));
+    }
+
+    if (!let_twins_go(false) || leave_watch.is_connected())
+    {
+        return;
+    }
+
+    leave_watch.set_timeout(25, [this] { return let_twins_go(false); });
+}
+
+// @now: whatever is still on them (the compositor going)
+bool cover_t::let_twins_go(bool now)
+{
+    auto& layout = *wf::get_core().output_layout;
+    const int64_t at = now_ms();
+    for (auto it = leaving.begin(); it != leaving.end();)
+    {
+        if (!it->handle)
+        {
+            it = leaving.erase(it);
+            continue;
+        }
+
+        auto o = layout.find_output(it->handle);
+        const bool held = o && holds_surfaces(o);
+        if (held && !now && (at - it->set_since < 2000))
+        {
+            ++it;
+            continue;
+        }
+
+        if (held && !now)
+        {
+            LOGW("zirah-capture: cover: ", it->name, " still has a client's surface after 2 s; it goes anyway");
+        }
+
+        twin_t t = std::move(*it);
+        it = leaving.erase(it);
+        let_go(t);
+        wlr_output_destroy(t.handle);
+    }
+
+    return !leaving.empty();
 }
 
 bool cover_t::tick()
