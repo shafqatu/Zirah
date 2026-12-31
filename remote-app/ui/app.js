@@ -98,6 +98,9 @@ const ICON = {
   text: 'M5 6h14 M12 6v13 M8.5 19h7',
   motion: 'M4 12h4l2-5l4 10l2-5h4',
   clip: 'M9 4h6v3H9z M7 5.5H5v14.5h14V5.5h-2',
+  sound: 'M4 9.5h3.5L12 6v12l-4.5-3.5H4z M15.5 9.2a4 4 0 0 1 0 5.6 M18.2 6.6a7.6 7.6 0 0 1 0 10.8',
+  soundOff: 'M4 9.5h3.5L12 6v12l-4.5-3.5H4z M16 9.5l5 5 M21 9.5l-5 5',
+  mic: 'M12 3.5a3 3 0 0 1 3 3v4.5a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3z M6 11a6 6 0 0 0 12 0 M12 17v3.5',
   keys: 'M3 7h18v10H3z M6.5 10.5h.01 M10 10.5h.01 M13.5 10.5h.01 M17 10.5h.01 M8 14h8',
   down: 'M12 4v11 M7 10l5 5l5-5 M5 20h14'
 };
@@ -594,6 +597,8 @@ function liveBar(k) {
     ${small('Smoother motion', 'mode', ICON.motion, { arg: 'motion', on: C.motion })}
     ${small(S.full ? 'Leave full screen' : 'Full screen', 'full', S.full ? ICON.unfull : ICON.full)}
     ${g.can === 'use' && desk('power') ? small(mac() ? 'The Zirah’s lock and power menu (⌃⌥⌫)' : 'The Zirah’s lock and power menu (Ctrl+Alt+End)', 'power', ICON.lock) : ''}
+    ${C.sound ? small(C.sound.muted ? 'Play the Zirah’s sound here' : 'Mute the Zirah’s sound here', 'sound', C.sound.muted ? ICON.soundOff : ICON.sound) : ''}
+    ${g.can === 'use' && desk('mic') ? small(C.mic === 'on' ? 'Turn off this computer’s microphone on the Zirah' : C.mic === 'opening' ? 'Opening the microphone…' : 'Let the Zirah hear this computer’s microphone', 'mic', ICON.mic, { on: C.mic !== 'off' && !!C.mic, text: C.mic === 'on' ? 'Mic on' : '' }) : ''}
     ${sep}
     ${small('Disconnect', 'disconnect', ICON.power, { text: 'Disconnect', danger: true })}
     ${C.toast ? `<span style="position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:${c.square ? 0 : 8}px;background:${bg};border:${p.border};box-shadow:${p.shadow};font-size:11.5px;">${esc(C.toast)}</span>` : ''}
@@ -629,6 +634,8 @@ function livePanel(k) {
     ${row('Frames', `${st.fps ?? '—'} a second${e.decoded ? ` <span style="color:${c.muted};font-weight:400;">· decoded ${esc(e.decoded)}</span>` : ''}`)}
     ${row('Encoder', esc(st.encoder || g.encoder || '—'))}
     ${row('Picture', `${esc(g.codec || '')} ${g.width ? `· ${g.width}×${g.height}` : ''}${e.tiles ? ` · ${e.tiles} sharp ${e.tiles === 1 ? 'tile' : 'tiles'}` : ''}`)}
+    ${row('Sound', esc(soundNow()))}
+    ${g.can === 'use' && desk('mic') ? row('Microphone', esc(C.mic === 'on' ? 'On: the Zirah hears this computer' : C.mic === 'opening' ? 'Opening…' : 'Off')) : ''}
     ${g.can === 'use' ? row('Keyboard', esc(typingAs())) : ''}
     ${g.can === 'use' && S.full ? row('Shortcuts', esc(shortcutsNow())) : ''}
   </section>`;
@@ -878,6 +885,7 @@ function fromZirah(buf) {
   if (!C) return;
   if (b[0] === 1) return C.engine && C.engine.frame(b);
   if (b[0] === 2) return C.engine && C.engine.tiles(b);
+  if (b[0] === 3) return C.sound && C.sound.packet(b.subarray(1));
   if (b[0] !== 16) return;
   let m;
   try {
@@ -914,6 +922,7 @@ function onEvent(m) {
       S.page = 'Live';
       render();
       startEngine(m);
+      startSound();
       announce(`Connected to ${C.zirah.name}${m.can === 'see' ? ', to see only' : ''}`);
       return;
     case 'screen':
@@ -947,9 +956,13 @@ function onEvent(m) {
     case 'letGo':
       letGo();
       return;
+    case 'mic':
+      micAnswer(m);
+      return;
     case 'ended':
       C.ended = m;
       if (C.engine) C.engine.end();
+      stopSound(C);
       wantKeys();
       if (S.page === 'Live') renderLiveOver();
       else {
@@ -965,6 +978,79 @@ function onEvent(m) {
 // ---------------------------------------------------------------- for work
 // What the Zirah does beside the picture (its HELLO's "desk", main.rs)
 const desk = (what) => !!(S.conn && S.conn.go && Array.isArray(S.conn.go.desk) && S.conn.go.desk.includes(what));
+
+// ---------------------------------------------------------------- sound (sound.js)
+// The Zirah's sound plays here once in to see and use (its own speakers are
+// quiet meanwhile); this computer's microphone only when the person turns it
+// on, each time, and the Zirah says it's on
+
+function startSound() {
+  const C = S.conn;
+  if (!C || C.sound || !desk('sound')) return;
+  C.sound = window.ZirahSound.player();
+  if (C.sound && S.soundMuted) C.sound.muted = true;
+  C.mic = 'off';
+}
+
+function stopSound(C) {
+  if (!C) return;
+  clearTimeout(C.micTimer);
+  if (C.micHere) C.micHere.stop();
+  C.micHere = null;
+  if (C.mic && C.mic !== 'off') api.invoke('ask_mic', { on: false, zirah: false }).catch(() => {});
+  C.mic = 'off';
+  if (C.sound) C.sound.stop();
+  C.sound = null;
+}
+
+function soundNow() {
+  const C = S.conn;
+  const g = (C && C.go) || {};
+  if (g.can !== 'use') return 'It plays on the Zirah (see only)';
+  if (!C.sound) return desk('sound') ? 'This computer can’t play it' : window.ZirahSound.can.sound ? 'This Zirah doesn’t send it' : 'This computer can’t play it';
+  if (C.sound.muted) return 'Muted here (quiet on the Zirah too)';
+  const i = C.sound.info();
+  if (!i.playing) return 'Waiting for a click in the window';
+  return `Plays here, ${i.held || 60} ms behind${i.lost ? ` · ${num(i.lost)} lost` : ''}`;
+}
+
+// The microphone off: here, and on the Zirah (unless it's the Zirah that said so)
+function micOff(tellZirah) {
+  const C = S.conn;
+  if (!C) return;
+  clearTimeout(C.micTimer);
+  if (C.micHere) C.micHere.stop();
+  C.micHere = null;
+  C.mic = 'off';
+  api.invoke('ask_mic', { on: false, zirah: tellZirah }).catch(() => {});
+  if (S.page === 'Live') renderLiveOver();
+}
+
+function micAnswer(m) {
+  const C = S.conn;
+  if (!C) return;
+  clearTimeout(C.micTimer);
+  if (m.on) {
+    // (on while not wanted here any more: off again)
+    if (C.mic !== 'opening' || !C.micHere) return micOff(true);
+    C.mic = 'on';
+    toast('The Zirah hears this computer’s microphone now');
+    announce('Microphone on');
+  } else {
+    const was = C.mic;
+    micOff(false);
+    if (was && was !== 'off') {
+      toast({
+        here: 'The microphone was turned off at the Zirah',
+        locked: 'The Zirah is locked. Unlock it, then turn the microphone on.',
+        error: 'The Zirah couldn’t give this computer’s microphone to its programs',
+        see: 'The microphone is only for see and use'
+      }[m.why] || 'The microphone is off', 4000);
+      announce('Microphone off');
+    }
+  }
+  if (S.page === 'Live') renderLiveOver();
+}
 const letGoKeys = () => (mac() ? '⌃⌥⇧L' : 'Ctrl+Alt+Shift+L');
 
 function typingAs() {
@@ -1080,6 +1166,7 @@ async function stopLive() {
   const C = S.conn;
   if (!C) return;
   if (C.engine) C.engine.stop();
+  stopSound(C);
   C.engine = null;
   if (C.capturing) api.invoke('capture_keys', { on: false, ask: false }).catch(() => {});
   S.conn = null;
@@ -1191,6 +1278,44 @@ const ACT = {
     render();
     if (S.conn && S.conn.engine) S.conn.engine.focus();
     wantKeys();
+  },
+  // The Zirah's sound, muted or played here
+  sound: () => {
+    const C = S.conn;
+    if (!C || !C.sound) return;
+    C.sound.muted = S.soundMuted = !C.sound.muted;
+    renderLiveOver();
+  },
+  // This computer's microphone on the Zirah: opened here first (the system
+  // may ask), then asked of the Zirah, which says when it's on
+  mic: async () => {
+    const C = S.conn;
+    if (!C || !C.go || C.go.can !== 'use' || C.ended || !desk('mic')) return;
+    if (C.mic === 'on' || C.mic === 'opening') return micOff(true);
+    C.mic = 'opening';
+    renderLiveOver();
+    let here = null;
+    try {
+      await api.invoke('ask_mic', { on: true, zirah: false });
+      here = await window.ZirahSound.microphone((b) => {
+        if (S.conn === C && C.mic === 'on') api.invoke('mic_packet', b).catch(() => {});
+      });
+    } catch (e) {
+      if (S.conn !== C || C.mic !== 'opening') return;
+      micOff(false);
+      toast(e && e.name === 'NotAllowedError'
+        ? 'This computer didn’t let Zirah Remote use its microphone. Allow it in the system’s settings, then try again.'
+        : 'This computer’s microphone couldn’t be opened', 5000);
+      return;
+    }
+    if (S.conn !== C || C.mic !== 'opening') return here.stop();   // turned off meanwhile
+    C.micHere = here;
+    api.invoke('ask_mic', { on: true, zirah: true }).catch(() => {});
+    C.micTimer = setTimeout(() => {
+      if (S.conn !== C || C.mic !== 'opening') return;
+      micOff(true);
+      toast('The Zirah didn’t answer about the microphone');
+    }, 6000);
   },
   // The Zirah's lock and power menu (as Ctrl+Alt+Del would open it)
   power: () => {
@@ -1319,6 +1444,11 @@ window.addEventListener('blur', () => wantKeys());
     S.info = { ...S.info, ...(await api.invoke('app_info')) };
   }
   if (!THEMES[S.info.theme]) S.info.theme = 'Frosted';
+  // What this webview can do with sound, before any connection says so in its HELLO
+  try {
+    const can = await Promise.race([window.ZirahSound.ready, new Promise((r) => setTimeout(() => r({ sound: false, mic: false }), 2000))]);
+    await api.invoke('webview_can', { sound: !!can.sound, mic: !!can.mic });
+  } catch (e) { /* the stand-in */ }
   await loadZirahs();
   render();
   checkUpdate(false);

@@ -54,7 +54,8 @@
     "longDescription": "Zirah Remote shows a Zirah computer's screen on this one and lets you use it, over a line sealed with TLS 1.3 and the hybrid key exchange X25519MLKEM768. It only ever talks to Zirahs it was paired with.",
     "macOS": {
       "minimumSystemVersion": "11.0",
-      "signingIdentity": "-"
+      "signingIdentity": "-",
+      "entitlements": "Entitlements.plist"
     },
     "windows": {
       "webviewInstallMode": {

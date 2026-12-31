@@ -123,6 +123,14 @@ window.ZirahMock = (function () {
         if (window.__mockInput.length > 5000) window.__mockInput.splice(0, 2500);
       },
       clipboard_to_zirah: () => null,
+      // The sound (sound.js): what the page can do; the microphone asked for
+      // and on after a moment (&nomic=1: the stand-in Zirah is locked); its packets counted
+      webview_can: () => null,
+      ask_mic: ({ on, zirah }) => {
+        if (!zirah || !live) return;
+        setTimeout(() => send(on && q.get('nomic') ? { type: 'mic', on: false, why: 'locked' } : { type: 'mic', on, why: 'asked' }), 400);
+      },
+      mic_packet: () => { window.__mockMic = (window.__mockMic || 0) + 1; },
       // (for work: the stand-in has no system to take shortcuts from)
       capture_keys: ({ on }) => (on ? 'none' : 'none'),
       disconnect: () => stopLive()
@@ -279,7 +287,7 @@ window.ZirahMock = (function () {
         }
       }
       send({ type: 'go', can: see ? 'see' : 'use', width: W, height: H, codec: codec || 'avc1.640033', encoder: codec ? 'stand-in H.264 (this browser’s encoder)' : 'stand-in (no encoder here: exact tiles only)',
-             desk: ['layout', 'text', 'power'] });
+             desk: ['layout', 'text', 'power', 'sound', 'mic'] });
       if (!see) setTimeout(() => send({ type: 'layout', layout: 'fr', variant: 'mac', ok: true, name: 'French' }), 600);
       const canvas = new OffscreenCanvas(W, H);
       const ctx = canvas.getContext('2d');

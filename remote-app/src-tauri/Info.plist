@@ -2,11 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Merged by Tauri into the app's own Info.plist. macOS asks before an app
      reaches computers on the local network (finding Zirahs with mDNS, and
-     the line itself); this is what it says when it asks. -->
+     the line itself), and before it has the microphone (only when the person
+     turns it on for the Zirah, from the bar); this is what it says when it
+     asks. Without the microphone's line the webview has no microphone at all
+     (navigator.mediaDevices isn't there: tried 31 Dec). -->
 <plist version="1.0">
 <dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Zirah Remote finds your Zirahs on this network and connects to the ones you paired with.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Zirah Remote lets your Zirah hear this microphone only while you turn it on there, each time.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_zirah-remote._udp</string>
