@@ -3,13 +3,14 @@
 //! right password, the picture, the sound both ways, copies on the clipboard
 //! both ways and dropped files (carry.rs), pages printed and files sent
 //! back, a second connection by the saved keys, the same line over TCP
-//! where UDP gets no answer, through a relay (check/relay.rs), and what must
-//! be refused (an unknown key, a changed key, X25519 alone, something else
-//! on TCP).
+//! where UDP gets no answer, through a relay (check/relay.rs), the knock
+//! secret of each pairing (an app from before, a new one, going back to the
+//! old knock refused), and what must be refused (an unknown key, a changed
+//! key, X25519 alone, something else on TCP).
 //! `zirah-remote-line --check` prints it; `cargo test` runs it too.
 use crate::app::{Event, Input, Refused, Session};
-use crate::door::{self, FromShell, ToShell};
-use crate::keys::{hex, spki_of, Identity, Peer};
+use crate::door::{self, FromShell, PairedPeer, ToShell};
+use crate::keys::{hex, spki_of, Identity, KnockSecret, Peer};
 use crate::media::{from_screen, to_screen};
 use crate::wire::{self, kind};
 use serde_json::json;
@@ -26,6 +27,35 @@ const CODE: &str = "482913";
 static HELLOS: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
 /// The offers the stand-in shell heard in the first hello (the app's, as the door kept them)
 static OFFERED: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
+
+/// The stand-in security service's paired apps (the shell's app list for
+/// the door): each with its knock secret, and whether it holds it
+static PEERS: std::sync::Mutex<Vec<(Peer, bool)>> = std::sync::Mutex::new(Vec::new());
+/// How many times the door said an app holds its knock secret
+static HELD: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// The stand-in's knock secret for an app (the security service's are random)
+fn secret_of(ed25519: &str) -> KnockSecret {
+    let mut b = crate::relay::sha256(format!("check knock {ed25519}").as_bytes());
+    KnockSecret::of(&mut b)
+}
+
+/// The app list to the door, as the shell sends it when the security service's changes
+async fn send_peers(to: &mpsc::Sender<FromShell>) {
+    let list: Vec<PairedPeer> = PEERS.lock().unwrap().iter().map(|(p, own)| PairedPeer { peer: p.clone(), may: "use".into(), own: *own }).collect();
+    let _ = to.send(FromShell::Peers(list)).await;
+}
+
+/// Until the door has said `n` apps hold their knock secret (2 s at most)
+async fn held(n: usize) -> bool {
+    for _ in 0..40 {
+        if HELD.load(std::sync::atomic::Ordering::SeqCst) >= n {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    false
+}
 
 fn frame_bytes(n: usize) -> Vec<u8> {
     (0..n).map(|i| (i * 7 % 253) as u8).collect()
@@ -252,6 +282,22 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                 OFFERED.lock().unwrap().get_or_insert(offers);
                 HELLOS.lock().unwrap().push((path, address));
             }
+            // As the security service: the pairing kept with a knock secret
+            // made for it, the app list to the door again
+            ToShell::Paired { mut peer, .. } => {
+                peer.knock = secret_of(&peer.ed25519);
+                PEERS.lock().unwrap().push((peer, false));
+                send_peers(&to).await;
+            }
+            ToShell::KnockHeld { key } => {
+                for (p, own) in PEERS.lock().unwrap().iter_mut() {
+                    if p.ed25519 == key {
+                        *own = true;
+                    }
+                }
+                HELD.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                send_peers(&to).await;
+            }
             ToShell::Relay(r) => {
                 let _ = links.try_send(r);
             }
@@ -399,7 +445,7 @@ async fn second_step(app: &Identity, addr: SocketAddr, zirah: &Peer) -> Vec<(boo
 /// An app that offers what the seal doesn't take (X25519 alone, or AES-128
 /// alone): must get nothing
 #[allow(deprecated)]
-async fn odd_app(addr: SocketAddr, zirah: &[u8; 32], me: &Identity, aes128_only: bool) -> bool {
+async fn odd_app(addr: SocketAddr, knock: ring::hmac::Key, me: &Identity, aes128_only: bool) -> bool {
     use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
     #[derive(Debug)]
     struct Any;
@@ -441,10 +487,85 @@ async fn odd_app(addr: SocketAddr, zirah: &[u8; 32], me: &Identity, aes128_only:
     let socket = std::net::UdpSocket::bind(if addr.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" }).unwrap();   // as app.rs
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).unwrap();
-    let s = crate::knock::Knock::new(inner, crate::knock::Side::App(crate::knock::paired_key(zirah)));
+    let s = crate::knock::Knock::new(inner, crate::knock::Side::App(knock));
     let ep = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, s, runtime).unwrap();
     let Ok(c) = ep.connect_with(quinn::ClientConfig::new(Arc::new(quic)), addr, crate::seal::SERVER_NAME) else { return true };
     !matches!(tokio::time::timeout(Duration::from_secs(5), c).await, Ok(Ok(_)))
+}
+
+/// Within 4 s, or no answer (a knock nobody takes gets none: the app's own
+/// wait for one is longer)
+async fn soon(open: impl std::future::Future<Output = Result<Session, Refused>>) -> Result<Session, Refused> {
+    tokio::time::timeout(Duration::from_secs(4), open).await.unwrap_or(Err(Refused::NoAnswer))
+}
+
+/// The knock secret (CONTRACT.md "A knock of its own"), with `app` holding
+/// its own and `older` paired from before (its pairing knocks the old way)
+async fn knocks(app: &Identity, older: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sender<FromShell>) -> Vec<(bool, String)> {
+    let mut out = Vec::new();
+    // (the Zirah as the older app saved it: no secret)
+    let plain = Peer { knock: KnockSecret::default(), ..zirah.clone() };
+    match soon(Session::open_from_before(older, addr, Some(&plain), "Older App", "linux")).await {
+        Ok(s) => out.push((s.paired, "an app from before: in, knocking the old way while its pairing does".into())),
+        Err(e) => out.push((false, format!("an app from before: {e:?}"))),
+    }
+    // Back to the old way, with a secret of its own: sent away; nor with another pairing's
+    match soon(Session::open_from_before(app, addr, Some(&plain), "Check App", "linux")).await {
+        Err(Refused::NotPaired) => out.push((true, "an app with a knock of its own knocking the old way: sent away".into())),
+        r => out.push((false, format!("an app with a knock of its own knocking the old way: {:?}", r.map(|s| s.paired)))),
+    }
+    let crossed = Peer { knock: secret_of(&hex(&older.ed25519)), ..zirah.clone() };
+    match soon(Session::open(app, addr, Some(&crossed), "Check App", "linux")).await {
+        Err(Refused::NotPaired) => out.push((true, "an app knocking with another pairing's secret: sent away".into())),
+        r => out.push((false, format!("an app knocking with another pairing's secret: {:?}", r.map(|s| s.paired)))),
+    }
+    // The older app updated: it says it takes one, and gets its pairing's
+    let before = HELD.load(std::sync::atomic::Ordering::SeqCst);
+    match soon(Session::open(older, addr, Some(&plain), "Older App", "linux")).await {
+        Ok(s) => {
+            let s = Arc::new(s);
+            let (mut ev, input) = s.clone().run().await;
+            let mut got = None;
+            while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(3), ev.recv()).await {
+                if let Event::Knock { secret } = e {
+                    got = Some(secret);
+                    break;
+                }
+            }
+            let right = got.as_ref() == Some(&secret_of(&hex(&older.ed25519)));
+            let _ = s.knock_got().await;
+            out.push((right && held(before + 1).await, "an app from before, updated: given its pairing's knock secret at sign-in, and kept".into()));
+            let _ = input.send(Input::Bye).await;
+        }
+        Err(e) => out.push((false, format!("an app from before, updated: {e:?}"))),
+    }
+    // No pairing knocks the old way now: that knock gets no answer at all,
+    // even from someone who knows this Zirah's public key
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    match soon(Session::open_from_before(older, addr, Some(&plain), "Older App", "linux")).await {
+        Err(Refused::NoAnswer) => out.push((true, "no pairing knocking the old way: the old knock gets no answer".into())),
+        r => out.push((false, format!("the old knock with none knocking so: {:?}", r.map(|s| s.paired)))),
+    }
+    // Its KNOCK_GOT lost (the Zirah still thinks it knocks the old way): its
+    // knock with the secret says it holds it
+    for (p, own) in PEERS.lock().unwrap().iter_mut() {
+        if p.ed25519 == hex(&older.ed25519) {
+            *own = false;
+        }
+    }
+    send_peers(shell).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let before = HELD.load(std::sync::atomic::Ordering::SeqCst);
+    let with = Peer { knock: secret_of(&hex(&older.ed25519)), ..zirah.clone() };
+    match soon(Session::open(older, addr, Some(&with), "Older App", "linux")).await {
+        Ok(s) => out.push((s.paired && held(before + 1).await, "its word lost, an app knocking with its secret: in, and that it holds it is kept".into())),
+        Err(e) => out.push((false, format!("knocking with its secret, its word lost: {e:?}"))),
+    }
+    // (the older app forgotten again)
+    PEERS.lock().unwrap().retain(|(p, _)| p.ed25519 != hex(&older.ed25519));
+    send_peers(shell).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    out
 }
 
 pub async fn run() -> Vec<(bool, String)> {
@@ -488,6 +609,11 @@ pub async fn run() -> Vec<(bool, String)> {
     let saved = session.pair_done().await;
     out.push((saved.is_ok(), "Pair pressed: both keys saved".to_string()));
     let Ok(saved) = saved else { return out };
+    // Its knock secret, the pairing's own, given on the pairing connection
+    let given = saved.peer.knock == secret_of(&hex(&app.ed25519));
+    let said = session.knock_got().await.is_ok();
+    let kept = held(1).await;
+    out.push((given && said && kept, format!("a knock secret of its own, given when paired ({given}) and kept ({said}, {kept}): it knocks with that alone now")));
     drop(session);
     let session = match Session::open(&app, addr, Some(&saved.peer), "Check App", "linux").await {
         Ok(s) => s,
@@ -716,25 +842,43 @@ pub async fn run() -> Vec<(bool, String)> {
     out.extend(over_tcp(&app, port, &saved.peer).await);
 
     // 2c. Through a relay: the door's link to it over UDP and TCP, apps
-    // through it over UDP and TCP, and what it must never let through
-    out.extend(relay::run(&app, &zirah_key, addr, &saved.peer, &fsx, &mut rsr).await);
+    // through it over UDP and TCP, and what it must never let through. An
+    // app from before is paired too (its pairing knocks the old way), as on
+    // a Zirah whose other computer hasn't updated yet
+    let older = Identity::generate().unwrap();
+    let older_peer = Peer { ed25519: hex(&older.ed25519), mldsa: hex(&older.mldsa_public), name: "Older App".into(), system: "linux".into(), knock: secret_of(&hex(&older.ed25519)) };
+    PEERS.lock().unwrap().push((older_peer, false));
+    send_peers(&fsx).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    out.extend(relay::run(&app, &older, &zirah_key, addr, &saved.peer, &fsx, &mut rsr).await);
+
+    // 2d. The knock: each pairing's own secret, the old way only while a
+    // pairing still knocks so, never back to it
+    out.extend(knocks(&app, &older, addr, &saved.peer, &fsx).await);
 
     // 3. What must be refused
     let stranger = Identity::generate().unwrap();
-    let fake = Peer { ed25519: hex(&zirah_key), mldsa: saved.peer.mldsa.clone(), name: "x".into(), system: String::new() };
+    // (with the app's knock secret: the seal refuses it all the same)
+    let fake = Peer { ed25519: hex(&zirah_key), mldsa: saved.peer.mldsa.clone(), name: "x".into(), knock: saved.peer.knock.clone(), ..Default::default() };
     match Session::open(&stranger, addr, Some(&fake), "Stranger", "linux").await {
         Err(Refused::NotPaired) | Err(Refused::Failed { .. }) => out.push((true, "a key it doesn't know: refused".into())),
         r => out.push((false, format!("a key it doesn't know: {:?}", r.err()))),
     }
     // (its Ed25519 key as saved, its ML-DSA key not: someone with only half of its keys)
     let other = Identity::generate().unwrap();
-    let changed = Peer { ed25519: hex(&zirah_key), mldsa: hex(&other.mldsa_public), name: "x".into(), system: String::new() };
+    let changed = Peer { ed25519: hex(&zirah_key), mldsa: hex(&other.mldsa_public), name: "x".into(), knock: saved.peer.knock.clone(), ..Default::default() };
     match Session::open(&app, addr, Some(&changed), "Check App", "linux").await {
         Err(Refused::KeyChanged) => out.push((true, "a Zirah whose key changed: refused, warned".into())),
         r => out.push((false, format!("a Zirah whose key changed: {:?}", r.err()))),
     }
-    out.push((odd_app(addr, &zirah_key, &app, false).await, "a paired app with X25519 alone: no connection".into()));
-    out.push((odd_app(addr, &zirah_key, &app, true).await, "a paired app with AES-128 alone: no connection".into()));
+    let own = saved.peer.knock.bytes().map(|mut b| {
+        let k = crate::knock::own_key(&b);
+        crate::wipe::bytes(&mut b);
+        k
+    });
+    let own = own.unwrap_or_else(|| crate::knock::paired_key(&zirah_key));
+    out.push((odd_app(addr, own.clone(), &app, false).await, "a paired app with X25519 alone: no connection".into()));
+    out.push((odd_app(addr, own, &app, true).await, "a paired app with AES-128 alone: no connection".into()));
     let _ = fsx.send(FromShell::Off).await;
     while let Ok(l) = lsr.try_recv() {
         logs.push(l);

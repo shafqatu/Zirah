@@ -48,6 +48,13 @@
 //! PROBE_RELAY=HOST:PORT: see, back and stranger go through the Zirah's relay
 //! there instead (ADDRESS is then not used); with PROBE_TCP, the relay's TCP
 //! port is that one.
+//!
+//! The knock secret (CONTRACT.md "A knock of its own"): the probe keeps the
+//! one its Zirah gives (at pairing, or at the first sign-in) in
+//! ./probe-keys.json and knocks with it from then on. PROBE_OLD=1: as an app
+//! from before 0.1.1 (the old knock, from the Zirah's public key, and no
+//! secret taken; with a secret kept, that's going back to the old way).
+//! PROBE_NO_GOT=1: keep a secret it's given, but never say so.
 use std::io::Read;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -81,11 +88,34 @@ fn relay() -> Option<SocketAddr> {
     Some(a.unwrap_or_else(|| panic!("PROBE_RELAY {r}: no address")))
 }
 
+fn old() -> bool {
+    std::env::var("PROBE_OLD").is_ok_and(|v| v == "1")
+}
+
 /// To the Zirah at `addr`, or through its relay (PROBE_RELAY)
 async fn open(me: &Identity, addr: SocketAddr, peer: &Peer, name: &str) -> Result<Session, Refused> {
-    match relay() {
-        Some(r) => Session::open_via(me, r, peer, name, "macos").await,
-        None => Session::open(me, addr, Some(peer), name, "macos").await,
+    let knocks = if old() { "the old way" } else if peer.knock.is_empty() { "the old way, taking a secret" } else { "with its own secret" };
+    println!("knocking {knocks}");
+    match (relay(), old()) {
+        (Some(r), false) => Session::open_via(me, r, peer, name, "macos").await,
+        (Some(r), true) => Session::open_via_from_before(me, r, peer, name, "macos").await,
+        (None, false) => Session::open(me, addr, Some(peer), name, "macos").await,
+        (None, true) => Session::open_from_before(me, addr, Some(peer), name, "macos").await,
+    }
+}
+
+/// A knock secret given: kept with the pairing, then said (unless PROBE_NO_GOT=1)
+async fn kept_knock(s: &Session, secret: zirah_remote::keys::KnockSecret, when: &str) {
+    let mut k = kept();
+    if let Some(z) = k.zirah.as_mut() {
+        z.peer.knock = secret;
+    }
+    keep(&k);
+    if std::env::var("PROBE_NO_GOT").is_ok_and(|v| v == "1") {
+        println!("KNOCK SECRET given {when}, kept, NOT said");
+    } else {
+        let said = s.knock_got().await.is_ok();
+        println!("KNOCK SECRET given {when}, kept{}", if said { ", said" } else { ", saying it failed" });
     }
 }
 
@@ -114,7 +144,7 @@ async fn main() {
             let code = args.get(3).expect("the six numbers");
             let mut k = kept();
             let me = Identity::from_json(&k.me).unwrap();
-            let s = match Session::open(&me, addr, None, "Probe", "macos").await {
+            let s = match if old() { Session::open_from_before(&me, addr, None, "Probe", "macos").await } else { Session::open(&me, addr, None, "Probe", "macos").await } {
                 Ok(s) => s,
                 Err(e) => return println!("REFUSED {e:?}"),
             };
@@ -124,10 +154,16 @@ async fn main() {
                 Err(e) => return println!("PAIR FAILED {e}"),
             }
             match s.pair_done().await {
-                Ok(z) => {
+                Ok(mut z) => {
                     println!("PAIRED, may {}", z.may);
+                    let secret = std::mem::take(&mut z.peer.knock);
                     k.zirah = Some(z);
                     keep(&k);
+                    if secret.is_empty() {
+                        println!("NO KNOCK SECRET at pairing");
+                    } else {
+                        kept_knock(&s, secret, "at pairing").await;
+                    }
                 }
                 Err(e) => println!("NOT PAIRED {e}"),
             }
@@ -422,6 +458,7 @@ async fn main() {
                     Event::ComeBackKey { seconds, .. } => println!("COME-BACK KEY for {seconds} s"),
                     Event::Ends { seconds } => println!("ENDS in {seconds} s"),
                     Event::Clipboard(_) | Event::ComeBack { .. } => {}
+                    Event::Knock { secret } => kept_knock(&s, secret, "at sign-in").await,
                     Event::Stats(v) => {
                         if std::env::var_os("PROBE_STATS").is_some() {
                             println!("stats {v}");

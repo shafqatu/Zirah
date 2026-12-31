@@ -1,11 +1,18 @@
 //! Silent to strangers (pick S4): every UDP datagram from the app ends in a
 //! 16-byte tag, HMAC-SHA-256 of the datagram under a key only a computer
-//! paired with this Zirah has (made from the Zirah's own Ed25519 key, which
-//! the app saved at pairing). The Zirah drops anything else before QUIC sees
-//! it, so a scan of the port gets no answer at all, and strangers cost no
-//! handshake work. While the pairing window is open (5 minutes, started on
-//! the Zirah), a second key that every app knows is taken as well: an app
+//! paired with this Zirah has. The Zirah drops anything else before QUIC
+//! sees it, so a scan of the port gets no answer at all, and strangers cost
+//! no handshake work. While the pairing window is open (5 minutes, started
+//! on the Zirah), a second key that every app knows is taken as well: an app
 //! that isn't paired yet has no other.
+//!
+//! The key (CONTRACT.md "A knock of its own"): from 0.1.1 each pairing's
+//! own, from a secret the Zirah gives its app over the sealed line (own_key).
+//! Before, and for an app from before until it has one, it was made from the
+//! Zirah's Ed25519 key (paired_key), which is public: that one is taken only
+//! while a pairing still knocks that way. Each key in a door's list says what
+//! it is (Which), and the door, once the handshake says which app it is,
+//! sends away one that knocked with what isn't its own (door.rs).
 //!
 //! A tag is the same each time the same datagram is sent, so a recorded one
 //! can be sent again by anyone: a first packet (a QUIC Initial) already taken
@@ -93,6 +100,11 @@ pub fn pairing_key() -> hmac::Key {
     derive(b"zirah-remote knock pairing v1", b"")
 }
 
+/// A pairing's own knock key: from the secret the Zirah gave that app
+pub fn own_key(secret: &[u8; 32]) -> hmac::Key {
+    derive(b"zirah-remote knock own v1", secret)
+}
+
 /// A relay knock key's bytes (CONTRACT.md "Through a relay"): what tags an
 /// app's packets through a relay (the relay checks them, so it knows it),
 /// never what knocks on the Zirah directly, and the other way round. `ikm`
@@ -112,7 +124,15 @@ pub fn link_key(relay_ed25519: &[u8; 32]) -> hmac::Key {
     derive(b"zirah-relay knock v1", relay_ed25519)
 }
 
+#[cfg(test)]
+thread_local! {
+    /// The tests: how many HMACs this thread made
+    static SIGNED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 pub(crate) fn tag(key: &hmac::Key, data: &[u8]) -> [u8; TAG] {
+    #[cfg(test)]
+    SIGNED.with(|c| c.set(c.get() + 1));
     let t = hmac::sign(key, data);
     let mut out = [0u8; TAG];
     out.copy_from_slice(&t.as_ref()[..TAG]);
@@ -128,6 +148,57 @@ pub fn which(keys: &[hmac::Key], data: &[u8], t: &[u8]) -> Option<usize> {
     keys.iter().position(|k| crate::keys::same(&tag(k, data), t))
 }
 
+/// What a key in a door's list is
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Which {
+    /// From the Zirah's public key (paired_key, or its relay key): taken
+    /// only while a pairing still knocks the old way
+    Public,
+    /// The one every app knows: only while pairing is open
+    Pairing,
+    /// A pairing's own (own_key, or its relay key): that app's, by its Ed25519 key
+    Own([u8; 32]),
+}
+
+/// The keys a door takes, each with what it is (door.rs makes the list)
+#[derive(Default)]
+pub struct Keys {
+    keys: Vec<hmac::Key>,
+    what: Vec<Which>,
+}
+
+impl Keys {
+    pub fn new(list: Vec<(hmac::Key, Which)>) -> Self {
+        let (keys, what) = list.into_iter().unzip();
+        Self { keys, what }
+    }
+
+    pub fn len(&self) -> usize {
+        self.keys.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.keys.is_empty()
+    }
+
+    pub fn what(&self) -> &[Which] {
+        &self.what
+    }
+
+    /// Which key tagged `data`: the one at `hint` first (where the key its
+    /// source knocked with was), so a later packet costs one HMAC; every key
+    /// only for a stranger's (at most 2 + one for each pairing)
+    pub fn find(&self, data: &[u8], t: &[u8], hint: Option<usize>) -> Option<(usize, Which)> {
+        if let Some(i) = hint.filter(|i| *i < self.keys.len()) {
+            if crate::keys::same(&tag(&self.keys[i], data), t) {
+                return Some((i, self.what[i]));
+            }
+        }
+        let i = self.keys.iter().enumerate().position(|(j, k)| Some(j) != hint && crate::keys::same(&tag(k, data), t))?;
+        Some((i, self.what[i]))
+    }
+}
+
 /// How many sources' first keys a door remembers (Knock::matched)
 const MOST_MATCHED: usize = 4096;
 
@@ -135,7 +206,7 @@ pub enum Side {
     /// The app: tags what it sends
     App(hmac::Key),
     /// The Zirah: drops what isn't tagged with one of these
-    Zirah(Arc<RwLock<Vec<hmac::Key>>>),
+    Zirah(Arc<RwLock<Keys>>),
 }
 
 pub struct Knock {
@@ -149,9 +220,10 @@ pub struct Knock {
     dropped: std::sync::atomic::AtomicU64,
     /// The app's side: datagrams that came back (any at all: the way is open)
     received: std::sync::atomic::AtomicU64,
-    /// The Zirah's side: for each source, the place in the key list of the
-    /// key its latest first packet (QUIC Initial) was tagged with (matched())
-    matched: std::sync::Mutex<std::collections::HashMap<std::net::SocketAddr, usize>>,
+    /// The Zirah's side: for each source, the key its latest first packet
+    /// (QUIC Initial) was tagged with, its place in the list then and what
+    /// it is (matched()); its later packets are tried with that one first
+    matched: std::sync::Mutex<std::collections::HashMap<std::net::SocketAddr, (usize, Which)>>,
 }
 
 impl fmt::Debug for Knock {
@@ -171,7 +243,7 @@ impl Knock {
     }
 
     /// The Zirah's side, dropping a first packet that came before
-    pub fn guarded(inner: Arc<dyn AsyncUdpSocket>, keys: Arc<RwLock<Vec<hmac::Key>>>, replays: Arc<Replays>) -> Arc<Self> {
+    pub fn guarded(inner: Arc<dyn AsyncUdpSocket>, keys: Arc<RwLock<Keys>>, replays: Arc<Replays>) -> Arc<Self> {
         Arc::new(Self { inner, side: Side::Zirah(keys), replays: Some(replays), prefix: Vec::new(), dropped: Default::default(), received: Default::default(), matched: Default::default() })
     }
 
@@ -184,12 +256,12 @@ impl Knock {
         self.received.load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    /// The Zirah's side: which key (its place in the list then) tagged the
-    /// latest first packet from `from`, so a door can tell how a connection
-    /// knocked (a pairing that holds a secret of its own must not knock
-    /// with the public one); None once forgotten (4096 sources at most)
-    pub fn matched(&self, from: &std::net::SocketAddr) -> Option<usize> {
-        self.matched.lock().unwrap().get(from).copied()
+    /// The Zirah's side: what the key was that tagged the latest first
+    /// packet from `from`, so a door can tell how a connection knocked (a
+    /// pairing that holds a secret of its own must not knock with the public
+    /// one, nor with another's); None once forgotten (4096 sources at most)
+    pub fn matched(&self, from: &std::net::SocketAddr) -> Option<Which> {
+        self.matched.lock().unwrap().get(from).map(|(_, w)| *w)
     }
 }
 
@@ -241,6 +313,8 @@ impl AsyncUdpSocket for Knock {
             for i in 0..n {
                 let m = meta[i];
                 let stride = m.stride.max(1);
+                // (the key its source knocked with, tried first)
+                let hint = self.matched.lock().unwrap().get(&m.addr).map(|(at, _)| *at);
                 let (w, first) = {
                     let buf = &mut bufs[i][..m.len];
                     // Datagrams of a batch (GRO) one by one: the tagged ones moved
@@ -250,7 +324,7 @@ impl AsyncUdpSocket for Knock {
                     while r < m.len {
                         let end = (r + stride).min(m.len);
                         let fresh = |p: &[u8], t: &[u8]| !is_initial(p) || self.replays.as_ref().is_none_or(|rp| rp.first(t));
-                        let by = if end - r > TAG { which(&keys, &buf[r..end - TAG], &buf[end - TAG..end]) } else { None };
+                        let by = if end - r > TAG { keys.find(&buf[r..end - TAG], &buf[end - TAG..end], hint) } else { None };
                         if let Some(by) = by.filter(|_| fresh(&buf[r..end - TAG], &buf[end - TAG..end])) {
                             if is_initial(&buf[r..end - TAG]) {
                                 let mut seen = self.matched.lock().unwrap();
@@ -337,7 +411,7 @@ mod tests {
     #[tokio::test]
     async fn the_udp_door_takes_a_first_packet_once() {
         let k = paired_key(&[6u8; 32]);
-        let keys = Arc::new(RwLock::new(vec![paired_key(&[6u8; 32])]));
+        let keys = Arc::new(RwLock::new(Keys::new(vec![(paired_key(&[6u8; 32]), Which::Public)])));
         let std_socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
         let at = std_socket.local_addr().unwrap();
         let inner = quinn::Runtime::wrap_udp_socket(&quinn::TokioRuntime, std_socket).unwrap();
@@ -371,6 +445,130 @@ mod tests {
             got.extend(n);
         }
         assert_eq!(got, vec![initial.clone(), b"\x41 a later packet".to_vec(), b"\x41 a later packet".to_vec(), second]);
+        assert_eq!(door.dropped(), 1);
+    }
+
+    fn signed() -> usize {
+        SIGNED.with(|c| c.get())
+    }
+
+    #[test]
+    fn keys_say_what_they_are() {
+        let (a, b) = ([1u8; 32], [2u8; 32]);
+        let keys = Keys::new(vec![
+            (paired_key(&[9u8; 32]), Which::Public),
+            (pairing_key(), Which::Pairing),
+            (own_key(&[11u8; 32]), Which::Own(a)),
+            (own_key(&[12u8; 32]), Which::Own(b)),
+        ]);
+        let p = b"a packet";
+        let t = tag(&own_key(&[12u8; 32]), p);
+        // A stranger's tag tries every key; b's own is found, and by its place
+        // next time with one HMAC (a place that's another key's now: all again)
+        let n = signed();
+        assert_eq!(keys.find(p, &[0u8; TAG], None), None);
+        assert_eq!(signed() - n, 4);
+        assert_eq!(keys.find(p, &t, None), Some((3, Which::Own(b))));
+        let n = signed();
+        assert_eq!(keys.find(p, &t, Some(3)), Some((3, Which::Own(b))));
+        assert_eq!(signed() - n, 1);
+        assert_eq!(keys.find(p, &t, Some(0)), Some((3, Which::Own(b))));
+        assert_eq!(keys.find(p, &t, Some(99)), Some((3, Which::Own(b))));
+        // The public key's and the pairing key's say so
+        assert_eq!(keys.find(p, &tag(&paired_key(&[9u8; 32]), p), None), Some((0, Which::Public)));
+        assert_eq!(keys.find(p, &tag(&pairing_key(), p), None), Some((1, Which::Pairing)));
+        // Own keys differ from the public one made of the same bytes, and from the relay's
+        assert_ne!(tag(&own_key(&[9u8; 32]), p), tag(&paired_key(&[9u8; 32]), p));
+        assert_ne!(tag(&own_key(&[9u8; 32]), p), tag(&relay_key(&[9u8; 32]), p));
+        // A list without the public key: its tag is nobody's
+        let closed = Keys::new(vec![(own_key(&[11u8; 32]), Which::Own(a))]);
+        assert_eq!(closed.find(p, &tag(&paired_key(&[9u8; 32]), p), None), None);
+    }
+
+    #[test]
+    fn a_stranger_costs_one_hmac_a_key_at_most() {
+        // 256 pairings, the public key and the pairing one: a stranger's
+        // packet 258 HMACs, at most; a paired app's later packets one
+        let mut list = vec![(paired_key(&[9u8; 32]), Which::Public), (pairing_key(), Which::Pairing)];
+        for i in 0..256u32 {
+            let mut s = [0u8; 32];
+            s[..4].copy_from_slice(&i.to_be_bytes());
+            list.push((own_key(&s), Which::Own(s)));
+        }
+        let keys = Keys::new(list);
+        let p = vec![0xc0u8; 1200];
+        let n = signed();
+        let at = std::time::Instant::now();
+        assert_eq!(keys.find(&p, &[7u8; TAG], None), None);
+        let took = at.elapsed();
+        assert_eq!(signed() - n, 258);
+        let mut s = [0u8; 32];
+        s[..4].copy_from_slice(&200u32.to_be_bytes());
+        let t = tag(&own_key(&s), &p);
+        let (i, w) = keys.find(&p, &t, None).unwrap();
+        assert_eq!(w, Which::Own(s));
+        let n = signed();
+        assert_eq!(keys.find(&p, &t, Some(i)), Some((i, w)));
+        assert_eq!(signed() - n, 1);
+        // (a debug build's HMACs over 1200 bytes, all 258: well under a second)
+        assert!(took < std::time::Duration::from_secs(1), "{took:?}");
+    }
+
+    #[test]
+    fn one_replay_record_for_every_key() {
+        // The record is of tags: a first packet sent again is dropped whichever
+        // key tagged it, and whichever way in (UDP, TCP, the relay) took it first
+        let r = Replays::new();
+        let mut initial = vec![0xc3, 0, 0, 0, 1];
+        initial.extend_from_slice(&[8u8; 40]);
+        let own = tag(&own_key(&[3u8; 32]), &initial);
+        let public = tag(&paired_key(&[3u8; 32]), &initial);
+        assert!(r.first(&own));
+        assert!(!r.first(&own));
+        assert!(r.first(&public));
+        assert!(!r.first(&public));
+    }
+
+    #[tokio::test]
+    async fn the_udp_door_says_which_key_knocked() {
+        let app = [4u8; 32];
+        let keys = Arc::new(RwLock::new(Keys::new(vec![(paired_key(&[6u8; 32]), Which::Public), (own_key(&[5u8; 32]), Which::Own(app))])));
+        let std_socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let at = std_socket.local_addr().unwrap();
+        let inner = quinn::Runtime::wrap_udp_socket(&quinn::TokioRuntime, std_socket).unwrap();
+        let door = Knock::guarded(inner, keys.clone(), Replays::new());
+        let (one, two) = (tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap(), tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap());
+        let mut initial = vec![0xc0, 0, 0, 0, 1];
+        initial.extend_from_slice(&[3u8; 40]);
+        let mut other = initial.clone();
+        other[6] = 9;
+        one.send_to(&[&initial[..], &tag(&own_key(&[5u8; 32]), &initial)].concat(), at).await.unwrap();
+        two.send_to(&[&other[..], &tag(&paired_key(&[6u8; 32]), &other)].concat(), at).await.unwrap();
+        for _ in 0..2 {
+            tokio::time::timeout(std::time::Duration::from_secs(2), std::future::poll_fn(|cx| {
+                let mut b = [0u8; 2048];
+                let mut bufs = [IoSliceMut::new(&mut b)];
+                let mut meta = [RecvMeta::default(); 1];
+                door.poll_recv(cx, &mut bufs, &mut meta).map(|r| r.unwrap())
+            }))
+            .await
+            .expect("it came");
+        }
+        assert_eq!(door.matched(&one.local_addr().unwrap()), Some(Which::Own(app)));
+        assert_eq!(door.matched(&two.local_addr().unwrap()), Some(Which::Public));
+        // The public key gone from the list (no pairing knocks that way now): its packets are dropped
+        *keys.write().unwrap() = Keys::new(vec![(own_key(&[5u8; 32]), Which::Own(app))]);
+        let mut third = initial.clone();
+        third[6] = 10;
+        two.send_to(&[&third[..], &tag(&paired_key(&[6u8; 32]), &third)].concat(), at).await.unwrap();
+        let got = tokio::time::timeout(std::time::Duration::from_millis(400), std::future::poll_fn(|cx| {
+            let mut b = [0u8; 2048];
+            let mut bufs = [IoSliceMut::new(&mut b)];
+            let mut meta = [RecvMeta::default(); 1];
+            door.poll_recv(cx, &mut bufs, &mut meta).map(|r| r.unwrap())
+        }))
+        .await;
+        assert!(got.is_err(), "dropped");
         assert_eq!(door.dropped(), 1);
     }
 

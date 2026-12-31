@@ -181,13 +181,58 @@ impl Drop for Identity {
 }
 
 /// The other side, as saved at pairing
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct Peer {
     pub ed25519: String,   // hex
     pub mldsa: String,     // hex
     pub name: String,
     #[serde(default)]
     pub system: String,
+    /// The pairing's knock secret (0.1.1, CONTRACT.md "A knock of its own"):
+    /// on the app, the one its Zirah gave it; on the Zirah, the one the
+    /// security service keeps for that app. Empty until there is one.
+    #[serde(default, rename = "knockSecret", skip_serializing_if = "KnockSecret::is_empty")]
+    pub knock: KnockSecret,
+}
+
+/// A pairing's knock secret: 32 random bytes in hex, made by the security
+/// service on the Zirah and given to the app over the sealed line. Wiped when
+/// it goes, never in a Debug.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct KnockSecret(pub String);
+
+impl KnockSecret {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// Its 32 bytes, if it's one (the caller wipes them)
+    pub fn bytes(&self) -> Option<[u8; 32]> {
+        let mut v = unhex(&self.0)?;
+        let b = <[u8; 32]>::try_from(&v[..]).ok();
+        crate::wipe::bytes(&mut v);
+        b
+    }
+
+    /// From its 32 bytes (wiped here)
+    pub fn of(bytes: &mut [u8; 32]) -> Self {
+        let s = Self(hex(bytes));
+        crate::wipe::bytes(bytes);
+        s
+    }
+}
+
+impl Drop for KnockSecret {
+    fn drop(&mut self) {
+        crate::wipe::string(&mut self.0);
+    }
+}
+
+impl std::fmt::Debug for KnockSecret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_empty() { "KnockSecret(none)" } else { "KnockSecret(…)" })
+    }
 }
 
 impl Peer {

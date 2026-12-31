@@ -257,7 +257,7 @@ mod tests {
         let store = Store::new(dir.clone());
         let z = Identity::generate().unwrap();
         let zirah = Zirah {
-            peer: Peer { ed25519: hex(&z.ed25519), mldsa: hex(&z.mldsa_public), name: "Alex's Zirah".into(), system: "zirah".into() },
+            peer: Peer { ed25519: hex(&z.ed25519), mldsa: hex(&z.mldsa_public), name: "Alex's Zirah".into(), system: "zirah".into(), ..Default::default() },
             look: "Glass".into(),
             addresses: vec!["192.168.1.20:4741".into()],
             may: "use".into(),

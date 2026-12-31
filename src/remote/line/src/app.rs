@@ -3,7 +3,7 @@
 //! Zirah's own viewer.
 use crate::desk::{self, Agreed};
 use crate::fec::{self, Reassembler};
-use crate::keys::{hex, unhex, Identity, Peer};
+use crate::keys::{hex, unhex, Identity, KnockSecret, Peer};
 use crate::proof::{self, Confirm, Pairing};
 use crate::seal::{self, PinnedZirah};
 use crate::carry;
@@ -104,6 +104,9 @@ pub enum Event {
     /// The Zirah types with this layout now (desk "layout"); ok: false when
     /// it has none of that name and kept the one it had
     Layout { layout: String, variant: String, ok: bool },
+    /// The pairing's knock secret (CONTRACT.md "A knock of its own"): kept
+    /// with the pairing, then knock_got(); this app knocks with it from then on
+    Knock { secret: KnockSecret },
     /// About the line, every second: kbps, rttMs, loss, spares, fps, encoder…
     Stats(serde_json::Value),
     /// A SOUND datagram (sound.rs: a number, an Opus packet of 20 ms, maybe the
@@ -215,6 +218,8 @@ pub struct Session {
     pub relay: Option<String>,
     /// What this Zirah does for work, as both ends said (desk.rs)
     pub desk: Agreed,
+    /// This app said it takes a knock secret ("knock" in its offers)
+    takes_knock: bool,
 }
 
 /// How a line goes (tcp.rs, relay.rs)
@@ -328,7 +333,9 @@ fn closed_why(conn: &quinn::Connection) -> Option<String> {
 fn refused_for(why: &str) -> Refused {
     match why {
         "other-version" => Refused::OtherVersion { theirs: 0 },
-        "not-paired" | "key-changed" => Refused::NotPaired,
+        // ("knock": it knocked the old way, though its pairing has a secret of
+        // its own, which this app doesn't have now: pairing again gives it one)
+        "not-paired" | "key-changed" | "knock" => Refused::NotPaired,
         _ => Refused::Failed { what: why.into() },
     }
 }
@@ -462,19 +469,56 @@ async fn reach_either(identity: &Identity, address: SocketAddr, knock_key: ring:
     }
 }
 
+/// The knock key for a saved Zirah: its pairing's own, from the secret it
+/// gave (known.knock), else the old way's, from its public key
+fn knock_for(zirah: &[u8; 32], known: &Peer, takes: bool) -> ring::hmac::Key {
+    match known.knock.bytes().filter(|_| takes) {
+        Some(mut s) => {
+            let k = knock::own_key(&s);
+            crate::wipe::bytes(&mut s);
+            k
+        }
+        None => knock::paired_key(zirah),
+    }
+}
+
+/// The relay knock key's bytes for a saved Zirah, the same way
+fn relay_knock_for(zirah: &[u8; 32], known: &Peer, takes: bool) -> [u8; 32] {
+    match known.knock.bytes().filter(|_| takes) {
+        Some(mut s) => {
+            let k = knock::relay_key_bytes(&s);
+            crate::wipe::bytes(&mut s);
+            k
+        }
+        None => knock::relay_key_bytes(zirah),
+    }
+}
+
 impl Session {
-    /// Reach a Zirah: the one saved at pairing (`known`), or any while pairing
+    /// Reach a Zirah: the one saved at pairing (`known`), or any while
+    /// pairing. A saved one with a knock secret (known.knock) is knocked on
+    /// with it; without, the old way, and this app says it takes one.
     pub async fn open(identity: &Identity, address: SocketAddr, known: Option<&Peer>, my_name: &str, system: &str) -> Result<Session, Refused> {
+        Self::open_as(identity, address, known, true, my_name, system).await
+    }
+
+    /// As an app from before 0.1.1 does it: the old knock, and no knock
+    /// secret taken (the checks and the probe: what such an app still gets)
+    pub async fn open_from_before(identity: &Identity, address: SocketAddr, known: Option<&Peer>, my_name: &str, system: &str) -> Result<Session, Refused> {
+        Self::open_as(identity, address, known, false, my_name, system).await
+    }
+
+    async fn open_as(identity: &Identity, address: SocketAddr, known: Option<&Peer>, takes: bool, my_name: &str, system: &str) -> Result<Session, Refused> {
         let expect = match known {
             Some(p) => Some(p.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?),
             None => None,
         };
-        let knock_key = match &expect {
-            Some(k) => knock::paired_key(k),
-            None => knock::pairing_key(),
+        let knock_key = match (&expect, known) {
+            (Some(k), Some(p)) => knock_for(k, p, takes),
+            _ => knock::pairing_key(),
         };
         let reached = reach_either(identity, address, knock_key, expect, Via::Direct).await?;
-        Self::hello(identity, reached, address, known, my_name, system).await
+        Self::hello(identity, reached, address, known, takes, my_name, system).await
     }
 
     /// Reach a paired Zirah through its relay at `relay` (an address the app
@@ -487,14 +531,26 @@ impl Session {
     /// it and the app, can say those as well as the Zirah can. Only what the
     /// Zirah says after (in HELLO_BACK) is its own.
     pub async fn open_via(identity: &Identity, relay: SocketAddr, known: &Peer, my_name: &str, system: &str) -> Result<Session, Refused> {
-        let zirah = known.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?;
-        let relay_key = knock::relay_key_bytes(&zirah);
-        let via = Via::Relay(crate::relay::app_prefix(&zirah, &relay_key));
-        let reached = reach_either(identity, relay, knock::key_of(&relay_key), Some(zirah), via).await.map_err(|_| Refused::NoAnswer)?;
-        Self::hello(identity, reached, relay, Some(known), my_name, system).await
+        Self::open_via_as(identity, relay, known, true, my_name, system).await
     }
 
-    async fn hello(identity: &Identity, reached: Reached, address: SocketAddr, known: Option<&Peer>, my_name: &str, system: &str) -> Result<Session, Refused> {
+    /// Through the relay as an app from before 0.1.1 (open_from_before)
+    pub async fn open_via_from_before(identity: &Identity, relay: SocketAddr, known: &Peer, my_name: &str, system: &str) -> Result<Session, Refused> {
+        Self::open_via_as(identity, relay, known, false, my_name, system).await
+    }
+
+    async fn open_via_as(identity: &Identity, relay: SocketAddr, known: &Peer, takes: bool, my_name: &str, system: &str) -> Result<Session, Refused> {
+        let zirah = known.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?;
+        let mut relay_key = relay_knock_for(&zirah, known, takes);
+        let via = Via::Relay(crate::relay::app_prefix(&zirah, &relay_key));
+        let knock_key = knock::key_of(&relay_key);
+        crate::wipe::bytes(&mut relay_key);
+        let reached = reach_either(identity, relay, knock_key, Some(zirah), via).await.map_err(|_| Refused::NoAnswer)?;
+        Self::hello(identity, reached, relay, Some(known), takes, my_name, system).await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn hello(identity: &Identity, reached: Reached, address: SocketAddr, known: Option<&Peer>, takes: bool, my_name: &str, system: &str) -> Result<Session, Refused> {
         let Reached { conn, endpoint, path } = reached;
         let (group, cipher) = seal::settled(&conn).map_err(failed)?;
         let zirah_ed25519 = seal::peer_key(&conn).ok_or(Refused::BadProof)?;
@@ -504,11 +560,13 @@ impl Session {
         let (mut send, mut recv) = conn.open_bi().await.map_err(|e| lost(&e))?;
         let _ = send.set_priority(10);
         let sig = proof::sign(identity, &transcript, true).map_err(failed)?;
+        // (an app from before said no "knock")
+        let offers: Vec<&str> = wire::OFFERS.iter().copied().filter(|o| takes || *o != "knock").collect();
         wire::write_json(
             &mut send,
             kind::HELLO,
             &json!({"v": PROTOCOL, "name": my_name, "system": system, "mldsa": hex(&identity.mldsa_public), "sig": hex(&sig),
-                    "want": if known.is_some() { "use" } else { "pair" }, "offers": wire::OFFERS, "desk": desk::app_offer()}),
+                    "want": if known.is_some() { "use" } else { "pair" }, "offers": offers, "desk": desk::app_offer()}),
         )
         .await
         .map_err(|e| lost(&e))?;
@@ -564,6 +622,7 @@ impl Session {
             path,
             relay,
             desk,
+            takes_knock: takes,
         })
     }
 
@@ -627,7 +686,9 @@ impl Session {
     }
 
     /// Pairing, part two: the person at the Zirah pressed Pair (or not). The
-    /// pairing connection ends here; open again with the Zirah returned to sign in
+    /// pairing connection ends here; open again with the Zirah returned to
+    /// sign in. A Zirah that gives knock secrets gives the pairing's then
+    /// (peer.knock): keep it with the rest, then knock_got().
     pub async fn pair_done(&self) -> Result<Zirah, String> {
         let (k, body) = self.read().await?;
         if k != kind::PAIR_DONE {
@@ -637,12 +698,39 @@ impl Session {
         if v["ok"] != true {
             return Err(v["why"].as_str().unwrap_or("not paired").to_string());
         }
+        // (the Zirah waits a moment for its security service to make it; none
+        // in time, or none at all: the first sign-in brings it)
+        let mut knock = KnockSecret::default();
+        if self.takes_knock && self.offers("knock") {
+            if let Ok(Ok((kind::KNOCK, mut b))) = tokio::time::timeout(Duration::from_secs(8), self.read()).await {
+                knock = Self::knock_of(&mut b).unwrap_or_default();
+            }
+        }
         Ok(Zirah {
-            peer: Peer { ed25519: hex(&self.zirah_ed25519), mldsa: hex(&self.zirah_mldsa), name: self.zirah_name.clone(), system: self.zirah_system.clone() },
+            peer: Peer { ed25519: hex(&self.zirah_ed25519), mldsa: hex(&self.zirah_mldsa), name: self.zirah_name.clone(), system: self.zirah_system.clone(), knock },
             look: self.zirah_look.clone(),
             addresses: vec![self.address.to_string()],
             may: v["may"].as_str().unwrap_or("use").to_string(),
         })
+    }
+
+    /// KNOCK's secret, its copies wiped
+    fn knock_of(body: &mut Vec<u8>) -> Option<KnockSecret> {
+        let mut v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+        crate::wipe::bytes(body);
+        let s = match v.get_mut("secret") {
+            Some(serde_json::Value::String(s)) => KnockSecret(std::mem::take(s)),
+            _ => return None,
+        };
+        let mut b = s.bytes()?;
+        crate::wipe::bytes(&mut b);
+        Some(s)
+    }
+
+    /// Says the knock secret is kept (with the pairing, where it stays): the
+    /// Zirah takes only that for this app from now on
+    pub async fn knock_got(&self) -> Result<(), String> {
+        self.write_json(kind::KNOCK_GOT, &json!({})).await
     }
 
     fn why(k: u8, body: &[u8]) -> String {
@@ -707,6 +795,7 @@ impl Session {
         if let Some(mut recv) = recv {
             let etx = etx.clone();
             let conn = self.conn.clone();
+            let takes_knock = self.takes_knock;
             tokio::spawn(async move {
                 loop {
                     let mut m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
@@ -780,6 +869,18 @@ impl Session {
                             ok: v["ok"] == true,
                             why: if v["ok"] == true { String::new() } else { v["why"].as_str().unwrap_or("error").chars().take(16).collect() },
                         },
+                        kind::KNOCK if takes_knock => {
+                            // (moved out, its copies wiped)
+                            let secret = match v.get_mut("secret") {
+                                Some(serde_json::Value::String(s)) => KnockSecret(std::mem::take(s)),
+                                _ => KnockSecret::default(),
+                            };
+                            crate::wipe::bytes(&mut m.1);
+                            if secret.bytes().is_none() {
+                                continue;
+                            }
+                            Event::Knock { secret }
+                        }
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;

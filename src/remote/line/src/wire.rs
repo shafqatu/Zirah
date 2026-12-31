@@ -17,6 +17,8 @@ pub mod kind {
     pub const HELLO: u8 = 0x01;
     pub const PAIR_START: u8 = 0x10;
     pub const PAIR_CONFIRM: u8 = 0x12;
+    /// Kept the pairing's knock secret KNOCK gave {} (CONTRACT.md "A knock of its own")
+    pub const KNOCK_GOT: u8 = 0x16;
     pub const SIGN_IN: u8 = 0x20;
     /// Instead of the password, after a dropped line: {"key": hex, "leave": bool}
     pub const COME_BACK: u8 = 0x26;
@@ -47,6 +49,9 @@ pub mod kind {
     pub const PAIR_ANSWER: u8 = 0x11;
     pub const PAIR_CONFIRMED: u8 = 0x13;
     pub const PAIR_DONE: u8 = 0x14;
+    /// The pairing's knock secret {"secret": hex}, to an app that offers
+    /// "knock": after HELLO_BACK while it knocks the old way, and after PAIR_DONE
+    pub const KNOCK: u8 = 0x15;
     pub const SIGN_IN_RESULT: u8 = 0x21;
     pub const WAITING: u8 = 0x22;
     pub const GO: u8 = 0x23;
@@ -104,9 +109,11 @@ pub mod kind {
 ///     CONTRACT.md "The app's window"), only to a Zirah that offers it;
 ///   - "screens": it hears of the Zirah's screens (SCREENS) and may show
 ///     another, or more at once in more windows (SHOW, CONTRACT.md "Several
-///     screens"), only with a Zirah that offers it.
+///     screens"), only with a Zirah that offers it;
+///   - "knock" (0.1.1): the app takes a knock secret of its own (KNOCK), the
+///     Zirah gives one (CONTRACT.md "A knock of its own").
 /// What's for work has a list of its own, HELLO's "desk" (desk.rs)
-pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens"];
+pub const OFFERS: &[&str] = &["come-back", "second-step", "view", "screens", "knock"];
 
 /// The offers both sides make: the other side's list, kept to the ones known here
 pub fn offered(theirs: &serde_json::Value) -> Vec<String> {

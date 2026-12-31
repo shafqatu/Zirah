@@ -6,11 +6,12 @@
 //! are refused, a Zirah's packet without the link's MAC goes nowhere, a
 //! first packet sent again is dropped, the direct knock key never works
 //! through it (nor its key directly), its limits hold, and a Zirah's new
-//! KEYS replace the old.
+//! KEYS replace the old. The app knocks with its pairing's own relay key;
+//! an app from before, with the one from the Zirah's public key.
 use super::frame_bytes;
 use crate::app::{Event, Input, Path, Refused, Session};
 use crate::door::FromShell;
-use crate::keys::{Identity, Peer};
+use crate::keys::{Identity, KnockSecret, Peer};
 use crate::knock;
 use crate::relay::serve::{Limits, Relay};
 use crate::relay::{self, Report, Setting};
@@ -276,8 +277,19 @@ async fn between(relay: SocketAddr) -> Between {
     Between { addr, socket, sent, back, task }
 }
 
-pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer: &Peer, shell: &mpsc::Sender<FromShell>, links: &mut mpsc::Receiver<Report>) -> Out {
+pub(super) async fn run(app: &Identity, older: &Identity, zirah: &[u8; 32], door: SocketAddr, peer: &Peer, shell: &mpsc::Sender<FromShell>, links: &mut mpsc::Receiver<Report>) -> Out {
     let mut out = Vec::new();
+    // The relay key the app tags with: its pairing's own (the relay knows
+    // its flows by it); the older app's, the public one's (rk below)
+    let ark = match peer.knock.bytes() {
+        Some(mut s) => {
+            let k = knock::relay_key_bytes(&s);
+            crate::wipe::bytes(&mut s);
+            k
+        }
+        None => knock::relay_key_bytes(zirah),
+    };
+    let plain = Peer { knock: KnockSecret::default(), ..peer.clone() };
     // (every app here is at 127.0.0.1, one place: room for all of them)
     let Some((a, a_key)) = relay_on(Limits { from_one_place: 64, new_a_minute: 100, ..Limits::default() }) else {
         return vec![(false, "a relay: no ports for it".into())];
@@ -407,12 +419,12 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
             let elsewhere = send_each(a_udp, std::slice::from_ref(&first)).await;
             tokio::time::sleep(Duration::from_millis(1200)).await;
             let answered = elsewhere[0].try_recv_from(&mut [0u8; 2048]).is_ok();
-            let flow = elsewhere[0].local_addr().ok().and_then(|at| a.flow_of(at, zirah, &rk));
+            let flow = elsewhere[0].local_addr().ok().and_then(|at| a.flow_of(at, zirah, &ark));
             let initial = first.len() > 1 + relay::ID + knock::TAG && knock::is_initial(&first[1 + relay::ID..]);
             out.push((!answered && flow.is_none() && initial, format!("an app's first packet sent again from elsewhere: dropped (answered: {answered}, a flow: {flow:?})")));
             let _ = b.socket.send_to(&first, a_udp).await;
             const MARK: &[u8] = b"forged by a stranger";
-            match a.flow_of(b.addr, zirah, &rk) {
+            match a.flow_of(b.addr, zirah, &ark) {
                 Some(flow) => {
                     let forged = |m: [u8; 16]| [&[relay::RELAYED][..], &flow.to_be_bytes(), b"\x41", MARK, &m].concat();
                     let made_up = relay::mac(&relay::mac_key(&[3u8; 32]), flow, &[b"\x41", MARK].concat());
@@ -428,6 +440,12 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
         Err(e) => out.push((false, format!("an app through the relay, watched: {e:?}"))),
     }
     drop(b);
+    // An app from before through it: the relay key from the Zirah's public
+    // key, taken while its pairing knocks that way
+    match Session::open_via_from_before(older, a_udp, &plain, "Older App", "linux").await {
+        Ok(s) => out.push((s.paired && s.path == Path::Relay, "an app from before through the relay: in, with the old relay key".into())),
+        Err(e) => out.push((false, format!("an app from before through the relay: {e:?}"))),
+    }
 
     // The knock keys: the direct one never through the relay, the relay's
     // never directly; and an app that isn't paired gets nowhere through it
@@ -541,7 +559,7 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
     }
 
     // Another Zirah saying this one's relay key first: it gets none of its flows
-    out.extend(claimed(app, zirah, peer, shell, links).await);
+    out.extend(claimed(app, older, zirah, peer, shell, links).await);
     // Limits: two flows a Zirah here (proven ones), forgotten after 2 s with nothing, one link
     out.extend(limits(app, zirah, shell, links).await);
     let _ = shell.send(FromShell::Relay(None)).await;
@@ -556,7 +574,7 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
 /// (until 0.1.1 anyone can work it out from this one's public key): the relay
 /// takes it as that one's own, by an id of its own, so this Zirah's apps
 /// still reach this Zirah through it, never the other
-async fn claimed(app: &Identity, zirah: &[u8; 32], peer: &Peer, shell: &mpsc::Sender<FromShell>, links: &mut mpsc::Receiver<Report>) -> Out {
+async fn claimed(app: &Identity, older: &Identity, zirah: &[u8; 32], peer: &Peer, shell: &mpsc::Sender<FromShell>, links: &mut mpsc::Receiver<Report>) -> Out {
     let mut out = Vec::new();
     let Some((e, e_key)) = relay_on(Limits { from_one_place: 64, new_a_minute: 100, ..Limits::default() }) else {
         return vec![(false, "a relay for a key said by another Zirah: no ports".into())];
@@ -582,6 +600,13 @@ async fn claimed(app: &Identity, zirah: &[u8; 32], peer: &Peer, shell: &mpsc::Se
             Err(err) => out.push((false, format!("another Zirah saying this one's relay key first: {err:?}"))),
         },
         (a, b) => out.push((false, format!("another Zirah saying this one's relay key first: links {:?} {:?}", a.err(), b.err()))),
+    }
+    // The key it said is the old one (from this Zirah's public key): an app
+    // from before, knocking with it, still reaches this one, never the other
+    let plain = Peer { knock: KnockSecret::default(), ..peer.clone() };
+    match Session::open_via_from_before(older, e.udp_address(), &plain, "Older App", "linux").await {
+        Ok(s) => out.push((s.paired && s.path == Path::Relay, "and an app from before, with that old relay key: this one, through the relay".into())),
+        Err(err) => out.push((false, format!("an app from before, the old relay key claimed by another Zirah: {err:?}"))),
     }
     first.abort();
     e.stop();
@@ -677,7 +702,7 @@ async fn keys_replaced(app: &Identity) -> Out {
     let flows = relay::Flows::new();
     let apps = Arc::new(PairedApps::default());
     apps.known.write().unwrap().insert(app.ed25519);
-    let guard = Arc::new(RwLock::new(vec![knock::key_of(&k1)]));
+    let guard = Arc::new(RwLock::new(knock::Keys::new(vec![(knock::key_of(&k1), knock::Which::Own(app.ed25519))])));
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let mut server = seal::server_config(&z, apps).unwrap();
     server.migration(false);
@@ -709,7 +734,7 @@ async fn keys_replaced(app: &Identity) -> Out {
     let first = handshake(app, &zk, d.udp_address(), knock::key_of(&k1), Some(k1)).await;
     let made = d.flows();
     keys_tx.send_replace(vec![k2]);
-    *guard.write().unwrap() = vec![knock::key_of(&k2)];
+    *guard.write().unwrap() = knock::Keys::new(vec![(knock::key_of(&k2), knock::Which::Own(app.ed25519))]);
     tokio::time::sleep(Duration::from_millis(500)).await;
     let gone = d.flows();
     let old = handshake(app, &zk, d.udp_address(), knock::key_of(&k1), Some(k1)).await;
