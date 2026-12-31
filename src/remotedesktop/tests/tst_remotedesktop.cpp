@@ -12,6 +12,7 @@
 #include <png.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <xkbcommon/xkbcommon.h>
 
 class TestRemoteDesktop : public QObject
 {
@@ -30,6 +31,34 @@ private slots:
         QVERIFY(keys.mods().locked != 0);
         keys.reset();
         QCOMPARE(keys.mods().locked, uint32_t(0));
+    }
+
+    // For work: the app computer's layout (src/remote/line/src/desk.rs LAYOUT)
+    void theAppsLayout()
+    {
+        zrd::Keys keys;
+        QVERIFY(keys.load("us", "", ""));
+        QVERIFY(keys.load("fr", "mac", ""));
+        QCOMPARE(keys.layout(), std::string("fr"));
+        QCOMPARE(keys.variant(), std::string("mac"));
+        // The key where Q is on a QWERTY keyboard types A on a French one
+        xkb_context *ctx = xkb_context_new(XKB_CONTEXT_NO_ENVIRONMENT_NAMES);
+        const std::string text = keys.keymapText();
+        xkb_keymap *map = xkb_keymap_new_from_string(ctx, text.c_str(), XKB_KEYMAP_FORMAT_TEXT_V1, XKB_KEYMAP_COMPILE_NO_FLAGS);
+        QVERIFY(map);
+        xkb_state *state = xkb_state_new(map);
+        QCOMPARE(xkb_state_key_get_one_sym(state, KEY_Q + 8), xkb_keysym_t(XKB_KEY_a));
+        xkb_state_unref(state);
+        xkb_keymap_unref(map);
+        xkb_context_unref(ctx);
+        // A layout this computer doesn't have: false, and French stays
+        QVERIFY(!keys.load("nosuchlayout", "", ""));
+        QCOMPARE(keys.layout(), std::string("fr"));
+        // The first one unknown: US, and false
+        zrd::Keys other;
+        QVERIFY(!other.load("nosuchlayout", "", ""));
+        QCOMPARE(other.layout(), std::string("us"));
+        QVERIFY(!other.keymapText().empty());
     }
 
     void tiles()

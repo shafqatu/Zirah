@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace zrd
 {
@@ -31,6 +32,9 @@ public:
 
 private:
     void fromLine(const media::Message &m);
+    void input(const media::Message &m);   // keys and the pointer, in "see and use"
+    void forWork(const media::Message &m); // the layout, text, the power menu (src/remote/line/src/desk.rs)
+    void letHeldGo();
     void fromShell();
     void want();                       // asks for the next picture when there's credit for it
     void bank(double bytes);           // the tiles' share of the line, less what was sent
@@ -63,5 +67,13 @@ private:
     uint64_t m_bytes = 0, m_tileBytes = 0;
     double m_encodeMs = 0;
     std::string m_why;
+    // After text for the shell to type, keys and the pointer wait until it has
+    // (or 250 ms), so Enter after a word goes after the word
+    int64_t m_holdUntil = 0;
+    std::vector<media::Message> m_held;
+    int m_textNo = 0;   // (the shell's "typed" says which text it typed)
+    // The compositor keeps this keyboard's modifiers itself (Zirah's input
+    // plugin does, for an app on a Mac: ⌘ as on a Mac, src/input-plugin)
+    bool m_compositorKeys = false;
 };
 }

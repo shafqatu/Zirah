@@ -84,8 +84,12 @@ public:
     // A keyboard and pointer of its own, for "see and use"; keymap is XKB text
     bool startInput(const std::string &keymap);
     void stopInput();     // lets go of every key and button still down
+    void releaseKeys();   // lets go of every key still down (the keyboard stays)
+    // Another layout for its keyboard (the app computer's): its keys let go first
+    bool setKeymap(const std::string &keymap);
     bool hasInput() const { return m_keyboard != nullptr; }
-    void key(uint32_t evdev, bool down);
+    /** False when nothing changed (a key already down, or one not down let go) */
+    bool key(uint32_t evdev, bool down);
     void modifiers(uint32_t depressed, uint32_t latched, uint32_t locked, uint32_t group);
     void move(int x, int y);
     void button(uint32_t button, bool down);

@@ -5,7 +5,12 @@
 //   to the shell    live {"encoder": "vaapi|x264", "fps", "can": "use"|"see"}
 //                   stats {"fps", "kbps", "aimKbps", "encodeMs", "frames"}
 //                   bye {"why": "app|line|screen|stopped|no-screen|no-encoder|error"}
+//                   text {"text","n"}  for work (src/shell/remotedesk.h): text the app
+//                                      computer's input method composed, for the shell to type
+//                   ask {"what": "power"}   the lock and power menu
 //   from the shell  stop {"why": "stopped|time|off"}
+//                   typed {"n"}        text n went: what came after it goes now
+//                   mac-keys {"on"}    the compositor keeps this keyboard's modifiers
 #include <QByteArray>
 #include <QJsonObject>
 #include <string>

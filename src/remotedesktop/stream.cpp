@@ -20,6 +20,15 @@ int64_t nowMs()
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+// An XKB layout or variant name, as the line lets them through (desk.rs
+// xkb_name): letters, digits, _ and -, so nothing names a file or a second layout
+bool xkbName(const std::string &s, size_t most, bool emptyOk)
+{
+    if (s.empty()) return emptyOk;
+    if (s.size() > most) return false;
+    return std::all_of(s.begin(), s.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-'; });
+}
+
 uint32_t buttonOf(uint8_t b)
 {
     switch (b) {
@@ -81,15 +90,39 @@ void Stream::fromLine(const media::Message &m)
     }
     if (!m_using) return;
     switch (m.kind) {
+    case media::kLayout:
+    case media::kText:
+    case media::kAsk:
+    case media::kKey:
+    case media::kPointer:
+    case media::kButton:
+    case media::kWheel:
+        // (in order: while text waits to be typed, what came after it waits too)
+        if (m_holdUntil) {
+            m_held.push_back(m);
+            if (m_held.size() > 2048) letHeldGo();
+        } else if (m.kind == media::kLayout || m.kind == media::kText || m.kind == media::kAsk) forWork(m);
+        else input(m);
+        return;
+    default: return;
+    }
+}
+
+void Stream::input(const media::Message &m)
+{
+    const std::vector<uint8_t> &b = m.body;
+    switch (m.kind) {
     case media::kKey:
         if (b.size() >= 3) {
             const uint32_t code = media::get16(b.data());
             const bool down = b[2] != 0;
             if (code == 0 || code > KEY_MAX) return;
+            // (xkb counts a key only when the keyboard did: a second press of a
+            // modifier would need two releases, and stay down after one)
+            if (!m_screen.key(code, down)) return;
             const Keys::Mods before = m_keys.mods();
             const Keys::Mods mods = m_keys.press(code, down);
-            m_screen.key(code, down);
-            if (mods.depressed != before.depressed || mods.latched != before.latched || mods.locked != before.locked || mods.group != before.group)
+            if (!m_compositorKeys && (mods.depressed != before.depressed || mods.latched != before.latched || mods.locked != before.locked || mods.group != before.group))
                 m_screen.modifiers(mods.depressed, mods.latched, mods.locked, mods.group);
         }
         break;
@@ -111,12 +144,70 @@ void Stream::fromLine(const media::Message &m)
     }
 }
 
+void Stream::forWork(const media::Message &m)
+{
+    const std::vector<uint8_t> &b = m.body;
+    if (m.kind == media::kLayout) {
+        // Type with the app computer's layout (Zirah has the same ones): this
+        // keyboard's own keymap, so the computer's own keyboard keeps its layout
+        const QJsonObject o = QJsonDocument::fromJson(QByteArray(reinterpret_cast<const char *>(b.data()), qsizetype(b.size()))).object();
+        const std::string layout = o.value(QLatin1String("layout")).toString().toStdString();
+        const std::string variant = o.value(QLatin1String("variant")).toString().toStdString();
+        if (!xkbName(layout, 32, false) || !xkbName(variant, 48, true)) return;
+        if (layout == m_keys.layout() && variant == m_keys.variant()) {
+            m_link.send(media::kLayoutSet, QJsonDocument(QJsonObject{{QStringLiteral("layout"), QString::fromStdString(layout)},
+                                                                                         {QStringLiteral("variant"), QString::fromStdString(variant)},
+                                                                                         {QStringLiteral("ok"), true}}).toJson(QJsonDocument::Compact).toStdString());
+            return;
+        }
+        const bool ok = m_keys.load(layout, variant, "");
+        if (ok) m_screen.setKeymap(m_keys.keymapText());
+        m_link.send(media::kLayoutSet, QJsonDocument(QJsonObject{{QStringLiteral("layout"), QString::fromStdString(m_keys.layout())},
+                                                                 {QStringLiteral("variant"), QString::fromStdString(m_keys.variant())},
+                                                                 {QStringLiteral("ok"), ok}}).toJson(QJsonDocument::Compact).toStdString());
+        return;
+    }
+    if (m.kind == media::kText) {
+        // The shell types it (Fcitx, into the text box that has the focus;
+        // never a password box)
+        const QString text = QString::fromUtf8(reinterpret_cast<const char *>(b.data()), qsizetype(b.size()));
+        if (text.isEmpty() || !m_control.send("text", QJsonObject{{QStringLiteral("text"), text}, {QStringLiteral("n"), ++m_textNo}})) return;
+        m_holdUntil = nowMs() + 250;
+        return;
+    }
+    if (m.kind == media::kAsk && !b.empty() && b[0] == 1) m_control.send("ask", QJsonObject{{QStringLiteral("what"), QStringLiteral("power")}});
+}
+
+void Stream::letHeldGo()
+{
+    m_holdUntil = 0;
+    std::vector<media::Message> held;
+    held.swap(m_held);
+    for (const media::Message &m : held) {
+        if (m_holdUntil) {   // (more text among them: the rest waits again)
+            m_held.push_back(m);
+            continue;
+        }
+        if (m.kind == media::kLayout || m.kind == media::kText || m.kind == media::kAsk) forWork(m);
+        else input(m);
+    }
+}
+
 void Stream::fromShell()
 {
     QByteArray kind;
     QJsonObject body;
-    while (m_control.receive(kind, body))
+    while (m_control.receive(kind, body)) {
         if (kind == "stop") end("stopped");
+        else if (kind == "typed" && m_holdUntil && body.value(QLatin1String("n")).toInt() == m_textNo) letHeldGo();
+        else if (kind == "mac-keys" && m_using) {
+            // From now on the compositor keeps the modifiers (see stream.h); what
+            // was down is let go, so both start from nothing
+            m_screen.releaseKeys();
+            m_keys.reset();
+            m_compositorKeys = body.value(QLatin1String("on")).toBool();
+        }
+    }
     if (m_control.closed()) end("shell");
 }
 
@@ -322,6 +413,7 @@ int Stream::run()
         pollfd p[3] = {{m_screen.fd(), POLLIN, 0}, {m_link.fd(), short(POLLIN | (m_link.pending() ? POLLOUT : 0)), 0}, {m_control.fd(), POLLIN, 0}};
         int timeout = m_tiles.anyLossy() ? 100 : 1000;
         if (m_nextAt) timeout = int(std::clamp<int64_t>(m_nextAt - nowMs(), 0, timeout));   // the next picture's turn
+        if (m_holdUntil) timeout = int(std::clamp<int64_t>(m_holdUntil - nowMs(), 0, timeout));
         const int n = poll(p, 3, timeout);
         if (!m_screen.dispatch(n > 0 && (p[0].revents & POLLIN))) {
             end("screen");
@@ -332,6 +424,7 @@ int Stream::run()
             m_failed = false;
             m_retryAt = nowMs() + 100;
         }
+        if (m_holdUntil && nowMs() >= m_holdUntil) letHeldGo();   // the shell didn't say: on all the same
         if (n <= 0) continue;
         if (p[1].revents & POLLOUT) m_link.flush();
         if (p[1].revents & (POLLIN | POLLHUP | POLLERR)) {

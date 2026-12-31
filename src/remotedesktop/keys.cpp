@@ -28,6 +28,7 @@ bool Keys::load(const std::string &layout, const std::string &variant, const std
     names.options = options.c_str();
     xkb_keymap *map = xkb_keymap_new_from_names(m_ctx, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
     if (!map && m_map) return false;   // (the one it had stays)
+    std::string madeLayout = layout.empty() ? "us" : layout, madeVariant = variant;
     if (!map) {
         // A layout this computer doesn't know: US
         xkb_rule_names us{};
@@ -35,13 +36,17 @@ bool Keys::load(const std::string &layout, const std::string &variant, const std
         us.model = "pc105";
         us.layout = "us";
         map = xkb_keymap_new_from_names(m_ctx, &us, XKB_KEYMAP_COMPILE_NO_FLAGS);
+        madeLayout = "us";
+        madeVariant.clear();
     }
     if (!map) return false;
     if (m_state) xkb_state_unref(m_state);
     if (m_map) xkb_keymap_unref(m_map);
     m_map = map;
     m_state = xkb_state_new(m_map);
-    return m_state != nullptr;
+    m_layout = madeLayout;
+    m_variant = madeVariant;
+    return m_state != nullptr && madeLayout == (layout.empty() ? "us" : layout);
 }
 
 std::string Keys::keymapText() const
