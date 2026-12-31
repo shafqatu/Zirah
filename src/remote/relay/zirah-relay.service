@@ -17,7 +17,8 @@ Restart=on-failure
 RestartSec=2
 
 # A user of its own, made for it each time; its key in /var/lib/zirah-relay
-# (only it may read it), its settings and list in /etc/zirah-relay (read only)
+# (only it may read it), its settings and list in /etc/zirah-relay (read
+# only; the list holds the SHA-256 of each Zirah's key, never the key)
 DynamicUser=yes
 StateDirectory=zirah-relay
 StateDirectoryMode=0700
@@ -56,9 +57,8 @@ SystemCallFilter=@system-service
 SystemCallFilter=~@privileged
 SystemCallErrorNumber=EPERM
 
-# 1000 links and their flows, each a few kilobytes
+# 1000 links and their flows; over TCP each one a file (it takes 16384 at most)
 LimitNOFILE=65536
-TasksMax=256
 
 [Install]
 WantedBy=multi-user.target

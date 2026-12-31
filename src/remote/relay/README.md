@@ -11,9 +11,13 @@ The relay carries sealed packets and sees nothing inside them. The seal, the
 keys kept at pairing, the password and the second step are between the app
 and the Zirah, end to end. A relay that someone takes over can drop or slow
 the packets, and learn which address talks to which Zirah, when and how much;
-never the picture, what is typed, a password or a key. Pairing never goes
-through a relay: an app is paired on the Zirah's own network, or at its own
-address, first.
+never the picture, what is typed, a password or a private key. It does see
+each Zirah's public key when it links (that's how it checks its list), and
+with it someone who has taken the relay over could knock on that Zirah's own
+port where its address can be reached; they still can't get in, as only an
+app paired with it can. Keep the relay as you keep your other servers.
+Pairing never goes through a relay: an app is paired on the Zirah's own
+network, or at its own address, first.
 
 ## What it needs
 
@@ -57,13 +61,15 @@ relay (relay.example.com)".
 
 ## Each day
 
-    zirah-relay list                   the Zirahs it takes: key, id, name
+    zirah-relay list                   the Zirahs it takes: id, name
     zirah-relay allow KEY [NAME]       one more (or a new name)
     zirah-relay forget KEY             no longer: its key, or its id from list
     journalctl -u zirah-relay          links coming and going, flows carried
 
 The relay reads its list again within 2 seconds of a change; a Zirah
-forgotten is let go at once. No restart is needed.
+forgotten is let go at once, and its apps with it. No restart is needed.
+The list (`/etc/zirah-relay/allowed.json`) holds the SHA-256 of each
+Zirah's key, never the key itself, so the file gives nobody a Zirah's key.
 
 It logs when each Zirah links and unlinks, how long it was linked and how
 many flows (apps' connections) it carried, and every 10 minutes how many
