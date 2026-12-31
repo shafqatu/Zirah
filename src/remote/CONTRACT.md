@@ -1297,6 +1297,19 @@ profile says the same of Downloads' folders (it reads its own parts there,
 which a rename needs; Landlock still lets it read none). `zirah-remote-files
 --check-sandbox` tries each of these doors and says which stayed shut.
 
+**Letters with no font yet.** The Zirah's fonts for Chinese, Japanese and
+Korean are an add-on (fonts-cjk, 55 MB) that comes with the first such
+language or way to type; text from the app (`text`), its copies and the
+names of files it drops can bring those letters without it, and they show as
+boxes. The first time one of these brings them for a see-and-use connection
+(`src/shell/cjkletters.h` says which), while zirah-updated says the add-on
+isn't here or on its way (`AddonsNamed`, asked once a run), the shell asks
+the person once in a notification: Get the fonts (`InstallAddon`, an
+administrator's password, as the Typing card in Language & Region) or No
+thanks. The answer stays in their settings (the pref `remote.fonts`);
+closing the card counts as No thanks. Nothing is fetched before that click,
+and nothing of it goes to the app (`src/shell/remotefonts.h`).
+
 ## Printing and files back
 
 Two more parts for work, **print** and **send** (desk.rs), only in see and

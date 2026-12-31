@@ -24,6 +24,8 @@ qt_add_executable(zirah-shell
     remotedesktop.cpp remotedesktop.h remoterelay.h remotedesk.cpp remotedesk.h remotesound.cpp remotesound.h remoteclip.cpp remoteclip.h remotefiles.cpp remotefiles.h remoteprint.cpp remoteprint.h remotechecks.h
     # Its covered screen: the desktop on the compositor's twins, the cover on this computer's own screens
     remotecover.cpp remotecover.h remotecoverrules.h
+    # Zirah Remote: the fonts for Chinese, Japanese and Korean, offered once
+    remotefonts.cpp remotefonts.h cjkletters.h
     capture.cpp capture.h
     wifiagent.cpp wifiagent.h
     cameraguard.cpp cameraguard.h
@@ -448,6 +450,11 @@ add_executable(zirah-remotechecks-tests EXCLUDE_FROM_ALL tests/tst_remotechecks.
 set_target_properties(zirah-remotechecks-tests PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-remotechecks-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-remotechecks-tests PRIVATE Qt6::Core Qt6::Test)
+
+# Which letters need the fonts for Chinese, Japanese and Korean (cjkletters.h; make tests APP=cjkletters)
+add_executable(zirah-cjkletters-tests EXCLUDE_FROM_ALL tests/tst_cjkletters.cpp cjkletters.h)
+target_include_directories(zirah-cjkletters-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-cjkletters-tests PRIVATE Qt6::Core Qt6::Test)
 
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
 add_executable(zirah-desktop-keeper keeper/keeper.cpp keeper/rules.h)
