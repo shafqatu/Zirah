@@ -29,7 +29,7 @@ add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.
                # The only keyboard at the sign-in or lock screen (0.9.9)
                onlykeyboard.h
                # Ludo's door (0.9.11)
-               ludodoor.h
+               ludodoor.h localnet.h
                # The camera at Strict: only PipeWire may open it (camerastrict.h)
                camerastrict.cpp camerastrict.h
                # Fingerprint login: the finger broker and fprintd (fingerbroker.h)

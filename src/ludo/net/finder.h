@@ -53,11 +53,18 @@ public:
     void announce();
     QList<FoundGame> games() const { return m_games.values(); }
     void setPort(quint16 port) { m_port = port; }   // tests
+    // The card a host's announcements go out on (the network's, as securityd
+    // says it): with no default route the kernel has nowhere to send them
+    // otherwise ("Network is unreachable"). "" or one it can't use: the
+    // kernel's choice, as before.
+    void setInterface(const QString &name);
 
 signals:
     void gamesChanged();
 
 private:
+    void useInterface();
+    QString m_interface;
     bool open();
     void read();
     void send(const QJsonObject &o, const QHostAddress &to, quint16 port);

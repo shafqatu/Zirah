@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "service.h"
 #include "camerastrict.h"
+#include "localnet.h"
 #include "ludodoor.h"
 #include "netfilter.h"
 #include "onlykeyboard.h"
@@ -25,6 +26,7 @@
 #include <QFileInfo>
 #include <QHostAddress>
 #include <QJsonDocument>
+#include <QNetworkInterface>
 #include <QProcess>
 #include <QSaveFile>
 #include <QUuid>
@@ -995,7 +997,12 @@ QPair<QString, QString> Service::currentNetwork() const
         }
     }
     const QString id = iface + u'/' + (mac.isEmpty() ? gw : mac);
-    // Wi-Fi networks by name (iwd), wired ones as "this wired network"
+    return {id, networkName(iface, id)};
+}
+
+// Wi-Fi networks by name (iwd), wired ones as "this wired network"
+QString Service::networkName(const QString &iface, const QString &id) const
+{
     QString name;
     if (QFileInfo::exists(QStringLiteral("/sys/class/net/%1/wireless").arg(iface))) {
         // Asked several times every 2 s (the tick, the listeners, Nearby Share):
@@ -1004,7 +1011,7 @@ QPair<QString, QString> Service::currentNetwork() const
         // network is another router, so another id, and is looked up at once.
         const qint64 at = QDateTime::currentMSecsSinceEpoch();
         if (id == m_wifiId && at - m_wifiAt < (m_wifiFound ? 30000 : 4000))
-            return {id, m_wifiName};
+            return m_wifiName;
         QProcess p;
         p.start(QStringLiteral("busctl"), {QStringLiteral("--json=short"), QStringLiteral("call"), QStringLiteral("net.connman.iwd"), QStringLiteral("/"),
                                            QStringLiteral("org.freedesktop.DBus.ObjectManager"), QStringLiteral("GetManagedObjects")});
@@ -1026,7 +1033,29 @@ QPair<QString, QString> Service::currentNetwork() const
     } else {
         name = QStringLiteral("this wired network");
     }
-    return {id, name};
+    return name;
+}
+
+QPair<QString, QString> Service::localNetwork(const QPair<QString, QString> &net) const
+{
+    if (net.first != QLatin1String("none")) return net;
+    QList<zirah::localnet::Link> links;
+    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
+        zirah::localnet::Link l;
+        l.name = i.name();
+        const auto f = i.flags();
+        l.up = (f & QNetworkInterface::IsUp) && (f & QNetworkInterface::IsRunning) && !(f & QNetworkInterface::IsLoopBack)
+               && !(f & QNetworkInterface::IsPointToPoint);
+        const QString sys = QStringLiteral("/sys/class/net/") + i.name();
+        QFile type(sys + QStringLiteral("/type"));
+        l.card = QFileInfo::exists(sys + QStringLiteral("/device")) && type.open(QIODevice::ReadOnly) && type.readAll().trimmed() == "1";
+        for (const QNetworkAddressEntry &e : i.addressEntries())
+            if (e.ip().protocol() == QAbstractSocket::IPv4Protocol) l.v4.append({e.ip().toIPv4Address(), e.prefixLength()});
+        links.append(l);
+    }
+    const QString id = zirah::localnet::choose(links);
+    if (id.isEmpty()) return net;
+    return {id, networkName(id.section(u'/', 0, 0), id)};
 }
 
 void Service::scanListeners()
@@ -1046,6 +1075,7 @@ void Service::scanListeners()
     for (auto it = m_listeners.begin(); it != m_listeners.end();) it = present.contains(it.key()) ? std::next(it) : m_listeners.erase(it);
 
     const auto net = currentNetwork();
+    const auto ludoNet = localNetwork(net);   // Ludo's: a network without a way out too (localnet.h)
     QList<quint16> tcp, udp;
     QHash<quint16, PhoneDoor> phone;
     QSet<uint> phonePids;
@@ -1095,8 +1125,8 @@ void Service::scanListeners()
         // stays shut, and it never opens to the tailnet (below).
         if (isLudoDoor(l)) {
             if (l.proto == QLatin1String("tcp")) ludoHosts.insert(l.who.uid);
-            const bool trusted = net.first != QLatin1String("none") && m_remote.trusted(net.first);
-            if (zirah::ludodoor::opens(net.first, trusted, m_ludoHere.value(l.who.uid), now())) {
+            const bool trusted = ludoNet.first != QLatin1String("none") && m_remote.trusted(ludoNet.first);
+            if (zirah::ludodoor::opens(ludoNet.first, trusted, m_ludoHere.value(l.who.uid), now())) {
                 QList<quint16> &list = l.proto == QLatin1String("tcp") ? tcp : udp;
                 if (!list.contains(l.port)) list.append(l.port);
                 ludo.insert(QString::number(l.who.uid) + u'|' + l.proto, !trusted);
@@ -1269,7 +1299,7 @@ void Service::scanListeners()
         it = zirah::ludodoor::keep(it.value(), ludoHosts.contains(it.key()), now()) ? std::next(it) : m_ludoHere.erase(it);
     if (ludo != m_ludoOpen) {
         const bool was = !m_ludoOpen.isEmpty(), is = !ludo.isEmpty();
-        if (is && !was) log(QStringLiteral("allowed"), QStringLiteral("Ludo opened port %1 on %2").arg(zirah::ludodoor::kPort).arg(net.second));
+        if (is && !was) log(QStringLiteral("allowed"), QStringLiteral("Ludo opened port %1 on %2").arg(zirah::ludodoor::kPort).arg(ludoNet.second));
         if (was && !is) log(QStringLiteral("rule"), QStringLiteral("Ludo closed port %1").arg(zirah::ludodoor::kPort));
         m_ludoOpen = ludo;
         emit Changed();
@@ -1597,7 +1627,7 @@ void Service::LudoHere(int seconds)
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's Ludo opens Ludo's door."));
         return;
     }
-    const auto net = currentNetwork();
+    const auto net = localNetwork(currentNetwork());   // (a network without a way out too: localnet.h)
     if (net.first.isEmpty() || net.first == QLatin1String("none")) {
         sendErrorReply(QDBusError::Failed, QStringLiteral("This computer isn't on a network."));
         return;
@@ -2352,6 +2382,14 @@ QString Service::Network()
 {
     const auto net = currentNetwork();
     return compact(QJsonObject{{"id", net.first}, {"name", net.second}, {"trusted", m_remote.trusted(net.first)}});
+}
+
+QString Service::LocalNetwork()
+{
+    const auto route = currentNetwork();
+    const auto net = localNetwork(route);
+    return compact(QJsonObject{{"id", net.first}, {"name", net.second}, {"trusted", net.first != QLatin1String("none") && m_remote.trusted(net.first)},
+                               {"local", route.first == QLatin1String("none") && net.first != QLatin1String("none")}});
 }
 
 void Service::SetTrusted(bool on)

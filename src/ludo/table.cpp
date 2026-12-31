@@ -593,6 +593,7 @@ void Table::applyDoor()
     if (m_host->listening() && m_letNearby && m_match->phase() == QLatin1String("waiting") && m_host->letting()) {
         if (!m_finder) {
             m_finder = new Finder(this);
+            m_finder->setInterface(m_netId.section(u'/', 0, 0));
             m_finder->host([this] { return m_host ? m_host->game() : QJsonObject(); });
         }
     }
@@ -973,7 +974,12 @@ void Table::followNetwork()
         fallback();
         return;
     }
-    const QDBusMessage call = QDBusMessage::createMethodCall(kSecurity, kSecurityPath, kSecurityIface, QStringLiteral("Network"));
+    // The network people nearby reach this computer on, internet or not:
+    // securityd's Network() is the default route's, and says "none" on a home
+    // Wi-Fi with no way out or a hotspot this computer makes, where a game
+    // nearby plays as well (0.9.13's check, 31 Dec 2026). The door opens by
+    // the same one (src/securityd/localnet.h).
+    const QDBusMessage call = QDBusMessage::createMethodCall(kSecurity, kSecurityPath, kSecurityIface, QStringLiteral("LocalNetwork"));
     auto *w = new QDBusPendingCallWatcher(bus.asyncCall(call, 8000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, fallback](QDBusPendingCallWatcher *w) {
         w->deleteLater();
@@ -984,12 +990,13 @@ void Table::followNetwork()
         }
         const QJsonObject net = QJsonDocument::fromJson(reply.value().toUtf8()).object();
         const QString id = net.value(QLatin1String("id")).toString();
+        // (its address: one the network gave before one the computer gave itself)
         QHostAddress address;
         if (!id.isEmpty() && id != QLatin1String("none"))
             for (const QNetworkAddressEntry &e : QNetworkInterface::interfaceFromName(id.section(u'/', 0, 0)).addressEntries())
-                if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && !e.ip().isLoopback()) {
+                if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && !e.ip().isLoopback() && (address.isNull() || address.isLinkLocal())) {
                     address = e.ip();
-                    break;
+                    if (!address.isLinkLocal()) break;
                 }
         m_securityd = true;
         m_netId = id == QLatin1String("none") ? QString() : id;
@@ -997,6 +1004,7 @@ void Table::followNetwork()
         m_trusted = net.value(QLatin1String("trusted")).toBool();
         if (m_hereNet != m_netId) m_hereNet.clear();   // opened here: on that network only
         m_address = address;
+        if (m_finder) m_finder->setInterface(m_netId.section(u'/', 0, 0));
         applyDoor();
     });
 }

@@ -151,6 +151,11 @@ public slots:
     // needs the administrator, not trusting it doesn't
     QString Network();
     void SetTrusted(bool on);
+    // The network people nearby reach this computer on, internet or not
+    // (localnet.h): Network() when there is a default route, else a Wi-Fi or
+    // Ethernet card's own address ("wlan0/local-192.168.4.0-24"; nobody's
+    // trusted one). {id, name, trusted, local: no default route}. Ludo goes by it.
+    QString LocalNetwork();
     // Nearby Share: open its door on this network (not trusted) for a while, for the caller
     void NearbyHere(int seconds);
     // Ludo: open its door on this network (not trusted) for this game, for the
@@ -330,6 +335,10 @@ private:
         qint64 since = 0;
     };
     QPair<QString, QString> currentNetwork() const;   // id, name
+    // The network people nearby reach this computer on: net (currentNetwork())
+    // when it has a default route, else a Wi-Fi or Ethernet card's own (localnet.h)
+    QPair<QString, QString> localNetwork(const QPair<QString, QString> &net) const;
+    QString networkName(const QString &iface, const QString &id) const;   // "Home Wi-Fi", "this wired network"
     mutable QString m_wifiId, m_wifiName;             // the last Wi-Fi name iwd gave, for currentNetwork()
     mutable qint64 m_wifiAt = 0;
     mutable bool m_wifiFound = false;
