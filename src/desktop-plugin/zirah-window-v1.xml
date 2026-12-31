@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="zirah_window_v1">
+  <copyright>
+    Copyright 2026 The Zirah authors. GPL-3.0-or-later.
+  </copyright>
+
+  <description summary="what a window that draws its own title bar may ask of the desktop">
+    Zirah's own apps draw their own title bar and window buttons (src/ui
+    TitleBar.qml, WindowButtons.qml). With this they ask for what the frames
+    Zirah draws for other apps do by themselves (src/decoration): the Arrange
+    card under the maximize button (the board SnapLayoutsA, 31 Dec 2026).
+
+    An app asks only for a window of its own, and only while the person is at
+    it: the compositor (src/desktop-plugin, arrange.cpp) checks each request
+    and drops one that doesn't hold, without an error. What the card shows
+    (the other windows, for Fill the rest) is the shell's: none of it comes
+    back to the app.
+  </description>
+
+  <interface name="zirah_window_manager_v1" version="1">
+    <description summary="the desktop's window requests">
+      The global. Each window that asks gets a zirah_window_v1 for its own
+      wl_surface.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="done with the requests"/>
+    </request>
+
+    <request name="get_window">
+      <description summary="the requests for one window">
+        The surface is the main surface of one of the app's own windows (an
+        xdg_toplevel's). Another surface is accepted, but its requests are
+        dropped.
+      </description>
+      <arg name="id" type="new_id" interface="zirah_window_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+  </interface>
+
+  <interface name="zirah_window_v1" version="1">
+    <description summary="what one window may ask"/>
+
+    <request name="destroy" type="destructor">
+      <description summary="done with this window"/>
+    </request>
+
+    <request name="show_arrange">
+      <description summary="the Arrange card under the window's maximize button">
+        Opens the shell's Arrange card under the box (the maximize button and
+        the room around it that takes its clicks, in the surface's own
+        coordinates; at most 64 × 64, in the top 64 points of the window).
+
+        It opens only when the window is mapped and not in full screen, and
+        either the pointer (or a finger) is in that box on the window right now
+        (it rested on the button, pressed it long or right-clicked it), or the
+        window has the keyboard and the serial is that of one of the app's
+        latest keys or clicks, at most 3 seconds old (↓ on the focused button,
+        Arrange… in the window's own menu). A few in a row, then about one a
+        second; the rest are dropped.
+      </description>
+      <arg name="seat" type="object" interface="wl_seat"/>
+      <arg name="serial" type="uint" summary="the serial of the key or click that asked"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </request>
+  </interface>
+</protocol>

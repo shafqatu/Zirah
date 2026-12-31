@@ -99,6 +99,8 @@ qt_add_qml_module(zirahui
         # Voice typing and read aloud from a writing field's menu (the shell's, over D-Bus)
         speechlink.cpp speechlink.h
         flagpicture.cpp flagpicture.h       # a keyboard's flag, from Noto Color Emoji (the top bar, typing)
+        # The Arrange card under the window's own maximize button (the desktop's, src/desktop-plugin)
+        windowarrange.cpp windowarrange.h
         ${UI_QRCODE}
         ${UI_KEYFACES}
 )
@@ -110,6 +112,30 @@ if(NOT APPLE)
     find_package(Qt6 REQUIRED COMPONENTS DBus)
     target_link_libraries(zirahui PRIVATE Qt6::DBus)
     target_compile_definitions(zirahui PRIVATE ZIRAH_UI_DBUS)
+endif()
+# (Wayland: Arrange's request, with Zirah's own protocol from src/desktop-plugin; not on the Mac)
+if(NOT APPLE)
+    find_package(PkgConfig REQUIRED)
+    find_package(Qt6 REQUIRED COMPONENTS Gui)
+    pkg_check_modules(UI_WAYLAND REQUIRED IMPORTED_TARGET wayland-client)
+    pkg_get_variable(UI_SCANNER wayland-scanner wayland_scanner)
+    if(NOT UI_SCANNER)
+        find_program(UI_SCANNER wayland-scanner REQUIRED)
+    endif()
+    enable_language(C)   # wayland-scanner writes C
+    set(UI_GEN ${CMAKE_CURRENT_BINARY_DIR}/protocol)
+    set(UI_WINDOW_XML ${CMAKE_CURRENT_SOURCE_DIR}/../desktop-plugin/zirah-window-v1.xml)
+    file(MAKE_DIRECTORY ${UI_GEN})
+    add_custom_command(OUTPUT ${UI_GEN}/zirah-window-v1-client-protocol.h
+        COMMAND ${UI_SCANNER} client-header ${UI_WINDOW_XML} ${UI_GEN}/zirah-window-v1-client-protocol.h
+        DEPENDS ${UI_WINDOW_XML} COMMENT "wayland-scanner zirah-window-v1 (client)")
+    add_custom_command(OUTPUT ${UI_GEN}/zirah-window-v1-protocol.c
+        COMMAND ${UI_SCANNER} private-code ${UI_WINDOW_XML} ${UI_GEN}/zirah-window-v1-protocol.c
+        DEPENDS ${UI_WINDOW_XML} COMMENT "wayland-scanner zirah-window-v1 (code)")
+    target_sources(zirahui PRIVATE ${UI_GEN}/zirah-window-v1-client-protocol.h ${UI_GEN}/zirah-window-v1-protocol.c)
+    target_include_directories(zirahui PRIVATE ${UI_GEN})
+    target_link_libraries(zirahui PRIVATE Qt6::Gui Qt6::GuiPrivate PkgConfig::UI_WAYLAND)
+    target_compile_definitions(zirahui PRIVATE ZIRAH_UI_WAYLAND)
 endif()
 # (Say's language part is in every program through zirahuiplugin: src/language)
 target_include_directories(zirahui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../language)

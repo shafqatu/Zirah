@@ -64,6 +64,7 @@
  "Add “%1” to my words": "Aggiungi “%1” alle mie parole",
  "All network blocked. Quick settings turns it back on": "Tutta la rete è bloccata. Impostazioni rapide la riattiva",
  "Another language…": "Un’altra lingua…",
+ "Arrange…": "Disponi…",
  "Battery: %1%": "Batteria: %1%",
  "Battery: %1%, charging": "Batteria: %1%, in carica",
  "Battery: full": "Batteria: carica",
@@ -194,6 +195,7 @@
  "search": "cerca ricerca",
  "search change": "cerca cambia",
  "smaller": "più piccolo riduci",
+ "snap layout side by side half third quarter": "aggancia disposizione affianca metà terzo quarto",
  "tries on this question": "tentativi per questa domanda",
  "waking up": "si sta avviando",
  "whole screen": "pieno massimizza"

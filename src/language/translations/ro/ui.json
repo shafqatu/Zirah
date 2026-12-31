@@ -71,6 +71,7 @@
  "Add “%1” to my words": "Adaugă „%1” la cuvintele mele",
  "All network blocked. Quick settings turns it back on": "Toată rețeaua este blocată. Setările rapide o repornesc",
  "Another language…": "Altă limbă…",
+ "Arrange…": "Aranjează…",
  "Battery: %1%": "Baterie: %1%",
  "Battery: %1%, charging": "Baterie: %1%, se încarcă",
  "Battery: full": "Baterie: plină",
@@ -205,6 +206,7 @@
  "search": "căutare",
  "search change": "căutare schimbă",
  "smaller": "mai mic",
+ "snap layout side by side half third quarter": "ancorează aranjare alăturat lângă jumătate treime sfert",
  "tries on this question": "încercări la această întrebare",
  "waking up": "se trezește",
  "whole screen": "tot ecranul"

@@ -24,7 +24,7 @@ add_library(zirah-decoration MODULE
     deco-layout.cpp deco-layout.hpp
     deco-button.cpp deco-button.hpp
     deco-theme.cpp deco-theme.hpp
-    deco-once.cpp deco-once.hpp once.hpp ../once/onceclient.hpp ${FXDECO_GEN}/xdg-shell-protocol.h
+    deco-once.cpp deco-once.hpp once.hpp arrange.hpp ../once/onceclient.hpp ${FXDECO_GEN}/xdg-shell-protocol.h
 )
 set_target_properties(zirah-decoration PROPERTIES AUTOMOC OFF PREFIX "lib")
 target_compile_definitions(zirah-decoration PRIVATE WLR_USE_UNSTABLE WAYFIRE_PLUGIN)

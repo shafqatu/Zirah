@@ -71,6 +71,7 @@
  "Add “%1” to my words": "Pievienot „%1“ maniem vārdiem",
  "All network blocked. Quick settings turns it back on": "Viss tīkls ir bloķēts. Ātrie iestatījumi to ieslēdz atpakaļ",
  "Another language…": "Cita valoda…",
+ "Arrange…": "Kārtot…",
  "Battery: %1%": "Akumulators: %1%",
  "Battery: %1%, charging": "Akumulators: %1%, lādējas",
  "Battery: full": "Akumulators: pilns",
@@ -205,6 +206,7 @@
  "search": "meklēt",
  "search change": "meklēt mainīt",
  "smaller": "mazāks",
+ "snap layout side by side half third quarter": "piesaistīt snap izkārtojums blakus puse trešdaļa ceturtdaļa",
  "tries on this question": "mēģinājumi uz šo jautājumu",
  "waking up": "mostas",
  "whole screen": "viss ekrāns"

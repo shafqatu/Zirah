@@ -56,4 +56,17 @@ Item {
             delegate: OncePanel { id: oncePanel; target: onceHere.modelData; Component.onCompleted: Shell.prepareWindow(oncePanel) }
         }
     }
+    // Arrange, under a window's maximize button and over its screen: on that window's screen
+    // (ArrangeScreen.qml), made the first time it's needed there, as above
+    Instantiator {
+        model: Qt.application.screens
+        delegate: Instantiator {
+            id: arrangeHere
+            required property var modelData
+            readonly property bool needed: Shell.openPanel === "windowarrange" && Shell.arrange.output === modelData.name
+            active: false
+            onNeededChanged: if (needed) active = true
+            delegate: ArrangeScreen { id: arrangeScreen; target: arrangeHere.modelData; Component.onCompleted: Shell.prepareWindow(arrangeScreen) }
+        }
+    }
 }

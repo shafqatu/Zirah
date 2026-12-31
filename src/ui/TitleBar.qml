@@ -21,7 +21,9 @@ import Zirah.Ui
 //
 // In full screen it goes, and comes over the page while the pointer is at the
 // top edge. A right click on it opens the window's menu there (the shell's
-// Window card: Pin on Top and the snap layouts, as for every window).
+// Window card: Pin on Top and Arrange's little screens, as for every window).
+// Resting on the maximize button opens the desktop's Arrange card under it
+// (WindowButtons.qml).
 Item {
     id: bar
     property string title: ""
@@ -136,6 +138,8 @@ Item {
             const word = wordRepeater.itemAt(next)
             if (word) bar.commands.drop(word, bar.menuList[next].id, true)
         }
+        // Window › Arrange…: the desktop's card, under the maximize button
+        function onArrangeAsked() { if (bar.windowButtons) buttons.askArrange(true) }
     }
 
     // ---- what each side takes, for the title and the middle between them ----
@@ -253,6 +257,8 @@ Item {
             reversed: bar.buttonsRight
             active: bar.active
             maximized: bar.maximized
+            // (never with the window's own menu open, nor in full screen)
+            arrange: !(bar.commands && bar.commands.shown) && !bar.fullScreen
             onCloseClicked: bar.closeClicked()
             onMinimizeClicked: bar.minimizeClicked()
             onMaximizeClicked: bar.maximizeClicked()

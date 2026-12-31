@@ -27,6 +27,10 @@
 //
 // A window opened just this once can't put anything on the clipboard
 // (copyout.hpp), and the shell hears of a click on its chip.
+//
+// The Arrange card under a window's maximize button: asked for by a frame
+// Zirah draws or by an app's own title bar, placed by the shell (arrange.hpp).
+#include "arrange.hpp"
 #include "copyout.hpp"
 #include "frozen.hpp"
 #include "wholescale.hpp"
@@ -1069,6 +1073,7 @@ class zirah_desktop_plugin : public wf::per_output_plugin_t<zirah_desktop_screen
     zirah_frozen frozen;
     zirah_copyout copyout;
     zirah_whole_scale whole_scale;
+    zirah_arranger arrange;
     wf::shared_data::ref_ptr_t<zirah_once::clients_t> once_clients;
     wf::option_wrapper_t<bool> once_copy_out{"zirah-desktop/once_copy_out"};
     // From the window's frame (src/decoration)
@@ -1112,11 +1117,13 @@ class zirah_desktop_plugin : public wf::per_output_plugin_t<zirah_desktop_screen
         copyout.init(wf::get_core().get_current_seat(), once_clients.get(), [this] { return (bool)once_copy_out; });
         wf::get_core().connect(&on_once_chip);
         wf::get_core().connect(&on_window_menu);
+        arrange.init([this] (const nlohmann::json& ev) { frozen.tell_watchers(ev); });
     }
 
     void fini() override
     {
         on_once_chip.disconnect();
+        arrange.fini();
         copyout.fini();
         frozen.fini();
         corners.fini();

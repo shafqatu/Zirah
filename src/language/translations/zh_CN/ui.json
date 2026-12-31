@@ -57,6 +57,7 @@
  "Add “%1” to my words": "将“%1”添加到我的词库",
  "All network blocked. Quick settings turns it back on": "所有网络已被阻止。可在快速设置中重新开启",
  "Another language…": "其他语言…",
+ "Arrange…": "排列…",
  "Battery: %1%": "电池：%1%",
  "Battery: %1%, charging": "电池：%1%，正在充电",
  "Battery: full": "电池：已充满",
@@ -183,6 +184,7 @@
  "search": "搜索 寻找",
  "search change": "搜索 更改 修改",
  "smaller": "更小 变小",
+ "snap layout side by side half third quarter": "吸附 布局 并排 一半 三分之一 四分之一 分屏 排列 snap",
  "tries on this question": "次尝试机会",
  "waking up": "正在唤醒",
  "whole screen": "整个 屏幕 铺满"

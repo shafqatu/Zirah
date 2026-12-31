@@ -43,6 +43,7 @@ const QList<Words> &words()
         {"half-right", QT_TRANSLATE_NOOP("KeySheet", "Right half"), QT_TRANSLATE_NOOP("KeySheet", "Right half"), "pic:right", "win", "side snap tile"},
         {"fill", QT_TRANSLATE_NOOP("KeySheet", "Fill the screen"), QT_TRANSLATE_NOOP("KeySheet", "Fill the screen"), "pic:fill", "win", "bigger"},
         {"restore", QT_TRANSLATE_NOOP("KeySheet", "Back to its size"), QT_TRANSLATE_NOOP("KeySheet", "Back to its size"), "pic:back", "win", "smaller restore"},
+        {"arrange", QT_TRANSLATE_NOOP("KeySheet", "Arrange"), QT_TRANSLATE_NOOP("KeySheet", "Arrange the window"), "pic:arrange", "win", "snap layout side by side thirds"},
         {"quarter-tl", QT_TRANSLATE_NOOP("KeySheet", "Top left"), QT_TRANSLATE_NOOP("KeySheet", "A quarter"), "pic:tl", "win", "corner snap tile", "grid/slot_tl"},
         {"quarter-tr", QT_TRANSLATE_NOOP("KeySheet", "Top right"), QT_TRANSLATE_NOOP("KeySheet", "Top right"), "pic:tr", "", "quarter corner", "grid/slot_tr"},
         {"quarter-bl", QT_TRANSLATE_NOOP("KeySheet", "Bottom left"), QT_TRANSLATE_NOOP("KeySheet", "Bottom left"), "pic:bl", "", "quarter corner", "grid/slot_bl"},

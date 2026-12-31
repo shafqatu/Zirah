@@ -11,6 +11,7 @@
 #include <QVariantMap>
 #include <QRect>
 #include <QSet>
+#include <functional>
 
 class Apps;
 class ActivityMonitor;
@@ -56,6 +57,8 @@ class ShellController : public QObject
     // The window menu (WindowMenu.qml): which window, and where on the main screen
     // it opens ({id, x, y}: x, y on that screen, y under the bar; -1 for its spot)
     Q_PROPERTY(QVariantMap windowMenu READ windowMenu NOTIFY windowMenuChanged)
+    Q_PROPERTY(QVariantMap arrange READ arrange NOTIFY arrangeChanged)
+    Q_PROPERTY(QVariantList screensHere READ screensHere NOTIFY screensHereChanged)
     Q_PROPERTY(bool dockCovered READ dockCovered NOTIFY windowsChanged)
     Q_PROPERTY(QStringList launching READ launching NOTIFY launchingChanged)
     Q_PROPERTY(int workspace READ workspace NOTIFY workspaceChanged)
@@ -248,6 +251,28 @@ public:
     QVariantMap windowMenu() const { return m_windowMenu; }
     Q_INVOKABLE void toggleOnTop(int viewId);   // pinned above other windows, or not
     Q_INVOKABLE void snapWindow(int viewId, const QString &slot);   // l, r, c, tl, tr, bl, br, restore
+    /**
+     * Arrange (ArrangeScreen.qml, the board SnapLayoutsA): the card under a
+     * window's maximize button. The desktop asks for it (src/desktop-plugin/
+     * arrange.hpp: a frame's button, or an app's own after its checks);
+     * openArrange is Super+Shift+M's, for the window in front. `arrange` is
+     * {id, output, x, y, width, height (the button, on that screen), how:
+     * "pointer" | "key" | "rest", layout, part, at}; empty while closed.
+     */
+    QVariantMap arrange() const { return m_arrange; }
+    QVariantList screensHere() const { return m_screens; }   // {name, x, y, width, height, area}
+    Q_INVOKABLE void openArrange(int viewId);
+    /** A part picked on the Window card's little screens: Fill the rest of that screen next */
+    Q_INVOKABLE void arrangeRest(int viewId, const QString &layout, int part);
+    Q_INVOKABLE void closeArrange();
+    /** Fill the rest is up: a pointer resting on another button doesn't take it away */
+    Q_INVOKABLE void arrangeFills() { m_arrangeFills = true; }
+    /** The window to a part of its screen's free area, in fractions of that area */
+    Q_INVOKABLE void placeWindow(int viewId, double x, double y, double width, double height);
+    /** The window to the screen of that name, in the same part of it */
+    Q_INVOKABLE void windowToScreen(int viewId, const QString &output);
+    /** The windows on that screen's desktop now, the one used last first (Fill the rest) */
+    Q_INVOKABLE QVariantList windowsHere(const QString &output) const;
     Q_INVOKABLE void toggleOverview();
     Q_INVOKABLE void toggleWindowsOverview();
     Q_INVOKABLE void showDesktop();
@@ -329,6 +354,10 @@ signals:
     void appsChanged();
     void windowsChanged();
     void windowMenuChanged();
+    void arrangeChanged();
+    void screensHereChanged();
+    void arrangePointer(bool inside, bool pressed);   // on the button or not, a press anywhere
+    void arrangeEsc();
     void launchingChanged();
     void workspaceChanged();
     void compositorChanged();
@@ -426,6 +455,12 @@ private:
 
     QVariantList m_windows; QVariantMap m_focused; bool m_dockCovered = false;
     QVariantMap m_windowMenu;
+    QVariantMap m_arrange;
+    bool m_arrangeFills = false;
+    QVariantList m_screens;
+    QList<int> m_recent;                   // windows, the one in front last: Wayfire's list doesn't say
+    void showArrange(QVariantMap what);
+    void refreshScreens(std::function<void()> then = {});
     QSet<int> m_onTop;                     // windows pinned on top: Wayfire's window list doesn't say
     QRect m_dockRect; QMap<QString, qint64> m_launching;
     int m_workspace = 0, m_workspaceCount = 1, m_outputId = -1;

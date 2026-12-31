@@ -1,9 +1,11 @@
 import QtQuick
 import Zirah.Ui
 import Zirah.Shell
+import "Arrange.js" as Arrange
 
 // The window's menu, the shell's Window card, for any window: Pin on Top and
-// the snap layouts, Minimize, Maximize, Full Screen and Close, and a note that
+// Arrange's little screens (the same as the card under the maximize button,
+// smaller: ArrangeScreen.qml), Minimize, Maximize, Full Screen and Close, and a note that
 // its own menus are in its window (0.9.7: menus moved from the top bar into
 // each window's slim row). It opens where it was asked for (Shell.windowMenu):
 // under the Window word of a frame Zirah draws, at a right click on a window's
@@ -64,7 +66,7 @@ Item {
                  { own: true, id: "shell.pin", menu: menuId, label: w.above ? qsTr("Unpin from Top") : qsTr("Pin on Top"), shortcut: "Super+Ctrl+T",
                    words: qsTr("always on top above") },
                  { own: true, separator: true, menu: menuId },
-                 { own: true, slot: "snap", height: 92, menu: menuId },
+                 { own: true, slot: "snap", height: arrangeHeight, menu: menuId },
                  { own: true, separator: true, menu: menuId })
         if (!site) out.push({ own: true, id: "shell.close", menu: menuId, label: qsTr("Close Window"), shortcut: "Super+Q", words: qsTr("quit exit") })
         return out
@@ -82,6 +84,36 @@ Item {
                           [{ own: true, id: "site.settings", icon: icons.grid, label: qsTr("Web app settings…") },
                            { own: true, id: "site.quit", icon: icons.x, label: qsTr("Quit %1").arg(appName),
                              shortcut: inFirefox ? "Ctrl+Q" : "Ctrl+Shift+Q" }])
+    }
+
+    // ---- Arrange's little screens: the layouts of the window's screen (Arrange.js) ----
+    readonly property var arrangeArea: {
+        const name = w.output || Shell.mainScreen
+        for (const s of Shell.screensHere) if (s.name === name && s.area) return s.area
+        for (const sc of Qt.application.screens)
+            if (sc.name === name) return { x: 0, y: Shell.barHeight, width: sc.width, height: sc.height - Shell.barHeight }
+        return { x: 0, y: Shell.barHeight, width: 1280, height: 768 }
+    }
+    readonly property var arrangeSet: Arrange.setFor(arrangeArea.width, arrangeArea.height)
+    readonly property bool arrangeTall: arrangeArea.height > arrangeArea.width
+    readonly property var arrangeHere: (w.tiled || 0) !== 0
+        ? Arrange.partOf({ x: w.x, y: w.y, width: w.width, height: w.height }, arrangeArea, arrangeSet) : null
+    // (about: the row's own height is its item's, MenuCard.qml)
+    readonly property int arrangeHeight: {
+        const rows = Math.ceil(arrangeSet.length / 3)
+        return 4 + 17 + 6 + rows * (arrangeTall ? 59 : 45) + (rows - 1) * 6 + 6 + 30 + 6
+    }
+    // A part picked: the window goes there, and Fill the rest asks for the rest of
+    // the screen when there are other windows on this desktop (ArrangeScreen.qml)
+    function arrangePick(tile, part) {
+        const layout = arrangeSet[tile]
+        if (!layout || !viewId) return
+        const slot = Arrange.slotOf(layout, part)
+        if (slot !== "") Shell.snapWindow(viewId, slot)
+        else { const p = Arrange.part(layout, part); Shell.placeWindow(viewId, p[0], p[1], p[2], p[3]) }
+        const others = Shell.windowsHere(w.output || "").filter(x => x.id !== viewId && !x.fullscreen)
+        if (Arrange.partCount(layout) > 1 && others.length > 0) Shell.arrangeRest(viewId, layout, part)
+        else Shell.closePanels()
     }
 
     // ---- what the card shows ----
@@ -170,7 +202,35 @@ Item {
         Shell.closePanels()
     }
 
-    Component { id: snapSlot; SnapPicker { viewId: menu.viewId } }
+    Component {
+        id: snapSlot
+        Column {
+            id: arrangeRow
+            width: parent ? parent.width : 0
+            topPadding: 4; bottomPadding: 6; leftPadding: 10; rightPadding: 10
+            spacing: 6
+            property var hot: null
+            Text { text: qsTr("Arrange"); color: menu.t.muted; font.family: menu.t.font; font.pixelSize: Theme.fs(12.5) }
+            ArrangeTiles {
+                labels: false
+                tips: true
+                tileW: 72; tileH: 45; pad: 3; gap: 2.5
+                layoutIds: menu.arrangeSet
+                tall: menu.arrangeTall
+                here: menu.arrangeHere
+                hot: arrangeRow.hot
+                onEntered: (tile, part) => arrangeRow.hot = { tile: tile, part: part }
+                onExited: (tile, part) => { if (arrangeRow.hot && arrangeRow.hot.tile === tile && arrangeRow.hot.part === part) arrangeRow.hot = null }
+                onPicked: (tile, part) => menu.arrangePick(tile, part)
+            }
+            Text {
+                width: parent.width - 20
+                wrapMode: Text.Wrap
+                text: qsTr("Or rest the pointer on the maximize button")
+                color: menu.t.muted; font.family: menu.t.font; font.pixelSize: Theme.fs(12)
+            }
+        }
+    }
     Component {
         id: browsersSlot
         Column {

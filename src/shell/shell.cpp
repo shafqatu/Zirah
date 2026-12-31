@@ -983,6 +983,7 @@ void ShellController::openWindowMenu(int viewId, int x, int y, const QString &ou
     // (corner: at the window's corner, for Alt+Space; on a desktop read from the right, its right one)
     m_windowMenu = {{"id", viewId}, {"x", at.x()}, {"y", at.y()}, {"corner", x < 0 && y < 0}, {"width", w.value("width").toInt()},
                     {"at", QDateTime::currentMSecsSinceEpoch()}};
+    refreshScreens();   // (Arrange's little screens in it are the window's screen's)
     emit windowMenuChanged();
     if (m_openPanel == QLatin1String("windowmenu")) emit openPanelChanged();   // (moves to the new spot)
     else setOpenPanel(QStringLiteral("windowmenu"));
@@ -1004,6 +1005,96 @@ void ShellController::snapWindow(int viewId, const QString &slot)
 {
     const QString method = slot == "restore" ? "grid/restore" : "grid/slot_" + slot;
     m_ipc->call(method, {{"view_id", viewId}});
+}
+
+// ---- Arrange: the card under a window's maximize button (ArrangeScreen.qml) ----
+
+void ShellController::refreshScreens(std::function<void()> then)
+{
+    m_ipc->call("zirah-desktop/screens", {}, [this, then](const QJsonObject &r) {
+        // (without them the card still opens, from Qt's screens: ArrangeScreen.qml)
+        if (r.contains(QLatin1String("error"))) { qWarning() << "zirah-shell: Arrange: the screens:" << r; if (then) then(); return; }
+        QVariantList screens;
+        for (const QJsonValue &s : r.value("screens").toArray()) screens << s.toObject().toVariantMap();
+        if (screens != m_screens) { m_screens = screens; emit screensHereChanged(); }
+        if (then) then();
+    });
+}
+
+void ShellController::showArrange(QVariantMap what)
+{
+    // Never over the shell's own cards and menus when the pointer only rested on
+    // a button; a key or a pick asked for it, so they give way
+    const bool rested = what.value("how").toString() == QLatin1String("pointer");
+    const bool open = m_openPanel == QLatin1String("windowarrange");
+    if (rested && ((!m_openPanel.isEmpty() && !open) || (open && m_arrangeFills))) {
+        m_ipc->call("zirah-desktop/arrange-end");
+        return;
+    }
+    // The screens' free areas, as the desktop has them now (the little screens and the sizes are theirs)
+    refreshScreens([this, what]() mutable {
+        what.insert("at", QDateTime::currentMSecsSinceEpoch());
+        if (what.value("output").toString().isEmpty()) what.insert("output", m_mainScreen);
+        m_arrange = what;
+        m_arrangeFills = false;
+        emit arrangeChanged();
+        if (m_openPanel == QLatin1String("windowarrange")) emit openPanelChanged();
+        else setOpenPanel(QStringLiteral("windowarrange"));
+    });
+}
+
+// Super+Shift+M: the window in front's card, under its maximize button (worked out from its
+// place: ArrangeScreen.qml); again closes it
+void ShellController::openArrange(int viewId)
+{
+    QVariantMap w;
+    for (const QVariant &v : m_windows)
+        if (v.toMap().value("id").toInt() == viewId) w = v.toMap();
+    if (w.isEmpty() || w.value("fullscreen").toBool()) return;
+    if (m_openPanel == QLatin1String("windowarrange") && m_arrange.value("id").toInt() == viewId) { closeArrange(); return; }
+    showArrange({{"id", viewId}, {"output", w.value("output")}, {"how", "key"}, {"x", 0}, {"y", 0}, {"width", 0}, {"height", 0}});
+}
+void ShellController::arrangeRest(int viewId, const QString &layout, int part)
+{
+    QVariantMap w;
+    for (const QVariant &v : m_windows)
+        if (v.toMap().value("id").toInt() == viewId) w = v.toMap();
+    if (w.isEmpty()) return;
+    showArrange({{"id", viewId}, {"output", w.value("output")}, {"how", "rest"}, {"layout", layout}, {"part", part}});
+}
+void ShellController::closeArrange()
+{
+    if (m_openPanel == QLatin1String("windowarrange")) setOpenPanel({});   // (which ends it too)
+    else if (!m_arrange.isEmpty()) { m_arrange.clear(); emit arrangeChanged(); m_ipc->call("zirah-desktop/arrange-end"); }
+}
+void ShellController::placeWindow(int viewId, double x, double y, double width, double height)
+{
+    m_ipc->call("zirah-desktop/place", {{"view_id", viewId}, {"x", x}, {"y", y}, {"width", width}, {"height", height}},
+                [](const QJsonObject &r) { if (r.contains("error")) qWarning() << "zirah-shell: Arrange: place:" << r; });
+}
+void ShellController::windowToScreen(int viewId, const QString &output)
+{
+    m_ipc->call("zirah-desktop/to-output", {{"view_id", viewId}, {"output", output}},
+                [](const QJsonObject &r) { if (r.contains("error")) qWarning() << "zirah-shell: Arrange: other screen:" << r; });
+}
+QVariantList ShellController::windowsHere(const QString &output) const
+{
+    // That screen's desktop now: Wayfire's places are within the screen, the desktop in front at 0, 0
+    QRect screen;
+    for (const QVariant &s : m_screens)
+        if (s.toMap().value("name").toString() == output) screen = QRect(0, 0, s.toMap().value("width").toInt(), s.toMap().value("height").toInt());
+    QVariantList here;
+    for (const QVariant &v : m_windows) {
+        const QVariantMap w = v.toMap();
+        const QRect g(w.value("x").toInt(), w.value("y").toInt(), w.value("width").toInt(), w.value("height").toInt());
+        if (w.value("output").toString() != output || (screen.isValid() && !screen.intersects(g))) continue;
+        here << w;
+    }
+    // The one used last first; those never in front since the shell started, after them
+    std::stable_sort(here.begin(), here.end(), [this](const QVariant &a, const QVariant &b) {
+        return m_recent.indexOf(a.toMap().value("id").toInt()) > m_recent.indexOf(b.toMap().value("id").toInt());
+    });
+    return here;
 }
 void ShellController::toggleOverview() { closePanels(); m_ipc->call("expo/toggle"); }
 void ShellController::toggleWindowsOverview() { closePanels(); m_ipc->call("scale/toggle"); }
@@ -1058,6 +1149,7 @@ void ShellController::refreshViews()
                           {"fullscreen", o.value("fullscreen").toBool()},
                           {"maximized", o.value("tiled-edges").toInt() == 15},      // (against all four edges)
                           {"above", m_onTop.contains(o.value("id").toInt())},
+                          {"tiled", o.value("tiled-edges").toInt()}, {"output", o.value("output-name").toString()},
                           {"x", geom.x()}, {"y", geom.y()}, {"width", geom.width()}, {"height", geom.height()}};
             if (o.value("activated").toBool()) focused = w;
             // Wayfire's positions are within each screen: only windows on the dock's (the main) screen can cover it
@@ -1069,6 +1161,13 @@ void ShellController::refreshViews()
             if (e && m_launching.remove(e->id)) emit launchingChanged();
         }
         m_onTop = onTop;
+        // Which was in front last (Arrange's Fill the rest lists them so)
+        const int front = focused.value("id").toInt();
+        if (front > 0 && (m_recent.isEmpty() || m_recent.last() != front)) { m_recent.removeAll(front); m_recent.append(front); }
+        m_recent.removeIf([&list](int id) {
+            for (const QVariant &v : list) if (v.toMap().value("id").toInt() == id) return false;
+            return true;
+        });
         // Asked again every 5 s and after every event: say so only when something differs,
         // or every list built from it (the dock, the bar, the switcher) is made again
         if (list == m_windows && focused == m_focused && covered == m_dockCovered) return;
@@ -1106,10 +1205,19 @@ void ShellController::onEvent(const QString &name, const QJsonObject &data)
         if (Warnings *w = Warnings::instance()) w->frozenEvent(data);
         return;
     }
-    if (name == QLatin1String("zirah-window")) {   // a window's menu asked for (src/desktop-plugin)
-        if (data.value("kind").toString() == QLatin1String("menu"))
+    if (name == QLatin1String("zirah-window")) {   // a window's menu or Arrange card asked for (src/desktop-plugin)
+        const QString kind = data.value("kind").toString();
+        if (kind == QLatin1String("menu"))
             openWindowMenu(data.value("view").toInt(), int(std::lround(data.value("x").toDouble())),
                            int(std::lround(data.value("y").toDouble())), data.value("output").toString());
+        else if (kind == QLatin1String("arrange"))
+            showArrange({{"id", data.value("view").toInt()}, {"output", data.value("output").toString()},
+                         {"x", data.value("x").toInt()}, {"y", data.value("y").toInt()}, {"width", data.value("width").toInt()},
+                         {"height", data.value("height").toInt()}, {"how", data.value("how").toString()}});
+        else if (kind == QLatin1String("arrange-pointer"))
+            emit arrangePointer(data.value("inside").toBool(), data.value("pressed").toBool());
+        else if (kind == QLatin1String("arrange-esc"))
+            emit arrangeEsc();
         return;
     }
     if (name == QLatin1String("zirah-once")) {   // the chip on a once-window (once.h)
@@ -1570,6 +1678,11 @@ void ShellController::setOpenPanel(const QString &p)
 {
     if (m_openPanel == p) return;
     if (!p.isEmpty()) closeCards();
+    // (the Arrange card goes with anything else that opens: the desktop stops watching for it)
+    if (m_openPanel == QLatin1String("windowarrange") && !m_arrange.isEmpty()) {
+        m_arrange.clear(); m_arrangeFills = false; emit arrangeChanged();
+        m_ipc->call("zirah-desktop/arrange-end");
+    }
     m_openPanel = p; emit openPanelChanged();
 }
 void ShellController::closeCards()
@@ -2534,6 +2647,8 @@ void ShellController::inputAction(const QString &what)
     else if (act == "calculator") { closePanels(); launchOrFocus("org.zirah.Calculator"); }
     // Alt+Space: the window menu of the window in front (Shortcuts "window-menu")
     else if (act == "window-menu") { if (m_focused.contains("id")) openWindowMenu(m_focused.value("id").toInt()); }
+    // Super+Shift+M: Arrange for the window in front (Shortcuts "arrange")
+    else if (act == "arrange") { if (m_focused.contains("id")) openArrange(m_focused.value("id").toInt()); }
     else if (act == "shortcuts") { if (KeySheet *s = KeySheet::instance()) s->keep(); }
     else if (act == "widgets") { if (PluginHost *p = PluginHost::instance()) p->showSheet(); }
     // Voice typing (Super+Y; Ctrl twice comes from the compositor itself) and read aloud (Super+R)

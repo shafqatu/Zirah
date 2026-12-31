@@ -64,6 +64,7 @@
  "Add “%1” to my words": "Idagdag ang “%1” sa mga salita ko",
  "All network blocked. Quick settings turns it back on": "Naka-block ang buong network. Ibabalik ito ng Mga mabilisang setting",
  "Another language…": "Ibang wika…",
+ "Arrange…": "Ayusin…",
  "Battery: %1%": "Baterya: %1%",
  "Battery: %1%, charging": "Baterya: %1%, nagcha-charge",
  "Battery: full": "Baterya: puno",
@@ -194,6 +195,7 @@
  "search": "maghanap",
  "search change": "maghanap palitan",
  "smaller": "mas maliit",
+ "snap layout side by side half third quarter": "snap layout magkatabi kalahati ikatlo ikaapat ayusin ayos",
  "tries on this question": "mga subok sa tanong na ito",
  "waking up": "nagigising",
  "whole screen": "buong screen"

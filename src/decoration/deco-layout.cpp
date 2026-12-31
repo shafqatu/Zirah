@@ -221,9 +221,41 @@ void decoration_layout_t::unset_hover(std::optional<wf::point_t> position)
     }
 }
 
+// How long the pointer rests on the maximize button, or presses it, before the Arrange card opens
+static constexpr int ARRANGE_REST_MS  = 450;
+static constexpr int ARRANGE_PRESS_MS = 500;
+
+bool decoration_layout_t::is_maximize(nonstd::observer_ptr<decoration_area_t> area) const
+{
+    return area && (area->get_type() == DECORATION_AREA_BUTTON) &&
+           (area->as_button().get_button_type() == BUTTON_TOGGLE_MAXIMIZE);
+}
+
+void decoration_layout_t::arrange_after(int ms, wf::geometry_t box, bool held)
+{
+    arrange_timer.disconnect();
+    arrange_timer.set_timeout(ms, [this, box, held] ()
+    {
+        arrange_held = held;
+        if (arrange_asked)
+        {
+            arrange_asked(box);
+        }
+    });
+}
+
 decoration_layout_t::action_response_t decoration_layout_t::handle_menu_click()
 {
     auto area = find_area_at(current_input);
+    // On the maximize button: the Arrange card, at once
+    if (current_input && is_maximize(area))
+    {
+        arrange_timer.disconnect();
+        action_response_t r{DECORATION_ACTION_ARRANGE, 0};
+        r.box = area->get_hit_geometry();
+        return r;
+    }
+
     if (!current_input || !area || !((area->get_type() == DECORATION_AREA_TITLE) ||
         (area->get_type() == DECORATION_AREA_MENU)))
     {
@@ -254,6 +286,7 @@ decoration_layout_t::action_response_t decoration_layout_t::handle_motion(
     {
         is_grabbed = false;
         double_click_at_release = false;
+        arrange_timer.disconnect();
         return {DECORATION_ACTION_MOVE, 0};
     }
 
@@ -263,6 +296,18 @@ decoration_layout_t::action_response_t decoration_layout_t::handle_motion(
         if (current_area && (current_area->get_type() == DECORATION_AREA_BUTTON))
         {
             current_area->as_button().set_hover(true);
+        }
+
+        // Resting on the maximize button opens the Arrange card; passing over
+        // it doesn't, nor does anything while a button is down (a drag)
+        if (!arrange_held)
+        {
+            arrange_timer.disconnect();
+        }
+
+        if (!is_grabbed && is_maximize(current_area))
+        {
+            arrange_after(ARRANGE_REST_MS, current_area->get_hit_geometry(), false);
         }
     }
 
@@ -307,6 +352,15 @@ decoration_layout_t::action_response_t decoration_layout_t::handle_press_event(
             area->as_button().set_pressed(true);
         }
 
+        // A press on the maximize button held 0.5 s opens the Arrange card
+        // (a touchpad's, a finger's); its release then doesn't maximize
+        arrange_timer.disconnect();
+        arrange_held = false;
+        if (is_maximize(area))
+        {
+            arrange_after(ARRANGE_PRESS_MS, area->get_hit_geometry(), true);
+        }
+
         is_grabbed  = true;
         grab_origin = current_input.value_or(wf::point_t{0, 0});
     }
@@ -324,6 +378,17 @@ decoration_layout_t::action_response_t decoration_layout_t::handle_press_event(
         is_grabbed = false;
         auto begin_area = find_area_at(grab_origin);
         auto end_area   = find_area_at(current_input);
+        arrange_timer.disconnect();
+        if (arrange_held)
+        {
+            arrange_held = false;
+            if (begin_area && (begin_area->get_type() == DECORATION_AREA_BUTTON))
+            {
+                begin_area->as_button().set_pressed(false);
+            }
+
+            return {DECORATION_ACTION_NONE, 0};
+        }
 
         if (begin_area && (begin_area->get_type() == DECORATION_AREA_MENU) && (begin_area == end_area))
         {
@@ -415,6 +480,8 @@ void decoration_layout_t::update_cursor() const
 
 void decoration_layout_t::handle_focus_lost()
 {
+    arrange_timer.disconnect();
+    arrange_held = false;
     if (is_grabbed)
     {
         this->is_grabbed = false;
@@ -426,6 +493,9 @@ void decoration_layout_t::handle_focus_lost()
     }
 
     this->unset_hover(current_input);
+    // The pointer comes back somewhere new (the window may have moved under it):
+    // resting on the maximize button again must start its wait again
+    this->current_input.reset();
 }
 }
 }

@@ -26,7 +26,17 @@ var pages = [
       note: "Super with ← or → does it too.",
       say: "Drag one by its title to the left edge of the screen, and the other one to the right.",
       label: "", open: null,
-      about: ["desktop"], also: ["all-windows", "desktops"] },
+      about: ["desktop"], also: ["arrange", "all-windows"] },
+
+    { id: "arrange", q: "Arrange windows in halves, thirds or quarters",
+      words: "snap layout layouts split tile two-thirds column columns grid fill rest maximize button card",
+      steps: [{ t: "Rest the pointer on the window’s maximize button until a card opens under it.", at: { snap: "left" } },
+              { t: "Click a part of one of the little screens. The window goes there." },
+              { t: "Pick a window for the rest of the screen, or press Esc to leave it empty." }],
+      note: "Super, Shift and M opens the card for the window in front. A right click on the maximize button opens it at once.",
+      say: "Rest the pointer on the window’s maximize button, then click a part of one of the little screens.",
+      label: "", open: null,
+      about: ["desktop"], also: ["two-windows", "on-top"] },
 
     { id: "all-windows", q: "See all open windows",
       words: "overview switch lost window hidden behind disappeared gone find expose view mission control corner corners hot alt tab",

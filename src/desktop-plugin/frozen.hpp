@@ -27,6 +27,11 @@
 // on its row, src/decoration; or the app's own xdg show_window_menu), at x, y
 // on the whole desktop:
 //   {event: "zirah-window", kind: "menu", view, output, x, y}
+// and of the Arrange card asked for under a window's maximize button, and the
+// pointer while it's open (arrange.hpp):
+//   {event: "zirah-window", kind: "arrange", view, output, x, y, width, height, how}
+//   {event: "zirah-window", kind: "arrange-pointer", inside, pressed}
+//   {event: "zirah-window", kind: "arrange-esc"}
 
 #include <wayfire/core.hpp>
 #include <wayfire/plugins/common/shared-core-data.hpp>

@@ -4,13 +4,23 @@ import Zirah.Ui
 
 // Close, minimize and maximize, drawn like the window frames in each theme
 // (the same look src/decoration paints for other apps' windows).
+//
+// Resting the pointer on maximize for 0.45 s opens the desktop's Arrange card
+// under it; a right click on it or a 0.5 s press opens it at once, and a click
+// still maximizes (the board SnapLayoutsA). Tab reaches the buttons; Space and
+// Enter press them, ↓ on maximize opens the card.
 Row {
     id: buttons
     property bool active: true
     property bool maximized: false
+    // The Arrange card may open (TitleBar: not with the window's menu open)
+    property bool arrange: true
     signal closeClicked()
     signal minimizeClicked()
     signal maximizeClicked()
+    // The card under the maximize button, asked of the desktop (WindowArrange: it
+    // opens only for this window, with the pointer on the button or just after a key)
+    function askArrange(always) { return (always === true || buttons.arrange) && WindowArrange.ask(maxButton.hitArea) }
     readonly property var t: Theme.t
     // Close at the outer end (on the right in an English app on an Urdu desktop: TitleBar.qml)
     property bool reversed: false
@@ -21,6 +31,8 @@ Row {
         id: b
         property string kind: "close"
         property string label: ""
+        property bool arranges: false           // maximize: the Arrange card too
+        readonly property Item hitArea: mouse
         signal clicked()
         readonly property var t: Theme.t
         readonly property int s: t.wbSize
@@ -29,6 +41,30 @@ Row {
         width: s; height: s
         Accessible.role: Accessible.Button
         Accessible.name: label
+        Accessible.onPressAction: b.clicked()
+        activeFocusOnTab: true
+        Keys.onSpacePressed: b.clicked()
+        Keys.onReturnPressed: b.clicked()
+        Keys.onEnterPressed: b.clicked()
+        Keys.onDownPressed: (e) => { e.accepted = b.arranges && buttons.askArrange() }
+
+        // Where the keyboard is: a ring around it
+        Rectangle {
+            visible: b.activeFocus
+            anchors.fill: parent; anchors.margins: -4
+            radius: face.radius > 0 ? face.radius + 4 : 0
+            color: "transparent"
+            border.width: 2
+            border.color: b.t.style === "mono" ? "transparent" : Qt.rgba(Qt.color(b.t.accent).r, Qt.color(b.t.accent).g, Qt.color(b.t.accent).b, 0.3)
+        }
+        Rectangle {
+            visible: b.activeFocus
+            anchors.fill: parent; anchors.margins: -2
+            radius: face.radius > 0 ? face.radius + 2 : 0
+            color: "transparent"
+            border.width: 2
+            border.color: b.t.style === "mono" ? b.t.text : b.t.accent
+        }
 
         // Face
         Rectangle {
@@ -109,12 +145,37 @@ Row {
             anchors.leftMargin: -buttons.spacing / 2; anchors.rightMargin: anchors.leftMargin
             anchors.topMargin: -7; anchors.bottomMargin: -7
             hoverEnabled: true
-            onClicked: b.clicked()
+            acceptedButtons: b.arranges && buttons.arrange ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+            // The card was asked for while the pointer is here: no tip over it, and
+            // a long press's release doesn't maximize
+            property bool asked: false
+            property bool held: false
+            onContainsMouseChanged: {
+                if (containsMouse && b.arranges && !pressed) rest.restart()
+                else rest.stop()
+                if (!containsMouse && !pressed) asked = false
+            }
+            onPressed: (e) => {
+                rest.stop()
+                held = false
+                if (e.button === Qt.RightButton) asked = buttons.askArrange()
+                else if (b.arranges) hold.restart()
+            }
+            onReleased: hold.stop()
+            onCanceled: { hold.stop(); held = false }
+            onClicked: (e) => {
+                if (e.button !== Qt.LeftButton) return
+                if (held) { held = false; return }
+                b.clicked()
+            }
+            // Resting on it (passing over doesn't), and a long press
+            Timer { id: rest; interval: 450; onTriggered: if (mouse.containsMouse && !mouse.pressed) mouse.asked = buttons.askArrange() }
+            Timer { id: hold; interval: 500; onTriggered: if (mouse.pressed && mouse.containsMouse) { mouse.held = buttons.askArrange(); mouse.asked = mouse.held } }
         }
-        HoverTip { target: mouse; hovered: mouse.containsMouse; text: b.label }
+        HoverTip { target: mouse; hovered: mouse.containsMouse && !mouse.asked; text: b.label }
     }
 
     WinButton { kind: "close"; label: qsTr("Close"); onClicked: buttons.closeClicked() }
     WinButton { kind: "minimize"; label: qsTr("Minimize"); onClicked: buttons.minimizeClicked() }
-    WinButton { kind: "maximize"; label: buttons.maximized ? qsTr("Restore") : qsTr("Maximize"); onClicked: buttons.maximizeClicked() }
+    WinButton { id: maxButton; kind: "maximize"; arranges: true; label: buttons.maximized ? qsTr("Restore") : qsTr("Maximize"); onClicked: buttons.maximizeClicked() }
 }
