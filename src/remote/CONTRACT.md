@@ -270,7 +270,7 @@ stream (a kind byte, a u32 big-endian length, JSON; 32 KiB at most):
 | `0x01` HELLO | Zirah → relay | `{"v": 1}` |
 | `0x02` OK | relay → Zirah | `{"flows": 64}` (the most flows it carries for this Zirah) |
 | `0x03` END | relay → Zirah | `{"why": "other-version"|"full"|"forgotten"}`, then the link is closed with the same word; `forgotten` (not on its list) the Zirah says as `not-allowed`. A Zirah taken off the list while linked, or linking again, isn't sent END: its link is closed at once with the word `forgotten` |
-| `0x04` FLOW | relay → Zirah | `{"flow": n, "from": "ip:port", "via": "udp"|"tcp"}`: a new flow, sent before its first packet |
+| `0x04` FLOW | relay → Zirah | `{"flow": n, "from": "ip:port", "via": "udp"|"tcp"}`: a new flow, sent before its first packet; `n` random (1 to 2^32−1, none in use), so it says nothing of other Zirahs' flows |
 | `0x05` GONE | either way | `{"flow": n}`: the relay forgot it (idle 30 s, its TCP connection closed, its key gone from KEYS), or the Zirah closed it |
 | `0x06` KEYS | Zirah → relay | `{"keys": ["<64 hex>", …]}`: the relay knock keys, at most 256, right after OK and again whenever they change; each list replaces the one before |
 
@@ -296,7 +296,11 @@ key until 0.1.1, or learn a pairing's) only gets an id of its own for it,
 which no app of the other's names: never the other's flows. Until a
 Zirah's KEYS has come, the relay makes no flows for it. An id another
 linked Zirah has already (two the same: 2^64 to one) isn't taken (and the
-relay logs it). Each flow keeps its key, and its packets are checked with
+relay logs it). Until 0.1.1 a Zirah has the one key, so its id is the
+same for all its apps: the relay (and anyone watching apps' packets to
+it) can tell which packets go to the same Zirah, though not whose apps
+they are; with a key for each pairing, the id tells one pairing's from
+another's only. Each flow keeps its key, and its packets are checked with
 that one alone. New KEYS without a flow's key: the flow is forgotten
 (GONE).
 

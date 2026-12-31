@@ -300,11 +300,22 @@ impl Inner {
         Ok(found)
     }
 
+    /// A new flow's number: random (and none in use), so a Zirah's say
+    /// nothing of how many the relay carried for others, and none is guessed
     fn next_flow(&mut self) -> u32 {
+        let rng = ring::rand::SystemRandom::new();
         loop {
-            self.next_flow = self.next_flow.wrapping_add(1);
-            if self.next_flow != 0 && !self.flows.contains_key(&self.next_flow) {
-                return self.next_flow;
+            let mut b = [0u8; 4];
+            let n = match ring::rand::SecureRandom::fill(&rng, &mut b) {
+                Ok(()) => u32::from_be_bytes(b),
+                // (the system's random numbers failing: one after another, as before)
+                Err(_) => {
+                    self.next_flow = self.next_flow.wrapping_add(1);
+                    self.next_flow
+                }
+            };
+            if n != 0 && !self.flows.contains_key(&n) {
+                return n;
             }
         }
     }
@@ -1813,6 +1824,27 @@ mod tests {
         p.extend_from_slice(scid);
         p.resize(p.len() + rest, 0x33);
         p
+    }
+
+    #[test]
+    fn flow_numbers_say_nothing() {
+        // Random, never 0: not one after another, as a count of all the relay carried would be
+        let mut g = Inner::default();
+        let made: Vec<u32> = (0..64).map(|_| g.next_flow()).collect();
+        assert!(made.iter().all(|n| *n != 0));
+        assert!(made.windows(2).filter(|w| w[1] == w[0].wrapping_add(1)).count() < 2, "{made:?}");
+        assert_eq!(made.iter().collect::<HashSet<_>>().len(), made.len());
+        // Two Zirahs' flows, one after the other: nothing in common
+        let (z1, z2) = ([1u8; 32], [2u8; 32]);
+        let (k1, k2) = (knock::relay_key_bytes(&z1), knock::relay_key_bytes(&z2));
+        let (mut g, _r1) = linked(z1, Some(vec![k1]));
+        let _r2 = link_one(&mut g, z2, 2, Some(vec![k2]));
+        let limits = Limits { from_one_place: 64, new_a_minute: 100, ..Limits::default() };
+        let replays = knock::Replays::new();
+        let a = try_flow(&mut g, &limits, &z1, &k1, "192.0.2.1:1", 1, &replays).unwrap();
+        let b = try_flow(&mut g, &limits, &z2, &k2, "192.0.2.1:2", 2, &replays).unwrap();
+        let c = try_flow(&mut g, &limits, &z1, &k1, "192.0.2.1:3", 3, &replays).unwrap();
+        assert!(b != a.wrapping_add(1) && c != b.wrapping_add(1) && c != a.wrapping_add(1));
     }
 
     #[test]
