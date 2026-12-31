@@ -127,8 +127,8 @@ pub mod ask {
     pub const MIC_OFF: u8 = 3;
 }
 
-/// So many at once, then so many a second
-pub(crate) struct Bucket {
+/// So many at once, then so many a second (the app counts the Zirah's copies with one too)
+pub struct Bucket {
     left: f64,
     most: f64,
     per_sec: f64,
@@ -136,10 +136,19 @@ pub(crate) struct Bucket {
 }
 
 impl Bucket {
-    pub(crate) fn new(most: f64, per_sec: f64) -> Self {
+    pub fn new(most: f64, per_sec: f64) -> Self {
         Bucket { left: most, most, per_sec, at: Instant::now() }
     }
-    pub(crate) fn take(&mut self, now: Instant) -> bool {
+    /// How long until one may be taken (zero: now)
+    pub fn wait(&self, now: Instant) -> std::time::Duration {
+        let left = (self.left + self.per_sec * now.saturating_duration_since(self.at).as_secs_f64()).min(self.most);
+        if left >= 1.0 || self.per_sec <= 0.0 {
+            std::time::Duration::ZERO
+        } else {
+            std::time::Duration::from_secs_f64((1.0 - left) / self.per_sec)
+        }
+    }
+    pub fn take(&mut self, now: Instant) -> bool {
         self.left = (self.left + self.per_sec * now.saturating_duration_since(self.at).as_secs_f64()).min(self.most);
         self.at = now;
         if self.left >= 1.0 {
@@ -473,5 +482,27 @@ mod tests {
         assert!(d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"<b>"}"#).is_none());
         let mut d = Desk::new(Agreed::default(), true);
         assert!(d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"fr"}"#).is_none());
+    }
+
+    #[test]
+    fn four_at_once_then_one_a_second() {
+        let t0 = Instant::now();
+        let ms = std::time::Duration::from_millis;
+        let mut b = Bucket::new(4.0, 1.0);
+        for _ in 0..4 {
+            assert_eq!(b.wait(t0), ms(0));
+            assert!(b.take(t0));
+        }
+        assert!(!b.take(t0));
+        let w = b.wait(t0);
+        assert!(w > ms(990) && w <= ms(1000), "{w:?}");
+        assert!(!b.take(t0 + ms(500)));
+        assert!(b.wait(t0 + ms(500)) <= ms(500));
+        assert!(b.take(t0 + ms(1001)));
+        assert!(!b.take(t0 + ms(1002)));
+        // (a long quiet fills it again, never past four)
+        let later = t0 + ms(60_000);
+        assert!((0..4).all(|_| b.take(later)));
+        assert!(!b.take(later));
     }
 }

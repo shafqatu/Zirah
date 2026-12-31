@@ -209,6 +209,43 @@ fn refused_for(why: &str) -> Refused {
     }
 }
 
+/// The most a TILES message may be
+const MOST_TILES: usize = 32 << 20;
+/// A CLIP's body at most: its number, what it is, and the biggest copy
+const MOST_CLIP: usize = 5 + if carry::MOST_PICTURE > carry::MOST_TEXT { carry::MOST_PICTURE } else { carry::MOST_TEXT };
+/// What the Zirah's streams may have read here at once, all together (three
+/// of the biggest tiles), counted in UNITs
+const READING: usize = 96 << 20;
+const UNIT: usize = 64 << 10;
+
+fn units(len: usize) -> u32 {
+    len.div_ceil(UNIT).clamp(1, READING / UNIT) as u32
+}
+
+/// A message's body of `len` bytes, kept as it comes (never made room for
+/// before): None if the stream ends first
+async fn body_of(s: &mut quinn::RecvStream, len: usize) -> Option<Vec<u8>> {
+    let mut body = Vec::with_capacity(len.min(UNIT));
+    while body.len() < len {
+        let c = s.read_chunk(len - body.len(), true).await.ok()??;
+        body.extend_from_slice(&c.bytes);
+    }
+    Some(body)
+}
+
+/// What the page may show of the Zirah's STATS: its numbers only, by name
+/// (a word from the Zirah never reaches the page this way)
+fn stats_of(v: &serde_json::Value) -> serde_json::Value {
+    const NUMBERS: &[&str] = &["kbps", "sentKbps", "gotKbps", "rttMs", "tripMs", "baseRttMs", "queueMs", "loss", "spares", "fps"];
+    let mut o = serde_json::Map::new();
+    for k in NUMBERS {
+        if let Some(n) = v.get(*k).filter(|n| n.as_f64().is_some_and(f64::is_finite)) {
+            o.insert((*k).into(), n.clone());
+        }
+    }
+    serde_json::Value::Object(o)
+}
+
 async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key) -> Result<quinn::Endpoint, Refused> {
     let bind: SocketAddr = if addr.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
     let socket = std::net::UdpSocket::bind(bind).map_err(failed)?;
@@ -440,7 +477,7 @@ impl Session {
                             encoder: v["encoder"].as_str().unwrap_or("").into(),
                         },
                         kind::SCREEN => Event::Screen { width: v["width"].as_u64().unwrap_or(0) as u32, height: v["height"].as_u64().unwrap_or(0) as u32 },
-                        kind::STATS => Event::Stats(v),
+                        kind::STATS => Event::Stats(stats_of(&v)),
                         kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
                         kind::LAYOUT_SET => Event::Layout {
                             layout: v["layout"].as_str().unwrap_or("").into(),
@@ -514,30 +551,39 @@ impl Session {
                 }
             });
         }
-        // Exact tiles: a stream each
+        // Exact tiles, and for work the copies, pages and files: a stream each.
+        // What a stream's header says it holds is only read as it comes, so much
+        // at a time in all (READING); copies past 4 at once, then 1 a second, and
+        // anything not agreed are stopped at the header, before any of it is read
         {
             let me = self.clone();
             let etx = etx.clone();
             tokio::spawn(async move {
+                let reading = Arc::new(tokio::sync::Semaphore::new(READING / UNIT));
+                let clips = Arc::new(std::sync::Mutex::new(desk::Bucket::new(4.0, 1.0)));
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
+                    let (reading, clips) = (reading.clone(), clips.clone());
                     let (pictures, print, send) = (me.desk.has(desk::PICTURES), me.desk.has(desk::PRINT), me.desk.has(desk::SEND));
                     tokio::spawn(async move {
-                        use tokio::io::AsyncReadExt;
                         let Ok((k, len)) = carry::read_head(&mut s).await else { return };
-                        let most = match k {
-                            kind::TILES | kind::CLIP => 32 << 20,
-                            kind::PRINT | kind::SEND => carry::MOST_HEAD,
-                            _ => 0,
+                        let fits = match k {
+                            kind::TILES => len <= MOST_TILES,
+                            kind::CLIP => pictures && (6..=MOST_CLIP).contains(&len) && clips.lock().unwrap().take(Instant::now()),
+                            kind::PRINT => print && len <= carry::MOST_HEAD,
+                            kind::SEND => send && len <= carry::MOST_HEAD,
+                            _ => false,
                         };
-                        if len > most {
+                        if !fits {
                             let _ = s.stop(2u32.into());
                             return;
                         }
-                        let mut body = vec![0u8; len];
-                        if AsyncReadExt::read_exact(&mut s, &mut body).await.is_err() {
+                        let Ok(_reading) = reading.acquire_many(units(len)).await else { return };
+                        // (16 MB on a slow line: minutes)
+                        let Ok(Some(body)) = tokio::time::timeout(Duration::from_secs(600), body_of(&mut s, len)).await else {
+                            let _ = s.stop(2u32.into());
                             return;
-                        }
+                        };
                         match k {
                             kind::TILES => { let _ = etx.send(Event::Tiles(body)).await; }
                             // A copy made on the Zirah (carry.rs), checked
@@ -763,6 +809,32 @@ impl Pace {
         let at = self.next.max(now);
         self.next = at + Duration::from_secs_f64(bytes as f64 / self.bytes_per_sec);
         at.saturating_duration_since(now)
+    }
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::*;
+
+    #[test]
+    fn stats_are_numbers_only() {
+        let v = json!({"kbps": 2500, "rttMs": 11, "baseRttMs": 9, "loss": 0.1, "fps": "<div data-act=\"mic\"></div>",
+                       "spares": null, "encoder": "<b>x</b>", "group": "X25519MLKEM768", "other": 5, "tripMs": [1]});
+        assert_eq!(stats_of(&v), json!({"kbps": 2500, "rttMs": 11, "baseRttMs": 9, "loss": 0.1}));
+        assert_eq!(stats_of(&json!("a string")), json!({}));
+        assert_eq!(stats_of(&serde_json::Value::Null), json!({}));
+    }
+
+    #[test]
+    fn reading_is_counted_in_units() {
+        assert_eq!(units(0), 1);
+        assert_eq!(units(1), 1);
+        assert_eq!(units(UNIT), 1);
+        assert_eq!(units(UNIT + 1), 2);
+        // (the biggest tiles: a third of what may be read at once)
+        assert_eq!(units(MOST_TILES) as usize * 3, READING / UNIT);
+        assert_eq!(units(usize::MAX) as usize, READING / UNIT);
+        assert_eq!(MOST_CLIP, 5 + carry::MOST_PICTURE);
     }
 }
 
