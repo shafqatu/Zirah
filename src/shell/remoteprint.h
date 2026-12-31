@@ -11,13 +11,16 @@
 //     a PDF, go to the line and on to the app, whose computer opens its own
 //     print window; the backend hears what became of them.
 //   - Send to: Files (and only Files: its D-Bus caller is checked) names
-//     files; they're opened here, the person's own regular files only, and go
-//     to that computer's Downloads.
+//     files; they're looked at in a thread of their own (a drive whose server
+//     went away never stops the shell) and opened here when it's their turn,
+//     the person's own regular files only, never through /proc's links
+//     (remotechecks.h), and go to that computer's Downloads.
 //
 // Both go to the line on a socket of its own ("print-out", carry::back in
 // src/remote/line/src/carry.rs), one at a time, copied by a thread of their
 // own so the shell never waits on the line; the line gets bytes, never a
 // file or a path. Nothing goes, or keeps going, while this Zirah is locked.
+#include <QDBusMessage>
 #include <QHash>
 #include <QJsonArray>
 #include <QObject>
@@ -45,9 +48,12 @@ public:
     // For Files (checked by the caller): [{"id", "name"}] of the computers
     // files may be sent to now
     QJsonArray computers() const;
-    // Those files to that computer; JSON {"sent": n, "skipped": [{"name", "why"}]}
-    // or {"error": why} (why: gone, locked, many, none)
-    QString sendTo(const QString &id, const QStringList &paths);
+    // Those files to that computer: JSON {"sent": n, "skipped": [{"name",
+    // "why"}]} or {"error": why} (why: gone, locked, many, none, slow), for
+    // @call. Returned at once when it's an error before anything is looked
+    // at; else "" and the answer goes to @call once the files were looked at
+    // (in a thread: 3 s a file at most, 10 s in all)
+    QString sendTo(const QString &id, const QStringList &paths, const QDBusMessage &call);
 
     // Public for the tests: the printer's name as it's shown, "On <computer>"
     static QString printerName(const QString &computer);
@@ -83,6 +89,16 @@ private:
         QString queue;                      // CUPS's name for its printer, once made
         QHash<quint64, Batch> batches;
     };
+    struct Look;
+    struct Asked {
+        std::shared_ptr<Look> look;
+        QString id;
+        QStringList paths;
+        QDBusMessage call;
+        qint64 started = 0;
+    };
+    void looked(quint64 key);
+    QString queueLooked(const QString &id, const QStringList &paths, const Look &look);
     void fromHelper(const QString &id);
     void done(const QString &id, const Result &r);
     void notifyBatch(const QString &id, quint64 batch, bool final);
@@ -91,5 +107,8 @@ private:
     QHash<QString, Conn> m_conns;
     QTimer *m_lock = nullptr;
     quint64 m_nextBatch = 0;
+    QHash<quint64, Asked> m_asked;          // SendTo calls whose files are being looked at
+    QTimer *m_looking = nullptr;
+    quint64 m_nextLook = 0;
     friend class Courier;
 };
