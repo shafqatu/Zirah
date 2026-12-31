@@ -179,6 +179,15 @@ fn bind_both(port: u16) -> std::io::Result<std::net::UdpSocket> {
     }
 }
 
+/// QUIC version 1 alone (what an app of Zirah's speaks): the knock's replay
+/// check knows its first packets (knock::is_initial), and quinn would also
+/// take drafts' otherwise
+fn endpoint_config() -> quinn::EndpointConfig {
+    let mut c = quinn::EndpointConfig::default();
+    c.supported_versions(vec![1]);
+    c
+}
+
 /// Until the shell says off (or goes)
 pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: mpsc::Receiver<FromShell>) -> Result<(), String> {
     let apps = Arc::new(PairedApps::default());
@@ -190,7 +199,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     // (first packets already taken, over UDP or TCP: never taken again)
     let replays = knock::Replays::new();
     let knocked = knock::Knock::guarded(inner, knock_keys.clone(), replays.clone());
-    let endpoint = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), Some(server.clone()), knocked, runtime.clone())
+    let endpoint = quinn::Endpoint::new_with_abstract_socket(endpoint_config(), Some(server.clone()), knocked, runtime.clone())
         .map_err(|e| e.to_string())?;
     let port = endpoint.local_addr().map(|a| a.port()).unwrap_or(cfg.port);
     // The same line over TCP (W1): a second endpoint on the tunnel, the same
@@ -205,7 +214,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
             .and_then(|l| crate::tcp::Server::serve(l, knock_keys.clone(), replays.clone()))
             .map_err(|e| e.to_string())
             .and_then(|t| {
-                quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), Some(over_tcp), t.clone(), runtime)
+                quinn::Endpoint::new_with_abstract_socket(endpoint_config(), Some(over_tcp), t.clone(), runtime)
                     .map(|e| (t, e))
                     .map_err(|e| e.to_string())
             });

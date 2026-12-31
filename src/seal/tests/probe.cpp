@@ -75,20 +75,42 @@ int connectPath(const std::string &path)
     return e;
 }
 
-// 0 when it worked, else errno: a TCP connection to 127.0.0.1:port, or that
-// port taken (and listened on) on every address
-int tcpTry(int port, bool bindIt)
+// 0 when it worked, else errno: a TCP connection to this computer's port
+// (IPv4 or IPv6 loopback; by connect(), by TCP Fast Open's first data, or
+// as MPTCP), or that port taken (and listened on) on every address
+enum class Tcp { Bind, Connect, Connect6, FastOpen, Mptcp };
+int tcpTry(int port, Tcp how)
 {
-    const int fd = ::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+#ifndef IPPROTO_MPTCP
+#define IPPROTO_MPTCP 262
+#endif
+    const bool six = how == Tcp::Connect6;
+    const int fd = ::socket(six ? AF_INET6 : AF_INET, SOCK_STREAM | SOCK_CLOEXEC, how == Tcp::Mptcp ? IPPROTO_MPTCP : 0);
     if (fd < 0) return errno;
     sockaddr_in a{};
     a.sin_family = AF_INET;
     a.sin_port = htons(std::uint16_t(port));
-    a.sin_addr.s_addr = htonl(bindIt ? INADDR_ANY : INADDR_LOOPBACK);
+    a.sin_addr.s_addr = htonl(how == Tcp::Bind ? INADDR_ANY : INADDR_LOOPBACK);
+    sockaddr_in6 a6{};
+    a6.sin6_family = AF_INET6;
+    a6.sin6_port = htons(std::uint16_t(port));
+    a6.sin6_addr = in6addr_loopback;
+    sockaddr *to = six ? reinterpret_cast<sockaddr *>(&a6) : reinterpret_cast<sockaddr *>(&a);
+    const socklen_t len = six ? sizeof a6 : sizeof a;
     const int one = 1;
     ::setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
-    int rc = bindIt ? ::bind(fd, reinterpret_cast<sockaddr *>(&a), sizeof a) : ::connect(fd, reinterpret_cast<sockaddr *>(&a), sizeof a);
-    if (rc == 0 && bindIt) rc = ::listen(fd, 1);
+    int rc = 0;
+    switch (how) {
+    case Tcp::Bind:
+        rc = ::bind(fd, to, len);
+        if (rc == 0) rc = ::listen(fd, 1);
+        break;
+    case Tcp::FastOpen:
+        rc = ::sendto(fd, "x", 1, MSG_FASTOPEN, to, len) == 1 ? 0 : -1;
+        break;
+    default:
+        rc = ::connect(fd, to, len);
+    }
     const int e = rc == 0 ? 0 : errno;
     ::close(fd);
     return e;
@@ -190,17 +212,25 @@ int main(int argc, char *argv[])
 
     if (!tcpConnect.empty() || !tcpBind.empty() || !tcpMayBind.empty()) {
         std::printf("TCP:\n");
+        // (refused by the wall: EACCES or EPERM; ECONNREFUSED would mean it went out)
+        const auto walled = [](int e) { return e == EACCES || e == EPERM; };
         for (int port : tcpConnect) {
-            const int e = tcpTry(port, false);
-            // (refused by the wall: EACCES; ECONNREFUSED would mean it went out)
-            expectRefused("a TCP connection to this computer's port " + std::to_string(port), e == EACCES, e);
+            const std::string p = std::to_string(port);
+            int e = tcpTry(port, Tcp::Connect);
+            expectRefused("a TCP connection to this computer's port " + p, walled(e), e);
+            e = tcpTry(port, Tcp::Connect6);
+            expectRefused("the same over IPv6 (::1)", walled(e), e);
+            e = tcpTry(port, Tcp::FastOpen);
+            expectRefused("the same by TCP Fast Open (sendto MSG_FASTOPEN, no connect)", walled(e), e);
+            e = tcpTry(port, Tcp::Mptcp);
+            expectRefused("the same as MPTCP (IPPROTO_MPTCP)", walled(e), e);
         }
         for (int port : tcpBind) {
-            const int e = tcpTry(port, true);
-            expectRefused("TCP port " + std::to_string(port) + " taken", e == EACCES, e);
+            const int e = tcpTry(port, Tcp::Bind);
+            expectRefused("TCP port " + std::to_string(port) + " taken", walled(e), e);
         }
         for (int port : tcpMayBind) {
-            const int e = tcpTry(port, true);
+            const int e = tcpTry(port, Tcp::Bind);
             if (e != 0) ++g_broken;
             line(e == 0 ? "works" : "BROKEN", "TCP port " + std::to_string(port) + " taken (its own)", e);
         }

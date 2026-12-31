@@ -75,12 +75,16 @@ const BATCH: usize = 16 * 1024;
 const UNSENT: u32 = 16 * 1024;
 pub const MOST_CONNECTIONS: usize = 16;
 pub const MOST_FROM_ONE: usize = 4;
+/// Knocked, its handshake not done yet: at most this many from one place (an
+/// app has one at a time; a few apps behind one router, a few)
+pub const MOST_HALFWAY_FROM_ONE: usize = 2;
 /// The first knocked packet, by then (the app sends it as soon as it's
 /// connected: a round trip, and a slow one is well under a second)
 const FIRST_WITHIN: Duration = Duration::from_secs(2);
-/// The QUIC handshake done, by then (the door's own wait is as long)
+/// The QUIC handshake done, by then (past the door's own 10 s, which starts
+/// a little later: at the first packet)
 #[cfg(not(test))]
-const SETTLED_WITHIN: Duration = Duration::from_secs(10);
+const SETTLED_WITHIN: Duration = Duration::from_secs(12);
 #[cfg(test)]
 const SETTLED_WITHIN: Duration = Duration::from_secs(3);
 /// Nothing at all for this long (QUIC keeps a live line busy every 4 s and
@@ -238,24 +242,57 @@ fn as_quinn(o: &HashMap<SocketAddr, Conn>, real: SocketAddr, number: u64) -> Soc
 
 /// Room for one more from `here`: when full, the oldest connection that
 /// hasn't knocked, from the place with the most of those (here's own, when
-/// it's here that has too many); false when every one in the way knocked
+/// it's here that has too many); with none of those, the same of those that
+/// knocked but haven't finished their handshake. A line that's in (settled)
+/// is never pushed out: false when every one in the way is.
 fn make_room(o: &mut HashMap<SocketAddr, Conn>, here: (bool, u128)) -> bool {
     let same = o.values().filter(|c| place(c.real.ip()) == here).count();
     if same < MOST_FROM_ONE && o.len() < MOST_CONNECTIONS {
         return true;
     }
-    let waiting: Vec<(SocketAddr, (bool, u128), u64)> = o
-        .iter()
-        .filter(|(_, c)| !c.knocked.load(Ordering::Relaxed))
-        .map(|(a, c)| (*a, place(c.real.ip()), c.number))
-        .filter(|w| same < MOST_FROM_ONE || w.1 == here)
-        .collect();
-    let count = |p: (bool, u128)| waiting.iter().filter(|w| w.1 == p).count();
-    let Some(out) = waiting.iter().max_by_key(|w| (count(w.1), std::cmp::Reverse(w.2))).map(|w| w.0) else { return false };
-    if let Some(c) = o.remove(&out) {
-        c.gone.notify_one();
+    for knocked in [false, true] {
+        let waiting: Vec<(SocketAddr, (bool, u128), u64)> = o
+            .iter()
+            .filter(|(_, c)| c.knocked.load(Ordering::Relaxed) == knocked && !c.settled.load(Ordering::Relaxed))
+            .map(|(a, c)| (*a, place(c.real.ip()), c.number))
+            .filter(|w| same < MOST_FROM_ONE || w.1 == here)
+            .collect();
+        let count = |p: (bool, u128)| waiting.iter().filter(|w| w.1 == p).count();
+        if let Some(out) = waiting.iter().max_by_key(|w| (count(w.1), std::cmp::Reverse(w.2))).map(|w| w.0) {
+            if let Some(c) = o.remove(&out) {
+                c.gone.notify_one();
+            }
+            return true;
+        }
     }
-    true
+    false
+}
+
+/// Knocked but not in yet, from `here` (but `but`)
+fn halfway(o: &HashMap<SocketAddr, Conn>, here: (bool, u128), but: u64) -> usize {
+    o.values()
+        .filter(|c| c.number != but && place(c.real.ip()) == here && c.knocked.load(Ordering::Relaxed) && !c.settled.load(Ordering::Relaxed))
+        .count()
+}
+
+/// The knock on one frame (packet and tag): a right tag, and a QUIC Initial
+/// is one never seen before; the first frame must be such an Initial
+fn knocks(keys: &RwLock<Vec<hmac::Key>>, replays: &knock::Replays, frame: &[u8], first: bool) -> bool {
+    frame.len() > knock::TAG && {
+        let keys = keys.read().unwrap();
+        let (p, t) = frame.split_at(frame.len() - knock::TAG);
+        knock::tagged(&keys, p, t) && (!first || knock::is_initial(p)) && (!knock::is_initial(p) || replays.first(t))
+    }
+}
+
+/// What a connection sent before it was taken (already in the system's
+/// buffer): its first frame when that's whole there, and what's after it
+fn first_frame(pre: &[u8]) -> Option<(&[u8], &[u8])> {
+    let n = u16::from_be_bytes([*pre.first()?, *pre.get(1)?]) as usize;
+    if n == 0 || n > MOST_FRAME || pre.len() < 2 + n {
+        return None;
+    }
+    Some((&pre[2..2 + n], &pre[2 + n..]))
 }
 
 pub struct Server {
@@ -299,15 +336,29 @@ impl Server {
                 };
                 let since = tokio::time::Instant::now();
                 tune(&stream);
+                // An app sends its first packet as soon as it's connected, so
+                // it's usually here already: knocked from the start, so no
+                // flood of strangers in the next moments can push it out
+                let mut pre = vec![0u8; 2 + MOST_FRAME];
+                let n = stream.try_read(&mut pre).unwrap_or(0);
+                pre.truncate(n);
+                let mut first_packet = None;
+                if let Some((f, rest)) = first_frame(&pre) {
+                    if knocks(&keys, &replays, f, true) {
+                        first_packet = Some(f[..f.len() - knock::TAG].to_vec());
+                        pre = rest.to_vec();
+                    }
+                }
                 let (out_tx, out_rx) = mpsc::channel(QUEUE);
                 number += 1;
                 let mine = number;
                 let gone = Arc::new(tokio::sync::Notify::new());
-                let knocked = Arc::new(AtomicBool::new(false));
+                let knocked = Arc::new(AtomicBool::new(first_packet.is_some()));
                 let settled = Arc::new(AtomicBool::new(false));
                 let from = {
                     let mut o = outs.lock().unwrap();
-                    if !make_room(&mut o, place(real.ip())) {
+                    let here = place(real.ip());
+                    if (first_packet.is_some() && halfway(&o, here, mine) >= MOST_HALFWAY_FROM_ONE) || !make_room(&mut o, here) {
                         drop(stream);
                         continue;
                     }
@@ -316,7 +367,15 @@ impl Server {
                     o.insert(from, c);
                     from
                 };
-                let (mut r, w) = stream.into_split();
+                let already = first_packet.is_some();
+                if let Some(p) = first_packet {
+                    if tx.try_send((from, p)).is_err() {
+                        dropped.fetch_add(1, Ordering::Relaxed);
+                    }
+                }
+                let (r, w) = stream.into_split();
+                // (what came after the first frame, or all that came, is read first)
+                let mut r = tokio::io::AsyncReadExt::chain(std::io::Cursor::new(pre), r);
                 let mut writer = tokio::spawn(write_out(w, out_rx));
                 let (tx, outs, keys, replays, dropped) = (tx.clone(), outs.clone(), keys.clone(), replays.clone(), dropped.clone());
                 let mut off = stopped.clone();
@@ -333,7 +392,7 @@ impl Server {
                             }
                         }
                     });
-                    let mut first = true;
+                    let mut first = !already;
                     loop {
                         let by = if first { since + FIRST_WITHIN } else { tokio::time::Instant::now() + IDLE };
                         let got = tokio::select! {
@@ -345,10 +404,15 @@ impl Server {
                             },
                             _ = off.wait_for(|s| *s) => Got::End,
                             _ = gone.notified() => Got::End,
-                            // (a handshake that isn't done by now never will be)
+                            // (a handshake that isn't done by now never will be; looked
+                            // at under the lock, so settled() never says yes to it)
                             _ = tokio::time::sleep_until(since + SETTLED_WITHIN), if !settled.load(Ordering::Relaxed) => {
+                                let mut o = outs.lock().unwrap();
                                 if settled.load(Ordering::Relaxed) {
                                     continue;
+                                }
+                                if o.get(&from).is_some_and(|c| c.number == mine) {
+                                    o.remove(&from);
                                 }
                                 Got::End
                             }
@@ -362,12 +426,10 @@ impl Server {
                             _ => break,
                         };
                         // The knock: a packet without its tag ends the connection
-                        // (the first must be a QUIC Initial not seen before)
-                        let ok = buf.len() > knock::TAG && {
-                            let keys = keys.read().unwrap();
-                            let (p, t) = buf.split_at(buf.len() - knock::TAG);
-                            knock::tagged(&keys, p, t) && (!first || knock::is_initial(p)) && (!knock::is_initial(p) || replays.first(t))
-                        };
+                        // (the first must be a QUIC Initial not seen before), as
+                        // does a first one from a place with enough halfway
+                        let ok = knocks(&keys, &replays, &buf, first)
+                            && (!first || halfway(&outs.lock().unwrap(), place(real.ip()), mine) < MOST_HALFWAY_FROM_ONE);
                         if !ok {
                             dropped.fetch_add(1, Ordering::Relaxed);
                             // Before it knocked: no word at all, and the end only
@@ -764,22 +826,75 @@ mod tests {
         let mut fifth = TcpStream::connect(addr).await.unwrap();
         assert!(closed_after(&mut quiet[0], 1).await.is_some(), "the oldest went");
         send(&mut fifth, Some(&key), &initial(50)).await;
-        assert_eq!(next(&server).await.0, initial(50), "the new one is in");
+        let (p, a) = next(&server).await;
+        assert_eq!(p, initial(50), "the new one is in");
         assert_eq!(server.connections(), MOST_FROM_ONE);
         drop(quiet);
         tokio::time::sleep(Duration::from_millis(200)).await;
-        // Four that knocked stay: a fifth is closed at once
+        // Four that are in (their handshakes done) stay: a fifth is closed at once
+        server.settled(&a).unwrap();
         let mut held = vec![fifth];
+        let mut ins = vec![a];
         for i in 0..MOST_FROM_ONE as u8 - 1 {
             let mut c = TcpStream::connect(addr).await.unwrap();
             send(&mut c, Some(&key), &initial(i)).await;
-            next(&server).await;
+            let (_, a) = next_from(&server, &ins).await;
+            server.settled(&a).unwrap();
+            ins.push(a);
             held.push(c);
         }
         assert_eq!(server.connections(), MOST_FROM_ONE);
         let mut sixth = TcpStream::connect(addr).await.unwrap();
         assert!(closed_after(&mut sixth, 1).await.unwrap() < 0.5);
         assert_eq!(server.connections(), MOST_FROM_ONE);
+    }
+
+    /// The next packet from a connection not among `seen` (an earlier one's
+    /// later packets are passed over)
+    async fn next_from(server: &Server, seen: &[SocketAddr]) -> (Vec<u8>, SocketAddr) {
+        loop {
+            let (p, a) = tokio::time::timeout(Duration::from_secs(2), next(server)).await.expect("it came");
+            if !seen.contains(&a) {
+                return (p, a);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn two_halfway_from_one_place_at_most() {
+        let (key, keys, replays) = serving(8);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = Server::serve(listener, keys, replays).unwrap();
+        // Two knock and stay halfway; a third that knocks is let go (quietly)
+        let mut held = Vec::new();
+        let mut seen = Vec::new();
+        for i in 0..MOST_HALFWAY_FROM_ONE as u8 {
+            let mut c = TcpStream::connect(addr).await.unwrap();
+            send(&mut c, Some(&key), &initial(i)).await;
+            seen.push(next_from(&server, &seen).await.1);
+            held.push(c);
+        }
+        let mut third = TcpStream::connect(addr).await.unwrap();
+        send(&mut third, Some(&key), &initial(9)).await;
+        assert!(closed_after(&mut third, 4).await.is_some());
+        assert!(tokio::time::timeout(Duration::from_millis(300), next_from(&server, &seen)).await.is_err(), "nothing of the third came through");
+        // Once one is in, another may come
+        server.settled(&seen[0]).unwrap();
+        let mut fourth = TcpStream::connect(addr).await.unwrap();
+        send(&mut fourth, Some(&key), &initial(10)).await;
+        assert_eq!(next_from(&server, &seen).await.0, initial(10));
+    }
+
+    #[test]
+    fn a_first_frame_already_there() {
+        let mut pre = vec![0, 3, 7, 8, 9, 1, 2];
+        assert_eq!(first_frame(&pre), Some((&[7u8, 8, 9][..], &[1u8, 2][..])));
+        pre.truncate(4);
+        assert_eq!(first_frame(&pre), None, "not whole yet");
+        assert_eq!(first_frame(&[0x16, 0x03, 0x01]), None, "not a frame");
+        assert_eq!(first_frame(&[0, 0, 1]), None);
+        assert_eq!(first_frame(&[]), None);
     }
 
     fn conn(real: &str, number: u64, knocked: bool) -> (SocketAddr, Conn) {
@@ -825,6 +940,23 @@ mod tests {
         assert!(!o.values().any(|c| c.number == 5), "198.51.100.2's oldest went");
         // A place of four that all knocked: no room for a fifth from it
         assert!(!make_room(&mut o, home("203.0.113.5")));
+        // Knocked but halfway (their handshakes not done) go when nobody's
+        // waiting: the oldest from the place with most; those that are in, never
+        let mut halfway_ones = HashMap::new();
+        for (i, (ip, settled)) in [("203.0.113.1", true), ("203.0.113.2", false), ("203.0.113.2", false), ("203.0.113.3", false)].iter().enumerate() {
+            let (a, c) = conn(&format!("{ip}:1000"), i as u64 + 1, true);
+            c.settled.store(*settled, Ordering::Relaxed);
+            halfway_ones.insert(a, c);
+        }
+        for i in 0..(MOST_CONNECTIONS - 4) as u64 {
+            let (a, c) = conn(&format!("198.51.100.{}:1000", i / 4), 100 + i, true);
+            halfway_ones.insert(a, c);
+        }
+        assert!(make_room(&mut halfway_ones, home("192.0.2.1")));
+        assert!(!halfway_ones.values().any(|c| c.number == 2), "203.0.113.2's oldest halfway went");
+        assert!(halfway_ones.values().any(|c| c.number == 1));
+        assert_eq!(halfway(&halfway_ones, home("203.0.113.2"), 0), 1);
+
         // Nobody waiting at all, and full: no room
         let mut full = HashMap::new();
         for i in 0..MOST_CONNECTIONS as u64 {

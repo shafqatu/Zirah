@@ -136,7 +136,8 @@ each time the same datagram is sent, so a first packet (a QUIC Initial)
 is taken once: its tag is kept for at least 30 minutes (an hour unless a
 flood of new first packets, which takes the key, comes), over UDP and TCP
 alike, so nobody can make the Zirah start handshakes with packets they
-only recorded. The key is
+recorded in that time of the line's run (the record is in memory: a line
+started again has none). Only QUIC version 1 is taken. The key is
 `HKDF(salt "zirah-remote knock v1", the Zirah's Ed25519 public key)`, which
 only paired apps know. While pairing is open, the Zirah also takes
 `HKDF(salt "zirah-remote knock pairing v1", "")`.
@@ -161,8 +162,10 @@ the ones above, so nothing weaker is ever taken over TCP.
   not where another program listens on TCP 443 itself (the log says which).
   TCP 4741 itself is shut: only what was sent there from 443 gets in. From
   outside its own network, the Zirah's router must pass TCP 443 to it.
-  The line's walls (zirah-seal, spec `remote-line`: Landlock) let it take
-  TCP port 4741 and no other, and connect to nothing over TCP.
+  The line's walls (zirah-seal, spec `remote-line`: Landlock, and seccomp
+  for what Landlock doesn't see: TCP Fast Open, streams that aren't plain
+  TCP) let it take TCP port 4741 and no other, and connect to nothing over
+  TCP; a kernel whose Landlock can't (before 6.7) doesn't start it.
 - **The knock over TCP**: the first packet must come within 2 s: a QUIC
   Initial with a right tag, never taken before. Otherwise nothing is said
   and the connection is closed when its 2 s are up, whatever was sent (so
@@ -170,9 +173,12 @@ the ones above, so nothing weaker is ever taken over TCP.
   every time; unlike UDP, a TCP port that takes connections isn't hidden).
   After that every packet needs its tag (one without ends the connection
   at once), and the QUIC handshake must be done within 10 s. At most 16
-  connections, 4 from one place (an IPv4 address, an IPv6 /64); when full,
-  the oldest that hasn't knocked yet, from the place with the most of
-  those, makes room: those that knocked are never pushed out. One with
+  connections, 4 from one place (an IPv4 address, an IPv6 /64), of them at
+  most 2 knocked and still in their handshake; when full, the oldest that
+  hasn't knocked yet, from the place with the most of those, makes room,
+  else the same of those still in their handshake: a line that's in is
+  never pushed out. A first packet already there when the connection is
+  taken counts at once. One with
   nothing for 25 s is closed (QUIC sends something every 4 s on a live
   line). QUIC sees each TCP connection at an address of its own (its IP, a
   port the line gives it) and never moves a line from one to another (no

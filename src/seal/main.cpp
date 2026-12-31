@@ -46,6 +46,7 @@
 #include <vector>
 
 #include <fcntl.h>
+#include <netinet/in.h>
 #include <linux/audit.h>
 #include <linux/filter.h>
 #include <linux/landlock.h>
@@ -54,6 +55,7 @@
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/prctl.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <termios.h>
@@ -327,15 +329,22 @@ bool landlockScope(int tcpListenOnly)
 {
 #ifdef LANDLOCK_SCOPE_SIGNAL
     const long abi = ::syscall(__NR_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
-    if (abi < 6) {
-        std::fprintf(stderr, "zirah-seal: this kernel's Landlock (ABI %ld) can't scope abstract sockets and signals\n", abi < 0 ? 0 : abi);
-        return true;   // the namespaces still hold; 6.12 has ABI 6
+    // A TCP wall the kernel can't make is no wall: not started (ABI 4 is 6.7's)
+    if (tcpListenOnly > 0 && abi < 4) {
+        std::fprintf(stderr, "zirah-seal: this kernel's Landlock (ABI %ld) can't keep the app's TCP to its own port\n", abi < 0 ? 0 : abi);
+        return false;
     }
+    if (abi < 6) std::fprintf(stderr, "zirah-seal: this kernel's Landlock (ABI %ld) can't scope abstract sockets and signals\n", abi < 0 ? 0 : abi);
+    if (abi < 6 && tcpListenOnly <= 0) return true;   // the namespaces still hold; 6.12 has ABI 6
     landlock_ruleset_attr attr{};
-    attr.scoped = LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | LANDLOCK_SCOPE_SIGNAL;
+    size_t size = offsetof(landlock_ruleset_attr, scoped);   // (ABI 4 and 5: the network rules alone)
+    if (abi >= 6) {
+        attr.scoped = LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | LANDLOCK_SCOPE_SIGNAL;
+        size += sizeof attr.scoped;
+    }
     // (ABI 4 and later: binding and connecting TCP sockets, by port)
     if (tcpListenOnly > 0) attr.handled_access_net = LANDLOCK_ACCESS_NET_BIND_TCP | LANDLOCK_ACCESS_NET_CONNECT_TCP;
-    const int fd = int(::syscall(__NR_landlock_create_ruleset, &attr, offsetof(landlock_ruleset_attr, scoped) + sizeof attr.scoped, 0));
+    const int fd = int(::syscall(__NR_landlock_create_ruleset, &attr, size, 0));
     if (fd < 0) return false;
     if (tcpListenOnly > 0) {
         // Binding its one port, and nothing else: no connect() is allowed at all
@@ -382,6 +391,23 @@ struct Program
         ret(SECCOMP_RET_ERRNO | EPERM);
         loadNr();
     }
+    // socket(): an inet stream that isn't plain TCP (MPTCP, SCTP), which
+    // Landlock's TCP rules don't cover (they're for TCP sockets alone)
+    void refuseStreamsButTcp()
+    {
+        jump(BPF_JMP | BPF_JEQ | BPF_K, __u32(__NR_socket), 0, 10);
+        loadArg(0);
+        jump(BPF_JMP | BPF_JEQ | BPF_K, AF_INET, 1, 0);
+        jump(BPF_JMP | BPF_JEQ | BPF_K, AF_INET6, 0, 7);
+        loadArg(1);
+        stmt(BPF_ALU | BPF_AND | BPF_K, 0xf);   // (SOCK_NONBLOCK and SOCK_CLOEXEC aside)
+        jump(BPF_JMP | BPF_JEQ | BPF_K, SOCK_STREAM, 0, 4);
+        loadArg(2);
+        jump(BPF_JMP | BPF_JEQ | BPF_K, 0, 2, 0);
+        jump(BPF_JMP | BPF_JEQ | BPF_K, IPPROTO_TCP, 1, 0);
+        ret(SECCOMP_RET_ERRNO | EACCES);
+        loadNr();
+    }
     void refuseIfEqual(int nr, int arg, std::initializer_list<__u32> values)
     {
         const int n = int(values.size());
@@ -399,7 +425,10 @@ struct Program
 
 // What the apps never need and a taken-over app would use to undo the walls
 // or reach past them. Everything else is allowed (AppArmor still applies).
-std::vector<sock_filter> filter()
+// tcpWall: the spec's TCP is only to take connections (Landlock), so also
+// nothing that opens a TCP connection without connect(), which Landlock
+// checks: TCP Fast Open's MSG_FASTOPEN, and streams that aren't plain TCP.
+std::vector<sock_filter> filter(bool tcpWall)
 {
     Program p;
     p.stmt(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, arch));
@@ -432,13 +461,19 @@ std::vector<sock_filter> filter()
                      CLONE_NEWNS | CLONE_NEWCGROUP | CLONE_NEWUTS | CLONE_NEWIPC | CLONE_NEWUSER | CLONE_NEWPID | CLONE_NEWNET | CLONE_NEWTIME);
     // No typing into a terminal
     p.refuseIfEqual(__NR_ioctl, 1, {TIOCSTI, TIOCLINUX});
+    if (tcpWall) {
+        p.refuseStreamsButTcp();
+        p.refuseIfAnyBit(__NR_sendto, 3, MSG_FASTOPEN);
+        p.refuseIfAnyBit(__NR_sendmsg, 2, MSG_FASTOPEN);
+        p.refuseIfAnyBit(__NR_sendmmsg, 3, MSG_FASTOPEN);
+    }
     p.ret(SECCOMP_RET_ALLOW);
     return p.f;
 }
 
-bool seccomp()
+bool seccomp(bool tcpWall)
 {
-    std::vector<sock_filter> f = filter();
+    std::vector<sock_filter> f = filter(tcpWall);
     sock_fprog prog{static_cast<unsigned short>(f.size()), f.data()};
     // Without no_new_privs, as Landlock above (CAP_SYS_ADMIN in its namespace)
     return ::syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, 0, &prog) == 0;
@@ -529,7 +564,7 @@ int main(int argc, char *argv[])
         for (const char *f : kHiddenFoldersOffline) coverFolder(f);
 
     if (!landlockScope(spec->tcpListenOnly)) fail("Landlock refused the app's scope");
-    if (!seccomp()) fail("seccomp refused the app's filter");
+    if (!seccomp(spec->tcpListenOnly > 0)) fail("seccomp refused the app's filter");
 
     // ---- Start the app -----------------------------------------------------------
     ::unsetenv("DBUS_SESSION_BUS_ADDRESS");   // there's no bus in here
