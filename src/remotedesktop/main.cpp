@@ -4,6 +4,8 @@
 // fd 4 (control.h). See stream.h for what it does, walls.h for what it can't.
 //
 //   zirah-remote-desktop --can use|see [--layout us --variant "" --xkb-options ""] [--fps N]
+//                        [--screens HEADLESS-1,…]   the screens to show (the covered screen's
+//                                                   twins, src/capture/cover.hpp), the first now
 //   zirah-remote-desktop --check-sandbox      its walls, tried
 //   zirah-remote-desktop --encoders           which H.264 makers this computer has
 #include "control.h"
@@ -22,6 +24,7 @@ extern "C" {
 #include <libavutil/log.h>
 }
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
@@ -37,6 +40,7 @@ namespace
 struct Args
 {
     std::string can, layout = "us", variant, xkbOptions;
+    std::vector<std::string> screens;
     int fps = 0;
     bool check = false, encoders = false;
 };
@@ -52,6 +56,14 @@ Args parse(int argc, char **argv)
         else if (o == "--variant") a.variant = next();
         else if (o == "--xkb-options") a.xkbOptions = next();
         else if (o == "--fps") a.fps = atoi(next().c_str());
+        else if (o == "--screens") {
+            const std::string list = next();
+            for (size_t at = 0; at <= list.size();) {
+                const size_t comma = std::min(list.find(',', at), list.size());
+                if (comma > at) a.screens.push_back(list.substr(at, comma - at));
+                at = comma + 1;
+            }
+        }
         else if (o == "--check-sandbox") a.check = true;
         else if (o == "--encoders") a.encoders = true;
     }
@@ -81,6 +93,7 @@ int main(int argc, char **argv)
 
     // Before the walls: the screen's connection
     zrd::Screen screen;
+    screen.want(args.screens);
     const bool haveScreen = screen.connect();
     zrd::walls::hide();
     if (!zrd::walls::landlock()) {

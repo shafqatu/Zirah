@@ -36,7 +36,9 @@ void onGeometry(void *data, wl_output *o, int32_t x, int32_t y, int32_t, int32_t
 void onMode(void *data, wl_output *o, uint32_t flags, int32_t w, int32_t h, int32_t) { static_cast<Screen *>(data)->outputMode(o, flags, w, h); }
 void onOutputDone(void *, wl_output *) {}
 void onScale(void *, wl_output *, int32_t) {}
-const wl_output_listener kOutput{onGeometry, onMode, onOutputDone, onScale, nullptr, nullptr};
+void onName(void *data, wl_output *o, const char *name) { static_cast<Screen *>(data)->outputName(o, name); }
+void onDescription(void *, wl_output *, const char *) {}
+const wl_output_listener kOutput{onGeometry, onMode, onOutputDone, onScale, onName, onDescription};
 
 void onBuffer(void *data, zwlr_screencopy_frame_v1 *, uint32_t format, uint32_t w, uint32_t h, uint32_t stride)
 {
@@ -106,7 +108,8 @@ void Screen::global(wl_registry *registry, uint32_t name, const char *interface,
     } else if (i == wl_seat_interface.name && !m_seat) {
         m_seat = static_cast<wl_seat *>(wl_registry_bind(registry, name, &wl_seat_interface, 1));
     } else if (i == wl_output_interface.name) {
-        auto *o = static_cast<wl_output *>(wl_registry_bind(registry, name, &wl_output_interface, std::min(version, 2u)));
+        // (version 4: its name, as the shell names screens; the covered screen's twins by name)
+        auto *o = static_cast<wl_output *>(wl_registry_bind(registry, name, &wl_output_interface, std::min(version, 4u)));
         wl_output_add_listener(o, &kOutput, this);
         m_outputs.push_back(Output{o});
     } else if (i == zwlr_screencopy_manager_v1_interface.name) {
@@ -140,9 +143,24 @@ void Screen::outputMode(wl_output *output, uint32_t flags, int w, int h)
         }
 }
 
-// The screen at the top left of the desktop (the first one, if none is there)
+void Screen::outputName(wl_output *output, const char *name)
+{
+    for (Output &o : m_outputs)
+        if (o.output == output) o.name = name ? name : "";
+}
+
+void Screen::want(const std::vector<std::string> &names) { m_wanted = names; }
+
+// The screen the shell named (the covered screen's twin: never another one
+// instead), else the one at the top left of the desktop (the first one, if
+// none is there)
 wl_output *Screen::chosenOutput()
 {
+    if (!m_wanted.empty()) {
+        for (const Output &o : m_outputs)
+            if (o.name == m_wanted.front()) return o.output;
+        return nullptr;
+    }
     for (const Output &o : m_outputs)
         if (o.x == 0 && o.y == 0) return o.output;
     return m_outputs.empty() ? nullptr : m_outputs.front().output;

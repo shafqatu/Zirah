@@ -64,6 +64,8 @@ public:
     Screen(const Screen &) = delete;
     Screen &operator=(const Screen &) = delete;
 
+    // The screens the shell named (--screens: the covered screen's twins), before connect()
+    void want(const std::vector<std::string> &names);
     bool connect();             // before the walls go up
     int fd() const;
     bool canCapture() const { return m_copier != nullptr; }
@@ -96,6 +98,7 @@ public:
     void global(wl_registry *registry, uint32_t name, const char *interface, uint32_t version);
     void outputGeometry(wl_output *output, int x, int y);
     void outputMode(wl_output *output, uint32_t flags, int w, int h);
+    void outputName(wl_output *output, const char *name);
     void frameBuffer(uint32_t format, uint32_t width, uint32_t height, uint32_t stride);
     void frameBufferDone();
     void frameFlags(uint32_t flags);
@@ -117,6 +120,7 @@ private:
     {
         wl_output *output = nullptr;
         int x = 0, y = 0, width = 0, height = 0;
+        std::string name;
     };
     bool makeBuffer(Buffer &b, uint32_t format, int width, int height, int stride);
     void freeBuffer(Buffer &b);
@@ -129,6 +133,7 @@ private:
     wl_shm *m_shm = nullptr;
     wl_seat *m_seat = nullptr;
     std::vector<Output> m_outputs;
+    std::vector<std::string> m_wanted;
     zwlr_screencopy_manager_v1 *m_copier = nullptr;
     uint32_t m_copierVersion = 0;
     zwlr_virtual_pointer_manager_v1 *m_pointerMaker = nullptr;
