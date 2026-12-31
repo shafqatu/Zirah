@@ -123,9 +123,13 @@ struct ipc_server_t::client_t : public wf::ipc::client_interface_t
     std::string out;   // bytes the socket hasn't taken yet
     bool broken = false;
     bool waiting_to_write = false;   // the event source also watches for writable
+    // The shell's connection made while it held its group (trust.hpp,
+    // peer_held_group): only that one may cover the screen (held_methods)
+    bool held_group = false;
 
-    client_t(ipc_server_t *server, int fd, pid_t pid, std::string exe, const ipc_program_t *program) :
-        server(server), fd(fd), pid(pid), exe(std::move(exe)), program(program)
+    client_t(ipc_server_t *server, int fd, pid_t pid, std::string exe, const ipc_program_t *program,
+        bool held_group) :
+        server(server), fd(fd), pid(pid), exe(std::move(exe)), program(program), held_group(held_group)
     {}
 
     ~client_t()
@@ -276,6 +280,23 @@ struct ipc_server_t::client_t : public wf::ipc::client_interface_t
         }
 
         const auto method = message["method"].get<std::string>();
+        // The covered screen's methods hand over this computer's own keys
+        // and decide what its screens show: a shell's connection that was
+        // made while it held the group, not only one from a process that is
+        // the shell now (a program that connected, then executed the shell's
+        // file and was stopped, would pass that)
+        if (!held_group && ((method == "zirah-capture/cover") || (method == "zirah-capture/cover-fit")))
+        {
+            if (server->should_log(exe + " " + method))
+            {
+                LOGW("zirah-capture: IPC: refused ", method, " to ", exe, " (pid ", pid,
+                    "): not a connection made while holding the shell's group");
+            }
+
+            send_json(wf::ipc::json_error("only the shell's own connection for the covered screen may call " + method));
+            return true;
+        }
+
         if (!program->may_call(method))
         {
             if (server->should_log(exe + " " + method))
@@ -393,6 +414,7 @@ void ipc_server_t::admit(int cfd)
     socklen_t len = sizeof(cred);
     std::string exe, why;
     const ipc_program_t *program = nullptr;
+    bool held = false;
     if ((getsockopt(cfd, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0) || (cred.pid <= 0))
     {
         why = "can't be identified";
@@ -402,7 +424,8 @@ void ipc_server_t::admit(int cfd)
     } else if (zirah_trust::peer_is_protected(cfd, zirah_trust::protected_program::shell))
     {
         // The shell, kernel-protected (trust.hpp): its saved group says so
-        exe = "/usr/bin/zirah-shell";
+        exe  = "/usr/bin/zirah-shell";
+        held = zirah_trust::peer_held_group(cfd, zirah_trust::protected_program::shell);
         for (const auto& p : ipc_programs())
         {
             if (exe == p.path)
@@ -476,7 +499,7 @@ void ipc_server_t::admit(int cfd)
 
     LOGI("zirah-capture: IPC: ", exe, " (pid ", cred.pid, ") connected",
         program->methods.empty() ? ", may call every method" : ", may call its own methods");
-    auto client = std::make_unique<client_t>(this, cfd, cred.pid, exe, program);
+    auto client = std::make_unique<client_t>(this, cfd, cred.pid, exe, program, held);
     client->source = wl_event_loop_add_fd(wf::get_core().ev_loop, cfd, WL_EVENT_READABLE, on_client,
         client.get());
     clients.push_back(std::move(client));

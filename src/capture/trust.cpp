@@ -704,4 +704,41 @@ bool peer_is_protected(int socket, protected_program program)
 
     return ok;
 }
+
+bool peer_held_group(int socket, protected_program program)
+{
+    struct ucred cred{};
+    socklen_t len = sizeof(cred);
+    gid_t group;
+    if ((getsockopt(socket, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0) || !protected_group(program, &group))
+    {
+        return false;
+    }
+
+    return (cred.gid == group) && (cred.uid == getuid()) && peer_is_protected(socket, program);
+}
+
+bool hold_group(protected_program program, bool on)
+{
+    // The kernel's own answer: in the shell and the lock screen getresgid()
+    // is keptgroup.cpp's, which leaves out the kept group
+    gid_t group, real, effective, saved;
+    if (!protected_group(program, &group) || (syscall(SYS_getresgid, &real, &effective, &saved) != 0) || (saved != group))
+    {
+        return false;
+    }
+
+    // This thread's only (the kernel's call: glibc's setresgid changes every
+    // thread's, and one forking meanwhile would hand the group on). The
+    // socket made meanwhile is the group's: SO_PEERCRED keeps the creds of
+    // the thread that connects
+    const gid_t keep = static_cast<gid_t>(-1);
+    const gid_t want = on ? group : real;
+    if (syscall(SYS_setresgid, keep, want, keep) != 0)
+    {
+        return false;
+    }
+
+    return (syscall(SYS_getresgid, &real, &effective, &saved) == 0) && (effective == want);
+}
 }
