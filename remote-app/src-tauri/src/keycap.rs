@@ -9,6 +9,9 @@
 // key down once and up once (the line's app.rs), so nothing is down twice.
 // Only while this window has the keys (the window's own focus, kept here,
 // not only the page's word): elsewhere this computer's shortcuts are its own.
+// The tap and the hook see this computer's keys only then too: the Mac's tap
+// is on only while the keys are the Zirah's, and Windows' hook is there only
+// then (made when they go to the Zirah, taken away when they come back).
 //
 //   macOS    an event tap for the session (CoreGraphics). It needs
 //            Accessibility (System Settings › Privacy & Security), asked for
@@ -183,6 +186,7 @@ fn decide(code: u16, down: bool, modifier: bool, mac: bool) -> Verdict {
         }
         Verdict::LetGo => {
             ON.store(false, Ordering::SeqCst);
+            watch(false);
             if let Some(f) = &s.let_go {
                 f();
             }
@@ -198,6 +202,10 @@ pub fn focused(on: bool) {
     FOCUSED.store(on, Ordering::SeqCst);
     if !on && ON.load(Ordering::SeqCst) {
         set(false, false);
+    } else if on && ON.load(Ordering::SeqCst) {
+        // (taken while the window didn't have the keys: watched from now)
+        SHARED.lock().unwrap_or_else(|e| e.into_inner()).mods = mods_now();
+        watch(true);
     }
 }
 
@@ -223,19 +231,45 @@ pub fn kind() -> &'static str {
 }
 
 /// Ready for a connection: where taken keys go, and what letting go does.
-/// The hook or tap is made here (once), and does nothing until `set(true)`.
+/// The hook or tap sees nothing until `set(true)`.
 pub fn prepare(sink: Sink, let_go: Box<dyn Fn() + Send + Sync>) {
-    {
-        let mut s = SHARED.lock().unwrap_or_else(|e| e.into_inner());
-        s.sink = Some(sink);
-        s.let_go = Some(let_go);
-        s.taken.clear();
-        s.sent.clear();
-    }
+    let mut s = SHARED.lock().unwrap_or_else(|e| e.into_inner());
+    s.sink = Some(sink);
+    s.let_go = Some(let_go);
+    s.taken.clear();
+    s.sent.clear();
+}
+
+/// The tap on (macOS) or the hook there (Windows) while the Zirah has the
+/// keys; off and gone when it doesn't
+fn watch(on: bool) {
     #[cfg(target_os = "macos")]
-    mac::install();
+    {
+        if on {
+            mac::install();
+        }
+        mac::enable(on);
+    }
     #[cfg(windows)]
-    win::install();
+    win::hook(on);
+    let _ = on;
+}
+
+/// The modifiers down now, as the system has them (nothing counted them
+/// while the tap or the hook was off)
+fn mods_now() -> Mods {
+    #[cfg(target_os = "macos")]
+    {
+        mac::mods_now()
+    }
+    #[cfg(windows)]
+    {
+        win::mods_now()
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        Mods::default()
+    }
 }
 
 /// The Zirah has the keys (true) or this computer has them again. On macOS
@@ -246,16 +280,18 @@ pub fn set(on: bool, ask: bool) -> &'static str {
     #[cfg(target_os = "macos")]
     if on && !mac::trusted(ask) {
         ON.store(false, Ordering::SeqCst);
+        watch(false);
         return "permission";
     }
-    #[cfg(target_os = "macos")]
     if on {
-        mac::install();
+        SHARED.lock().unwrap_or_else(|e| e.into_inner()).mods = mods_now();
     }
     let was = ON.swap(on, Ordering::SeqCst);
     if was && !on {
         release();
     }
+    // (only while the window has the keys too: focused() starts it later)
+    watch(on && FOCUSED.load(Ordering::SeqCst));
     #[cfg(all(unix, not(target_os = "macos")))]
     return if linux::grab(on) || !on { kind() } else { "none" };
     #[allow(unreachable_code)]
@@ -280,6 +316,7 @@ pub fn done() {
     if ON.swap(false, Ordering::SeqCst) {
         release();
     }
+    watch(false);
     #[cfg(all(unix, not(target_os = "macos")))]
     linux::ungrab_soon();
     let mut s = SHARED.lock().unwrap_or_else(|e| e.into_inner());
@@ -359,6 +396,7 @@ mod mac {
         fn CGEventTapEnable(tap: CFMachPortRef, enable: bool);
         fn CGEventGetIntegerValueField(event: CGEventRef, field: u32) -> i64;
         fn CGEventGetFlags(event: CGEventRef) -> u64;
+        fn CGEventSourceFlagsState(state: i32) -> u64;
     }
     #[link(name = "CoreFoundation", kind = "framework")]
     extern "C" {
@@ -420,9 +458,9 @@ mod mac {
 
     extern "C" fn tapped(_proxy: *mut c_void, kind: u32, event: CGEventRef, _info: *mut c_void) -> CGEventRef {
         if kind == DISABLED_BY_TIMEOUT || kind == DISABLED_BY_INPUT {
-            // the system turns a slow tap off: on again
+            // the system turns a slow tap off: on again, while the Zirah has the keys
             let tap = TAP.load(Ordering::SeqCst);
-            if !tap.is_null() {
+            if !tap.is_null() && super::ON.load(Ordering::SeqCst) && super::FOCUSED.load(Ordering::SeqCst) {
                 // SAFETY: our tap, made in install()
                 unsafe { CGEventTapEnable(tap, true) };
             }
@@ -444,7 +482,23 @@ mod mac {
         }
     }
 
-    /// The tap, once (it decides nothing while the Zirah doesn't have the keys)
+    /// The tap on or off (it sees no key while off)
+    pub fn enable(on: bool) {
+        let tap = TAP.load(Ordering::SeqCst);
+        if !tap.is_null() {
+            // SAFETY: our tap, made in install()
+            unsafe { CGEventTapEnable(tap, on) };
+        }
+    }
+
+    /// The modifiers down now (the session's own state)
+    pub fn mods_now() -> super::Mods {
+        // SAFETY: a plain query (kCGEventSourceStateCombinedSessionState)
+        let f = unsafe { CGEventSourceFlagsState(0) };
+        super::Mods { shift: f & 0x2_0000 != 0, ctrl: f & 0x4_0000 != 0, alt: f & 0x8_0000 != 0, cmd: f & 0x10_0000 != 0 }
+    }
+
+    /// The tap, once, made off (enable() turns it on)
     pub fn install() {
         if !TAP.load(Ordering::SeqCst).is_null() || !trusted(false) {
             return;
@@ -459,10 +513,10 @@ mod mac {
                     let _ = tx.send(false);
                     return;
                 }
+                CGEventTapEnable(tap, false);
                 TAP.store(tap, Ordering::SeqCst);
                 let source = CFMachPortCreateRunLoopSource(std::ptr::null(), tap, 0);
                 CFRunLoopAddSource(CFRunLoopGetCurrent(), source, kCFRunLoopCommonModes);
-                CGEventTapEnable(tap, true);
                 let _ = tx.send(true);
                 CFRunLoopRun();
             }
@@ -511,7 +565,7 @@ pub fn windows_key(scan: u32, extended: bool) -> Option<(u16, bool)> {
 #[cfg(windows)]
 mod win {
     use std::ffi::c_void;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::OnceLock;
 
     #[repr(C)]
     struct KbdLlHookStruct {
@@ -536,8 +590,12 @@ mod win {
     #[link(name = "user32")]
     extern "system" {
         fn SetWindowsHookExW(id: i32, proc_: HookProc, module: *mut c_void, thread: u32) -> *mut c_void;
+        fn UnhookWindowsHookEx(hook: *mut c_void) -> i32;
         fn CallNextHookEx(hook: *mut c_void, code: i32, wparam: usize, lparam: isize) -> isize;
         fn GetMessageW(msg: *mut Msg, hwnd: *mut c_void, min: u32, max: u32) -> i32;
+        fn PeekMessageW(msg: *mut Msg, hwnd: *mut c_void, min: u32, max: u32, remove: u32) -> i32;
+        fn PostThreadMessageW(thread: u32, msg: u32, wparam: usize, lparam: isize) -> i32;
+        fn GetAsyncKeyState(vk: i32) -> i16;
         fn LockWorkStation() -> i32;
         fn GetForegroundWindow() -> *mut c_void;
         fn GetWindowThreadProcessId(hwnd: *mut c_void, pid: *mut u32) -> u32;
@@ -546,6 +604,7 @@ mod win {
     extern "system" {
         fn GetModuleHandleW(name: *const u16) -> *mut c_void;
         fn GetCurrentProcessId() -> u32;
+        fn GetCurrentThreadId() -> u32;
     }
 
     /// The window in front is this app's
@@ -565,8 +624,12 @@ mod win {
     const LLKHF_EXTENDED: u32 = 0x01;
     const LLKHF_INJECTED: u32 = 0x10;
     const LLKHF_UP: u32 = 0x80;
+    /// To the hook's thread (WM_APP + 1, + 2): make the hook, take it away
+    const HOOK: u32 = 0x8001;
+    const UNHOOK: u32 = 0x8002;
 
-    static MADE: AtomicBool = AtomicBool::new(false);
+    /// The hook's thread, with its message loop (made once; it holds no hook until told)
+    static THREAD: OnceLock<u32> = OnceLock::new();
 
     unsafe extern "system" fn hooked(code: i32, wparam: usize, lparam: isize) -> isize {
         if code >= 0 && lparam != 0 {
@@ -594,23 +657,45 @@ mod win {
         CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam)
     }
 
-    /// The hook, once, on a thread of its own with its message loop
-    pub fn install() {
-        if MADE.swap(true, Ordering::SeqCst) {
-            return;
-        }
-        let _ = std::thread::Builder::new().name("zirah-keys".into()).spawn(|| {
-            // SAFETY: a low-level keyboard hook for this thread's message loop, kept for the app's life
-            unsafe {
-                let hook = SetWindowsHookExW(WH_KEYBOARD_LL, hooked, GetModuleHandleW(std::ptr::null()), 0);
-                if hook.is_null() {
-                    MADE.store(false, Ordering::SeqCst);
-                    return;
+    fn thread() -> u32 {
+        *THREAD.get_or_init(|| {
+            let (tx, rx) = std::sync::mpsc::channel::<u32>();
+            let _ = std::thread::Builder::new().name("zirah-keys".into()).spawn(move || {
+                // SAFETY: this thread's own message queue (made by the first peek, before
+                // anyone posts to it), and a low-level keyboard hook only while told to
+                unsafe {
+                    let mut msg: Msg = std::mem::zeroed();
+                    PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, 0);
+                    let _ = tx.send(GetCurrentThreadId());
+                    let mut hook: *mut c_void = std::ptr::null_mut();
+                    while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
+                        if msg.hwnd.is_null() && msg.message == HOOK && hook.is_null() {
+                            hook = SetWindowsHookExW(WH_KEYBOARD_LL, hooked, GetModuleHandleW(std::ptr::null()), 0);
+                        } else if msg.hwnd.is_null() && msg.message == UNHOOK && !hook.is_null() {
+                            UnhookWindowsHookEx(hook);
+                            hook = std::ptr::null_mut();
+                        }
+                    }
                 }
-                let mut msg: Msg = std::mem::zeroed();
-                while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {}
-            }
-        });
+            });
+            rx.recv_timeout(std::time::Duration::from_secs(2)).unwrap_or(0)
+        })
+    }
+
+    /// The hook while the Zirah has the keys (on); taken away when it doesn't
+    pub fn hook(on: bool) {
+        let t = if on { thread() } else { THREAD.get().copied().unwrap_or(0) };
+        if t != 0 {
+            // SAFETY: a message to the hook's own thread
+            unsafe { PostThreadMessageW(t, if on { HOOK } else { UNHOOK }, 0, 0) };
+        }
+    }
+
+    /// The modifiers down now
+    pub fn mods_now() -> super::Mods {
+        // SAFETY: plain queries (VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN)
+        let down = |vk: i32| unsafe { GetAsyncKeyState(vk) } < 0;
+        super::Mods { ctrl: down(0x11), alt: down(0x12), shift: down(0x10), cmd: down(0x5B) || down(0x5C) }
     }
 }
 
