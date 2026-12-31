@@ -3,6 +3,7 @@
 // buttons and selection, and the night versions); the shapes stay Fusion's,
 // made square and bevelled in the classic themes and drawn in one bit in Mono.
 #include "zirahstyle.h"
+#include "../../common/surroundingcap.h"
 
 #include <QApplication>
 #include <QFile>
@@ -265,6 +266,9 @@ void ZirahStyle::drawControl(ControlElement element, const QStyleOption *option,
 
 QStyle *ZirahStylePlugin::create(const QString &key)
 {
-    if (key.compare(QLatin1String("zirah"), Qt::CaseInsensitive) == 0) return new ZirahStyle;
-    return nullptr;
+    if (key.compare(QLatin1String("zirah"), Qt::CaseInsensitive) != 0) return nullptr;
+    // The style is LibreOffice's one way in: its writing keeps long
+    // paragraphs typable too, as Zirah's apps (src/common/surroundingcap.h)
+    zirah::keepSurroundingTextShort();
+    return new ZirahStyle;
 }

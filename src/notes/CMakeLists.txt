@@ -42,3 +42,10 @@ target_link_libraries(zirah-notes-pictures PRIVATE Qt6::Core Qt6::Gui Qt6::Netwo
 target_compile_options(zirah-notes-pictures PRIVATE -Wall -Wextra)
 install(TARGETS zirah-notes-pictures RUNTIME DESTINATION libexec)
 install(FILES org.zirah.Notes.desktop DESTINATION share/applications)
+
+# What the input method is told of a long line, every app's (common/surroundingcap.h;
+# make tests APP=surroundingcap)
+find_package(Qt6 REQUIRED COMPONENTS Test)
+add_executable(zirah-surroundingcap-tests EXCLUDE_FROM_ALL tests/tst_surroundingcap.cpp ${CMAKE_SOURCE_DIR}/common/surroundingcap.h)
+target_include_directories(zirah-surroundingcap-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-surroundingcap-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
