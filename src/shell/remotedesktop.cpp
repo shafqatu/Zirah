@@ -811,6 +811,11 @@ void RemoteDesktop::fromScreen(const QString &id)
             // (covered: the twin at their window's size; not for see only, as
             // the desktop there is laid out again)
             if (it->state == State::Live && it->can == QLatin1String("use")) m_cover->fit(id, body);
+        } else if (kind == "showing") {
+            // (the twins its windows show: only those are set to a window's size)
+            QStringList twins;
+            for (const QJsonValue &v : body.value(QLatin1String("screens")).toArray()) twins << v.toString();
+            m_cover->showing(id, twins);
         }
     }
 }

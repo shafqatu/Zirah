@@ -216,6 +216,7 @@ void RemoteCover::read(const QJsonObject &state)
     m_twinOf = twinOf;
     if (!m_covered) {
         m_views.clear();
+        m_showing.clear();
         m_fitted.clear();
         m_fitAt.clear();
         m_scaleAt.clear();
@@ -529,6 +530,7 @@ QString RemoteCover::left(const QString &id)
     for (Pending &p : m_pending)
         if (p.id == id) p.done = nullptr;   // (gone while waiting: not let in)
     m_views.remove(id);
+    m_showing.remove(id);
     if (!m_ids.remove(id)) return {};
     if (!m_ids.isEmpty()) {
         applyFits();   // (the one left: theirs again)
@@ -603,8 +605,22 @@ void RemoteCover::uncover()
 void RemoteCover::fit(const QString &id, const QJsonObject &view)
 {
     if (!m_ids.contains(id)) return;
-    m_views.insert(id, view);
+    const QString twin = view.value(QLatin1String("screen")).toString();
+    // (one of the cover's twins, and one this connection's windows show)
+    if (!m_twins.contains(twin) || !m_showing.value(id).contains(twin)) return;
+    m_views[id].insert(twin, view);
     applyFits();
+}
+
+// A twin no window shows keeps the size it was set to (back to it is then
+// at once); a fit is taken only for one shown
+void RemoteCover::showing(const QString &id, const QStringList &twins)
+{
+    if (!m_ids.contains(id)) return;
+    QStringList mine;
+    for (const QString &t : twins)
+        if (m_twins.contains(t) && !mine.contains(t)) mine << t;
+    m_showing.insert(id, mine);
 }
 
 // One in: the twin they see at their window's size; the others, and every
@@ -621,13 +637,13 @@ void RemoteCover::applyFits()
     if (!m_covered || m_back || m_uncovering) return;
     QHash<QString, QJsonObject> want;
     if (m_ids.size() == 1) {
-        const QJsonObject v = m_views.value(*m_ids.cbegin());
-        const QString twin = v.value(QLatin1String("screen")).toString();
-        if (m_twins.contains(twin))
-            want.insert(twin, QJsonObject{{QStringLiteral("screen"), twin},
-                                          {QStringLiteral("width"), v.value(QLatin1String("width")).toInt()},
-                                          {QStringLiteral("height"), v.value(QLatin1String("height")).toInt()},
-                                          {QStringLiteral("scale"), v.value(QLatin1String("scale")).toDouble()}});
+        const QHash<QString, QJsonObject> views = m_views.value(*m_ids.cbegin());
+        for (auto v = views.cbegin(); v != views.cend(); ++v)
+            if (m_twins.contains(v.key()))
+                want.insert(v.key(), QJsonObject{{QStringLiteral("screen"), v.key()},
+                                                 {QStringLiteral("width"), v->value(QLatin1String("width")).toInt()},
+                                                 {QStringLiteral("height"), v->value(QLatin1String("height")).toInt()},
+                                                 {QStringLiteral("scale"), v->value(QLatin1String("scale")).toDouble()}});
     }
     const qint64 at = m_clock.elapsed();
     qint64 wake = -1;
