@@ -689,13 +689,106 @@ function liveFiles(k) {
     const tone = f.state === 'failed' ? (c.mono ? '#000000' : c.danger) : f.state === 'done' ? (c.mono ? '#000000' : c.ok) : c.muted;
     return `<span style="display:flex;align-items:center;gap:10px;min-height:22px;"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:500;">${esc(f.name)}</span><span style="flex-shrink:0;font-size:11.5px;color:${tone};">${esc(state)}</span></span>`;
   };
-  return `<section id="livefiles" aria-label="Files to the Zirah" aria-live="polite" style="position:absolute;right:14px;bottom:14px;z-index:5;width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
+  return `<section id="livefiles" aria-label="Files to the Zirah" aria-live="polite" style="width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
     <span style="display:flex;align-items:center;gap:8px;">${svg(ICON.down, 17, failed && !going && !done ? (c.mono ? '#000000' : c.danger) : col, 2.2)}<span style="display:flex;flex-direction:column;flex:1;min-width:0;"><span style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title)}</span><span style="font-size:11.5px;color:${c.muted};">${esc(sub)}</span></span>
       ${going ? button(k, 'Stop', 'filesStop', 'secondary', { small: true }) : `<button type="button" data-act="filesClose" class="btn" aria-label="Close" title="Close" style="height:26px;width:26px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:inherit;border-radius:${c.square ? 0 : 6}px;">${svg(ICON.close, 13, 'currentColor', 2.2)}</button>`}</span>
     ${going ? `<span role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="height:4px;margin:4px 0 2px;border-radius:${c.square ? 0 : 2}px;background:${c.line};overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:${col};transition:width .25s;"></span></span>` : ''}
     ${shown.map(row).join('')}
     ${!going && done ? `<span style="font-size:11.5px;color:${c.muted};margin-top:2px;">On the Zirah: Downloads, in the folder named after this computer.</span>` : ''}
   </section>`;
+}
+
+// ---------------------------------------------------------------- from the Zirah (back.rs)
+// Files sent from the Zirah's Files come into this computer's Downloads: a
+// card in the corner says how far they are, with Stop, then Show. Pages
+// printed there to this computer open its print window (a toast if not)
+const IN_WHY = {
+  room: 'No room on this computer', big: 'Too big', short: 'Didn’t arrive whole', stopped: 'Stopped',
+  error: 'Couldn’t be saved here', gone: 'The connection ended'
+};
+const PRINT_WHY = {
+  busy: 'A print window is open already: close it, then print again on the Zirah',
+  big: 'Pages over 1 GB don’t come over', short: 'The pages didn’t arrive whole',
+  room: 'There’s no room on this computer for the pages', gone: 'The connection ended before the pages came',
+  error: 'The pages couldn’t be opened here'
+};
+
+function liveIncoming(k) {
+  const { c } = k;
+  const C = S.conn;
+  const I = C.incoming;
+  if (!I || !I.order.length) return '';
+  const p = k.c.pop;
+  const bg = c.mono ? '#FFFFFF' : c.dark ? 'rgba(11,24,46,0.9)' : c.classic ? p.bg : 'rgba(255,255,255,0.93)';
+  const items = I.order.map((n) => I.items[n]);
+  const now = items.find((f) => f.state === 'coming');
+  const done = items.filter((f) => f.state === 'done');
+  const failed = items.filter((f) => f.state === 'failed').length;
+  const col = c.mono ? '#000000' : c.accent;
+  const name = (C.info && C.info.name) || C.zirah.name;
+  const pct = now ? Math.min(100, Math.floor(now.got * 100 / (now.size || 1))) : 100;
+  const title = now ? `From ${name}` : failed && !done.length ? `Files from ${name} didn’t come` : `From ${name}`;
+  const sub = now ? `${size(now.got)} of ${size(now.size)} · ${pct}%` : `${done.length} in Downloads${failed ? ` · ${failed} didn’t come` : ''}`;
+  const last = done[done.length - 1];
+  const shown = items.slice(-5);
+  const row = (f) => {
+    const state = f.state === 'coming' ? 'Coming' : f.state === 'done' ? 'In Downloads' : IN_WHY[f.why] || 'Didn’t come';
+    const tone = f.state === 'failed' ? (c.mono ? '#000000' : c.danger) : f.state === 'done' ? (c.mono ? '#000000' : c.ok) : c.muted;
+    return `<span style="display:flex;align-items:center;gap:10px;min-height:22px;"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:500;">${esc(f.name)}</span><span style="flex-shrink:0;font-size:11.5px;color:${tone};">${esc(state)}</span></span>`;
+  };
+  const close = `<button type="button" data-act="incomingClose" class="btn" aria-label="Close" title="Close" style="height:26px;width:26px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:inherit;border-radius:${c.square ? 0 : 6}px;">${svg(ICON.close, 13, 'currentColor', 2.2)}</button>`;
+  return `<section id="liveincoming" aria-label="Files from the Zirah" aria-live="polite" style="width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
+    <span style="display:flex;align-items:center;gap:8px;">${svg(ICON.down, 17, failed && !now && !done.length ? (c.mono ? '#000000' : c.danger) : col, 2.2)}<span style="display:flex;flex-direction:column;flex:1;min-width:0;"><span style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title)}</span><span style="font-size:11.5px;color:${c.muted};">${esc(sub)}</span></span>
+      ${now ? button(k, 'Stop', 'incomingStop', 'secondary', { small: true, arg: now.n }) : `${last ? button(k, 'Show', 'incomingShow', 'secondary', { small: true, arg: last.n }) : ''}${close}`}</span>
+    ${now ? `<span role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="height:4px;margin:4px 0 2px;border-radius:${c.square ? 0 : 2}px;background:${c.line};overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:${col};transition:width .25s;"></span></span>` : ''}
+    ${shown.map(row).join('')}
+  </section>`;
+}
+
+function backNews(m) {
+  const C = S.conn;
+  if (!C) return;
+  const name = (C.info && C.info.name) || C.zirah.name;
+  if (m.type === 'printing') {
+    if (m.ok) {
+      toast(mac() ? `Pages from ${name}: print them here, or cancel` : `Pages from ${name} are open in this computer’s PDF app: print them from there`, 4500);
+      announce(`Pages from ${name} to print`);
+    } else {
+      toast(PRINT_WHY[m.why] || PRINT_WHY.error, 5000);
+    }
+    return;
+  }
+  if (m.type === 'incoming') {
+    if (!C.incoming) C.incoming = { items: {}, order: [] };
+    const I = C.incoming;
+    clearTimeout(I.hide);
+    I.items[m.n] = { n: m.n, name: m.name, size: m.size, got: 0, state: 'coming' };
+    I.order.push(m.n);
+    // (the last 50 at most)
+    while (I.order.length > 50) delete I.items[I.order.shift()];
+    announce(`${m.name} is coming from ${name}`);
+  } else if (m.type === 'incomingGot') {
+    const f = C.incoming && C.incoming.items[m.n];
+    if (f && f.state === 'coming') f.got = m.got;
+  } else if (m.type === 'incomingDone') {
+    const I = C.incoming;
+    const f = I && I.items[m.n];
+    if (!f) return;
+    f.state = m.ok ? 'done' : 'failed';
+    f.why = m.why;
+    if (m.ok) f.got = f.size;
+    announce(m.ok ? `${f.name} is in this computer’s Downloads` : `${f.name} didn’t come: ${(IN_WHY[m.why] || 'it couldn’t be saved').toLowerCase()}`);
+    // (all of them here: the card goes by itself after a while, unless another comes)
+    const all = I.order.map((n) => I.items[n]);
+    if (all.every((x) => x.state === 'done')) I.hide = setTimeout(() => { if (S.conn === C && C.incoming === I) { C.incoming = null; renderLiveOver(); } }, 12000);
+  }
+  if (S.page === 'Live') renderLiveOver();
+}
+
+// The corner's cards: what comes from the Zirah above what goes to it
+function liveCorner(k) {
+  const inner = liveIncoming(k) + liveFiles(k);
+  return inner ? `<div style="position:absolute;right:14px;bottom:14px;z-index:5;display:flex;flex-direction:column;gap:8px;align-items:flex-end;">${inner}</div>` : '';
 }
 
 // Files over the window: where they'd go, or why they can't
@@ -867,7 +960,7 @@ function renderLive(k) {
 function renderLiveOver(k = tokens(S.info.theme)) {
   const el = document.getElementById('liveover');
   if (!el) return;
-  el.innerHTML = liveBar(k) + livePanel(k) + liveFiles(k) + liveDrop(k) + liveOverlay(k);
+  el.innerHTML = liveBar(k) + livePanel(k) + liveCorner(k) + liveDrop(k) + liveOverlay(k);
 }
 
 // ---------------------------------------------------------------- the flows
@@ -1072,6 +1165,12 @@ function onEvent(m) {
     case 'fileSent':
     case 'fileDone':
       filesNews(m);
+      return;
+    case 'incoming':
+    case 'incomingGot':
+    case 'incomingDone':
+    case 'printing':
+      backNews(m);
       return;
     case 'layout': {
       const first = !C.layout;
@@ -1311,6 +1410,12 @@ const ACT = {
   filesStop: () => api.invoke('files_stop').catch(() => {}),
   filesClose: () => {
     if (S.conn) S.conn.files = null;
+    renderLiveOver();
+  },
+  incomingStop: (n) => api.invoke('incoming_stop', { n: Number(n) }).catch(() => {}),
+  incomingShow: (n) => api.invoke('incoming_show', { n: Number(n) }).catch(() => toast('It isn’t there any more', 3000)),
+  incomingClose: () => {
+    if (S.conn) S.conn.incoming = null;
     renderLiveOver();
   },
   update: async () => {

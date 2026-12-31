@@ -4,6 +4,7 @@
 // app.rs is what this file drives. src/remote/CONTRACT.md has the design.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod back;
 mod clip;
 mod files;
 mod keycap;
@@ -43,7 +44,8 @@ const THEMES: &[&str] = &["Frosted", "Glass", "Gel", "Unix Classic", "Gray Class
 ///          mic {"on", "why"} (this computer's microphone on the Zirah),
 ///          clipboard {"picture": true} (a picture copied there), drag {"on",
 ///          "count", "no"} (files over the window; "no": why they can't go),
-///          files, fileSent, fileDone (dropped files, files.rs)
+///          files, fileSent, fileDone (dropped files, files.rs),
+///          incoming, incomingGot, incomingDone, printing (from the Zirah, back.rs)
 /// All of it as raw bytes (InvokeResponseBody::Raw), in order: Tauri numbers
 /// a channel's messages and the page's Channel hands them on in that order.
 mod to_page {
@@ -81,6 +83,8 @@ struct Live {
     clips: Arc<StdMutex<HashMap<u32, tokio::sync::oneshot::Sender<bool>>>>,
     /// For work ("files"): files dropped on the window, on their way
     files: Arc<files::Queue>,
+    /// For work ("print", "send"): pages and files from the Zirah (back.rs)
+    back: Arc<back::Back>,
 }
 
 /// The copies' numbers (never 0: that's the Zirah's own)
@@ -502,6 +506,7 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
         layout: Arc::new(StdMutex::new(None)),
         clips: Default::default(),
         files: Default::default(),
+        back: Default::default(),
     });
     Ok(info)
 }
@@ -542,9 +547,9 @@ pub(crate) fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
 async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<InvokeResponseBody>, session: Arc<Session>, generation: u64) {
     let st = app.state::<App>();
     let mut ended = false;
-    let (clips, dropped) = match st.live.lock().await.as_ref().filter(|l| l.generation == generation) {
-        Some(l) => (l.clips.clone(), l.files.clone()),
-        None => (Default::default(), Default::default()),
+    let (clips, dropped, back) = match st.live.lock().await.as_ref().filter(|l| l.generation == generation) {
+        Some(l) => (l.clips.clone(), l.files.clone(), l.back.clone()),
+        None => (Default::default(), Default::default(), Default::default()),
     };
     while let Some(ev) = rx.recv().await {
         let msg = match ev {
@@ -605,6 +610,16 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
             }
             Event::FileGot { n, ok, why } => {
                 dropped.got(n, ok, why);
+                continue;
+            }
+            Event::Print { n, title, copies, from } => {
+                // Printed on the Zirah to this computer: its print window (back.rs)
+                tauri::async_runtime::spawn(back.clone().print(app.clone(), session.clone(), events.clone(), n, title, copies, from));
+                continue;
+            }
+            Event::Sent { n, name, size, from } => {
+                // Sent from the Zirah's Files: into Downloads (back.rs)
+                tauri::async_runtime::spawn(back.clone().receive(session.clone(), events.clone(), n, name, size, from));
                 continue;
             }
             Event::Stats(mut v) => {
@@ -855,6 +870,32 @@ async fn files_stop(st: State<'_, App>) -> Result<(), ()> {
     Ok(())
 }
 
+/// A file coming from the Zirah, not wanted after all
+#[tauri::command]
+async fn incoming_stop(st: State<'_, App>, n: u32) -> Result<(), ()> {
+    if let Some(l) = st.live.lock().await.as_ref() {
+        l.back.stop(n);
+    }
+    Ok(())
+}
+
+/// A file that came from the Zirah, shown where it is (only ones this put there)
+#[tauri::command]
+async fn incoming_show(st: State<'_, App>, n: u32) -> Result<(), ()> {
+    let path = st.live.lock().await.as_ref().and_then(|l| l.back.placed(n));
+    let Some(path) = path else { return Err(()) };
+    let shown = if cfg!(target_os = "macos") {
+        std::process::Command::new("/usr/bin/open").arg("-R").arg(&path).spawn()
+    } else if cfg!(windows) {
+        let mut select = std::ffi::OsString::from("/select,");
+        select.push(path.as_os_str());
+        std::process::Command::new("explorer").arg(select).spawn()
+    } else {
+        std::process::Command::new("xdg-open").arg(path.parent().unwrap_or(&path)).spawn()
+    };
+    shown.map(|_| ()).map_err(|_| ())
+}
+
 /// For work: this computer's shortcuts go to the Zirah (on), or stay here.
 /// The page asks while the picture fills the screen and the window has the
 /// keys. On the window's thread (not async: Tauri runs it there). Says what
@@ -998,6 +1039,8 @@ fn main() {
             input,
             clipboard_to_zirah,
             files_stop,
+            incoming_stop,
+            incoming_show,
             capture_keys,
             disconnect
         ])

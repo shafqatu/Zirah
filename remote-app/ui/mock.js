@@ -124,6 +124,8 @@ window.ZirahMock = (function () {
       },
       clipboard_to_zirah: () => null,
       files_stop: () => { window.__mockFilesStopped = true; },
+      incoming_stop: ({ n }) => { window.__mockIncomingStopped = n; },
+      incoming_show: ({ n }) => { window.__mockIncomingShown = n; },
       // The sound (sound.js): what the page can do; the microphone asked for
       // and on after a moment (&nomic=1: the stand-in Zirah is locked); its packets counted
       webview_can: () => null,
@@ -390,6 +392,35 @@ window.ZirahMock = (function () {
           L.timers.push(step);
         }, 3800));
       }
+      // ?go=Back: the Zirah prints here (the window opens), then sends two files, the second
+      // with no room here; then prints while the print window is open
+      if (go === 'Back') {
+        L.timers.push(setTimeout(() => send({ type: 'printing', n: 1, title: 'Quarterly report', ok: true, why: '' }), 2000));
+        const back = [{ n: 2, name: 'Site plan.pdf', size: 6_300_000 }, { n: 3, name: 'Survey photos.zip', size: 410_000_000 }];
+        L.timers.push(setTimeout(() => {
+          let i = 0, at = 0;
+          send({ type: 'incoming', ...back[0] });
+          const step = setInterval(() => {
+            if (!live.on || i >= back.length) return clearInterval(step);
+            const f = back[i];
+            if (f.n === 3 && at > 0.4 * f.size) {
+              send({ type: 'incomingDone', n: 3, ok: false, why: 'room' });
+              i++;
+              send({ type: 'printing', n: 4, title: 'Minutes', ok: false, why: 'busy' });
+              return;
+            }
+            at = Math.min(f.size, at + Math.max(f.size / 10, 900_000));
+            send({ type: 'incomingGot', n: f.n, got: at });
+            if (at >= f.size) {
+              send({ type: 'incomingDone', n: f.n, ok: true, why: '' });
+              i++;
+              at = 0;
+              if (back[i]) send({ type: 'incoming', ...back[i] });
+            }
+          }, 300);
+          L.timers.push(step);
+        }, 4200));
+      }
       if (go === 'Ended') L.timers.push(setTimeout(() => send({ type: 'ended', why: 'stopped', title: 'Sharing was stopped on the Zirah', detail: 'Someone there pressed Stop, or Zirah Remote was turned off.' }), 3500));
       L.enc = enc;
     }
@@ -438,6 +469,7 @@ window.ZirahMock = (function () {
         case 'Panel':
         case 'Drag':
         case 'Files':
+        case 'Back':
         case 'Ended':
         case 'NoCodec': {
           const z = (q.get('see') ? zirahs[2] : zirahs[0]) || zirahs[0];
