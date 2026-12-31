@@ -95,6 +95,15 @@ private slots:
         QCOMPARE(run(QStringLiteral("partOf({x: 60, y: 88, width: 860, height: 560}, %1, %2)").arg(area, six)), QStringLiteral("null"));
         // Not one the card offers on this screen: none either
         QCOMPARE(run(QStringLiteral("partOf({x: 0, y: 32, width: 360, height: 868}, %1, %2)").arg(area, six)), QStringLiteral("null"));
+        // Beside Firefox at 150 % (it took 22 of the left half) Notes is still in the right half,
+        // and Firefox, 22 wider than its half, in the left one
+        const QString small = QStringLiteral("{x: 0, y: 34, width: 960, height: 566}");
+        QCOMPARE(run(QStringLiteral("partOf({x: 502, y: 34, width: 458, height: 566}, %1, ['halves', 'fill'])").arg(small)),
+                 QStringLiteral("{\"layout\":\"halves\",\"part\":1}"));
+        QCOMPARE(run(QStringLiteral("partOf({x: 0, y: 34, width: 502, height: 566}, %1, ['halves', 'fill'])").arg(small)),
+                 QStringLiteral("{\"layout\":\"halves\",\"part\":0}"));
+        // Not a window a third narrower than its half
+        QCOMPARE(run(QStringLiteral("partOf({x: 0, y: 34, width: 320, height: 566}, %1, ['halves', 'fill'])").arg(small)), QStringLiteral("null"));
     }
     void gridSlots()
     {

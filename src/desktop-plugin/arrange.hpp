@@ -47,6 +47,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace zirah_arrange
 {
@@ -72,10 +73,11 @@ struct placed_t : public wf::custom_data_t
  * already there (sizes.hpp, make_room), its own size kept for "Back to its own
  * size" when `remember`. `slot`: grid's name for the part ("l", "tr"…, "" for
  * none); when nothing else has to move, grid puts it there instead (animated,
- * as Super+arrows) and keeps it there.
+ * as Super+arrows) and keeps it there. `later`: windows that aren't
+ * neighbours yet (a refit puts them in their own parts next).
  */
 void put_in_part(wayfire_toplevel_view view, double x, double y, double w, double h,
-    const std::string& slot = "", bool remember = true);
+    const std::string& slot = "", bool remember = true, const std::vector<wayfire_toplevel_view>& later = {});
 
 /**
  * Whether the window is still in the part Arrange put it in: against the same

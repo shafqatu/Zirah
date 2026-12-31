@@ -640,10 +640,12 @@ bool zirah_arrange::still_placed(wayfire_toplevel_view view, const placed_t& p)
     const wf::dimensions_t now = wf::dimensions(view->get_pending_geometry());
     const wf::dimensions_t wa  = wf::dimensions(view->get_output()->workarea->get_workarea());
     const auto limits = limits_of(view);
-    // 24 points either way, in the free area it's in now
+    // 24 points either way: as given (Wayfire leaves a snapped window's size alone when the
+    // screen's changes), or in proportion to the free area it's in now
     auto same = [] (int now, int given, int area_now, int area_then, int least)
     {
-        return (std::abs(now - given * (double)area_now / area_then) <= 24) || ((least > 0) && (now <= least + 2));
+        return (std::abs(now - given) <= 24) || (std::abs(now - given * (double)area_now / area_then) <= 24) ||
+               ((least > 0) && (now <= least + 2));
     };
     return same(now.width, p.given.width, wa.width, p.area.width, limits.min_width) &&
            same(now.height, p.given.height, wa.height, p.area.height, limits.min_height);
@@ -656,7 +658,7 @@ bool zirah_arrange::still_placed(wayfire_toplevel_view view, const placed_t& p)
 // (sizes.hpp, make_room): Firefox at 150 % is 500 points at its narrowest, and
 // in a half of 480 it lay 20 over its neighbour (31 Dec 2026).
 void zirah_arrange::put_in_part(wayfire_toplevel_view view, double x, double y, double w, double h,
-    const std::string& slot, bool remember)
+    const std::string& slot, bool remember, const std::vector<wayfire_toplevel_view>& later)
 {
     wf::output_t *output = view->get_output();
     if (!output)
@@ -690,7 +692,8 @@ void zirah_arrange::put_in_part(wayfire_toplevel_view view, double x, double y, 
             wf::WSET_MAPPED_ONLY | wf::WSET_EXCLUDE_MINIMIZED | wf::WSET_CURRENT_WORKSPACE))
         {
             const uint32_t e = v->pending_tiled_edges();
-            if ((v == view) || !e || (e == wf::TILED_EDGES_ALL) || v->pending_fullscreen())
+            if ((v == view) || !e || (e == wf::TILED_EDGES_ALL) || v->pending_fullscreen() ||
+                (std::find(later.begin(), later.end(), v) != later.end()))
             {
                 continue;
             }
@@ -737,8 +740,10 @@ void zirah_arrange::put_in_part(wayfire_toplevel_view view, double x, double y, 
     auto had = view->get_data<placed_t>();
     const uint64_t order = (!remember && had) ? had->order : 0;
     forget_grid_slot(view);
-    // (a refit that finds it where it belongs sends the app nothing)
-    if ((view->pending_tiled_edges() != edges) || !(box_of(view->get_pending_geometry()) == room.box))
+    // (a refit that finds it where it belongs sends the app nothing; one whose app didn't take
+    // the size it was last sent, Notes hidden behind Office, gets it again)
+    if ((view->pending_tiled_edges() != edges) || !(box_of(view->get_pending_geometry()) == room.box) ||
+        !(box_of(view->get_geometry()) == room.box))
     {
         view->toplevel()->pending().tiled_edges = edges;
         view->set_geometry(geometry_of(room.box));

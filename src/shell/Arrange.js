@@ -71,18 +71,26 @@ function partBox(id, index, area) {
 
 // The part of one of the layouts in `set` a window of `box` takes now (within
 // a few points: frames and rounding), the first one in the card's order; null
-// for a window that floats or lies elsewhere
+// for a window that floats or lies elsewhere. Failing that, the part it and the
+// window each cover nine tenths of, the most: a window beside a neighbour that
+// couldn't be as small as its own part, or one held at its least, is still in
+// its part (src/desktop-plugin/sizes.hpp)
 function partOf(box, area, set) {
     if (!box || !area) return null
     const near = (a, b) => Math.abs(a - b) <= 3
+    let best = null, most = 0
     for (const id of set || []) {
         for (let i = 0; i < partCount(id); ++i) {
             const b = partBox(id, i, area)
             if (near(b.x, box.x) && near(b.y, box.y) && near(b.width, box.width) && near(b.height, box.height))
                 return { layout: id, part: i }
+            const ox = Math.max(0, Math.min(b.x + b.width, box.x + box.width) - Math.max(b.x, box.x))
+            const oy = Math.max(0, Math.min(b.y + b.height, box.y + box.height) - Math.max(b.y, box.y))
+            const shared = Math.min(ox * oy / (b.width * b.height), ox * oy / Math.max(1, box.width * box.height))
+            if (shared >= 0.9 && shared > most) { best = { layout: id, part: i }; most = shared }
         }
     }
-    return null
+    return best
 }
 
 // Grid's own slot for a part it has (Super+arrows: halves, quarters, the whole

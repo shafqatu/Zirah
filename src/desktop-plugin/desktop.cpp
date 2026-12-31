@@ -864,7 +864,7 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
                 wf::geometry_t fill = area;
                 fill.x += (int)std::lround((now.x - area.x) / (double)s.width) * s.width;
                 fill.y += (int)std::lround((now.y - area.y) / (double)s.height) * s.height;
-                if (fill != now)
+                if ((fill != now) || (fill != view->get_geometry()))
                 {
                     view->set_geometry(fill);
                 }
@@ -888,8 +888,17 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
         }
 
         std::sort(placed.begin(), placed.end(), [] (const auto& a, const auto& b) { return a.first < b.first; });
+        // (each beside the ones put back before it: the ones after it still lie where the old
+        // area had them, and go to their own parts next)
+        std::vector<wayfire_toplevel_view> later;
         for (auto& [order, view] : placed)
         {
+            later.push_back(view);
+        }
+
+        for (auto& [order, view] : placed)
+        {
+            later.erase(later.begin());
             auto p = view->get_data<zirah_arrange::placed_t>();
             if (!p || (p->desktop != here))
             {
@@ -909,7 +918,88 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
             }
 
             const double x = p->x, y = p->y, w = p->width, h = p->height;
-            zirah_arrange::put_in_part(view, x, y, w, h, "", false);
+            zirah_arrange::put_in_part(view, x, y, w, h, "", false, later);
+        }
+
+        // Grid's own halves and quarters: grid put them in its parts of the new area again,
+        // and one that can't be as small as its part (Firefox at 150 %) lies over its
+        // neighbour. The neighbour gets the rest of its own part, as Arrange puts it beside
+        // one that reaches in (sizes.hpp, rule 1); the one that reaches over stays grid's.
+        struct grid_part
+        {
+            uint32_t edges;
+            double x, y, w, h;
+            const char *slot;
+        };
+        static const grid_part grid_parts[] = {
+            {WLR_EDGE_TOP | WLR_EDGE_BOTTOM | WLR_EDGE_LEFT, 0, 0, 0.5, 1, "l"},
+            {WLR_EDGE_TOP | WLR_EDGE_BOTTOM | WLR_EDGE_RIGHT, 0.5, 0, 0.5, 1, "r"},
+            {WLR_EDGE_TOP | WLR_EDGE_LEFT, 0, 0, 0.5, 0.5, "tl"},
+            {WLR_EDGE_TOP | WLR_EDGE_RIGHT, 0.5, 0, 0.5, 0.5, "tr"},
+            {WLR_EDGE_BOTTOM | WLR_EDGE_LEFT, 0, 0.5, 0.5, 0.5, "bl"},
+            {WLR_EDGE_BOTTOM | WLR_EDGE_RIGHT, 0.5, 0.5, 0.5, 0.5, "br"},
+        };
+        auto snapped_here = [&] ()
+        {
+            std::vector<wayfire_toplevel_view> here_views;
+            for (auto& v : output->wset()->get_views(
+                wf::WSET_MAPPED_ONLY | wf::WSET_EXCLUDE_MINIMIZED | wf::WSET_CURRENT_WORKSPACE))
+            {
+                const uint32_t e = v->pending_tiled_edges();
+                if (e && (e != wf::TILED_EDGES_ALL) && !v->pending_fullscreen())
+                {
+                    here_views.push_back(v);
+                }
+            }
+
+            return here_views;
+        };
+        for (auto& view : snapped_here())
+        {
+            if (view->has_data<zirah_arrange::placed_t>())
+            {
+                continue;
+            }
+
+            const grid_part *gp = nullptr;
+            for (const auto& g : grid_parts)
+            {
+                if (g.edges == view->pending_tiled_edges())
+                {
+                    gp = &g;
+                }
+            }
+
+            if (!gp)
+            {
+                continue;
+            }
+
+            const wf::geometry_t now = view->get_pending_geometry();
+            const int pw = (int)std::lround(gp->w * area.width), ph = (int)std::lround(gp->h * area.height);
+            if ((now.width > pw + zirah_sizes::NEAR) || (now.height > ph + zirah_sizes::NEAR))
+            {
+                continue;     // (the one that reaches over)
+            }
+
+            bool covered = false;
+            for (auto& other : snapped_here())
+            {
+                if (other == view)
+                {
+                    continue;
+                }
+
+                const wf::geometry_t o = other->get_pending_geometry();
+                const int ox = std::min(now.x + now.width, o.x + o.width) - std::max(now.x, o.x);
+                const int oy = std::min(now.y + now.height, o.y + o.height) - std::max(now.y, o.y);
+                covered = covered || ((ox > zirah_sizes::NEAR) && (oy > zirah_sizes::NEAR));
+            }
+
+            if (covered)
+            {
+                zirah_arrange::put_in_part(view, gp->x, gp->y, gp->w, gp->h, gp->slot, false);
+            }
         }
     }
 
