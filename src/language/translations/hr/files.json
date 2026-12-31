@@ -538,7 +538,7 @@
  "Send them to a phone": "Poslati na telefon",
  "Send to a Nearby Device…": "Pošalji na obližnji uređaj…",
  "Send with Nearby Share": "Pošalji preko Dijeljenja u blizini",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Slanje %n datoteke na: %1. Stići će tamo u mapu Preuzimanja.",
   "Slanje %n datoteke na: %1. Stići će tamo u mapu Preuzimanja.",
   "Slanje %n datoteka na: %1. Stići će tamo u mapu Preuzimanja."

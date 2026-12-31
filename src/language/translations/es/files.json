@@ -537,7 +537,7 @@
  "Send them to a phone": "Enviarlos a un móvil",
  "Send to a Nearby Device…": "Enviar a un dispositivo cercano…",
  "Send with Nearby Share": "Enviar con Compartir cerca",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Enviando %n archivo a %1. Va a su carpeta Descargas.",
   "Enviando %n archivos a %1. Van a su carpeta Descargas."
  ],

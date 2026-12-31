@@ -652,7 +652,7 @@ void RemotePrint::done(const QString &id, const Result &r)
         const QString to = computer.isEmpty() ? tr("the other computer") : computer;
         const QString title = r.name.isEmpty() ? tr("Didn’t print on %1", "a printer of Zirah Remote's: on that computer").arg(to)
                                                : tr("“%1” didn’t print on %2", "a printer of Zirah Remote's: on that computer").arg(r.name.left(80), to);
-        n->notify(tr("Remote desktop"), 0, QStringLiteral("org.zirah.Printers"), title, why, {}, {{QStringLiteral("category"), QStringLiteral("device.error")}}, 0);
+        n->notify(tr("Remote desktop"), 0, QStringLiteral("printer"), title, why, {}, {{QStringLiteral("category"), QStringLiteral("device.error")}}, -1);
         return;
     }
     if (it == m_conns.end()) return;
@@ -684,7 +684,7 @@ void RemotePrint::notifyBatch(const QString &id, quint64 batch, bool final)
         if (!n || b->note) return;
         b->note = n->notify(tr("Remote desktop"), 0, QStringLiteral("org.zirah.Files"), tr("Sending %n file(s) to %1…", "", b->total).arg(to),
                             tr("Into its Downloads, one after another. Your work here goes on meanwhile."), {},
-                            {{QStringLiteral("category"), QStringLiteral("transfer")}}, 0);
+                            {{QStringLiteral("category"), QStringLiteral("transfer")}}, 0);   // (it stays while they go)
         return;
     }
     const Batch done = *b;
@@ -696,7 +696,7 @@ void RemotePrint::notifyBatch(const QString &id, quint64 batch, bool final)
         QStringList shown = done.names;
         if (done.done > shown.size()) shown.append(tr("%n more", "", int(done.done - shown.size())));
         summary = tr("%n file(s) sent to %1", "", done.done).arg(to);
-        body = tr("%1 (%2), in its Downloads").arg(shown.join(QStringLiteral(", ")), QLocale().formattedDataSize(done.bytes));
+        body = tr("%1 (%2), in its Downloads").arg(shown.join(QStringLiteral(", ")), RemoteFiles::sizeText(done.bytes));
         if (done.failed) body += u'\n' + tr("%n didn’t go.", "", done.failed);
     } else {
         summary = tr("%n file(s) didn’t go to %1", "", done.failed).arg(to);
@@ -710,7 +710,7 @@ void RemotePrint::notifyBatch(const QString &id, quint64 batch, bool final)
              : tr("They didn’t get there.");
     }
     n->notify(tr("Remote desktop"), done.note, QStringLiteral("org.zirah.Files"), summary, body, {},
-              {{QStringLiteral("category"), done.done ? QStringLiteral("transfer.complete") : QStringLiteral("transfer.error")}}, 0);
+              {{QStringLiteral("category"), done.done ? QStringLiteral("transfer.complete") : QStringLiteral("transfer.error")}}, -1);   // a banner for a moment, then in the list
 }
 
 void RemotePrint::watchLock()

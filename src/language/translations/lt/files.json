@@ -540,7 +540,7 @@
  "Send them to a phone": "Siųsti juos į telefoną",
  "Send to a Nearby Device…": "Siųsti į netoliese esantį įrenginį…",
  "Send with Nearby Share": "Siųsti per Bendrinimą netoliese",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Siunčiamas %n failas į: %1. Jis pateks į aplanką Atsisiuntimai.",
   "Siunčiami %n failai į: %1. Jie pateks į aplanką Atsisiuntimai.",
   "Siunčiama %n failų į: %1. Jie pateks į aplanką Atsisiuntimai."

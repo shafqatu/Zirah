@@ -539,7 +539,7 @@
  "Send them to a phone": "Ipadala ang mga ito sa phone",
  "Send to a Nearby Device…": "Ipadala sa kalapit na device…",
  "Send with Nearby Share": "Ipadala gamit ang Nearby Share",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Ipinapadala ang %n file sa %1. Mapupunta ito sa Mga Download nito.",
   "Ipinapadala ang %n file sa %1. Mapupunta ang mga ito sa Mga Download nito."
  ],

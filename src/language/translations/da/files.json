@@ -537,7 +537,7 @@
  "Send them to a phone": "Send dem til en telefon",
  "Send to a Nearby Device…": "Send til en enhed tæt på…",
  "Send with Nearby Share": "Send med Deling tæt på",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Sender %n fil til %1. Den havner i Overførsler der.",
   "Sender %n filer til %1. De havner i Overførsler der."
  ],

@@ -538,7 +538,7 @@
  "Send them to a phone": "Gửi chúng đến điện thoại",
  "Send to a Nearby Device…": "Gửi đến thiết bị lân cận…",
  "Send with Nearby Share": "Gửi bằng Chia sẻ lân cận",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Đang gửi %n tệp đến %1. Các tệp sẽ vào thư mục Tải xuống của máy đó."
  ],
  "Sent %1 · Fetched %2. Network Monitor shows it as “Cloud drives”.": "Đã gửi %1 · Đã lấy %2. Giám sát mạng hiện nó là “Ổ đám mây”.",

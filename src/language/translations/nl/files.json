@@ -537,7 +537,7 @@
  "Send them to a phone": "Naar een telefoon sturen",
  "Send to a Nearby Device…": "Naar een apparaat in de buurt sturen…",
  "Send with Nearby Share": "Verzenden met Delen in de buurt",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "%n bestand wordt naar %1 gestuurd. Het komt daar in Downloads.",
   "%n bestanden worden naar %1 gestuurd. Ze komen daar in Downloads."
  ],

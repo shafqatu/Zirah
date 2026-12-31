@@ -50,6 +50,8 @@ public:
     // The computer's name as the app gave it, made one to show: never a path,
     // no control characters, at most 64 letters; empty when it gave none
     static QString plainComputer(const QString &computer);
+    // A size as the shell and Files say it elsewhere: "38 MB", "4.2 MB"
+    static QString sizeText(qint64 bytes);
 
 private:
     explicit RemoteFiles(QObject *parent) : QObject(parent) {}

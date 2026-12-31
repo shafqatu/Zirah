@@ -1183,7 +1183,7 @@ QString FileOps::sendToComputer(const QString &id, const QStringList &paths)
              : w == QLatin1String("many") ? tr("too many at once")
              : tr("it can’t be read");
     };
-    QString said = sent ? tr("Sending %n file(s) to %1. They go into its Downloads.", "", sent).arg(name) : QString();
+    QString said = sent ? tr("Sending %n file(s) to %1, into its Downloads.", "", sent).arg(name) : QString();
     if (!skipped.isEmpty()) {
         const QJsonObject first = skipped.first().toObject();
         const QString one = skipped.size() == 1 ? tr("“%1” didn’t go: %2.").arg(first.value(QLatin1String("name")).toString().left(80), why(first.value(QLatin1String("why")).toString()))

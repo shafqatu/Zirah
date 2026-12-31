@@ -45,6 +45,13 @@ QString RemoteFiles::plainComputer(const QString &computer)
     return c.trimmed().left(64).trimmed();
 }
 
+QString RemoteFiles::sizeText(qint64 bytes)
+{
+    // (one decimal only between 1 and 10 of a unit, as uninstall.cpp and Files do)
+    const bool decimal = (bytes >= 1'000'000 && bytes < 10'000'000) || (bytes >= 1'000'000'000 && bytes < 10'000'000'000);
+    return QLocale().formattedDataSize(bytes, decimal ? 1 : 0, QLocale::DataSizeSIFormat);
+}
+
 QString RemoteFiles::folderName(const QString &computer)
 {
     const QString c = plainComputer(computer);
@@ -236,7 +243,7 @@ void RemoteFiles::notify(const QString &id)
     const QString summary = from.isEmpty() ? tr("%n file(s) from another computer", "dropped on the Zirah Remote app on a computer that gave no name", count)
                                            : tr("%n file(s) from %1", "dropped on the Zirah Remote app on that computer", count).arg(from);
     if (count > shown.size()) shown.append(tr("%n more", "", int(count - shown.size())));
-    const QString body = tr("%1 (%2), in Downloads › %3").arg(shown.join(QStringLiteral(", ")), QLocale().formattedDataSize(bytes), QDir(folder).dirName());
+    const QString body = tr("%1 (%2), in Downloads › %3").arg(shown.join(QStringLiteral(", ")), sizeText(bytes), QDir(folder).dirName());
     if (!m_listening) {
         m_listening = true;
         connect(n, &NotificationServer::actionInvoked, this, [this](uint which, const QString &) {
@@ -246,7 +253,7 @@ void RemoteFiles::notify(const QString &id)
         connect(n, &NotificationServer::closed, this, [this](uint which, uint) { m_notes.remove(which); });
     }
     const uint note = n->notify(tr("Remote desktop"), 0, QStringLiteral("org.zirah.Files"), summary, body, {QStringLiteral("default"), tr("Open folder")},
-                                {{QStringLiteral("category"), QStringLiteral("transfer.complete")}}, 0);
+                                {{QStringLiteral("category"), QStringLiteral("transfer.complete")}}, -1);   // a banner for a moment, then in the list
     if (note) m_notes.insert(note, folder);
 }
 

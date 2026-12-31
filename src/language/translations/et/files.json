@@ -539,7 +539,7 @@
  "Send them to a phone": "Saatke need telefoni",
  "Send to a Nearby Device…": "Saada lähedalolevasse seadmesse…",
  "Send with Nearby Share": "Saada Läheduses jagamisega",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "%n faili saatmine: %1. See jõuab sealsesse kausta Allalaadimised.",
   "%n faili saatmine: %1. Need jõuavad sealsesse kausta Allalaadimised."
  ],

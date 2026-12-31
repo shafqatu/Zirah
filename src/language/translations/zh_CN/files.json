@@ -538,7 +538,7 @@
  "Send them to a phone": "发送到手机",
  "Send to a Nearby Device…": "发送到附近设备…",
  "Send with Nearby Share": "通过就近共享发送",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "正在向 %1 发送 %n 个文件。文件会放进它的“下载”文件夹。"
  ],
  "Sent %1 · Fetched %2. Network Monitor shows it as “Cloud drives”.": "已发送 %1 · 已获取 %2。网络监视器将其显示为“云盘”。",

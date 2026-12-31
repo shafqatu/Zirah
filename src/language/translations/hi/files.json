@@ -537,7 +537,7 @@
  "Send them to a phone": "इन्हें फ़ोन पर भेजें",
  "Send to a Nearby Device…": "आस-पास के डिवाइस को भेजें…",
  "Send with Nearby Share": "आस-पास शेयर से भेजें",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "%1 को %n फ़ाइल भेजी जा रही है। वह उसके डाउनलोड में जाएगी।",
   "%1 को %n फ़ाइलें भेजी जा रही हैं। वे उसके डाउनलोड में जाएँगी।"
  ],

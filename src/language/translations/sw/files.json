@@ -539,7 +539,7 @@
  "Send them to a phone": "Zitume kwenye simu",
  "Send to a Nearby Device…": "Tuma kwenye kifaa cha karibu…",
  "Send with Nearby Share": "Tuma kwa Kushiriki Karibu",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Inatuma faili %n kwa %1. Inaingia kwenye Vipakuliwa vyake.",
   "Inatuma faili %n kwa %1. Zinaingia kwenye Vipakuliwa vyake."
  ],

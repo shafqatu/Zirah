@@ -536,7 +536,7 @@
  "Send them to a phone": "Küldés telefonra",
  "Send to a Nearby Device…": "Küldés közeli eszközre…",
  "Send with Nearby Share": "Küldés a Közeli megosztással",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "%n fájl küldése ide: %1 (a Letöltések mappájába)."
  ],
  "Sent %1 · Fetched %2. Network Monitor shows it as “Cloud drives”.": "Elküldve: %1 · Letöltve: %2. A Hálózatfigyelő „Felhőmeghajtók” néven mutatja.",

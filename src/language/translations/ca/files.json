@@ -537,7 +537,7 @@
  "Send them to a phone": "Enviar-los a un telèfon",
  "Send to a Nearby Device…": "Envia a un dispositiu proper…",
  "Send with Nearby Share": "Envia amb Compartició propera",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "S’està enviant %n fitxer a %1. Va a la seva carpeta Baixades.",
   "S’estan enviant %n fitxers a %1. Van a la seva carpeta Baixades."
  ],

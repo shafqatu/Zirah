@@ -537,7 +537,7 @@
  "Send them to a phone": "Lähetä ne puhelimeen",
  "Send to a Nearby Device…": "Lähetä lähellä olevalle laitteelle…",
  "Send with Nearby Share": "Lähetä Lähijaolla",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Lähetetään %n tiedosto kohteeseen %1. Se menee siellä kansioon Lataukset.",
   "Lähetetään %n tiedostoa kohteeseen %1. Ne menevät siellä kansioon Lataukset."
  ],

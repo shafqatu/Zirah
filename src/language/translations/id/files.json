@@ -538,7 +538,7 @@
  "Send them to a phone": "Kirim ke ponsel",
  "Send to a Nearby Device…": "Kirim ke Perangkat Terdekat…",
  "Send with Nearby Share": "Kirim dengan Berbagi Langsung",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Mengirim %n file ke %1. File masuk ke folder Unduhan komputer itu."
  ],
  "Sent %1 · Fetched %2. Network Monitor shows it as “Cloud drives”.": "Terkirim %1 · Diambil %2. Pemantau Jaringan menampilkannya sebagai “Drive cloud”.",

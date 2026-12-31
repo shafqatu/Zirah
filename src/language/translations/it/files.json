@@ -537,7 +537,7 @@
  "Send them to a phone": "Inviarli a un telefono",
  "Send to a Nearby Device…": "Invia a un dispositivo nelle vicinanze…",
  "Send with Nearby Share": "Invia con Condivisione nelle vicinanze",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Invio di %n file a %1. Va nella sua cartella Download.",
   "Invio di %n file a %1. Vanno nella sua cartella Download."
  ],

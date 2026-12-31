@@ -538,7 +538,7 @@
  "Send them to a phone": "Trimiteți-le pe un telefon",
  "Send to a Nearby Device…": "Trimite la un dispozitiv din apropiere…",
  "Send with Nearby Share": "Trimite cu Partajare în apropiere",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Se trimite %n fișier către %1. Ajunge în dosarul său Descărcări.",
   "Se trimit %n fișiere către %1. Ajung în dosarul său Descărcări.",
   "Se trimit %n de fișiere către %1. Ajung în dosarul său Descărcări."

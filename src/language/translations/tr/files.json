@@ -538,7 +538,7 @@
  "Send them to a phone": "Bir telefona gönderin",
  "Send to a Nearby Device…": "Yakındaki bir cihaza gönder…",
  "Send with Nearby Share": "Yakındakilerle Paylaş ile gönder",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "%n dosya şuraya gönderiliyor: %1. Oradaki İndirilenler klasörüne gider."
  ],
  "Sent %1 · Fetched %2. Network Monitor shows it as “Cloud drives”.": "Gönderilen %1 · Alınan %2. Ağ İzleyicisi bunu “Bulut sürücüleri” olarak gösterir.",

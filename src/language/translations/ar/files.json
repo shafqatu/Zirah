@@ -543,7 +543,7 @@
  "Send them to a phone": "إرسالها إلى هاتف",
  "Send to a Nearby Device…": "إرسال إلى جهاز قريب…",
  "Send with Nearby Share": "إرسال عبر المشاركة القريبة",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "جارٍ إرسال %n ملف إلى %1. ستصل إلى مجلد التنزيلات لديه.",
   "جارٍ إرسال ملف واحد إلى %1. سيصل إلى مجلد التنزيلات لديه.",
   "جارٍ إرسال ملفين إلى %1. سيصلان إلى مجلد التنزيلات لديه.",

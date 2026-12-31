@@ -538,7 +538,7 @@
  "Send them to a phone": "Odoslať ich do telefónu",
  "Send to a Nearby Device…": "Odoslať do zariadenia nablízku…",
  "Send with Nearby Share": "Odoslať cez Zdieľanie nablízko",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Odosiela sa %n súbor na %1. Uloží sa tam do priečinka Stiahnuté.",
   "Odosielajú sa %n súbory na %1. Uložia sa tam do priečinka Stiahnuté.",
   "Odosiela sa %n súborov na %1. Uložia sa tam do priečinka Stiahnuté."

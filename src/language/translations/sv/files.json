@@ -537,7 +537,7 @@
  "Send them to a phone": "Skicka dem till en telefon",
  "Send to a Nearby Device…": "Skicka till en enhet i närheten…",
  "Send with Nearby Share": "Skicka med Närdelning",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Skickar %n fil till %1. Den hamnar i Hämtningar där.",
   "Skickar %n filer till %1. De hamnar i Hämtningar där."
  ],

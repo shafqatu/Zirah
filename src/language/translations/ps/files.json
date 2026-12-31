@@ -616,7 +616,7 @@
  "Send them to a phone": "فون ته ئې ولېږئ",
  "Send to a Nearby Device…": "نزدې ډيوائس ته ولېږئ…",
  "Send with Nearby Share": "په نزدې شېئر ئې ولېږئ",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "%n فائل %1 ته لېږلے کېږي. د هغه ډاونلوډونو ته به ځي.",
   "%n فائلونه %1 ته لېږلے کېږي. د هغه ډاونلوډونو ته به ځي."
  ],

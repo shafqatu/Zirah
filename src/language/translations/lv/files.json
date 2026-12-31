@@ -540,7 +540,7 @@
  "Send them to a phone": "Nosūtīt tos uz tālruni",
  "Send to a Nearby Device…": "Sūtīt uz tuvumā esošu ierīci…",
  "Send with Nearby Share": "Sūtīt ar Kopīgošanu tuvumā",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "%1 saņem %n failu mapē Lejupielādes.",
   "%1 saņem %n failus mapē Lejupielādes.",
   "%1 saņem %n failus mapē Lejupielādes."

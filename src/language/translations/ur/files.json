@@ -616,7 +616,7 @@
  "Send them to a phone": "انہیں فون پر بھیجنا",
  "Send to a Nearby Device…": "قریبی آلے کو بھیجیں…",
  "Send with Nearby Share": "قریبی شیئر سے بھیجیں",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "%n فائل %1 کو بھیجی جا رہی ہے۔ یہ اس کے ڈاؤن لوڈز میں جائے گی۔",
   "%n فائلیں %1 کو بھیجی جا رہی ہیں۔ یہ اس کے ڈاؤن لوڈز میں جائیں گی۔"
  ],

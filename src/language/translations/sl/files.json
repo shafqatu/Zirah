@@ -539,7 +539,7 @@
  "Send them to a phone": "Pošljite jih na telefon",
  "Send to a Nearby Device…": "Pošlji na napravo v bližini …",
  "Send with Nearby Share": "Pošlji z Deljenjem v bližini",
- "Sending %n file(s) to %1. They go into its Downloads.": [
+ "Sending %n file(s) to %1, into its Downloads.": [
   "Pošiljanje %n datoteke na: %1. Shranjena bo v mapo Prenosi.",
   "Pošiljanje %n datotek na: %1. Shranjeni bosta v mapo Prenosi.",
   "Pošiljanje %n datotek na: %1. Shranjene bodo v mapo Prenosi.",
