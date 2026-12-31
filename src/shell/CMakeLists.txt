@@ -21,7 +21,7 @@ qt_add_executable(zirah-shell
     pwwatch.cpp pwwatch.h
     security.cpp security.h
     lockscreen.cpp lockscreen.h
-    remotedesktop.cpp remotedesktop.h remoterelay.h
+    remotedesktop.cpp remotedesktop.h remoterelay.h remotetries.h
     capture.cpp capture.h
     wifiagent.cpp wifiagent.h
     cameraguard.cpp cameraguard.h
@@ -433,6 +433,12 @@ target_link_libraries(zirah-dictation-tests PRIVATE Qt6::Core Qt6::Test)
 add_executable(zirah-remoterelay-tests EXCLUDE_FROM_ALL tests/tst_remoterelay.cpp remoterelay.h)
 target_include_directories(zirah-remoterelay-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-remoterelay-tests PRIVATE Qt6::Core Qt6::Test)
+
+# Wrong passwords at remote desktop's door: by app, by place, through the
+# relay (remotetries.h; make tests APP=remotetries)
+add_executable(zirah-remotetries-tests EXCLUDE_FROM_ALL tests/tst_remotetries.cpp remotetries.h)
+target_include_directories(zirah-remotetries-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-remotetries-tests PRIVATE Qt6::Core Qt6::Network Qt6::Test)
 
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
 add_executable(zirah-desktop-keeper keeper/keeper.cpp keeper/rules.h)

@@ -15,7 +15,9 @@
 //     same card asks "Pair?" with four words both sides show
 //   - signing in: a paired app's password is checked with PAM for this
 //     account only (zirah-remote-desktop-check); 3 tries a connection, 5 from
-//     one address in ten minutes, then that address is ignored for ten
+//     one app (its key) and 5 from one address (an IPv6 /64) in ten minutes,
+//     then that app and that address are ignored for ten; through the relay
+//     none by the address it says, 20 through it in all (remotetries.h)
 //   - no question on this screen: a paired app's key skips it (decided on
 //     the Zirah Remote boards); the password each time, and Screen shared
 //     with Stop in the top bar, always stand
@@ -40,6 +42,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
+
+#include "remotetries.h"
 
 class QJSEngine;
 class QProcess;
@@ -106,6 +110,11 @@ private:
         QByteArray backHash;               // SHA-256 of the come-back key the app surely has (it said it got it, or came back with it)
         QByteArray nextHash;               // SHA-256 of the newest key, given but not yet confirmed (both work until it is)
         qint64 awayUntil = 0;              // State::Away: kept until then
+        bool throughRelay() const { return path.startsWith(QLatin1String("relay")); }
+        // whom its wrong tries count against (remotetries.h)
+        remotetries::Who who() const;
+        // where it came from, for Security Center: through the relay, "… (as the relay says)"
+        QString from() const;
     };
 
     // the line
@@ -136,7 +145,6 @@ private:
     void keep(const QString &id, const QString &why);
     void armKept(const QString &id, qint64 seconds);
     void comeBack(const QString &id, QByteArray &keyHex, bool leave);
-    bool ignored(const QString &address);
     QStringList screenArgs(const QString &can) const;
     QString mayOf(const QString &keyId) const;
     // the second step (W10): asked of this app now? Then its six numbers, checked by the security service
@@ -178,7 +186,6 @@ private:
     QHash<QString, QTimer *> m_pairAsks;   // "remote-pair-<the line's id>" → its 30 seconds
     // people, by the line's id for the connection
     QHash<QString, Conn> m_conns;
-    QHash<QString, QList<qint64>> m_wrong;   // address → when
-    QHash<QString, qint64> m_blocked;                     // address → until
+    remotetries::Tries m_tries;            // wrong passwords and numbers: by app, by place, through the relay
     QHash<QString, qint64> m_logged;                      // what was said to Security Center → when
 };

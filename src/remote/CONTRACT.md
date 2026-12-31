@@ -50,11 +50,11 @@ The line sends:
 |---|---|
 | `keys` | `{"keys": "<identity JSON>"}`: the first time, the keys it made; the shell hands them to the security service (`SaveRemoteKeys`), which keeps them once, 0600, in `/var/lib/zirah-security/remote/<uid>.json`, never in the person's home |
 | `ready` | `{"port", "id", "print", "tcp"}`: the door is open; `print` is the key's fingerprint shown in Control Panel; `tcp` the TCP port of the same line, 0 if it couldn't take one (UDP works without it) |
-| `refused` | `{"address", "why"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up` |
+| `refused` | `{"address", "why", "path"}`: `unknown-key`, `key-changed`, `wrong-numbers`, `no-hybrid`, `other-version`, `bad-proof`, `handshake`, `gave-up`; `path` as `hello`'s (`""` while pairing) |
 | `pair-ask` | `{"id", "address", "name", "system", "words": [4]}`: show "Pair with …?" with the four words |
 | `paired` | peer JSON + `"id"`: save it |
 | `pair-closed` | `{"why": "time"|"tries"}` |
-| `hello` | `{"id", "address", "name", "system", "key", "offers": […], "path"}`: a paired app is at the door; `path` is `udp`, or `tcp` over TCP |
+| `hello` | `{"id", "address", "name", "system", "key", "offers": […], "path"}`: a paired app is at the door; `path` is `udp`, or `tcp` over TCP, or `relay` / `relay-tcp` through a relay (`address` is then the one the relay said: the shell counts nothing by it) |
 | `password` | `{"id"}`, then a newline and the password's bytes as typed |
 | `code` | `{"id"}`, then a newline and the second step's six numbers (only after `password-result` asked for them; the line passes at most 7 bytes, spaces taken out, and only six digits are ever right) |
 | `come-back` | `{"id", "leave": bool}`, then a newline and the come-back key the app sent, in hex (at most once a connection) |
@@ -359,7 +359,9 @@ taken this way (TLS refuses any other key; pairing never). A packet that
 comes before its flow's FLOW waits for it (8 a flow, 64 flows, 3 s at
 most). When the Zirah is done with a connection it says GONE. The shell
 sees `path` `relay` or `relay-tcp` (the app's way to the relay) and the
-app's own address from FLOW. HELLO_BACK gets `"relay": "host:port"`, the relay's name as given
+app's own address from FLOW, as the relay says: it counts wrong passwords
+through the relay by the app's key and all through the relay together,
+never by that address. HELLO_BACK gets `"relay": "host:port"`, the relay's name as given
 and the port of its first address, only when the Zirah has a relay. The
 line never looks up a name (its walls show it no resolver): the security
 service looks up the relay's host (each 10 minutes and when the network

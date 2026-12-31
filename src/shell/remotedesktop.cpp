@@ -1,6 +1,7 @@
 #include "remotedesktop.h"
 #include "notifications.h"
 #include "remoterelay.h"
+#include "remotetries.h"
 #include "security.h"
 #include "shell.h"
 #include "wayfireini.h"
@@ -38,7 +39,7 @@ namespace {
 RemoteDesktop *s_instance = nullptr;
 constexpr quint16 kPort = 4741;                // UDP, and TCP for networks without UDP (src/remote/line/src/lib.rs PORT, tcp.rs)
 constexpr int kAskSeconds = 30;               // the Pair question
-constexpr int kTriesEach = 3, kTriesAll = 5;   // wrong passwords: in one connection, from one address in ten minutes
+constexpr int kTriesEach = 3;                 // wrong passwords in one connection (from one app, place or the relay: remotetries.h)
 constexpr int kMostWaiting = 3, kMostLive = 4;
 const QString kSeal = QStringLiteral("/usr/libexec/zirah-seal");
 const QString kScreen = QStringLiteral("/usr/libexec/zirah-remote-desktop");
@@ -559,7 +560,9 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         emit changed();
     } else if (kind == "refused") {
         const QString why = refusedWords(body.value(QLatin1String("why")).toString());
-        const QString address = body.value(QLatin1String("address")).toString();
+        QString address = body.value(QLatin1String("address")).toString();
+        // (through the relay, the address is what the relay says)
+        if (body.value(QLatin1String("path")).toString().startsWith(QLatin1String("relay"))) address += QStringLiteral(" (as the relay says)");
         if (!why.isEmpty()) log(QStringLiteral("from %1, %2").arg(address, why));
     } else if (kind == "pair-ask") {
         // The six numbers were right: someone here compares four words and says
@@ -632,7 +635,7 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
             qInfo("zirah-shell: remote desktop: %s (%s) came back (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
                   qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()),
                   it->path.startsWith(QLatin1String("relay")) ? (it->overTcp ? "the relay, TCP" : "the relay, UDP") : it->overTcp ? "TCP" : "UDP");
-            log(QStringLiteral("%1 (%2) came back from %3%4 after its line dropped").arg(it->name, it->system, it->address, remoterelay::pathWords(it->path)));
+            log(QStringLiteral("%1 (%2) came back from %3%4 after its line dropped").arg(it->name, it->system, it->from(), remoterelay::pathWords(it->path)));
         } else {
             it->since = now();
             // In with its password while a session of its own is kept: the app
@@ -651,7 +654,7 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
             qInfo("zirah-shell: remote desktop: %s (%s) connected (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
                   qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()),
                   it->path.startsWith(QLatin1String("relay")) ? (it->overTcp ? "the relay, TCP" : "the relay, UDP") : it->overTcp ? "TCP" : "UDP");
-            log(QStringLiteral("%1 (%2) connected from %3%4%5; %6").arg(it->name, it->system, it->address,
+            log(QStringLiteral("%1 (%2) connected from %3%4%5; %6").arg(it->name, it->system, it->from(),
                                                                          remoterelay::pathWords(it->path),
                                                                          it->passedSecond ? QStringLiteral(" with the second step") : QString(),
                                                                        it->can == QLatin1String("see") ? QStringLiteral("it can see the screen")
@@ -729,21 +732,26 @@ void RemoteDesktop::pairAnswer(const QString &question, bool ok)
 
 // ---- people at the door ----------------------------------------------------------
 
-bool RemoteDesktop::ignored(const QString &address)
+remotetries::Who RemoteDesktop::Conn::who() const { return remotetries::who(key, address, throughRelay()); }
+
+QString RemoteDesktop::Conn::from() const
 {
-    // Too many wrong passwords: ignored for ten minutes
-    if (m_blocked.value(address) > now()) return true;
-    m_blocked.remove(address);
-    return false;
+    // (through the relay, the address is what the relay says, and nothing more)
+    return throughRelay() ? address + QStringLiteral(" (as the relay says)") : address;
 }
 
 void RemoteDesktop::hello(const QJsonObject &body)
 {
     // A paired app, sealed and proven, at the door: next its password
     const QString id = body.value(QLatin1String("id")).toString();
-    // (one at a time from each computer)
     const QString host = body.value(QLatin1String("address")).toString();
     const QString key = body.value(QLatin1String("key")).toString();
+    // (the line's way in: UDP, TCP 443, or through the relay, by UDP or TCP to it)
+    const QString said = body.value(QLatin1String("path")).toString();
+    const QString path = said == QLatin1String("tcp") || said == QLatin1String("relay") || said == QLatin1String("relay-tcp") ? said : QString();
+    const bool relay = path.startsWith(QLatin1String("relay"));
+    // (one at a time from each computer: straight here by its address, through
+    // the relay by its app's key, never by an address the relay says)
     int waiting = 0, live = 0;
     bool fromThere = false;
     for (const Conn &c : std::as_const(m_conns)) {
@@ -751,12 +759,13 @@ void RemoteDesktop::hello(const QJsonObject &body)
         if (c.state == State::Live || (c.state == State::Away && c.key != key)) ++live;
         else if (c.state != State::Ending && c.state != State::Away) {
             ++waiting;
-            fromThere |= c.address == host;
+            fromThere |= relay ? c.throughRelay() && c.key == key : !c.throughRelay() && c.address == host;
         }
     }
     const QString may = mayOf(key);
     if (id.isEmpty() || m_conns.contains(id)) return;
-    if (!m_on || may.isEmpty() || ignored(host) || fromThere || waiting >= kMostWaiting || live >= kMostLive) {
+    if (!m_on || may.isEmpty() || m_tries.ignored(remotetries::who(key, host, relay), now()) || fromThere || waiting >= kMostWaiting
+        || live >= kMostLive) {
         toLine("no", QJsonObject{{"id", id}, {"why", may.isEmpty() ? QStringLiteral("forgotten") : QStringLiteral("busy")}});
         return;
     }
@@ -766,9 +775,7 @@ void RemoteDesktop::hello(const QJsonObject &body)
     c.system = systemName(body.value(QLatin1String("system")).toString());
     c.key = key;
     c.may = may;
-    // (the line's way in: UDP, TCP 443, or through the relay, by UDP or TCP to it)
-    const QString path = body.value(QLatin1String("path")).toString();
-    c.path = path == QLatin1String("tcp") || path == QLatin1String("relay") || path == QLatin1String("relay-tcp") ? path : QString();
+    c.path = path;
     c.overTcp = c.path == QLatin1String("tcp") || c.path == QLatin1String("relay-tcp");
     for (const QJsonValue &o : body.value(QLatin1String("offers")).toArray()) {
         c.comeBack |= o.toString() == QLatin1String("come-back");
@@ -865,7 +872,7 @@ void RemoteDesktop::secondStepDecided(const QString &id, quint64 asking, bool as
             // An app from before the second step (remote-v0.1.0) can't be
             // asked for it, and never gets in without it
             qInfo("zirah-shell: remote desktop: %s's app can't do the second step; not let in", qPrintable(it->address));
-            log(QStringLiteral("%1 (%2) signed in from %3 with an app that can't do the second step; it wasn't let in").arg(it->name, it->system, it->address));
+            log(QStringLiteral("%1 (%2) signed in from %3 with an app that can't do the second step; it wasn't let in").arg(it->name, it->system, it->from()));
             end(id, QStringLiteral("needs-second-step"));
             return;
         }
@@ -875,7 +882,7 @@ void RemoteDesktop::secondStepDecided(const QString &id, quint64 asking, bool as
         toLine("password-result", QJsonObject{{"id", id}, {"ok", true}, {"left", 0}, {"next", "code"}});
         return;
     }
-    m_wrong.remove(it->address);
+    m_tries.right(it->who());
     toLine("password-result", QJsonObject{{"id", id}, {"ok", true}, {"left", 0}});
     // A paired app's key skips the question on this screen (decided on the
     // boards): the password each time, Screen shared and Stop stand
@@ -887,19 +894,23 @@ void RemoteDesktop::wrongTry(const QString &id, bool numbers)
     auto it = m_conns.find(id);
     if (it == m_conns.end()) return;
     ++it->wrong;
-    QList<qint64> &all = m_wrong[it->address];
-    prune(all);
-    all.append(now());
-    const int left = std::max(0, std::min(kTriesEach - it->wrong, kTriesAll - int(all.size())));
-    qInfo("zirah-shell: remote desktop: %s typed %s (%d more tries)", qPrintable(it->address), numbers ? "the six numbers wrong" : "a wrong password", left);
+    // (counted against the app's key, and where it came from straight here,
+    // or all that comes through the relay: remotetries.h)
+    const remotetries::Who who = it->who();
+    const int left = std::max(0, std::min(kTriesEach - it->wrong, m_tries.wrong(who, now())));
+    qInfo("zirah-shell: remote desktop: %s%s typed %s (%d more tries)", qPrintable(it->address), who.relay ? " (through the relay)" : "",
+          numbers ? "the six numbers wrong" : "a wrong password", left);
     QJsonObject answer{{"id", id}, {"ok", false}, {"left", left}};
     if (numbers) answer.insert(QStringLiteral("next"), QStringLiteral("code"));
     toLine("password-result", answer);
     if (left <= 0) {
-        log(numbers ? QStringLiteral("%1 (%2) typed the six numbers of the second step wrong too many times; that address is ignored for ten minutes").arg(it->name, it->address)
-                    : QStringLiteral("%1 (%2) typed a wrong password too many times; that address is ignored for ten minutes").arg(it->name, it->address));
-        m_blocked.insert(it->address, now() + 600);
-        m_wrong.remove(it->address);
+        const QString what = numbers ? QStringLiteral("the six numbers of the second step wrong") : QStringLiteral("a wrong password");
+        log(who.relay ? QStringLiteral("%1 (%2) typed %3 too many times through the relay; that app is ignored for ten minutes").arg(it->name, it->from(), what)
+                      : QStringLiteral("%1 (%2) typed %3 too many times; that app and that address are ignored for ten minutes").arg(it->name, it->from(), what));
+        if (m_tries.ignore(who, now())) {
+            qInfo("zirah-shell: remote desktop: %d wrong tries through the relay in ten minutes: no sign-ins through it for ten", remotetries::kThroughRelay);
+            log(QStringLiteral("Too many wrong tries came through the relay; nobody can sign in through it for ten minutes"));
+        }
         it->state = State::Ending;   // (the line ends it: "too-many")
         return;
     }
@@ -950,7 +961,7 @@ void RemoteDesktop::numbersChecked(const QString &id, quint64 asking, const QStr
     if (why.isEmpty()) {
         qInfo("zirah-shell: remote desktop: %s passed the second step", qPrintable(it->address));
         it->passedSecond = true;
-        m_wrong.remove(it->address);
+        m_tries.right(it->who());
         toLine("password-result", QJsonObject{{"id", id}, {"ok", true}, {"left", 0}});
         letIn(id, m_can);
         return;
