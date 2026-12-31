@@ -934,10 +934,31 @@ async fn disconnect(st: State<'_, App>) -> Result<(), ()> {
     Ok(())
 }
 
+/// Linux: WebKitGTK gives the page no microphone at all unless its
+/// enable-media-stream setting is on (wry leaves it off). On, the page may
+/// still have it only as on the other systems: after the person pressed the
+/// button, each time (on_permission_request below); the system's sound server
+/// decides which microphone
+#[cfg(target_os = "linux")]
+fn linux_mic(app: &tauri::App) {
+    use webkit2gtk::{SettingsExt, WebViewExt};
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.with_webview(|v| {
+            if let Some(settings) = v.inner().settings() {
+                settings.set_enable_media_stream(true);
+            }
+        });
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn linux_mic(_: &tauri::App) {}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
             let dir = app.path().app_config_dir().map_err(|e| format!("no config folder: {e}"))?;
+            linux_mic(app);
             app.manage(App {
                 store: Store::new(dir),
                 identity: StdMutex::new(None),

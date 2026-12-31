@@ -22,5 +22,11 @@ tokio = { version = "1", features = ["sync", "time", "net", "rt", "fs"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+# Linux only: WebKitGTK keeps getUserMedia off unless asked (enable-media-stream),
+# so the microphone needs the web view's own settings. Already in Cargo.lock
+# (wry's, with the same version and its v2_38 parts): nothing new is fetched.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "3", features = ["v2_38"] }
+
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
