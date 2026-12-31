@@ -5,6 +5,7 @@
  " · %1 so far": " · %1 tähän mennessä",
  " · sharing %1": " · jakaa: %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), kansiossa Lataukset › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (ylläpitäjä) · tai kirjoita salasana alle, kumpi tahansa ensin",
  "%1 (the server asked for one)": "%1 (palvelin pyysi sellaista)",
  "%1 GB of %2 GB used on %3": "%1 Gt / %2 Gt käytetty verkossa %3",
@@ -183,6 +184,14 @@
  "%n copies · on this computer · %1": [
   "%n kopio · tällä tietokoneella · %1",
   "%n kopiota · tällä tietokoneella · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n tiedosto tietokoneelta %1",
+  "%n tiedostoa tietokoneelta %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n tiedosto toiselta tietokoneelta",
+  "%n tiedostoa toiselta tietokoneelta"
  ],
  "%n files": [
   "%n tiedosto",
@@ -561,9 +570,11 @@
  "From %1 via MeteoAlarm.": "%1, MeteoAlarmin kautta.",
  "From %1, a plugin": "Liitännäinen, lähde: %1",
  "From %1, a plugin · Widgets & plugins…": "Liitännäinen, lähde: %1 · Widgetit ja liitännäiset…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "Tietokoneelta %1",
  "From AreWeAntiCheatYet’s list.": "Lähde: AreWeAntiCheatYet-lista.",
  "From EUMETNET – MeteoAlarm.": "EUMETNETiltä – MeteoAlarm.",
  "From Zirah Store": "Zirah-kaupasta",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "Toiselta tietokoneelta",
  "From page %1 ›": "Sivulta %1 ›",
  "From the %1": "Kohteesta %1",
  "From the US National Weather Service.": "Yhdysvaltain kansallisesta ilmatieteen laitokselta.",

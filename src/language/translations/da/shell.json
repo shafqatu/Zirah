@@ -5,6 +5,7 @@
  " · %1 so far": " · %1 indtil nu",
  " · sharing %1": " · deler %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), i Overførsler › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (administrator) · eller skriv adgangskoden nedenfor, hvad der end kommer først",
  "%1 (the server asked for one)": "%1 (serveren bad om en)",
  "%1 GB of %2 GB used on %3": "%1 GB af %2 GB brugt på %3",
@@ -183,6 +184,14 @@
  "%n copies · on this computer · %1": [
   "%n kopi · på denne computer · %1",
   "%n kopier · på denne computer · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n fil fra %1",
+  "%n filer fra %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n fil fra en anden computer",
+  "%n filer fra en anden computer"
  ],
  "%n files": [
   "%n fil",
@@ -561,9 +570,11 @@
  "From %1 via MeteoAlarm.": "Fra %1 via MeteoAlarm.",
  "From %1, a plugin": "Fra %1, et plugin",
  "From %1, a plugin · Widgets & plugins…": "Fra %1, et plugin · Widgets og plugins…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "Fra %1",
  "From AreWeAntiCheatYet’s list.": "Fra listen på AreWeAntiCheatYet.",
  "From EUMETNET – MeteoAlarm.": "Fra EUMETNET – MeteoAlarm.",
  "From Zirah Store": "Fra Zirah Butik",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "Fra en anden computer",
  "From page %1 ›": "Fra side %1 ›",
  "From the %1": "Fra %1",
  "From the US National Weather Service.": "Fra US National Weather Service.",

@@ -5,6 +5,7 @@
  " · %1 so far": " · līdz šim %1",
  " · sharing %1": " · kopīgo %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), mapē Lejupielādes › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (administrators) · vai ievadiet paroli zemāk, kas notiek pirmais",
  "%1 (the server asked for one)": "%1 (serveris to pieprasīja)",
  "%1 GB of %2 GB used on %3": "Izmantoti %1 GB no %2 GB tīklā %3",
@@ -193,6 +194,16 @@
   "%n kopējums · šajā datorā · %1",
   "%n kopējumi · šajā datorā · %1",
   "%n kopējumu · šajā datorā · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n fails no datora %1",
+  "%n faili no datora %1",
+  "%n failu no datora %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n fails no cita datora",
+  "%n faili no cita datora",
+  "%n failu no cita datora"
  ],
  "%n files": [
   "%n fails",
@@ -585,9 +596,11 @@
  "From %1 via MeteoAlarm.": "No %1 caur MeteoAlarm.",
  "From %1, a plugin": "Spraudnis no %1",
  "From %1, a plugin · Widgets & plugins…": "Spraudnis no %1 · Logrīki un spraudņi…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "No datora %1",
  "From AreWeAntiCheatYet’s list.": "No AreWeAntiCheatYet saraksta.",
  "From EUMETNET – MeteoAlarm.": "No EUMETNET – MeteoAlarm.",
  "From Zirah Store": "No Zirah Veikala",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "No cita datora",
  "From page %1 ›": "No %1. lappuses ›",
  "From the %1": "No %1",
  "From the US National Weather Service.": "No ASV Nacionālā meteoroloģijas dienesta.",

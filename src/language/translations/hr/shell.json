@@ -5,6 +5,7 @@
  " · %1 so far": " · dosad %1",
  " · sharing %1": " · dijeli se %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), u mapi Preuzimanja › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (administrator) · ili upišite lozinku ispod, što prije dođe",
  "%1 (the server asked for one)": "%1 (poslužitelj je zatražio)",
  "%1 GB of %2 GB used on %3": "%1 GB od %2 GB iskorišteno na: %3",
@@ -193,6 +194,16 @@
   "%n kopija · na ovom računalu · %1",
   "%n kopije · na ovom računalu · %1",
   "%n kopija · na ovom računalu · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n datoteka s računala %1",
+  "%n datoteke s računala %1",
+  "%n datoteka s računala %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n datoteka s drugog računala",
+  "%n datoteke s drugog računala",
+  "%n datoteka s drugog računala"
  ],
  "%n files": [
   "%n datoteka",
@@ -584,9 +595,11 @@
  "From %1 via MeteoAlarm.": "Od: %1 putem MeteoAlarma.",
  "From %1, a plugin": "Priključak, izvor: %1",
  "From %1, a plugin · Widgets & plugins…": "Priključak, izvor: %1 · Widgeti i priključci…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "S računala %1",
  "From AreWeAntiCheatYet’s list.": "Prema popisu AreWeAntiCheatYet.",
  "From EUMETNET – MeteoAlarm.": "Od EUMETNET – MeteoAlarm.",
  "From Zirah Store": "Iz Zirah Trgovine",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "S drugog računala",
  "From page %1 ›": "Sa stranice %1 ›",
  "From the %1": "Iz: %1",
  "From the US National Weather Service.": "Od američke Nacionalne meteorološke službe.",

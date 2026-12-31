@@ -6,6 +6,7 @@
  " · sharing %1": " · %1 شېئر کوي",
  " · turns %1": " · %1 کلن کېږي",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2)، په ډاونلوډونه › %3 کې",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (اېډمن) · يا لاندې پاس ورډ ټائپ کړئ، کوم چې اول وشي",
  "%1 (the server asked for one)": "%1 (سرور غوښتے دے)",
  "%1 GB of %2 GB used on %3": "%3: د %2 GB نه %1 GB استعمال شول",
@@ -204,6 +205,14 @@
  "%n copies · on this computer · %1": [
   "%n کاپي · په دې کمپيوټر · %1",
   "%n کاپيانې · په دې کمپيوټر · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n فائل د %1 نه",
+  "%n فائلونه د %1 نه"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n فائل د بل کمپيوټر نه",
+  "%n فائلونه د بل کمپيوټر نه"
  ],
  "%n files": [
   "%n فائل",
@@ -665,9 +674,11 @@
  "From %1 via MeteoAlarm.": "د %1 نه، د MeteoAlarm په ذريعه.",
  "From %1, a plugin": "د %1 نه، يو پلګ اِن",
  "From %1, a plugin · Widgets & plugins…": "د %1 نه، يو پلګ اِن · ويجټونه او پلګ اِنونه…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "د %1 نه",
  "From AreWeAntiCheatYet’s list.": "د AreWeAntiCheatYet د لسټ نه.",
  "From EUMETNET – MeteoAlarm.": "د EUMETNET – MeteoAlarm نه.",
  "From Zirah Store": "د زره سټور نه",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "د بل کمپيوټر نه",
  "From page %1 ›": "د مخ %1 نه ›",
  "From the %1": "د %1 نه",
  "From the US National Weather Service.": "د US National Weather Service نه.",

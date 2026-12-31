@@ -5,6 +5,7 @@
  " · %1 so far": " · %1 hadi sasa",
  " · sharing %1": " · inashiriki %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), katika Vipakuliwa › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (msimamizi) · au andika nenosiri hapa chini, chochote kitakachotangulia",
  "%1 (the server asked for one)": "%1 (seva iliomba moja)",
  "%1 GB of %2 GB used on %3": "GB %1 kati ya GB %2 zimetumika kwenye %3",
@@ -183,6 +184,14 @@
  "%n copies · on this computer · %1": [
   "Nakala %n · kwenye kompyuta hii · %1",
   "Nakala %n · kwenye kompyuta hii · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "faili %n kutoka %1",
+  "faili %n kutoka %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "faili %n kutoka kompyuta nyingine",
+  "faili %n kutoka kompyuta nyingine"
  ],
  "%n files": [
   "faili %n",
@@ -562,9 +571,11 @@
  "From %1 via MeteoAlarm.": "Kutoka %1 kupitia MeteoAlarm.",
  "From %1, a plugin": "Kutoka %1, plagini",
  "From %1, a plugin · Widgets & plugins…": "Kutoka %1, plagini · Wijeti na plagini…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "Kutoka %1",
  "From AreWeAntiCheatYet’s list.": "Kutoka kwenye orodha ya AreWeAntiCheatYet.",
  "From EUMETNET – MeteoAlarm.": "Kutoka EUMETNET – MeteoAlarm.",
  "From Zirah Store": "Kutoka Zirah Duka",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "Kutoka kompyuta nyingine",
  "From page %1 ›": "Kutoka ukurasa %1 ›",
  "From the %1": "Kutoka %1",
  "From the US National Weather Service.": "Kutoka Huduma ya Hali ya Hewa ya Taifa ya Marekani.",

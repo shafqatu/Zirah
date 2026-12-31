@@ -1,4 +1,5 @@
 {
+ "%1 (%2), in Downloads › %3": "%1 (%2)، في التنزيلات › %3",
  "%1 back to %2": "%1 رجوع إلى %2",
  "%1 can join it without seeing its password": "يستطيع %1 الانضمام إليها دون رؤية كلمة مرورها",
  "%1 can open it, not change it": "يستطيع %1 فتحه، لا تغييره",
@@ -101,6 +102,22 @@
   "%n نسخ · على هذا الكمبيوتر · %1",
   "%n نسخة · على هذا الكمبيوتر · %1",
   "%n نسخة · على هذا الكمبيوتر · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n ملف من %1",
+  "ملف واحد من %1",
+  "ملفان من %1",
+  "%n ملفات من %1",
+  "%n ملفا من %1",
+  "%n ملف من %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n ملف من كمبيوتر آخر",
+  "ملف واحد من كمبيوتر آخر",
+  "ملفان من كمبيوتر آخر",
+  "%n ملفات من كمبيوتر آخر",
+  "%n ملفا من كمبيوتر آخر",
+  "%n ملف من كمبيوتر آخر"
  ],
  "%n of your Linux boxes have %1, and each opened a sign-in page in the last 10 minutes.": [
   "%n من صناديق Linux لديك فيها %1، وكل منها فتح صفحة تسجيل دخول في آخر 10 دقائق.",
@@ -242,7 +259,9 @@
  "Found by the picture itself": "وجد بالصورة نفسها",
  "From %1, a plugin": "ملحق من %1",
  "From %1, a plugin · Widgets & plugins…": "ملحق من %1 · الأدوات والملحقات…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "من %1",
  "From AreWeAntiCheatYet’s list.": "من قائمة AreWeAntiCheatYet.",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "من كمبيوتر آخر",
  "From page %1 ›": "من الصفحة %1 ›",
  "From your words": "من كلماتك",
  "Galaxy Buds settings…": "إعدادات Galaxy Buds…",

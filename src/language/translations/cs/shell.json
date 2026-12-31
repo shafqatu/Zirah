@@ -5,6 +5,7 @@
  " · %1 so far": " · zatím %1",
  " · sharing %1": " · sdílí se %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), ve složce Stažené soubory › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (správce) · nebo napište heslo níže, podle toho, co přijde dřív",
  "%1 (the server asked for one)": "%1 (server si ho vyžádal)",
  "%1 GB of %2 GB used on %3": "%1 GB z %2 GB využito v %3",
@@ -193,6 +194,16 @@
   "%n kopie · v tomto počítači · %1",
   "%n kopie · v tomto počítači · %1",
   "%n kopií · v tomto počítači · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n soubor z počítače %1",
+  "%n soubory z počítače %1",
+  "%n souborů z počítače %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n soubor z jiného počítače",
+  "%n soubory z jiného počítače",
+  "%n souborů z jiného počítače"
  ],
  "%n files": [
   "%n soubor",
@@ -584,9 +595,11 @@
  "From %1 via MeteoAlarm.": "Od: %1 přes MeteoAlarm.",
  "From %1, a plugin": "Zásuvný modul, zdroj: %1",
  "From %1, a plugin · Widgets & plugins…": "Zásuvný modul, zdroj: %1 · Widgety a zásuvné moduly…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "Z počítače %1",
  "From AreWeAntiCheatYet’s list.": "Podle seznamu AreWeAntiCheatYet.",
  "From EUMETNET – MeteoAlarm.": "Od EUMETNET – MeteoAlarm.",
  "From Zirah Store": "Z aplikace Zirah Obchod",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "Z jiného počítače",
  "From page %1 ›": "Ze strany %1 ›",
  "From the %1": "Z: %1",
  "From the US National Weather Service.": "Od Národní meteorologické služby USA.",

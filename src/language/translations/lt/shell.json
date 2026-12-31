@@ -5,6 +5,7 @@
  " · %1 so far": " · iki šiol %1",
  " · sharing %1": " · bendrinama %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), aplanke Atsisiuntimai › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (administratorius) · arba žemiau įveskite slaptažodį, kas bus pirma",
  "%1 (the server asked for one)": "%1 (serveris paprašė)",
  "%1 GB of %2 GB used on %3": "Panaudota %1 GB iš %2 GB tinkle %3",
@@ -193,6 +194,16 @@
   "%n kopija · šiame kompiuteryje · %1",
   "%n kopijos · šiame kompiuteryje · %1",
   "%n kopijų · šiame kompiuteryje · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n failas iš kompiuterio %1",
+  "%n failai iš kompiuterio %1",
+  "%n failų iš kompiuterio %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n failas iš kito kompiuterio",
+  "%n failai iš kito kompiuterio",
+  "%n failų iš kito kompiuterio"
  ],
  "%n files": [
   "%n failas",
@@ -585,9 +596,11 @@
  "From %1 via MeteoAlarm.": "Iš %1 per MeteoAlarm.",
  "From %1, a plugin": "Papildinys, kurį pateikia %1",
  "From %1, a plugin · Widgets & plugins…": "Papildinys, kurį pateikia %1 · Valdikliai ir papildiniai…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "Iš kompiuterio %1",
  "From AreWeAntiCheatYet’s list.": "Pagal AreWeAntiCheatYet sąrašą.",
  "From EUMETNET – MeteoAlarm.": "Iš EUMETNET – MeteoAlarm.",
  "From Zirah Store": "Iš Zirah Parduotuvės",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "Iš kito kompiuterio",
  "From page %1 ›": "Iš %1 puslapio ›",
  "From the %1": "Iš: %1",
  "From the US National Weather Service.": "Iš JAV nacionalinės orų tarnybos.",

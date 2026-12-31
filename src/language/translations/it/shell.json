@@ -5,6 +5,7 @@
  " · %1 so far": " · %1 finora",
  " · sharing %1": " · condivide %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), in Download › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (amministratore) · oppure digita la password qui sotto, a seconda di cosa viene prima",
  "%1 (the server asked for one)": "%1 (richiesto dal server)",
  "%1 GB of %2 GB used on %3": "%1 GB di %2 GB usati su %3",
@@ -183,6 +184,14 @@
  "%n copies · on this computer · %1": [
   "%n copia · su questo computer · %1",
   "%n copie · su questo computer · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n file da %1",
+  "%n file da %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n file da un altro computer",
+  "%n file da un altro computer"
  ],
  "%n files": [
   "%n file",
@@ -561,9 +570,11 @@
  "From %1 via MeteoAlarm.": "Da %1 tramite MeteoAlarm.",
  "From %1, a plugin": "Da %1, un plugin",
  "From %1, a plugin · Widgets & plugins…": "Da %1, un plugin · Widget e plugin…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "Da %1",
  "From AreWeAntiCheatYet’s list.": "Dall’elenco di AreWeAntiCheatYet.",
  "From EUMETNET – MeteoAlarm.": "Da EUMETNET – MeteoAlarm.",
  "From Zirah Store": "Da Zirah Store",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "Da un altro computer",
  "From page %1 ›": "Dalla pagina %1 ›",
  "From the %1": "Da %1",
  "From the US National Weather Service.": "Dal Servizio meteorologico nazionale degli Stati Uniti.",

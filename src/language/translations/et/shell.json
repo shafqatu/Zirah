@@ -5,6 +5,7 @@
  " · %1 so far": " · %1 siiani",
  " · sharing %1": " · jagab %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), kaustas Allalaadimised › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (administraator) · või tippige allpool parool, olenevalt sellest, kumb tuleb enne",
  "%1 (the server asked for one)": "%1 (server küsis ühte)",
  "%1 GB of %2 GB used on %3": "%1 GB / %2 GB kasutatud: %3",
@@ -183,6 +184,14 @@
  "%n copies · on this computer · %1": [
   "%n koopia · selles arvutis · %1",
   "%n koopiat · selles arvutis · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n fail arvutist %1",
+  "%n faili arvutist %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n fail teisest arvutist",
+  "%n faili teisest arvutist"
  ],
  "%n files": [
   "%n fail",
@@ -562,9 +571,11 @@
  "From %1 via MeteoAlarm.": "Allikast %1 MeteoAlarmi kaudu.",
  "From %1, a plugin": "Pistikprogramm, allikas: %1",
  "From %1, a plugin · Widgets & plugins…": "Pistikprogramm, allikas: %1 · Vidinad ja pistikprogrammid…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "Arvutist %1",
  "From AreWeAntiCheatYet’s list.": "Allikas: loend saidilt AreWeAntiCheatYet.",
  "From EUMETNET – MeteoAlarm.": "EUMETNETilt – MeteoAlarm.",
  "From Zirah Store": "Zirah Poest",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "Teisest arvutist",
  "From page %1 ›": "Lehelt %1 ›",
  "From the %1": "Allikast %1",
  "From the US National Weather Service.": "USA riiklikult ilmateenistuselt.",

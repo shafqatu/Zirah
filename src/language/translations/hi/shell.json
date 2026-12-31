@@ -5,6 +5,7 @@
  " · %1 so far": " · अब तक %1",
  " · sharing %1": " · %1 शेयर हो रहा है",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), डाउनलोड › %3 में",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (एडमिन) · या नीचे पासवर्ड डालें, जो भी पहले हो",
  "%1 (the server asked for one)": "%1 (सर्वर ने एक माँगा)",
  "%1 GB of %2 GB used on %3": "%3 पर %2 GB में से %1 GB इस्तेमाल हुआ",
@@ -183,6 +184,14 @@
  "%n copies · on this computer · %1": [
   "%n कॉपी · इसी कंप्यूटर पर · %1",
   "%n कॉपी · इसी कंप्यूटर पर · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%1 से %n फ़ाइल",
+  "%1 से %n फ़ाइलें"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "किसी दूसरे कंप्यूटर से %n फ़ाइल",
+  "किसी दूसरे कंप्यूटर से %n फ़ाइलें"
  ],
  "%n files": [
   "%n फ़ाइल",
@@ -561,9 +570,11 @@
  "From %1 via MeteoAlarm.": "MeteoAlarm के ज़रिए %1 से।",
  "From %1, a plugin": "%1 से, एक प्लगइन",
  "From %1, a plugin · Widgets & plugins…": "%1 से, एक प्लगइन · विजेट और प्लगइन…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "%1 से",
  "From AreWeAntiCheatYet’s list.": "AreWeAntiCheatYet की सूची से।",
  "From EUMETNET – MeteoAlarm.": "EUMETNET – MeteoAlarm से।",
  "From Zirah Store": "Zirah स्टोर से",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "किसी दूसरे कंप्यूटर से",
  "From page %1 ›": "पन्ना %1 › से",
  "From the %1": "%1 से",
  "From the US National Weather Service.": "US नेशनल वेदर सर्विस से।",

@@ -5,6 +5,7 @@
  " · %1 so far": " · 目前 %1",
  " · sharing %1": " · 共享 %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1（%2），位于 下载 › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1（管理员）· 或在下方输入密码，以先到者为准",
  "%1 (the server asked for one)": "%1（服务器要求提供）",
  "%1 GB of %2 GB used on %3": "%3 上已使用 %2 GB 中的 %1 GB",
@@ -173,6 +174,12 @@
  ],
  "%n copies · on this computer · %1": [
   "%n 次复制 · 在这台计算机上 · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n 个文件，来自 %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n 个文件，来自另一台电脑"
  ],
  "%n files": [
   "%n 个文件"
@@ -539,9 +546,11 @@
  "From %1 via MeteoAlarm.": "来自 %1，经由 MeteoAlarm。",
  "From %1, a plugin": "来自 %1 的插件",
  "From %1, a plugin · Widgets & plugins…": "来自 %1 的插件 · 小组件和插件…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "来自 %1",
  "From AreWeAntiCheatYet’s list.": "来自 AreWeAntiCheatYet 的列表。",
  "From EUMETNET – MeteoAlarm.": "来自 EUMETNET – MeteoAlarm。",
  "From Zirah Store": "来自 Zirah 商店",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "来自另一台电脑",
  "From page %1 ›": "来自第 %1 页 ›",
  "From the %1": "来自%1",
  "From the US National Weather Service.": "来自美国国家气象局。",

@@ -5,6 +5,7 @@
  " · %1 so far": " · %1 na sa ngayon",
  " · sharing %1": " · nagbabahagi ng %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), nasa Mga Download › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (administrator) · o i-type ang password sa ibaba, alinman ang mauna",
  "%1 (the server asked for one)": "%1 (hiniling ng server)",
  "%1 GB of %2 GB used on %3": "%1 GB sa %2 GB ang nagamit sa %3",
@@ -183,6 +184,14 @@
  "%n copies · on this computer · %1": [
   "%n kopya · sa computer na ito · %1",
   "%n kopya · sa computer na ito · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n file mula sa %1",
+  "%n file mula sa %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n file mula sa ibang computer",
+  "%n file mula sa ibang computer"
  ],
  "%n files": [
   "%n file",
@@ -562,9 +571,11 @@
  "From %1 via MeteoAlarm.": "Mula sa %1 sa pamamagitan ng MeteoAlarm.",
  "From %1, a plugin": "Mula sa %1, isang plugin",
  "From %1, a plugin · Widgets & plugins…": "Mula sa %1, isang plugin · Mga widget at plugin…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "Mula sa %1",
  "From AreWeAntiCheatYet’s list.": "Mula sa listahan ng AreWeAntiCheatYet.",
  "From EUMETNET – MeteoAlarm.": "Mula sa EUMETNET – MeteoAlarm.",
  "From Zirah Store": "Mula sa Zirah Store",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "Mula sa ibang computer",
  "From page %1 ›": "Mula sa page %1 ›",
  "From the %1": "Mula sa %1",
  "From the US National Weather Service.": "Mula sa US National Weather Service.",

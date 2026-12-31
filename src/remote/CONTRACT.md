@@ -15,6 +15,7 @@ numbers are in `line/src/wire.rs`, `line/src/media.rs` and
 | `zirah-remote-line` (Rust, `line/`) | the door on UDP: the seal, the knock, pairing, the picture as datagrams, input back | zirah-seal spec `remote-line`: the network and nothing else (no files, no screen) |
 | `zirah-remote-desktop` (C++, `src/remotedesktop/`) | the screen through the compositor's gate, H.264, exact tiles, input into the compositor; Opus both ways (sound.cpp) | its own (walls.cpp), no network |
 | `zirah-remote-sound` (C++, `src/remotedesktop/soundhelper.cpp`) | for see and use: the sink "Sound on <computer>" (so this Zirah's speakers are quiet), the microphone "Microphone on <computer>" when asked; plain samples to and from the screen's program | its own (walls.cpp `For::Sound`, AppArmor `zirah-remote-sound`): PipeWire's socket and nothing else, no network, no screen, no Opus |
+| `zirah-remote-files` (C++, `src/remotedesktop/fileshelper.cpp`) | for see and use: the files dropped on the app's window, each made new in Downloads › From <computer> | its own (walls.cpp `For::Files`, AppArmor `zirah-remote-files`): Landlock to that one folder (it doesn't run without), new files only, nothing read, no network |
 
 The line and the screen's program never meet except through a socket pair
 the shell makes for each person let in. It passes one end to each.
@@ -37,6 +38,7 @@ The shell sends:
 | `password-result` | `{"id", "ok", "left"}` |
 | `asking` | `{"id", "seconds"}`: the question is on the Zirah's screen (not sent in 0.9.12: a paired app's key skips the question) |
 | `media` + SCM_RIGHTS fd | `{"id", "can": "use"|"see"}`: in; the fd is the screen's program's socket |
+| `files` + SCM_RIGHTS fd | `{"id"}`: for work ("files"), the file keeper's socket (see "Clipboard pictures and dropped files") |
 | `no` / `stop` | `{"id", "why"}` |
 | `stop-all` | `{"why"}` |
 | `off` | `{}` |
@@ -90,12 +92,13 @@ From the screen: `0x01` HELLO JSON `{"width", "height", "encoder", "codec", "fps
 `0x02` FRAME u32 frame, u8 key, then the frame (see "The picture") ·
 `0x03` TILES (the body of a tiles stream) · `0x04` SCREEN u16 w, u16 h ·
 `0x05` CLIPBOARD text · for work: `0x25` LAYOUT_SET `{"layout", "variant", "ok"}` ·
-`0x26` SOUND one Opus packet of 20 ms · `0x27` MIC `{"on", "why"}`.
+`0x26` SOUND one Opus packet of 20 ms · `0x27` MIC `{"on", "why"}` ·
+`0x28` CLIP u8 what, the copy · `0x29` CLIP_SET u32 n, u8 ok.
 
 To the screen: for work: `0x0a` LAYOUT `{"layout", "variant"}` · `0x0b` TEXT
 UTF-8 · `0x0c` ASK u8 (1: the lock and power menu, 2: the microphone on,
 3: off) · `0x0d` SOUND u8 (1: the app plays the sound) · `0x0e` MIC (a MIC
-datagram as it came, checked) · `0x10` CREDIT u16 (frames it may make now; it waits for
+datagram as it came, checked) · `0x0f` CLIP (a CLIP body, checked) · `0x10` CREDIT u16 (frames it may make now; it waits for
 credit) · `0x11` RATE u32 kbit/s · `0x12` REFRESH · `0x13` MODE u8 (0 sharp
 text, 1 smooth motion) · `0x20` KEY · `0x21` POINTER · `0x22` BUTTON ·
 `0x23` WHEEL (bodies as below) · `0x24` CLIPBOARD · `0x30` GO u8 (1 see and
@@ -175,7 +178,7 @@ Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED 
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
 `0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD · for work: `0x35` LAYOUT_SET ·
-`0x38` MIC.
+`0x38` MIC · `0x39` CLIP_SET · `0x3a` FILE_GOT.
 
 After END the Zirah waits up to 1.5 s for the app to go, then closes the
 connection with the same word as its reason (application close, code 0):
@@ -421,3 +424,100 @@ Helper → shell: `ready {}` · `mic {"on", "why"?}` · `bye {"why"}`
 The helper holds 60 ms of the microphone before it plays it out and drops
 the oldest past 200 ms; it ends when the shell's line or the sound socket
 closes, and the shell ends it (2 s, then kill) when the connection goes.
+
+## Clipboard pictures and dropped files
+
+Two more parts for work, **pictures** and **files** (desk.rs), only in see
+and use, and only when both ends named them; the text clipboard works for
+every app as before.
+
+**The clipboard, both ways.** Copied on the app's computer, it goes over
+when the app's window comes to the front and on ⌘V/Ctrl+V; copied on the
+Zirah, it goes to the app at once. Text first; a picture (PNG, each side
+16384 pixels at most and 64 Mi pixels in all, 16 MiB) only when there's no
+plain text. With "pictures" the app sends what it copied on a stream of its
+own, `0x77` CLIP (below the picture: priority −1):
+
+| bytes | what |
+|---|---|
+| 0–3 | u32 n: the app's number for it (0 is the Zirah's own) |
+| 4 | what: 1 text (UTF-8, 1 MiB at most), 2 PNG |
+| 5… | the copy |
+
+and the Zirah answers on the control stream `0x39` CLIP_SET `{"n", "ok"}`
+once it's on its clipboard (ok false: locked, or not a copy it takes);
+the app's ⌘V waits for that, 5 s at most. Without "pictures", text goes as
+`0x50` CLIPBOARD (60 KiB at most); the Zirah holds the keys after it until
+it's on its clipboard (500 ms at most). Copied on the Zirah: text up to 60
+KiB as `0x50` CLIPBOARD to every app, longer text and pictures as `0x77` CLIP
+(n 0) to apps that named "pictures". The line takes 4 copies at once, then 1
+a second, and checks each (carry.rs `read_clip`).
+
+On the Zirah the shell is the only program with the clipboard's
+data-control (the compositor's gate): the screen's program hands copies to
+it and gets the Zirah's from it on a socket of its own (its fd 6). The shell
+puts a copy there as an ordinary copy (origin "remote", so clipboard history
+doesn't keep it), never while the Zirah is locked; it sends none while the
+Zirah is locked, never a copy marked secret (Zirah Passwords, the keyring),
+never a list of files (their names mean nothing on the other computer).
+
+**Files dropped on the app's window** go to the Zirah's Downloads, in a
+folder for the app's computer, "From <computer>" in the person's language
+(made when the connection starts; taken away again at the end if nothing
+came). Only files: a folder is said back, not walked; 1000 at most a drop,
+16 GiB at most each, 10000 a connection. The app sends them one after
+another, each on a stream of its own, `0x78` FILE (priority −2, below the
+copies), paced by the trip (app.rs `Pace`: up while the trip stays near the
+shortest of the last 30 s, down by 0.6 once it grows by 60 ms), so the
+picture and the keys keep going meanwhile. The stream starts with a wire
+message `0x78` `{"n", "name", "size"}` (a name, never a path: carry.rs
+`plain_name`), then exactly `size` bytes, then its end. The Zirah answers
+each on the control stream `0x3a` FILE_GOT `{"n", "ok", "why"}` (why when not
+ok: `room` (it keeps 1 GiB and 2 % of the disk free), `big`, `many`,
+`locked`, `off`, `short`, `error`), and stops the stream when it won't take
+it (code 3; 1: too many streams open, 2: not well made). A Zirah that has
+no keeper for the connection says `off`.
+
+**Where they're written.** The line never writes a file: it relays one file
+at a time to the file keeper, `zirah-remote-files`, which the shell starts
+for each see-and-use connection whose app named "files":
+
+| socket | made by | ends | carries |
+|---|---|---|---|
+| files (SOCK_STREAM) | the shell, at "live" | the line (`files` + SCM_RIGHTS), the keeper's fd 3 | the line's framing; each body starts with u32 n: line → keeper `0x01` FILE `{"name", "size"}` · `0x02` DATA (256 KiB at most) · `0x03` END · `0x04` DROP; keeper → line `0x05` READY · `0x06` GOT u8 ok, then why |
+| the keeper's line (SOCK_SEQPACKET) | the shell | the keeper's fd 4 | a kind, a space, JSON |
+| its folder | the shell (O_PATH, never through a link) | the keeper's fd 5 | — |
+
+Keeper → shell: `may {"n", "name", "size"}` (the shell decides: `ok {"n"}`,
+or `no {"n", "why": "locked"}` while the Zirah is locked) · `got {"n",
+"name", "size"}` (the name it has there) · `drop {"n", "part"}` (a file that
+didn't come whole: the shell takes its part away) · `bye {"why"}`; shell →
+keeper `cancel {"n", "why": "locked"}` (the Zirah locked while it comes: the
+keeper drops it and says GOT `locked`) · `stop {}`. Numbers only grow, in the
+line and in the keeper: a file with an n not above the last one's is
+dropped. The line waits 20 s for READY (or GOT, why not) before any of the
+file comes, else sends DROP, and 300 s for GOT after END (the app 330 s); the
+keeper drops a file that goes quiet for 120 s (`short`). It makes each file
+new and hidden (`.zirah-remote-<tag>-<n>.part`, the tag a random one the
+shell gives it for the connection; O_EXCL, never over one that's there),
+marks where it came from at once as Nearby Share does (`user.zirah.via`
+remote, `user.zirah.from`, `user.zirah.saved-by`, `user.zirah.downloaded`: a
+program from it is asked about before it runs), then gives it its name
+(RENAME_NOREPLACE; "name (2).ext" when that's taken). The keeper takes
+nothing away itself: a file that doesn't come whole it empties and leaves to
+the shell (`drop`), which removes only a name of that connection's tag
+(`.zirah-remote-<tag>-….part`, no "/"), through the folder it holds open.
+At the end the shell removes what parts are left, and the folder if it made
+it, nothing came, it is still the same folder (device and inode) and no other
+connection from that computer uses it. The shell's notification says what
+came, with Open folder; it re-checks the lock every second while a file
+comes.
+
+The keeper's walls: Landlock lets it make, write and rename files in its
+folder and read only /usr and its own /proc (without Landlock it doesn't
+run); seccomp lets it open a file for writing only as a new one (O_CREAT |
+O_EXCL), rename only with RENAME_NOREPLACE, remove nothing, make no folder,
+link or socket, start nothing; file size 16 GiB at most; its AppArmor
+profile says the same of Downloads' folders (it reads its own parts there,
+which a rename needs; Landlock still lets it read none). `zirah-remote-files
+--check-sandbox` tries each of these doors and says which stayed shut.

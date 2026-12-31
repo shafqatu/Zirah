@@ -5,6 +5,7 @@
  " · %1 so far": " · %1 cho đến giờ",
  " · sharing %1": " · đang chia sẻ %1",
  "%1 %2@@a folder's name, its size": "%1 %2",
+ "%1 (%2), in Downloads › %3": "%1 (%2), trong Tải xuống › %3",
  "%1 (administrator) · or type the password below, whichever comes first": "%1 (quản trị viên) · hoặc nhập mật khẩu bên dưới, cái nào đến trước",
  "%1 (the server asked for one)": "%1 (máy chủ yêu cầu một cái)",
  "%1 GB of %2 GB used on %3": "Đã dùng %1 GB trên %2 GB trên %3",
@@ -173,6 +174,12 @@
  ],
  "%n copies · on this computer · %1": [
   "%n mục sao chép · trên máy tính này · %1"
+ ],
+ "%n file(s) from %1@@dropped on the Zirah Remote app on that computer": [
+  "%n tệp từ %1"
+ ],
+ "%n file(s) from another computer@@dropped on the Zirah Remote app on a computer that gave no name": [
+  "%n tệp từ máy tính khác"
  ],
  "%n files": [
   "%n tệp"
@@ -539,9 +546,11 @@
  "From %1 via MeteoAlarm.": "Từ %1 qua MeteoAlarm.",
  "From %1, a plugin": "Từ %1, một plugin",
  "From %1, a plugin · Widgets & plugins…": "Từ %1, một plugin · Tiện ích và plugin…",
+ "From %1@@a folder in Downloads: files dropped on the Zirah Remote app on that computer": "Từ %1",
  "From AreWeAntiCheatYet’s list.": "Theo danh sách của AreWeAntiCheatYet.",
  "From EUMETNET – MeteoAlarm.": "Từ EUMETNET – MeteoAlarm.",
  "From Zirah Store": "Từ Zirah Store",
+ "From another computer@@a folder in Downloads: files dropped on the Zirah Remote app on a computer that gave no name": "Từ máy tính khác",
  "From page %1 ›": "Từ trang %1 ›",
  "From the %1": "Từ %1",
  "From the US National Weather Service.": "Từ Cơ quan Thời tiết Quốc gia Hoa Kỳ.",
