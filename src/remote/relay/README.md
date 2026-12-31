@@ -106,6 +106,11 @@ out (it uses the one shown then). Restart it after a change
 | `newAMinute` | `10` | new connections from one place a minute |
 | `flowMbits` | `60` | each connection's speed at most, each way, in Mbit/s |
 | `idleSeconds` | `30` | a connection with nothing either way for this long is let go |
+
+Over UDP an app's connection counts toward these once its address is
+proved (it answers the Zirah's first packets, which only that address
+gets); until then it's one of a Zirah's 16 unproven ones at most, is let
+go after 10 s, and gets back no more than 3 times what came from it.
 | `keyFile` | `"/var/lib/zirah-relay/key.json"` | its key |
 | `allowFile` | `"/etc/zirah-relay/allowed.json"` | the Zirahs it takes (`allow` writes it) |
 

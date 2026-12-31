@@ -160,18 +160,33 @@ async fn caught_first(app: &Identity, pin: [u8; 32], link: bool, key: Option<rin
 /// A handshake of the line to `to`, its packets tagged with `key` (through
 /// a relay, naming relay knock key `named` by its id): whether it was done within 3 s
 async fn handshake(app: &Identity, zirah: &[u8; 32], to: SocketAddr, key: ring::hmac::Key, named: Option<[u8; 32]>) -> bool {
+    match kept(app, zirah, to, key, named).await {
+        Some((ep, _c)) => {
+            ep.close(0u32.into(), b"");
+            true
+        }
+        None => false,
+    }
+}
+
+/// The same, its connection kept (until the endpoint is closed or dropped)
+async fn kept(app: &Identity, zirah: &[u8; 32], to: SocketAddr, key: ring::hmac::Key, named: Option<[u8; 32]>) -> Option<(quinn::Endpoint, quinn::Connection)> {
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
-    let Ok(inner) = runtime.wrap_udp_socket(std::net::UdpSocket::bind("127.0.0.1:0").unwrap()) else { return false };
+    let inner = runtime.wrap_udp_socket(std::net::UdpSocket::bind("127.0.0.1:0").ok()?).ok()?;
     let socket = match named {
         Some(n) => knock::Knock::app_via(inner, key, relay::app_prefix(zirah, &n)),
         None => knock::Knock::new(inner, knock::Side::App(key)),
     };
-    let Ok(ep) = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, socket, runtime) else { return false };
-    let Ok(client) = seal::client_config(app, PinnedZirah::new(Some(*zirah))) else { return false };
-    let Ok(c) = ep.connect_with(client, to, seal::SERVER_NAME) else { return false };
-    let done = matches!(tokio::time::timeout(Duration::from_secs(3), c).await, Ok(Ok(_)));
-    ep.close(0u32.into(), b"");
-    done
+    let ep = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, socket, runtime).ok()?;
+    let client = seal::client_config(app, PinnedZirah::new(Some(*zirah))).ok()?;
+    let c = ep.connect_with(client, to, seal::SERVER_NAME).ok()?;
+    match tokio::time::timeout(Duration::from_secs(3), c).await {
+        Ok(Ok(c)) => Some((ep, c)),
+        _ => {
+            ep.close(0u32.into(), b"");
+            None
+        }
+    }
 }
 
 /// Someone in between: takes every packet as it is, the last 16 bytes (the
@@ -510,8 +525,8 @@ pub(super) async fn run(app: &Identity, zirah: &[u8; 32], door: SocketAddr, peer
 
     // Another Zirah saying this one's relay key first: it gets none of its flows
     out.extend(claimed(app, zirah, peer, shell, links).await);
-    // Limits: two flows a Zirah here, forgotten after 2 s with nothing, one link
-    out.extend(limits(zirah, shell, links).await);
+    // Limits: two flows a Zirah here (proven ones), forgotten after 2 s with nothing, one link
+    out.extend(limits(app, zirah, shell, links).await);
     let _ = shell.send(FromShell::Relay(None)).await;
     a.stop();
     // KEYS replaced while linked (a stand-in Zirah: the door has one key yet)
@@ -556,7 +571,7 @@ async fn claimed(app: &Identity, zirah: &[u8; 32], peer: &Peer, shell: &mpsc::Se
     out
 }
 
-async fn limits(zirah: &[u8; 32], shell: &mpsc::Sender<FromShell>, links: &mut mpsc::Receiver<Report>) -> Out {
+async fn limits(app: &Identity, zirah: &[u8; 32], shell: &mpsc::Sender<FromShell>, links: &mut mpsc::Receiver<Report>) -> Out {
     let mut out = Vec::new();
     let Some((c, c_key)) = relay_on(Limits { links: 1, flows_per_zirah: 2, idle: Duration::from_secs(2), ..Limits::default() }) else {
         return vec![(false, "a relay with small limits: no ports".into())];
@@ -569,20 +584,34 @@ async fn limits(zirah: &[u8; 32], shell: &mpsc::Sender<FromShell>, links: &mut m
     }
     let rk = knock::relay_key_bytes(zirah);
     let key = knock::key_of(&rk);
+    // First packets from addresses that never answer (as anyone with the
+    // key could send, with any address on them): taken, none proven, so
+    // none counts toward the 2
     let packets: Vec<Vec<u8>> = (10..13).map(|n| to_relay(zirah, &rk, &first_packet(n), &key)).collect();
-    let _a = send_each(c.udp_address(), &packets[..2]).await;
+    let _a = send_each(c.udp_address(), &packets).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
-    let two = c.flows();
-    let _b = send_each(c.udp_address(), &packets[2..]).await;
+    let (all, unproven) = (c.flows(), c.unproven());
+    out.push((all == 3 && unproven == 3, format!("first packets from addresses that never answer: {all} flows, {unproven} of them not proven, counted toward nothing")));
+    // Two apps: each proven by answering the Zirah's Retry, and counted
+    let one = kept(app, zirah, c.udp_address(), key.clone(), Some(rk)).await;
+    let two = kept(app, zirah, c.udp_address(), key.clone(), Some(rk)).await;
+    let proven = c.flows() - c.unproven();
+    let before = c.flows();
+    let _b = send_each(c.udp_address(), &[to_relay(zirah, &rk, &first_packet(14), &key)]).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
-    out.push((two == 2 && c.flows() == 2, format!("flows a Zirah: {two} taken, the third not ({} in all)", c.flows())));
+    out.push((
+        one.is_some() && two.is_some() && proven == 2 && c.flows() <= before,
+        format!("flows a Zirah: 2 apps' through the Zirah's Retry, {proven} proven, then a new first packet not taken ({before} flows, {} after)", c.flows()),
+    ));
+    // (the apps still there, saying nothing)
     let t = Instant::now();
     while c.flows() > 0 && t.elapsed() < Duration::from_secs(5) {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     out.push((c.flows() == 0 && t.elapsed() >= Duration::from_millis(900), format!("nothing for 2 s: forgotten (GONE), after {:.1} s more", t.elapsed().as_secs_f32())));
-    let _ = unanswered(c.udp_address(), &[to_relay(zirah, &rk, &first_packet(14), &key)]).await;
-    out.push((c.flows() == 1, "then a new one is taken".into()));
+    drop((one, two));
+    let again = handshake(app, zirah, c.udp_address(), key.clone(), Some(rk)).await;
+    out.push((again, "then a new app's is taken".into()));
     // One link here at most: a second Zirah is refused as full
     let other = Identity::generate().unwrap();
     c.allow(&[(relay::sha256(zirah), String::new()), (relay::sha256(&other.ed25519), String::new())]);

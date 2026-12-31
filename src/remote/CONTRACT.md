@@ -326,11 +326,22 @@ the Zirah it names (its KEYS), and drops what is untagged without
 answering, so to strangers its UDP port looks closed. A flow is made only
 by a tagged QUIC v1 Initial it has never seen (its own replay record, as
 the Zirah's); a packet of no flow that isn't one is dropped. Flows are by
-the app's address and the Zirah (UDP) or by the connection (TCP). Limits,
-each in `/etc/zirah-relay/relay.json`: links 1000; flows per Zirah 64;
-flows from one place (an IPv4 address, an IPv6 /64) 8, and at most 10 new
-a minute; each flow at most 60 Mbit/s each way; a flow whose app has sent
-nothing for 30 s is forgotten (GONE; the Zirah's packets don't keep it).
+the app's address and the Zirah (UDP) or by the connection (TCP). Over
+UDP a new flow's address isn't proven (anyone with a relay knock key can
+write any address on a packet), and until it is the flow counts toward
+none of the limits below, its app's packets don't keep it (it goes 10 s
+after it came), no more than 3 times the bytes that came from that
+address go back to it, and a Zirah has at most 16 such, the oldest going
+(GONE) for a new one. It's proven once the app sends a packet to a
+connection id the Zirah gave on it (the source id of the Zirah's Retry or
+Initial, 8 bytes at least: only what gets the Zirah's packets at that
+address knows it); then it counts, and is forgotten if there's no room
+for it. Over TCP the connection proved it. Limits, each in
+`/etc/zirah-relay/relay.json`, of proven flows: links 1000; flows per
+Zirah 64; flows from one place (an IPv4 address, an IPv6 /64) 8, and at
+most 10 new a minute; each flow at most 60 Mbit/s each way; a flow whose
+app has sent nothing for 30 s is forgotten (GONE; the Zirah's packets
+don't keep it).
 Only packets with the link's MAC go on to apps, and over UDP only from the
 link's own address, over TCP only on the link's connection: nobody can
 make the relay send for a Zirah by writing its address on a packet. A
@@ -347,7 +358,10 @@ first 8 bytes of it.
 connection at an address of its own, `[100::L:L:F:F]:443` (RFC 6666's
 discard prefix: never a real address; the link's number and the flow's,
 so a new link's flows never meet an old one's), with migration off, QUIC
-v1 only and the same limits as the other ways in, but connections not
+v1 only, a Retry first for each through the relay over UDP (its app's
+address proved before any handshake, and the relay counts the flow from
+the app's answer; over TCP its connection proved it), and the same limits
+as the other ways in, but connections not
 live yet counted apart: 3 by UDP and TCP, and 3 through the relay, so
 handshakes the relay (or anyone with a relay knock key) starts never keep
 others out. Each packet's knock tag is checked again, with the relay

@@ -14,7 +14,10 @@
 //! is made only by a QUIC v1 Initial tagged with one of the Zirah's relay
 //! keys (its KEYS: the packet names the key by its id, so one tag is
 //! checked), never seen before (the relay's own replay record), within the
-//! limits; each flow keeps the key it was made with. Only packets with the
+//! limits; each flow keeps the key it was made with. Over UDP it counts
+//! toward the limits once its app proves its address (a packet to the
+//! Zirah's connection id, which only reaches that address); till then it's
+//! one of the Zirah's 16 unproven ones at most. Only packets with the
 //! link's MAC go to apps, and the relay's to the Zirah carry its own. The
 //! relay keeps no packets, and logs links coming and going and how many
 //! flows they carried, never what's in them nor who the apps are.
@@ -28,7 +31,7 @@ use quinn::udp::{RecvMeta, Transmit};
 use quinn::{AsyncUdpSocket, UdpPoller};
 use ring::hmac;
 use serde_json::json;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::io::{self, IoSliceMut};
 use std::net::{IpAddr, Ipv6Addr, SocketAddr};
@@ -84,6 +87,16 @@ const LINK_IDLE: Duration = Duration::from_secs(25);
 /// Packets waiting on a connection: an app's (as tcp.rs), a link's (all its flows)
 const APP_QUEUE: usize = 32;
 const LINK_QUEUE: usize = 512;
+/// UDP flows whose app's address isn't proven yet, a Zirah's at most (the
+/// oldest goes for a new one), and how long one may take to be proven
+const MOST_UNPROVEN: usize = 16;
+const PROVE_WITHIN: Duration = Duration::from_secs(10);
+/// Until then, what goes to its address at most: 3 times what came from it (QUIC's own limit)
+const UNPROVEN_TIMES: usize = 3;
+/// The Zirah's connection ids kept for a flow until it's proven, and the
+/// shortest taken (quinn's are 8 bytes: nobody guesses one)
+const MOST_CIDS: usize = 4;
+const LEAST_CID: usize = 8;
 
 /// To a link's control task
 enum Ctl {
@@ -125,6 +138,8 @@ struct Link {
     /// Its relay knock keys (KEYS), those taken: none until they come, and no flows till then
     keys: Vec<[u8; 32]>,
     flows: HashSet<u32>,
+    /// Those of them not proven yet, oldest first (none counts toward its flows)
+    unproven: VecDeque<u32>,
     /// Flows it carried, for the log
     carried: u64,
     since: Instant,
@@ -180,6 +195,16 @@ struct Flow {
     last: Instant,
     up: Bucket,
     down: Bucket,
+    /// Its app's address proved: over TCP from the start, over UDP once it
+    /// sends a packet to a connection id the Zirah gave it there (proves).
+    /// Until then it counts toward no limit, its packets don't keep it, and
+    /// what goes back is 3 times what came at most
+    proven: bool,
+    /// The Zirah's own connection ids on it (its long headers' source ids), until proven
+    cids: Vec<Vec<u8>>,
+    /// Bytes of QUIC from the app and to it, until proven
+    came: usize,
+    went: usize,
 }
 
 /// One place's flows now, and its new ones a minute (a bucket of that many)
@@ -254,16 +279,20 @@ impl Inner {
         if !knock::is_initial(p) {
             return Err(NoFlow::NotInitial);
         }
-        if link.flows.len() >= limits.flows_per_zirah {
+        // (proven flows only: one not proven yet counts once it is, and is
+        // forgotten then if there's no room. A place isn't made here: anyone
+        // can write any address on a packet)
+        if link.flows.len() - link.unproven.len() >= limits.flows_per_zirah {
             return Err(NoFlow::ZirahFull);
         }
-        let place = self.places.entry(tcp::place(from.ip())).or_insert(Place { flows: 0, tokens: limits.new_a_minute as f64, at: now });
-        place.refill(limits.new_a_minute, now);
-        if place.flows >= limits.from_one_place {
-            return Err(NoFlow::PlaceFull);
-        }
-        if place.tokens < 1.0 {
-            return Err(NoFlow::TooMany);
+        if let Some(place) = self.places.get_mut(&tcp::place(from.ip())) {
+            place.refill(limits.new_a_minute, now);
+            if place.flows >= limits.from_one_place {
+                return Err(NoFlow::PlaceFull);
+            }
+            if place.tokens < 1.0 {
+                return Err(NoFlow::TooMany);
+            }
         }
         if !replays.first(t) {
             return Err(NoFlow::Replayed);
@@ -280,39 +309,110 @@ impl Inner {
         }
     }
 
-    /// A new flow, said to the Zirah (FLOW) before its first packet goes
+    /// A new flow, said to the Zirah (FLOW) before its first packet (`first`
+    /// bytes) goes. Over TCP it's proven (its address is) and counted at
+    /// once; over UDP once its app proves its address (prove), and till then
+    /// it's one of its Zirah's unproven ones, the oldest of which goes when
+    /// there are too many.
     #[allow(clippy::too_many_arguments)]
-    fn add(&mut self, (zirah, key, hkey): ([u8; 32], [u8; 32], hmac::Key), id: [u8; ID], app: AppWay, from: SocketAddr, via: &'static str, now: Instant) -> Result<(u32, LinkWay, LinkMac), NoFlow> {
+    fn add(&mut self, (zirah, key, hkey): ([u8; 32], [u8; 32], hmac::Key), id: [u8; ID], app: AppWay, from: SocketAddr, via: &'static str, first: usize, limits: &Limits, now: Instant) -> Result<(u32, LinkWay, LinkMac), NoFlow> {
+        let proven = !matches!(app, AppWay::Udp(_));
+        let place = tcp::place(from.ip());
+        if proven && !self.room_at(place, limits, now) {
+            return Err(NoFlow::TooMany);
+        }
         let flow = self.next_flow();
         let link = self.links.get_mut(&zirah).ok_or(NoFlow::NotLinked)?;
         link.ctl.try_send(Ctl::Flow { flow, from, via }).map_err(|_| NoFlow::Busy)?;
         link.flows.insert(flow);
-        link.carried += 1;
+        let mut evicted = None;
+        if proven {
+            link.carried += 1;
+        } else {
+            link.unproven.push_back(flow);
+            if link.unproven.len() > MOST_UNPROVEN {
+                evicted = link.unproven.pop_front();
+            }
+        }
         let (link_number, way, link_mac) = (link.number, link.way.clone(), link.mac.clone());
-        let place = tcp::place(from.ip());
-        if let Some(p) = self.places.get_mut(&place) {
-            p.flows += 1;
-            p.tokens -= 1.0;
+        if proven {
+            self.count_at(place, limits, now);
         }
         if let AppWay::Udp(a) = &app {
             self.udp_flows.insert((*a, id), flow);
         }
-        self.flows.insert(flow, Flow { zirah, link: link_number, id, key, hkey, app, place, last: now, up: Bucket::new(now), down: Bucket::new(now) });
+        self.flows.insert(
+            flow,
+            Flow { zirah, link: link_number, id, key, hkey, app, place, last: now, up: Bucket::new(now), down: Bucket::new(now), proven, cids: Vec::new(), came: first, went: 0 },
+        );
+        if let Some(old) = evicted {
+            self.forget(old, true);
+        }
         Ok((flow, way, link_mac))
     }
 
-    /// The app's next packet on its flow
-    fn app_packet(&mut self, flow: u32, p: &[u8], t: &[u8], now: Instant, replays: &knock::Replays, rate: f64) -> Taken {
-        let Inner { flows, links, .. } = self;
-        let Some(f) = flows.get_mut(&flow) else { return Taken::Wrong };
-        if !crate::keys::same(&knock::tag(&f.hkey, p), t) || (knock::is_initial(p) && !replays.first(t)) {
-            return Taken::Wrong;
+    /// Whether a place may have one more flow now
+    fn room_at(&mut self, place: (bool, u128), limits: &Limits, now: Instant) -> bool {
+        let p = self.places.entry(place).or_insert(Place { flows: 0, tokens: limits.new_a_minute as f64, at: now });
+        p.refill(limits.new_a_minute, now);
+        p.flows < limits.from_one_place && p.tokens >= 1.0
+    }
+
+    fn count_at(&mut self, place: (bool, u128), limits: &Limits, now: Instant) {
+        let p = self.places.entry(place).or_insert(Place { flows: 0, tokens: limits.new_a_minute as f64, at: now });
+        p.flows += 1;
+        p.tokens -= 1.0;
+    }
+
+    /// A UDP flow's app proved its address: from now on the flow counts
+    /// (toward its place's limits and its Zirah's), and its packets keep it.
+    /// false, and forgotten, when there's no room for it then.
+    fn prove(&mut self, flow: u32, limits: &Limits, now: Instant) -> bool {
+        let Some(f) = self.flows.get(&flow) else { return false };
+        let (zirah, number, place) = (f.zirah, f.link, f.place);
+        let zirah_full = self.links.get(&zirah).filter(|l| l.number == number).is_none_or(|l| l.flows.len() - l.unproven.len() >= limits.flows_per_zirah);
+        if zirah_full || !self.room_at(place, limits, now) {
+            self.forget(flow, true);
+            return false;
         }
+        self.count_at(place, limits, now);
+        if let Some(l) = self.links.get_mut(&zirah) {
+            l.unproven.retain(|u| *u != flow);
+            l.carried += 1;
+        }
+        if let Some(f) = self.flows.get_mut(&flow) {
+            f.proven = true;
+            f.cids = Vec::new();
+            f.last = now;
+        }
+        true
+    }
+
+    /// The app's next packet on its flow
+    #[allow(clippy::too_many_arguments)]
+    fn app_packet(&mut self, flow: u32, p: &[u8], t: &[u8], now: Instant, replays: &knock::Replays, rate: f64, limits: &Limits) -> Taken {
+        let proving = {
+            let Some(f) = self.flows.get(&flow) else { return Taken::Wrong };
+            if !crate::keys::same(&knock::tag(&f.hkey, p), t) || (knock::is_initial(p) && !replays.first(t)) {
+                return Taken::Wrong;
+            }
+            !f.proven && proves(&f.cids, p)
+        };
+        if proving && !self.prove(flow, limits, now) {
+            return Taken::Dropped;
+        }
+        let Inner { flows, links, .. } = self;
+        let Some(f) = flows.get_mut(&flow) else { return Taken::Dropped };
         let Some(link) = links.get(&f.zirah).filter(|l| l.number == f.link) else { return Taken::Dropped };
         if !f.up.take(1 + 4 + p.len() + t.len() + MAC_TO_ZIRAH, rate, now) {
             return Taken::Dropped;
         }
-        f.last = now;
+        // (one not proven: its packets go on, but don't keep it)
+        if f.proven {
+            f.last = now;
+        } else {
+            f.came = f.came.saturating_add(p.len());
+        }
         Taken::Send(link.way.send(to_zirah(&link.mac, flow, p, t)))
     }
 
@@ -333,8 +433,26 @@ impl Inner {
             (LinkWay::Tcp { number, .. }, Over::Tcp(n)) => *number == n,
             _ => false,
         };
-        if !way_ok || !crate::keys::same(&mac(&link.mac, flow, p), m) || !f.down.take(p.len(), rate, now) {
+        if !way_ok || !crate::keys::same(&mac(&link.mac, flow, p), m) {
             return None;
+        }
+        // Not proven yet: no more than 3 times what came from its address goes
+        // there (it may not be the app's), and the Zirah's connection id is kept
+        if !f.proven {
+            if f.went.saturating_add(p.len()) > UNPROVEN_TIMES.saturating_mul(f.came) {
+                return None;
+            }
+            if let Some(cid) = source_cid(p) {
+                if f.cids.len() < MOST_CIDS && !f.cids.contains(&cid) {
+                    f.cids.push(cid);
+                }
+            }
+        }
+        if !f.down.take(p.len(), rate, now) {
+            return None;
+        }
+        if !f.proven {
+            f.went += p.len();
         }
         Some(match &f.app {
             AppWay::Udp(a) => Send::Udp(*a, p.to_vec()),
@@ -351,11 +469,16 @@ impl Inner {
             }
             AppWay::Tcp { gone, .. } => gone.notify_one(),
         }
-        if let Some(p) = self.places.get_mut(&f.place) {
-            p.flows = p.flows.saturating_sub(1);
+        if f.proven {
+            if let Some(p) = self.places.get_mut(&f.place) {
+                p.flows = p.flows.saturating_sub(1);
+            }
         }
         if let Some(l) = self.links.get_mut(&f.zirah).filter(|l| l.number == f.link) {
             l.flows.remove(&flow);
+            if !f.proven {
+                l.unproven.retain(|u| *u != flow);
+            }
             if tell {
                 let _ = l.ctl.try_send(Ctl::Gone(flow));
             }
@@ -420,6 +543,38 @@ fn to_zirah(link: &LinkMac, flow: u32, p: &[u8], t: &[u8]) -> Vec<u8> {
     d.extend_from_slice(t);
     d.extend_from_slice(&mac_to_zirah(link, flow, p, t));
     d
+}
+
+/// The Zirah's own connection id on a packet it sends: a QUIC v1 long
+/// header's source id (Initial, Handshake, Retry), when it's one nobody guesses
+fn source_cid(p: &[u8]) -> Option<Vec<u8>> {
+    if p.len() < 7 || p[0] & 0x80 == 0 || p[1..5] != [0, 0, 0, 1] {
+        return None;
+    }
+    let dcid = p[5] as usize;
+    let n = *p.get(6 + dcid)? as usize;
+    if !(LEAST_CID..=20).contains(&n) {
+        return None;
+    }
+    p.get(7 + dcid..7 + dcid + n).map(|c| c.to_vec())
+}
+
+/// Whether an app's packet goes to one of the connection ids the Zirah gave
+/// on its flow (`cids`): only what got the Zirah's packets at that address
+/// knows them, so its address is proved. A long header's destination id, or
+/// a short one's first bytes.
+fn proves(cids: &[Vec<u8>], p: &[u8]) -> bool {
+    match p.first() {
+        Some(b) if b & 0x80 != 0 => {
+            if p.len() < 6 || p[1..5] != [0, 0, 0, 1] {
+                return false;
+            }
+            let n = p[5] as usize;
+            p.get(6..6 + n).is_some_and(|d| cids.iter().any(|c| c.as_slice() == d))
+        }
+        Some(_) => cids.iter().any(|c| p.get(1..1 + c.len()) == Some(c.as_slice())),
+        None => false,
+    }
 }
 
 /// The keys in a KEYS message: 64 hex each, at most MOST_KEYS (more: the first that many)
@@ -876,7 +1031,7 @@ impl Relay {
         let s = {
             let mut g = self.inner.lock().unwrap();
             match g.udp_flows.get(&(from, id)).copied() {
-                Some(flow) => match g.app_packet(flow, p, t, now, &self.replays, self.rate()) {
+                Some(flow) => match g.app_packet(flow, p, t, now, &self.replays, self.rate(), &self.limits) {
                     Taken::Send(s) => Some(s),
                     _ => None,
                 },
@@ -893,7 +1048,7 @@ impl Relay {
     #[allow(clippy::too_many_arguments)]
     fn new_flow(&self, g: &mut Inner, id: [u8; ID], p: &[u8], t: &[u8], from: SocketAddr, app: AppWay, via: &'static str, now: Instant) -> Result<(u32, Send), NoFlow> {
         let found = g.admit(&self.limits, &id, p, t, from, now, &self.replays)?;
-        let (flow, way, link_mac) = g.add(found, id, app, plain(from), via, now)?;
+        let (flow, way, link_mac) = g.add(found, id, app, plain(from), via, p.len(), &self.limits, now)?;
         Ok((flow, way.send(to_zirah(&link_mac, flow, p, t))))
     }
 
@@ -968,7 +1123,19 @@ impl Relay {
                 }
                 g.next_link += 1;
                 let number = g.next_link;
-                let link = Link { number, id, mac: mac_key(&exporter), way, conn: Some(conn.clone()), ctl: ctl_tx, keys: Vec::new(), flows: HashSet::new(), carried: 0, since: now };
+                let link = Link {
+                    number,
+                    id,
+                    mac: mac_key(&exporter),
+                    way,
+                    conn: Some(conn.clone()),
+                    ctl: ctl_tx,
+                    keys: Vec::new(),
+                    flows: HashSet::new(),
+                    unproven: VecDeque::new(),
+                    carried: 0,
+                    since: now,
+                };
                 g.links.insert(key, link);
                 g.by_id.insert(id, key);
                 Ok((number, g.links.len()))
@@ -1063,7 +1230,17 @@ impl Relay {
             }
             let now = Instant::now();
             let mut g = self.inner.lock().unwrap();
-            let idle: Vec<u32> = g.flows.iter().filter(|(_, f)| now.saturating_duration_since(f.last) >= self.limits.idle).map(|(n, _)| *n).collect();
+            // (one not proven: from when it came, its packets never kept it)
+            let unproven_for = PROVE_WITHIN.min(self.limits.idle);
+            let idle: Vec<u32> = g
+                .flows
+                .iter()
+                .filter(|(_, f)| {
+                    let quiet = now.saturating_duration_since(f.last);
+                    quiet >= self.limits.idle || (!f.proven && quiet >= unproven_for)
+                })
+                .map(|(n, _)| *n)
+                .collect();
             for f in idle {
                 g.forget(f, true);
             }
@@ -1219,7 +1396,7 @@ impl Relay {
                     // (every frame an app's for the same Zirah, with its tag: else the end)
                     let Some(d) = got.filter(|d| d.len() >= 1 + ID + 1 + knock::TAG && d[0] == FROM_APP && d[1..1 + ID] == id) else { break };
                     let (p, t) = d[1 + ID..].split_at(d.len() - 1 - ID - knock::TAG);
-                    let taken = self.inner.lock().unwrap().app_packet(flow, p, t, Instant::now(), &self.replays, self.rate());
+                    let taken = self.inner.lock().unwrap().app_packet(flow, p, t, Instant::now(), &self.replays, self.rate(), &self.limits);
                     match taken {
                         Taken::Send(s) => self.go(s),
                         Taken::Dropped => self.drop_one(),
@@ -1302,6 +1479,11 @@ impl Relay {
         self.inner.lock().unwrap().flows.len()
     }
 
+    /// Those of them whose app's address isn't proven yet (counted toward no limit)
+    pub fn unproven(&self) -> usize {
+        self.inner.lock().unwrap().flows.values().filter(|f| !f.proven).count()
+    }
+
     /// Packets it dropped (strangers', untagged, over the limits, wrong MACs)
     pub fn dropped(&self) -> u64 {
         self.dropped.load(Ordering::Relaxed)
@@ -1375,6 +1557,7 @@ mod tests {
             ctl,
             keys: Vec::new(),
             flows: HashSet::new(),
+            unproven: VecDeque::new(),
             carried: 0,
             since: Instant::now(),
         };
@@ -1393,7 +1576,8 @@ mod tests {
         (g, rx)
     }
 
-    /// An app's first packet, tagged with `key` and naming relay key `named` of `zirah`'s by its id
+    /// An app's first packet, tagged with `key` and naming relay key `named`
+    /// of `zirah`'s by its id: its flow, not proven yet
     #[allow(clippy::too_many_arguments)]
     fn try_named(g: &mut Inner, limits: &Limits, zirah: &[u8; 32], named: &[u8; 32], key: &hmac::Key, from: &str, n: u8, replays: &knock::Replays) -> Result<u32, NoFlow> {
         let p = initial(n);
@@ -1402,12 +1586,18 @@ mod tests {
         let now = Instant::now();
         let id = key_id(zirah, named);
         let found = g.admit(limits, &id, &p, &t, from, now, replays)?;
-        g.add(found, id, AppWay::Udp(from), from, "udp", now).map(|(f, _, _)| f)
+        g.add(found, id, AppWay::Udp(from), from, "udp", p.len(), limits, now).map(|(f, _, _)| f)
     }
 
-    /// The same, tagged with the key it names
+    /// A flow tagged with the key it names, its app's address proved (as by
+    /// a packet to the Zirah's connection id: flows_are_proven_by_the_zirahs_connection_ids)
     fn try_flow(g: &mut Inner, limits: &Limits, zirah: &[u8; 32], relay_key: &[u8; 32], from: &str, n: u8, replays: &knock::Replays) -> Result<u32, NoFlow> {
-        try_named(g, limits, zirah, relay_key, &knock::key_of(relay_key), from, n, replays)
+        let f = try_named(g, limits, zirah, relay_key, &knock::key_of(relay_key), from, n, replays)?;
+        if g.prove(f, limits, Instant::now()) {
+            Ok(f)
+        } else {
+            Err(NoFlow::Busy)
+        }
     }
 
     #[test]
@@ -1443,15 +1633,15 @@ mod tests {
         // Its later packets: its own key, once each Initial; on to the Zirah as
         // 0x02, the flow, the packet, the tag and the relay's MAC
         let key = knock::key_of(&relay);
-        match g.app_packet(f, &p, &knock::tag(&key, &p), Instant::now(), &replays, 1e9) {
+        match g.app_packet(f, &p, &knock::tag(&key, &p), Instant::now(), &replays, 1e9, &limits) {
             Taken::Send(Send::Tcp(_, d)) => {
                 assert_eq!(d, [&[RELAYED][..], &f.to_be_bytes(), &p, &knock::tag(&key, &p), &mac_to_zirah(&mac_key(&[1u8; 32]), f, &p, &knock::tag(&key, &p))].concat());
             }
             _ => panic!("not sent on"),
         }
-        assert!(matches!(g.app_packet(f, &p, &knock::tag(&knock::paired_key(&zirah), &p), Instant::now(), &replays, 1e9), Taken::Wrong));
+        assert!(matches!(g.app_packet(f, &p, &knock::tag(&knock::paired_key(&zirah), &p), Instant::now(), &replays, 1e9, &limits), Taken::Wrong));
         let again = initial(1);
-        assert!(matches!(g.app_packet(f, &again, &knock::tag(&key, &again), Instant::now(), &replays, 1e9), Taken::Wrong), "a first packet seen before");
+        assert!(matches!(g.app_packet(f, &again, &knock::tag(&key, &again), Instant::now(), &replays, 1e9, &limits), Taken::Wrong), "a first packet seen before");
     }
 
     #[test]
@@ -1534,6 +1724,128 @@ mod tests {
         assert_eq!(try_flow(&mut g, &limits, &b, &kb, "192.0.2.1:1002", 3, &replays).map(|f| g.flows[&f].zirah), Ok(b));
     }
 
+    /// A QUIC v1 long header of `kind` (0 Initial, 2 Handshake, 3 Retry) to `dcid` from `scid`, then `rest` bytes
+    fn long(kind: u8, dcid: &[u8], scid: &[u8], rest: usize) -> Vec<u8> {
+        let mut p = vec![0xc0 | (kind << 4), 0, 0, 0, 1, dcid.len() as u8];
+        p.extend_from_slice(dcid);
+        p.push(scid.len() as u8);
+        p.extend_from_slice(scid);
+        p.resize(p.len() + rest, 0x33);
+        p
+    }
+
+    #[test]
+    fn connection_ids_on_the_wire() {
+        let z = [7u8; 8];
+        assert_eq!(source_cid(&long(0, &[1; 8], &z, 20)), Some(z.to_vec()));
+        assert_eq!(source_cid(&long(3, &[1; 8], &z, 20)), Some(z.to_vec()), "a Retry's");
+        assert_eq!(source_cid(&long(0, &[1; 8], &[7; 4], 20)), None, "too short to be one nobody guesses");
+        assert_eq!(source_cid(&long(0, &[1; 8], &[], 20)), None);
+        let mut v0 = long(0, &[1; 8], &z, 20);
+        v0[1..5].copy_from_slice(&[0, 0, 0, 0]);
+        assert_eq!(source_cid(&v0), None, "version negotiation");
+        assert_eq!(source_cid(b"\x41 short"), None);
+        assert_eq!(source_cid(&long(0, &[1; 8], &z, 0)[..12]), None, "cut short");
+        let cids = vec![z.to_vec()];
+        assert!(proves(&cids, &long(2, &z, &[2; 8], 30)));
+        assert!(proves(&cids, &long(0, &z, &[2; 8], 30)), "an Initial after a Retry");
+        assert!(proves(&cids, &[&[0x41][..], &z, b"short header"].concat()));
+        assert!(!proves(&cids, &long(2, &[8; 8], &[2; 8], 30)));
+        assert!(!proves(&cids, &[&[0x41][..], &z[..7]].concat()));
+        assert!(!proves(&[], &long(2, &[], &[2; 8], 30)));
+        assert!(!proves(&cids, &[]));
+    }
+
+    #[test]
+    fn flows_are_proven_by_the_zirahs_connection_ids() {
+        let zirah = [8u8; 32];
+        let k = knock::relay_key_bytes(&zirah);
+        let key = knock::key_of(&k);
+        let replays = knock::Replays::new();
+        let limits = Limits { flows_per_zirah: 2, ..Limits::default() };
+        let (mut g, mut rx) = linked(zirah, Some(vec![k]));
+        let link_mac = mac_key(&[1u8; 32]);
+        let from_zirah = |f: u32, p: &[u8]| [&[RELAYED][..], &f.to_be_bytes(), p, &mac(&link_mac, f, p)].concat();
+        // A flow by a tagged Initial (from anyone, at any address): not proven,
+        // counted toward nothing (no place made), its packets not keeping it
+        let f = try_named(&mut g, &limits, &zirah, &k, &key, "192.0.2.1:1000", 1, &replays).unwrap();
+        assert!(matches!(rx.try_recv(), Ok(Ctl::Flow { flow, .. }) if flow == f));
+        assert!(!g.flows[&f].proven && g.places.is_empty() && g.links[&zirah].unproven == [f]);
+        let made = g.flows[&f].last;
+        std::thread::sleep(Duration::from_millis(5));
+        let junk = long(2, &[9; 8], &[1; 8], 40);
+        assert!(matches!(g.app_packet(f, &junk, &knock::tag(&key, &junk), Instant::now(), &replays, 1e9, &limits), Taken::Send(_)));
+        assert!(!g.flows[&f].proven && g.flows[&f].last == made, "a packet to no id the Zirah gave");
+        // Back to its address: 3 times what came from it at most (46 + 59 bytes came)
+        let came = g.flows[&f].came;
+        assert_eq!(came, initial(1).len() + junk.len());
+        assert!(g.zirah_packet(&from_zirah(f, &long(0, &[1; 8], &[5; 8], 3 * came)), Over::Tcp(9), Instant::now(), 1e9).is_none(), "more than 3 times");
+        let retry = long(3, &[1; 8], &[5; 8], 40);
+        assert!(g.zirah_packet(&from_zirah(f, &retry), Over::Tcp(9), Instant::now(), 1e9).is_some());
+        assert_eq!(g.flows[&f].cids, vec![vec![5u8; 8]]);
+        // The app's next packet to that id: proven, counted from now, and kept by its packets
+        let again = long(0, &[5; 8], &[1; 8], 40);
+        assert!(matches!(g.app_packet(f, &again, &knock::tag(&key, &again), Instant::now(), &replays, 1e9, &limits), Taken::Send(_)));
+        let fl = &g.flows[&f];
+        assert!(fl.proven && fl.cids.is_empty() && fl.last > made);
+        assert!(g.links[&zirah].unproven.is_empty() && g.links[&zirah].carried == 1);
+        assert_eq!(g.places[&tcp::place("192.0.2.1".parse().unwrap())].flows, 1);
+        // (then what goes back isn't held to 3 times)
+        assert!(g.zirah_packet(&from_zirah(f, &[0x41; 1200]), Over::Tcp(9), Instant::now(), 1e9).is_some());
+        // A short header to the id proves too
+        let f2 = try_named(&mut g, &limits, &zirah, &k, &key, "192.0.2.2:1000", 2, &replays).unwrap();
+        assert!(g.zirah_packet(&from_zirah(f2, &long(0, &[1; 8], &[6; 8], 40)), Over::Tcp(9), Instant::now(), 1e9).is_some());
+        let short = [&[0x41][..], &[6; 8], b"1-RTT"].concat();
+        assert!(matches!(g.app_packet(f2, &short, &knock::tag(&key, &short), Instant::now(), &replays, 1e9, &limits), Taken::Send(_)));
+        assert!(g.flows[&f2].proven);
+        // Unproven ones never fill the Zirah's flows (2 here): taken while
+        // they wait, and one proven with no room left is forgotten (GONE)
+        let f3 = try_named(&mut g, &limits, &zirah, &k, &key, "192.0.2.3:1000", 3, &replays);
+        assert_eq!(f3, Err(NoFlow::ZirahFull), "2 proven: no more");
+        g.forget(f2, true);
+        let f3 = try_named(&mut g, &limits, &zirah, &k, &key, "192.0.2.3:1000", 4, &replays).unwrap();
+        let f4 = try_named(&mut g, &limits, &zirah, &k, &key, "192.0.2.4:1000", 5, &replays).unwrap();
+        assert!(g.prove(f3, &limits, Instant::now()));
+        while rx.try_recv().is_ok() {}
+        assert!(!g.prove(f4, &limits, Instant::now()) && !g.flows.contains_key(&f4));
+        assert!(matches!(rx.try_recv(), Ok(Ctl::Gone(x)) if x == f4));
+        // TCP: proven at once (its connection proved the address)
+        let (mut t, _trx) = linked(zirah, Some(vec![k]));
+        let p = initial(9);
+        let tag = knock::tag(&key, &p);
+        let at: SocketAddr = "198.51.100.1:5000".parse().unwrap();
+        let found = t.admit(&limits, &key_id(&zirah, &k), &p, &tag, at, Instant::now(), &replays).unwrap();
+        let (out, _orx) = mpsc::channel(4);
+        let (tf, _, _) = t.add(found, key_id(&zirah, &k), AppWay::Tcp { out, gone: Arc::new(Notify::new()) }, at, "tcp", p.len(), &limits, Instant::now()).unwrap();
+        assert!(t.flows[&tf].proven && t.links[&zirah].unproven.is_empty() && t.places[&tcp::place(at.ip())].flows == 1);
+    }
+
+    #[test]
+    fn a_zirahs_unproven_flows_oldest_first() {
+        // Spoofed first packets (each from an address that never answers):
+        // MOST_UNPROVEN of them for a Zirah at most, the oldest going for the next
+        let zirah = [9u8; 32];
+        let k = knock::relay_key_bytes(&zirah);
+        let key = knock::key_of(&k);
+        let replays = knock::Replays::new();
+        let limits = Limits::default();
+        let (mut g, mut rx) = linked(zirah, Some(vec![k]));
+        // (all from one place: one that's no limit to them, nor they to it)
+        let made: Vec<u32> = (0..MOST_UNPROVEN as u16).map(|i| try_named(&mut g, &limits, &zirah, &k, &key, &format!("203.0.113.9:{}", 1000 + i), i as u8, &replays).unwrap()).collect();
+        assert_eq!(g.links[&zirah].unproven.len(), MOST_UNPROVEN);
+        while rx.try_recv().is_ok() {}
+        let next = try_named(&mut g, &limits, &zirah, &k, &key, "203.0.113.9:2000", 200, &replays).unwrap();
+        assert!(!g.flows.contains_key(&made[0]) && g.flows.contains_key(&made[1]) && g.flows.contains_key(&next));
+        assert_eq!(g.links[&zirah].unproven.len(), MOST_UNPROVEN);
+        assert!(matches!(rx.try_recv(), Ok(Ctl::Flow { flow, .. }) if flow == next));
+        assert!(matches!(rx.try_recv(), Ok(Ctl::Gone(x)) if x == made[0]));
+        assert!(g.udp_flows.get(&("203.0.113.9:1000".parse().unwrap(), key_id(&zirah, &k))).is_none());
+        // The real app from that place still gets its flow, and it counts
+        let real = try_flow(&mut g, &limits, &zirah, &k, "203.0.113.9:3000", 201, &replays).unwrap();
+        assert!(g.flows[&real].proven);
+        assert_eq!(g.places[&tcp::place("203.0.113.9".parse().unwrap())].flows, 1);
+    }
+
     #[test]
     fn flow_limits() {
         let zirah = [6u8; 32];
@@ -1591,7 +1903,7 @@ mod tests {
         // A wrong MAC, another key's, another flow's, or another way: nowhere
         assert!(g.zirah_packet(&make([0u8; MAC]), Over::Tcp(9), Instant::now(), 1e9).is_none());
         assert!(g.zirah_packet(&make(mac(&mac_key(&[2u8; 32]), f, &packet)), Over::Tcp(9), Instant::now(), 1e9).is_none());
-        assert!(g.zirah_packet(&make(mac(&link_mac, f + 1, &packet)), Over::Tcp(9), Instant::now(), 1e9).is_none());
+        assert!(g.zirah_packet(&make(mac(&link_mac, f.wrapping_add(1), &packet)), Over::Tcp(9), Instant::now(), 1e9).is_none());
         assert!(g.zirah_packet(&make(mac(&link_mac, f, &packet)), Over::Udp("192.0.2.9:1".parse().unwrap()), Instant::now(), 1e9).is_none(), "the link is over TCP: not taken on UDP");
         assert!(g.zirah_packet(&make(mac(&link_mac, f, &packet)), Over::Tcp(8), Instant::now(), 1e9).is_none());
         assert!(g.zirah_packet(&[RELAYED, 0, 0, 0], Over::Tcp(9), Instant::now(), 1e9).is_none());

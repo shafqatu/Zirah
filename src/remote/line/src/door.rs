@@ -356,10 +356,18 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
             incoming = relay_endpoint.accept() => {
                 let Some(incoming) = incoming else { break };
                 // (only a flow the relay said: its app's address and way are known)
-                if flows.info(&incoming.remote_address()).is_some() {
-                    take(incoming, Way::Relay(flows.clone()), &mut next);
-                } else {
-                    incoming.ignore();
+                match flows.info(&incoming.remote_address()) {
+                    // Through the relay over UDP, the app's address is proved
+                    // first: a Retry (a few bytes) before any handshake, and the
+                    // relay counts the flow once the app answers it (over TCP
+                    // its connection proved it)
+                    Some(k) if k.via == "relay" && !incoming.remote_address_validated() => {
+                        if let Err(e) = incoming.retry() {
+                            e.into_incoming().ignore();
+                        }
+                    }
+                    Some(_) => take(incoming, Way::Relay(flows.clone()), &mut next),
+                    None => incoming.ignore(),
                 }
             }
             r = reports.recv(), if reports_open => match r {
