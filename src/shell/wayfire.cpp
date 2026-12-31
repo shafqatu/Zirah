@@ -4,6 +4,9 @@
 #include <QTimer>
 #include <QtEndian>
 #include <QDebug>
+#include <QFile>
+
+#include <unistd.h>
 
 // Before the members go: a socket that is still open closes as it is destroyed,
 // and its "disconnected" would run our handler on members already freed (Notes
@@ -20,6 +23,17 @@ WayfireIpc::WayfireIpc(QObject *parent) : QObject(parent)
     connect(&m_socket, &QLocalSocket::readyRead, this, &WayfireIpc::readIncoming);
     connect(&m_socket, &QLocalSocket::connected, this, [this] { m_retries = 0; emit connectedChanged(); });
     connect(&m_socket, &QLocalSocket::disconnected, this, [this] {
+        // What was asked on that connection is never answered: said so now
+        // (else the next connection's answers went to them), and half a
+        // message of it is no start for the next
+        m_buffer.clear();
+        std::queue<Reply> unanswered;
+        unanswered.swap(m_pending);
+        while (!unanswered.empty()) {
+            Reply r = std::move(unanswered.front());
+            unanswered.pop();
+            if (r) r(QJsonObject{{"error", "disconnected"}});
+        }
         emit connectedChanged();
         QTimer::singleShot(1000, this, &WayfireIpc::connectToCompositor);
     });
@@ -38,6 +52,18 @@ void WayfireIpc::connectToCompositor()
     if (m_socket.state() != QLocalSocket::UnconnectedState) return;
     const QString path = qEnvironmentVariable("WAYFIRE_SOCKET");
     if (path.isEmpty()) { qWarning("zirah-shell: WAYFIRE_SOCKET is not set; window features are off"); return; }
+    if (m_connector) {
+        const int fd = m_connector(QFile::encodeName(path));
+        if (fd < 0 || !m_socket.setSocketDescriptor(fd, QLocalSocket::ConnectedState)) {
+            if (fd >= 0) ::close(fd);
+            // (never given up: the covered screen needs this connection)
+            QTimer::singleShot(++m_retries < 30 ? 500 : 5000, this, &WayfireIpc::connectToCompositor);
+            return;
+        }
+        m_retries = 0;
+        emit connectedChanged();
+        return;
+    }
     m_socket.connectToServer(path);
 }
 

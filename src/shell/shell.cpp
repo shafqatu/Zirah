@@ -254,7 +254,8 @@ ShellController::ShellController(QObject *parent)
     {
         QScreen *left = nullptr;
         for (QScreen *sc : QGuiApplication::screens())
-            if (!left || sc->geometry().x() < left->geometry().x() || (sc->geometry().x() == left->geometry().x() && sc->geometry().y() < left->geometry().y())) left = sc;
+            if (sc->name().startsWith(QLatin1String("HEADLESS-"))) continue;   // (Zirah Remote's twins: remotecover.h)
+            else if (!left || sc->geometry().x() < left->geometry().x() || (sc->geometry().x() == left->geometry().x() && sc->geometry().y() < left->geometry().y())) left = sc;
         if (left) m_mainScreen = left->name();
     }
     m_displaysTimer.setSingleShot(true);
@@ -263,9 +264,19 @@ ShellController::ShellController(QObject *parent)
     connect(qApp, &QGuiApplication::screenAdded, this, [this] { m_displaysTimer.start(); });
     connect(qApp, &QGuiApplication::screenRemoved, this, [this](QScreen *gone) {
         // The main screen went: the bar moves at once, the rest follows
-        if (gone && gone->name() == m_mainScreen) {
+        // (Zirah Remote's twins aren't this computer's screens: remotecover.h)
+        auto other = [gone] {
             for (QScreen *sc : QGuiApplication::screens())
-                if (sc != gone) { m_mainScreen = sc->name(); emit screensChanged(); applyPrefsToCompositor(); break; }
+                if (sc != gone && !sc->name().startsWith(QLatin1String("HEADLESS-"))) return sc->name();
+            return QString();
+        };
+        if (gone && !m_ownMain.isEmpty() && gone->name() == m_ownMain) {
+            if (const QString to = other(); !to.isEmpty()) m_ownMain = to;
+        } else if (gone && gone->name() == m_mainScreen) {
+            QString to = other();
+            for (QScreen *sc : QGuiApplication::screens())
+                if (to.isEmpty() && sc != gone) to = sc->name();
+            if (!to.isEmpty()) { m_mainScreen = to; emit screensChanged(); applyPrefsToCompositor(); }
         }
         m_displaysTimer.start();
     });
@@ -1433,7 +1444,9 @@ void ShellController::applyDisplays()
                 qInfo().noquote() << "zirah-shell: screens:" << argv.join(' ');
                 QProcess::startDetached(exe, argv);
             }
-            if (main != m_mainScreen) {
+            if (!m_ownMain.isEmpty()) {
+                m_ownMain = main;   // (covered: the bar stays on the twin until it's uncovered)
+            } else if (main != m_mainScreen) {
                 m_mainScreen = main;
                 emit screensChanged();
                 applyPrefsToCompositor();
@@ -1445,6 +1458,21 @@ void ShellController::applyDisplays()
         }
     });
     p->start(exe, {"--json"});
+}
+
+void ShellController::coverMain(const QString &twin)
+{
+    if (twin.isEmpty()) {
+        if (m_ownMain.isEmpty()) return;
+        m_mainScreen = m_ownMain;
+        m_ownMain.clear();
+    } else {
+        if (m_ownMain.isEmpty()) m_ownMain = m_mainScreen;
+        if (m_mainScreen == twin) return;
+        m_mainScreen = twin;
+    }
+    emit screensChanged();
+    applyPrefsToCompositor();
 }
 
 // Mirroring: the other screens show the main screen's picture (Wayfire's

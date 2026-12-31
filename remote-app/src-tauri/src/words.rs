@@ -103,6 +103,15 @@ pub fn ended(why: &str) -> (String, String) {
         "key-changed" => ("This isn’t the Zirah you paired with", "Its keys changed. Nothing was sent."),
         "not-paired" => ("The Zirah doesn’t know this computer any more", "Forget it here and pair again."),
         "app" | "bye" => ("You disconnected", ""),
+        "back" => (
+            "Someone at the Zirah came back",
+            "They typed the password on its screen, so the connection ended.",
+        ),
+        "locked" => ("The Zirah stayed locked", "It couldn’t be opened for you just now. Try again in a minute."),
+        "no-cover" => (
+            "The Zirah couldn’t cover its own screen",
+            "Nobody was at it, so it would have covered its screen for you first. Try again in a minute.",
+        ),
         w if w.starts_with("lost") => ("The line to the Zirah was lost", "The network may have dropped. Connect again."),
         _ => ("The Zirah ended the connection", ""),
     };
@@ -132,5 +141,9 @@ mod tests {
         assert!(refused(Refused::KeyChanged, false).detail.contains("someone may be in between"));
         assert_eq!(pairing("numbers").code, "numbers");
         assert_eq!(ended("too-many").0, "Too many wrong passwords");
+        // The covered screen (CONTRACT.md "End words")
+        assert_eq!(ended("back").0, "Someone at the Zirah came back");
+        assert_eq!(ended("locked").0, "The Zirah stayed locked");
+        assert!(!ended("no-cover").1.is_empty());
     }
 }

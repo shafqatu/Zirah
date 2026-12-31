@@ -41,6 +41,17 @@ Item {
             target: modelData
         }
     }
+    // Zirah Remote's covered screen (remotecover.h): on each of this computer's
+    // own screens while someone uses it from a paired computer
+    Instantiator {
+        model: Qt.application.screens
+        delegate: Instantiator {
+            id: coverHere
+            required property var modelData
+            active: RemoteCover.covered && RemoteCover.realScreens.indexOf(modelData.name) >= 0
+            delegate: RemoteCoverScreen { target: coverHere.modelData }
+        }
+    }
     // What a once-locker has done so far, under the chip on its window: that can be
     // on any screen, and a layer-shell window stays on its own (OncePanel.qml, once.h)
     Instantiator {

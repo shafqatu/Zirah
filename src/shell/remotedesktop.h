@@ -37,6 +37,7 @@ class QProcess;
 class QQmlEngine;
 class QSocketNotifier;
 class QTimer;
+class RemoteCover;
 
 class RemoteDesktop : public QObject
 {
@@ -82,6 +83,7 @@ private:
         QProcess *screen = nullptr;        // zirah-remote-desktop, once let in
         int control = -1;                  // the line to it (a SOCK_SEQPACKET pair)
         QSocketNotifier *notifier = nullptr;
+        QByteArray secret;                 // its password, until the covered screen has had it (remotecover.h)
     };
 
     // the line
@@ -105,7 +107,7 @@ private:
     void end(const QString &id, const QString &why);
     void gone(const QString &id);
     bool ignored(const QString &address);
-    QStringList screenArgs(const QString &can) const;
+    QStringList screenArgs(const QString &id, const QString &can) const;
     QString mayOf(const QString &keyId) const;
     // the security service
     void tellSecurity();
@@ -129,4 +131,5 @@ private:
     QHash<QString, QList<qint64>> m_wrong;   // address → when
     QHash<QString, qint64> m_blocked;                     // address → until
     QHash<QString, qint64> m_logged;                      // what was said to Security Center → when
+    RemoteCover *m_cover;                                 // the covered screen (remotecover.h)
 };

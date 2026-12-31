@@ -270,3 +270,134 @@ after a 5 s drop, 2 s after 10 s, 5 s after 12–15 s; 18 s or more ends the
 session). The Zirah ends a session whose app stopped reporting for 30 s
 while its connection lives on (a hung app). Until 31 Dec 2026 that was
 15 s, which ended sessions that QUIC would have kept.
+
+## The covered screen
+
+Decided 30 Dec 2026 ("Unlock, cover this screen"). A paired app signs in
+with the right password while this Zirah is locked, or while nobody has
+touched it for 5 minutes: it unlocks for them and covers its own screens.
+In use here (unlocked, touched in the last 5 minutes), or shared already
+with someone uncovered, nothing changes: a paired key skips the question,
+the password each time, Screen shared and Stop in the top bar, nothing
+covered. Lent (src/lend): nothing covered and nothing opened, as before.
+The app learns nothing of this: covered or not, it gets the same messages,
+so an older app works as it did.
+
+**The pieces.** The compositor (`src/capture/cover.cpp`, in the
+zirah-capture plugin) makes a headless twin of each of this computer's
+screens, `HEADLESS-N`, at its size and scale, to the right of them, and
+moves the desktop (each screen's workspaces and windows) onto its twin.
+The real screens keep only the shell's cover (`RemoteCoverScreen.qml`, a
+layer surface above everything, namespace `zirah-remote-cover`). The
+screen's program gets `--screens HEADLESS-1,…` from the shell and shows
+the named twin only (wl_output 4's name), never another screen instead;
+its virtual pointer is on that twin. Twins aren't this computer's screens:
+`zirah::screens::parse` leaves them out (Control Panel › Displays, the
+shell's own displays), unless a compositor has headless outputs only.
+
+**While covered**, the compositor:
+- keeps every key of this computer's own keyboards (libinput devices) from
+  the desktop, before Wayfire sees it (no shortcut, no app, no input
+  method: Wayfire's relay to Fcitx comes after the IGNORE): Return,
+  Backspace, Esc and the text they type (its own xkb state per keyboard,
+  the keyboard's own layout; nothing with Ctrl, Alt or the logo key) go
+  only to the shell that covered, as events below;
+- switches this computer's pointers and touchpads off (libinput's
+  send-events; again after a device is plugged in or Wayfire reads its
+  configuration again) and drops what still comes from them (buttons,
+  motion, wheels, gestures, touch), so only the screen's program's virtual
+  pointer moves. Pens and their pads are switched off for the whole time
+  it's covered or kept ("lockdown"), on the lock screen too: Wayfire 0.9
+  can't drop their events one by one;
+- but not while the lock is up: every real screen held by the lock
+  (Wayfire inhibits them once it's locked) and a lock surface on one. Then
+  the lock screen gets this computer's keys and pointer as always (someone
+  here may unlock it; that ends nothing). A lock only asked for isn't up
+  (Wayfire's "locking", up to 1 s): nothing reaches the desktop meanwhile.
+
+The shell (`src/shell/remotecover.cpp`) decides; the compositor only
+covers and uncovers. Its order: cover → the cover drawn on every real
+screen (5 s at most) → if locked, the lock screen tries the password they
+signed in with (below) and the compositor says unlocked → the screen's
+program starts on the twins. Not covered in time, or the lock not opened:
+the sign-in ends with why `no-cover` or `locked`, and it's locked again
+and uncovered; never let in uncovered instead. A compositor that can't
+say (one from before this, still running after an update, or the
+connection to it broken): `no-cover`, or `locked` while the lock screen is
+up; never as before. If the cover goes without the shell's word (the
+compositor uncovered by itself behind the lock, or the shell's connection
+to it broke), every covered connection ends with why `locked`.
+Someone signing in while the last covered one leaves: the cover stays for
+them (not let in: locked again, then uncovered).
+
+**When they leave** (the last covered connection gone, not ended by the
+password here): `loginctl lock-session`, again every 10 s until the lock is
+up, then uncovered: the desktop comes back to the real screens only behind
+the lock, and never while an unlock of the lock screen is on its way. A
+connection away (its line dropped, its app may come back) keeps the cover
+up; the cover says "Coming back for …", and Esc with nothing typed ends
+those, as Stop does.
+
+**The password typed on the cover** (PAM, this account only, as signing
+in) ends every covered connection at once with why `back` (their screen's
+programs are killed first, so their keys and pointer are gone), and any
+sign-in on its way then; then it's uncovered, unlocked: someone here came
+back. A wrong one says so under the field.
+
+**If the shell goes** while covered, or a twin goes that the compositor
+didn't take away (anyone's wlr-randr): this computer's own input stays
+kept from the desktop ("lockdown") until the lock is up, `loginctl
+lock-session` (again every 10 s); the shell gone, it uncovers by itself
+once the lock has been up for 2 s. A shell started again sees `orphan` and
+shows the cover until then.
+
+Security Center's log (which keeps 40 letters, digits and spaces of a
+line) says: "Unlocked and covered for <who>" (or "Screen covered for
+<who>"), "<who> left (locked again)", "Ended by the password typed here",
+"A wrong password typed on the cover".
+
+### Shell ↔ compositor (Wayfire IPC)
+
+Only the protected shell, and only on a connection it made while holding
+its group as its effective group (`trust.hpp` `hold_group`; the IPC server
+knows it by SO_PEERCRED's group, `peer_held_group`), not merely one from a
+process that is the shell now.
+
+| method | data | answer |
+|---|---|---|
+| `zirah-capture/cover` | `{}` | `{"covered", "locked": asked for or up, "lockUp", "lockdown", "orphan", "idle": s since this computer's own keys or pointer, "real": [names], "screens": [{"name", "of", "width", "height", "scale", "own", "x", "y"}]}` |
+| `zirah-capture/cover` | `{"on": true}` | covers (the caller gets the keys, below); the same answer. Covered by another shell that's still there: an error |
+| `zirah-capture/cover` | `{"on": false, "back": bool}` | uncovers, only for the connection that covered, and only while the lock is up or with `"back": true` (the password was typed on the cover); else an error; the same answer |
+| `zirah-capture/cover-fit` | `{"screen", "width", "height", "scale"}` or `{"screen", "own": true}` | the connection that covered only: a twin at that size (even, 240…7680 × 240…4320) and scale (1–3, in 1/120), or back at its real screen's; the same answer |
+
+Events, to the shell that covered only: `{"event": "zirah-capture/cover-key",
+"key": "text", "text": "é"}`, or `"key": "back" | "enter" | "escape"`;
+`{"event": "zirah-capture/cover-changed"}` (a screen came or went, a twin
+went, or it uncovered by itself: ask again).
+
+### Shell ↔ lock screen
+
+`$XDG_RUNTIME_DIR/zirah-lock-remote.sock` (`src/lock/remoteunlock.cpp`), a
+`SOCK_SEQPACKET` socket (0600) the lock screen listens on while it's up,
+made while it held its group. It takes only the protected shell's
+connections made while holding the shell's group (`peer_held_group`); the
+shell sends only to the protected lock screen (the same, the other way).
+One packet each, in order:
+
+| from | packet | |
+|---|---|---|
+| shell | `unlock ` + the password's bytes | within 3 s of connecting |
+| lock | `ok`, `no`, `busy` | PAM's answer (as if typed there); `ok` gives nothing back yet; `busy`: lent, or a try going on |
+| shell | `go` | within 5 s, only if still covered for them; else it closes the socket, and nothing is unlocked |
+| lock | `given` or `no` | the session given back (after the keyring), or not (lent meanwhile, or the shell's socket closed before it was) |
+
+The shell doesn't uncover between `go` and the lock's last word. The
+password is wiped on both sides once sent; one the lock screen didn't use
+isn't kept for its next prompt.
+
+### End words
+
+`no` / `stop` may carry why `back` (the password was typed on the covered
+screen), `locked` (the screen couldn't be opened for them) and `no-cover`
+(nobody was at it, and it couldn't be covered). An app that doesn't know a
+why says "The Zirah ended the connection".

@@ -22,6 +22,8 @@ qt_add_executable(zirah-shell
     security.cpp security.h
     lockscreen.cpp lockscreen.h
     remotedesktop.cpp remotedesktop.h
+    # Its covered screen: the desktop on the compositor's twins, the cover on this computer's own screens
+    remotecover.cpp remotecover.h remotecoverrules.h
     capture.cpp capture.h
     wifiagent.cpp wifiagent.h
     cameraguard.cpp cameraguard.h
@@ -196,6 +198,7 @@ qt_add_qml_module(zirah-shell
         DesktopIcons.qml
         Overlay.qml
         GoodbyeScreen.qml
+        RemoteCoverScreen.qml
         AppDrag.qml
         StatusArea.qml
         MorePanel.qml
@@ -390,6 +393,11 @@ target_compile_definitions(zirah-keysheet-tests PRIVATE
     ZIRAH_APPKEYS="${CMAKE_CURRENT_SOURCE_DIR}/appkeys.json"
     ZIRAH_WAYFIRE_INI="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/zirah/wayfire.ini")
 target_link_libraries(zirah-keysheet-tests PRIVATE Qt6::Core Qt6::Test)
+
+# Zirah Remote's covered screen: when it covers, and its password field (make tests APP=remotecover)
+add_executable(zirah-remotecover-tests EXCLUDE_FROM_ALL tests/tst_remotecover.cpp remotecoverrules.h ${CMAKE_SOURCE_DIR}/common/screens.h)
+target_include_directories(zirah-remotecover-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-remotecover-tests PRIVATE Qt6::Core Qt6::Test)
 
 # Which lamp is the screen's (src/common/backlight.h), on made-up laptops (make tests APP=backlight)
 add_executable(zirah-backlight-tests EXCLUDE_FROM_ALL tests/tst_backlight.cpp)
