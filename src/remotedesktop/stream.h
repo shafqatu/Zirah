@@ -8,7 +8,10 @@
 #include "keys.h"
 #include "media.h"
 #include "screen.h"
+#include "sound.h"
 #include "tiles.h"
+
+#include <QString>
 
 #include <cstdint>
 #include <string>
@@ -27,7 +30,7 @@ struct Options
 class Stream
 {
 public:
-    Stream(Screen &screen, H264 &h264, Keys &keys, Control &control, media::Link &link, const Options &options);
+    Stream(Screen &screen, H264 &h264, Keys &keys, Control &control, media::Link &link, Sound &sound, const Options &options);
     int run();   // until it ends: 0, or why not
 
 private:
@@ -35,6 +38,7 @@ private:
     void input(const media::Message &m);   // keys and the pointer, in "see and use"
     void forWork(const media::Message &m); // the layout, text, the power menu (src/remote/line/src/desk.rs)
     void letHeldGo();
+    void micState(bool on, const QString &why);   // to the app, through the line
     void fromShell();
     void want();                       // asks for the next picture when there's credit for it
     void bank(double bytes);           // the tiles' share of the line, less what was sent
@@ -50,6 +54,8 @@ private:
     Keys &m_keys;
     Control &m_control;
     media::Link &m_link;
+    Sound &m_sound;
+    bool m_soundGone = false;   // (the helper ended: its socket isn't looked at again)
     Options m_options;
     Tiles m_tiles;
     Kept m_kept;   // the picture sent last, to find what really changed

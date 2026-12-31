@@ -8,9 +8,12 @@
 //                   text {"text","n"}  for work (src/shell/remotedesk.h): text the app
 //                                      computer's input method composed, for the shell to type
 //                   ask {"what": "power"}   the lock and power menu
+//                   ask {"what": "mic", "on"}   the app's microphone here, on or off (sound.h)
 //   from the shell  stop {"why": "stopped|time|off"}
 //                   typed {"n"}        text n went: what came after it goes now
 //                   mac-keys {"on"}    the compositor keeps this keyboard's modifiers
+//                   mic {"on", "why"}  the app's microphone is on or off here now
+//                                      (why: asked, here: the top bar, locked, error)
 #include <QByteArray>
 #include <QJsonObject>
 #include <string>

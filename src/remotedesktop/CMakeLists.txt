@@ -12,6 +12,10 @@
 #                                The shell starts it once someone is let in
 #   zirah-remote-desktop-check   /usr/libexec/zirah; the password check (PAM, its own small
 #                                process, as the lock screen's), started by the shell
+#   zirah-remote-sound           /usr/libexec/zirah; the sound for one person working here
+#                                (see and use): a PipeWire sink every program plays to while
+#                                they're in, and their microphone once asked; plain samples to
+#                                and from their screen program, which makes and reads the Opus
 #
 #   zirah-remote-desktop --check-sandbox   its walls, tried
 #   zirah-remote-desktop --encoders        which H.264 makers this computer has
@@ -20,6 +24,8 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Core)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(RD_AV REQUIRED IMPORTED_TARGET libavcodec libavutil libswscale)
 pkg_check_modules(RD_WL REQUIRED IMPORTED_TARGET wayland-client xkbcommon libpng)
+pkg_check_modules(RD_OPUS REQUIRED IMPORTED_TARGET opus)
+pkg_check_modules(RD_PW REQUIRED IMPORTED_TARGET libpipewire-0.3)
 
 enable_language(C)   # wayland-scanner writes C
 pkg_get_variable(RD_WAYLAND_SCANNER wayland-scanner wayland_scanner)
@@ -49,13 +55,24 @@ add_executable(zirah-remote-desktop
     encoder.cpp encoder.h
     tilepng.cpp tilepng.h
     control.cpp control.h
+    sound.cpp sound.h
     walls.cpp walls.h
     ${RD_WL_SOURCES})
 set_target_properties(zirah-remote-desktop PROPERTIES AUTOMOC OFF)
 target_include_directories(zirah-remote-desktop PRIVATE ${RD_WL_GEN} ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(zirah-remote-desktop PRIVATE -Wall -Wextra)
-target_link_libraries(zirah-remote-desktop PRIVATE Qt6::Core PkgConfig::RD_AV PkgConfig::RD_WL)
+target_link_libraries(zirah-remote-desktop PRIVATE Qt6::Core PkgConfig::RD_AV PkgConfig::RD_WL PkgConfig::RD_OPUS)
 install(TARGETS zirah-remote-desktop RUNTIME DESTINATION libexec)
+
+# The sound helper (soundhelper.cpp): PipeWire for one person working here from
+# another computer, plain samples to and from that person's screen program;
+# its own AppArmor profile (zirah.remote-sound) and the screen's walls
+add_executable(zirah-remote-sound soundhelper.cpp control.cpp control.h walls.cpp walls.h)
+set_target_properties(zirah-remote-sound PROPERTIES AUTOMOC OFF)
+target_include_directories(zirah-remote-sound PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(zirah-remote-sound PRIVATE -Wall -Wextra)
+target_link_libraries(zirah-remote-sound PRIVATE Qt6::Core PkgConfig::RD_PW)
+install(TARGETS zirah-remote-sound RUNTIME DESTINATION libexec/zirah)
 
 # The password check: PAM in a process of its own, never in the shell's or the line's
 find_path(RD_PAM_INCLUDE_DIR security/pam_appl.h REQUIRED)
@@ -92,10 +109,10 @@ install(PROGRAMS ${RD_LINE_BIN} DESTINATION libexec/zirah)
 # PNG and H.264; and the line's own (cargo test, which runs both ends of it)
 find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(zirah-remotedesktop-tests EXCLUDE_FROM_ALL tests/tst_remotedesktop.cpp keys.cpp keys.h screen.h tiles.h encoder.cpp encoder.h
-    media.cpp media.h tilepng.cpp tilepng.h)
+    media.cpp media.h tilepng.cpp tilepng.h sound.cpp sound.h)
 set_target_properties(zirah-remotedesktop-tests PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-remotedesktop-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(zirah-remotedesktop-tests PRIVATE Qt6::Core Qt6::Test PkgConfig::RD_AV PkgConfig::RD_WL)
+target_link_libraries(zirah-remotedesktop-tests PRIVATE Qt6::Core Qt6::Test PkgConfig::RD_AV PkgConfig::RD_WL PkgConfig::RD_OPUS)
 # make tests runs each zirah-NAME-tests program it finds in the build folder,
 # so the line's tests are a script of that name: building the target compiles
 # them (cargo test --no-run), and the script runs them (cargo test, already

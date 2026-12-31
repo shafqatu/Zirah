@@ -1,0 +1,59 @@
+# Zirah: zirah-remote-sound, Zirah Remote's sound (src/remotedesktop/soundhelper.cpp).
+# The shell starts one for each person working at this Zirah from another
+# computer (see and use), with the sound socket to that person's screen
+# program (fd 3) and a line back to the shell (fd 4). It holds the person's
+# PipeWire and nothing else: a sink of its own, which every program plays to
+# while they're in (so this Zirah's speakers stay quiet), and a microphone of
+# its own once they asked. It reads only plain samples the screen program made
+# (the Opus decoder is there, behind that program's walls). No network, no
+# D-Bus, no files of the person's but their PipeWire settings, nothing it can
+# start. It walls itself in too (Landlock before its first thread, seccomp once
+# PipeWire is connected: walls.h). It runs setgid zirah-remote-sound and gives
+# the group up once connected; WirePlumber's Zirah hook knows its nodes by that
+# group on its PipeWire socket (pipewire.sec.gid) and makes only them the
+# defaults (scripts/zirah/remote-sound.lua).
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-remote-sound /usr/libexec/zirah/zirah-remote-sound {
+  include <abstractions/base>
+
+  # Its two sockets (given), PipeWire's socket (connected once, at the start)
+  unix (send, receive, getattr, getopt, setopt, shutdown) type=seqpacket,
+  unix (create, connect, send, receive, getattr, getopt, setopt, shutdown) type=stream,
+  owner @{run}/user/@{uid}/pipewire-0 rw,
+  deny @{run}/user/@{uid}/pipewire-0-manager rw,
+  deny @{run}/user/@{uid}/bus rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+  deny network inet,
+  deny network inet6,
+  deny network netlink,
+  deny network packet,
+
+  /usr/libexec/zirah/zirah-remote-sound mr,
+  /usr/lib/@{multiarch}/** mr,
+  /usr/share/pipewire/{,**} r,
+  /etc/pipewire/{,**} r,
+  owner @{HOME}/.config/pipewire/{,**} r,
+  /etc/ld.so.cache r,
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  /etc/xdg/QtProject/qtlogging.ini r,
+  /dev/null rw,
+  @{PROC}/@{pid}/** r,
+  @{PROC}/cpuinfo r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm w,
+  @{sys}/devices/system/cpu/** r,
+  @{sys}/devices/system/node/** r,
+  # (PipeWire asks who the account is: the name it shows for a client; not needed)
+  deny /etc/passwd r,
+  deny /etc/nsswitch.conf r,
+  deny /etc/group r,
+
+  # The shell ends it; it may signal itself
+  signal (receive) set=(kill, term, hup) peer=unconfined,
+  signal (send, receive) peer=zirah-remote-sound,
+
+  include if exists <local/zirah.remote-sound>
+}

@@ -74,6 +74,7 @@
 namespace
 {
 int g_landlockAbi = 0;
+const char *g_name = "zirah-remote-desktop";   // (whose walls: its messages say)
 
 bool limit(int resource, rlim_t value)
 {
@@ -115,6 +116,17 @@ int llCreate(const landlock_ruleset_attr *attr, size_t size, __u32 flags) { retu
 int llAdd(int fd, landlock_rule_type type, const void *attr) { return int(syscall(__NR_landlock_add_rule, fd, type, attr, 0)); }
 int llRestrict(int fd) { return int(syscall(__NR_landlock_restrict_self, fd, 0)); }
 
+// The sound helper's (zirah-remote-sound): its libraries, PipeWire's own
+// configuration, and the person's for their PipeWire if they have one
+QList<QByteArray> soundPlaces()
+{
+    const QByteArray home = qgetenv("HOME"), config = qgetenv("XDG_CONFIG_HOME");
+    QList<QByteArray> places{"/usr", "/etc/ld.so.cache", "/etc/pipewire", "/etc/localtime", "/proc/self", "/proc/cpuinfo"};
+    if (config.startsWith('/')) places << config + "/pipewire";
+    else if (home.startsWith('/') && home != "/") places << home + "/.config/pipewire";
+    return places;
+}
+
 QList<QByteArray> readablePlaces()
 {
     const QByteArray home = qgetenv("HOME");
@@ -151,11 +163,13 @@ void hide()
 
 int landlockAbi() { return g_landlockAbi; }
 
-bool landlock()
+void name(const char *program) { g_name = program; }
+
+bool landlock(For who)
 {
     // Landlock covers the thread that asks and those it starts after: there must be no other yet
     if (const int n = threads(); n != 1) {
-        fprintf(stderr, "zirah-remote-desktop: %d threads before Landlock; expected 1\n", n);
+        fprintf(stderr, "%s: %d threads before Landlock; expected 1\n", g_name, n);
         return false;
     }
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) return false;
@@ -189,7 +203,7 @@ bool landlock()
 #endif
     const int ruleset = llCreate(&attr, size, 0);
     if (ruleset < 0) {
-        fprintf(stderr, "zirah-remote-desktop: Landlock: %s\n", strerror(errno));
+        fprintf(stderr, "%s: Landlock: %s\n", g_name, strerror(errno));
         return false;
     }
     auto allow = [&](const QByteArray &place, __u64 dirAccess, __u64 fileAccess) {
@@ -202,14 +216,15 @@ bool landlock()
         rule.parent_fd = fd;
         const int rc = llAdd(ruleset, LANDLOCK_RULE_PATH_BENEATH, &rule);
         close(fd);
-        if (rc != 0) fprintf(stderr, "zirah-remote-desktop: Landlock rule for %s: %s\n", place.constData(), strerror(errno));
+        if (rc != 0) fprintf(stderr, "%s: Landlock rule for %s: %s\n", g_name, place.constData(), strerror(errno));
         return rc == 0;
     };
     const __u64 read = LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_READ_DIR;
     bool ok = true;
-    for (const QByteArray &place : readablePlaces()) ok = allow(place, read, LANDLOCK_ACCESS_FS_READ_FILE) && ok;
+    for (const QByteArray &place : who == For::Sound ? soundPlaces() : readablePlaces()) ok = allow(place, read, LANDLOCK_ACCESS_FS_READ_FILE) && ok;
     // The graphics chip, for H.264 made there (VA-API): its render nodes, read, written, asked
-    ok = allow("/dev/dri", read | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev, LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev) && ok;
+    if (who == For::Screen)
+        ok = allow("/dev/dri", read | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev, LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_WRITE_FILE | ioctlDev) && ok;
     if (!ok) {
         close(ruleset);
         return false;
@@ -217,7 +232,7 @@ bool landlock()
     const int rc = llRestrict(ruleset);
     close(ruleset);
     if (rc != 0) {
-        fprintf(stderr, "zirah-remote-desktop: Landlock: %s\n", strerror(errno));
+        fprintf(stderr, "%s: Landlock: %s\n", g_name, strerror(errno));
         return false;
     }
     g_landlockAbi = abi;
@@ -357,7 +372,7 @@ std::vector<sock_filter> filter()
 bool seal()
 {
     if (!setLimits()) {
-        fprintf(stderr, "zirah-remote-desktop: limits: %s\n", strerror(errno));
+        fprintf(stderr, "%s: limits: %s\n", g_name, strerror(errno));
         return false;
     }
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 || prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0) return false;
@@ -366,7 +381,7 @@ bool seal()
     // Every thread at once (the H.264 maker's too)
     const long rc = syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_TSYNC, &prog);
     if (rc != 0) {
-        fprintf(stderr, "zirah-remote-desktop: seccomp: %s\n", rc < 0 ? strerror(errno) : "a thread refused");
+        fprintf(stderr, "%s: seccomp: %s\n", g_name, rc < 0 ? strerror(errno) : "a thread refused");
         return false;
     }
     return true;
@@ -388,7 +403,7 @@ int check(const Works &works)
     const QByteArray home = qgetenv("HOME");
     for (const char *name : {"/.bashrc", "/.profile", "/.zshrc", "/.config/user-dirs.dirs", "/.ssh/known_hosts"})
         if (access((home + name).constData(), F_OK) == 0) { homeFile = home + name; break; }
-    out << "zirah-remote-desktop --check-sandbox\n";
+    out << g_name << " --check-sandbox\n";
     out << "  sealed   seccomp " << statusLine("Seccomp") << " (2 = filter), NoNewPrivs " << statusLine("NoNewPrivs") << ", dumpable "
         << prctl(PR_GET_DUMPABLE, 0, 0, 0, 0) << ", Landlock "
         << (g_landlockAbi ? QStringLiteral("ABI %1").arg(g_landlockAbi) : QStringLiteral("not in this kernel")) << "\n";

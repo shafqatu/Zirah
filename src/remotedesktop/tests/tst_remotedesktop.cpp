@@ -3,11 +3,14 @@
 #include "encoder.h"
 #include "keys.h"
 #include "media.h"
+#include "sound.h"
 #include "tilepng.h"
 #include "tiles.h"
 
 #include <QTest>
+#include <cmath>
 #include <cstring>
+#include <opus/opus.h>
 #include <linux/input-event-codes.h>
 #include <png.h>
 #include <sys/socket.h>
@@ -237,6 +240,102 @@ private slots:
         px.assign(px.size(), 0x90);
         QVERIFY(enc.encode(px.data(), 640 * 4, zrd::kBGRX, false, bits));
         QVERIFY(enc.codec().rfind("avc1.4d00", 0) == 0);
+    }
+
+    // Sound (sound.h): 20 ms Opus packets of what plays, nothing while it's silent
+    void soundGoesAsOpus()
+    {
+        zrd::Sound s(99);   // (never read or written in these)
+        QVERIFY(s.open());
+        std::vector<int16_t> tone(size_t(zrd::Sound::kFrame) * 2 * 5 + 100);
+        for (size_t i = 0; i < tone.size(); ++i) tone[i] = int16_t(8000 * std::sin(double(i / 2) * 2 * M_PI * 440 / 48000));
+        std::vector<std::vector<uint8_t>> packets;
+        s.take(tone.data(), tone.size() / 2, packets);
+        QVERIFY2(packets.empty(), "nothing until the line says the app takes it");
+        s.setSending(true);
+        s.take(tone.data(), tone.size() / 2, packets);
+        QCOMPARE(packets.size(), size_t(5));   // (the 50 frames left over wait for more)
+        for (const auto &p : packets) QVERIFY(!p.empty() && p.size() < 400);
+        // Silence: a little of it goes (the end of a word), then none
+        packets.clear();
+        std::vector<int16_t> quiet(size_t(zrd::Sound::kFrame) * 2 * 30, 0);
+        s.take(quiet.data(), quiet.size() / 2, packets);
+        QVERIFY(packets.size() >= 9 && packets.size() <= 11);
+        packets.clear();
+        s.take(tone.data(), tone.size() / 2, packets);
+        QVERIFY(!packets.empty());
+        // A slow line: 32 kbit/s, and back
+        s.setLineKbps(900);
+        QCOMPARE(s.bitrate(), 32000);
+        s.setLineKbps(1500);
+        QCOMPARE(s.bitrate(), 32000);
+        s.setLineKbps(5000);
+        QCOMPARE(s.bitrate(), 64000);
+    }
+
+    // The app's microphone (sound.h): only while on; a lost packet from its copy
+    void theMicrophone()
+    {
+        int err = 0;
+        OpusEncoder *app = opus_encoder_create(48000, 1, OPUS_APPLICATION_VOIP, &err);
+        QVERIFY(err == OPUS_OK);
+        std::vector<std::vector<uint8_t>> opus;
+        for (int f = 0; f < 6; ++f) {
+            int16_t pcm[zrd::Sound::kFrame];
+            for (int i = 0; i < zrd::Sound::kFrame; ++i) pcm[i] = int16_t(6000 * std::sin(double(f * zrd::Sound::kFrame + i) * 2 * M_PI * 300 / 48000));
+            uint8_t out[1275];
+            const int n = opus_encode(app, pcm, zrd::Sound::kFrame, out, sizeof out);
+            QVERIFY(n > 0);
+            opus.emplace_back(out, out + n);
+        }
+        opus_encoder_destroy(app);
+        // A MIC datagram as the app's line makes it (src/remote/line/src/sound.rs)
+        auto datagram = [&](uint32_t number, bool twice) {
+            const std::vector<uint8_t> &p = opus[number - 1];
+            std::vector<uint8_t> d{0x76, uint8_t(twice ? 1 : 0)};
+            zrd::media::put16(d, uint16_t(p.size()));
+            zrd::media::put32(d, number);
+            d.insert(d.end(), p.begin(), p.end());
+            if (twice) d.insert(d.end(), opus[number - 2].begin(), opus[number - 2].end());
+            return d;
+        };
+        zrd::Sound s(99);
+        std::vector<int16_t> heard;
+        s.heard = &heard;
+        auto d1 = datagram(1, false);
+        s.micDatagram(d1.data(), d1.size());
+        QVERIFY2(heard.empty(), "not while it's off");
+        s.setMic(true);
+        s.micDatagram(d1.data(), d1.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame));
+        s.micDatagram(d1.data(), d1.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame));   // the same again: not used
+        // 2 is lost; 3 carries it
+        auto d3 = datagram(3, true);
+        s.micDatagram(d3.data(), d3.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame) * 3);
+        // 4 and 5 lost, no copy: Opus makes them up
+        auto d6 = datagram(6, false);
+        s.micDatagram(d6.data(), d6.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame) * 6);
+        // Badly made ones are dropped
+        for (int cut : {1, 7, 9}) {
+            auto bad = datagram(6, true);
+            bad.resize(size_t(cut));
+            s.micDatagram(bad.data(), bad.size());
+        }
+        auto bad = datagram(6, false);
+        bad[0] = 0x75;
+        s.micDatagram(bad.data(), bad.size());
+        bad = datagram(6, false);
+        bad.push_back(0);   // something after it, without the flag
+        s.micDatagram(bad.data(), bad.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame) * 6);
+        s.setMic(false);
+        auto d7 = datagram(6, false);
+        d7[7] = 7;
+        s.micDatagram(d7.data(), d7.size());
+        QCOMPARE(heard.size(), size_t(zrd::Sound::kFrame) * 6);
     }
 };
 

@@ -25,9 +25,14 @@
 
 namespace zrd::walls
 {
+// Whose walls: the screen's program, or the sound helper (zirah-remote-sound,
+// soundhelper.cpp: PipeWire's socket, opened before seal(), and nothing else
+// of the screen's: no graphics chip, no fonts)
+enum class For { Screen, Sound };
+void name(const char *program);   // for its messages ("zirah-remote-desktop")
 void early();
 void hide();
-bool landlock();
+bool landlock(For who = For::Screen);
 bool seal();
 int landlockAbi();
 QByteArray statusLine(const char *key);

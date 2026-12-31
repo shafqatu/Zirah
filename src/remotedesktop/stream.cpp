@@ -42,10 +42,13 @@ uint32_t buttonOf(uint8_t b)
 }
 
 constexpr int64_t kQuietMs = 300;   // still this long: sent again exactly
+// More than this waiting for the line (a key frame is that much and more): the
+// sound waits for nothing, so it's dropped meanwhile
+constexpr size_t kSoundBacklog = 1 << 20;
 }
 
-Stream::Stream(Screen &screen, H264 &h264, Keys &keys, Control &control, media::Link &link, const Options &options)
-    : m_screen(screen), m_h264(h264), m_keys(keys), m_control(control), m_link(link), m_options(options)
+Stream::Stream(Screen &screen, H264 &h264, Keys &keys, Control &control, media::Link &link, Sound &sound, const Options &options)
+    : m_screen(screen), m_h264(h264), m_keys(keys), m_control(control), m_link(link), m_sound(sound), m_options(options)
 {
     m_tiles.reset(screen.width(), screen.height());
 }
@@ -80,6 +83,7 @@ void Stream::fromLine(const media::Message &m)
         // frame; the app's picture and its sharp tiles are still right, so it
         // carries only what changed, and the tiles stay)
         if (b.size() >= 4 && m_h264.setRate(int(media::get32(b.data())), nowMs())) m_rekey = true;
+        if (b.size() >= 4) m_sound.setLineKbps(media::get32(b.data()));
         return;
     case media::kRefresh: m_refresh = true; return;
     case media::kMode:
@@ -103,6 +107,13 @@ void Stream::fromLine(const media::Message &m)
             if (m_held.size() > 2048) letHeldGo();
         } else if (m.kind == media::kLayout || m.kind == media::kText || m.kind == media::kAsk) forWork(m);
         else input(m);
+        return;
+    // Sound (sound.h): never held back
+    case media::kSoundOn:
+        m_sound.setSending(!b.empty() && b[0] == 1 && m_sound.open());
+        return;
+    case media::kMic:
+        m_sound.micDatagram(b.data(), b.size());
         return;
     default: return;
     }
@@ -176,6 +187,21 @@ void Stream::forWork(const media::Message &m)
         return;
     }
     if (m.kind == media::kAsk && !b.empty() && b[0] == 1) m_control.send("ask", QJsonObject{{QStringLiteral("what"), QStringLiteral("power")}});
+    // The microphone: the shell decides, and says so (fromShell's "mic")
+    if (m.kind == media::kAsk && !b.empty() && (b[0] == 2 || b[0] == 3)) {
+        if (!m_sound.open()) {
+            if (b[0] == 2) micState(false, "error");
+            return;
+        }
+        m_control.send("ask", QJsonObject{{QStringLiteral("what"), QStringLiteral("mic")}, {QStringLiteral("on"), b[0] == 2}});
+    }
+}
+
+void Stream::micState(bool on, const QString &why)
+{
+    m_link.send(media::kMicState, QJsonDocument(QJsonObject{{QStringLiteral("on"), on}, {QStringLiteral("why"), why}})
+                                      .toJson(QJsonDocument::Compact)
+                                      .toStdString());
 }
 
 void Stream::letHeldGo()
@@ -206,6 +232,12 @@ void Stream::fromShell()
             m_screen.releaseKeys();
             m_keys.reset();
             m_compositorKeys = body.value(QLatin1String("on")).toBool();
+        } else if (kind == "mic" && m_using) {
+            // The shell turned the app's microphone on or off here (asked, or from the top bar)
+            const bool on = body.value(QLatin1String("on")).toBool() && m_sound.open();
+            m_sound.setMic(on);
+            const QString why = body.value(QLatin1String("why")).toString();
+            micState(on, why.isEmpty() ? QStringLiteral("asked") : why);
         }
     }
     if (m_control.closed()) end("shell");
@@ -410,11 +442,12 @@ int Stream::run()
         stats();
         m_screen.flush();
         m_screen.prepare();
-        pollfd p[3] = {{m_screen.fd(), POLLIN, 0}, {m_link.fd(), short(POLLIN | (m_link.pending() ? POLLOUT : 0)), 0}, {m_control.fd(), POLLIN, 0}};
+        pollfd p[4] = {{m_screen.fd(), POLLIN, 0}, {m_link.fd(), short(POLLIN | (m_link.pending() ? POLLOUT : 0)), 0}, {m_control.fd(), POLLIN, 0},
+                       {m_soundGone ? -1 : m_sound.fd(), POLLIN, 0}};
         int timeout = m_tiles.anyLossy() ? 100 : 1000;
         if (m_nextAt) timeout = int(std::clamp<int64_t>(m_nextAt - nowMs(), 0, timeout));   // the next picture's turn
         if (m_holdUntil) timeout = int(std::clamp<int64_t>(m_holdUntil - nowMs(), 0, timeout));
-        const int n = poll(p, 3, timeout);
+        const int n = poll(p, 4, timeout);
         if (!m_screen.dispatch(n > 0 && (p[0].revents & POLLIN))) {
             end("screen");
             break;
@@ -433,6 +466,14 @@ int Stream::run()
             for (const media::Message &m : in) fromLine(m);
         }
         if (p[2].revents & (POLLIN | POLLHUP | POLLERR)) fromShell();
+        if (p[3].revents & (POLLIN | POLLHUP | POLLERR)) {
+            std::vector<std::vector<uint8_t>> packets;
+            if (!m_sound.read(packets)) m_soundGone = true;
+            // (sound that can't go now is no use later: a line that isn't
+            // taking what's sent gets none, rather than a growing wait)
+            for (const std::vector<uint8_t> &packet : packets)
+                if (m_link.queued() < kSoundBacklog) m_link.send(media::kSound, packet);
+        }
     }
     // Let go of every key and button still down
     m_screen.stopInput();

@@ -19,10 +19,14 @@ constexpr uint8_t kTiles = 0x03;       // u32 after, u16 count, then each u16 x,
 constexpr uint8_t kScreen = 0x04;      // u16 width, u16 height
 constexpr uint8_t kClipboard = 0x05;   // text
 constexpr uint8_t kLayoutSet = 0x25;   // JSON {"layout", "variant", "ok"}: what it types with now (for work)
+constexpr uint8_t kSound = 0x26;       // one Opus packet (20 ms) of the Zirah's sound (sound.h)
+constexpr uint8_t kMicState = 0x27;    // JSON {"on", "why"}: the app's microphone here, now
 // From the line
 constexpr uint8_t kLayout = 0x0a;      // JSON {"layout", "variant"}: type with the app computer's layout (for work)
 constexpr uint8_t kText = 0x0b;        // UTF-8: text an input method composed there, for the shell to type
-constexpr uint8_t kAsk = 0x0c;         // u8 1: the lock and power menu, for the shell to open
+constexpr uint8_t kAsk = 0x0c;         // u8 1: the lock and power menu, for the shell to open; 2 the microphone on, 3 off
+constexpr uint8_t kSoundOn = 0x0d;     // u8 1: the app takes the Zirah's sound
+constexpr uint8_t kMic = 0x0e;         // a MIC datagram from the app, as it came (sound.h)
 constexpr uint8_t kCredit = 0x10;      // u16: frames it may make now
 constexpr uint8_t kRate = 0x11;        // u32 kbit/s
 constexpr uint8_t kRefresh = 0x12;

@@ -324,6 +324,17 @@ if [ -e /usr/libexec/zirah/zirah-read-play ]; then
     chmod 2755 /usr/libexec/zirah/zirah-read-play
 fi
 
+# Zirah Remote's sound helper (src/remotedesktop/soundhelper.cpp) runs setgid
+# zirah-remote-sound, connects to PipeWire first thing and drops the group: the
+# socket keeps it (SO_PEERCRED), and that's how WirePlumber's hook knows the
+# helper's sink and microphone from any other program's (scripts/zirah/
+# remote-sound.lua, which has the number: fixed, 958). No members, no files.
+getent group zirah-remote-sound >/dev/null || groupadd --system --gid 958 zirah-remote-sound
+if [ -e /usr/libexec/zirah/zirah-remote-sound ]; then
+    chown root:zirah-remote-sound /usr/libexec/zirah/zirah-remote-sound
+    chmod 2755 /usr/libexec/zirah/zirah-remote-sound
+fi
+
 # Fewer programs with raised rights (0.9.8, scripts/release-audit): Debian
 # installs these setuid root for setups Zirah doesn't have. Zirah runs
 # ntfs-3g and mount.cifs only from its own root helpers (src/admin), pppd only

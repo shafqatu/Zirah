@@ -1,7 +1,8 @@
 // zirah-remote-desktop: one person's look at this screen through Zirah Remote
 // (src/remote/CONTRACT.md). The shell starts it once someone is let in, with
 // the screen's socket to zirah-remote-line on fd 3 and a line to the shell on
-// fd 4 (control.h). See stream.h for what it does, walls.h for what it can't.
+// fd 4 (control.h), and in see and use the sound helper's socket on fd 5
+// (sound.h). See stream.h for what it does, walls.h for what it can't.
 //
 //   zirah-remote-desktop --can use|see [--layout us --variant "" --xkb-options ""] [--fps N]
 //   zirah-remote-desktop --check-sandbox      its walls, tried
@@ -12,6 +13,7 @@
 #include "media.h"
 #include "tilepng.h"
 #include "screen.h"
+#include "sound.h"
 #include "stream.h"
 #include "walls.h"
 
@@ -130,6 +132,17 @@ int main(int argc, char **argv)
                              f.format = zrd::kBGRX;
                              return zrd::png(f, zrd::Rect{0, 0, 64, 64}, out) && out.size() > 8 && memcmp(out.data(), "\x89PNG", 4) == 0;
                          }});
+        works.push_back({QStringLiteral("Opus, both ways (the sound, the app's microphone)"), [] {
+                             zrd::Sound s(99);   // (an fd number that's never read here)
+                             std::vector<int16_t> heard;
+                             s.heard = &heard;
+                             s.setSending(true);
+                             std::vector<int16_t> tone(zrd::Sound::kFrame * 2 * 3);
+                             for (size_t i = 0; i < tone.size(); ++i) tone[i] = int16_t((i / 2 % 48) * 400 - 9600);
+                             std::vector<std::vector<uint8_t>> packets;
+                             s.take(tone.data(), tone.size() / 2, packets);
+                             return s.open() && packets.size() == 3 && !packets[0].empty();
+                         }});
         works.push_back({QStringLiteral("a keyboard layout (XKB, de)"), [] {
                              zrd::Keys k;
                              return k.load("de", "", "") && !k.keymapText().empty();
@@ -169,11 +182,13 @@ int main(int argc, char **argv)
         control.send("bye", QJsonObject{{QStringLiteral("why"), !h264Works ? QStringLiteral("no-encoder") : QStringLiteral("no-screen")}});
         return 3;
     }
+    // The sound helper's socket (see and use only; without it, no sound)
+    zrd::Sound sound(options.mayUse && isStream(5, SOCK_SEQPACKET) ? 5 : -1);
     if (!zrd::walls::seal()) {
         control.send("bye", QJsonObject{{QStringLiteral("why"), QStringLiteral("error")}});
         return 6;
     }
     zrd::media::Link link(3);
-    zrd::Stream stream(screen, h264, keys, control, link, options);
+    zrd::Stream stream(screen, h264, keys, control, link, sound, options);
     return stream.run();
 }
