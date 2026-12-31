@@ -45,6 +45,9 @@ pub mod kind {
     pub const COME_BACK_KEY: u8 = 0x25;
     /// The answer to COME_BACK {"ok", "why"}; GO follows when ok
     pub const COME_BACK_RESULT: u8 = 0x27;
+    /// Once in, and again when it changes: the session ends in this many seconds,
+    /// the Zirah's limit {"in": n} ({"in": 0}: it doesn't end); then END "time-up"
+    pub const ENDS: u8 = 0x2a;
     pub const SCREEN: u8 = 0x60;
     pub const STATS: u8 = 0x61;
     // the Zirah → the app (one stream each): exact tiles

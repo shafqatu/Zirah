@@ -89,6 +89,9 @@ pub enum Event {
     ComeBackKey { key: crate::wipe::Secret, seconds: u32 },
     /// The answer to come_back: ok, and GO follows; else sign in with the password
     ComeBack { ok: bool, why: String },
+    /// The session ends in this many seconds, the Zirah's limit (0: it doesn't
+    /// end); again when the Zirah's owner changes it (CONTRACT.md "Long days")
+    Ends { seconds: u32 },
     /// About the line, every second: kbps, rttMs, loss, spares, fps, encoder…
     Stats(serde_json::Value),
     Ended { why: String },
@@ -621,6 +624,7 @@ impl Session {
                             Event::ComeBackKey { key: k, seconds: v["seconds"].as_u64().unwrap_or(0).min(8 * 3600) as u32 }
                         }
                         kind::COME_BACK_RESULT => Event::ComeBack { ok: v["ok"] == true, why: v["why"].as_str().unwrap_or("").into() },
+                        kind::ENDS => Event::Ends { seconds: v["in"].as_u64().unwrap_or(0).min(48 * 3600) as u32 },
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;

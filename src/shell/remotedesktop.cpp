@@ -40,6 +40,8 @@ constexpr quint16 kPort = 4741;                // UDP, and TCP for networks with
 constexpr int kAskSeconds = 30;               // the Pair question
 constexpr int kTriesEach = 3, kTriesAll = 5;   // wrong passwords: in one connection, from one address in ten minutes
 constexpr int kMostWaiting = 3, kMostLive = 4;
+// Long days (CONTRACT.md): a limit made shorter during a session leaves it this long
+constexpr int kEndsGrace = 5 * 60;
 const QString kSeal = QStringLiteral("/usr/libexec/zirah-seal");
 const QString kScreen = QStringLiteral("/usr/libexec/zirah-remote-desktop");
 const QString kCheck = QStringLiteral("/usr/libexec/zirah/zirah-remote-desktop-check");
@@ -118,6 +120,15 @@ QString keptFor(int seconds)
     return QStringLiteral("%1 minutes").arg(seconds / 60);
 }
 
+// A session's length, for the log: "8 hours 27 minutes", "45 minutes"
+QString lasted(qint64 seconds)
+{
+    const qint64 h = seconds / 3600, m = seconds % 3600 / 60;
+    const QString hours = h == 1 ? QStringLiteral("an hour") : QStringLiteral("%1 hours").arg(h);
+    if (!h) return m == 1 ? QStringLiteral("a minute") : QStringLiteral("%1 minutes").arg(m);
+    return m ? QStringLiteral("%1 %2 %3").arg(h == 1 ? QStringLiteral("1 hour") : hours, QString::number(m), m == 1 ? QStringLiteral("minute") : QStringLiteral("minutes")) : hours;
+}
+
 // One packet, with a file descriptor riding along when there is one
 bool sendPacket(int sock, const QByteArray &packet, int fd)
 {
@@ -183,7 +194,8 @@ QVariantList RemoteDesktop::sessions() const
         const QString who = it->name.isEmpty() ? it->address : it->name + QStringLiteral(" · ") + it->address;
         out.append(QVariantMap{{QStringLiteral("id"), it.key()}, {QStringLiteral("address"), who}, {QStringLiteral("name"), it->name.isEmpty() ? it->address : it->name},
                                {QStringLiteral("since"), it->since}, {QStringLiteral("can"), it->can},
-                               {QStringLiteral("away"), it->state == State::Away}, {QStringLiteral("until"), it->awayUntil}});
+                               {QStringLiteral("away"), it->state == State::Away}, {QStringLiteral("until"), it->awayUntil},
+                               {QStringLiteral("ends"), it->endsAt}});
     }
     return out;
 }
@@ -202,6 +214,20 @@ void RemoteDesktop::apply(const QVariantMap &remote)
             if (k.state == State::Away && k.awayUntil - now() > keepNow) armKept(id, keepNow);
         }
     m_keep = keepNow;
+    // The owner's limit for a session (Long days): 0, never, or 1 to 24 hours
+    // after signing in. Changed now: each session's end moves with it, but one
+    // made shorter leaves a session at least five minutes (its app says so)
+    const int endAfter = d.value(QStringLiteral("endAfter")).toInt() <= 0 ? 0 : std::clamp(d.value(QStringLiteral("endAfter")).toInt(), 3600, 24 * 3600);
+    if (endAfter != m_endAfter) {
+        m_endAfter = endAfter;
+        for (auto c = m_conns.begin(); c != m_conns.end(); ++c) {
+            if ((c->state != State::Live && c->state != State::Away) || c->since <= 0) continue;
+            const qint64 was = c->endsAt;
+            c->endsAt = endAfter ? std::max(c->since + endAfter, now() + kEndsGrace) : 0;
+            if (c->endsAt != was && c->state == State::Live) tellEnds(c.key());
+        }
+        limits();
+    }
     // The second step (W10): set up for this person, and asked of which apps
     const QVariantMap second = d.value(QStringLiteral("second")).toMap();
     m_secondSet = second.value(QStringLiteral("set")).toBool();
@@ -635,6 +661,7 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
             log(QStringLiteral("%1 (%2) came back from %3%4 after its line dropped").arg(it->name, it->system, it->address, remoterelay::pathWords(it->path)));
         } else {
             it->since = now();
+            it->endsAt = m_endAfter ? it->since + m_endAfter : 0;
             // In with its password while a session of its own is kept: the app
             // lost that one's key (it quit, or its computer restarted), so
             // nothing can come back to it; it ends, not to hold a seat for hours
@@ -658,6 +685,8 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
                                                                                                        : QStringLiteral("it can see and use the screen")));
         }
         giveBackKey(id);
+        tellEnds(id);
+        limits();
         tellSecurity();
         emit changed();
     } else if (kind == "come-back-got") {
@@ -1123,6 +1152,7 @@ void RemoteDesktop::end(const QString &id, const QString &why)
         const QString name = it->name.isEmpty() ? it->address : it->name;
         gone(id, why == QLatin1String("stopped")         ? QStringLiteral("%1's kept session was ended at this computer").arg(name)
                  : why == QLatin1String("relay-changed") ? QStringLiteral("%1's kept session ended: the relay setting changed").arg(name)
+                 : why == QLatin1String("time-up")       ? QStringLiteral("%1's kept session reached its time limit and ended").arg(name)
                                                          : QStringLiteral("%1's kept session ended (%2)").arg(name, why));
         return;
     }
@@ -1249,6 +1279,50 @@ void RemoteDesktop::armKept(const QString &id, qint64 seconds)
     }
 }
 
+// ---- long days (CONTRACT.md "Long days") -----------------------------------------------
+
+void RemoteDesktop::limits()
+{
+    // Each session past its owner's limit ends (its app says why: END
+    // "time-up"; one kept for its app just ends); then the timer waits for the
+    // next one's end, and with no limit there's no timer at all
+    const qint64 t = now();
+    qint64 next = 0;
+    for (const QString &id : m_conns.keys()) {
+        const auto c = m_conns.constFind(id);
+        if (c == m_conns.cend() || !c->endsAt || (c->state != State::Live && c->state != State::Away)) continue;
+        if (c->endsAt <= t) {
+            if (c->state == State::Live) {
+                const QString name = c->name.isEmpty() ? c->address : c->name;
+                qInfo("zirah-shell: remote desktop: %s (%s) reached the session limit", qPrintable(c->name), qPrintable(c->address));
+                log(QStringLiteral("%1's session reached its time limit and ended, %2 after signing in").arg(name, lasted(t - c->since)));
+            }
+            end(id, QStringLiteral("time-up"));
+            continue;
+        }
+        if (!next || c->endsAt < next) next = c->endsAt;
+    }
+    if (!next) {
+        if (m_limit) m_limit->stop();
+        return;
+    }
+    if (!m_limit) {
+        m_limit = new QTimer(this);
+        m_limit->setSingleShot(true);
+        m_limit->setTimerType(Qt::VeryCoarseTimer);   // (to the second: no wake-ups in between)
+        connect(m_limit, &QTimer::timeout, this, &RemoteDesktop::limits);
+    }
+    m_limit->start(int(std::min<qint64>(next - t, 24 * 3600) * 1000) + 500);
+}
+
+void RemoteDesktop::tellEnds(const QString &id)
+{
+    // The app shows it (a chip in its last 15 minutes); 0: the session doesn't end
+    const auto c = m_conns.constFind(id);
+    if (c == m_conns.cend() || c->state != State::Live) return;
+    toLine("ends", QJsonObject{{"id", id}, {"in", c->endsAt ? std::max<qint64>(c->endsAt - now(), 0) : 0}});
+}
+
 void RemoteDesktop::comeBack(const QString &id, QByteArray &keyHex, bool leave)
 {
     QByteArray key = QByteArray::fromHex(keyHex);
@@ -1279,8 +1353,15 @@ void RemoteDesktop::comeBack(const QString &id, QByteArray &keyHex, bool leave)
     // (what's taken over, not the keys: those stay in one place, wiped by gone())
     const Conn &o = m_conns[from];
     const bool wasLive = o.state == State::Live;
-    const qint64 since = o.since;
+    const qint64 since = o.since, endsAt = o.endsAt;
     const bool passed = o.passedSecond;
+    // (past its owner's limit: the password again, as a new session)
+    if (endsAt && endsAt <= now()) {
+        if (wasLive) toLine("stop", QJsonObject{{"id", from}, {"why", "time-up"}});
+        gone(from, QStringLiteral("%1's kept session reached its time limit and ended").arg(o.name.isEmpty() ? o.address : o.name));
+        toLine("come-back-result", QJsonObject{{"id", id}, {"ok", false}, {"why", "gone"}});
+        return;
+    }
     // (a second step asked since it signed in, which it didn't pass: the
     // password and the numbers then, as for a session no longer kept)
     if (!passed && needsSecondStep(o.key)) {
@@ -1303,6 +1384,7 @@ void RemoteDesktop::comeBack(const QString &id, QByteArray &keyHex, bool leave)
     if (it == m_conns.end()) return;
     it->cameBack = true;
     it->since = since;
+    it->endsAt = endsAt;
     it->passedSecond = passed;
     // The app has this key until it says it has the next one (a drop before then: this one again)
     it->backHash = hash;

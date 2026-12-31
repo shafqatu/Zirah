@@ -2561,6 +2561,21 @@ void Service::SetRemoteComeBack(int seconds)
     }, true);
 }
 
+void Service::SetRemoteEndAfter(int seconds)
+{
+    // Sessions ending sooner is less: anyone at the computer. Later, or never,
+    // is more (someone stays in longer without the password): the administrator
+    const int s = RemoteAccess::endAfterOf(seconds);
+    const bool less = s == m_remote.endAfter() || RemoteAccess::endsSooner(s, m_remote.endAfter());
+    // (decided again once polkit answers, as SetRemoteComeBack)
+    authorizeWhy(less ? QStringLiteral("org.zirah.security.remote-off") : QStringLiteral("org.zirah.security.remote"), [this, s, less] {
+        if (less && s != m_remote.endAfter() && !RemoteAccess::endsSooner(s, m_remote.endAfter()))
+            return QStringLiteral("The time was changed meanwhile; a later one needs an administrator");
+        m_remote.setEndAfter(s);
+        return QString();
+    }, true);
+}
+
 // ---- Zirah Remote's second step (remote.h, secondstep.h) --------------------------
 
 QString Service::BeginRemoteSecondStep()

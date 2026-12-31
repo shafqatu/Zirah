@@ -143,6 +143,7 @@ void RemoteAccess::load(const QJsonObject &saved)
     for (auto it = trusted.begin(); it != trusted.end(); ++it) m_trusted.insert(it.key(), it.value());
     m_apps = saved.value(QLatin1String("apps")).toObject();
     m_comeBack = std::clamp(saved.value(QLatin1String("comeBack")).toInt(kComeBackDefault), kComeBackLeast, kComeBackMost);
+    m_endAfter = endAfterOf(saved.value(QLatin1String("endAfter")).toInt(0));
     m_second = saved.value(QLatin1String("second")).toObject();
     // (a setting that doesn't pass today's checks is no relay)
     const QJsonObject relay = saved.value(QLatin1String("relay")).toObject();
@@ -156,8 +157,18 @@ QJsonObject RemoteAccess::saved() const
     return QJsonObject{
         {"login", partJson(m_login.on, m_login.owner, m_login.until, m_login.hours, m_login.where, m_login.networks, m_login.choices)},
         {"desktop", partJson(m_desktop.on, m_desktop.owner, m_desktop.until, m_desktop.hours, m_desktop.where, m_desktop.networks, m_desktop.choices)},
-        {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}, {"comeBack", m_comeBack}, {"second", m_second},
+        {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter}, {"second", m_second},
         {"relay", hasRelay() ? QJsonObject{{"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key}} : QJsonObject()}};
+}
+
+void RemoteAccess::setEndAfter(int seconds)
+{
+    const int s = endAfterOf(seconds);
+    if (s == m_endAfter) return;
+    m_endAfter = s;
+    emit logged(QStringLiteral("remote"), s ? QStringLiteral("Zirah Remote sessions now end %1 after signing in").arg(s == 3600 ? QStringLiteral("an hour") : s % 3600 == 0 ? QStringLiteral("%1 hours").arg(s / 3600) : QStringLiteral("%1 minutes").arg(s / 60))
+                                            : QStringLiteral("Zirah Remote sessions no longer end after a set time"));
+    emit changed();
 }
 
 void RemoteAccess::setComeBack(int seconds)
@@ -461,7 +472,7 @@ QJsonObject RemoteAccess::status(const QString &networkId, const QString &networ
             {"on", m_desktop.on}, {"until", m_desktop.until}, {"hours", m_desktop.hours}, {"where", m_desktop.where},
             {"here", reachable(m_desktop, networkId)}, {"owner", userName(m_desktop.owner)}, {"ownerUid", qint64(m_desktop.owner)},
             {"can", dc.value(QLatin1String("can")).toString(QStringLiteral("use"))},
-            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(appsOf(m_desktop.owner))}, {"comeBack", m_comeBack},
+            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(appsOf(m_desktop.owner))}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter},
             {"pairing", QJsonObject{{"open", m_pairUntil > now()}, {"until", m_pairUntil}, {"may", m_pairMay}}},
             {"print", m_door.value(QLatin1String("print"))}, {"sessions", m_door.value(QLatin1String("sessions")).toArray()},
             {"away", m_door.value(QLatin1String("away")).toArray()},

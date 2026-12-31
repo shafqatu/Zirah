@@ -11,6 +11,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <algorithm>
+
 // Remote access, as Control Panel > Sharing shows it (the canvas board
 // "Remote access"): remote login with OpenSSH, and remote desktop by Zirah
 // Remote (src/remote/CONTRACT.md), which the shell serves in the session of
@@ -59,6 +61,15 @@ public:
     static constexpr int kComeBackLeast = 120, kComeBackMost = 8 * 3600, kComeBackDefault = 600;
     int comeBack() const { return m_comeBack; }
     void setComeBack(int seconds);
+    // Zirah Remote: a session ends this long after it signed in (CONTRACT.md
+    // "Long days"), in seconds: an hour to a day, or 0, never (the default).
+    // A session that came back after a drop keeps its first sign-in's time
+    static constexpr int kEndAfterLeast = 3600, kEndAfterMost = 24 * 3600;
+    static int endAfterOf(int seconds) { return seconds <= 0 ? 0 : std::clamp(seconds, kEndAfterLeast, kEndAfterMost); }
+    // (A ends sessions sooner than B: 0 is never)
+    static bool endsSooner(int a, int b) { return a != 0 && (b == 0 || a < b); }
+    int endAfter() const { return m_endAfter; }
+    void setEndAfter(int seconds);
     // Zirah Remote's second step at sign-in (secondstep.h), the person's own.
     // Its secret is kept in kKeys/<uid>.second (root's, 0600), written once
     // when it's set up; who it's asked of and the last step used are in this
@@ -252,6 +263,7 @@ private:
     QJsonObject m_held;           // {login, desktop}: what was on when travelling began
     QJsonObject m_trusted;        // network id → its name
     int m_comeBack = kComeBackDefault;   // seconds a dropped Zirah Remote session is kept
+    int m_endAfter = 0;                  // seconds after signing in a Zirah Remote session ends (0: never)
     QList<Session> m_sessions;    // remote logins now (logind sessions of sshd)
     QHash<uint, Pending> m_pendingSecond;    // a second step being set up (not saved)
     // "uid/key id" and "uid": wrong six numbers lately, and the lock they made

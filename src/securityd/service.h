@@ -139,6 +139,9 @@ public slots:
     // Zirah Remote: how long a session whose line dropped is kept for its app to
     // come back (seconds, 120..28800): shorter is anyone's, longer the administrator's
     void SetRemoteComeBack(int seconds);
+    // Zirah Remote: sessions end this long after signing in (seconds, 3600..86400,
+    // or 0: never): sooner is anyone's at the computer, later or never the administrator's
+    void SetRemoteEndAfter(int seconds);
     // Zirah Remote through a relay a company runs itself (remote.h, CONTRACT.md
     // "Through a relay"): {host, port, key}, checked before anything is asked,
     // then the administrator's password; {} removes it, which anyone at the

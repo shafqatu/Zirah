@@ -991,6 +991,48 @@ private slots:
         QCOMPARE(r.secondStep(m_uid).value(QLatin1String("set")).toBool(), false);
         QVERIFY(!r.saved().value(QLatin1String("second")).toObject().contains(QString::number(m_uid)));
     }
+
+    // Long days (CONTRACT.md): sessions end some time after signing in, if the owner says
+    void endAfter()
+    {
+        RemoteAccess r;
+        QSignalSpy logged(&r, &RemoteAccess::logged);
+        QCOMPARE(r.endAfter(), 0);   // never, unless chosen
+        const auto shown = [&] { return r.status(QStringLiteral("wifi:home"), QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("endAfter")).toInt(-1); };
+        QCOMPARE(shown(), 0);
+        r.setEndAfter(8 * 3600);
+        QCOMPARE(r.endAfter(), 8 * 3600);
+        QCOMPARE(shown(), 8 * 3600);
+        QCOMPARE(logged.size(), 1);
+        QVERIFY(logged.at(0).at(1).toString().contains(QLatin1String("8 hours")));
+        // The same again: nothing logged
+        r.setEndAfter(8 * 3600);
+        QCOMPARE(logged.size(), 1);
+        // Kept, and read back as it was
+        RemoteAccess again;
+        again.load(r.saved());
+        QCOMPARE(again.endAfter(), 8 * 3600);
+        // Out of range: an hour at least, a day at most; 0 or less: never
+        r.setEndAfter(60);
+        QCOMPARE(r.endAfter(), 3600);
+        r.setEndAfter(7 * 24 * 3600);
+        QCOMPARE(r.endAfter(), 24 * 3600);
+        r.setEndAfter(-5);
+        QCOMPARE(r.endAfter(), 0);
+        QVERIFY(logged.last().at(1).toString().contains(QLatin1String("no longer")));
+        // A saved file with nonsense in it: never, or in range
+        RemoteAccess odd;
+        odd.load(QJsonObject{{"endAfter", 5}});
+        QCOMPARE(odd.endAfter(), 3600);
+        odd.load(QJsonObject{{"endAfter", "twelve"}});
+        QCOMPARE(odd.endAfter(), 0);
+        // Sooner is anyone's at the computer; later or never the administrator's
+        QVERIFY(RemoteAccess::endsSooner(4 * 3600, 0));
+        QVERIFY(RemoteAccess::endsSooner(4 * 3600, 8 * 3600));
+        QVERIFY(!RemoteAccess::endsSooner(0, 8 * 3600));
+        QVERIFY(!RemoteAccess::endsSooner(12 * 3600, 8 * 3600));
+        QVERIFY(!RemoteAccess::endsSooner(8 * 3600, 8 * 3600));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestRemoteSecond)

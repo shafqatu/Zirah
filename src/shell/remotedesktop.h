@@ -106,6 +106,7 @@ private:
         QByteArray backHash;               // SHA-256 of the come-back key the app surely has (it said it got it, or came back with it)
         QByteArray nextHash;               // SHA-256 of the newest key, given but not yet confirmed (both work until it is)
         qint64 awayUntil = 0;              // State::Away: kept until then
+        qint64 endsAt = 0;                 // the owner's limit ends it then (0: never); a come-back keeps it
     };
 
     // the line
@@ -135,6 +136,9 @@ private:
     void giveBackKey(const QString &id);
     void keep(const QString &id, const QString &why);
     void armKept(const QString &id, qint64 seconds);
+    // Long days (CONTRACT.md): the owner's limit ends sessions; the app is told when
+    void limits();
+    void tellEnds(const QString &id);
     void comeBack(const QString &id, QByteArray &keyHex, bool leave);
     bool ignored(const QString &address);
     QStringList screenArgs(const QString &can) const;
@@ -155,6 +159,8 @@ private:
     qint64 m_until = 0;
     QString m_can = QStringLiteral("use"), m_network, m_appsSeen, m_print;
     int m_keep = 600;                      // seconds a dropped session is kept (the security service's comeBack)
+    int m_endAfter = 0;                    // seconds after sign-in a session ends (endAfter; 0: never)
+    QTimer *m_limit = nullptr;             // at the next session's end (limits())
     bool m_secondSet = false;              // a second step is set up for this person (the security service's)
     quint64 m_asked = 0;                   // the last asking (Conn::asking)
     uint m_wrongNote = 0;                  // the notice: the password was typed, the six numbers weren't

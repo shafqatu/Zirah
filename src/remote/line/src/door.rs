@@ -77,6 +77,8 @@ pub enum FromShell {
     ComeBackResult { id: String, ok: bool, why: String },
     No { id: String, why: String },
     Stop { id: String, why: String },
+    /// The session ends in this many seconds, the Zirah's limit (0: it doesn't)
+    Ends { id: String, seconds: u32 },
     StopAll { why: String },
     /// The relay: new addresses for it (the network changed), or another, or none
     Relay(Option<relay::Setting>),
@@ -90,6 +92,8 @@ enum ToConn {
     Media { can: String, stream: Box<dyn MediaStream> },
     ComeBackKey { key: crate::wipe::Secret, seconds: u32 },
     ComeBack { ok: bool, why: String },
+    /// The session ends in this many seconds (0: it doesn't): the Zirah's limit, told to the app
+    Ends(u32),
     No(String),
     Stop(String),
 }
@@ -387,6 +391,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                     FromShell::ComeBackResult { id, ok, why } => route(&id, ToConn::ComeBack { ok, why }),
                     FromShell::No { id, why } => route(&id, ToConn::No(why)),
                     FromShell::Stop { id, why } => route(&id, ToConn::Stop(why)),
+                    FromShell::Ends { id, seconds } => route(&id, ToConn::Ends(seconds)),
                     FromShell::StopAll { why } => {
                         let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
                         for t in all { let _ = t.try_send(ToConn::Stop(why.clone())); }
@@ -656,7 +661,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
                 }
                 Some(ToConn::Media { can, stream }) => break (if may == "see" { "see".to_string() } else { can }, stream),
                 Some(ToConn::No(why)) | Some(ToConn::Stop(why)) => { end(&conn, &mut send, &why).await; return Some(why); }
-                Some(ToConn::PairAnswer(_)) | Some(ToConn::ComeBackKey { .. }) => {}
+                Some(ToConn::PairAnswer(_)) | Some(ToConn::ComeBackKey { .. }) | Some(ToConn::Ends(_)) => {}
             },
             _ = wait => { end(&conn, &mut send, "time").await; return Some("time".into()); }
         }
@@ -983,6 +988,10 @@ async fn live(
                     m.extend_from_slice(format!("\",\"seconds\":{seconds}}}").as_bytes());
                     let _ = wire::write(&mut send, kind::COME_BACK_KEY, &m).await;
                     crate::wipe::bytes(&mut m);
+                }
+                // (an older app skips a kind it doesn't know)
+                Some(ToConn::Ends(seconds)) => {
+                    let _ = wire::write_json(&mut send, kind::ENDS, &json!({"in": seconds})).await;
                 }
                 Some(_) => {}
             },

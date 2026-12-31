@@ -39,6 +39,7 @@ The shell sends:
 | `come-back-key` | `{"id", "seconds"}`, then a newline and the one-time key, 64 hex digits: sent on to an app that offered `come-back`, never to another |
 | `come-back-result` | `{"id", "ok", "why"}`: `why` is `gone` (not kept: the password then, on the same connection) or `left` (the line itself answers `wrong` for a key that isn't 32 bytes in hex) |
 | `no` / `stop` | `{"id", "why"}` |
+| `ends` | `{"id", "in"}`: the session ends in `in` seconds, the owner's limit ("Long days"); `0`, it doesn't. Once it's live, and again when the limit changes |
 | `stop-all` | `{"why"}` |
 | `off` | `{}` |
 
@@ -83,9 +84,12 @@ Control Panel calls `OpenRemotePairing(may)` (the administrator's
 password), `CloseRemotePairing`, `ForgetRemoteApp(key)` and
 `SetRemoteAppMay(key, may)` (use asks the password; see doesn't) and
 `SetRemoteComeBack(seconds)` (120 to 28800; longer than now asks the
-administrator's password, shorter doesn't). The status JSON's `desktop` has
-`apps`, `pairing {open, until, may}`, `print`, `sessions`, `away` and
-`comeBack` (600 unless the owner chose). When pairing opens, the shell makes the six numbers
+administrator's password, shorter doesn't) and `SetRemoteEndAfter(seconds)`
+(0, never, or 3600 to 86400; later than now, or never, asks the
+administrator's password, sooner doesn't). The status JSON's `desktop` has
+`apps`, `pairing {open, until, may}`, `print`, `sessions`, `away`,
+`comeBack` (600 unless the owner chose) and `endAfter` (0 unless the owner
+chose). When pairing opens, the shell makes the six numbers
 (`QRandomGenerator::system()`), shows them on its card at the top right
 with Stop pairing, and sends `pair-open` to the line.
 
@@ -557,6 +561,29 @@ on by itself (its idle limit is 20 s, keep-alives every 4 s).
   someone seeing the screen while away (Security Center, the fingerprint
   rule). The lock rule (W7) decides about a locked Zirah when it comes.
 
+## Long days
+
+People keep a session open from morning to evening (the board "Long days",
+picked 31 Dec).
+
+- **The Zirah's own lock.** Keys and the pointer from the app are input like
+  any other: the Zirah locks after its own lock time with nothing typed
+  there or in the app (Control Panel › Power: 5 minutes, 2 on Strict),
+  never earlier and never later, and the app shows its lock screen, where
+  the password is typed as on the Zirah.
+- **A limit for shared offices.** The owner may end sessions some time after
+  signing in (`endAfter`: never unless chosen; Control Panel offers 4, 8 and
+  12 hours). A session that came back after a drop keeps its first sign-in's
+  time, and one past its limit isn't let back (`come-back-result` `gone`:
+  the password, a new session). The shell tells the line `ends` once a
+  session is live, the line tells the app ENDS `{"in": seconds}`, and at the
+  end the shell stops it with `time-up` (END `time-up`); a kept session just
+  ends. A limit made shorter during a session leaves it at least 5 minutes.
+  The app shows a chip for the last 15 minutes and a note at 10, 5 and 1.
+  An older app skips ENDS and is told only at the end.
+- **The 24-hour test**, on both chips, before zirah.org says "for work": a
+  moving picture, typing every few seconds, and a dropped line every 4 hours.
+
 ## Control stream (app ↔ Zirah)
 
 One bidirectional stream, opened by the app. Framing: u32 big-endian length,
@@ -574,7 +601,8 @@ Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED 
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
 `0x25` COME_BACK_KEY `{"key", "seconds"}` · `0x27` COME_BACK_RESULT
-`{"ok", "why"}` · `0x60` SCREEN · `0x61` STATS · `0x50` CLIPBOARD.
+`{"ok", "why"}` · `0x2a` ENDS `{"in"}` ("Long days") · `0x60` SCREEN ·
+`0x61` STATS · `0x50` CLIPBOARD.
 
 After END the Zirah waits up to 1.5 s for the app to go, then closes the
 connection with the same word as its reason (application close, code 0):

@@ -217,6 +217,7 @@ async fn main() {
                     }
                     Event::Screen { width, height } => println!("SCREEN {width}x{height}"),
                     Event::ComeBackKey { seconds, .. } => println!("COME-BACK KEY for {seconds} s"),
+                    Event::Ends { seconds } => println!("ENDS in {seconds} s"),
                     Event::Clipboard(_) | Event::ComeBack { .. } => {}
                     Event::Stats(v) => {
                         if std::env::var_os("PROBE_STATS").is_some() {

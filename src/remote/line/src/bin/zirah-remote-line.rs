@@ -286,6 +286,7 @@ fn main() {
                         "come-back-result" => FromShell::ComeBackResult { id: s("id"), ok: v["ok"] == true, why: s("why") },
                         "no" => FromShell::No { id: s("id"), why: s("why") },
                         "stop" => FromShell::Stop { id: s("id"), why: s("why") },
+                        "ends" => FromShell::Ends { id: s("id"), seconds: v["in"].as_u64().unwrap_or(0).min(48 * 3600) as u32 },
                         "stop-all" => FromShell::StopAll { why: s("why") },
                         // (the same object as start's: {} or none for no relay)
                         "relay" => FromShell::Relay(zirah_remote::relay::Setting::from_json(v.get("relay").unwrap_or(&v))),
