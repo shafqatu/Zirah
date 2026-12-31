@@ -1667,7 +1667,7 @@
  "For everyone · /var/lib/flatpak": "Untuk semua orang · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "Untuk sistem lama, dan organisasi yang meminta RSA",
  "For reaching this computer while you’re away": "Untuk mencapai komputer ini semasa anda tiada",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Untuk apl Zirah Remote pada Mac, PC Windows atau Linux lain, dan hanya apl yang anda pasangkan. Apl itu mendaftar masuk dengan kata laluan akaun anda, dimeterai dengan kunci pasca-kuantum. Tembok api membuka port 4741 (UDP dan TCP) dan port TCP 443 hanya semasa ini dihidupkan, hanya pada rangkaian yang anda pilih.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 and TCP port 443 only while this is on, only on the networks you chose.": "Untuk apl Zirah Remote pada Mac, PC Windows atau Linux lain, dan hanya apl yang anda pasangkan. Apl itu mendaftar masuk dengan kata laluan akaun anda, dimeterai dengan kunci pasca-kuantum. Tembok api membuka port UDP 4741 dan port TCP 443 hanya semasa ini dihidupkan, hanya pada rangkaian yang anda pilih.",
  "For the next time the hotspot starts.": "Untuk kali seterusnya hotspot bermula.",
  "For the number keys on the right of a full keyboard": "Untuk kekunci nombor di sebelah kanan papan kekunci penuh",
  "For the trip: the disk stays shut without it.": "Untuk perjalanan: tanpanya cakera kekal terkunci.",

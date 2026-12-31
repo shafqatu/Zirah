@@ -1698,7 +1698,7 @@
  "For everyone · /var/lib/flatpak": "سب کے لیے · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "پرانے سسٹمز کے لیے، اور ان اداروں کے لیے جو RSA مانگتے ہیں",
  "For reaching this computer while you’re away": "اپنی غیر موجودگی میں اس کمپیوٹر تک پہنچنے کے لیے",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Mac، Windows PC یا کسی اور Linux پر Zirah Remote ایپ کے لیے، اور صرف ان ایپس کے لیے جن کی آپ جوڑی بنائیں۔ وہ آپ کے اکاؤنٹ کے پاس ورڈ سے سائن اِن کرتی ہیں، پوسٹ کوانٹم کلیدوں سے خفیہ بند۔ فائر وال پورٹ 4741 (UDP اور TCP) اور TCP پورٹ 443 صرف تب کھولتا ہے جب یہ آن ہو، اور صرف آپ کے چنے ہوئے نیٹ ورکس پر۔",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 and TCP port 443 only while this is on, only on the networks you chose.": "Mac، Windows PC یا کسی اور Linux پر Zirah Remote ایپ کے لیے، اور صرف ان ایپس کے لیے جن کی آپ جوڑی بنائیں۔ وہ آپ کے اکاؤنٹ کے پاس ورڈ سے سائن اِن کرتی ہیں، پوسٹ کوانٹم کلیدوں سے خفیہ بند۔ فائر وال UDP پورٹ 4741 اور TCP پورٹ 443 صرف تب کھولتا ہے جب یہ آن ہو، اور صرف آپ کے چنے ہوئے نیٹ ورکس پر۔",
  "For the next time the hotspot starts.": "ہاٹ اسپاٹ کے اگلی بار شروع ہونے کے لیے۔",
  "For the number keys on the right of a full keyboard": "پورے کی بورڈ کے دائیں طرف والے نمبر بٹنوں کے لیے",
  "For the trip: the disk stays shut without it.": "سفر کے لیے: اس کے بغیر ڈسک بند رہتی ہے۔",

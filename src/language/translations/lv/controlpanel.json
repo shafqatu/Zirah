@@ -1713,7 +1713,7 @@
  "For everyone · /var/lib/flatpak": "Visiem · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "Vecākām sistēmām un organizācijām, kas pieprasa RSA",
  "For reaching this computer while you’re away": "Lai piekļūtu šim datoram, kamēr jūs esat prom",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Lietotnei Zirah Remote Mac datorā, Windows datorā vai citā Linux datorā un tikai jūsu pārī savienotajām lietotnēm. Tās pierakstās ar jūsu konta paroli, kas aizzīmogota ar pēckvantu atslēgām. Ugunsmūris atver portu 4741 (UDP un TCP) un TCP portu 443 tikai tad, kad tas ir ieslēgts, un tikai jūsu izvēlētajos tīklos.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 and TCP port 443 only while this is on, only on the networks you chose.": "Lietotnei Zirah Remote Mac datorā, Windows datorā vai citā Linux datorā un tikai jūsu pārī savienotajām lietotnēm. Tās pierakstās ar jūsu konta paroli, kas aizzīmogota ar pēckvantu atslēgām. Ugunsmūris atver UDP portu 4741 un TCP portu 443 tikai tad, kad tas ir ieslēgts, un tikai jūsu izvēlētajos tīklos.",
  "For the next time the hotspot starts.": "Nākamajai tīklāja startēšanas reizei.",
  "For the number keys on the right of a full keyboard": "Ciparu taustiņiem pilnas tastatūras labajā pusē",
  "For the trip: the disk stays shut without it.": "Ceļojumam: bez tā disks paliek aizslēgts.",

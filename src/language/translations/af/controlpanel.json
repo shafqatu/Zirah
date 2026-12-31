@@ -1692,7 +1692,7 @@
  "For everyone · /var/lib/flatpak": "Vir almal · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "Vir ouer stelsels, en organisasies wat vir RSA vra",
  "For reaching this computer while you’re away": "Om hierdie rekenaar te bereik terwyl jy weg is",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Vir die Zirah Remote-program op ’n Mac, ’n Windows-rekenaar of ’n ander Linux, en net programme wat jy saamkoppel. Hulle meld aan met jou rekening se wagwoord, verseël met post-kwantum-sleutels. Die brandmuur maak poort 4741 (UDP en TCP) en TCP-poort 443 net oop terwyl dit aan is, net op die netwerke wat jy gekies het.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 and TCP port 443 only while this is on, only on the networks you chose.": "Vir die Zirah Remote-program op ’n Mac, ’n Windows-rekenaar of ’n ander Linux, en net programme wat jy saamkoppel. Hulle meld aan met jou rekening se wagwoord, verseël met post-kwantum-sleutels. Die brandmuur maak UDP-poort 4741 en TCP-poort 443 net oop terwyl dit aan is, net op die netwerke wat jy gekies het.",
  "For the next time the hotspot starts.": "Vir die volgende keer wat die warmkol begin.",
  "For the number keys on the right of a full keyboard": "Vir die nommersleutels regs op ’n volle sleutelbord",
  "For the trip: the disk stays shut without it.": "Vir die reis: sonder dit bly die skyf toe.",

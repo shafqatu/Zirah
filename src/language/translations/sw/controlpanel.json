@@ -1690,7 +1690,7 @@
  "For everyone · /var/lib/flatpak": "Kwa kila mtu · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "Kwa mifumo ya zamani, na mashirika yanayoomba RSA",
  "For reaching this computer while you’re away": "Kwa kufikia kompyuta hii ukiwa mbali",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Kwa programu ya Zirah Remote kwenye Mac, kompyuta ya Windows au Linux nyingine, na programu unazooanisha tu. Huingia kwa nenosiri la akaunti yako, lililofungwa kwa funguo za baada ya quantum. Ngome hufungua mlango wa 4741 (UDP na TCP) na mlango wa TCP 443 wakati hii imewashwa tu, kwenye mitandao uliyochagua tu.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 and TCP port 443 only while this is on, only on the networks you chose.": "Kwa programu ya Zirah Remote kwenye Mac, kompyuta ya Windows au Linux nyingine, na programu unazooanisha tu. Huingia kwa nenosiri la akaunti yako, lililofungwa kwa funguo za baada ya quantum. Ngome hufungua mlango wa UDP 4741 na mlango wa TCP 443 wakati hii imewashwa tu, kwenye mitandao uliyochagua tu.",
  "For the next time the hotspot starts.": "Kwa mtandao-hewa utakapoanza wakati ujao.",
  "For the number keys on the right of a full keyboard": "Kwa vitufe vya nambari vilivyo kulia kwa kibodi kamili",
  "For the trip: the disk stays shut without it.": "Kwa safari: diski hubaki imefungwa bila hiyo.",

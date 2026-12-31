@@ -1784,7 +1784,7 @@
  "For everyone · /var/lib/flatpak": "للجميع · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "للأنظمة الأقدم، والمؤسسات التي تطلب RSA",
  "For reaching this computer while you’re away": "للوصول إلى هذا الكمبيوتر أثناء غيابك",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "لتطبيق Zirah Remote على Mac أو كمبيوتر Windows أو Linux آخر، وللتطبيقات التي تقرنها فقط. تسجّل الدخول بكلمة مرور حسابك، محمية بمفاتيح ما بعد الكم. لا يفتح جدار الحماية المنفذ 4741 (UDP و TCP) والمنفذ TCP 443 إلا ما دام هذا قيد التشغيل، وعلى الشبكات التي اخترتها فقط.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 and TCP port 443 only while this is on, only on the networks you chose.": "لتطبيق Zirah Remote على Mac أو كمبيوتر Windows أو Linux آخر، وللتطبيقات التي تقرنها فقط. تسجّل الدخول بكلمة مرور حسابك، محمية بمفاتيح ما بعد الكم. لا يفتح جدار الحماية المنفذ UDP 4741 والمنفذ TCP 443 إلا ما دام هذا قيد التشغيل، وعلى الشبكات التي اخترتها فقط.",
  "For the next time the hotspot starts.": "للمرة التالية التي تبدأ فيها نقطة الاتصال.",
  "For the number keys on the right of a full keyboard": "لمفاتيح الأرقام على يمين لوحة المفاتيح الكاملة",
  "For the trip: the disk stays shut without it.": "للرحلة: يبقى القرص مغلقا بدونه.",

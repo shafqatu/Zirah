@@ -1667,7 +1667,7 @@
  "For everyone · /var/lib/flatpak": "Cho mọi người · /var/lib/flatpak",
  "For older systems, and organizations that ask for RSA": "Cho hệ thống cũ hơn và các tổ chức yêu cầu RSA",
  "For reaching this computer while you’re away": "Để truy cập máy tính này khi bạn đi vắng",
- "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens port 4741 (UDP and TCP) and TCP port 443 only while this is on, only on the networks you chose.": "Dành cho ứng dụng Zirah Remote trên máy Mac, máy tính Windows hoặc một Linux khác, và chỉ những ứng dụng bạn ghép nối. Chúng đăng nhập bằng mật khẩu tài khoản của bạn, được niêm phong bằng khóa hậu lượng tử. Tường lửa chỉ mở cổng 4741 (UDP và TCP) và cổng TCP 443 khi mục này bật, và chỉ trên các mạng bạn đã chọn.",
+ "For the Zirah Remote app on a Mac, a Windows PC or another Linux, and only apps you pair. They sign in with your account password, sealed with post-quantum keys. The firewall opens UDP port 4741 and TCP port 443 only while this is on, only on the networks you chose.": "Dành cho ứng dụng Zirah Remote trên máy Mac, máy tính Windows hoặc một Linux khác, và chỉ những ứng dụng bạn ghép nối. Chúng đăng nhập bằng mật khẩu tài khoản của bạn, được niêm phong bằng khóa hậu lượng tử. Tường lửa chỉ mở cổng UDP 4741 và cổng TCP 443 khi mục này bật, và chỉ trên các mạng bạn đã chọn.",
  "For the next time the hotspot starts.": "Cho lần tới điểm phát sóng khởi động.",
  "For the number keys on the right of a full keyboard": "Cho các phím số bên phải của bàn phím đầy đủ",
  "For the trip: the disk stays shut without it.": "Cho chuyến đi: không có nó, đĩa vẫn khóa.",
