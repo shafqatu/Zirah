@@ -737,37 +737,123 @@ struct Conn {
     gone: Arc<Notify>,
 }
 
-/// Room for one more not knocked yet from `here`: when there are too many,
-/// the oldest of those from the place with most of them goes (here's own,
-/// when it's here that has too many). One that knocked never goes for it.
-fn make_room(o: &mut HashMap<u64, Conn>, here: (bool, u128)) -> bool {
-    let waiting = |c: &&Conn| !c.knocked;
-    let here_n = o.values().filter(waiting).filter(|c| tcp::place(c.real.ip()) == here).count();
-    let all_n = o.values().filter(waiting).count();
-    if here_n < WAITING_FROM_ONE && all_n < MOST_WAITING {
-        return true;
-    }
-    let ones: Vec<(u64, (bool, u128))> = o
-        .values()
-        .filter(waiting)
-        .map(|c| (c.number, tcp::place(c.real.ip())))
-        .filter(|w| here_n < WAITING_FROM_ONE || w.1 == here)
-        .collect();
-    let count = |p: (bool, u128)| ones.iter().filter(|w| w.1 == p).count();
-    match ones.iter().max_by_key(|w| (count(w.1), std::cmp::Reverse(w.0))).map(|w| w.0) {
-        Some(n) => {
-            if let Some(c) = o.remove(&n) {
-                c.gone.notify_one();
-            }
-            true
-        }
-        None => false,
-    }
+/// The TCP connections, and by place those not knocked yet (oldest first:
+/// numbers only grow) and links' (for those halfway), so nothing taken or
+/// let go under the lock looks at all of them
+#[derive(Default)]
+struct Conns {
+    all: HashMap<u64, Conn>,
+    waiting: HashMap<(bool, u128), VecDeque<u64>>,
+    waiting_n: usize,
+    links: HashMap<(bool, u128), Vec<u64>>,
 }
 
-/// Links over TCP from `here` knocked but not done with their handshake
-fn halfway(o: &HashMap<u64, Conn>, here: (bool, u128)) -> usize {
-    o.values().filter(|c| tcp::place(c.real.ip()) == here && c.link.as_ref().is_some_and(|s| !s.load(Ordering::Relaxed))).count()
+impl Conns {
+    fn len(&self) -> usize {
+        self.all.len()
+    }
+
+    fn get(&self, n: &u64) -> Option<&Conn> {
+        self.all.get(n)
+    }
+
+    /// One more, not knocked yet
+    fn insert(&mut self, c: Conn) {
+        let n = c.number;
+        if let Some(old) = self.all.insert(n, Conn { knocked: false, link: None, ..c }) {
+            self.unlist(&old);
+        }
+        self.waiting.entry(tcp::place(self.all[&n].real.ip())).or_default().push_back(n);
+        self.waiting_n += 1;
+    }
+
+    /// Its first frame came and was taken (a link's: `link`, its handshake done or not)
+    fn knocked(&mut self, n: u64, link: Option<Arc<AtomicBool>>) {
+        let Some(c) = self.all.get(&n) else { return };
+        if c.knocked {
+            return;
+        }
+        let place = tcp::place(c.real.ip());
+        self.unwait(place, n);
+        let c = self.all.get_mut(&n).unwrap();
+        c.knocked = true;
+        if link.is_some() {
+            c.link = link;
+            self.links.entry(place).or_default().push(n);
+        }
+    }
+
+    fn remove(&mut self, n: &u64) -> Option<Conn> {
+        let c = self.all.remove(n)?;
+        self.unlist(&c);
+        Some(c)
+    }
+
+    fn drain(&mut self) -> Vec<Conn> {
+        self.waiting.clear();
+        self.waiting_n = 0;
+        self.links.clear();
+        self.all.drain().map(|(_, c)| c).collect()
+    }
+
+    fn unlist(&mut self, c: &Conn) {
+        let place = tcp::place(c.real.ip());
+        if !c.knocked {
+            self.unwait(place, c.number);
+        }
+        if c.link.is_some() {
+            if let Some(l) = self.links.get_mut(&place) {
+                l.retain(|x| *x != c.number);
+                if l.is_empty() {
+                    self.links.remove(&place);
+                }
+            }
+        }
+    }
+
+    fn unwait(&mut self, place: (bool, u128), n: u64) {
+        if let Some(q) = self.waiting.get_mut(&place) {
+            let before = q.len();
+            q.retain(|x| *x != n);
+            self.waiting_n -= before - q.len();
+            if q.is_empty() {
+                self.waiting.remove(&place);
+            }
+        }
+    }
+
+    /// Room for one more not knocked yet from `here`: when there are too
+    /// many, the oldest of those from the place with most of them goes
+    /// (here's own, when it's here that has too many). One that knocked
+    /// never goes for it.
+    fn make_room(&mut self, here: (bool, u128)) -> bool {
+        let here_n = self.waiting.get(&here).map_or(0, |q| q.len());
+        if here_n < WAITING_FROM_ONE && self.waiting_n < MOST_WAITING {
+            return true;
+        }
+        // (the places looked at: those with one waiting, MOST_WAITING at most)
+        let from = if here_n >= WAITING_FROM_ONE {
+            Some(here)
+        } else {
+            self.waiting.iter().max_by_key(|(_, q)| (q.len(), std::cmp::Reverse(q.front().copied().unwrap_or(u64::MAX)))).map(|(p, _)| *p)
+        };
+        match from.and_then(|p| self.waiting.get(&p)).and_then(|q| q.front().copied()) {
+            Some(n) => {
+                if let Some(c) = self.remove(&n) {
+                    c.gone.notify_one();
+                }
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Links over TCP from `here` knocked but not done with their handshake
+    fn halfway(&self, here: (bool, u128)) -> usize {
+        self.links
+            .get(&here)
+            .map_or(0, |l| l.iter().filter(|n| self.all.get(n).and_then(|c| c.link.as_ref()).is_some_and(|s| !s.load(Ordering::Relaxed))).count())
+    }
 }
 
 enum TcpKind {
@@ -817,7 +903,7 @@ pub struct Relay {
     link_replays: Arc<knock::Replays>,
     udp_links_tx: mpsc::Sender<(SocketAddr, Vec<u8>)>,
     tcp_links: Arc<TcpLinks>,
-    tcp: Mutex<HashMap<u64, Conn>>,
+    tcp: Mutex<Conns>,
     endpoints: Mutex<Vec<quinn::Endpoint>>,
     dropped: AtomicU64,
     local_udp: SocketAddr,
@@ -1283,10 +1369,10 @@ impl Relay {
                 // (one pushed out to make room goes at once; with every one in
                 // knocked and the most there are, this one goes at once)
                 let mut o = self.tcp.lock().unwrap();
-                if !make_room(&mut o, tcp::place(real.ip())) || o.len() >= MOST_TCP {
+                if !o.make_room(tcp::place(real.ip())) || o.len() >= MOST_TCP {
                     continue;
                 }
-                o.insert(number, Conn { number, real, knocked: false, link: None, gone: gone.clone() });
+                o.insert(Conn { number, real, knocked: false, link: None, gone: gone.clone() });
             }
             tokio::spawn(self.clone().tcp_conn(stream, real, number, since, pre, gone));
         }
@@ -1306,9 +1392,7 @@ impl Relay {
                     let mut g = self.inner.lock().unwrap();
                     self.new_flow(&mut g, id, p, t, real, AppWay::Tcp { out: out.clone(), gone: gone.clone() }, "tcp", Instant::now()).ok()?
                 };
-                if let Some(c) = self.tcp.lock().unwrap().get_mut(&number) {
-                    c.knocked = true;
-                }
+                self.tcp.lock().unwrap().knocked(number, None);
                 self.go(s);
                 Some(TcpKind::App { flow, id })
             }
@@ -1320,13 +1404,10 @@ impl Relay {
                 let settled = Arc::new(AtomicBool::new(false));
                 {
                     let mut o = self.tcp.lock().unwrap();
-                    if halfway(&o, tcp::place(real.ip())) >= HALFWAY_FROM_ONE || !self.link_replays.first(t) {
+                    if o.halfway(tcp::place(real.ip())) >= HALFWAY_FROM_ONE || !self.link_replays.first(t) {
                         return None;
                     }
-                    if let Some(c) = o.get_mut(&number) {
-                        c.knocked = true;
-                        c.link = Some(settled.clone());
-                    }
+                    o.knocked(number, Some(settled.clone()));
                 }
                 let at = self.tcp_links.add(real, number, out.clone(), settled.clone());
                 if !self.tcp_links.push(at, p.to_vec()) {
@@ -1502,7 +1583,7 @@ impl Relay {
         for e in self.endpoints.lock().unwrap().iter() {
             e.close(0u32.into(), b"off");
         }
-        for (_, c) in self.tcp.lock().unwrap().drain() {
+        for c in self.tcp.lock().unwrap().drain() {
             c.gone.notify_one();
         }
     }
@@ -1930,25 +2011,72 @@ mod tests {
         assert!(b.take(1200, rate, later + Duration::from_millis(1)));
     }
 
+    fn conn(n: u64, real: &str, gone: &Arc<Notify>) -> Conn {
+        Conn { number: n, real: real.parse().unwrap(), knocked: false, link: None, gone: gone.clone() }
+    }
+
     #[test]
     fn room_for_strangers_is_made_by_strangers() {
-        let mut o = HashMap::new();
+        let mut o = Conns::default();
         let gone = Arc::new(Notify::new());
         for n in 1..=WAITING_FROM_ONE as u64 {
-            o.insert(n, Conn { number: n, real: "198.51.100.1:1".parse().unwrap(), knocked: false, link: None, gone: gone.clone() });
+            o.insert(conn(n, "198.51.100.1:1", &gone));
         }
-        o.insert(99, Conn { number: 99, real: "198.51.100.1:2".parse().unwrap(), knocked: true, link: None, gone: gone.clone() });
+        o.insert(conn(99, "198.51.100.1:2", &gone));
+        o.knocked(99, None);
         // A fifth from the same place: its own oldest goes; the one in stays
-        assert!(make_room(&mut o, tcp::place("198.51.100.1".parse().unwrap())));
-        assert!(!o.contains_key(&1) && o.contains_key(&99));
+        let here = tcp::place("198.51.100.1".parse().unwrap());
+        assert!(o.make_room(here));
+        assert!(o.get(&1).is_none() && o.get(&99).is_some());
+        assert_eq!((o.waiting_n, o.waiting[&here].len()), (WAITING_FROM_ONE - 1, WAITING_FROM_ONE - 1));
         // From elsewhere: room at once
-        assert!(make_room(&mut o, tcp::place("192.0.2.1".parse().unwrap())));
+        assert!(o.make_room(tcp::place("192.0.2.1".parse().unwrap())));
         assert_eq!(o.len(), WAITING_FROM_ONE);
         // Links halfway: counted by place
         let s = Arc::new(AtomicBool::new(false));
-        o.insert(100, Conn { number: 100, real: "203.0.113.1:1".parse().unwrap(), knocked: true, link: Some(s.clone()), gone: gone.clone() });
-        assert_eq!(halfway(&o, tcp::place("203.0.113.1".parse().unwrap())), 1);
+        o.insert(conn(100, "203.0.113.1:1", &gone));
+        o.knocked(100, Some(s.clone()));
+        let there = tcp::place("203.0.113.1".parse().unwrap());
+        assert_eq!(o.halfway(there), 1);
         s.store(true, Ordering::Relaxed);
-        assert_eq!(halfway(&o, tcp::place("203.0.113.1".parse().unwrap())), 0);
+        assert_eq!(o.halfway(there), 0);
+        assert!(o.remove(&100).is_some() && o.links.is_empty() && !o.waiting.contains_key(&there));
+    }
+
+    #[test]
+    fn room_for_strangers_when_all_are_full() {
+        // MOST_WAITING from many places: the oldest of the place with most goes
+        let mut o = Conns::default();
+        let gone = Arc::new(Notify::new());
+        let mut n = 0u64;
+        for i in 0..MOST_WAITING as u64 {
+            n += 1;
+            // (203.0.113.7 has 4, every other place 1)
+            let at = if i < 4 { "203.0.113.7:1".to_string() } else { format!("198.51.{}.{}:1", 100 + i / 200, i % 200 + 1) };
+            o.insert(conn(n, &at, &gone));
+        }
+        assert_eq!(o.waiting_n, MOST_WAITING);
+        let new = tcp::place("192.0.2.9".parse().unwrap());
+        assert!(o.make_room(new));
+        assert!(o.get(&1).is_none() && o.get(&2).is_some(), "the oldest of the place with most");
+        assert_eq!(o.waiting_n, MOST_WAITING - 1);
+        // Between places with as many, the oldest goes
+        let mut t = Conns::default();
+        for (n, at) in [(5, "198.51.100.1:1"), (3, "198.51.100.2:1"), (9, "198.51.100.1:2"), (4, "198.51.100.2:2")] {
+            t.insert(conn(n, at, &gone));
+        }
+        t.waiting_n = MOST_WAITING;   // (as if full)
+        assert!(t.make_room(new));
+        assert!(t.get(&3).is_none() && t.get(&5).is_some());
+        // Knocked ones and links never go for it, and nothing's left over when they go
+        let mut k = Conns::default();
+        k.insert(conn(1, "198.51.100.1:1", &gone));
+        k.knocked(1, Some(Arc::new(AtomicBool::new(true))));
+        k.knocked(1, None);
+        assert_eq!(k.waiting_n, 0);
+        assert!(k.make_room(new));
+        assert!(k.get(&1).is_some());
+        assert_eq!(k.drain().len(), 1);
+        assert!(k.links.is_empty() && k.waiting.is_empty() && k.len() == 0);
     }
 }
