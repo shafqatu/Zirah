@@ -129,6 +129,8 @@ pub fn ended(why: &str) -> (String, String) {
         // Coming back after a drop (CONTRACT.md "Coming back")
         "kept-over" => ("The Zirah no longer keeps your session", "The line was down longer than it waits. Your apps there are as you left them: connect again."),
         "came-back" => ("This connection moved to a new line", ""),
+        // Long days (CONTRACT.md): the owner's "End sessions after"
+        "time-up" => ("The session reached the Zirah’s time limit", "Its owner ends sessions after a set time. Your apps there are as you left them: sign in again to go on."),
         "forgotten" => ("That Zirah isn’t saved here any more", ""),
         w if w.starts_with("lost") => ("The line to the Zirah was lost", "The network may have dropped. Connect again."),
         _ => ("The Zirah ended the connection", ""),

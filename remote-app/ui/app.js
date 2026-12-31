@@ -81,6 +81,7 @@ const ICON = {
   shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9c-4.6-.7-8-4.5-8-9V6z M9.5 12l2 2l3.5-3.5',
   shieldAlert: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9c-4.6-.7-8-4.5-8-9V6z M12 8v5 M12 16v.5',
   lock: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  clock: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17z M12 7.5V12l3 2',
   key: 'M14.5 4a5.5 5.5 0 1 1-4.4 8.8L4 19v-3h2v-2h2l2.1-2.1A5.5 5.5 0 0 1 14.5 4z M16 8.5v.5',
   plus: 'M12 5v14 M5 12h14',
   check: 'M5 12l5 5L20 7',
@@ -625,6 +626,7 @@ function liveBar(k) {
     ${mark(k, 18)}
     <span style="font-weight:600;font-size:12.5px;margin:0 4px 0 2px;max-width:180px;overflow:hidden;text-overflow:ellipsis;">${esc((C.info && C.info.name) || C.zirah.name)}</span>
     ${g.can === 'see' ? chip(k, `${svg(ICON.eye, 12, 'currentColor', 2.2)}See only`, 'height:22px;font-size:11px;') : ''}
+    ${endsSoon(C) ? `<span id="endschip" role="timer" aria-live="off" title="This Zirah ends sessions after a time its owner set">${chip(k, `${svg(ICON.clock, 12, 'currentColor', 2.2)}${esc(endsWords(C))}`, 'height:22px;font-size:11px;')}</span>` : ''}
     ${sep}
     ${small('This connection', 'panel', ICON.signal, { text: rtt != null ? rtt + ' ms' : 'Sealed', on: C.panel })}
     ${small('Sharper text', 'mode', ICON.text, { arg: 'text', on: !C.motion })}
@@ -658,6 +660,7 @@ function livePanel(k) {
     ${row('Key exchange', `${esc(st.group || info.group || 'X25519MLKEM768')} <span style="color:${c.muted};font-weight:400;">(ML-KEM-768 with X25519)</span>`)}
     ${row('Proofs', `ML-DSA-65 and Ed25519 <span style="color:${c.muted};font-weight:400;">(keys kept at pairing)</span>`)}
     ${row('Cipher', esc(st.cipher || info.cipher || 'AES-256-GCM'))}
+    ${C.endsAt ? row('Ends', `at ${esc(new Date(C.endsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))} <span style="color:${c.muted};font-weight:400;">(the Zirah’s limit; sign in again then)</span>`) : ''}
     <span style="height:1px;background:${c.line};margin:7px 0;"></span>
     ${row('Round trip', st.rttMs != null ? `${st.rttMs} ms <span style="color:${c.muted};font-weight:400;">(at best ${st.baseRttMs ?? '—'})</span>` : '—', spark(k, hist.rtt, 80, 20, col))}
     ${row('Speed', kbps, spark(k, hist.kbps, 80, 20, col))}
@@ -1016,6 +1019,12 @@ function onEvent(m) {
     case 'comeBackKey':
       C.canComeBack = m.seconds;
       return;
+    case 'ends':
+      // The Zirah ends sessions after a time its owner set: when this one ends
+      C.endsAt = m.at > 0 ? m.at : null;
+      endsTicks(C);
+      if (S.page === 'Live') renderLiveOver();
+      return;
     case 'away':
       C.away = { since: Date.now(), until: m.until, tries: 0 };
       if (C.engine) C.engine.end();
@@ -1093,6 +1102,40 @@ function onEvent(m) {
 
 // While coming back: the clock on the card, each second (only its text, so a
 // focused button stays focused)
+// The Zirah's limit for a session (CONTRACT.md "Long days"): a chip in the
+// live bar for the last 15 minutes, a note at 10, 5 and 1 minute
+function endsLeft(C) {
+  return C.endsAt ? Math.max(0, C.endsAt - Date.now()) : null;
+}
+function endsSoon(C) {
+  const left = endsLeft(C);
+  return left != null && left <= 15 * 60 * 1000;
+}
+function endsWords(C) {
+  const min = Math.ceil(endsLeft(C) / 60000);
+  return min <= 1 ? 'Ends in under a minute' : `Ends in ${min} min`;
+}
+function endsTicks(C) {
+  clearInterval(C.endsTimer);
+  if (!C.endsAt) return;
+  const told = new Set();
+  C.endsTimer = setInterval(() => {
+    if (S.conn !== C || C.ended || !C.endsAt) return clearInterval(C.endsTimer);
+    const min = Math.ceil(endsLeft(C) / 60000);
+    for (const at of [10, 5, 1]) {
+      if (min <= at && min > 0 && !told.has(at) && endsLeft(C) > (at - 1) * 60000) {
+        told.add(at);
+        const words = at === 1 ? 'The session ends in a minute (the Zirah’s limit)' : `The session ends in ${at} minutes (the Zirah’s limit)`;
+        toast(words);
+        announce(words);
+      }
+    }
+    // (the chip comes at 15 minutes, and its minutes count down)
+    const el = document.getElementById('endschip');
+    if (S.page === 'Live' && (endsSoon(C) !== !!el || (el && el.textContent.trim() !== endsWords(C)))) renderLiveOver();
+  }, 15000);
+}
+
 function awayTicks(C) {
   const t = setInterval(() => {
     if (S.conn !== C || !C.away || C.ended) return clearInterval(t);

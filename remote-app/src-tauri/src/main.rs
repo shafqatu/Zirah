@@ -715,6 +715,11 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 json_msg(json!({"type": "comeBackKey", "seconds": seconds}))
             }
             Event::ComeBack { ok, why } => json_msg(json!({"type": if ok { "back" } else { "backRefused" }, "why": why})),
+            // The Zirah's limit for a session (its owner's "End sessions after"): when, on this computer's clock
+            Event::Ends { seconds } => {
+                let at = if seconds > 0 { unix_ms(SystemTime::now() + Duration::from_secs(seconds as u64)) } else { 0 };
+                json_msg(json!({"type": "ends", "seconds": seconds, "at": at}))
+            }
             Event::Ended { why } => {
                 // The line dropped and the Zirah keeps the session: come back with its key
                 if dropped(&why) {
