@@ -9,6 +9,7 @@
 
 #include "deco-subsurface.hpp"
 #include "deco-once.hpp"
+#include "arrange.hpp"
 #include <wayfire/option-wrapper.hpp>
 #include "wayfire/core.hpp"
 #include "wayfire/plugin.hpp"
@@ -66,6 +67,23 @@ class wayfire_decoration : public wf::plugin_interface_t
                     adjust_new_decorations(view);
                 }
             }
+        }
+    };
+
+    // The desktop plugin asks how big this frame would be snapped (arrange.hpp)
+    wf::signal::connection_t<zirah_arrange::frame_signal> on_frame_asked = [=] (zirah_arrange::frame_signal *ev)
+    {
+        if (!ev->view)
+        {
+            return;
+        }
+
+        if (auto deco = ev->view->toplevel()->get_data<wf::simple_decorator_t>())
+        {
+            wf::toplevel_state_t state = ev->view->toplevel()->pending();
+            state.tiled_edges = ev->tiled_edges;
+            ev->margins  = deco->get_margins(state);
+            ev->answered = true;
         }
     };
 
@@ -143,6 +161,7 @@ class wayfire_decoration : public wf::plugin_interface_t
         wf::get_core().connect(&on_decoration_state_changed);
         wf::get_core().tx_manager->connect(&on_new_tx);
         wf::get_core().connect(&on_view_tiled);
+        wf::get_core().connect(&on_frame_asked);
 
         for (auto& view : wf::get_core().get_all_views())
         {

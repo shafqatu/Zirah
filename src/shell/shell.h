@@ -198,8 +198,9 @@ public:
     Q_INVOKABLE QString setPref(const QString &key, const QVariant &value);
     /** The home folders were renamed (Guide.renameFolders): old path → new, for the wallpapers */
     Q_INVOKABLE void foldersMoved(const QVariantMap &moved);
-    // A hot corner was reached (tl, bl, br): do what it was set to
-    Q_INVOKABLE void corner(const QString &which);
+    // A hot corner was reached (tl, bl, br): do what it was set to, on the screen it's on
+    // (Wayfire's output ID; -1: the one in front)
+    Q_INVOKABLE void corner(const QString &which, int screen = -1);
     Q_INVOKABLE void toggleInvert();
     // A Mac keyboard's key or a touchpad gesture (src/input-plugin), or a sound/brightness key
     Q_INVOKABLE void inputAction(const QString &what);
@@ -267,8 +268,13 @@ public:
     Q_INVOKABLE void closeArrange();
     /** Fill the rest is up: a pointer resting on another button doesn't take it away */
     Q_INVOKABLE void arrangeFills() { m_arrangeFills = true; }
-    /** The window to a part of its screen's free area, in fractions of that area */
-    Q_INVOKABLE void placeWindow(int viewId, double x, double y, double width, double height);
+    /**
+     * The window to a part of its screen's free area, in fractions of that area,
+     * beside the snapped windows there (the desktop makes room: src/desktop-plugin/
+     * sizes.hpp); `slot`: grid's name for the part, when it has one (l, r, tl…)
+     */
+    Q_INVOKABLE void placeWindow(int viewId, double x, double y, double width, double height,
+                                 const QString &slot = QString());
     /** The window to the screen of that name, in the same part of it */
     Q_INVOKABLE void windowToScreen(int viewId, const QString &output);
     /** The windows on that screen's desktop now, the one used last first (Fill the rest) */

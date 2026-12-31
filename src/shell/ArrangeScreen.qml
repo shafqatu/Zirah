@@ -25,8 +25,10 @@ import "Arrange.js" as Arrange
 //
 // After a pick that splits the screen, Fill the rest lists this desktop's
 // other windows, the one used last first, for the part that's left (once for
-// each part left). Not now, Esc or a click elsewhere leave it empty. Nothing is
-// asked after Super+arrows or a drag: those never come here.
+// each part left). A part another window already fills isn't asked for, and
+// that window isn't listed (Arrange.filled). Not now, Esc or a click elsewhere
+// leave it empty. Nothing is asked after Super+arrows or a drag: those never
+// come here.
 //
 // Its places are the screen's own (the desktop's places: upright, never turned
 // round in a language read from the right); the cards turn their own rows.
@@ -176,10 +178,14 @@ Window {
     }
 
     // ---- placing ----
+    // Fill the screen is grid's (maximized, animated as Super+Up). Any other part goes beside the
+    // windows snapped there: the desktop moves the line between them for a window that can't be
+    // as small as its part (src/desktop-plugin/sizes.hpp), and lets grid put it in its own halves
+    // and quarters, animated as Super+arrows, when nothing else has to move.
     function placeIn(id, layout, part) {
         const slot = Arrange.slotOf(layout, part)
-        if (slot !== "") Shell.snapWindow(id, slot)      // (grid's own: animated, as Super+arrows)
-        else { const p = Arrange.part(layout, part); if (p) Shell.placeWindow(id, p[0], p[1], p[2], p[3]) }
+        if (slot === "c") Shell.snapWindow(id, slot)
+        else { const p = Arrange.part(layout, part); if (p) Shell.placeWindow(id, p[0], p[1], p[2], p[3], slot) }
     }
     function pick(tile, part) {
         const layout = layouts[tile]
@@ -230,15 +236,19 @@ Window {
     property var choices: []
     property int chosen: 0
     readonly property var askBox: phase === "fill" && asking >= 0 ? Arrange.partBox(fillLayout, asking, area) : null
-    // The part that's left next, and this desktop's windows not placed yet: false when there's none
+    // The part that's left next, and this desktop's windows not placed yet: false when there's none.
+    // A part another window already fills isn't left (a window snapped there before: it stays,
+    // and isn't offered for another part either)
     function fill(layout, doneParts) {
         fillLayout = layout
         done = doneParts.slice()
         return nextAsk()
     }
     function nextAsk() {
-        const rest = Arrange.rest(fillLayout, done)
-        const ws = Shell.windowsHere(target.name).filter(x => placed.indexOf(x.id) < 0 && !x.fullscreen)
+        const here = Shell.windowsHere(target.name)
+        const taken = Arrange.filled(fillLayout, area, here, placed, done)
+        const rest = Arrange.rest(fillLayout, done.concat(taken.parts))
+        const ws = here.filter(x => placed.indexOf(x.id) < 0 && taken.ids.indexOf(x.id) < 0 && !x.fullscreen)
         if (rest.length === 0 || ws.length === 0) return false
         asking = rest[0]
         choices = ws

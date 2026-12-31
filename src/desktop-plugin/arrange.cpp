@@ -1,4 +1,5 @@
 #include "arrange.hpp"
+#include "sizes.hpp"
 #include "zirah-window-v1-protocol.h"
 
 #include <wayfire/output.hpp>
@@ -10,6 +11,7 @@
 #include <wayfire/toplevel-view.hpp>
 #include <wayfire/window-manager.hpp>
 #include <wayfire/workarea.hpp>
+#include <wayfire/workspace-set.hpp>
 
 #include <linux/input-event-codes.h>
 
@@ -261,7 +263,19 @@ void zirah_arranger::init(std::function<void(const nlohmann::json&)> tell_)
             return wf::ipc::json_error("not a part of the screen");
         }
 
-        place(view, x, y, w, h);
+        // Grid's own name for the part, when it has one (its halves and quarters)
+        std::string slot;
+        if (data.contains("slot") && data["slot"].is_string())
+        {
+            slot = data["slot"].get<std::string>();
+            static const char *grids[] = {"l", "r", "tl", "tr", "bl", "br"};
+            if (std::none_of(std::begin(grids), std::end(grids), [&] (const char *g) { return slot == g; }))
+            {
+                slot.clear();
+            }
+        }
+
+        zirah_arrange::put_in_part(view, x, y, w, h, slot);
         return wf::ipc::json_ok();
     };
     ipc_to_output = [this] (nlohmann::json data) -> nlohmann::json
@@ -285,21 +299,27 @@ void zirah_arranger::init(std::function<void(const nlohmann::json&)> tell_)
             return wf::ipc::json_ok();
         }
 
-        // Its part of the free area here, the same part there
+        // Its part of the free area here, the same part there (the one Arrange put it in,
+        // when it still is there: not the room it took beside a neighbour)
         const wf::geometry_t wa = from->workarea->get_workarea();
         const wf::geometry_t g  = view->get_pending_geometry();
         const uint32_t edges    = view->pending_tiled_edges();
-        const double x = std::clamp((g.x - wa.x) / (double)wa.width, 0.0, 1.0);
-        const double y = std::clamp((g.y - wa.y) / (double)wa.height, 0.0, 1.0);
-        const double w = std::clamp(g.width / (double)wa.width, 0.0, 1.0 - x);
-        const double h = std::clamp(g.height / (double)wa.height, 0.0, 1.0 - y);
+        double x = std::clamp((g.x - wa.x) / (double)wa.width, 0.0, 1.0);
+        double y = std::clamp((g.y - wa.y) / (double)wa.height, 0.0, 1.0);
+        double w = std::clamp(g.width / (double)wa.width, 0.0, 1.0 - x);
+        double h = std::clamp(g.height / (double)wa.height, 0.0, 1.0 - y);
+        if (auto p = view->get_data<zirah_arrange::placed_t>(); p && zirah_arrange::still_placed(view, *p))
+        {
+            x = p->x, y = p->y, w = p->width, h = p->height;
+        }
+
         wf::move_view_to_output(view, to, true);
         if (edges == wf::TILED_EDGES_ALL)
         {
             wf::get_core().default_wm->tile_request(view, wf::TILED_EDGES_ALL);
         } else if (edges && (w > 0.05) && (h > 0.05))
         {
-            place(view, x, y, w, h);
+            zirah_arrange::put_in_part(view, x, y, w, h, "", false);
         }
 
         wf::get_core().default_wm->focus_raise_view(view);
@@ -518,16 +538,73 @@ void zirah_arranger::follow(bool pressed)
     }
 }
 
-// The window to a part of its screen's free area, as grid does its halves:
-// tiled against the edges it touches, its own size kept for "Back to its own size"
-void zirah_arranger::place(wayfire_toplevel_view view, double x, double y, double w, double h)
+// ---- a window to a part of its screen (arrange.hpp, sizes.hpp) ----
+
+namespace
 {
-    wf::output_t *output = view->get_output();
-    const wf::geometry_t wa = output->workarea->get_workarea();
-    const int x0 = (int)std::lround(x * wa.width), x1 = (int)std::lround(std::min(1.0, x + w) * wa.width);
-    const int y0 = (int)std::lround(y * wa.height), y1 = (int)std::lround(std::min(1.0, y + h) * wa.height);
-    uint32_t edges = 0;
+uint64_t placings = 0;     // put_in_part's order
+
+zirah_sizes::box_t box_of(wf::geometry_t g)
+{
+    return {g.x, g.y, g.width, g.height};
+}
+
+wf::geometry_t geometry_of(zirah_sizes::box_t b)
+{
+    return {b.x, b.y, b.width, b.height};
+}
+
+// The least and most a window takes, its frame included: its frame as it is
+// now, or (a frame Zirah draws) as it would be against `edges`
+zirah_sizes::limits_t limits_of(wayfire_toplevel_view view, std::optional<uint32_t> edges = {})
+{
+    wf::decoration_margins_t m = view->toplevel()->pending().margins;
+    if (edges)
+    {
+        zirah_arrange::frame_signal frame;
+        frame.view = view;
+        frame.tiled_edges = *edges;
+        wf::get_core().emit(&frame);
+        if (frame.answered)
+        {
+            m = frame.margins;
+        }
+    }
+
+    const wf::dimensions_t least = view->toplevel()->get_min_size(), most = view->toplevel()->get_max_size();
+    return zirah_sizes::with_frame(least.width, least.height, most.width, most.height, m.left + m.right,
+        m.top + m.bottom);
+}
+
+// Grid's own note of the slot it put a window in (its plugin's wf_grid_slot_data,
+// kept under its type's name): dropped once Arrange puts the window somewhere
+// else, or grid would put it back in that slot when the free area changes
+void forget_grid_slot(wayfire_toplevel_view view)
+{
+    view->erase_data("17wf_grid_slot_data");
+}
+
+void remember_part(wayfire_toplevel_view view, double x, double y, double w, double h, uint32_t edges,
+    uint64_t order = 0)
+{
+    auto p = std::make_unique<zirah_arrange::placed_t>();
+    p->x       = x;
+    p->y       = y;
+    p->width   = w;
+    p->height  = h;
+    p->edges   = edges;
+    p->desktop = view->get_wset() ? view->get_wset()->get_current_workspace() : wf::point_t{0, 0};
+    p->given   = wf::dimensions(view->get_pending_geometry());
+    p->area    = view->get_output() ? wf::dimensions(view->get_output()->workarea->get_workarea()) : p->given;
+    p->order   = order ? order : ++placings;
+    view->store_data(std::move(p));
+}
+
+// The screen edges a part touches
+uint32_t edges_of(double x, double y, double w, double h)
+{
     constexpr double NEAR = 0.002;
+    uint32_t edges = 0;
     if (x <= NEAR)
     {
         edges |= WLR_EDGE_LEFT;
@@ -548,8 +625,54 @@ void zirah_arranger::place(wayfire_toplevel_view view, double x, double y, doubl
         edges |= WLR_EDGE_BOTTOM;
     }
 
+    return edges;
+}
+}
+
+bool zirah_arrange::still_placed(wayfire_toplevel_view view, const placed_t& p)
+{
+    if (!view->get_output() || (p.edges != view->pending_tiled_edges()) || (p.area.width <= 0) ||
+        (p.area.height <= 0))
+    {
+        return false;
+    }
+
+    const wf::dimensions_t now = wf::dimensions(view->get_pending_geometry());
+    const wf::dimensions_t wa  = wf::dimensions(view->get_output()->workarea->get_workarea());
+    const auto limits = limits_of(view);
+    // 24 points either way: as given (Wayfire leaves a snapped window's size alone when the
+    // screen's changes), or in proportion to the free area it's in now
+    auto same = [] (int now, int given, int area_now, int area_then, int least)
+    {
+        return (std::abs(now - given) <= 24) || (std::abs(now - given * (double)area_now / area_then) <= 24) ||
+               ((least > 0) && (now <= least + 2));
+    };
+    return same(now.width, p.given.width, wa.width, p.area.width, limits.min_width) &&
+           same(now.height, p.given.height, wa.height, p.area.height, limits.min_height);
+}
+
+// As grid does its halves: tiled against the edges it touches, its own size kept
+// for "Back to its own size" (only a window that floats is remembered: one moved
+// from part to part keeps its own size). Beside the snapped windows on this
+// desktop, the line between them moves when one can't be as small as its part
+// (sizes.hpp, make_room): Firefox at 150 % is 500 points at its narrowest, and
+// in a half of 480 it lay 20 over its neighbour (31 Dec 2026).
+void zirah_arrange::put_in_part(wayfire_toplevel_view view, double x, double y, double w, double h,
+    const std::string& slot, bool remember, const std::vector<wayfire_toplevel_view>& later)
+{
+    wf::output_t *output = view->get_output();
+    if (!output)
+    {
+        return;
+    }
+
+    const wf::geometry_t wa = output->workarea->get_workarea();
+    const int x0 = (int)std::lround(x * wa.width), x1 = (int)std::lround(std::min(1.0, x + w) * wa.width);
+    const int y0 = (int)std::lround(y * wa.height), y1 = (int)std::lround(std::min(1.0, y + h) * wa.height);
+    const uint32_t edges = edges_of(x, y, w, h);
     if (edges == wf::TILED_EDGES_ALL)
     {
+        view->erase_data<placed_t>();
         wf::get_core().default_wm->tile_request(view, wf::TILED_EDGES_ALL);
         return;
     }
@@ -559,8 +682,95 @@ void zirah_arranger::place(wayfire_toplevel_view view, double x, double y, doubl
         wf::get_core().default_wm->fullscreen_request(view, output, false);
     }
 
-    // (only a window that floats is remembered: one moved from part to part keeps its own size)
-    wf::get_core().default_wm->update_last_windowed_geometry(view);
-    view->toplevel()->pending().tiled_edges = edges;
-    view->set_geometry({wa.x + x0, wa.y + y0, x1 - x0, y1 - y0});
+    // The snapped windows on this desktop (not maximized ones: a window over them takes their place)
+    const wf::geometry_t part = {wa.x + x0, wa.y + y0, x1 - x0, y1 - y0};
+    std::vector<wayfire_toplevel_view> beside;
+    std::vector<zirah_sizes::other_t> others;
+    if (output->wset())
+    {
+        for (auto& v : output->wset()->get_views(
+            wf::WSET_MAPPED_ONLY | wf::WSET_EXCLUDE_MINIMIZED | wf::WSET_CURRENT_WORKSPACE))
+        {
+            const uint32_t e = v->pending_tiled_edges();
+            if ((v == view) || !e || (e == wf::TILED_EDGES_ALL) || v->pending_fullscreen() ||
+                (std::find(later.begin(), later.end(), v) != later.end()))
+            {
+                continue;
+            }
+
+            others.push_back({box_of(v->get_pending_geometry()), limits_of(v),
+                (v->get_allowed_actions() & wf::VIEW_ALLOW_RESIZE) != 0});
+            beside.push_back(v);
+        }
+    }
+
+    const auto least = limits_of(view, edges);
+    const auto room  = zirah_sizes::make_room(box_of(part), least, others, box_of(wa));
+    // Something moves when the window ends up elsewhere than in its plain part (once both are
+    // kept within its least: a window alone that's wider than its half grows into the empty
+    // side either way, and grid may put it there), or a neighbour gave way
+    auto ends_as = [&] (zirah_sizes::box_t b)
+    {
+        return zirah_sizes::clamp(b, least, WLR_EDGE_LEFT | WLR_EDGE_TOP, edges, box_of(wa));
+    };
+    bool moves = !(ends_as(room.box) == ends_as(box_of(part)));
+    for (size_t i = 0; i < others.size(); i++)
+    {
+        moves = moves || !(room.others[i] == others[i].box);
+    }
+
+    if (remember)
+    {
+        wf::get_core().default_wm->update_last_windowed_geometry(view);
+    }
+
+    if (!moves && !slot.empty())
+    {
+        // Grid's own part: grid puts it there, animated, and keeps it there
+        wf::shared_data::ref_ptr_t<wf::ipc::method_repository_t> ipc;
+        const auto r = ipc->call_method("grid/slot_" + slot, {{"view_id", view->get_id()}});
+        if (!r.contains("error"))
+        {
+            view->erase_data<placed_t>();
+            return;
+        }
+    }
+
+    // (a window refitted keeps its place in the order)
+    auto had = view->get_data<placed_t>();
+    const uint64_t order = (!remember && had) ? had->order : 0;
+    forget_grid_slot(view);
+    // (a refit that finds it where it belongs sends the app nothing; one whose app didn't take
+    // the size it was last sent, Notes hidden behind Office, gets it again)
+    if ((view->pending_tiled_edges() != edges) || !(box_of(view->get_pending_geometry()) == room.box) ||
+        !(box_of(view->get_geometry()) == room.box))
+    {
+        view->toplevel()->pending().tiled_edges = edges;
+        view->set_geometry(geometry_of(room.box));
+    }
+
+    remember_part(view, x, y, w, h, edges, order);
+
+    // The neighbours that gave way: each keeps the part it had, for when the free area changes
+    for (size_t i = 0; i < beside.size(); i++)
+    {
+        if (room.others[i] == others[i].box)
+        {
+            continue;
+        }
+
+        auto v = beside[i];
+        const wf::geometry_t was = v->get_pending_geometry();
+        auto had = v->get_data<placed_t>();
+        const bool ours = had && still_placed(v, *had);
+        // (a window in a grid half that gave way: the half, in fractions of the free area)
+        const double px = ours ? had->x : (was.x - wa.x) / (double)wa.width;
+        const double py = ours ? had->y : (was.y - wa.y) / (double)wa.height;
+        const double pw = ours ? had->width : was.width / (double)wa.width;
+        const double ph = ours ? had->height : was.height / (double)wa.height;
+        const uint64_t order = ours ? had->order : 0;
+        forget_grid_slot(v);
+        v->set_geometry(geometry_of(room.others[i]));
+        remember_part(v, px, py, pw, ph, v->pending_tiled_edges(), order);
+    }
 }

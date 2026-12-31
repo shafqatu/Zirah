@@ -19,9 +19,14 @@
 //       window, so the key is kept from the window and told instead
 //
 //   zirah-desktop/arrange-end                           the card closed: none of those any more
-//   zirah-desktop/place {view_id, x, y, width, height}  the window to that part of its screen's
-//                                                        free area (fractions of it; Wayfire's grid
-//                                                        has halves and quarters, not thirds)
+//   zirah-desktop/place {view_id, x, y, width, height[, slot]}
+//                                                        the window to that part of its screen's
+//                                                        free area (fractions of it), beside the
+//                                                        snapped windows there (sizes.hpp, make_room);
+//                                                        slot: grid's name for the part ("l", "tr"…),
+//                                                        which then puts it there when nothing else
+//                                                        has to move (Wayfire's grid has halves and
+//                                                        quarters, not thirds)
 //   zirah-desktop/to-output {view_id, output}           to the screen of that name, in the same part
 //   zirah-desktop/screens                               every screen: name, place, size and free area
 
@@ -36,10 +41,53 @@
 
 #include <wayfire/nonstd/wlroots-full.hpp>
 
+#include <cstdlib>
 #include <functional>
 #include <map>
 #include <memory>
 #include <optional>
+#include <string>
+#include <vector>
+
+namespace zirah_arrange
+{
+/**
+ * A window Arrange put in a part itself (not one of grid's halves or
+ * quarters: a third, a part beside a neighbour that needed room, or a
+ * neighbour that gave way): which part, so it goes to the same part when the
+ * screen's free area changes (desktop.cpp, refit_snapped). Grid keeps its own.
+ */
+struct placed_t : public wf::custom_data_t
+{
+    double x = 0, y = 0, width = 1, height = 1;   // the part, as fractions of the free area
+    wf::point_t desktop = {0, 0};                  // the desktop it's on (Wayfire's workspace)
+    uint32_t edges = 0;                            // the screen edges it's against
+    wf::dimensions_t given = {0, 0};               // the size it was given (anything else: not ours any more)
+    wf::dimensions_t area  = {0, 0};               // in a free area of that size
+    uint64_t order = 0;                            // put there after the ones with lower numbers
+};
+
+/**
+ * The window to a part of its screen's free area (fractions of it), tiled
+ * against the screen edges the part touches, beside the snapped windows
+ * already there (sizes.hpp, make_room), its own size kept for "Back to its own
+ * size" when `remember`. `slot`: grid's name for the part ("l", "tr"…, "" for
+ * none); when nothing else has to move, grid puts it there instead (animated,
+ * as Super+arrows) and keeps it there. `later`: windows that aren't
+ * neighbours yet (a refit puts them in their own parts next).
+ */
+void put_in_part(wayfire_toplevel_view view, double x, double y, double w, double h,
+    const std::string& slot = "", bool remember = true, const std::vector<wayfire_toplevel_view>& later = {});
+
+/**
+ * Whether the window is still in the part Arrange put it in: against the same
+ * screen edges, and the size it was given, in proportion to the free area
+ * (Wayfire keeps windows in proportion when a screen's size changes), or as
+ * small as its app allows (sizes.hpp held it there). Not when it was resized,
+ * snapped elsewhere or let go since.
+ */
+bool still_placed(wayfire_toplevel_view view, const placed_t& p);
+}
 
 class zirah_arranger
 {
@@ -83,7 +131,6 @@ class zirah_arranger
     void start_watch(uint32_t view, wf::geometry_t box);
     void end_watch();
     void follow(bool pressed);
-    void place(wayfire_toplevel_view view, double x, double y, double w, double h);
 
     wf::shared_data::ref_ptr_t<wf::ipc::method_repository_t> ipc;
     wf::ipc::method_callback ipc_end, ipc_place, ipc_to_output, ipc_screens;

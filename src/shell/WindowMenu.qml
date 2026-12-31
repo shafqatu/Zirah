@@ -108,9 +108,11 @@ Item {
     function arrangePick(tile, part) {
         const layout = arrangeSet[tile]
         if (!layout || !viewId) return
+        // (Fill the screen is grid's, maximized; any other part beside the windows there: the desktop
+        // makes room for one that can't be as small as its part, src/desktop-plugin/sizes.hpp)
         const slot = Arrange.slotOf(layout, part)
-        if (slot !== "") Shell.snapWindow(viewId, slot)
-        else { const p = Arrange.part(layout, part); Shell.placeWindow(viewId, p[0], p[1], p[2], p[3]) }
+        if (slot === "c") Shell.snapWindow(viewId, slot)
+        else { const p = Arrange.part(layout, part); Shell.placeWindow(viewId, p[0], p[1], p[2], p[3], slot) }
         const others = Shell.windowsHere(w.output || "").filter(x => x.id !== viewId && !x.fullscreen)
         if (Arrange.partCount(layout) > 1 && others.length > 0) Shell.arrangeRest(viewId, layout, part)
         else Shell.closePanels()

@@ -1,6 +1,7 @@
 # Zirah's desktop plugin for Wayfire: zoom, inverted colours, hot corners,
 # apps that stop answering, what a window opened just this once may not
-# hand out, and whole-size apps at the next whole size (C++, no Qt).
+# hand out, whole-size apps at the next whole size, and windows that keep
+# the sizes their apps allow (C++, no Qt).
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYFIRE REQUIRED IMPORTED_TARGET wayfire)
 pkg_get_variable(WAYFIRE_PLUGIN_DIR wayfire plugindir)
@@ -33,7 +34,7 @@ add_custom_command(OUTPUT ${FXDESKTOP_GEN}/zirah-window-v1-protocol.c
     COMMENT "wayland-scanner zirah-window-v1 (code)")
 
 add_library(zirah-desktop MODULE desktop.cpp frozen.cpp frozen.hpp copyout.cpp copyout.hpp wholescale.cpp wholescale.hpp
-    arrange.cpp arrange.hpp arrangegate.hpp ../decoration/arrange.hpp
+    arrange.cpp arrange.hpp arrangegate.hpp sizes.hpp ../decoration/arrange.hpp
     ../decoration/once.hpp ../once/onceclient.hpp ${FXDESKTOP_GEN}/xdg-shell-protocol.h
     ${FXDESKTOP_GEN}/zirah-window-v1-protocol.h ${FXDESKTOP_GEN}/zirah-window-v1-protocol.c)
 set_target_properties(zirah-desktop PROPERTIES AUTOMOC OFF PREFIX "lib")
@@ -51,3 +52,10 @@ add_executable(zirah-arrangegate-tests EXCLUDE_FROM_ALL tests/tst_arrangegate.cp
 set_target_properties(zirah-arrangegate-tests PROPERTIES AUTOMOC ON)
 target_include_directories(zirah-arrangegate-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-arrangegate-tests PRIVATE Qt6::Core Qt6::Test)
+
+# Windows keep the sizes their apps allow, and Arrange makes room beside a
+# window's neighbours (sizes.hpp; make tests APP=sizes)
+add_executable(zirah-sizes-tests EXCLUDE_FROM_ALL tests/tst_sizes.cpp sizes.hpp)
+set_target_properties(zirah-sizes-tests PROPERTIES AUTOMOC ON)
+target_include_directories(zirah-sizes-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-sizes-tests PRIVATE Qt6::Core Qt6::Test)
