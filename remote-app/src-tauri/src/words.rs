@@ -27,7 +27,7 @@ pub fn refused(r: Refused, pairing: bool) -> Failure {
         Refused::NoAnswer => Failure::new(
             "no-answer",
             "The Zirah didn’t answer",
-            "It may be off or asleep, Zirah Remote may be off on it (Control Panel › Sharing), or this network can’t reach it: it needs UDP port 4741, or TCP port 443 where UDP is blocked.",
+            "It may be off or asleep, Zirah Remote may be off on it (Control Panel › Sharing), or this network can’t reach it: it needs UDP port 4741, or TCP port 443 where UDP is blocked. From outside the Zirah’s own network, the router in front of the Zirah must pass one of those ports to it, or the Zirah can be reached through a relay its company runs (Control Panel › Sharing › Reach it through).",
         ),
         Refused::KeyChanged => Failure::new(
             "key-changed",
@@ -69,6 +69,21 @@ pub fn refused(r: Refused, pairing: bool) -> Failure {
             "Zirah Remote only connects with TLS 1.3 and the hybrid key exchange X25519MLKEM768, and the other side didn’t agree to it.",
         ),
         Refused::Failed { what } => Failure::new("failed", "Couldn’t connect", what),
+    }
+}
+
+/// Why a saved Zirah wasn't reached: as refused(), but when its relay was
+/// tried as well and didn't answer either, that's said instead
+pub fn not_reached(r: Refused, relay: Option<&str>) -> Failure {
+    match (r, relay.filter(|n| !n.is_empty())) {
+        (Refused::NoAnswer, Some(name)) => Failure::new(
+            "no-answer",
+            "The Zirah didn’t answer",
+            format!(
+                "It may be off or asleep, or Zirah Remote may be off on it (Control Panel › Sharing). This network didn’t reach it directly, and its relay, {name}, didn’t answer either, or it doesn’t carry this Zirah."
+            ),
+        ),
+        (r, _) => refused(r, false),
     }
 }
 
@@ -148,5 +163,16 @@ mod tests {
         assert_eq!(ended("too-many-codes").0, "Too many wrong numbers");
         assert_eq!(ended("kept-over").0, "The Zirah no longer keeps your session");
         assert!(ended("lost: timed out").0.contains("lost"));
+    }
+
+    #[test]
+    fn no_answer_says_the_relay() {
+        let alone = refused(Refused::NoAnswer, false).detail;
+        assert!(alone.contains("router in front of the Zirah") && alone.contains("Reach it through"));
+        let tried = not_reached(Refused::NoAnswer, Some("relay.example.com")).detail;
+        assert!(tried.contains("its relay, relay.example.com, didn’t answer") && tried.contains("doesn’t carry this Zirah"));
+        assert!(!tried.contains("Reach it through"));
+        assert_eq!(not_reached(Refused::NoAnswer, None).detail, alone);
+        assert_eq!(not_reached(Refused::KeyChanged, Some("relay.example.com")).code, "key-changed");
     }
 }

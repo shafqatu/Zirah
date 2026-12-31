@@ -4,7 +4,8 @@
 //! the system allows it:
 //!   identity.json  this computer's keys (Ed25519 + ML-DSA-65), made once
 //!   zirahs.json    the Zirahs paired with it: their public keys (pinned at
-//!                  pairing), name, look, where they were last reached
+//!                  pairing), name, look, where they were last reached, the
+//!                  relay each says it has and the way the last line went
 //!   settings.json  the look the window is in
 use line::app::Zirah;
 use line::keys::{print_of, Identity};
@@ -26,6 +27,13 @@ pub struct Saved {
     pub paired_at: u64,
     #[serde(default, rename = "lastSeen")]
     pub last_seen: u64,
+    /// Its relay, "host:port", as the Zirah said it (HELLO_BACK), if it has one
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub relay: String,
+    /// How the last line went: udp, tcp, relay, relay-tcp (through the relay
+    /// at once next time, when it went through it)
+    #[serde(default, rename = "lastPath", skip_serializing_if = "String::is_empty")]
+    pub last_path: String,
 }
 
 impl Saved {
@@ -126,19 +134,26 @@ impl Store {
         let mut all = self.zirahs();
         let id = zirah.peer.id();
         all.retain(|s| s.id() != id);
-        let saved = Saved { zirah, paired_at: now(), last_seen: now() };
+        let saved = Saved { zirah, paired_at: now(), last_seen: now(), relay: String::new(), last_path: String::new() };
         all.insert(0, saved.clone());
         self.save_zirahs(&all)?;
         Ok(saved)
     }
 
-    /// Reached again: where, its name and look now (the keys never change here)
-    pub fn seen(&self, id: &str, address: &str, name: &str, look: &str) {
+    /// Reached again: where (None: through its relay, whose address isn't
+    /// the Zirah's), its name, look and relay now, and the way the line went
+    /// (the keys never change here)
+    pub fn seen(&self, id: &str, address: Option<&str>, name: &str, look: &str, relay: Option<&str>, path: &str) {
         let mut all = self.zirahs();
         if let Some(s) = all.iter_mut().find(|s| s.id() == id) {
-            s.zirah.addresses.retain(|a| a != address);
-            s.zirah.addresses.insert(0, address.to_string());
-            s.zirah.addresses.truncate(4);
+            if let Some(address) = address {
+                s.zirah.addresses.retain(|a| a != address);
+                s.zirah.addresses.insert(0, address.to_string());
+                s.zirah.addresses.truncate(4);
+            }
+            // (the Zirah says it each time: none now, none kept)
+            s.relay = relay.unwrap_or("").to_string();
+            s.last_path = path.to_string();
             if !name.is_empty() {
                 s.zirah.peer.name = name.to_string();
             }
@@ -250,10 +265,19 @@ mod tests {
         let saved = store.add(zirah.clone()).unwrap();
         store.add(zirah).unwrap();
         assert_eq!(store.zirahs().len(), 1);
-        store.seen(&saved.id(), "192.168.1.31:4741", "Study", "Gel");
+        store.seen(&saved.id(), Some("192.168.1.31:4741"), "Study", "Gel", Some("relay.example.com:443"), "udp");
         let back = &store.zirahs()[0];
         assert_eq!(back.zirah.addresses, vec!["192.168.1.31:4741".to_string(), "192.168.1.20:4741".to_string()]);
         assert_eq!(back.zirah.peer.name, "Study");
+        assert_eq!((back.relay.as_str(), back.last_path.as_str()), ("relay.example.com:443", "udp"));
+        // Through its relay: the relay's address is never kept as the Zirah's
+        store.seen(&saved.id(), None, "Study", "Gel", Some("relay.example.com:443"), "relay");
+        let back = &store.zirahs()[0];
+        assert_eq!(back.zirah.addresses.len(), 2);
+        assert_eq!(back.last_path, "relay");
+        // No relay any more: none kept
+        store.seen(&saved.id(), Some("192.168.1.31:4741"), "Study", "Gel", None, "tcp");
+        assert_eq!(store.zirahs()[0].relay, "");
         assert_eq!(back.zirah.peer.ed25519, hex(&z.ed25519));
         assert_eq!(back.view()["print"], print_of(&z.ed25519, &z.mldsa_public));
         store.forget(&saved.id()).unwrap();

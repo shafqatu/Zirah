@@ -402,12 +402,15 @@ async fn pair_wait(st: State<'_, App>) -> Result<serde_json::Value, Failure> {
         return Err(Failure::new("pairing", "Pairing was stopped", String::new()));
     };
     let done = tokio::time::timeout(Duration::from_secs(60), session.pair_done()).await;
+    let (relay, address, path) = (session.relay.clone(), session.address.to_string(), session.path.name());
     drop(session);
     match done {
         Err(_) => Err(words::pairing("turned-away")),
         Ok(Err(e)) => Err(words::pairing(&e)),
         Ok(Ok(zirah)) => {
             let saved = st.store.add(zirah).map_err(|e| Failure::new("save", "Paired, but it couldn’t be kept", e))?;
+            // (its relay, if it has one, for when it can't be reached directly)
+            st.store.seen(&saved.id(), Some(&address), "", "", relay.as_deref(), path);
             Ok(saved.view())
         }
     }
@@ -434,14 +437,16 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
             first.extend(v);
         }
     }
-    let session = reach(&identity, &saved, first, None).await.map_err(|r| words::refused(r, false))?;
+    let session = reach(&identity, &saved, first, None).await.map_err(|n| words::not_reached(n.why, n.relay.as_deref()))?;
     if !session.paired {
         return Err(words::refused(line::app::Refused::NotPaired, false));
     }
+    let through = session.path.through_relay();
     let address = session.address.to_string();
-    st.store.seen(&id, &address, &session.zirah_name, &session.zirah_look);
+    st.store.seen(&id, (!through).then_some(address.as_str()), &session.zirah_name, &session.zirah_look, session.relay.as_deref(), session.path.name());
     let info = json!({"id": id, "name": session.zirah_name, "system": session.zirah_system, "look": session.zirah_look,
                       "address": address, "group": session.group, "cipher": session.cipher, "signature": "ML-DSA-65", "path": session.path.name(),
+                      "relay": relay_of(&session),
                       "print": line::keys::print_of(&session.zirah_ed25519, &session.zirah_mldsa),
                       "key": hex(&session.zirah_ed25519[..4])});
     let generation = st.generation.fetch_add(1, Ordering::SeqCst) + 1;
@@ -450,10 +455,101 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
     Ok(info)
 }
 
+/// The relay a line goes through, as the page names it ("relay.example.com"):
+/// "" for a line straight to the Zirah
+fn relay_of(session: &Session) -> String {
+    if !session.path.through_relay() {
+        return String::new();
+    }
+    relay_name(session.relay.as_deref().unwrap_or(""))
+}
+
+/// "relay.example.com:443" as people read it: the host alone
+fn relay_name(r: &str) -> String {
+    let host = match r.rsplit_once(':') {
+        Some((h, p)) if p.parse::<u16>().is_ok() && (!h.contains(':') || h.starts_with('[')) => h,
+        _ => r,
+    };
+    host.trim_start_matches('[').trim_end_matches(']').to_string()
+}
+
+/// Why a saved Zirah wasn't reached, and the relay tried (that didn't answer either)
+struct NotReached {
+    why: line::app::Refused,
+    relay: Option<String>,
+}
+
+/// Through a relay this long after starting on the Zirah's own addresses (at
+/// once when the last line went through it: CONTRACT.md "Through a relay")
+const RELAY_AFTER: Duration = Duration::from_secs(2);
+
+/// Reach a saved Zirah: its own addresses (reach_direct), and its relay if it
+/// has one, 2 s later (at once if the last line went through it, or when the
+/// direct way has given up). The first handshake done is the line; else the
+/// clearest answer of the two.
+async fn reach(identity: &Identity, saved: &Saved, first: Vec<SocketAddr>, each: Option<Duration>) -> Result<Session, NotReached> {
+    use line::app::Refused;
+    let direct = reach_direct(identity, saved, first, each);
+    let Some(relay) = Some(saved.relay.clone()).filter(|r| !r.is_empty()) else {
+        return direct.await.map_err(|why| NotReached { why, relay: None });
+    };
+    let through = async {
+        let mut said = Refused::NoAnswer;
+        // (the app looks the relay's name up itself: the Zirah gave a name, not an address)
+        for a in resolve(&relay).await.unwrap_or_default().into_iter().take(2) {
+            let me = my_name();
+            let open = Session::open_via(identity, a, &saved.zirah.peer, &me, system());
+            let r = match each {
+                Some(d) => tokio::time::timeout(d, open).await.unwrap_or(Err(Refused::NoAnswer)),
+                None => open.await,
+            };
+            match r {
+                Ok(s) => return Ok(s),
+                Err(Refused::NoAnswer) | Err(Refused::Failed { .. }) => {}
+                Err(r) => {
+                    said = r;
+                    break;
+                }
+            }
+        }
+        Err(said)
+    };
+    let soon = if saved.last_path.starts_with("relay") { Duration::ZERO } else { RELAY_AFTER };
+    tokio::pin!(direct);
+    tokio::pin!(through);
+    let later = tokio::time::sleep(soon);
+    tokio::pin!(later);
+    let (mut started, mut direct_said, mut relay_said) = (soon.is_zero(), None, None);
+    loop {
+        tokio::select! {
+            r = &mut direct, if direct_said.is_none() => match r {
+                Ok(s) => return Ok(s),
+                Err(e) => {
+                    direct_said = Some(e);
+                    started = true;
+                }
+            },
+            _ = &mut later, if !started => started = true,
+            r = &mut through, if started && relay_said.is_none() => match r {
+                Ok(s) => return Ok(s),
+                Err(e) => relay_said = Some(e),
+            },
+        }
+        if let (Some(d), Some(r)) = (&direct_said, &relay_said) {
+            // A clear answer (a changed key, not paired, another version) over nothing
+            return Err(match (d, r) {
+                (_, r) if *r != Refused::NoAnswer => NotReached { why: r.clone(), relay: None },
+                (d, _) if *d != Refused::NoAnswer => NotReached { why: d.clone(), relay: None },
+                _ => NotReached { why: Refused::NoAnswer, relay: Some(relay_name(&relay)) },
+            });
+        }
+    }
+}
+
 /// Reach a saved Zirah by the keys saved at pairing: these places first, then
 /// where it was last, then where this network says it is. each: how long to
 /// give one place (coming back tries again soon, so it doesn't wait long)
-async fn reach(identity: &Identity, saved: &Saved, mut first: Vec<SocketAddr>, each: Option<Duration>) -> Result<Session, line::app::Refused> {
+async fn reach_direct(identity: &Identity, saved: &Saved, mut first: Vec<SocketAddr>, each: Option<Duration>) -> Result<Session, line::app::Refused> {
     use line::app::Refused;
     let id = saved.id();
     // This network is asked at once, for if the saved places don't answer
@@ -742,7 +838,11 @@ async fn come_back_with(app: AppHandle, generation: u64) {
             let live = st.live.lock().await;
             match live.as_ref() {
                 Some(l) if l.generation == generation => match (&l.back, l.away) {
-                    (Some(b), Some(until)) => (line::wipe::Secret(b.key.0.clone()), until, l.zirah.clone(), l.wake.clone(), l.events.clone(), l.session.address),
+                    // (a line through the relay was at the relay's address, not the Zirah's)
+                    (Some(b), Some(until)) => {
+                        let last = (!l.session.path.through_relay()).then_some(l.session.address);
+                        (line::wipe::Secret(b.key.0.clone()), until, l.zirah.clone(), l.wake.clone(), l.events.clone(), last)
+                    }
                     _ => return,
                 },
                 _ => return,
@@ -776,8 +876,8 @@ async fn come_back_with(app: AppHandle, generation: u64) {
         let left = until.duration_since(SystemTime::now()).unwrap_or_default();
         let _ = events.send(json_msg(json!({"type": "trying", "tries": tries, "until": unix_ms(until), "left": left.as_secs()})));
         // (10 s a place: the hybrid handshake is large, and far, lossy lines are slow)
-        let first = if key_changed { Vec::new() } else { vec![last] };
-        let r = reach(&identity, &saved, first, Some(Duration::from_secs(10))).await;
+        let first = if key_changed { Vec::new() } else { last.into_iter().collect() };
+        let r = reach(&identity, &saved, first, Some(Duration::from_secs(10))).await.map_err(|n| (n.why, n.relay));
         // (Leave pressed, or another Zirah opened, while it tried)
         if !still_away(&st, generation).await {
             if let Ok(s) = r {
@@ -792,15 +892,15 @@ async fn come_back_with(app: AppHandle, generation: u64) {
                 give_up(&st, generation, &events, "not-paired").await;
                 return;
             }
-            Err(line::app::Refused::NoAnswer) | Err(line::app::Refused::Failed { .. }) => continue,
-            Err(line::app::Refused::KeyChanged) => {
+            Err((line::app::Refused::NoAnswer, _)) | Err((line::app::Refused::Failed { .. }, _)) => continue,
+            Err((line::app::Refused::KeyChanged, _)) => {
                 // Refused here, before anything was sent: the key never leaves
                 // for a Zirah that isn't the one paired
                 key_changed = true;
                 continue;
             }
-            Err(r) => {
-                let f = words::refused(r, false);
+            Err((r, relay)) => {
+                let f = words::not_reached(r, relay.as_deref());
                 let _ = events.send(json_msg(json!({"type": "ended", "why": f.code, "title": f.message, "detail": f.detail})));
                 clear(&st, generation).await;
                 return;
@@ -855,7 +955,12 @@ async fn come_back_with(app: AppHandle, generation: u64) {
                 drop(live);
                 // ok: in again (GO follows, with a fresh picture). Not: the
                 // password, here, on this connection
-                let _ = events.send(json_msg(json!({"type": if ok { "back" } else { "backRefused" }, "why": why, "path": session.path.name()})));
+                if let Some(s) = st.store.zirahs().into_iter().find(|s| s.id() == zirah) {
+                    let through = session.path.through_relay();
+                    let address = session.address.to_string();
+                    st.store.seen(&s.id(), (!through).then_some(address.as_str()), &session.zirah_name, &session.zirah_look, session.relay.as_deref(), session.path.name());
+                }
+                let _ = events.send(json_msg(json!({"type": if ok { "back" } else { "backRefused" }, "why": why, "path": session.path.name(), "relay": relay_of(&session)})));
                 tauri::async_runtime::spawn(pump(app.clone(), rx, events, session, generation));
                 return;
             }
@@ -994,9 +1099,9 @@ async fn disconnect_now(st: &App) -> Option<tauri::async_runtime::JoinHandle<()>
         // session it keeps ends there now, not when its time is over
         if let (Some(_), Some(back)) = (l.away, l.back.take()) {
             if let (Ok(identity), Some(saved)) = (st.identity(), st.store.zirahs().into_iter().find(|s| s.id() == l.zirah)) {
-                let last = l.session.address;
+                let last = (!l.session.path.through_relay()).then_some(l.session.address);
                 leaving = Some(tauri::async_runtime::spawn(async move {
-                    if let Ok(s) = reach(&identity, &saved, vec![last], Some(Duration::from_secs(3))).await {
+                    if let Ok(s) = reach(&identity, &saved, last.into_iter().collect(), Some(Duration::from_secs(3))).await {
                         if s.come_back(&back.key.0, true).await.is_ok() {
                             tokio::time::sleep(Duration::from_millis(500)).await;
                         }

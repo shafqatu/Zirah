@@ -511,6 +511,24 @@ function questionArt(k) {
   });
 }
 
+// How the line goes, for "This connection": straight to the Zirah over UDP or
+// TCP 443, or through the relay its company runs (CONTRACT.md "Through a relay")
+function wayWords(k, info) {
+  const { c } = k;
+  const note = (t) => ` <span style="color:${c.muted};font-weight:400;">(${t})</span>`;
+  if (info.path === 'relay' || info.path === 'relay-tcp') {
+    const name = info.relay ? ` (${esc(info.relay)})` : '';
+    return `Through the relay${name}${info.path === 'relay-tcp' ? note('over TCP port 443') : ''}`;
+  }
+  return info.path === 'tcp' ? `TCP port 443${note('nothing came back over UDP in time')}` : 'UDP';
+}
+
+// Where the page says the Zirah was reached: its address, or its relay
+function reachedAt(info, z) {
+  if (info && info.relay && (info.path === 'relay' || info.path === 'relay-tcp')) return `through the relay (${info.relay})`;
+  return (info && info.address) || z.address || '';
+}
+
 function pageConnect(k) {
   const { c } = k;
   const C = S.conn;
@@ -520,7 +538,7 @@ function pageConnect(k) {
       ${C.stage === 'waiting' ? questionArt(k) : zirahScreen(k, z.look)}
       <span style="display:flex;flex-direction:column;gap:2px;padding:0 2px;">
         <span style="font-size:16px;font-weight:600;">${esc((info && info.name) || z.name)}</span>
-        <span style="font-size:12px;color:${c.muted};font-family:${c.monoFont};">${esc((info && info.address) || z.address || '')}</span>
+        <span style="font-size:12px;color:${c.muted};font-family:${c.monoFont};">${esc(reachedAt(info, z))}</span>
       </span>
       ${info ? sealChips(k, info) : ''}
     </div>`;
@@ -636,7 +654,7 @@ function livePanel(k) {
   return `<section id="livepanel" aria-label="This connection" style="position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:5;width:400px;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
     <span style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">${svg(ICON.shield, 18, c.mono ? '#000000' : c.ok, 2.2)}<span style="font-weight:600;font-size:14px;">This connection</span><span style="flex:1"></span><span style="font-size:11px;color:${c.muted};">sealed end to end</span></span>
     ${row('Seal', 'TLS 1.3 inside QUIC')}
-    ${row('Way', info.path === 'tcp' ? `TCP port 443 <span style="color:${c.muted};font-weight:400;">(nothing came back over UDP in time)</span>` : 'UDP')}
+    ${row('Way', wayWords(k, info))}
     ${row('Key exchange', `${esc(st.group || info.group || 'X25519MLKEM768')} <span style="color:${c.muted};font-weight:400;">(ML-KEM-768 with X25519)</span>`)}
     ${row('Proofs', `ML-DSA-65 and Ed25519 <span style="color:${c.muted};font-weight:400;">(keys kept at pairing)</span>`)}
     ${row('Cipher', esc(st.cipher || info.cipher || 'AES-256-GCM'))}
@@ -1013,7 +1031,10 @@ function onEvent(m) {
     case 'back':
       // GO follows, with the picture (the way may differ now: UDP or TCP 443)
       C.away = null;
-      if (m.path && C.info) C.info.path = m.path;
+      if (m.path && C.info) {
+        C.info.path = m.path;
+        C.info.relay = m.relay || '';
+      }
       if (S.page === 'Live') renderLiveOver();
       return;
     case 'backRefused':

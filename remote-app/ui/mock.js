@@ -10,7 +10,8 @@
 //        Reaching · SignIn · Wrong · Waiting · Live · Panel · Ended · NoCodec ·
 //        KeyChanged · NoAnswer
 //   &empty=1 nothing paired yet · &none=1 nothing found on this network ·
-//   &see=1 see only · &slow=1 a slow, lossy line
+//   &see=1 see only · &slow=1 a slow, lossy line · &path=tcp, relay or
+//   relay-tcp the way the line went
 'use strict';
 window.ZirahMock = (function () {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -32,7 +33,7 @@ window.ZirahMock = (function () {
     ];
     const failures = {
       'key-changed': { code: 'key-changed', message: 'This isn’t the Zirah you paired with', detail: 'Its keys aren’t the ones kept when you paired, so someone may be in between. Nothing was sent to it. If the Zirah was set up again, forget it here and pair again.' },
-      'no-answer': { code: 'no-answer', message: 'The Zirah didn’t answer', detail: 'It may be off or asleep, on another network, or Zirah Remote may be off on it (Control Panel › Sharing).' },
+      'no-answer': { code: 'no-answer', message: 'The Zirah didn’t answer', detail: 'It may be off or asleep, Zirah Remote may be off on it (Control Panel › Sharing), or this network can’t reach it: it needs UDP port 4741, or TCP port 443 where UDP is blocked. From outside the Zirah’s own network, the router in front of the Zirah must pass one of those ports to it, or the Zirah can be reached through a relay its company runs (Control Panel › Sharing › Reach it through).' },
       'not-paired': { code: 'not-paired', message: 'The Zirah doesn’t know this computer any more', detail: 'It was forgotten on the Zirah, or not used for six months. Forget it here and pair again.' }
     };
     let channel = null;
@@ -100,7 +101,10 @@ window.ZirahMock = (function () {
         const err = go === 'KeyChanged' ? 'key-changed' : go === 'NoAnswer' ? 'no-answer' : q.get('error');
         if (err) throw failures[err] || failures['no-answer'];
         live = { z };
-        return { id, name: z.name, system: 'zirah', look: z.look, address: z.address, group: 'X25519MLKEM768', cipher: 'AES-256-GCM', signature: 'ML-DSA-65', print: z.print };
+        // (&path=relay or relay-tcp: through the Zirah's relay)
+        const path = q.get('path') || 'udp';
+        const relay = path.startsWith('relay') ? 'relay.example.com' : '';
+        return { id, name: z.name, system: 'zirah', look: z.look, address: relay ? '203.0.113.5:443' : z.address, group: 'X25519MLKEM768', cipher: 'AES-256-GCM', signature: 'ML-DSA-65', print: z.print, path, relay };
       },
       sign_in: async ({ password }) => {
         await wait(500);
