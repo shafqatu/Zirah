@@ -418,8 +418,10 @@ Zirah by its saved keys (never while pairing: the Zirah says it only to
 apps paired already), and keeps it with that Zirah: only a DNS name (letters,
 digits, hyphens, dots), an IPv4 address or [an IPv6 one], and a port;
 anything else is no relay. It looks the relay's name up itself, and never
-goes to an address of its own computer's, nor an unspecified, multicast
-or link-local one. It tries the relay 2 s after it starts trying the
+goes to an address of its own computer's (loopback, or one of its
+interfaces': getifaddrs, and on any system one a UDP socket connected
+there takes as its own), nor an unspecified, multicast, broadcast or
+link-local one. It tries the relay 2 s after it starts trying the
 Zirah's own addresses, at once if the last line went through the relay
 or when those have all given up; the first handshake done is the line,
 else the clearer answer of the two. Through the relay only with the keys
