@@ -43,6 +43,8 @@ pub enum ToShell {
     Paired { id: String, peer: Peer, may: String },
     PairClosed { why: String },
     Password { id: String, password: Vec<u8> },
+    /// The second step's six numbers, after a right password (CONTRACT.md "A second step")
+    Code { id: String, code: Vec<u8> },
     /// The come-back key the app gave instead of a password (CONTRACT.md "Coming back")
     ComeBack { id: String, key: Vec<u8>, leave: bool },
     /// The app has the newest come-back key
@@ -58,7 +60,8 @@ pub enum FromShell {
     PairOpen { code: String, may: String, seconds: u64 },
     PairClose,
     PairAnswer { id: String, ok: bool },
-    PasswordResult { id: String, ok: bool, left: u32 },
+    /// next: "code" when the six numbers of a second step come next (with ok: the password was right)
+    PasswordResult { id: String, ok: bool, left: u32, next: String },
     Asking { id: String, seconds: u32 },
     Media { id: String, can: String, stream: Box<dyn MediaStream> },
     ComeBackKey { id: String, key: crate::wipe::Secret, seconds: u32 },
@@ -71,7 +74,7 @@ pub enum FromShell {
 
 enum ToConn {
     PairAnswer(bool),
-    Password { ok: bool, left: u32 },
+    Password { ok: bool, left: u32, next: String },
     Asking(u32),
     Media { can: String, stream: Box<dyn MediaStream> },
     ComeBackKey { key: crate::wipe::Secret, seconds: u32 },
@@ -243,7 +246,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                     }
                     FromShell::PairClose => state.set_window(None),
                     FromShell::PairAnswer { id, ok } => route(&id, ToConn::PairAnswer(ok)),
-                    FromShell::PasswordResult { id, ok, left } => route(&id, ToConn::Password { ok, left }),
+                    FromShell::PasswordResult { id, ok, left, next } => route(&id, ToConn::Password { ok, left, next }),
                     FromShell::Asking { id, seconds } => route(&id, ToConn::Asking(seconds)),
                     FromShell::Media { id, can, stream } => route(&id, ToConn::Media { can, stream }),
                     FromShell::ComeBackKey { id, key, seconds } => route(&id, ToConn::ComeBackKey { key, seconds }),
@@ -412,18 +415,34 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let mut asked = false;
     // (one come-back key a connection: a wrong or old one, and it's the password)
     let mut came_back = false;
+    // The password was right and the shell asks for the six numbers of a
+    // second step: they're passed on from then, and nothing else is
+    let mut numbers = false;
     let (can, stream) = loop {
         let wait = tokio::time::sleep_until(deadline.into());
         tokio::select! {
             m = control.recv() => match m {
                 None => return Some("app".into()),
-                Some((kind::SIGN_IN, b)) if !asked => {
+                Some((kind::SIGN_IN, b)) if !asked && !numbers => {
                     let mut v: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
                     let password = v["password"].as_str().unwrap_or("").as_bytes().to_vec();
                     if let Some(s) = v.get_mut("password") { *s = serde_json::Value::Null; }
                     st.tell(ToShell::Password { id: id.into(), password }).await;
                 }
-                Some((kind::COME_BACK, mut b)) if !asked && !came_back && come_back => {
+                Some((kind::CODE, mut b)) if !asked && numbers => {
+                    let mut v: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
+                    crate::wipe::bytes(&mut b);
+                    let mut text = match v.get_mut("code") {
+                        Some(serde_json::Value::String(s)) => std::mem::take(s),
+                        _ => String::new(),
+                    };
+                    // (six numbers, spaces allowed: nothing longer goes on)
+                    let code: Vec<u8> = text.bytes().filter(|b| *b != b' ').take(7).collect();
+                    crate::wipe::string(&mut text);
+                    numbers = false;   // (one at a time: the answer says if another may come)
+                    st.tell(ToShell::Code { id: id.into(), code }).await;
+                }
+                Some((kind::COME_BACK, mut b)) if !asked && !came_back && come_back && !numbers => {
                     came_back = true;
                     let mut v: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
                     crate::wipe::bytes(&mut b);
@@ -444,9 +463,18 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
             },
             m = rx.recv() => match m {
                 None => return Some("off".into()),
-                Some(ToConn::Password { ok, left }) => {
-                    let _ = wire::write_json(&mut send, kind::SIGN_IN_RESULT, &json!({"ok": ok, "left": left})).await;
-                    if !ok && left == 0 { end(&conn, &mut send, "too-many").await; return Some("too-many".into()); }
+                Some(ToConn::Password { ok, left, next }) => {
+                    let mut answer = json!({"ok": ok, "left": left});
+                    if next == "code" && (ok || left > 0) {
+                        answer["next"] = json!("code");
+                        numbers = true;
+                    }
+                    let _ = wire::write_json(&mut send, kind::SIGN_IN_RESULT, &answer).await;
+                    if !ok && left == 0 {
+                        let why = if next == "code" { "too-many-codes" } else { "too-many" };
+                        end(&conn, &mut send, why).await;
+                        return Some(why.into());
+                    }
                 }
                 Some(ToConn::Asking(seconds)) => {
                     asked = true;

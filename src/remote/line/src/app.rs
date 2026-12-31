@@ -66,7 +66,9 @@ pub struct Zirah {
 /// What comes from the Zirah once in
 #[derive(Debug)]
 pub enum Event {
-    SignIn { ok: bool, left: u32, why: String },
+    /// next: "code" when the six numbers of a second step are asked for next
+    /// (after a right password, or numbers that were wrong, with tries left)
+    SignIn { ok: bool, left: u32, why: String, next: String },
     /// Someone at the Zirah is being asked (30 seconds)
     Waiting { seconds: u32 },
     Go { can: String, width: u32, height: u32, codec: String, encoder: String },
@@ -336,6 +338,22 @@ impl Session {
         self.write_json(kind::SIGN_IN, &json!({"password": password})).await
     }
 
+    /// The second step's six numbers, from an authenticator app (after an
+    /// Event::SignIn with next "code"); the answer is another Event::SignIn
+    pub async fn code(&self, code: &str) -> Result<(), String> {
+        let digits: String = code.chars().filter(|c| !c.is_whitespace()).collect();
+        if digits.len() != 6 || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Err("six numbers".into());
+        }
+        let mut m = Vec::with_capacity(24);
+        m.extend_from_slice(b"{\"code\":\"");
+        m.extend_from_slice(digits.as_bytes());
+        m.extend_from_slice(b"\"}");
+        let r = wire::write(&mut *self.send.lock().await, kind::CODE, &m).await.map_err(|e| e.to_string());
+        crate::wipe::bytes(&mut m);
+        r
+    }
+
     /// Instead of the password, after a dropped line: the one-time key the
     /// Zirah gave in the session before (leave: end that session there, and
     /// this connection too). The answer comes as Event::ComeBack
@@ -388,6 +406,7 @@ impl Session {
                             ok: v["ok"] == true,
                             left: v["left"].as_u64().unwrap_or(0) as u32,
                             why: v["why"].as_str().unwrap_or("").into(),
+                            next: v["next"].as_str().unwrap_or("").into(),
                         },
                         kind::WAITING => Event::Waiting { seconds: v["seconds"].as_u64().unwrap_or(30) as u32 },
                         kind::GO => Event::Go {

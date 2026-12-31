@@ -107,6 +107,14 @@ fn to_shell_bytes(m: ToShell) -> Vec<u8> {
             password.fill(0);
             out
         }
+        ToShell::Code { id, mut code } => {
+            // As the password goes: the numbers alone after a newline
+            let mut out = text("code", json!({"id": id}));
+            out.push(b'\n');
+            out.extend_from_slice(&code);
+            code.fill(0);
+            out
+        }
         ToShell::ComeBack { id, mut key, leave } => {
             // As the password goes: the key alone after a newline, in hex
             let mut out = text("come-back", json!({"id": id, "leave": leave}));
@@ -256,7 +264,7 @@ fn main() {
                         "pair-open" => FromShell::PairOpen { code: s("code"), may: s("may"), seconds: v["seconds"].as_u64().unwrap_or(300) },
                         "pair-close" => FromShell::PairClose,
                         "pair-answer" => FromShell::PairAnswer { id: s("id"), ok: v["ok"] == true },
-                        "password-result" => FromShell::PasswordResult { id: s("id"), ok: v["ok"] == true, left: v["left"].as_u64().unwrap_or(0) as u32 },
+                        "password-result" => FromShell::PasswordResult { id: s("id"), ok: v["ok"] == true, left: v["left"].as_u64().unwrap_or(0) as u32, next: s("next") },
                         "asking" => FromShell::Asking { id: s("id"), seconds: v["seconds"].as_u64().unwrap_or(30) as u32 },
                         "media" => {
                             let Some(fd) = fd else { continue };

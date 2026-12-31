@@ -49,9 +49,14 @@ async fn screen(stream: tokio::io::DuplexStream) {
 /// The stand-in shell heard the app say it has the key (COME_BACK_GOT)
 static GOT_KEY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 const BACK_KEY: &str = "6b6579206f6e65206b6579206f6e65206b6579206f6e65206b6579206f6e6521";
+/// The stand-in shell's second step: "second" as the password asks for these six numbers next
+const NUMBERS: &[u8] = b"135790";
+/// How many sets of six numbers reached the stand-in shell (only ones it asked for may)
+static CODES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// A stand-in for the shell: opens pairing, says yes to Pair, takes "right" as
-/// the password, gives BACK_KEY once in and takes it to come back
+/// the password, or "second" and then NUMBERS (the second step), gives
+/// BACK_KEY once in and takes it to come back
 async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, port: mpsc::Sender<u16>, log: mpsc::Sender<String>) {
     while let Some(m) = from.recv().await {
         match m {
@@ -63,9 +68,22 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                 let _ = log.send(format!("words {}", words.join(" "))).await;
                 let _ = to.send(FromShell::PairAnswer { id, ok: true }).await;
             }
+            ToShell::Password { id, password } if password == b"second" => {
+                let _ = to.send(FromShell::PasswordResult { id, ok: true, left: 0, next: "code".into() }).await;
+            }
+            ToShell::Code { id, code } => {
+                CODES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let ok = code == NUMBERS;
+                let _ = to.send(FromShell::PasswordResult { id: id.clone(), ok, left: if ok { 0 } else { 2 }, next: if ok { String::new() } else { "code".into() } }).await;
+                if ok {
+                    let (a, b) = tokio::io::duplex(1 << 20);
+                    tokio::spawn(screen(b));
+                    let _ = to.send(FromShell::Media { id, can: "use".into(), stream: Box::new(a) }).await;
+                }
+            }
             ToShell::Password { id, password } => {
                 let ok = password == b"right";
-                let _ = to.send(FromShell::PasswordResult { id: id.clone(), ok, left: if ok { 3 } else { 2 } }).await;
+                let _ = to.send(FromShell::PasswordResult { id: id.clone(), ok, left: if ok { 3 } else { 2 }, next: String::new() }).await;
                 if ok {
                     let _ = to.send(FromShell::Asking { id: id.clone(), seconds: 30 }).await;
                     let (a, b) = tokio::io::duplex(1 << 20);
@@ -116,6 +134,47 @@ async fn come_back(app: &Identity, addr: SocketAddr, zirah: &Peer, key: &str) ->
     }
     let _ = input.send(Input::Bye).await;
     answer
+}
+
+async fn second_step(app: &Identity, addr: SocketAddr, zirah: &Peer) -> Vec<(bool, String)> {
+    let mut out = Vec::new();
+    let Ok(s) = Session::open(app, addr, Some(zirah), "Check App", "linux").await else {
+        return vec![(false, "a second step: no connection".into())];
+    };
+    let s = Arc::new(s);
+    let before = CODES.load(std::sync::atomic::Ordering::SeqCst);
+    let _ = s.code("135790").await;   // (not asked for yet)
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    out.push((CODES.load(std::sync::atomic::Ordering::SeqCst) == before, "six numbers before the password: not passed on".into()));
+    out.push((s.code("12345").await.is_err() && s.code("12345a").await.is_err(), "the app sends only six numbers".into()));
+    let _ = s.sign_in("second").await;
+    let (mut ev, input) = s.clone().run().await;
+    let (mut asked, mut wrong, mut went) = (false, false, false);
+    while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev.recv()).await {
+        match e {
+            Event::SignIn { ok: true, next, .. } if next == "code" && !asked => {
+                asked = true;
+                let _ = s.code("000 000").await;
+            }
+            Event::SignIn { ok: false, left, next, .. } if asked && next == "code" && left == 2 => {
+                wrong = true;
+                let _ = s.code("135 790").await;
+            }
+            Event::Go { .. } => {}
+            Event::Frame { .. } => {
+                went = true;
+                break;
+            }
+            Event::Ended { .. } => break,
+            _ => {}
+        }
+    }
+    let _ = input.send(Input::Bye).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    out.push((asked, "a second step: the right password asks for six numbers".into()));
+    out.push((wrong, "wrong numbers: refused, tries left, asked again".into()));
+    out.push((went && CODES.load(std::sync::atomic::Ordering::SeqCst) == before + 2, "the right ones: in, a picture".into()));
+    out
 }
 
 /// An app that offers what the seal doesn't take (X25519 alone, or AES-128
@@ -278,6 +337,11 @@ pub async fn run() -> Vec<(bool, String)> {
     }
     let _ = input.send(Input::Bye).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
+
+    // 1c. A second step: six numbers sent before they're asked for go nowhere;
+    // after the password they do: wrong ones are refused with tries left, the
+    // right ones let it in
+    out.extend(second_step(&app, addr, &saved.peer).await);
 
     // 2. Again, by the saved keys
     match Session::open(&app, addr, Some(&saved.peer), "Check App", "linux").await {

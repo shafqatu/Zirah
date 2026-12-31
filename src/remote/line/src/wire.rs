@@ -21,6 +21,8 @@ pub mod kind {
     pub const COME_BACK: u8 = 0x26;
     /// Got the newest COME_BACK_KEY {} (until then the one before still works)
     pub const COME_BACK_GOT: u8 = 0x28;
+    /// The second step's six numbers {"code"}, after a SIGN_IN_RESULT with "next": "code"
+    pub const CODE: u8 = 0x29;
     pub const KEY: u8 = 0x30;
     pub const POINTER: u8 = 0x31;
     pub const BUTTON: u8 = 0x32;
@@ -52,7 +54,7 @@ pub mod kind {
 /// What this side can do beyond protocol 1, said in HELLO and HELLO_BACK
 /// ("offers"): a thing is used only when both sides offer it, so an older app
 /// or Zirah goes on as before
-pub const OFFERS: &[&str] = &["come-back"];
+pub const OFFERS: &[&str] = &["come-back", "second-step"];
 
 /// The offers both sides make: the other side's list, kept to the ones known here
 pub fn offered(theirs: &serde_json::Value) -> Vec<String> {

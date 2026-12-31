@@ -102,6 +102,7 @@ async fn main() {
             let mut first_frame: Option<Duration> = None;
             let mut stats = serde_json::Value::Null;
             let mut typed = false;
+            let mut codes_tried = 0usize;
             while Instant::now() < end {
                 let e = match tokio::time::timeout(Duration::from_millis(500), ev.recv()).await {
                     Ok(Some(e)) => e,
@@ -114,7 +115,24 @@ async fn main() {
                     }
                 };
                 match e {
-                    Event::SignIn { ok, left, why } => println!("SIGN-IN ok={ok} left={left} {why}"),
+                    Event::SignIn { ok, left, why, next } => {
+                        println!("SIGN-IN ok={ok} left={left} next={next} {why}");
+                        // PROBE_CODES=a,b,…: the second step's six numbers, tried in turn
+                        // (worked out just before from the secret: each is good for ~60 s)
+                        if next == "code" {
+                            let codes = std::env::var("PROBE_CODES").unwrap_or_default();
+                            match codes.split(',').filter(|c| !c.is_empty()).nth(codes_tried) {
+                                Some(c) => {
+                                    codes_tried += 1;
+                                    println!("CODE {c}");
+                                    if let Err(e) = s.code(c).await {
+                                        println!("CODE not sent: {e}");
+                                    }
+                                }
+                                None => println!("CODE none left to try"),
+                            }
+                        }
+                    }
                     Event::Waiting { seconds } => println!("WAITING {seconds} s (a question on the Zirah's screen)"),
                     Event::Go { can, width, height, codec, encoder } => {
                         println!("GO can={can} {width}x{height} {codec} by {encoder}");
@@ -219,6 +237,16 @@ async fn main() {
             let dropped_at = loop {
                 match tokio::time::timeout(Duration::from_secs(180), ev.recv()).await {
                     Ok(Some(Event::Go { can, .. })) => println!("GO can={can}"),
+                    Ok(Some(Event::SignIn { ok, next, .. })) => {
+                        println!("SIGN-IN ok={ok} next={next}");
+                        // (the second step at the first sign-in: PROBE_CODES' first)
+                        if next == "code" {
+                            let c = std::env::var("PROBE_CODES").unwrap_or_default();
+                            let c = c.split(',').next().unwrap_or("").to_string();
+                            println!("CODE {c}");
+                            let _ = s.code(&c).await;
+                        }
+                    }
                     Ok(Some(Event::ComeBackKey { key: k, seconds })) => {
                         // PROBE_NO_ACK=1: never say it got here (the Zirah must not keep it then)
                         let ack = std::env::var("PROBE_NO_ACK").map_or(true, |v| v != "1");
