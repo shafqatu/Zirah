@@ -93,6 +93,33 @@ function slotOf(id, index) {
               "Bottom right": "br", "Fill the screen": "c" })[name] || ""
 }
 
+// The parts of layout `id` other windows already fill, and those windows:
+// {parts: [indexes], ids: [window ids]}. A window fills a part when it's
+// snapped (not maximized, put away or in full screen) and covers more than
+// half of it; one that only reaches into it (it couldn't be as narrow as its
+// own part) doesn't. `windows` as Shell.windowsHere has them, `skip` the ids
+// not to count (the ones Arrange just placed), `done` the parts they're in
+// (a window they cover there is still offered). Fill the rest asks only for
+// the other parts, and leaves those windows out of its list.
+function filled(id, area, windows, skip, done) {
+    const parts = [], ids = []
+    for (let i = 0; i < partCount(id); ++i) {
+        if ((done || []).indexOf(i) >= 0) continue
+        const b = partBox(id, i, area)
+        for (const w of windows || []) {
+            const tiled = w.tiled || 0
+            if ((skip || []).indexOf(w.id) >= 0 || tiled === 0 || tiled === 15 || w.minimized || w.fullscreen) continue
+            const ox = Math.max(0, Math.min(b.x + b.width, w.x + w.width) - Math.max(b.x, w.x))
+            const oy = Math.max(0, Math.min(b.y + b.height, w.y + w.height) - Math.max(b.y, w.y))
+            if (2 * ox * oy > b.width * b.height) {
+                if (parts.indexOf(i) < 0) parts.push(i)
+                if (ids.indexOf(w.id) < 0) ids.push(w.id)
+            }
+        }
+    }
+    return { parts: parts, ids: ids }
+}
+
 // The parts of a layout still left after `done` (indexes), in order
 function rest(id, done) {
     const out = []

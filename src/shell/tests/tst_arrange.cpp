@@ -107,6 +107,46 @@ private slots:
         QCOMPARE(run("rest('quarters', [1, 2])"), QStringLiteral("[0,3]"));
         QCOMPARE(run("rest('fill', [0])"), QStringLiteral("[]"));
     }
+    // Fill the rest asks only for parts no other window fills (c-26 in out/fixes-0913-qemu: Notes to
+    // the right half asked for the left one, where Firefox already was)
+    void filledParts()
+    {
+        const QString area = QStringLiteral("{x: 0, y: 32, width: 1440, height: 868}");
+        auto filled = [&](const QString &windows, const QString &layout = QStringLiteral("halves"),
+                          const QString &skip = QStringLiteral("[7]")) {
+            return run(QStringLiteral("filled('%1', %2, %3, %4)").arg(layout, area, windows, skip));
+        };
+        // Firefox snapped in the left half (tiled 7: top, bottom, left), Notes (7) just placed in the right one
+        const QString firefox = QStringLiteral("{id: 3, tiled: 7, x: 0, y: 32, width: 720, height: 868}");
+        const QString notes = QStringLiteral("{id: 7, tiled: 11, x: 720, y: 32, width: 720, height: 868}");
+        QCOMPARE(filled(QStringLiteral("[%1, %2]").arg(firefox, notes)), QStringLiteral("{\"parts\":[0],\"ids\":[3]}"));
+        QCOMPARE(run(QStringLiteral("rest('halves', [1].concat(filled('halves', %1, [%2, %3], [7]).parts))").arg(area, firefox, notes)),
+                 QStringLiteral("[]"));
+        // One that only reaches in (Firefox at 150 % is 20 wider than its half) doesn't fill the other half
+        const QString wide = QStringLiteral("{x: 0, y: 32, width: 960, height: 568}");
+        QCOMPARE(run(QStringLiteral("filled('halves', %1, [{id: 3, tiled: 7, x: 0, y: 32, width: 500, height: 568}], [])").arg(wide)),
+                 QStringLiteral("{\"parts\":[0],\"ids\":[3]}"));
+        // Floating, maximized, put away or full screen: no part is filled
+        QCOMPARE(filled(QStringLiteral("[{id: 3, tiled: 0, x: 0, y: 32, width: 720, height: 868}]")), QStringLiteral("{\"parts\":[],\"ids\":[]}"));
+        QCOMPARE(filled(QStringLiteral("[{id: 3, tiled: 15, x: 0, y: 32, width: 1440, height: 868}]")), QStringLiteral("{\"parts\":[],\"ids\":[]}"));
+        QCOMPARE(filled(QStringLiteral("[{id: 3, tiled: 7, minimized: true, x: 0, y: 32, width: 720, height: 868}]")), QStringLiteral("{\"parts\":[],\"ids\":[]}"));
+        QCOMPARE(filled(QStringLiteral("[{id: 3, tiled: 7, fullscreen: true, x: 0, y: 32, width: 720, height: 868}]")), QStringLiteral("{\"parts\":[],\"ids\":[]}"));
+        // Thirds: a window in the left two-thirds fills the left and the middle third; one in the left
+        // half covers only half of the middle third, so that one is still asked for
+        QCOMPARE(filled(QStringLiteral("[{id: 3, tiled: 7, x: 0, y: 32, width: 960, height: 868}]"), QStringLiteral("thirds"), QStringLiteral("[]")),
+                 QStringLiteral("{\"parts\":[0,1],\"ids\":[3]}"));
+        QCOMPARE(filled(QStringLiteral("[%1]").arg(firefox), QStringLiteral("thirds"), QStringLiteral("[]")),
+                 QStringLiteral("{\"parts\":[0],\"ids\":[3]}"));
+        // A window under the part just filled is still offered: Notes to the left two-thirds over
+        // Firefox in the left half, Firefox may go to the right third
+        QCOMPARE(filled(QStringLiteral("[%1]").arg(firefox), QStringLiteral("wideL"), QStringLiteral("[7], [0]")),
+                 QStringLiteral("{\"parts\":[],\"ids\":[]}"));
+        QCOMPARE(filled(QStringLiteral("[%1]").arg(firefox), QStringLiteral("wideL"), QStringLiteral("[7]")),
+                 QStringLiteral("{\"parts\":[0],\"ids\":[3]}"));
+        // Quarters: one in the top right
+        QCOMPARE(filled(QStringLiteral("[{id: 5, tiled: 9, x: 720, y: 32, width: 720, height: 434}]"), QStringLiteral("quarters"), QStringLiteral("[]")),
+                 QStringLiteral("{\"parts\":[1],\"ids\":[5]}"));
+    }
     // The keys: part to part, little screen to little screen, into the foot and back
     void keys()
     {

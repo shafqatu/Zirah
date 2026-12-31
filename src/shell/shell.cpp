@@ -1067,9 +1067,11 @@ void ShellController::closeArrange()
     if (m_openPanel == QLatin1String("windowarrange")) setOpenPanel({});   // (which ends it too)
     else if (!m_arrange.isEmpty()) { m_arrange.clear(); emit arrangeChanged(); m_ipc->call("zirah-desktop/arrange-end"); }
 }
-void ShellController::placeWindow(int viewId, double x, double y, double width, double height)
+void ShellController::placeWindow(int viewId, double x, double y, double width, double height, const QString &slot)
 {
-    m_ipc->call("zirah-desktop/place", {{"view_id", viewId}, {"x", x}, {"y", y}, {"width", width}, {"height", height}},
+    QJsonObject data{{"view_id", viewId}, {"x", x}, {"y", y}, {"width", width}, {"height", height}};
+    if (!slot.isEmpty()) data.insert("slot", slot);
+    m_ipc->call("zirah-desktop/place", data,
                 [](const QJsonObject &r) { if (r.contains("error")) qWarning() << "zirah-shell: Arrange: place:" << r; });
 }
 void ShellController::windowToScreen(int viewId, const QString &output)
