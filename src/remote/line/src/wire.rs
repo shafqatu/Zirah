@@ -218,6 +218,11 @@ mod tests {
         // What this side doesn't know is left out; twice is once
         let v = offered(&serde_json::json!(["come-back", "teleport", "come-back", 7]));
         assert_eq!(v, vec!["come-back".to_string()]);
+        // Each side's whole list is kept: one list for both (the doors', screens')
+        assert_eq!(offered(&serde_json::json!(OFFERS)), OFFERS);
+        for o in ["come-back", "second-step", "view", "screens"] {
+            assert!(OFFERS.contains(&o), "{o} offered");
+        }
         // A long list is read only so far
         let mut many: Vec<serde_json::Value> = (0..40).map(|i| serde_json::json!(format!("x{i}"))).collect();
         many.push(serde_json::json!("come-back"));

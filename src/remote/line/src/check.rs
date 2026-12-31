@@ -24,6 +24,8 @@ const CODE: &str = "482913";
 
 /// The paths and addresses the stand-in shell heard in each hello
 static HELLOS: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+/// The offers the stand-in shell heard in the first hello (the app's, as the door kept them)
+static OFFERED: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 
 fn frame_bytes(n: usize) -> Vec<u8> {
     (0..n).map(|i| (i * 7 % 253) as u8).collect()
@@ -246,7 +248,10 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                 let _ = to.send(FromShell::ComeBackKey { id, key: crate::wipe::Secret(BACK_KEY.into()), seconds: 600 }).await;
             }
             ToShell::ComeBackGot { .. } => GOT_KEY.store(true, std::sync::atomic::Ordering::SeqCst),
-            ToShell::Hello { path, address, .. } => HELLOS.lock().unwrap().push((path, address)),
+            ToShell::Hello { path, address, offers, .. } => {
+                OFFERED.lock().unwrap().get_or_insert(offers);
+                HELLOS.lock().unwrap().push((path, address));
+            }
             ToShell::Relay(r) => {
                 let _ = links.try_send(r);
             }
@@ -671,6 +676,12 @@ pub async fn run() -> Vec<(bool, String)> {
         format!("pages printed there and files sent from there, here whole ({came:?})"),
     ));
 
+    // One list of offers for both ends (wire::OFFERS): all of it, both ways
+    let heard = OFFERED.lock().unwrap().clone().unwrap_or_default();
+    out.push((
+        session.offers.iter().map(String::as_str).eq(crate::wire::OFFERS.iter().copied()) && heard.iter().map(String::as_str).eq(crate::wire::OFFERS.iter().copied()),
+        format!("the offers, all of wire::OFFERS both ways (the Zirah's {:?}, the app's {heard:?})", session.offers),
+    ));
     out.push((session.offers("come-back") && back_key.as_ref().is_some_and(|(k, s)| k.0 == BACK_KEY && *s == 600), "a one-time key for coming back, once in".into()));
     if back_key.is_some() {
         let said = session.got_back_key().await.is_ok();
