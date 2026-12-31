@@ -28,7 +28,7 @@
   <div class="wrap">
     <div class="intro">
       <p class="word top"><b lang="ur" dir="rtl">زرہ</b><span><i>zirah</i>Urdu and Persian for armour: a coat of mail <a href="#why">Why the name</a></span></p>
-      <a class="pill" href="#new" data-pill>Zirah 0.9.12 is on its way</a>
+      <a class="pill" href="#new" data-pill>Zirah 0.9.13 is on its way</a>
       <h1 id="top">A Linux desktop, built from scratch</h1>
       <p class="lead">Most Linux systems borrow their desktop. Zirah drew its own: the bar, the dock, the windows, the settings and 43 apps. Underneath it's sealed, and every app you add gets a locker of its own.</p>
       <div class="btns">
@@ -127,8 +127,8 @@
         <figcaption><h3>From the first screen on</h3><p>The start-up picture, the sign-in and the lock screen are part of it too.</p></figcaption>
       </figure>
       <div class="tile mint code">
-        <h3>Over 840,000 lines of its own code</h3>
-        <div class="split" role="img" aria-label="About 561,000 lines of C++ and 282,000 lines of QML"><i style="flex:561">C++<b>561,000</b></i><i style="flex:282">QML<b>282,000</b></i></div>
+        <h3>Over 860,000 lines of its own code</h3>
+        <div class="split" role="img" aria-label="About 584,000 lines of C++ and 285,000 lines of QML"><i style="flex:584">C++<b>584,000</b></i><i style="flex:285">QML<b>285,000</b></i></div>
         <p>QML is what draws the screens. All of it is open, and you can <a href="{{repo_url}}">read it on GitHub</a>.</p>
       </div>
     </div>
@@ -238,11 +238,140 @@
   <div class="wrap">
     <div class="next">
       <div class="head">
-        <span class="pill soon" data-out="0.9.12">On its way</span>
-        <h2 id="new-h">New in 0.9.12: Zirah Remote, a new Task Manager, and an .iso</h2>
-        <p class="lead">Zirah Remote is Zirah's own remote desktop, with an app for a Mac, a Windows PC or another Linux. Task Manager is new, made to find what's using your computer. Zirah comes as an .iso too, for a USB stick, a virtual machine, a DVD or Ventoy, and its downloads come from a mirror as well. The sign-in and start-up screens are a darker steel, gentler at night.</p>
+        <span class="pill soon" data-out="0.9.13">On its way</span>
+        <h2 id="new-h">New in 0.9.13: Zirah Remote for work, and Arrange</h2>
+        <p class="lead">Zirah Remote is ready for work: it gets through where UDP is blocked, comes back after a drop without your password, and carries sound, the microphone, files and printing, on several screens and through a relay your company runs. Windows get an <b>Arrange</b> card from the maximize button, apps hold together in small windows, and Zirah Office looks like the rest of Zirah.</p>
       </div>
       <div class="bento">
+        <!-- Zirah Remote for work: the app's "This connection" panel over TCP 443 (remote-app/ui/app.js livePanel),
+             its "Six numbers from your phone" step and "Coming back…" after a drop; made-up names -->
+        <article class="card w12 duo wide">
+          <div class="mock rwork" aria-hidden="true">
+            <div class="ap">
+              <p class="tb"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><b>Desk at work</b><small>48 ms</small></p>
+              <p class="hd"><b>This connection</b><small>sealed end to end</small></p>
+              <p class="rw"><b>Way</b><span>TCP port 443</span></p>
+              <p class="rw"><b>Key exchange</b><span>X25519MLKEM768</span></p>
+              <p class="rw"><b>Sound</b><span>Plays here, 60 ms behind</span></p>
+              <p class="rw"><b>Microphone</b><span>On: the Zirah hears this computer</span></p>
+              <p class="sc"><i class="on">Screen 1</i><i>Screen 2</i><i>Both</i></p>
+            </div>
+            <div class="sd">
+              <div class="st">
+                <p class="hd"><b>Six numbers from your phone</b><small>They change every 30 seconds</small></p>
+                <p class="dg"><s>2</s><s>7</s><s>5</s><s>0</s><s>9</s><s>3</s></p>
+              </div>
+              <div class="bk">
+                <i class="spin"></i>
+                <p class="hd"><b>Coming back… 0:12</b><small>The line dropped. Nothing to type: the Zirah keeps everything as you left it.</small></p>
+              </div>
+            </div>
+            <p class="ft"><span>TCP 443 where UDP is blocked</span><span>Back without your password</span><span>Printer On Sam’s laptop</span><span>Several screens</span></p>
+          </div>
+          <div><h3>Zirah Remote, ready for work</h3><p>Where UDP is blocked, as in many hotels and offices, Zirah Remote goes over TCP port 443. After a drop or sleep it comes back by itself, without your password, and the Zirah keeps your session meanwhile. Its owner can add a <b>second step</b>: six numbers from an authenticator app on your phone, after the password.</p><p>With the Zirah Remote 0.1.1 app, the Zirah types with your keyboard's layout and input methods, plays its sound on your computer and hears your microphone when you turn it on. Copying goes both ways, pictures too, and files dropped on the app's window land in the Zirah's Downloads. Its printer <b>On &lt;computer&gt;</b> prints on yours, and Files › <b>Send to</b> sends files there. The Zirah's screens show one at a time, or each on one of yours. Where Chinese, Japanese or Korean letters show as boxes, the Zirah offers their fonts, once. Get the app from <a href="remote.html">zirah.org/remote</a>.</p></div>
+        </article>
+        <!-- The covered screen: what the Zirah's own screen shows while someone works on it from elsewhere
+             (src/shell/RemoteCoverScreen.qml), in Night steel's colours; a made-up name -->
+        <article class="card w7">
+          <div class="mock cover" aria-hidden="true">
+            <div class="gd">
+              <img src="img/crest.svg" alt="" width="44" height="44">
+              <b class="tt">In use from another computer</b>
+              <small>Sam has been using this Zirah since 09:12.</small>
+              <div class="pw"><i class="fld">Sam’s password</i><small>Type your password to end it and come back.</small></div>
+            </div>
+            <p class="ft"><span>Drawn sharp at your window’s size</span><span>Locks after its own lock time</span></p>
+          </div>
+          <h3>A covered screen, and sessions that end</h3><p>A locked Zirah unlocks for you and covers its own screen, drawn sharp at your window's size. While it's covered, its own keyboard and mouse reach only the cover's password field, and typing the password there ends the remote session at once. With nothing typed for its lock time, it locks as if you sat at it. An owner can end sessions after 4, 8 or 12 hours, and letting them last longer asks for an administrator's password.</p>
+        </article>
+        <!-- Through a relay the company runs (zirah-relay): the line from the app to the Zirah, sealed through it -->
+        <article class="card w5">
+          <div class="mock relay" aria-hidden="true">
+            <div class="pth">
+              <span class="nd"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H4zM2 19h20"/></svg><b>Sam’s laptop</b></span>
+              <i class="ln"></i>
+              <span class="nd rl"><svg viewBox="0 0 24 24"><path d="M5 4h14v6H5zM5 14h14v6H5zM8 7h.01M8 17h.01"/></svg><b>zirah-relay</b></span>
+              <i class="ln"></i>
+              <span class="nd"><img src="img/crest.svg" alt="" width="24" height="24"><b>Desk at work</b></span>
+            </div>
+            <p class="ns"><s>The screen</s><s>What’s typed</s><s>The password</s></p>
+            <p class="up">Passes sealed packets only</p>
+          </div>
+          <h3>Through your company's relay</h3><p>A company can run its own small relay, <b>zirah-relay</b>, to reach Zirahs behind its firewall, over UDP or TCP port 443. It passes sealed packets and never sees the screen, what's typed or the password. On the Zirah, a firewall rule lets the line reach only the relay's addresses. <a href="download.html#remote">How to set one up</a></p>
+        </article>
+        <!-- Arrange (src/shell/ArrangeTiles.qml): the card from the maximize button, little screens of halves,
+             thirds and quarters, one part picked, and Fill the rest -->
+        <article class="card w7">
+          <div class="mock arr" aria-hidden="true">
+            <p class="hd"><b>Arrange</b><u>Fill the rest</u></p>
+            <div class="sx">
+              <span class="h2"><i class="on"></i><i></i></span>
+              <span class="h3"><i></i><i class="on"></i><i></i></span>
+              <span class="h3w"><i class="on"></i><i></i></span>
+              <span class="q4"><i></i><i></i><i class="on"></i><i></i></span>
+            </div>
+            <p class="ip"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>Rest the pointer on maximize, long-press it or right-click it</p>
+          </div>
+          <h3>Arrange, from the maximize button</h3><p>Rest the pointer on a window's maximize button, long-press it or right-click it, and the <b>Arrange</b> card shows little screens of halves, thirds and quarters: pick a part and the window goes there. <b>Fill the rest</b> offers only the parts no other window fills, and a window too wide for its part moves the line between neighbours instead of covering one. It's also under <b>Window › Arrange…</b> in every app, and Snap layouts is now called Arrange.</p>
+        </article>
+        <!-- Small windows: Control Panel below about 1100 points wide, its sidebar behind a button, sliding over the page -->
+        <article class="card w5">
+          <div class="mock smallw" aria-hidden="true">
+            <div class="win">
+              <p class="tb"><i class="mn"><s></s><s></s><s></s></i><b>Control Panel</b></p>
+              <div class="bd">
+                <div class="sb"><i class="on">Displays</i><i>Sound</i><i>Network</i><i>Keyboard</i></div>
+                <div class="pg"><i></i><i></i><i class="s"></i><i></i></div>
+              </div>
+            </div>
+          </div>
+          <h3>Apps in small windows</h3><p>Mail, Calendar, Store, Files, the media and document apps, Task Manager, Ludo and the rest now hold together in small windows: buttons shorten their words, and icons stay inside their lists. Below about 1100 points wide, Control Panel's sidebar hides behind a button and slides over the page.</p>
+        </article>
+        <!-- Zirah Office's new look: LibreOffice's Tabbed Compact bar, its tab band in the look's colour, drawn icons,
+             and no "Macros disabled" bar over the document -->
+        <article class="card w7">
+          <div class="mock offc" aria-hidden="true">
+            <div class="win">
+              <p class="tbr"><i>File</i><i class="on">Home</i><i>Insert</i><i>Layout</i><i>Review</i><i>View</i></p>
+              <p class="tools"><svg viewBox="0 0 24 24"><path d="M9 4h6v4H9zM6 8h12v12H6z"/></svg><svg viewBox="0 0 24 24"><path d="M7 4h7a4 4 0 0 1 0 8H7zM7 12h8a4 4 0 0 1 0 8H7z"/></svg><svg viewBox="0 0 24 24"><path d="M10 4h8M6 20h8M14 4l-4 16"/></svg><svg viewBox="0 0 24 24"><path d="M7 4v8a5 5 0 0 0 10 0V4M5 20h14"/></svg><i class="sep"></i><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg><svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h6M13 19h6"/></svg></p>
+              <div class="pgd"><b>Spring fair</b><i></i><i></i><i class="s"></i><i></i><i class="s"></i></div>
+            </div>
+          </div>
+          <h3>Zirah Office looks like Zirah</h3><p>The Office add-on now uses LibreOffice's Tabbed Compact bar, with its tab band in the look's own colour, Zirah's type size and drawn icons, and no “Macros disabled” bar on every document. At 125% and 150% it opens at the right size instead of twice too big.</p>
+        </article>
+        <!-- Ludo (src/ludo): Last moves in whole sentences, and a game on a Wi-Fi with no internet; made-up names -->
+        <article class="card w5">
+          <div class="mock lmov" aria-hidden="true">
+            <p class="hd"><b>Last moves</b></p>
+            <p class="mv"><i style="--c: #e5484d"></i>The computer sent your piece home</p>
+            <p class="mv"><i style="--c: #16a34a"></i>Amira rolled 6 and picks a piece</p>
+            <p class="mv"><i style="--c: #2563eb"></i>You sent the computer’s piece home</p>
+            <p class="nn">On a Wi-Fi with no internet</p>
+          </div>
+          <h3>Ludo, in whole sentences</h3><p>Ludo's list of last moves reads in whole sentences, for you, the computer and each player by name. People nearby can join on a Wi-Fi with no internet, a hotspot or a cable between two computers.</p>
+        </article>
+      </div>
+      <ul class="ticks">
+        <li>systemd's own updater is off and masked: on 0.9.12 it could download a whole new system by itself and restart the computer at 4:10, whatever Updates &amp; Recovery said</li>
+        <li>The professor's AI can use the NVIDIA card: the NVIDIA add-on now makes NVIDIA's control file, so Control Panel › Professor offers the card too</li>
+        <li>Windows programs can be resized by dragging their edges and corners: the program follows, not just its frame</li>
+        <li>The security, fingerprint, update and AI services could, in rare cases, take a program they couldn't name for an administrator. Fixed: such a program now counts as nobody</li>
+        <li>Zirah Remote's picture stays sharp on Wi-Fi and slow lines: only what changed goes, even for a 0.1.0 app</li>
+        <li>A dropped line of up to 15 seconds carries on by itself, about 10 over TCP port 443</li>
+        <li>Remote sessions go on when the security service starts again, after an update or a crash</li>
+        <li>“Wait for Network to be Configured” no longer fails on a computer with an Ethernet port and no cable</li>
+        <li>Ludo's Roll, Keep going and Play again always show, and a double-click moves a piece once</li>
+        <li>LibreOffice is no longer drawn twice too big beside its menus at 125% and 150%</li>
+        <li>On two screens, the hot corners act on the screen whose corner you touched</li>
+        <li>A box started by a backup, a job or the daily update keeps its network when that ends</li>
+      </ul>
+    </div>
+
+    <div class="head before">
+      <h2>What 0.9.12 brought</h2>
+      <p class="lead">Out since 30 December 2026: Zirah Remote, Zirah's own remote desktop, with an app for a Mac, a Windows PC or another Linux. A new Task Manager, made to find what's using your computer, an .iso for a USB stick, a virtual machine, a DVD or Ventoy, a mirror for the downloads, and darker steel sign-in and start-up screens.</p>
+    </div>
+    <div class="bento">
         <!-- Zirah Remote: the app on the other computer (remote-app/ui/app.js) with the six numbers typed in and its four words,
              beside the Zirah's own card (src/shell/SecurityPrompts.qml) with the same words; made-up words, name and address -->
         <article class="card w12 duo wide">
@@ -262,7 +391,7 @@
             </div>
             <p class="ft"><span>Post-quantum keys</span><span>Closed to apps not paired</span><span>9 to 16 pictures a second on 2 Mbit/s</span></p>
           </div>
-          <div><h3>Zirah Remote, Zirah's own remote desktop</h3><p>It replaces remote desktop by VNC. Get the Zirah Remote app for a Mac, a Windows PC or another Linux from <a href="remote.html">zirah.org/remote</a>. On the Zirah, turn on Control Panel › Sharing &amp; Casting › <b>Remote desktop</b> and press <b>Pair an app…</b>: type the six numbers it shows in the app, check that both sides show the same four words, and press <b>Pair</b>. From then on the app signs in with your account's password, to see and use the screen or only see it, and the top bar says <b>Screen shared</b>, with Stop, while it's on.</p><p>Only paired apps get any answer, and its keys hold against tomorrow's quantum computers too. On 2 Mbit/s with 3% of packets lost it kept 9 to 16 pictures a second. Since Zirah 0.9.13 text you copy goes both ways with any of its apps, and with the app that comes with 0.9.13 pictures you copy do too, the Zirah's sound plays on the other computer, and files dropped on the app's window land in the Zirah's Downloads. While it's on, the Zirah also has a printer for the other computer: what you print there opens on that computer, in its print window on a Mac or its PDF app on Windows and Linux, and Files › right-click › <b>Send to</b> puts a file in its Downloads.</p></div>
+          <div><h3>Zirah Remote, Zirah's own remote desktop</h3><p>It replaces remote desktop by VNC. Get the Zirah Remote app for a Mac, a Windows PC or another Linux from <a href="remote.html">zirah.org/remote</a>. On the Zirah, turn on Control Panel › Sharing &amp; Casting › <b>Remote desktop</b> and press <b>Pair an app…</b>: type the six numbers it shows in the app, check that both sides show the same four words, and press <b>Pair</b>. From then on the app signs in with your account's password, to see and use the screen or only see it, and the top bar says <b>Screen shared</b>, with Stop, while it's on.</p><p>Only paired apps get any answer, and its keys hold against tomorrow's quantum computers too. On 2 Mbit/s with 3% of packets lost it kept 9 to 16 pictures a second. From 0.9.13 it also carries sound, copying, files and printing.</p></div>
         </article>
         <!-- Task Manager (src/taskmanager, the canvas's board A): the five live cards over the one list, busiest first,
              cells tinted as they near what the computer can give (drawn for 8 cores and 16 GB), the quiet ones folded -->
@@ -357,141 +486,24 @@
           </div>
           <h3>The professor on the NVIDIA card</h3><p>With the NVIDIA add-on, the professor's AI can now use the NVIDIA card, and only the AI's engine may open it. A graphics chip that fails moves the AI to the processor until you turn <b>Use the graphics chip</b> on again, and Control Panel says why it's off. A model too slow for the computer says how many more minutes an answer takes, with <b>Choose a faster model</b>, and one that fails every question says so after the second time.</p>
         </article>
-      </div>
-      <ul class="ticks">
-        <li>Zirah Chat starts again on computers updated from 0.9.10, as each new version compiles the system's AppArmor rules again</li>
-        <li>Wi-Fi reads its country's rules at start-up, instead of the world's all day</li>
-        <li>Console explains 14 more harmless lines in plain words, and a Killer Ethernet card no longer floods it</li>
-        <li>Ludo, Chat, Scan and printing leave no “DENIED” lines in the journal</li>
-        <li>Ludo no longer crashes on quit on a computer with an NVIDIA card</li>
-        <li>A USB scanner that only SANE drives is found, and a camera isn't offered as a scanner</li>
-        <li>“1 step” and “1 network” in Zirah Doctor and Install Zirah, and the last minute reads right in 14 languages</li>
-        <li>A crash of the AI's engine is recorded as what it was</li>
-        <li>Zirah Remote's two programs are walled apart: the one on the network can't see the screen, and the one that sees the screen has no network</li>
-        <li>Remote desktop by VNC is gone, with its ports 5900 to 5902</li>
-        <li>NVIDIA's drivers stay out of walled apps that never need the card</li>
-      </ul>
-    </div>
-
-    <div class="head before">
-      <h2>What 0.9.11 brought</h2>
-      <p class="lead">Out since 29 December 2026: games with Steam, controllers and Ludo, and Zirah Chat. A check from the install stick of whether Zirah will work on a computer, a choice of how much memory the professor's AI may use, printer drivers, new wallpapers, and less memory used.</p>
-    </div>
-    <div class="bento">
-        <!-- The Store's Play page with its Steam card (src/store/GamesHero.qml), game mode, and Will it play?'s chips (src/controlpanel/GamesVerdict.qml) -->
-        <article class="card w12 duo wide">
-          <div class="mock play" aria-hidden="true">
-            <div class="sc">
-              <p class="pg"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 4 4v3a3 3 0 0 1-5.4 1.8L14.5 15h-5l-1.1 1.8A3 3 0 0 1 3 15v-3a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M15.5 11.5h.1M17.5 13h.1"/></svg><b>Play</b><small>in Zirah Store</small></p>
-              <div class="stm"><span class="tx"><b>Steam</b><small>Asks for the administrator’s password once</small></span><u>Get Steam</u></div>
-              <div class="gm"><b>Game mode</b><span>Do Not Disturb</span><span>No screen lock</span><span>Backups wait</span><span>More power</span></div>
-              <div class="pad"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 4 4v3a3 3 0 0 1-5.4 1.8L14.5 15h-5l-1.1 1.8A3 3 0 0 1 3 15v-3a4 4 0 0 1 4-4z"/></svg><b>Controller</b><i class="bat"><i></i></i><small>80%</small></div>
-            </div>
-            <div class="wp">
-              <p class="hd"><b>Will it play?</b><small>From AreWeAntiCheatYet’s list</small></p>
-              <div class="gr"><span>A racing game</span><em class="g">Online works</em></div>
-              <div class="gr"><span>An adventure</span><em class="g">Plays here</em></div>
-              <div class="gr"><span>A team shooter</span><em class="a">It depends</em></div>
-              <div class="gr"><span>A battle game</span><em class="r">Online blocked</em></div>
-            </div>
-          </div>
-          <div><h3>Games, with Steam and game mode</h3><p>The Store's Play page opens on a Steam card. <b>Get Steam</b> says what comes and what Steam can reach, then asks for an administrator's password once, and Zirah never agrees to Steam's own terms for you. Steam, Heroic and Lutris start on an X screen of their own, so the rest of the desktop stays without X11. On ARM computers the card says Steam isn't made for them yet.</p><p>Game mode starts by itself with a game: Do Not Disturb, no dimming or locking, backups and updates that wait (security fixes don't), and more power unless the battery is low. The top bar shows your controllers and their lowest battery. Control Panel › Games has <b>Test buttons</b> and <b>Buzz</b>, and <b>Will it play?</b> says from AreWeAntiCheatYet's list whether a game plays online on Linux.</p></div>
-        </article>
-        <!-- Will Zirah work on this computer? (src/doctor/app/ComputerPage.qml): a part each, with its verdict -->
-        <article class="card w7">
-          <div class="mock pcchk" aria-hidden="true">
-            <p class="hd"><svg viewBox="0 0 48 32"><rect x="7" y="3" width="34" height="21" rx="2"/><path d="M2 28h44"/></svg><b>Will Zirah work on this computer?</b></p>
-            <div class="pr"><span>Wi-Fi</span><em class="g">Works</em></div>
-            <div class="pr"><span>Sleep</span><em class="g">Works</em></div>
-            <div class="pr"><span>Graphics</span><em class="a">Works after a step</em></div>
-            <div class="pr"><span>Fingerprint reader</span><em class="n">Not here</em></div>
-            <p class="kp">Kept on this stick</p>
-          </div>
-          <h3>Will Zirah work on this computer?</h3><p>Start from the install stick and choose <b>Check this computer…</b>, on Welcome's first screen, on Try Zirah's card or in Install Zirah. Zirah Doctor looks by itself at Wi-Fi, Bluetooth, sound, the camera, graphics, the touchpad and keys, sleep, the battery, the fingerprint reader, the disk, Secure Boot and printers, then you do six short tries. Each part gets Works, Works after a step, Not yet or Not here, with any step in plain words.</p><p>The report stays on the stick, and Install Zirah takes it along. Sending a check needs an update of Zirah's report receiver that isn't in yet, so for now it can be read and kept, but not sent. Once it can be, a second tick, off at the start, offers the computer for <a href="computers.html">the public list of computers</a>, where it appears once we've looked at it.</p>
-        </article>
-        <!-- Ludo (src/ludo): the board's four homes, and a phone joining by its browser -->
-        <article class="card w5">
-          <div class="mock ludo" aria-hidden="true">
-            <div class="bd"><i class="r"><s></s><s></s><s></s><s></s></i><i class="x"></i><i class="g"><s></s><s></s><s></s><s></s></i><i class="x"></i><i class="c"></i><i class="x"></i><i class="b"><s></s><s></s><s></s><s></s></i><i class="x"></i><i class="y"><s></s><s></s><s></s><s></s></i></div>
-            <div class="jn"><span class="qr"></span><b>Join from a phone</b><small>In its browser, on the same Wi-Fi</small></div>
-          </div>
-          <h3>Ludo</h3><p>At one computer or with people on the same Wi-Fi: classic, quick or teams of two, six rule switches, and the computer as a player at three levels. Any phone, tablet or computer joins in its browser by a QR code, and the host lets each one in. A turn nobody can play passes by itself, and the computer plays for someone who drops off until they're back.</p>
-        </article>
-        <!-- Zirah Chat (src/chat): two messages and a reaction, sealed end to end -->
-        <article class="card w5">
-          <div class="mock msgs" aria-hidden="true">
-            <p class="hd"><img src="img/icons/chat.svg" alt="" width="28" height="28"><b>Zirah Chat</b><small>Sealed end to end</small></p>
-            <p class="in">Lunch on Sunday?</p>
-            <p class="out">Yes, at one. I’ll bring the bread.</p>
-          </div>
-          <h3>Zirah Chat</h3><p>Messages sealed end to end through chatmail relays, on Delta Chat's core, which Zirah builds from its source. Add people by QR code or link, send replies, reactions, pictures, files and group messages, and use a phone with Delta Chat as a second device. Backup gets a copy of your chats every hour.</p>
-        </article>
-        <!-- Memory for the AI (src/controlpanel/AiMemoryCard.qml), drawn for a computer with 16 GB -->
-        <article class="card w7">
-          <div class="mock aimem" aria-hidden="true">
-            <p class="hd"><b>Memory for the AI</b><small>Automatic · 9 GB</small></p>
-            <div class="sl"><i class="fill"></i><i class="warn"></i><i class="knob"></i></div>
-            <div class="tk"><span>1 GB</span><span class="au">Automatic</span><span>13.5 GB</span></div>
-            <p class="lg"><i></i>Past three quarters asks for an administrator’s password</p>
-            <div class="kp"><span><b>9 GB</b><small>for the AI</small></span><span><b>7 GB</b><small>your apps keep</small></span></div>
-          </div>
-          <h3>You choose the AI's memory</h3><p>Control Panel › Professor has a <b>Memory for the AI</b> slider, from 1 GB to all but 2.5 GB. <b>Automatic</b> stays the default: half the memory plus 1 GB, as before. Giving it more than three quarters needs an administrator's password. A change applies at once, with no restart, and when the model in use no longer fits, Control Panel offers a smaller one.</p>
-        </article>
-        <!-- Printer drivers (Control Panel › Printers & Scanners) and the printer box -->
-        <article class="card w7">
-          <div class="mock prn" aria-hidden="true">
-            <div class="pt"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H4v-7h16v7h-2M7 14h10v7H7z"/></svg><span class="tx"><b>Office printer</b><small>Needs a driver</small></span><u>Get Printer drivers</u></div>
-            <p class="ct"><b>11,109</b><small>printer models, in an add-on signed by Zirah</small></p>
-            <div class="bx"><b>The printer box</b><span class="y">Its printers</span><span class="n">The internet</span><span class="n">Anyone’s files</span></div>
-          </div>
-          <h3>Printer drivers, and a box for makers' own</h3><p>Control Panel › Printers & Scanners says which driver a printer needs and offers <b>Get Printer drivers</b>: Debian's free drivers for 11,109 printer models, as an add-on signed by Zirah. The printer is added by itself once they're here. A maker's own Linux .deb goes <b>Into the printer box</b>: one walled Debian 13 box that reaches only its printers, never the internet or anyone's files, and is updated every day. Its scanners show in Zirah Scan.</p>
-        </article>
-        <!-- New wallpapers: drawn here, not the pictures themselves -->
-        <article class="card w5">
-          <div class="mock wpap" aria-hidden="true">
-            <div class="tl"><span class="m"><b>Modern</b></span><span class="c"><b>Classic</b></span><span class="t"><b>Technology</b></span></div>
-            <div class="mp"><span class="tx"><b>More pictures</b><small>From zirah.org, checked</small></span><u>Get</u></div>
-          </div>
-          <h3>New wallpapers, and More pictures</h3><p>Modern has new mountains, lakes and waves, Classic has old watercolours and an Alpine village, and Technology has bridges, the night sky and science up close. The pictures 0.9.10 had are in Control Panel › Wallpaper › <b>More pictures</b>, where <b>Get</b> downloads one from zirah.org and keeps it only if it's exactly the file Zirah expects.</p>
-        </article>
-        <!-- Less memory: the two figures from the release notes -->
-        <article class="card w5">
-          <div class="mock lean" aria-hidden="true">
-            <div class="nums"><span><b>−300 MB</b><small>With nothing open, at 2560×1600</small></span><span><b>16 MB</b><small>for four widgets that took 190 MB</small></span></div>
-            <div class="br"><i style="--f: 1"></i><small>190 MB before</small></div>
-            <div class="br af"><i style="--f: .084"></i><small>16 MB now</small></div>
-          </div>
-          <h3>Less memory</h3><p>With nothing open, Zirah used about 300 MB less in our test at 2560×1600. Zirah's own widgets are now drawn in software: four of them took 190 MB, and now take 16 MB.</p>
-        </article>
-        <!-- Help from a friend asks how it started (src/friend/window/StopPage.qml) -->
-        <article class="card w7">
-          <div class="mock scam" aria-hidden="true">
-            <div class="q"><b>How did this start?</b><span>I asked someone I know</span><span class="on">Someone rang or wrote to me</span><span>A message popped up</span><span>Someone I met online</span></div>
-            <div class="stop"><b>Stop. This is how scams start.</b><small>No code was made, and nobody can see your screen.</small></div>
-          </div>
-          <h3>Help from a friend warns about scams</h3><p>It asks how it started. <b>I asked someone I know</b> leads on after three checks that it's really them. <b>Someone rang or wrote to me</b>, <b>A message popped up</b> and <b>Someone I met online</b> lead to a red page: “Stop. This is how scams start.” While a friend has your mouse, a red bar says never to type a password, a PIN or bank details. <b>Who's responsible</b> says who decides, and what to do if you were tricked.</p>
-        </article>
     </div>
     <div class="also">
-      <h3>Also in 0.9.11</h3>
+      <h3>Also in 0.9.12</h3>
       <ul class="ticks">
-          <li>VS Code opens and updates in Linux boxes, old ones too</li>
-          <li>After an add-on joins, the lock screen and Lend it safely work again</li>
-          <li>Passwords and Downloads work again in Chrome, Edge, Brave and Chromium</li>
-          <li>A problem report says the version an app stopped in: “0.9.7 then, 0.9.10 now”</li>
-          <li>Help opens again</li>
-          <li>Install Zirah shows only on the install stick</li>
-          <li>After Fn+F3, one press of the Wi-Fi switch brings Wi-Fi back, and a card that falls over is restarted</li>
-          <li>Printers found on the network print, with names like printer.local</li>
-          <li>Zirah's own start-up errors are gone from Console, which says what nine harmless lines mean</li>
-          <li>In Urdu and Pashto, Reader's search hits and selection sit on their words</li>
-          <li>A wrong try at a friend's code makes a new code, and the meeting point lets one home try five wrong ones in ten minutes</li>
-          <li>Made-up input devices, such as Steam's controller, never type into the lock screen</li>
-          <li>Only real system files count when Zirah checks that a program is its own</li>
-          <li>The AI's engines can't reach the system's message bus, Avahi or printing</li>
+          <li>Zirah Chat starts again on computers updated from 0.9.10, as each new version compiles the system's AppArmor rules again</li>
+          <li>Wi-Fi reads its country's rules at start-up, instead of the world's all day</li>
+          <li>Console explains 14 more harmless lines in plain words, and a Killer Ethernet card no longer floods it</li>
+          <li>Ludo, Chat, Scan and printing leave no “DENIED” lines in the journal</li>
+          <li>Ludo no longer crashes on quit on a computer with an NVIDIA card</li>
+          <li>A USB scanner that only SANE drives is found, and a camera isn't offered as a scanner</li>
+          <li>“1 step” and “1 network” in Zirah Doctor and Install Zirah, and the last minute reads right in 14 languages</li>
+          <li>A crash of the AI's engine is recorded as what it was</li>
+          <li>Zirah Remote's two programs are walled apart: the one on the network can't see the screen, and the one that sees the screen has no network</li>
+          <li>Remote desktop by VNC is gone, with its ports 5900 to 5902</li>
+          <li>NVIDIA's drivers stay out of walled apps that never need the card</li>
       </ul>
     </div>
-    <a class="more" href="releases.html"><span><b>Every release, and what it improved</b><small>From the first beta on 16 December 2026 to 0.9.12</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="more" href="releases.html"><span><b>Every release, and what it improved</b><small>From the first beta on 16 December 2026 to 0.9.13</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </div>
 </section>
 
@@ -539,7 +551,7 @@
       </li>
       <li>
         <div class="scene map" role="img" aria-label="Lines from Notepad++ to notepad-plus-plus.org and github.com"><i class="npp">N++</i><svg viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C22 50 18 14 40 14M0 50C22 50 18 86 40 86" vector-effect="non-scaling-stroke"/></svg><span class="sites"><span>notepad-plus-plus.org</span><span>github.com</span></span></div>
-        <h3>See where it went</h3><p>Network Monitor draws each place, for the last 30 days.</p>
+        <h3>See where it went</h3><p>Network Monitor draws each place, and keeps them for 30 days.</p>
       </li>
     </ol>
 
@@ -647,7 +659,7 @@
         <li><img src="img/icons/controlpanel.svg" alt="" width="48" height="48" loading="lazy"><b>Control Panel</b><span>Every setting, with pictures</span></li>
         <li><img src="img/icons/doctor.svg" alt="" width="48" height="48" loading="lazy"><b>Doctor</b><span>A check-up that fixes what it can</span></li>
         <li><img src="img/icons/ai.svg" alt="" width="48" height="48" loading="lazy"><b>Ask Professor</b><span>A chat that stays home</span></li>
-        <li><img src="img/icons/help.svg" alt="" width="48" height="48" loading="lazy"><b>Help</b><span>177 pages in plain words</span></li>
+        <li><img src="img/icons/help.svg" alt="" width="48" height="48" loading="lazy"><b>Help</b><span>187 pages in plain words</span></li>
         <li><img src="img/icons/terminal.svg" alt="" width="48" height="48" loading="lazy"><b>Terminal</b><span>Command blocks and profiles</span></li>
         <li><img src="img/icons/jobs.svg" alt="" width="48" height="48" loading="lazy"><b>Jobs</b><span>Run things on a schedule</span></li>
         <li><img src="img/icons/workflows.svg" alt="" width="48" height="48" loading="lazy"><b>Workflows</b><span>Automate by drawing arrows</span></li>
@@ -709,13 +721,16 @@
       <h2>Updates you can take back</h2>
       <p>Zirah updates as a whole, into a second copy of the system. Let updates come by themselves, ask first, or wait until you check, and restart when it suits you. If the new one doesn't start, the computer goes back by itself.</p>
       <div class="copies" aria-label="Two copies of the system">
-        <div class="copy now"><small>In use</small><b>Zirah 0.9.12</b><div class="meter"><i></i></div><small>Checked at every start</small></div>
+        <div class="copy now"><small>In use</small><b>Zirah 0.9.13</b><div class="meter"><i></i></div><small>Checked at every start</small></div>
         <div class="copy"><small>The other copy</small><b>The next version</b><div class="meter"><i></i></div><small>Downloading, 64%</small></div>
       </div>
-      <div class="sizes" role="img" aria-label="Download size of an update on a PC: the whole system about 2,080 MB; from 0.9.11 to 0.9.12 about 390 MB; from 0.9.10 to 0.9.11 about 400 MB">
-        <div><b>Whole system</b><span style="--w:100%"></span><em>2,080 MB</em></div>
+      <!-- SIZE-0913: the sizes come from 0.9.13's release run (out/publish/x86-64/beta/zirah-sizes.json, as 9dbe74373 did for 0.9.12).
+           Fill in the whole system (0.9.13's x86-64 image), the update from 0.9.12 to 0.9.13 in MB, and its bar as a share of the whole
+           (--w); "To 0.9.12" is 0.9.12's own measured update. Change the aria-label to match, then remove this comment. -->
+      <div class="sizes" role="img" aria-label="Download size of an update on a PC: the whole system about SIZE-0913 MB; from 0.9.12 to 0.9.13 about SIZE-0913 MB; from 0.9.11 to 0.9.12 about 390 MB">
+        <div><b>Whole system</b><span style="--w:100%"></span><em><!-- SIZE-0913 -->2,080 MB</em></div>
+        <div><b>To 0.9.13</b><span style="--w:19%"></span><em><!-- SIZE-0913 -->about … MB</em></div>
         <div><b>To 0.9.12</b><span style="--w:19%"></span><em>about 390 MB</em></div>
-        <div><b>To 0.9.11</b><span style="--w:19%"></span><em>about 400 MB</em></div>
       </div>
       <p class="small muted">Only what changed is downloaded, and it's checked against two signatures, one of them post-quantum. Sizes of the last two updates on a PC.</p>
     </div>

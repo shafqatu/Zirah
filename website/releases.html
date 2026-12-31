@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Every release · Zirah</title>
-<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.12, which brings Zirah Remote, a new Task Manager and an .iso download. A changelog page with a timeline of the releases by day across the top.">
-<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.12.">
+<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to 0.9.13, which makes Zirah Remote ready for work and brings the Arrange card for windows. A changelog page with a timeline of the releases by day across the top.">
+<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.13.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -24,7 +24,7 @@
 <section class="page-top rel-top" aria-labelledby="rel-h">
   <div class="wrap">
     <h1 id="rel-h">Every release, and what it improved</h1>
-    <p class="lead">Thirteen betas in fifteen days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
+    <p class="lead">Fourteen betas in seventeen days, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
 
     <!-- The releases on a true scale of days: the band is Ferrix's steel until the rename, then Zirah's blue -->
     <ol class="days" aria-label="The releases, day by day">
@@ -43,6 +43,8 @@
       <li class="none zirah quiet"><time datetime="2026-12-28">28 Dec</time><span>Built and tested</span></li>
       <li class="zirah"><time datetime="2026-12-29">29 Dec</time><a href="#v0-9-11"><b>0.9.11</b>Games and Chat</a></li>
       <li class="zirah"><time datetime="2026-12-30">30 Dec</time><a href="#v0-9-12"><b>0.9.12</b>Zirah Remote</a></li>
+      <li class="none zirah quiet"><time datetime="2026-12-31">31 Dec</time><span>Built and tested</span></li>
+      <li class="zirah"><time datetime="2027-01-01">1 Jan</time><a href="#v0-9-13"><b>0.9.13</b>Remote for work</a></li>
     </ol>
     <p class="band-key" aria-hidden="true"><span class="f">Ferrix</span><span class="z">Zirah</span></p>
   </div>
@@ -51,11 +53,53 @@
 <section class="rel-list" aria-label="The releases">
   <div class="wrap">
 
+    <article class="rel" id="v0-9-13" aria-labelledby="h0913">
+      <header>
+        <h2 id="h0913">0.9.13 Beta</h2>
+        <p><time data-date-of="0.9.13">1 January 2027</time></p>
+        <p class="tags"><span class="pill soon" data-out="0.9.13">On its way</span><span class="name z">Zirah</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">Zirah Remote, ready for work: over TCP port 443 where UDP is blocked, back after a drop without your password, a second step, sound, the microphone, files and printing, several screens, and a relay your company runs. An Arrange card for windows, apps that hold together in small windows, and Zirah Office in Zirah's own look.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>Zirah Remote goes over TCP port 443 where UDP is blocked, as in many hotels, and after a drop or sleep comes back by itself without your password. With the app 0.1.1 from <a href="remote.html">zirah.org/remote</a></li>
+          <li>A second step can ask for six numbers from an authenticator app on your phone, after the password</li>
+          <li>The Zirah types with your keyboard's layout and input methods, plays its sound on your computer and hears your microphone when you turn it on; the top bar shows a red Their mic while it's on</li>
+          <li>Copying goes both ways, pictures too; files dropped on the app's window land in the Zirah's Downloads, the printer On &lt;computer&gt; prints on your computer, and Files › Send to sends files there</li>
+          <li>The Zirah's screens show one at a time, or each on one of yours, and where Chinese, Japanese or Korean letters show as boxes the Zirah offers their fonts, once</li>
+          <li>A locked Zirah unlocks for you and covers its screen, drawn sharp at your window's size; it locks after its own lock time with nothing typed, and an owner can end sessions after 4, 8 or 12 hours</li>
+          <li>A company can run its own relay, zirah-relay, to reach Zirahs behind its firewall; it passes sealed packets and never sees the screen, what's typed or the password</li>
+          <li>Arrange: rest the pointer on a window's maximize button, long-press it or right-click it, and pick a half, a third or a quarter; Fill the rest offers only the parts no other window fills. Snap layouts is now called Arrange</li>
+          <li>Mail, Calendar, Store, Files, Task Manager, Ludo and the rest hold together in small windows, and Control Panel's sidebar slides over the page below about 1100 points wide</li>
+          <li>Zirah Office uses LibreOffice's Tabbed Compact bar, in the look's own colour, with Zirah's type size and drawn icons, and no “Macros disabled” bar on every document</li>
+          <li>Ludo's last moves read in whole sentences, and people nearby can join on a Wi-Fi with no internet</li>
+          <li>Help has ten new pages: eight on Zirah Remote, one on Arrange, and one on Chinese, Japanese and Korean letters that show as boxes</li>
+          <li>TCP 443 tells strangers nothing, each first packet is taken once, and guessing the second step gets nowhere: ten wrong sets of numbers in 10 minutes stop that app's numbers for a while</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>systemd's own updater was on: its timers could download a whole new system by themselves and restart the computer at 4:10, whatever Updates &amp; Recovery said. They're off and masked</li>
+          <li>The AI couldn't use the NVIDIA card, as the NVIDIA add-on never made NVIDIA's control file</li>
+          <li>The security, fingerprint, update and AI services could, in rare cases, take a program they couldn't name for an administrator; such a program now counts as nobody</li>
+          <li>Windows programs couldn't be resized by dragging their edges; they now follow every edge and corner</li>
+          <li>Zirah Remote's picture could stay patchy on Wi-Fi and slow lines, and could freeze on a far line; a drop of up to 15 seconds now carries on by itself, and copying text goes across</li>
+          <li>Remote sessions ended when the security service started again; now they go on</li>
+          <li>“Wait for Network to be Configured” failed on computers with an Ethernet port and no cable</li>
+          <li>Ludo's Roll, Keep going and Play again didn't always show, a double-click moved a piece twice, and with an NVIDIA card it left crash dumps at every start</li>
+          <li>LibreOffice was drawn twice too big at 125% and 150%, windows could be dragged smaller than their app allows, and on two screens the hot corners act on the right screen</li>
+          <li>Selecting text in a very long line could close Notes or Mail with a way of typing on, and the “wants to accept connections” question now goes within about 2 seconds</li>
+          <li>Casting by Miracast, Clocks and the contacts and calendars service no longer crash on quit, and a box started by a backup or a job keeps its network</li>
+        </ul>
+        <p class="notes" data-notes-of="0.9.13" hidden><a href="{{repo_url}}/releases/tag/v0.9.13">The full release notes on GitHub</a></p>
+      </div>
+    </article>
+
     <article class="rel" id="v0-9-12" aria-labelledby="h0912">
       <header>
         <h2 id="h0912">0.9.12 Beta</h2>
         <p><time data-date-of="0.9.12">30 December 2026</time></p>
-        <p class="tags"><span class="pill soon" data-out="0.9.12">On its way</span><span class="name z">Zirah</span></p>
+        <p class="tags"><span class="pill out" data-out="0.9.12">Out</span><span class="name z">Zirah</span></p>
       </header>
       <div class="body">
         <p class="sum">Zirah Remote, Zirah's own remote desktop, with an app for a Mac, a Windows PC or another Linux. A new Task Manager, made to find what's using your computer, an .iso for a stick, a virtual machine, a DVD or Ventoy, a mirror on SourceForge, and darker steel sign-in and start-up screens.</p>
