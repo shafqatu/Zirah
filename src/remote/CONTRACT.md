@@ -492,7 +492,9 @@ through when it stops):
   starting again): nothing could hold the line again if the firewall were
   loaded meanwhile, so the shell stops a line through a relay at once, its
   whole scope, and starts it again, held, once the service is back (as a
-  line that stopped). A line without a relay isn't held there and goes on.
+  line that stopped: an app in through it can't come back with its key,
+  which went with the line, so it signs in again with the password). A
+  line without a relay isn't held there and goes on.
 - `zirah-remote-line --check` runs outside it (by hand), so it needs no
   loopback here.
 
