@@ -4,13 +4,14 @@ import "Items.js" as Items
 
 // The sidebar beside a page: every item in its group, the current one
 // selected. Tools that open their own window say so. (The grid and Back are
-// on the title bar: Main.qml.)
+// on the title bar: Main.qml.) Up and Down go from row to row.
 Item {
     id: nav
     property string current: ""
     property real radius: 0
     property bool floating: false        // inside a Panel, which paints the sidebar
     signal opened(string id)
+    property bool byKeys: false          // the last row opened was opened from the keyboard
     readonly property var t: Theme.t
     readonly property bool solid: Theme.level === "Basic"
 
@@ -51,6 +52,7 @@ Item {
         property bool external: false
         property bool fresh: false          // a new page: a small "New" beside it
         default property alias icon: iconSlot.data
+        readonly property bool navRow: true
         signal activated()
         width: parent ? parent.width : 0
         height: Math.max(30, text.implicitHeight + 8)
@@ -63,8 +65,11 @@ Item {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: label
-        Keys.onReturnPressed: activated()
-        Keys.onSpacePressed: activated()
+        Keys.onReturnPressed: { nav.byKeys = true; activated() }
+        Keys.onSpacePressed: { nav.byKeys = true; activated() }
+        Keys.onUpPressed: nav.step(row, -1)
+        Keys.onDownPressed: nav.step(row, 1)
+        onActiveFocusChanged: if (activeFocus) nav.reveal(row)
         Item { id: iconSlot; x: 8; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22 }
         Text {
             id: text
@@ -91,7 +96,33 @@ Item {
             color: nav.t.style === "mono" ? "#000000" : Qt.rgba(0.05, 0.65, 0.91, 0.18)
             Text { id: newText; anchors.centerIn: parent; text: qsTr("New"); color: nav.t.style === "mono" ? "#FFFFFF" : nav.t.sideText; font.family: nav.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.DemiBold }
         }
-        MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: row.activated() }
+        MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: { nav.byKeys = false; row.activated() } }
+    }
+
+    // The rows from the top, for the arrows
+    function rows() {
+        const out = []
+        for (const group of column.children)
+            for (const r of group.children) if (r.navRow === true) out.push(r)
+        return out
+    }
+    function step(row, by) {
+        const all = rows()
+        const next = all[all.indexOf(row) + by]
+        if (next) next.forceActiveFocus(Qt.TabFocusReason)
+    }
+    // The keyboard on the page open now (the first row on none)
+    function focusCurrent() {
+        const all = rows()
+        const pick = all.find(r => r.on) || all[0]
+        if (pick) pick.forceActiveFocus(Qt.TabFocusReason)
+    }
+    // Scrolled so the row with the keyboard shows
+    function reveal(row) {
+        const top = column.y + row.mapToItem(column, 0, 0).y
+        if (top - 8 < flick.contentY) flick.contentY = Math.max(0, top - 8)
+        else if (top + row.height + 8 > flick.contentY + flick.height)
+            flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, top + row.height + 8 - flick.height))
     }
 
     Flickable {

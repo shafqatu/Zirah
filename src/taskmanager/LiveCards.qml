@@ -6,6 +6,8 @@ import "Tm.js" as Tm
 // The five live cards: Processor, Memory, Network, Graphics and Power, each
 // with its last two minutes, its total and the busiest thing named. A click
 // sorts the list by it ("Sorting the list"); a second click turns it round.
+// In a narrow window, where a card's name and number don't both fit on its
+// first line, every card puts the number on a line of its own under the name.
 Row {
     id: cards
     property var sorting: ({})        // card id → is it the list's sort now
@@ -16,9 +18,17 @@ Row {
     readonly property var tok: Tm.x(t, c)
     readonly property var icons: ({ cpu: Tm.glyphs.cpu, mem: Tm.glyphs.mem, net: Tm.glyphs.net, gpu: Tm.glyphs.gpu, power: Tm.glyphs.bolt })
     spacing: t.panelGap
-    height: 116
+    readonly property bool stacked: {
+        for (let i = 0; i < cardRepeater.count; i++) {
+            const it = cardRepeater.itemAt(i)
+            if (it && it.crowded) return true
+        }
+        return false
+    }
+    height: stacked ? 142 : 116
 
     Repeater {
+        id: cardRepeater
         model: Monitor.cards
         delegate: Item {
             id: card
@@ -27,6 +37,8 @@ Row {
             readonly property bool on: cards.sorting[modelData.id] === true
             readonly property var rc: Tm.res(modelData.id, cards.t)
             width: (cards.width - cards.spacing * 4) / 5
+            // its name and number side by side need more than the card has
+            readonly property bool crowded: ic.width + 7 + lab.implicitWidth + 8 + val.implicitWidth > width - 22
             height: cards.height
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
@@ -53,13 +65,14 @@ Row {
                     width: parent.width - 22
                     spacing: 6
                     Item {
-                        width: parent.width; height: 24
-                        PathIcon { id: ic; anchors.verticalCenter: parent.verticalCenter; size: 16; lineWidth: 2; path: cards.icons[card.modelData.id] || ""; color: card.rc.ink }
+                        id: head
+                        width: parent.width; height: cards.stacked ? 50 : 24
+                        PathIcon { id: ic; y: (24 - height) / 2; size: 16; lineWidth: 2; path: cards.icons[card.modelData.id] || ""; color: card.rc.ink }
                         Text {
                             id: lab
-                            anchors.left: ic.right; anchors.leftMargin: 7
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.min(implicitWidth, parent.width - ic.width - 7 - val.implicitWidth - 8)
+                            x: ic.width + 7
+                            y: (24 - height) / 2
+                            width: Math.max(0, Math.min(implicitWidth, head.width - x - (cards.stacked ? 0 : val.width + 8)))
                             elide: Text.ElideRight
                             text: card.modelData.label
                             color: cards.c.text
@@ -67,7 +80,11 @@ Row {
                         }
                         Text {
                             id: val
-                            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                            // (on the first line at the right, or under the name)
+                            x: cards.stacked ? 0 : head.width - width
+                            y: cards.stacked ? 24 + (26 - height) / 2 : (24 - height) / 2
+                            width: Math.min(implicitWidth, head.width)
+                            elide: Text.ElideRight
                             text: card.modelData.value
                             color: cards.c.text
                             font.family: cards.t.font; font.pixelSize: Theme.fs(19); font.weight: Font.Bold
@@ -87,16 +104,23 @@ Row {
                         Rectangle {   // "Sorting the list"
                             visible: card.on
                             // under the swap note when the two don't fit side by side
+                            id: sortChip
                             y: swapNote.visible && width + swapNote.width + 6 > parent.width ? swapNote.height + 1 : -2
-                            height: 17; width: sortRow.implicitWidth + 10
+                            // (its words cut short when the card is narrower than they are)
+                            height: 17; width: Math.min(4 + 10 + 3 + Math.ceil(sortWords.advanceWidth) + 1 + 6, parent.width)
                             radius: cards.c.square ? 0 : 4
                             color: cards.tok.onChip
+                            TextMetrics { id: sortWords; text: sortText.text; font: sortText.font }
                             Row {
-                                id: sortRow
                                 x: 4; anchors.verticalCenter: parent.verticalCenter
                                 spacing: 3
                                 PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 10; lineWidth: 3; path: cards.up ? Tm.glyphs.chevU : Tm.glyphs.chevD; color: cards.tok.onChipInk }
-                                Text { text: qsTr("Sorting the list"); color: cards.tok.onChipInk; font.family: cards.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold }
+                                Text {
+                                    id: sortText
+                                    width: Math.max(0, Math.min(Math.ceil(sortWords.advanceWidth) + 1, sortChip.width - 4 - 10 - 3 - 6))
+                                    elide: Text.ElideRight
+                                    text: qsTr("Sorting the list"); color: cards.tok.onChipInk; font.family: cards.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold
+                                }
                             }
                         }
                         Rectangle {   // the memory's swap: "Swap 0.4 of 38 GB"
@@ -104,12 +128,15 @@ Row {
                             visible: card.modelData.note !== ""
                             anchors.right: parent.right
                             y: -2
-                            height: noteText.implicitHeight + 2; width: noteText.implicitWidth + 8
+                            // (as wide as its words, into the card's margin at the left if need be, then cut short)
+                            height: noteText.implicitHeight + 2; width: Math.min(noteText.implicitWidth + 8, parent.width + 8)
                             radius: cards.c.square ? 0 : 4
                             color: cards.t.cTint        // (the card's own, over the graph)
                             Text {
                                 id: noteText
                                 anchors.centerIn: parent
+                                width: Math.min(implicitWidth, swapNote.width - 8)
+                                elide: Text.ElideRight
                                 text: card.modelData.note
                                 color: cards.c.muted
                                 font.family: cards.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold
@@ -123,7 +150,7 @@ Row {
                             width: parent.width; height: busyLab.implicitHeight
                             Text {
                                 id: busyLab
-                                width: parent.width - busyVal.implicitWidth - 6
+                                width: Math.max(0, parent.width - busyVal.implicitWidth - 6)
                                 elide: Text.ElideRight
                                 text: card.modelData.busiestLabel
                                 color: cards.c.muted

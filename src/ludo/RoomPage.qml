@@ -91,7 +91,7 @@ Item {
                     Column {
                         width: parent.width
                         spacing: 6
-                        Words { text: qsTr("Or type this into any browser on this Wi-Fi, then the code word"); size: 12.5; weight: Font.DemiBold }
+                        Words { width: parent.width; text: qsTr("Or type this into any browser on this Wi-Fi, then the code word"); size: 12.5; weight: Font.DemiBold }
                         Rectangle {
                             width: parent.width; height: 38
                             radius: win.c.fieldRadius
@@ -208,6 +208,7 @@ Item {
 
         // The door
         Strip {
+            id: doorStrip
             width: parent.width
             lu: page.lu
             hue: page.door.open ? "green" : "amber"
@@ -225,12 +226,15 @@ Item {
         Row {
             width: parent.width
             spacing: 10
-            FactCard { width: (parent.width - 20) / 3; lu: page.lu; icon: I.P.wifi; hue: "blue"; title: qsTr("No internet"); text: qsTr("the game never leaves this Wi-Fi") }
-            FactCard { width: (parent.width - 20) / 3; lu: page.lu; icon: I.P.users; hue: "violet"; title: qsTr("No accounts"); text: qsTr("a first name is all anyone gives") }
-            FactCard { width: (parent.width - 20) / 3; lu: page.lu; icon: I.P.dice; hue: "red"; title: qsTr("One referee"); text: qsTr("this computer rolls and checks every move") }
+            // (left out of a window too short for them above the foot: they'd lie under its words and buttons)
+            visible: doorStrip.y + doorStrip.height + top.spacing + Math.max(fact1.implicitHeight, fact2.implicitHeight, fact3.implicitHeight) <= page.height - foot.height - 12
+            FactCard { id: fact1; width: (parent.width - 20) / 3; lu: page.lu; icon: I.P.wifi; hue: "blue"; title: qsTr("No internet"); text: qsTr("the game never leaves this Wi-Fi") }
+            FactCard { id: fact2; width: (parent.width - 20) / 3; lu: page.lu; icon: I.P.users; hue: "violet"; title: qsTr("No accounts"); text: qsTr("a first name is all anyone gives") }
+            FactCard { id: fact3; width: (parent.width - 20) / 3; lu: page.lu; icon: I.P.dice; hue: "red"; title: qsTr("One referee"); text: qsTr("this computer rolls and checks every move") }
         }
     }
     Row {
+        id: foot
         anchors.bottom: parent.bottom
         width: parent.width
         spacing: 10
