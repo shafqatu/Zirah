@@ -48,6 +48,9 @@ profile zirah-remote-line /usr/libexec/zirah/zirah-remote-line {
   @{PROC}/net/** r,
   @{sys}/devices/system/cpu/** r,
   @{sys}/fs/cgroup/** r,
+  # (and never more there, whatever a local addition says: its scope is
+  # what holds it to its relay in the firewall)
+  deny @{sys}/fs/cgroup/** wl,
   /dev/urandom r,
   /dev/null rw,
 

@@ -406,8 +406,14 @@ through when it stops):
   itself into the scope, then becomes the seal, then the line: one
   process). Its cgroup is
   `user.slice/user-<uid>.slice/user@<uid>.service/app.slice/zirah-remote-line-<n>.scope`,
-  level 5. The line can't leave it (its AppArmor profile only reads
-  /sys/fs/cgroup, and it has no systemd); its sockets are that cgroup's.
+  level 5. The line itself can't leave it: its AppArmor profile only reads
+  /sys/fs/cgroup (and denies writing there, whatever a local addition
+  says), it has no systemd (the seal hides the person's bus and user
+  manager), and the seal's seccomp refuses clone3, so no
+  CLONE_INTO_CGROUP (a cgroup folder's fd would pass AppArmor and
+  Landlock by, and the person owns cgroup.procs there). Its sockets are
+  that cgroup's. (The person's own other programs could move it; that
+  takes a foothold outside it already.)
 - It calls `FenceRemoteLine(pid)` once the process has started, and keeps
   `start` (and anything else for the line) until the answer: the line
   opens no socket before `start`. The security service checks the pid is
