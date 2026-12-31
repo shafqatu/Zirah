@@ -184,6 +184,8 @@ private:
     QJsonArray readLog() const;
 
     // the bus
+    // The caller's uid, or kNoCaller when the bus can't say (never 0 then)
+    static constexpr uid_t kNoCaller = uid_t(-1);
     uid_t callerUid() const;
     QString callerUser() const;
     /** polkit first; then `then`, and the reply (with `reply`'s values, for a method that returns one). */

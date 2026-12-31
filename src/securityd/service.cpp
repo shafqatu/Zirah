@@ -1380,7 +1380,7 @@ void Service::CastDoor(uint port, const QString &peer, bool open)
     const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
     const uint uid = callerUid();
     const QHostAddress address(peer);
-    if (!pid.isValid() || uid < 1000 || !isCastProgram(pid.value())) {
+    if (!pid.isValid() || uid < 1000 || uid == kNoCaller || !isCastProgram(pid.value())) {
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's Cast opens Cast's doors."));
         return;
     }
@@ -1471,7 +1471,8 @@ bool Service::fromCloudService()
 {
     if (!calledFromDBus()) return true;
     const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    bool ok = pid.isValid() && callerUid() >= 1000 && QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid.value())).symLinkTarget() == kCloudService;
+    const uint uid = callerUid();
+    bool ok = pid.isValid() && uid >= 1000 && uid != kNoCaller && QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid.value())).symLinkTarget() == kCloudService;
     if (ok) {
         QFile status(QStringLiteral("/proc/%1/status").arg(pid.value()));
         ok = status.open(QIODevice::ReadOnly);
@@ -1564,7 +1565,8 @@ bool Service::fromPhoneBridge()
 {
     if (!calledFromDBus()) return true;
     const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    bool ok = pid.isValid() && callerUid() >= 1000 && QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid.value())).symLinkTarget() == kPhoneBridge;
+    const uint uid = callerUid();
+    bool ok = pid.isValid() && uid >= 1000 && uid != kNoCaller && QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid.value())).symLinkTarget() == kPhoneBridge;
     if (ok) {
         QFile status(QStringLiteral("/proc/%1/status").arg(pid.value()));
         ok = status.open(QIODevice::ReadOnly);
@@ -1632,7 +1634,7 @@ void Service::PhoneHere(int seconds)
 void Service::NearbyHere(int seconds)
 {
     const uint uid = callerUid();
-    if (calledFromDBus() && uid < 1000) return;
+    if (calledFromDBus() && (uid < 1000 || uid == kNoCaller)) return;
     const auto net = currentNetwork();
     if (net.first.isEmpty() || net.first == QLatin1String("none")) return;
     m_nearbyHere.insert(uid, {net.first, now() + qBound(60, seconds, 3600)});
@@ -1651,7 +1653,7 @@ void Service::LudoHere(int seconds)
     if (!calledFromDBus()) return;
     const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
     const uint uid = callerUid();
-    if (!pid.isValid() || uid < 1000 || !isProgram(pid.value(), kLudoProgram)) {
+    if (!pid.isValid() || uid < 1000 || uid == kNoCaller || !isProgram(pid.value(), kLudoProgram)) {
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's Ludo opens Ludo's door."));
         return;
     }
@@ -2708,8 +2710,11 @@ void Service::SetMeteredWaits(const QString &json)
 
 uint Service::callerUid() const
 {
+    // A caller the bus can't name any more (it sent the call and left at
+    // once) is nobody, never root: a failed answer reads as 0
     if (!calledFromDBus()) return 0;
-    return connection().interface()->serviceUid(message().service()).value();
+    const QDBusReply<uint> who = connection().interface()->serviceUid(message().service());
+    return who.isValid() ? who.value() : kNoCaller;
 }
 
 // Answers are the person's, given in the shell's own cards. Any program of

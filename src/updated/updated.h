@@ -285,6 +285,8 @@ private:
     void mergeLive(const QString &name);
 
     // polkit: may the caller do this? Then do it (and reply).
+    // The caller's uid, or kNoCaller when the bus can't say (never 0 then)
+    static constexpr uint kNoCaller = uint(-1);
     uint callerUid() const;
     void authorize(const QString &action, const std::function<QString()> &then);
 

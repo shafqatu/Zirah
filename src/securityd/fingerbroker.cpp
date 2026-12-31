@@ -901,8 +901,11 @@ bool FingerBroker::handleLine(QLocalSocket *s, Conn &c, const QByteArray &line)
 
 uid_t FingerBroker::callerUid() const
 {
+    // A caller the bus can't name any more (it sent the call and left at
+    // once) is nobody, never root: a failed answer reads as 0
     if (!calledFromDBus()) return 0;
-    return connection().interface()->serviceUid(message().service()).value();
+    const QDBusReply<uint> who = connection().interface()->serviceUid(message().service());
+    return who.isValid() ? uid_t(who.value()) : kNoCaller;
 }
 
 QString FingerBroker::callerUser() const { return userName(callerUid()); }

@@ -351,6 +351,8 @@ private:
     // The same, where then() can still refuse: "" or why not (the caller's error)
     void authorizeWhy(const QString &action, const std::function<QString()> &then, bool interactive = false,
                       const std::function<void()> &refused = {});
+    // The caller's uid, or kNoCaller when the bus can't say (never 0 then)
+    static constexpr uint kNoCaller = uint(-1);
     uint callerUid() const;
     bool callerAtSeat() const;
     // The call comes from the person's kernel-protected shell, or from root
