@@ -143,6 +143,7 @@ zirah-reader enforce
 zirah-reader-book enforce
 zirah-recorder enforce
 zirah-remote-desktop enforce
+zirah-remote-files enforce
 zirah-remote-line enforce
 zirah-remote-sound enforce
 zirah-rosenpass enforce

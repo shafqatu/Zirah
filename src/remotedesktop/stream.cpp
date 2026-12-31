@@ -47,8 +47,9 @@ constexpr int64_t kQuietMs = 300;   // still this long: sent again exactly
 constexpr size_t kSoundBacklog = 1 << 20;
 }
 
-Stream::Stream(Screen &screen, H264 &h264, Keys &keys, Control &control, media::Link &link, Sound &sound, const Options &options)
-    : m_screen(screen), m_h264(h264), m_keys(keys), m_control(control), m_link(link), m_sound(sound), m_options(options)
+Stream::Stream(Screen &screen, H264 &h264, Keys &keys, Control &control, media::Link &link, Sound &sound, media::Link &clip,
+               const Options &options)
+    : m_screen(screen), m_h264(h264), m_keys(keys), m_control(control), m_link(link), m_sound(sound), m_clip(clip), m_options(options)
 {
     m_tiles.reset(screen.width(), screen.height());
 }
@@ -101,11 +102,15 @@ void Stream::fromLine(const media::Message &m)
     case media::kPointer:
     case media::kButton:
     case media::kWheel:
-        // (in order: while text waits to be typed, what came after it waits too)
+    case media::kClipboardIn:
+    case media::kClipIn:
+        // (in order: while text waits to be typed, or to be on the clipboard,
+        // what came after it waits too)
         if (m_holdUntil) {
             m_held.push_back(m);
             if (m_held.size() > 2048) letHeldGo();
         } else if (m.kind == media::kLayout || m.kind == media::kText || m.kind == media::kAsk) forWork(m);
+        else if (m.kind == media::kClipboardIn || m.kind == media::kClipIn) clipIn(m);
         else input(m);
         return;
     // Sound (sound.h): never held back
@@ -207,6 +212,7 @@ void Stream::micState(bool on, const QString &why)
 void Stream::letHeldGo()
 {
     m_holdUntil = 0;
+    m_clipHold = false;
     std::vector<media::Message> held;
     held.swap(m_held);
     for (const media::Message &m : held) {
@@ -215,7 +221,56 @@ void Stream::letHeldGo()
             continue;
         }
         if (m.kind == media::kLayout || m.kind == media::kText || m.kind == media::kAsk) forWork(m);
+        else if (m.kind == media::kClipboardIn || m.kind == media::kClipIn) clipIn(m);
         else input(m);
+    }
+}
+
+void Stream::clipIn(const media::Message &m)
+{
+    const std::vector<uint8_t> &b = m.body;
+    std::vector<uint8_t> put;
+    if (m.kind == media::kClipboardIn) {
+        // Text the app copied, on the control stream (an app before 2026-12-31
+        // sends only this): ⌘V/Ctrl+V comes right after it, so what came after
+        // waits until the clipboard has it (or half a second)
+        if (b.empty()) return;
+        put = {0, 0, 0, 0, media::clip::kText};
+        put.insert(put.end(), b.begin(), b.end());
+    } else {
+        // On a stream of its own: the app waits for kClipSet before ⌘V
+        if (b.size() < 6) return;
+        put = b;
+    }
+    if (m_clip.fd() < 0 || m_clipGone) {
+        if (m.kind == media::kClipIn) m_link.send(media::kClipSet, std::vector<uint8_t>{b[0], b[1], b[2], b[3], 0});
+        return;
+    }
+    m_clip.send(media::clip::kPut, put);
+    if (m.kind == media::kClipboardIn) {
+        m_clipHold = true;
+        m_holdUntil = nowMs() + 500;
+    }
+}
+
+void Stream::fromClip(const media::Message &m)
+{
+    const std::vector<uint8_t> &b = m.body;
+    if (m.kind == media::clip::kCopied && b.size() > 1 && m_using) {
+        // Copied here: text as the line has always taken it, a picture for an
+        // app that takes them (the line knows)
+        if (b[0] == media::clip::kText) m_link.send(media::kClipboard, std::vector<uint8_t>(b.begin() + 1, b.end()));
+        else if (b[0] == media::clip::kPng) m_link.send(media::kClipOut, b);
+    } else if (m.kind == media::clip::kSet && b.size() >= 5) {
+        const uint32_t n = media::get32(b.data());
+        if (n == 0) {
+            if (m_clipHold) {
+                m_clipHold = false;
+                letHeldGo();
+            }
+        } else {
+            m_link.send(media::kClipSet, std::vector<uint8_t>(b.begin(), b.begin() + 5));
+        }
     }
 }
 
@@ -442,12 +497,13 @@ int Stream::run()
         stats();
         m_screen.flush();
         m_screen.prepare();
-        pollfd p[4] = {{m_screen.fd(), POLLIN, 0}, {m_link.fd(), short(POLLIN | (m_link.pending() ? POLLOUT : 0)), 0}, {m_control.fd(), POLLIN, 0},
-                       {m_soundGone ? -1 : m_sound.fd(), POLLIN, 0}};
+        pollfd p[5] = {{m_screen.fd(), POLLIN, 0}, {m_link.fd(), short(POLLIN | (m_link.pending() ? POLLOUT : 0)), 0}, {m_control.fd(), POLLIN, 0},
+                       {m_soundGone ? -1 : m_sound.fd(), POLLIN, 0},
+                       {m_clipGone ? -1 : m_clip.fd(), short(POLLIN | (m_clip.pending() ? POLLOUT : 0)), 0}};
         int timeout = m_tiles.anyLossy() ? 100 : 1000;
         if (m_nextAt) timeout = int(std::clamp<int64_t>(m_nextAt - nowMs(), 0, timeout));   // the next picture's turn
         if (m_holdUntil) timeout = int(std::clamp<int64_t>(m_holdUntil - nowMs(), 0, timeout));
-        const int n = poll(p, 4, timeout);
+        const int n = poll(p, 5, timeout);
         if (!m_screen.dispatch(n > 0 && (p[0].revents & POLLIN))) {
             end("screen");
             break;
@@ -473,6 +529,12 @@ int Stream::run()
             // taking what's sent gets none, rather than a growing wait)
             for (const std::vector<uint8_t> &packet : packets)
                 if (m_link.queued() < kSoundBacklog) m_link.send(media::kSound, packet);
+        }
+        if ((p[4].revents & POLLOUT) && !m_clip.flush()) m_clipGone = true;
+        if (p[4].revents & (POLLIN | POLLHUP | POLLERR)) {
+            in.clear();
+            if (!m_clip.read(in)) m_clipGone = true;   // (the shell ended it: no clipboard, nothing else changes)
+            for (const media::Message &m : in) fromClip(m);
         }
     }
     // Let go of every key and button still down

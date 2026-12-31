@@ -16,6 +16,9 @@
 #                                (see and use): a PipeWire sink every program plays to while
 #                                they're in, and their microphone once asked; plain samples to
 #                                and from their screen program, which makes and reads the Opus
+#   zirah-remote-files           /usr/libexec/zirah; the files one person working here drops on
+#                                the app's window: made in Downloads › From <their computer>,
+#                                the one folder the shell opened for it (Landlock, nothing read)
 #
 #   zirah-remote-desktop --check-sandbox   its walls, tried
 #   zirah-remote-desktop --encoders        which H.264 makers this computer has
@@ -73,6 +76,16 @@ target_include_directories(zirah-remote-sound PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 target_compile_options(zirah-remote-sound PRIVATE -Wall -Wextra)
 target_link_libraries(zirah-remote-sound PRIVATE Qt6::Core PkgConfig::RD_PW)
 install(TARGETS zirah-remote-sound RUNTIME DESTINATION libexec/zirah)
+
+# The file keeper (fileshelper.cpp): what one person working here from another
+# computer drops on the app's window, into the folder the shell made for it;
+# its own AppArmor profile (zirah.remote-files) and the screen's walls
+add_executable(zirah-remote-files fileshelper.cpp media.cpp media.h control.cpp control.h walls.cpp walls.h)
+set_target_properties(zirah-remote-files PROPERTIES AUTOMOC OFF)
+target_include_directories(zirah-remote-files PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(zirah-remote-files PRIVATE -Wall -Wextra)
+target_link_libraries(zirah-remote-files PRIVATE Qt6::Core)
+install(TARGETS zirah-remote-files RUNTIME DESTINATION libexec/zirah)
 
 # The password check: PAM in a process of its own, never in the shell's or the line's
 find_path(RD_PAM_INCLUDE_DIR security/pam_appl.h REQUIRED)

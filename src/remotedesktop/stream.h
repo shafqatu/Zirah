@@ -30,7 +30,8 @@ struct Options
 class Stream
 {
 public:
-    Stream(Screen &screen, H264 &h264, Keys &keys, Control &control, media::Link &link, Sound &sound, const Options &options);
+    Stream(Screen &screen, H264 &h264, Keys &keys, Control &control, media::Link &link, Sound &sound, media::Link &clip,
+           const Options &options);
     int run();   // until it ends: 0, or why not
 
 private:
@@ -38,6 +39,8 @@ private:
     void input(const media::Message &m);   // keys and the pointer, in "see and use"
     void forWork(const media::Message &m); // the layout, text, the power menu (src/remote/line/src/desk.rs)
     void letHeldGo();
+    void clipIn(const media::Message &m);      // a copy from the app, to the shell's clipboard
+    void fromClip(const media::Message &m);    // the shell: a copy made here, or the app's held
     void micState(bool on, const QString &why);   // to the app, through the line
     void fromShell();
     void want();                       // asks for the next picture when there's credit for it
@@ -56,6 +59,11 @@ private:
     media::Link &m_link;
     Sound &m_sound;
     bool m_soundGone = false;   // (the helper ended: its socket isn't looked at again)
+    // The clipboard (fd 6, see and use; -1 without): copies to and from the
+    // shell, which holds this computer's clipboard
+    media::Link &m_clip;
+    bool m_clipGone = false;
+    bool m_clipHold = false;   // text from the control stream: what came after it waits until the clipboard has it
     Options m_options;
     Tiles m_tiles;
     Kept m_kept;   // the picture sent last, to find what really changed

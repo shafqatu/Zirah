@@ -2,7 +2,7 @@
 // (src/remote/CONTRACT.md). The shell starts it once someone is let in, with
 // the screen's socket to zirah-remote-line on fd 3 and a line to the shell on
 // fd 4 (control.h), and in see and use the sound helper's socket on fd 5
-// (sound.h). See stream.h for what it does, walls.h for what it can't.
+// (sound.h) and the clipboard's to the shell on fd 6 (media.h, clip). See stream.h for what it does, walls.h for what it can't.
 //
 //   zirah-remote-desktop --can use|see [--layout us --variant "" --xkb-options ""] [--fps N]
 //   zirah-remote-desktop --check-sandbox      its walls, tried
@@ -184,11 +184,15 @@ int main(int argc, char **argv)
     }
     // The sound helper's socket (see and use only; without it, no sound)
     zrd::Sound sound(options.mayUse && isStream(5, SOCK_SEQPACKET) ? 5 : -1);
+    // The clipboard's socket to the shell (see and use only; without it, no clipboard)
+    const int clipFd = options.mayUse && isStream(6, SOCK_STREAM) ? 6 : -1;
+    if (clipFd >= 0) fcntl(clipFd, F_SETFL, fcntl(clipFd, F_GETFL) | O_NONBLOCK);
     if (!zrd::walls::seal()) {
         control.send("bye", QJsonObject{{QStringLiteral("why"), QStringLiteral("error")}});
         return 6;
     }
     zrd::media::Link link(3);
-    zrd::Stream stream(screen, h264, keys, control, link, sound, options);
+    zrd::media::Link clip(clipFd);
+    zrd::Stream stream(screen, h264, keys, control, link, sound, clip, options);
     return stream.run();
 }
