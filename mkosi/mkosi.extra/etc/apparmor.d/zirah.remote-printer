@@ -6,7 +6,7 @@
 # /run/zirah-remote-print, which it hands to the shell job by job. It looks at
 # the shell (its status) and at each backend that connects (its program,
 # namespaces, environment, AppArmor label) and at PID 1's namespaces, and
-# touches no process: no ptrace but reading those two, no process's memory.
+# touches no process: no ptrace but reading, no process's memory.
 # Its unit's walls say the rest: CAP_CHOWN and CAP_SYS_PTRACE alone, no
 # network, no home, no devices.
 # --tidy (at start and after each connection) is the same program.
@@ -26,7 +26,10 @@ profile zirah-remote-printer /usr/libexec/zirah/zirah-remote-printer flags=(atta
   capability chown,
   # Reading a root process's /proc (the backend's, PID 1's namespaces): the
   # kernel lets a process read another's only with all of that one's
-  # capabilities, or this one; only to read, and only those two (below)
+  # capabilities, or this one; only to read (below). AppArmor tells peers by
+  # label, not by pid, so "unconfined" (PID 1's) covers every unconfined
+  # process: taken over, this helper could read their status and environment,
+  # with no network and no bus to send them anywhere (the review's residual)
   capability sys_ptrace,
 
   # The shell's connection (systemd's), its printer's socket (made here) and cupsd's
