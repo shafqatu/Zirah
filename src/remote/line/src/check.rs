@@ -1,7 +1,8 @@
 //! The whole line tried in one process: a door with a stand-in shell and a
 //! stand-in screen, and the app's side against it: pairing, a wrong and a
-//! right password, the picture, a second connection by the saved keys, and
-//! what must be refused (an unknown key, a changed key, X25519 alone).
+//! right password, the picture, a second connection by the saved keys, the
+//! same line over TCP where UDP gets no answer, and what must be refused (an
+//! unknown key, a changed key, X25519 alone, something else on TCP).
 //! `zirah-remote-line --check` prints it; `cargo test` runs it too.
 use crate::app::{Event, Input, Refused, Session};
 use crate::door::{self, FromShell, ToShell};
@@ -136,6 +137,69 @@ async fn come_back(app: &Identity, addr: SocketAddr, zirah: &Peer, key: &str) ->
     answer
 }
 
+async fn over_tcp(app: &Identity, door: u16, zirah: &Peer) -> Vec<(bool, String)> {
+    let mut out = Vec::new();
+    // (a UDP port that takes everything and answers nothing)
+    let Ok(hole) = std::net::UdpSocket::bind("127.0.0.1:0") else {
+        return vec![(false, "over TCP: no UDP port to stand for a closed one".into())];
+    };
+    let Ok(quiet) = hole.local_addr() else { return vec![(false, "over TCP: no address".into())] };
+    crate::tcp::reach_tcp_on(door);
+    let started = std::time::Instant::now();
+    match Session::open(app, quiet, Some(zirah), "Check App", "linux").await {
+        Ok(s) => {
+            let took = started.elapsed();
+            out.push((s.path == crate::app::Path::Tcp && s.group == "X25519MLKEM768",
+                      format!("UDP gets no answer: over TCP after {:.1} s, sealed the same ({})", took.as_secs_f32(), s.group)));
+            out.push((took >= Duration::from_millis(1400), "TCP only once UDP had 1.5 s".into()));
+            let s = Arc::new(s);
+            let _ = s.sign_in("right").await;
+            let (mut ev, input) = s.clone().run().await;
+            let (mut went, mut frames) = (false, 0);
+            while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev.recv()).await {
+                match e {
+                    Event::Go { can, .. } => went = can == "use",
+                    Event::Frame { number, data, .. } => {
+                        frames += (data == frame_bytes(30_000 + number as usize)) as u32;
+                        if frames == 3 {
+                            break;
+                        }
+                    }
+                    Event::Ended { why } => {
+                        out.push((false, format!("over TCP: ended: {why}")));
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            out.push((went && frames == 3, format!("over TCP: in, the picture whole ({frames} frames)")));
+            let _ = input.send(Input::Bye).await;
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        Err(e) => out.push((false, format!("over TCP: {e:?}"))),
+    }
+    // Something else on that TCP port: a proxy that opens sealed lines, with
+    // its own TLS alert. Never taken: said as such.
+    if let Ok(l) = tokio::net::TcpListener::bind("127.0.0.1:0").await {
+        let fake = l.local_addr().map(|a| a.port()).unwrap_or(0);
+        tokio::spawn(async move {
+            while let Ok((mut c, _)) = l.accept().await {
+                use tokio::io::AsyncWriteExt;
+                let _ = c.write_all(&[0x15, 0x03, 0x03, 0x00, 0x02, 0x02, 0x28]).await;
+                tokio::time::sleep(Duration::from_secs(2)).await;
+            }
+        });
+        crate::tcp::reach_tcp_on(fake);
+        match Session::open(app, quiet, Some(zirah), "Check App", "linux").await {
+            Err(Refused::LooksInside) => out.push((true, "something else answering on TCP: refused, said as a network that looks inside".into())),
+            r => out.push((false, format!("something else on TCP: {:?}", r.err()))),
+        }
+    }
+    crate::tcp::reach_tcp_on(crate::tcp::WEB_PORT);
+    drop(hole);
+    out
+}
+
 async fn second_step(app: &Identity, addr: SocketAddr, zirah: &Peer) -> Vec<(bool, String)> {
     let mut out = Vec::new();
     let Ok(s) = Session::open(app, addr, Some(zirah), "Check App", "linux").await else {
@@ -238,7 +302,7 @@ pub async fn run() -> Vec<(bool, String)> {
     let (psx, mut psr) = mpsc::channel(1);
     let (lsx, mut lsr) = mpsc::channel::<String>(64);
     tokio::spawn(shell(tsr, fsx.clone(), psx, lsx));
-    let cfg = door::Config { port: 0, name: "Check Zirah".into(), look: "frosted".into(), announce: false, identity: zirah, peers: vec![] };
+    let cfg = door::Config { port: 0, name: "Check Zirah".into(), look: "frosted".into(), announce: false, tcp: true, identity: zirah, peers: vec![] };
     tokio::spawn(door::run(cfg, tsx, fsr));
     let Some(port) = psr.recv().await else {
         out.push((false, "the door didn't open".into()));
@@ -348,6 +412,11 @@ pub async fn run() -> Vec<(bool, String)> {
         Ok(s) => out.push((s.paired, "again later: by the keys saved at pairing".into())),
         Err(e) => out.push((false, format!("again later: {e:?}"))),
     }
+
+    // 2b. A network that lets no UDP through: UDP to a port where nothing
+    // answers, then the same line over TCP (the door's own TCP port here, 443
+    // on a Zirah), sealed the same, all the way to the picture
+    out.extend(over_tcp(&app, port, &saved.peer).await);
 
     // 3. What must be refused
     let stranger = Identity::generate().unwrap();

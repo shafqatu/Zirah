@@ -18,6 +18,9 @@
 //!
 //! ADDRESS is ip:port (QEMU on the Mac: 127.0.0.1:14741). Built with the
 //! system's libcrypto: on a Mac, ZIRAH_REMOTE_OPENSSL_LIB=$(brew --prefix openssl@3)/lib.
+//! PROBE_TCP=PORT: the same line over TCP goes to that port instead of 443
+//! (QEMU's forward of the guest's 443); give a UDP port nothing answers on to
+//! see it go over TCP.
 use std::io::Read;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -55,6 +58,9 @@ async fn main() {
             std::process::exit(2);
         }
     };
+    if let Some(p) = std::env::var("PROBE_TCP").ok().and_then(|p| p.parse::<u16>().ok()) {
+        zirah_remote::tcp::reach_tcp_on(p);
+    }
     let (ver, ok) = zirah_remote::ossl::version();
     println!("libcrypto: {ver}{}", if ok { "" } else { " (too old)" });
     match what {
@@ -66,7 +72,7 @@ async fn main() {
                 Ok(s) => s,
                 Err(e) => return println!("REFUSED {e:?}"),
             };
-            println!("sealed: {} {}; Zirah \"{}\" ({})", s.group, s.cipher, s.zirah_name, s.zirah_system);
+            println!("sealed over {}: {} {}; Zirah \"{}\" ({})", s.path.name(), s.group, s.cipher, s.zirah_name, s.zirah_system);
             match s.pair(code).await {
                 Ok(w) => println!("WORDS {}", w.join(" ")),
                 Err(e) => return println!("PAIR FAILED {e}"),
@@ -93,7 +99,7 @@ async fn main() {
                 Ok(s) => Arc::new(s),
                 Err(e) => return println!("REFUSED {e:?}"),
             };
-            println!("sealed in {} ms: {} {}, rtt {:?}", t0.elapsed().as_millis(), s.group, s.cipher, s.rtt());
+            println!("sealed in {} ms over {}: {} {}, rtt {:?}", t0.elapsed().as_millis(), s.path.name(), s.group, s.cipher, s.rtt());
             s.sign_in(&pw).await.unwrap();
             let (mut ev, input) = s.clone().run().await;
             let end = Instant::now() + Duration::from_secs(secs + 30);

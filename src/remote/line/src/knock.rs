@@ -38,14 +38,14 @@ pub fn pairing_key() -> hmac::Key {
     derive(b"zirah-remote knock pairing v1", b"")
 }
 
-fn tag(key: &hmac::Key, data: &[u8]) -> [u8; TAG] {
+pub(crate) fn tag(key: &hmac::Key, data: &[u8]) -> [u8; TAG] {
     let t = hmac::sign(key, data);
     let mut out = [0u8; TAG];
     out.copy_from_slice(&t.as_ref()[..TAG]);
     out
 }
 
-fn tagged(keys: &[hmac::Key], data: &[u8], t: &[u8]) -> bool {
+pub(crate) fn tagged(keys: &[hmac::Key], data: &[u8], t: &[u8]) -> bool {
     keys.iter().any(|k| crate::keys::same(&tag(k, data), t))
 }
 
@@ -60,6 +60,8 @@ pub struct Knock {
     inner: Arc<dyn AsyncUdpSocket>,
     side: Side,
     dropped: std::sync::atomic::AtomicU64,
+    /// The app's side: datagrams that came back (any at all: the way is open)
+    received: std::sync::atomic::AtomicU64,
 }
 
 impl fmt::Debug for Knock {
@@ -70,11 +72,16 @@ impl fmt::Debug for Knock {
 
 impl Knock {
     pub fn new(inner: Arc<dyn AsyncUdpSocket>, side: Side) -> Arc<Self> {
-        Arc::new(Self { inner, side, dropped: Default::default() })
+        Arc::new(Self { inner, side, dropped: Default::default(), received: Default::default() })
     }
 
     pub fn dropped(&self) -> u64 {
         self.dropped.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// The app's side: whether anything came back yet
+    pub fn received(&self) -> u64 {
+        self.received.load(std::sync::atomic::Ordering::Relaxed)
     }
 }
 
@@ -107,7 +114,13 @@ impl AsyncUdpSocket for Knock {
 
     fn poll_recv(&self, cx: &mut Context, bufs: &mut [IoSliceMut<'_>], meta: &mut [RecvMeta]) -> Poll<io::Result<usize>> {
         let keys = match &self.side {
-            Side::App(_) => return self.inner.poll_recv(cx, bufs, meta),
+            Side::App(_) => {
+                let r = self.inner.poll_recv(cx, bufs, meta);
+                if let Poll::Ready(Ok(n)) = &r {
+                    self.received.fetch_add(*n as u64, std::sync::atomic::Ordering::Relaxed);
+                }
+                return r;
+            }
             Side::Zirah(k) => k,
         };
         loop {

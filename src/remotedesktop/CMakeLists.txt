@@ -2,7 +2,7 @@
 # a Mac, a Windows PC or another Linux (remote-app/). Not RDP, not VNC; how the
 # pieces talk is src/remote/CONTRACT.md.
 #
-#   zirah-remote-line            /usr/libexec/zirah; the door on UDP (QUIC, X25519MLKEM768,
+#   zirah-remote-line            /usr/libexec/zirah; the door on UDP, and over TCP (QUIC, X25519MLKEM768,
 #                                pairing, the picture as datagrams): Rust, src/remote/line,
 #                                built offline from Debian 13's own crates. The shell starts
 #                                it behind zirah-seal (spec "remote-line") while it's on

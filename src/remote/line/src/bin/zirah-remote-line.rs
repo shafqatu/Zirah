@@ -88,9 +88,11 @@ fn peers_of(v: &serde_json::Value) -> Vec<PairedPeer> {
 fn to_shell_bytes(m: ToShell) -> Vec<u8> {
     use serde_json::json;
     match m {
-        ToShell::Ready { port, id, print } => text("ready", json!({"port": port, "id": id, "print": print})),
+        ToShell::Ready { port, id, print, tcp } => text("ready", json!({"port": port, "id": id, "print": print, "tcp": tcp})),
         ToShell::Refused { address, why } => text("refused", json!({"address": address, "why": why})),
-        ToShell::Hello { id, address, name, system, key, offers } => text("hello", json!({"id": id, "address": address, "name": name, "system": system, "key": key, "offers": offers})),
+        ToShell::Hello { id, address, name, system, key, offers, path } => {
+            text("hello", json!({"id": id, "address": address, "name": name, "system": system, "key": key, "offers": offers, "path": path}))
+        }
         ToShell::PairAsk { id, address, name, system, words } => text("pair-ask", json!({"id": id, "address": address, "name": name, "system": system, "words": words})),
         ToShell::Paired { id, peer, may } => {
             let mut p = serde_json::to_value(&peer).unwrap_or_default();
@@ -223,6 +225,7 @@ fn main() {
             name: v["name"].as_str().unwrap_or("Zirah").to_string(),
             look: v["look"].as_str().unwrap_or("").to_string(),
             announce: v["announce"].as_bool().unwrap_or(false),
+            tcp: v["tcp"].as_bool().unwrap_or(false),
             identity,
             peers: peers_of(&v["peers"]),
         };

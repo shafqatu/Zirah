@@ -36,9 +36,11 @@ pub struct PairedPeer {
 /// To the shell
 #[derive(Debug)]
 pub enum ToShell {
-    Ready { port: u16, id: String, print: String },
+    /// tcp: the port of the same line over TCP, 0 when it has none
+    Ready { port: u16, id: String, print: String, tcp: u16 },
     Refused { address: String, why: String },
-    Hello { id: String, address: String, name: String, system: String, key: String, offers: Vec<String> },
+    /// path: "udp", or "tcp" (the same line over TCP, tcp.rs)
+    Hello { id: String, address: String, name: String, system: String, key: String, offers: Vec<String>, path: String },
     PairAsk { id: String, address: String, name: String, system: String, words: Vec<String> },
     Paired { id: String, peer: Peer, may: String },
     PairClosed { why: String },
@@ -137,6 +139,9 @@ pub struct Config {
     pub look: String,
     /// Say on this network that it's here (mDNS), for apps pairing on it
     pub announce: bool,
+    /// The same line over TCP too, on the same port number (tcp.rs): the
+    /// firewall sends TCP 443 there while Remote desktop is on
+    pub tcp: bool,
     pub identity: Identity,
     pub peers: Vec<PairedPeer>,
 }
@@ -183,8 +188,32 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(|e| e.to_string())?;
     let knocked = knock::Knock::new(inner, knock::Side::Zirah(knock_keys.clone()));
-    let endpoint = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), Some(server), knocked, runtime).map_err(|e| e.to_string())?;
+    let endpoint = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), Some(server.clone()), knocked, runtime.clone())
+        .map_err(|e| e.to_string())?;
     let port = endpoint.local_addr().map(|a| a.port()).unwrap_or(cfg.port);
+    // The same line over TCP (W1): a second endpoint on the tunnel, the same
+    // seal, the same knock keys. Without it UDP still works: said, not fatal.
+    let (tunnel, tcp_endpoint) = if cfg.tcp {
+        let made = crate::tcp::bind_both(port)
+            .and_then(tokio::net::TcpListener::from_std)
+            .and_then(|l| crate::tcp::Server::serve(l, knock_keys.clone()))
+            .map_err(|e| e.to_string())
+            .and_then(|t| {
+                quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), Some(server), t.clone(), runtime)
+                    .map(|e| (t, e))
+                    .map_err(|e| e.to_string())
+            });
+        match made {
+            Ok((t, e)) => (Some(t), Some(e)),
+            Err(e) => {
+                log::warn!("zirah-remote-line: no TCP port {port}: {e}");
+                (None, None)
+            }
+        }
+    } else {
+        (None, None)
+    };
+    let tcp_port = if tunnel.is_some() { port } else { 0 };
 
     let id = cfg.identity.id();
     let print = cfg.identity.print();
@@ -201,34 +230,52 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     });
     state.set_peers(cfg.peers);
     let mdns = if cfg.announce { crate::discover::announce(&cfg.name, &id, port).ok() } else { None };
-    state.tell(ToShell::Ready { port, id, print }).await;
+    state.tell(ToShell::Ready { port, id, print, tcp: tcp_port }).await;
 
     let mut next = 0u64;
     let mut tick = tokio::time::interval(Duration::from_secs(1));
+    let mut tcp_open = tcp_endpoint.is_some();
+    // One for either way in: the same limits, the same handling
+    let take = |incoming: quinn::Incoming, via: Option<Arc<crate::tcp::Server>>, next: &mut u64| {
+        let (waiting, live) = {
+            let c = state.conns.lock().unwrap();
+            (c.values().filter(|(_, l)| !l).count(), c.values().filter(|(_, l)| *l).count())
+        };
+        if waiting >= MOST_WAITING || live >= MOST_LIVE {
+            incoming.refuse();
+            return;
+        }
+        *next += 1;
+        let cid = format!("remote-{next}");
+        let (tx, rx) = mpsc::channel(16);
+        state.conns.lock().unwrap().insert(cid.clone(), (tx, false));
+        let st = state.clone();
+        let from = incoming.remote_address();
+        let path = if via.is_some() { "tcp" } else { "udp" };
+        tokio::spawn(async move {
+            let why = connection(&st, &cid, incoming, rx, path).await;
+            st.conns.lock().unwrap().remove(&cid);
+            if let Some(why) = why {
+                st.tell(ToShell::Bye { id: cid, why }).await;
+            }
+            // Its TCP connection goes too, once QUIC's last word has left
+            if let Some(t) = via {
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                t.close(&from);
+            }
+        });
+    };
     loop {
         tokio::select! {
             incoming = endpoint.accept() => {
                 let Some(incoming) = incoming else { break };
-                let (waiting, live) = {
-                    let c = state.conns.lock().unwrap();
-                    (c.values().filter(|(_, l)| !l).count(), c.values().filter(|(_, l)| *l).count())
-                };
-                if waiting >= MOST_WAITING || live >= MOST_LIVE {
-                    incoming.refuse();
-                    continue;
+                take(incoming, None, &mut next);
+            }
+            incoming = async { tcp_endpoint.as_ref().unwrap().accept().await }, if tcp_open => {
+                match incoming {
+                    Some(incoming) => take(incoming, tunnel.clone(), &mut next),
+                    None => tcp_open = false,
                 }
-                next += 1;
-                let cid = format!("remote-{next}");
-                let (tx, rx) = mpsc::channel(16);
-                state.conns.lock().unwrap().insert(cid.clone(), (tx, false));
-                let st = state.clone();
-                tokio::spawn(async move {
-                    let why = connection(&st, &cid, incoming, rx).await;
-                    st.conns.lock().unwrap().remove(&cid);
-                    if let Some(why) = why {
-                        st.tell(ToShell::Bye { id: cid, why }).await;
-                    }
-                });
             }
             m = from_shell.recv() => {
                 let Some(m) = m else { break };
@@ -275,6 +322,13 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     }
     tokio::time::sleep(Duration::from_millis(300)).await;
     endpoint.close(0u32.into(), b"off");
+    if let Some(e) = &tcp_endpoint {
+        e.close(0u32.into(), b"off");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    if let Some(t) = &tunnel {
+        t.stop();
+    }
     if let Some(d) = mdns {
         let _ = d.shutdown();
     }
@@ -310,7 +364,7 @@ async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) 
 }
 
 /// One connection; Some(why) once it got as far as saying hello to the shell
-async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx: mpsc::Receiver<ToConn>) -> Option<String> {
+async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx: mpsc::Receiver<ToConn>, path: &'static str) -> Option<String> {
     let address = incoming.remote_address();
     let address_text = match address.ip() {
         std::net::IpAddr::V6(v6) => v6.to_ipv4_mapped().map(|v4| v4.to_string()).unwrap_or_else(|| v6.to_string()),
@@ -402,7 +456,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     }
 
     // Signed in with the account's password, checked by the shell (PAM)
-    st.tell(ToShell::Hello { id: id.into(), address: address_text.clone(), name: name.clone(), system: system.clone(), key: key_id(&app_key), offers: offers.clone() }).await;
+    st.tell(ToShell::Hello { id: id.into(), address: address_text.clone(), name: name.clone(), system: system.clone(), key: key_id(&app_key), offers: offers.clone(), path: path.into() }).await;
     let (incoming_tx, mut control) = mpsc::channel::<(u8, Vec<u8>)>(256);
     tokio::spawn(async move {
         while let Ok(Some(m)) = wire::read(&mut recv, wire::MAX_CONTROL).await {

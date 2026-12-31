@@ -28,6 +28,9 @@ pub enum Refused {
     NotPaired,
     /// The Zirah's proof inside the seal didn't check
     BadProof,
+    /// UDP got no answer, and on TCP 443 something other than a Zirah
+    /// answered: a network that opens sealed lines to look inside (tcp.rs)
+    LooksInside,
     /// Anything else
     Failed { what: String },
 }
@@ -122,6 +125,38 @@ pub struct Session {
     pub address: SocketAddr,
     /// What the Zirah offered beyond protocol 1 (wire::OFFERS)
     pub offers: Vec<String>,
+    /// How the line goes: UDP, or TCP 443 where a network lets no UDP through
+    pub path: Path,
+}
+
+/// How a line goes (tcp.rs)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Path {
+    Udp,
+    Tcp,
+}
+
+impl Path {
+    pub fn name(self) -> &'static str {
+        match self {
+            Path::Udp => "udp",
+            Path::Tcp => "tcp",
+        }
+    }
+}
+
+/// How long the hybrid handshake may take on one way
+const HANDSHAKE: Duration = Duration::from_secs(8);
+/// UDP alone this long; then, if nothing at all came back, TCP 443 as well
+/// (the board W1: "when UDP gets no answer in 1.5 s")
+const UDP_ALONE: Duration = Duration::from_millis(1500);
+
+/// One way's handshake, done
+struct Reached {
+    conn: quinn::Connection,
+    endpoint: quinn::Endpoint,
+    path: Path,
 }
 
 fn failed(e: impl std::fmt::Display) -> Refused {
@@ -152,13 +187,95 @@ fn refused_for(why: &str) -> Refused {
     }
 }
 
-async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key) -> Result<quinn::Endpoint, Refused> {
+async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key) -> Result<(quinn::Endpoint, Arc<knock::Knock>), Refused> {
     let bind: SocketAddr = if addr.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
     let socket = std::net::UdpSocket::bind(bind).map_err(failed)?;
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(failed)?;
-    let socket = knock::Knock::new(inner, knock::Side::App(knock_key));
-    quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, socket, runtime).map_err(failed)
+    let knocked = knock::Knock::new(inner, knock::Side::App(knock_key));
+    let e = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, knocked.clone(), runtime).map_err(failed)?;
+    Ok((e, knocked))
+}
+
+/// The handshake on one way, with the keys saved at pairing (or none, pairing)
+async fn handshake(identity: &Identity, endpoint: quinn::Endpoint, to: SocketAddr, expect: Option<[u8; 32]>, path: Path) -> Result<Reached, Refused> {
+    let pinned = PinnedZirah::new(expect);
+    let config = seal::client_config(identity, pinned.clone()).map_err(failed)?;
+    let connecting = endpoint.connect_with(config, to, seal::SERVER_NAME).map_err(failed)?;
+    match tokio::time::timeout(HANDSHAKE, connecting).await {
+        Err(_) => Err(Refused::NoAnswer),
+        Ok(Err(e)) => {
+            let text = e.to_string();
+            Err(if expect.is_some() && pinned.seen.lock().unwrap().is_some_and(|s| Some(s) != expect) {
+                Refused::KeyChanged
+            } else if text.contains("timed out") {
+                Refused::NoAnswer
+            } else if text.contains("certificate") || text.contains("42") || text.contains("46") {
+                Refused::NotPaired
+            } else {
+                Refused::Failed { what: text }
+            })
+        }
+        Ok(Ok(conn)) => Ok(Reached { conn, endpoint, path }),
+    }
+}
+
+/// The same line over TCP 443 (tcp.rs), to the same computer
+async fn over_tcp(identity: &Identity, address: SocketAddr, knock_key: ring::hmac::Key, expect: Option<[u8; 32]>) -> Result<Reached, Refused> {
+    let to = SocketAddr::new(address.ip(), crate::tcp::web_port());
+    let client = crate::tcp::Client::connect(to, Duration::from_secs(4)).await.map_err(|_| Refused::NoAnswer)?;
+    let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
+    let knocked = knock::Knock::new(client.clone(), knock::Side::App(knock_key));
+    let endpoint = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, knocked, runtime).map_err(failed)?;
+    match handshake(identity, endpoint, to, expect, Path::Tcp).await {
+        Err(Refused::NoAnswer) | Err(Refused::Failed { .. }) if client.looks_inside() => Err(Refused::LooksInside),
+        r => r,
+    }
+}
+
+/// UDP first; TCP 443 too once UDP has had no answer at all for 1.5 s (or
+/// none in the end). The first handshake done is the line; a clear answer
+/// on UDP (a changed key, not paired) is said at once.
+async fn reach_either(identity: &Identity, address: SocketAddr, knock_key: ring::hmac::Key, expect: Option<[u8; 32]>) -> Result<Reached, Refused> {
+    let (endpoint, knocked) = endpoint(&address, knock_key.clone()).await?;
+    let mut udp = Box::pin(handshake(identity, endpoint, address, expect, Path::Udp));
+    let mut tcp: Option<std::pin::Pin<Box<dyn std::future::Future<Output = Result<Reached, Refused>> + Send + '_>>> = None;
+    let alone = tokio::time::sleep(UDP_ALONE);
+    tokio::pin!(alone);
+    let (mut udp_said, mut tcp_said, mut waited) = (None::<Refused>, None::<Refused>, false);
+    loop {
+        tokio::select! {
+            r = &mut udp, if udp_said.is_none() => match r {
+                Ok(x) => return Ok(x),
+                Err(Refused::NoAnswer) => {
+                    udp_said = Some(Refused::NoAnswer);
+                    if tcp.is_none() {
+                        tcp = Some(Box::pin(over_tcp(identity, address, knock_key.clone(), expect)));
+                    }
+                }
+                Err(e) => return Err(e),
+            },
+            _ = &mut alone, if !waited && tcp.is_none() => {
+                waited = true;
+                if knocked.received() == 0 {
+                    tcp = Some(Box::pin(over_tcp(identity, address, knock_key.clone(), expect)));
+                }
+            }
+            r = async { tcp.as_mut().unwrap().await }, if tcp.is_some() && tcp_said.is_none() => match r {
+                Ok(x) => return Ok(x),
+                Err(e) => tcp_said = Some(e),
+            },
+        }
+        if let Some(u) = &udp_said {
+            if let Some(t) = tcp_said.take() {
+                // Both gave up: TCP's clear answer if it had one
+                return Err(match t {
+                    Refused::NoAnswer | Refused::Failed { .. } => u.clone(),
+                    t => t,
+                });
+            }
+        }
+    }
 }
 
 impl Session {
@@ -172,26 +289,7 @@ impl Session {
             Some(k) => knock::paired_key(k),
             None => knock::pairing_key(),
         };
-        let endpoint = endpoint(&address, knock_key).await?;
-        let pinned = PinnedZirah::new(expect);
-        let config = seal::client_config(identity, pinned.clone()).map_err(failed)?;
-        let connecting = endpoint.connect_with(config, address, seal::SERVER_NAME).map_err(failed)?;
-        let conn = match tokio::time::timeout(Duration::from_secs(8), connecting).await {
-            Err(_) => return Err(Refused::NoAnswer),
-            Ok(Err(e)) => {
-                let text = e.to_string();
-                return Err(if expect.is_some() && pinned.seen.lock().unwrap().is_some_and(|s| Some(s) != expect) {
-                    Refused::KeyChanged
-                } else if text.contains("timed out") {
-                    Refused::NoAnswer
-                } else if text.contains("certificate") || text.contains("42") || text.contains("46") {
-                    Refused::NotPaired
-                } else {
-                    Refused::Failed { what: text }
-                });
-            }
-            Ok(Ok(c)) => c,
-        };
+        let Reached { conn, endpoint, path } = reach_either(identity, address, knock_key, expect).await?;
         let (group, cipher) = seal::settled(&conn).map_err(failed)?;
         let zirah_ed25519 = seal::peer_key(&conn).ok_or(Refused::BadProof)?;
         let exporter = seal::exporter(&conn).map_err(failed)?;
@@ -254,6 +352,7 @@ impl Session {
             cipher,
             address,
             offers,
+            path,
         })
     }
 
