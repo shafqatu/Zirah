@@ -19,6 +19,12 @@
 //! "0,1": a second window), 3 s after GO, then every PROBE_SHOW_EVERY (8) s;
 //! PROBE_POINT_FEED=N moves the pointer in window N's picture (PROBE_POINT_SIZE=WxH
 //! its size, if not GO's; PROBE_CLICK=1 clicks where it ends).
+//! PROBE_POINTS="F:X,Y[:B];…" instead puts the pointer on each spot of window F's
+//! picture in turn, PROBE_POINT_WAIT ms (1500) apart, from PROBE_POINT_AT s (5)
+//! after GO; ":B" clicks button B there (1 left, 3 right). Each says when (Unix
+//! time), so the tile set saved after it (PROBE_SAVE, by the file's time) shows
+//! where the pointer is in that window's picture. PROBE_VIEW_FEED=N sends the
+//! VIEWs for window N.
 //!
 //! ADDRESS is ip:port (QEMU on the Mac: 127.0.0.1:14741). Built with the
 //! system's libcrypto: on a Mac, ZIRAH_REMOTE_OPENSSL_LIB=$(brew --prefix openssl@3)/lib.
@@ -131,6 +137,7 @@ async fn main() {
                         if let Ok(list) = std::env::var("PROBE_VIEW") {
                             let input = input.clone();
                             let every: u64 = std::env::var("PROBE_VIEW_EVERY").ok().and_then(|s| s.parse().ok()).unwrap_or(10);
+                            let feed: u8 = std::env::var("PROBE_VIEW_FEED").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
                             let views: Vec<(u32, u32, f64)> = list
                                 .split(';')
                                 .filter_map(|v| {
@@ -146,10 +153,14 @@ async fn main() {
                                         tokio::time::sleep(Duration::from_secs(every)).await;
                                     }
                                     VIEW_AT.lock().unwrap().replace(Instant::now());
-                                    if input.send(Input::View { feed: 0, width, height, scale }).await.is_err() {
+                                    if input.send(Input::View { feed, width, height, scale }).await.is_err() {
                                         return;
                                     }
-                                    println!("VIEW {width}x{height}@{scale}");
+                                    if feed == 0 {
+                                        println!("VIEW {width}x{height}@{scale}");
+                                    } else {
+                                        println!("VIEW {width}x{height}@{scale} for window {feed}");
+                                    }
                                 }
                             });
                         }
@@ -189,7 +200,46 @@ async fn main() {
                         // MOVE_TO, where the Zirah's own screenshot should show the pointer
                         // (PROBE_PUSH=1: also when it may only see, which the Zirah must ignore;
                         // PROBE_STILL=1: never, to use the Zirah's own screen meanwhile)
-                        if (can == "use" || std::env::var_os("PROBE_PUSH").is_some()) && std::env::var_os("PROBE_STILL").is_none() {
+                        // (PROBE_POINTS: spot after spot, in any window's picture)
+                        if let Ok(list) = std::env::var("PROBE_POINTS") {
+                            let input = input.clone();
+                            let wait: u64 = std::env::var("PROBE_POINT_WAIT").ok().and_then(|s| s.parse().ok()).unwrap_or(1500);
+                            let at: u64 = std::env::var("PROBE_POINT_AT").ok().and_then(|s| s.parse().ok()).unwrap_or(5);
+                            let steps: Vec<(u8, i32, i32, u8)> = list
+                                .split(';')
+                                .filter_map(|s| {
+                                    let mut p = s.trim().split(':');
+                                    let feed = p.next()?.trim().parse().ok()?;
+                                    let (x, y) = p.next()?.split_once(',')?;
+                                    let b = p.next().and_then(|b| b.trim().parse().ok()).unwrap_or(0);
+                                    Some((feed, x.trim().parse().ok()?, y.trim().parse().ok()?, b))
+                                })
+                                .collect();
+                            tokio::spawn(async move {
+                                tokio::time::sleep(Duration::from_secs(at)).await;
+                                for (i, (feed, x, y, b)) in steps.into_iter().enumerate() {
+                                    if input.send(Input::Pointer { feed, x, y }).await.is_err() {
+                                        return;
+                                    }
+                                    let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+                                    if b != 0 {
+                                        tokio::time::sleep(Duration::from_millis(150)).await;
+                                        let _ = input.send(Input::Button { button: b, down: true }).await;
+                                        tokio::time::sleep(Duration::from_millis(80)).await;
+                                        let _ = input.send(Input::Button { button: b, down: false }).await;
+                                        println!("POINT {i} window {feed} at {x},{y}, button {b} clicked, t={unix:.3}");
+                                    } else {
+                                        println!("POINT {i} window {feed} at {x},{y}, t={unix:.3}");
+                                    }
+                                    tokio::time::sleep(Duration::from_millis(wait)).await;
+                                }
+                                println!("POINTS done");
+                            });
+                        }
+                        if (can == "use" || std::env::var_os("PROBE_PUSH").is_some())
+                            && std::env::var_os("PROBE_STILL").is_none()
+                            && std::env::var_os("PROBE_POINTS").is_none()
+                        {
                             let input = input.clone();
                             // (PROBE_POINT_SIZE=WxH: that window's picture, if not GO's size)
                             let (w, h) = std::env::var("PROBE_POINT_SIZE")
