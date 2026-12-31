@@ -86,6 +86,9 @@ public:
     // "locked" (the last one left: locked again, then uncovered), "back"
     // (the password typed here ended it), "" (not covered)
     QString left(const QString &id);
+    // That connection came back as another, with its come-back key
+    // (CONTRACT.md "Coming back"): covered still, as `to` from now on
+    void carry(const QString &from, const QString &to);
     bool isCovered(const QString &id) const { return m_ids.contains(id); }
     // The twins a covered connection's screen program shows (none: not covered)
     QStringList screensFor(const QString &id) const { return m_ids.contains(id) ? m_twins : QStringList(); }

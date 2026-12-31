@@ -173,12 +173,14 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new Rem
     // The covered screen: its lines in Security Center's log; the password typed on it ends every connection it covers
     m_cover->log = [this](const QString &text) { log(text); };
     connect(m_cover, &RemoteCover::cameBack, this, [this] {
-        for (auto it = m_conns.begin(); it != m_conns.end(); ++it) {
-            if (!m_cover->isCovered(it.key())) continue;
+        // (by their ids: one kept for its app to come back ends at once, and goes)
+        for (const QString &id : m_conns.keys()) {
+            auto it = m_conns.find(id);
+            if (it == m_conns.end() || !m_cover->isCovered(id)) continue;
             // The line tells the app why first; then the screen's program goes, its
             // keys and pointer with it, before the desktop is back here (300 ms)
             const QPointer<QProcess> screen = it->screen;
-            end(it.key(), QStringLiteral("back"));
+            end(id, QStringLiteral("back"));
             QTimer::singleShot(100, this, [screen] { if (screen) screen->kill(); });
         }
         stopAll();
@@ -1650,6 +1652,9 @@ void RemoteDesktop::comeBack(const QString &id, QByteArray &keyHex, bool leave)
         toLine("come-back-result", QJsonObject{{"id", id}, {"ok", false}, {"why", "left"}});
         return;
     }
+    // Covered for them: covered still, for this connection now (or the cover
+    // would lock the screen again as the kept one goes, and uncover it)
+    m_cover->carry(from, id);
     gone(from, QString(), true);
     it = m_conns.find(id);
     if (it == m_conns.end()) return;

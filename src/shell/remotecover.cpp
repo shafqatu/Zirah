@@ -544,6 +544,15 @@ QString RemoteCover::left(const QString &id)
     return kLocked;
 }
 
+void RemoteCover::carry(const QString &from, const QString &to)
+{
+    // (the same person: their windows' sizes too, until its screen program asks again)
+    if (!m_ids.remove(from)) return;
+    m_ids.insert(to);
+    if (m_views.contains(from)) m_views.insert(to, m_views.take(from));
+    if (m_showing.contains(from)) m_showing.insert(to, m_showing.take(from));
+}
+
 void RemoteCover::relockThenUncover()
 {
     // Locked first: the desktop comes back to these screens only behind the lock
