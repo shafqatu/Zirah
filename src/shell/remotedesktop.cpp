@@ -170,6 +170,8 @@ QString refusedWords(const QString &why)
 }
 }   // namespace
 
+static void killScope(const QString &unit);
+
 RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent)
 {
     s_instance = this;
@@ -190,10 +192,26 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent)
             if (m.type() == QDBusMessage::ReplyMessage && !m.arguments().isEmpty())
                 remote = QJsonDocument::fromJson(m.arguments().constFirst().toString().toUtf8()).toVariant().toMap();
             apply(remote);
+            // (a line through the relay stopped while it was gone starts again
+            // now, held again, as any line starts)
+            if (m_wanted && !m_line && !m_restarting) fetchDoor(true);
         });
     });
-    // Gone from the bus (stopped, crashed): the door as it was, for a while
-    connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] { serviceAway(); });
+    // Gone from the bus (stopped, crashed): the door as it was, for a while.
+    // Through a relay the line is held there in the firewall by the security
+    // service: with it gone nothing could hold it again if the firewall is
+    // loaded again, so it stops now, all of its scope (as a line that
+    // stopped: started again once the service is back). A line without a
+    // relay isn't held there, and stays
+    connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] {
+        if (m_line && !m_lineUnit.isEmpty()) {
+            qWarning("zirah-shell: remote desktop: the security service stopped: Zirah Remote's line through the relay stops until it's back");
+            dropHeld();
+            m_line->kill();
+            killScope(m_lineUnit);
+        }
+        serviceAway();
+    });
     // The other computer's microphone, on or off here: the top bar shows it
     connect(RemoteSound::instance(), &RemoteSound::changed, this, &RemoteDesktop::changed);
     // (Files asks it which computers files may be sent to: there from the start)

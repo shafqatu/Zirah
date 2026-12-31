@@ -433,17 +433,19 @@ through when it stops):
 - It calls `FenceRemoteLine(pid)` once the process has started, and keeps
   `start` (and anything else for the line) until the answer: the line
   opens no socket before `start`. The security service checks the pid is
-  the shell's own child, its person's, and in such a scope, then fills
-  /etc/nftables.conf's `remote_line` (type cgroupsv2) with it, and with
-  the person's other line scopes still there (one stopping while the next
-  starts), in one go. Any other answer: the line is stopped, never started
-  without it (and started again in 5 s, as a line that stopped).
+  the shell's own child, its person's, and in such a scope, then adds it
+  to /etc/nftables.conf's `remote_line` (type cgroupsv2). The set is never
+  emptied for that, or for anything else the service does: a scope in it
+  stays held (another line's, one stopping while the next starts). Any
+  other answer: the line is stopped, never started without it (and
+  started again in 5 s, as a line that stopped).
 - nft takes a cgroup's number when it's added, so a path must be there
   then: the rule (`socket cgroupv2 level 5 @remote_line jump
   remote_line_out`, in the output chain) is loaded at boot with the set
   empty, and the scope is added each time a line starts (another scope,
-  another number). A scope gone leaves a number that matches nothing,
-  until the next line's.
+  another number). A scope gone leaves a number that matches nothing
+  (cgroup numbers aren't used again); nft can't name a gone cgroup to
+  take it out, so it stays until the firewall is loaded again.
 - `remote_line_out`: answers pass (`ct direction reply`: the reply side
   of a connection that came in, as the input chain let it); everything
   the line sends itself, new or not, only to `remote_line4` /
@@ -464,17 +466,28 @@ through when it stops):
   `nft -f`) comes back with these sets empty. nftables.service says so
   to the service (`FirewallLoaded`, root only; a drop-in
   usr/lib/systemd/system/nftables.service.d/zirah-security.conf, after its
-  start and after a reload), which puts back the scopes it fenced (still
+  start and after a reload), which adds back the scopes it fenced (still
   there), where the line may go, and its other sets (open ports,
   remote_web, tailnet, cast_peers) at once: for that moment the engine
   alone holds the line. Loaded another way, by hand, the service's minute
-  check finds its scopes missing from `remote_line` and puts them back;
-  if it can't (the table gone), it stops the line's whole scope
-  (cgroup.kill), and the line starts again only once it's held.
+  check finds its scopes missing from `remote_line` and adds them back;
+  if it can't (the table gone), it stops each scope it couldn't hold
+  whole (cgroup.kill), and the line starts again only once it's held.
+  After the service itself started again (it keeps the scopes it fenced
+  in memory only), the scopes it looks for are also the person's
+  `zirah-remote-line-<6 digits>.scope` folders that hold the line's own
+  program (unsteered, as for its rules), 16 at most: an empty folder, or
+  one with only other programs, has nothing of the line to hold and is
+  left out, so such folders can't push the line's own past the 16.
 - The shell stops a line through a relay by its whole scope (cgroup.kill
   in its folder, next to killing the line itself): when its fence fails,
   when it's stopped, and when it ends, so nothing it may have started
   outlives it.
+- The security service gone from the system bus (stopped, crashed,
+  starting again): nothing could hold the line again if the firewall were
+  loaded meanwhile, so the shell stops a line through a relay at once, its
+  whole scope, and starts it again, held, once the service is back (as a
+  line that stopped). A line without a relay isn't held there and goes on.
 - `zirah-remote-line --check` runs outside it (by hand), so it needs no
   loopback here.
 

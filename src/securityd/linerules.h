@@ -216,16 +216,19 @@ inline QByteArray fenceScript(const Fence &f)
     if (!f.six.isEmpty()) s += "add element inet zirah remote_line6 { " + f.six.join(QStringLiteral(", ")).toLatin1() + " }\n";
     return s;
 }
-// SCOPES: paths scopeOf gave (anything else is left out)
+// SCOPES: paths scopeOf gave (anything else is left out), added to
+// remote_line. Never emptied first: a scope in it stays held, whatever else
+// is added or isn't. (A gone scope's number matches nothing, and cgroup
+// numbers aren't used again; nft can't name it to take it out, so it stays
+// until the firewall is loaded again.) "" when there's nothing to add
 inline QByteArray scopesScript(const QStringList &scopes)
 {
     static const QRegularExpression plain(QStringLiteral("^[A-Za-z0-9@._/-]+$"));
     QByteArrayList quoted;
     for (const QString &s : scopes)
         if (plain.match(s).hasMatch() && !s.contains(QLatin1String("..")) && !quoted.contains('"' + s.toLatin1() + '"')) quoted << '"' + s.toLatin1() + '"';
-    QByteArray out = "flush set inet zirah remote_line\n";
-    if (!quoted.isEmpty()) out += "add element inet zirah remote_line { " + quoted.join(", ") + " }\n";
-    return out;
+    if (quoted.isEmpty()) return {};
+    return "add element inet zirah remote_line { " + quoted.join(", ") + " }\n";
 }
 
 }   // namespace linerules

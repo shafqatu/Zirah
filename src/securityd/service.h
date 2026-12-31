@@ -377,10 +377,13 @@ private:
     QString fenceLine(uint pid, uint uid, uint shell);
     // The scopes it put in remote_line, while they're there; put back after
     // the firewall is loaded again (refence, and each minute if they aren't
-    // in the set: a line that can't be held there again is stopped)
+    // in the set: a line that can't be held there again is stopped). Only
+    // ever added to the set, never emptied first
     QStringList m_lineScopes;
     QStringList lineScopesThere();
-    bool refence();
+    bool holdsLine(const QString &scope) const;
+    QStringList holdScopes(const QStringList &scopes);
+    QStringList refence();
     void checkFence();
     void refillFirewall();
     // The relay's host looked up by resolved, without waiting for it here

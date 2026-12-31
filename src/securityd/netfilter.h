@@ -24,9 +24,10 @@ bool setTailnet(bool reach, const QList<quint16> &tcp, const QList<quint16> &udp
 // 0.9.13; false alone: nft failed this time, so try again)
 bool setRemoteWeb(bool on, bool *missing = nullptr);
 // Zirah Remote's line through a relay, held to it in the kernel too
-// (linerules.h): its scopes now (remote_line), and where it may start
-// connections (remote_line4, remote_line6). Each in one go
-bool setRemoteLineScopes(const QStringList &scopes);
+// (linerules.h): its scopes, added to remote_line (never emptied first), and
+// where it may start connections (remote_line4, remote_line6, filled again).
+// Each in one go: one scope nft can't take, and it takes none of them
+bool addRemoteLineScopes(const QStringList &scopes);
 bool setRemoteLineFence(const linerules::Fence &fence);
 // remote_line as nft says it (JSON; empty if it isn't there)
 QByteArray remoteLineSet();

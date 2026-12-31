@@ -83,9 +83,10 @@ bool setRemoteWeb(bool on, bool *missing)
     return false;
 }
 
-bool setRemoteLineScopes(const QStringList &scopes)
+bool addRemoteLineScopes(const QStringList &scopes)
 {
-    return nft(linerules::scopesScript(scopes));
+    const QByteArray script = linerules::scopesScript(scopes);
+    return script.isEmpty() || nft(script);
 }
 
 bool setRemoteLineFence(const linerules::Fence &fence)
