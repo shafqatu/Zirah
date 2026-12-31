@@ -1,5 +1,6 @@
 #include "remotedesktop.h"
 #include "notifications.h"
+#include "remoterelay.h"
 #include "security.h"
 #include "shell.h"
 #include "wayfireini.h"
@@ -239,6 +240,26 @@ void RemoteDesktop::apply(const QVariantMap &remote)
         if (m_line) fetchDoor(false);
     }
 
+    // The relay (CONTRACT.md "Through a relay"): another one, or none where
+    // there was one, starts the line again (its walls differ); new addresses
+    // for the same one are told to it. (A line starting gets it from RemoteDoor.)
+    if (m_line && !m_restarting) {
+        const QJsonObject relay = remoterelay::fromStatus(d);
+        switch (remoterelay::change(m_relay, relay)) {
+        case remoterelay::Change::Again:
+            restartLine();
+            break;
+        case remoterelay::Change::Addresses:
+            m_relay = relay;
+            toLine("relay", relay);
+            qInfo("zirah-shell: remote desktop: the relay %s is at %s now", qPrintable(relay.value(QLatin1String("name")).toString()),
+                  qPrintable(QJsonDocument(relay.value(QLatin1String("addresses")).toArray()).toJson(QJsonDocument::Compact)));
+            break;
+        case remoterelay::Change::None:
+            break;
+        }
+    }
+
     // Pairing: open for as long as the security service says
     const QVariantMap p = d.value(QStringLiteral("pairing")).toMap();
     const bool open = p.value(QStringLiteral("open")).toBool();
@@ -274,10 +295,11 @@ void RemoteDesktop::fetchDoor(bool start)
         json.fill('\0');
         m_apps = door.value(QLatin1String("apps")).toArray();
         if (start) {
-            if (!m_wanted || m_line) return;
+            if (!m_wanted || m_line || m_restarting) return;
             QByteArray keys = door.value(QLatin1String("keys")).toString().toUtf8();
+            const QJsonObject relay = remoterelay::fromDoor(door);
             door = {};
-            startLine(keys);
+            startLine(keys, relay);
             keys.fill('\0');
             return;
         }
@@ -314,7 +336,7 @@ QString RemoteDesktop::mayOf(const QString &keyId) const
     return {};
 }
 
-void RemoteDesktop::startLine(const QByteArray &keys)
+void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
 {
     // (started again if it stops by itself, but not over and over)
     prune(m_lineStarts);
@@ -344,19 +366,47 @@ void RemoteDesktop::startLine(const QByteArray &keys)
     });
     m_lineNotifier = new QSocketNotifier(qintptr(m_lineFd), QSocketNotifier::Read, this);
     connect(m_lineNotifier, &QSocketNotifier::activated, this, [this] { fromLine(); });
-    m_line->start(kSeal, {QStringLiteral("remote-line"), QStringLiteral("--")});
+    // (with a relay its walls let it connect to TCP 443 too: the relay's, which
+    // its firewall rule is for)
+    m_relay = relay;
+    m_relayLink = {};
+    m_line->start(kSeal, {remoterelay::spec(m_relay), QStringLiteral("--")});
     ::close(theirs);
 
     QString name = QSysInfo::machineHostName();
     if (name.isEmpty()) name = QStringLiteral("Zirah");
     const ShellController *shell = ShellController::instance();
     // (announced on this network only while pairing is open: apps find it then by its name)
-    QByteArray start = "start " + QJsonDocument(QJsonObject{{"keys", QString::fromUtf8(keys)}, {"port", kPort}, {"name", name},
-                                                            {"look", shell ? shell->themeName() : QString()}, {"announce", true},
-                                                            {"tcp", true}, {"peers", peers()}}).toJson(QJsonDocument::Compact);
+    QJsonObject body{{"keys", QString::fromUtf8(keys)}, {"port", kPort}, {"name", name}, {"look", shell ? shell->themeName() : QString()},
+                     {"announce", true}, {"tcp", true}, {"peers", peers()}};
+    if (!m_relay.isEmpty()) body.insert(QStringLiteral("relay"), m_relay);
+    QByteArray start = "start " + QJsonDocument(body).toJson(QJsonDocument::Compact);
+    body = {};
     sendPacket(m_lineFd, start, -1);
     start.fill('\0');
-    qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d)", kPort);
+    if (m_relay.isEmpty()) qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d)", kPort);
+    else qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d), through the relay %s", kPort,
+               qPrintable(m_relay.value(QLatin1String("name")).toString()));
+}
+
+void RemoteDesktop::restartLine()
+{
+    // The old line must be gone first: the new one takes the same ports.
+    // Who is connected is let go (their line is the old one's), and told why
+    if (!m_line || m_restarting) return;
+    QProcess *old = m_line;
+    m_restarting = true;
+    qInfo("zirah-shell: remote desktop: the relay changed: Zirah Remote's line starts again");
+    stopLine(QStringLiteral("relay-changed"), false);
+    // (a setting changed, not a line that keeps stopping)
+    m_lineStarts.clear();
+    const auto again = [this] {
+        if (!m_restarting) return;
+        m_restarting = false;
+        if (m_wanted && !m_line) fetchDoor(true);
+    };
+    if (old->state() == QProcess::NotRunning) QTimer::singleShot(0, this, again);
+    else connect(old, &QProcess::finished, this, again);
 }
 
 void RemoteDesktop::stopLine(const QString &why, bool atOnce)
@@ -400,6 +450,8 @@ void RemoteDesktop::stopLine(const QString &why, bool atOnce)
         }
     }
     m_print.clear();
+    m_relayLink = {};
+    if (!m_wanted) m_restarting = false;
     tellSecurity();
     if (was) {
         qInfo("zirah-shell: remote desktop is off");
@@ -424,6 +476,10 @@ void RemoteDesktop::lineGone()
         if (SecurityAgent *s = SecurityAgent::instance()) s->forget(QStringLiteral("remote-paircode"));
     }
     for (const QString &id : m_conns.keys()) gone(id);
+    if (!m_relayLink.isEmpty()) {
+        m_relayLink = {};
+        tellSecurity();
+    }
     if (was) emit changed();
     // Again in a few seconds, while it's still on (the pairing, if open, then too)
     if (m_wanted) QTimer::singleShot(5000, this, [this] {
@@ -534,6 +590,17 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         m << body.value(QLatin1String("why")).toString();
         QDBusConnection::systemBus().asyncCall(m);
         endPairing();
+    } else if (kind == "relay") {
+        // Its link to the relay: for Control Panel and Security Center (the
+        // security service says it in words, and keeps only what it knows)
+        const QJsonObject link = remoterelay::linkOf(body);
+        if (m_relay.isEmpty() || link == m_relayLink) return;
+        m_relayLink = link;
+        QString said = link.value(QLatin1String("state")).toString();
+        if (!link.value(QLatin1String("via")).toString().isEmpty()) said += QStringLiteral(" over ") + link.value(QLatin1String("via")).toString();
+        if (!link.value(QLatin1String("why")).toString().isEmpty()) said += QStringLiteral(" (") + link.value(QLatin1String("why")).toString() + u')';
+        qInfo("zirah-shell: remote desktop: the relay %s: %s", qPrintable(m_relay.value(QLatin1String("name")).toString()), qPrintable(said));
+        tellSecurity();
     } else if (kind == "hello") {
         hello(body);
     } else if (kind == "password") {
@@ -553,9 +620,8 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         if (it->cameBack) {
             qInfo("zirah-shell: remote desktop: %s (%s) came back (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
                   qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()),
-                  it->overTcp ? "TCP" : "UDP");
-            log(QStringLiteral("%1 (%2) came back from %3%4 after its line dropped")
-                    .arg(it->name, it->system, it->address, it->overTcp ? QStringLiteral(" over TCP 443") : QString()));
+                  it->path.startsWith(QLatin1String("relay")) ? (it->overTcp ? "the relay, TCP" : "the relay, UDP") : it->overTcp ? "TCP" : "UDP");
+            log(QStringLiteral("%1 (%2) came back from %3%4 after its line dropped").arg(it->name, it->system, it->address, remoterelay::pathWords(it->path)));
         } else {
             it->since = now();
             // In with its password while a session of its own is kept: the app
@@ -573,9 +639,9 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
             if (it == m_conns.end()) return;
             qInfo("zirah-shell: remote desktop: %s (%s) connected (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
                   qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()),
-                  it->overTcp ? "TCP" : "UDP");
+                  it->path.startsWith(QLatin1String("relay")) ? (it->overTcp ? "the relay, TCP" : "the relay, UDP") : it->overTcp ? "TCP" : "UDP");
             log(QStringLiteral("%1 (%2) connected from %3%4%5; %6").arg(it->name, it->system, it->address,
-                                                                         it->overTcp ? QStringLiteral(" over TCP 443") : QString(),
+                                                                         remoterelay::pathWords(it->path),
                                                                          it->passedSecond ? QStringLiteral(" with the second step") : QString(),
                                                                        it->can == QLatin1String("see") ? QStringLiteral("it can see the screen")
                                                                                                        : QStringLiteral("it can see and use the screen")));
@@ -689,7 +755,10 @@ void RemoteDesktop::hello(const QJsonObject &body)
     c.system = systemName(body.value(QLatin1String("system")).toString());
     c.key = key;
     c.may = may;
-    c.overTcp = body.value(QLatin1String("path")).toString() == QLatin1String("tcp");
+    // (the line's way in: UDP, TCP 443, or through the relay, by UDP or TCP to it)
+    const QString path = body.value(QLatin1String("path")).toString();
+    c.path = path == QLatin1String("tcp") || path == QLatin1String("relay") || path == QLatin1String("relay-tcp") ? path : QString();
+    c.overTcp = c.path == QLatin1String("tcp") || c.path == QLatin1String("relay-tcp");
     for (const QJsonValue &o : body.value(QLatin1String("offers")).toArray()) {
         c.comeBack |= o.toString() == QLatin1String("come-back");
         c.secondStep |= o.toString() == QLatin1String("second-step");
@@ -1041,8 +1110,9 @@ void RemoteDesktop::end(const QString &id, const QString &why)
     if (it->state == State::Away) {
         // (kept for its app: its line is gone already, so it ends here)
         const QString name = it->name.isEmpty() ? it->address : it->name;
-        gone(id, why == QLatin1String("stopped") ? QStringLiteral("%1's kept session was ended at this computer").arg(name)
-                                                 : QStringLiteral("%1's kept session ended (%2)").arg(name, why));
+        gone(id, why == QLatin1String("stopped")         ? QStringLiteral("%1's kept session was ended at this computer").arg(name)
+                 : why == QLatin1String("relay-changed") ? QStringLiteral("%1's kept session ended: the relay setting changed").arg(name)
+                                                         : QStringLiteral("%1's kept session ended (%2)").arg(name, why));
         return;
     }
     const bool wasLive = it->state == State::Live;
@@ -1252,8 +1322,12 @@ void RemoteDesktop::tellSecurity()
             sessions.append(o);
         }
     }
+    QJsonObject state{{"print", m_on ? m_print : QString()}, {"sessions", sessions}, {"away", away}};
+    // (the link to the relay, as the line said, and which relay that is)
+    const QJsonObject relay = remoterelay::forSecurity(m_relayLink, m_relay);
+    if (!relay.isEmpty()) state.insert(QStringLiteral("relay"), relay);
     QDBusMessage m = security(QStringLiteral("RemoteDoorState"));
-    m << QString::fromUtf8(QJsonDocument(QJsonObject{{"print", m_on ? m_print : QString()}, {"sessions", sessions}, {"away", away}}).toJson(QJsonDocument::Compact));
+    m << QString::fromUtf8(QJsonDocument(state).toJson(QJsonDocument::Compact));
     QDBusConnection::systemBus().asyncCall(m);
 }
 

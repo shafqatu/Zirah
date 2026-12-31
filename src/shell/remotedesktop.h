@@ -28,17 +28,20 @@
 //     chosen in Sharing (10 minutes unless the owner chose 2 minutes to 8
 //     hours): the same paired app comes back with the key instead of the
 //     password, and gets a new key. Never after the shell restarts
+//   - through a relay (CONTRACT.md "Through a relay"; remoterelay.h): with
+//     one set, the line starts behind spec "remote-line-relay" and keeps a
+//     link to it; another relay, or none, starts the line again
 //
 // "Screen shared" in the top bar lists who is connected, with Stop.
 #include <QHash>
 #include <QJsonArray>
+#include <QJsonObject>
 #include <QObject>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
 class QJSEngine;
-class QJsonObject;
 class QProcess;
 class QQmlEngine;
 class QSocketNotifier;
@@ -84,6 +87,7 @@ private:
     struct Conn {
         QString address, name, system, key, may, can;   // may: what the app was paired for; can: what it got
         bool overTcp = false;   // the same line over TCP 443, where its network lets no UDP through
+        QString path;           // hello's: "" (UDP), tcp, relay or relay-tcp (the app's way to the relay)
         State state = State::SigningIn;
         int wrong = 0;
         qint64 since = 0;
@@ -106,8 +110,10 @@ private:
 
     // the line
     void fetchDoor(bool start);
-    void startLine(const QByteArray &keys);
+    void startLine(const QByteArray &keys, const QJsonObject &relay);
     void stopLine(const QString &why, bool atOnce);
+    // Another relay, or none: the line stops, and starts again once it's gone
+    void restartLine();
     void lineGone();
     void fromLine();
     bool toLine(const char *kind, const QJsonObject &body, int fd = -1, const QByteArray &secret = QByteArray());
@@ -160,6 +166,10 @@ private:
     int m_lineFd = -1;
     QSocketNotifier *m_lineNotifier = nullptr;
     QList<qint64> m_lineStarts;
+    // the relay the line has ({name, addresses, key}; {} none), its word on its
+    // link ({state, why, via, address}), and a start again waiting for the old line
+    QJsonObject m_relay, m_relayLink;
+    bool m_restarting = false;
     // pairing: open until (the security service's), the six numbers (here only)
     qint64 m_pairUntil = 0;
     QString m_pairMay, m_code;
