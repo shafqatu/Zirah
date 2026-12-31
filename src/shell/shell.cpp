@@ -125,6 +125,9 @@ const QList<PrefSpec> &prefSpecs()
         {"gesture.spread", QStringLiteral("desktop"), corners},
         // The tour (GuideHost.qml): offered once to a person who is new here, then done
         {"tour", QStringLiteral("none"), {"none", "offer", "done"}},
+        // Zirah Remote's offer of the fonts for Chinese, Japanese and Korean
+        // (remotefonts.h): not asked yet, asked, and the answer
+        {"remote.fonts", QStringLiteral("ask"), {"ask", "offered", "yes", "no"}},
         {"a11y.zoom", true, {}},
         {"a11y.contrast", false, {}},                            // the Mono look; a11y.contrastFrom remembers the one before
         {"a11y.invert", false, {}},

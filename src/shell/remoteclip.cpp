@@ -1,5 +1,6 @@
 #include "remoteclip.h"
 #include "clipwatch.h"
+#include "remotefonts.h"
 #include "typing.h"
 
 #include <QCoreApplication>
@@ -167,6 +168,7 @@ void RemoteClip::put(const QString &id, const QByteArray &body)
         const QString text = utf8(data);
         if (utf8.hasError() || text.isEmpty()) return answer(false);
         w->setText(text, QStringLiteral("remote"));
+        RemoteFonts::instance()->came(id, text);   // (letters with no font here: offered once)
         return answer(true);
     }
     if (what == kPng && goodPicture(data)) {

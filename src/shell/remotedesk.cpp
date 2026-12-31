@@ -1,5 +1,6 @@
 #include "remotedesk.h"
 
+#include "remotefonts.h"
 #include "remotesound.h"
 #include "shell.h"
 #include "typing.h"
@@ -40,8 +41,10 @@ void fromScreen(const QString &id, bool using_, const QByteArray &kind, const QJ
         // Korean, emoji). Typing::commit never types into a password box and
         // only where a text box has the focus; never while the screen is locked
         const QString text = body.value(QLatin1String("text")).toString();
-        if (using_ && !Typing::locked() && !text.isEmpty() && text.size() <= 1024)
+        if (using_ && !Typing::locked() && !text.isEmpty() && text.size() <= 1024) {
             if (Typing *t = Typing::instance()) t->commit(text);
+            RemoteFonts::instance()->came(id, text);   // (letters with no font here: offered once, remotefonts.h)
+        }
         // (always answered: the keys that came after it wait for this)
         answer("typed", QJsonObject{{QStringLiteral("n"), body.value(QLatin1String("n")).toInt()}});
     } else if (kind == "ask" && body.value(QLatin1String("what")).toString() == QLatin1String("mic")) {
@@ -75,6 +78,7 @@ void macKeys(const QString &id, qint64 pid, const Answer &answer, int tries)
 
 void live(const QString &id, qint64 pid, const QString &system, const QStringList &desk, const Answer &answer)
 {
+    RemoteFonts::instance()->working(id, true);
     // An app on a Mac that says so (an older one sends ⌘ as Super): its
     // keyboard is a Mac keyboard here (⌘ as on a Mac, src/input-plugin), and
     // once the plugin has it, the compositor keeps its modifiers instead of
@@ -86,6 +90,7 @@ void live(const QString &id, qint64 pid, const QString &system, const QStringLis
 
 void ended(const QString &id)
 {
+    RemoteFonts::instance()->working(id, false);
     const qint64 pid = macs().take(id);
     if (pid <= 1) return;
     ShellController *c = ShellController::instance();
