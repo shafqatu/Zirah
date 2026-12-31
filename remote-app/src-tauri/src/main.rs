@@ -21,7 +21,7 @@ use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 use store::{Settings, Store};
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tokio::sync::{mpsc, Mutex};
 use words::Failure;
 
@@ -31,7 +31,10 @@ const THEMES: &[&str] = &["Frosted", "Glass", "Gel", "Unix Classic", "Gray Class
 ///   FRAME  u32 frame number, u8 key, then the frame as the line gives it
 ///          (u16 count, that many u16 x, y, w, h that changed, then H.264, Annex B)
 ///   TILES  the tiles message (u32 after, u16 count, each u16 x, y, w, h, u32 length, PNG)
-///   JSON   UTF-8 JSON {"type": …}: signIn, waiting, go, screen, stats, clipboard, ended
+///   JSON   UTF-8 JSON {"type": …}: signIn, waiting, go, screen, screens, stats, clipboard, full, ended
+/// The window's others (full screen on a computer with more screens, labels
+/// "feed-1"…"feed-3": src/remote/CONTRACT.md "Several screens") get their own
+/// FRAME, TILES and screen on channels of their own (feed_channel).
 /// All of it as raw bytes (InvokeResponseBody::Raw), in order: Tauri numbers
 /// a channel's messages and the page's Channel hands them on in that order.
 mod to_page {
@@ -48,6 +51,41 @@ struct App {
     /// The Zirah this window is connected to (one at a time)
     live: Mutex<Option<Live>>,
     generation: AtomicU64,
+    /// The other windows' channels (1…3; the main window's is Live's), the
+    /// connection's go and the Zirah's screens, for them and for full_screens
+    feeds: StdMutex<Feeds>,
+}
+
+#[derive(Default)]
+struct Feeds {
+    generation: u64,
+    channels: [Option<Channel<InvokeResponseBody>>; MOST_FEEDS],
+    go: Option<serde_json::Value>,
+    /// SCREENS: {"screens": [{"width", "height"}…], "shown": [screen of each window, -1: none]}
+    screens: Option<serde_json::Value>,
+    /// The screen full_screens gave each window (its name: "Screen 2")
+    gave: Vec<u8>,
+}
+
+const MOST_FEEDS: usize = line::media::MOST_FEEDS;
+
+fn feed_label(feed: usize) -> String {
+    format!("feed-{feed}")
+}
+
+/// The other windows closed (and their channels let go): out of full screen,
+/// the connection over, or the Zirah's screen they showed gone
+fn close_feeds(app: &AppHandle, from: usize) {
+    if let Ok(mut f) = app.state::<App>().feeds.lock() {
+        for c in f.channels.iter_mut().skip(from.max(1)) {
+            *c = None;
+        }
+    }
+    for feed in from.max(1)..MOST_FEEDS {
+        if let Some(w) = app.get_webview_window(&feed_label(feed)) {
+            let _ = w.destroy();
+        }
+    }
 }
 
 struct Live {
@@ -466,6 +504,9 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
                       "print": line::keys::print_of(&session.zirah_ed25519, &session.zirah_mldsa),
                       "key": hex(&session.zirah_ed25519[..4])});
     let generation = st.generation.fetch_add(1, Ordering::SeqCst) + 1;
+    if let Ok(mut f) = st.feeds.lock() {
+        *f = Feeds { generation, ..Feeds::default() };
+    }
     *st.live.lock().await = Some(Live { generation, session: Arc::new(session), events, input: None, can_use: false });
     Ok(info)
 }
@@ -508,18 +549,26 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
     let mut ended = false;
     while let Some(ev) = rx.recv().await {
         let msg = match ev {
-            Event::Frame { number, key, data } => {
+            Event::Frame { feed, number, key, data } => {
                 let mut b = Vec::with_capacity(6 + data.len());
                 b.push(to_page::FRAME);
                 b.extend_from_slice(&number.to_be_bytes());
                 b.push(key as u8);
                 b.extend_from_slice(&data);
+                if feed > 0 {
+                    to_feed(&st, generation, feed, InvokeResponseBody::Raw(b));
+                    continue;
+                }
                 InvokeResponseBody::Raw(b)
             }
-            Event::Tiles(body) => {
+            Event::Tiles { feed, body } => {
                 let mut b = Vec::with_capacity(1 + body.len());
                 b.push(to_page::TILES);
                 b.extend_from_slice(&body);
+                if feed > 0 {
+                    to_feed(&st, generation, feed, InvokeResponseBody::Raw(b));
+                    continue;
+                }
                 InvokeResponseBody::Raw(b)
             }
             Event::SignIn { ok, left, why } => json_msg(json!({"type": "signIn", "ok": ok, "left": left, "why": why})),
@@ -528,11 +577,52 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 if let Some(l) = st.live.lock().await.as_mut().filter(|l| l.generation == generation) {
                     l.can_use = can == "use";
                 }
-                // (view: the Zirah draws at this window's size, if told it: CONTRACT.md "The app's window")
+                // (view: the Zirah draws at this window's size, if told it: CONTRACT.md "The app's window";
+                // screens: it says what screens it has, and shows another one, or more in more windows)
                 let view = session.offers.iter().any(|o| o == "view");
-                json_msg(json!({"type": "go", "can": can, "width": width, "height": height, "codec": codec, "encoder": encoder, "view": view}))
+                let screens = session.offers.iter().any(|o| o == "screens");
+                let go = json!({"type": "go", "can": can, "width": width, "height": height, "codec": codec, "encoder": encoder, "view": view, "screens": screens});
+                if let Ok(mut f) = st.feeds.lock() {
+                    if f.generation == generation {
+                        f.go = Some(go.clone());
+                    }
+                }
+                json_msg(go)
             }
-            Event::Screen { width, height } => json_msg(json!({"type": "screen", "width": width, "height": height})),
+            Event::Screen { feed, width, height } => {
+                let m = json_msg(json!({"type": "screen", "width": width, "height": height}));
+                if feed > 0 {
+                    to_feed(&st, generation, feed, m);
+                    continue;
+                }
+                m
+            }
+            Event::Screens(v) => {
+                // A window whose screen went (or that the Zirah has no picture for): closed
+                let shown: Vec<i64> = v["shown"].as_array().map(|a| a.iter().map(|s| s.as_i64().unwrap_or(-1)).collect()).unwrap_or_default();
+                let mut gone = Vec::new();
+                if let Ok(mut f) = st.feeds.lock() {
+                    if f.generation == generation {
+                        f.screens = Some(v.clone());
+                        for feed in 1..MOST_FEEDS {
+                            if f.channels[feed].is_some() && shown.get(feed).copied().unwrap_or(-1) < 0 {
+                                f.channels[feed] = None;
+                                gone.push(feed);
+                            }
+                        }
+                    }
+                }
+                for feed in gone {
+                    if let Some(w) = app.get_webview_window(&feed_label(feed)) {
+                        let _ = w.destroy();
+                    }
+                }
+                let mut m = v;
+                if let Some(o) = m.as_object_mut() {
+                    o.insert("type".into(), json!("screens"));
+                }
+                json_msg(m)
+            }
             Event::Clipboard(text) => {
                 // Copied on the Zirah: on this computer's clipboard too
                 let n = text.chars().count();
@@ -547,6 +637,7 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
             }
             Event::Ended { why } => {
                 ended = true;
+                close_feeds(&app, 1);
                 let (title, detail) = words::ended(&why);
                 json_msg(json!({"type": "ended", "why": why, "title": title, "detail": detail}))
             }
@@ -556,6 +647,7 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
         }
     }
     if !ended {
+        close_feeds(&app, 1);
         let (title, detail) = words::ended("ended");
         let _ = events.send(json_msg(json!({"type": "ended", "why": "ended", "title": title, "detail": detail})));
     }
@@ -565,20 +657,31 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
     }
 }
 
+/// One of the other windows' FRAME, TILES or screen, on its own channel (if it's still there)
+fn to_feed(st: &App, generation: u64, feed: u8, msg: InvokeResponseBody) {
+    let channel = st.feeds.lock().ok().filter(|f| f.generation == generation).and_then(|f| f.channels.get(feed as usize).cloned().flatten());
+    if let Some(c) = channel {
+        let _ = c.send(msg);
+    }
+}
+
 /// Keys, the pointer, buttons and the wheel, as the page saw them (already in
-/// the Zirah's terms: Linux key codes, its screen's pixels)
+/// the Zirah's terms: Linux key codes, its screen's pixels). feed: the window
+/// the pointer, size or lost frame is in (0: the main one)
 #[derive(Deserialize)]
 #[serde(tag = "t", rename_all = "lowercase")]
 enum In {
     Key { code: u16, down: bool },
-    Pointer { x: i32, y: i32 },
+    Pointer { x: i32, y: i32, #[serde(default)] feed: u8 },
     Button { button: u8, down: bool },
     Wheel { dx: i16, dy: i16 },
     Mode { motion: bool },
     /// The window's size in its own pixels and its screen's scale
-    View { width: u32, height: u32, scale: f64 },
+    View { width: u32, height: u32, scale: f64, #[serde(default)] feed: u8 },
     /// The page's decoder failed: the whole picture again
-    Refresh,
+    Refresh { #[serde(default)] feed: u8 },
+    /// The screen each window shows (the main window's switch, "1 of 2")
+    Show { feeds: Vec<u8> },
 }
 
 #[tauri::command]
@@ -596,11 +699,15 @@ async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
             // See only: nothing from here moves anything there (the Zirah
             // ignores it too); the picture's mode is still the viewer's choice
             In::Mode { motion } => Input::Mode { motion },
-            In::View { width, height, scale } => Input::View { width, height, scale },
-            In::Refresh => Input::Refresh,
+            In::View { width, height, scale, feed } if (feed as usize) < MOST_FEEDS => Input::View { feed, width, height, scale },
+            In::Refresh { feed } if (feed as usize) < MOST_FEEDS => Input::Refresh { feed },
+            // (seeing another screen moves nothing there: see only too)
+            In::Show { feeds } if !feeds.is_empty() && feeds.len() <= MOST_FEEDS => Input::Show(feeds),
+            In::View { .. } | In::Refresh { .. } | In::Show { .. } => continue,
             _ if !can_use => continue,
             In::Key { code, down } => Input::Key { code, down },
-            In::Pointer { x, y } => Input::Pointer { x, y },
+            In::Pointer { x, y, feed } if (feed as usize) < MOST_FEEDS => Input::Pointer { feed, x, y },
+            In::Pointer { .. } => continue,
             In::Button { button, down } => Input::Button { button, down },
             In::Wheel { dx, dy } => Input::Wheel { dx, dy },
         };
@@ -634,6 +741,9 @@ async fn clipboard_to_zirah(st: State<'_, App>, last: Option<String>) -> Result<
 }
 
 async fn disconnect_now(st: &App) {
+    if let Ok(mut f) = st.feeds.lock() {
+        *f = Feeds::default();
+    }
     let live = st.live.lock().await.take();
     if let Some(l) = live {
         if let Some(tx) = l.input {
@@ -645,9 +755,119 @@ async fn disconnect_now(st: &App) {
 }
 
 #[tauri::command]
-async fn disconnect(st: State<'_, App>) -> Result<(), ()> {
+async fn disconnect(app: AppHandle, st: State<'_, App>) -> Result<(), ()> {
+    close_feeds(&app, 1);
     disconnect_now(&st).await;
     Ok(())
+}
+
+/// One of this computer's screens, as Tauri has it (physical pixels)
+struct Monitor {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    scale: f64,
+}
+
+/// Full screen on a computer with more screens: each of the Zirah's screens
+/// on one of these (CONTRACT.md "Several screens"), both left to right, the
+/// main window's among them. A window more on each of the others, full screen
+/// there; the Zirah sends a picture for each. Off: those windows close, and
+/// the main one shows the screen it showed. Returns the screen each window
+/// shows now (the main one's first), or nothing (one window: as before)
+#[tauri::command]
+async fn full_screens(app: AppHandle, st: State<'_, App>, on: bool) -> Result<serde_json::Value, ()> {
+    let (tx, generation, events) = {
+        let live = st.live.lock().await;
+        match live.as_ref() {
+            Some(Live { input: Some(tx), generation, events, .. }) => (tx.clone(), *generation, events.clone()),
+            _ => return Ok(json!(null)),
+        }
+    };
+    let (screens, shown) = {
+        let f = st.feeds.lock().map_err(|_| ())?;
+        if f.generation != generation {
+            return Ok(json!(null));
+        }
+        let s = f.screens.clone().unwrap_or(json!(null));
+        let count = s["screens"].as_array().map_or(0, |a| a.len());
+        let main = s["shown"].get(0).and_then(|v| v.as_i64()).filter(|&v| v >= 0).unwrap_or(0) as usize;
+        (count, main)
+    };
+    if !on || screens < 2 {
+        let had = app.get_webview_window(&feed_label(1)).is_some();
+        close_feeds(&app, 1);
+        if screens >= 2 {
+            let _ = tx.send(Input::Show(vec![shown as u8])).await;
+        }
+        // (asked from one of the others: the main window out of full screen too)
+        if !on && had {
+            if let Some(main) = app.get_webview_window("main") {
+                let _ = main.set_fullscreen(false);
+            }
+            let _ = events.send(json_msg(json!({"type": "full", "on": false})));
+        }
+        return Ok(json!(null));
+    }
+    let Some(main) = app.get_webview_window("main") else { return Ok(json!(null)) };
+    let mut monitors: Vec<Monitor> = app
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| Monitor { x: m.position().x, y: m.position().y, width: m.size().width, height: m.size().height, scale: m.scale_factor() })
+        .collect();
+    monitors.sort_by_key(|m| (m.x, m.y));
+    let here = main.current_monitor().ok().flatten().map(|m| (m.position().x, m.position().y));
+    let mine = monitors.iter().position(|m| Some((m.x, m.y)) == here).unwrap_or(0);
+    let n = monitors.len().min(screens).min(MOST_FEEDS);
+    if n < 2 {
+        return Ok(json!(null));
+    }
+    // n of them side by side, the main window's among them; each its own screen of the Zirah's
+    let first = mine.min(monitors.len() - n);
+    let mut feeds = vec![(mine - first) as u8];
+    let mut feed = 1;
+    for (i, m) in monitors.iter().enumerate().skip(first).take(n) {
+        if i == mine {
+            continue;
+        }
+        let label = feed_label(feed);
+        if app.get_webview_window(&label).is_none() {
+            let built = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html".into()))
+                .title("Zirah Remote")
+                .decorations(false)
+                .position(m.x as f64 / m.scale, m.y as f64 / m.scale)
+                .inner_size(m.width as f64 / m.scale, m.height as f64 / m.scale)
+                .focused(false)
+                .build();
+            match built {
+                Ok(w) => {
+                    let _ = w.set_fullscreen(true);
+                }
+                Err(_) => break,
+            }
+        }
+        feeds.push((i - first) as u8);
+        feed += 1;
+    }
+    close_feeds(&app, feed);
+    if let Ok(mut f) = st.feeds.lock() {
+        f.gave = feeds.clone();
+    }
+    let _ = tx.send(Input::Show(feeds.clone())).await;
+    Ok(json!(feeds))
+}
+
+/// One of the other windows, ready: its channel, and the connection's go
+/// (its codec, see or use) for its picture
+#[tauri::command]
+async fn feed_channel(window: tauri::WebviewWindow, st: State<'_, App>, events: Channel<InvokeResponseBody>) -> Result<serde_json::Value, ()> {
+    let feed: usize = window.label().strip_prefix("feed-").and_then(|n| n.parse().ok()).filter(|&n| n >= 1 && n < MOST_FEEDS).ok_or(())?;
+    let mut f = st.feeds.lock().map_err(|_| ())?;
+    let Some(go) = f.go.clone() else { return Err(()) };
+    f.channels[feed] = Some(events);
+    Ok(json!({"feed": feed, "go": go, "screen": f.gave.get(feed).copied()}))
 }
 
 fn main() {
@@ -660,6 +880,7 @@ fn main() {
                 pairing: Mutex::new(None),
                 live: Mutex::new(None),
                 generation: AtomicU64::new(0),
+                feeds: StdMutex::new(Feeds::default()),
             });
             Ok(())
         })
@@ -678,7 +899,9 @@ fn main() {
             sign_in,
             input,
             clipboard_to_zirah,
-            disconnect
+            disconnect,
+            full_screens,
+            feed_channel
         ])
         .build(tauri::generate_context!())
         .expect("Zirah Remote couldn’t start")

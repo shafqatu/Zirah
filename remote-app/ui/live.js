@@ -21,8 +21,13 @@ const ZirahLive = (function () {
   const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 
   function create(opts) {
-    // opts: { stage: element, send(events) → Promise, mac: bool, onInfo(info), onProblem(text|null) }
+    // opts: { stage: element, send(events) → Promise, mac: bool, onInfo(info), onProblem(text|null),
+    //         feed: the window (0 the main one; 1…3 the others in full screen: CONTRACT.md "Several screens") }
     const stage = opts.stage;
+    const feed = opts.feed || 0;
+    // (the pointer, the size and a lost picture are this window's: the Zirah's screen it shows)
+    const own = (events) => (feed ? events.map((e) => (e.t === 'pointer' || e.t === 'view' || e.t === 'refresh' ? { ...e, feed } : e)) : events);
+    const sendOut = (events) => opts.send(own(events));
     const screen = document.createElement('div');
     screen.className = 'screen';
     screen.tabIndex = 0;
@@ -79,7 +84,7 @@ const ZirahLive = (function () {
       const key = w + 'x' + h + '@' + dpr;
       if (key === lastView) return;
       lastView = key;
-      Promise.resolve(opts.send([{ t: 'view', width: w, height: h, scale: dpr }])).catch(() => {});
+      Promise.resolve(sendOut([{ t: 'view', width: w, height: h, scale: dpr }])).catch(() => {});
     }
     function viewSoon() {
       if (!L.view || L.stopped) return;
@@ -103,11 +108,21 @@ const ZirahLive = (function () {
 
     function size(w, h) {
       if (w === L.W && h === L.H) return;
+      // (the picture it had, scaled, until the new one comes: the new size's
+      // first picture may have come before the word of it)
+      let had = null;
+      if (L.W && L.H) {
+        had = document.createElement('canvas');
+        had.width = L.W;
+        had.height = L.H;
+        had.getContext('2d').drawImage(pic, 0, 0);
+      }
       L.W = w; L.H = h;
       pic.width = w; pic.height = h;
       sharp.width = w; sharp.height = h;
       pctx.fillStyle = '#05070B';
       pctx.fillRect(0, 0, w, h);
+      if (had) pctx.drawImage(had, 0, 0, w, h);
       for (const t of L.tiles) t.bmp.close && t.bmp.close();
       L.tiles = [];
       L.drawn = [];
@@ -170,7 +185,7 @@ const ZirahLive = (function () {
       // A new decoder, fed again from the next key frame, which is asked for
       // now (also when it may only see: it moves nothing there)
       try { newDecoder(); } catch (x) { problem('decoder'); }
-      if (!L.stopped) Promise.resolve(opts.send([{ t: 'refresh' }])).catch(() => {});
+      if (!L.stopped) Promise.resolve(sendOut([{ t: 'refresh' }])).catch(() => {});
     }
 
     // A frame from the channel: [1] u32 number, u8 key, u16 count, rects, H.264
@@ -329,7 +344,7 @@ const ZirahLive = (function () {
       }
       const batch = Q.splice(0);
       flying = true;
-      Promise.resolve(opts.send(batch)).catch(() => {}).finally(() => {
+      Promise.resolve(sendOut(batch)).catch(() => {}).finally(() => {
         flying = false;
         flush();
       });
@@ -458,16 +473,21 @@ const ZirahLive = (function () {
         return ok;
       },
       screen(s) {
+        // A new size (or another of the Zirah's screens): its first picture is a
+        // whole one, which may have come before this word of it (the word comes
+        // on the line's stream, the pictures as datagrams); the pictures after it
+        // are right, so none is dropped here (a lost one is found by its number)
         if (s.width && s.height) size(s.width, s.height);
-        L.needKey = true;
         // (more 16 × 16 blocks than level 4.2's 8704: a decoder told level 5.1;
-        // back to GO's when it's smaller again. The whole picture comes next)
+        // back to GO's when it's smaller again. A new decoder starts at a whole
+        // picture, so one is asked for: the one that came may have gone to the old)
         if (L.dec && L.goCodec && s.width && s.height) {
           const blocks = Math.ceil(s.width / 16) * Math.ceil(s.height / 16);
           const want = blocks > 8704 && L.bigCodec ? L.bigCodec : L.goCodec;
           if (want !== L.codec) {
             L.codec = want;
             try { newDecoder(); } catch (e) { problem('decoder'); }
+            if (!L.stopped) Promise.resolve(sendOut([{ t: 'refresh' }])).catch(() => {});
           }
         }
       },

@@ -97,6 +97,8 @@ const ICON = {
   refresh: 'M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6',
   text: 'M5 6h14 M12 6v13 M8.5 19h7',
   motion: 'M4 12h4l2-5l4 10l2-5h4',
+  prev: 'M15 6l-6 6l6 6',
+  next: 'M9 6l6 6l-6 6',
   clip: 'M9 4h6v3H9z M7 5.5H5v14.5h14V5.5h-2',
   down: 'M12 4v11 M7 10l5 5l5-5 M5 20h14'
 };
@@ -591,11 +593,33 @@ function liveBar(k) {
     ${small('This connection', 'panel', ICON.signal, { text: rtt != null ? rtt + ' ms' : 'Sealed', on: C.panel })}
     ${small('Sharper text', 'mode', ICON.text, { arg: 'text', on: !C.motion })}
     ${small('Smoother motion', 'mode', ICON.motion, { arg: 'motion', on: C.motion })}
+    ${screenSwitch(k, small, sep)}
     ${small(S.full ? 'Leave full screen' : 'Full screen', 'full', S.full ? ICON.unfull : ICON.full)}
     ${sep}
     ${small('Disconnect', 'disconnect', ICON.power, { text: 'Disconnect', danger: true })}
     ${C.toast ? `<span style="position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:${c.square ? 0 : 8}px;background:${bg};border:${p.border};box-shadow:${p.shadow};font-size:11.5px;">${esc(C.toast)}</span>` : ''}
   </div>`;
+}
+
+// The Zirah's screens (CONTRACT.md "Several screens"): "1 of 2" and the way
+// to the others, when it has more than one and one isn't on a window here
+// already (full screen on more screens). Only the screen seen is sent
+function freeScreens() {
+  const C = S.conn;
+  if (!C || !C.screens || C.screens.length < 2) return [];
+  const others = new Set((C.shown || []).slice(1).filter((s) => s >= 0));
+  return C.screens.map((_, i) => i).filter((i) => !others.has(i));
+}
+function screenSwitch(k, small, sep) {
+  const C = S.conn;
+  const free = freeScreens();
+  if (free.length < 2) return '';
+  const at = C.shown && C.shown[0] >= 0 ? C.shown[0] : 0;
+  const tip = 'Only the screen you see is sent';
+  return `${sep}
+    ${small('The screen before', 'screen', ICON.prev, { arg: '-1' })}
+    <span title="${tip}" aria-label="Screen ${at + 1} of ${C.screens.length}. ${tip}" style="font-size:12px;font-weight:600;min-width:42px;text-align:center;font-variant-numeric:tabular-nums;">${at + 1} of ${C.screens.length}</span>
+    ${small('The next screen', 'screen', ICON.next, { arg: '1' })}`;
 }
 
 function livePanel(k) {
@@ -919,6 +943,23 @@ function onEvent(m) {
       }
       if (C.engine) C.engine.screen(m);
       return;
+    case 'screens': {
+      // The Zirah's screens, and the one each window here shows
+      const had = C.screens ? C.screens.length : 0;
+      C.screens = m.screens || [];
+      C.shown = m.shown || [];
+      if (S.page === 'Live') renderLiveOver();
+      if (had < 2 && C.screens.length > 1 && S.page === 'Live') toast(`The Zirah has ${C.screens.length} screens: switch at the top. Only the screen you see is sent`);
+      return;
+    }
+    case 'full':
+      // (its other windows closed, from one of them: out of full screen here too)
+      if (!m.on && S.full) {
+        S.full = false;
+        api.win.setFullscreen(false).catch(() => {});
+        render();
+      }
+      return;
     case 'stats': {
       C.stats = m.stats || {};
       const h = C.hist;
@@ -1007,6 +1048,17 @@ async function stopLive() {
     S.full = false;
     try { await api.win.setFullscreen(false); } catch (e) { /* fine */ }
   }
+}
+
+// Full screen on a computer with more screens: a window on each of the
+// others, each with one of the Zirah's screens (src-tauri full_screens)
+async function fullScreens(on) {
+  const C = S.conn;
+  if (!C || !C.go || !C.go.screens || !C.screens || C.screens.length < 2) return;
+  try {
+    const shown = await api.invoke('full_screens', { on });
+    if (on && Array.isArray(shown) && shown.length > 1) toast(`${shown.length} of the Zirah’s screens, one on each of yours`);
+  } catch (e) { /* one window, as before */ }
 }
 
 // ---------------------------------------------------------------- actions
@@ -1106,7 +1158,23 @@ const ACT = {
     S.full = !S.full;
     try { await api.win.setFullscreen(S.full); } catch (e) { S.full = false; }
     render();
+    await fullScreens(S.full);
     if (S.conn && S.conn.engine) S.conn.engine.focus();
+  },
+  // The window's switch: the screen before or after, of those not on another window
+  screen: (dir) => {
+    const C = S.conn;
+    const free = freeScreens();
+    if (!C || free.length < 2) return;
+    const at = C.shown && C.shown[0] >= 0 ? C.shown[0] : 0;
+    const i = free.indexOf(at);
+    const to = free[((i < 0 ? 0 : i) + (Number(dir) < 0 ? -1 : 1) + free.length) % free.length];
+    const feeds = [to, ...(C.shown || []).slice(1).filter((s) => s >= 0)];
+    C.shown = [to, ...(C.shown || []).slice(1)];
+    api.invoke('input', { events: [{ t: 'show', feeds }] }).catch(() => {});
+    renderLiveOver();
+    toast(`Screen ${to + 1} of ${C.screens.length} · only the screen you see is sent`);
+    if (C.engine) C.engine.focus();
   },
   close: async () => {
     if (S.conn) await stopLive();
@@ -1209,12 +1277,80 @@ window.addEventListener('focus', () => {
   if (S.page === 'Live') clipboardOver();
 });
 
+// ---------------------------------------------------------------- another window
+// Full screen on a computer with more screens: this window shows one of the
+// Zirah's screens on one of this computer's others (src-tauri full_screens;
+// its label is feed-1…feed-3). Only the picture, its pointer and keys, and
+// a small bar to leave full screen.
+async function feedWindow(feed) {
+  const k = tokens(S.info.theme);
+  const { c } = k;
+  document.getElementById('app').innerHTML = `
+    <div id="livewin" class="win dark" style="position:relative;width:100vw;height:100vh;overflow:hidden;background:#05070B;color:#FFFFFF;font-family:${c.font};font-size:13px;">
+      <div id="stage" class="stage"></div>
+      <div id="feedbar" class="livebar away" role="toolbar" aria-label="This window" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:${c.square ? 0 : 12}px;background:rgba(11,24,46,0.78);color:#FFFFFF;white-space:nowrap;">
+        <span id="feedname" style="font-size:12px;font-weight:600;">Screen</span>
+        <button type="button" id="feedleave" class="btn" aria-label="Leave full screen" title="Leave full screen" style="height:28px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;border:none;border-radius:${c.square ? 0 : 7}px;background:transparent;color:#FFFFFF;font-size:12px;font-weight:600;">${svg(ICON.unfull, 15, 'currentColor', 2.1)}Leave full screen</button>
+      </div>
+    </div>`;
+  document.getElementById('feedleave').addEventListener('click', () => api.invoke('full_screens', { on: false }).catch(() => {}));
+  let away = 0;
+  document.addEventListener('pointermove', (e) => {
+    const bar = document.getElementById('feedbar');
+    if (!bar) return;
+    if (e.clientY < 90) bar.classList.remove('away');
+    clearTimeout(away);
+    away = setTimeout(() => bar.classList.add('away'), e.clientY < 90 ? 6000 : 2500);
+  });
+  let engine = null;
+  const early = [];
+  const channel = new api.Channel();
+  const take = (b) => {
+    if (b[0] === 1) return engine.frame(b);
+    if (b[0] === 2) return engine.tiles(b);
+    if (b[0] !== 16) return;
+    let m;
+    try {
+      m = JSON.parse(new TextDecoder().decode(b.subarray(1)));
+    } catch (e) {
+      return;
+    }
+    if (m.type === 'screen') engine.screen(m);
+  };
+  channel.onmessage = (buf) => {
+    const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    if (!engine) {
+      if (early.length < 240) early.push(b);
+      return;
+    }
+    take(b);
+  };
+  let r;
+  try {
+    r = await api.invoke('feed_channel', { events: channel });
+  } catch (e) {
+    api.win.close();
+    return;
+  }
+  if (r.screen != null) document.getElementById('feedname').textContent = `Screen ${r.screen + 1}`;
+  engine = ZirahLive.create({ stage: document.getElementById('stage'), mac: mac(), feed, send: (events) => api.invoke('input', { events }) });
+  // (its size comes with its first picture's SCREEN)
+  await engine.go({ ...r.go, width: 0, height: 0 });
+  for (const b of early.splice(0)) take(b);
+}
+
 // ---------------------------------------------------------------- start
 (async function start() {
   try {
     S.info = { ...S.info, ...(await api.invoke('app_info')) };
   } catch (e) {
     console.error(e);
+  }
+  // One of the windows on this computer's other screens
+  const feed = api.real && api.win && /^feed-[1-3]$/.test(api.win.label) ? Number(api.win.label.slice(5)) : 0;
+  if (feed) {
+    if (!THEMES[S.info.theme]) S.info.theme = 'Frosted';
+    return feedWindow(feed);
   }
   // ZIRAH_REMOTE_MOCK in the app: its window, the stand-in's answers
   if (api.real && S.info.mock != null) {
