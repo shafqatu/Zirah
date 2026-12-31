@@ -209,7 +209,7 @@ which Zirah and when, and how much; never the picture, the input, the
 password or a private key. What it does learn: each Zirah's public
 Ed25519 key, when it links (its TLS key, which the relay checks against
 its list), and the relay knock keys (KEYS). Until each pairing has a
-knock secret of its own (0.1.1), the Zirah's public key is what its
+knock secret of its own (a later version), the Zirah's public key is what its
 direct knock key is made from, so a relay that is taken over could knock
 on the Zirah's own port where that can be reached, as a paired app can:
 it still gets no further than TLS, which takes paired apps' keys only.
@@ -282,22 +282,22 @@ within 10 s (a Zirah that reads none) ends the link.
 **The relay knock keys**: an app tags its packets through a relay with a
 relay knock key, never with a key that knocks on the Zirah directly, so
 the relay, which checks the tags, is never given one that does (though
-until 0.1.1 it can work the Zirah's out from its public key: see above). A relay
+until then it can work the Zirah's out from its public key: see above). A relay
 knock key is `HKDF(salt "zirah-remote knock relay v1", ikm)`, expanded as
 the knock's keys (info `zirah-remote knock key`, 32 bytes). For now there
 is one, ikm the Zirah's Ed25519 public key; once each pairing has a secret
-of its own (0.1.1), one for each pairing, ikm its secret. An app's
+of its own (a later version), one for each pairing, ikm its secret. An app's
 packets name the key they're tagged with by its id, the first 8 bytes of
 SHA-256("zirah-relay id v2" ‖ the Zirah's Ed25519 public key (32 bytes) ‖
 key), so the relay checks one tag for each. The id is bound to the Zirah:
 the relay works out each id of a KEYS from the key that Zirah's link
 proved (TLS), and the app from the Zirah key it pinned at pairing, so a
 Zirah that says another's key (it can work that one out from its public
-key until 0.1.1, or learn a pairing's) only gets an id of its own for it,
+key until each pairing has its own, or learn a pairing's) only gets an id of its own for it,
 which no app of the other's names: never the other's flows. Until a
 Zirah's KEYS has come, the relay makes no flows for it. An id another
 linked Zirah has already (two the same: 2^64 to one) isn't taken (and the
-relay logs it). Until 0.1.1 a Zirah has the one key, so its id is the
+relay logs it). For now a Zirah has the one key, so its id is the
 same for all its apps: the relay (and anyone watching apps' packets to
 it) can tell which packets go to the same Zirah, though not whose apps
 they are; with a key for each pairing, the id tells one pairing's from

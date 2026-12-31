@@ -54,9 +54,9 @@ On the relay, as root:
        systemctl enable --now zirah-relay
 
 Control Panel on the Zirah says when it is linked, and whether over UDP or
-TCP. The app learns the relay from the Zirah the next time it reaches it
-directly (or at pairing), and from then on tries it whenever the Zirah's own
-address doesn't answer. "This connection" in the app says "Through the
+TCP. An app already paired learns the relay from the Zirah the next time
+it connects to it directly (never while pairing), and from then on tries it
+whenever the Zirah's own address doesn't answer. "This connection" in the app says "Through the
 relay (relay.example.com)".
 
 ## Each day
