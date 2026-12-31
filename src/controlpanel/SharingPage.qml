@@ -668,9 +668,34 @@ Column {
             }
             DetailRow {
                 label: qsTr("Connected")
-                value: (page.desk.sessions || []).length === 0 ? qsTr("Nobody now")
-                       : (page.desk.sessions || []).map(s => s.name + " · " + s.address).join(", ")
+                value: (page.desk.sessions || []).length + (page.desk.away || []).length === 0 ? qsTr("Nobody now")
+                       : (page.desk.sessions || []).map(s => s.name + " · " + s.address)
+                             .concat((page.desk.away || []).map(s => qsTr("%1 (coming back)").arg(s.name))).join(", ")
                 hint: qsTr("The top bar says Screen shared while anyone is, with Stop")
+            }
+            // How long a session whose line dropped waits for its app (the board "Coming back on its own")
+            Item {
+                width: parent.width
+                height: backCol.implicitHeight + 14
+                Rectangle { width: parent.width; height: 1; color: page.c.divider }
+                Text { y: 9; width: 100; wrapMode: Text.Wrap; text: qsTr("If the line drops"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Column {
+                    id: backCol
+                    x: 110; y: 7
+                    width: parent.width - 110
+                    spacing: 4
+                    Segmented {
+                        itemHeight: 24; fontSize: 11.5
+                        options: [{ label: qsTr("2 min"), value: 120 }, { label: qsTr("10 min"), value: 600 },
+                                  { label: qsTr("1 hour"), value: 3600 }, { label: qsTr("8 hours"), value: 28800 }]
+                        current: page.desk.comeBack || 600
+                        enabled: !Sharing.busy
+                        onPicked: (v) => Sharing.setComeBack(v)
+                    }
+                    Text { width: parent.width; wrapMode: Text.Wrap
+                           text: qsTr("The app comes back by itself within this time, without your password. Your session waits as you left it. Longer asks for an administrator’s password.")
+                           color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                }
             }
             DetailRow {
                 label: qsTr("Turns off")

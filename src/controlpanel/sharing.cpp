@@ -128,6 +128,10 @@ void SharingStatus::call(const QString &method, const QVariantList &args, bool i
         m_error = r.type() != QDBusMessage::ErrorMessage ? QString()
                 : r.errorName() == QLatin1String("org.freedesktop.DBus.Error.AccessDenied") && r.errorMessage() == QLatin1String("Not allowed.")
                     ? tr("Nothing changed: that needs an administrator’s password.")
+                // (the service's words for a come-back time made longer by someone
+                // shortening it while this one was on its way: service.cpp)
+                : r.errorMessage() == QLatin1String("The time was shortened meanwhile; a longer one needs an administrator")
+                    ? tr("Nothing changed: the time was shortened meanwhile. Pick it again to give an administrator’s password.")
                     : r.errorMessage();
         refresh();
     });
@@ -155,6 +159,8 @@ void SharingStatus::stopPairing() { call(QStringLiteral("CloseRemotePairing"), {
 void SharingStatus::forgetApp(const QString &key) { call(QStringLiteral("ForgetRemoteApp"), {key}, true); }
 
 void SharingStatus::setAppMay(const QString &key, const QString &may) { call(QStringLiteral("SetRemoteAppMay"), {key, may}, true); }
+
+void SharingStatus::setComeBack(int seconds) { call(QStringLiteral("SetRemoteComeBack"), {seconds}, true); }
 
 void SharingStatus::setTrusted(bool on) { call(QStringLiteral("SetTrusted"), {on}, true); }
 

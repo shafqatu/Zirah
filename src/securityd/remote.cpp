@@ -34,6 +34,19 @@ QString plain(QString s)
     return s.left(40).trimmed();
 }
 
+// A line of the shell's for the log: its words and ordinary marks, on one line
+// (names in it were made plain by the shell; nothing that could be markup or
+// a control character, whatever reaches here)
+QString logLine(const QString &text)
+{
+    static const QRegularExpression space(QStringLiteral("\\s+"));
+    static const QRegularExpression other(QStringLiteral("[^\\p{L}\\p{M}\\p{N} .,;:!?'’()\\-–…/+%·]"));
+    QString s = text.left(400);
+    s.replace(space, QStringLiteral(" "));
+    s.remove(other);
+    return s.left(200).trimmed();
+}
+
 bool hexOf(const QString &s, int bytes)
 {
     static const QRegularExpression hex(QStringLiteral("^[0-9a-f]+$"));
@@ -102,6 +115,7 @@ void RemoteAccess::load(const QJsonObject &saved)
     const QJsonObject trusted = saved.value(QLatin1String("trusted")).toObject();
     for (auto it = trusted.begin(); it != trusted.end(); ++it) m_trusted.insert(it.key(), it.value());
     m_apps = saved.value(QLatin1String("apps")).toObject();
+    m_comeBack = std::clamp(saved.value(QLatin1String("comeBack")).toInt(kComeBackDefault), kComeBackLeast, kComeBackMost);
 }
 
 QJsonObject RemoteAccess::saved() const
@@ -109,7 +123,18 @@ QJsonObject RemoteAccess::saved() const
     return QJsonObject{
         {"login", partJson(m_login.on, m_login.owner, m_login.until, m_login.hours, m_login.where, m_login.networks, m_login.choices)},
         {"desktop", partJson(m_desktop.on, m_desktop.owner, m_desktop.until, m_desktop.hours, m_desktop.where, m_desktop.networks, m_desktop.choices)},
-        {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}};
+        {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}, {"comeBack", m_comeBack}};
+}
+
+void RemoteAccess::setComeBack(int seconds)
+{
+    const int s = std::clamp(seconds, kComeBackLeast, kComeBackMost);
+    if (s == m_comeBack) return;
+    m_comeBack = s;
+    const QString kept = s % 3600 == 0 ? (s == 3600 ? QStringLiteral("an hour") : QStringLiteral("%1 hours").arg(s / 3600))
+                                       : QStringLiteral("%1 minutes").arg(s / 60);
+    emit logged(QStringLiteral("remote"), QStringLiteral("A Zirah Remote session whose line dropped is now kept for %1 for its app to come back").arg(kept));
+    emit changed();
 }
 
 void RemoteAccess::applyAtStart(bool strict)
@@ -158,9 +183,10 @@ QJsonObject RemoteAccess::status(const QString &networkId, const QString &networ
             {"on", m_desktop.on}, {"until", m_desktop.until}, {"hours", m_desktop.hours}, {"where", m_desktop.where},
             {"here", reachable(m_desktop, networkId)}, {"owner", userName(m_desktop.owner)}, {"ownerUid", qint64(m_desktop.owner)},
             {"can", dc.value(QLatin1String("can")).toString(QStringLiteral("use"))},
-            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(appsOf(m_desktop.owner))},
+            {"port", kDesktopPort}, {"proto", "udp"}, {"apps", publicApps(appsOf(m_desktop.owner))}, {"comeBack", m_comeBack},
             {"pairing", QJsonObject{{"open", m_pairUntil > now()}, {"until", m_pairUntil}, {"may", m_pairMay}}},
-            {"print", m_door.value(QLatin1String("print"))}, {"sessions", m_door.value(QLatin1String("sessions")).toArray()}}}};
+            {"print", m_door.value(QLatin1String("print"))}, {"sessions", m_door.value(QLatin1String("sessions")).toArray()},
+            {"away", m_door.value(QLatin1String("away")).toArray()}}}};
 }
 
 QList<quint16> RemoteAccess::ports(const QString &networkId) const
@@ -575,16 +601,23 @@ void RemoteAccess::doorState(uint uid, const QJsonObject &state)
 {
     if (uid != m_desktop.owner) return;
     static const QRegularExpression address(QStringLiteral("[^0-9A-Fa-f.:\\[\\]%]"));
-    QJsonArray sessions;
-    for (const QJsonValue &v : state.value(QLatin1String("sessions")).toArray()) {
-        const QJsonObject s = v.toObject();
-        const QString key = s.value(QLatin1String("key")).toString();
-        sessions.append(QJsonObject{{"name", plain(s.value(QLatin1String("name")).toString())}, {"system", plain(s.value(QLatin1String("system")).toString())},
-                                    {"address", s.value(QLatin1String("address")).toString().remove(address).left(64)}, {"since", s.value(QLatin1String("since")).toInteger()},
-                                    {"can", s.value(QLatin1String("can")).toString() == QLatin1String("see") ? "see" : "use"},
-                                    {"key", hexOf(key, 32) ? key : QString()}});
-        if (sessions.size() >= 8) break;
-    }
+    // (away: sessions whose line dropped, kept for their app to come back until then)
+    const auto listed = [&](const QString &which) {
+        QJsonArray out;
+        for (const QJsonValue &v : state.value(which).toArray()) {
+            const QJsonObject s = v.toObject();
+            const QString key = s.value(QLatin1String("key")).toString();
+            QJsonObject o{{"name", plain(s.value(QLatin1String("name")).toString())}, {"system", plain(s.value(QLatin1String("system")).toString())},
+                          {"address", s.value(QLatin1String("address")).toString().remove(address).left(64)}, {"since", s.value(QLatin1String("since")).toInteger()},
+                          {"can", s.value(QLatin1String("can")).toString() == QLatin1String("see") ? "see" : "use"},
+                          {"key", hexOf(key, 32) ? key : QString()}};
+            if (s.contains(QLatin1String("until"))) o.insert(QStringLiteral("until"), s.value(QLatin1String("until")).toInteger());
+            out.append(o);
+            if (out.size() >= 8) break;
+        }
+        return out;
+    };
+    const QJsonArray sessions = listed(QStringLiteral("sessions")), away = listed(QStringLiteral("away"));
     // When each paired app was last used (kept to the hour: no save each second)
     bool used = false;
     QJsonArray apps = appsOf(uid);
@@ -602,7 +635,7 @@ void RemoteAccess::doorState(uint uid, const QJsonObject &state)
     if (used) m_apps.insert(QString::number(uid), apps);
     static const QRegularExpression print(QStringLiteral("^[0-9A-Za-z :-]{0,80}$"));
     const QString p = state.value(QLatin1String("print")).toString();
-    const QJsonObject door{{"print", print.match(p).hasMatch() ? p : QString()}, {"sessions", sessions}};
+    const QJsonObject door{{"print", print.match(p).hasMatch() ? p : QString()}, {"sessions", sessions}, {"away", away}};
     if (door == m_door && !used) return;
     m_door = door;
     emit changed();
@@ -611,5 +644,6 @@ void RemoteAccess::doorState(uint uid, const QJsonObject &state)
 void RemoteAccess::doorLog(uint uid, const QString &text)
 {
     if (uid != m_desktop.owner || text.isEmpty()) return;
-    emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: ") + plain(text.left(200)));
+    const QString line = logLine(text);
+    if (!line.isEmpty()) emit logged(QStringLiteral("remote"), QStringLiteral("Zirah Remote: ") + line);
 }

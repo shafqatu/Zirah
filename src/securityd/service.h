@@ -136,6 +136,9 @@ public slots:
     void CloseRemotePairing();
     void ForgetRemoteApp(const QString &key);
     void SetRemoteAppMay(const QString &key, const QString &may);
+    // Zirah Remote: how long a session whose line dropped is kept for its app to
+    // come back (seconds, 120..28800): shorter is anyone's, longer the administrator's
+    void SetRemoteComeBack(int seconds);
     // The shell's door only (fromShell(), for its own person): {keys, apps}
     // (this computer's keys for it, "" the first time; the paired apps with
     // their ML-DSA keys); the keys its door made the first time; an app it

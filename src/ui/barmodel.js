@@ -239,11 +239,17 @@ function build(d) {
     var rem = d.remote || {};
     tips.remote = rem.on ? (rem.count > 0 ? qsTr("Remote access is on · %n connected", "", rem.count) : qsTr("Remote access is on")) : "";
     tips.shared = rem.shared > 0 ? qsTr("Someone is seeing your screen (remote desktop)") : "";
+    // amber "Coming back" while a session whose line dropped waits for its app
+    // (nobody sees the screen through it; the same panel, with End)
+    tips.away = rem.away > 0 ? qsTr("A remote desktop session is waiting for its app to come back") : "";
     function remoteGroups() {
         var out = [];
         if (rem.shared > 0)
             out.push(solid(P.red, [cell({ parts: white([lit("M3 4h18v12H3z M8 20h8 M12 16v4", P.red)], onHue(P.red)), text: level < 3 ? qsTr("Screen shared") : "",
                                          fg: onHue(P.red), bold: true, action: "screenshared", tip: tips.shared })]));
+        else if (rem.away > 0)
+            out.push(solid(P.warn, [cell({ parts: white([lit("M3 4h18v12H3z M8 20h8 M12 16v4", P.warn)], onHue(P.warn)), text: level < 3 ? qsTr("Coming back", "a remote desktop session waiting for its app") : "",
+                                          fg: onHue(P.warn), bold: true, action: "screenshared", tip: tips.away })]));
         if (rem.on)
             out.push(solid(P.warn, [cell({ parts: white([lit("M4 5h16v14H4z M7.5 9.5l3 2.5-3 2.5 M12.5 15h4", P.warn)], onHue(P.warn)),
                                           text: level < 2 ? qsTr("Remote", "remote access is on") + (rem.count > 0 ? " · " + rem.count : "") : "",

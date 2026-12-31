@@ -65,6 +65,8 @@ public:
     Q_INVOKABLE void stopPairing();
     Q_INVOKABLE void forgetApp(const QString &key);
     Q_INVOKABLE void setAppMay(const QString &key, const QString &may);
+    // How long a session whose line dropped is kept for its app (seconds)
+    Q_INVOKABLE void setComeBack(int seconds);
     // Trust the network this computer is on now, or stop trusting it
     Q_INVOKABLE void setTrusted(bool on);
     // A public key pasted in: "" or why it can't be used

@@ -50,6 +50,12 @@ public:
     QString setDesktop(bool on, const QJsonObject &choices, uint uid, const QString &networkId, const QString &networkName, bool strict);
     // "Keep on longer": as long again as first chosen
     void keepOn(const QString &which);
+    // Zirah Remote: how long a session whose line dropped is kept for its app
+    // to come back with its one-time key (CONTRACT.md "Coming back"), in
+    // seconds: 2 minutes to 8 hours, 10 minutes unless the owner chose
+    static constexpr int kComeBackLeast = 120, kComeBackMost = 8 * 3600, kComeBackDefault = 600;
+    int comeBack() const { return m_comeBack; }
+    void setComeBack(int seconds);
     // Strict, or anything else that ends all remote access at once
     void allOff(const QString &why);
     // Travel mode: all of it off, and back as it was when the trip is over (what
@@ -130,6 +136,7 @@ private:
     QJsonObject m_door;           // the shell's door now (not saved)
     QJsonObject m_held;           // {login, desktop}: what was on when travelling began
     QJsonObject m_trusted;        // network id → its name
+    int m_comeBack = kComeBackDefault;   // seconds a dropped Zirah Remote session is kept
     QList<Session> m_sessions;    // remote logins now (logind sessions of sshd)
     QHash<QString, qint64> m_since;
     mutable QString m_fingerprint;

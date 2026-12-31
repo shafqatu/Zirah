@@ -22,6 +22,12 @@
 //   - letting in: the screen's program (zirah-remote-desktop, walled, no
 //     network) gets one end of a socket pair, the line the other; to see
 //     only, or to see and use, never more than the app was paired for
+//   - coming back (CONTRACT.md "Coming back"): once in, an app that offers it
+//     gets a one-time key; only its SHA-256 stays here, in memory. When the
+//     line drops (not when the app leaves), the session is kept for the time
+//     chosen in Sharing (10 minutes unless the owner chose 2 minutes to 8
+//     hours): the same paired app comes back with the key instead of the
+//     password, and gets a new key. Never after the shell restarts
 //
 // "Screen shared" in the top bar lists who is connected, with Stop.
 #include <QHash>
@@ -44,8 +50,9 @@ class RemoteDesktop : public QObject
     QML_NAMED_ELEMENT(RemoteDesktop)
     QML_SINGLETON
     Q_PROPERTY(bool on READ on NOTIFY changed)
-    // Who is connected now: [{id, address, since, can: use|see}] (address
-    // is the app's name and where it is)
+    // Who is connected now: [{id, address, since, can: use|see, away, until}]
+    // (address is the app's name and where it is; away: its line dropped and
+    // the session is kept for it until then)
     Q_PROPERTY(QVariantList sessions READ sessions NOTIFY changed)
 
 public:
@@ -71,7 +78,7 @@ signals:
     void changed();
 
 private:
-    enum class State { SigningIn, Checking, Letting, Live, Ending };
+    enum class State { SigningIn, Checking, Letting, Live, Away, Ending };
     struct Conn {
         QString address, name, system, key, may, can;   // may: what the app was paired for; can: what it got
         State state = State::SigningIn;
@@ -82,6 +89,12 @@ private:
         QProcess *screen = nullptr;        // zirah-remote-desktop, once let in
         int control = -1;                  // the line to it (a SOCK_SEQPACKET pair)
         QSocketNotifier *notifier = nullptr;
+        bool comeBack = false;             // the app offered coming back
+        bool cameBack = false;             // it came back with its key (since is the first time's)
+        bool lineStopped = false;          // the line stopped its screen: the line's bye, a moment later, says why
+        QByteArray backHash;               // SHA-256 of the come-back key the app surely has (it said it got it, or came back with it)
+        QByteArray nextHash;               // SHA-256 of the newest key, given but not yet confirmed (both work until it is)
+        qint64 awayUntil = 0;              // State::Away: kept until then
     };
 
     // the line
@@ -90,7 +103,7 @@ private:
     void stopLine(const QString &why, bool atOnce);
     void lineGone();
     void fromLine();
-    bool toLine(const char *kind, const QJsonObject &body, int fd = -1);
+    bool toLine(const char *kind, const QJsonObject &body, int fd = -1, const QByteArray &secret = QByteArray());
     void lineSaid(const QByteArray &kind, const QJsonObject &body, QByteArray &rest);
     QJsonArray peers() const;
     // pairing
@@ -103,7 +116,13 @@ private:
     void letIn(const QString &id, const QString &can);
     void fromScreen(const QString &id);
     void end(const QString &id, const QString &why);
-    void gone(const QString &id);
+    // said: Security Center's line ("" says "disconnected"); quiet: none
+    void gone(const QString &id, const QString &said = QString(), bool quiet = false);
+    // coming back
+    void giveBackKey(const QString &id);
+    void keep(const QString &id, const QString &why);
+    void armKept(const QString &id, qint64 seconds);
+    void comeBack(const QString &id, QByteArray &keyHex, bool leave);
     bool ignored(const QString &address);
     QStringList screenArgs(const QString &can) const;
     QString mayOf(const QString &keyId) const;
@@ -114,6 +133,7 @@ private:
     bool m_wanted = false, m_on = false, m_fetching = false;
     qint64 m_until = 0;
     QString m_can = QStringLiteral("use"), m_network, m_appsSeen, m_print;
+    int m_keep = 600;                      // seconds a dropped session is kept (the security service's comeBack)
     QJsonArray m_apps;                     // paired apps, with their ML-DSA keys (the security service's)
     // the line
     QProcess *m_line = nullptr;

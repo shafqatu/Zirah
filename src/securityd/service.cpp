@@ -29,6 +29,7 @@
 #include <QSaveFile>
 #include <QUuid>
 
+#include <algorithm>
 #include <climits>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -2393,6 +2394,22 @@ void Service::SetRemoteAppMay(const QString &key, const QString &may)
     const bool see = may == QLatin1String("see");
     authorize(see ? QStringLiteral("org.zirah.security.remote-off") : QStringLiteral("org.zirah.security.remote"),
               [this, key, see] { m_remote.setAppMay(key, see ? QStringLiteral("see") : QStringLiteral("use")); }, true);
+}
+
+void Service::SetRemoteComeBack(int seconds)
+{
+    // Keeping a dropped session for less time is less: anyone at the computer.
+    // Longer is more (its one-time key works longer): the administrator
+    const int s = std::clamp(seconds, RemoteAccess::kComeBackLeast, RemoteAccess::kComeBackMost);
+    const bool longer = s > m_remote.comeBack();
+    // (decided again once polkit answers: shortened meanwhile, a "not longer"
+    // asked before would now be longer, which only the administrator may)
+    authorizeWhy(longer ? QStringLiteral("org.zirah.security.remote") : QStringLiteral("org.zirah.security.remote-off"), [this, s, longer] {
+        if (!longer && s > m_remote.comeBack())
+            return QStringLiteral("The time was shortened meanwhile; a longer one needs an administrator");
+        m_remote.setComeBack(s);
+        return QString();
+    }, true);
 }
 
 QString Service::RemoteDoor()

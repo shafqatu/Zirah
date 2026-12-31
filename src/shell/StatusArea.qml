@@ -54,8 +54,12 @@ StatusRow {
         privacy: Shell.privacy || {}, act: Shell.activity,
         remote: ({
             on: !!(Security.status.remote && (Security.status.remote.login.on || Security.status.remote.desktop.on)),
-            count: (Security.status.remote ? Security.status.remote.login.sessions.length : 0) + RemoteDesktop.sessions.length,
-            shared: RemoteDesktop.sessions.length
+            // (a session kept for its app to come back isn't counted: nobody is
+            // connected through it now, and it has its own "Coming back" sign)
+            count: (Security.status.remote ? Security.status.remote.login.sessions.length : 0)
+                   + RemoteDesktop.sessions.filter(function (s) { return !s.away; }).length,
+            shared: RemoteDesktop.sessions.filter(function (s) { return !s.away; }).length,
+            away: RemoteDesktop.sessions.filter(function (s) { return s.away; }).length
         }), notes: Notifications.unread + Warnings.unseen, notesPresent: true, updates: 0,
         // the clock's list, new and seen, and Do Not Disturb (the bell's tooltip says both)
         notesListed: Notifications.items.length + Warnings.list.length, quiet: Notifications.quiet,

@@ -88,6 +88,34 @@ QString keyIdOf(const QString &ed25519Hex)
     return QString::fromLatin1(QCryptographicHash::hash(QByteArray::fromHex(ed25519Hex.toLatin1()), QCryptographicHash::Sha256).left(8).toHex());
 }
 
+// Two secrets the same, in a time that doesn't say how much of them is
+bool sameBytes(const QByteArray &a, const QByteArray &b)
+{
+    if (a.size() != b.size() || a.isEmpty()) return false;
+    unsigned char d = 0;
+    for (qsizetype i = 0; i < a.size(); ++i) d |= static_cast<unsigned char>(a[i] ^ b[i]);
+    return d == 0;
+}
+
+// The screen's program, once its line here is closed: it ends by itself; else in two seconds
+void letScreenGo(QProcess *screen, QObject *us)
+{
+    screen->disconnect(us);
+    if (screen->state() != QProcess::NotRunning) {
+        QTimer::singleShot(2000, screen, [screen] { screen->kill(); });
+        QObject::connect(screen, &QProcess::finished, screen, &QObject::deleteLater);
+    } else {
+        screen->deleteLater();
+    }
+}
+
+// "1 hour", "10 minutes": how long a dropped session is kept, for Security Center
+QString keptFor(int seconds)
+{
+    if (seconds % 3600 == 0) return seconds == 3600 ? QStringLiteral("an hour") : QStringLiteral("%1 hours").arg(seconds / 3600);
+    return QStringLiteral("%1 minutes").arg(seconds / 60);
+}
+
 // One packet, with a file descriptor riding along when there is one
 bool sendPacket(int sock, const QByteArray &packet, int fd)
 {
@@ -149,10 +177,11 @@ QVariantList RemoteDesktop::sessions() const
 {
     QVariantList out;
     for (auto it = m_conns.cbegin(); it != m_conns.cend(); ++it) {
-        if (it->state != State::Live) continue;
+        if (it->state != State::Live && it->state != State::Away) continue;
         const QString who = it->name.isEmpty() ? it->address : it->name + QStringLiteral(" · ") + it->address;
-        out.append(QVariantMap{{QStringLiteral("id"), it.key()}, {QStringLiteral("address"), who},
-                               {QStringLiteral("since"), it->since}, {QStringLiteral("can"), it->can}});
+        out.append(QVariantMap{{QStringLiteral("id"), it.key()}, {QStringLiteral("address"), who}, {QStringLiteral("name"), it->name.isEmpty() ? it->address : it->name},
+                               {QStringLiteral("since"), it->since}, {QStringLiteral("can"), it->can},
+                               {QStringLiteral("away"), it->state == State::Away}, {QStringLiteral("until"), it->awayUntil}});
     }
     return out;
 }
@@ -163,6 +192,14 @@ void RemoteDesktop::apply(const QVariantMap &remote)
     const bool on = d.value(QStringLiteral("on")).toBool() && d.value(QStringLiteral("ownerUid")).toUInt() == getuid();
     m_can = d.value(QStringLiteral("can")).toString() == QLatin1String("see") ? QStringLiteral("see") : QStringLiteral("use");
     m_network = remote.value(QStringLiteral("network")).toString();
+    const int keepNow = std::clamp(d.value(QStringLiteral("comeBack"), 600).toInt(), 120, 8 * 3600);
+    // Shorter now: sessions already kept end within the new time too
+    if (keepNow < m_keep)
+        for (const QString &id : m_conns.keys()) {
+            const Conn &k = m_conns[id];
+            if (k.state == State::Away && k.awayUntil - now() > keepNow) armKept(id, keepNow);
+        }
+    m_keep = keepNow;
     if (on) m_until = d.value(QStringLiteral("until")).toLongLong();
 
     if (on && !m_wanted) {
@@ -380,10 +417,15 @@ void RemoteDesktop::lineGone()
     });
 }
 
-bool RemoteDesktop::toLine(const char *kind, const QJsonObject &body, int fd)
+bool RemoteDesktop::toLine(const char *kind, const QJsonObject &body, int fd, const QByteArray &secret)
 {
     if (m_lineFd < 0) return false;
     QByteArray packet = QByteArray(kind) + ' ' + QJsonDocument(body).toJson(QJsonDocument::Compact);
+    // (a secret after a newline, so it's in as few places as can be: the come-back key)
+    if (!secret.isEmpty()) {
+        packet.append('\n');
+        packet.append(secret);
+    }
     const bool ok = sendPacket(m_lineFd, packet, fd);
     packet.fill('\0');
     return ok;
@@ -481,21 +523,59 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
     } else if (kind == "password") {
         auto it = m_conns.find(id);
         if (it != m_conns.end() && it->state == State::SigningIn) checkPassword(id, rest);
+    } else if (kind == "come-back") {
+        comeBack(id, rest, body.value(QLatin1String("leave")).toBool());
     } else if (kind == "live") {
         auto it = m_conns.find(id);
         if (it == m_conns.end() || it->state != State::Letting) return;
         it->state = State::Live;
-        it->since = now();
-        qInfo("zirah-shell: remote desktop: %s (%s) connected (%s; %s, %s)", qPrintable(it->name), qPrintable(it->address),
-              it->can == QLatin1String("see") ? "can see the screen" : "can see and use the screen",
-              qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()));
-        log(QStringLiteral("%1 (%2) connected from %3; %4").arg(it->name, it->system, it->address,
-                                                                 it->can == QLatin1String("see") ? QStringLiteral("it can see the screen")
-                                                                                                 : QStringLiteral("it can see and use the screen")));
+        const char *can = it->can == QLatin1String("see") ? "can see the screen" : "can see and use the screen";
+        if (it->cameBack) {
+            qInfo("zirah-shell: remote desktop: %s (%s) came back (%s; %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
+                  qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()));
+            log(QStringLiteral("%1 (%2) came back from %3 after its line dropped").arg(it->name, it->system, it->address));
+        } else {
+            it->since = now();
+            // In with its password while a session of its own is kept: the app
+            // lost that one's key (it quit, or its computer restarted), so
+            // nothing can come back to it; it ends, not to hold a seat for hours
+            const QString key = it->key;
+            QStringList orphans;
+            for (auto o = m_conns.cbegin(); o != m_conns.cend(); ++o)
+                if (o.key() != id && o->key == key && o->state == State::Away) orphans << o.key();
+            for (const QString &o : std::as_const(orphans)) {
+                const Conn &k = m_conns[o];
+                gone(o, QStringLiteral("%1 signed in again with its password; its kept session ended").arg(k.name.isEmpty() ? k.address : k.name));
+            }
+            it = m_conns.find(id);
+            if (it == m_conns.end()) return;
+            qInfo("zirah-shell: remote desktop: %s (%s) connected (%s; %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
+                  qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()));
+            log(QStringLiteral("%1 (%2) connected from %3; %4").arg(it->name, it->system, it->address,
+                                                                     it->can == QLatin1String("see") ? QStringLiteral("it can see the screen")
+                                                                                                     : QStringLiteral("it can see and use the screen")));
+        }
+        giveBackKey(id);
         tellSecurity();
         emit changed();
+    } else if (kind == "come-back-got") {
+        // The app has the newest key: from now on only that one brings it back
+        auto it = m_conns.find(id);
+        if (it != m_conns.end() && it->state == State::Live && it->nextHash.size() == 32) {
+            std::swap(it->backHash, it->nextHash);
+            it->nextHash.fill('\0');
+            it->nextHash.clear();
+        }
     } else if (kind == "bye") {
-        gone(id);
+        // The line dropped (not the app leaving, nor anyone stopping it): kept
+        // for the app to come back, if it can
+        const QString why = body.value(QLatin1String("why")).toString();
+        auto it = m_conns.find(id);
+        if (it != m_conns.end() && it->state == State::Live && it->comeBack && it->backHash.size() == 32
+            && (why == QLatin1String("lost") || why == QLatin1String("app-gone")))
+            keep(id, why);
+        else
+            gone(id);
     }
     // (stats: the line's and the screen's own lines in the journal say them)
 }
@@ -561,16 +641,17 @@ void RemoteDesktop::hello(const QJsonObject &body)
     const QString id = body.value(QLatin1String("id")).toString();
     // (one at a time from each computer)
     const QString host = body.value(QLatin1String("address")).toString();
+    const QString key = body.value(QLatin1String("key")).toString();
     int waiting = 0, live = 0;
     bool fromThere = false;
     for (const Conn &c : std::as_const(m_conns)) {
-        if (c.state == State::Live) ++live;
-        else if (c.state != State::Ending) {
+        // (a kept session holds its seat, but not against its own app coming back)
+        if (c.state == State::Live || (c.state == State::Away && c.key != key)) ++live;
+        else if (c.state != State::Ending && c.state != State::Away) {
             ++waiting;
             fromThere |= c.address == host;
         }
     }
-    const QString key = body.value(QLatin1String("key")).toString();
     const QString may = mayOf(key);
     if (id.isEmpty() || m_conns.contains(id)) return;
     if (!m_on || may.isEmpty() || ignored(host) || fromThere || waiting >= kMostWaiting || live >= kMostLive) {
@@ -583,6 +664,7 @@ void RemoteDesktop::hello(const QJsonObject &body)
     c.system = systemName(body.value(QLatin1String("system")).toString());
     c.key = key;
     c.may = may;
+    for (const QJsonValue &o : body.value(QLatin1String("offers")).toArray()) c.comeBack |= o.toString() == QLatin1String("come-back");
     m_conns.insert(id, c);
     qInfo("zirah-shell: remote desktop: %s (%s) is at the door", qPrintable(c.name), qPrintable(host));
 }
@@ -722,8 +804,9 @@ void RemoteDesktop::letIn(const QString &id, const QString &asked)
     connect(it->screen, &QProcess::finished, this, [this, id] {
         auto c = m_conns.find(id);
         if (c == m_conns.end()) return;
-        // The screen's program ended: so does the connection
-        if (c->state != State::Ending) end(id, QStringLiteral("screen"));
+        // The screen's program ended: so does the connection (unless the line
+        // stopped it: then the line's own bye says why, and decides)
+        if (c->state != State::Ending && !c->lineStopped) end(id, QStringLiteral("screen"));
     });
     connect(it->screen, &QProcess::errorOccurred, this, [this, id](QProcess::ProcessError e) {
         if (e != QProcess::FailedToStart) return;
@@ -761,7 +844,22 @@ void RemoteDesktop::fromScreen(const QString &id)
             qInfo("zirah-shell: remote desktop: the screen goes to %s as H.264 by %s", qPrintable(it->address),
                   qPrintable(body.value(QLatin1String("encoder")).toString()));
         } else if (kind == "bye") {
-            if (it->state != State::Ending) end(id, body.value(QLatin1String("why")).toString());
+            const QString why = body.value(QLatin1String("why")).toString();
+            if (it->state == State::Live && why == QLatin1String("app")) {
+                // "app" is the screen's word for "the line stopped me", whatever
+                // the line's reason. The line's own bye follows at once and says
+                // it: a dropped line keeps the session (keep()), anything else
+                // ends it. Ended here if that bye doesn't come
+                it->lineStopped = true;
+                if (!it->timer) {
+                    it->timer = new QTimer(this);
+                    it->timer->setSingleShot(true);
+                    connect(it->timer, &QTimer::timeout, this, [this, id] { gone(id); });
+                    it->timer->start(3000);
+                }
+            } else if (it->state != State::Ending) {
+                end(id, why);
+            }
         }
     }
 }
@@ -774,6 +872,13 @@ void RemoteDesktop::end(const QString &id, const QString &why)
     // If it doesn't, it's ended here
     auto it = m_conns.find(id);
     if (it == m_conns.end() || it->state == State::Ending) return;
+    if (it->state == State::Away) {
+        // (kept for its app: its line is gone already, so it ends here)
+        const QString name = it->name.isEmpty() ? it->address : it->name;
+        gone(id, why == QLatin1String("stopped") ? QStringLiteral("%1's kept session was ended at this computer").arg(name)
+                                                 : QStringLiteral("%1's kept session ended (%2)").arg(name, why));
+        return;
+    }
     const bool wasLive = it->state == State::Live;
     if (it->check) {
         it->check->disconnect(this);
@@ -799,13 +904,15 @@ void RemoteDesktop::end(const QString &id, const QString &why)
     }
 }
 
-void RemoteDesktop::gone(const QString &id)
+void RemoteDesktop::gone(const QString &id, const QString &said, bool quiet)
 {
     auto it = m_conns.find(id);
     if (it == m_conns.end()) return;
-    const Conn c = *it;
+    Conn c = *it;
     m_conns.erase(it);
-    const bool wasLive = c.state == State::Live;
+    c.backHash.fill('\0');
+    c.nextHash.fill('\0');
+    const bool wasLive = c.state == State::Live || c.state == State::Away;
     if (c.timer) c.timer->deleteLater();
     if (c.check) {
         c.check->disconnect(this);
@@ -814,20 +921,12 @@ void RemoteDesktop::gone(const QString &id)
     }
     if (c.notifier) c.notifier->deleteLater();
     if (c.control >= 0) ::close(c.control);
-    if (c.screen) {
-        c.screen->disconnect(this);
-        if (c.screen->state() != QProcess::NotRunning) {
-            // (its line closed: it ends by itself; else in two seconds)
-            QProcess *screen = c.screen;
-            QTimer::singleShot(2000, screen, [screen] { screen->kill(); });
-            connect(screen, &QProcess::finished, screen, &QObject::deleteLater);
-        } else {
-            c.screen->deleteLater();
-        }
-    }
+    if (c.screen) letScreenGo(c.screen, this);
     if (wasLive) {
-        qInfo("zirah-shell: remote desktop: %s disconnected", qPrintable(c.address));
-        log(QStringLiteral("%1 disconnected").arg(c.name.isEmpty() ? c.address : c.name));
+        if (!quiet) {
+            qInfo("zirah-shell: remote desktop: %s disconnected", qPrintable(c.address));
+            log(said.isEmpty() ? QStringLiteral("%1 disconnected").arg(c.name.isEmpty() ? c.address : c.name) : said);
+        }
         tellSecurity();
         emit changed();
     }
@@ -838,7 +937,121 @@ void RemoteDesktop::stop(const QString &id) { end(id, QStringLiteral("stopped"))
 void RemoteDesktop::stopAll()
 {
     for (const QString &id : m_conns.keys())
-        if (m_conns.value(id).state == State::Live) end(id, QStringLiteral("stopped"));
+        if (m_conns.value(id).state == State::Live || m_conns.value(id).state == State::Away) end(id, QStringLiteral("stopped"));
+}
+
+// ---- coming back (CONTRACT.md "Coming back") -----------------------------------------
+
+void RemoteDesktop::giveBackKey(const QString &id)
+{
+    // A one-time key, new each time one is let in: only its SHA-256 stays here
+    auto it = m_conns.find(id);
+    if (it == m_conns.end() || it->state != State::Live || !it->comeBack) return;
+    QByteArray key(32, '\0');
+    QRandomGenerator::system()->generate(reinterpret_cast<quint32 *>(key.data()), reinterpret_cast<quint32 *>(key.data() + key.size()));
+    // (the key it came back with, if any, still works until the app says it has this one)
+    it->nextHash.fill('\0');
+    it->nextHash = QCryptographicHash::hash(key, QCryptographicHash::Sha256);
+    QByteArray hex = key.toHex();
+    key.fill('\0');
+    toLine("come-back-key", QJsonObject{{"id", id}, {"seconds", m_keep}}, -1, hex);
+    hex.fill('\0');
+}
+
+void RemoteDesktop::keep(const QString &id, const QString &why)
+{
+    // The line dropped: the session here goes on as it was, kept for the app
+    // to come back. The screen's program ends (there's nothing to send a
+    // picture to); a new one starts when it's back, with a fresh picture
+    auto it = m_conns.find(id);
+    if (it == m_conns.end()) return;
+    it->state = State::Away;
+    if (it->notifier) {
+        it->notifier->deleteLater();
+        it->notifier = nullptr;
+    }
+    if (it->control >= 0) ::close(it->control);
+    it->control = -1;
+    if (it->screen) letScreenGo(it->screen, this);
+    it->screen = nullptr;
+    const QString name = it->name.isEmpty() ? it->address : it->name;
+    armKept(id, m_keep);
+    qInfo("zirah-shell: remote desktop: %s's line dropped (%s): kept for %d s", qPrintable(it->address), qPrintable(why), m_keep);
+    log(QStringLiteral("%1's line dropped; the session is kept for %2 for it to come back").arg(name, keptFor(m_keep)));
+    tellSecurity();
+    emit changed();
+}
+
+void RemoteDesktop::armKept(const QString &id, qint64 seconds)
+{
+    // Kept for SECONDS from now (keep(), or a shorter time chosen since)
+    auto it = m_conns.find(id);
+    if (it == m_conns.end() || it->state != State::Away) return;
+    it->awayUntil = now() + seconds;
+    if (it->timer) it->timer->deleteLater();
+    it->timer = new QTimer(this);
+    it->timer->setSingleShot(true);
+    const QString name = it->name.isEmpty() ? it->address : it->name;
+    connect(it->timer, &QTimer::timeout, this, [this, id, name, kept = keptFor(int(seconds))] {
+        gone(id, QStringLiteral("%1 didn't come back within %2; its session ended").arg(name, kept));
+    });
+    it->timer->start(int(seconds * 1000));
+    if (seconds < m_keep) {
+        tellSecurity();
+        emit changed();
+    }
+}
+
+void RemoteDesktop::comeBack(const QString &id, QByteArray &keyHex, bool leave)
+{
+    QByteArray key = QByteArray::fromHex(keyHex);
+    keyHex.fill('\0');
+    QByteArray hash = key.size() == 32 ? QCryptographicHash::hash(key, QCryptographicHash::Sha256) : QByteArray();
+    key.fill('\0');
+    // (this copy wiped on the way out; the one kept below stays where it's kept)
+    struct Wipe {
+        QByteArray &b;
+        ~Wipe() { b.fill('\0'); }
+    } wipe{hash};
+    auto it = m_conns.find(id);
+    if (it == m_conns.end() || it->state != State::SigningIn) return;
+    // Only from the same paired app, only while the session is kept (or
+    // still live here: the app may notice a drop first)
+    QString from;
+    const qint64 t = now();
+    for (auto c = m_conns.cbegin(); c != m_conns.cend(); ++c)
+        if (c.key() != id && c->key == it->key && (c->state == State::Live || (c->state == State::Away && c->awayUntil >= t))
+            && (sameBytes(c->backHash, hash) || sameBytes(c->nextHash, hash)))
+            from = c.key();
+    if (from.isEmpty()) {
+        // An old key (the time ran out, or this computer restarted): the password then, on this connection
+        qInfo("zirah-shell: remote desktop: %s came back with a key that's no longer kept", qPrintable(it->address));
+        toLine("come-back-result", QJsonObject{{"id", id}, {"ok", false}, {"why", "gone"}});
+        return;
+    }
+    // (what's taken over, not the keys: those stay in one place, wiped by gone())
+    const Conn &o = m_conns[from];
+    const bool wasLive = o.state == State::Live;
+    const qint64 since = o.since;
+    const QString can = o.can, name = o.name.isEmpty() ? o.address : o.name;
+    // Its line, if the line here hasn't seen the drop yet, ends without a word to the app
+    if (wasLive) toLine("stop", QJsonObject{{"id", from}, {"why", "came-back"}});
+    if (leave) {
+        gone(from, QStringLiteral("%1 left; its kept session ended").arg(name));
+        toLine("come-back-result", QJsonObject{{"id", id}, {"ok", false}, {"why", "left"}});
+        return;
+    }
+    gone(from, QString(), true);
+    it = m_conns.find(id);
+    if (it == m_conns.end()) return;
+    it->cameBack = true;
+    it->since = since;
+    // The app has this key until it says it has the next one (a drop before then: this one again)
+    it->backHash = hash;
+    qInfo("zirah-shell: remote desktop: %s (%s) is coming back", qPrintable(it->name), qPrintable(it->address));
+    toLine("come-back-result", QJsonObject{{"id", id}, {"ok", true}});
+    // As before, never more than it may now (the app's pairing, Control Panel)
+    letIn(id, can);
 }
 
 // ---- the security service --------------------------------------------------------
@@ -847,16 +1060,23 @@ void RemoteDesktop::tellSecurity()
 {
     // Control Panel and Security Center show the key's print and who is connected
     // (and which paired app each one is: one unused for 6 months is forgotten)
-    QJsonArray sessions;
+    // (a session kept for its app to come back is listed apart: nobody sees the screen through it now)
+    QJsonArray sessions, away;
     for (const Conn &c : std::as_const(m_conns)) {
-        if (c.state != State::Live) continue;
+        if (c.state != State::Live && c.state != State::Away) continue;
         QString ed;
         for (const QJsonValue &v : m_apps)
             if (keyIdOf(v.toObject().value(QLatin1String("ed25519")).toString()) == c.key) ed = v.toObject().value(QLatin1String("ed25519")).toString();
-        sessions.append(QJsonObject{{"name", c.name}, {"system", c.system}, {"address", c.address}, {"since", c.since}, {"can", c.can}, {"key", ed}});
+        QJsonObject o{{"name", c.name}, {"system", c.system}, {"address", c.address}, {"since", c.since}, {"can", c.can}, {"key", ed}};
+        if (c.state == State::Away) {
+            o.insert(QStringLiteral("until"), c.awayUntil);
+            away.append(o);
+        } else {
+            sessions.append(o);
+        }
     }
     QDBusMessage m = security(QStringLiteral("RemoteDoorState"));
-    m << QString::fromUtf8(QJsonDocument(QJsonObject{{"print", m_on ? m_print : QString()}, {"sessions", sessions}}).toJson(QJsonDocument::Compact));
+    m << QString::fromUtf8(QJsonDocument(QJsonObject{{"print", m_on ? m_print : QString()}, {"sessions", sessions}, {"away", away}}).toJson(QJsonDocument::Compact));
     QDBusConnection::systemBus().asyncCall(m);
 }
 

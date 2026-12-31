@@ -3,7 +3,9 @@ import Zirah.Ui
 import Zirah.Shell
 
 // "Screen shared" in the top bar, opened (the canvas board "Remote access"):
-// who sees the screen through remote desktop, since when, and Stop.
+// who sees the screen through remote desktop, since when, and Stop. A session
+// whose line dropped is kept for its app to come back ("Coming back for…",
+// the board "Coming back on its own"), with End.
 Item {
     id: panel
     readonly property var t: Theme.t
@@ -29,12 +31,13 @@ Item {
                 width: col.width
                 spacing: 12
                 Rectangle {
+                    readonly property color tone: modelData.away ? panel.t.muted : panel.t.danger
                     width: 38; height: 38
                     radius: panel.square ? 0 : 9
-                    color: Qt.alpha(panel.t.danger, panel.t.style === "mono" ? 0 : 0.14)
+                    color: Qt.alpha(tone, panel.t.style === "mono" ? 0 : 0.14)
                     border.width: panel.t.style === "mono" ? 1 : 0
-                    border.color: panel.t.danger
-                    PathIcon { anchors.centerIn: parent; size: 22; color: panel.t.danger; path: "M3 4h18v12H3z M8 20h8 M12 16v4" }
+                    border.color: tone
+                    PathIcon { anchors.centerIn: parent; size: 22; color: parent.tone; path: "M3 4h18v12H3z M8 20h8 M12 16v4" }
                 }
                 Column {
                     width: parent.width - 38 - stopOne.width - 24
@@ -42,11 +45,14 @@ Item {
                     spacing: 2
                     Text {
                         width: parent.width; elide: Text.ElideRight
-                        text: modelData.can === "see" ? qsTr("%1 sees your screen").arg(modelData.address) : qsTr("%1 is using your screen").arg(modelData.address)
+                        text: modelData.away ? qsTr("Coming back for %1…").arg(modelData.name)
+                              : modelData.can === "see" ? qsTr("%1 sees your screen").arg(modelData.address) : qsTr("%1 is using your screen").arg(modelData.address)
                         color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                     }
                     Text {
-                        text: qsTr("Remote desktop · since %1").arg(panel.since(modelData.since))
+                        width: parent.width; elide: Text.ElideRight
+                        text: modelData.away ? qsTr("Its line dropped · kept until %1").arg(panel.since(modelData.until))
+                                             : qsTr("Remote desktop · since %1").arg(panel.since(modelData.since))
                         color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
@@ -54,7 +60,7 @@ Item {
                     id: stopOne
                     anchors.verticalCenter: parent.verticalCenter
                     fontSize: 12; padding: 12
-                    text: qsTr("Stop")
+                    text: modelData.away ? qsTr("End", "verb") : qsTr("Stop")
                     onClicked: RemoteDesktop.stop(modelData.id)
                 }
             }
