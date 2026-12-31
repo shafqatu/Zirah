@@ -598,30 +598,26 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 m
             }
             Event::Screens(v) => {
-                // A window whose screen went (or that the Zirah has no picture for): closed
+                // A window whose screen went (or that the Zirah has no picture for):
+                // out of full screen everywhere, as when it's left (the windows are
+                // the Zirah's screens in order: one gone would leave a gap)
                 let shown: Vec<i64> = v["shown"].as_array().map(|a| a.iter().map(|s| s.as_i64().unwrap_or(-1)).collect()).unwrap_or_default();
-                let mut gone = Vec::new();
+                let mut gone = false;
                 if let Ok(mut f) = st.feeds.lock() {
                     if f.generation == generation {
                         f.screens = Some(v.clone());
-                        for feed in 1..MOST_FEEDS {
-                            if f.channels[feed].is_some() && shown.get(feed).copied().unwrap_or(-1) < 0 {
-                                f.channels[feed] = None;
-                                gone.push(feed);
-                            }
-                        }
-                    }
-                }
-                for feed in gone {
-                    if let Some(w) = app.get_webview_window(&feed_label(feed)) {
-                        let _ = w.destroy();
+                        gone = (1..MOST_FEEDS).any(|feed| f.channels[feed].is_some() && shown.get(feed).copied().unwrap_or(-1) < 0);
                     }
                 }
                 let mut m = v;
                 if let Some(o) = m.as_object_mut() {
                     o.insert("type".into(), json!("screens"));
                 }
-                json_msg(m)
+                let _ = events.send(json_msg(m));
+                if gone {
+                    let _ = full_screens_now(&app, false).await;
+                }
+                continue;
             }
             Event::Clipboard(text) => {
                 // Copied on the Zirah: on this computer's clipboard too
@@ -777,7 +773,12 @@ struct Monitor {
 /// the main one shows the screen it showed. Returns the screen each window
 /// shows now (the main one's first), or nothing (one window: as before)
 #[tauri::command]
-async fn full_screens(app: AppHandle, st: State<'_, App>, on: bool) -> Result<serde_json::Value, ()> {
+async fn full_screens(app: AppHandle, on: bool) -> Result<serde_json::Value, ()> {
+    full_screens_now(&app, on).await
+}
+
+async fn full_screens_now(app: &AppHandle, on: bool) -> Result<serde_json::Value, ()> {
+    let st = app.state::<App>();
     let (tx, generation, events) = {
         let live = st.live.lock().await;
         match live.as_ref() {
@@ -785,7 +786,7 @@ async fn full_screens(app: AppHandle, st: State<'_, App>, on: bool) -> Result<se
             _ => return Ok(json!(null)),
         }
     };
-    let (screens, shown) = {
+    let (screens, shown, channels) = {
         let f = st.feeds.lock().map_err(|_| ())?;
         if f.generation != generation {
             return Ok(json!(null));
@@ -793,11 +794,11 @@ async fn full_screens(app: AppHandle, st: State<'_, App>, on: bool) -> Result<se
         let s = f.screens.clone().unwrap_or(json!(null));
         let count = s["screens"].as_array().map_or(0, |a| a.len());
         let main = s["shown"].get(0).and_then(|v| v.as_i64()).filter(|&v| v >= 0).unwrap_or(0) as usize;
-        (count, main)
+        (count, main, f.channels.iter().skip(1).any(|c| c.is_some()))
     };
     if !on || screens < 2 {
-        let had = app.get_webview_window(&feed_label(1)).is_some();
-        close_feeds(&app, 1);
+        let had = channels || (1..MOST_FEEDS).any(|n| app.get_webview_window(&feed_label(n)).is_some());
+        close_feeds(app, 1);
         if screens >= 2 {
             let _ = tx.send(Input::Show(vec![shown as u8])).await;
         }
@@ -834,7 +835,7 @@ async fn full_screens(app: AppHandle, st: State<'_, App>, on: bool) -> Result<se
         }
         let label = feed_label(feed);
         if app.get_webview_window(&label).is_none() {
-            let built = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html".into()))
+            let built = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("index.html".into()))
                 .title("Zirah Remote")
                 .decorations(false)
                 .position(m.x as f64 / m.scale, m.y as f64 / m.scale)
@@ -851,7 +852,7 @@ async fn full_screens(app: AppHandle, st: State<'_, App>, on: bool) -> Result<se
         feeds.push((i - first) as u8);
         feed += 1;
     }
-    close_feeds(&app, feed);
+    close_feeds(app, feed);
     if let Ok(mut f) = st.feeds.lock() {
         f.gave = feeds.clone();
     }
@@ -903,6 +904,30 @@ fn main() {
             full_screens,
             feed_channel
         ])
+        // A window closed by this computer (⌘W, Alt+F4), not by the app: the main
+        // one takes the others and the connection with it; one of the others
+        // takes full screen everywhere with it (its screen would still be sent)
+        .on_window_event(|window, event| {
+            if !matches!(event, tauri::WindowEvent::Destroyed) {
+                return;
+            }
+            let app = window.app_handle().clone();
+            let label = window.label().to_string();
+            if label == "main" {
+                tauri::async_runtime::spawn(async move {
+                    close_feeds(&app, 1);
+                    disconnect_now(&app.state::<App>()).await;
+                });
+            } else if let Some(feed) = label.strip_prefix("feed-").and_then(|n| n.parse::<usize>().ok()) {
+                // (close_feeds lets go of a window's channel before it closes it)
+                let open = app.state::<App>().feeds.lock().is_ok_and(|f| f.channels.get(feed).is_some_and(|c| c.is_some()));
+                if open {
+                    tauri::async_runtime::spawn(async move {
+                        let _ = full_screens_now(&app, false).await;
+                    });
+                }
+            }
+        })
         .build(tauri::generate_context!())
         .expect("Zirah Remote couldn’t start")
         .run(|app, event| {

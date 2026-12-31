@@ -697,9 +697,11 @@ async fn live(
                     },
                     // (another screen, or more in more windows: seeing moves nothing
                     // there, so for see only too)
+                    // (one that doesn't check out: as none, which the screen's program
+                    // answers with SCREENS, what is)
                     kind::SHOW => match crate::media::show(&body) {
                         Some(b) => wire::write(&mut mwrite, to_screen::SHOW, &b).await,
-                        None => Ok(()),
+                        None => wire::write(&mut mwrite, to_screen::SHOW, &[0]).await,
                     },
                     kind::FEEDBACK => {
                         let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();

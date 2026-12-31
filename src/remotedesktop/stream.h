@@ -38,6 +38,8 @@ class Stream
 public:
     // At most this many feeds (an encoder each)
     static constexpr int kMostFeeds = 4;
+    // At most one SHOW this often (each may make or drop encoders): the last one asked meanwhile then
+    static constexpr int64_t kShowGapMs = 250;
 
     Stream(Screen &screen, H264 &h264, Keys &keys, Control &control, media::Link &link, const Options &options);
     int run();   // until it ends: 0, or why not
@@ -76,6 +78,7 @@ private:
     void resized(Feed &f, int w, int h);
     void view();                       // the twins at the app windows' sizes (view.h), through the shell
     void show(const std::vector<uint8_t> &body);   // kShow
+    void showDue();                    // the SHOW waiting, once its turn comes
     void look(Feed &f, const std::string &screen); // the feed shows that screen from now on
     void screensChanged();             // one came or went, or has another size
     void tell();                       // kScreens to the app, "showing" to the shell
@@ -98,6 +101,9 @@ private:
     int m_kbps = 2500;      // the line's speed
     size_t m_turn = 0;      // the feed that asks first next time (round about: one busy screen can't starve another)
     int64_t m_nextAt = 0;   // when one of them may ask (0: now, or nothing waits)
+    std::vector<uint8_t> m_showWanted;   // the last SHOW, until its turn
+    bool m_showPending = false;
+    int64_t m_showAt = 0;   // when the next SHOW may be done
     int64_t m_lastStats = 0;
     int m_frames = 0;
     uint64_t m_bytes = 0, m_tileBytes = 0;

@@ -353,13 +353,16 @@ others close and the window shows the one it showed.
   "shown": [screen of each window, -1: none]}` when it starts, after each
   SHOW, and whenever a screen comes, goes or changes size; the line checks
   it (at most 16 screens, sides at most 16384, at most 4 windows) and passes it on
-  as SCREENS, sizes and places only: no output names reach the app.
+  as SCREENS, sizes and what each window shows only: no output names reach the app (the
+  app's side checks it the same way, and its page keeps only numbers).
 - **Feeds.** Each of the app's windows is a feed: 0 the app's own (the one
   an older app has, and the only one until SHOW), 1–3 its others. SHOW
   `{"feeds": [s0, s1, …]}` says the screen each one shows, by its place in
   SCREENS: 1–4 of them, each a screen there, none twice; anything else
-  changes nothing (SCREENS again says what is). Feeds left out stop (their
-  encoder and picture go). Seeing another screen moves nothing there, so
+  changes nothing (SCREENS again says what is: the line passes one it
+  refuses on as none). At most one SHOW is done every 250 ms (each may make
+  or drop encoders), the last one asked meanwhile once its turn comes.
+  Feeds left out stop (their encoder and picture go). Seeing another screen moves nothing there, so
   an app that may only see may switch too. Each feed has its own capture,
   H.264 encoder (on the chip, the first one's device shared), exact tiles,
   frame numbers and VIEW: covered, every twin a window shows is the size of
@@ -383,10 +386,17 @@ others close and the window shows the one it showed.
   position is always 0, 0 from wlroots), and kept inside the screen that
   window shows. More than one screen and one whose place isn't known: no
   move. Buttons and the wheel go where the pointer is, so a drag from one
-  window to another carries over (`remotedesktop/place.h`).
+  window to another carries over (`remotedesktop/place.h`). Covered, the
+  compositor holds every pointer that isn't this computer's own to the
+  twins too (`capture/cover.cpp` `on_twins`: the nearest point of the
+  nearest twin), as the screen's program goes by where the screens were
+  when it last heard, and a twin set to a window's size moves the others.
 - **A screen gone.** A window on it: the app's own shows the first screen
   (a whole picture, then SCREEN); one of its others gets -1 in SCREENS and
-  the app closes it.
+  the app leaves full screen everywhere (its windows are the Zirah's
+  screens in order, so one gone would leave a gap). One of the others
+  closed by the computer itself (⌘W, Alt+F4): the same; the main one: the
+  others and the connection with it.
 - **The shell** hears `showing {"screens": [twins]}` (covered only) and sets
   to a window's size only a twin that connection's windows show (`view`
   for another one is ignored).

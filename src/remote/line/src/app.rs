@@ -374,12 +374,21 @@ impl Session {
                             codec: v["codec"].as_str().unwrap_or("avc1.640033").into(),
                             encoder: v["encoder"].as_str().unwrap_or("").into(),
                         },
-                        kind::SCREEN => Event::Screen {
-                            feed: v["feed"].as_u64().filter(|&f| (f as usize) < crate::media::MOST_FEEDS).unwrap_or(0) as u8,
-                            width: v["width"].as_u64().unwrap_or(0) as u32,
-                            height: v["height"].as_u64().unwrap_or(0) as u32,
+                        // (another window's, by its feed; one the app can't have: dropped,
+                        // not taken as the main window's)
+                        kind::SCREEN => match v.get("feed").map(|f| f.as_u64().filter(|&f| (f as usize) < crate::media::MOST_FEEDS)) {
+                            Some(None) => continue,
+                            feed => Event::Screen {
+                                feed: feed.flatten().unwrap_or(0) as u8,
+                                width: v["width"].as_u64().unwrap_or(0) as u32,
+                                height: v["height"].as_u64().unwrap_or(0) as u32,
+                            },
                         },
-                        kind::SCREENS => Event::Screens(v),
+                        // (checked here too, as the door does: sizes and what each window shows only)
+                        kind::SCREENS => match crate::media::screens(&m.1) {
+                            Some(v) => Event::Screens(v),
+                            None => continue,
+                        },
                         kind::STATS => Event::Stats(v),
                         kind::CLIPBOARD => Event::Clipboard(String::from_utf8_lossy(&m.1).into_owned()),
                         kind::END => {

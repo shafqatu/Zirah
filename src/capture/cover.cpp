@@ -363,11 +363,19 @@ cover_t::cover_t(std::function<bool()> locked_) : locked(std::move(locked_))
 
     // (a pointer is switched off while covered; these are for one that
     // couldn't be: a keyboard with a touchpad of its own, whose keys the
-    // cover needs)
+    // cover needs. Zirah Remote's own pointer stays on the twins: on_twins())
     on_motion = [this] (wf::input_event_signal<wlr_pointer_motion_event> *sig)
     {
         if (!is_real(device_of(sig->device, &sig->event->pointer->base)))
         {
+            if (covered())
+            {
+                const auto at = wf::get_core().get_cursor_position();
+                const auto to = on_twins({at.x + sig->event->delta_x, at.y + sig->event->delta_y});
+                sig->event->delta_x    = sig->event->unaccel_dx = to.x - at.x;
+                sig->event->delta_y    = sig->event->unaccel_dy = to.y - at.y;
+            }
+
             return;
         }
 
@@ -384,6 +392,16 @@ cover_t::cover_t(std::function<bool()> locked_) : locked(std::move(locked_))
     {
         if (!is_real(device_of(sig->device, &sig->event->pointer->base)))
         {
+            // (its numbers are a share of the whole layout, as below)
+            wlr_box box;
+            wlr_output_layout_get_box(wf::get_core().output_layout->get_handle(), nullptr, &box);
+            if (covered() && (box.width > 0) && (box.height > 0))
+            {
+                const auto to = on_twins({box.x + sig->event->x * box.width, box.y + sig->event->y * box.height});
+                sig->event->x = std::clamp((to.x - box.x) / box.width, 0.0, 1.0);
+                sig->event->y = std::clamp((to.y - box.y) / box.height, 0.0, 1.0);
+            }
+
             return;
         }
 
@@ -716,6 +734,43 @@ std::vector<wf::output_t*> cover_t::real_outputs() const
         return ga.x < gb.x || (ga.x == gb.x && ga.y < gb.y);
     });
     return out;
+}
+
+// While covered, a pointer that isn't this computer's own (Zirah Remote's)
+// stays on the twins: the nearest point of the nearest one. The screen's
+// program keeps each move on the twin it shows, by where the screens were
+// when it last heard (xdg-output); while the layout changes (a twin set to
+// the app window's size) its numbers could point at a real screen for a
+// moment, and a click there would reach the cover
+wf::pointf_t cover_t::on_twins(wf::pointf_t at) const
+{
+    auto *layout = wf::get_core().output_layout->get_handle();
+    bool found   = false;
+    wf::pointf_t best = at;
+    double best_d     = 0;
+    for (const auto& t : twins)
+    {
+        wlr_box b;
+        wlr_output_layout_get_box(layout, t.handle, &b);
+        if ((b.width <= 0) || (b.height <= 0))
+        {
+            continue;
+        }
+
+        // (inside it: its last point is a little short of its edge)
+        const wf::pointf_t in{std::clamp(at.x, double(b.x), b.x + b.width - 1.0 / 256),
+            std::clamp(at.y, double(b.y), b.y + b.height - 1.0 / 256)};
+        const double d = (in.x - at.x) * (in.x - at.x) + (in.y - at.y) * (in.y - at.y);
+        if (!found || (d < best_d))
+        {
+            found  = true;
+            best   = in;
+            best_d = d;
+        }
+    }
+
+    // (no twin in the layout yet: it stays where it is)
+    return found ? best : wf::get_core().get_cursor_position();
 }
 
 cover_t::twin_t*cover_t::twin_named(const std::string& name)

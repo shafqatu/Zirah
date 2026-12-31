@@ -614,11 +614,13 @@ function screenSwitch(k, small, sep) {
   const C = S.conn;
   const free = freeScreens();
   if (free.length < 2) return '';
-  const at = C.shown && C.shown[0] >= 0 ? C.shown[0] : 0;
+  // (numbers only, whatever the Zirah sent)
+  const at = Number.isInteger(C.shown && C.shown[0]) && C.shown[0] >= 0 ? C.shown[0] : 0;
+  const count = Number(C.screens.length) | 0;
   const tip = 'Only the screen you see is sent';
   return `${sep}
     ${small('The screen before', 'screen', ICON.prev, { arg: '-1' })}
-    <span title="${tip}" aria-label="Screen ${at + 1} of ${C.screens.length}. ${tip}" style="font-size:12px;font-weight:600;min-width:42px;text-align:center;font-variant-numeric:tabular-nums;">${at + 1} of ${C.screens.length}</span>
+    <span title="${tip}" aria-label="Screen ${at + 1} of ${count}. ${tip}" style="font-size:12px;font-weight:600;min-width:42px;text-align:center;font-variant-numeric:tabular-nums;">${at + 1} of ${count}</span>
     ${small('The next screen', 'screen', ICON.next, { arg: '1' })}`;
 }
 
@@ -944,10 +946,10 @@ function onEvent(m) {
       if (C.engine) C.engine.screen(m);
       return;
     case 'screens': {
-      // The Zirah's screens, and the one each window here shows
+      // The Zirah's screens, and the one each window here shows (sizes and numbers only)
       const had = C.screens ? C.screens.length : 0;
-      C.screens = m.screens || [];
-      C.shown = m.shown || [];
+      C.screens = Array.isArray(m.screens) ? m.screens.slice(0, 16).map((s) => ({ width: Number(s && s.width) | 0, height: Number(s && s.height) | 0 })) : [];
+      C.shown = Array.isArray(m.shown) ? m.shown.slice(0, 4).map((s) => (Number.isInteger(s) && s >= 0 && s < C.screens.length ? s : -1)) : [];
       if (S.page === 'Live') renderLiveOver();
       if (had < 2 && C.screens.length > 1 && S.page === 'Live') toast(`The Zirah has ${C.screens.length} screens: switch at the top. Only the screen you see is sent`);
       return;

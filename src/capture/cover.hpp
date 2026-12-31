@@ -173,6 +173,7 @@ class cover_t
     void configure(twin_t& t);
     void hold(twin_t& t);
     static void let_go(twin_t& t);
+    wf::pointf_t on_twins(wf::pointf_t at) const;
     void pointer_safe();
     void place();
     void guard_views();

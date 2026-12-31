@@ -107,7 +107,11 @@ void Stream::fromLine(const media::Message &m)
         if (b.size() >= 6 && m_using && m_screen.covered())
             if (Feed *f = feed(b.size() >= 7 ? b[6] : 0)) f->view.ask(media::get16(b.data()), media::get16(b.data() + 2), media::get16(b.data() + 4) / 120.0, nowMs());
         return;
-    case media::kShow: show(b); return;
+    case media::kShow:
+        m_showWanted = b;
+        m_showPending = true;
+        showDue();
+        return;
     case media::kRefresh:
         if (Feed *f = feed(b.empty() ? 0 : b[0])) f->refresh = true;
         return;
@@ -205,6 +209,14 @@ void Stream::show(const std::vector<uint8_t> &body)
     }
     share();
     tell();
+}
+
+void Stream::showDue()
+{
+    if (!m_showPending || nowMs() < m_showAt) return;
+    m_showPending = false;
+    m_showAt = nowMs() + kShowGapMs;
+    show(m_showWanted);
 }
 
 void Stream::look(Feed &f, const std::string &screen)
@@ -534,6 +546,7 @@ int Stream::run()
     tell();
     std::vector<media::Message> in;
     while (!m_ending) {
+        showDue();
         screensChanged();
         want();
         view();
@@ -548,6 +561,7 @@ int Stream::run()
             if (f && f->tiles.anyLossy()) lossy = true;
         int timeout = lossy ? 100 : 1000;
         if (m_nextAt) timeout = int(std::clamp<int64_t>(m_nextAt - nowMs(), 0, timeout));   // the next picture's turn
+        if (m_showPending) timeout = int(std::clamp<int64_t>(m_showAt - nowMs(), 0, timeout));
         for (auto &f : m_feeds)
             if (f)
                 if (const int64_t at = f->view.nextAt(nowMs())) timeout = int(std::clamp<int64_t>(at - nowMs(), 0, timeout));
