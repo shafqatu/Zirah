@@ -27,7 +27,7 @@
 namespace {
 const QString kSshChoices = QStringLiteral("/etc/ssh/sshd_config.d/50-zirah-choices.conf");
 constexpr quint16 kSshPort = 22;
-constexpr quint16 kDesktopPort = 4741;   // Zirah Remote, UDP (the shell's door, src/shell/remotedesktop.h)
+constexpr quint16 kDesktopPort = 4741;   // Zirah Remote, UDP and TCP (the shell's door, src/shell/remotedesktop.h; src/remote/line/src/tcp.rs)
 constexpr int kPairSeconds = 300;
 // A paired app unused this long is forgotten by itself (the Zirah Remote boards: 6 months)
 constexpr qint64 kUnusedSeconds = 183LL * 24 * 3600;
@@ -464,6 +464,11 @@ QList<quint16> RemoteAccess::ports(const QString &networkId) const
     QList<quint16> out;
     if (reachable(m_login, networkId)) out << kSshPort;
     return out;
+}
+
+bool RemoteAccess::webDoor(const QString &networkId) const
+{
+    return reachable(m_desktop, networkId);
 }
 
 QList<quint16> RemoteAccess::portsUdp(const QString &networkId) const

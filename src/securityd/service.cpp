@@ -1165,6 +1165,40 @@ void Service::scanListeners()
     }
     for (quint16 port : m_remote.ports(net.first)) if (!tcp.contains(port)) tcp.append(port);
     for (quint16 port : m_remote.portsUdp(net.first)) if (!udp.contains(port)) udp.append(port);
+    // Zirah Remote for networks without UDP: TCP 443 goes to its line's TCP
+    // port, while remote desktop may be reached here, and only while the line
+    // itself listens there (TCP 4741 opens for nothing else); never where
+    // another program (a web server, a box's) takes 443 itself
+    {
+        bool web = false;
+        QString takenBy;
+        if (m_remote.webDoor(net.first)) {
+            bool lineTcp = false, otherOn4741 = false;
+            for (const Listener &l : std::as_const(m_listeners)) {
+                if (l.proto != QLatin1String("tcp")) continue;
+                if (l.port == 4741) (isRemoteLine(l) ? lineTcp : otherOn4741) = true;
+                else if (l.port == 443) takenBy = l.who.name.isEmpty() ? l.who.key : l.who.name;
+            }
+            web = lineTcp && !otherOn4741 && takenBy.isEmpty();
+            if (web && !tcp.contains(4741)) tcp.append(4741);
+        }
+        if (takenBy != m_webTakenBy) {
+            if (!takenBy.isEmpty())
+                log(QStringLiteral("rule"), QStringLiteral("Zirah Remote isn’t reached over TCP 443 here: %1 listens on that port itself").arg(takenBy));
+            m_webTakenBy = takenBy;
+        }
+        if (!m_remoteWebSet || web != m_remoteWeb) {
+            // (a firewall from before 0.9.13 has no remote_web set: tried once, not every tick)
+            const bool set = netfilter::setRemoteWeb(web);
+            if (!set && !m_remoteWebSet) qWarning("zirah-securityd: the firewall has no remote_web set");
+            if (set && (m_remoteWebSet || web))
+                log(web ? QStringLiteral("allowed") : QStringLiteral("rule"),
+                    web ? QStringLiteral("Zirah Remote may be reached over TCP 443 on %1").arg(net.second)
+                        : QStringLiteral("Zirah Remote is no longer reached over TCP 443"));
+            m_remoteWebSet = true;
+            m_remoteWeb = web;
+        }
+    }
     // The tailnet, when the person lets it reach this computer: what they
     // share on a network they trust (remote login and desktop, Nearby Share,
     // apps allowed on every network), nothing else

@@ -1,6 +1,7 @@
 // The security service's side of Zirah Remote's second step (remote.h):
 // setting it up for the program that began it, who it's asked of, each code
-// once, and the locks on wrong numbers (one app's, and all apps' together)
+// once, and the locks on wrong numbers (one app's, and all apps' together);
+// and where the line over TCP is let in (W1)
 #include "../remote.h"
 #include "../secondstep.h"
 #include "../../keyring/totp.h"
@@ -268,6 +269,32 @@ private slots:
         QCOMPARE(r.secondStep(m_uid).value(QLatin1String("set")).toBool(), true);
         QVERIFY(r.secondStepAsked(m_uid, QStringLiteral("0011223344556677")));
         QCOMPARE(r.checkCode(m_uid, QStringLiteral("0011223344556677"), QStringLiteral("123456")), QStringLiteral("none"));
+    }
+
+    // Zirah Remote over TCP (W1): the line's TCP port, and TCP 443 sent to it,
+    // exactly where and while UDP 4741 is open, nowhere else (the service then
+    // opens it only for the line itself: service.cpp scanListeners)
+    void tcpWhereTheDesktopIs()
+    {
+        RemoteAccess r;
+        const QString home = QStringLiteral("wifi:home"), cafe = QStringLiteral("wifi:cafe");
+        QVERIFY(!r.webDoor(home));
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "trusted"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QVERIFY(r.webDoor(home));
+        QVERIFY(r.portsUdp(home).contains(4741));
+        QVERIFY(!r.webDoor(cafe));
+        QVERIFY(r.portsUdp(cafe).isEmpty());
+        QVERIFY(!r.webDoor(QStringLiteral("none")));
+        // (never as a port of its own: not for any program that takes it)
+        QVERIFY(!r.ports(home).contains(4741));
+        QVERIFY(!r.portsTrusted().contains(4741));
+        QVERIFY(r.setDesktop(false, {}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QVERIFY(!r.webDoor(home));
+        QVERIFY(r.portsUdp(home).isEmpty());
+        // On every network: everywhere but "none"
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QVERIFY(r.webDoor(cafe));
+        QVERIFY(!r.webDoor(QStringLiteral("none")));
     }
 
     void removing()

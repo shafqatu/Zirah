@@ -375,6 +375,10 @@ private:
     Tailscale m_tailscale{this};
     QList<quint16> m_tailTcp, m_tailUdp;    // what answers on the tailnet now
     bool m_tailReach = false, m_tailSet = false;
+    // Zirah Remote over TCP 443 (remote_web): sent to the line now; set once;
+    // the program that takes TCP 443 itself, so it isn't sent ("" if none)
+    bool m_remoteWeb = false, m_remoteWebSet = false;
+    QString m_webTakenBy;
     QString m_vpnShown;                     // the VPN state the shell was last told about
     QHash<QString, Question> m_questions;
     QHash<QString, QString> m_openFor;      // who.key|site|uid → question id

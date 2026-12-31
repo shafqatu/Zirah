@@ -83,6 +83,7 @@ private:
     enum class State { SigningIn, Checking, Numbers, CheckingNumbers, Letting, Live, Away, Ending };
     struct Conn {
         QString address, name, system, key, may, can;   // may: what the app was paired for; can: what it got
+        bool overTcp = false;   // the same line over TCP 443, where its network lets no UDP through
         State state = State::SigningIn;
         int wrong = 0;
         qint64 since = 0;

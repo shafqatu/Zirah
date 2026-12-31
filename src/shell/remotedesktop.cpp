@@ -35,7 +35,7 @@
 
 namespace {
 RemoteDesktop *s_instance = nullptr;
-constexpr quint16 kPort = 4741;                // UDP (src/remote/line/src/lib.rs PORT)
+constexpr quint16 kPort = 4741;                // UDP, and TCP for networks without UDP (src/remote/line/src/lib.rs PORT, tcp.rs)
 constexpr int kAskSeconds = 30;               // the Pair question
 constexpr int kTriesEach = 3, kTriesAll = 5;   // wrong passwords: in one connection, from one address in ten minutes
 constexpr int kMostWaiting = 3, kMostLive = 4;
@@ -353,7 +353,7 @@ void RemoteDesktop::startLine(const QByteArray &keys)
     // (announced on this network only while pairing is open: apps find it then by its name)
     QByteArray start = "start " + QJsonDocument(QJsonObject{{"keys", QString::fromUtf8(keys)}, {"port", kPort}, {"name", name},
                                                             {"look", shell ? shell->themeName() : QString()}, {"announce", true},
-                                                            {"peers", peers()}}).toJson(QJsonDocument::Compact);
+                                                            {"tcp", true}, {"peers", peers()}}).toJson(QJsonDocument::Compact);
     sendPacket(m_lineFd, start, -1);
     start.fill('\0');
     qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d)", kPort);
@@ -484,7 +484,9 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
     } else if (kind == "ready") {
         m_on = true;
         m_print = body.value(QLatin1String("print")).toString();
-        qInfo("zirah-shell: remote desktop is on, UDP %d, key %s", body.value(QLatin1String("port")).toInt(), qPrintable(m_print));
+        // (TCP 0: the line has no TCP port, so networks without UDP can't reach it)
+        qInfo("zirah-shell: remote desktop is on, UDP %d, TCP %d, key %s", body.value(QLatin1String("port")).toInt(),
+              body.value(QLatin1String("tcp")).toInt(), qPrintable(m_print));
         tellSecurity();
         if (m_pairUntil > now()) openPairing();
         emit changed();
@@ -549,9 +551,11 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         it->state = State::Live;
         const char *can = it->can == QLatin1String("see") ? "can see the screen" : "can see and use the screen";
         if (it->cameBack) {
-            qInfo("zirah-shell: remote desktop: %s (%s) came back (%s; %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
-                  qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()));
-            log(QStringLiteral("%1 (%2) came back from %3 after its line dropped").arg(it->name, it->system, it->address));
+            qInfo("zirah-shell: remote desktop: %s (%s) came back (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
+                  qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()),
+                  it->overTcp ? "TCP" : "UDP");
+            log(QStringLiteral("%1 (%2) came back from %3%4 after its line dropped")
+                    .arg(it->name, it->system, it->address, it->overTcp ? QStringLiteral(" over TCP 443") : QString()));
         } else {
             it->since = now();
             // In with its password while a session of its own is kept: the app
@@ -567,10 +571,12 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
             }
             it = m_conns.find(id);
             if (it == m_conns.end()) return;
-            qInfo("zirah-shell: remote desktop: %s (%s) connected (%s; %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
-                  qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()));
-            log(QStringLiteral("%1 (%2) connected from %3%4; %5").arg(it->name, it->system, it->address,
-                                                                       it->passedSecond ? QStringLiteral(" with the second step") : QString(),
+            qInfo("zirah-shell: remote desktop: %s (%s) connected (%s; %s, %s, %s)", qPrintable(it->name), qPrintable(it->address), can,
+                  qPrintable(body.value(QLatin1String("group")).toString()), qPrintable(body.value(QLatin1String("cipher")).toString()),
+                  it->overTcp ? "TCP" : "UDP");
+            log(QStringLiteral("%1 (%2) connected from %3%4%5; %6").arg(it->name, it->system, it->address,
+                                                                         it->overTcp ? QStringLiteral(" over TCP 443") : QString(),
+                                                                         it->passedSecond ? QStringLiteral(" with the second step") : QString(),
                                                                        it->can == QLatin1String("see") ? QStringLiteral("it can see the screen")
                                                                                                        : QStringLiteral("it can see and use the screen")));
         }
@@ -683,6 +689,7 @@ void RemoteDesktop::hello(const QJsonObject &body)
     c.system = systemName(body.value(QLatin1String("system")).toString());
     c.key = key;
     c.may = may;
+    c.overTcp = body.value(QLatin1String("path")).toString() == QLatin1String("tcp");
     for (const QJsonValue &o : body.value(QLatin1String("offers")).toArray()) {
         c.comeBack |= o.toString() == QLatin1String("come-back");
         c.secondStep |= o.toString() == QLatin1String("second-step");

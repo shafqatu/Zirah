@@ -70,6 +70,13 @@ bool setTailnet(bool reach, const QList<quint16> &tcp, const QList<quint16> &udp
     return nft(script);
 }
 
+bool setRemoteWeb(bool on)
+{
+    QByteArray script = "flush set inet zirah remote_web\n";
+    if (on) script += "add element inet zirah remote_web { 443 }\n";
+    return nft(script);
+}
+
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers)
 {
     QByteArray script = "flush set inet zirah cast_peers\n";
