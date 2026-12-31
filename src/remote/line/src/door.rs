@@ -21,6 +21,9 @@ use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::{mpsc, watch};
 
+/// Connections not live yet (their handshake, a password): at most this
+/// many by UDP and TCP, and as many again through the relay, so nobody
+/// holding a relay knock key (the relay itself) can keep others out
 pub const MOST_WAITING: usize = 3;
 pub const MOST_LIVE: usize = 4;
 const PAIR_TRIES: u32 = 3;
@@ -111,6 +114,8 @@ struct State {
     peers: StdMutex<HashMap<[u8; 32], PairedPeer>>,
     window: StdMutex<Option<Window>>,
     conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool)>>,   // id → (its line, live)
+    /// The ids of those through the relay
+    relayed: StdMutex<std::collections::HashSet<String>>,
     to_shell: mpsc::Sender<ToShell>,
 }
 
@@ -283,6 +288,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         peers: StdMutex::new(HashMap::new()),
         window: StdMutex::new(None),
         conns: StdMutex::new(HashMap::new()),
+        relayed: StdMutex::default(),
         to_shell,
     });
     state.set_peers(cfg.peers);
@@ -295,9 +301,11 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     let mut reports_open = true;
     // One for each way in: the same limits, the same handling
     let take = |incoming: quinn::Incoming, via: Way, next: &mut u64| {
+        let through = matches!(via, Way::Relay(_));
         let (waiting, live) = {
             let c = state.conns.lock().unwrap();
-            (c.values().filter(|(_, l)| !l).count(), c.values().filter(|(_, l)| *l).count())
+            let r = state.relayed.lock().unwrap();
+            (c.iter().filter(|(id, (_, l))| !l && r.contains(*id) == through).count(), c.values().filter(|(_, l)| *l).count())
         };
         if waiting >= MOST_WAITING || live >= MOST_LIVE {
             incoming.refuse();
@@ -307,12 +315,16 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         let cid = format!("remote-{next}");
         let (tx, rx) = mpsc::channel(16);
         state.conns.lock().unwrap().insert(cid.clone(), (tx, false));
+        if through {
+            state.relayed.lock().unwrap().insert(cid.clone());
+        }
         let st = state.clone();
         let from = incoming.remote_address();
         tokio::spawn(async move {
             let mut number = None;
             let why = connection(&st, &cid, incoming, rx, &via, &mut number).await;
             st.conns.lock().unwrap().remove(&cid);
+            st.relayed.lock().unwrap().remove(&cid);
             if let Some(why) = why {
                 st.tell(ToShell::Bye { id: cid, why }).await;
             }
@@ -380,11 +392,14 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                         for t in all { let _ = t.try_send(ToConn::Stop(why.clone())); }
                     }
                     FromShell::Relay(new) => {
-                        // (the same again: the link stays as it is)
+                        // (the same again, its addresses in another order too: the
+                        // link stays as it is)
                         state.relay.send_if_modified(|now| {
-                            let changed = *now != new;
+                            if relay::same_setting(now.as_ref(), new.as_ref()) {
+                                return false;
+                            }
                             *now = new;
-                            changed
+                            true
                         });
                     }
                     FromShell::Off => break,
