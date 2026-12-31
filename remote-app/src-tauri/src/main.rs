@@ -18,11 +18,11 @@ use serde_json::json;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
-use std::time::Duration;
-use store::{Settings, Store};
+use std::time::{Duration, Instant, SystemTime};
+use store::{Saved, Settings, Store};
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Manager, State};
-use tokio::sync::{mpsc, Mutex};
+use tokio::sync::{mpsc, Mutex, Notify};
 use words::Failure;
 
 const THEMES: &[&str] = &["Frosted", "Glass", "Gel", "Unix Classic", "Gray Classic", "Mono"];
@@ -31,7 +31,8 @@ const THEMES: &[&str] = &["Frosted", "Glass", "Gel", "Unix Classic", "Gray Class
 ///   FRAME  u32 frame number, u8 key, then the frame as the line gives it
 ///          (u16 count, that many u16 x, y, w, h that changed, then H.264, Annex B)
 ///   TILES  the tiles message (u32 after, u16 count, each u16 x, y, w, h, u32 length, PNG)
-///   JSON   UTF-8 JSON {"type": …}: signIn, waiting, go, screen, stats, clipboard, ended
+///   JSON   UTF-8 JSON {"type": …}: signIn, waiting, go, screen, stats, clipboard, ended;
+///          and coming back after a drop: away, trying, back, backRefused
 /// All of it as raw bytes (InvokeResponseBody::Raw), in order: Tauri numbers
 /// a channel's messages and the page's Channel hands them on in that order.
 mod to_page {
@@ -57,6 +58,28 @@ struct Live {
     /// The line's input, once it runs (after the first password)
     input: Option<mpsc::Sender<Input>>,
     can_use: bool,
+    /// The saved Zirah's id (for coming back)
+    zirah: String,
+    /// The one-time key for coming back after a drop, once the Zirah gave one
+    back: Option<BackKey>,
+    /// The line dropped: coming back with the key (come_back), until then
+    away: Option<SystemTime>,
+    /// Try now (the page's button), or this computer woke up
+    wake: Arc<Notify>,
+}
+
+/// The Zirah's one-time key for coming back after a drop (CONTRACT.md
+/// "Coming back"): in memory only, wiped when it goes
+struct BackKey {
+    /// (wiped when it goes)
+    key: line::wipe::Secret,
+    /// How long the Zirah keeps the session once the line drops
+    seconds: u32,
+}
+
+/// Why a line ended that the app may come back from: dropped, not ended by anyone
+fn dropped(why: &str) -> bool {
+    why.starts_with("lost") || why == "app-gone"
 }
 
 impl App {
@@ -405,23 +428,44 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
         return Err(Failure::new("forgotten", "That Zirah isn’t saved here any more", String::new()));
     };
     let identity = st.identity()?;
-    // This network is asked at once, for if the saved places don't answer
-    let mut browse = Some(tauri::async_runtime::spawn_blocking(|| discover::browse(Duration::from_millis(1500))));
-    let mut tried: Vec<SocketAddr> = Vec::new();
     let mut first: Vec<SocketAddr> = Vec::new();
     if let Some(a) = address.filter(|a| !a.trim().is_empty()) {
         if let Ok(v) = resolve(&a).await {
             first.extend(v);
         }
     }
+    let session = reach(&identity, &saved, first, None).await.map_err(|r| words::refused(r, false))?;
+    if !session.paired {
+        return Err(words::refused(line::app::Refused::NotPaired, false));
+    }
+    let address = session.address.to_string();
+    st.store.seen(&id, &address, &session.zirah_name, &session.zirah_look);
+    let info = json!({"id": id, "name": session.zirah_name, "system": session.zirah_system, "look": session.zirah_look,
+                      "address": address, "group": session.group, "cipher": session.cipher, "signature": "ML-DSA-65",
+                      "print": line::keys::print_of(&session.zirah_ed25519, &session.zirah_mldsa),
+                      "key": hex(&session.zirah_ed25519[..4])});
+    let generation = st.generation.fetch_add(1, Ordering::SeqCst) + 1;
+    *st.live.lock().await = Some(Live { generation, session: Arc::new(session), events, input: None, can_use: false, zirah: id, back: None, away: None,
+                                        wake: Arc::new(Notify::new()) });
+    Ok(info)
+}
+
+/// Reach a saved Zirah by the keys saved at pairing: these places first, then
+/// where it was last, then where this network says it is. each: how long to
+/// give one place (coming back tries again soon, so it doesn't wait long)
+async fn reach(identity: &Identity, saved: &Saved, mut first: Vec<SocketAddr>, each: Option<Duration>) -> Result<Session, line::app::Refused> {
+    use line::app::Refused;
+    let id = saved.id();
+    // This network is asked at once, for if the saved places don't answer
+    let mut browse = Some(tauri::async_runtime::spawn_blocking(|| discover::browse(Duration::from_millis(1500))));
     for a in saved.zirah.addresses.iter().take(3) {
         if let Ok(v) = resolve(a).await {
             first.extend(v.into_iter().take(2));
         }
     }
-    let mut session = None;
+    let mut tried: Vec<SocketAddr> = Vec::new();
     let mut refused = None;
-    'outer: for round in 0..2 {
+    for round in 0..2 {
         let places_now = if round == 0 {
             first.clone()
         } else {
@@ -436,38 +480,21 @@ async fn connect(st: State<'_, App>, id: String, address: Option<String>, events
                 continue;
             }
             tried.push(addr);
-            match Session::open(&identity, addr, Some(&saved.zirah.peer), &my_name(), system()).await {
-                Ok(s) => {
-                    session = Some(s);
-                    break 'outer;
-                }
-                Err(line::app::Refused::NoAnswer) => refused = Some(line::app::Refused::NoAnswer),
+            let me = my_name();
+            let open = Session::open(identity, addr, Some(&saved.zirah.peer), &me, system());
+            let r = match each {
+                Some(d) => tokio::time::timeout(d, open).await.unwrap_or(Err(Refused::NoAnswer)),
+                None => open.await,
+            };
+            match r {
+                Ok(s) => return Ok(s),
+                Err(Refused::NoAnswer) => refused = Some(Refused::NoAnswer),
                 // A changed key, not paired, another version: said at once, not tried elsewhere
-                Err(r) => {
-                    refused = Some(r);
-                    break 'outer;
-                }
+                Err(r) => return Err(r),
             }
         }
-        if round == 0 && session.is_none() && !matches!(refused, Some(line::app::Refused::NoAnswer) | None) {
-            break;
-        }
     }
-    let Some(session) = session else {
-        return Err(words::refused(refused.unwrap_or(line::app::Refused::NoAnswer), false));
-    };
-    if !session.paired {
-        return Err(words::refused(line::app::Refused::NotPaired, false));
-    }
-    let address = session.address.to_string();
-    st.store.seen(&id, &address, &session.zirah_name, &session.zirah_look);
-    let info = json!({"id": id, "name": session.zirah_name, "system": session.zirah_system, "look": session.zirah_look,
-                      "address": address, "group": session.group, "cipher": session.cipher, "signature": "ML-DSA-65",
-                      "print": line::keys::print_of(&session.zirah_ed25519, &session.zirah_mldsa),
-                      "key": hex(&session.zirah_ed25519[..4])});
-    let generation = st.generation.fetch_add(1, Ordering::SeqCst) + 1;
-    *st.live.lock().await = Some(Live { generation, session: Arc::new(session), events, input: None, can_use: false });
-    Ok(info)
+    Err(refused.unwrap_or(Refused::NoAnswer))
 }
 
 /// The account's password on the Zirah, sealed; the Zirah checks it (PAM) and
@@ -506,6 +533,7 @@ fn json_msg(v: serde_json::Value) -> InvokeResponseBody {
 async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<InvokeResponseBody>, session: Arc<Session>, generation: u64) {
     let st = app.state::<App>();
     let mut ended = false;
+    tauri::async_runtime::spawn(watch_sleep(app.clone(), generation, session.clone()));
     while let Some(ev) = rx.recv().await {
         let msg = match ev {
             Event::Frame { number, key, data } => {
@@ -543,7 +571,38 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 }
                 json_msg(json!({"type": "stats", "stats": v}))
             }
+            Event::ComeBackKey { key, seconds } => {
+                let kept = match st.live.lock().await.as_mut().filter(|l| l.generation == generation) {
+                    Some(l) => {
+                        l.back = Some(BackKey { key, seconds });
+                        true
+                    }
+                    None => false,
+                };
+                // Kept: the Zirah is told, and takes only this one from now on
+                // (until then the one before, if a drop comes first)
+                if kept {
+                    let _ = session.got_back_key().await;
+                }
+                json_msg(json!({"type": "comeBackKey", "seconds": seconds}))
+            }
+            Event::ComeBack { ok, why } => json_msg(json!({"type": if ok { "back" } else { "backRefused" }, "why": why})),
             Event::Ended { why } => {
+                // The line dropped and the Zirah keeps the session: come back with its key
+                if dropped(&why) {
+                    let mut live = st.live.lock().await;
+                    if let Some(l) = live.as_mut().filter(|l| l.generation == generation && l.back.is_some() && l.away.is_none()) {
+                        let seconds = l.back.as_ref().map_or(0, |b| b.seconds);
+                        let until = SystemTime::now() + Duration::from_secs(seconds as u64);
+                        l.away = Some(until);
+                        l.input = None;
+                        l.can_use = false;
+                        drop(live);
+                        let _ = events.send(json_msg(json!({"type": "away", "why": why, "seconds": seconds, "until": unix_ms(until)})));
+                        tauri::async_runtime::spawn(come_back(app.clone(), generation));
+                        return;
+                    }
+                }
                 ended = true;
                 let (title, detail) = words::ended(&why);
                 json_msg(json!({"type": "ended", "why": why, "title": title, "detail": detail}))
@@ -561,6 +620,281 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
     if live.as_ref().is_some_and(|l| l.generation == generation) {
         *live = None;
     }
+}
+
+fn unix_ms(t: SystemTime) -> u64 {
+    t.duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+/// A clock that goes on while this computer sleeps: CLOCK_MONOTONIC on macOS,
+/// CLOCK_BOOTTIME on Linux (Instant stops while asleep on both). Windows: the
+/// wall clock (a jump of it looks like sleep there; the line then only comes
+/// back a few seconds early, with its key)
+#[cfg(unix)]
+fn clock_through_sleep() -> Duration {
+    #[cfg(target_os = "linux")]
+    const CLOCK: libc::clockid_t = libc::CLOCK_BOOTTIME;
+    #[cfg(not(target_os = "linux"))]
+    const CLOCK: libc::clockid_t = libc::CLOCK_MONOTONIC;
+    let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: t is a valid timespec to write to
+    if unsafe { libc::clock_gettime(CLOCK, &mut t) } != 0 {
+        return Duration::ZERO;
+    }
+    Duration::new(t.tv_sec as u64, t.tv_nsec as u32)
+}
+
+#[cfg(not(unix))]
+fn clock_through_sleep() -> Duration {
+    SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default()
+}
+
+/// Whether this computer slept: the clock that goes on while asleep went
+/// much further than the one that stops (Instant), since the last look
+struct Sleep {
+    through: Duration,
+    mono: Instant,
+}
+
+impl Sleep {
+    fn new() -> Self {
+        Sleep { through: clock_through_sleep(), mono: Instant::now() }
+    }
+    /// How much longer the one went than the other since the last look
+    fn slept(&mut self) -> Duration {
+        let (through, mono) = (clock_through_sleep(), Instant::now());
+        let w = through.saturating_sub(self.through);
+        let m = mono.duration_since(self.mono);
+        self.through = through;
+        self.mono = mono;
+        w.saturating_sub(m)
+    }
+}
+
+/// While connected: if this computer slept longer than the Zirah waits for a
+/// quiet line (20 s), the line is gone there, so it's let go here at once and
+/// the app comes back now, not 20 s after waking
+async fn watch_sleep(app: AppHandle, generation: u64, session: Arc<Session>) {
+    let st = app.state::<App>();
+    let mut sleep = Sleep::new();
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        match st.live.lock().await.as_ref() {
+            Some(l) if l.generation == generation && l.away.is_none() && Arc::ptr_eq(&l.session, &session) => {}
+            _ => return,
+        }
+        // (the Zirah reads "slept" as a dropped line and keeps the session:
+        // door.rs ended_why)
+        if sleep.slept() > Duration::from_secs(15) {
+            session.drop_line("slept");
+            return;
+        }
+    }
+}
+
+/// The line dropped: new connections to the same Zirah, each with the key,
+/// every 1 to 5 seconds (at once after Try now or waking from sleep), until
+/// the Zirah takes it, says it no longer keeps the session (then the
+/// password, on that connection), or the time it keeps it is over
+// (boxed: it starts pump, which starts it)
+fn come_back(app: AppHandle, generation: u64) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> {
+    Box::pin(come_back_with(app, generation))
+}
+
+async fn come_back_with(app: AppHandle, generation: u64) {
+    let st = app.state::<App>();
+    let identity = match st.identity() {
+        Ok(i) => i,
+        Err(f) => {
+            // (this computer's keys can't be read: nothing to come back with)
+            let events = st.live.lock().await.as_ref().filter(|l| l.generation == generation).map(|l| l.events.clone());
+            if let Some(events) = events {
+                let _ = events.send(json_msg(json!({"type": "ended", "why": f.code, "title": f.message, "detail": f.detail})));
+            }
+            clear(&st, generation).await;
+            return;
+        }
+    };
+    let mut tries = 0u32;
+    // (a changed key where it was: something else has that address now, so
+    // the other places next; said only if it's still so when the time is over)
+    let mut key_changed = false;
+    loop {
+        let (key, until, zirah, wake, events, last) = {
+            let live = st.live.lock().await;
+            match live.as_ref() {
+                Some(l) if l.generation == generation => match (&l.back, l.away) {
+                    (Some(b), Some(until)) => (line::wipe::Secret(b.key.0.clone()), until, l.zirah.clone(), l.wake.clone(), l.events.clone(), l.session.address),
+                    _ => return,
+                },
+                _ => return,
+            }
+        };
+        let left = until.duration_since(SystemTime::now()).unwrap_or_default();
+        if left.is_zero() {
+            give_up(&st, generation, &events, if key_changed { "key-changed" } else { "kept-over" }).await;
+            return;
+        }
+        if tries > 0 {
+            // 1, 2, 3, then every 5 seconds; at once on Try now or after sleep
+            let wait = Duration::from_secs([1, 2, 3, 5][(tries as usize - 1).min(3)]).min(left);
+            let start = Instant::now();
+            let mut sleep = Sleep::new();
+            while start.elapsed() < wait {
+                tokio::select! {
+                    _ = wake.notified() => break,
+                    _ = tokio::time::sleep(Duration::from_millis(250)) => {}
+                }
+                if sleep.slept() > Duration::from_secs(2) {
+                    break;
+                }
+            }
+        }
+        tries += 1;
+        let Some(saved) = st.store.zirahs().into_iter().find(|s| s.id() == zirah) else {
+            give_up(&st, generation, &events, "forgotten").await;
+            return;
+        };
+        let left = until.duration_since(SystemTime::now()).unwrap_or_default();
+        let _ = events.send(json_msg(json!({"type": "trying", "tries": tries, "until": unix_ms(until), "left": left.as_secs()})));
+        // (10 s a place: the hybrid handshake is large, and far, lossy lines are slow)
+        let first = if key_changed { Vec::new() } else { vec![last] };
+        let r = reach(&identity, &saved, first, Some(Duration::from_secs(10))).await;
+        // (Leave pressed, or another Zirah opened, while it tried)
+        if !still_away(&st, generation).await {
+            if let Ok(s) = r {
+                s.drop_line("bye");
+            }
+            return;
+        }
+        let session = match r {
+            Ok(s) if s.paired => Arc::new(s),
+            Ok(s) => {
+                s.drop_line("bye");
+                give_up(&st, generation, &events, "not-paired").await;
+                return;
+            }
+            Err(line::app::Refused::NoAnswer) | Err(line::app::Refused::Failed { .. }) => continue,
+            Err(line::app::Refused::KeyChanged) => {
+                // Refused here, before anything was sent: the key never leaves
+                // for a Zirah that isn't the one paired
+                key_changed = true;
+                continue;
+            }
+            Err(r) => {
+                let f = words::refused(r, false);
+                let _ = events.send(json_msg(json!({"type": "ended", "why": f.code, "title": f.message, "detail": f.detail})));
+                clear(&st, generation).await;
+                return;
+            }
+        };
+        key_changed = false;
+        let sent = session.come_back(&key.0, false).await;
+        drop(key);
+        if sent.is_err() {
+            session.drop_line("bye");
+            continue;
+        }
+        let (mut rx, tx) = session.clone().run().await;
+        // The answer, for as long as this line lives (QUIC lets a dead one go
+        // within 20 s), it's still away, and the time kept isn't over. Never
+        // given up on while the line lives: the Zirah may already have let it
+        // in, and a connection left open would hold the session with nobody there
+        let answer: Result<(bool, String), String> = loop {
+            let left = until.duration_since(SystemTime::now()).unwrap_or_default();
+            if left.is_zero() {
+                break Err("kept-over".into());
+            }
+            match tokio::time::timeout(Duration::from_millis(500).min(left), rx.recv()).await {
+                Ok(Some(Event::ComeBack { ok, why })) => break Ok((ok, why)),
+                Ok(Some(Event::Ended { why })) => break Err(why),
+                Ok(Some(_)) => {}
+                Ok(None) => break Err("lost".into()),
+                Err(_) => {
+                    if !still_away(&st, generation).await {
+                        break Err("left".into());
+                    }
+                }
+            }
+        };
+        match answer {
+            Ok((ok, why)) => {
+                let mut live = st.live.lock().await;
+                let Some(l) = live.as_mut().filter(|l| l.generation == generation && l.away.is_some()) else {
+                    // Left meanwhile: in again there, so out at once (it ends there now)
+                    drop(live);
+                    bye(&tx).await;
+                    return;
+                };
+                l.session = session.clone();
+                l.input = Some(tx);
+                l.away = None;
+                // ok: the key stays until the next one comes (the Zirah takes
+                // it until then). Not: the Zirah no longer keeps it
+                if !ok {
+                    l.back = None;
+                }
+                drop(live);
+                // ok: in again (GO follows, with a fresh picture). Not: the
+                // password, here, on this connection
+                let _ = events.send(json_msg(json!({"type": if ok { "back" } else { "backRefused" }, "why": why})));
+                tauri::async_runtime::spawn(pump(app.clone(), rx, events, session, generation));
+                return;
+            }
+            Err(why) if why == "left" => {
+                bye(&tx).await;
+                return;
+            }
+            Err(why) if why == "kept-over" => {
+                bye(&tx).await;
+                give_up(&st, generation, &events, "kept-over").await;
+                return;
+            }
+            // Dropped again before the answer: once more, with the same key
+            Err(why) if dropped(&why) || why == "ended" => {
+                session.drop_line("bye");
+                continue;
+            }
+            // The Zirah ended it (turned off, stopped, not paired…)
+            Err(why) => {
+                give_up(&st, generation, &events, &why).await;
+                return;
+            }
+        }
+    }
+}
+
+/// Still waiting to come back: not left, no other Zirah opened since
+async fn still_away(st: &App, generation: u64) -> bool {
+    st.live.lock().await.as_ref().is_some_and(|l| l.generation == generation && l.away.is_some())
+}
+
+/// Leaves a connection that was taken in: the Zirah ends the session there now
+async fn bye(tx: &tokio::sync::mpsc::Sender<Input>) {
+    let _ = tx.send(Input::Bye).await;
+    tokio::time::sleep(Duration::from_millis(80)).await;
+}
+
+async fn clear(st: &App, generation: u64) {
+    let mut live = st.live.lock().await;
+    if live.as_ref().is_some_and(|l| l.generation == generation) {
+        *live = None;
+    }
+}
+
+async fn give_up(st: &App, generation: u64, events: &Channel<InvokeResponseBody>, why: &str) {
+    let (title, detail) = words::ended(why);
+    let _ = events.send(json_msg(json!({"type": "ended", "why": why, "title": title, "detail": detail})));
+    clear(st, generation).await;
+}
+
+/// Try now, while coming back
+#[tauri::command]
+async fn come_back_now(st: State<'_, App>) -> Result<(), ()> {
+    if let Some(l) = st.live.lock().await.as_ref().filter(|l| l.away.is_some()) {
+        l.wake.notify_one();
+    }
+    Ok(())
 }
 
 /// Keys, the pointer, buttons and the wheel, as the page saw them (already in
@@ -628,15 +962,35 @@ async fn clipboard_to_zirah(st: State<'_, App>, last: Option<String>) -> Result<
     }
 }
 
-async fn disconnect_now(st: &App) {
+/// Returns the leave told to a Zirah that keeps the session (when it was
+/// away): quitting waits for it, briefly, so nothing is kept there for nobody
+async fn disconnect_now(st: &App) -> Option<tauri::async_runtime::JoinHandle<()>> {
     let live = st.live.lock().await.take();
-    if let Some(l) = live {
-        if let Some(tx) = l.input {
+    let mut leaving = None;
+    if let Some(mut l) = live {
+        if let Some(tx) = l.input.take() {
             let _ = tx.send(Input::Bye).await;
             tokio::time::sleep(Duration::from_millis(80)).await;
         }
+        // Left while coming back: the Zirah is told (once, briefly), so the
+        // session it keeps ends there now, not when its time is over
+        if let (Some(_), Some(back)) = (l.away, l.back.take()) {
+            if let (Ok(identity), Some(saved)) = (st.identity(), st.store.zirahs().into_iter().find(|s| s.id() == l.zirah)) {
+                let last = l.session.address;
+                leaving = Some(tauri::async_runtime::spawn(async move {
+                    if let Ok(s) = reach(&identity, &saved, vec![last], Some(Duration::from_secs(3))).await {
+                        if s.come_back(&back.key.0, true).await.is_ok() {
+                            tokio::time::sleep(Duration::from_millis(500)).await;
+                        }
+                        s.drop_line("bye");
+                    }
+                    drop(back);
+                }));
+            }
+        }
         drop(l.session);
     }
+    leaving
 }
 
 #[tauri::command]
@@ -661,6 +1015,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             app_info,
             update_check,
+            come_back_now,
             update_install,
             set_theme,
             list_zirahs,
@@ -682,7 +1037,10 @@ fn main() {
             if let tauri::RunEvent::Exit = event {
                 let st = app.state::<App>();
                 tauri::async_runtime::block_on(async {
-                    let _ = tokio::time::timeout(Duration::from_millis(400), disconnect_now(&st)).await;
+                    // (and, if it was coming back, the Zirah told to stop keeping it: 4 s at most)
+                    if let Ok(Some(leaving)) = tokio::time::timeout(Duration::from_millis(400), disconnect_now(&st)).await {
+                        let _ = tokio::time::timeout(Duration::from_secs(4), leaving).await;
+                    }
                 });
             }
         });

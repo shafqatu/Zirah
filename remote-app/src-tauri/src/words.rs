@@ -103,6 +103,10 @@ pub fn ended(why: &str) -> (String, String) {
         "key-changed" => ("This isn’t the Zirah you paired with", "Its keys changed. Nothing was sent."),
         "not-paired" => ("The Zirah doesn’t know this computer any more", "Forget it here and pair again."),
         "app" | "bye" => ("You disconnected", ""),
+        // Coming back after a drop (CONTRACT.md "Coming back")
+        "kept-over" => ("The Zirah no longer keeps your session", "The line was down longer than it waits. Your apps there are as you left them: connect again."),
+        "came-back" => ("This connection moved to a new line", ""),
+        "forgotten" => ("That Zirah isn’t saved here any more", ""),
         w if w.starts_with("lost") => ("The line to the Zirah was lost", "The network may have dropped. Connect again."),
         _ => ("The Zirah ended the connection", ""),
     };
@@ -132,5 +136,7 @@ mod tests {
         assert!(refused(Refused::KeyChanged, false).detail.contains("someone may be in between"));
         assert_eq!(pairing("numbers").code, "numbers");
         assert_eq!(ended("too-many").0, "Too many wrong passwords");
+        assert_eq!(ended("kept-over").0, "The Zirah no longer keeps your session");
+        assert!(ended("lost: timed out").0.contains("lost"));
     }
 }

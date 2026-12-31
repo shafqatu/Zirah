@@ -531,7 +531,8 @@ function pageConnect(k) {
       <p style="margin:0;line-height:1.55;color:${c.muted};">By the keys kept when you paired. It answers no other computer, and this one talks to no other Zirah under its name.</p>
     </div>`;
   } else if (C.stage === 'password' || C.stage === 'checking') {
-    const wrong = C.wrong ? banner(k, 'danger', 'That isn’t the password', C.left != null ? `${C.left} ${C.left === 1 ? 'try' : 'tries'} left on this connection.` : '') : '';
+    const wrong = C.wrong ? banner(k, 'danger', 'That isn’t the password', C.left != null ? `${C.left} ${C.left === 1 ? 'try' : 'tries'} left on this connection.` : '')
+      : C.backRefused ? banner(k, 'warn', 'The Zirah no longer keeps your session', 'The line was down longer than it waits, or it restarted. Your apps there are as you left them: sign in again.') : '';
     const busy = C.stage === 'checking';
     right = `<form id="signin" style="display:flex;flex-direction:column;gap:12px;margin:0;" autocomplete="off">
       <h2 style="font-size:21px;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.01em'};">Sign in to ${esc((info && info.name) || z.name)}</h2>
@@ -643,6 +644,16 @@ function liveOverlay(k) {
       <p style="margin:0;line-height:1.55;color:${c.muted};font-size:13px;">${codec ? `Its web view has no decoder for the Zirah’s picture (${esc(codec)}, H.264).` : 'Its web view has no WebCodecs video decoder, which Zirah Remote shows the picture with.'} ${S.info.computer === 'Linux' ? 'On Linux that comes with WebKitGTK 2.44 or newer and GStreamer’s H.264 decoder (gstreamer1.0-libav).' : 'Update the system, then try again.'}</p>
       <span style="display:flex;gap:8px;margin-top:6px;">${button(k, 'Disconnect', 'disconnect', 'primary')}</span>`);
   }
+  if (C.away && !C.ended) {
+    // The line dropped: the app comes back by itself with the Zirah's
+    // one-time key (the board "Coming back on its own")
+    const until = new Date(C.away.until);
+    const at = `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}`;
+    return wrap(`${spinner(30, c.mono ? '#000000' : c.dark ? 'rgba(255,255,255,0.85)' : c.accent)}
+      <h2 style="font-size:18px;font-weight:600;">Coming back… <span id="awayclock" style="font-variant-numeric:tabular-nums;">${awayClock(C)}</span></h2>
+      <p style="margin:0;line-height:1.55;color:${c.muted};font-size:13px;">The line dropped. Your Zirah keeps everything as you left it, until ${at}. Nothing to type: this window tries again every few seconds.</p>
+      <span style="display:flex;gap:8px;margin-top:6px;">${button(k, 'Leave', 'disconnect', 'secondary')}${button(k, 'Try now', 'comeBackNow', 'primary')}</span>`);
+  }
   if (C.ended) {
     return wrap(`${svg(C.ended.why === 'app' || C.ended.why === 'bye' ? ICON.power : ICON.stop, 30, c.mono ? '#000000' : c.muted, 2)}
       <h2 style="font-size:18px;font-weight:600;">${esc(C.ended.title)}</h2>
@@ -654,6 +665,12 @@ function liveOverlay(k) {
     return `<div style="position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:rgba(255,255,255,0.8);pointer-events:none;">${spinner(34, 'rgba(255,255,255,0.85)')}<span style="font-size:13px;">Waiting for the picture…</span></div>`;
   }
   return '';
+}
+
+// How long the line has been down, as m:ss
+function awayClock(C) {
+  const s = Math.max(0, Math.floor((Date.now() - C.away.since) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 // ---------------------------------------------------------------- render
@@ -904,13 +921,61 @@ function onEvent(m) {
       C.deadline = Date.now() + C.waitTotal * 1000;
       render();
       return;
-    case 'go':
+    case 'go': {
+      const again = !!C.go || C.backRefused;
+      // Back after a drop: a fresh picture, so a new engine on an empty stage
+      if (C.engine) {
+        C.engine.stop();
+        C.engine = null;
+        const stage = document.getElementById('stage');
+        if (stage) stage.replaceChildren();
+      }
       C.go = m;
       C.stage = 'live';
+      C.away = null;
+      C.backRefused = false;
       S.page = 'Live';
       render();
       startEngine(m);
-      announce(`Connected to ${C.zirah.name}${m.can === 'see' ? ', to see only' : ''}`);
+      announce(again ? `Back on ${C.zirah.name}` : `Connected to ${C.zirah.name}${m.can === 'see' ? ', to see only' : ''}`);
+      return;
+    }
+    case 'comeBackKey':
+      C.canComeBack = m.seconds;
+      return;
+    case 'away':
+      C.away = { since: Date.now(), until: m.until, tries: 0 };
+      if (C.engine) C.engine.end();
+      awayTicks(C);
+      if (S.page === 'Live') renderLiveOver();
+      announce('The line dropped. Coming back…');
+      return;
+    case 'trying':
+      if (!C.away) return;
+      C.away.tries = m.tries;
+      C.away.until = m.until;
+      return;
+    case 'back':
+      // GO follows, with the picture
+      C.away = null;
+      if (S.page === 'Live') renderLiveOver();
+      return;
+    case 'backRefused':
+      // The Zirah no longer keeps it (its time ran out, or it restarted): the password, on this connection
+      C.away = null;
+      if (C.engine) {
+        C.engine.stop();
+        C.engine = null;
+      }
+      C.go = null;
+      C.stats = null;
+      C.stage = 'password';
+      C.wrong = false;
+      C.left = null;
+      C.backRefused = true;
+      S.page = 'Connect';
+      render();
+      announce('The Zirah no longer keeps your session. Sign in again.');
       return;
     case 'screen':
       if (C.go) {
@@ -935,6 +1000,7 @@ function onEvent(m) {
       return;
     case 'ended':
       C.ended = m;
+      C.away = null;
       if (C.engine) C.engine.end();
       if (S.page === 'Live') renderLiveOver();
       else {
@@ -945,6 +1011,16 @@ function onEvent(m) {
       announce(m.title);
       return;
   }
+}
+
+// While coming back: the clock on the card, each second (only its text, so a
+// focused button stays focused)
+function awayTicks(C) {
+  const t = setInterval(() => {
+    if (S.conn !== C || !C.away || C.ended) return clearInterval(t);
+    const el = document.getElementById('awayclock');
+    if (el) el.textContent = awayClock(C);
+  }, 1000);
 }
 
 function startEngine(go) {
@@ -1083,6 +1159,7 @@ const ACT = {
     await loadZirahs();
     render();
   },
+  comeBackNow: () => api.invoke('come_back_now').catch(() => {}),
   disconnect: async () => {
     const back = S.conn && S.conn.zirah;
     await stopLive();

@@ -4721,6 +4721,7 @@ dependencies = [
 name = "zirah-remote"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "openssl-src",
  "serde",
  "serde_json",
