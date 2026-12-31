@@ -24,6 +24,8 @@ pub mod kind {
     pub const FEEDBACK: u8 = 0x40;
     pub const REFRESH: u8 = 0x41;
     pub const MODE: u8 = 0x42;
+    /// JSON {"width", "height", "scale"}: the app's window (only to a Zirah that offers "view")
+    pub const VIEW: u8 = 0x43;
     pub const CLIPBOARD: u8 = 0x50;
     pub const BYE: u8 = 0x7f;
     // the Zirah → the app (control stream)

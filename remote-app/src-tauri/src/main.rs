@@ -528,7 +528,9 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 if let Some(l) = st.live.lock().await.as_mut().filter(|l| l.generation == generation) {
                     l.can_use = can == "use";
                 }
-                json_msg(json!({"type": "go", "can": can, "width": width, "height": height, "codec": codec, "encoder": encoder}))
+                // (view: the Zirah draws at this window's size, if told it: CONTRACT.md "The app's window")
+                let view = session.offers.iter().any(|o| o == "view");
+                json_msg(json!({"type": "go", "can": can, "width": width, "height": height, "codec": codec, "encoder": encoder, "view": view}))
             }
             Event::Screen { width, height } => json_msg(json!({"type": "screen", "width": width, "height": height})),
             Event::Clipboard(text) => {
@@ -573,6 +575,8 @@ enum In {
     Button { button: u8, down: bool },
     Wheel { dx: i16, dy: i16 },
     Mode { motion: bool },
+    /// The window's size in its own pixels and its screen's scale
+    View { width: u32, height: u32, scale: f64 },
     /// The page's decoder failed: the whole picture again
     Refresh,
 }
@@ -592,6 +596,7 @@ async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
             // See only: nothing from here moves anything there (the Zirah
             // ignores it too); the picture's mode is still the viewer's choice
             In::Mode { motion } => Input::Mode { motion },
+            In::View { width, height, scale } => Input::View { width, height, scale },
             In::Refresh => Input::Refresh,
             _ if !can_use => continue,
             In::Key { code, down } => Input::Key { code, down },

@@ -46,6 +46,9 @@ struct HelloBack {
     look: String,
     #[serde(default)]
     why: String,
+    /// What it does beyond version 1 (lib.rs OFFERS); none from an older one
+    #[serde(default)]
+    offers: Vec<String>,
 }
 
 /// What the app keeps of a Zirah, and what it learned this time
@@ -85,6 +88,9 @@ pub enum Input {
     Button { button: u8, down: bool },
     Wheel { dx: i16, dy: i16 },
     Mode { motion: bool },
+    /// The window: its size in its own pixels, its screen's scale (only to a
+    /// Zirah that offers "view": `Session::offers`)
+    View { width: u32, height: u32, scale: f64 },
     Clipboard(String),
     /// The whole picture again (REFRESH): the viewer's decoder failed, so the
     /// changes that follow mean nothing until a key frame
@@ -105,6 +111,8 @@ pub struct Session {
     pub zirah_system: String,
     pub zirah_look: String,
     pub paired: bool,
+    /// What this Zirah does beyond version 1 ("view": `Input::View`)
+    pub offers: Vec<String>,
     my_mldsa: Vec<u8>,
     my_name: String,
     confirm: Mutex<Option<Confirm>>,
@@ -235,6 +243,7 @@ impl Session {
             zirah_system: back.system,
             zirah_look: back.look,
             paired: back.paired,
+            offers: back.offers,
             my_mldsa: identity.mldsa_public.clone(),
             my_name: my_name.to_string(),
             confirm: Mutex::new(None),
@@ -468,6 +477,10 @@ impl Session {
                                 }
                                 Input::Wheel { dx, dy } => wire::write(&mut *s, kind::WHEEL, &wire::wheel(dx, dy)).await,
                                 Input::Mode { motion } => wire::write_json(&mut *s, kind::MODE, &json!({"mode": if motion { "motion" } else { "text" }})).await,
+                                Input::View { width, height, scale } if me.offers.iter().any(|o| o == "view") => {
+                                    wire::write_json(&mut *s, kind::VIEW, &json!({"width": width, "height": height, "scale": scale})).await
+                                }
+                                Input::View { .. } => Ok(()),
                                 Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
                                 Input::Refresh => wire::write(&mut *s, kind::REFRESH, &[]).await,
                                 Input::Bye => { let _ = wire::write(&mut *s, kind::BYE, &[]).await; let _ = s.finish(); me.conn.close(0u32.into(), b"bye"); break; }

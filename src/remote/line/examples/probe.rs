@@ -10,6 +10,11 @@
 //!   probe stranger ADDRESS           a new key that never paired: must get
 //!                                    no answer (the knock)
 //!
+//! With see: PROBE_VIEW="WxH@S[;WxH@S…]" tells the app window's size in pixels
+//! and its scale (VIEW, only if the Zirah offers it), the first 1 s after GO,
+//! then one every PROBE_VIEW_EVERY (10) s; SCREEN then says how long after.
+//! PROBE_SAVE=DIR keeps each set of exact tiles as it came (tiles-NNNNN.bin).
+//!
 //! ADDRESS is ip:port (QEMU on the Mac: 127.0.0.1:14741). Built with the
 //! system's libcrypto: on a Mac, ZIRAH_REMOTE_OPENSSL_LIB=$(brew --prefix openssl@3)/lib.
 use std::io::Read;
@@ -18,6 +23,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use zirah_remote::app::{Event, Input, Session, Zirah};
 use zirah_remote::keys::Identity;
+
+// (see: when the last VIEW went, for SCREEN's "after")
+static VIEW_AT: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
 
 const KEEP: &str = "probe-keys.json";
 
@@ -113,6 +121,32 @@ async fn main() {
                     Event::Go { can, width, height, codec, encoder } => {
                         println!("GO can={can} {width}x{height} {codec} by {encoder}");
                         live_at = Some(Instant::now());
+                        // The app window's sizes (PROBE_VIEW), one after another
+                        if let Ok(list) = std::env::var("PROBE_VIEW") {
+                            let input = input.clone();
+                            let every: u64 = std::env::var("PROBE_VIEW_EVERY").ok().and_then(|s| s.parse().ok()).unwrap_or(10);
+                            let views: Vec<(u32, u32, f64)> = list
+                                .split(';')
+                                .filter_map(|v| {
+                                    let (size, scale) = v.split_once('@')?;
+                                    let (w, h) = size.split_once('x')?;
+                                    Some((w.parse().ok()?, h.parse().ok()?, scale.parse().ok()?))
+                                })
+                                .collect();
+                            tokio::spawn(async move {
+                                tokio::time::sleep(Duration::from_secs(1)).await;
+                                for (i, (width, height, scale)) in views.into_iter().enumerate() {
+                                    if i > 0 {
+                                        tokio::time::sleep(Duration::from_secs(every)).await;
+                                    }
+                                    VIEW_AT.lock().unwrap().replace(Instant::now());
+                                    if input.send(Input::View { width, height, scale }).await.is_err() {
+                                        return;
+                                    }
+                                    println!("VIEW {width}x{height}@{scale}");
+                                }
+                            });
+                        }
                         // The whole picture again after 2 s (as the app does when its
                         // decoder fails): a second whole frame should come
                         {
@@ -165,8 +199,18 @@ async fn main() {
                     Event::Tiles(d) => {
                         tiles += 1;
                         tile_bytes += d.len();
+                        if let Some(dir) = std::env::var_os("PROBE_SAVE") {
+                            let _ = std::fs::write(std::path::Path::new(&dir).join(format!("tiles-{tiles:05}.bin")), &d);
+                        }
                     }
-                    Event::Screen { width, height } => println!("SCREEN {width}x{height}"),
+                    Event::Screen { width, height } => {
+                        let after = VIEW_AT
+                            .lock()
+                            .unwrap()
+                            .map(|t| format!(" ({} ms after the VIEW)", t.elapsed().as_millis()))
+                            .unwrap_or_default();
+                        println!("SCREEN {width}x{height}{after}");
+                    }
                     Event::Clipboard(_) => {}
                     Event::Stats(v) => {
                         if std::env::var_os("PROBE_STATS").is_some() {

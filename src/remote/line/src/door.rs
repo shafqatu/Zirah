@@ -11,7 +11,7 @@ use crate::proof::{self, Pairing};
 use crate::rate::Rate;
 use crate::seal::{self, PairedApps};
 use crate::wire::{self, kind};
-use crate::PROTOCOL;
+use crate::{OFFERS, PROTOCOL};
 use serde_json::json;
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -348,7 +348,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     if wire::write_json(
         &mut send,
         kind::HELLO_BACK,
-        &json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look}),
+        &json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
+                "offers": OFFERS}),
     )
     .await
     .is_err()
@@ -673,6 +674,12 @@ async fn live(
                         let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
                         wire::write(&mut mwrite, to_screen::MODE, &[(v["mode"] == "motion") as u8]).await
                     }
+                    // (the app window's size: the desktop there laid out again, so
+                    // not for see only)
+                    kind::VIEW if use_input => match crate::media::view(&body) {
+                        Some(b) => wire::write(&mut mwrite, to_screen::VIEW, &b).await,
+                        None => Ok(()),
+                    },
                     kind::FEEDBACK => {
                         let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
                         let now = Instant::now();
