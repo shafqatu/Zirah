@@ -222,7 +222,8 @@ administrator's password): the relay's address, `host` or `host:port`
 key, 64 hex digits (`zirah-relay key` prints it). The full key, never a
 short print: the Zirah pins it, and nothing else is the relay. The page
 shows this Zirah's own key (64 hex, Copy), which the relay's administrator
-adds with `zirah-relay allow KEY [NAME]`.
+adds with `zirah-relay allow KEY [NAME]` (which refuses a key anyone could
+sign for, as the security service's weakKey: of small order, or y ≥ p).
 
 **The link** (the Zirah to the relay): QUIC v1, TLS 1.3 with the same seal
 (X25519MLKEM768, raw Ed25519 keys both ways, no resumption), ALPN

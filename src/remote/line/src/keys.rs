@@ -68,6 +68,27 @@ pub fn unhex32(s: &str) -> Option<[u8; 32]> {
     v.try_into().ok()
 }
 
+/// An Ed25519 public key nobody should take (as the security service's
+/// weakKey): a point of small order (1, 2, 4 or 8, for which anyone can make
+/// signatures that check), or one not written the one way (y ≥ p). The sign
+/// bit is left out, so both ways of writing each are caught.
+pub fn weak_ed25519(k: &[u8; 32]) -> bool {
+    const SMALL: [&str; 5] = [
+        "0000000000000000000000000000000000000000000000000000000000000000", // 0 (order 4)
+        "0100000000000000000000000000000000000000000000000000000000000000", // 1 (order 1)
+        "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05", // order 8
+        "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a", // order 8
+        "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f", // p-1 (order 2)
+    ];
+    let mut plain = *k;
+    plain[31] &= 0x7f;
+    if SMALL.iter().any(|s| unhex32(s).is_some_and(|w| w == plain)) {
+        return true;
+    }
+    // y >= p = 2^255 - 19: ed..ff ff…ff 7f
+    plain[0] >= 0xed && plain[31] == 0x7f && plain[1..31].iter().all(|b| *b == 0xff)
+}
+
 /// A short name for a key: the first 8 bytes of SHA-256 of its Ed25519 half
 /// (what mDNS shows, and what the shell's list is keyed by)
 pub fn key_id(ed25519: &[u8; 32]) -> String {
@@ -194,5 +215,33 @@ mod tests {
         assert_eq!(a.print(), b.print());
         assert_eq!(ed25519_of_spki(&spki_of(&a.ed25519)), Some(a.ed25519));
         assert_eq!(unhex(&hex(&[0, 1, 0xab, 0xff])).unwrap(), vec![0, 1, 0xab, 0xff]);
+    }
+
+    #[test]
+    fn weak_keys() {
+        let k = |s: &str| unhex32(s).unwrap();
+        // The security service's list (src/securityd/remote.cpp, weakKey), each with the sign bit too
+        for s in [
+            "0000000000000000000000000000000000000000000000000000000000000000",
+            "0100000000000000000000000000000000000000000000000000000000000000",
+            "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+            "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+            "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+        ] {
+            let mut w = k(s);
+            assert!(weak_ed25519(&w), "{s}");
+            w[31] ^= 0x80;
+            assert!(weak_ed25519(&w), "{s} with the sign bit");
+        }
+        // y ≥ p, written another way
+        assert!(weak_ed25519(&k("edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f")));
+        assert!(weak_ed25519(&k("eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")));
+        assert!(weak_ed25519(&k("ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f")));
+        // Real keys, and p-2 (y < p, not of small order)
+        for _ in 0..8 {
+            assert!(!weak_ed25519(&Identity::generate().unwrap().ed25519));
+        }
+        assert!(!weak_ed25519(&k("ebffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f")));
+        assert!(!weak_ed25519(&k("edfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe7f")));
     }
 }
