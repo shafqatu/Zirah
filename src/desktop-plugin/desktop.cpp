@@ -29,6 +29,10 @@
 //
 // Windows keep the sizes their apps allow, whoever resizes them: sizes.hpp.
 //
+// While the person drags a window bigger or smaller, the app is told so
+// (xdg-shell's resizing state), which Windows programs need to follow the
+// drag: resizing.hpp.
+//
 // A window opened just this once can't put anything on the clipboard
 // (copyout.hpp), and the shell hears of a click on its chip.
 //
@@ -37,6 +41,7 @@
 #include "arrange.hpp"
 #include "copyout.hpp"
 #include "frozen.hpp"
+#include "resizing.hpp"
 #include "sizes.hpp"
 #include "wholescale.hpp"
 
@@ -1353,6 +1358,7 @@ class zirah_desktop_plugin : public wf::per_output_plugin_t<zirah_desktop_screen
     zirah_copyout copyout;
     zirah_whole_scale whole_scale;
     zirah_arranger arrange;
+    zirah_resizing resizing;
     wf::shared_data::ref_ptr_t<zirah_once::clients_t> once_clients;
     wf::option_wrapper_t<bool> once_copy_out{"zirah-desktop/once_copy_out"};
     // From the window's frame (src/decoration)
@@ -1398,12 +1404,14 @@ class zirah_desktop_plugin : public wf::per_output_plugin_t<zirah_desktop_screen
         wf::get_core().connect(&on_window_menu);
         wf::get_core().tx_manager->connect(&on_new_tx);
         arrange.init([this] (const nlohmann::json& ev) { frozen.tell_watchers(ev); });
+        resizing.init();
     }
 
     void fini() override
     {
         on_once_chip.disconnect();
         on_new_tx.disconnect();
+        resizing.fini();
         arrange.fini();
         copyout.fini();
         frozen.fini();
