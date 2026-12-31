@@ -44,18 +44,61 @@ const ZirahLive = (function () {
       tiles: [],          // {after, x, y, w, h, bmp}: what the tile layer holds
       drawn: [],          // {n, rects}: frames drawn lately, for skipping old tiles
       frames: 0, shown: 0, dropped: 0, keyWaits: 0, tileCount: 0, tileSkipped: 0, errors: 0,
-      decodeMs: 0, size: '', hardware: '', stopped: false
+      decodeMs: 0, size: '', hardware: '', stopped: false,
+      view: false         // the Zirah draws at this window's size (go's view; CONTRACT.md "The app's window")
     };
 
     // ---------------------------------------------------------- fitting
     function fit() {
       if (!L.W || !L.H) return;
       const sw = stage.clientWidth, sh = stage.clientHeight;
+      const dpr = window.devicePixelRatio || 1;
+      if (L.view && Math.abs(L.W - sw * dpr) <= 2 && Math.abs(L.H - sh * dpr) <= 2) {
+        // Drawn at this window's size: each of its pixels on one of this
+        // screen's, not scaled by a hair (and on whole pixels of it)
+        const w = L.W / dpr, h = L.H / dpr;
+        const left = Math.round((sw - w) / 2 * dpr) / dpr, top = Math.round((sh - h) / 2 * dpr) / dpr;
+        Object.assign(screen.style, { width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px' });
+        return;
+      }
       const s = Math.min(sw / L.W, sh / L.H);
       const w = Math.round(L.W * s), h = Math.round(L.H * s);
       Object.assign(screen.style, { width: w + 'px', height: h + 'px', left: Math.round((sw - w) / 2) + 'px', top: Math.round((sh - h) / 2) + 'px' });
     }
-    const ro = new ResizeObserver(fit);
+
+    // The window's size, for a Zirah that draws at it (go's view): its size
+    // in this screen's own pixels and the screen's scale, at the start and
+    // 150 ms after it stops changing (or the window goes to another screen)
+    let viewTimer = 0, lastView = '';
+    function viewNow() {
+      viewTimer = 0;
+      if (!L.view || L.stopped) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.round(stage.clientWidth * dpr), h = Math.round(stage.clientHeight * dpr);
+      if (w < 1 || h < 1) return;
+      const key = w + 'x' + h + '@' + dpr;
+      if (key === lastView) return;
+      lastView = key;
+      Promise.resolve(opts.send([{ t: 'view', width: w, height: h, scale: dpr }])).catch(() => {});
+    }
+    function viewSoon() {
+      if (!L.view || L.stopped) return;
+      clearTimeout(viewTimer);
+      viewTimer = setTimeout(viewNow, 150);
+    }
+    let dprQuery = null;
+    function watchScale() {
+      if (dprQuery) dprQuery.removeEventListener('change', scaleChanged);
+      dprQuery = window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
+      dprQuery.addEventListener('change', scaleChanged);
+    }
+    function scaleChanged() {
+      watchScale();
+      fit();
+      viewSoon();
+    }
+    watchScale();
+    const ro = new ResizeObserver(() => { fit(); viewSoon(); });
     ro.observe(stage);
 
     function size(w, h) {
@@ -92,6 +135,17 @@ const ZirahLive = (function () {
       } catch (e) {
         problem('nocodec:' + L.codec);
         return false;
+      }
+      // A bigger picture later (the window's size on a covered Zirah, or its
+      // own screen made bigger) may need a higher H.264 level than GO named:
+      // one with room for 4096 × 2304 (level 5.1), if this computer has it
+      L.goCodec = L.codec;
+      L.bigCodec = null;
+      if (/^avc1\.[0-9a-f]{4}[0-9a-f]{2}$/i.test(L.codec) && parseInt(L.codec.slice(-2), 16) < 0x33) {
+        const big = L.codec.slice(0, -2) + '33';
+        try {
+          if ((await VideoDecoder.isConfigSupported({ codec: big, optimizeForLatency: true })).supported) L.bigCodec = big;
+        } catch (e) { /* not this one: GO's stays */ }
       }
       newDecoder();
       // The first key frame may have come with GO, before the decoder was ready
@@ -395,8 +449,10 @@ const ZirahLive = (function () {
     return {
       async go(g) {
         L.can = g.can === 'use' ? 'use' : 'see';
+        L.view = g.view === true;
         screen.classList.toggle('see', L.can !== 'use');
         if (g.width && g.height) size(g.width, g.height);
+        viewNow();
         const ok = await configure(g.codec);
         screen.focus({ preventScroll: true });
         return ok;
@@ -404,6 +460,16 @@ const ZirahLive = (function () {
       screen(s) {
         if (s.width && s.height) size(s.width, s.height);
         L.needKey = true;
+        // (more 16 × 16 blocks than level 4.2's 8704: a decoder told level 5.1;
+        // back to GO's when it's smaller again. The whole picture comes next)
+        if (L.dec && L.goCodec && s.width && s.height) {
+          const blocks = Math.ceil(s.width / 16) * Math.ceil(s.height / 16);
+          const want = blocks > 8704 && L.bigCodec ? L.bigCodec : L.goCodec;
+          if (want !== L.codec) {
+            L.codec = want;
+            try { newDecoder(); } catch (e) { problem('decoder'); }
+          }
+        }
       },
       frame,
       tiles,
@@ -414,7 +480,7 @@ const ZirahLive = (function () {
       },
       info: () => ({ width: L.W, height: L.H, codec: L.codec, decoded: L.size, frames: L.frames, shown: L.shown, dropped: L.dropped,
                      keyWaits: L.keyWaits, errors: L.errors, tiles: L.tiles.length, tilesDrawn: L.tileCount, tilesSkipped: L.tileSkipped,
-                     decodeMs: Math.round(L.decodeMs * 10) / 10, waitingForKey: L.needKey }),
+                     decodeMs: Math.round(L.decodeMs * 10) / 10, waitingForKey: L.needKey, view: L.view }),
       releaseAll,
       /** The connection ended: the last picture stays, keys and the pointer stay here */
       end() {
@@ -437,6 +503,8 @@ const ZirahLive = (function () {
         window.removeEventListener('blur', away);
         document.removeEventListener('visibilitychange', hidden);
         ro.disconnect();
+        clearTimeout(viewTimer);
+        if (dprQuery) dprQuery.removeEventListener('change', scaleChanged);
         if (L.dec) try { L.dec.close(); } catch (e) { /* closed */ }
         for (const t of L.tiles) t.bmp.close && t.bmp.close();
         L.tiles = [];
