@@ -51,6 +51,9 @@ struct HelloBack {
     why: String,
     #[serde(default)]
     offers: serde_json::Value,
+    /// Its relay, "host:port", when it has one (CONTRACT.md "Through a relay")
+    #[serde(default)]
+    relay: String,
 }
 
 /// What the app keeps of a Zirah, and what it learned this time
@@ -125,16 +128,26 @@ pub struct Session {
     pub address: SocketAddr,
     /// What the Zirah offered beyond protocol 1 (wire::OFFERS)
     pub offers: Vec<String>,
-    /// How the line goes: UDP, or TCP 443 where a network lets no UDP through
+    /// How the line goes: UDP, or TCP 443 where a network lets no UDP through;
+    /// either of those to the Zirah's relay
     pub path: Path,
+    /// The Zirah's relay as it said it ("host:port"), to keep with it
+    pub relay: Option<String>,
 }
 
-/// How a line goes (tcp.rs)
+/// How a line goes (tcp.rs, relay.rs)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
 pub enum Path {
+    #[serde(rename = "udp")]
     Udp,
+    #[serde(rename = "tcp")]
     Tcp,
+    /// Through the Zirah's relay, over UDP to it
+    #[serde(rename = "relay")]
+    Relay,
+    /// Through the relay, over TCP 443 to it
+    #[serde(rename = "relay-tcp")]
+    RelayTcp,
 }
 
 impl Path {
@@ -142,6 +155,38 @@ impl Path {
         match self {
             Path::Udp => "udp",
             Path::Tcp => "tcp",
+            Path::Relay => "relay",
+            Path::RelayTcp => "relay-tcp",
+        }
+    }
+
+    pub fn through_relay(self) -> bool {
+        matches!(self, Path::Relay | Path::RelayTcp)
+    }
+}
+
+/// The way to the Zirah: to it, or to its relay, its packets with the
+/// relay's first byte and the Zirah's id before them (relay::app_prefix)
+#[derive(Clone)]
+enum Via {
+    Direct,
+    Relay(Vec<u8>),
+}
+
+impl Via {
+    fn knocked(&self, inner: Arc<dyn quinn::AsyncUdpSocket>, key: ring::hmac::Key) -> Arc<knock::Knock> {
+        match self {
+            Via::Direct => knock::Knock::new(inner, knock::Side::App(key)),
+            Via::Relay(prefix) => knock::Knock::app_via(inner, key, prefix.clone()),
+        }
+    }
+
+    fn path(&self, tcp: bool) -> Path {
+        match (self, tcp) {
+            (Via::Direct, false) => Path::Udp,
+            (Via::Direct, true) => Path::Tcp,
+            (Via::Relay(_), false) => Path::Relay,
+            (Via::Relay(_), true) => Path::RelayTcp,
         }
     }
 }
@@ -187,12 +232,12 @@ fn refused_for(why: &str) -> Refused {
     }
 }
 
-async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key) -> Result<(quinn::Endpoint, Arc<knock::Knock>), Refused> {
+async fn endpoint(addr: &SocketAddr, knock_key: ring::hmac::Key, via: &Via) -> Result<(quinn::Endpoint, Arc<knock::Knock>), Refused> {
     let bind: SocketAddr = if addr.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
     let socket = std::net::UdpSocket::bind(bind).map_err(failed)?;
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(failed)?;
-    let knocked = knock::Knock::new(inner, knock::Side::App(knock_key));
+    let knocked = via.knocked(inner, knock_key);
     let e = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, knocked.clone(), runtime).map_err(failed)?;
     Ok((e, knocked))
 }
@@ -220,14 +265,14 @@ async fn handshake(identity: &Identity, endpoint: quinn::Endpoint, to: SocketAdd
     }
 }
 
-/// The same line over TCP 443 (tcp.rs), to the same computer
-async fn over_tcp(identity: &Identity, address: SocketAddr, knock_key: ring::hmac::Key, expect: Option<[u8; 32]>) -> Result<Reached, Refused> {
+/// The same line over TCP 443 (tcp.rs), to the same computer (or relay)
+async fn over_tcp(identity: &Identity, address: SocketAddr, knock_key: ring::hmac::Key, expect: Option<[u8; 32]>, via: &Via) -> Result<Reached, Refused> {
     let to = SocketAddr::new(address.ip(), crate::tcp::web_port());
     let client = crate::tcp::Client::connect(to, Duration::from_secs(4)).await.map_err(|_| Refused::NoAnswer)?;
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
-    let knocked = knock::Knock::new(client.clone(), knock::Side::App(knock_key));
+    let knocked = via.knocked(client.clone(), knock_key);
     let endpoint = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), None, knocked, runtime).map_err(failed)?;
-    match handshake(identity, endpoint, to, expect, Path::Tcp).await {
+    match handshake(identity, endpoint, to, expect, via.path(true)).await {
         Err(Refused::NoAnswer) | Err(Refused::Failed { .. }) if client.looks_inside() => Err(Refused::LooksInside),
         r => r,
     }
@@ -236,9 +281,10 @@ async fn over_tcp(identity: &Identity, address: SocketAddr, knock_key: ring::hma
 /// UDP first; TCP 443 too once UDP has had no answer at all for 1.5 s (or
 /// none in the end). The first handshake done is the line; a clear answer
 /// on UDP (a changed key, not paired) is said at once.
-async fn reach_either(identity: &Identity, address: SocketAddr, knock_key: ring::hmac::Key, expect: Option<[u8; 32]>) -> Result<Reached, Refused> {
-    let (endpoint, knocked) = endpoint(&address, knock_key.clone()).await?;
-    let mut udp = Box::pin(handshake(identity, endpoint, address, expect, Path::Udp));
+async fn reach_either(identity: &Identity, address: SocketAddr, knock_key: ring::hmac::Key, expect: Option<[u8; 32]>, via: Via) -> Result<Reached, Refused> {
+    let (endpoint, knocked) = endpoint(&address, knock_key.clone(), &via).await?;
+    let via = &via;
+    let mut udp = Box::pin(handshake(identity, endpoint, address, expect, via.path(false)));
     let mut tcp: Option<std::pin::Pin<Box<dyn std::future::Future<Output = Result<Reached, Refused>> + Send + '_>>> = None;
     let alone = tokio::time::sleep(UDP_ALONE);
     tokio::pin!(alone);
@@ -250,7 +296,7 @@ async fn reach_either(identity: &Identity, address: SocketAddr, knock_key: ring:
                 Err(Refused::NoAnswer) => {
                     udp_said = Some(Refused::NoAnswer);
                     if tcp.is_none() {
-                        tcp = Some(Box::pin(over_tcp(identity, address, knock_key.clone(), expect)));
+                        tcp = Some(Box::pin(over_tcp(identity, address, knock_key.clone(), expect, via)));
                     }
                 }
                 Err(e) => return Err(e),
@@ -258,7 +304,7 @@ async fn reach_either(identity: &Identity, address: SocketAddr, knock_key: ring:
             _ = &mut alone, if !waited && tcp.is_none() => {
                 waited = true;
                 if knocked.received() == 0 {
-                    tcp = Some(Box::pin(over_tcp(identity, address, knock_key.clone(), expect)));
+                    tcp = Some(Box::pin(over_tcp(identity, address, knock_key.clone(), expect, via)));
                 }
             }
             r = async { tcp.as_mut().unwrap().await }, if tcp.is_some() && tcp_said.is_none() => match r {
@@ -289,7 +335,23 @@ impl Session {
             Some(k) => knock::paired_key(k),
             None => knock::pairing_key(),
         };
-        let Reached { conn, endpoint, path } = reach_either(identity, address, knock_key, expect).await?;
+        let reached = reach_either(identity, address, knock_key, expect, Via::Direct).await?;
+        Self::hello(identity, reached, address, known, my_name, system).await
+    }
+
+    /// Reach a paired Zirah through its relay at `relay` (an address the app
+    /// looked up from the "host:port" the Zirah said): the same line, end to
+    /// end, its packets tagged with the relay knock key (never the one that
+    /// knocks on the Zirah directly). No pairing through a relay.
+    pub async fn open_via(identity: &Identity, relay: SocketAddr, known: &Peer, my_name: &str, system: &str) -> Result<Session, Refused> {
+        let zirah = known.ed25519_key().ok_or(Refused::Failed { what: "a saved key that isn't one".into() })?;
+        let via = Via::Relay(crate::relay::app_prefix(&zirah));
+        let reached = reach_either(identity, relay, knock::relay_key(&zirah), Some(zirah), via).await?;
+        Self::hello(identity, reached, relay, Some(known), my_name, system).await
+    }
+
+    async fn hello(identity: &Identity, reached: Reached, address: SocketAddr, known: Option<&Peer>, my_name: &str, system: &str) -> Result<Session, Refused> {
+        let Reached { conn, endpoint, path } = reached;
         let (group, cipher) = seal::settled(&conn).map_err(failed)?;
         let zirah_ed25519 = seal::peer_key(&conn).ok_or(Refused::BadProof)?;
         let exporter = seal::exporter(&conn).map_err(failed)?;
@@ -332,6 +394,8 @@ impl Session {
         }
         let _ = back.why;
         let offers = wire::offered(&back.offers);
+        // ("host:port", a name or an address: nothing else is kept)
+        let relay = Some(back.relay).filter(|r| !r.is_empty() && r.len() <= 260 && r.bytes().all(|b| b.is_ascii_graphic()));
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -353,6 +417,7 @@ impl Session {
             address,
             offers,
             path,
+            relay,
         })
     }
 

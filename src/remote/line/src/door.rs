@@ -9,6 +9,7 @@ use crate::knock;
 use crate::media::{from_screen, to_screen};
 use crate::proof::{self, Pairing};
 use crate::rate::Rate;
+use crate::relay;
 use crate::seal::{self, PairedApps};
 use crate::wire::{self, kind};
 use crate::PROTOCOL;
@@ -18,7 +19,7 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex as StdMutex, RwLock};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 pub const MOST_WAITING: usize = 3;
 pub const MOST_LIVE: usize = 4;
@@ -39,7 +40,8 @@ pub enum ToShell {
     /// tcp: the port of the same line over TCP, 0 when it has none
     Ready { port: u16, id: String, print: String, tcp: u16 },
     Refused { address: String, why: String },
-    /// path: "udp", or "tcp" (the same line over TCP, tcp.rs)
+    /// path: "udp", "tcp" (the same line over TCP, tcp.rs), "relay" or
+    /// "relay-tcp" (through the relay, which the app reached over UDP or TCP)
     Hello { id: String, address: String, name: String, system: String, key: String, offers: Vec<String>, path: String },
     PairAsk { id: String, address: String, name: String, system: String, words: Vec<String> },
     Paired { id: String, peer: Peer, may: String },
@@ -54,6 +56,8 @@ pub enum ToShell {
     Live { id: String, group: String, cipher: String },
     Stats { id: String, stats: serde_json::Value },
     Bye { id: String, why: String },
+    /// The link to the relay (CONTRACT.md "Through a relay"), as it changes
+    Relay(relay::Report),
 }
 
 /// From the shell
@@ -71,6 +75,8 @@ pub enum FromShell {
     No { id: String, why: String },
     Stop { id: String, why: String },
     StopAll { why: String },
+    /// The relay: new addresses for it (the network changed), or another, or none
+    Relay(Option<relay::Setting>),
     Off,
 }
 
@@ -96,8 +102,11 @@ struct Window {
 struct State {
     name: String,
     look: String,
-    identity: Identity,
+    identity: Arc<Identity>,
     apps: Arc<PairedApps>,
+    /// The keys apps through the relay may have: the paired ones, never pairing
+    relay_apps: Arc<PairedApps>,
+    relay: watch::Sender<Option<relay::Setting>>,
     knock_keys: Arc<RwLock<Vec<ring::hmac::Key>>>,
     peers: StdMutex<HashMap<[u8; 32], PairedPeer>>,
     window: StdMutex<Option<Window>>,
@@ -125,6 +134,7 @@ impl State {
             }
         }
         *self.apps.known.write().unwrap() = map.keys().copied().collect();
+        *self.relay_apps.known.write().unwrap() = map.keys().copied().collect();
         *self.peers.lock().unwrap() = map;
     }
 
@@ -144,6 +154,16 @@ pub struct Config {
     pub tcp: bool,
     pub identity: Identity,
     pub peers: Vec<PairedPeer>,
+    /// A relay to keep a link to, for apps that can't reach this Zirah directly
+    pub relay: Option<relay::Setting>,
+}
+
+/// How a connection came in
+#[derive(Clone)]
+enum Way {
+    Udp,
+    Tcp(Arc<crate::tcp::Server>),
+    Relay(Arc<relay::Flows>),
 }
 
 fn classify(e: &str) -> &'static str {
@@ -214,7 +234,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
             .and_then(|l| crate::tcp::Server::serve(l, knock_keys.clone(), replays.clone()))
             .map_err(|e| e.to_string())
             .and_then(|t| {
-                quinn::Endpoint::new_with_abstract_socket(endpoint_config(), Some(over_tcp), t.clone(), runtime)
+                quinn::Endpoint::new_with_abstract_socket(endpoint_config(), Some(over_tcp), t.clone(), runtime.clone())
                     .map(|e| (t, e))
                     .map_err(|e| e.to_string())
             });
@@ -229,14 +249,36 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         (None, None)
     };
     let tcp_port = if tunnel.is_some() { port } else { 0 };
+    // Through a relay (W2): a third way in, its packets the relay's flows,
+    // each at an address of its own (relay::Flows). The same seal, but only
+    // for apps already paired (no pairing through a relay), and the knock
+    // again, here with the relay knock keys alone (the relay checked them
+    // too, and never knows the direct ones), and the same replay record.
+    let identity = Arc::new(cfg.identity);
+    let relay_apps = Arc::new(PairedApps::default());
+    let flows = relay::Flows::new();
+    let relay_knock = relay_keys(&identity);
+    let relay_endpoint = {
+        let mut through = seal::server_config(&identity, relay_apps.clone())?;
+        through.migration(false);
+        let keys = Arc::new(RwLock::new(relay_knock.iter().map(knock::key_of).collect()));
+        let knocked = knock::Knock::guarded(flows.clone(), keys, replays.clone());
+        quinn::Endpoint::new_with_abstract_socket(endpoint_config(), Some(through), knocked, runtime.clone()).map_err(|e| e.to_string())?
+    };
+    let (relay_setting, setting_rx) = watch::channel(cfg.relay);
+    let (_relay_keys, keys_rx) = watch::channel(relay_knock);
+    let (reports_tx, mut reports) = mpsc::channel(16);
+    let link = tokio::spawn(relay::keep_up(identity.clone(), setting_rx, keys_rx, flows.clone(), reports_tx));
 
-    let id = cfg.identity.id();
-    let print = cfg.identity.print();
+    let id = identity.id();
+    let print = identity.print();
     let state = Arc::new(State {
         name: cfg.name.clone(),
         look: cfg.look,
-        identity: cfg.identity,
+        identity,
         apps,
+        relay_apps,
+        relay: relay_setting,
         knock_keys,
         peers: StdMutex::new(HashMap::new()),
         window: StdMutex::new(None),
@@ -250,8 +292,9 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     let mut next = 0u64;
     let mut tick = tokio::time::interval(Duration::from_secs(1));
     let mut tcp_open = tcp_endpoint.is_some();
-    // One for either way in: the same limits, the same handling
-    let take = |incoming: quinn::Incoming, via: Option<Arc<crate::tcp::Server>>, next: &mut u64| {
+    let mut reports_open = true;
+    // One for each way in: the same limits, the same handling
+    let take = |incoming: quinn::Incoming, via: Way, next: &mut u64| {
         let (waiting, live) = {
             let c = state.conns.lock().unwrap();
             (c.values().filter(|(_, l)| !l).count(), c.values().filter(|(_, l)| *l).count())
@@ -266,19 +309,21 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         state.conns.lock().unwrap().insert(cid.clone(), (tx, false));
         let st = state.clone();
         let from = incoming.remote_address();
-        let path = if via.is_some() { "tcp" } else { "udp" };
         tokio::spawn(async move {
             let mut number = None;
-            let why = connection(&st, &cid, incoming, rx, path, via.as_deref(), &mut number).await;
+            let why = connection(&st, &cid, incoming, rx, &via, &mut number).await;
             st.conns.lock().unwrap().remove(&cid);
             if let Some(why) = why {
                 st.tell(ToShell::Bye { id: cid, why }).await;
             }
             // Its TCP connection goes too, once QUIC's last word has left (one
-            // whose handshake never finished goes by itself: tcp.rs)
-            if let (Some(t), Some(n)) = (via, number) {
-                tokio::time::sleep(Duration::from_millis(500)).await;
-                t.close(&from, n);
+            // whose handshake never finished goes by itself: tcp.rs); a
+            // relay's flow is let go (GONE)
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            match (via, number) {
+                (Way::Tcp(t), Some(n)) => t.close(&from, n),
+                (Way::Relay(f), _) => f.close(&from),
+                _ => {}
             }
         });
     };
@@ -286,14 +331,27 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         tokio::select! {
             incoming = endpoint.accept() => {
                 let Some(incoming) = incoming else { break };
-                take(incoming, None, &mut next);
+                take(incoming, Way::Udp, &mut next);
             }
             incoming = async { tcp_endpoint.as_ref().unwrap().accept().await }, if tcp_open => {
-                match incoming {
-                    Some(incoming) => take(incoming, tunnel.clone(), &mut next),
-                    None => tcp_open = false,
+                match (incoming, tunnel.clone()) {
+                    (Some(incoming), Some(t)) => take(incoming, Way::Tcp(t), &mut next),
+                    _ => tcp_open = false,
                 }
             }
+            incoming = relay_endpoint.accept() => {
+                let Some(incoming) = incoming else { break };
+                // (only a flow the relay said: its app's address and way are known)
+                if flows.info(&incoming.remote_address()).is_some() {
+                    take(incoming, Way::Relay(flows.clone()), &mut next);
+                } else {
+                    incoming.ignore();
+                }
+            }
+            r = reports.recv(), if reports_open => match r {
+                Some(r) => state.tell(ToShell::Relay(r)).await,
+                None => reports_open = false,
+            },
             m = from_shell.recv() => {
                 let Some(m) = m else { break };
                 let route = |id: &str, m: ToConn| {
@@ -321,6 +379,14 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                         let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
                         for t in all { let _ = t.try_send(ToConn::Stop(why.clone())); }
                     }
+                    FromShell::Relay(new) => {
+                        // (the same again: the link stays as it is)
+                        state.relay.send_if_modified(|now| {
+                            let changed = *now != new;
+                            *now = new;
+                            changed
+                        });
+                    }
                     FromShell::Off => break,
                 }
             }
@@ -339,6 +405,8 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     }
     tokio::time::sleep(Duration::from_millis(300)).await;
     endpoint.close(0u32.into(), b"off");
+    relay_endpoint.close(0u32.into(), b"off");
+    link.abort();
     if let Some(e) = &tcp_endpoint {
         e.close(0u32.into(), b"off");
         tokio::time::sleep(Duration::from_millis(200)).await;
@@ -350,6 +418,12 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         let _ = d.shutdown();
     }
     Ok(())
+}
+
+/// The relay knock keys (KEYS): one for now, from this Zirah's own key; one
+/// for each pairing once each has a secret of its own
+fn relay_keys(identity: &Identity) -> Vec<[u8; 32]> {
+    vec![knock::relay_key_bytes(&identity.ed25519)]
 }
 
 /// A come-back key as the app sent it: 32 bytes in hex, else nothing
@@ -382,21 +456,19 @@ async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) 
 
 /// One connection; Some(why) once it got as far as saying hello to the shell.
 /// Over TCP (`via`): its handshake done is said there, and `number` is its
-/// TCP connection's, for closing it.
-async fn connection(
-    st: &Arc<State>,
-    id: &str,
-    incoming: quinn::Incoming,
-    mut rx: mpsc::Receiver<ToConn>,
-    path: &'static str,
-    via: Option<&crate::tcp::Server>,
-    number: &mut Option<u64>,
-) -> Option<String> {
+/// TCP connection's, for closing it. Through the relay: the app's address
+/// and its way to the relay are the ones the relay said (FLOW).
+async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx: mpsc::Receiver<ToConn>, via: &Way, number: &mut Option<u64>) -> Option<String> {
     let address = incoming.remote_address();
-    let address_text = match address.ip() {
-        std::net::IpAddr::V6(v6) => v6.to_ipv4_mapped().map(|v4| v4.to_string()).unwrap_or_else(|| v6.to_string()),
-        ip => ip.to_string(),
+    let (seen, path) = match via {
+        Way::Udp => (address, "udp"),
+        Way::Tcp(_) => (address, "tcp"),
+        Way::Relay(f) => match f.info(&address) {
+            Some(k) => (k.from, k.via),
+            None => return None,
+        },
     };
+    let address_text = relay::plain(seen).ip().to_string();
     let conn = match tokio::time::timeout(Duration::from_secs(10), incoming).await {
         Ok(Ok(c)) => c,
         Ok(Err(e)) => {
@@ -405,7 +477,7 @@ async fn connection(
         }
         Err(_) => return None,
     };
-    if let Some(t) = via {
+    if let Way::Tcp(t) = via {
         *number = t.settled(&address);
     }
     let (group, cipher) = match seal::settled(&conn) {
@@ -453,7 +525,8 @@ async fn connection(
             return None;
         }
         None => {
-            let open = st.window.lock().unwrap().as_ref().is_some_and(|w| !w.busy && Instant::now() < w.until);
+            // (never through a relay: pairing is on the same network, or by its address)
+            let open = !matches!(via, Way::Relay(_)) && st.window.lock().unwrap().as_ref().is_some_and(|w| !w.busy && Instant::now() < w.until);
             if !open || hello["want"].as_str() != Some("pair") {
                 end(&conn, &mut send, "not-paired").await;
                 st.tell(ToShell::Refused { address: address_text, why: "unknown-key".into() }).await;
@@ -462,15 +535,14 @@ async fn connection(
         }
     }
     let Ok(sig) = proof::sign(&st.identity, &transcript, false) else { return None };
-    if wire::write_json(
-        &mut send,
-        kind::HELLO_BACK,
-        &json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
-                "offers": wire::OFFERS}),
-    )
-    .await
-    .is_err()
-    {
+    let mut back = json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
+                          "offers": wire::OFFERS});
+    // Its relay, "host:port" as given (never an address looked up), so the
+    // app can come through it when it can't come directly
+    if let Some(r) = st.relay.borrow().as_ref().map(|s| s.reach()).filter(|r| !r.is_empty()) {
+        back["relay"] = json!(r);
+    }
+    if wire::write_json(&mut send, kind::HELLO_BACK, &back).await.is_err() {
         return None;
     }
 
@@ -673,6 +745,7 @@ async fn pair(
     st.set_window(None);
     st.peers.lock().unwrap().insert(*app_key, PairedPeer { peer: peer.clone(), may: may.clone() });
     st.apps.known.write().unwrap().insert(*app_key);
+    st.relay_apps.known.write().unwrap().insert(*app_key);
     st.tell(ToShell::Paired { id: id.into(), peer, may: may.clone() }).await;
     let _ = wire::write_json(send, kind::PAIR_DONE, &json!({"ok": true, "may": may})).await;
     Some(may)

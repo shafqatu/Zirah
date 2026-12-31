@@ -1,8 +1,9 @@
 //! The whole line tried in one process: a door with a stand-in shell and a
 //! stand-in screen, and the app's side against it: pairing, a wrong and a
 //! right password, the picture, a second connection by the saved keys, the
-//! same line over TCP where UDP gets no answer, and what must be refused (an
-//! unknown key, a changed key, X25519 alone, something else on TCP).
+//! same line over TCP where UDP gets no answer, through a relay (check/relay.rs),
+//! and what must be refused (an unknown key, a changed key, X25519 alone,
+//! something else on TCP).
 //! `zirah-remote-line --check` prints it; `cargo test` runs it too.
 use crate::app::{Event, Input, Refused, Session};
 use crate::door::{self, FromShell, ToShell};
@@ -15,7 +16,12 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::mpsc;
 
+mod relay;
+
 const CODE: &str = "482913";
+
+/// The paths and addresses the stand-in shell heard in each hello
+static HELLOS: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
 
 fn frame_bytes(n: usize) -> Vec<u8> {
     (0..n).map(|i| (i * 7 % 253) as u8).collect()
@@ -58,7 +64,7 @@ static CODES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::n
 /// A stand-in for the shell: opens pairing, says yes to Pair, takes "right" as
 /// the password, or "second" and then NUMBERS (the second step), gives
 /// BACK_KEY once in and takes it to come back
-async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, port: mpsc::Sender<u16>, log: mpsc::Sender<String>) {
+async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, port: mpsc::Sender<u16>, log: mpsc::Sender<String>, links: mpsc::Sender<crate::relay::Report>) {
     while let Some(m) = from.recv().await {
         match m {
             ToShell::Ready { port: p, .. } => {
@@ -100,6 +106,10 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                 let _ = to.send(FromShell::ComeBackKey { id, key: crate::wipe::Secret(BACK_KEY.into()), seconds: 600 }).await;
             }
             ToShell::ComeBackGot { .. } => GOT_KEY.store(true, std::sync::atomic::Ordering::SeqCst),
+            ToShell::Hello { path, address, .. } => HELLOS.lock().unwrap().push((path, address)),
+            ToShell::Relay(r) => {
+                let _ = links.try_send(r);
+            }
             ToShell::ComeBack { id, key, leave } => {
                 let ok = hex(&key) == BACK_KEY && !leave;
                 let _ = to.send(FromShell::ComeBackResult { id: id.clone(), ok, why: if ok { String::new() } else { "wrong".into() } }).await;
@@ -301,8 +311,9 @@ pub async fn run() -> Vec<(bool, String)> {
     let (fsx, fsr) = mpsc::channel(64);
     let (psx, mut psr) = mpsc::channel(1);
     let (lsx, mut lsr) = mpsc::channel::<String>(64);
-    tokio::spawn(shell(tsr, fsx.clone(), psx, lsx));
-    let cfg = door::Config { port: 0, name: "Check Zirah".into(), look: "frosted".into(), announce: false, tcp: true, identity: zirah, peers: vec![] };
+    let (rsx, mut rsr) = mpsc::channel(64);
+    tokio::spawn(shell(tsr, fsx.clone(), psx, lsx, rsx));
+    let cfg = door::Config { port: 0, name: "Check Zirah".into(), look: "frosted".into(), announce: false, tcp: true, identity: zirah, peers: vec![], relay: None };
     tokio::spawn(door::run(cfg, tsx, fsr));
     let Some(port) = psr.recv().await else {
         out.push((false, "the door didn't open".into()));
@@ -417,6 +428,10 @@ pub async fn run() -> Vec<(bool, String)> {
     // answers, then the same line over TCP (the door's own TCP port here, 443
     // on a Zirah), sealed the same, all the way to the picture
     out.extend(over_tcp(&app, port, &saved.peer).await);
+
+    // 2c. Through a relay: the door's link to it over UDP and TCP, apps
+    // through it over UDP and TCP, and what it must never let through
+    out.extend(relay::run(&app, &zirah_key, addr, &saved.peer, &fsx, &mut rsr).await);
 
     // 3. What must be refused
     let stranger = Identity::generate().unwrap();

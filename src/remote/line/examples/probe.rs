@@ -21,12 +21,15 @@
 //! PROBE_TCP=PORT: the same line over TCP goes to that port instead of 443
 //! (QEMU's forward of the guest's 443); give a UDP port nothing answers on to
 //! see it go over TCP.
+//! PROBE_RELAY=HOST:PORT: see, back and stranger go through the Zirah's relay
+//! there instead (ADDRESS is then not used); with PROBE_TCP, the relay's TCP
+//! port is that one.
 use std::io::Read;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use zirah_remote::app::{Event, Input, Session, Zirah};
-use zirah_remote::keys::Identity;
+use zirah_remote::app::{Event, Input, Refused, Session, Zirah};
+use zirah_remote::keys::{Identity, Peer};
 
 const KEEP: &str = "probe-keys.json";
 
@@ -40,6 +43,22 @@ fn kept() -> Kept {
     match std::fs::read_to_string(KEEP) {
         Ok(t) => serde_json::from_str(&t).expect("probe-keys.json"),
         Err(_) => Kept { me: Identity::generate().unwrap().to_json().unwrap(), zirah: None },
+    }
+}
+
+/// The relay to go through (PROBE_RELAY), looked up here
+fn relay() -> Option<SocketAddr> {
+    use std::net::ToSocketAddrs;
+    let r = std::env::var("PROBE_RELAY").ok().filter(|r| !r.is_empty())?;
+    let a = r.to_socket_addrs().unwrap_or_else(|e| panic!("PROBE_RELAY {r}: {e}")).next();
+    Some(a.unwrap_or_else(|| panic!("PROBE_RELAY {r}: no address")))
+}
+
+/// To the Zirah at `addr`, or through its relay (PROBE_RELAY)
+async fn open(me: &Identity, addr: SocketAddr, peer: &Peer, name: &str) -> Result<Session, Refused> {
+    match relay() {
+        Some(r) => Session::open_via(me, r, peer, name, "macos").await,
+        None => Session::open(me, addr, Some(peer), name, "macos").await,
     }
 }
 
@@ -95,7 +114,7 @@ async fn main() {
             std::io::stdin().read_to_string(&mut pw).unwrap();
             let pw = pw.trim_end_matches(['\n', '\r']).to_string();
             let t0 = Instant::now();
-            let s = match Session::open(&me, addr, Some(&z.peer), "Probe", "macos").await {
+            let s = match open(&me, addr, &z.peer, "Probe").await {
                 Ok(s) => Arc::new(s),
                 Err(e) => return println!("REFUSED {e:?}"),
             };
@@ -229,7 +248,7 @@ async fn main() {
             let mut pw = String::new();
             std::io::stdin().read_to_string(&mut pw).unwrap();
             let pw = pw.trim_end_matches(['\n', '\r']).to_string();
-            let s = match Session::open(&me, addr, Some(&z.peer), "Probe", "macos").await {
+            let s = match open(&me, addr, &z.peer, "Probe").await {
                 Ok(s) => Arc::new(s),
                 Err(e) => return println!("REFUSED {e:?}"),
             };
@@ -284,7 +303,7 @@ async fn main() {
                 if dropped_at.elapsed() > Duration::from_secs(600) {
                     return println!("NOT BACK in 10 minutes");
                 }
-                let open = tokio::time::timeout(Duration::from_secs(4), Session::open(&me, addr, Some(&z.peer), "Probe", "macos")).await;
+                let open = tokio::time::timeout(Duration::from_secs(4), open(&me, addr, &z.peer, "Probe")).await;
                 let Ok(Ok(b)) = open else {
                     tokio::time::sleep(Duration::from_secs(2)).await;
                     continue;
@@ -323,7 +342,7 @@ async fn main() {
             }
             println!("BACK: {frames} frames ({keys} whole) in {secs} s; a new key: {}", new_key.as_ref().is_some_and(|k| *k != key));
             // The used key, again, on another connection: must be refused
-            if let Ok(o) = Session::open(&me, addr, Some(&z.peer), "Probe", "macos").await {
+            if let Ok(o) = open(&me, addr, &z.peer, "Probe").await {
                 let o = Arc::new(o);
                 o.come_back(&key, false).await.unwrap();
                 let (mut ev2, i2) = o.clone().run().await;
@@ -345,7 +364,11 @@ async fn main() {
             let k = kept();
             let peer = k.zirah.map(|z| z.peer);
             let t0 = Instant::now();
-            match Session::open(&me, addr, peer.as_ref(), "Stranger", "linux").await {
+            let tried = match (relay(), peer.as_ref()) {
+                (Some(r), Some(p)) => Session::open_via(&me, r, p, "Stranger", "linux").await,
+                _ => Session::open(&me, addr, peer.as_ref(), "Stranger", "linux").await,
+            };
+            match tried {
                 Ok(_) => println!("LET IN (wrong!)"),
                 Err(e) => println!("REFUSED {e:?} after {} ms", t0.elapsed().as_millis()),
             }

@@ -133,6 +133,7 @@ fn to_shell_bytes(m: ToShell) -> Vec<u8> {
         ToShell::Live { id, group, cipher } => text("live", json!({"id": id, "group": group, "cipher": cipher})),
         ToShell::Stats { id, stats } => text("stats", json!({"id": id, "stats": stats})),
         ToShell::Bye { id, why } => text("bye", json!({"id": id, "why": why})),
+        ToShell::Relay(r) => text("relay", json!({"state": r.state, "why": r.why, "via": r.via, "address": r.address})),
     }
 }
 
@@ -228,6 +229,7 @@ fn main() {
             tcp: v["tcp"].as_bool().unwrap_or(false),
             identity,
             peers: peers_of(&v["peers"]),
+            relay: zirah_remote::relay::Setting::from_json(&v["relay"]),
         };
         let (tsx, mut tsr) = mpsc::channel::<ToShell>(64);
         let (fsx, fsr) = mpsc::channel::<FromShell>(64);
@@ -285,6 +287,8 @@ fn main() {
                         "no" => FromShell::No { id: s("id"), why: s("why") },
                         "stop" => FromShell::Stop { id: s("id"), why: s("why") },
                         "stop-all" => FromShell::StopAll { why: s("why") },
+                        // (the same object as start's: {} or none for no relay)
+                        "relay" => FromShell::Relay(zirah_remote::relay::Setting::from_json(v.get("relay").unwrap_or(&v))),
                         "off" => FromShell::Off,
                         _ => continue,
                     };
