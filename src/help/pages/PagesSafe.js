@@ -250,7 +250,7 @@ var pages = [
       steps: [{ t: "A session has no time limit unless you pick one at End sessions after, in Sharing & Casting.",
                 at: { page: "sharing", rows: [["Remote login", "A terminal, with SSH", "sw"], ["Remote desktop", "With the Zirah Remote app", "on"]], n: 1,
                       find: ["End sessions after"] } },
-              { t: "After its lock time with nothing typed, this computer locks. Type your password in the app." },
+              { t: "Left idle, it locks. If its screen was covered, connect again; if not, type your password." },
               { t: "In a shared office, pick 4, 8 or 12 hours. Later, or Never, asks for a password." }],
       note: "The app says when a session ends, 10 minutes before. Signing in again starts a new one.",
       say: "Open Sharing, then End sessions after under Remote desktop, to end sessions after 4, 8 or 12 hours.", label: "Open Sharing", open: { page: "sharing" },

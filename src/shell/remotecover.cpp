@@ -241,7 +241,7 @@ void RemoteCover::read(const QJsonObject &state)
     emit changed();
 }
 
-// Whoever is in covered ends, as "locked" (remotedesktop.cpp)
+// Whoever is in covered ends, as "relocked" (remotedesktop.cpp)
 void RemoteCover::coverGone(const char *why)
 {
     if (m_ids.isEmpty()) return;

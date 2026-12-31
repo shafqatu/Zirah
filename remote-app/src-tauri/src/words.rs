@@ -137,6 +137,10 @@ pub fn ended(why: &str) -> (String, String) {
             "They typed the password on its screen, so the connection ended.",
         ),
         "locked" => ("The Zirah stayed locked", "It couldn’t be opened for you just now. Try again in a minute."),
+        "relocked" => (
+            "The Zirah locked",
+            "Its own screen was covered for you, so the session ends when it locks. Connect again with your password.",
+        ),
         "no-cover" => (
             "The Zirah couldn’t cover its own screen",
             "Nobody was at it, so it would have covered its screen for you first. Try again in a minute.",
@@ -177,6 +181,7 @@ mod tests {
         // The covered screen (CONTRACT.md "End words")
         assert_eq!(ended("back").0, "Someone at the Zirah came back");
         assert_eq!(ended("locked").0, "The Zirah stayed locked");
+        assert_eq!(ended("relocked").0, "The Zirah locked");
         assert!(!ended("no-cover").1.is_empty());
     }
 

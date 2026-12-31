@@ -716,8 +716,15 @@ picked 31 Dec).
 - **The Zirah's own lock.** Keys and the pointer from the app are input like
   any other: the Zirah locks after its own lock time with nothing typed
   there or in the app (Control Panel › Power: 5 minutes, 2 on Strict),
-  never earlier and never later, and the app shows its lock screen, where
-  the password is typed as on the Zirah.
+  never earlier and never later. Then (decided 31 Dec, "End the session"):
+  - its own screens covered for them (it was locked, or untouched for 5
+    minutes, when they signed in: "The covered screen"), the session ends
+    with why `relocked`, and they connect again with their password.
+    Opening the lock from the app would show the desktop on the Zirah's
+    own screens;
+  - nothing covered (someone was using it when they signed in, so the
+    desktop was on its screens already), the app shows its lock screen,
+    where the password is typed as on the Zirah.
 - **A limit for shared offices.** The owner may end sessions some time after
   signing in (`endAfter`: never unless chosen; Control Panel offers 4, 8 and
   12 hours). A session that came back after a drop keeps its first sign-in's
@@ -1062,7 +1069,7 @@ say (one from before this, still running after an update, or the
 connection to it broken): `no-cover`, or `locked` while the lock screen is
 up; never as before. If the cover goes without the shell's word (the
 compositor uncovered by itself behind the lock, or the shell's connection
-to it broke), every covered connection ends with why `locked`.
+to it broke), every covered connection ends with why `relocked`.
 Someone signing in while the last covered one leaves: the cover stays for
 them (not let in: locked again, then uncovered).
 
@@ -1144,8 +1151,9 @@ isn't kept for its next prompt.
 ### End words
 
 `no` / `stop` may carry why `back` (the password was typed on the covered
-screen), `locked` (the screen couldn't be opened for them) and `no-cover`
-(nobody was at it, and it couldn't be covered). An app that doesn't know a
+screen), `locked` (the screen couldn't be opened for them), `relocked` (it
+locked while covered for them: they connect again with their password) and
+`no-cover` (nobody was at it, and it couldn't be covered). An app that doesn't know a
 why says "The Zirah ended the connection".
 
 ## For work
