@@ -1205,6 +1205,20 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    /// A folder's time, as a job's age: on Windows a folder opens only with
+    /// FILE_FLAG_BACKUP_SEMANTICS, and its time is set with
+    /// FILE_WRITE_ATTRIBUTES (File::open says "Access is denied")
+    fn folder_time(dir: &Path, when: SystemTime) {
+        #[cfg(windows)]
+        let f = {
+            use std::os::windows::fs::OpenOptionsExt;
+            std::fs::OpenOptions::new().access_mode(0x0100).custom_flags(0x0200_0000).open(dir).unwrap()
+        };
+        #[cfg(not(windows))]
+        let f = std::fs::File::open(dir).unwrap();
+        f.set_modified(when).unwrap();
+    }
+
     #[test]
     fn printed_pages_kept_within_bounds() {
         let d = scratch("tidy");
@@ -1213,7 +1227,7 @@ mod tests {
             let j = d.join(name);
             std::fs::create_dir_all(&j).unwrap();
             std::fs::write(j.join("print-1.pdf"), vec![b'x'; size]).unwrap();
-            std::fs::File::open(&j).unwrap().set_modified(now - Duration::from_secs(age)).unwrap();
+            folder_time(&j, now - Duration::from_secs(age));
         };
         job("old", 10, 3 * 86400);
         job("a", 400, 300);
