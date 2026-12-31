@@ -1258,6 +1258,8 @@ function onEvent(m) {
         const stage = document.getElementById('stage');
         if (stage) stage.replaceChildren();
       }
+      // (and the new connection's files from the Zirah, numbered anew)
+      if (again) C.incoming = null;
       C.go = m;
       C.stage = 'live';
       C.away = null;
@@ -1281,6 +1283,12 @@ function onEvent(m) {
     case 'away':
       C.away = { since: Date.now(), until: m.until, tries: 0 };
       if (C.engine) C.engine.end();
+      // For work, the parts were that connection's (main.rs): its sound and
+      // this computer's microphone stop, pages not printed went, and the
+      // shortcuts are this computer's again; GO starts them anew
+      stopSound(C);
+      C.print = null;
+      wantKeys();
       awayTicks(C);
       if (S.page === 'Live') renderLiveOver();
       announce('The line dropped. Coming back…');
@@ -1526,7 +1534,7 @@ function shortcutsNow() {
 async function wantKeys() {
   const C = S.conn;
   if (!C) return;
-  const on = !!(C.go && C.go.can === 'use' && C.stage === 'live' && !C.ended && S.full && !C.letGo && document.hasFocus());
+  const on = !!(C.go && C.go.can === 'use' && C.stage === 'live' && !C.ended && !C.away && S.full && !C.letGo && document.hasFocus());
   if (on === !!C.capturing) return;
   C.capturing = on;
   let kind = 'none';

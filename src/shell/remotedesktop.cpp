@@ -1413,6 +1413,23 @@ void RemoteDesktop::keep(const QString &id, const QString &why)
     it->control = -1;
     if (it->screen) letScreenGo(it->screen, this);
     it->screen = nullptr;
+    // For work (remotedesk.h), its parts were its screen's program's: they end
+    // with it, as they do at the app (this Zirah's own speakers again, its
+    // microphone off, the Mac keys, the clipboard, the file keeper, the
+    // printer and Send to gone). Coming back starts them anew, for the new
+    // connection, once its screen's program is there (forWork)
+    RemoteDesk::ended(id);
+    RemoteSound::instance()->ended(id);
+    RemoteClip::instance()->ended(id);
+    RemoteFiles::instance()->ended(id);
+    RemotePrint::instance()->ended(id);
+    it = m_conns.find(id);
+    if (it == m_conns.end()) return;
+    if (it->sound >= 0) ::close(it->sound);
+    if (it->clip >= 0) ::close(it->clip);
+    it->sound = it->clip = -1;
+    it->deskOn = it->screenLive = false;
+    it->desk.clear();
     const QString name = it->name.isEmpty() ? it->address : it->name;
     armKept(id, m_keep);
     qInfo("zirah-shell: remote desktop: %s's line dropped (%s): kept for %d s", qPrintable(it->address), qPrintable(why), m_keep);

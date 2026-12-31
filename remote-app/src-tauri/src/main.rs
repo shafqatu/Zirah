@@ -875,6 +875,16 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                         l.away = Some(until);
                         l.input = None;
                         l.can_use = false;
+                        // For work, the parts were this connection's, and the
+                        // Zirah ended them with its screen's program: here too
+                        // (files going stop, pages not printed go, the
+                        // microphone is off). Coming back starts them anew with
+                        // GO; the Zirah's numbers for pages and files start
+                        // again, so back.rs's do too
+                        l.files.stop();
+                        l.back.end();
+                        l.back = Default::default();
+                        MIC_PRESSED.store(false, Ordering::Relaxed);
                         drop(live);
                         let _ = events.send(json_msg(json!({"type": "away", "why": why, "seconds": seconds, "until": unix_ms(until)})));
                         tauri::async_runtime::spawn(come_back(app.clone(), generation));

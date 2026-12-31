@@ -552,6 +552,14 @@ back 13.6 s after the line was).
   from a new screen's program, and a new key. The app waits for the answer
   as long as that connection lives (never leaving one open that the Zirah
   may already have let in); if it gives up on one, it says BYE.
+- **For work.** The parts of "For work" (the layout, sound and the
+  microphone, ⌘ from a Mac, clipboard pictures, dropped files, the printer
+  and Send to) are the connection's: on a drop they end with the screen's
+  program, at both ends. The Zirah's own speakers play again, the
+  microphone is off, and "On <computer>" and Send to go; at the app, files
+  on their way stop, pages not printed go (as when a connection ends), and
+  the shortcuts are its computer's again. The new connection names them in
+  its own HELLO, and GO starts them anew, their numbers too.
 - **Not kept.** A key that isn't kept (its time ran out, the Zirah restarted,
   someone ended it) gets `{"ok": false, "why": "gone"}`, and the app asks for
   the password on the same connection. A wrong key is no wrong password: it
