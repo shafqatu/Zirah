@@ -13,11 +13,22 @@
 //! skips, never lags.
 //!
 //! The Zirah's side (`Server`) listens on a TCP port of its own (the
-//! firewall sends TCP 443 there while Remote desktop is on, CONTRACT.md);
-//! each connection's first packet must carry a knock tag within 5 seconds,
-//! and any packet that doesn't ends that connection. At most 16 connections,
-//! 4 from one address. The app's side (`Client`) is one connection to one
-//! Zirah.
+//! firewall sends TCP 443 there while Remote desktop is on, CONTRACT.md).
+//! A connection's first packet must come within 2 seconds: a QUIC Initial
+//! with a right knock tag, never seen before (knock::Replays, shared with
+//! the UDP door). Anything else gets no answer, and the connection closes
+//! when its 2 seconds are up, whatever was sent. After that, a packet
+//! without its tag ends the connection at once, and the QUIC handshake must
+//! be done within 10 seconds (the door says so: `settled`). At most 16
+//! connections, 4 from one place (an IPv4 address, an IPv6 /64); when full,
+//! the oldest connection that hasn't knocked yet, from the place with the
+//! most of those, makes room. Ones that knocked are never pushed out.
+//!
+//! quinn sees each connection at an address of its own: its IP and a port
+//! the server gives it (`as_quinn`), so two connections from one IP and
+//! port (to two of the Zirah's addresses) are never one QUIC path. The
+//! door reports the IP alone. The app's side (`Client`) is one connection
+//! to one Zirah.
 use crate::knock;
 use quinn::udp::{RecvMeta, Transmit};
 use quinn::{AsyncUdpSocket, UdpPoller};
@@ -27,7 +38,7 @@ use std::fmt;
 use std::io::{self, IoSliceMut};
 use std::net::{IpAddr, SocketAddr};
 use std::pin::Pin;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::task::{Context, Poll};
 use std::time::Duration;
@@ -64,8 +75,14 @@ const BATCH: usize = 16 * 1024;
 const UNSENT: u32 = 16 * 1024;
 pub const MOST_CONNECTIONS: usize = 16;
 pub const MOST_FROM_ONE: usize = 4;
-/// The first knocked packet, by then
-const FIRST_WITHIN: Duration = Duration::from_secs(5);
+/// The first knocked packet, by then (the app sends it as soon as it's
+/// connected: a round trip, and a slow one is well under a second)
+const FIRST_WITHIN: Duration = Duration::from_secs(2);
+/// The QUIC handshake done, by then (the door's own wait is as long)
+#[cfg(not(test))]
+const SETTLED_WITHIN: Duration = Duration::from_secs(10);
+#[cfg(test)]
+const SETTLED_WITHIN: Duration = Duration::from_secs(3);
 /// Nothing at all for this long (QUIC keeps a live line busy every 4 s and
 /// gives up after 20): the connection goes
 const IDLE: Duration = Duration::from_secs(25);
@@ -176,9 +193,70 @@ fn hand_over(bufs: &mut [IoSliceMut<'_>], meta: &mut [RecvMeta], i: usize, from:
 
 // ---- The Zirah's side --------------------------------------------------------
 
-// (each with its connection's number: one that ends removes only itself; and
-// what tells its reader to stop, for close())
-type Outs = Mutex<HashMap<SocketAddr, (u64, mpsc::Sender<Vec<u8>>, Arc<tokio::sync::Notify>)>>;
+enum Got {
+    Frame(Vec<u8>),
+    Nothing,
+    End,
+}
+
+/// Before a connection knocked: nothing said, nothing done, until `at`
+/// (so it ends the same way whatever was sent)
+async fn quiet_until(at: tokio::time::Instant, off: &mut watch::Receiver<bool>, gone: &tokio::sync::Notify) {
+    tokio::select! {
+        _ = tokio::time::sleep_until(at) => {}
+        _ = off.wait_for(|s| *s) => {}
+        _ = gone.notified() => {}
+    }
+}
+
+/// One connection, by the address quinn sees it at
+struct Conn {
+    /// Its number: one that ends removes only itself
+    number: u64,
+    /// Where it really comes from (for the limits)
+    real: SocketAddr,
+    out: mpsc::Sender<Vec<u8>>,
+    /// What tells its reader to stop (close(), make_room(), stop())
+    gone: Arc<tokio::sync::Notify>,
+    /// Its first packet came, tagged and new
+    knocked: Arc<AtomicBool>,
+    /// Its QUIC handshake is done (the door said so)
+    settled: Arc<AtomicBool>,
+}
+
+type Outs = Mutex<HashMap<SocketAddr, Conn>>;
+
+/// The address quinn sees a connection at: its IP, and a port of the
+/// server's that no live connection has
+fn as_quinn(o: &HashMap<SocketAddr, Conn>, real: SocketAddr, number: u64) -> SocketAddr {
+    let mut port = (number % 65535) as u16 + 1;
+    while o.contains_key(&SocketAddr::new(real.ip(), port)) {
+        port = port % 65535 + 1;
+    }
+    SocketAddr::new(real.ip(), port)
+}
+
+/// Room for one more from `here`: when full, the oldest connection that
+/// hasn't knocked, from the place with the most of those (here's own, when
+/// it's here that has too many); false when every one in the way knocked
+fn make_room(o: &mut HashMap<SocketAddr, Conn>, here: (bool, u128)) -> bool {
+    let same = o.values().filter(|c| place(c.real.ip()) == here).count();
+    if same < MOST_FROM_ONE && o.len() < MOST_CONNECTIONS {
+        return true;
+    }
+    let waiting: Vec<(SocketAddr, (bool, u128), u64)> = o
+        .iter()
+        .filter(|(_, c)| !c.knocked.load(Ordering::Relaxed))
+        .map(|(a, c)| (*a, place(c.real.ip()), c.number))
+        .filter(|w| same < MOST_FROM_ONE || w.1 == here)
+        .collect();
+    let count = |p: (bool, u128)| waiting.iter().filter(|w| w.1 == p).count();
+    let Some(out) = waiting.iter().max_by_key(|w| (count(w.1), std::cmp::Reverse(w.2))).map(|w| w.0) else { return false };
+    if let Some(c) = o.remove(&out) {
+        c.gone.notify_one();
+    }
+    true
+}
 
 pub struct Server {
     inbox: Mutex<mpsc::Receiver<(SocketAddr, Vec<u8>)>>,
@@ -198,8 +276,9 @@ impl fmt::Debug for Server {
 impl Server {
     /// Listening on `listener` (a tokio one, from the line's runtime), taking
     /// packets tagged with one of `keys` (the knock's, the same list the UDP
-    /// door takes, kept up to date by the door)
-    pub fn serve(listener: TcpListener, keys: Arc<RwLock<Vec<hmac::Key>>>) -> io::Result<Arc<Server>> {
+    /// door takes, kept up to date by the door), and first packets not in
+    /// `replays` (the UDP door's too)
+    pub fn serve(listener: TcpListener, keys: Arc<RwLock<Vec<hmac::Key>>>, replays: Arc<knock::Replays>) -> io::Result<Arc<Server>> {
         let local = listener.local_addr()?;
         let (tx, rx) = mpsc::channel(INBOX);
         let outs: Arc<Outs> = Arc::default();
@@ -214,62 +293,105 @@ impl Server {
                     a = listener.accept() => a,
                     _ = off.wait_for(|s| *s) => break,
                 };
-                let Ok((stream, from)) = accepted else {
+                let Ok((stream, real)) = accepted else {
                     tokio::time::sleep(Duration::from_millis(100)).await;
                     continue;
                 };
-                {
-                    let o = outs.lock().unwrap();
-                    let same = o.keys().filter(|a| place(a.ip()) == place(from.ip())).count();
-                    if o.len() >= MOST_CONNECTIONS || same >= MOST_FROM_ONE {
-                        drop(stream);
-                        continue;
-                    }
-                }
+                let since = tokio::time::Instant::now();
                 tune(&stream);
                 let (out_tx, out_rx) = mpsc::channel(QUEUE);
                 number += 1;
                 let mine = number;
                 let gone = Arc::new(tokio::sync::Notify::new());
-                outs.lock().unwrap().insert(from, (mine, out_tx, gone.clone()));
+                let knocked = Arc::new(AtomicBool::new(false));
+                let settled = Arc::new(AtomicBool::new(false));
+                let from = {
+                    let mut o = outs.lock().unwrap();
+                    if !make_room(&mut o, place(real.ip())) {
+                        drop(stream);
+                        continue;
+                    }
+                    let from = as_quinn(&o, real, mine);
+                    let c = Conn { number: mine, real, out: out_tx, gone: gone.clone(), knocked: knocked.clone(), settled: settled.clone() };
+                    o.insert(from, c);
+                    from
+                };
                 let (mut r, w) = stream.into_split();
                 let mut writer = tokio::spawn(write_out(w, out_rx));
-                let (tx, outs, keys, dropped) = (tx.clone(), outs.clone(), keys.clone(), dropped.clone());
+                let (tx, outs, keys, replays, dropped) = (tx.clone(), outs.clone(), keys.clone(), replays.clone(), dropped.clone());
                 let mut off = stopped.clone();
                 tokio::spawn(async move {
-                    let mut buf = Vec::with_capacity(MOST_FRAME);
+                    // Frames are read by a task of their own, so a deadline
+                    // never stops one half read (read_exact isn't cancel-safe)
+                    let (ftx, mut frx) = mpsc::channel::<Vec<u8>>(4);
+                    let reading = tokio::spawn(async move {
+                        let mut buf = Vec::with_capacity(MOST_FRAME);
+                        // (a stream that ends, or says what isn't a frame, ends here)
+                        while let Ok(Some(())) = read_frame(&mut r, &mut buf).await {
+                            if ftx.send(buf.clone()).await.is_err() {
+                                break;
+                            }
+                        }
+                    });
                     let mut first = true;
                     loop {
-                        let wait = if first { FIRST_WITHIN } else { IDLE };
-                        tokio::select! {
-                            r = tokio::time::timeout(wait, read_frame(&mut r, &mut buf)) => match r {
-                                Ok(Ok(Some(()))) => {}
-                                _ => break,
+                        let by = if first { since + FIRST_WITHIN } else { tokio::time::Instant::now() + IDLE };
+                        let got = tokio::select! {
+                            f = tokio::time::timeout_at(by, frx.recv()) => match f {
+                                Ok(Some(f)) => Got::Frame(f),
+                                // (it ended, or sent what isn't a frame)
+                                Ok(None) => Got::Nothing,
+                                Err(_) => Got::End,
                             },
-                            _ = off.wait_for(|s| *s) => break,
-                            _ = gone.notified() => break,
-                        }
+                            _ = off.wait_for(|s| *s) => Got::End,
+                            _ = gone.notified() => Got::End,
+                            // (a handshake that isn't done by now never will be)
+                            _ = tokio::time::sleep_until(since + SETTLED_WITHIN), if !settled.load(Ordering::Relaxed) => {
+                                if settled.load(Ordering::Relaxed) {
+                                    continue;
+                                }
+                                Got::End
+                            }
+                        };
+                        let mut buf = match got {
+                            Got::Frame(f) => f,
+                            Got::Nothing if first => {
+                                quiet_until(since + FIRST_WITHIN, &mut off, &gone).await;
+                                break;
+                            }
+                            _ => break,
+                        };
                         // The knock: a packet without its tag ends the connection
+                        // (the first must be a QUIC Initial not seen before)
                         let ok = buf.len() > knock::TAG && {
                             let keys = keys.read().unwrap();
                             let (p, t) = buf.split_at(buf.len() - knock::TAG);
-                            knock::tagged(&keys, p, t)
+                            knock::tagged(&keys, p, t) && (!first || knock::is_initial(p)) && (!knock::is_initial(p) || replays.first(t))
                         };
                         if !ok {
                             dropped.fetch_add(1, Ordering::Relaxed);
+                            // Before it knocked: no word at all, and the end only
+                            // when its 2 seconds are up, whatever it sent
+                            if first {
+                                quiet_until(since + FIRST_WITHIN, &mut off, &gone).await;
+                            }
                             break;
                         }
-                        first = false;
+                        if first {
+                            knocked.store(true, Ordering::Relaxed);
+                            first = false;
+                        }
                         buf.truncate(buf.len() - knock::TAG);
-                        if tx.try_send((from, buf.clone())).is_err() {
+                        if tx.try_send((from, buf)).is_err() {
                             dropped.fetch_add(1, Ordering::Relaxed);
                         }
                     }
+                    reading.abort();
                     // Its writer ends once its sender goes, after what's left
                     // (QUIC's last word); one the other side doesn't read is stopped
                     {
                         let mut o = outs.lock().unwrap();
-                        if o.get(&from).is_some_and(|(n, _, _)| *n == mine) {
+                        if o.get(&from).is_some_and(|c| c.number == mine) {
                             o.remove(&from);
                         }
                     }
@@ -282,18 +404,32 @@ impl Server {
         Ok(server)
     }
 
-    /// A connection QUIC is done with (its line ended): closed now, not when idle
-    pub fn close(&self, addr: &SocketAddr) {
-        if let Some((_, _, gone)) = self.outs.lock().unwrap().remove(addr) {
-            gone.notify_one();
+    /// The connection quinn sees at `addr` finished its QUIC handshake: it
+    /// stays past SETTLED_WITHIN. Its number, for close().
+    pub fn settled(&self, addr: &SocketAddr) -> Option<u64> {
+        let o = self.outs.lock().unwrap();
+        let c = o.get(addr)?;
+        c.settled.store(true, Ordering::Relaxed);
+        Some(c.number)
+    }
+
+    /// A connection QUIC is done with (its line ended): closed now, not when
+    /// idle. Only that one (`number`, from settled()): never a later one
+    /// that got the same address.
+    pub fn close(&self, addr: &SocketAddr, number: u64) {
+        let mut o = self.outs.lock().unwrap();
+        if o.get(addr).is_some_and(|c| c.number == number) {
+            if let Some(c) = o.remove(addr) {
+                c.gone.notify_one();
+            }
         }
     }
 
     /// The door is off: no more connections, and every one goes
     pub fn stop(&self) {
         let _ = self.stop.send(true);
-        for (_, (_, _, gone)) in self.outs.lock().unwrap().drain() {
-            gone.notify_one();
+        for (_, c) in self.outs.lock().unwrap().drain() {
+            c.gone.notify_one();
         }
     }
 
@@ -313,7 +449,7 @@ impl AsyncUdpSocket for Server {
     }
 
     fn try_send(&self, t: &Transmit) -> io::Result<()> {
-        let out = self.outs.lock().unwrap().get(&t.destination).map(|(_, s, _)| s.clone());
+        let out = self.outs.lock().unwrap().get(&t.destination).map(|c| c.out.clone());
         let Some(out) = out else { return Ok(()) };   // (gone: as a UDP packet to nobody)
         for d in datagrams(t) {
             if out.try_send(d.to_vec()).is_err() {
@@ -512,91 +648,244 @@ fn same_host(a: SocketAddr, b: SocketAddr) -> bool {
 mod tests {
     use super::*;
 
-    #[tokio::test]
-    async fn frames_both_ways_and_the_knock() {
-        let key = knock::paired_key(&[9u8; 32]);
-        let keys = Arc::new(RwLock::new(vec![knock::paired_key(&[9u8; 32])]));
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let addr = listener.local_addr().unwrap();
-        let server = Server::serve(listener, keys).unwrap();
+    /// A QUIC Initial's first bytes (long header, type 0, version 1), then `n`
+    fn initial(n: u8) -> Vec<u8> {
+        let mut p = vec![0xc0, 0, 0, 0, 1, n];
+        p.extend_from_slice(&[n; 30]);
+        p
+    }
 
-        // A tagged packet comes through without its tag
-        let mut s = TcpStream::connect(addr).await.unwrap();
-        let p = b"a QUIC packet";
+    async fn send(s: &mut TcpStream, key: Option<&hmac::Key>, p: &[u8]) {
         let mut frame = p.to_vec();
-        frame.extend_from_slice(&knock::tag(&key, p));
+        if let Some(k) = key {
+            frame.extend_from_slice(&knock::tag(k, p));
+        }
         s.write_all(&(frame.len() as u16).to_be_bytes()).await.unwrap();
         s.write_all(&frame).await.unwrap();
-        let got = std::future::poll_fn(|cx| {
+    }
+
+    async fn next(server: &Server) -> (Vec<u8>, SocketAddr) {
+        std::future::poll_fn(|cx| {
             let mut b = [0u8; 2048];
             let mut bufs = [IoSliceMut::new(&mut b)];
             let mut meta = [RecvMeta::default()];
             match server.poll_recv(cx, &mut bufs, &mut meta) {
-                Poll::Ready(Ok(n)) => Poll::Ready((n, bufs[0][..meta[0].len].to_vec(), meta[0].addr)),
+                Poll::Ready(Ok(_)) => Poll::Ready((bufs[0][..meta[0].len].to_vec(), meta[0].addr)),
                 Poll::Ready(Err(e)) => panic!("{e}"),
                 Poll::Pending => Poll::Pending,
             }
         })
-        .await;
-        assert_eq!(got.0, 1);
-        assert_eq!(&got.1, p);
+        .await
+    }
+
+    /// Seconds until the other side closed (None: it sent something)
+    async fn closed_after(s: &mut TcpStream, within: u64) -> Option<f64> {
+        let t = std::time::Instant::now();
+        let mut one = [0u8; 1];
+        let n = tokio::time::timeout(Duration::from_secs(within), s.read(&mut one)).await.expect("closed in time").unwrap_or(0);
+        (n == 0).then(|| t.elapsed().as_secs_f64())
+    }
+
+    fn serving(seed: u8) -> (hmac::Key, Arc<RwLock<Vec<hmac::Key>>>, Arc<knock::Replays>) {
+        (knock::paired_key(&[seed; 32]), Arc::new(RwLock::new(vec![knock::paired_key(&[seed; 32])])), knock::Replays::new())
+    }
+
+    #[tokio::test]
+    async fn frames_both_ways_and_the_knock() {
+        let (key, keys, replays) = serving(9);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = Server::serve(listener, keys, replays).unwrap();
+
+        // A tagged first packet comes through without its tag, at an address
+        // of the server's own (the same IP)
+        let mut s = TcpStream::connect(addr).await.unwrap();
+        let p = initial(1);
+        send(&mut s, Some(&key), &p).await;
+        let (got, from) = next(&server).await;
+        assert_eq!(got, p);
+        assert_eq!(from.ip(), s.local_addr().unwrap().ip());
+        assert_ne!(from.port(), s.local_addr().unwrap().port());
         // The answer goes back on the same connection, framed, untagged
-        let back = Transmit { destination: got.2, ecn: None, contents: b"the answer", segment_size: None, src_ip: None };
+        let back = Transmit { destination: from, ecn: None, contents: b"the answer", segment_size: None, src_ip: None };
         server.try_send(&back).unwrap();
         let mut len = [0u8; 2];
         s.read_exact(&mut len).await.unwrap();
         let mut b = vec![0u8; u16::from_be_bytes(len) as usize];
         s.read_exact(&mut b).await.unwrap();
         assert_eq!(&b, b"the answer");
-
-        // An untagged one ends its connection
-        let mut t = TcpStream::connect(addr).await.unwrap();
-        t.write_all(&20u16.to_be_bytes()).await.unwrap();
-        t.write_all(&[7u8; 20]).await.unwrap();
-        let mut one = [0u8; 1];
-        let n = tokio::time::timeout(Duration::from_secs(3), t.read(&mut one)).await.unwrap().unwrap_or(0);
-        assert_eq!(n, 0, "closed");
+        // Later packets need their tag too, and needn't be Initials: one
+        // without ends the connection at once
+        send(&mut s, Some(&key), b"\x41 a short header").await;
+        assert_eq!(next(&server).await.0, b"\x41 a short header");
+        send(&mut s, None, &[7u8; 20]).await;
+        assert!(closed_after(&mut s, 2).await.unwrap() < 1.0);
         assert!(server.dropped() >= 1);
 
-        // A frame too long for the line ends it too
-        let mut u = TcpStream::connect(addr).await.unwrap();
-        u.write_all(&(MOST_FRAME as u16 + 1).to_be_bytes()).await.unwrap();
-        let n = tokio::time::timeout(Duration::from_secs(3), u.read(&mut one)).await.unwrap().unwrap_or(0);
-        assert_eq!(n, 0, "closed");
+        // Before the knock nothing is said, and every way in ends the same:
+        // after its 2 seconds, whatever was sent
+        let ways: [&[u8]; 4] = [
+            &[0, 20, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7], // untagged
+            &[0x16, 0x03, 0x01, 0x02, 0x00, 0x01],                                 // a TLS hello
+            b"GET / HTTP/1.1\r\n\r\n",                                             // a web page asked
+            &[],                                                                   // nothing
+        ];
+        for w in ways {
+            let mut t = TcpStream::connect(addr).await.unwrap();
+            t.write_all(w).await.unwrap();
+            let after = closed_after(&mut t, 4).await.expect("never a word");
+            assert!((1.8..3.0).contains(&after), "closed after {after} s");
+        }
+        // A tagged packet that isn't an Initial can't be the first
+        let mut t = TcpStream::connect(addr).await.unwrap();
+        send(&mut t, Some(&key), b"\x41 not first").await;
+        assert!(closed_after(&mut t, 4).await.unwrap() > 1.8);
+        // An Initial seen before (recorded and sent again) gets nothing
+        let mut t = TcpStream::connect(addr).await.unwrap();
+        send(&mut t, Some(&key), &p).await;
+        assert!(closed_after(&mut t, 4).await.unwrap() > 1.8);
+        assert!(tokio::time::timeout(Duration::from_millis(200), next(&server)).await.is_err(), "nothing came through");
     }
 
     #[tokio::test]
     async fn at_most_four_from_one_address() {
-        let keys = Arc::new(RwLock::new(vec![knock::paired_key(&[1u8; 32])]));
+        let (key, keys, replays) = serving(1);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        let server = Server::serve(listener, keys).unwrap();
-        let mut held = Vec::new();
+        let server = Server::serve(listener, keys, replays).unwrap();
+        // Four that never knock: a fifth pushes out the oldest of them
+        let mut quiet = Vec::new();
         for _ in 0..MOST_FROM_ONE {
-            held.push(TcpStream::connect(addr).await.unwrap());
+            quiet.push(TcpStream::connect(addr).await.unwrap());
+            tokio::time::sleep(Duration::from_millis(20)).await;
         }
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
         assert_eq!(server.connections(), MOST_FROM_ONE);
         let mut fifth = TcpStream::connect(addr).await.unwrap();
-        let mut one = [0u8; 1];
-        let n = tokio::time::timeout(Duration::from_secs(3), fifth.read(&mut one)).await.unwrap().unwrap_or(0);
-        assert_eq!(n, 0, "the fifth is closed at once");
+        assert!(closed_after(&mut quiet[0], 1).await.is_some(), "the oldest went");
+        send(&mut fifth, Some(&key), &initial(50)).await;
+        assert_eq!(next(&server).await.0, initial(50), "the new one is in");
         assert_eq!(server.connections(), MOST_FROM_ONE);
+        drop(quiet);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        // Four that knocked stay: a fifth is closed at once
+        let mut held = vec![fifth];
+        for i in 0..MOST_FROM_ONE as u8 - 1 {
+            let mut c = TcpStream::connect(addr).await.unwrap();
+            send(&mut c, Some(&key), &initial(i)).await;
+            next(&server).await;
+            held.push(c);
+        }
+        assert_eq!(server.connections(), MOST_FROM_ONE);
+        let mut sixth = TcpStream::connect(addr).await.unwrap();
+        assert!(closed_after(&mut sixth, 1).await.unwrap() < 0.5);
+        assert_eq!(server.connections(), MOST_FROM_ONE);
+    }
+
+    fn conn(real: &str, number: u64, knocked: bool) -> (SocketAddr, Conn) {
+        let real: SocketAddr = real.parse().unwrap();
+        let (out, _) = mpsc::channel(1);
+        let c = Conn {
+            number,
+            real,
+            out,
+            gone: Arc::default(),
+            knocked: Arc::new(AtomicBool::new(knocked)),
+            settled: Arc::new(AtomicBool::new(knocked)),
+        };
+        (SocketAddr::new(real.ip(), number as u16), c)
+    }
+
+    #[test]
+    fn room_is_made_by_the_place_with_most_waiting() {
+        // Full: 3 places of strangers who never knock, 4, 4 and 3; one
+        // waiting from 192.0.2.9 (just connected); four knocked
+        let mut o = HashMap::new();
+        let mut n = 0;
+        for (ip, k, knocked) in [("198.51.100.1", 4, false), ("198.51.100.2", 4, false), ("198.51.100.3", 3, false), ("192.0.2.9", 1, false), ("203.0.113.5", 4, true)] {
+            for _ in 0..k {
+                n += 1;
+                let (a, c) = conn(&format!("{ip}:1000"), n, knocked);
+                o.insert(a, c);
+            }
+        }
+        assert_eq!(o.len(), MOST_CONNECTIONS);
+        let home = |s: &str| place(s.parse().unwrap());
+        // Someone new: the oldest from a place with four waiting goes, never
+        // the one waiting alone, never one that knocked
+        assert!(make_room(&mut o, home("192.0.2.10")));
+        assert_eq!(o.len(), MOST_CONNECTIONS - 1);
+        assert!(!o.values().any(|c| c.number == 1), "198.51.100.1's oldest went");
+        assert!(o.values().any(|c| c.real.ip().to_string() == "192.0.2.9"));
+        assert_eq!(o.values().filter(|c| c.knocked.load(Ordering::Relaxed)).count(), 4);
+        // From a place that has four already: its own oldest waiting one
+        let (a, c) = conn("192.0.2.10:1000", 100, false);
+        o.insert(a, c);
+        assert!(make_room(&mut o, home("198.51.100.2")));
+        assert!(!o.values().any(|c| c.number == 5), "198.51.100.2's oldest went");
+        // A place of four that all knocked: no room for a fifth from it
+        assert!(!make_room(&mut o, home("203.0.113.5")));
+        // Nobody waiting at all, and full: no room
+        let mut full = HashMap::new();
+        for i in 0..MOST_CONNECTIONS as u64 {
+            let (a, c) = conn(&format!("203.0.113.{}:1000", i / 4), i + 1, true);
+            full.insert(a, c);
+        }
+        assert!(!make_room(&mut full, home("192.0.2.1")));
     }
 
     #[tokio::test]
     async fn silent_connections_go() {
-        let keys = Arc::new(RwLock::new(vec![knock::paired_key(&[2u8; 32])]));
+        let (_, keys, replays) = serving(2);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        let server = Server::serve(listener, keys).unwrap();
+        let server = Server::serve(listener, keys, replays).unwrap();
         let mut s = TcpStream::connect(addr).await.unwrap();
-        let mut one = [0u8; 1];
-        // (no knocked packet within 5 s: closed)
-        let n = tokio::time::timeout(Duration::from_secs(8), s.read(&mut one)).await.unwrap().unwrap_or(0);
-        assert_eq!(n, 0);
+        // (no knocked packet within 2 s: closed)
+        let after = closed_after(&mut s, 4).await.unwrap();
+        assert!((1.8..3.0).contains(&after));
         tokio::time::sleep(Duration::from_millis(100)).await;
         assert_eq!(server.connections(), 0);
+    }
+
+    #[tokio::test]
+    async fn a_handshake_not_done_in_time_ends() {
+        let (key, keys, replays) = serving(6);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = Server::serve(listener, keys, replays).unwrap();
+        // Knocked, then packets every half second, but never settled
+        let mut s = TcpStream::connect(addr).await.unwrap();
+        send(&mut s, Some(&key), &initial(1)).await;
+        let from = next(&server).await.1;
+        // Settled in time: stays past it
+        let mut t = TcpStream::connect(addr).await.unwrap();
+        send(&mut t, Some(&key), &initial(2)).await;
+        let from_t = next(&server).await.1;
+        assert!(server.settled(&from_t).is_some());
+        let started = std::time::Instant::now();
+        let mut one = [0u8; 1];
+        let mut i = 0u8;
+        let ended = loop {
+            i += 1;
+            send(&mut s, Some(&key), &[0x41, i, 1, 2, 3]).await;
+            if let Ok(r) = tokio::time::timeout(Duration::from_millis(500), s.read(&mut one)).await {
+                assert_eq!(r.unwrap_or(0), 0);
+                break started.elapsed().as_secs_f64();
+            }
+            assert!(started.elapsed() < Duration::from_secs(6), "never ended");
+        };
+        assert!(ended > 2.0 && ended < 4.5, "ended after {ended} s");
+        assert!(server.outs.lock().unwrap().get(&from).is_none());
+        send(&mut t, Some(&key), b"\x41 still here").await;
+        // (past what the other one sent before it ended)
+        loop {
+            let (p, a) = tokio::time::timeout(Duration::from_secs(2), next(&server)).await.expect("it came");
+            if a == from_t {
+                assert_eq!(p, b"\x41 still here");
+                break;
+            }
+        }
     }
 
     #[tokio::test]
@@ -627,10 +916,10 @@ mod tests {
 
     #[tokio::test]
     async fn stop_ends_every_connection() {
-        let keys = Arc::new(RwLock::new(vec![knock::paired_key(&[3u8; 32])]));
+        let (_, keys, replays) = serving(3);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        let server = Server::serve(listener, keys).unwrap();
+        let server = Server::serve(listener, keys, replays).unwrap();
         let mut s = TcpStream::connect(addr).await.unwrap();
         tokio::time::sleep(Duration::from_millis(100)).await;
         server.stop();
@@ -653,29 +942,34 @@ mod tests {
 
     #[tokio::test]
     async fn close_ends_a_connection_at_once() {
-        let key = knock::paired_key(&[4u8; 32]);
-        let keys = Arc::new(RwLock::new(vec![knock::paired_key(&[4u8; 32])]));
+        let (key, keys, replays) = serving(4);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        let server = Server::serve(listener, keys).unwrap();
+        let server = Server::serve(listener, keys, replays).unwrap();
         let mut s = TcpStream::connect(addr).await.unwrap();
-        let p = b"one";
-        let mut frame = p.to_vec();
-        frame.extend_from_slice(&knock::tag(&key, p));
-        s.write_all(&(frame.len() as u16).to_be_bytes()).await.unwrap();
-        s.write_all(&frame).await.unwrap();
-        let from = std::future::poll_fn(|cx| {
-            let mut b = [0u8; 64];
-            let mut bufs = [IoSliceMut::new(&mut b)];
-            let mut meta = [RecvMeta::default()];
-            server.poll_recv(cx, &mut bufs, &mut meta).map(|_| meta[0].addr)
-        })
-        .await;
-        server.close(&from);
-        let mut one = [0u8; 1];
-        let n = tokio::time::timeout(Duration::from_secs(3), s.read(&mut one)).await.unwrap().unwrap_or(0);
-        assert_eq!(n, 0, "closed well before the 25 s");
+        send(&mut s, Some(&key), &initial(1)).await;
+        let from = next(&server).await.1;
+        let number = server.settled(&from).unwrap();
+        // (another connection's number: not this one)
+        server.close(&from, number + 1);
+        assert_eq!(server.connections(), 1);
+        server.close(&from, number);
+        assert!(closed_after(&mut s, 3).await.unwrap() < 1.0, "closed well before the 25 s");
         assert_eq!(server.connections(), 0);
+    }
+
+    #[test]
+    fn every_connection_has_an_address_of_its_own() {
+        let mut o = HashMap::new();
+        let real: SocketAddr = "192.0.2.1:5000".parse().unwrap();
+        let mut seen = std::collections::HashSet::new();
+        for n in [1u64, 2, 65535, 65536, 65537] {
+            let a = as_quinn(&o, real, n);
+            assert_eq!(a.ip(), real.ip());
+            assert!(a.port() != 0 && seen.insert(a), "{a}");
+            let (_, c) = conn("192.0.2.1:5000", n, true);
+            o.insert(a, c);
+        }
     }
 
     #[test]

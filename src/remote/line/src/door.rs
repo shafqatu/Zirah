@@ -187,19 +187,25 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
     let socket = bind_both(cfg.port).map_err(|e| format!("can't take UDP port {}: {e}", cfg.port))?;
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
     let inner = runtime.wrap_udp_socket(socket).map_err(|e| e.to_string())?;
-    let knocked = knock::Knock::new(inner, knock::Side::Zirah(knock_keys.clone()));
+    // (first packets already taken, over UDP or TCP: never taken again)
+    let replays = knock::Replays::new();
+    let knocked = knock::Knock::guarded(inner, knock_keys.clone(), replays.clone());
     let endpoint = quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), Some(server.clone()), knocked, runtime.clone())
         .map_err(|e| e.to_string())?;
     let port = endpoint.local_addr().map(|a| a.port()).unwrap_or(cfg.port);
     // The same line over TCP (W1): a second endpoint on the tunnel, the same
     // seal, the same knock keys. Without it UDP still works: said, not fatal.
+    // A line never moves to another TCP connection (one per QUIC connection:
+    // a packet of it on another is someone else's), so no migration there.
     let (tunnel, tcp_endpoint) = if cfg.tcp {
+        let mut over_tcp = server.clone();
+        over_tcp.migration(false);
         let made = crate::tcp::bind_both(port)
             .and_then(tokio::net::TcpListener::from_std)
-            .and_then(|l| crate::tcp::Server::serve(l, knock_keys.clone()))
+            .and_then(|l| crate::tcp::Server::serve(l, knock_keys.clone(), replays.clone()))
             .map_err(|e| e.to_string())
             .and_then(|t| {
-                quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), Some(server), t.clone(), runtime)
+                quinn::Endpoint::new_with_abstract_socket(quinn::EndpointConfig::default(), Some(over_tcp), t.clone(), runtime)
                     .map(|e| (t, e))
                     .map_err(|e| e.to_string())
             });
@@ -253,15 +259,17 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         let from = incoming.remote_address();
         let path = if via.is_some() { "tcp" } else { "udp" };
         tokio::spawn(async move {
-            let why = connection(&st, &cid, incoming, rx, path).await;
+            let mut number = None;
+            let why = connection(&st, &cid, incoming, rx, path, via.as_deref(), &mut number).await;
             st.conns.lock().unwrap().remove(&cid);
             if let Some(why) = why {
                 st.tell(ToShell::Bye { id: cid, why }).await;
             }
-            // Its TCP connection goes too, once QUIC's last word has left
-            if let Some(t) = via {
+            // Its TCP connection goes too, once QUIC's last word has left (one
+            // whose handshake never finished goes by itself: tcp.rs)
+            if let (Some(t), Some(n)) = (via, number) {
                 tokio::time::sleep(Duration::from_millis(500)).await;
-                t.close(&from);
+                t.close(&from, n);
             }
         });
     };
@@ -363,8 +371,18 @@ async fn end(conn: &quinn::Connection, send: &mut quinn::SendStream, why: &str) 
     conn.close(0u32.into(), why.as_bytes());
 }
 
-/// One connection; Some(why) once it got as far as saying hello to the shell
-async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx: mpsc::Receiver<ToConn>, path: &'static str) -> Option<String> {
+/// One connection; Some(why) once it got as far as saying hello to the shell.
+/// Over TCP (`via`): its handshake done is said there, and `number` is its
+/// TCP connection's, for closing it.
+async fn connection(
+    st: &Arc<State>,
+    id: &str,
+    incoming: quinn::Incoming,
+    mut rx: mpsc::Receiver<ToConn>,
+    path: &'static str,
+    via: Option<&crate::tcp::Server>,
+    number: &mut Option<u64>,
+) -> Option<String> {
     let address = incoming.remote_address();
     let address_text = match address.ip() {
         std::net::IpAddr::V6(v6) => v6.to_ipv4_mapped().map(|v4| v4.to_string()).unwrap_or_else(|| v6.to_string()),
@@ -378,6 +396,9 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
         }
         Err(_) => return None,
     };
+    if let Some(t) = via {
+        *number = t.settled(&address);
+    }
     let (group, cipher) = match seal::settled(&conn) {
         Ok(s) => s,
         Err(_) => return None,
