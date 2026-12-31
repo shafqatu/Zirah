@@ -49,6 +49,25 @@ Item {
                         text: qsTr("Remote desktop · since %1").arg(panel.since(modelData.since))
                         color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
                     }
+                    // Their microphone, open here (they asked for it from their computer)
+                    Row {
+                        visible: modelData.mic === true
+                        spacing: 6
+                        topPadding: 4
+                        PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; color: panel.t.danger
+                                   path: "M12 3.5a3 3 0 0 1 3 3v4.5a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3z M6 11a6 6 0 0 0 12 0 M12 17v3.5" }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Their microphone is on here")
+                            color: panel.t.danger; font.family: panel.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
+                        }
+                        PushButton {
+                            anchors.verticalCenter: parent.verticalCenter
+                            fontSize: 11; padding: 10
+                            text: qsTr("Turn off")
+                            onClicked: RemoteDesktop.micOff(modelData.id)
+                        }
+                    }
                 }
                 PushButton {
                     id: stopOne

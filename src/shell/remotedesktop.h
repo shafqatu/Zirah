@@ -66,6 +66,8 @@ public:
     // Ends one connection, or all of them
     Q_INVOKABLE void stop(const QString &id);
     Q_INVOKABLE void stopAll();
+    // The top bar's Turn off: the other computer's microphone, here (remotesound.h)
+    Q_INVOKABLE void micOff(const QString &id);
 
 signals:
     void changed();
@@ -84,6 +86,7 @@ private:
         QSocketNotifier *notifier = nullptr;
         QStringList desk;                  // for work: what the app and the line both do (remotedesk.h)
         bool screenLive = false, deskOn = false;
+        int sound = -1;                    // see and use: the sound socket's end for the sound helper (remotesound.h), until it starts
     };
 
     // the line

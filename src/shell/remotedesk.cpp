@@ -1,5 +1,6 @@
 #include "remotedesk.h"
 
+#include "remotesound.h"
 #include "shell.h"
 #include "typing.h"
 #include "wayfire.h"
@@ -34,7 +35,6 @@ Answer answerTo(const QString &id, std::function<int(const QString &)> control)
 
 void fromScreen(const QString &id, bool using_, const QByteArray &kind, const QJsonObject &body, const Answer &answer)
 {
-    Q_UNUSED(id);
     if (kind == "text") {
         // Text the app computer's input method composed (Chinese, Japanese,
         // Korean, emoji). Typing::commit never types into a password box and
@@ -44,6 +44,10 @@ void fromScreen(const QString &id, bool using_, const QByteArray &kind, const QJ
             if (Typing *t = Typing::instance()) t->commit(text);
         // (always answered: the keys that came after it wait for this)
         answer("typed", QJsonObject{{QStringLiteral("n"), body.value(QLatin1String("n")).toInt()}});
+    } else if (kind == "ask" && body.value(QLatin1String("what")).toString() == QLatin1String("mic")) {
+        // The app's microphone here, asked from its bar (remotesound.h): on only
+        // in see and use, not while this Zirah is locked; off whenever
+        RemoteSound::instance()->ask(id, body.value(QLatin1String("on")).toBool(), using_);
     } else if (kind == "ask") {
         // Ctrl+Alt+Del, or the app's bar: the lock and power menu, as the top bar's button opens it
         if (!using_ || Typing::locked() || body.value(QLatin1String("what")).toString() != QLatin1String("power")) return;

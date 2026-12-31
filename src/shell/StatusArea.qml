@@ -55,7 +55,9 @@ StatusRow {
         remote: ({
             on: !!(Security.status.remote && (Security.status.remote.login.on || Security.status.remote.desktop.on)),
             count: (Security.status.remote ? Security.status.remote.login.sessions.length : 0) + RemoteDesktop.sessions.length,
-            shared: RemoteDesktop.sessions.length
+            shared: RemoteDesktop.sessions.length,
+            // another computer's microphone open here (Zirah Remote, remotesound.h): whose
+            mic: RemoteDesktop.sessions.filter(s => s.mic).map(s => s.name)
         }), notes: Notifications.unread + Warnings.unseen, notesPresent: true, updates: 0,
         // the clock's list, new and seen, and Do Not Disturb (the bell's tooltip says both)
         notesListed: Notifications.items.length + Warnings.list.length, quiet: Notifications.quiet,

@@ -1,5 +1,6 @@
 #include "remotedesktop.h"
 #include "remotedesk.h"
+#include "remotesound.h"
 #include "security.h"
 #include "shell.h"
 #include "wayfireini.h"
@@ -128,6 +129,8 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent)
     connect(w, &QDBusServiceWatcher::serviceRegistered, this, [this] {
         if (m_on) tellSecurity();
     });
+    // The other computer's microphone, on or off here: the top bar shows it
+    connect(RemoteSound::instance(), &RemoteSound::changed, this, &RemoteDesktop::changed);
 }
 
 RemoteDesktop::~RemoteDesktop()
@@ -153,7 +156,9 @@ QVariantList RemoteDesktop::sessions() const
         if (it->state != State::Live) continue;
         const QString who = it->name.isEmpty() ? it->address : it->name + QStringLiteral(" · ") + it->address;
         out.append(QVariantMap{{QStringLiteral("id"), it.key()}, {QStringLiteral("address"), who},
-                               {QStringLiteral("since"), it->since}, {QStringLiteral("can"), it->can}});
+                               {QStringLiteral("since"), it->since}, {QStringLiteral("can"), it->can},
+                               {QStringLiteral("name"), it->name.isEmpty() ? it->address : it->name},
+                               {QStringLiteral("mic"), RemoteSound::instance()->micOn(it.key())}});
     }
     return out;
 }
@@ -711,18 +716,36 @@ void RemoteDesktop::letIn(const QString &id, const QString &asked)
         return;
     }
     fcntl(theirLine, F_SETFL, fcntl(theirLine, F_GETFL) & ~O_NONBLOCK);
+    // See and use: the sound socket (remotesound.h), its program's end on fd 5
+    int theirSound = -1;
+    if (can == QLatin1String("use")) {
+        int sound[2];
+        if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, sound) == 0) {
+            theirSound = fcntl(sound[1], F_DUPFD_CLOEXEC, 10);
+            ::close(sound[1]);
+            if (theirSound >= 0) it->sound = sound[0];
+            else ::close(sound[0]);
+        }
+    }
     it->state = State::Letting;
     it->can = can;
     it->control = ctl[0];
     it->screen = new QProcess(this);
     it->screen->setProcessChannelMode(QProcess::ForwardedChannels);   // its messages go to the journal with the shell's
     it->screen->setStandardInputFile(QProcess::nullDevice());
-    // Ends with the shell (the kernel's word), the picture's socket on 3, its line to the shell on 4
-    it->screen->setChildProcessModifier([us = ::getpid(), theirMedia, theirLine] {
+    // Ends with the shell (the kernel's word), the picture's socket on 3, its
+    // line to the shell on 4, the sound's on 5 (see and use, remotesound.h)
+    it->screen->setChildProcessModifier([us = ::getpid(), theirMedia, theirLine, theirSound] {
         ::prctl(PR_SET_PDEATHSIG, SIGTERM);
         if (::getppid() != us) ::_exit(127);
         if (::dup2(theirMedia, 3) != 3 || ::dup2(theirLine, 4) != 4) ::_exit(126);
+        if (theirSound >= 0 ? ::dup2(theirSound, 5) != 5 : (::close(5), false)) ::_exit(126);
     });
+    // and nothing else of the shell's (Qt closes the rest after the modifier ran)
+    QProcess::UnixProcessParameters params;
+    params.flags = QProcess::UnixProcessFlag::CloseFileDescriptors | QProcess::UnixProcessFlag::ResetSignalHandlers;
+    params.lowestFileDescriptorToClose = 6;
+    it->screen->setUnixProcessParameters(params);
     connect(it->screen, &QProcess::finished, this, [this, id] {
         auto c = m_conns.find(id);
         if (c == m_conns.end()) return;
@@ -740,6 +763,7 @@ void RemoteDesktop::letIn(const QString &id, const QString &asked)
     screen->start(kScreen, screenArgs(can));
     ::close(theirMedia);
     ::close(theirLine);
+    if (theirSound >= 0) ::close(theirSound);
     // The line's end, passed to it; this copy closed (the line keeps its own)
     toLine("media", QJsonObject{{"id", id}, {"can", can}}, media[0]);
     ::close(media[0]);
@@ -786,11 +810,14 @@ void RemoteDesktop::forWork(const QString &id)
     auto it = m_conns.find(id);
     if (it == m_conns.end() || it->deskOn || it->state != State::Live || !it->screenLive || it->can != QLatin1String("use")) return;
     it->deskOn = true;
-    RemoteDesk::live(id, it->screen ? it->screen->processId() : 0, it->system, it->desk,
-                     RemoteDesk::answerTo(id, [this](const QString &i) {
-                         auto c = m_conns.constFind(i);
-                         return c == m_conns.constEnd() ? -1 : c->control;
-                     }));
+    const RemoteDesk::Answer answer = RemoteDesk::answerTo(id, [this](const QString &i) {
+        auto c = m_conns.constFind(i);
+        return c == m_conns.constEnd() ? -1 : c->control;
+    });
+    RemoteDesk::live(id, it->screen ? it->screen->processId() : 0, it->system, it->desk, answer);
+    // Its sound (remotesound.h): this Zirah's speakers quiet from now, the sound to the app if it takes it
+    RemoteSound::instance()->start(id, it->sound, it->name.isEmpty() ? it->address : it->name, answer);
+    it->sound = -1;
 }
 
 // ---- the end ---------------------------------------------------------------------
@@ -833,6 +860,8 @@ void RemoteDesktop::gone(const QString &id)
     const Conn c = *it;
     m_conns.erase(it);
     RemoteDesk::ended(id);
+    RemoteSound::instance()->ended(id);
+    if (c.sound >= 0) ::close(c.sound);
     const bool wasLive = c.state == State::Live;
     if (c.timer) c.timer->deleteLater();
     if (c.check) {
@@ -862,6 +891,8 @@ void RemoteDesktop::gone(const QString &id)
 }
 
 void RemoteDesktop::stop(const QString &id) { end(id, QStringLiteral("stopped")); }
+
+void RemoteDesktop::micOff(const QString &id) { RemoteSound::instance()->micOff(id); }
 
 void RemoteDesktop::stopAll()
 {

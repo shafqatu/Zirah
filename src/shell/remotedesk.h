@@ -9,9 +9,12 @@
 //                                               Fcitx into the text box that has
 //                                               the focus (never a password box)
 //                               ask {"what": "power"}   the lock and power menu
+//                               ask {"what": "mic", "on"} the app's microphone here
+//                                               (remotesound.h decides and answers)
 //   to it                       typed {"n"}     text n went (keys after it go now)
 //                               mac-keys {"on"} the compositor keeps the modifiers
 //                                               (an app on a Mac: ⌘ as on a Mac)
+//                               mic {"on", "why"} the app's microphone, now (remotesound.h)
 #include <QByteArray>
 #include <QJsonObject>
 #include <QString>
