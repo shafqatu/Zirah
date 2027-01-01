@@ -6,6 +6,7 @@
 #include "texturesheets.h"
 #include "greeter.h"
 #include "screens.h"
+#include "drawingcard.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -13,22 +14,11 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 
-// True when a real GPU driver is bound to the first DRM card. Without one,
-// Qt Quick draws with its software renderer (plain shared-memory buffers),
-// which is faster and more reliable than OpenGL on a CPU rasterizer.
-static bool gpuAccelerated()
-{
-    const QDir drm("/sys/class/drm");
-    for (const QString &card : drm.entryList({"card*"}, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        if (card.contains('-')) continue;
-        const QString driver = QFileInfo(QFile::symLinkTarget(drm.filePath(card + "/device/driver"))).fileName();
-        if (driver.isEmpty()) continue;
-        static const QStringList software{"virtio_gpu", "virtio-pci", "bochs-drm", "bochs", "simpledrm",
-                                          "simple-framebuffer", "vkms", "cirrus", "vboxvideo", "vmwgfx"};
-        return !software.contains(driver);
-    }
-    return false;
-}
+// True when the card the screen is drawn on draws itself (drawingcard.h).
+// Without one, Qt Quick draws with its software renderer (plain
+// shared-memory buffers), which is faster and more reliable than OpenGL on a
+// CPU rasterizer.
+static bool gpuAccelerated() { return zirah::drawingcard::accelerated(); }
 
 // The login screen at each screen's Default size (screens.h), like the
 // desktop before anyone has chosen one: cage, which shows it, has no scale of
