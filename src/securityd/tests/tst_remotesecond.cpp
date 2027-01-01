@@ -1135,6 +1135,46 @@ private slots:
         QCOMPARE(linerules::fenceScript(f), QByteArray("flush set inet zirah_line remote_line4\nflush set inet zirah_line remote_line6\n"));
         QVERIFY(f == linerules::Fence());
 
+        // Where it may go, as the kernel has it (nft 1.1.3's nft -j list set):
+        // just what fence() says, in any order, or it's written again (an
+        // element added by hand while the table had no owner)
+        linerules::Want relayed = w;
+        relayed.may = true;
+        relayed.relayIps = QStringList{"203.0.113.5", "2001:db8::5"};
+        relayed.relayPort = 4433;
+        relayed.selfPorts = {41234};
+        const linerules::Fence want = linerules::fence(relayed);
+        const auto listed = [](const char *set, const char *type, const QByteArray &elems) {
+            return QByteArray("{\"nftables\": [{\"metainfo\": {\"version\": \"1.1.3\", \"release_name\": \"Commodore Bullmoose #4\", \"json_schema_version\": 1}}, "
+                              "{\"set\": {\"family\": \"inet\", \"name\": \"") + set + "\", \"table\": \"zirah_line\", \"type\": " + type
+                   + ", \"handle\": 2" + (elems.isEmpty() ? QByteArray() : ", \"elem\": [" + elems + "]") + "}}]}";
+        };
+        const char *t4 = "[\"ipv4_addr\", \"inet_proto\", \"inet_service\"]", *t6 = "[\"ipv6_addr\", \"inet_proto\", \"inet_service\"]";
+        const QByteArray four = listed("remote_line4", t4, "{\"concat\": [\"224.0.0.251\", \"udp\", 5353]}, {\"concat\": [\"203.0.113.5\", \"tcp\", 443]}, "
+                                                           "{\"concat\": [\"127.0.0.1\", \"udp\", 41234]}, {\"concat\": [\"203.0.113.5\", \"udp\", 4433]}");
+        const QByteArray six = listed("remote_line6", t6, "{\"concat\": [\"2001:db8::5\", \"udp\", 4433]}, {\"concat\": [\"ff02::fb\", \"udp\", 5353]}, "
+                                                          "{\"concat\": [\"2001:db8::5\", \"tcp\", 443]}");
+        QVERIFY(linerules::fenceIs(want, four, six));
+        QCOMPARE(linerules::listedElements(four), (QStringList{"127.0.0.1 . udp . 41234", "203.0.113.5 . tcp . 443", "203.0.113.5 . udp . 4433", "224.0.0.251 . udp . 5353"}));
+        // One more (10.0.0.5 . tcp . 443, by hand), one gone, or another port: not as Zirah has it
+        QByteArray more = four;
+        more.replace("]}}]}", ", {\"concat\": [\"10.0.0.5\", \"tcp\", 443]}]}}]}");
+        QVERIFY(!linerules::fenceIs(want, more, six));
+        QByteArray less = four;
+        less.replace("{\"concat\": [\"224.0.0.251\", \"udp\", 5353]}, ", "");
+        QVERIFY(!linerules::fenceIs(want, less, six));
+        QByteArray port = four;
+        port.replace("\"tcp\", 443", "\"tcp\", 8443");
+        QVERIFY(!linerules::fenceIs(want, port, six));
+        // (an element with a counter: its value inside)
+        QByteArray counted = six;
+        counted.replace("{\"concat\": [\"ff02::fb\", \"udp\", 5353]}", "{\"elem\": {\"val\": {\"concat\": [\"ff02::fb\", \"udp\", 5353]}, \"counter\": {\"packets\": 0, \"bytes\": 0}}}");
+        QVERIFY(linerules::fenceIs(want, four, counted));
+        // Empty sets are empty only for an empty fence; an answer that isn't a listing never matches one with something in it
+        QVERIFY(linerules::fenceIs(linerules::Fence(), listed("remote_line4", t4, {}), listed("remote_line6", t6, {})));
+        QVERIFY(!linerules::fenceIs(want, QByteArray(), six));
+        QVERIFY(!linerules::fenceIs(want, "not json", six));
+
         // Its scopes, in one go, added (the set never emptied: a scope in it
         // stays held); anything that isn't plainly a path is left out
         QCOMPARE(linerules::scopesScript({path, path, QStringLiteral("a\" b"), QStringLiteral("a b"), QStringLiteral("../x"), QString()}),

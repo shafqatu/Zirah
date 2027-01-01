@@ -44,6 +44,8 @@ bool setRemoteLineFence(const linerules::Fence &fence);
 bool remoteLineHas(const QString &scope);
 // A chain of the line's table as nft lists it (text; empty if it isn't there)
 QByteArray listLineChain(const QString &name);
+// A set of the line's table as nft -j lists it (empty if it isn't there)
+QByteArray listLineSet(const QString &name);
 // The firewall's table's number (nft's handle: a new one each time the
 // firewall is loaded again, as nftables.conf empties the whole ruleset
 // first); -1 if it isn't there or nft didn't say

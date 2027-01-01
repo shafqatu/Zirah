@@ -1701,6 +1701,20 @@ void Service::checkFence()
         stopUnheld(there);
         return;
     }
+    // Where it may go: just what its rules say (an element put in by hand
+    // while the table had no owner, say, isn't noticed otherwise: the
+    // kernel's messages of elements put in aren't looked at), else written
+    // again, in one go
+    if (!linerules::fenceIs(linerules::fence(lineWant()), netfilter::listLineSet(QStringLiteral("remote_line4")),
+                            netfilter::listLineSet(QStringLiteral("remote_line6")))) {
+        qWarning("zirah-securityd: where Zirah Remote's line may go wasn't as Zirah has it: written again");
+        m_lineFence.clear();
+        lineRules();
+        if (m_lineFence.isEmpty()) {
+            stopUnheld(there);
+            return;
+        }
+    }
     bool all = true;
     for (const QString &s : there) all = all && netfilter::remoteLineHas(s);
     if (all) return;

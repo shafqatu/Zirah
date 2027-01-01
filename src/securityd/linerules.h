@@ -229,6 +229,40 @@ inline QByteArray fenceScript(const Fence &f)
     if (!f.six.isEmpty()) s += "add element inet zirah_line remote_line6 { " + f.six.join(QStringLiteral(", ")).toLatin1() + " }\n";
     return s;
 }
+// A fence set's elements as nft -j lists them (nft -j list set inet
+// zirah_line remote_line4), each as fence() writes it ("address . udp .
+// port"), sorted; {} when it isn't such a listing
+inline QStringList listedElements(const QByteArray &json)
+{
+    QStringList out;
+    for (const QJsonValue &v : QJsonDocument::fromJson(json).object().value(QLatin1String("nftables")).toArray()) {
+        const QJsonObject set = v.toObject().value(QLatin1String("set")).toObject();
+        for (const QJsonValue &e : set.value(QLatin1String("elem")).toArray()) {
+            // (an element with more to it, a counter say, has its value inside)
+            QJsonObject o = e.toObject();
+            if (o.contains(QLatin1String("elem"))) o = o.value(QLatin1String("elem")).toObject().value(QLatin1String("val")).toObject();
+            const QJsonArray c = o.value(QLatin1String("concat")).toArray();
+            QHostAddress a(c.at(0).toString());
+            bool v4 = false;
+            const quint32 four = a.toIPv4Address(&v4);
+            if (v4) a = QHostAddress(four);
+            const QString proto = c.at(1).isString() ? c.at(1).toString() : QString::number(c.at(1).toInt());
+            if (c.size() != 3 || a.isNull() || !c.at(2).isDouble()) out << QStringLiteral("?");
+            else out << a.toString() + QStringLiteral(" . ") + proto + QStringLiteral(" . ") + QString::number(c.at(2).toInt());
+        }
+    }
+    out.sort();
+    return out;
+}
+// Whether the fence sets hold just what F says, as listed (FOUR, SIX:
+// listedElements' input): nothing more, nothing less
+inline bool fenceIs(const Fence &f, const QByteArray &four, const QByteArray &six)
+{
+    QStringList w4 = f.four, w6 = f.six;
+    w4.sort();
+    w6.sort();
+    return listedElements(four) == w4 && listedElements(six) == w6;
+}
 // SCOPES: paths scopeOf gave (anything else is left out), added to
 // remote_line. Never emptied first: a scope in it stays held, whatever else
 // is added or isn't. (A gone scope's number matches nothing, and cgroup

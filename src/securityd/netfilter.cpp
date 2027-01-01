@@ -194,6 +194,13 @@ QByteArray listLineChain(const QString &name)
     return out;
 }
 
+QByteArray listLineSet(const QString &name)
+{
+    QByteArray out;
+    if (!nft({}, &out, {QStringLiteral("-j"), QStringLiteral("list"), QStringLiteral("set"), QStringLiteral("inet"), QStringLiteral("zirah_line"), name})) return {};
+    return out;
+}
+
 qint64 firewallTable()
 {
     QByteArray out;
