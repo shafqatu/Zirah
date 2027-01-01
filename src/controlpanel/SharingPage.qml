@@ -809,6 +809,10 @@ Column {
                                              : modelData.used ? qsTr("Last used %1").arg(Say.date(new Date(modelData.used * 1000), "d MMM yyyy"))
                                              : qsTr("Paired %1, not used yet").arg(Say.date(new Date(modelData.since * 1000), "d MMM yyyy"))
                                        color: inNow ? page.c.accent : page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                                // (an app from before its pairing's own knock: CONTRACT.md "A knock of its own")
+                                Text { visible: modelData.knock === "old"; width: parent.width; wrapMode: Text.Wrap
+                                       text: qsTr("Update Zirah Remote on %1: it still knocks the old way").arg(modelData.name)
+                                       color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
                             }
                             Segmented {
                                 id: appMay
