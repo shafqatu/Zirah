@@ -15,7 +15,7 @@ Window {
     id: win
     property string source: ""
     width: 1140; height: 690
-    minimumWidth: 860; minimumHeight: 560
+    minimumWidth: 860; minimumHeight: 540
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
     title: session.title !== "" ? session.title : qsTr("Screen recording")

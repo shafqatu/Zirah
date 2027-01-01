@@ -15,7 +15,7 @@ import "Icons.js" as Icons
 Window {
     id: root
     width: 1180; height: 780
-    minimumWidth: 860; minimumHeight: 560
+    minimumWidth: 860; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
