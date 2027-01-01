@@ -765,7 +765,17 @@ back 13.6 s after the line was).
   others), the line tells each app `END {"why": "service-away"}` if its HELLO offered
   `service-away`, or closes its connection at once with no word (code 0,
   no reason) if it didn't, gives them 2 s to read it, and goes (the shell
-  kills it and its scope if it's still there after 3 s). When the line has gone, only the marked
+  kills it and its scope if it's still there after 3 s). From the
+  `service-away` on, that line takes no new connection: it doesn't answer
+  one at all (`Incoming::ignore`), so an app coming back at once (through
+  the relay, the old line is still the one linked there for those 2 s)
+  keeps trying until the next line is there, instead of being let in here
+  and ended as this line goes. Any connection still there as it goes is
+  closed with no word, not `off`, and a `COME_BACK` that reached the shell
+  all the same (one in flight as the line was sent away) isn't taken over:
+  the shell closes it with no word and keeps the session for the next line
+  (an app that came back here would have lost its session as this line
+  went, and then needed the password). When the line has gone, only the marked
   sessions are kept (State::Away, under ids of the shell's own, as the next
   line's start again at `remote-1`), each for what's left of its
   `comeBack` time; every other session ends as when a line stops. The next

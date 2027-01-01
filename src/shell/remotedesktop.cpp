@@ -557,6 +557,7 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     body = {};
     m_held = {start};
     m_lineHeld = false;
+    m_lineLeaving = false;
     if (m_line->state() == QProcess::Running) fenceLine(m_line);   // (already started: its started() came before)
     start.fill('\0');
     if (m_relay.isEmpty()) qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d)", kPort);
@@ -629,6 +630,7 @@ void RemoteDesktop::lineAwayForService()
     dropHeld();
     for (Conn &c : m_conns)
         c.forService = (c.state == State::Live || c.state == State::Away) && c.comeBack && c.backHash.size() == 32;
+    m_lineLeaving = true;
     QProcess *line = m_line;
     const QString unit = m_lineUnit;
     line->terminate();
@@ -1806,6 +1808,14 @@ void RemoteDesktop::comeBack(const QString &id, QByteArray &keyHex, bool leave)
     } wipe{hash};
     auto it = m_conns.find(id);
     if (it == m_conns.end() || it->state != State::SigningIn) return;
+    // (to a line that's leaving for the next one, lineAwayForService: not
+    // taken over here, or it would end as this line goes; closed with no word,
+    // a dropped line, the app comes back to the next one, its session kept)
+    if (m_lineLeaving) {
+        qInfo("zirah-shell: remote desktop: %s came back as its line was leaving; it comes back to the next one", qPrintable(it->address));
+        toLine("stop", QJsonObject{{"id", id}, {"why", QString()}});
+        return;
+    }
     // Only from the same paired app, only while the session is kept (or
     // still live here: the app may notice a drop first)
     QString from;

@@ -143,6 +143,7 @@ private:
     void fenceLine(QProcess *line);
     void dropHeld();
     bool m_lineHeld = false;               // this line was held, and had start
+    bool m_lineLeaving = false;            // sent away for the security service (lineAwayForService)
     // Through a relay, the security service gone: the line goes (SIGTERM: it
     // says "service-away" to the apps first), and the sessions whose apps can
     // come back are kept for the next line, under ids of the shell's own
