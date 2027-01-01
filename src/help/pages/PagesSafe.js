@@ -246,7 +246,7 @@ var pages = [
       say: "Open Sharing, then Reach it through under Remote desktop, and type the relay’s address and key.", label: "Open Sharing", open: { page: "sharing" },
       about: ["page:sharing"], also: ["remote-line", "remote"] },
     { id: "remote-long", q: "Keep a remote session open all day",
-      words: "long day all day work hours session time limit end after ends lock locked screen password away idle shared office signed out timeout 4 8 12 hours zirah remote", sure: "remote long day",
+      words: "long day all day work hours session time limit end after ends lock locked screen password away idle shared office signed out timeout turn off by itself 4 8 12 hours zirah remote", sure: "remote long day",
       steps: [{ t: "A session has no time limit unless you pick one at End sessions after, in Sharing & Casting.",
                 at: { page: "sharing", rows: [["Remote login", "A terminal, with SSH", "sw"], ["Remote desktop", "With the Zirah Remote app", "on"]], n: 1,
                       find: ["End sessions after"] } },
