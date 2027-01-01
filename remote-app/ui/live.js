@@ -399,7 +399,19 @@ const ZirahLive = (function () {
         else break;
       }
       if (!L.W) size(vf.displayWidth, vf.displayHeight);
-      pctx.drawImage(vf, 0, 0, L.W, L.H);
+      // A Zirah before 0.9.14 sends its screen rounded up to whole 16-pixel
+      // blocks with nothing to say the rows past it are padding (1080 as
+      // 1088): only the screen's part, at its own pixels, not all of it
+      // squeezed in (the video sat up to 8 rows above the exact tiles: a
+      // blinking caret half a line off). A picture of another size (the screen
+      // just changed) is fitted, as before
+      const dw = vf.displayWidth, dh = vf.displayHeight;
+      if (Math.abs(dw - L.W) < 16 && Math.abs(dh - L.H) < 16) {
+        const w = Math.min(dw, L.W), h = Math.min(dh, L.H);
+        pctx.drawImage(vf, 0, 0, w, h, 0, 0, w, h);
+      } else {
+        pctx.drawImage(vf, 0, 0, L.W, L.H);
+      }
       L.size = vf.displayWidth + '×' + vf.displayHeight;
       vf.close();
       L.shown++;

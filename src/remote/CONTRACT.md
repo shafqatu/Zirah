@@ -809,6 +809,14 @@ crypto close, alert 42, 46, 48 or 49, which the app takes as `not-paired`.
 
 ## The picture
 
+H.264 at the screen's own size (even: an odd width or height loses its last
+column or row), its crop in the stream, so a decoder gives exactly the
+screen's pixels, drawn 1:1 with the exact tiles. Before 0.9.14 the Zirah
+sent it rounded up to whole 16-pixel blocks with no crop (1080 rows as
+1088), and an app drawing all of it squeezed the video up to 8 rows above
+the tiles; an app from 0.9.14 on draws only the screen's part of a picture
+less than 16 pixels bigger than the screen.
+
 Frames go as QUIC datagrams, sealed like everything else. Each datagram has
 an 18-byte header (`line/src/fec.rs`), then a fragment of the frame or a
 spare: the XOR of a group of fragments, so one lost fragment per group is

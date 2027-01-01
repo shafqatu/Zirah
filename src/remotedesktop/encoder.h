@@ -91,7 +91,8 @@ private:
     SwsContext *m_sws = nullptr;
     uint32_t m_swsFormat = 0;
     const char *m_name = "";
-    int m_width = 0, m_height = 0, m_sourceWidth = 0, m_sourceHeight = 0, m_fps = 30;
+    int m_width = 0, m_height = 0;   // the encoder's: the screen's, even
+    int m_sourceWidth = 0, m_sourceHeight = 0, m_fps = 30;
     int m_kbps = 2500, m_openedKbps = 0;
     int64_t m_reopenedMs = 0;
     bool m_broken = false;

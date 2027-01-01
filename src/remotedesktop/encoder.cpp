@@ -260,8 +260,10 @@ bool H264::shareChip(const H264 &other)
 int H264::level() const
 {
     // H.264's levels by the pictures a second they carry (Table A-1)
-    const double mbs = double(m_width / 16) * double(m_height / 16) * m_fps;
-    if (mbs <= 245760 && m_width * m_height <= 8192 * 256) return 42;   // 1080p60
+    // (in whole 16-pixel blocks, as the encoder codes them)
+    const int bw = align16(m_width), bh = align16(m_height);
+    const double mbs = double(bw / 16) * double(bh / 16) * m_fps;
+    if (mbs <= 245760 && bw * bh <= 8192 * 256) return 42;   // 1080p60
     if (mbs <= 589824) return 51;                                       // 4K30
     return 52;
 }
@@ -287,8 +289,15 @@ bool H264::open(int width, int height, int fps, int kbps)
     close();
     m_sourceWidth = width;
     m_sourceHeight = height;
-    m_width = align16(width);
-    m_height = align16(height);
+    // The encoder at the screen's own size (even: 4:2:0 shares each colour among
+    // four pixels): it fills the last 16-pixel blocks itself and the stream says
+    // where the picture ends (its crop). Until 1 Jan 2027 it was opened at the
+    // size rounded up to whole blocks, 1080 rows coded as 1088 with nothing to
+    // say the last 8 were padding; the app squeezed all 1088 into 1080, so the
+    // video sat up to 8 rows higher than the exact tiles beside it (a caret
+    // blinking next to sharp text: half a line off, then right again)
+    m_width = std::max(2, width & ~1);
+    m_height = std::max(2, height & ~1);
     m_fps = std::clamp(fps, 5, 60);
     m_kbps = std::clamp(kbps, 150, 40000);
     m_pts = 0;

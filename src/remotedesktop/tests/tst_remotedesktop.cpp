@@ -12,6 +12,10 @@
 #include "view.h"
 
 #include <QTest>
+extern "C" {
+#include <libavcodec/avcodec.h>
+#include <libavutil/frame.h>
+}
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -601,6 +605,53 @@ private slots:
         zrd::H264 sixty;
         QVERIFY(sixty.open(640, 360, 60, 1500));
         QCOMPARE(sixty.fps(), 30);
+    }
+
+    // The stream is the screen's own size, not rounded up to whole 16-pixel
+    // blocks (1 Jan 2027: 1080 rows went as 1088, and the app squeezed them in,
+    // the video up to 8 rows above the exact tiles): decoded, the same size,
+    // and a row the screen has is on that row
+    void h264IsTheScreensSize()
+    {
+        qputenv("ZIRAH_RD_ENCODER", "x264");
+        const struct { int w, h, row; } sizes[] = {{1920, 1080, 1070}, {3420, 2146, 2140}, {1440, 900, 894}};
+        for (const auto &t : sizes) {
+            zrd::H264 enc;
+            QVERIFY(enc.open(t.w, t.h, 30, 20000));
+            // dark grey, and a white band of 4 rows near the bottom
+            std::vector<uint8_t> px(size_t(t.w) * size_t(t.h) * 4, 0x30);
+            std::memset(px.data() + size_t(t.row) * size_t(t.w) * 4, 0xff, size_t(t.w) * 4 * 4);
+            std::vector<uint8_t> bits;
+            QVERIFY(enc.encode(px.data(), t.w * 4, zrd::kBGRX, true, bits));
+            const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_H264);
+            QVERIFY(codec);
+            AVCodecContext *dec = avcodec_alloc_context3(codec);
+            QVERIFY(dec && avcodec_open2(dec, codec, nullptr) == 0);
+            AVPacket *pkt = av_packet_alloc();
+            AVFrame *frame = av_frame_alloc();
+            // (libavcodec reads a little past the end: zeros there)
+            const size_t n = bits.size();
+            bits.resize(n + AV_INPUT_BUFFER_PADDING_SIZE, 0);
+            pkt->data = bits.data();
+            pkt->size = int(n);
+            QCOMPARE(avcodec_send_packet(dec, pkt), 0);
+            avcodec_send_packet(dec, nullptr);   // (the end: out with it)
+            QCOMPARE(avcodec_receive_frame(dec, frame), 0);
+            QCOMPARE(frame->width, t.w);
+            QCOMPARE(frame->height, t.h);
+            // (luma: inside the white band bright, a few rows above it dark)
+            auto luma = [&](int y) {
+                long sum = 0;
+                for (int x = 0; x < t.w; ++x) sum += frame->data[0][size_t(y) * size_t(frame->linesize[0]) + size_t(x)];
+                return double(sum) / t.w;
+            };
+            QVERIFY2(luma(t.row + 1) > 200 && luma(t.row + 2) > 200,
+                     qPrintable(QStringLiteral("%1x%2 row %3: %4").arg(t.w).arg(t.h).arg(t.row + 1).arg(luma(t.row + 1))));
+            QVERIFY(luma(t.row - 6) < 80);
+            av_frame_free(&frame);
+            av_packet_free(&pkt);
+            avcodec_free_context(&dec);
+        }
     }
 
     // Sound (sound.h): 20 ms Opus packets of what plays, nothing while it's silent

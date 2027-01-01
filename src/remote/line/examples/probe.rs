@@ -382,11 +382,38 @@ async fn main() {
                             });
                         }
                     }
-                    Event::Frame { feed, key, data, .. } => {
+                    Event::Frame { feed, key, data, number } => {
                         frames += 1;
                         feed_frames[(feed as usize).min(3)] += 1;
                         keys += key as u32;
                         bytes += data.len();
+                        // (PROBE_SAVE: each window's H.264 one after the other in
+                        // feedN.h264, and each frame's number, time and changed
+                        // rectangles in frames.txt)
+                        if let Some(dir) = std::env::var_os("PROBE_SAVE") {
+                            if data.len() >= 2 {
+                                let count = u16::from_be_bytes([data[0], data[1]]) as usize;
+                                let at = 2 + count * 8;
+                                if data.len() >= at {
+                                    use std::io::Write;
+                                    let dir = std::path::Path::new(&dir);
+                                    let open = |name: String| std::fs::OpenOptions::new().create(true).append(true).open(dir.join(name));
+                                    if let Ok(mut f) = open(format!("feed{feed}.h264")) {
+                                        let _ = f.write_all(&data[at..]);
+                                    }
+                                    let rects: Vec<String> = (0..count)
+                                        .map(|i| {
+                                            let u = |j: usize| u16::from_be_bytes([data[2 + i * 8 + j], data[3 + i * 8 + j]]);
+                                            format!("{},{},{}x{}", u(0), u(2), u(4), u(6))
+                                        })
+                                        .collect();
+                                    let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+                                    if let Ok(mut f) = open("frames.txt".into()) {
+                                        let _ = writeln!(f, "{feed} {number} {} {unix:.3} {}", key as u8, rects.join(" "));
+                                    }
+                                }
+                            }
+                        }
                         if first_frame.is_none() {
                             first_frame = live_at.map(|t| t.elapsed());
                         }
