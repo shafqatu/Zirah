@@ -88,7 +88,7 @@ Flickable {
             // The room: this computer in the middle, phones heard around it
             Rectangle {
                 id: room
-                width: parent.width - 250 - 16 - mock.width - 16; height: 430
+                width: parent.width - 250 - 16 - (mock.visible ? mock.width + 16 : 0); height: 430
                 // The middle: lower in a narrow room, where the door card below is tall
                 readonly property real cy: Math.max(60, Math.min(170, door.y - 118))
                 radius: page.c.radius
@@ -103,6 +103,8 @@ Flickable {
                     }
                 }
                 Column {
+                    // (left out where the door card below reaches up to it: a very narrow room)
+                    visible: y + height + 6 <= door.y
                     x: room.width / 2 - width / 2; y: room.cy - 26; spacing: 4
                     Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 40; height: 40; radius: 20; color: page.c.card; border.width: 1; border.color: page.c.cardBorder
                                 PathIcon { anchors.centerIn: parent; size: 20; lineWidth: 2; path: G.laptop; color: page.c.text } }
@@ -157,6 +159,9 @@ Flickable {
             }
             PhoneMock {
                 id: mock
+                // (the drawn phone steps aside when the room beside it would be too narrow
+                // for its door card's words: a small window)
+                visible: parent.width - 250 - 16 - width - 16 >= 260
                 caption: qsTr("On the phone: KDE Connect")
                 Column {
                     width: parent.width; spacing: 6
