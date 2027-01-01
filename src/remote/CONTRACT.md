@@ -186,10 +186,16 @@ closed.
   service when the app is paired (`RemotePaired`; paired again, a new one)
   or, for a pairing from before, the first time the door asks
   (`RemoteDoor`). Kept in `/var/lib/zirah-security/remote/<uid>.knock-<the
-  app's Ed25519 key>` (root's, 0600, in the 0700 folder), written once, never
-  in the service's saved state; overwritten and removed when the app is
-  forgotten (Forget, or 6 months unused), and at the service's start for any
-  whose app isn't paired. Its knock key: `HKDF(salt "zirah-remote knock own
+  app's Ed25519 key>` (root's, 0600, in the 0700 folder) as its 64 hex
+  digits, a newline, the pairing's `since` (when it was paired, the pairing
+  it was made for) and a newline; anything else there can't be read.
+  Written once, never in the service's saved state; overwritten and removed
+  when the app is forgotten (Forget, or 6 months unused), and at the
+  service's start for any whose app isn't paired. One made for another
+  pairing of the same app keys (its `since` isn't this pairing's) is
+  overwritten and made again while the pairing is `old` (no app can hold
+  it yet); once it's `own` it's used as it is (what its app knocks with).
+  Its knock key: `HKDF(salt "zirah-remote knock own
   v1", secret)`; through a relay `HKDF(salt "zirah-remote knock relay v1",
   secret)` ("Through a relay").
 - **Old or own**: each paired app is `old` (its app knocks with the public
@@ -284,15 +290,17 @@ closed.
   Zirah goes forward again; nothing is lost meanwhile. Forward again, each
   pairing knocks as it did, with the same secret; one forgotten on 0.9.13
   has its secret wiped when the service starts; one paired again there
-  with the same app keys is given the secret kept for those keys (that
-  app's own), the old way until it holds it. On the app, zirahs.json
-  saved by an app of 0.1.1 or older loses the secrets (it drops what it
-  doesn't know), so each is kept in knocks.json as well, with its Zirah
-  and when it was paired: taken back from there for that same pairing,
-  never for one paired again. The relay keys are made from the secrets
-  each time, never kept. Tests: tst_remotesecond knockAcross0913 (0.9.13's
-  own code, tests/knock0913.h) and the app's store tests (0.1.1's store,
-  copied).
+  with the same app keys (forgotten first or not) is a new pairing, `old`:
+  the secret kept for those keys from before isn't its pairing's (its file
+  has the `since` before), so it's overwritten and a new one made, which
+  its app takes at its next sign-in, the old way until it holds it. On the
+  app, zirahs.json saved by an app of 0.1.1 or older loses the secrets (it
+  drops what it doesn't know), so each is kept in knocks.json as well, with
+  its Zirah and when it was paired: taken back from there for that same
+  pairing, never for one paired again. The relay keys are made from the
+  secrets each time, never kept. Tests: tst_remotesecond knockAcross0913
+  (0.9.13's own code, tests/knock0913.h) and the app's store tests (0.1.1's
+  store, copied).
 - **What's left** (accepted): a first packet recorded on the way can be
   sent again once the line has forgotten it (after a restart of the line,
   an hour, or 30 minutes under a flood of new first packets: "The knock"

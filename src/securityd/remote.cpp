@@ -191,6 +191,8 @@ namespace {
 QString secondFile(uint uid) { return kKeys + u'/' + QString::number(uid) + QStringLiteral(".second"); }
 void wipeBytes(QByteArray &b) { if (!b.isEmpty()) OPENSSL_cleanse(b.data(), size_t(b.size())); }
 void wipeText(QString &s) { if (!s.isEmpty()) s.fill(u'\0'); }
+// When a pairing was paired, as its knock secret's file says it (readKnock)
+qint64 sinceOf(const QJsonObject &app) { return qMax<qint64>(app.value(QLatin1String("since")).toInteger(), 0); }
 QString requireOf(const QJsonObject &o)
 {
     // (nothing said, or something unknown: every app, never less than asked)
@@ -848,14 +850,15 @@ QString RemoteAccess::paired(uint uid, const QJsonObject &app)
     QJsonArray apps = appsOf(uid);
     for (qsizetype i = apps.size() - 1; i >= 0; --i)
         if (apps.at(i).toObject().value(QLatin1String("ed25519")).toString() == ed) apps.removeAt(i);
+    const qint64 since = now();
     apps.append(QJsonObject{{"ed25519", ed}, {"mldsa", mldsa}, {"name", name.isEmpty() ? QStringLiteral("An app") : name}, {"system", system},
-                            {"may", m_pairMay}, {"since", now()}});
+                            {"may", m_pairMay}, {"since", since}});
     m_apps.insert(QString::number(uid), apps);
     m_pairUntil = 0;
     // Its knock secret, new (paired again: the one before is gone); none made
     // now (no randomness, a full disk): the door's next look makes one
     wipeKnock(uid, ed);
-    makeKnock(uid, ed);
+    makeKnock(uid, ed, since);
     emit logged(QStringLiteral("remote"), QStringLiteral("Paired %1%2 with Zirah Remote; %3")
                                               .arg(name.isEmpty() ? QStringLiteral("an app") : name,
                                                    system.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(system),
@@ -939,18 +942,28 @@ QString RemoteAccess::knockOf(const QJsonObject &app)
     return app.value(QLatin1String("knock")).toString() == QLatin1String("own") ? QStringLiteral("own") : QStringLiteral("old");
 }
 
-QByteArray RemoteAccess::readKnock(uint uid, const QString &ed25519)
+QByteArray RemoteAccess::readKnock(uint uid, const QString &ed25519, qint64 *made)
 {
+    // "<64 hex digits>\n<since>\n": the secret, and when the pairing it was
+    // made for was paired (one paired again, forgotten first or not, has
+    // another: review low 2). Anything else can't be read
+    constexpr qint64 kMost = 64 + 1 + 19 + 1;
     if (!edKey(ed25519)) return {};
     QFile f(knockFile(uid, ed25519));
-    if (!f.open(QIODevice::ReadOnly) || f.size() != 64) return {};
-    QByteArray hex = f.readAll();
-    for (const char c : std::as_const(hex)) {
-        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
-            wipeBytes(hex);
-            return {};
-        }
+    if (!f.open(QIODevice::ReadOnly) || f.size() < 64 + 1 + 1 + 1 || f.size() > kMost) return {};
+    QByteArray text = f.read(kMost);
+    bool ok = text.size() >= 64 + 3 && text.at(64) == '\n' && text.endsWith('\n');
+    for (qsizetype i = 0; ok && i < text.size() - 1; ++i) {
+        const char c = text.at(i);
+        ok = i < 64 ? (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') : i == 64 || (c >= '0' && c <= '9');
     }
+    const qint64 since = ok ? QByteArrayView(text).sliced(65, text.size() - 66).toLongLong(&ok) : 0;
+    QByteArray hex;
+    if (ok) {
+        hex = text.left(64);
+        if (made) *made = since;
+    }
+    wipeBytes(text);
     return hex;
 }
 
@@ -961,7 +974,7 @@ bool RemoteAccess::knockMissing(uint uid, const QString &ed25519)
     return ::lstat(QFile::encodeName(knockFile(uid, ed25519)).constData(), &st) != 0 && errno == ENOENT;
 }
 
-bool RemoteAccess::makeKnock(uint uid, const QString &ed25519)
+bool RemoteAccess::makeKnock(uint uid, const QString &ed25519, qint64 since)
 {
     if (!edKey(ed25519)) return false;
     QByteArray raw(32, '\0');
@@ -969,7 +982,15 @@ bool RemoteAccess::makeKnock(uint uid, const QString &ed25519)
         wipeBytes(raw);
         return false;
     }
-    QByteArray hex = raw.toHex();
+    // (with the pairing it's for: readKnock; room kept, so nothing is copied and left unwiped)
+    QByteArray hex;
+    hex.reserve(96);
+    {
+        QByteArray digits = raw.toHex();
+        hex.append(QByteArrayView(digits));
+        wipeBytes(digits);
+    }
+    hex.append('\n').append(QByteArray::number(qMax<qint64>(since, 0))).append('\n');
     wipeBytes(raw);
     QDir().mkpath(kKeys);
     ::chmod(kKeys.toLocal8Bit().constData(), 0700);
@@ -1012,8 +1033,19 @@ QJsonArray RemoteAccess::doorApps(uint uid)
     for (qsizetype i = 0; i < apps.size(); ++i) {
         QJsonObject a = apps.at(i).toObject();
         const QString ed = a.value(QLatin1String("ed25519")).toString();
-        QByteArray hex = readKnock(uid, ed);
+        const qint64 since = sinceOf(a);
+        qint64 made = 0;
+        QByteArray hex = readKnock(uid, ed, &made);
         const QString said = QString::number(uid) + u'/' + ed;
+        // Made for another pairing of these keys (forgotten and paired again on
+        // 0.9.13, which keeps the files: review low 2): wiped, and a new one
+        // made below; this pairing is "old", so no app holds that secret yet.
+        // One whose app holds its own keeps what's there (what it knocks with:
+        // a new one would shut it out)
+        if (!hex.isEmpty() && made != since && knockOf(a) != QLatin1String("own")) {
+            wipeBytes(hex);
+            wipeKnock(uid, ed);
+        }
         // A pairing from before 0.9.14 (no file yet): a new one, and it knocks
         // the old way until its app holds it. Never a new one for a file that's
         // there but can't be read (it may read the next time, and its app may
@@ -1024,7 +1056,7 @@ QJsonArray RemoteAccess::doorApps(uint uid)
         if (hex.isEmpty()) {
             const bool own = knockOf(a) == QLatin1String("own");
             const bool missing = knockMissing(uid, ed);
-            if (!own && missing && makeKnock(uid, ed)) {
+            if (!own && missing && makeKnock(uid, ed, since)) {
                 hex = readKnock(uid, ed);
             } else if (const QString once = said + (own && missing ? QStringLiteral("/lost") : QStringLiteral("/unread")); !m_knockSaid.contains(once)) {
                 m_knockSaid.insert(once);
@@ -1055,12 +1087,15 @@ bool RemoteAccess::knockHeld(uint uid, const QString &key)
     for (qsizetype i = 0; i < apps.size(); ++i) {
         QJsonObject a = apps.at(i).toObject();
         if (a.value(QLatin1String("ed25519")).toString() != key) continue;
-        // (only a secret that is here: one it can't have been given isn't held)
-        QByteArray hex = readKnock(uid, key);
+        // (only a secret that is here, and, for one still "old", one made for
+        // this pairing: one it can't have been given isn't held)
+        qint64 made = 0;
+        QByteArray hex = readKnock(uid, key, &made);
         const bool have = !hex.isEmpty();
         wipeBytes(hex);
         if (!have) return false;
         if (knockOf(a) == QLatin1String("own")) return true;
+        if (made != sinceOf(a)) return false;
         a.insert(QStringLiteral("knock"), QStringLiteral("own"));
         apps.replace(i, a);
         m_apps.insert(QString::number(uid), apps);

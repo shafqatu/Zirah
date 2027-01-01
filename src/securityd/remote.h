@@ -143,8 +143,11 @@ public:
     // random bytes, made here when the app is paired (paired() again: a new
     // one) or, for a pairing from before, the first time the door asks; kept
     // in kKeys/<uid>.knock-<its Ed25519 key> (root's, 0600, in the 0700
-    // folder), never in saved(); wiped and gone when the app is forgotten (by
-    // hand or after 6 months unused), and at load() when its app isn't paired.
+    // folder) with the "since" of the pairing it was made for, never in
+    // saved(); wiped and gone when the app is forgotten (by hand or after 6
+    // months unused), and at load() when its app isn't paired; made again for
+    // a pairing still "old" that it wasn't made for (paired again on 0.9.13,
+    // which keeps the files).
     // An app's "knock" is "old" until the door says it holds it (knockHeld),
     // then "own": the public key no longer knocks for it. The door's apps
     // (RemoteDoor): each with "knockSecret" (64 hex) and "own", without "knock"
@@ -255,9 +258,11 @@ private:
     // The knock secrets' files (doorApps)
     static QString knockFile(uint uid, const QString &ed25519);
     static QString knockOf(const QJsonObject &app);
-    static QByteArray readKnock(uint uid, const QString &ed25519);   // its 64 hex digits, or nothing (the caller wipes it)
+    // "<64 hex digits>\n<since>\n": its 64 hex digits (the caller wipes them)
+    // and in made the since of the pairing it was made for, or nothing
+    static QByteArray readKnock(uint uid, const QString &ed25519, qint64 *made = nullptr);
     static bool knockMissing(uint uid, const QString &ed25519);      // no file at all (not one that can't be read)
-    static bool makeKnock(uint uid, const QString &ed25519);
+    static bool makeKnock(uint uid, const QString &ed25519, qint64 since);
     static void wipeKnock(uint uid, const QString &ed25519);
     void pruneKnocks();
 

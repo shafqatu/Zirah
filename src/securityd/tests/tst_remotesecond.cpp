@@ -1110,9 +1110,10 @@ private slots:
         r.load(QJsonObject{{"desktop", QJsonObject{{"on", true}, {"owner", qint64(m_uid)}, {"where", "any"}}}});
         QVERIFY(r.openPairing(m_uid, QStringLiteral("use")).isEmpty());
         QVERIFY(r.paired(m_uid, QJsonObject{{"ed25519", ed}, {"mldsa", mldsa}, {"name", "Laptop"}, {"system", "macos"}}).isEmpty());
-        // Made when paired: 32 bytes in hex, root's alone (0600 in a 0700 folder)
-        const QByteArray first = fileText(ed);
-        QCOMPARE(first.size(), 64);
+        // Made when paired: 32 bytes in hex, with when it was paired (the
+        // pairing it's for), root's alone (0600 in a 0700 folder)
+        const QByteArray firstFile = fileText(ed), first = firstFile.left(64);
+        QCOMPARE(firstFile, first + '\n' + QByteArray::number(kStart) + '\n');
         QVERIFY(QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(QString::fromLatin1(first)).hasMatch());
         QCOMPARE(QFileInfo(knockFile(ed)).permissions().toInt() & 0x7777, 0x6600);
         QCOMPARE(QFileInfo(m_dir.path()).permissions().toInt() & 0x0077, 0);
@@ -1139,12 +1140,26 @@ private slots:
         kept.load(r.saved());
         QCOMPARE(kept.doorApps(m_uid).at(0).toObject().value(QLatin1String("own")).toBool(), true);
         QCOMPARE(kept.doorApps(m_uid).at(0).toObject().value(QLatin1String("knockSecret")).toString().toLatin1(), first);
+        // Its file made for another pairing of these keys, once its app holds
+        // its own: used as it is (what its app knocks with; a new one would
+        // shut it out), never made again
+        {
+            QFile other(knockFile(ed));
+            QVERIFY(other.open(QIODevice::WriteOnly));
+            other.write(first + '\n' + QByteArray::number(kStart - 60) + '\n');
+        }
+        QCOMPARE(door().value(QLatin1String("knockSecret")).toString().toLatin1(), first);
+        QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("own"));
+        QVERIFY(r.knockHeld(m_uid, ed));
+        QCOMPARE(fileText(ed), first + '\n' + QByteArray::number(kStart - 60) + '\n');
         // Paired again: a new secret, and the old way until it's held
+        remotetests::setClock(kStart + 30);
         QVERIFY(r.openPairing(m_uid, QStringLiteral("use")).isEmpty());
         QVERIFY(r.paired(m_uid, QJsonObject{{"ed25519", ed}, {"mldsa", mldsa}, {"name", "Laptop"}, {"system", "macos"}}).isEmpty());
         const QByteArray second = fileText(ed);
-        QCOMPARE(second.size(), 64);
-        QVERIFY(second != first);
+        QCOMPARE(second.size(), 64 + 1 + QByteArray::number(kStart + 30).size() + 1);
+        QVERIFY(second.endsWith('\n' + QByteArray::number(kStart + 30) + '\n'));
+        QVERIFY(second.left(64) != first);
         QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("old"));
         QCOMPARE(door().value(QLatin1String("own")).toBool(), false);
         // Its file gone once held: none made (a new one would shut its app out
@@ -1188,8 +1203,26 @@ private slots:
             QVERIFY(fixed.open(QIODevice::WriteOnly));
             fixed.write(second);
         }
-        QCOMPARE(door().value(QLatin1String("knockSecret")).toString().toLatin1(), second);
+        QCOMPARE(door().value(QLatin1String("knockSecret")).toString().toLatin1(), second.left(64));
         QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("own"));
+        // A secret without when it was paired (as the branch's first builds
+        // wrote it), or with something else there, can't be read: the same
+        for (const QByteArray &wrong : {second.left(64), second.left(64) + "\n", second.left(64) + "\n-1\n", second.left(64) + "\n12x\n",
+                                        second.left(64) + "\n1\n\n", second.left(64) + "\n99999999999999999999\n", second.toUpper()}) {
+            QFile w(knockFile(ed));
+            QVERIFY(w.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            w.write(wrong);
+            w.close();
+            QVERIFY2(!door().contains(QLatin1String("knockSecret")), wrong.constData());
+            QCOMPARE(shown().value(QLatin1String("knock")).toString(), QStringLiteral("unreadable"));
+            QCOMPARE(fileText(ed), wrong);
+        }
+        {
+            QFile fixed(knockFile(ed));
+            QVERIFY(fixed.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            fixed.write(second);
+        }
+        QCOMPARE(door().value(QLatin1String("knockSecret")).toString().toLatin1(), second.left(64));
         // Forgotten: wiped and gone
         QVERIFY(r.forgetApp(ed));
         QVERIFY(!QFile::exists(knockFile(ed)));
@@ -1199,7 +1232,7 @@ private slots:
                                 {"apps", QJsonObject{{QString::number(m_uid), QJsonArray{QJsonObject{{"ed25519", other}, {"mldsa", mldsa}, {"name", "Old laptop"}, {"since", kStart}}}}}}});
         QVERIFY(!QFile::exists(knockFile(other)));
         const QJsonObject d = before.doorApps(m_uid).at(0).toObject();
-        QCOMPARE(d.value(QLatin1String("knockSecret")).toString().toLatin1(), fileText(other));
+        QCOMPARE(d.value(QLatin1String("knockSecret")).toString().toLatin1() + '\n' + QByteArray::number(kStart) + '\n', fileText(other));
         QCOMPARE(d.value(QLatin1String("own")).toBool(), false);
         // Its file there but unreadable: kept, never made again; it knocks the old way meanwhile
         {
@@ -1250,22 +1283,25 @@ private slots:
             QVERIFY(r.openPairing(m_uid, QStringLiteral("use")).isEmpty());
             QVERIFY(r.paired(m_uid, QJsonObject{{"ed25519", k}, {"mldsa", mldsa}, {"name", k.left(4)}, {"system", "macos"}}).isEmpty());
         }
-        // Three hold their own; one still knocks the old way
+        // Three hold their own; one still knocks the old way. Each file says
+        // the pairing it was made for (when it was paired)
         for (const QString &k : {own, gone, again}) QVERIFY(r.knockHeld(m_uid, k));
-        QHash<QString, QByteArray> secret;
+        QHash<QString, QByteArray> file, secret;
         for (const QString &k : {own, old, gone, again}) {
-            secret.insert(k, fileText(k));
-            QCOMPARE(secret.value(k).size(), 64);
+            file.insert(k, fileText(k));
+            secret.insert(k, file.value(k).left(64));
+            QCOMPARE(file.value(k), secret.value(k) + '\n' + QByteArray::number(kStart) + '\n');
         }
 
         // 0.9.13 takes the state as saved, and does what it does with it: one
         // app may only see now, one was used (its hour noted), one forgotten,
-        // one paired again (the same app's keys), then saves it
+        // one forgotten and then paired again (the same app's keys), then saves it
         QJsonObject apps = knock0913::load(r.saved());
         QVERIFY(knock0913::setAppMay(apps, own, QStringLiteral("see")));
         knock0913::used(apps, m_uid, QJsonArray{QJsonObject{{"key", own}}}, kStart + 7200);
         knock0913::forgetUnused(apps, kStart + 7200, {});
         QVERIFY(knock0913::forgetApp(apps, gone));
+        QVERIFY(knock0913::forgetApp(apps, again));
         knock0913::paired(apps, m_uid, again, mldsa, QStringLiteral("Again"), QStringLiteral("macos"), QStringLiteral("use"), kStart + 7200);
         const QJsonObject back = knock0913::saved(r.saved(), apps);
         const auto entry = [&](const QString &k) {
@@ -1282,12 +1318,15 @@ private slots:
         QVERIFY(!entry(old).contains(QLatin1String("knock")));
         QVERIFY(!entry(again).contains(QLatin1String("knock")));
         QVERIFY(entry(gone).isEmpty());
-        for (const QString &k : {own, old, gone, again}) QCOMPARE(fileText(k), secret.value(k));
+        QCOMPARE(entry(again).value(QLatin1String("since")).toInteger(), kStart + 7200);
+        for (const QString &k : {own, old, gone, again}) QCOMPARE(fileText(k), file.value(k));
         QVERIFY(!QJsonDocument(back).toJson().contains(secret.value(own)));
 
         // Forward again: the same secrets, each app as it knocked; the
-        // forgotten one's wiped; the one paired again given the secret its
-        // keys had (its app takes it on its way in), the old way until it holds it
+        // forgotten one's wiped; the one paired again a new pairing, with a
+        // new secret (the one kept for its keys from before the Forget is
+        // wiped: review low 2; no app holds the new one yet), which its app
+        // takes on its way in, the old way until it holds it
         RemoteAccess forward;
         forward.load(back);
         QVERIFY(!QFile::exists(knockFile(gone)));
@@ -1303,7 +1342,13 @@ private slots:
         QCOMPARE(door(old).value(QLatin1String("own")).toBool(), false);
         QCOMPARE(door(old).value(QLatin1String("knockSecret")).toString().toLatin1(), secret.value(old));
         QCOMPARE(door(again).value(QLatin1String("own")).toBool(), false);
-        QCOMPARE(door(again).value(QLatin1String("knockSecret")).toString().toLatin1(), secret.value(again));
+        const QByteArray fresh = door(again).value(QLatin1String("knockSecret")).toString().toLatin1();
+        QVERIFY(QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(QString::fromLatin1(fresh)).hasMatch());
+        QVERIFY(fresh != secret.value(again));
+        QCOMPARE(fileText(again), fresh + '\n' + QByteArray::number(kStart + 7200) + '\n');
+        QCOMPARE(door(again).value(QLatin1String("knockSecret")).toString().toLatin1(), fresh);   // (made once: the same the next time)
+        for (const QString &k : {own, old}) QCOMPARE(fileText(k), file.value(k));
+        secret.insert(again, fresh);
         const QJsonArray shown = forward.status(QStringLiteral("wifi:home"), QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("apps")).toArray();
         QStringList knocks;
         for (const QJsonValue &v : shown) knocks << v.toObject().value(QLatin1String("key")).toString().left(2) + u'=' + v.toObject().value(QLatin1String("knock")).toString();
@@ -1311,15 +1356,19 @@ private slots:
         QCOMPARE(knocks, (QStringList{QStringLiteral("11=own"), QStringLiteral("12=old"), QStringLiteral("14=old")}));
         QVERIFY(forward.knockHeld(m_uid, again));
         QCOMPARE(door(again).value(QLatin1String("own")).toBool(), true);
-        // And back and forth again: nothing changes
+        // And back and forth again: nothing changes (each file is its pairing's)
         RemoteAccess third;
         third.load(knock0913::saved(forward.saved(), knock0913::load(forward.saved())));
-        QStringList held;
-        for (const QJsonValue &v : third.doorApps(m_uid))
-            if (v.toObject().value(QLatin1String("own")).toBool() && v.toObject().value(QLatin1String("knockSecret")).toString().toLatin1() == secret.value(v.toObject().value(QLatin1String("ed25519")).toString()))
-                held << v.toObject().value(QLatin1String("ed25519")).toString();
+        QStringList held, same;
+        for (const QJsonValue &v : third.doorApps(m_uid)) {
+            const QString k = v.toObject().value(QLatin1String("ed25519")).toString();
+            if (v.toObject().value(QLatin1String("knockSecret")).toString().toLatin1() == secret.value(k)) same << k;
+            if (v.toObject().value(QLatin1String("own")).toBool()) held << k;
+        }
         held.sort();
+        same.sort();
         QCOMPARE(held, (QStringList{own, again}));
+        QCOMPARE(same, (QStringList{own, old, again}));
     }
 
     void removing()
