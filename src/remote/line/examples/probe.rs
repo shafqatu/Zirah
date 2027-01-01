@@ -55,7 +55,8 @@
 //! PROBE_FILE=MB drops a file of that size on the window PROBE_FILE_AT s (3)
 //! after GO, at the line's own pace. PROBE_RAW=1 skips this end's own checks,
 //! as a changed app's would be: what PROBE_CLIP, PROBE_FILE and the microphone
-//! send goes whatever the Zirah said is off. PROBE_CLIP=TEXT copies TEXT to the
+//! send goes whatever the Zirah said is off. PROBE_PICTURE=1 copies a picture
+//! to the Zirah every 5 s and prints its word (CLIP SET). PROBE_CLIP=TEXT copies TEXT to the
 //! Zirah every 5 s from 4 s after GO (each with its own number on the end);
 //! what the Zirah copies comes out as CLIPBOARD lines.
 use std::io::Read;
@@ -255,6 +256,24 @@ async fn main() {
                                         return;
                                     }
                                     println!("COPIED to the Zirah: “{text} {i}”");
+                                    tokio::time::sleep(Duration::from_secs(5)).await;
+                                }
+                            });
+                        }
+                        // PROBE_PICTURE=1: a picture copied here, to the Zirah, again and again
+                        // (its word comes back as CLIP SET; the review's M1)
+                        if std::env::var_os("PROBE_PICTURE").is_some() {
+                            let input = input.clone();
+                            tokio::spawn(async move {
+                                tokio::time::sleep(Duration::from_secs(6)).await;
+                                // (a PNG's head, 64×48, and bytes: what the shell looks at)
+                                let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x40\0\0\0\x30\x08\x06\0\0\0".to_vec();
+                                png.extend(std::iter::repeat_n(0u8, 2000));
+                                for n in 1u32.. {
+                                    if input.send(Input::Clip { n, what: 2, data: png.clone() }).await.is_err() {
+                                        return;
+                                    }
+                                    println!("PICTURE {n} copied to the Zirah");
                                     tokio::time::sleep(Duration::from_secs(5)).await;
                                 }
                             });
@@ -525,6 +544,7 @@ async fn main() {
                     }
                     Event::TurnedOff(v) => println!("TURNED OFF {v:?}; desk now {:?}", s.desk_now()),
                     Event::FileGot { n, ok, why } => println!("FILE GOT n={n} ok={ok} {why}"),
+                    Event::ClipSet { n, ok } => println!("CLIP SET n={n} ok={ok}"),
                     // PROBE_TAKE: pages and Send-to files from the Zirah, read and answered
                     Event::Print { n, title, copies, from } => take(s.clone(), zirah_remote::wire::kind::PRINT_GOT, n, format!("PAGES “{title}” ×{copies}"), from),
                     Event::Sent { n, name, size, from } => take(s.clone(), zirah_remote::wire::kind::SEND_GOT, n, format!("SENT “{name}” {size} B"), from),
