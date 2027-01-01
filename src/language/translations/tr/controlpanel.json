@@ -601,6 +601,7 @@
  "A month": "Bir ay",
  "A month · the default": "Bir ay · varsayılan",
  "A name and picture for a device key": "Bir cihaz anahtarı için ad ve resim",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Bir ad her ağda sorgulanır. Sahte bir yanıt, bu bilgisayarın aktarıcıya ulaşmasını ancak engelleyebilir, çünkü bilgisayar aktarıcının anahtarını denetler. Sayıların sorgulanması gerekmez.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Bir ad ya da sayılar. Bağlantı noktası 443’tür; başka birini relay.example.com:4433 gibi ekleyebilirsiniz.",
  "A name, a number, or an ipp:// address.": "Bir ad, bir numara ya da bir ipp:// adresi.",
  "A new backup": "Yeni bir yedek",

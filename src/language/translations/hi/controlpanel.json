@@ -622,6 +622,7 @@
  "A month": "एक महीना",
  "A month · the default": "एक महीना · डिफ़ॉल्ट",
  "A name and picture for a device key": "डिवाइस की कुंजी के लिए एक नाम और तस्वीर",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "हर नेटवर्क पर नाम खोजा जाता है। कोई झूठा जवाब सिर्फ़ इस कंप्यूटर को रिले तक पहुँचने से रोक सकता है, क्योंकि यह रिले की कुंजी जाँचता है। नंबरों को खोजने की ज़रूरत नहीं होती।",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "एक नाम या नंबर। पोर्ट 443, जब तक आप कोई और न जोड़ें, जैसे relay.example.com:4433।",
  "A name, a number, or an ipp:// address.": "एक नाम, एक नंबर, या ipp:// पता।",
  "A new backup": "एक नया बैकअप",

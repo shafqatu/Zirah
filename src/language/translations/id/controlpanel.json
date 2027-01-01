@@ -603,6 +603,7 @@
  "A month": "Sebulan",
  "A month · the default": "Sebulan · default",
  "A name and picture for a device key": "Nama dan gambar untuk kunci perangkat",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Nama dicari di setiap jaringan. Jawaban palsu hanya bisa membuat komputer ini tidak mencapai relai, karena komputer ini memeriksa kunci relai. Angka tidak perlu dicari.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Nama atau angka. Port 443 kecuali Anda menambahkan yang lain, misalnya relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Nama, angka, atau alamat ipp://.",
  "A new backup": "Cadangan baru",

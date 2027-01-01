@@ -645,6 +645,7 @@
  "A month": "O lună",
  "A month · the default": "O lună · implicit",
  "A name and picture for a device key": "Un nume și o imagine pentru o cheie de dispozitiv",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Un nume este căutat în fiecare rețea. Un răspuns fals poate doar să împiedice acest computer să ajungă la releu, deoarece verifică cheia releului. Cifrele nu trebuie căutate.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Un nume sau cifre. Portul 443, dacă nu adăugați altul, de exemplu relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Un nume, un număr sau o adresă ipp://.",
  "A new backup": "O copie de rezervă nouă",

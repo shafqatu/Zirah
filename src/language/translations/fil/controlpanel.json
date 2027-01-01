@@ -622,6 +622,7 @@
  "A month": "Isang buwan",
  "A month · the default": "Isang buwan · ang default",
  "A name and picture for a device key": "Isang pangalan at larawan para sa device key",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Hinahanap ang pangalan sa bawat network. Ang maling sagot ay makakapigil lang sa computer na ito na maabot ang relay, dahil tinitingnan nito ang key ng relay. Hindi na kailangang hanapin ang mga numero.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Isang pangalan o mga numero. Port 443 maliban kung magdagdag ka ng iba, gaya ng relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Pangalan, numero, o ipp:// na address.",
  "A new backup": "Isang bagong backup",

@@ -645,6 +645,7 @@
  "A month": "Miesiąc",
  "A month · the default": "Miesiąc · domyślnie",
  "A name and picture for a device key": "Nazwa i obraz dla klucza urządzenia",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Nazwa jest wyszukiwana w każdej sieci. Fałszywa odpowiedź może tylko nie pozwolić temu komputerowi dotrzeć do przekaźnika, bo sprawdza on klucz przekaźnika. Liczb nie trzeba wyszukiwać.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Nazwa lub liczby. Port 443, chyba że dodasz inny, np. relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Nazwa, numer lub adres ipp://.",
  "A new backup": "Nowa kopia",

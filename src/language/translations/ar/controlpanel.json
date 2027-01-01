@@ -709,6 +709,7 @@
  "A month": "شهر",
  "A month · the default": "شهر · الافتراضي",
  "A name and picture for a device key": "اسم وصورة لمفتاح جهاز",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "يُبحث عن الاسم في كل شبكة. الإجابة الكاذبة لا يمكنها إلا أن تمنع هذا الكمبيوتر من الوصول إلى المرحّل، لأنه يتحقق من مفتاح المرحّل. الأرقام لا تحتاج إلى بحث.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "اسم أو أرقام. المنفذ 443 ما لم تُضف غيره، مثل relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "اسم أو رقم أو عنوان ipp://.",
  "A new backup": "نسخة احتياطية جديدة",

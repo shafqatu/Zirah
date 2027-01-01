@@ -645,6 +645,7 @@
  "A month": "Mėnesį",
  "A month · the default": "Mėnesį · numatytasis",
  "A name and picture for a device key": "Įrenginio rakto vardas ir paveikslėlis",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Pavadinimas ieškomas kiekviename tinkle. Melagingas atsakymas gali tik sutrukdyti šiam kompiuteriui pasiekti tarpinį serverį, nes jis tikrina tarpinio serverio raktą. Skaičių ieškoti nereikia.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Pavadinimas arba skaičiai. Prievadas 443, nebent pridėsite kitą, pvz., relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Pavadinimas, numeris arba ipp:// adresas.",
  "A new backup": "Nauja atsarginė kopija",

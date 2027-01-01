@@ -627,6 +627,7 @@
  "A month": "يوه مياشت",
  "A month · the default": "يوه مياشت · اصلي",
  "A name and picture for a device key": "د ډيوائس د کۍ دپاره نوم او تصوير",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "نوم په هر نېټ ورک کښې لټولے شي. يو غلط ځواب يوازې دا کولے شي چې دا کمپيوټر رېلے ته ونۀ رسي، ځکه چې دا د رېلے کۍ چېک کوي. نمبرونو لټولو ته ضرورت نشته.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "يو نوم يا نمبرونه. پورټ 443، که تاسو بل شامل نۀ کړئ، لکه relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "نوم، نمبر، يا ipp:// پته.",
  "A new backup": "نوے بېک اپ",

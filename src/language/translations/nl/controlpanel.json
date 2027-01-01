@@ -624,6 +624,7 @@
  "A month": "Een maand",
  "A month · the default": "Een maand · de standaard",
  "A name and picture for a device key": "Een naam en afbeelding voor een apparaatsleutel",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Een naam wordt op elk netwerk opgezocht. Een vals antwoord kan deze computer alleen verhinderen de relay te bereiken, want hij controleert de sleutel van de relay. Cijfers hoeven niet opgezocht te worden.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Een naam of cijfers. Poort 443, tenzij je een andere toevoegt, zoals relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Een naam, een nummer of een ipp://-adres.",
  "A new backup": "Een nieuwe back-up",

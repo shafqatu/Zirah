@@ -624,6 +624,7 @@
  "A month": "Kuukausi",
  "A month · the default": "Kuukauden · oletus",
  "A name and picture for a device key": "Nimi ja kuva laiteavaimelle",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Nimi haetaan jokaisessa verkossa. Väärä vastaus voi vain estää tätä tietokonetta tavoittamasta relettä, koska se tarkistaa releen avaimen. Numeroita ei tarvitse hakea.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Nimi tai numerot. Portti 443, ellet lisää toista, esimerkiksi relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Nimi, numero tai ipp://-osoite.",
  "A new backup": "Uusi varmuuskopio",

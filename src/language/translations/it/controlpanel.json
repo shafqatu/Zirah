@@ -624,6 +624,7 @@
  "A month": "Un mese",
  "A month · the default": "Un mese · predefinito",
  "A name and picture for a device key": "Un nome e un’immagine per la chiave di un dispositivo",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Un nome viene cercato su ogni rete. Una risposta falsa può solo impedire a questo computer di raggiungere il relay, perché verifica la chiave del relay. I numeri non vanno cercati.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Un nome o dei numeri. Porta 443, a meno che tu non ne aggiunga un’altra, come relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Un nome, un numero o un indirizzo ipp://.",
  "A new backup": "Un nuovo backup",

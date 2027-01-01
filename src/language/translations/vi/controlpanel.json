@@ -603,6 +603,7 @@
  "A month": "Một tháng",
  "A month · the default": "Một tháng · mặc định",
  "A name and picture for a device key": "Tên và ảnh cho khóa của một thiết bị",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Tên được tra cứu trên mỗi mạng. Một câu trả lời sai chỉ có thể khiến máy tính này không đến được máy trung chuyển, vì nó kiểm tra khóa của máy trung chuyển. Các con số thì không cần tra cứu.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Một tên hoặc các con số. Cổng 443 trừ khi bạn thêm cổng khác, ví dụ relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Một tên, một số, hoặc địa chỉ ipp://.",
  "A new backup": "Một bản sao lưu mới",

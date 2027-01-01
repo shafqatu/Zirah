@@ -645,6 +645,7 @@
  "A month": "Mēnesi",
  "A month · the default": "Mēnesi · noklusējums",
  "A name and picture for a device key": "Nosaukums un attēls ierīces atslēgai",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Nosaukums tiek meklēts katrā tīklā. Nepatiesa atbilde var tikai traucēt šim datoram sasniegt starpserveri, jo tas pārbauda starpservera atslēgu. Skaitļi nav jāmeklē.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Nosaukums vai skaitļi. Ports 443, ja vien nepievienojat citu, piemēram, relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Nosaukums, numurs vai ipp:// adrese.",
  "A new backup": "Jauns dublējums",

@@ -624,6 +624,7 @@
  "A month": "Un mes",
  "A month · the default": "Un mes · el valor per defecte",
  "A name and picture for a device key": "Un nom i una imatge per a la clau d’un dispositiu",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Un nom es cerca a cada xarxa. Una resposta falsa només pot impedir que aquest ordinador arribi al relé, perquè comprova la clau del relé. Els números no cal cercar-los.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Un nom o números. Port 443, tret que n’hi afegiu un altre, com ara relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Un nom, un número o una adreça ipp://.",
  "A new backup": "Una còpia nova",

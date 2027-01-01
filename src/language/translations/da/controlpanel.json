@@ -624,6 +624,7 @@
  "A month": "En måned",
  "A month · the default": "En måned · standard",
  "A name and picture for a device key": "Et navn og et billede til en enhedsnøgle",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Et navn slås op på hvert netværk. Et falsk svar kan kun forhindre denne computer i at nå relæet, da den tjekker relæets nøgle. Tal skal ikke slås op.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Et navn eller tal. Port 443, medmindre du tilføjer en anden, som relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Et navn, et nummer eller en ipp://-adresse.",
  "A new backup": "En ny sikkerhedskopi",

@@ -1333,6 +1333,11 @@ Column {
                     Text { width: parent.width; wrapMode: Text.Wrap
                            text: relayAsk.addressWhy !== "" ? relayAsk.addressWhy : qsTr("A name or numbers. Port 443 unless you add another, like relay.example.com:4433.")
                            color: relayAsk.addressWhy !== "" ? page.c.warn : page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                    // (a name's address comes from the network's name servers, which
+                    // can lie; the key below is what decides: CONTRACT.md "Through a relay")
+                    Text { visible: relayAsk.addressWhy === ""; width: parent.width; wrapMode: Text.Wrap
+                           text: qsTr("A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.")
+                           color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
                 // The relay's key, in full
                 Column {

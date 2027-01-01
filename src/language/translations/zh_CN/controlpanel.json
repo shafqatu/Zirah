@@ -604,6 +604,7 @@
  "A month": "一个月",
  "A month · the default": "一个月 · 默认",
  "A name and picture for a device key": "设备密钥的名称和图片",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "名称会在每个网络上查询。错误的回答最多只能让这台电脑连不上中继，因为它会核对中继的密钥。数字无需查询。",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "名称或数字。默认端口 443，除非你加上别的，例如 relay.example.com:4433。",
  "A name, a number, or an ipp:// address.": "名称、数字或 ipp:// 地址。",
  "A new backup": "新备份",

@@ -603,6 +603,7 @@
  "A month": "Egy hónap",
  "A month · the default": "Egy hónap · az alapértelmezett",
  "A name and picture for a device key": "Egy eszközkulcs neve és képe",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "A nevet minden hálózaton újra lekérdezi. Egy hamis válasz legfeljebb megakadályozhatja, hogy ez a számítógép elérje a továbbítószervert, mert ellenőrzi annak kulcsát. A számokat nem kell lekérdezni.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Egy név vagy számok. A port 443, hacsak nem ad meg másikat, például relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Egy név, egy szám vagy egy ipp:// cím.",
  "A new backup": "Új mentés",

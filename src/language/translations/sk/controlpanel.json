@@ -645,6 +645,7 @@
  "A month": "Mesiac",
  "A month · the default": "Mesiac · predvolené",
  "A name and picture for a device key": "Meno a obrázok pre kľúč zariadenia",
+ "A name is looked up on each network. A false answer can only keep this computer from reaching the relay, as it checks the relay’s key. Numbers need no looking up.": "Názov sa vyhľadáva v každej sieti. Falošná odpoveď môže tomuto počítaču len zabrániť, aby sa dostal k prenosovému serveru, pretože overuje kľúč prenosového servera. Čísla netreba vyhľadávať.",
  "A name or numbers. Port 443 unless you add another, like relay.example.com:4433.": "Názov alebo čísla. Port 443, ak nepridáte iný, napríklad relay.example.com:4433.",
  "A name, a number, or an ipp:// address.": "Názov, číslo alebo adresa ipp://.",
  "A new backup": "Nová záloha",
