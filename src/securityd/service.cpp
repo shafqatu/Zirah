@@ -110,13 +110,20 @@ void writeRuleFile(const QString &path, const QJsonDocument &doc)
     f.close();
 }
 
-void writeJson(const QString &path, const QJsonDocument &doc)
+// False when it couldn't be written (the file as it was stays)
+bool writeJson(const QString &path, const QJsonDocument &doc)
 {
     QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly)) return;
-    f.write(doc.toJson(QJsonDocument::Compact));
-    f.commit();
+    if (!f.open(QIODevice::WriteOnly)) return false;
+    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    const QByteArray bytes = doc.toJson(QJsonDocument::Compact);
+    if (f.write(bytes) != bytes.size()) {
+        f.cancelWriting();
+        return false;
+    }
+    if (!f.commit()) return false;
     QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    return true;
 }
 
 QString shortHash(const QString &s)
@@ -2909,8 +2916,9 @@ void Service::SetRemoteRules(const QString &json)
         if (!why.isEmpty()) return why;
         if (less && !m_remote.rulesLess(now)) return QStringLiteral("The rules were changed meanwhile; this needs an administrator.");
         if (less && !shorter && m_remote.rulesShorter(now)) return QStringLiteral("The rules were changed meanwhile; this needs your password.");
-        m_remote.setRules(now, uid);
-        return QString();
+        // (an administrator's yes ends "couldn't be read"; nothing is made
+        // that couldn't be saved)
+        return m_remote.setRules(now, uid, !less);
     }, true);
 }
 
@@ -3547,9 +3555,11 @@ void Service::loadState()
     m_quietUntil = s.value(QLatin1String("quietUntil")).toInteger();
     m_blocklists = s.value(QLatin1String("blocklists")).toObject(QJsonObject{{"malware", true}, {"trackers", false}});
     m_incoming = s.value(QLatin1String("incoming")).toArray();
-    // (Zirah Remote's rules for work in a file of their own, remote.h load)
-    m_remoteWork = readJson(kState + QStringLiteral("/remote-work.json"));
-    m_remote.load(s.value(QLatin1String("remote")).toObject(), m_remoteWork);
+    // (Zirah Remote's rules for work in a file of their own, remote.h load;
+    // a damaged one is moved aside, and the rules all off are written at once)
+    m_remote.workFile = kState + QStringLiteral("/remote-work.json");
+    m_remote.load(s.value(QLatin1String("remote")).toObject(), m_remote.readWork());
+    if (m_remote.workDamaged()) m_remote.saveWork();
     m_hotspot.load(s.value(QLatin1String("hotspot")).toObject());
     QFile a(kState + QStringLiteral("/activity.json"));
     if (a.open(QIODevice::ReadOnly)) m_activity = QJsonDocument::fromJson(a.readAll()).array();
@@ -3557,12 +3567,11 @@ void Service::loadState()
 
 void Service::saveState()
 {
-    writeJson(kState + QStringLiteral("/state.json"),
+    const bool ok = writeJson(kState + QStringLiteral("/state.json"),
               QJsonDocument(QJsonObject{{"level", m_level}, {"travel", m_travel.saved()}, {"offline", m_offline}, {"quietUntil", m_quietUntil},
                                         {"blocklists", m_blocklists}, {"incoming", m_incoming}, {"remote", m_remote.saved()},
                                         {"hotspot", m_hotspot.saved()}}));
-    const QJsonObject work = m_remote.savedWork();
-    if (work == m_remoteWork) return;
-    m_remoteWork = work;
-    writeJson(kState + QStringLiteral("/remote-work.json"), QJsonDocument(work));
+    if (!ok) qWarning("zirah-securityd: %s/state.json couldn't be written", qPrintable(kState));
+    // (the rules for work: their changes are written before they're made, remote.h setRules)
+    m_remote.saveWork();
 }

@@ -53,6 +53,22 @@ public:
     void load(const QJsonObject &saved, const QJsonObject &work = {});
     QJsonObject saved() const;
     QJsonObject savedWork() const;
+    // WORK's file (the service: remote-work.json beside state.json; "" in the
+    // tests: kept in memory only)
+    QString workFile;
+    // It, as read at start, for load(): {} when there's none (a first start).
+    // One that's there but can't be read, or isn't a JSON object, is damaged:
+    // moved aside to remote-work.json.damaged (the last one only; nothing
+    // writes over it), said once the service is up, and what's returned has
+    // every part off, only administrators pairing and no log server, and
+    // no serials seen (the company's next signed file is taken), until an
+    // administrator sets the rules again (workDamaged). No file but a
+    // .damaged one: the same, as the service may have stopped before writing
+    QJsonObject readWork();
+    // WORK written to its file when it changed; false if it couldn't be (or a
+    // damaged one couldn't be moved aside), and it's tried again next time
+    bool saveWork();
+    bool workDamaged() const { return m_workDamaged > 0; }
     // At start: remote login running only if it's on (and not past its time)
     void applyAtStart(bool strict);
 
@@ -225,7 +241,9 @@ public:
     bool companySets(const QString &name) const { return m_company.inForce && m_company.file.set.contains(name); }
     // {the rules in force, own: {…}, set: [names the company sets], off: [the
     // parts off, as the line names them], company: {state, why, name, serial,
-    // key, unknown, forget, since}}; the service adds log: {…} (remotelog.h)
+    // key, unknown, forget, since}, damaged: since when its rules couldn't be
+    // read and damagedFile: where that file is kept, only then}; the service
+    // adds log: {…} (remotelog.h)
     QJsonObject rulesStatus() const;
     // A change to this Zirah's own rules ({name: value}) checked: "" and *to
     // (its own rules with the change), or why not: a name it doesn't know, a
@@ -237,7 +255,10 @@ public:
     // Of those, one that shortens the come-back time or the session limit:
     // it ends sessions others kept, so it takes the person's own password
     bool rulesShorter(const remoterules::Rules &to) const;
-    void setRules(const remoterules::Rules &to, uint uid);
+    // Made only once WORK is written with it: "" or why not (it couldn't be
+    // saved, and the rules in force stay as they were). ADMIN: an
+    // administrator's yes (remote-rules), which ends workDamaged
+    QString setRules(const remoterules::Rules &to, uint uid, bool admin = true);
     // The company's key from Control Panel ("Use a company key…", the
     // administrator's): written to company.pub as 64 hex digits; "" takes it
     // away (and with it the company's rules). "" or why not
@@ -384,6 +405,15 @@ private:
     };
     Company m_company;
     QJsonObject m_companySeen;
+    // WORK's file: since when its rules are all off for a damaged one (0: not
+    // damaged), whether it may be written (not while a damaged one couldn't
+    // be moved aside), what's in it, and what's said once the service is up
+    qint64 m_workDamaged = 0;
+    bool m_workWritable = true;
+    QJsonObject m_workWritten;
+    bool m_workFailSaid = false;
+    QJsonObject workJson(const remoterules::Rules &own, qint64 damaged) const;
+    bool writeWork(const QJsonObject &work);
     bool m_doorWork = false;   // (a door line: it goes to the company's log with the door's kind)
     void doorLine(const QString &kind, const QString &line, bool door);
     // (refused and microphone lines past kFoldAfter this minute: counted)

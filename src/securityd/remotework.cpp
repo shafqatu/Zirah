@@ -3,14 +3,28 @@
 // "rules" section; remoterules.h; CONTRACT.md "Rules")
 #include "remote.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QTimer>
 
 #include <sys/stat.h>
 
 namespace {
+// A damaged remote-work.json's rules: every part off, only administrators
+// pairing, no log server (each the "less" side, remoterules::less)
+remoterules::Rules rulesAllOff()
+{
+    remoterules::Rules r;
+    r.printing = r.filesFrom = r.filesTo = r.copyFrom = r.copyTo = r.sound = r.microphone = false;
+    r.adminPairs = true;
+    r.logTo.clear();
+    return r;
+}
+
 // What the company's file says of each state, in the log and on the page
 QString refusedWords(const remoterules::Read &r, qint64 lastSerial)
 {
@@ -123,6 +137,7 @@ void RemoteAccess::loadWork(const QJsonObject &w)
         if (remoterules::setOne(t, n, own.value(n)).isEmpty()) r = t;
     }
     m_own = r;
+    m_workDamaged = w.value(QLatin1String("damaged")).toInteger();
     m_companySeen = w.value(QLatin1String("companySeen")).toObject();
     // The company's file in force before: only if it's still signed by its key
     const QJsonObject kept = w.value(QLatin1String("company")).toObject();
@@ -143,14 +158,97 @@ void RemoteAccess::loadWork(const QJsonObject &w)
 
 QJsonObject RemoteAccess::savedWork() const
 {
-    QJsonObject own = remoterules::toJson(m_own);
+    return workJson(m_own, m_workDamaged);
+}
+
+QJsonObject RemoteAccess::workJson(const remoterules::Rules &rules, qint64 damaged) const
+{
+    QJsonObject own = remoterules::toJson(rules);
     own.remove(QStringLiteral("comeBack"));
     own.remove(QStringLiteral("endAfter"));
     QJsonObject kept;
     if (!m_company.json.isEmpty())
         kept = QJsonObject{{"key", QString::fromLatin1(m_company.key.toHex())}, {"json", QString::fromLatin1(m_company.json.toBase64())},
                            {"sig", QString::fromLatin1(m_company.sig.toBase64())}, {"since", m_company.since}};
-    return QJsonObject{{"rules", own}, {"companySeen", m_companySeen}, {"company", kept}};
+    QJsonObject w{{"rules", own}, {"companySeen", m_companySeen}, {"company", kept}};
+    if (damaged > 0) w.insert(QStringLiteral("damaged"), damaged);
+    return w;
+}
+
+QJsonObject RemoteAccess::readWork()
+{
+    if (workFile.isEmpty()) return {};
+    const QString aside = workFile + QStringLiteral(".damaged");
+    QString why;
+    if (QFileInfo::exists(workFile) || QFileInfo(workFile).isSymLink()) {
+        QFile f(workFile);
+        QJsonParseError e{};
+        QJsonDocument d;
+        if (f.open(QIODevice::ReadOnly)) d = QJsonDocument::fromJson(f.readAll(), &e);
+        if (f.isOpen() && e.error == QJsonParseError::NoError && d.isObject()) {
+            m_workWritten = d.object();
+            return m_workWritten;
+        }
+        why = f.isOpen() ? (e.error != QJsonParseError::NoError ? e.errorString() : QStringLiteral("not a JSON object")) : f.errorString();
+        f.close();
+        // (moved aside, in place of the one moved before; if it can't be,
+        // nothing is written over it)
+        if (QFileInfo::exists(aside)) QFile::remove(aside);
+        m_workWritable = QFile::rename(workFile, aside);
+        m_workDamaged = timeNow();
+        m_workWritten = {};
+    } else if (QFileInfo::exists(aside)) {
+        why = QStringLiteral("none, but a damaged one was moved aside before");
+        m_workDamaged = qMax<qint64>(1, QFileInfo(aside).lastModified().toSecsSinceEpoch());
+    } else {
+        return {};   // (a first start)
+    }
+    const QString kept = m_workWritable ? aside : workFile;
+    qWarning("zirah-securityd: %s couldn't be read (%s): the rules for work are all off until an administrator sets them again",
+             qPrintable(workFile), qPrintable(why));
+    // (said once the service is up: the log isn't listened to yet)
+    QTimer::singleShot(0, this, [this, why, kept] {
+        work(QStringLiteral("rules"),
+             QStringLiteral("Zirah Remote couldn’t read its rules for work (%1), so its own rules turn every part off, let only administrators "
+                            "pair apps and send the log nowhere, until an administrator sets them again; the file is kept as %2").arg(why, kept),
+             true);
+    });
+    return workJson(rulesAllOff(), m_workDamaged);
+}
+
+bool RemoteAccess::saveWork()
+{
+    if (writeWork(savedWork())) {
+        m_workFailSaid = false;
+        return true;
+    }
+    // (once until it's written again: each save tries)
+    if (!m_workFailSaid)
+        work(QStringLiteral("rules"), QStringLiteral("Zirah Remote couldn’t save its rules for work to %1; it tries again at the next change").arg(workFile), true);
+    m_workFailSaid = true;
+    return false;
+}
+
+bool RemoteAccess::writeWork(const QJsonObject &w)
+{
+    if (w == m_workWritten) return true;
+    if (workFile.isEmpty()) {
+        m_workWritten = w;
+        return true;
+    }
+    if (!m_workWritable) return false;
+    QSaveFile f(workFile);
+    if (!f.open(QIODevice::WriteOnly)) return false;
+    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    const QByteArray bytes = QJsonDocument(w).toJson(QJsonDocument::Compact);
+    if (f.write(bytes) != bytes.size()) {
+        f.cancelWriting();
+        return false;
+    }
+    if (!f.commit()) return false;
+    QFile::setPermissions(workFile, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    m_workWritten = w;
+    return true;
 }
 
 remoterules::Rules RemoteAccess::ownRules() const
@@ -181,6 +279,12 @@ QJsonObject RemoteAccess::rulesStatus() const
     o.insert(QStringLiteral("own"), remoterules::toJson(ownRules()));
     o.insert(QStringLiteral("set"), QJsonArray::fromStringList(m_company.inForce ? m_company.file.set : QStringList()));
     o.insert(QStringLiteral("off"), QJsonArray::fromStringList(remoterules::offForLine(in)));
+    // (its rules couldn't be read: since when, and where the file is kept)
+    if (m_workDamaged > 0) {
+        o.insert(QStringLiteral("damaged"), m_workDamaged);
+        const QString kept = workFile.isEmpty() ? QString() : m_workWritable ? workFile + QStringLiteral(".damaged") : workFile;
+        o.insert(QStringLiteral("damagedFile"), !kept.isEmpty() && QFileInfo::exists(kept) ? kept : QString());
+    }
     const remoterules::Read &look = m_company.look;
     const QString print = look.key.isEmpty() ? QString() : remoterules::keyPrint(look.key);
     const qint64 last = print.isEmpty() ? 0 : m_companySeen.value(print).toObject().value(QLatin1String("serial")).toInteger();
@@ -226,10 +330,22 @@ bool RemoteAccess::rulesShorter(const remoterules::Rules &to) const
     return to.comeBack != own.comeBack || to.endAfter != own.endAfter;
 }
 
-void RemoteAccess::setRules(const remoterules::Rules &to, uint uid)
+QString RemoteAccess::setRules(const remoterules::Rules &to, uint uid, bool admin)
 {
     const remoterules::Rules own = ownRules();
-    if (to == own) return;
+    const qint64 damaged = admin ? 0 : m_workDamaged;
+    if (to == own && damaged == m_workDamaged) return {};
+    // (written first: a change that can't be kept isn't made)
+    if (!writeWork(workJson(to, damaged))) return QStringLiteral("The rules couldn’t be saved, so nothing changed.");
+    m_workFailSaid = false;
+    if (damaged != m_workDamaged) {
+        m_workDamaged = damaged;
+        work(QStringLiteral("rules"), QStringLiteral("Zirah Remote’s rules for work were set again by %1, after they couldn’t be read").arg(nameOf(uid)));
+    }
+    if (to == own) {
+        emit changed();
+        return {};
+    }
     QStringList said;
     for (const QString &n : remoterules::kNames) {
         if (n == QLatin1String("comeBack") || n == QLatin1String("endAfter")) continue;
@@ -242,6 +358,7 @@ void RemoteAccess::setRules(const remoterules::Rules &to, uint uid)
     if (to.endAfter != m_endAfter) setEndAfter(to.endAfter);
     emit changed();
     emit rulesChanged();
+    return {};
 }
 
 // ---- the company's file ---------------------------------------------------------------

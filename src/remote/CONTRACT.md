@@ -971,7 +971,17 @@ in force again. The file taken is kept (key, bytes, signature) and checked
 again at start. This Zirah's own rules, the serials seen and the file taken
 are kept in `/var/lib/zirah-security/remote-work.json`, beside `state.json`,
 which keeps only what 0.9.13 keeps of it: going back to 0.9.13 and forward
-again loses none of them (0.9.13 never opens the file). An app on `forget` is forgotten when the file is taken (its
+again loses none of them (0.9.13 never opens the file). A `remote-work.json`
+that's there but can't be read, or isn't a JSON object, is moved aside to
+`remote-work.json.damaged` (the last one only; nothing writes over it).
+This Zirah's own rules are then all off: every part, only administrators
+pairing, no log server. The serials seen are forgotten, so the company's
+next signed file is taken. This stays until an administrator sets the
+rules again. The page and the log say so, with where the file is kept. No
+`remote-work.json` at all is a first start, as before. A change to the
+rules is made only once it's written there. When it can't be, the call
+fails ("The rules couldn't be saved, so nothing changed.") and the rules in
+force stay as they were. An app on `forget` is forgotten when the file is taken (its
 session ends as any forgotten app's) and refused at the door after
 ("Your company's rules don't let this app connect."). A rule the file sets
 is greyed on the page, "Set by your company", and can't be changed there.

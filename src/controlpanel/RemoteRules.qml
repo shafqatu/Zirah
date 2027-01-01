@@ -60,6 +60,32 @@ Column {
             kind: "ok"
         }
     }
+    // Its rules couldn't be read (remote-work.json damaged): what's off, and
+    // where the file is kept (the security service's remotework.cpp readWork)
+    Rectangle {
+        visible: (rules.r.damaged || 0) > 0
+        width: parent.width
+        height: damagedCol.implicitHeight + 16
+        radius: rules.c.square ? 0 : 8
+        color: rules.c.mono ? "transparent" : Qt.alpha(rules.c.warn, 0.12)
+        border.width: rules.c.mono ? 1 : 0; border.color: rules.c.text
+        Column {
+            id: damagedCol
+            x: 10; y: 8
+            width: parent.width - 20
+            spacing: 3
+            Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap
+                   text: qsTr("The rules for work couldn’t be read")
+                   color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+            Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap
+                   text: qsTr("So this Zirah’s own rules turn every part off, let only administrators pair apps and send the log nowhere, until an administrator sets them again.")
+                   color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(12) }
+            Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.WrapAnywhere
+                   visible: (rules.r.damagedFile || "") !== ""
+                   text: qsTr("The file that couldn’t be read is kept as %1.").arg(rules.r.damagedFile || "")
+                   color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11) }
+        }
+    }
 
     // ---- what may go across: each way its own (the board A13), in two rows:
     // what leaves the Zirah for people's own computers, and what comes to it ----

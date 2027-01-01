@@ -321,6 +321,7 @@ QString SharingStatus::rulesWords(const QString &said)
         return tr("That isn’t a company’s key: it’s 64 digits and letters a to f, as zirah-remote-rules new-key prints it.");
     if (said == QLatin1String("The company’s key couldn’t be kept.")) return tr("The company’s key couldn’t be kept.");
     if (said == QLatin1String("The company’s key couldn’t be taken away.")) return tr("The company’s key couldn’t be taken away.");
+    if (said == QLatin1String("The rules couldn’t be saved, so nothing changed.")) return tr("The rules couldn’t be saved, so nothing changed.");
     return said;
 }
 

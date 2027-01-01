@@ -12,9 +12,11 @@
 #include <openssl/evp.h>
 #include <openssl/pem.h>
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
@@ -695,6 +697,198 @@ private slots:
         QVERIFY(first.rules().logTo.isEmpty());
         QCOMPARE(first.comeBack(), 900);   // (state.json's, as 0.9.13 keeps it)
         QVERIFY(first.savedWork().value(QLatin1String("company")).toObject().isEmpty());
+    }
+
+    // remote-work.json damaged: moved aside (the last one only), every part
+    // off, only administrators pairing, no log server, no serials seen (the
+    // company's next signed file is taken), until an administrator sets the
+    // rules again; said once the service is up
+    void damagedWork()
+    {
+        QTemporaryDir d, state;
+        Key k;
+        const QString file = state.path() + QStringLiteral("/remote-work.json");
+        const QString aside = file + QStringLiteral(".damaged");
+        RemoteAccess r;
+        r.workFile = file;
+        zirah(r, d.path());
+        remoterules::Rules to;
+        QVERIFY(r.checkRules(QJsonObject{{"printing", false}, {"adminPairs", false}, {"logTo", "203.0.113.9:1514"}}, &to).isEmpty());
+        QVERIFY(r.setRules(to, getuid()).isEmpty());
+        put(d.path() + QStringLiteral("/company.pub"), k.pub().toHex() + '\n');
+        const QByteArray five = rulesJson(QJsonObject{{"company", "Acme"}, {"serial", 5}, {"rules", QJsonObject{{"sound", false}}}});
+        put(d.path() + QStringLiteral("/rules.json"), five);
+        put(d.path() + QStringLiteral("/rules.json.sig"), k.sign(five));
+        r.readCompany();
+        QVERIFY(r.saveWork());
+        QVERIFY(QFile(file).size() > 0);
+        QVERIFY(QJsonDocument::fromJson([&] { QFile f(file); f.open(QIODevice::ReadOnly); return f.readAll(); }()).object()
+                    .value(QLatin1String("companySeen")).toObject().size() == 1);
+        // Cut short, as a full disk or a crash might leave it; a damaged one from before
+        QFile f(file);
+        QVERIFY(f.open(QIODevice::ReadWrite));
+        QVERIFY(f.resize(f.size() / 2));
+        f.close();
+        const QByteArray cut = [&] { QFile g(file); g.open(QIODevice::ReadOnly); return g.readAll(); }();
+        put(aside, "from before");
+        // (a lower serial, rightly signed: taken, as the serials seen are gone with the file)
+        const QByteArray three = rulesJson(QJsonObject{{"company", "Acme"}, {"serial", 3}, {"rules", QJsonObject{{"copyTo", true}}}});
+        put(d.path() + QStringLiteral("/rules.json"), three);
+        put(d.path() + QStringLiteral("/rules.json.sig"), k.sign(three));
+        RemoteAccess again;
+        again.companyDir = d.path();
+        again.companyRootOnly = false;
+        again.workFile = file;
+        QSignalSpy said(&again, &RemoteAccess::workLine);
+        again.load(r.saved(), again.readWork());
+        QVERIFY(again.workDamaged());
+        QVERIFY(!QFileInfo::exists(file));
+        QCOMPARE([&] { QFile g(aside); g.open(QIODevice::ReadOnly); return g.readAll(); }(), cut);
+        const remoterules::Rules own = again.ownRules();
+        QVERIFY(!own.printing && !own.filesFrom && !own.filesTo && !own.copyFrom && !own.copyTo && !own.sound && !own.microphone);
+        QVERIFY(own.adminPairs);
+        QVERIFY(own.logTo.isEmpty());
+        // (each of them the "less" side of what a first start has)
+        for (const QString &n : remoterules::kNames)
+            if (n != QLatin1String("comeBack") && n != QLatin1String("endAfter") && n != QLatin1String("logTo"))
+                QVERIFY2(remoterules::less(remoterules::Rules{}, own, n), qPrintable(n));
+        const QJsonObject company = rulesOf(again).value(QLatin1String("company")).toObject();
+        QCOMPARE(company.value(QLatin1String("state")).toString(), QStringLiteral("ok"));
+        QCOMPARE(company.value(QLatin1String("serial")).toInteger(), 3);
+        QVERIFY(again.rules().copyTo);   // (the company's file sets what it sets)
+        QVERIFY(rulesOf(again).value(QLatin1String("damaged")).toInteger() > 0);
+        QCOMPARE(rulesOf(again).value(QLatin1String("damagedFile")).toString(), aside);
+        // Written at once (the service does it after load), and said once it's up
+        QVERIFY(again.saveWork());
+        QVERIFY(QFileInfo::exists(file));
+        QTRY_VERIFY(std::any_of(said.cbegin(), said.cend(), [](const QList<QVariant> &l) {
+            return l.value(1).toString().startsWith(QStringLiteral("Zirah Remote couldn’t read its rules for work"));
+        }));
+        // Read again (a restart): still all off, still said on the page; the
+        // file moved aside stays as it is
+        RemoteAccess third;
+        third.companyDir = d.path();
+        third.companyRootOnly = false;
+        third.workFile = file;
+        third.load(r.saved(), third.readWork());
+        QVERIFY(third.workDamaged());
+        QVERIFY(!third.ownRules().printing && !third.ownRules().microphone);
+        QCOMPARE([&] { QFile g(aside); g.open(QIODevice::ReadOnly); return g.readAll(); }(), cut);
+        // Less, by anyone: still damaged. An administrator's change ends it
+        QVERIFY(third.checkRules(QJsonObject{{"comeBack", 300}}, &to).isEmpty());
+        QVERIFY(third.setRules(to, getuid(), false).isEmpty());
+        QVERIFY(third.workDamaged());
+        QVERIFY(third.checkRules(QJsonObject{{"printing", true}}, &to).isEmpty());
+        QVERIFY(third.setRules(to, getuid(), true).isEmpty());
+        QVERIFY(!third.workDamaged());
+        QVERIFY(third.rules().printing && !third.rules().filesFrom);
+        QVERIFY(!rulesOf(third).contains(QLatin1String("damaged")));
+        RemoteAccess fourth;
+        fourth.companyDir = d.path();
+        fourth.companyRootOnly = false;
+        fourth.workFile = file;
+        fourth.load(r.saved(), fourth.readWork());
+        QVERIFY(!fourth.workDamaged());
+        QVERIFY(fourth.ownRules().printing && !fourth.ownRules().filesFrom);
+        QCOMPARE([&] { QFile g(aside); g.open(QIODevice::ReadOnly); return g.readAll(); }(), cut);
+        // Not JSON at all, and JSON that isn't an object: damaged too; the
+        // one moved aside before gives way to it
+        for (const QByteArray &bad : {QByteArray(), QByteArray("[1, 2]"), QByteArray("\xff\xfe")}) {
+            put(file, bad);
+            RemoteAccess a;
+            a.companyDir = d.path();
+            a.companyRootOnly = false;
+            a.workFile = file;
+            a.load({}, a.readWork());
+            QVERIFY2(a.workDamaged(), bad.constData());
+            QVERIFY(!a.ownRules().printing);
+            QCOMPARE([&] { QFile g(aside); g.open(QIODevice::ReadOnly); return g.readAll(); }(), bad);
+        }
+        // No file, but one moved aside (the service stopped before it wrote
+        // the rules all off): all off still, nothing moved
+        QVERIFY(!QFileInfo::exists(file));
+        RemoteAccess fifth;
+        fifth.companyDir = d.path();
+        fifth.companyRootOnly = false;
+        fifth.workFile = file;
+        fifth.load({}, fifth.readWork());
+        QVERIFY(fifth.workDamaged() && !fifth.ownRules().copyFrom);
+        QVERIFY(QFileInfo::exists(aside));
+    }
+
+    // No remote-work.json (a first start): as before, everything on, nothing
+    // said, nothing written or moved
+    void missingWork()
+    {
+        QTemporaryDir d, state;
+        RemoteAccess r;
+        r.companyDir = d.path();
+        r.companyRootOnly = false;
+        r.workFile = state.path() + QStringLiteral("/remote-work.json");
+        QSignalSpy said(&r, &RemoteAccess::workLine);
+        const QJsonObject w = r.readWork();
+        QVERIFY(w.isEmpty());
+        r.load({}, w);
+        QVERIFY(!r.workDamaged());
+        const remoterules::Rules own = r.ownRules();
+        QVERIFY(own.printing && own.filesFrom && own.filesTo && own.copyFrom && own.copyTo && own.sound && own.microphone);
+        QVERIFY(own.logTo.isEmpty());
+        QVERIFY(!rulesOf(r).contains(QLatin1String("damaged")));
+        QCoreApplication::processEvents();
+        QVERIFY(said.isEmpty());
+        QVERIFY(QDir(state.path()).entryList(QDir::NoDotAndDotDot | QDir::AllEntries).isEmpty());
+        QVERIFY(!r.savedWork().contains(QLatin1String("damaged")));
+    }
+
+    // remote-work.json can't be written: the change isn't made (and the call
+    // says why), the rules in force stay; once it can be, it is
+    void unwritableWork()
+    {
+        QTemporaryDir d, state;
+        QString dir = state.path() + QStringLiteral("/locked");
+        QVERIFY(QDir().mkpath(dir));
+        // (root writes in a folder it can't: then a "folder" that's a file)
+        if (geteuid() == 0) {
+            QVERIFY(QDir().rmdir(dir));
+            put(dir, "a file");
+        } else {
+            QVERIFY(QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+        }
+        RemoteAccess r;
+        r.workFile = dir + QStringLiteral("/remote-work.json");
+        zirah(r, d.path());
+        QVERIFY(r.readWork().isEmpty());
+        remoterules::Rules to;
+        QVERIFY(r.checkRules(QJsonObject{{"printing", false}, {"logTo", "203.0.113.9:1514"}}, &to).isEmpty());
+        QSignalSpy changed(&r, &RemoteAccess::rulesChanged);
+        QCOMPARE(r.setRules(to, getuid()), QStringLiteral("The rules couldn’t be saved, so nothing changed."));
+        QVERIFY(r.rules().printing && r.rules().logTo.isEmpty());
+        QVERIFY(changed.isEmpty());
+        QVERIFY(!r.saveWork());
+        QVERIFY(!QFileInfo::exists(r.workFile));
+        // (less, too: nothing is made that couldn't be kept)
+        QVERIFY(r.checkRules(QJsonObject{{"sound", false}}, &to).isEmpty());
+        QVERIFY(!r.setRules(to, getuid(), false).isEmpty());
+        QVERIFY(r.rules().sound);
+        // Writable again
+        if (geteuid() == 0) {
+            QVERIFY(QFile::remove(dir));
+            QVERIFY(QDir().mkpath(dir));
+        } else {
+            QVERIFY(QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        }
+        QVERIFY(r.checkRules(QJsonObject{{"printing", false}}, &to).isEmpty());
+        QVERIFY(r.setRules(to, getuid()).isEmpty());
+        QVERIFY(!r.rules().printing);
+        QVERIFY(QFileInfo(r.workFile).size() > 0);
+        QCOMPARE(QFileInfo(r.workFile).permissions() & (QFileDevice::ReadGroup | QFileDevice::ReadOther | QFileDevice::WriteGroup | QFileDevice::WriteOther),
+                 QFileDevice::Permissions());
+        RemoteAccess again;
+        again.companyDir = d.path();
+        again.companyRootOnly = false;
+        again.workFile = r.workFile;
+        again.load(r.saved(), again.readWork());
+        QVERIFY(!again.rules().printing && !again.workDamaged());
     }
 
     void syslogLines()
