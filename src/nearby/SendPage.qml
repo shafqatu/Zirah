@@ -30,8 +30,10 @@ Item {
             id: headButtons
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            FButton { property string command: "shareLink"; text: qsTr("No LocalSend on the phone?"); onClicked: win.run(command) }
-            FButton { property string command: "sendText"; text: qsTr("Text or link…"); onClicked: win.run(command) }
+            // (left out where the page's heading would have no room: it stays in the File menu)
+            FButton { id: shareButton; property string command: "shareLink"; text: qsTr("No LocalSend on the phone?"); onClicked: win.run(command)
+                      visible: header.width - (shareButton.width + textButton.width + addFilesButton.width + 16) - 16 >= 160 }
+            FButton { id: textButton; property string command: "sendText"; text: qsTr("Text or link…"); onClicked: win.run(command) }
             FButton {
                 id: addFilesButton
                 property string command: "addFiles"
