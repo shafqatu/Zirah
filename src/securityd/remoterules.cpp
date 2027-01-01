@@ -269,6 +269,8 @@ QString logToWhy(const QString &in, QString *host, int *port)
 {
     const QString t = in.trimmed();
     if (t.isEmpty()) return QStringLiteral("empty");
+    // (a web address or someone's login is no log server's: said as that, not as a port)
+    if (t.contains(u'/') || t.contains(u'@')) return QStringLiteral("bad");
     QString h = t, p;
     if (t.startsWith(u'[')) {
         const qsizetype close = t.indexOf(u']');
