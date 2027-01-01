@@ -94,7 +94,11 @@ administrator's password, shorter doesn't) and `SetRemoteEndAfter(seconds)`
 administrator's password, sooner doesn't). Longer and later are polkit's
 `org.zirah.security.remote-longer` (the password card: "To let sessions
 from other computers last longer."), shorter and sooner `remote-off`. The status JSON's `desktop` has
-`apps`, `pairing {open, until, may}`, `print`, `sessions`, `away`,
+`apps`, `pairing {open, until, may}`, `print` (the running line's as it
+said it; while no line says it, off or stopped, the security service
+makes it from the keys it saved, as keys.rs `print_of` does, for the
+one whose line it is, the caller while it's off; `""` only while no
+key was ever made), `sessions`, `away`,
 `comeBack` (600 unless the owner chose), `endAfter` (0 unless the owner
 chose) and `trouble` (the shell's, as above; `""` unless remote desktop is
 on, and Remote access shows it in the Remote desktop card). When pairing opens, the shell makes the six numbers
@@ -464,7 +468,10 @@ The security service's: `RemoteDoor()` gets `relay` as in `start`;
 administrator's password to set, none to remove) from Control Panel; the
 status JSON's `desktop` gets `relay` `{"host", "port", "key", "state",
 "why", "via"}` (state from the shell's `RemoteDoorState`, which gets
-`relay` as the line said) and `ownKey` (this Zirah's Ed25519 key, 64 hex).
+`relay` as the line said) and `ownKey` (this Zirah's Ed25519 public key,
+64 hex: while remote desktop is on, the line's, only to the one who
+turned it on; while it's off, the caller's own, once made, as a relay is
+often set up first).
 
 **The app** learns the relay from HELLO_BACK's `relay` (`"host:port"`, only
 when the Zirah has one: none said, none kept), each time it reaches the

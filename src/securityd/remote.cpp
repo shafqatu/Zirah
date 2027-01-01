@@ -1087,6 +1087,30 @@ QString publicOf(const QByteArray &pkcs8)
     if (!embedded.isEmpty() && embedded != key) return {};
     return QString::fromLatin1(key.toHex());
 }
+
+// The key's print as people compare it, as the line makes it (keys.rs
+// print_of): 4 groups of 4 from SHA-256 of both public halves, the ML-DSA-65
+// one from its saved private key. Only public things come out
+QString printOf(const QString &ed25519Hex, const QByteArray &mldsaPrivate)
+{
+    constexpr qsizetype kPrivate = 4032, kPublic = 1952;   // ML-DSA-65 (ossl.rs)
+    const QByteArray ed = QByteArray::fromHex(ed25519Hex.toLatin1());
+    if (ed.size() != 32 || mldsaPrivate.size() != kPrivate) return {};
+    EVP_PKEY *k = EVP_PKEY_new_raw_private_key_ex(nullptr, "ML-DSA-65", nullptr, reinterpret_cast<const unsigned char *>(mldsaPrivate.constData()),
+                                                  size_t(mldsaPrivate.size()));
+    if (!k) return {};
+    QByteArray pub(kPublic, '\0');
+    size_t n = size_t(pub.size());
+    const bool ok = EVP_PKEY_get_raw_public_key(k, reinterpret_cast<unsigned char *>(pub.data()), &n) == 1 && n == size_t(kPublic);
+    EVP_PKEY_free(k);
+    if (!ok) return {};
+    QCryptographicHash h(QCryptographicHash::Sha256);
+    h.addData(QByteArray("zirah-remote print v1"));
+    h.addData(ed);
+    h.addData(pub);
+    const QString x = QString::fromLatin1(h.result().left(8).toHex()).toUpper();
+    return x.mid(0, 4) + u' ' + x.mid(4, 4) + u' ' + x.mid(8, 4) + u' ' + x.mid(12, 4);
+}
 }   // namespace
 
 QString RemoteAccess::checkRelay(const QJsonObject &in, Relay *out)
@@ -1434,13 +1458,23 @@ QString RemoteAccess::ownKey(uint uid) const
     QByteArray json = keys(uid);
     QJsonObject o = QJsonDocument::fromJson(json).object();
     wipeBytes(json);
-    QString text = o.value(QLatin1String("ed25519_pkcs8")).toString();
+    QString text = o.value(QLatin1String("ed25519_pkcs8")).toString(), mtext = o.value(QLatin1String("mldsa_private")).toString();
     o = QJsonObject();
-    QByteArray hex = text.toLatin1();
+    QByteArray hex = text.toLatin1(), mhex = mtext.toLatin1();
     wipeText(text);
-    QByteArray pkcs8 = QByteArray::fromHex(hex);
+    wipeText(mtext);
+    QByteArray pkcs8 = QByteArray::fromHex(hex), mldsa = QByteArray::fromHex(mhex);
     wipeBytes(hex);
-    k = OwnKey{fi.size(), mtime, publicOf(pkcs8)};
+    wipeBytes(mhex);
+    const QString pub = publicOf(pkcs8);
+    k = OwnKey{fi.size(), mtime, pub, pub.isEmpty() ? QString() : printOf(pub, mldsa)};
     wipeBytes(pkcs8);
+    wipeBytes(mldsa);
     return k.key;
+}
+
+QString RemoteAccess::ownPrint(uint uid) const
+{
+    if (ownKey(uid).isEmpty()) return {};
+    return m_ownKeys.value(uid).print;
 }

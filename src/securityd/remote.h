@@ -198,6 +198,9 @@ public:
     // This computer's own Ed25519 key for Zirah Remote (uid's: its door made
     // it the first time), 64 hex; "" when there's none yet or it can't be read
     QString ownKey(uint uid) const;
+    // Its print, as the app shows it when it pairs (the line's keys.rs print_of), from
+    // the same saved keys: empty while none were ever made
+    QString ownPrint(uint uid) const;
 
     // Networks you trust (Control Panel > Network > a network's details, or
     // turning remote access on "only on networks you trust"): remote access
@@ -301,6 +304,6 @@ private:
     qint64 m_relayLinesFrom[3] = {0, 0, 0};
     int m_relayLines[3] = {0, 0, 0};
     bool relayMaySay(const QString &relay, int kind);
-    struct OwnKey { qint64 size = -1, mtime = 0; QString key; };
+    struct OwnKey { qint64 size = -1, mtime = 0; QString key, print; };
     mutable QHash<uint, OwnKey> m_ownKeys;
 };

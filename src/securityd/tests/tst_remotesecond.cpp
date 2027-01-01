@@ -11,6 +11,8 @@
 #include "../../keyring/totp.h"
 #include "../../shell/remoterelay.h"
 
+#include <openssl/evp.h>
+
 #include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
@@ -18,6 +20,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkInterface>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -881,6 +884,55 @@ private slots:
         QCOMPARE(r.ownKey(m_uid + 103), QString());
         write(m_uid + 104, "not json");
         QCOMPARE(r.ownKey(m_uid + 104), QString());
+    }
+
+    // The saved key's print, as the line makes it (keys.rs print_of), for
+    // Control Panel while no line says it: none without keys, none for keys
+    // whose ML-DSA half isn't one
+    void ownPrint()
+    {
+        const auto write = [&](uint uid, const QByteArray &json) {
+            QFile f(m_dir.path() + u'/' + QString::number(uid) + QStringLiteral(".json"));
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write(json);
+        };
+        EVP_PKEY *k = EVP_PKEY_Q_keygen(nullptr, nullptr, "ML-DSA-65");
+        QVERIFY(k);
+        QByteArray priv(4032, '\0'), pub(1952, '\0');
+        size_t np = size_t(priv.size()), nq = size_t(pub.size());
+        QVERIFY(EVP_PKEY_get_raw_private_key(k, reinterpret_cast<unsigned char *>(priv.data()), &np) == 1 && np == 4032);
+        QVERIFY(EVP_PKEY_get_raw_public_key(k, reinterpret_cast<unsigned char *>(pub.data()), &nq) == 1 && nq == 1952);
+        EVP_PKEY_free(k);
+        QByteArray keys = keysJson(kSeed, QByteArray::fromHex(kPublic.toLatin1()));
+        keys.replace("\"mldsa_private\":\"00\"", "\"mldsa_private\":\"" + priv.toHex() + '"');
+        // (keys.rs print_of, said again here)
+        QCryptographicHash h(QCryptographicHash::Sha256);
+        h.addData(QByteArray("zirah-remote print v1"));
+        h.addData(QByteArray::fromHex(kPublic.toLatin1()));
+        h.addData(pub);
+        const QString x = QString::fromLatin1(h.result().left(8).toHex()).toUpper();
+        const QString print = x.mid(0, 4) + u' ' + x.mid(4, 4) + u' ' + x.mid(8, 4) + u' ' + x.mid(12, 4);
+        QVERIFY(QRegularExpression(QStringLiteral("^[0-9A-F]{4}( [0-9A-F]{4}){3}$")).match(print).hasMatch());
+
+        RemoteAccess r;
+        QCOMPARE(r.ownPrint(m_uid + 110), QString());            // never made
+        write(m_uid + 110, keys);
+        QCOMPARE(r.ownPrint(m_uid + 110), print);
+        QCOMPARE(r.ownKey(m_uid + 110), kPublic);               // the relay's key, from the same keys
+        write(m_uid + 111, keysJson(kSeed, QByteArray::fromHex(kPublic.toLatin1())));   // ML-DSA "00"
+        QCOMPARE(r.ownPrint(m_uid + 111), QString());
+        QByteArray cut = keys;
+        cut.replace(priv.toHex(), priv.left(4000).toHex());
+        write(m_uid + 112, cut);
+        QCOMPARE(r.ownPrint(m_uid + 112), QString());
+        // (the Ed25519 half not its secret's: no key, so no print either)
+        QByteArray other = QByteArray::fromHex(kPublic.toLatin1());
+        other[0] = char(other[0] ^ 1);
+        QByteArray wrong = keysJson(kSeed, other);
+        wrong.replace("\"mldsa_private\":\"00\"", "\"mldsa_private\":\"" + priv.toHex() + '"');
+        write(m_uid + 113, wrong);
+        QCOMPARE(r.ownPrint(m_uid + 113), QString());
+        priv.fill('\0');
     }
 
     // Why the door couldn't open (the shell's one word, I9): kept as said,

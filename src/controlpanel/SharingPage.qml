@@ -606,6 +606,19 @@ Column {
                 onToggled: (on) => { if (on) page.asking = "desktop"; else Sharing.turnOff("desktop") }
             }
         }
+        // While it's off: this computer's key all the same, once one was made
+        // (the security service's saved one), as the app shows it when it pairs
+        Column {
+            visible: page.desk.on !== true && !!page.desk.print
+            x: 54
+            width: parent.width - 54
+            DetailRow {
+                label: qsTr("This computer’s key")
+                value: page.desk.print || ""
+                mono: true
+                hint: qsTr("The app shows the same when it pairs. Keys made on this computer, post-quantum: X25519 with ML-KEM-768, Ed25519 with ML-DSA-65")
+            }
+        }
         Column {
             visible: page.desk.on === true
             x: 54
@@ -781,8 +794,8 @@ Column {
                     }
                 }
             }
-            // (only while the line runs does it say the key: until then
-            // nothing, as the key may be made already or not yet)
+            // (the line's, or the saved one while no line says it; none only
+            // while no key was ever made)
             DetailRow {
                 visible: !!page.desk.print
                 label: qsTr("This computer’s key")

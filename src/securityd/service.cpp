@@ -2781,10 +2781,19 @@ QJsonObject Service::remoteStatus(uint caller, const QString &networkId, const Q
     QJsonObject r = m_remote.status(networkId, networkName);
     QJsonObject d = r.value(QLatin1String("desktop")).toObject();
     d.insert(QStringLiteral("second"), m_remote.secondStep(caller));
-    // This computer's own key for the relay's list (zirah-relay allow): the
-    // line's, so only for the one who turned remote desktop on
-    const bool owner = d.value(QLatin1String("on")).toBool() && caller == m_remote.desktopOwner();
-    d.insert(QStringLiteral("ownKey"), owner ? m_remote.ownKey(caller) : QString());
+    // This computer's own key for the relay's list (zirah-relay allow), the
+    // public key only: while it's on, the line's, so only for the one who
+    // turned it on; while it's off, the caller's own (what a line of theirs
+    // has: a relay is often set up before it's turned on), once one was made
+    const bool on = d.value(QLatin1String("on")).toBool();
+    const bool owner = on && caller == m_remote.desktopOwner();
+    d.insert(QStringLiteral("ownKey"), owner || !on ? m_remote.ownKey(caller) : QString());
+    // Its print, as the app shows it when it pairs: the line's as it says it,
+    // else (off, or a line that isn't running) from the keys saved for the
+    // one whose line it is, the caller's while it's off; none only while no
+    // key was ever made
+    if (d.value(QLatin1String("print")).toString().isEmpty())
+        d.insert(QStringLiteral("print"), m_remote.ownPrint(on ? m_remote.desktopOwner() : caller));
     // The relay's key knocks on the relay (CONTRACT.md "The link's knock"),
     // and its addresses are where this computer's line goes: both only for
     // the same one; to others, which relay and how its link is
