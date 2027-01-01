@@ -176,6 +176,9 @@ private:
             if (s != m_tls) return;
             m_up = true;
             m_timer.stop();
+            // (counted from here: the handshake's bytes aren't lines)
+            m_pending.clear();
+            m_queued = 0;
             tell("up", QJsonObject{{"address", a.toString()}});
         });
         connect(s, &QSslSocket::errorOccurred, this, [this, s](QAbstractSocket::SocketError e) {
@@ -200,12 +203,19 @@ private:
             s->readAll();
             if (m_heard > 65536 && s == m_tls) lost(QStringLiteral("closed"));
         });
-        connect(s, &QSslSocket::encryptedBytesWritten, this, [this, s](qint64 n) {
+        // A line is sent once all of it went to the network: encrypted (what Qt
+        // hasn't encrypted yet is bytesToWrite, of the lines' own bytes) and
+        // the encrypted bytes all written (encryptedBytesToWrite 0). Written
+        // isn't counted, as it has TLS's own bytes in it (review L2)
+        connect(s, &QSslSocket::encryptedBytesWritten, this, [this, s](qint64) {
             if (s != m_tls) return;
-            m_written += n;
+            m_drain.start();   // (it moves: a minute more)
+            if (s->encryptedBytesToWrite() > 0) return;
+            const qint64 done = m_queued - s->bytesToWrite();
             qint64 sent = -1;
-            while (!m_pending.isEmpty() && m_pending.first().second <= m_written) sent = m_pending.takeFirst().first;
+            while (!m_pending.isEmpty() && m_pending.first().second <= done) sent = m_pending.takeFirst().first;
             if (sent >= 0) tell("sent", QJsonObject{{"n", sent}});
+            if (m_pending.isEmpty()) m_drain.stop();
         });
         m_timer.disconnect();
         m_timer.setSingleShot(true);
@@ -213,6 +223,14 @@ private:
             if (s == m_tls) lost(QStringLiteral("time"));
         });
         m_timer.start(15000);
+        // (up, with lines to go and none going for a minute: a server that
+        // stopped reading; the line is given up, and the next address tried)
+        m_drain.disconnect();
+        m_drain.setSingleShot(true);
+        m_drain.setInterval(60000);
+        connect(&m_drain, &QTimer::timeout, this, [this, s] {
+            if (s == m_tls && !m_pending.isEmpty()) lost(QStringLiteral("time"));
+        });
         m_tls->connectToHostEncrypted(a.toString(), quint16(m_port), m_host);
     }
 
@@ -224,8 +242,9 @@ private:
         m_tls = nullptr;
         m_up = false;
         m_timer.stop();
+        m_drain.stop();
         m_pending.clear();
-        m_written = m_queued = m_heard = 0;
+        m_queued = m_heard = 0;
         if (s) {
             s->disconnect(this);
             s->abort();
@@ -250,8 +269,9 @@ private:
         }
         m_up = false;
         m_timer.stop();
+        m_drain.stop();
         m_pending.clear();
-        m_written = m_queued = m_heard = 0;
+        m_queued = m_heard = 0;
     }
 
     void line(const QJsonObject &v)
@@ -264,6 +284,7 @@ private:
         m_queued += framed.size();
         m_pending.append({n, m_queued});
         m_tls->write(framed);
+        if (!m_drain.isActive()) m_drain.start();
     }
 
     QSocketNotifier *m_listen = nullptr, *m_read = nullptr;
@@ -273,11 +294,11 @@ private:
     QList<QHostAddress> m_addresses;
     int m_next = 0;
     QSslSocket *m_tls = nullptr;
-    QTimer m_timer;
+    QTimer m_timer, m_drain;
     bool m_up = false;
-    // Each line's number and where it ends in what was written, to say it's sent
+    // Each line's number and where it ends in the lines' bytes given to TLS, to say it's sent
     QList<QPair<qint64, qint64>> m_pending;
-    qint64 m_queued = 0, m_written = 0, m_heard = 0;
+    qint64 m_queued = 0, m_heard = 0;
 };
 }   // namespace
 
