@@ -127,9 +127,11 @@ Item {
         }
     }
 
-    // Run while logged out: systemd's linger for this account
+    // Run while logged out: systemd's linger for this account (in a window too short for
+    // it under the pages, a small screen at 150 %, it waits for more room: it's in Tools too)
     Rectangle {
         id: card
+        visible: y >= topCol.y + topCol.height + 8
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.margins: 10
         height: cardCol.implicitHeight + 20
