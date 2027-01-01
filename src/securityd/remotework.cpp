@@ -218,6 +218,12 @@ bool RemoteAccess::rulesLess(const remoterules::Rules &to) const
     return true;
 }
 
+bool RemoteAccess::rulesShorter(const remoterules::Rules &to) const
+{
+    const remoterules::Rules own = ownRules();
+    return to.comeBack != own.comeBack || to.endAfter != own.endAfter;
+}
+
 void RemoteAccess::setRules(const remoterules::Rules &to, uint uid)
 {
     const remoterules::Rules own = ownRules();

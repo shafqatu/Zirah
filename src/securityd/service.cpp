@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "service.h"
+// (Lend it safely's own word on who is lent this computer: header-only)
+#include "../lend/service/plan.h"
 #include "camerastrict.h"
 #include "incominggone.h"
 #include "linerules.h"
@@ -2873,6 +2875,18 @@ void Service::SetRemoteEndAfter(int seconds)
 
 void Service::SetRemoteRules(const QString &json)
 {
+    // (its size before anything: a change is a few names, never this much)
+    if (json.size() > 4096) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("That isn’t a change to the rules."));
+        return;
+    }
+    // Someone this computer is lent to changes none of them (src/lend)
+    const uint uid = callerUid();
+    if (lend::isLentUid(uid)) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("Someone this computer is lent to can’t change Zirah Remote’s rules."));
+        return;
+    }
+    // (read before polkit only to know which to ask: less, shorter or more)
     const QJsonObject change = QJsonDocument::fromJson(json.toUtf8()).object();
     remoterules::Rules to;
     const QString why = m_remote.checkRules(change, &to);
@@ -2880,15 +2894,21 @@ void Service::SetRemoteRules(const QString &json)
         sendErrorReply(QDBusError::Failed, why);
         return;
     }
-    const uint uid = callerUid();
+    // A part off: anyone at the computer (remote-off). A shorter come-back
+    // time or session limit ends sessions others kept: the person's own
+    // password (remote-shorter). Anything more: an administrator's
+    // (remote-rules). Decided again once polkit answers: changed meanwhile,
+    // what was less may now be more
     const bool less = m_remote.rulesLess(to);
-    // (decided again once polkit answers: changed meanwhile, "less" asked
-    // before may now be more, which only the administrator may)
-    authorizeWhy(less ? QStringLiteral("org.zirah.security.remote-off") : QStringLiteral("org.zirah.security.remote-rules"), [this, change, less, uid] {
+    const bool shorter = less && m_remote.rulesShorter(to);
+    const QString action = !less ? QStringLiteral("org.zirah.security.remote-rules") : shorter ? QStringLiteral("org.zirah.security.remote-shorter")
+                                                                                              : QStringLiteral("org.zirah.security.remote-off");
+    authorizeWhy(action, [this, change, less, shorter, uid] {
         remoterules::Rules now;
         const QString why = m_remote.checkRules(change, &now);
         if (!why.isEmpty()) return why;
         if (less && !m_remote.rulesLess(now)) return QStringLiteral("The rules were changed meanwhile; this needs an administrator.");
+        if (less && !shorter && m_remote.rulesShorter(now)) return QStringLiteral("The rules were changed meanwhile; this needs your password.");
         m_remote.setRules(now, uid);
         return QString();
     }, true);
@@ -2896,15 +2916,16 @@ void Service::SetRemoteRules(const QString &json)
 
 void Service::SetRemoteCompanyKey(const QString &key)
 {
-    if (key.size() > 8192) {
+    // (its size before anything; what it is, once polkit said yes: setCompanyKey)
+    if (key.size() > 1024) {
         sendErrorReply(QDBusError::Failed, QStringLiteral("That isn’t a company’s key."));
         return;
     }
-    if (!key.trimmed().isEmpty() && remoterules::publicKeyOf(key.toLatin1()).isEmpty()) {
-        sendErrorReply(QDBusError::Failed, QStringLiteral("That isn’t a company’s key: it’s 64 digits and letters a to f, as zirah-remote-rules new-key prints it."));
+    const uint uid = callerUid();
+    if (lend::isLentUid(uid)) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("Someone this computer is lent to can’t change Zirah Remote’s rules."));
         return;
     }
-    const uint uid = callerUid();
     authorizeWhy(QStringLiteral("org.zirah.security.remote-rules"), [this, key, uid] { return m_remote.setCompanyKey(key, uid); }, true);
 }
 

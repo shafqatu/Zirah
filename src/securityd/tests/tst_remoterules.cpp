@@ -475,6 +475,24 @@ private slots:
         QCOMPARE(rulesOf(r).value(QLatin1String("company")).toObject().value(QLatin1String("forget")).toInt(), 1);
     }
 
+    // Less, in two kinds (review L5): a part off is anyone's at the computer;
+    // a shorter come-back time or session limit takes the person's password
+    void lessOffOrShorter()
+    {
+        RemoteAccess r;
+        QTemporaryDir d;
+        zirah(r, d.path());
+        remoterules::Rules to;
+        QVERIFY(r.checkRules(QJsonObject{{"printing", false}}, &to).isEmpty());
+        QVERIFY(r.rulesLess(to) && !r.rulesShorter(to));
+        QVERIFY(r.checkRules(QJsonObject{{"comeBack", 300}}, &to).isEmpty());
+        QVERIFY(r.rulesLess(to) && r.rulesShorter(to));
+        QVERIFY(r.checkRules(QJsonObject{{"endAfter", 4 * 3600}, {"microphone", false}}, &to).isEmpty());
+        QVERIFY(r.rulesLess(to) && r.rulesShorter(to));
+        QVERIFY(r.checkRules(QJsonObject{{"comeBack", 3600}}, &to).isEmpty());
+        QVERIFY(!r.rulesLess(to));
+    }
+
     void ownRulesKept()
     {
         RemoteAccess r;

@@ -85,6 +85,16 @@
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
   </action>
+  <action id="org.zirah.security.remote-shorter">
+    <description>Make Zirah Remote’s come-back time or session limit shorter</description>
+    <message>Your password is needed to shorten Zirah Remote’s times: it ends sessions kept for other people.</message>
+    <icon_name>preferences-system-sharing</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self_keep</allow_active>
+    </defaults>
+  </action>
   <action id="org.zirah.security.remote-pair">
     <description>Pair an app with Zirah Remote, where the rules let the person signed in do it</description>
     <message>Your password is needed to let an app on another computer pair with this one.</message>

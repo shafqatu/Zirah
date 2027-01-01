@@ -224,6 +224,9 @@ public:
     // Whether TO asks only less than its own rules now, in all it changes:
     // then anyone at the computer may; else the administrator (remoterules::less)
     bool rulesLess(const remoterules::Rules &to) const;
+    // Of those, one that shortens the come-back time or the session limit:
+    // it ends sessions others kept, so it takes the person's own password
+    bool rulesShorter(const remoterules::Rules &to) const;
     void setRules(const remoterules::Rules &to, uint uid);
     // The company's key from Control Panel ("Use a company key…", the
     // administrator's): written to company.pub as 64 hex digits; "" takes it
