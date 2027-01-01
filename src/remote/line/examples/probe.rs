@@ -135,6 +135,12 @@ fn take(s: Arc<Session>, got: u8, n: u32, what: String, mut from: zirah_remote::
                 }
             }
         };
+        // PROBE_GOT_LATE=SECS: had whole, said only that long after (as an app
+        // slow to answer: the Zirah's part turned off meanwhile, the review's low 3)
+        if let Some(late) = std::env::var("PROBE_GOT_LATE").ok().and_then(|v| v.parse::<u64>().ok()).filter(|_| whole) {
+            println!("{what}: {} KB whole; saying so in {late} s", total >> 10);
+            tokio::time::sleep(Duration::from_secs(late)).await;
+        }
         let _ = s.got(got, n, whole, if whole { "" } else { "short" }).await;
         println!("{what}: {} KB in {:.1} s, {}", total >> 10, t.elapsed().as_secs_f64(), if whole { "whole" } else { "not whole" });
     });
