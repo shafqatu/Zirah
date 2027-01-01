@@ -67,6 +67,34 @@ private slots:
         QVERIFY(remoteparts::copyOff(remoteparts::offFor(atLetIn, {QStringLiteral("copy-to")}), false));
     }
 
+    // Said "off" as it finished, then the app's word that it had it whole
+    // (the review's low 3): passed on once, and only for those kept
+    void wordAfterOff()
+    {
+        remoteparts::AfterOff<QString> a;
+        QVERIFY(a.empty());
+        a.add(5, QStringLiteral("report.pdf"), 1000);
+        a.add(6, QStringLiteral("photo.jpg"), 1000);
+        QString what;
+        bool known = false;
+        QVERIFY(!a.word(7, true, &what, &known) && !known);
+        QVERIFY(a.word(5, true, &what, &known) && known);
+        QCOMPARE(what, QStringLiteral("report.pdf"));
+        QVERIFY(!a.word(5, true, &what, &known) && !known);   // once
+        QVERIFY(!a.word(6, false, &what, &known) && known);   // not whole: gone, nothing to say
+        QVERIFY(a.empty());
+        // (kept 10 minutes, 16 at most: the oldest goes)
+        a.add(1, QStringLiteral("a"), 0);
+        a.expire(remoteparts::AfterOff<QString>::kKeepMs);
+        QVERIFY(!a.empty());
+        a.expire(remoteparts::AfterOff<QString>::kKeepMs + 1);
+        QVERIFY(a.empty());
+        for (uint32_t n = 10; n < 30; ++n) a.add(n, QString::number(n), 0);
+        QCOMPARE(a.kept.size(), remoteparts::AfterOff<QString>::kMost);
+        QVERIFY(!a.word(10, true, &what));
+        QVERIFY(a.word(29, true, &what));
+    }
+
     // One connection's clipboard, each way (the review's M2 and L9): a copy
     // from the app goes on this clipboard only while copying to here is on;
     // one made here goes to the app only while copying from here is on, and

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <map>
 
 namespace remoteparts
 {
@@ -191,5 +192,38 @@ struct ClipWays {
         for (qsizetype i = out.size() - 1; i >= (sentOfFirst > 0 ? 1 : 0); --i)
             if (out[i].size() >= 5 && uint8_t(out[i][4]) == kCopied) out.removeAt(i);
     }
+};
+
+// Pages or a file the line said "off" for after all of it went (their part
+// turned off as they finished): the app may have had all of it already, and
+// then its word comes after (door.rs word_after; the review's low 3). Kept
+// a while, a few at most, for the log to say what happened
+template <typename T>
+struct AfterOff {
+    static constexpr qint64 kKeepMs = 10 * 60 * 1000;
+    static constexpr std::size_t kMost = 16;
+    std::map<uint32_t, std::pair<qint64, T>> kept;
+
+    void add(uint32_t n, const T &what, qint64 nowMs)
+    {
+        if (kept.size() >= kMost) kept.erase(kept.begin());
+        kept[n] = {nowMs, what};
+    }
+    // A word on n: true (and *what) when it's one of these and the app had
+    // it whole; either way it's gone from here. False for any other n
+    bool word(uint32_t n, bool ok, T *what, bool *known = nullptr)
+    {
+        auto f = kept.find(n);
+        if (known) *known = f != kept.end();
+        if (f == kept.end()) return false;
+        if (ok && what) *what = f->second.second;
+        kept.erase(f);
+        return ok;
+    }
+    void expire(qint64 nowMs)
+    {
+        for (auto i = kept.begin(); i != kept.end();) i = nowMs - i->second.first > kKeepMs ? kept.erase(i) : std::next(i);
+    }
+    bool empty() const { return kept.empty(); }
 };
 } // namespace remoteparts

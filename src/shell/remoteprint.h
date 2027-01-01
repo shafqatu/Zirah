@@ -64,7 +64,8 @@ public:
     struct Result {
         bool print = false;
         bool ok = false;
-        QString why;      // locked, gone, room, big, short, busy, off, error, cancelled
+        QString why;      // locked, gone, room, big, short, busy, off, error, cancelled; late: "off"
+                          // was said, then the app said it had it whole (the review's low 3)
         QString name;     // the file's name, or the job's title
         qint64 bytes = 0;
         quint64 batch = 0;
@@ -74,6 +75,8 @@ public:
 signals:
     // One went, or didn't (for the company's log: what and how big, never what's in it)
     void went(const QString &id, bool print, bool ok, qint64 bytes, int pages);
+    // One said not to have gone (its part turned off as it finished) that the app had whole after all
+    void arrivedAfterOff(const QString &id, bool print, qint64 bytes, int pages);
     void computersChanged();
 
 private:

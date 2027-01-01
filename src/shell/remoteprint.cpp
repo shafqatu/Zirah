@@ -23,6 +23,7 @@
 #include <QTimer>
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <map>
@@ -214,6 +215,7 @@ private:
     uint32_t m_next = 0;
     QByteArray m_in;
     std::map<uint32_t, std::pair<bool, std::string>> m_words;
+    remoteparts::AfterOff<RemotePrint::Result> m_afterOff;
 };
 
 void Courier::run()
@@ -222,7 +224,18 @@ void Courier::run()
         Item it;
         {
             std::unique_lock<std::mutex> g(m_m);
-            m_cv.wait(g, [this] { return m_stop || !m_queue.empty(); });
+            // (meanwhile, a word on one said "off" after it all went is read as it comes)
+            while (!m_stop && m_queue.empty()) {
+                if (m_afterOff.empty()) {
+                    m_cv.wait(g);
+                } else if (m_cv.wait_for(g, std::chrono::seconds(1)) == std::cv_status::timeout) {
+                    g.unlock();
+                    pollfd p{m_out, POLLIN, 0};
+                    if (::poll(&p, 1, 0) > 0 && (p.revents & POLLIN)) readWords();
+                    m_afterOff.expire(nowMs());
+                    g.lock();
+                }
+            }
             if (m_stop) break;
             it = m_queue.front();
             m_queue.pop_front();
@@ -275,6 +288,15 @@ void Courier::readWords()
         m_in.remove(0, int(4 + len));
         if (kind != kGot || body.size() < 5) continue;
         const uint32_t n = (uint32_t(uint8_t(body[0])) << 24) | (uint32_t(uint8_t(body[1])) << 16) | (uint32_t(uint8_t(body[2])) << 8) | uint8_t(body[3]);
+        // (one said "off" for after all of it went: the app had it whole after all)
+        bool known = false;
+        RemotePrint::Result late;
+        if (m_afterOff.word(n, body[4] == 1, &late, &known)) {
+            late.ok = true;
+            late.why = QStringLiteral("late");
+            post(late);
+        }
+        if (known) continue;
         if (m_words.size() < 64) m_words[n] = {body[4] == 1, body.mid(5, 16).toStdString()};
     }
 }
@@ -316,6 +338,8 @@ void Courier::carry(Item &it)
     if (locked) return finish(false, QStringLiteral("locked"));
     if (isOff(it.print)) return finish(false, QStringLiteral("off"));
     const uint32_t n = ++m_next;
+    // (words on earlier ones are waited for no longer)
+    m_words.clear();
 
     QJsonObject head;
     if (it.print) {
@@ -407,7 +431,11 @@ void Courier::carry(Item &it)
     while (nowMs() < until) {
         bool ok = false;
         std::string why;
-        if (word(n, &ok, &why)) return finish(ok, QString::fromStdString(why));
+        if (word(n, &ok, &why)) {
+            // (its part turned off as it finished: the app may have had all of it)
+            if (!ok && why == "off") m_afterOff.add(n, r, nowMs());
+            return finish(ok, QString::fromStdString(why));
+        }
         // (all of it went before the part was turned off: the app's word decides)
         if (stopping()) return finish(false, QStringLiteral("gone"));
         pollfd p{m_out, POLLIN, 0};
@@ -797,6 +825,14 @@ QString RemotePrint::queueLooked(const QString &id, const QStringList &paths, co
 
 void RemotePrint::done(const QString &id, const Result &r)
 {
+    if (r.why == QLatin1String("late")) {
+        // ("off" said before, then the app said it had it whole: the log says
+        // so; the person was told before, and its batch is counted)
+        qInfo("zirah-shell: remote desktop: %s the other computer after all as its part was turned off (%lld bytes)",
+              r.print ? "pages reached" : "a file reached", r.bytes);
+        emit arrivedAfterOff(id, r.print, r.bytes, r.pages);
+        return;
+    }
     if (r.why != QLatin1String("cancelled") && r.why != QLatin1String("gone")) emit went(id, r.print, r.ok, r.bytes, r.pages);
     auto it = m_conns.find(id);
     const QString computer = RemoteFiles::plainComputer(it == m_conns.end() ? QString() : it->computer);

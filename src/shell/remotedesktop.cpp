@@ -320,6 +320,20 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new Rem
         else if (ok)
             log(QStringLiteral("Sent a file to %1, %2").arg(who, RemoteFiles::sizeText(bytes)), QStringLiteral("send"));
     });
+    // (the line said "off" as it finished, and the app then said it had all of it)
+    connect(RemotePrint::instance(), &RemotePrint::arrivedAfterOff, this, [this](const QString &id, bool print, qint64 bytes, int pages) {
+        auto c = m_conns.constFind(id);
+        if (c == m_conns.cend()) return;
+        const QString who = whoOf(*c);
+        if (print)
+            log((pages > 0 ? QStringLiteral("Printed %1 on %2, %3").arg(pages == 1 ? QStringLiteral("a page") : QStringLiteral("%1 pages").arg(pages), who, RemoteFiles::sizeText(bytes))
+                           : QStringLiteral("Printed on %1, %2").arg(who, RemoteFiles::sizeText(bytes)))
+                    + QStringLiteral(": all of it had arrived when printing was turned off"),
+                QStringLiteral("print"));
+        else
+            log(QStringLiteral("Sent a file to %1, %2: all of it had arrived when files from this Zirah were turned off").arg(who, RemoteFiles::sizeText(bytes)),
+                QStringLiteral("send"));
+    });
 }
 
 void RemoteDesktop::serviceAway()

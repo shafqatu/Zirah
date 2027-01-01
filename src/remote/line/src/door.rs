@@ -1574,6 +1574,9 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
     let mut last = 0u32;
     // Sent whole and not answered yet: (number, what), oldest first
     let mut waiting: Waiting<quinn::SendStream> = Waiting::default();
+    // Sent whole, then stopped as their part was turned off ("off" said):
+    // the app may have had all of it already (see word_after)
+    let mut cancelled: Waiting<()> = Waiting::default();
     // (the rules' name of what's going: print or send)
     let part = |what: u8| if what == kind::PRINT { crate::desk::PRINT } else { crate::desk::SEND };
     loop {
@@ -1592,12 +1595,12 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
             // that's all there already waits on for its word; the review's L5)
             _ = cut.until_off(crate::desk::PRINT), if waiting.kept(kind::PRINT) => {
                 for (n, mut s) in waiting.off(kind::PRINT) {
-                    if s.reset(1u32.into()).is_ok() { told(&mut w, n, false, "off").await; } else { waiting.add(n, kind::PRINT, None); }
+                    if s.reset(1u32.into()).is_ok() { told(&mut w, n, false, "off").await; cancelled.add(n, kind::PRINT, None); } else { waiting.add(n, kind::PRINT, None); }
                 }
             }
             _ = cut.until_off(crate::desk::SEND), if waiting.kept(kind::SEND) => {
                 for (n, mut s) in waiting.off(kind::SEND) {
-                    if s.reset(1u32.into()).is_ok() { told(&mut w, n, false, "off").await; } else { waiting.add(n, kind::SEND, None); }
+                    if s.reset(1u32.into()).is_ok() { told(&mut w, n, false, "off").await; cancelled.add(n, kind::SEND, None); } else { waiting.add(n, kind::SEND, None); }
                 }
             }
             m = frames.recv() => {
@@ -1748,7 +1751,7 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                 let Some((k, n, ok, why)) = a else { break };
                 // (only a word on one that went, and only once)
                 let what = if k == kind::PRINT_GOT { kind::PRINT } else { kind::SEND };
-                if waiting.take(n, what) {
+                if let Some(ok) = word_after(&mut waiting, &mut cancelled, n, what, ok) {
                     told(&mut w, n, ok, why).await;
                 } else if going.as_ref().is_some_and(|g| g.n == n && g.what == what) && !ok {
                     // (refused while it's going: no room, too big)
@@ -1816,6 +1819,21 @@ impl<S> Waiting<S> {
             }
         }
         out
+    }
+}
+
+/// The app's word on n (what): what the shell hears of it, if anything. One
+/// waited for, as it is; one stopped as its part was turned off ("off" said)
+/// only if the app says it had it whole after all (the stop came within a
+/// round trip of its last bytes: an app that takes them at once had already
+/// kept it), which the shell logs as what happened (the review's low 3)
+fn word_after<S>(waiting: &mut Waiting<S>, cancelled: &mut Waiting<()>, n: u32, what: u8, ok: bool) -> Option<bool> {
+    if waiting.take(n, what) {
+        Some(ok)
+    } else if cancelled.take(n, what) {
+        ok.then_some(true)
+    } else {
+        None
     }
 }
 
@@ -1908,6 +1926,27 @@ mod tests {
             w.add(n, kind::SEND, None);
         }
         assert!(!w.take(10, kind::SEND) && w.take(49, kind::SEND));
+    }
+
+    #[test]
+    fn a_word_after_off_passed_on_if_it_came_whole() {
+        let (mut w, mut cancelled): (Waiting<&str>, Waiting<()>) = Default::default();
+        w.add(1, kind::SEND, Some("file 1"));
+        w.add(2, kind::SEND, Some("file 2"));
+        w.add(3, kind::PRINT, Some("pages 3"));
+        // Files off: 1 and 2 stopped, "off" said
+        for (n, _) in w.off(kind::SEND) {
+            cancelled.add(n, kind::SEND, None);
+        }
+        // The app had 1 whole already: its word goes on; 2 didn't come whole: nothing more
+        assert_eq!(word_after(&mut w, &mut cancelled, 2, kind::PRINT, true), None, "its own kind only");
+        assert_eq!(word_after(&mut w, &mut cancelled, 1, kind::SEND, true), Some(true));
+        assert_eq!(word_after(&mut w, &mut cancelled, 2, kind::SEND, false), None);
+        assert_eq!(word_after(&mut w, &mut cancelled, 2, kind::SEND, true), None, "once: its word came");
+        assert_eq!(word_after(&mut w, &mut cancelled, 1, kind::SEND, true), None, "once");
+        // (one waited for: as it is, either way; one never sent: nothing)
+        assert_eq!(word_after(&mut w, &mut cancelled, 3, kind::PRINT, false), Some(false));
+        assert_eq!(word_after(&mut w, &mut cancelled, 9, kind::PRINT, true), None);
     }
 
     #[test]

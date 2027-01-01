@@ -861,7 +861,12 @@ this was turned off on the Zirah." when something was going; "Turned off on
 the Zirah from now on: …"), with a row under the connection's details
 ("… (on the Zirah: only its administrator can turn it back on)"). Pages or
 a file that went whole stay in the door's list until the app's word, and
-the stream is reset if the part is turned off before it (the review's L5). The app drops pages waiting for Print…
+the stream is reset if the part is turned off before it (the review's L5).
+If the app then says it had it whole after all (the reset came within a
+round trip of its last bytes, and an app that takes them at once had kept
+them), the door passes that on, and the company's log says what happened:
+"Sent a file to …: all of it had arrived when files from this Zirah were
+turned off", or the same for pages (re-review low 3). The app drops pages waiting for Print…
 when printing goes off, and stops the file coming when Send to does. An older app (remote-v0.1.0, v0.1.1) skips the kind
 and finds the parts gone. Turned on again, a part is for connections from
 then: those in keep it off until they connect again. The log says each.
