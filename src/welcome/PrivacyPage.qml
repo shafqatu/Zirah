@@ -64,7 +64,7 @@ Item {
             Column {
                 id: heroWords
                 x: page.reports ? 100 : 110; anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - x - 3 * 96 - 22
+                width: parent.width - x - counters.width - 16 - 30
                 spacing: 4
                 Text {
                     width: parent.width
@@ -87,18 +87,24 @@ Item {
                 anchors.right: parent.right; anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
+                // (a word longer than a counter, German's "Nutzungsberichte", gets smaller letters, and
+                // all three counters get wider if even those don't fit: never a word broken in two)
+                readonly property var labels: [qsTr("usage reports sent"), page.reports ? qsTr("problem reports sent") : qsTr("crash reports sent"), qsTr("advertising IDs kept")]
+                FontMetrics { id: countMetrics; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
+                FontMetrics { id: countSmall; font.family: Theme.t.font; font.pixelSize: Theme.fs(8.5) }
+                function longest(words) { return Math.max(1, ...words.split(/\s+/).map(w => countMetrics.advanceWidth(w))) }
+                // (measured at the smallest letters themselves: letters don't shrink evenly)
+                readonly property real tileW: Math.max(88, Math.ceil(Math.max(...labels.map(l => Math.max(...l.split(/\s+/).map(w => countSmall.advanceWidth(w)))))) + 16)
                 Repeater {
-                    model: [qsTr("usage reports sent"), page.reports ? qsTr("problem reports sent") : qsTr("crash reports sent"), qsTr("advertising IDs kept")]
+                    model: counters.labels
                     delegate: Rectangle {
                         id: counter
                         required property string modelData
-                        width: 88; height: Math.max(page.reports ? 70 : 76, nums.implicitHeight + 12)   // Mono's wider letters wrap to three lines
+                        width: counters.tileW; height: Math.max(page.reports ? 70 : 76, nums.implicitHeight + 12)   // Mono's wider letters wrap to three lines
                         radius: page.k.ir
                         color: page.hh.chip
                         border.width: 1; border.color: page.hh.chipBorder
-                        // (a word longer than the counter, "Nutzungsberichte", gets smaller letters, not broken in two)
-                        FontMetrics { id: countMetrics; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
-                        readonly property real longestWord: Math.max(1, ...counter.modelData.split(/\s+/).map(w => countMetrics.advanceWidth(w)))
+                        readonly property real longestWord: counters.longest(counter.modelData)
                         Column {
                             id: nums
                             anchors.centerIn: parent
@@ -106,7 +112,7 @@ Item {
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "0"; color: page.hh.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(26); font.weight: Font.Bold }
                             Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: counter.modelData
                                    color: page.k.muted; font.family: Theme.t.font
-                                   font.pixelSize: Math.max(Theme.fs(8.5), Math.min(Theme.fs(10.5), Math.floor(Theme.fs(10.5) * (width - 1) / counter.longestWord))) }
+                                   font.pixelSize: Math.max(Theme.fs(8.5), Math.min(Theme.fs(10.5), Math.floor(Theme.fs(10.5) * (width - 3) / counter.longestWord))) }
                         }
                     }
                 }
