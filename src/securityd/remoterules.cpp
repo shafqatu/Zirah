@@ -20,25 +20,27 @@
 
 namespace remoterules {
 
-const QStringList kNames = {QStringLiteral("clipboard"), QStringLiteral("files"), QStringLiteral("printing"), QStringLiteral("sound"),
-                            QStringLiteral("microphone"), QStringLiteral("comeBack"), QStringLiteral("endAfter"), QStringLiteral("adminPairs"),
-                            QStringLiteral("logTo")};
-const QStringList kParts = {QStringLiteral("clipboard"), QStringLiteral("files"), QStringLiteral("send"), QStringLiteral("print"),
-                            QStringLiteral("sound"), QStringLiteral("mic")};
+const QStringList kNames = {QStringLiteral("printing"), QStringLiteral("filesFrom"), QStringLiteral("filesTo"), QStringLiteral("copyFrom"),
+                            QStringLiteral("copyTo"), QStringLiteral("sound"), QStringLiteral("microphone"), QStringLiteral("comeBack"),
+                            QStringLiteral("endAfter"), QStringLiteral("adminPairs"), QStringLiteral("logTo")};
+const QStringList kParts = {QStringLiteral("clipboard"), QStringLiteral("copy-from"), QStringLiteral("copy-to"), QStringLiteral("files"),
+                            QStringLiteral("send"), QStringLiteral("print"), QStringLiteral("sound"), QStringLiteral("mic")};
 const QString kDir = QStringLiteral("/etc/zirah/remote");
 
 bool Rules::operator==(const Rules &o) const
 {
-    return clipboard == o.clipboard && files == o.files && printing == o.printing && sound == o.sound && microphone == o.microphone
-        && comeBack == o.comeBack && endAfter == o.endAfter && adminPairs == o.adminPairs && logTo == o.logTo;
+    return printing == o.printing && filesFrom == o.filesFrom && filesTo == o.filesTo && copyFrom == o.copyFrom && copyTo == o.copyTo
+        && sound == o.sound && microphone == o.microphone && comeBack == o.comeBack && endAfter == o.endAfter && adminPairs == o.adminPairs && logTo == o.logTo;
 }
 
 namespace {
 bool *flag(Rules &r, const QString &name)
 {
-    if (name == QLatin1String("clipboard")) return &r.clipboard;
-    if (name == QLatin1String("files")) return &r.files;
     if (name == QLatin1String("printing")) return &r.printing;
+    if (name == QLatin1String("filesFrom")) return &r.filesFrom;
+    if (name == QLatin1String("filesTo")) return &r.filesTo;
+    if (name == QLatin1String("copyFrom")) return &r.copyFrom;
+    if (name == QLatin1String("copyTo")) return &r.copyTo;
     if (name == QLatin1String("sound")) return &r.sound;
     if (name == QLatin1String("microphone")) return &r.microphone;
     if (name == QLatin1String("adminPairs")) return &r.adminPairs;
@@ -142,12 +144,24 @@ bool less(const Rules &from, const Rules &to, const QString &name)
 QStringList offForLine(const Rules &r)
 {
     QStringList off;
-    if (!r.clipboard) off << QStringLiteral("clipboard");
-    if (!r.files) off << QStringLiteral("files") << QStringLiteral("send");
+    // (both ways off: the clipboard's own name, which apps before 0.9.14 know too)
+    if (!r.copyFrom && !r.copyTo) off << QStringLiteral("clipboard");
+    else if (!r.copyFrom) off << QStringLiteral("copy-from");
+    else if (!r.copyTo) off << QStringLiteral("copy-to");
+    if (!r.filesTo) off << QStringLiteral("files");
+    if (!r.filesFrom) off << QStringLiteral("send");
     if (!r.printing) off << QStringLiteral("print");
     if (!r.sound) off << QStringLiteral("sound");
     if (!r.microphone) off << QStringLiteral("mic");
     return off;
+}
+
+Rules desksDefaults()
+{
+    Rules r;
+    r.printing = false;
+    r.filesFrom = false;
+    return r;
 }
 
 // ---- addresses -----------------------------------------------------------------

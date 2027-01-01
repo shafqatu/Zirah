@@ -120,15 +120,18 @@ private slots:
     {
         remoterules::Rules r;
         // (as Zirah 0.9.13 did it)
-        QVERIFY(r.clipboard && r.files && r.printing && r.sound && r.microphone && r.adminPairs);
+        QVERIFY(r.printing && r.filesFrom && r.filesTo && r.copyFrom && r.copyTo && r.sound && r.microphone && r.adminPairs);
         QCOMPARE(r.comeBack, 600);
         QCOMPARE(r.endAfter, 0);
         QVERIFY(r.logTo.isEmpty());
-        QVERIFY(remoterules::setOne(r, QStringLiteral("clipboard"), false).isEmpty());
-        QVERIFY(!r.clipboard);
-        QVERIFY(!remoterules::setOne(r, QStringLiteral("files"), QStringLiteral("no")).isEmpty());
-        QVERIFY(!remoterules::setOne(r, QStringLiteral("files"), 0).isEmpty());
-        QVERIFY(r.files);
+        QVERIFY(remoterules::setOne(r, QStringLiteral("copyTo"), false).isEmpty());
+        QVERIFY(!r.copyTo && r.copyFrom);
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("filesFrom"), QStringLiteral("no")).isEmpty());
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("filesFrom"), 0).isEmpty());
+        QVERIFY(r.filesFrom);
+        // (0.9.14's first names, before each way was a rule of its own: not rules)
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("clipboard"), false).isEmpty());
+        QVERIFY(!remoterules::setOne(r, QStringLiteral("files"), false).isEmpty());
         QVERIFY(remoterules::setOne(r, QStringLiteral("comeBack"), 120).isEmpty());
         QVERIFY(!remoterules::setOne(r, QStringLiteral("comeBack"), 119).isEmpty());
         QVERIFY(!remoterules::setOne(r, QStringLiteral("comeBack"), 600.5).isEmpty());
@@ -143,27 +146,54 @@ private slots:
         QVERIFY(remoterules::fromJson(QJsonObject{{"sound", false}, {"printing", false}, {"webcam", false}}, &all, &set, &unknown).isEmpty());
         QCOMPARE(set, (QStringList{QStringLiteral("printing"), QStringLiteral("sound")}));
         QCOMPARE(unknown, QStringList{QStringLiteral("webcam")});
-        QVERIFY(!all.sound && !all.printing && all.clipboard);
+        QVERIFY(!all.sound && !all.printing && all.copyFrom && all.copyTo && all.filesFrom && all.filesTo);
         remoterules::Rules untouched;
         QVERIFY(!remoterules::fromJson(QJsonObject{{"sound", false}, {"printing", "off"}}, &untouched, nullptr, nullptr).isEmpty());
         QVERIFY(untouched.sound);
-        // The line's names: files takes Send to with it
+        // The line's names: each way its own, both ways of copying the clipboard's
         QCOMPARE(remoterules::offForLine(all), (QStringList{QStringLiteral("print"), QStringLiteral("sound")}));
         remoterules::Rules none;
-        none.clipboard = none.files = none.microphone = false;
+        none.copyFrom = none.copyTo = none.filesTo = none.filesFrom = none.microphone = false;
         QCOMPARE(remoterules::offForLine(none), (QStringList{QStringLiteral("clipboard"), QStringLiteral("files"), QStringLiteral("send"), QStringLiteral("mic")}));
+        remoterules::Rules oneWay;
+        oneWay.copyFrom = false;
+        oneWay.filesFrom = false;
+        QCOMPARE(remoterules::offForLine(oneWay), (QStringList{QStringLiteral("copy-from"), QStringLiteral("send")}));
+        oneWay.copyFrom = true;
+        oneWay.copyTo = false;
+        oneWay.filesFrom = true;
+        oneWay.filesTo = false;
+        QCOMPARE(remoterules::offForLine(oneWay), (QStringList{QStringLiteral("copy-to"), QStringLiteral("files")}));
         // Round trip
         remoterules::Rules back;
         QVERIFY(remoterules::fromJson(remoterules::toJson(all), &back, nullptr, nullptr).isEmpty());
         QVERIFY(back == all);
     }
 
+    // A Zirah of desks: nothing to people's own computers (the board A13)
+    void desksDefaults()
+    {
+        const remoterules::Rules d = remoterules::desksDefaults();
+        QVERIFY(!d.printing && !d.filesFrom);
+        QVERIFY(d.filesTo && d.copyFrom && d.copyTo && d.sound && d.microphone && d.adminPairs);
+        QCOMPARE(d.comeBack, remoterules::Rules().comeBack);
+        QCOMPARE(d.endAfter, remoterules::Rules().endAfter);
+        QVERIFY(d.logTo.isEmpty());
+        QCOMPARE(remoterules::offForLine(d), (QStringList{QStringLiteral("send"), QStringLiteral("print")}));
+    }
+
     void lessAndMore()
     {
         remoterules::Rules from, to;
-        to.clipboard = false;
-        QVERIFY(remoterules::less(from, to, QStringLiteral("clipboard")));
-        QVERIFY(!remoterules::less(to, from, QStringLiteral("clipboard")));
+        for (const char *way : {"printing", "filesFrom", "filesTo", "copyFrom", "copyTo"}) {
+            remoterules::Rules off;
+            QVERIFY(remoterules::setOne(off, QString::fromLatin1(way), false).isEmpty());
+            QVERIFY(remoterules::less(from, off, QString::fromLatin1(way)));
+            QVERIFY(!remoterules::less(off, from, QString::fromLatin1(way)));
+        }
+        to.copyTo = false;
+        QVERIFY(remoterules::less(from, to, QStringLiteral("copyTo")));
+        QVERIFY(!remoterules::less(to, from, QStringLiteral("copyTo")));
         to.comeBack = 300;
         QVERIFY(remoterules::less(from, to, QStringLiteral("comeBack")));
         QVERIFY(!remoterules::less(to, from, QStringLiteral("comeBack")));
@@ -270,13 +300,13 @@ private slots:
     void theFile()
     {
         remoterules::File f;
-        QVERIFY(remoterules::parse(rulesJson(QJsonObject{{"company", "Acme Ltd."}, {"serial", 3}, {"rules", QJsonObject{{"clipboard", false}, {"endAfter", 8 * 3600}, {"webcam", true}}},
+        QVERIFY(remoterules::parse(rulesJson(QJsonObject{{"company", "Acme Ltd."}, {"serial", 3}, {"rules", QJsonObject{{"copyFrom", false}, {"endAfter", 8 * 3600}, {"webcam", true}}},
                                                          {"forget", QJsonArray{appKey(1), idOf(appKey(2)), appKey(1)}}, {"note", "x"}}),
                                    &f).isEmpty());
         QCOMPARE(f.company, QStringLiteral("Acme Ltd."));
         QCOMPARE(f.serial, 3);
-        QCOMPARE(f.set, (QStringList{QStringLiteral("clipboard"), QStringLiteral("endAfter")}));
-        QVERIFY(!f.rules.clipboard && f.rules.endAfter == 8 * 3600 && f.rules.files);
+        QCOMPARE(f.set, (QStringList{QStringLiteral("copyFrom"), QStringLiteral("endAfter")}));
+        QVERIFY(!f.rules.copyFrom && f.rules.endAfter == 8 * 3600 && f.rules.filesFrom);
         QCOMPARE(f.forget, (QStringList{idOf(appKey(1)), idOf(appKey(2))}));
         QCOMPARE(f.unknown, (QStringList{QStringLiteral("note"), QStringLiteral("rules.webcam")}));
         // Refused whole
@@ -290,7 +320,7 @@ private slots:
         QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1.5}}).isEmpty());
         QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", "2"}}).isEmpty());
         QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"rules", QJsonArray{}}}).isEmpty());
-        QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"rules", QJsonObject{{"clipboard", "off"}}}}).isEmpty());
+        QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"rules", QJsonObject{{"copyFrom", "off"}}}}).isEmpty());
         QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"forget", QJsonArray{"nonsense"}}}).isEmpty());
         QVERIFY(!why(QJsonObject{{"company", "Acme"}, {"serial", 1}, {"forget", "x"}}).isEmpty());
         QVERIFY(!remoterules::parse(QByteArray(300 * 1024, ' '), nullptr).isEmpty());
@@ -353,20 +383,20 @@ private slots:
             put(d.path() + QStringLiteral("/rules.json.sig"), by.sign(json));
         };
         put(d.path() + QStringLiteral("/company.pub"), k.pub().toHex() + '\n');
-        write(QJsonObject{{"company", "Acme"}, {"serial", 2}, {"rules", QJsonObject{{"clipboard", false}, {"comeBack", 300}, {"logTo", "logs.example.com"}, {"webcam", false}}}}, k);
+        write(QJsonObject{{"company", "Acme"}, {"serial", 2}, {"rules", QJsonObject{{"copyFrom", false}, {"comeBack", 300}, {"logTo", "logs.example.com"}, {"webcam", false}}}}, k);
         r.readCompany();
-        QVERIFY(!r.rules().clipboard);
+        QVERIFY(!r.rules().copyFrom);
         QCOMPARE(r.comeBack(), 300);
         QCOMPARE(r.rules().logTo, QStringLiteral("logs.example.com"));
-        QVERIFY(r.rules().files);
-        QVERIFY(r.companySets(QStringLiteral("clipboard")));
-        QVERIFY(!r.companySets(QStringLiteral("files")));
+        QVERIFY(r.rules().filesFrom);
+        QVERIFY(r.companySets(QStringLiteral("copyFrom")));
+        QVERIFY(!r.companySets(QStringLiteral("filesFrom")));
         QCOMPARE(moved.size(), 1);
         QJsonObject shown = rulesOf(r);
-        QCOMPARE(shown.value(QLatin1String("clipboard")).toBool(true), false);
-        QCOMPARE(shown.value(QLatin1String("own")).toObject().value(QLatin1String("clipboard")).toBool(false), true);
-        QCOMPARE(shown.value(QLatin1String("set")).toArray(), (QJsonArray{"clipboard", "comeBack", "logTo"}));
-        QCOMPARE(shown.value(QLatin1String("off")).toArray(), QJsonArray{"clipboard"});
+        QCOMPARE(shown.value(QLatin1String("copyFrom")).toBool(true), false);
+        QCOMPARE(shown.value(QLatin1String("own")).toObject().value(QLatin1String("copyFrom")).toBool(false), true);
+        QCOMPARE(shown.value(QLatin1String("set")).toArray(), (QJsonArray{"copyFrom", "comeBack", "logTo"}));
+        QCOMPARE(shown.value(QLatin1String("off")).toArray(), QJsonArray{"copy-from"});
         QJsonObject company = shown.value(QLatin1String("company")).toObject();
         QCOMPARE(company.value(QLatin1String("name")).toString(), QStringLiteral("Acme"));
         QCOMPARE(company.value(QLatin1String("serial")).toInt(), 2);
@@ -377,14 +407,14 @@ private slots:
         QVERIFY(work.last().at(1).toString().contains(QLatin1String("webcam")));
         // What it sets, nobody changes here; the rest is this Zirah's own
         remoterules::Rules to;
-        QVERIFY(!r.checkRules(QJsonObject{{"clipboard", true}}, &to).isEmpty());
+        QVERIFY(!r.checkRules(QJsonObject{{"copyFrom", true}}, &to).isEmpty());
         QVERIFY(!r.checkRules(QJsonObject{{"comeBack", 600}}, &to).isEmpty());
         QVERIFY(!r.checkRules(QJsonObject{{"webcam", true}}, &to).isEmpty());
-        QVERIFY(r.checkRules(QJsonObject{{"files", false}}, &to).isEmpty());
+        QVERIFY(r.checkRules(QJsonObject{{"filesFrom", false}}, &to).isEmpty());
         QVERIFY(r.rulesLess(to));
         r.setRules(to, getuid());
-        QVERIFY(!r.rules().files && !r.rules().clipboard);
-        QVERIFY(r.checkRules(QJsonObject{{"files", true}}, &to).isEmpty());
+        QVERIFY(!r.rules().filesFrom && !r.rules().copyFrom);
+        QVERIFY(r.checkRules(QJsonObject{{"filesFrom", true}}, &to).isEmpty());
         QVERIFY(!r.rulesLess(to));   // back on: the administrator's
         // The same file again: nothing new
         const int before = work.size();
@@ -395,13 +425,13 @@ private slots:
         r.readCompany();
         company = rulesOf(r).value(QLatin1String("company")).toObject();
         QCOMPARE(company.value(QLatin1String("state")).toString(), QStringLiteral("older"));
-        QVERIFY(!r.rules().clipboard);
+        QVERIFY(!r.rules().copyFrom);
         QVERIFY(work.last().at(2).toBool());   // a warning
         // The same serial with other rules: refused
         write(QJsonObject{{"company", "Acme"}, {"serial", 2}, {"rules", QJsonObject{}}}, k);
         r.readCompany();
         QCOMPARE(rulesOf(r).value(QLatin1String("company")).toObject().value(QLatin1String("state")).toString(), QStringLiteral("reused"));
-        QVERIFY(!r.rules().clipboard);
+        QVERIFY(!r.rules().copyFrom);
         // Signed by someone else: refused, shown, what was taken stays
         write(QJsonObject{{"company", "Acme"}, {"serial", 9}, {"rules", QJsonObject{}}}, Key());
         r.readCompany();
@@ -409,15 +439,15 @@ private slots:
         QCOMPARE(company.value(QLatin1String("state")).toString(), QStringLiteral("bad-signature"));
         QVERIFY(company.value(QLatin1String("why")).toString().contains(QLatin1String("signed")));
         QVERIFY(company.value(QLatin1String("inForce")).toBool());
-        QVERIFY(!r.rules().clipboard);
+        QVERIFY(!r.rules().copyFrom);
         // Broken: the same
         put(d.path() + QStringLiteral("/rules.json"), "{");
         r.readCompany();
-        QVERIFY(!r.rules().clipboard);
+        QVERIFY(!r.rules().copyFrom);
         // A higher one, rightly signed: taken
         write(QJsonObject{{"company", "Acme"}, {"serial", 3}, {"rules", QJsonObject{{"sound", false}}}}, k);
         r.readCompany();
-        QVERIFY(r.rules().clipboard);   // its own again
+        QVERIFY(r.rules().copyFrom);   // its own again
         QVERIFY(!r.rules().sound);
         QCOMPARE(r.comeBack(), 600);
         // Kept: after a restart, in force again while its files are there
@@ -426,7 +456,7 @@ private slots:
         again.companyRootOnly = false;
         again.load(r.saved());
         QVERIFY(!again.rules().sound);
-        QVERIFY(!again.rules().files);   // its own rule, kept
+        QVERIFY(!again.rules().filesFrom);   // its own rule, kept
         // A file made with the old serial after the restart: still older
         write(QJsonObject{{"company", "Acme"}, {"serial", 2}, {"rules", QJsonObject{}}}, k);
         again.readCompany();

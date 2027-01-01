@@ -37,10 +37,15 @@
 namespace remoterules {
 
 // The rules and their values. Defaults: everything as Zirah 0.9.13 did it.
+// Each way a thing can leave the Zirah is a rule of its own (the board A13,
+// picked 1 Jan 2027: the administrator decides what may go to people's own
+// computers; the app's own choice counts only where the rule lets it)
 struct Rules {
-    bool clipboard = true;    // text and pictures, both ways
-    bool files = true;        // files dropped on the app's window, and Send to back
-    bool printing = true;     // the printer "On <computer>"
+    bool printing = true;     // the printer "On <computer>": pages to the app's computer
+    bool filesFrom = true;    // Files › Send to: files from the Zirah to the app's computer
+    bool filesTo = true;      // files dropped on the app's window, to the Zirah's Downloads
+    bool copyFrom = true;     // copying from the Zirah to the app's computer, text and pictures
+    bool copyTo = true;       // copying from the app's computer to the Zirah, text and pictures
     bool sound = true;        // the Zirah's sound on the app's computer
     bool microphone = true;   // the app's microphone here (still off until asked, each time)
     int comeBack = 600;       // seconds a dropped session is kept (120..28800)
@@ -72,9 +77,16 @@ QJsonValue valueOf(const Rules &r, const QString &name);
 // come-back, sessions ending sooner, only administrators pairing. Where the
 // log goes is the administrator's either way (it's their record), so it's never less
 bool less(const Rules &from, const Rules &to, const QString &name);
-// The parts off, as the line names them (desk.rs RULED): "clipboard", "files"
-// and "send" (Send to goes with files), "print", "sound", "mic"
+// The parts off, as the line names them (desk.rs RULED): "print", "send"
+// (files from the Zirah), "files" (files to it), "copy-from" and "copy-to"
+// (copying one way), "clipboard" for both ways, "sound", "mic"
 QStringList offForLine(const Rules &r);
+// The rules a Zirah of desks starts with (W8, when Desks is turned on):
+// nothing leaves for people's own computers, no pages and no files; files
+// to the Zirah and copying both ways stay on. W8's card says it: "People on
+// desks can't print or take files to their own computers. An administrator
+// can change this at Rules."
+Rules desksDefaults();
 
 // A host as typed, for the log or a relay: a DNS name of two parts or more
 // (not .local, not localhost), an IPv4 address, or an IPv6 one (in [] or not).

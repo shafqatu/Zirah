@@ -28,9 +28,11 @@ QString refusedWords(const remoterules::Read &r, qint64 lastSerial)
 QString ruleWords(const QString &name, const remoterules::Rules &r)
 {
     const auto onOff = [](bool on, const QString &what) { return on ? what + QStringLiteral(": on") : what + QStringLiteral(": off"); };
-    if (name == QLatin1String("clipboard")) return onOff(r.clipboard, QStringLiteral("copying between the computers"));
-    if (name == QLatin1String("files")) return onOff(r.files, QStringLiteral("files both ways"));
     if (name == QLatin1String("printing")) return onOff(r.printing, QStringLiteral("printing on the app’s computer"));
+    if (name == QLatin1String("filesFrom")) return onOff(r.filesFrom, QStringLiteral("files from the Zirah to the app’s computer"));
+    if (name == QLatin1String("filesTo")) return onOff(r.filesTo, QStringLiteral("files to the Zirah"));
+    if (name == QLatin1String("copyFrom")) return onOff(r.copyFrom, QStringLiteral("copying from the Zirah"));
+    if (name == QLatin1String("copyTo")) return onOff(r.copyTo, QStringLiteral("copying to the Zirah"));
     if (name == QLatin1String("sound")) return onOff(r.sound, QStringLiteral("sound on the app’s computer"));
     if (name == QLatin1String("microphone")) return onOff(r.microphone, QStringLiteral("the app’s microphone"));
     if (name == QLatin1String("adminPairs")) return r.adminPairs ? QStringLiteral("only administrators pair apps") : QStringLiteral("the person signed in pairs apps");
