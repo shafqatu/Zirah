@@ -170,6 +170,11 @@ impl FromZirah {
     fn waiting(&self) -> bool {
         self.newest.lock().unwrap().is_some()
     }
+    /// Copying from the Zirah turned off: the copy waiting for this clipboard
+    /// goes too (the review's L6)
+    fn drop_waiting(&self) {
+        self.newest.lock().unwrap().take();
+    }
 }
 
 /// The copies' numbers (never 0: that's the Zirah's own)
@@ -949,13 +954,18 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 continue;
             }
             Event::Clipboard(text) => {
-                // Copied on the Zirah: on this computer's clipboard too, once it may (clip_writer)
-                held.put(clip::Copy::Text(text));
+                // Copied on the Zirah: on this computer's clipboard too, once it may
+                // (clip_writer); never while copying from the Zirah is off
+                if session.copy_from() {
+                    held.put(clip::Copy::Text(text));
+                }
                 continue;
             }
             Event::Picture(png) => {
                 // A picture copied on the Zirah ("pictures"): here too, as text is
-                held.put(clip::Copy::Picture(png));
+                if session.copy_from() {
+                    held.put(clip::Copy::Picture(png));
+                }
                 continue;
             }
             Event::ClipSet { n, ok } => {
@@ -1022,8 +1032,12 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                 json_msg(json!({"type": "mic", "on": on, "why": why}))
             }
             Event::TurnedOff(newly) => {
-                // (the pages waiting for Print… go, and the file coming stops)
+                // (the pages waiting for Print… go, and the file coming stops;
+                // a copy from the Zirah not yet on this clipboard goes)
                 back.turned_off(newly.iter().any(|n| n == "print"), newly.iter().any(|n| n == "send"));
+                if !session.copy_from() || newly.iter().any(|n| n == "copy-from" || n == "clipboard") {
+                    held.drop_waiting();
+                }
                 turned_off(&st, generation, &session, newly)
             }
             Event::Ended { why } => {
