@@ -156,6 +156,24 @@ pub fn app_offer() -> Vec<&'static str> {
     offer_for(APP_SOUND.load(Ordering::Relaxed), APP_MIC.load(Ordering::Relaxed))
 }
 
+/// Paired Zirahs (their key ids) the person takes no files or pages from:
+/// "Never" on that Zirah's card in the app (the board A13, the app's own
+/// layer under the Zirah's rules). Print and Send to aren't offered them
+static NEVER_BACK: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// The app's end: which paired Zirahs it takes no files or pages from (at
+/// most 4096, each a key id)
+pub fn app_never_back(ids: Vec<String>) {
+    *NEVER_BACK.lock().unwrap_or_else(|e| e.into_inner()) = ids.into_iter().take(4096).collect();
+}
+
+/// What the app's end offers in HELLO to the Zirah with this key id (none
+/// while pairing): app_offer, without print and send for one it takes none from
+pub fn app_offer_to(id: Option<&str>) -> Vec<&'static str> {
+    let never = id.is_some_and(|id| NEVER_BACK.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|n| n == id));
+    app_offer().into_iter().filter(|w| !never || (*w != PRINT && *w != SEND)).collect()
+}
+
 fn offer_for(sound: bool, mic: bool) -> Vec<&'static str> {
     OFFER.iter().copied().filter(|w| (*w != SOUND || sound) && (*w != MIC || mic)).collect()
 }
@@ -752,6 +770,18 @@ mod tests {
         assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now).is_none());
         // (only RULED's names are taken)
         assert!(d.turn_off(&["layout".into()]).is_empty());
+    }
+
+    #[test]
+    fn never_from_one_zirah() {
+        app_never_back(vec!["aaaa".into()]);
+        let to_it = app_offer_to(Some("aaaa"));
+        assert!(!to_it.contains(&PRINT) && !to_it.contains(&SEND) && to_it.contains(&FILES));
+        let to_another = app_offer_to(Some("bbbb"));
+        assert!(to_another.contains(&PRINT) && to_another.contains(&SEND));
+        assert!(app_offer_to(None).contains(&SEND), "pairing: as it was");
+        app_never_back(Vec::new());
+        assert!(app_offer_to(Some("aaaa")).contains(&PRINT));
     }
 
     #[test]

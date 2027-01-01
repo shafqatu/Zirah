@@ -807,6 +807,8 @@ void RemotePrint::done(const QString &id, const Result &r)
                           : r.why == QLatin1String("room") ? tr("There’s no room on that computer.")
                           : r.why == QLatin1String("big") ? tr("It’s too big to go (1 GB at most).")
                           : r.why == QLatin1String("short") ? tr("The pages didn’t arrive whole.")
+                          // (that computer takes no pages from this Zirah now: its person chose so)
+                          : r.why == QLatin1String("stopped") ? tr("They were stopped on that computer.")
                           : tr("The pages didn’t get there.");
         const QString to = computer.isEmpty() ? tr("the other computer") : computer;
         const QString title = r.name.isEmpty() ? tr("Didn’t print on %1", "a printer of Zirah Remote's: on that computer").arg(to)

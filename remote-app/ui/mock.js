@@ -11,7 +11,8 @@
 //        KeyChanged · NoAnswer
 //   &empty=1 nothing paired yet · &none=1 nothing found on this network ·
 //   &see=1 see only · &slow=1 a slow, lossy line · &path=tcp, relay or
-//   relay-tcp the way the line went
+//   relay-tcp the way the line went · &off=print,send what the Zirah's rules
+//   keep off (the Live page's go, and the first Zirah's card)
 'use strict';
 window.ZirahMock = (function () {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -23,8 +24,8 @@ window.ZirahMock = (function () {
     const now = Math.floor(Date.now() / 1000);
     const computer = q.get('computer') || 'macOS';
     let zirahs = q.get('empty') ? [] : [
-      { id: 'a1b2c3d4e5f60718', name: 'Alex’s Zirah', system: 'zirah', look: 'glass', address: '192.168.1.20:4741', may: 'use', pairedAt: now - 86400 * 20, lastSeen: now - 7200, print: '3F9A 0C1E 77B2 D45E' },
-      { id: '0b1c2d3e4f5a6b7c', name: 'Studio', system: 'zirah', look: 'gel', address: 'studio.local:4741', may: 'use', pairedAt: now - 86400 * 60, lastSeen: now - 86400 * 3, print: '9C04 E1AA 5B3D 0F72' },
+      { id: 'a1b2c3d4e5f60718', name: 'Alex’s Zirah', system: 'zirah', look: 'glass', address: '192.168.1.20:4741', may: 'use', pairedAt: now - 86400 * 20, lastSeen: now - 7200, print: '3F9A 0C1E 77B2 D45E', fromZirah: 'ask', rulesOff: q.get('off') ? q.get('off').split(',') : [] },
+      { id: '0b1c2d3e4f5a6b7c', name: 'Studio', system: 'zirah', look: 'gel', address: 'studio.local:4741', may: 'use', pairedAt: now - 86400 * 60, lastSeen: now - 86400 * 3, print: '9C04 E1AA 5B3D 0F72', fromZirah: 'always', rulesOff: [] },
       { id: '9e8d7c6b5a4f3e2d', name: 'Workshop', system: 'zirah', look: 'unix', address: '10.0.0.7:4741', may: 'see', pairedAt: now - 86400 * 120, lastSeen: now - 86400 * 40, print: '44D1 8E0B C3F6 2A97' }
     ];
     const found = () => [
@@ -74,6 +75,12 @@ window.ZirahMock = (function () {
       list_zirahs: () => zirahs.slice(),
       forget: ({ id }) => {
         zirahs = zirahs.filter((z) => z.id !== id);
+      },
+      set_from_zirah: ({ id, choice }) => {
+        const z = zirahs.find((x) => x.id === id);
+        if (!z) throw 'That Zirah isn’t paired with this computer.';
+        z.fromZirah = ['ask', 'always', 'never'].includes(choice) ? choice : 'ask';
+        return null;
       },
       find_zirahs: async () => {
         await wait(go === 'Find' ? 60000 : 1500);
@@ -307,7 +314,7 @@ window.ZirahMock = (function () {
         }
       }
       send({ type: 'go', can: see ? 'see' : 'use', width: W, height: H, codec: codec || 'avc1.640033', encoder: codec ? 'stand-in H.264 (this browser’s encoder)' : 'stand-in (no encoder here: exact tiles only)',
-             desk: ['layout', 'text', 'power', 'sound', 'mic', 'pictures', 'files'], screens: !!mockScreens() });
+             desk: ['layout', 'text', 'power', 'sound', 'mic', 'pictures', 'files'], off: q.get('off') ? q.get('off').split(',') : [], screens: !!mockScreens() });
       if (!see) setTimeout(() => send({ type: 'layout', layout: 'fr', variant: 'mac', ok: true, name: 'French' }), 600);
       if (mockScreens()) send({ type: 'screens', screens: mockScreens(), shown: [0] });
       const canvas = new OffscreenCanvas(W, H);

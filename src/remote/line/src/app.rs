@@ -518,11 +518,13 @@ impl Session {
         let (mut send, mut recv) = conn.open_bi().await.map_err(|e| lost(&e))?;
         let _ = send.set_priority(10);
         let sig = proof::sign(identity, &transcript, true).map_err(failed)?;
+        // (to a Zirah the person takes no files or pages from: no print, no send)
+        let offer = desk::app_offer_to(known.map(|p| p.id()).as_deref());
         wire::write_json(
             &mut send,
             kind::HELLO,
             &json!({"v": PROTOCOL, "name": my_name, "system": system, "mldsa": hex(&identity.mldsa_public), "sig": hex(&sig),
-                    "want": if known.is_some() { "use" } else { "pair" }, "offers": wire::OFFERS, "desk": desk::app_offer()}),
+                    "want": if known.is_some() { "use" } else { "pair" }, "offers": wire::OFFERS, "desk": offer}),
         )
         .await
         .map_err(|e| lost(&e))?;

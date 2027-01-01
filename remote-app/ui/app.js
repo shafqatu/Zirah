@@ -347,8 +347,41 @@ function zirahCard(k, z) {
         ${chip(k, see ? `${svg(ICON.eye, 12, 'currentColor', 2.2)}See only` : 'See and use', 'height:20px;font-size:11px;flex-shrink:0;')}</span>
       <span style="font-size:12px;color:${c.muted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(lookOf(z.look))} · ${esc(z.address || 'found on this network')}</span>
     </span>
+    ${see || ask ? '' : `<span style="padding:0 3px;">${takesChoice(k, z, Array.isArray(z.rulesOff) ? z.rulesOff : [], 'card')}</span>`}
     <span style="padding:0 3px;">${foot}</span>
   </article>`;
+}
+
+// ---------------------------------------------------------------- files and pages from a Zirah (store.rs Takes)
+// The person's own choice for each Zirah, under its rules (the board A13):
+// Ask, each file waits for Accept and pages for Print…; Always, files go
+// straight into Downloads and pages still wait; Never, this computer doesn't
+// offer to take either (from the next connection; now, what comes is refused)
+const TAKES = [['ask', 'Ask'], ['always', 'Always'], ['never', 'Never']];
+const TAKES_SAID = {
+  ask: 'You accept each file; pages wait for Print…',
+  always: 'Files go straight into Downloads; pages wait for Print…',
+  never: 'No files or pages come from it'
+};
+function takesChoice(k, z, off, where) {
+  const { c } = k;
+  const print = off.includes('print');
+  const send = off.includes('send');
+  const now = TAKES_SAID[z.fromZirah] ? z.fromZirah : 'ask';
+  const label = `takes-${where}-${z.id}`;
+  const seg = TAKES.map(([v, name], i) => {
+    const on = now === v && !(print && send);
+    return `<button type="button" data-act="fromZirah" data-arg="${v}|${esc(z.id)}" role="radio" aria-checked="${on}" ${print && send ? 'disabled' : ''} class="btn" style="flex:1;min-width:0;height:24px;padding:0 6px;border:none;${i ? `border-left:1px solid ${c.line};` : ''}background:${on ? (c.mono ? '#000000' : c.dark ? 'rgba(255,255,255,0.2)' : rgba(c.accent, 0.14)) : 'transparent'};color:${on && c.mono ? '#FFFFFF' : 'inherit'};font-size:11.5px;font-weight:${on ? 600 : 500};">${name}</button>`;
+  }).join('');
+  const note = print && send ? 'Turned off on this Zirah by its administrator'
+    : print ? `Printing here is turned off on this Zirah by its administrator; ${now === 'never' ? 'no files come from it' : now === 'always' ? 'files go straight into Downloads' : 'you accept each file'}`
+    : send ? `Files from it are turned off on this Zirah by its administrator; ${now === 'never' ? 'no pages come from it' : 'pages wait for Print…'}`
+    : TAKES_SAID[now];
+  return `<span style="display:flex;flex-direction:column;gap:5px;opacity:${print && send ? 0.55 : 1};">
+    <span id="${label}" style="font-size:12px;font-weight:600;">Files and pages from this Zirah</span>
+    <span role="radiogroup" aria-labelledby="${label}" style="display:flex;overflow:hidden;border-radius:${c.square ? 0 : 7}px;border:1px solid ${c.mono ? '#000000' : c.line};">${seg}</span>
+    <span style="font-size:11.5px;line-height:1.4;color:${c.muted};">${esc(note)}</span>
+  </span>`;
 }
 
 function pageZirahs(k) {
@@ -687,7 +720,7 @@ function livePanel(k) {
   const spares = st.spares == null ? '—' : st.spares === 0 ? 'none (a clean line)' : `1 for every ${st.spares}`;
   const kbps = st.sentKbps != null ? `${num(st.sentKbps)} kbit/s <span style="color:${c.muted};font-weight:400;">(aims at ${num(st.kbps || 0)})</span>` : '—';
   const hist = C.hist || { rtt: [], kbps: [] };
-  return `<section id="livepanel" aria-label="This connection" style="position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:5;width:400px;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
+  return `<section id="livepanel" aria-label="This connection" style="position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:5;width:400px;max-height:calc(100% - 70px);overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:${c.square ? 0 : 12}px;background:${bg};border:${p.border};box-shadow:${p.shadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.dark ? '#FFFFFF' : c.text};">
     <span style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">${svg(ICON.shield, 18, c.mono ? '#000000' : c.ok, 2.2)}<span style="font-weight:600;font-size:14px;">This connection</span><span style="flex:1"></span><span style="font-size:11px;color:${c.muted};">sealed end to end</span></span>
     ${row('Seal', 'TLS 1.3 inside QUIC')}
     ${row('Way', wayWords(k, info))}
@@ -706,8 +739,9 @@ function livePanel(k) {
     ${row('Sound', esc(soundNow()))}
     ${g.can === 'use' && desk('mic') ? row('Microphone', esc(C.mic === 'on' ? 'On: the Zirah hears this computer' : C.mic === 'opening' ? 'Opening…' : 'Off')) : ''}
     ${g.can === 'use' ? row('Keyboard', esc(typingAs())) : ''}
-    ${g.can === 'use' && offNow().length ? row('Turned off', `${esc(offWords(offNow()))} <span style="color:${c.muted};font-weight:400;">(the Zirah’s rules)</span>`) : ''}
+    ${g.can === 'use' && offNow().length ? row('Turned off', `${esc(offWords(offNow()))} <span style="color:${c.muted};font-weight:400;">(by the Zirah’s administrator)</span>`) : ''}
     ${g.can === 'use' && S.full ? row('Shortcuts', esc(shortcutsNow())) : ''}
+    ${g.can === 'use' ? `<span style="height:1px;background:${c.line};margin:7px 0;"></span>${takesChoice(k, C.zirah, offRaw(), 'panel')}` : ''}
   </section>`;
 }
 
@@ -717,12 +751,13 @@ function livePanel(k) {
 const FILE_WHY = {
   room: 'No room on the Zirah', big: 'Too big (16 GB at most)', many: 'Too many at once', locked: 'The Zirah is locked',
   off: 'The Zirah said no', short: 'Didn’t arrive whole', error: 'Didn’t go', stopped: 'Stopped', gone: 'The connection ended',
-  folder: 'A folder (drop the files in it)', unreadable: 'Can’t be read here'
+  folder: 'A folder (drop the files in it)', unreadable: 'Can’t be read here',
+  ruled: 'Stopped by its administrator'
 };
 const NO_FILES = {
   see: 'This connection may only see the Zirah, so files can’t go to it',
   old: 'This Zirah doesn’t take files yet (a newer Zirah does)',
-  rules: 'The Zirah’s rules turned files off'
+  rules: 'This Zirah takes no files from here: its administrator turned that off'
 };
 function size(n) {
   if (n < 1000) return `${n} B`;
@@ -778,14 +813,17 @@ function liveFiles(k) {
 const IN_WHY = {
   room: 'No room on this computer', big: 'Too big', short: 'Didn’t arrive whole', stopped: 'Stopped',
   error: 'Couldn’t be saved here', gone: 'The connection ended',
-  mark: 'Couldn’t be marked as from elsewhere, so it wasn’t kept'
+  mark: 'Couldn’t be marked as from elsewhere, so it wasn’t kept',
+  ruled: 'Stopped by its administrator', never: 'Refused: you chose Never for this Zirah'
 };
 const PRINT_WHY = {
   busy: 'Pages from the Zirah wait here already: print or dismiss them, then print again on the Zirah',
   big: 'Pages over 256 MB don’t come over', short: 'The pages didn’t arrive whole',
   room: 'There’s no room on this computer for the pages', gone: 'The connection ended before the pages came',
   error: 'The pages couldn’t be kept here',
-  mark: 'The pages couldn’t be marked as from elsewhere, so they weren’t kept'
+  mark: 'The pages couldn’t be marked as from elsewhere, so they weren’t kept',
+  ruled: 'Stopped: the Zirah’s administrator turned this off.',
+  never: 'Pages from this Zirah were refused: you chose Never for it'
 };
 const PRINT_NOW_WHY = {
   busy: 'A print window is open already: close it, then press Print… again',
@@ -850,7 +888,9 @@ function backNews(m) {
       C.print = { n: m.n, title: m.title || '', opening: false };
       announce(`Pages from ${name} to print: Print or Dismiss`);
     } else {
-      toast(PRINT_WHY[m.why] || PRINT_WHY.error, 5000);
+      const why = offRaw().includes('print') ? 'ruled' : m.why === 'stopped' && C.zirah.fromZirah === 'never' ? 'never' : m.why;
+      toast(PRINT_WHY[why] || PRINT_WHY.error, 5000);
+      announce(PRINT_WHY[why] || PRINT_WHY.error);
     }
     if (S.page === 'Live') renderLiveOver();
     return;
@@ -872,9 +912,9 @@ function backNews(m) {
     const f = I && I.items[m.n];
     if (!f) return;
     f.state = m.ok ? 'done' : 'failed';
-    f.why = m.why;
+    f.why = m.ok ? '' : offRaw().includes('send') ? 'ruled' : m.why === 'stopped' && C.zirah.fromZirah === 'never' ? 'never' : m.why;
     if (m.ok) f.got = f.size;
-    announce(m.ok ? `${f.name} is in this computer’s Downloads` : `${f.name} didn’t come: ${(IN_WHY[m.why] || 'it couldn’t be saved').toLowerCase()}`);
+    announce(m.ok ? `${f.name} is in this computer’s Downloads` : `${f.name} didn’t come: ${(IN_WHY[f.why] || 'it couldn’t be saved').toLowerCase()}`);
     // (all of them here: the card goes by itself after a while, unless another comes)
     const all = I.order.map((n) => I.items[n]);
     if (all.every((x) => x.state === 'done')) I.hide = setTimeout(() => { if (S.conn === C && C.incoming === I) { C.incoming = null; renderLiveOver(); } }, 12000);
@@ -938,7 +978,7 @@ function filesNews(m) {
     const f = C.files && C.files.items[m.n];
     if (!f) return;
     f.state = m.ok ? 'done' : 'failed';
-    f.why = m.why;
+    f.why = !m.ok && offRaw().includes('files') ? 'ruled' : m.why;
     const F = C.files;
     const all = F.order.map((n) => F.items[n]);
     if (!all.some((x) => x.state === 'waiting' || x.state === 'sending')) {
@@ -1563,13 +1603,31 @@ const letGoKeys = () => (mac() ? '⌃⌥⇧L' : 'Ctrl+Alt+Shift+L');
 
 // The Zirah's rules for work (CONTRACT.md "Rules"): parts it doesn't offer,
 // or turned off while connected. Those stop here at once (main.rs), the
-// bar's buttons for them go, and the page says which
-const OFF_WORDS = { clipboard: 'copying', files: 'files', send: 'files from the Zirah', print: 'printing here', sound: 'sound', mic: 'the microphone' };
-function offNow() {
+// bar's buttons for them go, and the page says which. Files and copying go
+// each way on their own: files (to the Zirah) and send (from it), copy-to and
+// copy-from (clipboard: both)
+const OFF_WORDS = {
+  clipboard: 'copying', 'copy-from': 'copying from the Zirah', 'copy-to': 'copying to the Zirah',
+  files: 'files to the Zirah', send: 'files from the Zirah', 'files-both': 'files both ways',
+  print: 'printing here', sound: 'sound', mic: 'the microphone'
+};
+function offRaw() {
   const C = S.conn;
-  const all = C && C.go && Array.isArray(C.go.off) ? C.go.off : [];
-  // (files both ways are one rule: said once)
-  return all.filter((n) => OFF_WORDS[n] && !(n === 'send' && all.includes('files')));
+  return C && C.go && Array.isArray(C.go.off) ? C.go.off : [];
+}
+// (both ways of one part: said once)
+function offSaid(all) {
+  const has = (n) => all.includes(n);
+  const out = [];
+  if (has('clipboard') || (has('copy-from') && has('copy-to'))) out.push('clipboard');
+  else ['copy-from', 'copy-to'].forEach((n) => { if (has(n)) out.push(n); });
+  if (has('files') && has('send')) out.push('files-both');
+  else ['files', 'send'].forEach((n) => { if (has(n)) out.push(n); });
+  ['print', 'sound', 'mic'].forEach((n) => { if (has(n)) out.push(n); });
+  return out;
+}
+function offNow() {
+  return offSaid(offRaw());
 }
 function offWords(list) {
   const w = list.map((n) => OFF_WORDS[n] || n);
@@ -1580,16 +1638,31 @@ function turnedOff(m) {
   if (!C || !C.go) return;
   C.go.desk = Array.isArray(m.desk) ? m.desk : [];
   C.go.off = Array.isArray(m.all) ? m.all : [];
-  const newly = (Array.isArray(m.off) ? m.off : []).filter((n) => OFF_WORDS[n] && !(n === 'send' && m.off.includes('files')));
+  const newly = (Array.isArray(m.off) ? m.off : []).filter((n) => OFF_WORDS[n]);
   // (no sound from the Zirah, or no microphone to it, from now)
   if (newly.includes('sound')) stopSound(C);
   else if (newly.includes('mic') && C.mic && C.mic !== 'off') micOff(true);
+  // What was going stops at once (main.rs, back.rs, the line): said on its card
+  let stopped = !!(newly.includes('print') && C.print);
   if (newly.includes('print')) C.print = null;
+  const stop = (list, kinds, going) => {
+    if (!list) return;
+    list.order.forEach((n) => {
+      const f = list.items[n];
+      if (kinds.some((w) => newly.includes(w)) && going.includes(f.state)) {
+        f.state = 'failed';
+        f.why = 'ruled';
+        stopped = true;
+      }
+    });
+  };
+  stop(C.files, ['files'], ['waiting', 'sending']);
+  stop(C.incoming, ['send'], ['coming']);
   if (S.page === 'Live') renderLiveOver();
   if (!newly.length) return;
-  const words = `The Zirah’s rules turned off ${offWords(newly)}, from now on`;
-  toast(words, 6000);
-  announce(words);
+  const said = offWords(offSaid(newly));
+  toast(stopped ? 'Stopped: the Zirah’s administrator turned this off.' : `The Zirah’s administrator turned off ${said}, from now on`, 6000);
+  announce(`${stopped ? 'Stopped: ' : ''}the Zirah’s administrator turned off ${said}, from now on`);
 }
 
 function typingAs() {
@@ -1771,6 +1844,27 @@ const ACT = {
     }
     P.opening = false;
     if (S.conn === C && S.page === 'Live') renderLiveOver();
+  },
+  fromZirah: async (arg) => {
+    const [choice, id] = String(arg).split('|');
+    let dismissed = null;
+    try {
+      dismissed = await api.invoke('set_from_zirah', { id, choice });
+    } catch (e) {
+      toast(typeof e === 'string' ? e : 'It couldn’t be kept', 4000);
+      return;
+    }
+    S.zirahs.forEach((z) => { if (z.id === id) z.fromZirah = choice; });
+    const C = S.conn;
+    if (C && C.zirah && C.zirah.id === id) {
+      C.zirah.fromZirah = choice;
+      // (at once: Never drops the pages waiting and stops the file coming; Always takes the one waiting)
+      if (dismissed != null && C.print && C.print.n === dismissed) C.print = null;
+      if (choice === 'always' && C.incoming) C.incoming.order.forEach((n) => { const f = C.incoming.items[n]; if (f.state === 'coming') f.ask = false; });
+    }
+    announce(`Files and pages from this Zirah: ${choice === 'always' ? 'Always' : choice === 'never' ? 'Never' : 'Ask'}. ${TAKES_SAID[choice] || ''}`);
+    if (S.page === 'Live') renderLiveOver();
+    else render();
   },
   printDismiss: (n) => {
     const C = S.conn;

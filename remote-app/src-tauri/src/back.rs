@@ -14,9 +14,12 @@
 //!     (made if it isn't there), under their own name made one this system
 //!     takes, never in place of one already there ("name (2).txt"), marked as
 //!     from elsewhere as the system marks downloads (a file that can't be
-//!     marked isn't kept). Straight in while this window has the keys and the
-//!     person did something in it in the last 30 s; else the card asks
-//!     first (Accept, Decline) while it comes.
+//!     marked isn't kept). As the person chose for that Zirah ("Files and
+//!     pages from this Zirah", the board A13): Ask, the card asks first
+//!     (Accept, Decline) while it comes, every time; Always, straight in;
+//!     Never, neither comes (print and send aren't offered it; one that comes
+//!     anyway is refused). A change acts at once: Never stops what's coming
+//!     and dismisses pages waiting, Always takes a file waiting for Accept.
 //!
 //! Neither is taken when this computer's disk would be left with less than
 //! 1 GB and 2 % of it free (looked at again every 64 MB). Nothing it sends
@@ -28,6 +31,7 @@
 //!   incomingDone  {"n", "ok", "why"}              (why: room, big, short, stopped, error, mark, gone)
 //!   printing      {"n", "title", "ok", "why"}     pages here, to print or dismiss; or why not
 //!                                                 (why: busy, big, short, room, error, mark, gone)
+use crate::store::Takes;
 use line::app::{Incoming, Session};
 use line::carry;
 use line::wire::kind;
@@ -59,8 +63,6 @@ pub const MOST_COPIES: u32 = 99;
 pub struct Now {
     /// The connection may see and use
     pub can_use: bool,
-    /// This window has the keys, and the person did something in it in the last 30 s
-    pub present: bool,
     /// The Zirah's name (for the file's mark of where it came from)
     pub zirah: String,
 }
@@ -117,6 +119,10 @@ pub struct Back {
     said: tokio::sync::Notify,
     /// The pages waiting for Print… or Dismiss (one at a time)
     waiting: Mutex<Option<Job>>,
+    /// Files and pages from this Zirah, as the person chose (Ask until told)
+    takes: Mutex<Option<Takes>>,
+    /// The file coming now
+    coming: Mutex<Option<u32>>,
 }
 
 fn msg(v: serde_json::Value) -> InvokeResponseBody {
@@ -132,6 +138,71 @@ impl Drop for Turned<'_> {
 }
 
 impl Back {
+    /// For a connection to a Zirah the person chose this for
+    pub fn new(takes: Takes) -> Self {
+        Back { takes: Mutex::new(Some(takes)), ..Default::default() }
+    }
+
+    pub fn takes(&self) -> Takes {
+        self.takes.lock().unwrap().unwrap_or(Takes::Ask)
+    }
+
+    /// The person changed it while connected: at once. Never stops the file
+    /// coming and dismisses the pages waiting (their number, for the card);
+    /// Always takes a file waiting for Accept
+    pub fn set_takes(&self, t: Takes) -> Option<u32> {
+        *self.takes.lock().unwrap() = Some(t);
+        match t {
+            Takes::Never => {
+                let coming = *self.coming.lock().unwrap();
+                if let Some(n) = coming {
+                    self.stop(n);
+                }
+                let job = self.waiting.lock().unwrap().take();
+                job.map(|j| {
+                    j.drop_pdf();
+                    j.n
+                })
+            }
+            Takes::Always => {
+                self.asking.lock().unwrap().clear();
+                self.said.notify_waiters();
+                None
+            }
+            Takes::Ask => None,
+        }
+    }
+
+    /// This file comes now, unless files from this Zirah are Never (marked
+    /// coming before the choice is looked at: set_takes looks the other way
+    /// round, so Never at the same moment still stops it)
+    fn coming_now(&self, n: u32) -> bool {
+        *self.coming.lock().unwrap() = Some(n);
+        if self.takes() == Takes::Never {
+            *self.coming.lock().unwrap() = None;
+            return false;
+        }
+        true
+    }
+
+    /// The Zirah's rules turned printing here or Send to off mid-way (the
+    /// board A13): the pages waiting for Print… go, and the file coming stops
+    /// (the line drops the rest of its bytes as well)
+    pub fn turned_off(&self, print: bool, send: bool) {
+        if print {
+            let job = self.waiting.lock().unwrap().take();
+            if let Some(j) = job {
+                j.drop_pdf();
+            }
+        }
+        if send {
+            let coming = *self.coming.lock().unwrap();
+            if let Some(n) = coming {
+                self.stop(n);
+            }
+        }
+    }
+
     fn turn(&self, n: u32) -> Result<Turned<'_>, &'static str> {
         self.turn.lock().unwrap().take(n)?;
         Ok(Turned(&self.turn))
@@ -182,6 +253,10 @@ impl Back {
                 if !now.can_use {
                     from.stop();
                     (false, "off")
+                } else if self.takes() == Takes::Never {
+                    // (none from this Zirah, as the person chose: the Zirah says they were stopped here)
+                    from.stop();
+                    (false, "stopped")
                 } else if self.waiting.lock().unwrap().is_some() {
                     // (one waits already: it's printed or dismissed first)
                     from.stop();
@@ -257,14 +332,21 @@ impl Back {
                 from.stop();
                 (false, "off")
             }
+            Ok(_turn) if !self.coming_now(n) => {
+                // (none from this Zirah, as the person chose)
+                from.stop();
+                (false, "stopped")
+            }
             Ok(_turn) => {
                 let here = here_name(&name);
-                let ask = !now.present;
+                // (Ask: every file waits for Accept, even while the window is in use)
+                let ask = self.takes() == Takes::Ask;
                 if ask {
                     self.asking.lock().unwrap().insert(n);
                 }
                 let _ = events.send(msg(json!({"type": "incoming", "n": n, "name": here, "size": size, "ask": ask})));
                 let r = self.take(n, &here, size, &now.zirah, &mut from, &events).await;
+                *self.coming.lock().unwrap() = None;
                 self.asking.lock().unwrap().remove(&n);
                 self.stopped.lock().unwrap().remove(&n);
                 let (ok, why) = match r {
@@ -1029,6 +1111,40 @@ mod mac {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ask_always_never() {
+        // Ask: it comes, and waits for Accept
+        let b = Back::new(Takes::Ask);
+        assert!(b.coming_now(1));
+        b.asking.lock().unwrap().insert(1);
+        // Always now: the one waiting for Accept is taken
+        assert_eq!(b.set_takes(Takes::Always), None);
+        assert!(b.asking.lock().unwrap().is_empty());
+        // Never now: the one coming is stopped, pages waiting go
+        let dir = std::env::temp_dir().join(format!("zirah-remote-test-{}-never", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("pages.pdf"), b"%PDF").unwrap();
+        *b.waiting.lock().unwrap() = Some(Job { n: 7, title: "Report".into(), copies: 1, pdf: dir.join("pages.pdf") });
+        assert_eq!(b.set_takes(Takes::Never), Some(7));
+        assert!(b.stopped.lock().unwrap().contains(&1));
+        assert!(b.waiting.lock().unwrap().is_none() && !dir.exists());
+        // and the next one doesn't come
+        assert!(!b.coming_now(2));
+        assert_eq!(*b.coming.lock().unwrap(), None);
+        // None chosen: Ask
+        assert_eq!(Back::default().takes(), Takes::Ask);
+        // The Zirah's rules mid-way: pages waiting go, the file coming stops
+        let b = Back::new(Takes::Always);
+        assert!(b.coming_now(3));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("pages.pdf"), b"%PDF").unwrap();
+        *b.waiting.lock().unwrap() = Some(Job { n: 8, title: String::new(), copies: 1, pdf: dir.join("pages.pdf") });
+        b.turned_off(true, false);
+        assert!(b.waiting.lock().unwrap().is_none() && !dir.exists() && b.stopped.lock().unwrap().is_empty());
+        b.turned_off(false, true);
+        assert!(b.stopped.lock().unwrap().contains(&3));
+    }
 
     #[test]
     fn names_this_system_takes() {

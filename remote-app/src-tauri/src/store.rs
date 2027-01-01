@@ -5,7 +5,9 @@
 //!   identity.json  this computer's keys (Ed25519 + ML-DSA-65), made once
 //!   zirahs.json    the Zirahs paired with it: their public keys (pinned at
 //!                  pairing), name, look, where they were last reached, the
-//!                  relay each says it has and the way the last line went
+//!                  relay each says it has and the way the last line went;
+//!                  whether files and pages from it are asked about, taken
+//!                  or never taken, and what its rules kept off when last seen
 //!   settings.json  the look the window is in
 use line::app::Zirah;
 use line::keys::{print_of, Identity};
@@ -34,11 +36,52 @@ pub struct Saved {
     /// at once next time, when it went through it)
     #[serde(default, rename = "lastPath", skip_serializing_if = "String::is_empty")]
     pub last_path: String,
+    /// Files and pages from this Zirah (the board A13, the person's own
+    /// choice under the Zirah's rules): "ask", "always" or "never"; none
+    /// kept (or one this doesn't know) is Ask
+    #[serde(default, rename = "fromZirah", skip_serializing_if = "String::is_empty")]
+    pub from_zirah: String,
+    /// What the Zirah's rules kept off, as the line names them, when it was
+    /// last reached (its card says so before connecting)
+    #[serde(default, rename = "rulesOff", skip_serializing_if = "Vec::is_empty")]
+    pub rules_off: Vec<String>,
+}
+
+/// Files and pages from a Zirah, the person's choice for it
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Takes {
+    /// Each file waits for Accept or Decline; pages for Print…
+    Ask,
+    /// Files go straight into Downloads; pages still wait for Print…
+    Always,
+    /// Neither: print and send aren't offered it, and what comes is refused
+    Never,
+}
+
+impl Takes {
+    pub fn of(s: &str) -> Takes {
+        match s {
+            "always" => Takes::Always,
+            "never" => Takes::Never,
+            _ => Takes::Ask,
+        }
+    }
+    pub fn word(self) -> &'static str {
+        match self {
+            Takes::Ask => "ask",
+            Takes::Always => "always",
+            Takes::Never => "never",
+        }
+    }
 }
 
 impl Saved {
     pub fn id(&self) -> String {
         self.zirah.peer.id()
+    }
+
+    pub fn from_zirah(&self) -> Takes {
+        Takes::of(&self.from_zirah)
     }
 
     /// What the page is shown (no keys, only their print)
@@ -57,6 +100,8 @@ impl Saved {
             "pairedAt": self.paired_at,
             "lastSeen": self.last_seen,
             "print": print,
+            "fromZirah": self.from_zirah().word(),
+            "rulesOff": self.rules_off,
         })
     }
 }
@@ -134,7 +179,8 @@ impl Store {
         let mut all = self.zirahs();
         let id = zirah.peer.id();
         all.retain(|s| s.id() != id);
-        let saved = Saved { zirah, paired_at: now(), last_seen: now(), relay: String::new(), last_path: String::new() };
+        // (paired anew: Ask again, and its rules not seen yet)
+        let saved = Saved { zirah, paired_at: now(), last_seen: now(), relay: String::new(), last_path: String::new(), from_zirah: String::new(), rules_off: Vec::new() };
         all.insert(0, saved.clone());
         self.save_zirahs(&all)?;
         Ok(saved)
@@ -162,6 +208,32 @@ impl Store {
             }
             s.last_seen = now();
             let _ = self.save_zirahs(&all);
+        }
+    }
+
+    /// Files and pages from this Zirah: Ask, Always or Never
+    pub fn set_from_zirah(&self, id: &str, choice: Takes) -> Result<(), String> {
+        let mut all = self.zirahs();
+        let s = all.iter_mut().find(|s| s.id() == id).ok_or_else(|| "That Zirah isn’t paired with this computer.".to_string())?;
+        s.from_zirah = choice.word().to_string();
+        self.save_zirahs(&all)
+    }
+
+    /// The Zirahs files and pages are never taken from (their key ids)
+    pub fn never_back(&self) -> Vec<String> {
+        self.zirahs().iter().filter(|s| s.from_zirah() == Takes::Never).map(|s| s.id()).collect()
+    }
+
+    /// What its rules keep off now, as it said (RULED's names only, each once)
+    pub fn rules_seen(&self, id: &str, off: &[String]) {
+        let mut off: Vec<String> = off.iter().filter(|n| line::desk::RULED.contains(&n.as_str())).cloned().collect();
+        off.dedup();
+        let mut all = self.zirahs();
+        if let Some(s) = all.iter_mut().find(|s| s.id() == id) {
+            if s.rules_off != off {
+                s.rules_off = off;
+                let _ = self.save_zirahs(&all);
+            }
         }
     }
 
@@ -280,6 +352,20 @@ mod tests {
         assert_eq!(store.zirahs()[0].relay, "");
         assert_eq!(back.zirah.peer.ed25519, hex(&z.ed25519));
         assert_eq!(back.view()["print"], print_of(&z.ed25519, &z.mldsa_public));
+        // Files and pages from it: Ask until the person says otherwise
+        assert_eq!(store.zirahs()[0].from_zirah(), Takes::Ask);
+        assert_eq!(store.zirahs()[0].view()["fromZirah"], "ask");
+        store.set_from_zirah(&saved.id(), Takes::Never).unwrap();
+        assert_eq!(store.zirahs()[0].from_zirah(), Takes::Never);
+        assert_eq!(store.never_back(), vec![saved.id()]);
+        store.set_from_zirah(&saved.id(), Takes::Always).unwrap();
+        assert!(store.never_back().is_empty());
+        assert!(store.set_from_zirah("0000000000000000", Takes::Never).is_err());
+        assert_eq!(Takes::of("sometimes"), Takes::Ask);
+        // What its rules kept off, as it said last
+        store.rules_seen(&saved.id(), &["print".into(), "send".into(), "webcam".into()]);
+        assert_eq!(store.zirahs()[0].rules_off, vec!["print".to_string(), "send".to_string()]);
+        assert_eq!(store.zirahs()[0].view()["rulesOff"], serde_json::json!(["print", "send"]));
         store.forget(&saved.id()).unwrap();
         assert!(store.zirahs().is_empty());
         let _ = std::fs::remove_dir_all(&dir);
