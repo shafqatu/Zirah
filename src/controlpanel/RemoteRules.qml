@@ -3,8 +3,9 @@ import Zirah.Ui
 import Zirah.ControlPanel
 
 // Control Panel › Remote access › Remote desktop: Zirah Remote's rules for
-// work (src/remote/CONTRACT.md "Rules"; the canvas board W9). What may go
-// across (copying, files, printing, sound, the microphone), who pairs apps,
+// work (src/remote/CONTRACT.md "Rules"; the canvas boards W9 and A13). What
+// may go across, each way its own (printing, files and copying from the
+// Zirah, sound; files and copying to it, the microphone), who pairs apps,
 // where the log goes, and the company's signed file: a rule it sets is
 // greyed here, "Set by your company". Turning a part off stops it at once
 // for anyone connected; turning one on is for connections from then, and
@@ -60,74 +61,57 @@ Column {
         }
     }
 
-    // ---- what may go across: five parts, drawn between the two computers ----
+    // ---- what may go across: each way its own (the board A13), in two rows:
+    // what leaves the Zirah for people's own computers, and what comes to it ----
+    Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight
+           text: qsTr("To people’s own computers"); color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
     Row {
         id: parts
         width: parent.width
         spacing: 8
-        readonly property real each: (width - spacing * 4) / 5
+        // (four a row, in both rows: the same size everywhere, as tall as the
+        // tallest of either row)
+        readonly property real each: (width - spacing * 3) / 4
+        readonly property real most: rules.tallest(parts)
+        readonly property real tall: Math.max(most, partsTo.most)
         Repeater {
             model: [
-                { name: "clipboard", label: qsTr("Copying"), hint: qsTr("Text and pictures, both ways"),
-                  path: "M9 3.5h6v3H9z M7 5H5v15.5h14V5h-2" },
-                { name: "files", label: qsTr("Files"), hint: qsTr("Dropped here, and Send to"),
-                  path: "M6 3h8l4 4v14H6z M14 3v4h4" },
-                { name: "printing", label: qsTr("Printing"), hint: qsTr("On the other computer"),
+                { name: "printing", label: qsTr("Printing on people’s own computers"), hint: qsTr("Pages printed here come out there"),
                   path: "M7 9V3h10v6 M5 9h14v8H5z M8 14h8v7H8z" },
+                { name: "filesFrom", label: qsTr("Files from the Zirah to people’s computers"), hint: qsTr("Send to, in Files"),
+                  path: "M6 3h8l4 4v14H6z M14 3v4h4 M9 14h6 M13 11.5l2.5 2.5-2.5 2.5" },
+                { name: "copyFrom", label: qsTr("Copy from the Zirah"), hint: qsTr("Text and pictures copied here"),
+                  path: "M9 3.5h6v3H9z M7 5H5v15.5h14V5h-2 M9 13.5h6 M13 11l2.5 2.5L13 16" },
                 { name: "sound", label: qsTr("Sound"), hint: qsTr("Plays on the other computer"),
-                  path: "M4 9h4l5-4v14l-5-4H4z M16.5 9.5a3.5 3.5 0 0 1 0 5 M19 7a7 7 0 0 1 0 10" },
+                  path: "M4 9h4l5-4v14l-5-4H4z M16.5 9.5a3.5 3.5 0 0 1 0 5 M19 7a7 7 0 0 1 0 10" }
+            ]
+            delegate: PartTile { width: parts.each }
+        }
+    }
+    Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight
+           text: qsTr("To the Zirah"); color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
+    Row {
+        id: partsTo
+        width: parent.width
+        spacing: parts.spacing
+        readonly property real most: rules.tallest(partsTo)
+        Repeater {
+            model: [
+                { name: "filesTo", label: qsTr("Files to the Zirah"), hint: qsTr("Dropped on Zirah Remote’s window"),
+                  path: "M6 3h8l4 4v14H6z M14 3v4h4 M15 14H9 M11 11.5L8.5 14l2.5 2.5" },
+                { name: "copyTo", label: qsTr("Copy to the Zirah"), hint: qsTr("Text and pictures copied there"),
+                  path: "M9 3.5h6v3H9z M7 5H5v15.5h14V5h-2 M15 13.5H9 M11 11l-2.5 2.5L11 16" },
                 { name: "microphone", label: qsTr("Microphone"), hint: qsTr("Still off until asked, each time"),
                   path: "M9 4.5a3 3 0 0 1 6 0v6.5a3 3 0 0 1-6 0z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21" }
             ]
-            delegate: Rectangle {
-                id: part
-                required property var modelData
-                readonly property bool isOn: rules.r[modelData.name] === true
-                readonly property bool locked: rules.bySet(modelData.name)
-                // (the microphone goes with the sound: no sound, no microphone)
-                readonly property bool moot: modelData.name === "microphone" && rules.r.sound !== true
-                width: parts.each
-                height: partCol.implicitHeight + 20
-                radius: rules.c.square ? 0 : 10
-                color: rules.c.mono ? "transparent" : part.isOn && !part.moot ? Qt.alpha(rules.c.accent, 0.10) : Qt.alpha(rules.c.text, 0.04)
-                border.width: rules.c.mono || partMouse.containsMouse ? 1 : 0
-                border.color: rules.c.mono ? rules.c.text : rules.c.divider
-                opacity: part.locked ? 0.6 : 1
-                Accessible.role: Accessible.CheckBox
-                Accessible.name: modelData.label
-                Accessible.description: part.locked ? qsTr("Set by your company") : modelData.hint
-                Accessible.checked: part.isOn
-                Accessible.checkable: true
-                Column {
-                    id: partCol
-                    x: 10; y: 10
-                    width: parent.width - 20
-                    spacing: 5
-                    Item {
-                        width: parent.width
-                        height: 22
-                        PathIcon { size: 20; color: part.isOn && !part.moot ? rules.c.accent : rules.c.muted; path: part.modelData.path }
-                        // (off: struck through, so it reads at a glance)
-                        Rectangle { visible: !part.isOn; x: -1; y: 10; width: 22; height: 1.5; rotation: -45; color: rules.c.muted; antialiasing: true }
-                        PathIcon { visible: part.locked; anchors.right: parent.right; size: 13; color: rules.c.muted
-                                   path: "M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v10H5z" }
-                    }
-                    Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: part.modelData.label
-                           color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
-                    Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
-                           text: part.locked ? qsTr("Set by your company") : part.isOn ? part.modelData.hint : qsTr("Off")
-                           color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11) }
-                }
-                MouseArea {
-                    id: partMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    enabled: !part.locked && !Sharing.busy
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: Sharing.setRule(part.modelData.name, !part.isOn)
-                }
-            }
+            delegate: PartTile { width: parts.each }
         }
+    }
+    // What the switches can't stop, plainly (the board A13)
+    Text { textFormat: Text.PlainText
+        width: parent.width; wrapMode: Text.Wrap
+        text: qsTr("Text and pictures can still leave by copying: turn “Copy from the Zirah” off too if nothing may leave. Remote login (SSH) can copy files whenever it’s on. Programs on the Zirah that reach the internet, such as mail, the browser or cloud drives, can send files too: the firewall’s app rules decide those. Nobody can stop a screenshot or a photo of the screen.")
+        color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11.5)
     }
     Text { textFormat: Text.PlainText
         width: parent.width; wrapMode: Text.Wrap
@@ -346,6 +330,64 @@ Column {
             x: 110; y: 7
             width: parent.width - 110
             spacing: 5
+        }
+    }
+    // The tallest part's height in a row (each says what it needs)
+    function tallest(row) {
+        let m = 0
+        for (let i = 0; i < row.children.length; ++i)
+            if (row.children[i].need !== undefined) m = Math.max(m, row.children[i].need)
+        return m
+    }
+    // One part: its drawing, its name and whether it's on; a click turns it
+    // off, or on (which asks for an administrator's password)
+    component PartTile: Rectangle {
+        id: part
+        required property var modelData
+        readonly property bool isOn: rules.r[modelData.name] === true
+        readonly property bool locked: rules.bySet(modelData.name)
+        // (the microphone goes with the sound: no sound, no microphone)
+        readonly property bool moot: modelData.name === "microphone" && rules.r.sound !== true
+        readonly property real need: partCol.implicitHeight + 20
+        height: Math.max(need, parts.tall)
+        radius: rules.c.square ? 0 : 10
+        color: rules.c.mono ? "transparent" : part.isOn && !part.moot ? Qt.alpha(rules.c.accent, 0.10) : Qt.alpha(rules.c.text, 0.04)
+        border.width: rules.c.mono || partMouse.containsMouse ? 1 : 0
+        border.color: rules.c.mono ? rules.c.text : rules.c.divider
+        opacity: part.locked ? 0.6 : 1
+        Accessible.role: Accessible.CheckBox
+        Accessible.name: modelData.label
+        Accessible.description: partHint.text
+        Accessible.checked: part.isOn
+        Accessible.checkable: true
+        Column {
+            id: partCol
+            x: 10; y: 10
+            width: parent.width - 20
+            spacing: 5
+            Item {
+                width: parent.width
+                height: 22
+                PathIcon { size: 20; color: part.isOn && !part.moot ? rules.c.accent : rules.c.muted; path: part.modelData.path }
+                // (off: struck through, so it reads at a glance)
+                Rectangle { visible: !part.isOn; x: -1; y: 10; width: 22; height: 1.5; rotation: -45; color: rules.c.muted; antialiasing: true }
+                PathIcon { visible: part.locked; anchors.right: parent.right; size: 13; color: rules.c.muted
+                           path: "M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v10H5z" }
+            }
+            Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                   text: part.modelData.label
+                   color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+            Text { id: partHint; textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                   text: part.locked ? qsTr("Set by your company") : part.isOn ? part.modelData.hint : qsTr("Off · set by an administrator")
+                   color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11) }
+        }
+        MouseArea {
+            id: partMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: !part.locked && !Sharing.busy
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: Sharing.setRule(part.modelData.name, !part.isOn)
         }
     }
     component RuleLink: Text { textFormat: Text.PlainText
