@@ -1,6 +1,7 @@
 #include "callers.h"
 
 #include "../capture/trust.hpp"
+#include "../common/buscaller.h"
 #include "testhooks.h"
 #include "browsers.h"   // src/browser-helpers
 
@@ -534,24 +535,14 @@ Caller CallerResolver::resolveBus(const QString &busName)
     Caller c;
     c.busName = busName;
     if (busName.isEmpty() || !m_bus.isConnected()) return c;
-    // A pidfd (dbus-daemon 1.15+, dbus-broker) pins the process, so a PID
-    // reused by another program after the caller exited can't be mistaken for it.
-    QDBusMessage m = QDBusMessage::createMethodCall("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-                                                    "GetConnectionCredentials");
-    m.setArguments({busName});
-    const QDBusMessage reply = m_bus.call(m, QDBus::Block, 2000);
-    int pidfd = -1;
-    QDBusUnixFileDescriptor fdHolder;
-    if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()) {
-        const QVariantMap creds = qdbus_cast<QVariantMap>(reply.arguments().constFirst());
-        c.pid = creds.value("ProcessID").toUInt();
-        if (creds.contains("ProcessFD")) {
-            fdHolder = qdbus_cast<QDBusUnixFileDescriptor>(creds.value("ProcessFD"));
-            pidfd = fdHolder.isValid() ? fdHolder.fileDescriptor() : -1;
-        }
-    }
-    if (c.pid == 0) c.pid = m_bus.interface()->servicePid(busName).value();
-    describe(c, pidfd);
+    // One answer from the bus, with the pidfd (dbus-daemon 1.15+, dbus-broker)
+    // that pins the process, so a PID reused by another program after the
+    // caller exited can't be mistaken for it. A caller the bus can't name
+    // (gone already) is pid 0: describe() makes it "An unknown program", never
+    // a program looked up by a second question, whose PID has no pidfd.
+    const zirah::BusCaller who = zirah::busCallerOf(m_bus, busName, 2000);
+    c.pid = who.pid;
+    describe(c, who.fd());   // (who holds the pidfd until then)
     return c;
 }
 
