@@ -50,6 +50,7 @@
 //   zirah-box-doors link URL        ("Apps in your Linux boxes") a link of a box app's kind
 //   zirah-box-doors router          the router entry written again (after apps are exported)
 #include "boxanswers.h"
+#include "../common/buscaller.h"
 #include "doorsnet.h"
 #include "doorsrules.h"
 #include "launch.h"
@@ -829,9 +830,10 @@ class DoorKeeper : public QObject, protected QDBusContext
     bool fromLockers() const
     {
         if (!calledFromDBus()) return true;
-        const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-        if (!pid.isValid()) return false;
-        const QString exe = QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid.value())).symLinkTarget();
+        // (nobody when the bus can't say: not Lockers)
+        const zirah::BusCaller who = zirah::busCaller(connection(), message());
+        if (!who.known()) return false;
+        const QString exe = QFileInfo(QStringLiteral("/proc/%1/exe").arg(who.pid)).symLinkTarget();
         if (exe == QLatin1String("/usr/bin/zirah-lockers") || exe == QLatin1String("/usr/libexec/zirah/zirah-apps-box")) return true;
         // (a build tree: no Lockers installed)
         if (!QFileInfo::exists(QStringLiteral("/usr/bin/zirah-lockers")) && QFileInfo(exe).fileName() == QLatin1String("zirah-lockers")) return true;

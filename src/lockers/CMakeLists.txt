@@ -201,7 +201,8 @@ target_link_libraries(zirah-copyplan-tests PRIVATE Qt6::Core Qt6::Test)
 enable_language(C)
 qt_add_executable(zirah-box-doors boxdoors.cpp doorsrules.cpp doorsrules.h doorsnet.cpp doorsnet.h nsbind.cpp nsbind.h
     boxanswers.cpp boxanswers.h
-    ${CMAKE_SOURCE_DIR}/open/launch.cpp ${CMAKE_SOURCE_DIR}/open/launch.h)
+    ${CMAKE_SOURCE_DIR}/open/launch.cpp ${CMAKE_SOURCE_DIR}/open/launch.h
+    ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h)
 target_include_directories(zirah-box-doors PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/open ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(zirah-box-doors PRIVATE Qt6::Core Qt6::Network Qt6::DBus)
 install(TARGETS zirah-box-doors RUNTIME DESTINATION libexec/zirah)
