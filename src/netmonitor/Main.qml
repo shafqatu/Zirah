@@ -13,7 +13,7 @@ import Zirah.NetworkMonitor
 Window {
     id: win
     width: 1260; height: 720
-    minimumWidth: 900; minimumHeight: 560
+    minimumWidth: 900; minimumHeight: 540
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
