@@ -108,8 +108,6 @@ enum ToConn {
     Ends(u32),
     Files(Box<dyn MediaStream>),
     PrintOut(Box<dyn MediaStream>),
-    /// The parts the rules turn off now (desk.rs RULED)
-    Off(Vec<String>),
     No(String),
     Stop(String),
 }
@@ -133,7 +131,9 @@ struct State {
     knock_keys: Arc<RwLock<Vec<ring::hmac::Key>>>,
     peers: StdMutex<HashMap<[u8; 32], PairedPeer>>,
     window: StdMutex<Option<Window>>,
-    conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool)>>,   // id → (its line, live)
+    /// id → (its line, live, the parts the rules turned off since it came:
+    /// turned off here directly as they change, never through its line)
+    conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool, desk::Cut)>>,
     /// The parts the Zirah's rules turn off (desk.rs RULED; the shell's "off")
     off: StdMutex<Vec<String>>,
     /// The ids of those through the relay
@@ -330,7 +330,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         let (waiting, live) = {
             let c = state.conns.lock().unwrap();
             let r = state.relayed.lock().unwrap();
-            (c.iter().filter(|(id, (_, l))| !l && r.contains(*id) == through).count(), c.values().filter(|(_, l)| *l).count())
+            (c.iter().filter(|(id, (_, l, _))| !l && r.contains(*id) == through).count(), c.values().filter(|(_, l, _)| *l).count())
         };
         if waiting >= MOST_WAITING || live >= MOST_LIVE {
             incoming.refuse();
@@ -339,7 +339,10 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         *next += 1;
         let cid = format!("remote-{next}");
         let (tx, rx) = mpsc::channel(16);
-        state.conns.lock().unwrap().insert(cid.clone(), (tx, false));
+        // (its Cut has what the rules turn off now, and more as they change)
+        let cut = desk::Cut::default();
+        cut.add(&rules_now(&state));
+        state.conns.lock().unwrap().insert(cid.clone(), (tx, false, cut));
         if through {
             state.relayed.lock().unwrap().insert(cid.clone());
         }
@@ -400,7 +403,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
             m = from_shell.recv() => {
                 let Some(m) = m else { break };
                 let route = |id: &str, m: ToConn| {
-                    if let Some((tx, _)) = state.conns.lock().unwrap().get(id) {
+                    if let Some((tx, _, _)) = state.conns.lock().unwrap().get(id) {
                         let _ = tx.try_send(m);
                     }
                 };
@@ -424,7 +427,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                     FromShell::Stop { id, why } => route(&id, ToConn::Stop(why)),
                     FromShell::Ends { id, seconds } => route(&id, ToConn::Ends(seconds)),
                     FromShell::StopAll { why } => {
-                        let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
+                        let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _, _)| t.clone()).collect();
                         for t in all { let _ = t.try_send(ToConn::Stop(why.clone())); }
                     }
                     FromShell::Relay(new) => {
@@ -439,10 +442,16 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                         });
                     }
                     FromShell::Rules { off } => {
-                        // (every connection hears: one signing in takes them when it's let in)
+                        // Turned off in every connection's Cut here and now, under the
+                        // same lock as the list (one coming in meanwhile takes the new
+                        // rules with its Cut): whatever its live loop is waiting on,
+                        // the tasks carrying its copies, files and pages stop at once,
+                        // and its live loop tells its app when it next looks
+                        let c = state.conns.lock().unwrap();
                         *state.off.lock().unwrap() = off.clone();
-                        let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
-                        for t in all { let _ = t.try_send(ToConn::Off(off.clone())); }
+                        for (_, _, cut) in c.values() {
+                            cut.add(&off);
+                        }
                     }
                     FromShell::Off => break,
                 }
@@ -456,7 +465,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
             }
         }
     }
-    let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
+    let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _, _)| t.clone()).collect();
     for t in all {
         let _ = t.try_send(ToConn::Stop("off".into()));
     }
@@ -702,18 +711,20 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
                 Some(ToConn::No(why)) | Some(ToConn::Stop(why)) => { end(&conn, &mut send, &why).await; return Some(why); }
                 // (the shell sends the file keeper's and the print-out only once the person is in)
                 Some(ToConn::PairAnswer(_)) | Some(ToConn::ComeBackKey { .. }) | Some(ToConn::Ends(_)) | Some(ToConn::Files(_)) | Some(ToConn::PrintOut(_)) => {}
-                // (the rules: taken as they are when it's let in)
-                Some(ToConn::Off(_)) => {}
             },
             _ = wait => { end(&conn, &mut send, "time").await; return Some("time".into()); }
         }
     };
-    if let Some((_, live)) = st.conns.lock().unwrap().get_mut(id) {
-        *live = true;
-    }
+    let cut = match st.conns.lock().unwrap().get_mut(id) {
+        Some((_, live, cut)) => {
+            *live = true;
+            cut.clone()
+        }
+        None => desk::Cut::default(),
+    };
     let agreed = desk::Agreed::of(&hello["desk"], &offered);
     st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone(), desk: agreed.names().to_vec() }).await;
-    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, agreed, rules_now(st)).await;
+    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, agreed, rules_now(st), cut).await;
     conn.close(0u32.into(), why.as_bytes());
     Some(why)
 }
@@ -916,6 +927,8 @@ async fn live(
     agreed: desk::Agreed,
     // (the Zirah's rules: the parts off when it was let in, desk.rs RULED)
     off: Vec<String>,
+    // (this connection's own, which the door turns parts off in as the rules change)
+    cut: desk::Cut,
 ) -> String {
     let (mut mread, mut mwrite) = tokio::io::split(stream);
     // Its hello: the screen's size and the encoder
@@ -955,7 +968,9 @@ async fn live(
     // (what QUIC had acked and sent at the last report: trips.rs counts from the handshake)
     let (mut fb_acked, mut fb_sent) = crate::trips::since(&conn, fb_at).map_or((0, 0), |(_, s)| (s.acked, s.sent));
     let use_input = can == "use";
-    let mut desk = Desk::new(agreed, use_input);
+    let mut desk = Desk::with_cut(agreed, use_input, cut);
+    // (each change from here on: heard below, and none is lost)
+    let mut off_changes = desk.cut().watch();
     rules_at_start(&mut desk, &off, &mut send).await;
     // Sound (sound.rs): its datagrams go first; the picture's wait in the pacer
     // while there's sound, a little at a time (only then: as before without)
@@ -969,7 +984,7 @@ async fn live(
     // (carry.rs; see and use, once agreed): read apart from this loop, so a
     // big one never holds up the keys
     let (own_tx, mut own) = mpsc::channel::<Own>(4);
-    let outbox = Outbox::default();
+    let outbox = Outbox::new(desk.cut());
     let keeper: Arc<tokio::sync::Mutex<Option<Keeper>>> = Arc::new(tokio::sync::Mutex::new(None));
     if desk.pictures() || desk.files() {
         tokio::spawn(carry_in(conn.clone(), own_tx.clone(), keeper.clone(), desk.pictures(), desk.files(), desk.cut()));
@@ -1192,6 +1207,19 @@ async fn live(
                 },
                 Err(_) => datagrams = false,   // (the connection's end: the control stream says why)
             },
+            // The Zirah's rules turned parts off: the door turned them off in this
+            // connection's Cut, so they stop at once wherever it's looked at (the
+            // shell stops its own end of each); here the sound goes quiet and the app
+            // is told (an older one skips it: what it sends of them is dropped here)
+            _ = off_changes.changed() => {
+                let newly = desk.newly_off();
+                if !newly.is_empty() {
+                    if newly.iter().any(|n| n == desk::SOUND) && paced {
+                        let _ = wire::write(&mut mwrite, to_screen::SOUND, &[0]).await;
+                    }
+                    let _ = wire::write_json(&mut send, kind::TURNED_OFF, &json!({"off": newly})).await;
+                }
+            }
             m = rx.recv() => match m {
                 None => break "off".into(),
                 Some(ToConn::Stop(why)) | Some(ToConn::No(why)) => {
@@ -1223,18 +1251,6 @@ async fn live(
                     m.extend_from_slice(format!("\",\"seconds\":{seconds}}}").as_bytes());
                     let _ = wire::write(&mut send, kind::COME_BACK_KEY, &m).await;
                     crate::wipe::bytes(&mut m);
-                }
-                // The Zirah's rules turned parts off: they stop here at once (the
-                // shell stops its own end of each), and the app is told (an
-                // older one skips it: what it sends of them is dropped here)
-                Some(ToConn::Off(off)) => {
-                    let newly = desk.turn_off(&off);
-                    if !newly.is_empty() {
-                        if newly.iter().any(|n| n == desk::SOUND) && paced {
-                            let _ = wire::write(&mut mwrite, to_screen::SOUND, &[0]).await;
-                        }
-                        let _ = wire::write_json(&mut send, kind::TURNED_OFF, &json!({"off": newly})).await;
-                    }
                 }
                 // (an older app skips a kind it doesn't know)
                 Some(ToConn::Ends(seconds)) => {
@@ -1387,7 +1403,7 @@ async fn carried(s: &mut quinn::RecvStream, c: &Carrying) {
                 let _ = s.stop(2u32.into());
                 return;
             };
-            let (ok, why) = relay(s, &h, keeper).await;
+            let (ok, why) = relay(s, &h, keeper, &c.cut).await;
             let _ = own.send(Own::FileGot { n: h.n, ok, why }).await;
         }
         _ => { let _ = s.stop(2u32.into()); }
@@ -1396,7 +1412,7 @@ async fn carried(s: &mut quinn::RecvStream, c: &Carrying) {
 
 /// A file from the app to the keeper, one at a time: may it come, then its
 /// pieces as they come, then its end; the keeper's word on it
-async fn relay(s: &mut quinn::RecvStream, h: &crate::carry::FileHead, keeper: &tokio::sync::Mutex<Option<Keeper>>) -> (bool, &'static str) {
+async fn relay(s: &mut quinn::RecvStream, h: &crate::carry::FileHead, keeper: &tokio::sync::Mutex<Option<Keeper>>, cut: &crate::desk::Cut) -> (bool, &'static str) {
     use crate::carry::keeper;
     use tokio::io::AsyncReadExt;
     let mut g = keeper.lock().await;
@@ -1433,8 +1449,14 @@ async fn relay(s: &mut quinn::RecvStream, h: &crate::carry::FileHead, keeper: &t
     let mut got: u64 = 0;
     let mut piece = vec![0u8; keeper::PIECE];
     loop {
-        // The app's next piece; meanwhile the keeper may say it can't go on (no room)
+        // The app's next piece; meanwhile the keeper may say it can't go on (no
+        // room), or the rules turn files off (it stops at once)
         let n = tokio::select! {
+            _ = cut.until_off(crate::desk::FILES) => {
+                drop_file(&mut k.w, h.n).await;
+                let _ = s.stop(3u32.into());
+                return (false, "off");
+            }
             r = tokio::time::timeout(Duration::from_secs(60), AsyncReadExt::read(s, &mut piece)) => match r {
                 Ok(Ok(n)) => n,
                 _ => {
@@ -1551,8 +1573,19 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
     let mut last = 0u32;
     // Sent whole and not answered yet: (number, what), oldest first
     let mut waiting: std::collections::VecDeque<(u32, u8)> = Default::default();
+    // (the rules' name of what's going: print or send)
+    let part = |what: u8| if what == kind::PRINT { crate::desk::PRINT } else { crate::desk::SEND };
     loop {
+        let going_part = going.as_ref().map(|g| part(g.what));
         tokio::select! {
+            // The rules turned its part off while it waits for its next piece:
+            // it stops at once, and the shell hears "off"
+            _ = cut.until_off(going_part.unwrap_or("")), if going_part.is_some() => {
+                if let Some(mut g) = going.take() {
+                    let _ = g.s.reset(1u32.into());
+                    told(&mut w, g.n, false, "off").await;
+                }
+            }
             m = frames.recv() => {
                 let Some((k, b)) = m else { break };
                 if b.len() < 4 {
@@ -1608,6 +1641,13 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                     }
                     back::DATA if going.as_ref().is_some_and(|g| g.n == n) => {
                         let Some(g) = going.as_mut() else { continue };
+                        // (each piece: its part may have been turned off since the last)
+                        let this = part(g.what);
+                        if cut.off(this) {
+                            if let Some(mut g) = going.take() { let _ = g.s.reset(1u32.into()); }
+                            told(&mut w, n, false, "off").await;
+                            continue;
+                        }
                         let over = match g.what {
                             kind::PRINT => g.sent + body.len() as u64 > carry::MOST_PRINT,
                             _ => g.sent + body.len() as u64 > g.size,
@@ -1626,9 +1666,20 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                             let cut = g.tail.len().saturating_sub(1024);
                             g.tail.drain(..cut);
                         }
-                        tokio::time::sleep(g.pace.wait(body.len(), conn.rtt(), Instant::now())).await;
-                        // (the app may stop it: no room, or it's not one it takes; its word comes as *_GOT)
-                        let wrote = tokio::time::timeout(Duration::from_secs(120), g.s.write_all(body)).await;
+                        // (the app may stop it: no room, or it's not one it takes; its word
+                        // comes as *_GOT. The rules may turn it off meanwhile: at once)
+                        let wrote = tokio::select! {
+                            r = async {
+                                tokio::time::sleep(g.pace.wait(body.len(), conn.rtt(), Instant::now())).await;
+                                tokio::time::timeout(Duration::from_secs(120), g.s.write_all(body)).await
+                            } => Some(r),
+                            _ = cut.until_off(this) => None,
+                        };
+                        let Some(wrote) = wrote else {
+                            if let Some(mut g) = going.take() { let _ = g.s.reset(1u32.into()); }
+                            told(&mut w, n, false, "off").await;
+                            continue;
+                        };
                         if !matches!(wrote, Ok(Ok(()))) {
                             let what = g.what;
                             let mut s = going.take().map(|g| g.s);
@@ -1712,12 +1763,21 @@ async fn told<W: AsyncWrite + Unpin>(w: &mut W, n: u32, ok: bool, why: &str) {
 
 /// Copies made on the Zirah to the app, each on a stream of its own below the
 /// frames: one at a time, and of those made meanwhile only the last (an app
-/// that doesn't read them never has more than two here)
-#[derive(Default, Clone)]
-struct Outbox(Arc<std::sync::Mutex<(bool, Option<Vec<u8>>)>>);
+/// that doesn't read them never has more than two here). With the clipboard
+/// or pictures turned off by the rules, the one going stops at once and the
+/// one waiting goes
+#[derive(Clone)]
+struct Outbox(Arc<std::sync::Mutex<(bool, Option<Vec<u8>>)>>, crate::desk::Cut);
 
 impl Outbox {
+    fn new(cut: crate::desk::Cut) -> Self {
+        Outbox(Arc::default(), cut)
+    }
+
     fn put(&self, conn: &quinn::Connection, body: Vec<u8>) {
+        if self.1.off(crate::desk::PICTURES) {
+            return;
+        }
         {
             let mut g = self.0.lock().unwrap();
             if g.0 {
@@ -1733,15 +1793,20 @@ impl Outbox {
                 if let Ok(mut s) = conn.open_uni().await {
                     let _ = s.set_priority(-1);
                     // (16 MB on a slow line: minutes; one that isn't read: given up)
-                    match tokio::time::timeout(Duration::from_secs(300), wire::write(&mut s, kind::CLIP, &body)).await {
-                        Ok(Ok(())) => { let _ = s.finish(); }
-                        _ => { let _ = s.reset(0u32.into()); }
+                    let sent = tokio::select! {
+                        r = tokio::time::timeout(Duration::from_secs(300), wire::write(&mut s, kind::CLIP, &body)) => matches!(r, Ok(Ok(()))),
+                        _ = me.1.until_off(crate::desk::PICTURES) => false,
+                    };
+                    if sent {
+                        let _ = s.finish();
+                    } else {
+                        let _ = s.reset(0u32.into());
                     }
                 }
                 let mut g = me.0.lock().unwrap();
                 match g.1.take() {
-                    Some(next) => body = next,
-                    None => {
+                    Some(next) if !me.1.off(crate::desk::PICTURES) => body = next,
+                    _ => {
                         g.0 = false;
                         break;
                     }

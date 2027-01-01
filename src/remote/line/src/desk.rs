@@ -70,31 +70,60 @@ pub fn offer_without(off: &[String]) -> Vec<&'static str> {
     OFFER.iter().copied().filter(|w| !off(w) && !(*w == PICTURES && off(CLIPBOARD))).collect()
 }
 
-/// The parts turned off during a connection (the Zirah's rules changed, or
-/// at the app the person turned one off): shared with the tasks that carry
-/// copies, files and pages, so a part turned off stops at once everywhere
-#[derive(Clone, Debug, Default)]
-pub struct Cut(std::sync::Arc<std::sync::RwLock<Vec<String>>>);
+/// The parts turned off during a connection (the Zirah's rules changed):
+/// one for each connection from the moment it comes, kept with it in the
+/// door's list and turned off there directly as the rules change (never
+/// through a queue that may be full), and shared with the tasks that carry
+/// copies, files and pages, which each hear the change (`until_off`): a part
+/// turned off stops at once everywhere, even while one of them waits
+#[derive(Clone, Debug)]
+pub struct Cut(std::sync::Arc<(std::sync::RwLock<Vec<String>>, tokio::sync::watch::Sender<u32>)>);
+
+impl Default for Cut {
+    fn default() -> Self {
+        Cut(std::sync::Arc::new((std::sync::RwLock::new(Vec::new()), tokio::sync::watch::channel(0).0)))
+    }
+}
 
 impl Cut {
     pub fn off(&self, what: &str) -> bool {
-        let list = self.0.read().unwrap_or_else(|e| e.into_inner());
+        let list = self.0 .0.read().unwrap_or_else(|e| e.into_inner());
         list.iter().any(|o| o == what) || (what == PICTURES && list.iter().any(|o| o == CLIPBOARD))
     }
-    /// These off too (RULED's names only): the ones that weren't before
+    /// These off too (RULED's names only): the ones that weren't before.
+    /// Everyone waiting on the change hears it
     pub fn add(&self, names: &[String]) -> Vec<String> {
-        let mut list = self.0.write().unwrap_or_else(|e| e.into_inner());
-        let mut newly = Vec::new();
-        for n in names {
-            if RULED.contains(&n.as_str()) && !list.contains(n) {
-                list.push(n.clone());
-                newly.push(n.clone());
+        let newly = {
+            let mut list = self.0 .0.write().unwrap_or_else(|e| e.into_inner());
+            let mut newly = Vec::new();
+            for n in names {
+                if RULED.contains(&n.as_str()) && !list.contains(n) {
+                    list.push(n.clone());
+                    newly.push(n.clone());
+                }
             }
+            newly
+        };
+        if !newly.is_empty() {
+            self.0 .1.send_modify(|g| *g = g.wrapping_add(1));
         }
         newly
     }
     pub fn names(&self) -> Vec<String> {
-        self.0.read().unwrap_or_else(|e| e.into_inner()).clone()
+        self.0 .0.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+    /// Hears each change from now on (a change is never lost: the latest is kept)
+    pub fn watch(&self) -> tokio::sync::watch::Receiver<u32> {
+        self.0 .1.subscribe()
+    }
+    /// Comes once `what` is off (at once if it is already)
+    pub async fn until_off(&self, what: &str) {
+        let mut changes = self.watch();
+        while !self.off(what) {
+            if changes.changed().await.is_err() {
+                return std::future::pending().await;
+            }
+        }
     }
 }
 
@@ -229,11 +258,19 @@ pub struct Desk {
     /// What the Zirah's rules turned off since (desk.rs RULED), shared with
     /// the streams that carry those parts
     cut: Cut,
+    /// Of those, what the app was told (TURNED_OFF), so each is said once
+    told: Vec<String>,
 }
 
 impl Desk {
     /// `using`: see and use (the shell's word); see only takes none of these
     pub fn new(agreed: Agreed, using: bool) -> Self {
+        Self::with_cut(agreed, using, Cut::default())
+    }
+
+    /// With the connection's own Cut (the door's list keeps it, and turns
+    /// parts off in it as the rules change)
+    pub fn with_cut(agreed: Agreed, using: bool, cut: Cut) -> Self {
         Desk {
             agreed,
             using,
@@ -244,7 +281,8 @@ impl Desk {
             mic: Bucket::new(100.0, 60.0),
             clips: Bucket::new(4.0, 1.0),
             mic_wanted: false,
-            cut: Cut::default(),
+            cut,
+            told: Vec::new(),
         }
     }
 
@@ -269,11 +307,23 @@ impl Desk {
     }
 
     /// The Zirah's rules now turn these off (RULED's names): what this
-    /// connection had and loses now, to tell its app (TURNED_OFF). The text
-    /// clipboard is every connection's; the others only where agreed
+    /// connection had and loses now, to tell its app (TURNED_OFF)
     pub fn turn_off(&mut self, off: &[String]) -> Vec<String> {
-        let had: Vec<String> = off.iter().filter(|n| n.as_str() == CLIPBOARD || self.agreed.has(n)).cloned().collect();
-        let newly = self.cut.add(&had);
+        self.cut.add(off);
+        self.newly_off()
+    }
+
+    /// What its Cut has turned off (here, or by the door directly) that this
+    /// connection had and its app wasn't told yet, in the order turned off.
+    /// The text clipboard is every connection's; the others only where agreed
+    pub fn newly_off(&mut self) -> Vec<String> {
+        let newly: Vec<String> = self
+            .cut
+            .names()
+            .into_iter()
+            .filter(|n| (n.as_str() == CLIPBOARD || self.agreed.has(n)) && !self.told.contains(n))
+            .collect();
+        self.told.extend(newly.iter().cloned());
         if newly.iter().any(|n| n == MIC) {
             self.mic_wanted = false;
         }

@@ -128,9 +128,23 @@ fn a_pdf() -> Vec<u8> {
     v
 }
 
+/// What the stand-in shell's printer sends: nothing (a later session's:
+/// nobody prints there), the usual pages and files, or one big file that the
+/// rules cut off on the way, then pages
+#[derive(Clone, Copy, PartialEq)]
+enum Jobs {
+    None,
+    Usual,
+    Big,
+}
+
+/// The big file's size, and the printer's word that the line stopped it ("off")
+const BIG: u64 = 64 << 20;
+static BIG_OFF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// A stand-in for the shell's side of "print-out": pages printed (2 copies),
 /// a file sent, pages cut short on the way, and the word on each logged
-async fn printer(stream: tokio::io::DuplexStream, log: mpsc::Sender<String>, jobs: bool) {
+async fn printer(stream: tokio::io::DuplexStream, log: mpsc::Sender<String>, jobs: Jobs) {
     use crate::carry::back;
     let (mut r, mut w) = tokio::io::split(stream);
     async fn send(w: &mut tokio::io::WriteHalf<tokio::io::DuplexStream>, n: u32, head: serde_json::Value, data: Vec<u8>, end: bool) {
@@ -148,9 +162,38 @@ async fn printer(stream: tokio::io::DuplexStream, log: mpsc::Sender<String>, job
     }
     let mut cut = a_pdf();
     cut.truncate(cut.len() - 9);
+    // (the line's word on the big file came: it's stopped, or went whole)
+    let answered = std::sync::atomic::AtomicBool::new(false);
     let writer = async {
         // (a later session's printer is quiet: nobody prints there)
-        if !jobs {
+        if jobs == Jobs::None {
+            std::future::pending::<()>().await;
+        }
+        // One big file, piece by piece, until the line says the rules turned it
+        // off; then pages, which are still on
+        if jobs == Jobs::Big {
+            use crate::carry::keeper::numbered;
+            let head = json!({"what": "send", "name": "big.bin", "size": BIG});
+            let _ = wire::write(&mut w, back::START, &numbered(1, head.to_string().as_bytes())).await;
+            // (each piece whole: the line reads on, and drops those of one it stopped)
+            let mut at = 0u64;
+            while at < BIG && !answered.load(std::sync::atomic::Ordering::SeqCst) {
+                let piece: Vec<u8> = (at..(at + back::PIECE as u64).min(BIG)).map(|i| (i % 251) as u8).collect();
+                if wire::write(&mut w, back::DATA, &numbered(1, &piece)).await.is_err() {
+                    break;
+                }
+                at += piece.len() as u64;
+            }
+            if at >= BIG {
+                let _ = wire::write(&mut w, back::END, &numbered(1, &[])).await;
+            }
+            for _ in 0..600 {
+                if answered.load(std::sync::atomic::Ordering::SeqCst) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            send(&mut w, 2, json!({"what": "print", "title": "After the file", "copies": 1}), a_pdf(), true).await;
             std::future::pending::<()>().await;
         }
         send(&mut w, 1, json!({"what": "print", "title": "Quarterly report", "copies": 2}), a_pdf(), true).await;
@@ -167,6 +210,15 @@ async fn printer(stream: tokio::io::DuplexStream, log: mpsc::Sender<String>, job
     let reader = async {
         while let Ok(Some((k, b))) = wire::read(&mut r, 64).await {
             if k == back::GOT && b.len() >= 5 {
+                // (the big file's session keeps its words to itself: the first
+                // session's are counted in the log)
+                if jobs == Jobs::Big {
+                    if wire::u32_at(&b, 0) == 1 {
+                        BIG_OFF.store(&b[4..] == b"\0off", std::sync::atomic::Ordering::SeqCst);
+                        answered.store(true, std::sync::atomic::Ordering::SeqCst);
+                    }
+                    continue;
+                }
                 let _ = log.send(format!("back {} {} {}", wire::u32_at(&b, 0), b[4] == 1, String::from_utf8_lossy(&b[5..]))).await;
             }
         }
@@ -224,7 +276,9 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                 }
             }
             ToShell::Password { id, password } => {
-                let ok = password == b"right";
+                // ("big": as "right", with the printer's one big file)
+                let big = password == b"big";
+                let ok = password == b"right" || big;
                 let _ = to.send(FromShell::PasswordResult { id: id.clone(), ok, left: if ok { 3 } else { 2 }, next: String::new() }).await;
                 if ok {
                     let _ = to.send(FromShell::Asking { id: id.clone(), seconds: 30 }).await;
@@ -236,7 +290,14 @@ async fn shell(mut from: mpsc::Receiver<ToShell>, to: mpsc::Sender<FromShell>, p
                     let _ = to.send(FromShell::Files { id: id.clone(), stream: Box::new(a) }).await;
                     // (smaller than a piece, as a socket's buffer may be: the shell's pieces come in parts)
                     let (a, b) = tokio::io::duplex(48 << 10);
-                    tokio::spawn(printer(b, log.clone(), !PRINTED.swap(true, std::sync::atomic::Ordering::SeqCst)));
+                    let jobs = if big {
+                        Jobs::Big
+                    } else if PRINTED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                        Jobs::None
+                    } else {
+                        Jobs::Usual
+                    };
+                    tokio::spawn(printer(b, log.clone(), jobs));
                     let _ = to.send(FromShell::PrintOut { id, stream: Box::new(a) }).await;
                 }
             }
@@ -448,6 +509,88 @@ async fn rules(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sen
     // (what it would send of those goes nowhere: dropped here, and at the door)
     let sent = session.send_file(9, "after.txt", 3, &b"abc"[..], |_| {}, &std::sync::atomic::AtomicBool::new(false)).await;
     out.push((sent.is_err(), "rules: files off: nothing goes".into()));
+    let _ = input.send(Input::Bye).await;
+    let _ = shell.send(FromShell::Rules { off: vec![] }).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    out.extend(rules_mid_file(app, addr, zirah, shell).await);
+    out
+}
+
+/// Files turned off while a big one goes to the app (Send to), printing still
+/// on: the file stops at once, even with the app reading slowly (the line
+/// waiting to write), and the pages printed after it still come whole
+async fn rules_mid_file(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sender<FromShell>) -> Vec<(bool, String)> {
+    let mut out = Vec::new();
+    let session = match Session::open(app, addr, Some(zirah), "Check App", "linux").await {
+        Ok(s) => Arc::new(s),
+        Err(e) => return vec![(false, format!("rules mid-file: reaching it: {e:?}"))],
+    };
+    let _ = session.sign_in("big").await;
+    let (mut ev, input) = session.clone().run().await;
+    let (ftx, mut fdone) = mpsc::channel::<(u64, bool, Duration)>(1);
+    let (mtx, mut mid) = mpsc::channel::<()>(1);
+    let mut printed = None;
+    let mut file = None;
+    let mut turned = None;
+    let mut off_at = None;
+    let end = std::time::Instant::now() + Duration::from_secs(40);
+    while std::time::Instant::now() < end && (file.is_none() || printed.is_none()) {
+        tokio::select! {
+            e = ev.recv() => match e {
+                Some(Event::Sent { n, size, mut from, .. }) if n == 1 && size == BIG => {
+                    let (ftx, mtx) = (ftx.clone(), mtx.clone());
+                    tokio::spawn(async move {
+                        // (a slow reader: about 12 MB/s, so the line waits on it)
+                        let (mut got, mut buf, mut told) = (0u64, vec![0u8; 65536], None::<std::time::Instant>);
+                        let whole = loop {
+                            match from.read(&mut buf).await {
+                                Ok(Some(k)) => got += k as u64,
+                                Ok(None) => break true,
+                                Err(_) => break false,
+                            }
+                            if got >= 1 << 20 && told.is_none() {
+                                told = Some(std::time::Instant::now());
+                                let _ = mtx.send(()).await;
+                            }
+                            tokio::time::sleep(Duration::from_millis(5)).await;
+                        };
+                        let _ = ftx.send((got, whole, told.map(|t| t.elapsed()).unwrap_or_default())).await;
+                    });
+                }
+                Some(Event::Print { n, mut from, .. }) => {
+                    let (mut all, mut buf) = (Vec::new(), vec![0u8; 65536]);
+                    while let Ok(Some(k)) = from.read(&mut buf).await {
+                        all.extend_from_slice(&buf[..k]);
+                    }
+                    let whole = all == a_pdf();
+                    let _ = session.got(kind::PRINT_GOT, n, whole, if whole { "" } else { "short" }).await;
+                    printed = Some((n, whole));
+                }
+                Some(Event::TurnedOff(v)) => turned = Some(v),
+                Some(Event::Ended { why }) => {
+                    out.push((false, format!("rules mid-file: ended: {why}")));
+                    break;
+                }
+                None => break,
+                _ => {}
+            },
+            Some(()) = mid.recv() => {
+                off_at = Some(std::time::Instant::now());
+                let _ = shell.send(FromShell::Rules { off: vec!["files".into(), "send".into()] }).await;
+            }
+            Some(f) = fdone.recv() => file = Some(f),
+            _ = tokio::time::sleep(Duration::from_millis(200)) => {}
+        }
+    }
+    let (got, whole, after) = file.unwrap_or((0, true, Duration::ZERO));
+    out.push((
+        off_at.is_some() && !whole && got < BIG / 2 && after < Duration::from_secs(2) && BIG_OFF.load(std::sync::atomic::Ordering::SeqCst),
+        format!("rules: files turned off mid-way through a big Send to: stopped at once ({} of {} MB, {:?} after; the shell told \"off\")", got >> 20, BIG >> 20, after),
+    ));
+    out.push((
+        printed == Some((2, true)) && turned == Some(vec!["files".to_string(), "send".to_string()]),
+        format!("rules: printing still on: the pages after it came whole ({printed:?}); the app told {turned:?}"),
+    ));
     let _ = input.send(Input::Bye).await;
     let _ = shell.send(FromShell::Rules { off: vec![] }).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
