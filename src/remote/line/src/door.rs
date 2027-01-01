@@ -589,15 +589,16 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let system = plain_name(hello["system"].as_str().unwrap_or(""));
     let offers = wire::offered(&hello["offers"]);
     let come_back = offers.iter().any(|o| o == "come-back");
-    if offers.iter().any(|o| o == "service-away") {
-        st.says_away.lock().unwrap().insert(id.to_string());
-    }
     let mldsa = hello["mldsa"].as_str().and_then(unhex).unwrap_or_default();
     let sig = hello["sig"].as_str().and_then(unhex).unwrap_or_default();
     if !proof::check(&mldsa, &transcript, true, &sig) {
         end(&conn, &mut send, "bad-proof").await;
         st.tell(ToShell::Refused { address: address_text, why: "bad-proof".into(), path: path.into() }).await;
         return None;
+    }
+    // (only an app that proved itself is told why: stop_all's "service-away")
+    if offers.iter().any(|o| o == "service-away") {
+        st.says_away.lock().unwrap().insert(id.to_string());
     }
     let saved = st.peers.lock().unwrap().get(&app_key).map(|p| (p.peer.mldsa_key(), p.may.clone(), p.peer.name.clone()));
     let mut may = String::from("use");
