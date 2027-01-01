@@ -11,7 +11,7 @@ import "Icons.js" as Icons
 Window {
     id: win
     width: 1320; height: 860
-    minimumWidth: 960; minimumHeight: 560
+    minimumWidth: 960; minimumHeight: 540
     // Started for another app's message ("Send by email"): only its New message shows
     visible: !Mail.startup.fromApp
     color: "transparent"
@@ -384,6 +384,7 @@ Window {
                         Text {
                             x: 31; anchors.verticalCenter: parent.verticalCenter
                             visible: searchInput.text === "" && !searchInput.activeFocus
+                            width: parent.width - 41; elide: Text.ElideRight   // (a hint that doesn't fit is cut short inside its box)
                             text: qsTr("Search mail")
                             color: win.c.muted
                             font.family: win.t.font; font.pixelSize: Theme.fs(13)

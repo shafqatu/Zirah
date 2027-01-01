@@ -528,6 +528,7 @@ Item {
                         Text {
                             x: 14; anchors.verticalCenter: parent.verticalCenter
                             visible: subjectInput.text === "" && !subjectInput.activeFocus
+                            width: parent.width - 28; elide: Text.ElideRight   // (a hint that doesn't fit is cut short inside its box)
                             text: qsTr("Subject")
                             color: compose.c.muted
                             font.family: compose.t.font; font.pixelSize: Theme.fs(13)
