@@ -132,11 +132,27 @@ pub struct UpdateSeen {
 
 pub struct Store {
     dir: PathBuf,
+    /// Held for each change to zirahs.json, read to written: the Zirah can
+    /// make them come often (TURNED_OFF, coming back), and none is lost to
+    /// another at the same moment (the review's L2)
+    zirahs_lock: std::sync::Mutex<()>,
 }
 
 impl Store {
     pub fn new(dir: PathBuf) -> Self {
-        Self { dir }
+        Self { dir, zirahs_lock: std::sync::Mutex::new(()) }
+    }
+
+    /// One change to the paired Zirahs: read, changed by `f` (Ok(false): no
+    /// change, nothing written), written, with no other change between
+    fn change<T>(&self, f: impl FnOnce(&mut Vec<Saved>) -> Result<(T, bool), String>) -> Result<T, String> {
+        let _held = self.zirahs_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut all = self.zirahs();
+        let (out, changed) = f(&mut all)?;
+        if changed {
+            self.write_zirahs(&all)?;
+        }
+        Ok(out)
     }
 
     fn path(&self, name: &str) -> PathBuf {
@@ -170,28 +186,33 @@ impl Store {
     }
 
     pub fn save_zirahs(&self, zirahs: &[Saved]) -> Result<(), String> {
+        let _held = self.zirahs_lock.lock().unwrap_or_else(|e| e.into_inner());
+        self.write_zirahs(zirahs)
+    }
+
+    fn write_zirahs(&self, zirahs: &[Saved]) -> Result<(), String> {
         let text = serde_json::to_vec_pretty(&ZirahsFile { v: 1, zirahs: zirahs.to_vec() }).map_err(|e| e.to_string())?;
         write_private(&self.path("zirahs.json"), &text).map_err(|e| format!("the paired Zirahs can't be saved: {e}"))
     }
 
     /// A Zirah just paired: kept by its keys (pairing again replaces the old entry)
     pub fn add(&self, zirah: Zirah) -> Result<Saved, String> {
-        let mut all = self.zirahs();
-        let id = zirah.peer.id();
-        all.retain(|s| s.id() != id);
-        // (paired anew: Ask again, and its rules not seen yet)
-        let saved = Saved { zirah, paired_at: now(), last_seen: now(), relay: String::new(), last_path: String::new(), from_zirah: String::new(), rules_off: Vec::new() };
-        all.insert(0, saved.clone());
-        self.save_zirahs(&all)?;
-        Ok(saved)
+        self.change(|all| {
+            let id = zirah.peer.id();
+            all.retain(|s| s.id() != id);
+            // (paired anew: Ask again, and its rules not seen yet)
+            let saved = Saved { zirah, paired_at: now(), last_seen: now(), relay: String::new(), last_path: String::new(), from_zirah: String::new(), rules_off: Vec::new() };
+            all.insert(0, saved.clone());
+            Ok((saved, true))
+        })
     }
 
     /// Reached again: where (None: through its relay, whose address isn't
     /// the Zirah's), its name, look and relay now, and the way the line went
     /// (the keys never change here)
     pub fn seen(&self, id: &str, address: Option<&str>, name: &str, look: &str, relay: Option<&str>, path: &str) {
-        let mut all = self.zirahs();
-        if let Some(s) = all.iter_mut().find(|s| s.id() == id) {
+        let _ = self.change(|all| {
+            let Some(s) = all.iter_mut().find(|s| s.id() == id) else { return Ok(((), false)) };
             if let Some(address) = address {
                 s.zirah.addresses.retain(|a| a != address);
                 s.zirah.addresses.insert(0, address.to_string());
@@ -207,16 +228,17 @@ impl Store {
                 s.zirah.look = look.to_string();
             }
             s.last_seen = now();
-            let _ = self.save_zirahs(&all);
-        }
+            Ok(((), true))
+        });
     }
 
     /// Files and pages from this Zirah: Ask, Always or Never
     pub fn set_from_zirah(&self, id: &str, choice: Takes) -> Result<(), String> {
-        let mut all = self.zirahs();
-        let s = all.iter_mut().find(|s| s.id() == id).ok_or_else(|| "That Zirah isn’t paired with this computer.".to_string())?;
-        s.from_zirah = choice.word().to_string();
-        self.save_zirahs(&all)
+        self.change(|all| {
+            let s = all.iter_mut().find(|s| s.id() == id).ok_or_else(|| "That Zirah isn’t paired with this computer.".to_string())?;
+            s.from_zirah = choice.word().to_string();
+            Ok(((), true))
+        })
     }
 
     /// The Zirahs files and pages are never taken from (their key ids)
@@ -228,19 +250,21 @@ impl Store {
     pub fn rules_seen(&self, id: &str, off: &[String]) {
         let mut off: Vec<String> = off.iter().filter(|n| line::desk::RULED.contains(&n.as_str())).cloned().collect();
         off.dedup();
-        let mut all = self.zirahs();
-        if let Some(s) = all.iter_mut().find(|s| s.id() == id) {
-            if s.rules_off != off {
-                s.rules_off = off;
-                let _ = self.save_zirahs(&all);
+        let _ = self.change(|all| {
+            let Some(s) = all.iter_mut().find(|s| s.id() == id) else { return Ok(((), false)) };
+            if s.rules_off == off {
+                return Ok(((), false));
             }
-        }
+            s.rules_off = off;
+            Ok(((), true))
+        });
     }
 
     pub fn forget(&self, id: &str) -> Result<(), String> {
-        let mut all = self.zirahs();
-        all.retain(|s| s.id() != id);
-        self.save_zirahs(&all)
+        self.change(|all| {
+            all.retain(|s| s.id() != id);
+            Ok(((), true))
+        })
     }
 
     pub fn settings(&self) -> Settings {
@@ -279,8 +303,18 @@ fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
             let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
         }
     }
-    let tmp = path.with_extension("json.new");
-    let _ = std::fs::remove_file(&tmp);
+    // (a name of its own each time: two writes at once never share one; the review's L2)
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let tmp = path.with_extension(format!("json.{}-{}-{stamp}.new", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let written = write_then_rename(&tmp, path, bytes);
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    written
+}
+
+fn write_then_rename(tmp: &Path, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -288,17 +322,18 @@ fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let mut f = options.open(&tmp)?;
+    let mut f = options.open(tmp)?;
     f.write_all(bytes)?;
     f.sync_all()?;
     drop(f);
-    std::fs::rename(&tmp, path)
+    std::fs::rename(tmp, path)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use line::keys::{hex, Peer};
+    use std::sync::Arc;
 
     fn scratch(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("zirah-remote-test-{}-{name}", std::process::id()));
@@ -320,6 +355,69 @@ mod tests {
             let mode = std::fs::metadata(dir.join("identity.json")).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o600);
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Changes at the same moment from several threads (the Zirah's
+    // TURNED_OFF and come-backs beside a click on Never): none is lost, the
+    // file always reads whole, and no temp file is left (the review's L2)
+    #[test]
+    fn changes_at_once_are_all_kept() {
+        let dir = scratch("at-once");
+        let store = Arc::new(Store::new(dir.clone()));
+        let make = |name: &str| {
+            let z = Identity::generate().unwrap();
+            Zirah {
+                peer: Peer { ed25519: hex(&z.ed25519), mldsa: hex(&z.mldsa_public), name: name.into(), system: "zirah".into() },
+                look: "Glass".into(),
+                addresses: vec!["192.168.1.20:4741".into()],
+                may: "use".into(),
+            }
+        };
+        let a = store.add(make("A")).unwrap().id();
+        let b = store.add(make("B")).unwrap().id();
+        let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let reader = std::thread::spawn({
+            let (dir, done) = (dir.clone(), done.clone());
+            move || {
+                let mut reads = 0;
+                while !done.load(std::sync::atomic::Ordering::SeqCst) {
+                    let t = std::fs::read_to_string(dir.join("zirahs.json")).unwrap();
+                    assert_eq!(serde_json::from_str::<ZirahsFile>(&t).unwrap().zirahs.len(), 2, "read whole");
+                    reads += 1;
+                }
+                reads
+            }
+        });
+        let threads: Vec<_> = (0..4)
+            .map(|t| {
+                let (store, a, b) = (store.clone(), a.clone(), b.clone());
+                std::thread::spawn(move || {
+                    for i in 0..60 {
+                        match t {
+                            0 => store.seen(&a, Some(&format!("192.168.1.{}:4741", i % 200)), "A", "Glass", None, "udp"),
+                            1 => store.rules_seen(&a, &[if i % 2 == 0 { "print" } else { "send" }.to_string()]),
+                            2 => store.set_from_zirah(&b, if i % 2 == 0 { Takes::Always } else { Takes::Never }).unwrap(),
+                            _ => store.seen(&b, None, "B", "Glass", Some("relay.example.com:443"), "relay"),
+                        }
+                    }
+                })
+            })
+            .collect();
+        for t in threads {
+            t.join().unwrap();
+        }
+        done.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(reader.join().unwrap() > 0);
+        let all = store.zirahs();
+        let (za, zb) = (all.iter().find(|s| s.id() == a).unwrap(), all.iter().find(|s| s.id() == b).unwrap());
+        // (each thread's last word is there)
+        assert_eq!(za.zirah.addresses[0], "192.168.1.59:4741");
+        assert_eq!(za.rules_off, vec!["send".to_string()]);
+        assert_eq!(zb.from_zirah(), Takes::Never);
+        assert_eq!(zb.last_path, "relay");
+        let left: Vec<String> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".new")).collect();
+        assert!(left.is_empty(), "{left:?}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
