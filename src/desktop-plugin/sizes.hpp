@@ -40,6 +40,7 @@
 #include <climits>
 #include <cstdint>
 #include <cstdlib>
+#include <string_view>
 #include <vector>
 
 namespace zirah_sizes
@@ -75,6 +76,35 @@ struct box_t
 
     bool operator ==(const box_t&) const = default;
 };
+
+// A Windows program's least (0.9.14). Wine's Wayland driver tells the desktop
+// the least and the most only for a window that may not be resized (both its
+// size); one that may be says none, so a Windows program could be dragged down
+// to a strip. So a window of Zirah's Windows apps (app id
+// zirah.windows.<app>.<program>, src/windows/CONTRACT.md: every Windows
+// program's, Open once's too) that says no least at all is given this one, in
+// points like every least, and never more than a most it says. Every other
+// app keeps what it says, none included.
+constexpr int WINDOWS_LEAST_WIDTH  = 320;
+constexpr int WINDOWS_LEAST_HEIGHT = 200;
+
+inline bool windows_program(std::string_view app_id)
+{
+    return app_id.starts_with("zirah.windows.");
+}
+
+/** An app's least as the desktop keeps it (its surface's, 0 for none): a
+ *  Windows program's floor when it says none */
+inline void least_for(std::string_view app_id, int& min_width, int& min_height, int max_width, int max_height)
+{
+    if ((min_width > 0) || (min_height > 0) || !windows_program(app_id))
+    {
+        return;
+    }
+
+    min_width  = max_width > 0 ? std::min(WINDOWS_LEAST_WIDTH, max_width) : WINDOWS_LEAST_WIDTH;
+    min_height = max_height > 0 ? std::min(WINDOWS_LEAST_HEIGHT, max_height) : WINDOWS_LEAST_HEIGHT;
+}
 
 /** The least and the most a window may be, its frame included; 0: none */
 struct limits_t

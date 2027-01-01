@@ -65,6 +65,35 @@ private slots:
         QCOMPARE(clamp({300, 100, 900, 680}, fixed, RIGHT | TOP, 0), (box_t{240, 100, 960, 680}));
     }
 
+    // A Windows program that may be resized says no least (Wine's Wayland driver):
+    // it gets 320 × 200, and no other app does
+    void windowsProgramsHaveAFloor()
+    {
+        const auto least = [](const char *app, int w, int h, int maxw = 0, int maxh = 0) {
+            least_for(app, w, h, maxw, maxh);
+            return box_t{0, 0, w, h};
+        };
+        const char *notepad = "zirah.windows.notepad-plus-plus-3f9a.notepad++.exe";
+        QCOMPARE(least(notepad, 0, 0), (box_t{0, 0, 320, 200}));
+        QCOMPARE(least("zirah.windows.once-1a2b.setup.exe", 0, 0), (box_t{0, 0, 320, 200}));
+        // Not more than a most it says
+        QCOMPARE(least(notepad, 0, 0, 280, 0), (box_t{0, 0, 280, 200}));
+        QCOMPARE(least(notepad, 0, 0, 0, 150), (box_t{0, 0, 320, 150}));
+        // Its own least (a window of one size says least = most) stays
+        QCOMPARE(least(notepad, 180, 90, 180, 90), (box_t{0, 0, 180, 90}));
+        QCOMPARE(least(notepad, 100, 0), (box_t{0, 0, 100, 0}));
+        // Every other app as it says, none included; a lookalike isn't one
+        QCOMPARE(least("org.zirah.notes", 0, 0), (box_t{0, 0, 0, 0}));
+        QCOMPARE(least("notepad.exe", 0, 0), (box_t{0, 0, 0, 0}));
+        QCOMPARE(least("zirah.windowsfoo", 0, 0), (box_t{0, 0, 0, 0}));
+        QCOMPARE(least("", 0, 0), (box_t{0, 0, 0, 0}));
+        // Dragged by its bottom right down to a strip, with Zirah's frame: it stops there
+        int w = 0, h = 0;
+        least_for(notepad, w, h, 0, 0);
+        const limits_t l = with_frame(w, h, 0, 0, 14, 46);
+        QCOMPARE(clamp({200, 100, 60, 30}, l, LEFT | TOP, 0), (box_t{200, 100, 334, 246}));
+    }
+
     // Snapped: from the screen edge it's against, toward the middle, on the screen
     void snappedGrowsInward()
     {
