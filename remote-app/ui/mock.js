@@ -131,6 +131,8 @@ window.ZirahMock = (function () {
         }
       },
       full_screens: () => null,
+      // (a test window may give the page its own computer's: out/zrkeys-0914)
+      key_table: () => window.__mockKeyTable || null,
       clipboard_to_zirah: () => null,
       files_stop: () => { window.__mockFilesStopped = true; },
       incoming_stop: ({ n }) => { window.__mockIncomingStopped = n; },

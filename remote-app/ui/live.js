@@ -350,7 +350,11 @@ const ZirahLive = (function () {
     let hold = null;    // ⌘V/Ctrl+V: this computer's clipboard goes over first
     function send(ev) {
       if (L.can !== 'use' || L.stopped) return;
-      if (ev.t === 'pointer' && Q.length && Q[Q.length - 1].t === 'pointer') Q[Q.length - 1] = ev;
+      const last = Q.length ? Q[Q.length - 1] : null;
+      if (ev.t === 'pointer' && last && last.t === 'pointer') Q[Q.length - 1] = ev;
+      // (text typed a character at a time goes as one, up to 4 KB: the Zirah
+      // types each piece before what comes after it)
+      else if (ev.t === 'text' && last && last.t === 'text' && last.text.length + ev.text.length <= 4096) Q[Q.length - 1] = { t: 'text', text: last.text + ev.text };
       else Q.push(ev);
       flush();
     }
@@ -429,10 +433,46 @@ const ZirahLive = (function () {
 
     // Keys, by their place on the keyboard (keys.js)
     const held = new Map();
+    // Modifiers down at the Zirah only because a key's own event said so (their
+    // own key's event came first, or never): let go once no other key is down
+    const added = new Set();
     const tap = (code) => { send({ t: 'key', code, down: true }); send({ t: 'key', code, down: false }); };
+    const press = (place, code) => { held.set(place, code); send({ t: 'key', code, down: true }); };
+    const lift = (place) => {
+      const code = held.get(place);
+      held.delete(place);
+      added.delete(place);
+      if (code) send({ t: 'key', code, down: false });
+    };
     function releaseAll() {
       for (const code of held.values()) send({ t: 'key', code, down: false });
       held.clear();
+      added.clear();
+    }
+    // The Zirah's modifiers as this key's event has them (keys.js modsFor)
+    function modsAs(e) {
+      const m = ZirahKeys.modsFor(e, (p) => held.has(p));
+      for (const p of m.lift) lift(p);
+      for (const p of m.press) {
+        press(p, ZirahKeys.evdev(p));
+        added.add(p);
+      }
+    }
+    const othersDown = () => [...held.keys()].some((p) => !ZirahKeys.MODIFIERS.has(p));
+    function liftAdded() {
+      if (!othersDown()) for (const p of [...added]) lift(p);
+    }
+    // What each key types on this computer's layout (the app's key_table: a
+    // Mac's), asked for at the start, when the window comes to the front and
+    // when the Zirah takes a new layout from here; null where it isn't known
+    let typed = null;
+    // When a program last typed here (a key event taken for its characters):
+    // for a second after, a key goes down and up at once, as such a program
+    // may never say it went up (the Zirah would repeat it)
+    let typingAt = -1e9;
+    function learnKeys() {
+      if (!opts.keyTable || L.stopped) return;
+      Promise.resolve(opts.keyTable()).then((t) => { typed = t && typeof t === 'object' ? t : null; }).catch(() => {});
     }
     // An input method at work (composing, or a key it took): its text comes at compositionend
     const imeKey = (e) => L.text && L.can === 'use' && (e.isComposing || e.keyCode === 229);
@@ -457,17 +497,38 @@ const ZirahLive = (function () {
         if (!e.repeat && opts.power) opts.power();
         return;
       }
+      // A program typing (key code 0 with the character it means): the
+      // characters, as text, or the key it names; never its key's own letter.
+      // (Text only to a Zirah that takes it: to one that doesn't, the key, as ever.)
+      const other = ZirahKeys.stands(e, typed);
+      if (other && (other.key || (L.text && L.can === 'use'))) {
+        // (the same key, still down from a press whose way up never came: up first)
+        if (held.has(e.code) && !e.repeat) lift(e.code);
+        typingAt = performance.now();
+        if (other.key) tap(other.key);
+        else sendText(other.text);
+        return;
+      }
       const code = ZirahKeys.evdev(e.code);
       if (!code) return;
       // macOS says Caps Lock went down when it turns on, up when it turns off
       if (opts.mac && e.code === 'CapsLock') return tap(code);
       // The Zirah repeats a held key by itself
       if (e.repeat) return;
+      const modifier = ZirahKeys.MODIFIERS.has(e.code);
+      if (!modifier) modsAs(e);
+      // Down here already, with no repeat: its way up never came (a program
+      // that sends only presses). Up first, or the Zirah takes this press for
+      // the same one and it's lost (one letter short)
+      if (held.has(e.code)) lift(e.code);
       if (e.code === 'KeyV' && (e.metaKey || e.ctrlKey) && opts.beforePaste && !hold) hold = Promise.resolve(opts.beforePaste()).catch(() => {});
       // macOS never says a key went up while ⌘ is held: press and let go at once
-      if (opts.mac && e.metaKey && !ZirahKeys.MODIFIERS.has(e.code)) return tap(code);
-      held.set(e.code, code);
-      send({ t: 'key', code, down: true });
+      if (opts.mac && e.metaKey && !modifier) return tap(code);
+      press(e.code, code);
+      if (!modifier && performance.now() - typingAt < 1000) {
+        lift(e.code);
+        liftAdded();
+      }
     }
     function keyup(e) {
       if (L.stopped) return;
@@ -478,26 +539,21 @@ const ZirahLive = (function () {
       const code = ZirahKeys.evdev(e.code);
       if (!code) return;
       if (opts.mac && e.code === 'CapsLock') return tap(code);
-      if (held.has(e.code)) {
-        held.delete(e.code);
-        send({ t: 'key', code, down: false });
-      }
+      if (held.has(e.code)) lift(e.code);
       if (opts.mac && (e.code === 'MetaLeft' || e.code === 'MetaRight')) {
-        for (const [c, v] of [...held]) {
-          if (!ZirahKeys.MODIFIERS.has(c)) {
-            held.delete(c);
-            send({ t: 'key', code: v, down: false });
-          }
+        for (const p of [...held.keys()]) {
+          if (!ZirahKeys.MODIFIERS.has(p)) lift(p);
         }
       }
+      liftAdded();
     }
     // What an input method composed, and what a picker typed (the Mac's
     // emoji and symbols, an accent held down): to the Zirah as text
     let composed = null;
-    const sendText = (text) => {
+    function sendText(text) {
       if (!text || !L.text || L.can !== 'use') return;
       send({ t: 'text', text });
-    };
+    }
     ime.addEventListener('compositionend', (e) => {
       composed = { text: e.data, at: performance.now() };
       sendText(e.data);
@@ -515,6 +571,7 @@ const ZirahLive = (function () {
     window.addEventListener('keydown', keydown, true);
     window.addEventListener('keyup', keyup, true);
     window.addEventListener('blur', away);
+    window.addEventListener('focus', learnKeys);
     document.addEventListener('visibilitychange', hidden);
 
     return {
@@ -526,6 +583,7 @@ const ZirahLive = (function () {
         screen.classList.toggle('see', L.can !== 'use');
         if (g.width && g.height) size(g.width, g.height);
         viewNow();
+        if (L.can === 'use') learnKeys();
         const ok = await configure(g.codec);
         focusTarget();
         return ok;
@@ -560,6 +618,8 @@ const ZirahLive = (function () {
                      keyWaits: L.keyWaits, errors: L.errors, tiles: L.tiles.length, tilesDrawn: L.tileCount, tilesSkipped: L.tileSkipped,
                      decodeMs: Math.round(L.decodeMs * 10) / 10, waitingForKey: L.needKey, view: L.view }),
       releaseAll,
+      /** The Zirah took a new layout from here: what each key types, again */
+      keysChanged: learnKeys,
       /** The connection ended: the last picture stays, keys and the pointer stay here */
       end() {
         releaseAll();
@@ -579,6 +639,7 @@ const ZirahLive = (function () {
         window.removeEventListener('keydown', keydown, true);
         window.removeEventListener('keyup', keyup, true);
         window.removeEventListener('blur', away);
+        window.removeEventListener('focus', learnKeys);
         document.removeEventListener('visibilitychange', hidden);
         ro.disconnect();
         clearTimeout(viewTimer);
