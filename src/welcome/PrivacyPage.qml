@@ -29,72 +29,231 @@ Item {
         ink: Look.hue(hue).ink
     }
 
-    StepHeader {
-        id: header
-        width: parent.width
-        eyebrow: page.host ? page.host.stepText("privacy") : ""
-        title: qsTr("Your privacy")
-        sub: qsTr("What leaves this computer, and what apps may know.")
-    }
+    // What the step shows above its footer, scrolling in a window or screen too short
+    // for it (a small screen at 150 %: 960 × 600 full screen, a 960 × 540 window)
+    PageBody {
+        anchors.fill: parent
 
-    Hero {
-        id: hero
-        y: header.height + (page.reports ? 12 : 16)
-        width: parent.width
-        height: page.reports ? 104 : 128
-        hue: page.amber
-        Rectangle {
-            x: 20; anchors.verticalCenter: parent.verticalCenter
-            width: page.reports ? 64 : 72; height: width; radius: Look.square ? 0 : width / 2
-            color: Look.mono ? Look.paper : Look.hue(page.amber).soft
-            border.width: 1; border.color: Look.mono ? Look.ink : page.hh.line
-            PathIcon {
-                anchors.centerIn: parent
-                size: 40; lineWidth: 1.8
-                path: "M12 3l7 3v5c0 4.5-3 8.5-7 10c-4-1.5-7-5.5-7-10V6z M8 12s1.6-2.6 4-2.6 4 2.6 4 2.6-1.6 2.6-4 2.6S8 12 8 12z M12 11.4h.01"
-                color: page.hh.ink
+        StepHeader {
+            id: header
+            width: parent.width
+            eyebrow: page.host ? page.host.stepText("privacy") : ""
+            title: qsTr("Your privacy")
+            sub: qsTr("What leaves this computer, and what apps may know.")
+        }
+
+        Hero {
+            id: hero
+            y: header.height + (page.reports ? 12 : 16)
+            width: parent.width
+            // (taller when its words need it: German's heading takes three lines beside the counters)
+            height: Math.max(page.reports ? 104 : 128, heroWords.implicitHeight + 24, counters.implicitHeight + 24)
+            hue: page.amber
+            Rectangle {
+                x: 20; anchors.verticalCenter: parent.verticalCenter
+                width: page.reports ? 64 : 72; height: width; radius: Look.square ? 0 : width / 2
+                color: Look.mono ? Look.paper : Look.hue(page.amber).soft
+                border.width: 1; border.color: Look.mono ? Look.ink : page.hh.line
+                PathIcon {
+                    anchors.centerIn: parent
+                    size: 40; lineWidth: 1.8
+                    path: "M12 3l7 3v5c0 4.5-3 8.5-7 10c-4-1.5-7-5.5-7-10V6z M8 12s1.6-2.6 4-2.6 4 2.6 4 2.6-1.6 2.6-4 2.6S8 12 8 12z M12 11.4h.01"
+                    color: page.hh.ink
+                }
+            }
+            Column {
+                id: heroWords
+                x: page.reports ? 100 : 110; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - 3 * 96 - 22
+                spacing: 4
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: qsTr("Nothing about how you use this computer is sent to us")
+                    color: page.k.text
+                    font.family: Theme.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    lineHeight: 1.2
+                    text: qsTr("No usage tracking and no ads. The only automatic connections are the checks for updates, and Security Center lists them.")
+                    color: page.k.muted
+                    font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                }
+            }
+            Row {
+                id: counters
+                anchors.right: parent.right; anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                Repeater {
+                    model: [qsTr("usage reports sent"), page.reports ? qsTr("problem reports sent") : qsTr("crash reports sent"), qsTr("advertising IDs kept")]
+                    delegate: Rectangle {
+                        id: counter
+                        required property string modelData
+                        width: 88; height: Math.max(page.reports ? 70 : 76, nums.implicitHeight + 12)   // Mono's wider letters wrap to three lines
+                        radius: page.k.ir
+                        color: page.hh.chip
+                        border.width: 1; border.color: page.hh.chipBorder
+                        // (a word longer than the counter, "Nutzungsberichte", gets smaller letters, not broken in two)
+                        FontMetrics { id: countMetrics; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
+                        readonly property real longestWord: Math.max(1, ...counter.modelData.split(/\s+/).map(w => countMetrics.advanceWidth(w)))
+                        Column {
+                            id: nums
+                            anchors.centerIn: parent
+                            width: parent.width - 10
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "0"; color: page.hh.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(26); font.weight: Font.Bold }
+                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: counter.modelData
+                                   color: page.k.muted; font.family: Theme.t.font
+                                   font.pixelSize: Math.max(Theme.fs(8.5), Math.min(Theme.fs(10.5), Math.floor(Theme.fs(10.5) * (width - 1) / counter.longestWord))) }
+                        }
+                    }
+                }
             }
         }
-        Column {
-            x: page.reports ? 100 : 110; anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - x - 3 * 96 - 22
-            spacing: 4
-            Text {
-                width: parent.width
-                wrapMode: Text.Wrap
-                text: qsTr("Nothing about how you use this computer is sent to us")
-                color: page.k.text
-                font.family: Theme.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold
-            }
-            Text {
-                width: parent.width
-                wrapMode: Text.Wrap
-                lineHeight: 1.2
-                text: qsTr("No usage tracking and no ads. The only automatic connections are the checks for updates, and Security Center lists them.")
-                color: page.k.muted
-                font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
-            }
+
+        // The three choices
+        Tile {
+            id: choices
+            visible: !page.reports
+            y: hero.y + hero.height + 14
+            width: parent.width
+            height: 210
+            big: true
+            CameraRow { x: 16; y: 0; width: parent.width - 32 }
+            Rectangle { x: 16; y: 70; width: parent.width - 32; height: 1; color: page.k.line }
+            MicRow { x: 16; y: 70; width: parent.width - 32 }
+            Rectangle { x: 16; y: 140; width: parent.width - 32; height: 1; color: page.k.line }
+            FirmwareRow { x: 16; y: 140; width: parent.width - 32 }
         }
-        Row {
-            anchors.right: parent.right; anchors.rightMargin: 16
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
-            Repeater {
-                model: [qsTr("usage reports sent"), page.reports ? qsTr("problem reports sent") : qsTr("crash reports sent"), qsTr("advertising IDs kept")]
-                delegate: Rectangle {
-                    id: counter
-                    required property string modelData
-                    width: 88; height: Math.max(page.reports ? 70 : 76, nums.implicitHeight + 12)   // Mono's wider letters wrap to three lines
-                    radius: page.k.ir
-                    color: page.hh.chip
-                    border.width: 1; border.color: page.hh.chipBorder
+
+        // ---- Problem reports (the board ReportsAround, "Welcome") -------------------
+        Tile {
+            id: reportsTile
+            visible: page.reports
+            y: hero.y + hero.height + 12
+            width: parent.width
+            height: reportsCol.implicitHeight + 26
+            big: true
+            edge: Look.mono ? Look.ink : Theme.t.accent
+            edgeWidth: 2
+            Column {
+                id: reportsCol
+                x: 16; y: 13
+                width: parent.width - 32
+                spacing: 10
+                Item {
+                    width: parent.width
+                    height: Math.max(36, reportsHead.implicitHeight)
+                    RowIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        hue: Theme.t.accent
+                        path: "M6 3h8l4 4v14H6z M14 3v4h4 M9 11h6 M9 14.5h6 M9 18h4"
+                    }
                     Column {
-                        id: nums
-                        anchors.centerIn: parent
-                        width: parent.width - 10
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "0"; color: page.hh.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(26); font.weight: Font.Bold }
-                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: counter.modelData
-                               color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5) }
+                        id: reportsHead
+                        x: 48; anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - x - links.width - 12
+                        spacing: 2
+                        Row {
+                            spacing: 8
+                            Text { text: qsTr("When an app stops by mistake"); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(14.5); font.weight: Font.DemiBold }
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: newText.implicitWidth + 10; height: 17; radius: page.k.boxR
+                                color: Look.mono ? Look.paper : Qt.alpha(Theme.t.accent, 0.14)
+                                border.width: Look.mono ? 1 : 0; border.color: Look.ink
+                                Text { id: newText; anchors.centerIn: parent; text: qsTr("NEW"); color: Look.mono ? Look.ink : Theme.t.accent; font.family: Theme.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.Bold }
+                            }
+                        }
+                        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Reports help fix the fault. You choose if they go, and how."); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
+                    }
+                    Row {
+                        id: links
+                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                        WordLink { text: qsTr("What’s sent"); onClicked: page.sheet = "sent" }
+                        Text { text: "·"; color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
+                        WordLink { text: qsTr("Privacy"); onClicked: page.sheet = "privacy" }
+                    }
+                }
+                // Ask (picked), by themselves, don't ask
+                Row {
+                    id: ways
+                    width: parent.width
+                    spacing: 10
+                    readonly property real tall: Math.max(askWay.implicitHeight, itselfWay.implicitHeight, neverWay.implicitHeight)
+                    Way { id: askWay; value: "ask"; width: (ways.width - 20) * 0.28; height: ways.tall
+                          title: qsTr("Ask me each time"); text: qsTr("A card asks, and shows you the report first. Nothing goes without your yes.")
+                          pic: "M10 12h44v26H10z M10 18h44 M16 26h20 M16 31h14 M40 30h10v6H40z" }
+                    Way { id: itselfWay; value: "itself"; width: (ways.width - 20) * 0.42; height: ways.tall
+                          title: qsTr("Send them by themselves")
+                          text: qsTr("When an app stops by mistake, Zirah sends where it failed, the Zirah version and your computer’s chip, graphics and memory. Never your files, your words, names or internet address. Kept 90 days, then deleted. You can turn this off at any time.")
+                          pic: "M10 12h44v26H10z M18 25l8 6 16-12 M48 6l6 6-6 6" }
+                    Way { id: neverWay; value: "never"; width: (ways.width - 20) * 0.30; height: ways.tall
+                          title: qsTr("Don’t ask"); text: qsTr("Nothing is sent. Console still keeps what happened, here on this computer.")
+                          pic: "M10 12h44v26H10z M24 20l16 12 M40 20L24 32" }
+                }
+                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Under 16? Ask a parent or guardian before you pick “by themselves”."); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
+            }
+        }
+
+        // The camera and the microphone beside each other, then firmware
+        Row {
+            id: devices
+            visible: page.reports
+            y: reportsTile.y + reportsTile.height + 10
+            width: parent.width
+            spacing: 10
+            Tile { width: (parent.width - 10) / 2; height: 64; CameraRow { x: 14; width: parent.width - 28; height: 64 } }
+            Tile { width: (parent.width - 10) / 2; height: 64; MicRow { x: 14; width: parent.width - 28; height: 64 } }
+        }
+
+        Tile {
+            visible: page.reports
+            y: devices.y + devices.height + 10
+            width: parent.width
+            height: 64
+            FirmwareRow { x: 14; width: parent.width - 28; height: 64 }
+        }
+
+        // Always on, whatever is chosen
+        Text {
+            id: alwaysTitle
+            visible: !page.reports
+            y: choices.y + choices.height + 16
+            text: qsTr("Always on, at both levels")
+            color: page.k.text
+            font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
+        }
+
+        Row {
+            visible: !page.reports
+            y: alwaysTitle.y + alwaysTitle.height + 8
+            width: parent.width
+            spacing: 10
+            Repeater {
+                model: [["#0EA5E9", "M3 7h12v10H3z M15 10l6-3v10l-6-3", qsTr("Camera"), qsTr("Apps ask first; a light shows while it’s on.")],
+                        ["#F43F5E", "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3", qsTr("Microphone"), qsTr("Apps ask first; a light shows while it listens.")],
+                        ["#8B5CF6", "M3 4h18v12H3z M8 20h8 M12 16v4", qsTr("Your screen"), qsTr("Recording or sharing it asks, every time.")]]
+                delegate: Tile {
+                    id: always
+                    required property var modelData
+                    width: (parent.width - 20) / 3; height: 62
+                    RowIcon {
+                        x: 12; anchors.verticalCenter: parent.verticalCenter
+                        width: 32; height: 32; iconSize: 16
+                        hue: always.modelData[0]
+                        path: always.modelData[1]
+                    }
+                    Column {
+                        x: 54; anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 64
+                        spacing: 1
+                        Text { text: always.modelData[2]; color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                        Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: always.modelData[3]
+                               color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
                     }
                 }
             }
@@ -178,109 +337,6 @@ Item {
         }
     }
 
-    // The three choices
-    Tile {
-        id: choices
-        visible: !page.reports
-        y: hero.y + hero.height + 14
-        width: parent.width
-        height: 210
-        big: true
-        CameraRow { x: 16; y: 0; width: parent.width - 32 }
-        Rectangle { x: 16; y: 70; width: parent.width - 32; height: 1; color: page.k.line }
-        MicRow { x: 16; y: 70; width: parent.width - 32 }
-        Rectangle { x: 16; y: 140; width: parent.width - 32; height: 1; color: page.k.line }
-        FirmwareRow { x: 16; y: 140; width: parent.width - 32 }
-    }
-
-    // ---- Problem reports (the board ReportsAround, "Welcome") -------------------
-    Tile {
-        id: reportsTile
-        visible: page.reports
-        y: hero.y + hero.height + 12
-        width: parent.width
-        height: reportsCol.implicitHeight + 26
-        big: true
-        edge: Look.mono ? Look.ink : Theme.t.accent
-        edgeWidth: 2
-        Column {
-            id: reportsCol
-            x: 16; y: 13
-            width: parent.width - 32
-            spacing: 10
-            Item {
-                width: parent.width
-                height: Math.max(36, reportsHead.implicitHeight)
-                RowIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    hue: Theme.t.accent
-                    path: "M6 3h8l4 4v14H6z M14 3v4h4 M9 11h6 M9 14.5h6 M9 18h4"
-                }
-                Column {
-                    id: reportsHead
-                    x: 48; anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - x - links.width - 12
-                    spacing: 2
-                    Row {
-                        spacing: 8
-                        Text { text: qsTr("When an app stops by mistake"); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(14.5); font.weight: Font.DemiBold }
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: newText.implicitWidth + 10; height: 17; radius: page.k.boxR
-                            color: Look.mono ? Look.paper : Qt.alpha(Theme.t.accent, 0.14)
-                            border.width: Look.mono ? 1 : 0; border.color: Look.ink
-                            Text { id: newText; anchors.centerIn: parent; text: qsTr("NEW"); color: Look.mono ? Look.ink : Theme.t.accent; font.family: Theme.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.Bold }
-                        }
-                    }
-                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Reports help fix the fault. You choose if they go, and how."); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
-                }
-                Row {
-                    id: links
-                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
-                    WordLink { text: qsTr("What’s sent"); onClicked: page.sheet = "sent" }
-                    Text { text: "·"; color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
-                    WordLink { text: qsTr("Privacy"); onClicked: page.sheet = "privacy" }
-                }
-            }
-            // Ask (picked), by themselves, don't ask
-            Row {
-                id: ways
-                width: parent.width
-                spacing: 10
-                readonly property real tall: Math.max(askWay.implicitHeight, itselfWay.implicitHeight, neverWay.implicitHeight)
-                Way { id: askWay; value: "ask"; width: (ways.width - 20) * 0.28; height: ways.tall
-                      title: qsTr("Ask me each time"); text: qsTr("A card asks, and shows you the report first. Nothing goes without your yes.")
-                      pic: "M10 12h44v26H10z M10 18h44 M16 26h20 M16 31h14 M40 30h10v6H40z" }
-                Way { id: itselfWay; value: "itself"; width: (ways.width - 20) * 0.42; height: ways.tall
-                      title: qsTr("Send them by themselves")
-                      text: qsTr("When an app stops by mistake, Zirah sends where it failed, the Zirah version and your computer’s chip, graphics and memory. Never your files, your words, names or internet address. Kept 90 days, then deleted. You can turn this off at any time.")
-                      pic: "M10 12h44v26H10z M18 25l8 6 16-12 M48 6l6 6-6 6" }
-                Way { id: neverWay; value: "never"; width: (ways.width - 20) * 0.30; height: ways.tall
-                      title: qsTr("Don’t ask"); text: qsTr("Nothing is sent. Console still keeps what happened, here on this computer.")
-                      pic: "M10 12h44v26H10z M24 20l16 12 M40 20L24 32" }
-            }
-            Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Under 16? Ask a parent or guardian before you pick “by themselves”."); color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
-        }
-    }
-    // The camera and the microphone beside each other, then firmware
-    Row {
-        id: devices
-        visible: page.reports
-        y: reportsTile.y + reportsTile.height + 10
-        width: parent.width
-        spacing: 10
-        Tile { width: (parent.width - 10) / 2; height: 64; CameraRow { x: 14; width: parent.width - 28; height: 64 } }
-        Tile { width: (parent.width - 10) / 2; height: 64; MicRow { x: 14; width: parent.width - 28; height: 64 } }
-    }
-    Tile {
-        visible: page.reports
-        y: devices.y + devices.height + 10
-        width: parent.width
-        height: 64
-        FirmwareRow { x: 14; width: parent.width - 28; height: 64 }
-    }
-
     component WordLink: Text {
         id: wl
         signal clicked()
@@ -343,46 +399,6 @@ Item {
         Accessible.description: way.text
         Accessible.checked: way.on
         Accessible.onPressAction: page.host.problems = way.value
-    }
-
-    // Always on, whatever is chosen
-    Text {
-        id: alwaysTitle
-        visible: !page.reports
-        y: choices.y + choices.height + 16
-        text: qsTr("Always on, at both levels")
-        color: page.k.text
-        font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
-    }
-    Row {
-        visible: !page.reports
-        y: alwaysTitle.y + alwaysTitle.height + 8
-        width: parent.width
-        spacing: 10
-        Repeater {
-            model: [["#0EA5E9", "M3 7h12v10H3z M15 10l6-3v10l-6-3", qsTr("Camera"), qsTr("Apps ask first; a light shows while it’s on.")],
-                    ["#F43F5E", "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3", qsTr("Microphone"), qsTr("Apps ask first; a light shows while it listens.")],
-                    ["#8B5CF6", "M3 4h18v12H3z M8 20h8 M12 16v4", qsTr("Your screen"), qsTr("Recording or sharing it asks, every time.")]]
-            delegate: Tile {
-                id: always
-                required property var modelData
-                width: (parent.width - 20) / 3; height: 62
-                RowIcon {
-                    x: 12; anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 32; iconSize: 16
-                    hue: always.modelData[0]
-                    path: always.modelData[1]
-                }
-                Column {
-                    x: 54; anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 64
-                    spacing: 1
-                    Text { text: always.modelData[2]; color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
-                    Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: always.modelData[3]
-                           color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
-                }
-            }
-        }
     }
 
     Footer {

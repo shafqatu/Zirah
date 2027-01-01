@@ -45,197 +45,203 @@ Item {
         ]
     }
 
-    Deep {
-        id: hero
-        width: parent.width
-        height: 132
-        hue: Look.doneHue
-        rings: [{ right: -30, top: -50, size: 180, width: 20 }, { right: 90, top: 70, size: 100, width: 10 }]
-        Rectangle {
-            x: 24; anchors.verticalCenter: parent.verticalCenter
-            width: 64; height: 64; radius: Look.square ? 0 : 32
-            color: page.d.chip
-            border.width: 1; border.color: page.d.chipBorder
-            PathIcon {
-                anchors.centerIn: parent
-                visible: !page.busy
-                size: 30; lineWidth: 2.6
-                path: Welcome.error !== "" ? "M12 8v5 M12 16h.01" : "M5 12l4 4l10-10"
-                color: page.d.text
-            }
-            // Working: a ring going round
-            Item {
-                anchors.centerIn: parent
-                visible: page.busy
-                width: 30; height: 30
-                Repeater {
-                    model: 8
-                    delegate: Rectangle {
-                        required property int index
-                        x: 15 + 11 * Math.cos(index * Math.PI / 4) - 2.5
-                        y: 15 + 11 * Math.sin(index * Math.PI / 4) - 2.5
-                        width: 5; height: 5; radius: 2.5
-                        color: page.d.text
-                        opacity: 0.25 + 0.75 * (((index - spin.phase) % 8 + 8) % 8) / 7
-                    }
+    // What the step shows above its footer, scrolling in a window or screen too short
+    // for it (a small screen at 150 %: 960 × 600 full screen, a 960 × 540 window)
+    PageBody {
+        anchors.fill: parent
+
+        Deep {
+            id: hero
+            width: parent.width
+            height: 132
+            hue: Look.doneHue
+            rings: [{ right: -30, top: -50, size: 180, width: 20 }, { right: 90, top: 70, size: 100, width: 10 }]
+            Rectangle {
+                x: 24; anchors.verticalCenter: parent.verticalCenter
+                width: 64; height: 64; radius: Look.square ? 0 : 32
+                color: page.d.chip
+                border.width: 1; border.color: page.d.chipBorder
+                PathIcon {
+                    anchors.centerIn: parent
+                    visible: !page.busy
+                    size: 30; lineWidth: 2.6
+                    path: Welcome.error !== "" ? "M12 8v5 M12 16h.01" : "M5 12l4 4l10-10"
+                    color: page.d.text
                 }
-                Timer { id: spin; property int phase: 0; interval: 110; repeat: true; running: page.busy; onTriggered: phase = (phase + 1) % 8 }
+                // Working: a ring going round
+                Item {
+                    anchors.centerIn: parent
+                    visible: page.busy
+                    width: 30; height: 30
+                    Repeater {
+                        model: 8
+                        delegate: Rectangle {
+                            required property int index
+                            x: 15 + 11 * Math.cos(index * Math.PI / 4) - 2.5
+                            y: 15 + 11 * Math.sin(index * Math.PI / 4) - 2.5
+                            width: 5; height: 5; radius: 2.5
+                            color: page.d.text
+                            opacity: 0.25 + 0.75 * (((index - spin.phase) % 8 + 8) % 8) / 7
+                        }
+                    }
+                    Timer { id: spin; property int phase: 0; interval: 110; repeat: true; running: page.busy; onTriggered: phase = (phase + 1) % 8 }
+                }
+            }
+            Column {
+                x: 108; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - 24
+                spacing: 4
+                Text {
+                    text: page.host ? page.host.stepText("done") : ""
+                    color: page.d.muted
+                    font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8
+                }
+                Text {
+                    text: page.phase === "ready" && !Welcome.session ? qsTr("Your account is ready")
+                        : page.busy ? (page.phase === "pin" ? (page.h.needsPassword ? qsTr("Setting your start-up password…") : qsTr("Setting your PIN…"))
+                                       : page.phase === "account" ? qsTr("Setting up your computer…") : qsTr("Logging you in…"))
+                        : qsTr("You’re all set")
+                    color: page.d.text
+                    font.family: Theme.t.font; font.pixelSize: Theme.fs(24); font.weight: Font.DemiBold
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: page.phase === "ready" && !Welcome.session ? qsTr("Log in as %1 from the login screen. (Welcome wasn’t started by greetd, so it can’t log you in itself.)").arg(page.h.userName)
+                        : page.phase === "pin" ? (page.h.needsPassword ? qsTr("The disk is learning your start-up password; the key it opened with until now goes.")
+                                                                      : qsTr("The security chip is learning your start-up PIN."))
+                        : page.phase === "account" ? qsTr("Making your account, then your language, keyboard, time zone and security level.")
+                        : page.phase === "ready" ? qsTr("Your desktop opens in a moment, in the look you chose.")
+                        : qsTr("Here’s what Zirah sets up when you start. Something to change? Click it.")
+                    color: page.d.muted
+                    font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
+                }
             }
         }
-        Column {
-            x: 108; anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - x - 24
-            spacing: 4
+
+        // What went wrong, or what didn't take
+        Rectangle {
+            id: problem
+            visible: Welcome.error !== "" || page.greeterState === "error"
+            y: hero.height + 12
+            width: parent.width
+            height: visible ? problemText.implicitHeight + 20 : 0
+            radius: page.k.rowR
+            color: Look.tone.bad.soft
+            border.width: 1; border.color: Look.tone.bad.line
             Text {
-                text: page.host ? page.host.stepText("done") : ""
-                color: page.d.muted
-                font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8
-            }
-            Text {
-                text: page.phase === "ready" && !Welcome.session ? qsTr("Your account is ready")
-                    : page.busy ? (page.phase === "pin" ? (page.h.needsPassword ? qsTr("Setting your start-up password…") : qsTr("Setting your PIN…"))
-                                   : page.phase === "account" ? qsTr("Setting up your computer…") : qsTr("Logging you in…"))
-                    : qsTr("You’re all set")
-                color: page.d.text
-                font.family: Theme.t.font; font.pixelSize: Theme.fs(24); font.weight: Font.DemiBold
-            }
-            Text {
-                width: parent.width
+                id: problemText
+                x: 12; y: 10
+                width: parent.width - 24
                 wrapMode: Text.Wrap
-                text: page.phase === "ready" && !Welcome.session ? qsTr("Log in as %1 from the login screen. (Welcome wasn’t started by greetd, so it can’t log you in itself.)").arg(page.h.userName)
-                    : page.phase === "pin" ? (page.h.needsPassword ? qsTr("The disk is learning your start-up password; the key it opened with until now goes.")
-                                                                  : qsTr("The security chip is learning your start-up PIN."))
-                    : page.phase === "account" ? qsTr("Making your account, then your language, keyboard, time zone and security level.")
-                    : page.phase === "ready" ? qsTr("Your desktop opens in a moment, in the look you chose.")
-                    : qsTr("Here’s what Zirah sets up when you start. Something to change? Click it.")
-                color: page.d.muted
+                text: page.greeterState === "error" ? qsTr("Your account is made, but logging in didn’t work: %1").arg(page.greeterMessage) : Welcome.error
+                color: Look.tone.bad.ink
+                font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium
+            }
+        }
+
+        Tile {
+            id: summary
+            y: hero.height + 12 + (problem.visible ? problem.height + 10 : 0)
+            width: parent.width
+            height: page.rows.length * 44 + 4
+            big: true
+            Column {
+                y: 2; width: parent.width
+                Repeater {
+                    model: page.rows
+                    delegate: Item {
+                        id: row
+                        required property var modelData
+                        required property int index
+                        width: parent.width; height: 44
+                        readonly property bool canOpen: page.phase === "" && !page.busy
+                        Rectangle {
+                            anchors.fill: parent; anchors.margins: 3
+                            radius: page.k.rowR
+                            color: rowMouse.containsMouse && row.canOpen ? Theme.c.hover : "transparent"
+                        }
+                        IconBox {
+                            x: 12; anchors.verticalCenter: parent.verticalCenter
+                            width: 30; height: 30; iconSize: 16
+                            color: Look.mono ? Look.paper : Look.dk ? Look.alpha(row.modelData.hue, 0.2) : Look.hue(row.modelData.hue).soft
+                            ink: Look.hue(row.modelData.hue).ink
+                            path: row.modelData.d
+                        }
+                        Text {
+                            x: 54; anchors.verticalCenter: parent.verticalCenter
+                            width: 210 - x - 8   // up to the value: long names shrink a little, then end in …
+                            elide: Text.ElideRight
+                            fontSizeMode: Text.HorizontalFit; minimumPixelSize: Theme.fs(10.5)
+                            text: row.modelData.label
+                            color: page.k.muted
+                            font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
+                        }
+                        Text {
+                            x: 210; anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - x - 80
+                            elide: Text.ElideRight
+                            text: row.modelData.value
+                            color: page.k.text
+                            font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium
+                        }
+                        Text {
+                            anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                            visible: row.canOpen
+                            text: qsTr("Change")
+                            color: page.k.acc
+                            font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
+                        }
+                        Rectangle { visible: row.index > 0; x: 14; width: parent.width - 28; height: 1; color: page.k.line }
+                        MouseArea {
+                            id: rowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: row.canOpen
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: page.host.go(row.modelData.step)
+                        }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: row.modelData.label + ": " + row.modelData.value
+                    }
+                }
+            }
+        }
+
+        // What didn't take (the account is made, so it isn't a reason to stop)
+        Column {
+            id: notes
+            visible: Welcome.notes.length > 0
+            y: summary.y + summary.height + 10
+            width: parent.width
+            spacing: 3
+            Repeater {
+                model: Welcome.notes
+                delegate: Text {
+                    required property string modelData
+                    width: notes.width
+                    wrapMode: Text.Wrap
+                    text: "· " + modelData
+                    color: Look.tone.warn.ink
+                    font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                }
+            }
+        }
+
+        // The board's tip
+        Row {
+            visible: !notes.visible
+            y: summary.y + summary.height + 14
+            width: parent.width
+            spacing: 10
+            PathIcon { size: 16; lineWidth: 2; path: "M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"; color: page.k.acc }
+            Text {
+                width: parent.width - 26
+                wrapMode: Text.Wrap
+                text: qsTr("Tip: push the pointer into the top-left corner to see every window at once, and drag a window to a screen edge to snap it.")
+                color: page.k.muted
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
             }
-        }
-    }
-
-    // What went wrong, or what didn't take
-    Rectangle {
-        id: problem
-        visible: Welcome.error !== "" || page.greeterState === "error"
-        y: hero.height + 12
-        width: parent.width
-        height: visible ? problemText.implicitHeight + 20 : 0
-        radius: page.k.rowR
-        color: Look.tone.bad.soft
-        border.width: 1; border.color: Look.tone.bad.line
-        Text {
-            id: problemText
-            x: 12; y: 10
-            width: parent.width - 24
-            wrapMode: Text.Wrap
-            text: page.greeterState === "error" ? qsTr("Your account is made, but logging in didn’t work: %1").arg(page.greeterMessage) : Welcome.error
-            color: Look.tone.bad.ink
-            font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium
-        }
-    }
-
-    Tile {
-        id: summary
-        y: hero.height + 12 + (problem.visible ? problem.height + 10 : 0)
-        width: parent.width
-        height: page.rows.length * 44 + 4
-        big: true
-        Column {
-            y: 2; width: parent.width
-            Repeater {
-                model: page.rows
-                delegate: Item {
-                    id: row
-                    required property var modelData
-                    required property int index
-                    width: parent.width; height: 44
-                    readonly property bool canOpen: page.phase === "" && !page.busy
-                    Rectangle {
-                        anchors.fill: parent; anchors.margins: 3
-                        radius: page.k.rowR
-                        color: rowMouse.containsMouse && row.canOpen ? Theme.c.hover : "transparent"
-                    }
-                    IconBox {
-                        x: 12; anchors.verticalCenter: parent.verticalCenter
-                        width: 30; height: 30; iconSize: 16
-                        color: Look.mono ? Look.paper : Look.dk ? Look.alpha(row.modelData.hue, 0.2) : Look.hue(row.modelData.hue).soft
-                        ink: Look.hue(row.modelData.hue).ink
-                        path: row.modelData.d
-                    }
-                    Text {
-                        x: 54; anchors.verticalCenter: parent.verticalCenter
-                        width: 210 - x - 8   // up to the value: long names shrink a little, then end in …
-                        elide: Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit; minimumPixelSize: Theme.fs(10.5)
-                        text: row.modelData.label
-                        color: page.k.muted
-                        font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
-                    }
-                    Text {
-                        x: 210; anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - x - 80
-                        elide: Text.ElideRight
-                        text: row.modelData.value
-                        color: page.k.text
-                        font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium
-                    }
-                    Text {
-                        anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                        visible: row.canOpen
-                        text: qsTr("Change")
-                        color: page.k.acc
-                        font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
-                    }
-                    Rectangle { visible: row.index > 0; x: 14; width: parent.width - 28; height: 1; color: page.k.line }
-                    MouseArea {
-                        id: rowMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        enabled: row.canOpen
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: page.host.go(row.modelData.step)
-                    }
-                    Accessible.role: Accessible.Button
-                    Accessible.name: row.modelData.label + ": " + row.modelData.value
-                }
-            }
-        }
-    }
-
-    // What didn't take (the account is made, so it isn't a reason to stop)
-    Column {
-        id: notes
-        visible: Welcome.notes.length > 0
-        y: summary.y + summary.height + 10
-        width: parent.width
-        spacing: 3
-        Repeater {
-            model: Welcome.notes
-            delegate: Text {
-                required property string modelData
-                width: notes.width
-                wrapMode: Text.Wrap
-                text: "· " + modelData
-                color: Look.tone.warn.ink
-                font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
-            }
-        }
-    }
-
-    // The board's tip
-    Row {
-        visible: !notes.visible
-        y: summary.y + summary.height + 14
-        width: parent.width
-        spacing: 10
-        PathIcon { size: 16; lineWidth: 2; path: "M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"; color: page.k.acc }
-        Text {
-            width: parent.width - 26
-            wrapMode: Text.Wrap
-            text: qsTr("Tip: push the pointer into the top-left corner to see every window at once, and drag a window to a screen edge to snap it.")
-            color: page.k.muted
-            font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
         }
     }
 

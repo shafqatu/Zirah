@@ -22,7 +22,7 @@ Window {
     readonly property bool fullScreen: Welcome.session || Welcome.size.width > 0
     width: Welcome.size.width > 0 ? Welcome.size.width : 1068
     height: Welcome.size.height > 0 ? Welcome.size.height : 742
-    minimumWidth: 960; minimumHeight: 680
+    minimumWidth: 960; minimumHeight: 540
     visibility: Welcome.session ? Window.FullScreen : Window.AutomaticVisibility
     visible: true
     color: "transparent"
