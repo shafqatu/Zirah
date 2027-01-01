@@ -22,12 +22,12 @@ pub fn refused(r: Refused, pairing: bool) -> Failure {
         Refused::NoAnswer if pairing => Failure::new(
             "no-answer",
             "No Zirah answered",
-            "Check the address, and that pairing is open on the Zirah: Control Panel › Sharing › Pair an app shows six numbers for 5 minutes. Until then it doesn’t answer computers it doesn’t know.",
+            "Check the address, and that pairing is open on the Zirah: Control Panel › Remote access › Pair an app (Sharing on older Zirahs) shows six numbers for 5 minutes. Until then it doesn’t answer computers it doesn’t know.",
         ),
         Refused::NoAnswer => Failure::new(
             "no-answer",
             "The Zirah didn’t answer",
-            "It may be off or asleep, Zirah Remote may be off on it (Control Panel › Sharing), or this network can’t reach it: it needs UDP port 4741, or TCP port 443 where UDP is blocked. From outside the Zirah’s own network, the router in front of the Zirah must pass one of those ports to it, or the Zirah can be reached through a relay its company runs (Control Panel › Sharing › Reach it through).",
+            "It may be off or asleep, Zirah Remote may be off on it (Control Panel › Remote access; Sharing on older Zirahs), or this network can’t reach it: it needs UDP port 4741, or TCP port 443 where UDP is blocked. From outside the Zirah’s own network, the router in front of the Zirah must pass one of those ports to it, or the Zirah can be reached through a relay its company runs (Control Panel › Remote access › Reach it through).",
         ),
         Refused::KeyChanged => Failure::new(
             "key-changed",
@@ -37,7 +37,7 @@ pub fn refused(r: Refused, pairing: bool) -> Failure {
         Refused::NotPaired if pairing => Failure::new(
             "not-paired",
             "Pairing isn’t open on that Zirah",
-            "On the Zirah, open Control Panel › Sharing › Pair an app. If it’s open already, another computer may be pairing with it right now: wait a moment and try again.",
+            "On the Zirah, open Control Panel › Remote access › Pair an app (Sharing on older Zirahs). If it’s open already, another computer may be pairing with it right now: wait a moment and try again.",
         ),
         Refused::NotPaired => Failure::new(
             "not-paired",
@@ -80,7 +80,7 @@ pub fn not_reached(r: Refused, relay: Option<&str>) -> Failure {
             "no-answer",
             "The Zirah didn’t answer",
             format!(
-                "It may be off or asleep, or Zirah Remote may be off on it (Control Panel › Sharing). This network didn’t reach it directly, and its relay, {name}, didn’t answer either, or it doesn’t carry this Zirah."
+                "It may be off or asleep, or Zirah Remote may be off on it (Control Panel › Remote access; Sharing on older Zirahs). This network didn’t reach it directly, and its relay, {name}, didn’t answer either, or it doesn’t carry this Zirah."
             ),
         ),
         (r, _) => refused(r, false),

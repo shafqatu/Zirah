@@ -336,7 +336,7 @@ function zirahCard(k, z) {
       <span style="width:6px;height:6px;border-radius:${c.dotR};background:${c.mono ? '#000000' : z.lastSeen && Date.now() / 1000 - z.lastSeen < 600 ? '#4ADE80' : 'rgba(255,255,255,0.55)'};"></span>Last seen ${esc(fmtAgo(z.lastSeen))}</span>`;
   const foot = ask
     ? `<span style="display:flex;flex-direction:column;gap:8px;">
-        <span style="font-size:12px;line-height:1.45;color:${c.muted};">Forget it on this computer? The Zirah keeps this computer until it’s forgotten there too (Control Panel › Sharing).</span>
+        <span style="font-size:12px;line-height:1.45;color:${c.muted};">Forget it on this computer? The Zirah keeps this computer until it’s forgotten there too (Control Panel › Remote access).</span>
         <span style="display:flex;gap:8px;">${button(k, 'Forget', 'forgetYes', 'danger', { small: true, arg: z.id })}${button(k, 'Keep it', 'forgetNo', 'secondary', { small: true })}</span>
       </span>`
     : `<span style="display:flex;align-items:center;gap:8px;">${button(k, 'Connect', 'connect', 'primary', { small: true, arg: z.id, icon: ICON.link })}<span style="flex:1"></span>${button(k, 'Forget…', 'forgetAsk', 'text', { small: true, arg: z.id })}</span>`;
@@ -357,7 +357,7 @@ function pageZirahs(k) {
     return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding-bottom:20px;">
       ${twoComputers(k, k.name, 440, true)}
       <h2 style="font-size:22px;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.012em'};margin-top:6px;">No Zirah paired yet</h2>
-      <p style="margin:0;max-width:430px;line-height:1.55;color:${c.muted};">On the Zirah, open Control Panel › Sharing and choose <b style="color:${c.text};font-weight:600;">Pair an app</b>. It shows six numbers; then find it here and type them.</p>
+      <p style="margin:0;max-width:430px;line-height:1.55;color:${c.muted};">On the Zirah, open Control Panel › Remote access (Sharing on older Zirahs) and choose <b style="color:${c.text};font-weight:600;">Pair an app</b>. It shows six numbers; then find it here and type them.</p>
       <span style="display:flex;gap:8px;margin-top:4px;">${button(k, 'Find & pair', 'nav', 'primary', { arg: 'Find', icon: ICON.find })}</span>
     </div>`;
   }
@@ -397,9 +397,9 @@ function findStage(k) {
     ? F.found.map((f) => foundRow(k, f)).join('')
     : F.looking
       ? `<span style="color:${c.muted};font-size:12.5px;padding:8px 2px;">Asking this network…</span>`
-      : `<span style="display:flex;flex-direction:column;gap:4px;padding:6px 2px;line-height:1.45;"><span style="font-weight:600;">No Zirah answered here</span><span style="font-size:12.5px;color:${c.muted};">A Zirah says so on the network only while Zirah Remote is on there and set to take this network (Control Panel › Sharing). Or type its address below.</span></span>`;
+      : `<span style="display:flex;flex-direction:column;gap:4px;padding:6px 2px;line-height:1.45;"><span style="font-weight:600;">No Zirah answered here</span><span style="font-size:12.5px;color:${c.muted};">A Zirah says so on the network only while Zirah Remote is on there and set to take this network (Control Panel › Remote access; Sharing on older Zirahs). Or type its address below.</span></span>`;
   const err = F.error ? banner(k, 'danger', F.error.message, F.error.detail) : '';
-  return `${title(k, 'Pair with a Zirah', 'First, on the Zirah: Control Panel › Sharing › Pair an app. It shows six numbers for 5 minutes, and only then answers a computer it doesn’t know.')}
+  return `${title(k, 'Pair with a Zirah', 'First, on the Zirah: Control Panel › Remote access › Pair an app (Sharing on older Zirahs). It shows six numbers for 5 minutes, and only then answers a computer it doesn’t know.')}
     ${err}
     ${card(k, `<div style="display:flex;gap:16px;align-items:flex-start;">
         ${radar(k, F.looking)}
@@ -410,7 +410,7 @@ function findStage(k) {
       </div>`, 'padding:14px 16px;flex-shrink:0;', 'On this network')}
     ${card(k, `<span style="display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;">
         <label for="addr" style="font-weight:600;font-size:14px;">Or type its address</label>
-        <span style="font-size:12px;color:${c.muted};">Its name or IP address, as Sharing on the Zirah shows it. Port 4741 unless it says another (<span style="font-family:${c.monoFont};">host:port</span>).</span>
+        <span style="font-size:12px;color:${c.muted};">Its name or IP address, as Remote access on the Zirah shows it (Sharing on older Zirahs). Port 4741 unless it says another (<span style="font-family:${c.monoFont};">host:port</span>).</span>
       </span>
       <span style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
         <input id="addr" type="text" spellcheck="false" autocomplete="off" placeholder="192.168.1.20" value="${esc(F.address)}" style="width:220px;height:34px;padding:0 11px;box-sizing:border-box;border-radius:${c.fr}px;border:${k.t.fieldBorder};background:${c.fieldBg};color:${c.fieldText};font-size:13px;font-family:${c.monoFont};">
@@ -446,7 +446,7 @@ function numbersStage(k) {
   return `${title(k, 'Type the six numbers', `The ones Pair an app shows on ${tgt.name || 'the Zirah'}’s screen. They work once, for 5 minutes.`)}
     ${err}
     <div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:22px;align-items:center;">
-      <div style="display:flex;flex-direction:column;gap:8px;">${pairCardArt(k)}<span style="font-size:11.5px;color:${c.muted};text-align:center;">On the Zirah: Control Panel › Sharing › Pair an app</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">${pairCardArt(k)}<span style="font-size:11.5px;color:${c.muted};text-align:center;">On the Zirah: Control Panel › Remote access › Pair an app (Sharing on older Zirahs)</span></div>
       <div style="display:flex;flex-direction:column;gap:14px;align-items:flex-start;">
         <div role="group" aria-label="The six numbers" style="display:flex;gap:7px;align-items:center;">${[0, 1, 2].map(box).join('')}<span style="width:8px;height:3px;border-radius:2px;background:${c.line};margin:0 3px;"></span>${[3, 4, 5].map(box).join('')}</div>
         ${chip(k, `${svg(ICON.link, 13, 'currentColor', 2.2)}Pairing with <span style="font-family:${c.monoFont};">${esc(tgt.address || '')}</span>`)}

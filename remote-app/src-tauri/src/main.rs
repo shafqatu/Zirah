@@ -278,7 +278,7 @@ fn theme(store: &Store) -> String {
 async fn resolve(text: &str) -> Result<Vec<SocketAddr>, Failure> {
     let t = text.trim().trim_start_matches("zirah-remote://").trim_end_matches('/');
     if t.is_empty() {
-        return Err(Failure::new("address", "Type the Zirah’s address", "Its name or IP address, as Control Panel › Sharing on the Zirah shows it."));
+        return Err(Failure::new("address", "Type the Zirah’s address", "Its name or IP address, as Control Panel › Remote access on the Zirah shows it (Sharing on older Zirahs)."));
     }
     if let Ok(a) = t.parse::<SocketAddr>() {
         return Ok(vec![a]);
@@ -329,7 +329,7 @@ struct AppInfo {
     theme: String,
     /// This computer's name, as the Zirah shows it
     name: String,
-    /// This computer's key print (4 groups of 4), as the Zirah's Sharing page lists it
+    /// This computer's key print (4 groups of 4), as the Zirah's Remote access page lists it
     print: String,
     /// The line's version (both ends must have the same)
     protocol: u32,
