@@ -96,6 +96,19 @@ public:
     Q_INVOKABLE void removeRelay();
     // A key of 64 in eight groups of eight, for reading out
     Q_INVOKABLE QString grouped(const QString &key) const;
+    // Zirah Remote's rules for work (CONTRACT.md "Rules"; the security
+    // service's desktop.rules): one rule to a value. Less asks anyone's
+    // password, more an administrator's; a rule the company's file sets
+    // can't be changed here
+    Q_INVOKABLE void setRule(const QString &name, const QVariant &value);
+    // "Send the log to" as typed: "" when it's fine (or nothing yet), else why not
+    Q_INVOKABLE QString logToWhy(const QString &address) const;
+    // The company's key (64 digits and letters a to f, as zirah-remote-rules
+    // new-key prints it): "" when it's fine, else why not; set (the
+    // administrator's password); removed (the same)
+    Q_INVOKABLE QString companyKeyWhy(const QString &key) const;
+    Q_INVOKABLE void setCompanyKey(const QString &key);
+    Q_INVOKABLE void removeCompanyKey();
     // Trust the network this computer is on now, or stop trusting it
     Q_INVOKABLE void setTrusted(bool on);
     // A public key pasted in: "" or why it can't be used
@@ -103,6 +116,8 @@ public:
     Q_INVOKABLE void removeKey(const QString &line);
     Q_INVOKABLE void copy(const QString &text);
     Q_INVOKABLE QString clock(qint64 secs) const;
+    // A day and its time, in the person's language (the company's rules taken then)
+    Q_INVOKABLE QString when(qint64 secs) const;
     Q_INVOKABLE QString left(qint64 secs) const;
 
 signals:
@@ -118,6 +133,7 @@ private:
     void forgetSetup();
     static QString secondWords(const QString &said);
     static QString relayWords(const QString &said);
+    static QString rulesWords(const QString &said);
     // host, port (0: not a port), from an address as typed; false: not one
     static bool splitAddress(const QString &address, QString *host, int *port);
     QVariantMap m_remote, m_network, m_secondSetup;

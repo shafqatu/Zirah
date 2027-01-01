@@ -73,6 +73,7 @@ qt_add_qml_module(zirah-control-panel
         CertificatesPage.qml
         PlannedPage.qml
         SharingPage.qml
+        RemoteRules.qml
         WebAppsPage.qml
         BrowserPage.qml
         BrowserTile.qml

@@ -1015,11 +1015,12 @@ Column {
                         options: [{ label: qsTr("2 min"), value: 120 }, { label: qsTr("10 min"), value: 600 },
                                   { label: qsTr("1 hour"), value: 3600 }, { label: qsTr("8 hours"), value: 28800 }]
                         current: page.desk.comeBack || 600
-                        enabled: !Sharing.busy
+                        enabled: !Sharing.busy && ((page.desk.rules || {}).set || []).indexOf("comeBack") < 0
                         onPicked: (v) => Sharing.setComeBack(v)
                     }
                     Text { width: parent.width; wrapMode: Text.Wrap
-                           text: qsTr("The app comes back by itself within this time, without your password. Your session waits as you left it. Longer asks for an administrator’s password.")
+                           text: ((page.desk.rules || {}).set || []).indexOf("comeBack") >= 0 ? qsTr("Set by your company.")
+                                 : qsTr("The app comes back by itself within this time, without your password. Your session waits as you left it. Longer asks for an administrator’s password.")
                            color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
             }
@@ -1039,11 +1040,12 @@ Column {
                         options: [{ label: qsTr("Never"), value: 0 }, { label: qsTr("4 hours"), value: 14400 },
                                   { label: qsTr("8 hours"), value: 28800 }, { label: qsTr("12 hours"), value: 43200 }]
                         current: page.desk.endAfter || 0
-                        enabled: !Sharing.busy
+                        enabled: !Sharing.busy && ((page.desk.rules || {}).set || []).indexOf("endAfter") < 0
                         onPicked: (v) => Sharing.setEndAfter(v)
                     }
                     Text { width: parent.width; wrapMode: Text.Wrap
-                           text: qsTr("A session ends this long after signing in, and its app says so 10 minutes before. Signing in again starts a new one. Later, or Never, asks for an administrator’s password.")
+                           text: ((page.desk.rules || {}).set || []).indexOf("endAfter") >= 0 ? qsTr("Set by your company.")
+                                 : qsTr("A session ends this long after signing in, and its app says so 10 minutes before. Signing in again starts a new one. Later, or Never, asks for an administrator’s password.")
                            color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
             }
@@ -1097,6 +1099,7 @@ Column {
                 }
             }
         }
+        RemoteRules { x: 54; width: parent.width - 54; desk: page.desk; visible: Sharing.service }   // (the canvas board W9: its own file)
     }
 
     // ---- Turning one on: one question, the safe choices already picked ----
