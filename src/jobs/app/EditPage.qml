@@ -386,9 +386,22 @@ Item {
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
-                Row {
+                // (in a narrow window, or with many boxes, the places keep a width their words
+                // fit in, and the row scrolls sideways)
+                Item {
                     visible: page.what === "command"
-                    width: parent.width
+                    width: parent.width; height: 92
+                    Flickable {
+                        id: placesFlick
+                        anchors.fill: parent
+                        contentWidth: placesRow.width; contentHeight: height
+                        clip: contentWidth > width + 0.5
+                        interactive: contentWidth > width + 0.5
+                        flickableDirection: Flickable.HorizontalFlick
+                        boundsBehavior: Flickable.StopAtBounds
+                        readonly property real tileW: Math.max(104, (width - 8 * (page.places.length - 1)) / page.places.length)
+                    Row {
+                    id: placesRow
                     spacing: 8
                     Repeater {
                         model: page.places
@@ -397,7 +410,7 @@ Item {
                             required property var modelData
                             readonly property bool on: page.where === modelData.where && (modelData.where !== "box" || page.target === modelData.target)
                             readonly property bool locked: page.key !== "" && ((page.kind === "system") !== (modelData.where === "system"))
-                            width: (form.width - 8 * (page.places.length - 1)) / page.places.length
+                            width: placesFlick.tileW
                             height: 92
                             radius: Look.ir
                             opacity: locked ? 0.45 : 1
@@ -439,6 +452,9 @@ Item {
                             Accessible.role: Accessible.RadioButton; Accessible.name: tile.modelData.label; Accessible.checked: tile.on
                         }
                     }
+                    }
+                    }
+                    ScrollBar { flickable: placesFlick; horizontal: true; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.bottomMargin: -11 }
                 }
                 // When
                 Rectangle {
