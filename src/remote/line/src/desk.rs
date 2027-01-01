@@ -231,10 +231,14 @@ impl Bucket {
         }
     }
     pub fn take(&mut self, now: Instant) -> bool {
+        self.take_n(now, 1.0)
+    }
+    /// So many at once, or none
+    pub fn take_n(&mut self, now: Instant, n: f64) -> bool {
         self.left = (self.left + self.per_sec * now.saturating_duration_since(self.at).as_secs_f64()).min(self.most);
         self.at = now;
-        if self.left >= 1.0 {
-            self.left -= 1.0;
+        if self.left >= n {
+            self.left -= n;
             true
         } else {
             false
@@ -242,12 +246,22 @@ impl Bucket {
     }
 }
 
+/// With the clipboard turned off by the Zirah's rules, typed text is what
+/// typing gives, not a paste by another road (review L7): each piece at most
+/// so many letters (an input method's longest phrase fits: Chinese commits a
+/// few words at a time, Hindi and Arabic a word), and letters at most at a
+/// fast typist's pace, with a short burst for a phrase
+pub const MOST_TYPED: usize = 32;
+const TYPED_PER_SEC: f64 = 16.0;
+
 /// The Zirah's side, one connection: from the app to the screen's program
 /// and back. Each message's own checks are here, so door.rs only routes.
 pub struct Desk {
     agreed: Agreed,
     using: bool,
     text: Bucket,
+    /// Letters typed, counted only while the clipboard is off (MOST_TYPED)
+    typed: Bucket,
     layout: Bucket,
     ask: Bucket,
     mic: Bucket,
@@ -275,6 +289,7 @@ impl Desk {
             agreed,
             using,
             text: Bucket::new(64.0, 30.0),
+            typed: Bucket::new(MOST_TYPED as f64, TYPED_PER_SEC),
             layout: Bucket::new(4.0, 2.0),
             ask: Bucket::new(4.0, 1.0),
             // a packet each 20 ms, and some that came close together after a bump
@@ -407,6 +422,14 @@ impl Desk {
             }
             kind::TEXT if self.has(TEXT) => {
                 let text = clean_text(body)?;
+                if self.cut.off(CLIPBOARD) {
+                    // (letters as Unicode counts them: a Hindi letter and its
+                    // vowel sign are two, an emoji with its skin tone two)
+                    let letters = text.chars().count();
+                    if letters > MOST_TYPED || !self.typed.take_n(now, letters as f64) {
+                        return None;
+                    }
+                }
                 self.text.take(now).then(|| (to_screen::TEXT, text.into_bytes()))
             }
             kind::ASK => {
@@ -525,6 +548,41 @@ mod tests {
         let mut d = Desk::new(all(), true);
         let n = (0..200).filter(|_| d.from_app(kind::TEXT, b"x", now).is_some()).count();
         assert_eq!(n, 64);
+    }
+
+    #[test]
+    fn typing_with_the_clipboard_off_is_typing() {
+        let t0 = Instant::now();
+        let cut = Cut::default();
+        let mut d = Desk::with_cut(all(), true, cut.clone());
+        // On: a paste-sized piece goes
+        let long = "x".repeat(500);
+        assert!(d.from_app(kind::TEXT, long.as_bytes(), t0).is_some());
+        cut.add(&[CLIPBOARD.to_string()]);
+        let mut d = Desk::with_cut(all(), true, cut.clone());
+        assert!(d.from_app(kind::TEXT, long.as_bytes(), t0).is_none());
+        assert!(d.from_app(kind::TEXT, "x".repeat(MOST_TYPED + 1).as_bytes(), t0).is_none());
+        // What input methods commit still fits: a Chinese phrase, a Hindi word
+        // (letters and vowel signs), Arabic words, a Japanese phrase, accents
+        for (i, typed) in ["我们今天下午去公园散步吧", "नमस्ते", "मुझे हिंदी पसंद है", "مرحبا بالعالم", "ありがとうございます", "crème brûlée"].iter().enumerate() {
+            let now = t0 + std::time::Duration::from_secs(3 * (i as u64 + 1));
+            assert!(d.from_app(kind::TEXT, typed.as_bytes(), now).is_some(), "{typed}");
+        }
+        // …and a long Chinese sentence of 32, once the burst is back
+        let thirty_two = "我们今天下午去公园散步吧然后一起吃晚饭再看一场电影最后回家休息了";
+        assert_eq!(thirty_two.chars().count(), 32);
+        let later = t0 + std::time::Duration::from_secs(60);
+        assert!(d.from_app(kind::TEXT, thirty_two.as_bytes(), later).is_some());
+        // The pace: after the burst, about 16 letters a second
+        let mut d = Desk::with_cut(all(), true, cut.clone());
+        let mut went = 0;
+        for ms in 0..2000u64 {
+            let now = t0 + std::time::Duration::from_millis(ms);
+            if d.from_app(kind::TEXT, b"ab", now).is_some() {
+                went += 2;
+            }
+        }
+        assert!((MOST_TYPED + 28..=MOST_TYPED + 34).contains(&went), "{went} letters in 2 s");
     }
 
     #[test]
