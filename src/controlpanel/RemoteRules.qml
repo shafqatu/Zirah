@@ -110,12 +110,12 @@ Column {
     // What the switches can't stop, plainly (the board A13)
     Text { textFormat: Text.PlainText
         width: parent.width; wrapMode: Text.Wrap
-        text: qsTr("Text and pictures can still leave by copying: turn “Copy from the Zirah” off too if nothing may leave. Remote login (SSH) can copy files whenever it’s on. Programs on the Zirah that reach the internet, such as mail, the browser or cloud drives, can send files too: the firewall’s app rules decide those. Nobody can stop a screenshot or a photo of the screen.")
+        text: qsTr("Text and pictures can still leave by copying: turn “Copy from the Zirah” off too if nothing may leave. With “Copy to the Zirah” off, typing still brings text in. Remote login (SSH) can copy files whenever it’s on. Programs on the Zirah that reach other computers, such as mail, the browser, cloud drives or Nearby Share, can send files too: the firewall’s app rules decide those. Nobody can stop a screenshot or a photo of the screen.")
         color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11.5)
     }
     Text { textFormat: Text.PlainText
         width: parent.width; wrapMode: Text.Wrap
-        text: qsTr("Turned off, a part stops at once for anyone connected, and their app says so. Turned on, it’s for connections from then, and asks for an administrator’s password.")
+        text: qsTr("Turned off, a part stops at once for anyone connected. Turned on, it’s for connections from then, and asks for an administrator’s password.")
         color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11.5)
     }
 
@@ -378,7 +378,7 @@ Column {
                    text: part.modelData.label
                    color: rules.c.text; font.family: rules.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
             Text { id: partHint; textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
-                   text: part.locked ? qsTr("Set by your company") : part.isOn ? part.modelData.hint : qsTr("Off · set by an administrator")
+                   text: part.locked ? qsTr("Set by your company") : part.isOn ? part.modelData.hint : qsTr("Off · an administrator turns it back on")
                    color: rules.c.muted; font.family: rules.t.font; font.pixelSize: Theme.fs(11) }
         }
         MouseArea {
