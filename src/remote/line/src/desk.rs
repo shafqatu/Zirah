@@ -519,7 +519,8 @@ impl Desk {
                 let why = v["why"].as_str().filter(|w| matches!(*w, "asked" | "here" | "locked" | "error" | "see")).unwrap_or("asked");
                 Some((kind::MIC, json!({"on": on, "why": why}).to_string().into_bytes()))
             }
-            from_screen::CLIP_SET if self.pictures() && body.len() >= 5 => {
+            // (the Zirah's word on a copy from the app: it goes with copying to the Zirah)
+            from_screen::CLIP_SET if self.pictures_in() && body.len() >= 5 => {
                 let n = crate::wire::u32_at(body, 0);
                 Some((kind::CLIP_SET, json!({"n": n, "ok": body[4] == 1}).to_string().into_bytes()))
             }
@@ -796,6 +797,9 @@ mod tests {
         assert!(d.clipboard(later(1)) && d.pictures_in() && d.clip(&clip, later(2)).is_some());
         assert!(d.from_app(kind::TEXT, "x".repeat(200).as_bytes(), later(3)).is_some(), "typing is as it was");
         assert!(d.has(PICTURES), "still agreed: one way goes");
+        // (and the Zirah's word on that copy goes back to the app, so its paste doesn't wait)
+        let set = [7u8, 0, 0, 0, 1];
+        assert_eq!(d.from_screen(crate::media::from_screen::CLIP_SET, &set).map(|(k, _)| k), Some(kind::CLIP_SET));
         // …then to the Zirah off too: both ways, which is the clipboard off,
         // said as such for an app before 0.9.14
         assert_eq!(d.turn_off(&[COPY_TO.into()]), [COPY_TO, CLIPBOARD]);
@@ -806,6 +810,7 @@ mod tests {
         assert_eq!(d.turn_off(&[COPY_TO.into()]), [COPY_TO]);
         assert!(d.copy_from_on() && d.pictures());
         assert!(!d.clipboard(later(1)) && !d.pictures_in() && d.clip(&clip, later(2)).is_none());
+        assert!(d.from_screen(crate::media::from_screen::CLIP_SET, &[7, 0, 0, 0, 1]).is_none(), "no copy came, so no word on one");
         // (the paste by another road: capped, as with the clipboard off)
         assert!(d.from_app(kind::TEXT, "x".repeat(MOST_TYPED + 1).as_bytes(), later(3)).is_none());
         assert!(d.from_app(kind::TEXT, "typed".as_bytes(), later(4)).is_some());
