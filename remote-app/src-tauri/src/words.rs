@@ -42,7 +42,7 @@ pub fn refused(r: Refused, pairing: bool) -> Failure {
         Refused::NotPaired => Failure::new(
             "not-paired",
             "The Zirah doesn’t know this computer any more",
-            "It was forgotten on the Zirah, or not used for six months. Forget it here and pair again.",
+            "It was forgotten on the Zirah, or not used for six months, or its knock secret is gone there or here. Forget it on the Zirah first, then forget it here and pair again.",
         ),
         Refused::OtherVersion { theirs } => Failure::new(
             "other-version",
@@ -124,7 +124,7 @@ pub fn ended(why: &str) -> (String, String) {
         "needs-second-step" => ("The Zirah asks for a second step", "Six numbers from your phone after the password. Update Zirah Remote on this computer to sign in."),
         "no-screen" => ("The Zirah couldn’t share its screen", "Nobody may be signed in there, or its screen is off."),
         "key-changed" => ("This isn’t the Zirah you paired with", "Its keys changed. Nothing was sent."),
-        "not-paired" => ("The Zirah doesn’t know this computer any more", "Forget it here and pair again."),
+        "not-paired" => ("The Zirah doesn’t know this computer any more", "Forget it on the Zirah first, then forget it here and pair again."),
         "app" | "bye" => ("You disconnected", ""),
         // Coming back after a drop (CONTRACT.md "Coming back")
         "kept-over" => ("The Zirah no longer keeps your session", "The line was down longer than it waits. Your apps there are as you left them: connect again."),
@@ -173,6 +173,9 @@ mod tests {
         }
         assert_eq!(refused(Refused::KeyChanged, false).code, "key-changed");
         assert!(refused(Refused::KeyChanged, false).detail.contains("someone may be in between"));
+        // (still in the Zirah's list, pairing again isn't taken: forgotten there first, review)
+        assert!(refused(Refused::NotPaired, false).detail.contains("Forget it on the Zirah first, then forget it here and pair again"));
+        assert!(ended("not-paired").1.starts_with("Forget it on the Zirah first"));
         assert_eq!(pairing("numbers").code, "numbers");
         assert_eq!(ended("too-many").0, "Too many wrong passwords");
         assert_eq!(ended("too-many-codes").0, "Too many wrong numbers");

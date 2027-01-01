@@ -168,7 +168,7 @@ QString refusedWords(const QString &why)
     if (why == QLatin1String("wrong-numbers")) return QStringLiteral("an app typed the six numbers wrong");
     if (why == QLatin1String("bad-proof")) return QStringLiteral("an app's post-quantum proof was wrong");
     if (why == QLatin1String("no-hybrid")) return QStringLiteral("an app offered no post-quantum key exchange, so it wasn't let in");
-    if (why == QLatin1String("knock")) return QStringLiteral("a paired app knocked with a knock that isn't its own (the old way, or another pairing's), so it wasn't let in");
+    if (why == QLatin1String("knock")) return QStringLiteral("a paired app knocked with a knock that isn't its own (the old way, or another pairing's), so it wasn't let in; if it lost its knock secret, forget it on this Zirah first, then pair it again");
     return {};
 }
 }   // namespace
