@@ -111,9 +111,8 @@ void RemoteAccess::work(const QString &kind, const QString &text, bool warning)
 
 // ---- its own, saved -----------------------------------------------------------------
 
-void RemoteAccess::loadWork(const QJsonObject &saved)
+void RemoteAccess::loadWork(const QJsonObject &w)
 {
-    const QJsonObject w = saved.value(QLatin1String("work")).toObject();
     // (each it knows, as saved; one that no longer passes keeps its default)
     remoterules::Rules r;
     // (0.9.14's first names, if saved so: as both ways, the review's L8)
@@ -142,7 +141,7 @@ void RemoteAccess::loadWork(const QJsonObject &saved)
     readCompany();
 }
 
-void RemoteAccess::saveWork(QJsonObject &out) const
+QJsonObject RemoteAccess::savedWork() const
 {
     QJsonObject own = remoterules::toJson(m_own);
     own.remove(QStringLiteral("comeBack"));
@@ -151,7 +150,7 @@ void RemoteAccess::saveWork(QJsonObject &out) const
     if (!m_company.json.isEmpty())
         kept = QJsonObject{{"key", QString::fromLatin1(m_company.key.toHex())}, {"json", QString::fromLatin1(m_company.json.toBase64())},
                            {"sig", QString::fromLatin1(m_company.sig.toBase64())}, {"since", m_company.since}};
-    out.insert(QStringLiteral("work"), QJsonObject{{"rules", own}, {"companySeen", m_companySeen}, {"company", kept}});
+    return QJsonObject{{"rules", own}, {"companySeen", m_companySeen}, {"company", kept}};
 }
 
 remoterules::Rules RemoteAccess::ownRules() const

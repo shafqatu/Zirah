@@ -142,7 +142,7 @@ static QJsonObject partJson(bool on, uint owner, qint64 until, int hours, const 
                        {"networks", networks}, {"choices", choices}};
 }
 
-void RemoteAccess::load(const QJsonObject &saved)
+void RemoteAccess::load(const QJsonObject &saved, const QJsonObject &work)
 {
     m_held = saved.value(QLatin1String("held")).toObject();
     for (auto [part, key] : {std::pair{&m_login, "login"}, std::pair{&m_desktop, "desktop"}}) {
@@ -169,18 +169,18 @@ void RemoteAccess::load(const QJsonObject &saved)
     Relay r;
     if (!relay.isEmpty() && checkRelay(relay, &r).isEmpty()) m_relay = r;
     relayGone();
-    loadWork(saved);
+    loadWork(work);
 }
 
+// (only names 0.9.13 knows, each as it takes it: see load; a new part
+// goes in savedWork's file, remotework.cpp)
 QJsonObject RemoteAccess::saved() const
 {
-    QJsonObject out{
+    return QJsonObject{
         {"login", partJson(m_login.on, m_login.owner, m_login.until, m_login.hours, m_login.where, m_login.networks, m_login.choices)},
         {"desktop", partJson(m_desktop.on, m_desktop.owner, m_desktop.until, m_desktop.hours, m_desktop.where, m_desktop.networks, m_desktop.choices)},
         {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter}, {"second", m_second},
         {"relay", hasRelay() ? QJsonObject{{"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key}} : QJsonObject()}};
-    saveWork(out);
-    return out;
 }
 
 void RemoteAccess::setEndAfter(int seconds)

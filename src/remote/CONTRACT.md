@@ -963,7 +963,10 @@ whole. A refused file (`bad-key`, `no-signature`, `bad-signature`, `broken`,
 is still `company.pub`'s; the page and the log say why. `rules.json` or
 `company.pub` taken away, the company's rules stop and this Zirah's own are
 in force again. The file taken is kept (key, bytes, signature) and checked
-again at start. An app on `forget` is forgotten when the file is taken (its
+again at start. This Zirah's own rules, the serials seen and the file taken
+are kept in `/var/lib/zirah-security/remote-work.json`, beside `state.json`,
+which keeps only what 0.9.13 keeps of it: going back to 0.9.13 and forward
+again loses none of them (0.9.13 never opens the file). An app on `forget` is forgotten when the file is taken (its
 session ends as any forgotten app's) and refused at the door after
 ("Your company's rules don't let this app connect."). A rule the file sets
 is greyed on the page, "Set by your company", and can't be changed there.

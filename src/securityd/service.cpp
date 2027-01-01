@@ -3547,7 +3547,9 @@ void Service::loadState()
     m_quietUntil = s.value(QLatin1String("quietUntil")).toInteger();
     m_blocklists = s.value(QLatin1String("blocklists")).toObject(QJsonObject{{"malware", true}, {"trackers", false}});
     m_incoming = s.value(QLatin1String("incoming")).toArray();
-    m_remote.load(s.value(QLatin1String("remote")).toObject());
+    // (Zirah Remote's rules for work in a file of their own, remote.h load)
+    m_remoteWork = readJson(kState + QStringLiteral("/remote-work.json"));
+    m_remote.load(s.value(QLatin1String("remote")).toObject(), m_remoteWork);
     m_hotspot.load(s.value(QLatin1String("hotspot")).toObject());
     QFile a(kState + QStringLiteral("/activity.json"));
     if (a.open(QIODevice::ReadOnly)) m_activity = QJsonDocument::fromJson(a.readAll()).array();
@@ -3559,4 +3561,8 @@ void Service::saveState()
               QJsonDocument(QJsonObject{{"level", m_level}, {"travel", m_travel.saved()}, {"offline", m_offline}, {"quietUntil", m_quietUntil},
                                         {"blocklists", m_blocklists}, {"incoming", m_incoming}, {"remote", m_remote.saved()},
                                         {"hotspot", m_hotspot.saved()}}));
+    const QJsonObject work = m_remote.savedWork();
+    if (work == m_remoteWork) return;
+    m_remoteWork = work;
+    writeJson(kState + QStringLiteral("/remote-work.json"), QJsonDocument(work));
 }

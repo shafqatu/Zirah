@@ -27,6 +27,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cstring>
 
 namespace remotetests {
@@ -106,6 +107,27 @@ class TestRemoteRules : public QObject
     QJsonObject rulesOf(const RemoteAccess &r) const
     {
         return r.status(QStringLiteral("wifi:home"), QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("rules")).toObject();
+    }
+
+    // What Zirah 0.9.13 (8548c1f6) writes back of a state.json it read:
+    // Service::loadState/saveState (service.cpp:3374-3395) and
+    // RemoteAccess::load/saved (remote.cpp:126-163) keep these names and no
+    // others, at the top and in "remote", each as read (its checks are
+    // today's: the relay's is tst_remotesecond's)
+    static QJsonObject as0913Keeps(const QJsonObject &state)
+    {
+        static const QStringList top{QStringLiteral("level"), QStringLiteral("travel"), QStringLiteral("offline"), QStringLiteral("quietUntil"),
+                                     QStringLiteral("blocklists"), QStringLiteral("incoming"), QStringLiteral("remote"), QStringLiteral("hotspot")};
+        static const QStringList remote{QStringLiteral("login"), QStringLiteral("desktop"), QStringLiteral("trusted"), QStringLiteral("held"),
+                                        QStringLiteral("apps"), QStringLiteral("comeBack"), QStringLiteral("endAfter"), QStringLiteral("second"),
+                                        QStringLiteral("relay")};
+        QJsonObject out;
+        for (const QString &k : top) if (state.contains(k)) out.insert(k, state.value(k));
+        QJsonObject r;
+        for (const QString &k : remote) if (out.value(QLatin1String("remote")).toObject().contains(k)) r.insert(k, out.value(QLatin1String("remote")).toObject().value(k));
+        r.insert(QStringLiteral("comeBack"), std::clamp(r.value(QLatin1String("comeBack")).toInt(600), 120, 8 * 3600));
+        out.insert(QStringLiteral("remote"), r);
+        return out;
     }
 
 private slots:
@@ -455,7 +477,7 @@ private slots:
         RemoteAccess again;
         again.companyDir = d.path();
         again.companyRootOnly = false;
-        again.load(r.saved());
+        again.load(r.saved(), r.savedWork());
         QVERIFY(!again.rules().sound);
         QVERIFY(!again.rules().filesFrom);   // its own rule, kept
         // A file made with the old serial after the restart: still older
@@ -554,7 +576,7 @@ private slots:
         QTemporaryDir d;
         a.companyDir = d.path();
         a.companyRootOnly = false;
-        a.load(QJsonObject{{"work", QJsonObject{{"rules", QJsonObject{{"files", false}, {"clipboard", false}, {"sound", false}}}}}});
+        a.load({}, QJsonObject{{"rules", QJsonObject{{"files", false}, {"clipboard", false}, {"sound", false}}}});
         QVERIFY(!a.rules().filesFrom && !a.rules().filesTo && !a.rules().copyFrom && !a.rules().copyTo && !a.rules().sound && a.rules().printing);
     }
 
@@ -575,7 +597,7 @@ private slots:
         RemoteAccess again;
         again.companyDir = d.path();
         again.companyRootOnly = false;
-        again.load(r.saved());
+        again.load(r.saved(), r.savedWork());
         QVERIFY(again.rules() == r.rules());
         // Remote login's lines aren't Zirah Remote's: they don't go to the company's log
         QSignalSpy lines(&again, &RemoteAccess::workLine);
@@ -615,6 +637,64 @@ private slots:
         QCOMPARE(lines.size(), had + RemoteAccess::kFoldAfter + 2);
         for (int i = 0; i < 10; ++i) again.doorLog(getuid(), QStringLiteral("Ana's Mac dropped a file here, %1 KB").arg(i), QStringLiteral("files"));
         QCOMPARE(lines.size(), had + RemoteAccess::kFoldAfter + 12);
+    }
+
+    // Back to 0.9.13 and forward again (the coordinator's check, 2 Jan):
+    // state.json keeps only what 0.9.13 writes back, and the rules for work
+    // are all in remote-work.json, which 0.9.13 never opens; so this
+    // Zirah's own rules, the company's log server and the serials seen are
+    // all still there
+    void backTo0913AndForward()
+    {
+        QTemporaryDir d;
+        Key k;
+        RemoteAccess r;
+        zirah(r, d.path());
+        remoterules::Rules to;
+        QVERIFY(r.checkRules(QJsonObject{{"printing", false}, {"filesFrom", false}, {"copyTo", false}, {"microphone", false},
+                                         {"logTo", "203.0.113.9:1514"}, {"comeBack", 900}, {"endAfter", 7200}}, &to).isEmpty());
+        r.setRules(to, getuid());
+        put(d.path() + QStringLiteral("/company.pub"), k.pub().toHex() + '\n');
+        const QByteArray json = rulesJson(QJsonObject{{"company", "Acme"}, {"serial", 4}, {"rules", QJsonObject{{"sound", false}}}});
+        put(d.path() + QStringLiteral("/rules.json"), json);
+        put(d.path() + QStringLiteral("/rules.json.sig"), k.sign(json));
+        r.readCompany();
+        QVERIFY(!r.rules().sound);
+        const remoterules::Rules before = r.rules();
+        // state.json: nothing but the names 0.9.13 knows, so it keeps all of it
+        const QJsonObject state{{"level", "standard"}, {"remote", r.saved()}};
+        for (const QString &n : r.saved().keys())
+            QVERIFY2(as0913Keeps(state).value(QLatin1String("remote")).toObject().contains(n), qPrintable(n + QStringLiteral(": 0.9.13 drops it")));
+        QVERIFY(as0913Keeps(state) == state);
+        QVERIFY(!QJsonDocument(state).toJson().contains("logTo") && !QJsonDocument(state).toJson().contains("companySeen"));
+        // Written back by 0.9.13, with remote-work.json as 0.9.14 left it
+        const QJsonObject work = r.savedWork();
+        RemoteAccess again;
+        again.companyDir = d.path();
+        again.companyRootOnly = false;
+        again.load(as0913Keeps(state).value(QLatin1String("remote")).toObject(), work);
+        QVERIFY(again.rules() == before);
+        QCOMPARE(again.rules().logTo, QStringLiteral("203.0.113.9:1514"));
+        QVERIFY(!again.rules().printing && !again.rules().filesFrom && !again.rules().copyTo && !again.rules().microphone);
+        QCOMPARE(again.comeBack(), 900);
+        // (the serial seen is kept: an older file, rightly signed, is still older)
+        const QByteArray old = rulesJson(QJsonObject{{"company", "Acme"}, {"serial", 3}, {"rules", QJsonObject{}}});
+        put(d.path() + QStringLiteral("/rules.json"), old);
+        put(d.path() + QStringLiteral("/rules.json.sig"), k.sign(old));
+        again.readCompany();
+        QCOMPARE(rulesOf(again).value(QLatin1String("company")).toObject().value(QLatin1String("state")).toString(), QStringLiteral("older"));
+        QVERIFY(!again.rules().sound);
+        // With no remote-work.json (the first start after 0.9.13): as 0.9.13
+        // had it, everything on, nothing refused
+        RemoteAccess first;
+        QTemporaryDir none;
+        first.companyDir = none.path();
+        first.companyRootOnly = false;
+        first.load(as0913Keeps(state).value(QLatin1String("remote")).toObject());
+        QVERIFY(first.rules().printing && first.rules().filesFrom && first.rules().copyTo && first.rules().microphone && first.rules().sound);
+        QVERIFY(first.rules().logTo.isEmpty());
+        QCOMPARE(first.comeBack(), 900);   // (state.json's, as 0.9.13 keeps it)
+        QVERIFY(first.savedWork().value(QLatin1String("company")).toObject().isEmpty());
     }
 
     void syslogLines()

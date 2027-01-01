@@ -43,8 +43,16 @@ class RemoteAccess : public QObject
 public:
     explicit RemoteAccess(QObject *parent = nullptr);
 
-    void load(const QJsonObject &saved);
+    // What it keeps: SAVED in state.json, in the shape 0.9.13 reads and
+    // writes back (it keeps only the names it knows), and WORK, the rules
+    // for work (W9, A13: this Zirah's own rules, the company's log server,
+    // the company's file in force and the serials seen), in a file of its
+    // own beside it that 0.9.13 never opens: going back to 0.9.13 and
+    // forward again loses none of it. No WORK (a first start after 0.9.13):
+    // everything on, no company file seen
+    void load(const QJsonObject &saved, const QJsonObject &work = {});
     QJsonObject saved() const;
+    QJsonObject savedWork() const;
     // At start: remote login running only if it's on (and not past its time)
     void applyAtStart(bool strict);
 
@@ -388,8 +396,7 @@ private:
     QTimer *m_foldTimer = nullptr;
     void foldSay(const QString &kind);
     void startWork();
-    void loadWork(const QJsonObject &saved);
-    void saveWork(QJsonObject &out) const;
+    void loadWork(const QJsonObject &work);
     void takeCompany(const remoterules::Read &r, bool quiet);
     void companyGone(const QString &why);
     void forgetListed();

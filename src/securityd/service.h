@@ -496,6 +496,7 @@ private:
     bool m_offline = false;
     qint64 m_quietUntil = 0;                // 0 off; -1 until turned off
     QJsonObject m_blocklists;               // id → on
+    QJsonObject m_remoteWork;               // remote-work.json as last read or written
     QString m_engineVersion;
     qint64 m_engineSeen = 0;     // (these three in awake() seconds)
     qint64 m_startedAt = 0;      // when start() ran (the engine gets a moment to dial)
