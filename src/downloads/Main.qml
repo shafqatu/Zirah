@@ -13,8 +13,9 @@ import Zirah.Downloads
 Window {
     id: win
     width: 1180; height: 720
-    // (the list between the sidebar and the details keeps room for a row's name, bar and speed)
-    minimumWidth: 980; minimumHeight: 520
+    // (the list between the sidebar and the details keeps room for a row's name,
+    // bar and speed; at 960, a small screen at 150 %, the details are 20 narrower)
+    minimumWidth: 960; minimumHeight: 520
     visible: Downloads.windowShown
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -415,7 +416,7 @@ Window {
             kind: "side"
             anchors.right: parent.right; anchors.rightMargin: frame.gap
             y: sidebar.y; height: sidebar.height
-            width: Math.round(Math.min(340, Math.max(288, frame.width * 0.27)))
+            width: Math.round(Math.min(340, Math.max(frame.width < 980 ? 268 : 288, frame.width * 0.27)))
             Details {
                 id: details
                 anchors.fill: parent
