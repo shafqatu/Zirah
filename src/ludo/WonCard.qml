@@ -77,15 +77,19 @@ Rectangle {
                 }
             }
         }
+        // (three equal columns; a long name takes two lines inside its own, as German's)
         Row {
+            id: statsRow
+            width: parent.width
             spacing: 22
             Repeater {
                 model: [{ n: card.stats.sixes || 0, t: qsTr("sixes rolled"), h: "red" }, { n: card.stats.sent || 0, t: qsTr("sent home"), h: "blue" },
                         { n: card.stats.covered || 0, t: qsTr("drop-out, covered"), h: "amber" }]
                 delegate: Column {
                     required property var modelData
+                    width: (statsRow.width - 2 * statsRow.spacing) / 3
                     Words { text: modelData.n; size: 20; weight: Font.ExtraBold; color: card.lu.fx[modelData.h].ink }
-                    Words { text: modelData.t; size: 11.5; muted: true; wrapMode: Text.NoWrap }
+                    Words { width: parent.width; text: modelData.t; size: 11.5; muted: true; wrapMode: Text.Wrap }
                 }
             }
         }
@@ -96,12 +100,15 @@ Rectangle {
             icon: I.P.door
             text: qsTr("The door is closed: Ludo’s port is shut and nobody new can join.")
         }
-        Row {
+        // (the two buttons at either end; under each other when their words don't fit side by
+        // side, as German's "Noch einmal spielen, gleiche Plätze")
+        Item {
+            readonly property bool stacked: again.visible && fresh.implicitWidth + again.implicitWidth + 8 > width
             width: parent.width
-            spacing: 8
+            height: stacked ? fresh.height + 8 + again.height : Math.max(fresh.height, again.visible ? again.height : 0)
             PushButton { id: fresh; text: card.win.role === "guest" ? qsTr("Back to the start") : qsTr("New game"); onClicked: card.win.role === "guest" ? Ludo.leave() : Ludo.newGame() }
-            Item { width: parent.width - fresh.width - (again.visible ? again.width : 0) - 16; height: 1 }
-            PushButton { id: again; visible: card.win.role !== "guest"; text: qsTr("Play again, same seats"); primary: true; onClicked: Ludo.again() }
+            PushButton { id: again; visible: card.win.role !== "guest"; text: qsTr("Play again, same seats"); primary: true; onClicked: Ludo.again()
+                         anchors.right: parent.right; y: parent.stacked ? fresh.height + 8 : 0 }
         }
     }
 }
