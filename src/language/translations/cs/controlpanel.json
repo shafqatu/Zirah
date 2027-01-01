@@ -3605,6 +3605,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Vzdálenou plochu se nepodařilo spustit: vlastní služby vaší relace neodpovídají. Odhlaste se a znovu přihlaste, pak ji vypněte a znovu zapněte.",
  "Remote desktop is on": "Vzdálená plocha je zapnuta",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Vzdálená plocha se za 10 minut 5krát zastavila, a proto teď zůstane vypnutá. Vypněte ji a znovu zapněte, abyste to zkusili znovu.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "Vzdálená plocha čeká na službu zabezpečení. Pokud byla zapnutá, spustí se sama znovu, jakmile se služba vrátí; pokud to trvá, restartujte počítač.",
  "Remote login": "Vzdálené přihlášení",
  "Remote login and remote desktop are on": "Vzdálené přihlášení a vzdálená plocha jsou zapnuty",
  "Remote login is on": "Vzdálené přihlášení je zapnuto",

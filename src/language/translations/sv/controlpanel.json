@@ -3579,6 +3579,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Fjärrskrivbordet kunde inte starta: din sessions egna tjänster svarar inte. Logga ut och in igen, och stäng sedan av och slå på det igen.",
  "Remote desktop is on": "Fjärrskrivbord är på",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Fjärrskrivbordet stannade 5 gånger på 10 minuter, så det förblir avstängt tills vidare. Stäng av och slå på det igen för att försöka en gång till.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "Fjärrskrivbordet väntar på säkerhetstjänsten. Om det var på startar det igen av sig självt när tjänsten är tillbaka; om det inte går över, starta om datorn.",
  "Remote login": "Fjärrinloggning",
  "Remote login and remote desktop are on": "Fjärrinloggning och fjärrskrivbord är på",
  "Remote login is on": "Fjärrinloggning är på",

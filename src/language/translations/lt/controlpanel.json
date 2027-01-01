@@ -3605,6 +3605,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Nuotolinio darbalaukio nepavyko paleisti: jūsų seanso paslaugos neatsako. Atsijunkite ir vėl prisijunkite, tada jį išjunkite ir vėl įjunkite.",
  "Remote desktop is on": "Nuotolinis darbalaukis įjungtas",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Nuotolinis darbalaukis per 10 minučių sustojo 5 kartus, todėl kol kas lieka išjungtas. Išjunkite ir vėl įjunkite, kad bandytumėte dar kartą.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "Nuotolinis darbalaukis laukia saugos tarnybos. Jei jis buvo įjungtas, jis pats vėl pasileis, kai tik tarnyba grįš; jei taip lieka, paleiskite kompiuterį iš naujo.",
  "Remote login": "Nuotolinis prisijungimas",
  "Remote login and remote desktop are on": "Nuotolinis prisijungimas ir nuotolinis darbalaukis įjungti",
  "Remote login is on": "Nuotolinis prisijungimas įjungtas",

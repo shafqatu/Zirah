@@ -3597,6 +3597,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "ريموټ ډېسکټاپ شروع نۀ شو: ستاسو د سېشن خپل سروسز ځواب نۀ ورکوي. سائن آؤټ وکړئ او بيا سائن اِن وکړئ، بيا يې بند کړئ او بيا آن کړئ.",
  "Remote desktop is on": "ريموټ ډېسکټاپ آن دے",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "ريموټ ډېسکټاپ په 10 منټونو کښې 5 ځله بند شو، نو اوس به بند پاتې شي. د بيا کوشش دپاره يې بند کړئ او بيا آن کړئ.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "ريموټ ډېسکټاپ د حفاظت د سروس انتظار کوي. که آن وو، نو کله چې سروس بېرته راشي، پخپله بيا شروع کېږي؛ که همداسې پاتې شي، کمپيوټر بيا شروع کړئ.",
  "Remote login": "ريموټ لاګ اِن",
  "Remote login and remote desktop are on": "ريموټ لاګ اِن او ريموټ ډېسکټاپ آن دي",
  "Remote login is on": "ريموټ لاګ اِن آن دے",

@@ -79,7 +79,7 @@ Control Panel never sees the keys or the six numbers.
 | `SaveRemoteKeys(json) → bool` | the line's new keys, saved once |
 | `RemotePaired(peer JSON) → JSON` | a new app, taken only while pairing is open; closes it |
 | `RemotePairingClosed(why)` | time or tries |
-| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen. `trouble`, while it's turned on but its line isn't running, says why ("Held in the firewall"): `user-manager` (systemd-run couldn't reach the person's own service manager), `firewall` (the security service wouldn't hold it), `stopped-often` (5 starts in 10 minutes, none of them for one of those); any other word is left out |
+| `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen. `trouble`, while it's turned on but its line isn't running, says why ("Held in the firewall"): `user-manager` (systemd-run couldn't reach the person's own service manager), `firewall` (the security service wouldn't hold it), `stopped-often` (5 starts in 10 minutes, none of them for one of those), `service-away` (the security service went from the bus, so its line was let go until it's back); any other word is left out |
 | `RemoteDoorLog(text)` | a line in Security Center |
 | `FenceRemoteLine(pid) → why` | the line, started (pid, the shell's own child) in its own scope: the security service puts that scope in the kernel firewall's `remote_line` ("Held in the firewall"); waits up to 3 s for systemd-run to move it there; `""` once it holds, else why not, and then the shell stops the line without starting it (a why that starts "the firewall" is the firewall's refusal: `trouble` `firewall`) |
 | `RemoteSecondStepAsked(keyId) → bool` | after a right password: is the second step asked of this paired app now (unreadable file: yes) |
@@ -561,9 +561,10 @@ table's chains accept.
   desktop card with what to do: `user-manager` when systemd-run ended
   (status 1) before the line was held, as it does when it can't reach the
   person's own service manager (log out and back in); `firewall` when the
-  security service wouldn't hold it (restart the computer); else
-  `stopped-often`. It's cleared when the line is ready, and when remote
-  desktop is turned on.
+  security service wouldn't hold it (restart the computer);
+  `service-away` while the security service is away (below: it starts
+  again by itself); else `stopped-often`. It's cleared when the line is
+  ready, and when remote desktop is turned on.
 - **nft takes a cgroup's number when it's added**, so a path must be
   there then: the rule (`socket cgroupv2 level 5 @remote_line jump
   remote_line_out`, in the output chain) is made with the set empty, and
@@ -640,14 +641,42 @@ table's chains accept.
   hold and is left out, so such folders can't push the line's own past
   the 16.
 - **The service gone** from the system bus (stopped, crashed, starting
-  again): nothing could hold a line again if the firewall were loaded
-  meanwhile. A line through a relay is let go at once ("Coming back": the
-  sessions in come back by themselves once it's back), its whole scope
-  stopped if it isn't gone in 3 s, and started again, held, once the
-  service is back. A line without a relay goes on: it's held as it was
-  (the sets are in the kernel, not the service), its walls let it start no
-  connection, and a firewall loaded by hand meanwhile is found at the
-  service's first look.
+  again): its table has no owner then, so root could change it or take it
+  away (a load of the firewall then does). So no line runs meanwhile,
+  direct or through a relay: the shell lets every line go at once ("The
+  security service starting again" in "Coming back": the sessions in come
+  back by themselves once it's back, with no password), its whole scope
+  stopped if it isn't gone in 3 s, and starts the next line, held, once the
+  service is back and has made its table again (the first thing it does
+  when it starts; no line starts before it answers). Meanwhile Remote
+  access says why (`trouble` `service-away`, "waits for the security
+  service"; the same words when it can't reach the service at all). If the
+  service stays away (it keeps crashing, or it failed), the line stays
+  stopped; after 30 s the shell also shuts the door (its kept sessions end
+  as when it's turned off), and opens it again when the service is back
+  and says it's on.
+- **When the service starts again** (each time, the sessions in a line come
+  back by themselves, in about 9 s: the line lingers 2 s for its END, the
+  shell starts the next one 5 s after, and the apps try every 1, 2, 3, then
+  5 s):
+  - a crash or a kill (the out-of-memory killer too): systemd starts it
+    again (`Restart=on-failure`, 100 ms later), up to 5 times in 10 s;
+    past that it stays failed until the computer restarts or someone
+    presses Task Manager's "Try again…";
+  - `systemctl restart zirah-securityd` by hand, or Task Manager's Restart
+    on it (it can be restarted there, never stopped; both take the
+    administrator's password);
+  - `systemctl stop` (it isn't started again by itself then; the next D-Bus
+    call for it does not start it either, as it has no D-Bus activation:
+    the computer's restart, or `systemctl start`, does);
+  - the system's D-Bus broker starting again (the name goes, as for a stop);
+  - not an update: Zirah's updates (a new image, or a security rebuild) take
+    effect when the computer restarts, where the service starts after the
+    firewall and before anyone can sign in, so before any line; an add-on
+    that joins the running system starts again only the units its catalog
+    entry names, and none names this service;
+  - not the firewall's own start or reload (nftables.service), nor
+    OpenSnitch's.
 - The shell stops a line by its whole scope (cgroup.kill in its folder,
   next to killing the line itself): when its fence fails, when it's
   stopped, and when it ends, so nothing it may have started outlives it.
@@ -786,9 +815,10 @@ back 13.6 s after the line was).
   back for …", with End. Anything else (the app left with BYE or a clean
   close, Stop, turned off, the shell or the line restarting) ends it for good
   and voids the key, but for the one below.
-- **The security service starting again.** A line through a relay is let
-  go while the security service is away ("Held in the firewall"), and the
-  sessions in it come back as after a drop. The shell marks the live
+- **The security service starting again.** Every line, direct or through
+  a relay, is let go while the security service is away ("Held in the
+  firewall": "The service gone"), and the sessions in it come back as after
+  a drop. The shell marks the live
   sessions whose apps hold a key, and those kept already for theirs to come
   back, and stops the line with SIGTERM: a
   thread of the line's own hears it (`sigwait`; it's blocked in all the
@@ -811,7 +841,8 @@ back 13.6 s after the line was).
   `comeBack` time; every other session ends as when a line stops. The next
   line starts once the service is back, and the apps come back to it with
   their keys, no password. An app that offers `service-away` reads that END
-  as a dropped line; one that doesn't (0.1.1, 0.1.0) reads the close with
+  as a dropped line, and says it calmly: "Reconnecting…", nothing to type
+  (words::away), not the page's "The line dropped"; one that doesn't (0.1.1, 0.1.0) reads the close with
   no word as `lost`, so 0.1.1 comes back too, and 0.1.0, which can't, says
   the line was lost. Only this cause keeps sessions across a line's start
   again.

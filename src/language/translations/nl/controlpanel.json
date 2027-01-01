@@ -3577,6 +3577,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Bureaublad op afstand kon niet starten: de eigen diensten van je sessie antwoorden niet. Log uit en weer in, en zet het dan uit en weer aan.",
  "Remote desktop is on": "Bureaublad op afstand staat aan",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Bureaublad op afstand is 5 keer in 10 minuten gestopt, dus het blijft voorlopig uit. Zet het uit en weer aan om het nog eens te proberen.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "Bureaublad op afstand wacht op de beveiligingsservice. Stond het aan, dan start het vanzelf weer zodra de service terug is; blijft dit zo, herstart dan de computer.",
  "Remote login": "Inloggen op afstand",
  "Remote login and remote desktop are on": "Inloggen op afstand en bureaublad op afstand staan aan",
  "Remote login is on": "Inloggen op afstand staat aan",

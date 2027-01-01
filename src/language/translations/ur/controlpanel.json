@@ -3597,6 +3597,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "ریموٹ ڈیسک ٹاپ شروع نہیں ہو سکا: آپ کے سیشن کی اپنی سروسز جواب نہیں دے رہیں۔ سائن آؤٹ کر کے دوبارہ سائن اِن کریں، پھر اسے بند کر کے دوبارہ آن کریں۔",
  "Remote desktop is on": "ریموٹ ڈیسک ٹاپ آن ہے",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "ریموٹ ڈیسک ٹاپ 10 منٹ میں 5 بار رک گیا، اس لیے ابھی یہ بند رہے گا۔ دوبارہ کوشش کرنے کے لیے اسے بند کر کے دوبارہ آن کریں۔",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "ریموٹ ڈیسک ٹاپ حفاظتی سروس کا انتظار کر رہا ہے۔ اگر یہ آن تھا تو سروس واپس آتے ہی خود دوبارہ شروع ہو جائے گا؛ اگر یہ ایسے ہی رہے تو کمپیوٹر دوبارہ شروع کریں۔",
  "Remote login": "ریموٹ لاگ اِن",
  "Remote login and remote desktop are on": "ریموٹ لاگ اِن اور ریموٹ ڈیسک ٹاپ آن ہیں",
  "Remote login is on": "ریموٹ لاگ اِن آن ہے",

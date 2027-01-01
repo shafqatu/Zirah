@@ -3575,6 +3575,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "रिमोट डेस्कटॉप शुरू नहीं हो सका: आपके सेशन की अपनी सेवाएँ जवाब नहीं दे रहीं। लॉग आउट करके फिर से लॉग इन करें, फिर इसे बंद करके दोबारा चालू करें।",
  "Remote desktop is on": "रिमोट डेस्कटॉप चालू है",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "रिमोट डेस्कटॉप 10 मिनट में 5 बार रुक गया, इसलिए अभी यह बंद रहेगा। फिर से कोशिश करने के लिए इसे बंद करके दोबारा चालू करें।",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "रिमोट डेस्कटॉप सुरक्षा सेवा का इंतज़ार कर रहा है। अगर यह चालू था, तो सेवा लौटते ही यह अपने-आप फिर शुरू हो जाएगा; अगर ऐसा ही बना रहे, तो कंप्यूटर रीस्टार्ट करें।",
  "Remote login": "रिमोट लॉगिन",
  "Remote login and remote desktop are on": "रिमोट लॉगिन और रिमोट डेस्कटॉप चालू हैं",
  "Remote login is on": "रिमोट लॉगिन चालू है",

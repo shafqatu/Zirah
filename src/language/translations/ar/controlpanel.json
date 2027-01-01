@@ -3691,6 +3691,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "تعذّر بدء سطح المكتب البعيد: خدمات جلستك نفسها لا تستجيب. سجّل الخروج ثم ادخل مجددًا، ثم أوقفه وشغّله مرة أخرى.",
  "Remote desktop is on": "سطح المكتب البعيد قيد التشغيل",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "توقف سطح المكتب البعيد 5 مرات خلال 10 دقائق، لذا يبقى متوقفًا الآن. أوقفه وشغّله مرة أخرى لتحاول من جديد.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "سطح المكتب البعيد ينتظر خدمة الأمان. إن كان مشغَّلًا فسيبدأ من جديد من تلقاء نفسه حالما تعود الخدمة؛ وإن بقي الحال هكذا فأعد تشغيل الكمبيوتر.",
  "Remote login": "تسجيل الدخول عن بعد",
  "Remote login and remote desktop are on": "تسجيل الدخول عن بُعد وسطح المكتب البعيد قيد التشغيل",
  "Remote login is on": "تسجيل الدخول عن بُعد قيد التشغيل",

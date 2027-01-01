@@ -3577,6 +3577,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "El escritorio remoto no pudo iniciarse: los servicios propios de tu sesión no responden. Cierra la sesión y vuelve a entrar, y luego desactívalo y vuelve a activarlo.",
  "Remote desktop is on": "El escritorio remoto está activado",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "El escritorio remoto se detuvo 5 veces en 10 minutos, así que por ahora queda desactivado. Desactívalo y vuelve a activarlo para intentarlo otra vez.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "El escritorio remoto espera al servicio de seguridad. Si estaba activado, vuelve a iniciarse solo en cuanto el servicio vuelva; si sigue así, reinicia el ordenador.",
  "Remote login": "Acceso remoto",
  "Remote login and remote desktop are on": "El inicio de sesión remoto y el escritorio remoto están activados",
  "Remote login is on": "El inicio de sesión remoto está activado",

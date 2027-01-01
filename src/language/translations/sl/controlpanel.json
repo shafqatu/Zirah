@@ -3633,6 +3633,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Oddaljenega namizja ni bilo mogoče zagnati: lastne storitve vaše seje se ne odzivajo. Odjavite se in se znova prijavite, nato ga izklopite in znova vklopite.",
  "Remote desktop is on": "Oddaljeno namizje je vklopljeno",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Oddaljeno namizje se je v 10 minutah ustavilo 5-krat, zato za zdaj ostane izklopljeno. Izklopite ga in znova vklopite, da poskusite še enkrat.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "Oddaljeno namizje čaka na varnostno storitev. Če je bilo vklopljeno, se samo znova zažene, ko se storitev vrne; če tako ostane, znova zaženite računalnik.",
  "Remote login": "Oddaljena prijava",
  "Remote login and remote desktop are on": "Prijava na daljavo in oddaljeno namizje sta vklopljena",
  "Remote login is on": "Prijava na daljavo je vklopljena",

@@ -3578,6 +3578,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Eneo-kazi la mbali halikuweza kuanza: huduma za kipindi chako zenyewe hazijibu. Ondoka kisha uingie tena, kisha lizime na uliwashe tena.",
  "Remote desktop is on": "Eneo-kazi la mbali limewashwa",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Eneo-kazi la mbali lilisimama mara 5 ndani ya dakika 10, kwa hiyo linabaki limezimwa kwa sasa. Lizime na uliwashe tena ili ujaribu mara nyingine.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "Eneo-kazi la mbali linasubiri huduma ya usalama. Kama lilikuwa limewashwa, litaanza tena lenyewe huduma ikirudi; hali ikiendelea, anzisha upya kompyuta.",
  "Remote login": "Kuingia kwa mbali",
  "Remote login and remote desktop are on": "Kuingia kwa mbali na eneo-kazi la mbali vimewashwa",
  "Remote login is on": "Kuingia kwa mbali kumewashwa",

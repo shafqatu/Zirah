@@ -3605,6 +3605,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Daljinska radna površina nije se mogla pokrenuti: vlastite usluge vaše sesije ne odgovaraju. Odjavite se i ponovno prijavite, a zatim je isključite i ponovno uključite.",
  "Remote desktop is on": "Daljinska radna površina je uključena",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Daljinska radna površina zaustavila se 5 puta u 10 minuta, pa zasad ostaje isključena. Isključite je i ponovno uključite da pokušate još jednom.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "Daljinska radna površina čeka sigurnosnu uslugu. Ako je bila uključena, sama će se ponovno pokrenuti čim se usluga vrati; ako tako ostane, ponovno pokrenite računalo.",
  "Remote login": "Udaljena prijava",
  "Remote login and remote desktop are on": "Daljinska prijava i daljinska radna površina su uključene",
  "Remote login is on": "Daljinska prijava je uključena",

@@ -24,6 +24,8 @@ Column {
     readonly property var login: remote.login || ({})
     readonly property var desk: remote.desktop || ({})
     readonly property bool canTurnOn: Sharing.service && !Sharing.strict && !Sharing.busy
+    // (the shell's "service-away", and the service not answering: the same words)
+    readonly property string waitsForService: qsTr("Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.")
     property string asking: ""          // login | desktop: the Turn on question is open
     property bool addingKey: false
     property bool fullPrint: false
@@ -606,6 +608,15 @@ Column {
                 onToggled: (on) => { if (on) page.asking = "desktop"; else Sharing.turnOff("desktop") }
             }
         }
+        // The security service not answering at all: no line runs without it
+        // (the shell stops it, "service-away"), whether it was on or not
+        Text {
+            visible: !Sharing.service
+            x: 54
+            width: parent.width - 54; wrapMode: Text.Wrap
+            text: page.waitsForService
+            color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+        }
         // While it's off: this computer's key all the same, once one was made
         // (the security service's saved one), as the app shows it when it pairs
         Column {
@@ -630,6 +641,7 @@ Column {
                 bottomPadding: 8
                 text: page.desk.trouble === "user-manager" ? qsTr("Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.")
                       : page.desk.trouble === "firewall" ? qsTr("Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.")
+                      : page.desk.trouble === "service-away" ? page.waitsForService
                       : qsTr("Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.")
                 color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12)
             }

@@ -3577,6 +3577,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Remote-Desktop konnte nicht starten: Die eigenen Dienste deiner Sitzung antworten nicht. Melde dich ab und wieder an und schalte es dann aus und wieder ein.",
  "Remote desktop is on": "Remote-Desktop ist an",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Remote-Desktop hat in 10 Minuten 5-mal angehalten und bleibt deshalb vorerst aus. Schalte es aus und wieder ein, um es noch einmal zu versuchen.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "Remote-Desktop wartet auf den Sicherheitsdienst. War es eingeschaltet, startet es von selbst wieder, sobald der Dienst zurück ist; bleibt es so, starte den Computer neu.",
  "Remote login": "Fernanmeldung",
  "Remote login and remote desktop are on": "Fernanmeldung und Remote-Desktop sind an",
  "Remote login is on": "Fernanmeldung ist an",

@@ -3549,6 +3549,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "A távoli asztal nem tudott elindulni: a munkamenet saját szolgáltatásai nem válaszolnak. Jelentkezzen ki, majd újra be, aztán kapcsolja ki és újra be.",
  "Remote desktop is on": "A távoli asztal be van kapcsolva",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "A távoli asztal 10 perc alatt 5-ször leállt, ezért egyelőre kikapcsolva marad. Kapcsolja ki és újra be, ha még egyszer meg szeretné próbálni.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "A távoli asztal a biztonsági szolgáltatásra vár. Ha be volt kapcsolva, magától újraindul, amint a szolgáltatás visszatér; ha így marad, indítsa újra a számítógépet.",
  "Remote login": "Távoli bejelentkezés",
  "Remote login and remote desktop are on": "A távoli bejelentkezés és a távoli asztal be van kapcsolva",
  "Remote login is on": "A távoli bejelentkezés be van kapcsolva",

@@ -3605,6 +3605,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Attālo darbvirsmu neizdevās palaist: jūsu sesijas pašas pakalpojumi neatbild. Izrakstieties un pierakstieties vēlreiz, tad izslēdziet un atkal ieslēdziet to.",
  "Remote desktop is on": "Attālā darbvirsma ir ieslēgta",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Attālā darbvirsma 10 minūtēs apstājās 5 reizes, tāpēc pagaidām tā paliek izslēgta. Izslēdziet un atkal ieslēdziet to, lai mēģinātu vēlreiz.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "Attālā darbvirsma gaida drošības pakalpojumu. Ja tā bija ieslēgta, tā pati atkal palaidīsies, tiklīdz pakalpojums atgriezīsies; ja tā paliek, restartējiet datoru.",
  "Remote login": "Attālā pierakstīšanās",
  "Remote login and remote desktop are on": "Attālinātā pieteikšanās un attālā darbvirsma ir ieslēgtas",
  "Remote login is on": "Attālinātā pieteikšanās ir ieslēgta",

@@ -3577,6 +3577,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "A área de trabalho remota não conseguiu iniciar: os serviços da sua própria sessão não estão respondendo. Encerre a sessão e entre de novo, depois desligue e ligue de novo.",
  "Remote desktop is on": "A área de trabalho remota está ativada",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "A área de trabalho remota parou 5 vezes em 10 minutos, então fica desligada por enquanto. Desligue e ligue de novo para tentar mais uma vez.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "A área de trabalho remota está aguardando o serviço de segurança. Se estava ligada, ela inicia de novo sozinha assim que o serviço voltar; se continuar assim, reinicie o computador.",
  "Remote login": "Login remoto",
  "Remote login and remote desktop are on": "O login remoto e a área de trabalho remota estão ativados",
  "Remote login is on": "O login remoto está ativado",

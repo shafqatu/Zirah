@@ -3547,6 +3547,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "Uzak masaüstü başlatılamadı: oturumunuzun kendi hizmetleri yanıt vermiyor. Oturumu kapatıp yeniden açın, ardından uzak masaüstünü kapatıp tekrar açın.",
  "Remote desktop is on": "Uzak masaüstü açık",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "Uzak masaüstü 10 dakikada 5 kez durdu, bu yüzden şimdilik kapalı kalıyor. Bir kez daha denemek için kapatıp tekrar açın.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "Uzak masaüstü güvenlik hizmetini bekliyor. Açıksa, hizmet geri geldiğinde kendiliğinden yeniden başlar; böyle kalırsa bilgisayarı yeniden başlatın.",
  "Remote login": "Uzaktan oturum",
  "Remote login and remote desktop are on": "Uzaktan oturum ve uzak masaüstü açık",
  "Remote login is on": "Uzaktan oturum açık",

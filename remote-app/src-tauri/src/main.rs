@@ -1042,7 +1042,10 @@ async fn pump(app: AppHandle, mut rx: mpsc::Receiver<Event>, events: Channel<Inv
                             }
                             let _ = events.send(json_msg(json!({"type": "full", "on": false})));
                         }
-                        let _ = events.send(json_msg(json!({"type": "away", "why": why, "seconds": seconds, "until": unix_ms(until)})));
+                        // (the words for a restart of the Zirah's security service: calm, words::away)
+                        let calm = words::away(&why);
+                        let _ = events.send(json_msg(json!({"type": "away", "why": why, "seconds": seconds, "until": unix_ms(until),
+                            "title": calm.map(|c| c.0), "detail": calm.map(|c| c.1)})));
                         tauri::async_runtime::spawn(come_back(app.clone(), generation));
                         return;
                     }

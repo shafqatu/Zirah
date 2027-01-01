@@ -3577,6 +3577,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "L’escriptori remot no s’ha pogut iniciar: els serveis de la vostra sessió no responen. Tanqueu la sessió i torneu a entrar, i després desactiveu-lo i torneu-lo a activar.",
  "Remote desktop is on": "L’escriptori remot és activat",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "L’escriptori remot s’ha aturat 5 vegades en 10 minuts, així que de moment queda desactivat. Desactiveu-lo i torneu-lo a activar per tornar-ho a provar.",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "L’escriptori remot espera el servei de seguretat. Si estava activat, es torna a iniciar sol quan el servei torni; si continua així, reinicieu l’ordinador.",
  "Remote login": "Inici de sessió remot",
  "Remote login and remote desktop are on": "L’inici de sessió remot i l’escriptori remot són activats",
  "Remote login is on": "L’inici de sessió remot és activat",

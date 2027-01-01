@@ -3552,6 +3552,7 @@
  "Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.": "远程桌面无法启动：你这个会话自己的服务没有回应。请注销后重新登录，然后把它关掉再打开。",
  "Remote desktop is on": "远程桌面已开启",
  "Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.": "远程桌面在 10 分钟内停止了 5 次，所以暂时保持关闭。把它关掉再打开，再试一次。",
+ "Remote desktop waits for the security service. If it was on, it starts again by itself once the service is back; if this stays, restart the computer.": "远程桌面正在等待安全服务。如果它原本是开着的，服务恢复后会自动重新启动；如果一直这样，请重启电脑。",
  "Remote login": "远程登录",
  "Remote login and remote desktop are on": "远程登录和远程桌面已开启",
  "Remote login is on": "远程登录已开启",

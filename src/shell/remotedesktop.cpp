@@ -243,19 +243,21 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent), m_cover(new Rem
             if (m_wanted && !m_line && !m_restarting) fetchDoor(true);
         });
     });
-    // Gone from the bus (stopped, crashed): the door as it was, for a while.
-    // The line is held in the firewall by the security service: with it
-    // gone nothing could hold it again if the firewall is loaded again. One
-    // that may go through a relay stops now, all of its scope (as a line
-    // that stopped: started again once the service is back). One without a
-    // relay stays, so the sessions in go on: its walls let it start no TCP
-    // connection at all (the seal's remote-line), and the service holds it
-    // again as soon as it's back
+    // Gone from the bus (stopped, crashed, starting again): the door as it
+    // was, for a while, but no line. The line is held in the firewall by the
+    // security service's own table, which has no owner while the service is
+    // gone (root could change it or take it away then, a load of the
+    // firewall included: CONTRACT.md "Held in the firewall"), so every line
+    // stops now, direct or through a relay, all of its scope: the sessions
+    // whose apps can come back are kept for them (lineAwayForService), and
+    // a line starts again, held, once the service is back. Remote access
+    // says why meanwhile (trouble "service-away")
     connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] {
-        if (m_line && !m_lineWalls.isEmpty()) {
-            qWarning("zirah-shell: remote desktop: the security service stopped: Zirah Remote's line through the relay stops until it's back");
+        if (m_line) {
+            qWarning("zirah-shell: remote desktop: the security service stopped: Zirah Remote's line stops until it's back");
             lineAwayForService();
         }
+        if (m_wanted) setTrouble(QStringLiteral("service-away"));
         serviceAway();
     });
     // The other computer's microphone, on or off here: the top bar shows it
