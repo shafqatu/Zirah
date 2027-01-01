@@ -45,6 +45,59 @@ pub const SEND: &str = "send";
 /// What this line can do, on either end
 pub const OFFER: &[&str] = &[LAYOUT, TEXT, POWER, MAC_KEYS, SOUND, MIC, PICTURES, FILES, PRINT, SEND];
 
+/// The text clipboard, both ways (CLIPBOARD): every app has it from protocol 1,
+/// so it's never in "desk"; only the Zirah's rules name it (with it off, so
+/// are "pictures")
+pub const CLIPBOARD: &str = "clipboard";
+
+/// What the Zirah's rules may turn off (CONTRACT.md "Rules"), by these names:
+/// the shell says which ("off" in start and rules), HELLO_BACK names them
+/// ("off") and leaves them out of "desk", and a connection already live
+/// loses one at once (TURNED_OFF)
+pub const RULED: &[&str] = &[CLIPBOARD, FILES, SEND, PRINT, SOUND, MIC];
+
+/// The Zirah's rules' list as the shell (or a Zirah, to the app) said it: the
+/// names of RULED only, each once, in RULED's order
+pub fn ruled(theirs: &serde_json::Value) -> Vec<String> {
+    let said: Vec<&str> = theirs.as_array().map(|a| a.iter().take(32).filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+    RULED.iter().filter(|r| said.contains(r)).map(|r| r.to_string()).collect()
+}
+
+/// What this Zirah offers with some parts turned off: OFFER without them
+/// ("clipboard" off takes "pictures" too)
+pub fn offer_without(off: &[String]) -> Vec<&'static str> {
+    let off = |w: &str| off.iter().any(|o| o == w);
+    OFFER.iter().copied().filter(|w| !off(w) && !(*w == PICTURES && off(CLIPBOARD))).collect()
+}
+
+/// The parts turned off during a connection (the Zirah's rules changed, or
+/// at the app the person turned one off): shared with the tasks that carry
+/// copies, files and pages, so a part turned off stops at once everywhere
+#[derive(Clone, Debug, Default)]
+pub struct Cut(std::sync::Arc<std::sync::RwLock<Vec<String>>>);
+
+impl Cut {
+    pub fn off(&self, what: &str) -> bool {
+        let list = self.0.read().unwrap_or_else(|e| e.into_inner());
+        list.iter().any(|o| o == what) || (what == PICTURES && list.iter().any(|o| o == CLIPBOARD))
+    }
+    /// These off too (RULED's names only): the ones that weren't before
+    pub fn add(&self, names: &[String]) -> Vec<String> {
+        let mut list = self.0.write().unwrap_or_else(|e| e.into_inner());
+        let mut newly = Vec::new();
+        for n in names {
+            if RULED.contains(&n.as_str()) && !list.contains(n) {
+                list.push(n.clone());
+                newly.push(n.clone());
+            }
+        }
+        newly
+    }
+    pub fn names(&self) -> Vec<String> {
+        self.0.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+}
+
 static APP_SOUND: AtomicBool = AtomicBool::new(false);
 static APP_MIC: AtomicBool = AtomicBool::new(false);
 
@@ -173,6 +226,9 @@ pub struct Desk {
     /// The microphone was asked on and not off since, or the Zirah said it's
     /// on: only then does an off go (once), so offs can't flood the shell
     mic_wanted: bool,
+    /// What the Zirah's rules turned off since (desk.rs RULED), shared with
+    /// the streams that carry those parts
+    cut: Cut,
 }
 
 impl Desk {
@@ -188,7 +244,40 @@ impl Desk {
             mic: Bucket::new(100.0, 60.0),
             clips: Bucket::new(4.0, 1.0),
             mic_wanted: false,
+            cut: Cut::default(),
         }
+    }
+
+    /// A part both ends agreed on, and not turned off since
+    pub fn has(&self, what: &str) -> bool {
+        self.agreed.has(what) && !self.cut.off(what)
+    }
+
+    /// What's on now: the parts agreed, less those turned off
+    pub fn names(&self) -> Vec<String> {
+        self.agreed.names().iter().filter(|n| !self.cut.off(n)).cloned().collect()
+    }
+
+    /// The text clipboard (every app's), unless the rules turned it off
+    pub fn clipboard_on(&self) -> bool {
+        !self.cut.off(CLIPBOARD)
+    }
+
+    /// Shared with the tasks that carry copies, files and pages
+    pub fn cut(&self) -> Cut {
+        self.cut.clone()
+    }
+
+    /// The Zirah's rules now turn these off (RULED's names): what this
+    /// connection had and loses now, to tell its app (TURNED_OFF). The text
+    /// clipboard is every connection's; the others only where agreed
+    pub fn turn_off(&mut self, off: &[String]) -> Vec<String> {
+        let had: Vec<String> = off.iter().filter(|n| n.as_str() == CLIPBOARD || self.agreed.has(n)).cloned().collect();
+        let newly = self.cut.add(&had);
+        if newly.iter().any(|n| n == MIC) {
+            self.mic_wanted = false;
+        }
+        newly
     }
 
     pub fn agreed(&self) -> &Agreed {
@@ -198,13 +287,13 @@ impl Desk {
     /// The Zirah's sound goes to the app (see and use only: a person who only
     /// sees isn't sent the sound, and the speakers here keep it)
     pub fn sound(&self) -> bool {
-        self.using && self.agreed.has(SOUND)
+        self.using && self.has(SOUND)
     }
 
     /// A copy from the app on a CLIP stream (see and use, "pictures"; at most
     /// a few at once, then one a second): what goes to the screen's program
     pub fn clip(&mut self, body: &[u8], now: Instant) -> Option<(u8, Vec<u8>)> {
-        if !self.using || !self.agreed.has(PICTURES) {
+        if !self.using || !self.has(PICTURES) {
             return None;
         }
         crate::carry::read_clip(body)?;
@@ -214,34 +303,34 @@ impl Desk {
     /// A copy from the app on the control stream (CLIPBOARD, every app; see
     /// and use): with the CLIP streams', at most a few at once, then one a second
     pub fn clipboard(&mut self, now: Instant) -> bool {
-        self.using && self.clips.take(now)
+        self.using && self.clipboard_on() && self.clips.take(now)
     }
 
     /// Files dropped on the app's window may come (see and use, "files")
     pub fn files(&self) -> bool {
-        self.using && self.agreed.has(FILES)
+        self.using && self.has(FILES)
     }
 
     /// Copies made on the Zirah go to the app on CLIP streams (see and use, "pictures")
     pub fn pictures(&self) -> bool {
-        self.using && self.agreed.has(PICTURES)
+        self.using && self.has(PICTURES)
     }
 
     /// Pages printed on the Zirah may go to the app (see and use, "print")
     pub fn print(&self) -> bool {
-        self.using && self.agreed.has(PRINT)
+        self.using && self.has(PRINT)
     }
 
     /// Files sent from the Zirah's Files may go to the app (see and use, "send")
     pub fn send(&self) -> bool {
-        self.using && self.agreed.has(SEND)
+        self.using && self.has(SEND)
     }
 
     /// A datagram from the app: its microphone (MIC, well made, not too
     /// often) goes to the screen's program, which uses it only while the
     /// shell said the microphone is on
     pub fn mic_datagram(&mut self, d: &[u8], now: Instant) -> Option<(u8, Vec<u8>)> {
-        if !self.using || !self.agreed.has(MIC) {
+        if !self.using || !self.has(MIC) {
             return None;
         }
         crate::sound::read(crate::sound::MIC, d)?;
@@ -266,16 +355,16 @@ impl Desk {
                 }
                 Some((to_screen::LAYOUT, json!({"layout": layout, "variant": variant}).to_string().into_bytes()))
             }
-            kind::TEXT if self.agreed.has(TEXT) => {
+            kind::TEXT if self.has(TEXT) => {
                 let text = clean_text(body)?;
                 self.text.take(now).then(|| (to_screen::TEXT, text.into_bytes()))
             }
             kind::ASK => {
                 let v: serde_json::Value = serde_json::from_slice(body).ok()?;
                 let what = match v["what"].as_str()? {
-                    "power" if self.agreed.has(POWER) => ask::POWER,
-                    "mic" if self.agreed.has(MIC) && v["on"] == true => ask::MIC_ON,
-                    "mic" if self.agreed.has(MIC) && v["on"] == false => ask::MIC_OFF,
+                    "power" if self.has(POWER) => ask::POWER,
+                    "mic" if self.has(MIC) && v["on"] == true => ask::MIC_ON,
+                    "mic" if self.has(MIC) && v["on"] == false => ask::MIC_OFF,
                     _ => return None,
                 };
                 // (turning it off is never held back, but goes once)
@@ -307,7 +396,7 @@ impl Desk {
                 let variant = v["variant"].as_str().filter(|s| xkb_name(s, 48, true)).unwrap_or("");
                 Some((kind::LAYOUT_SET, json!({"layout": layout, "variant": variant, "ok": v["ok"] == true}).to_string().into_bytes()))
             }
-            from_screen::MIC if self.agreed.has(MIC) => {
+            from_screen::MIC if self.has(MIC) => {
                 let v: serde_json::Value = serde_json::from_slice(body).ok()?;
                 let on = v["on"].as_bool()?;
                 self.mic_wanted = on;
@@ -482,6 +571,54 @@ mod tests {
         assert!(d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"<b>"}"#).is_none());
         let mut d = Desk::new(Agreed::default(), true);
         assert!(d.from_screen(from_screen::LAYOUT_SET, br#"{"layout":"fr"}"#).is_none());
+    }
+
+    #[test]
+    fn the_rules_names_only() {
+        assert_eq!(ruled(&json!(null)), Vec::<String>::new());
+        assert_eq!(ruled(&json!("files")), Vec::<String>::new());
+        assert_eq!(ruled(&json!(["mic", "teleport", 3, "files", "mic", "layout", "clipboard"])), ["clipboard", "files", "mic"]);
+    }
+
+    #[test]
+    fn what_is_off_is_not_offered() {
+        assert_eq!(offer_without(&[]), OFFER);
+        let o = offer_without(&["files".into(), "print".into()]);
+        assert!(!o.contains(&FILES) && !o.contains(&PRINT) && o.contains(&SEND) && o.contains(&PICTURES));
+        let o = offer_without(&["clipboard".into()]);
+        assert!(!o.contains(&PICTURES), "the clipboard off takes its pictures too");
+        assert!(o.contains(&FILES) && o.contains(&LAYOUT));
+        // (an app that named everything gets only what's offered)
+        let a = Agreed::of(&json!(OFFER), &offer_without(&["sound".into(), "mic".into()]));
+        assert!(!a.has(SOUND) && !a.has(MIC) && a.has(PRINT));
+    }
+
+    #[test]
+    fn a_part_turned_off_goes_at_once() {
+        let now = Instant::now();
+        let mut d = Desk::new(Agreed::of(&json!(["files", "print", "mic", "pictures"]), OFFER), true);
+        assert!(d.files() && d.print() && d.pictures() && d.clipboard_on());
+        let cut = d.cut();
+        // what it had is said (the clipboard always: every app has it); what it
+        // never had (send, sound) isn't
+        let newly = d.turn_off(&["files".into(), "send".into(), "sound".into(), "clipboard".into()]);
+        assert_eq!(newly, ["files", "clipboard"]);
+        assert!(!d.files() && !d.pictures() && !d.clipboard_on() && d.print());
+        assert!(cut.off(FILES) && cut.off(PICTURES) && !cut.off(PRINT), "the carrying tasks see it too");
+        assert!(!d.clipboard(now + std::time::Duration::from_secs(5)));
+        assert!(d.clip(&crate::carry::clip(1, crate::carry::TEXT, b"hi"), now).is_none());
+        assert_eq!(d.names(), ["mic", "print"]);
+        // again: nothing new to say
+        assert!(d.turn_off(&["files".into(), "clipboard".into()]).is_empty());
+        // the microphone: its datagrams and asks stop
+        let mut p = crate::sound::Packets::default();
+        let dg = p.datagram(crate::sound::MIC, b"opus", true, 1200).unwrap();
+        assert!(d.mic_datagram(&dg, now).is_some());
+        assert_eq!(d.turn_off(&["mic".into()]), ["mic"]);
+        assert!(d.mic_datagram(&dg, now).is_none());
+        assert!(d.from_app(kind::ASK, br#"{"what":"mic","on":true}"#, now).is_none());
+        // (only RULED's names are taken)
+        assert!(d.turn_off(&["layout".into()]).is_empty());
     }
 
     #[test]

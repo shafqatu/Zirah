@@ -60,6 +60,10 @@ struct HelloBack {
     /// What it does for work (desk.rs); a Zirah without any says nothing
     #[serde(default)]
     desk: serde_json::Value,
+    /// What its rules turned off (desk.rs RULED; CONTRACT.md "Rules"): not in
+    /// desk, and said so the page can tell why; an older Zirah says nothing
+    #[serde(default)]
+    off: serde_json::Value,
 }
 
 /// What the app keeps of a Zirah, and what it learned this time
@@ -128,6 +132,10 @@ pub enum Event {
     /// size, its bytes on `from`. Say what became of it with
     /// Session::got(kind::SEND_GOT, n, …)
     Sent { n: u32, name: String, size: u64, from: Incoming },
+    /// The Zirah's rules turned these parts off now, for the rest of this
+    /// connection (desk.rs RULED: "clipboard", "files", "send", "print",
+    /// "sound", "mic"); they stop here too (`Session::has`, `clipboard`)
+    TurnedOff(Vec<String>),
     Ended { why: String },
 }
 
@@ -213,8 +221,13 @@ pub struct Session {
     pub path: Path,
     /// The Zirah's relay as it said it ("host:port"), to keep with it
     pub relay: Option<String>,
-    /// What this Zirah does for work, as both ends said (desk.rs)
+    /// What this Zirah does for work, as both ends said (desk.rs); those
+    /// turned off since are in `cut` (ask `has`)
     pub desk: Agreed,
+    /// What the Zirah's rules had turned off when it answered (desk.rs RULED)
+    pub off: Vec<String>,
+    /// Parts turned off since (TURNED_OFF), for the rest of this connection
+    cut: desk::Cut,
 }
 
 /// How a line goes (tcp.rs, relay.rs)
@@ -541,6 +554,7 @@ impl Session {
         // ("host:port", a name or an address: nothing else is kept)
         let relay = relay_reach(&back.relay);
         let desk = Agreed::of(&back.desk, &desk::app_offer());
+        let off = desk::ruled(&back.off);
         Ok(Session {
             conn,
             _endpoint: endpoint,
@@ -564,7 +578,35 @@ impl Session {
             path,
             relay,
             desk,
+            off,
+            cut: desk::Cut::default(),
         })
+    }
+
+    /// A part for work both ends agreed on and the Zirah hasn't turned off since
+    pub fn has(&self, what: &str) -> bool {
+        self.desk.has(what) && !self.cut.off(what)
+    }
+
+    /// The text clipboard both ways: unless the Zirah's rules turned it off
+    pub fn clipboard(&self) -> bool {
+        !self.off.iter().any(|o| o == desk::CLIPBOARD) && !self.cut.off(desk::CLIPBOARD)
+    }
+
+    /// What's on now, of what both ends agreed
+    pub fn desk_now(&self) -> Vec<String> {
+        self.desk.names().iter().filter(|n| self.has(n)).cloned().collect()
+    }
+
+    /// What the Zirah's rules turned off: when it answered, and since
+    pub fn turned_off(&self) -> Vec<String> {
+        let mut all = self.off.clone();
+        for n in self.cut.names() {
+            if !all.contains(&n) {
+                all.push(n);
+            }
+        }
+        all
     }
 
     /// Whether the Zirah offered this (wire::OFFERS; an older one offers none)
@@ -707,6 +749,7 @@ impl Session {
         if let Some(mut recv) = recv {
             let etx = etx.clone();
             let conn = self.conn.clone();
+            let cut = self.cut.clone();
             tokio::spawn(async move {
                 loop {
                     let mut m = match wire::read(&mut recv, wire::MAX_CONTROL).await {
@@ -780,6 +823,14 @@ impl Session {
                             ok: v["ok"] == true,
                             why: if v["ok"] == true { String::new() } else { v["why"].as_str().unwrap_or("error").chars().take(16).collect() },
                         },
+                        // (RULED's names only, each once: what's newly off)
+                        kind::TURNED_OFF => {
+                            let newly = cut.add(&desk::ruled(&v["off"]));
+                            if newly.is_empty() {
+                                continue;
+                            }
+                            Event::TurnedOff(newly)
+                        }
                         kind::END => {
                             let _ = etx.send(Event::Ended { why: v["why"].as_str().unwrap_or("ended").into() }).await;
                             break;
@@ -809,7 +860,7 @@ impl Session {
                             let Ok(d) = d else { break };
                             // The Zirah's sound (sound.rs): straight to the page, never waited for
                             if d.first() == Some(&sound::SOUND) {
-                                if me.desk.has(desk::SOUND) && sound::read(sound::SOUND, &d).is_some()
+                                if me.has(desk::SOUND) && sound::read(sound::SOUND, &d).is_some()
                                     && etx.send(Event::Sound(d.to_vec())).await.is_err() { return; }
                                 continue;
                             }
@@ -868,7 +919,7 @@ impl Session {
                 while let Ok(mut s) = me.conn.accept_uni().await {
                     let etx = etx.clone();
                     let (reading, clips) = (reading.clone(), clips.clone());
-                    let (pictures, print, send) = (me.desk.has(desk::PICTURES), me.desk.has(desk::PRINT), me.desk.has(desk::SEND));
+                    let (pictures, print, send) = (me.has(desk::PICTURES), me.has(desk::PRINT), me.has(desk::SEND));
                     tokio::spawn(async move {
                         let Ok((k, len)) = carry::read_head(&mut s).await else { return };
                         let fits = match k {
@@ -986,12 +1037,13 @@ impl Session {
                                     wire::write_json(&mut *s, kind::SHOW, &json!({"feeds": feeds})).await
                                 }
                                 Input::Show(_) => Ok(()),
-                                Input::Clipboard(t) => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                Input::Clipboard(t) if me.clipboard() => wire::write(&mut *s, kind::CLIPBOARD, t.as_bytes()).await,
+                                Input::Clipboard(_) => Ok(()),
                                 // (for work: only to a Zirah that said it does it)
                                 Input::Layout { layout, variant } if me.desk.has(desk::LAYOUT) => {
                                     wire::write_json(&mut *s, kind::LAYOUT, &json!({"layout": layout, "variant": variant})).await
                                 }
-                                Input::Text(t) if me.desk.has(desk::TEXT) => {
+                                Input::Text(t) if me.has(desk::TEXT) => {
                                     let mut r = Ok(());
                                     for p in desk::pieces(&t) {
                                         r = wire::write(&mut *s, kind::TEXT, p.as_bytes()).await;
@@ -999,16 +1051,16 @@ impl Session {
                                     }
                                     r
                                 }
-                                Input::Power if me.desk.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
-                                Input::MicAsk(on) if me.desk.has(desk::MIC) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
-                                Input::Mic(opus) if me.desk.has(desk::MIC) => {
+                                Input::Power if me.has(desk::POWER) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "power"})).await,
+                                Input::MicAsk(on) if me.has(desk::MIC) => wire::write_json(&mut *s, kind::ASK, &json!({"what": "mic", "on": on})).await,
+                                Input::Mic(opus) if me.has(desk::MIC) => {
                                     // (a datagram: never waited for; one too big is dropped)
                                     if let Some(d) = mic.datagram(sound::MIC, &opus, true, me.conn.max_datagram_size().unwrap_or(1200)) {
                                         let _ = me.conn.send_datagram(d);
                                     }
                                     Ok(())
                                 }
-                                Input::Clip { n, what, data } if me.desk.has(desk::PICTURES) => {
+                                Input::Clip { n, what, data } if me.has(desk::PICTURES) => {
                                     // (a stream of its own, so the keys after it don't wait for it)
                                     let conn = me.conn.clone();
                                     tokio::spawn(async move {
@@ -1067,7 +1119,7 @@ impl Session {
     ) -> Result<(), String> {
         use std::sync::atomic::Ordering;
         use tokio::io::AsyncReadExt;
-        if !self.desk.has(desk::FILES) {
+        if !self.has(desk::FILES) {
             return Err("off".into());
         }
         let head = serde_json::to_vec(&carry::FileHead { n, name: carry::plain_name(name), size }).map_err(|e| e.to_string())?;

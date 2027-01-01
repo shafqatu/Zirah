@@ -91,6 +91,9 @@ pub enum FromShell {
     StopAll { why: String },
     /// The relay: new addresses for it (the network changed), or another, or none
     Relay(Option<relay::Setting>),
+    /// The Zirah's rules: the parts turned off now (desk.rs RULED), for
+    /// connections from now on and, at once, those already in (CONTRACT.md "Rules")
+    Rules { off: Vec<String> },
     Off,
 }
 
@@ -105,6 +108,8 @@ enum ToConn {
     Ends(u32),
     Files(Box<dyn MediaStream>),
     PrintOut(Box<dyn MediaStream>),
+    /// The parts the rules turn off now (desk.rs RULED)
+    Off(Vec<String>),
     No(String),
     Stop(String),
 }
@@ -129,6 +134,8 @@ struct State {
     peers: StdMutex<HashMap<[u8; 32], PairedPeer>>,
     window: StdMutex<Option<Window>>,
     conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool)>>,   // id → (its line, live)
+    /// The parts the Zirah's rules turn off (desk.rs RULED; the shell's "off")
+    off: StdMutex<Vec<String>>,
     /// The ids of those through the relay
     relayed: StdMutex<std::collections::HashSet<String>>,
     to_shell: mpsc::Sender<ToShell>,
@@ -176,6 +183,8 @@ pub struct Config {
     pub peers: Vec<PairedPeer>,
     /// A relay to keep a link to, for apps that can't reach this Zirah directly
     pub relay: Option<relay::Setting>,
+    /// The parts the Zirah's rules turn off (desk.rs RULED: CONTRACT.md "Rules")
+    pub off: Vec<String>,
 }
 
 /// How a connection came in
@@ -303,6 +312,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         peers: StdMutex::new(HashMap::new()),
         window: StdMutex::new(None),
         conns: StdMutex::new(HashMap::new()),
+        off: StdMutex::new(cfg.off),
         relayed: StdMutex::default(),
         to_shell,
     });
@@ -427,6 +437,12 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
                             *now = new;
                             true
                         });
+                    }
+                    FromShell::Rules { off } => {
+                        // (every connection hears: one signing in takes them when it's let in)
+                        *state.off.lock().unwrap() = off.clone();
+                        let all: Vec<_> = state.conns.lock().unwrap().values().map(|(t, _)| t.clone()).collect();
+                        for t in all { let _ = t.try_send(ToConn::Off(off.clone())); }
                     }
                     FromShell::Off => break,
                 }
@@ -578,6 +594,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     let Ok(sig) = proof::sign(&st.identity, &transcript, false) else { return None };
     let mut back = json!({"v": PROTOCOL, "name": st.name, "system": "zirah", "mldsa": hex(&st.identity.mldsa_public), "sig": hex(&sig), "paired": known, "look": st.look,
                           "offers": wire::OFFERS, "desk": desk::OFFER});
+    let offered = rules_in_hello(st, &mut back);
     // Its relay, "host:port" as given (never an address looked up), so the
     // app can come through it when it can't come directly: only to an app
     // paired already (one pairing hears it when it comes back to sign in)
@@ -685,6 +702,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
                 Some(ToConn::No(why)) | Some(ToConn::Stop(why)) => { end(&conn, &mut send, &why).await; return Some(why); }
                 // (the shell sends the file keeper's and the print-out only once the person is in)
                 Some(ToConn::PairAnswer(_)) | Some(ToConn::ComeBackKey { .. }) | Some(ToConn::Ends(_)) | Some(ToConn::Files(_)) | Some(ToConn::PrintOut(_)) => {}
+                // (the rules: taken as they are when it's let in)
+                Some(ToConn::Off(_)) => {}
             },
             _ = wait => { end(&conn, &mut send, "time").await; return Some("time".into()); }
         }
@@ -692,9 +711,9 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
     if let Some((_, live)) = st.conns.lock().unwrap().get_mut(id) {
         *live = true;
     }
-    let agreed = desk::Agreed::of(&hello["desk"], desk::OFFER);
+    let agreed = desk::Agreed::of(&hello["desk"], &offered);
     st.tell(ToShell::Live { id: id.into(), group: group.clone(), cipher: cipher.clone(), desk: agreed.names().to_vec() }).await;
-    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, agreed).await;
+    let why = live(st, id, &conn, send, control, rx, stream, &can, &group, &cipher, come_back, agreed, rules_now(st)).await;
     conn.close(0u32.into(), why.as_bytes());
     Some(why)
 }
@@ -856,6 +875,31 @@ impl Owed {
     }
 }
 
+/// The Zirah's rules in its HELLO_BACK (CONTRACT.md "Rules"): the parts they
+/// turn off now aren't in "desk", and are named in "off" so the app can say
+/// why. What it offers, for what both ends agree
+fn rules_in_hello(st: &State, back: &mut serde_json::Value) -> Vec<&'static str> {
+    let off = rules_now(st);
+    let offered = desk::offer_without(&off);
+    back["desk"] = json!(offered);
+    back["off"] = json!(off);
+    offered
+}
+
+/// The parts the Zirah's rules turn off now (desk.rs RULED)
+fn rules_now(st: &State) -> Vec<String> {
+    st.off.lock().unwrap().clone()
+}
+
+/// Parts turned off between HELLO_BACK and being let in: off from the start,
+/// and the app told (after GO, before anything else of them)
+async fn rules_at_start(desk: &mut Desk, off: &[String], send: &mut quinn::SendStream) {
+    let newly = desk.turn_off(off);
+    if !newly.is_empty() {
+        let _ = wire::write_json(send, kind::TURNED_OFF, &json!({"off": newly})).await;
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn live(
     st: &Arc<State>,
@@ -870,6 +914,8 @@ async fn live(
     cipher: &str,
     come_back: bool,
     agreed: desk::Agreed,
+    // (the Zirah's rules: the parts off when it was let in, desk.rs RULED)
+    off: Vec<String>,
 ) -> String {
     let (mut mread, mut mwrite) = tokio::io::split(stream);
     // Its hello: the screen's size and the encoder
@@ -910,6 +956,7 @@ async fn live(
     let (mut fb_acked, mut fb_sent) = crate::trips::since(&conn, fb_at).map_or((0, 0), |(_, s)| (s.acked, s.sent));
     let use_input = can == "use";
     let mut desk = Desk::new(agreed, use_input);
+    rules_at_start(&mut desk, &off, &mut send).await;
     // Sound (sound.rs): its datagrams go first; the picture's wait in the pacer
     // while there's sound, a little at a time (only then: as before without)
     let (mut sound, mut pacer, paced) = (crate::sound::Packets::default(), crate::sound::Pacer::default(), desk.sound());
@@ -925,7 +972,7 @@ async fn live(
     let outbox = Outbox::default();
     let keeper: Arc<tokio::sync::Mutex<Option<Keeper>>> = Arc::new(tokio::sync::Mutex::new(None));
     if desk.pictures() || desk.files() {
-        tokio::spawn(carry_in(conn.clone(), own_tx.clone(), keeper.clone(), desk.pictures(), desk.files()));
+        tokio::spawn(carry_in(conn.clone(), own_tx.clone(), keeper.clone(), desk.pictures(), desk.files(), desk.cut()));
     }
     // Pages printed and files sent to the app (carry::back): the app's word on
     // each goes to the task that carries them, which tells the shell
@@ -1004,7 +1051,7 @@ async fn live(
                     // before; longer text and pictures on a stream of their own, to
                     // an app that takes them (as the tiles: below the frames, in
                     // their budget, never more than a tenth of a second behind)
-                    from_screen::CLIPBOARD if use_input => {
+                    from_screen::CLIPBOARD if use_input && desk.clipboard_on() => {
                         if body.len() <= crate::carry::MOST_CONTROL_TEXT {
                             let _ = wire::write(&mut send, kind::CLIPBOARD, &body).await;
                         } else if desk.pictures() && body.len() <= crate::carry::MOST_TEXT {
@@ -1022,7 +1069,7 @@ async fn live(
                             outbox.put(&conn, c);
                         }
                     }
-                    from_screen::SOUND if paced => {
+                    from_screen::SOUND if paced && desk.sound() => {
                         // Ahead of the picture, and out of its share
                         let twice = rate.loss >= 0.01;
                         if let Some(d) = sound.datagram(crate::sound::SOUND, &body, twice, conn.max_datagram_size().unwrap_or(1200)) {
@@ -1165,7 +1212,7 @@ async fn live(
                 Some(ToConn::PrintOut(stream)) if (desk.print() || desk.send()) && back.is_none() => {
                     let (tx, rx) = mpsc::channel(16);
                     back = Some(tx);
-                    tokio::spawn(back_out(conn.clone(), stream, rx, desk.print(), desk.send()));
+                    tokio::spawn(back_out(conn.clone(), stream, rx, desk.print(), desk.send(), desk.cut()));
                 }
                 // (only to an app that offered coming back: an older one never sees it)
                 Some(ToConn::ComeBackKey { key, seconds }) if come_back => {
@@ -1176,6 +1223,18 @@ async fn live(
                     m.extend_from_slice(format!("\",\"seconds\":{seconds}}}").as_bytes());
                     let _ = wire::write(&mut send, kind::COME_BACK_KEY, &m).await;
                     crate::wipe::bytes(&mut m);
+                }
+                // The Zirah's rules turned parts off: they stop here at once (the
+                // shell stops its own end of each), and the app is told (an
+                // older one skips it: what it sends of them is dropped here)
+                Some(ToConn::Off(off)) => {
+                    let newly = desk.turn_off(&off);
+                    if !newly.is_empty() {
+                        if newly.iter().any(|n| n == desk::SOUND) && paced {
+                            let _ = wire::write(&mut mwrite, to_screen::SOUND, &[0]).await;
+                        }
+                        let _ = wire::write_json(&mut send, kind::TURNED_OFF, &json!({"off": newly})).await;
+                    }
                 }
                 // (an older app skips a kind it doesn't know)
                 Some(ToConn::Ends(seconds)) => {
@@ -1260,18 +1319,21 @@ struct Carrying {
     keeper: Arc<tokio::sync::Mutex<Option<Keeper>>>,
     pictures: bool,
     files: bool,
+    /// Parts turned off since (the rules): none of those is taken from then
+    cut: crate::desk::Cut,
     /// Copies: a few at once, then one a second, counted before one is read
     clips: std::sync::Mutex<crate::desk::Bucket>,
     reading: tokio::sync::Semaphore,
 }
 
-async fn carry_in(conn: quinn::Connection, own: mpsc::Sender<Own>, keeper: Arc<tokio::sync::Mutex<Option<Keeper>>>, pictures: bool, files: bool) {
+async fn carry_in(conn: quinn::Connection, own: mpsc::Sender<Own>, keeper: Arc<tokio::sync::Mutex<Option<Keeper>>>, pictures: bool, files: bool, cut: crate::desk::Cut) {
     let open = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let c = Arc::new(Carrying {
         own,
         keeper,
         pictures,
         files,
+        cut,
         clips: std::sync::Mutex::new(crate::desk::Bucket::new(4.0, 1.0)),
         reading: tokio::sync::Semaphore::new(MOST_CLIPS_READ),
     });
@@ -1298,7 +1360,8 @@ async fn carried(s: &mut quinn::RecvStream, c: &Carrying) {
         let _ = s.stop(2u32.into());
         return;
     };
-    let (own, keeper, pictures, files) = (&c.own, &*c.keeper, c.pictures, c.files);
+    let (own, keeper) = (&c.own, &*c.keeper);
+    let (pictures, files) = (c.pictures && !c.cut.off(crate::desk::PICTURES), c.files && !c.cut.off(crate::desk::FILES));
     match k {
         kind::CLIP if pictures && (6..=5 + carry::MOST_PICTURE).contains(&len) => {
             // (counted, and only two read at once, before any room is made for it)
@@ -1471,7 +1534,7 @@ struct Going {
 /// The line checks each one's shape and size and never opens anything: the
 /// shell read them. The app's word on each (PRINT_GOT, SEND_GOT) comes from
 /// the live loop on `words`, and goes on to the shell
-async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut words: mpsc::Receiver<(u8, u32, bool, &'static str)>, print: bool, send: bool) {
+async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut words: mpsc::Receiver<(u8, u32, bool, &'static str)>, print: bool, send: bool, cut: crate::desk::Cut) {
     use crate::carry::{self, back};
     let (mut r, mut w) = tokio::io::split(stream);
     // The shell's messages, read whole by a task of their own: a read raced
@@ -1512,12 +1575,12 @@ async fn back_out(conn: quinn::Connection, stream: Box<dyn MediaStream>, mut wor
                         last = n;
                         let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
                         let head = match v["what"].as_str() {
-                            Some("print") if print => {
+                            Some("print") if print && !cut.off(crate::desk::PRINT) => {
                                 let copies = v["copies"].as_u64().unwrap_or(1).min(u32::MAX as u64) as u32;
                                 let h = carry::PrintHead::new(n, v["title"].as_str().unwrap_or(""), copies);
                                 Some((kind::PRINT, serde_json::to_vec(&h).unwrap_or_default(), 0))
                             }
-                            Some("send") if send => {
+                            Some("send") if send && !cut.off(crate::desk::SEND) => {
                                 let h = carry::FileHead { n, name: carry::plain_name(v["name"].as_str().unwrap_or("")), size: v["size"].as_u64().unwrap_or(u64::MAX) };
                                 let b = serde_json::to_vec(&h).unwrap_or_default();
                                 carry::FileHead::check(&b).map(|h| (kind::SEND, b, h.size))

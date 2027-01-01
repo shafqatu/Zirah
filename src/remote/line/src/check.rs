@@ -399,6 +399,61 @@ async fn second_step(app: &Identity, addr: SocketAddr, zirah: &Peer) -> Vec<(boo
 /// An app that offers what the seal doesn't take (X25519 alone, or AES-128
 /// alone): must get nothing
 #[allow(deprecated)]
+/// The Zirah's rules (CONTRACT.md "Rules"): what's off isn't offered, and
+/// is said in HELLO_BACK; turned off while an app is in, it goes at once and
+/// the app is told (TURNED_OFF), and what it then sends of it goes nowhere
+async fn rules(app: &Identity, addr: SocketAddr, zirah: &Peer, shell: &mpsc::Sender<FromShell>) -> Vec<(bool, String)> {
+    use crate::desk;
+    let mut out = Vec::new();
+    let _ = shell.send(FromShell::Rules { off: vec!["files".into(), "print".into()] }).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let session = match Session::open(app, addr, Some(zirah), "Check App", "linux").await {
+        Ok(s) => Arc::new(s),
+        Err(e) => {
+            out.push((false, format!("rules: reaching it: {e:?}")));
+            return out;
+        }
+    };
+    out.push((
+        session.off == ["files", "print"] && !session.has(desk::FILES) && !session.has(desk::PRINT) && session.has(desk::SEND) && session.has(desk::PICTURES) && session.clipboard(),
+        format!("rules: files and printing off aren't offered, and are named ({:?}; for work: {})", session.off, session.desk.names().join(", ")),
+    ));
+    let _ = session.sign_in("right").await;
+    let (mut ev, input) = session.clone().run().await;
+    let mut turned: Option<Vec<String>> = None;
+    let mut went = false;
+    while let Ok(Some(e)) = tokio::time::timeout(Duration::from_secs(10), ev.recv()).await {
+        match e {
+            Event::Go { .. } if !went => {
+                went = true;
+                let _ = shell.send(FromShell::Rules { off: vec!["files".into(), "print".into(), "clipboard".into(), "mic".into(), "sound".into()] }).await;
+            }
+            Event::TurnedOff(off) => {
+                turned = Some(off);
+                break;
+            }
+            Event::Ended { why } => {
+                out.push((false, format!("rules: ended: {why}")));
+                break;
+            }
+            _ => {}
+        }
+    }
+    let mut said = turned.clone().unwrap_or_default();
+    said.sort();
+    out.push((
+        went && said == ["clipboard", "mic", "sound"] && !session.clipboard() && !session.has(desk::MIC) && !session.has(desk::SOUND) && !session.has(desk::PICTURES) && session.has(desk::SEND),
+        format!("rules: the clipboard, the microphone and sound turned off while in: gone at once, the app told ({turned:?}; on now: {})", session.desk_now().join(", ")),
+    ));
+    // (what it would send of those goes nowhere: dropped here, and at the door)
+    let sent = session.send_file(9, "after.txt", 3, &b"abc"[..], |_| {}, &std::sync::atomic::AtomicBool::new(false)).await;
+    out.push((sent.is_err(), "rules: files off: nothing goes".into()));
+    let _ = input.send(Input::Bye).await;
+    let _ = shell.send(FromShell::Rules { off: vec![] }).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    out
+}
+
 async fn odd_app(addr: SocketAddr, zirah: &[u8; 32], me: &Identity, aes128_only: bool) -> bool {
     use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
     #[derive(Debug)]
@@ -460,7 +515,7 @@ pub async fn run() -> Vec<(bool, String)> {
     let (lsx, mut lsr) = mpsc::channel::<String>(64);
     let (rsx, mut rsr) = mpsc::channel(64);
     tokio::spawn(shell(tsr, fsx.clone(), psx, lsx, rsx));
-    let cfg = door::Config { port: 0, name: "Check Zirah".into(), look: "frosted".into(), announce: false, tcp: true, identity: zirah, peers: vec![], relay: None };
+    let cfg = door::Config { port: 0, name: "Check Zirah".into(), look: "frosted".into(), announce: false, tcp: true, identity: zirah, peers: vec![], relay: None, off: vec![] };
     tokio::spawn(door::run(cfg, tsx, fsr));
     let Some(port) = psr.recv().await else {
         out.push((false, "the door didn't open".into()));
@@ -703,6 +758,9 @@ pub async fn run() -> Vec<(bool, String)> {
     // after the password they do: wrong ones are refused with tries left, the
     // right ones let it in
     out.extend(second_step(&app, addr, &saved.peer).await);
+
+    // 1d. The Zirah's rules: parts off aren't offered; turned off while in, gone at once
+    out.extend(rules(&app, addr, &saved.peer, &fsx).await);
 
     // 2. Again, by the saved keys
     match Session::open(&app, addr, Some(&saved.peer), "Check App", "linux").await {

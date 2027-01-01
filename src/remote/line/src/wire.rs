@@ -58,6 +58,11 @@ pub mod kind {
     /// Once in, and again when it changes: the session ends in this many seconds,
     /// the Zirah's limit {"in": n} ({"in": 0}: it doesn't end); then END "time-up"
     pub const ENDS: u8 = 0x2a;
+    /// JSON {"off": [names]}: the Zirah's rules turned these parts off now
+    /// (desk.rs RULED: "clipboard", "files", "send", "print", "sound", "mic"),
+    /// for the rest of this connection (CONTRACT.md "Rules"); an older app
+    /// skips it, and the Zirah stops them at its end all the same
+    pub const TURNED_OFF: u8 = 0x2b;
     /// JSON {"screens": [{"width", "height"}, …], "shown": [screen of each window, -1: none]}
     pub const SCREENS: u8 = 0x45;
     /// JSON {"width", "height"[, "feed"]}: the picture's new size
