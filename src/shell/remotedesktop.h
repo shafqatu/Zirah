@@ -141,6 +141,14 @@ private:
     // meanwhile (m_held); if it can't, the line is stopped, never started
     void fenceLine(QProcess *line);
     void dropHeld();
+    bool m_lineHeld = false;               // this line was held, and had start
+    // Why the door couldn't open, for Control Panel (RemoteDoorState's
+    // "trouble"): user-manager (systemd-run couldn't start the line's scope:
+    // the person's own services don't answer), firewall (it couldn't be held
+    // there), stopped-often (5 times in 10 minutes: off until turned on
+    // again); "" while it's open or off
+    QString m_trouble;
+    void setTrouble(const QString &why);
     void lineSaid(const QByteArray &kind, const QJsonObject &body, QByteArray &rest);
     QJsonArray peers() const;
     // pairing

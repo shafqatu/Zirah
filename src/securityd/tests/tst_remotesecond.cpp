@@ -885,6 +885,30 @@ private slots:
 
     // Why the door couldn't open (the shell's one word, I9): kept as said,
     // nothing else, and only while remote desktop is on
+    void doorTrouble()
+    {
+        RemoteAccess r;
+        const QString home = QStringLiteral("wifi:home");
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        const auto trouble = [&] { return r.status(home, QStringLiteral("Home")).value(QLatin1String("desktop")).toObject().value(QLatin1String("trouble")).toString(); };
+        QCOMPARE(trouble(), QString());
+        for (const char *word : {"user-manager", "firewall", "stopped-often"}) {
+            r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", word}});
+            QCOMPARE(trouble(), QString::fromLatin1(word));
+        }
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "<b>odd</b>"}});
+        QCOMPARE(trouble(), QString());
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "firewall"}});
+        r.doorState(m_uid + 1, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}});   // (someone else's door: not taken)
+        QCOMPARE(trouble(), QStringLiteral("firewall"));
+        // Open at last: the shell says none
+        r.doorState(m_uid, QJsonObject{{"print", "AB12 CD34"}, {"sessions", QJsonArray()}});
+        QCOMPARE(trouble(), QString());
+        r.doorState(m_uid, QJsonObject{{"print", ""}, {"sessions", QJsonArray()}, {"trouble", "user-manager"}});
+        QVERIFY(r.setDesktop(false, {}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QCOMPARE(trouble(), QString());
+    }
+
     void lineRules()
     {
         // Go's way of writing an address

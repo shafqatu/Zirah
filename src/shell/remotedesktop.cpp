@@ -376,6 +376,7 @@ void RemoteDesktop::apply(const QVariantMap &remote)
     if (on && !m_wanted) {
         m_wanted = true;
         m_lineStarts.clear();
+        m_trouble.clear();
         fetchDoor(true);
     } else if (!on && m_wanted) {
         m_wanted = false;
@@ -507,6 +508,8 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     prune(m_lineStarts);
     if (m_lineStarts.size() >= 5) {
         qWarning("zirah-shell: remote desktop: its line stopped 5 times in ten minutes; it stays off until it's turned on again");
+        // (the last one's reason, if there was one: that's what to mend)
+        setTrouble(m_trouble.isEmpty() ? QStringLiteral("stopped-often") : m_trouble);
         return;
     }
     m_lineStarts.append(now());
@@ -555,6 +558,7 @@ void RemoteDesktop::startLine(const QByteArray &keys, const QJsonObject &relay)
     QByteArray start = "start " + QJsonDocument(body).toJson(QJsonDocument::Compact);
     body = {};
     m_held = {start};
+    m_lineHeld = false;
     if (m_line->state() == QProcess::Running) fenceLine(m_line);   // (already started: its started() came before)
     start.fill('\0');
     if (m_relay.isEmpty()) qInfo("zirah-shell: remote desktop: starting Zirah Remote's line (UDP %d)", kPort);
@@ -592,6 +596,9 @@ void RemoteDesktop::fenceLine(QProcess *line)
         if (r.isError() || !why.isEmpty()) {
             qWarning("zirah-shell: remote desktop: Zirah Remote's line isn't held in the firewall (%s): it doesn't start",
                      qPrintable(why));
+            // (the firewall's refusal; not the service being away, or the
+            // line gone already: lineGone says why, systemd-run's failure)
+            if (!r.isError() && why.startsWith(QLatin1String("the firewall"))) setTrouble(QStringLiteral("firewall"));
             dropHeld();
             line->kill();
             killScope(m_lineUnit);
@@ -602,6 +609,7 @@ void RemoteDesktop::fenceLine(QProcess *line)
             p.fill('\0');
         }
         m_held.clear();
+        m_lineHeld = true;
     });
 }
 
@@ -609,6 +617,14 @@ void RemoteDesktop::dropHeld()
 {
     for (QByteArray &p : m_held) p.fill('\0');
     m_held.clear();
+}
+
+void RemoteDesktop::setTrouble(const QString &why)
+{
+    if (why == m_trouble) return;
+    m_trouble = why;
+    if (!why.isEmpty()) qWarning("zirah-shell: remote desktop: its door can't open (%s)", qPrintable(why));
+    tellSecurity();
 }
 
 void RemoteDesktop::restartLine()
@@ -693,6 +709,10 @@ void RemoteDesktop::lineGone()
 {
     if (!m_line) return;
     qWarning("zirah-shell: remote desktop: Zirah Remote's line stopped");
+    // (gone by itself before it was held, as systemd-run goes when it fails:
+    // it couldn't make the line's scope, as the person's own services don't
+    // answer. One stopped here for its fence was killed)
+    if (!m_lineHeld && m_line->exitStatus() == QProcess::NormalExit && m_line->exitCode() == 1) setTrouble(QStringLiteral("user-manager"));
     m_line->deleteLater();
     m_line = nullptr;
     killScope(std::exchange(m_lineUnit, QString()));   // (what it may have left behind)
@@ -781,6 +801,7 @@ void RemoteDesktop::lineSaid(const QByteArray &kind, const QJsonObject &body, QB
         QDBusConnection::systemBus().asyncCall(m);
     } else if (kind == "ready") {
         m_on = true;
+        m_trouble.clear();
         m_print = body.value(QLatin1String("print")).toString();
         // (TCP 0: the line has no TCP port, so networks without UDP can't reach it)
         qInfo("zirah-shell: remote desktop is on, UDP %d, TCP %d, key %s", body.value(QLatin1String("port")).toInt(),
@@ -1818,6 +1839,8 @@ void RemoteDesktop::tellSecurity()
         }
     }
     QJsonObject state{{"print", m_on ? m_print : QString()}, {"sessions", sessions}, {"away", away}};
+    // (why the door couldn't open, while it's wanted and not open)
+    if (m_wanted && !m_on && !m_trouble.isEmpty()) state.insert(QStringLiteral("trouble"), m_trouble);
     // (the link to the relay, as the line said, and which relay that is)
     const QJsonObject relay = remoterelay::forSecurity(m_relayLink, m_relay);
     if (!relay.isEmpty()) state.insert(QStringLiteral("relay"), relay);

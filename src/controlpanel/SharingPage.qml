@@ -610,6 +610,16 @@ Column {
             visible: page.desk.on === true
             x: 54
             width: parent.width - 54
+            // Why it couldn't start, as the shell says (RemoteDoorState's "trouble")
+            Text {
+                visible: !!page.desk.trouble
+                width: parent.width; wrapMode: Text.Wrap
+                bottomPadding: 8
+                text: page.desk.trouble === "user-manager" ? qsTr("Remote desktop couldn’t start: your session’s own services aren’t answering. Log out and back in, then turn it off and on again.")
+                      : page.desk.trouble === "firewall" ? qsTr("Remote desktop couldn’t start: the firewall isn’t loaded as Zirah has it, and remote desktop starts only behind it. Restart the computer, then turn it off and on again.")
+                      : qsTr("Remote desktop stopped 5 times in 10 minutes, so it stays off for now. Turn it off and on again to try once more.")
+                color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+            }
             // (the canvas board "Zirah Remote": one card, the app's three steps, the paired apps)
             DetailRow {
                 label: qsTr("Connect with")

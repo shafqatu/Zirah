@@ -476,6 +476,7 @@ QJsonObject RemoteAccess::status(const QString &networkId, const QString &networ
             {"pairing", QJsonObject{{"open", m_pairUntil > now()}, {"until", m_pairUntil}, {"may", m_pairMay}}},
             {"print", m_door.value(QLatin1String("print"))}, {"sessions", m_door.value(QLatin1String("sessions")).toArray()},
             {"away", m_door.value(QLatin1String("away")).toArray()},
+            {"trouble", m_desktop.on ? m_door.value(QLatin1String("trouble")).toString() : QString()},
             // (the relay: as set, what its lookups found, and its link as the line says)
             {"relay", QJsonObject{
                 {"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key},
@@ -940,7 +941,11 @@ void RemoteAccess::doorState(uint uid, const QJsonObject &state)
     if (used) m_apps.insert(QString::number(uid), apps);
     static const QRegularExpression print(QStringLiteral("^[0-9A-Za-z :-]{0,80}$"));
     const QString p = state.value(QLatin1String("print")).toString();
-    const QJsonObject door{{"print", print.match(p).hasMatch() ? p : QString()}, {"sessions", sessions}, {"away", away}};
+    QJsonObject door{{"print", print.match(p).hasMatch() ? p : QString()}, {"sessions", sessions}, {"away", away}};
+    // (why the door couldn't open, in the shell's one word: Control Panel says it)
+    const QString trouble = state.value(QLatin1String("trouble")).toString();
+    if (trouble == QLatin1String("user-manager") || trouble == QLatin1String("firewall") || trouble == QLatin1String("stopped-often"))
+        door.insert(QStringLiteral("trouble"), trouble);
     const bool relayMoved = relayFromDoor(state.value(QLatin1String("relay")).toObject());
     if (door == m_door && !used && !relayMoved) return;
     m_door = door;
