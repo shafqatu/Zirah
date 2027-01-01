@@ -657,10 +657,16 @@ private slots:
                               "2a00:1450::1", "::ffff:8.8.8.8", "64:ff9b::808:808"})
             QVERIFY2(kind(a) == QLatin1String("internet"), a);
         // (no relay's: loopback, link-local, groups, nothing, kept-back
-        // ranges, RFC 6666's, old ways to write IPv4 in IPv6, NAT64 to inside)
+        // ranges, RFC 6666's, old ways to write IPv4 in IPv6, NAT64 to
+        // inside, RFC 8215's local NAT64 to anywhere)
         for (const char *a : {"127.0.0.1", "::1", "169.254.1.1", "fe80::1", "224.0.0.251", "ff02::fb", "0.0.0.0", "0.1.2.3", "::", "255.255.255.255", "240.0.0.1",
-                              "198.18.0.1", "198.19.255.1", "192.0.0.8", "fec0::1", "100::5", "::a00:5", "64:ff9b::a00:5", "64:ff9b::7f00:1"})
+                              "198.18.0.1", "198.19.255.1", "192.0.0.8", "fec0::1", "100::5", "::a00:5", "64:ff9b::a00:5", "64:ff9b::7f00:1",
+                              "64:ff9b:1::a00:5", "64:ff9b:1::808:808", "64:ff9b:1:ffff:ffff:ffff:ffff:ffff"})
             QVERIFY2(kind(a).isEmpty(), a);
+        // (the local prefix's neighbours are as they were)
+        QCOMPARE(kind("64:ff9b:2::808:808"), QStringLiteral("internet"));
+        QCOMPARE(kind("64:ff9b:0:1::808:808"), QStringLiteral("internet"));
+        QCOMPARE(RemoteAccess::relayKeeps(QHostAddress(QStringLiteral("64:ff9b:1::a00:5")), kRelayKey, QStringLiteral("internet")), QStringLiteral("no"));
         // What most answers are; as many each: on the internet
         const QHostAddress in(QStringLiteral("10.0.0.5")), in2(QStringLiteral("10.0.0.6")), out(QStringLiteral("203.0.113.5"));
         QCOMPARE(linerules::whereOf({in, out}), QStringLiteral("internet"));

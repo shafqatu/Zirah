@@ -105,9 +105,14 @@ inline bool noRelayAt(const QHostAddress &a)
 // and 192.168/16; 100.64/10, carrier-grade NAT's, as VPNs use; IPv6's
 // unique local fc00::/7); "internet", a public one; "" where no relay is
 // (noRelayAt, and what's kept back: 192.0.0/24, 198.18/15, 240/4, IPv6's
-// old site-local fec0::/10, IPv4 written in IPv6 the old way). IPv4 in
-// IPv6 (::ffff:) is its IPv4 address; NAT64's (64:ff9b::/96) is "internet"
-// only for a public IPv4 address
+// old site-local fec0::/10, IPv4 written in IPv6 the old way, RFC 8215's
+// NAT64 prefix for local use, 64:ff9b:1::/48, whose IPv4 inside can't be
+// known: a local NAT64 can take it anywhere, 10.0.0.5 too). IPv4 in IPv6
+// (::ffff:) is its IPv4 address; NAT64's own (64:ff9b::/96) is "internet"
+// only for a public IPv4 address. (Not known here: which public addresses
+// are the office's own, as its IPv6 prefix on the wire it's on. An
+// administrator who set "on the internet" for such a relay's name is asked
+// only what they said)
 inline QString addressKind(const QHostAddress &in)
 {
     bool v4 = false;
@@ -124,7 +129,8 @@ inline QString addressKind(const QHostAddress &in)
     if ((b[0] & 0xfe) == 0xfc) return QStringLiteral("office");
     if (b[0] == 0xfe && (b[1] & 0xc0) == 0xc0) return {};
     static const quint8 compatible[12] = {0}, nat64[12] = {0x00, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0};
-    if (std::memcmp(b.c, compatible, 12) == 0) return {};
+    static const quint8 localNat64[6] = {0x00, 0x64, 0xff, 0x9b, 0x00, 0x01};
+    if (std::memcmp(b.c, compatible, 12) == 0 || std::memcmp(b.c, localNat64, 6) == 0) return {};
     if (std::memcmp(b.c, nat64, 12) == 0) {
         const QString inside = addressKind(QHostAddress(quint32((b[12] << 24) | (b[13] << 16) | (b[14] << 8) | b[15])));
         return inside == QLatin1String("internet") ? inside : QString();
