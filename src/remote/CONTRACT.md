@@ -215,9 +215,13 @@ closed.
   A connection that got its secret at sign-in goes on knocking as it began
   (with the public key's): when that leaves no pairing `old`, the line
   keeps the public key for the later packets of the connections it let in
-  that are still live (never a first packet), and only till they end;
-  through a relay the relay keeps it in KEYS meanwhile, or it would forget
-  the flow (a new flow it makes with it is dropped at the Zirah's side).
+  that are still live (never a first packet), from their addresses alone
+  (as QUIC sees them: a UDP source, a TCP connection's, a relay's flow),
+  and only till they end; one of those that moves to another address ends
+  (its app comes back with its own). Through a relay the relay keeps the
+  key in KEYS meanwhile, or it would forget the flow (a new flow it makes
+  with it is dropped at the Zirah's side). The pairing key, kept a while
+  once pairing closes, is kept so too: for the pairing connection's address.
   The line tells the shell `knock-held {"key"}`, the shell the security
   service (`RemoteKnockHeld`, the shell's door only, as `RemotePaired`), which
   marks it `own`; the line has already stopped taking the public key for it.
@@ -229,20 +233,63 @@ closed.
   pairing key, or from any paired app that knocked with another pairing's
   secret, is closed with END `knock` (the shell's log says once for each
   app: "a paired app knocked with a knock that isn't its own (the old way, or
-  another pairing's), so it wasn't let in"). The app takes `knock` as not paired: pairing again
-  gives it a new secret. Over TCP and through the relay the same (by the
-  first frame's or the flow's first packet's key).
+  another pairing's), so it wasn't let in; if it lost its knock secret,
+  forget it on this Zirah first, then pair it again"). The app takes `knock`
+  as not paired, and says so: "Forget it on the Zirah first, then forget it
+  here and pair again" (while the Zirah still lists it, pairing again isn't
+  taken). Over UDP, which key a connection knocked with is kept for its
+  first packet's source and QUIC connection id together (quinn's
+  `orig_dst_cid`, the client's own, after a Retry too), from datagrams QUIC
+  takes alone (1200 bytes at least), the first said for those kept: someone
+  who sends from the app's address without its connection id writes nothing
+  over it. 4096 are kept, the oldest going first (never all at once). One
+  not kept (gone under a flood) says nothing: no END `knock` for it, and
+  TLS, the proofs and the password decide (the list of keys taken still
+  holds the rest: with no pairing `old` and pairing shut, the public key and
+  the pairing key are taken by nobody). Over TCP the same, by the TCP
+  connection's first frame. Through a relay never: the relay has every
+  relay key and may tag a packet again, so there a key says nothing of the
+  app, neither that it knocked wrong nor that it holds its own.
 - **Apps from before** (remote-v0.1.0) offer no `"knock"`: they get no
   KNOCK and go on knocking the old way, taken while their pairing is `old`.
   Control Panel › Remote access shows such a pairing with "Update Zirah
   Remote on <name>: it still knocks the old way".
-- **A secret lost on the Zirah** (its file removed or broken): the door's
-  next look makes a new one. A pairing that was `own` stays so (never back
-  to the old way): its app, still knocking with the one it kept, gets no
-  answer until it's paired again, and the log says so ("…'s knock secret was
-  lost on this computer; pair it again to connect"). One still `old` gets the
-  new one at its next sign-in. A secret that can't be made (no randomness, a
-  full disk): the app is given none, and an `own` one gets no key at all.
+- **A secret lost on the Zirah**: a new one is made only for a pairing still
+  `old` whose file isn't there at all (a pairing from before 0.9.14); it
+  gets it at its next sign-in. A file that's there but can't be read is
+  never made again (it may read the next time, and its app may hold it):
+  none is given and the file is kept. A pairing that is `own` never gets a
+  new one (it would shut its app out for good) and stays `own` (never back
+  to the old way): without its secret its app gets no answer, the log says
+  so once ("…'s knock secret was lost on this computer; to connect it
+  again, forget it on this Zirah first, then pair it again", or "…can't be
+  read…"), and Control Panel › Remote access shows it under the app ("<name>
+  gets no answer: its knock secret is gone from this Zirah. Forget it here
+  first, then pair it again"; the status says `knock` `lost`, never the
+  secret). A secret that can't be made (no randomness, a full disk): the
+  app is given none.
+- **What's left** (accepted): a first packet recorded on the way can be
+  sent again once the line has forgotten it (after a restart of the line,
+  an hour, or 30 minutes under a flood of new first packets: "The knock"
+  above); the Zirah then starts a handshake it can't
+  finish (it takes only paired apps' keys), and costs that much. No time
+  goes into the tag to stop it: an app with a wrong clock would be shut out.
+- **What's seen through a relay** (accepted for now): each of an app's
+  packets to the relay names its pairing's relay key by its 8-byte id, in
+  the clear, the same on every network and every day (before 0.9.14 one id
+  stood for all of a Zirah's apps, which already told a one-person Zirah's
+  flows apart from others). Someone on the path between the app and the
+  relay (a café's network, a provider) learns one device's relay flows by
+  it, and can link them across networks and days. The relay learns that
+  too, and which Zirah each flow is for, the app's address, and each
+  flow's times and sizes; never what's inside (sealed end to end) nor the
+  app's own key. A key for each day isn't the answer: an app with a wrong
+  clock would lose the relay without a clear reason, KEYS would hold too
+  few pairings for a Zirah many people use, and the id would still be the
+  same all day and linked by the relay across days. The better fix, for a
+  later version, is a change to the relay's protocol: an id sealed to the
+  relay (only the relay can read it, different in every flow), so nobody
+  on the path can link one flow to another.
 - What it doesn't change: the knock is a gate before the seal, never part
   of it. A paired app, or someone holding one's secret, still meets TLS,
   which takes paired apps' keys only, then the proofs and the password.
