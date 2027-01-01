@@ -1482,6 +1482,20 @@ enum In {
 /// The most text one go takes (an input method's composing is a word or a line)
 const MOST_TEXT: usize = 16 * 1024;
 
+/// What each key types on this computer's layout now, by its place (layout.rs
+/// typed()): the page sends a key event whose characters aren't its key's as
+/// those characters. None where it isn't known (Windows, Linux).
+#[tauri::command]
+async fn key_table(app: AppHandle) -> Option<std::collections::HashMap<&'static str, Vec<String>>> {
+    // (Text Input Source Services: on the window's thread)
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.run_on_main_thread(move || {
+        let _ = tx.send(layout::typed());
+    })
+    .ok()?;
+    rx.await.ok().flatten()
+}
+
 #[tauri::command]
 async fn input(st: State<'_, App>, events: Vec<In>) -> Result<(), ()> {
     let tx = {
@@ -1993,6 +2007,7 @@ fn main() {
             sign_in,
             send_code,
             input,
+            key_table,
             clipboard_to_zirah,
             files_stop,
             incoming_stop,

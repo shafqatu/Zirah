@@ -214,6 +214,48 @@ pub fn from_setxkbmap(text: &str) -> Option<Layout> {
     from_xkb(&if v.is_empty() { l } else { format!("{l}+{v}") })
 }
 
+/// A Mac's keys that type characters: its virtual key code (Carbon's kVK_…)
+/// and the place WebKit gives it (KeyboardEvent.code). The section key left of
+/// 1 and the one left of Z swap places on some ISO keyboards, so each of those
+/// two places takes what either key types (typed() below).
+#[allow(dead_code)] // (macOS reads it; the tests read it everywhere)
+pub const MAC_PLACES: &[(u16, &str)] = &[
+    (0x00, "KeyA"), (0x01, "KeyS"), (0x02, "KeyD"), (0x03, "KeyF"), (0x04, "KeyH"), (0x05, "KeyG"), (0x06, "KeyZ"), (0x07, "KeyX"),
+    (0x08, "KeyC"), (0x09, "KeyV"), (0x0A, "IntlBackslash"), (0x0B, "KeyB"), (0x0C, "KeyQ"), (0x0D, "KeyW"), (0x0E, "KeyE"), (0x0F, "KeyR"),
+    (0x10, "KeyY"), (0x11, "KeyT"), (0x12, "Digit1"), (0x13, "Digit2"), (0x14, "Digit3"), (0x15, "Digit4"), (0x16, "Digit6"), (0x17, "Digit5"),
+    (0x18, "Equal"), (0x19, "Digit9"), (0x1A, "Digit7"), (0x1B, "Minus"), (0x1C, "Digit8"), (0x1D, "Digit0"), (0x1E, "BracketRight"), (0x1F, "KeyO"),
+    (0x20, "KeyU"), (0x21, "BracketLeft"), (0x22, "KeyI"), (0x23, "KeyP"), (0x25, "KeyL"), (0x26, "KeyJ"), (0x27, "Quote"), (0x28, "KeyK"),
+    (0x29, "Semicolon"), (0x2A, "Backslash"), (0x2B, "Comma"), (0x2C, "Slash"), (0x2D, "KeyN"), (0x2E, "KeyM"), (0x2F, "Period"), (0x31, "Space"),
+    (0x32, "Backquote"), (0x41, "NumpadDecimal"), (0x43, "NumpadMultiply"), (0x45, "NumpadAdd"), (0x4B, "NumpadDivide"), (0x4E, "NumpadSubtract"),
+    (0x51, "NumpadEqual"), (0x52, "Numpad0"), (0x53, "Numpad1"), (0x54, "Numpad2"), (0x55, "Numpad3"), (0x56, "Numpad4"), (0x57, "Numpad5"),
+    (0x58, "Numpad6"), (0x59, "Numpad7"), (0x5B, "Numpad8"), (0x5C, "Numpad9"), (0x5D, "IntlYen"), (0x5E, "IntlRo"), (0x5F, "NumpadComma"),
+];
+
+/// What each of the keys above types on this computer's layout now, by its
+/// place: four, with nothing, Shift, Option and Shift+Option held ("" where it
+/// types nothing; a dead key as the accent it puts), eight for the two places
+/// that swap (either key's four). The page sends a key event whose characters
+/// aren't its key's (a program typing: key code 0, the A key, with "j") as
+/// those characters (keys.js stands()). macOS only, on the window's thread;
+/// None elsewhere, or for a layout without keys of its own (an input method's
+/// is its layout's).
+pub fn typed() -> Option<std::collections::HashMap<&'static str, Vec<String>>> {
+    #[cfg(target_os = "macos")]
+    {
+        let mut t = mac::typed()?;
+        // (the two keys that swap on ISO keyboards: either place takes both)
+        let both: Vec<String> = ["IntlBackslash", "Backquote"].iter().flat_map(|p| t.get(p).cloned().unwrap_or_else(|| vec![String::new(); 4])).collect();
+        for p in ["IntlBackslash", "Backquote"] {
+            t.insert(p, both.clone());
+        }
+        Some(t)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        None
+    }
+}
+
 /// This computer's layout now. macOS and Windows: call on the window's thread.
 pub fn current() -> Option<Layout> {
     #[cfg(target_os = "macos")]
@@ -241,13 +283,65 @@ mod mac {
         fn TISGetInputSourceProperty(source: *mut c_void, key: CFStringRef) -> *const c_void;
         static kTISPropertyInputSourceID: CFStringRef;
         static kTISPropertyLocalizedName: CFStringRef;
+        static kTISPropertyUnicodeKeyLayoutData: CFStringRef;
+        fn LMGetKbdType() -> u8;
+        #[allow(clippy::too_many_arguments)]
+        fn UCKeyTranslate(
+            layout: *const c_void,
+            key: u16,
+            action: u16,
+            modifiers: u32,
+            keyboard: u32,
+            options: u32,
+            dead: *mut u32,
+            most: usize,
+            length: *mut usize,
+            chars: *mut u16,
+        ) -> i32;
     }
     #[link(name = "CoreFoundation", kind = "framework")]
     extern "C" {
         fn CFRelease(cf: *const c_void);
         fn CFStringGetCString(s: CFStringRef, buffer: *mut c_char, size: isize, encoding: u32) -> u8;
+        fn CFDataGetBytePtr(data: *const c_void) -> *const u8;
     }
     const UTF8: u32 = 0x0800_0100;
+
+    pub fn typed() -> Option<std::collections::HashMap<&'static str, Vec<String>>> {
+        // (Carbon's modifier bits, shifted down a byte: shiftKey, optionKey)
+        const LEVELS: [u32; 4] = [0, 0x02, 0x08, 0x0A];
+        const DOWN: u16 = 0; // kUCKeyActionDown
+        const NO_DEAD_KEYS: u32 = 1; // kUCKeyTranslateNoDeadKeysMask
+        // SAFETY: Text Input Source Services on the main thread (the caller's
+        // promise); the layout data belongs to the input source, used while
+        // the copy is held and released after
+        unsafe {
+            let src = TISCopyCurrentKeyboardLayoutInputSource();
+            if src.is_null() {
+                return None;
+            }
+            let data = TISGetInputSourceProperty(src, kTISPropertyUnicodeKeyLayoutData);
+            let layout = if data.is_null() { std::ptr::null() } else { CFDataGetBytePtr(data) };
+            if layout.is_null() {
+                CFRelease(src);
+                return None;
+            }
+            let kind = LMGetKbdType() as u32;
+            let mut out = std::collections::HashMap::new();
+            for &(vk, place) in super::MAC_PLACES {
+                let mut all = Vec::with_capacity(LEVELS.len());
+                for m in LEVELS {
+                    let (mut dead, mut len) = (0u32, 0usize);
+                    let mut chars = [0u16; 8];
+                    let ok = UCKeyTranslate(layout.cast(), vk, DOWN, m, kind, NO_DEAD_KEYS, &mut dead, chars.len(), &mut len, chars.as_mut_ptr()) == 0;
+                    all.push(if ok { String::from_utf16_lossy(&chars[..len.min(chars.len())]) } else { String::new() });
+                }
+                out.insert(place, all);
+            }
+            CFRelease(src);
+            Some(out)
+        }
+    }
 
     fn text(s: CFStringRef) -> String {
         if s.is_null() {
@@ -350,6 +444,35 @@ mod tests {
         assert_eq!(from_mac("com.apple.keylayout.SwissGerman", "").unwrap().name, "SwissGerman");
         assert!(from_mac("com.apple.keylayout.Klingon", "").is_none());
         assert!(from_mac("com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese", "").is_none());
+    }
+
+    #[test]
+    fn a_macs_places() {
+        // each key once, each place once, as WebKit names them
+        let mut vks: Vec<u16> = MAC_PLACES.iter().map(|p| p.0).collect();
+        let mut places: Vec<&str> = MAC_PLACES.iter().map(|p| p.1).collect();
+        vks.sort_unstable();
+        vks.dedup();
+        places.sort_unstable();
+        places.dedup();
+        assert_eq!((vks.len(), places.len()), (MAC_PLACES.len(), MAC_PLACES.len()));
+        assert!(MAC_PLACES.contains(&(0x00, "KeyA")) && MAC_PLACES.contains(&(0x2F, "Period")) && MAC_PLACES.contains(&(0x41, "NumpadDecimal")));
+    }
+
+    /// On a Mac: this Mac's own layout (a Latin one, as the test Macs have)
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn what_a_macs_keys_type() {
+        let t = typed().expect("a layout");
+        assert_eq!(t.len(), MAC_PLACES.len());
+        assert_eq!(t["Space"][0], " ");
+        assert_eq!(t["Digit1"].len(), 4, "{:?}", t["Digit1"]);
+        assert_eq!(t["Numpad5"][0], "5");
+        // (the A key types no "j" on any layout this test runs on, and Shift changes it)
+        assert!(!t["KeyA"].contains(&"j".to_string()), "{:?}", t["KeyA"]);
+        assert_ne!(t["KeyA"][0], t["KeyA"][1]);
+        assert_eq!(t["Backquote"].len(), 8);
+        assert_eq!(t["Backquote"], t["IntlBackslash"]);
     }
 
     #[test]

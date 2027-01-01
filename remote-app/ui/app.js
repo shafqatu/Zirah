@@ -1405,6 +1405,7 @@ function onEvent(m) {
     case 'layout': {
       const first = !C.layout;
       C.layout = m;
+      if (C.engine) C.engine.keysChanged();
       if (first || m.ok !== false) toast(typingAs().replace('As this computer: ', 'The Zirah types as this computer: '));
       if (S.page === 'Live') renderLiveOver();
       return;
@@ -1605,6 +1606,7 @@ function startEngine(go) {
     stage,
     mac: mac(),
     send: (events) => api.invoke('input', { events }),
+    keyTable: () => api.invoke('key_table'),
     beforePaste: () => clipboardOver(),
     power: () => ACT.power(),
     letGo: () => letGo(),
@@ -2063,7 +2065,8 @@ async function feedWindow(feed) {
     return;
   }
   if (r.screen != null) document.getElementById('feedname').textContent = `Screen ${r.screen + 1}`;
-  engine = ZirahLive.create({ stage: document.getElementById('stage'), mac: mac(), feed, send: (events) => api.invoke('input', { events }) });
+  engine = ZirahLive.create({ stage: document.getElementById('stage'), mac: mac(), feed, send: (events) => api.invoke('input', { events }),
+                             keyTable: () => api.invoke('key_table') });
   // (its size comes with its first picture's SCREEN)
   await engine.go({ ...r.go, width: 0, height: 0 });
   for (const b of early.splice(0)) take(b);
