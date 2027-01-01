@@ -144,6 +144,27 @@ std::string distrust(pid_t pid, const std::string& exe);
  */
 bool runs_plainly(pid_t pid, const char *path);
 
+/**
+ * @pid sees exactly the mounts @reference sees, from the same root (their
+ * /proc/<pid>/mountinfo, which the kernel lets anyone read, without the
+ * ptrace access a namespace's link takes): so it's in the same mount
+ * namespace. A mount's id is its own while it's mounted, and another
+ * namespace's mounts are other mounts (a namespace copied gets copies, each
+ * with an id of its own), so no other namespace's table is the same.
+ * @reference's is read before and after @pid's: a mount made or taken away
+ * meanwhile (a stick, a share) only means looking again, three times at most.
+ */
+bool same_mounts(pid_t reference, pid_t pid);
+
+/**
+ * runs_plainly() for a helper that may read no process's /proc but @pid's
+ * (its AppArmor profile: PID 1's would take ptrace access to every process
+ * that isn't confined): the computer's mount namespace told by PID 1's mount
+ * table (same_mounts(1, @pid)), and its user namespace by this process's
+ * own, which must be the computer's (every user id mapped as it is).
+ */
+bool runs_plainly_by_mounts(pid_t pid, const char *path);
+
 // ---- Kernel-protected desktop programs -------------------------------------
 //
 // The shell and the lock screen are installed setgid to a group of their own

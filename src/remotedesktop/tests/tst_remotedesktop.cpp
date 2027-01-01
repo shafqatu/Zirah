@@ -9,16 +9,21 @@
 #include "tilepng.h"
 #include "tiles.h"
 #include "print/queuecheck.h"
+#include "trust.hpp"
 #include "view.h"
 
+#include <QProcess>
 #include <QTest>
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstring>
+#include <string>
 #include <opus/opus.h>
 #include <linux/input-event-codes.h>
 #include <png.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <xkbcommon/xkbcommon.h>
 
@@ -575,6 +580,40 @@ private slots:
         QCOMPARE(changed(c), QStringLiteral("printer-is-shared"));
         c.shared = -1;
         QCOMPARE(changed(c), QStringLiteral("printer-is-shared"));
+    }
+
+    // How the printer's helper knows the backend is in the computer's mount
+    // namespace without reading PID 1's /proc (../capture/trust.cpp
+    // same_mounts): a program started from here sees these very mounts; one
+    // in a mount namespace of its own (unshare) doesn't, nor does nobody
+    void mountsTellTheNamespace()
+    {
+        const pid_t self = getpid();
+        QVERIFY(zirah_trust::same_mounts(self, self));
+        QVERIFY(!zirah_trust::same_mounts(self, 0));
+        QVERIFY(!zirah_trust::same_mounts(0, self));
+        QVERIFY(!zirah_trust::same_mounts(self, INT_MAX));
+        QProcess here, apart;
+        here.start(QStringLiteral("sleep"), {QStringLiteral("30")});
+        QVERIFY(here.waitForStarted());
+        QVERIFY(zirah_trust::same_mounts(self, pid_t(here.processId())));
+        apart.start(QStringLiteral("unshare"), {QStringLiteral("--user"), QStringLiteral("--map-root-user"), QStringLiteral("--mount"),
+                                                QStringLiteral("sleep"), QStringLiteral("30")});
+        const bool started = apart.waitForStarted();
+        // (in its own namespace once unshare made it and runs sleep)
+        struct stat ours{}, theirs{};
+        const std::string link = "/proc/" + std::to_string(apart.processId()) + "/ns/mnt";
+        bool own = false;
+        for (int i = 0; started && i < 100 && !own; ++i) {
+            own = stat("/proc/self/ns/mnt", &ours) == 0 && stat(link.c_str(), &theirs) == 0 && theirs.st_ino != ours.st_ino;
+            if (!own) QTest::qWait(50);
+        }
+        if (own) QVERIFY(!zirah_trust::same_mounts(self, pid_t(apart.processId())));
+        here.kill();
+        apart.kill();
+        here.waitForFinished();
+        apart.waitForFinished();
+        if (!own) QSKIP("No mount namespace of its own for a program here (unshare refused)");
     }
 
     void h264()

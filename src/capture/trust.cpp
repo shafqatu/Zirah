@@ -488,6 +488,67 @@ bool runs_plainly(pid_t pid, const char *path)
     return env.size() > 1 && runs(pid, path);
 }
 
+namespace
+{
+// A process's mount table as it sees it (each mount's id, its parent's, the
+// device, where it is and what it is, from that process's root); "" if it
+// can't be read, or if it's bigger than any real one
+std::string mount_table(pid_t pid)
+{
+    constexpr size_t most = size_t(4) << 20;
+    std::string table = (pid > 0) ? read_file(proc(pid) + "/mountinfo", most) : std::string();
+    return table.size() < most ? table : std::string();
+}
+}
+
+bool same_mounts(pid_t reference, pid_t pid)
+{
+    for (int look = 0; look < 3; ++look)
+    {
+        const std::string before = mount_table(reference);
+        const std::string theirs = mount_table(pid);
+        const std::string after = mount_table(reference);
+        if (before.empty() || theirs.empty())
+        {
+            return false;
+        }
+
+        if (before == after)
+        {
+            return theirs == before;
+        }
+    }
+
+    return false;
+}
+
+bool runs_plainly_by_mounts(pid_t pid, const char *path)
+{
+    if (!runs(pid, path) || traced(pid) || !initial_user_namespace())
+    {
+        return false;
+    }
+
+    struct stat ours, theirs;
+    if ((stat("/proc/self/ns/user", &ours) != 0) || (stat((proc(pid) + "/ns/user").c_str(), &theirs) != 0) ||
+        !same_file(ours, theirs) || !same_mounts(1, pid))
+    {
+        return false;
+    }
+
+    // (a '\0' before each: the first variable counts like the others)
+    const std::string env = std::string(1, '\0') + read_file(proc(pid) + "/environ");
+    for (auto var : loader_variables)
+    {
+        if (env.find(std::string(1, '\0') + var) != std::string::npos)
+        {
+            return false;
+        }
+    }
+
+    return env.size() > 1 && runs(pid, path);
+}
+
 std::string distrust(pid_t pid, const std::string& exe)
 {
     const std::string dir = proc(pid);
