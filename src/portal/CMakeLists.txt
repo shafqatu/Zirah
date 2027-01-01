@@ -35,6 +35,7 @@ set(PORTAL_FRONTEND "/usr/libexec/xdg-desktop-portal" CACHE FILEPATH "xdg-deskto
 qt_add_library(zirah-portal-core STATIC
     dbustypes.cpp dbustypes.h
     appinfo.cpp appinfo.h
+    ${CMAKE_SOURCE_DIR}/common/buscaller.cpp ${CMAKE_SOURCE_DIR}/common/buscaller.h
     rules.cpp rules.h
     sources.cpp sources.h
     grabber.h asker.h

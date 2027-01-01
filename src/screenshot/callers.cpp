@@ -1,4 +1,5 @@
 #include "callers.h"
+#include "../common/buscaller.h"
 #include "../common/protectedcaller.h"
 
 #include "appinfo.h"
@@ -18,10 +19,8 @@ namespace
 {
 int pidOf(const QDBusMessage &call)
 {
-    QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface();
-    if (!bus || call.service().isEmpty()) return 0;
-    const QDBusReply<uint> pid = bus->servicePid(call.service());
-    return pid.isValid() ? int(pid.value()) : 0;
+    if (!QDBusConnection::sessionBus().interface() || call.service().isEmpty()) return 0;
+    return int(zirah::busCaller(QDBusConnection::sessionBus(), call).pid);   // 0 when the bus can't say
 }
 }
 
