@@ -46,6 +46,12 @@ pub struct PairedPeer {
 /// the relay's KEYS full)
 const MOST_OWN: usize = relay::MOST_KEYS - 1;
 
+/// Once pairing closes, the pairing connection's own later packets still
+/// carry the pairing key's tag, for this long at most (never a first packet,
+/// nor anyone else's: knock::Keys::find_after): time to give it its knock
+/// secret and hear that it kept it (knock_at_pairing, 15 s at most)
+const PAIRING_FINISHES: Duration = Duration::from_secs(20);
+
 /// To the shell
 #[derive(Debug)]
 pub enum ToShell {
@@ -150,6 +156,8 @@ struct State {
     /// A new app list came (a pairing's knock secret waits for it)
     peers_changed: tokio::sync::Notify,
     window: StdMutex<Option<Window>>,
+    /// When pairing last closed (PAIRING_FINISHES)
+    pairing_closed: StdMutex<Option<Instant>>,
     conns: StdMutex<HashMap<String, (mpsc::Sender<ToConn>, bool)>>,   // id → (its line, live)
     /// The ids of those through the relay
     relayed: StdMutex<std::collections::HashSet<String>>,
@@ -159,7 +167,8 @@ struct State {
 impl State {
     fn set_window(&self, w: Option<Window>) {
         let open = w.is_some();
-        *self.window.lock().unwrap() = w;
+        let was = std::mem::replace(&mut *self.window.lock().unwrap(), w).is_some();
+        self.pairing_closing(was, open);
         *self.apps.pairing.write().unwrap() = open;
         self.rebuild_knock();
     }
@@ -178,6 +187,16 @@ impl State {
         self.peers_changed.notify_waiters();
     }
 
+    /// Pairing opened (no pairing connection finishing then) or closed (one may be)
+    fn pairing_closing(&self, was: bool, open: bool) {
+        let mut closed = self.pairing_closed.lock().unwrap();
+        if open {
+            *closed = None;
+        } else if was {
+            *closed = Some(Instant::now());
+        }
+    }
+
     /// The knock keys, from the pairings and the pairing window (CONTRACT.md
     /// "A knock of its own"): each pairing's own (from its secret), the
     /// public one only while a pairing still knocks the old way (none left:
@@ -187,7 +206,8 @@ impl State {
     fn rebuild_knock(&self) {
         let open = self.window.lock().unwrap().is_some();
         let peers = self.peers.lock().unwrap();
-        let old = peers.values().any(|p| !p.own || p.peer.knock.bytes().is_none());
+        // (one that holds its own, its secret lost here: no key at all, never the old one)
+        let old = peers.values().any(|p| !p.own);
         let (mut direct, mut through, mut kept) = (Vec::new(), Vec::new(), Vec::new());
         if old {
             direct.push((knock::paired_key(&self.identity.ed25519), Which::Public));
@@ -210,7 +230,13 @@ impl State {
             kept.push(r);
         }
         drop(peers);
-        *self.knock_keys.write().unwrap() = knock::Keys::new(direct);
+        let mut direct = knock::Keys::new(direct);
+        // (pairing just closed: its connection's later packets, a little while)
+        let closed = *self.pairing_closed.lock().unwrap();
+        if let Some(until) = closed.map(|t| t + PAIRING_FINISHES).filter(|u| !open && Instant::now() < *u) {
+            direct = direct.with_after(knock::pairing_key(), Which::Pairing, until);
+        }
+        *self.knock_keys.write().unwrap() = direct;
         *self.relay_knock_keys.write().unwrap() = knock::Keys::new(through);
         // (sent to the relay as KEYS when they change)
         self.relay_keys.send_if_modified(|now| {
@@ -391,6 +417,7 @@ pub async fn run(cfg: Config, to_shell: mpsc::Sender<ToShell>, mut from_shell: m
         peers: StdMutex::new(HashMap::new()),
         peers_changed: tokio::sync::Notify::new(),
         window: StdMutex::new(None),
+        pairing_closed: StdMutex::new(None),
         conns: StdMutex::new(HashMap::new()),
         relayed: StdMutex::default(),
         to_shell,
@@ -587,6 +614,31 @@ async fn knock_at_pairing(st: &Arc<State>, app: &[u8; 32], send: &mut quinn::Sen
     }
 }
 
+/// How a paired app knocked (CONTRACT.md "A knock of its own"): once it
+/// holds its own knock, with that alone, never the public key's (no going
+/// back to the old way) nor another pairing's. None: sent away (END "knock",
+/// told to the shell once for each app); else whether it holds its own now
+/// (a knock with it says so too, when its KNOCK_GOT was lost on the way)
+#[allow(clippy::too_many_arguments)]
+async fn knock_fits(st: &Arc<State>, conn: &quinn::Connection, send: &mut quinn::SendStream, knocked_with: Option<Which>, app_key: &[u8; 32], own: bool, address: &str, path: &str) -> Option<bool> {
+    let fits = match knocked_with {
+        Some(Which::Own(k)) => k == *app_key,
+        Some(Which::Public) | Some(Which::Pairing) | None => !own,
+    };
+    if !fits {
+        end(conn, send, "knock").await;
+        if st.knock_said.lock().unwrap().insert(*app_key) {
+            st.tell(ToShell::Refused { address: address.into(), why: "knock".into(), path: path.into() }).await;
+        }
+        return None;
+    }
+    if !own && knocked_with == Some(Which::Own(*app_key)) {
+        st.knock_held(app_key).await;
+        return Some(true);
+    }
+    Some(own)
+}
+
 /// A come-back key as the app sent it: 32 bytes in hex, else nothing
 fn come_back_key(text: &str) -> Option<Vec<u8>> {
     let b = unhex(text)?;
@@ -679,7 +731,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
         st.tell(ToShell::Refused { address: address_text, why: "bad-proof".into(), path: path.into() }).await;
         return None;
     }
-    let saved = st.peers.lock().unwrap().get(&app_key).map(|p| (p.peer.mldsa_key(), p.may.clone(), p.own && p.peer.knock.bytes().is_some(), p.peer.knock.clone()));
+    let saved = st.peers.lock().unwrap().get(&app_key).map(|p| (p.peer.mldsa_key(), p.may.clone(), p.own, p.peer.knock.clone()));
     let mut may = String::from("use");
     let mut known = false;
     let (mut own, mut secret) = (false, KnockSecret::default());
@@ -705,25 +757,8 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
             }
         }
     }
-    // Its own knock, once it holds one: never the public key's (no going back
-    // to the old way), never another pairing's
     if known {
-        let fits = match knocked_with {
-            Some(Which::Own(k)) => k == app_key,
-            Some(Which::Public) | Some(Which::Pairing) | None => !own,
-        };
-        if !fits {
-            end(&conn, &mut send, "knock").await;
-            if st.knock_said.lock().unwrap().insert(app_key) {
-                st.tell(ToShell::Refused { address: address_text, why: "knock".into(), path: path.into() }).await;
-            }
-            return None;
-        }
-        // (its KNOCK_GOT was lost on the way: its knock says it all the same)
-        if !own && knocked_with == Some(Which::Own(app_key)) {
-            st.knock_held(&app_key).await;
-            own = true;
-        }
+        own = knock_fits(st, &conn, &mut send, knocked_with, &app_key, own, &address_text, path).await?;
     }
     let takes_knock = offers.iter().any(|o| o == "knock");
     let Ok(sig) = proof::sign(&st.identity, &transcript, false) else { return None };

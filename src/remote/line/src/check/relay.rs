@@ -170,6 +170,14 @@ async fn handshake(app: &Identity, zirah: &[u8; 32], to: SocketAddr, key: ring::
     }
 }
 
+/// A session that never signed in, let go so the Zirah hears it at once (it
+/// would wait for the password meanwhile, one of the few it lets wait
+/// through the relay: door.rs MOST_WAITING)
+async fn gone(s: Session) {
+    s.drop_line("bye");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+}
+
 /// The same, its connection kept (until the endpoint is closed or dropped)
 async fn kept(app: &Identity, zirah: &[u8; 32], to: SocketAddr, key: ring::hmac::Key, named: Option<[u8; 32]>) -> Option<(quinn::Endpoint, quinn::Connection)> {
     let runtime: Arc<dyn quinn::Runtime> = Arc::new(quinn::TokioRuntime);
@@ -443,7 +451,10 @@ pub(super) async fn run(app: &Identity, older: &Identity, zirah: &[u8; 32], door
     // An app from before through it: the relay key from the Zirah's public
     // key, taken while its pairing knocks that way
     match Session::open_via_from_before(older, a_udp, &plain, "Older App", "linux").await {
-        Ok(s) => out.push((s.paired && s.path == Path::Relay, "an app from before through the relay: in, with the old relay key".into())),
+        Ok(s) => {
+            out.push((s.paired && s.path == Path::Relay, "an app from before through the relay: in, with the old relay key".into()));
+            gone(s).await;
+        }
         Err(e) => out.push((false, format!("an app from before through the relay: {e:?}"))),
     }
 
@@ -605,7 +616,10 @@ async fn claimed(app: &Identity, older: &Identity, zirah: &[u8; 32], peer: &Peer
     // from before, knocking with it, still reaches this one, never the other
     let plain = Peer { knock: KnockSecret::default(), ..peer.clone() };
     match Session::open_via_from_before(older, e.udp_address(), &plain, "Older App", "linux").await {
-        Ok(s) => out.push((s.paired && s.path == Path::Relay, "and an app from before, with that old relay key: this one, through the relay".into())),
+        Ok(s) => {
+            out.push((s.paired && s.path == Path::Relay, "and an app from before, with that old relay key: this one, through the relay".into()));
+            gone(s).await;
+        }
         Err(err) => out.push((false, format!("an app from before, the old relay key claimed by another Zirah: {err:?}"))),
     }
     first.abort();
@@ -669,8 +683,10 @@ async fn limits(app: &Identity, zirah: &[u8; 32], shell: &mpsc::Sender<FromShell
     }
     out.push((c.flows() == 0 && t.elapsed() >= Duration::from_millis(900), format!("nothing for 2 s: forgotten (GONE), after {:.1} s more", t.elapsed().as_secs_f32())));
     drop((one, two));
+    let t = Instant::now();
     let again = handshake(app, zirah, c.udp_address(), key.clone(), Some(rk)).await;
-    out.push((again, "then a new app's is taken".into()));
+    let took = t.elapsed().as_secs_f32();
+    out.push((again, format!("then a new app's is taken ({took:.1} s; the relay has {} flows, {} not proven)", c.flows(), c.unproven())));
     // One link here at most: a second Zirah is refused as full
     let other = Identity::generate().unwrap();
     c.allow(&[(relay::sha256(zirah), String::new()), (relay::sha256(&other.ed25519), String::new())]);

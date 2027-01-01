@@ -196,7 +196,7 @@ fn main() {
         #[allow(deprecated)]
         let line = AsyncFd::new(unsafe { OwnedFd::from_raw_fd(line_fd) }).expect("its line");
         // First the shell's "start"
-        let start = loop {
+        let mut start = loop {
             let mut g = line.readable().await.expect("its line");
             match g.try_io(|f| recv_packet(f.get_ref().as_raw_fd())) {
                 Ok(Ok((p, _))) if p.is_empty() => return 0,
@@ -244,6 +244,12 @@ fn main() {
             peers: peers_of(&mut v["peers"]),
             relay: zirah_remote::relay::Setting::from_json(&v["relay"]),
         };
+        // (its keys and the pairings' knock secrets were in it: not left about)
+        if let Some(serde_json::Value::String(k)) = v.get_mut("keys") {
+            zirah_remote::wipe::string(k);
+        }
+        drop(v);
+        zirah_remote::wipe::bytes(&mut start);
         let (tsx, mut tsr) = mpsc::channel::<ToShell>(64);
         let (fsx, fsr) = mpsc::channel::<FromShell>(64);
         let door = tokio::spawn(door::run(cfg, tsx, fsr));
