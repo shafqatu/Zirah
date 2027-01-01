@@ -326,7 +326,7 @@ private slots:
         QVERIFY(!remoterules::parse(QByteArray(300 * 1024, ' '), nullptr).isEmpty());
         // Marks in its name that could be markup go
         QVERIFY(remoterules::parse(rulesJson(QJsonObject{{"company", "Acme <b>Ltd</b>"}, {"serial", 1}}), &f).isEmpty());
-        QCOMPARE(f.company, QStringLiteral("Acme bLtdb"));
+        QCOMPARE(f.company, QStringLiteral("Acme bLtd/b"));   // (a slash is an ordinary mark: A/S)
     }
 
     void refusals()
@@ -674,6 +674,17 @@ private slots:
     }
 
     // A sender that says anything but its three words: its feed is closed (review L3)
+    // A packet on the stand-in's end within 3 s (QTRY_VERIFY would read a second one)
+    static bool waitPacket(int feed)
+    {
+        char buf[4096];
+        for (int waited = 0; waited < 3000; waited += 10) {
+            if (::recv(feed, buf, sizeof buf, MSG_DONTWAIT) > 0) return true;
+            QTest::qWait(10);
+        }
+        return false;
+    }
+
     void feedNonsenseClosed()
     {
         for (const QByteArray said : {QByteArray("hello {}"), QByteArray("up not-json"), QByteArray("sent"), QByteArray("up [1]")}) {
@@ -691,7 +702,7 @@ private slots:
             const int feed = ::accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
             QVERIFY(feed >= 0);
             char buf[4096];
-            QTRY_VERIFY(::recv(feed, buf, sizeof buf, MSG_DONTWAIT) > 0);   // "to"
+            QVERIFY(waitPacket(feed));   // "to"
             QCOMPARE(::send(feed, said.constData(), size_t(said.size()), MSG_NOSIGNAL), ssize_t(said.size()));
             // (closed at its end: this end reads its end of the stream)
             ssize_t got = -1;
@@ -722,7 +733,7 @@ private slots:
         const int feed = ::accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
         QVERIFY(feed >= 0);
         char buf[4096];
-        QTRY_VERIFY(::recv(feed, buf, sizeof buf, MSG_DONTWAIT) > 0);   // "to"
+        QVERIFY(waitPacket(feed));   // "to"
         for (int i = 0; i < RemoteLog::kMost + 3; ++i) log.add(QStringLiteral("files"), QStringLiteral("line %1").arg(i));
         const QByteArray up = "up {\"address\":\"2001:db8::10\"}";
         ::send(feed, up.constData(), size_t(up.size()), MSG_NOSIGNAL);
