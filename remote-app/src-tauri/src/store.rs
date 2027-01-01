@@ -8,6 +8,8 @@
 //!                  relay each says it has and the way the last line went;
 //!                  whether files and pages from it are asked about, taken
 //!                  or never taken, and what its rules kept off when last seen
+//!   never.json     the Zirahs files and pages are never taken from, again
+//!                  (an older app writes zirahs.json back without that)
 //!   settings.json  the look the window is in
 use line::app::Zirah;
 use line::keys::{print_of, Identity};
@@ -112,6 +114,19 @@ struct ZirahsFile {
     zirahs: Vec<Saved>,
 }
 
+/// never.json: the Zirahs Never is chosen for (their key ids). An older app
+/// (remote-v0.1.0, v0.1.1) reads zirahs.json and writes it back without
+/// `fromZirah`, but never opens this file, so a Never outlives going back to
+/// it and forward again (the coordinator's check, 2 Jan). Ask and Always
+/// need nothing of it: none kept is Ask, and Always turning into Ask only
+/// asks more
+#[derive(Serialize, Deserialize, Default)]
+struct NeverFile {
+    v: u32,
+    #[serde(default)]
+    never: Vec<String>,
+}
+
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct Settings {
     #[serde(default)]
@@ -178,11 +193,21 @@ impl Store {
     }
 
     pub fn zirahs(&self) -> Vec<Saved> {
-        std::fs::read_to_string(self.path("zirahs.json"))
+        let mut all = std::fs::read_to_string(self.path("zirahs.json"))
             .ok()
             .and_then(|t| serde_json::from_str::<ZirahsFile>(&t).ok())
             .map(|f| f.zirahs)
-            .unwrap_or_default()
+            .unwrap_or_default();
+        // (Never in either file is Never: off wins)
+        let never = std::fs::read_to_string(self.path("never.json"))
+            .ok()
+            .and_then(|t| serde_json::from_str::<NeverFile>(&t).ok())
+            .map(|f| f.never)
+            .unwrap_or_default();
+        for s in all.iter_mut().filter(|s| never.contains(&s.id())) {
+            s.from_zirah = Takes::Never.word().to_string();
+        }
+        all
     }
 
     pub fn save_zirahs(&self, zirahs: &[Saved]) -> Result<(), String> {
@@ -191,6 +216,14 @@ impl Store {
     }
 
     fn write_zirahs(&self, zirahs: &[Saved]) -> Result<(), String> {
+        // never.json first: stopped between the two, a Never is still in one
+        // of them. (One an older app forgot goes from it here; one it paired
+        // again stays Never: off wins)
+        let never = NeverFile { v: 1, never: zirahs.iter().filter(|s| s.from_zirah() == Takes::Never).map(|s| s.id()).collect() };
+        if !never.never.is_empty() || self.path("never.json").exists() {
+            let text = serde_json::to_vec_pretty(&never).map_err(|e| e.to_string())?;
+            write_private(&self.path("never.json"), &text).map_err(|e| format!("the paired Zirahs can't be saved: {e}"))?;
+        }
         let text = serde_json::to_vec_pretty(&ZirahsFile { v: 1, zirahs: zirahs.to_vec() }).map_err(|e| e.to_string())?;
         write_private(&self.path("zirahs.json"), &text).map_err(|e| format!("the paired Zirahs can't be saved: {e}"))
     }
@@ -418,6 +451,68 @@ mod tests {
         assert_eq!(zb.last_path, "relay");
         let left: Vec<String> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".new")).collect();
         assert!(left.is_empty(), "{left:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Going back to an older app (remote-v0.1.1, 8548c1f6) and forward
+    // again: it reads zirahs.json with its own Saved (below, as it is there)
+    // and, at its next connection, writes back only what that knows
+    #[test]
+    fn an_older_app_keeps_a_never() {
+        #[derive(Serialize, Deserialize)]
+        struct OlderSaved {
+            #[serde(flatten)]
+            zirah: Zirah,
+            #[serde(default, rename = "pairedAt")]
+            paired_at: u64,
+            #[serde(default, rename = "lastSeen")]
+            last_seen: u64,
+            #[serde(default, skip_serializing_if = "String::is_empty")]
+            relay: String,
+            #[serde(default, rename = "lastPath", skip_serializing_if = "String::is_empty")]
+            last_path: String,
+        }
+        #[derive(Serialize, Deserialize)]
+        struct OlderFile {
+            v: u32,
+            zirahs: Vec<OlderSaved>,
+        }
+        let older_app_connects = |dir: &Path| {
+            let f: OlderFile = serde_json::from_str(&std::fs::read_to_string(dir.join("zirahs.json")).unwrap()).expect("the older app reads it");
+            std::fs::write(dir.join("zirahs.json"), serde_json::to_vec_pretty(&f).unwrap()).unwrap();
+            f.zirahs.len()
+        };
+        let dir = scratch("older-app");
+        let store = Store::new(dir.clone());
+        let make = |name: &str| {
+            let z = Identity::generate().unwrap();
+            Zirah {
+                peer: Peer { ed25519: hex(&z.ed25519), mldsa: hex(&z.mldsa_public), name: name.into(), system: "zirah".into() },
+                look: "Glass".into(),
+                addresses: vec!["192.168.1.20:4741".into()],
+                may: "use".into(),
+            }
+        };
+        let (never, always, ask) = (store.add(make("Work")).unwrap().id(), store.add(make("Home")).unwrap().id(), store.add(make("Lab")).unwrap().id());
+        store.set_from_zirah(&never, Takes::Never).unwrap();
+        store.set_from_zirah(&always, Takes::Always).unwrap();
+        store.rules_seen(&never, &["print".into()]);
+        assert_eq!(older_app_connects(&dir), 3, "every Zirah still there for it");
+        assert!(!std::fs::read_to_string(dir.join("zirahs.json")).unwrap().contains("fromZirah"), "it wrote back without the choices");
+        let of = |id: &str| store.zirahs().into_iter().find(|s| s.id() == id).unwrap();
+        assert_eq!(of(&never).from_zirah(), Takes::Never, "Never outlives it");
+        assert_eq!(store.never_back(), vec![never.clone()]);
+        assert_eq!(of(&always).from_zirah(), Takes::Ask, "Always asks again: more, never less");
+        assert_eq!(of(&ask).from_zirah(), Takes::Ask);
+        assert!(of(&never).rules_off.is_empty(), "what its rules kept off: seen again at the next connection");
+        // Changed again here: both files say so; Never taken back, none kept
+        store.set_from_zirah(&never, Takes::Ask).unwrap();
+        older_app_connects(&dir);
+        assert!(store.never_back().is_empty());
+        store.set_from_zirah(&ask, Takes::Never).unwrap();
+        store.forget(&ask).unwrap();
+        let kept: NeverFile = serde_json::from_str(&std::fs::read_to_string(dir.join("never.json")).unwrap()).unwrap();
+        assert!(kept.never.is_empty(), "a forgotten Zirah's Never goes with it");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
