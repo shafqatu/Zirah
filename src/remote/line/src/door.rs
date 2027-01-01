@@ -701,10 +701,13 @@ enum Knocked {
 }
 
 /// Once an app holds its own knock, it knocks with that alone, never the
-/// public key's nor another pairing's. A knock not known (the record's
-/// oldest go first) says nothing
-fn knocked(knocked_with: Option<Which>, app_key: &[u8; 32], own: bool) -> Knocked {
+/// public key's nor another pairing's. Only a knock that came straight here
+/// says so: through a relay, the relay could have tagged it again (it has
+/// every relay key), so there it says nothing of the app; and a knock not
+/// known (the record's oldest go first) says nothing either
+fn knocked(knocked_with: Option<Which>, app_key: &[u8; 32], own: bool, relay: bool) -> Knocked {
     match knocked_with {
+        _ if relay => Knocked::Fits,
         None => Knocked::Fits,
         Some(Which::Own(k)) if k == *app_key => if own { Knocked::Fits } else { Knocked::HoldsIt },
         Some(Which::Own(_)) => Knocked::SentAway,
@@ -715,8 +718,8 @@ fn knocked(knocked_with: Option<Which>, app_key: &[u8; 32], own: bool) -> Knocke
 /// How a paired app knocked (knocked()). None: sent away (END "knock", told
 /// to the shell once for each app); else whether it holds its own now
 #[allow(clippy::too_many_arguments)]
-async fn knock_fits(st: &Arc<State>, conn: &quinn::Connection, send: &mut quinn::SendStream, knocked_with: Option<Which>, app_key: &[u8; 32], own: bool, address: &str, path: &str) -> Option<bool> {
-    match knocked(knocked_with, app_key, own) {
+async fn knock_fits(st: &Arc<State>, conn: &quinn::Connection, send: &mut quinn::SendStream, knocked_with: Option<Which>, app_key: &[u8; 32], own: bool, relay: bool, address: &str, path: &str) -> Option<bool> {
+    match knocked(knocked_with, app_key, own, relay) {
         Knocked::Fits => Some(own),
         Knocked::HoldsIt => {
             st.knock_held(app_key).await;
@@ -853,7 +856,7 @@ async fn connection(st: &Arc<State>, id: &str, incoming: quinn::Incoming, mut rx
         }
     }
     if known {
-        own = knock_fits(st, &conn, &mut send, knocked_with, &app_key, own, &address_text, path).await?;
+        own = knock_fits(st, &conn, &mut send, knocked_with, &app_key, own, matches!(via, Way::Relay(_)), &address_text, path).await?;
     }
     // (let in by the public key's knock: its later packets pass while it
     // lasts, from its address; one knocking the old way whose knock isn't
@@ -2006,18 +2009,23 @@ mod tests {
     #[test]
     fn what_a_knock_says_of_an_app() {
         let (app, other) = ([1u8; 32], [2u8; 32]);
-        // Once it holds its own, nothing else of its (no going back)
-        assert_eq!(knocked(Some(Which::Own(app)), &app, true), Knocked::Fits);
-        assert_eq!(knocked(Some(Which::Public), &app, true), Knocked::SentAway);
-        assert_eq!(knocked(Some(Which::Pairing), &app, true), Knocked::SentAway);
-        assert_eq!(knocked(Some(Which::Own(other)), &app, true), Knocked::SentAway);
-        assert_eq!(knocked(Some(Which::Own(other)), &app, false), Knocked::SentAway, "another's, never");
+        // Straight here: once it holds its own, nothing else of its (no going back)
+        assert_eq!(knocked(Some(Which::Own(app)), &app, true, false), Knocked::Fits);
+        assert_eq!(knocked(Some(Which::Public), &app, true, false), Knocked::SentAway);
+        assert_eq!(knocked(Some(Which::Pairing), &app, true, false), Knocked::SentAway);
+        assert_eq!(knocked(Some(Which::Own(other)), &app, true, false), Knocked::SentAway);
+        assert_eq!(knocked(Some(Which::Own(other)), &app, false, false), Knocked::SentAway, "another's, never");
         // Not yet: the old way fits, and its own says it holds it
-        assert_eq!(knocked(Some(Which::Public), &app, false), Knocked::Fits);
-        assert_eq!(knocked(Some(Which::Own(app)), &app, false), Knocked::HoldsIt);
+        assert_eq!(knocked(Some(Which::Public), &app, false, false), Knocked::Fits);
+        assert_eq!(knocked(Some(Which::Own(app)), &app, false, false), Knocked::HoldsIt);
         // Not known (the oldest gone, review M1): never sent away for that
-        assert_eq!(knocked(None, &app, true), Knocked::Fits);
-        assert_eq!(knocked(None, &app, false), Knocked::Fits);
+        assert_eq!(knocked(None, &app, true, false), Knocked::Fits);
+        assert_eq!(knocked(None, &app, false, false), Knocked::Fits);
+        // Through a relay, which may tag again (review L3): it says nothing,
+        // neither against the app nor that it holds its own
+        assert_eq!(knocked(Some(Which::Public), &app, true, true), Knocked::Fits);
+        assert_eq!(knocked(Some(Which::Own(other)), &app, true, true), Knocked::Fits);
+        assert_eq!(knocked(Some(Which::Own(app)), &app, false, true), Knocked::Fits);
     }
 
     #[test]
