@@ -3284,6 +3284,7 @@
  "Outside the tunnel": "Nje ya njia",
  "Outside the tunnel, only these": "Nje ya njia, hizi tu",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Kupitia SSH, kwa SFTP. Nakala rudufu hufanyika zenyewe, kwa hivyo kompyuta nyingine lazima ikubali ufunguo wa SSH wa hii bila nenosiri (ssh-copy-id huusanidi), na iujue tayari.",
+ "Over TCP, the relay must take port 443.": "Kupitia TCP, kipitishi lazima kipokee kwenye mlango 443.",
  "Over the tailnet since Tailscale started": "Kupitia tailnet tangu Tailscale ilipoanza",
  "Over the tailnet since Tailscale started, %1 ago": "Kupitia tailnet tangu Tailscale ilipoanza, %1 iliyopita",
  "PATH has its own tab: Search path (PATH).": "PATH ina kichupo chake: Njia ya utafutaji (PATH).",

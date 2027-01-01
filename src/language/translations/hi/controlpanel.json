@@ -3281,6 +3281,7 @@
  "Outside the tunnel": "टनल के बाहर",
  "Outside the tunnel, only these": "टनल के बाहर, सिर्फ़ ये",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "SSH पर, SFTP से। बैकअप अपने-आप चलते हैं, इसलिए दूसरे कंप्यूटर को इसकी SSH कुंजी बिना पासवर्ड के मंज़ूर करनी होगी (ssh-copy-id यह सेट करता है), और उसे पहले से जानना होगा।",
+ "Over TCP, the relay must take port 443.": "TCP पर रिले को पोर्ट 443 पर कनेक्शन लेना ज़रूरी है।",
  "Over the tailnet since Tailscale started": "Tailscale के शुरू होने से अब तक टेलनेट पर",
  "Over the tailnet since Tailscale started, %1 ago": "Tailscale के शुरू होने से अब तक टेलनेट पर, %1 पहले",
  "PATH has its own tab: Search path (PATH).": "PATH का अपना टैब है: सर्च पाथ (PATH)।",

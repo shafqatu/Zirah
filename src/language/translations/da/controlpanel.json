@@ -3285,6 +3285,7 @@
  "Outside the tunnel": "Uden for tunnelen",
  "Outside the tunnel, only these": "Uden for tunnelen, kun disse",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Over SSH, med SFTP. Sikkerhedskopier kører af sig selv, så den anden computer skal acceptere denne computers SSH-nøgle uden adgangskode (ssh-copy-id sætter det op) og kende den i forvejen.",
+ "Over TCP, the relay must take port 443.": "Over TCP skal relæet tage imod på port 443.",
  "Over the tailnet since Tailscale started": "Over tailnettet, siden Tailscale startede",
  "Over the tailnet since Tailscale started, %1 ago": "Over tailnettet, siden Tailscale startede, %1 siden",
  "PATH has its own tab: Search path (PATH).": "PATH har sin egen fane: Søgesti (PATH).",

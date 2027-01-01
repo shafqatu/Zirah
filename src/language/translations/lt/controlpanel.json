@@ -3311,6 +3311,7 @@
  "Outside the tunnel": "Už tunelio ribų",
  "Outside the tunnel, only these": "Už tunelio ribų, tik šie",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Per SSH, su SFTP. Atsarginės kopijos kuriamos savaime, todėl kitas kompiuteris turi priimti šio SSH raktą be slaptažodžio (tai nustato ssh-copy-id) ir jį jau pažinti.",
+ "Over TCP, the relay must take port 443.": "Per TCP tarpinis serveris turi priimti ryšius 443 prievadu.",
  "Over the tailnet since Tailscale started": "Per tailnet nuo Tailscale paleidimo",
  "Over the tailnet since Tailscale started, %1 ago": "Per tailnet nuo Tailscale paleidimo, prieš %1",
  "PATH has its own tab: Search path (PATH).": "PATH turi savo skirtuką: Paieškos kelias (PATH).",

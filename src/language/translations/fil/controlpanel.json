@@ -3281,6 +3281,7 @@
  "Outside the tunnel": "Sa labas ng tunnel",
  "Outside the tunnel, only these": "Sa labas ng tunnel, ang mga ito lang",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Sa SSH, gamit ang SFTP. Kusang tumatakbo ang mga backup, kaya dapat tanggapin ng kabilang computer ang SSH key ng isang ito nang walang password (ise-set up iyon ng ssh-copy-id), at kilala na ito.",
+ "Over TCP, the relay must take port 443.": "Sa TCP, dapat tumanggap ang relay sa port 443.",
  "Over the tailnet since Tailscale started": "Sa tailnet mula nang magsimula ang Tailscale",
  "Over the tailnet since Tailscale started, %1 ago": "Sa tailnet mula nang magsimula ang Tailscale, %1 ang nakalipas",
  "PATH has its own tab: Search path (PATH).": "May sariling tab ang PATH: Search path (PATH).",

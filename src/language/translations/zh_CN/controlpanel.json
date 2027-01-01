@@ -3258,6 +3258,7 @@
  "Outside the tunnel": "隧道之外",
  "Outside the tunnel, only these": "隧道之外，仅这些",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "通过 SSH 和 SFTP。备份会自动运行，所以另一台电脑必须无需密码就接受这台电脑的 SSH 密钥（可用 ssh-copy-id 设置），并且事先已认识它。",
+ "Over TCP, the relay must take port 443.": "通过 TCP 时，中继必须在端口 443 上接受连接。",
  "Over the tailnet since Tailscale started": "自 Tailscale 启动以来通过 tailnet 的流量",
  "Over the tailnet since Tailscale started, %1 ago": "自 Tailscale 启动以来通过 tailnet 的流量，%1 前",
  "PATH has its own tab: Search path (PATH).": "PATH 有自己的标签页：搜索路径 (PATH)。",

@@ -822,6 +822,58 @@ private slots:
         QVERIFY(nothing.relayIps().isEmpty());
     }
 
+    // The fence's TCP door: the relay's own addresses at port 443, and only
+    // there (the line tries TCP on 443 alone, whatever the relay's UDP port);
+    // never another address, and this computer's own left out
+    void relayTcpDoor()
+    {
+        RemoteAccess r;
+        QSignalSpy lookUp(&r, &RemoteAccess::lookUp);
+        const QString home = QStringLiteral("wifi:home");
+        QVERIFY(r.setDesktop(true, QJsonObject{{"where", "any"}, {"hours", 0}}, m_uid, home, QStringLiteral("Home"), false).isEmpty());
+        QVERIFY(r.setRelay(QJsonObject{{"host", "relay.example.com"}, {"port", 4433}, {"key", kRelayKey}, {"where", "internet"}}, m_uid).isEmpty());
+        QList<QHostAddress> answers{QHostAddress(QStringLiteral("203.0.113.5")), QHostAddress(QStringLiteral("2001:db8::5")), QHostAddress(QStringLiteral("127.0.0.1"))};
+        QString own;
+        for (const QHostAddress &a : QNetworkInterface::allAddresses())
+            if (!a.isLoopback() && !a.isLinkLocal() && a.scopeId().isEmpty() && a.protocol() == QAbstractSocket::IPv4Protocol) {
+                answers << a;
+                own = a.toString();
+                break;
+            }
+        if (own.isEmpty()) qWarning("relayTcpDoor: this computer has no IPv4 address of its own to try");
+        r.lookedUp(lookUp.takeLast().at(0).toULongLong(), answers, QString());
+        linerules::Want w;
+        w.may = true;
+        w.relayIps = r.relayIps();
+        w.relayPort = r.relay().port;
+        w.selfPorts = {41234};
+        const linerules::Fence f = linerules::fence(w);
+        const auto tcp = [](const QStringList &l) {
+            QStringList out;
+            for (const QString &e : l) if (e.contains(QLatin1String(" . tcp . "))) out << e;
+            return out;
+        };
+        QCOMPARE(tcp(f.four), QStringList{"203.0.113.5 . tcp . 443"});
+        QCOMPARE(tcp(f.six), QStringList{"2001:db8::5 . tcp . 443"});
+        QVERIFY(f.four.contains(QStringLiteral("203.0.113.5 . udp . 4433")));
+        QVERIFY(!f.four.contains(QStringLiteral("203.0.113.5 . tcp . 4433")));
+        QVERIFY(!f.four.contains(QStringLiteral("127.0.0.1 . tcp . 443")));
+        if (!own.isEmpty()) QVERIFY2(!f.four.join(u' ').contains(own + QStringLiteral(" . ")), qPrintable(own));
+        // (by its numbers, at another UDP port: TCP still 443, at those numbers alone)
+        QVERIFY(r.setRelay(QJsonObject{{"host", "198.51.100.7"}, {"port", 8443}, {"key", kRelayKey}}, m_uid).isEmpty());
+        w.relayIps = r.relayIps();
+        w.relayPort = r.relay().port;
+        const linerules::Fence g = linerules::fence(w);
+        QCOMPARE(tcp(g.four), QStringList{"198.51.100.7 . tcp . 443"});
+        QVERIFY(tcp(g.six).isEmpty());
+        QVERIFY(g.four.contains(QStringLiteral("198.51.100.7 . udp . 8443")));
+        // (no relay: no TCP door at all)
+        QVERIFY(r.setRelay(QJsonObject(), m_uid).isEmpty());
+        w.relayIps = r.relayIps();
+        const linerules::Fence none = linerules::fence(w);
+        QVERIFY(tcp(none.four).isEmpty() && tcp(none.six).isEmpty());
+    }
+
     // Remote desktop on for trusted networks only: on one that isn't, the
     // line has no relay, the firewall none for it, and its name isn't asked
     // there; the same addresses in another order change nothing

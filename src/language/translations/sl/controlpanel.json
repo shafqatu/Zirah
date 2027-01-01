@@ -3339,6 +3339,7 @@
  "Outside the tunnel": "Zunaj tunela",
  "Outside the tunnel, only these": "Zunaj tunela, samo ti",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Prek SSH, s SFTP. Varnostno kopiranje teče samo, zato mora drug računalnik sprejeti ključ SSH tega računalnika brez gesla (ssh-copy-id to nastavi) in ga že poznati.",
+ "Over TCP, the relay must take port 443.": "Prek TCP mora posrednik sprejemati na vratih 443.",
  "Over the tailnet since Tailscale started": "Prek omrežja tailnet od zagona Tailscale",
  "Over the tailnet since Tailscale started, %1 ago": "Prek omrežja tailnet od zagona Tailscale, pred %1",
  "PATH has its own tab: Search path (PATH).": "PATH ima svoj zavihek: Iskalna pot (PATH).",

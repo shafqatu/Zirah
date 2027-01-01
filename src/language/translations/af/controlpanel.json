@@ -3286,6 +3286,7 @@
  "Outside the tunnel": "Buite die tonnel",
  "Outside the tunnel, only these": "Buite die tonnel, net hierdie",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Oor SSH, met SFTP. Rugsteune loop vanself, so die ander rekenaar moet hierdie een se SSH-sleutel sonder ’n wagwoord aanvaar (ssh-copy-id stel dit op), en dit reeds ken.",
+ "Over TCP, the relay must take port 443.": "Oor TCP moet die relais poort 443 aanvaar.",
  "Over the tailnet since Tailscale started": "Oor die tailnet sedert Tailscale begin het",
  "Over the tailnet since Tailscale started, %1 ago": "Oor die tailnet sedert Tailscale %1 gelede begin het",
  "PATH has its own tab: Search path (PATH).": "PATH het sy eie oortjie: Soekpad (PATH).",

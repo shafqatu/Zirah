@@ -781,6 +781,7 @@ Column {
                                   : relayRow.link === "linking" ? qsTr("This computer is opening its line to the relay.")
                                   : relayRow.link === "away" ? qsTr("It can’t be reached on this network: it’s on only on the network where it was turned on")
                                   : relayRow.link === "unreachable" ? qsTr("This computer can’t reach the relay on its UDP port or on TCP 443. It tries again by itself.")
+                                                                      + " " + qsTr("Over TCP, the relay must take port 443.")
                                   : relayRow.link === "lookup" && relayRow.keptOut !== "" ? relayRow.keptOut
                                   : relayRow.link === "lookup" ? (relayRow.relay.found === "no" ? qsTr("The name %1 has no address. It’s looked up again each minute.").arg(relayRow.relay.host)
                                                                                                  : qsTr("The network’s name servers didn’t answer for %1. It’s tried again each minute.").arg(relayRow.relay.host))

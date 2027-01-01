@@ -3255,6 +3255,7 @@
  "Outside the tunnel": "Ngoài đường hầm",
  "Outside the tunnel, only these": "Ngoài đường hầm, chỉ những thứ này",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Qua SSH, bằng SFTP. Sao lưu tự chạy, nên máy tính kia phải chấp nhận khóa SSH của máy này mà không cần mật khẩu (ssh-copy-id thiết lập việc đó), và đã biết nó từ trước.",
+ "Over TCP, the relay must take port 443.": "Qua TCP, máy trung chuyển phải nhận kết nối ở cổng 443.",
  "Over the tailnet since Tailscale started": "Qua tailnet kể từ khi Tailscale khởi động",
  "Over the tailnet since Tailscale started, %1 ago": "Qua tailnet kể từ khi Tailscale khởi động, cách đây %1",
  "PATH has its own tab: Search path (PATH).": "PATH có thẻ riêng: Đường dẫn tìm kiếm (PATH).",

@@ -3397,6 +3397,7 @@
  "Outside the tunnel": "خارج النفق",
  "Outside the tunnel, only these": "خارج النفق، هذه فقط",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "عبر SSH، مع SFTP. تعمل النسخ الاحتياطية تلقائيا، لذا يجب أن يقبل الكمبيوتر الآخر مفتاح SSH لهذا الكمبيوتر دون كلمة مرور (يعدّ ssh-copy-id ذلك)، وأن يعرفه مسبقا.",
+ "Over TCP, the relay must take port 443.": "عبر TCP، يجب أن يستقبل المرحّل على المنفذ 443.",
  "Over the tailnet since Tailscale started": "عبر tailnet منذ بدء Tailscale",
  "Over the tailnet since Tailscale started, %1 ago": "عبر tailnet منذ بدء Tailscale، قبل %1",
  "PATH has its own tab: Search path (PATH).": "لـ PATH علامة تبويب خاصة: مسار البحث (PATH).",

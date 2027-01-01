@@ -3283,6 +3283,7 @@
  "Outside the tunnel": "Fora do túnel",
  "Outside the tunnel, only these": "Fora do túnel, apenas estes",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Por SSH, com SFTP. As cópias de segurança são feitas por si, por isso o outro computador tem de aceitar a chave SSH deste sem palavra-passe (ssh-copy-id configura isso) e já a conhecer.",
+ "Over TCP, the relay must take port 443.": "Por TCP, o retransmissor tem de aceitar a porta 443.",
  "Over the tailnet since Tailscale started": "Pela tailnet desde que o Tailscale arrancou",
  "Over the tailnet since Tailscale started, %1 ago": "Pela tailnet desde que o Tailscale arrancou, há %1",
  "PATH has its own tab: Search path (PATH).": "O PATH tem o seu próprio separador: Caminho de pesquisa (PATH).",

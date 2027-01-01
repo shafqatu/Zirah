@@ -3255,6 +3255,7 @@
  "Outside the tunnel": "Az alagúton kívül",
  "Outside the tunnel, only these": "Az alagúton kívül, csak ezek",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "SSH-n, SFTP-vel. A biztonsági mentések maguktól futnak, ezért a másik számítógépnek jelszó nélkül el kell fogadnia ennek a gépnek az SSH-kulcsát (az ssh-copy-id beállítja), és már ismernie kell.",
+ "Over TCP, the relay must take port 443.": "TCP-n a továbbítószervernek a 443-as porton kell fogadnia.",
  "Over the tailnet since Tailscale started": "A tailnet-en át a Tailscale indulása óta",
  "Over the tailnet since Tailscale started, %1 ago": "A tailnet-en át a Tailscale indulása óta, %1 ezelőtt",
  "PATH has its own tab: Search path (PATH).": "A PATH külön lapon van: Keresési útvonal (PATH).",

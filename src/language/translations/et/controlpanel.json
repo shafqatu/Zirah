@@ -3283,6 +3283,7 @@
  "Outside the tunnel": "Tunnelist väljas",
  "Outside the tunnel, only these": "Tunnelist väljas, ainult need",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "SSH kaudu, SFTP-ga. Varundused töötavad ise, seega peab teine arvuti selle arvuti SSH-võtme ilma paroolita vastu võtma (ssh-copy-id seadistab selle) ja seda juba tundma.",
+ "Over TCP, the relay must take port 443.": "TCP kaudu peab edastusserver vastu võtma pordil 443.",
  "Over the tailnet since Tailscale started": "Tailneti kaudu alates Tailscale'i käivitamisest",
  "Over the tailnet since Tailscale started, %1 ago": "Tailneti kaudu alates Tailscale'i käivitamisest, %1 tagasi",
  "PATH has its own tab: Search path (PATH).": "PATH-il on oma kaart: Otsingutee (PATH).",

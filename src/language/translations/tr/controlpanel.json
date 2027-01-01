@@ -3253,6 +3253,7 @@
  "Outside the tunnel": "Tünelin dışında",
  "Outside the tunnel, only these": "Tünelin dışında, yalnızca bunlar",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "SSH üzerinden, SFTP ile. Yedeklemeler kendiliğinden çalışır, bu yüzden diğer bilgisayar bunun SSH anahtarını parolasız kabul etmeli (ssh-copy-id bunu ayarlar) ve onu zaten tanımalı.",
+ "Over TCP, the relay must take port 443.": "TCP üzerinden aktarıcı 443 numaralı bağlantı noktasını kabul etmelidir.",
  "Over the tailnet since Tailscale started": "Tailscale başladığından beri tailnet üzerinden",
  "Over the tailnet since Tailscale started, %1 ago": "Tailscale başladığından beri tailnet üzerinden, %1 önce",
  "PATH has its own tab: Search path (PATH).": "PATH’in kendi sekmesi var: Arama yolu (PATH).",

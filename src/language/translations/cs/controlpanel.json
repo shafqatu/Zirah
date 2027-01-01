@@ -3311,6 +3311,7 @@
  "Outside the tunnel": "Mimo tunel",
  "Outside the tunnel, only these": "Mimo tunel jen tyto",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Přes SSH, pomocí SFTP. Zálohy se spouštějí samy, takže druhý počítač musí přijmout klíč SSH tohoto počítače bez hesla (nastaví to ssh-copy-id) a už ho znát.",
+ "Over TCP, the relay must take port 443.": "Přes TCP musí přenosový server přijímat na portu 443.",
  "Over the tailnet since Tailscale started": "Přes tailnet od spuštění Tailscale",
  "Over the tailnet since Tailscale started, %1 ago": "Přes tailnet od spuštění Tailscale, před %1",
  "PATH has its own tab: Search path (PATH).": "PATH má vlastní kartu: Cesta vyhledávání (PATH).",

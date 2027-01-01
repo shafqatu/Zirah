@@ -3255,6 +3255,7 @@
  "Outside the tunnel": "Di luar terowongan",
  "Outside the tunnel, only these": "Di luar terowongan, hanya ini",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Lewat SSH, dengan SFTP. Pencadangan berjalan sendiri, jadi komputer lain harus menerima kunci SSH komputer ini tanpa kata sandi (ssh-copy-id menyiapkannya), dan sudah mengenalnya.",
+ "Over TCP, the relay must take port 443.": "Lewat TCP, relai harus menerima di port 443.",
  "Over the tailnet since Tailscale started": "Lewat tailnet sejak Tailscale dimulai",
  "Over the tailnet since Tailscale started, %1 ago": "Lewat tailnet sejak Tailscale dimulai, %1 lalu",
  "PATH has its own tab: Search path (PATH).": "PATH punya tabnya sendiri: Jalur pencarian (PATH).",

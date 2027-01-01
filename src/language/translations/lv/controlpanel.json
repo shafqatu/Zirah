@@ -3311,6 +3311,7 @@
  "Outside the tunnel": "Ārpus tuneļa",
  "Outside the tunnel, only these": "Ārpus tuneļa tikai šie",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Pa SSH, ar SFTP. Dublēšana notiek pati, tāpēc otram datoram jāpieņem šī datora SSH atslēga bez paroles (to iestata ssh-copy-id) un jau jāzina tā.",
+ "Over TCP, the relay must take port 443.": "Caur TCP starpserverim jāpieņem savienojumi portā 443.",
  "Over the tailnet since Tailscale started": "Pa tailnet kopš Tailscale startēšanas",
  "Over the tailnet since Tailscale started, %1 ago": "Pa tailnet kopš Tailscale startēšanas, pirms %1",
  "PATH has its own tab: Search path (PATH).": "PATH ir sava cilne: Meklēšanas ceļš (PATH).",

@@ -3311,6 +3311,7 @@
  "Outside the tunnel": "În afara tunelului",
  "Outside the tunnel, only these": "În afara tunelului, doar acestea",
  "Over SSH, with SFTP. Backups run by themselves, so the other computer must accept this one’s SSH key without a password (ssh-copy-id sets that up), and know it already.": "Prin SSH, cu SFTP. Copiile de rezervă rulează singure, așa că celălalt computer trebuie să accepte cheia SSH a acestuia fără parolă (ssh-copy-id o configurează) și să o cunoască deja.",
+ "Over TCP, the relay must take port 443.": "Prin TCP, releul trebuie să accepte portul 443.",
  "Over the tailnet since Tailscale started": "Prin tailnet de la pornirea Tailscale",
  "Over the tailnet since Tailscale started, %1 ago": "Prin tailnet de la pornirea Tailscale, acum %1",
  "PATH has its own tab: Search path (PATH).": "PATH are propria filă: Cale de căutare (PATH).",
