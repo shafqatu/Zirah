@@ -30,7 +30,7 @@ The shell sends:
 
 | kind | JSON |
 |---|---|
-| `start` (first) | `{"keys": "<identity JSON or empty>", "port": 4741, "name": "…", "look": "…", "announce": bool, "tcp": bool, "peers": [peer…]}`: `tcp`, the same line over TCP on the same port number too ("Over TCP") |
+| `start` (first) | `{"keys": "<identity JSON or empty>", "port": 4741, "name": "…", "look": "…", "announce": bool, "tcp": bool, "peers": [peer…], "off": [part…]}`: `tcp`, the same line over TCP on the same port number too ("Over TCP"); `off`, the parts the rules turn off ("Rules") |
 | `peers` | `{"peers": [peer…]}`: the paired list changed (Forget, may see/use) |
 | `pair-open` | `{"code": "123456", "may": "use"|"see", "seconds": 300}` |
 | `pair-close` | `{}` |
@@ -44,6 +44,7 @@ The shell sends:
 | `come-back-result` | `{"id", "ok", "why"}`: `why` is `gone` (not kept: the password then, on the same connection) or `left` (the line itself answers `wrong` for a key that isn't 32 bytes in hex) |
 | `no` / `stop` | `{"id", "why"}` |
 | `ends` | `{"id", "in"}`: the session ends in `in` seconds, the owner's limit ("Long days"); `0`, it doesn't. Once it's live, and again when the limit changes |
+| `rules` | `{"off": [part…]}`: the parts the rules turn off now ("Rules"); those newly off stop at once for everyone in |
 | `stop-all` | `{"why"}` |
 | `off` | `{}` |
 
@@ -81,6 +82,7 @@ Control Panel never sees the keys or the six numbers.
 | `RemotePairingClosed(why)` | time or tries |
 | `RemoteDoorState(json)` | who's connected (`sessions`), who is kept to come back (`away`, each with `until`) and the key's fingerprint, for Control Panel and the top bar; only `sessions` counts as someone seeing the screen |
 | `RemoteDoorLog(text)` | a line in Security Center |
+| `RemoteDoorLogAs(kind, text)` | the same, with what it's about for the company's log ("Rules"): `in`, `out`, `dropped`, `refused`, `parts`, `files`, `send`, `print`, `clipboard`, `mic`, `rules` (anything else: `door`) |
 | `FenceRemoteLine(pid) → why` | the line through a relay, started (pid, the shell's own child) in its own scope: the security service puts that scope in the kernel firewall's `remote_line` ("Through a relay"); waits up to 3 s for systemd-run to move it there; `""` once it holds, else why not, and then the shell stops the line without starting it |
 | `RemoteSecondStepAsked(keyId) → bool` | after a right password: is the second step asked of this paired app now (unreadable file: yes) |
 | `CheckRemoteCode(keyId, code) → why` | the second step's six numbers from this paired app, for the shell's own person: `""` (right), `wrong`, `none` (not set up, or its file can't be read), `too-many` |
@@ -91,12 +93,14 @@ password), `CloseRemotePairing`, `ForgetRemoteApp(key)` and
 `SetRemoteComeBack(seconds)` (120 to 28800; longer than now asks the
 administrator's password, shorter doesn't) and `SetRemoteEndAfter(seconds)`
 (0, never, or 3600 to 86400; later than now, or never, asks the
-administrator's password, sooner doesn't). Longer and later are polkit's
+administrator's password, sooner doesn't); both refuse while the company's
+file sets them. `SetRemoteRules(json)` and `SetRemoteCompanyKey(key)` are
+the rules for work ("Rules"). Longer and later are polkit's
 `org.zirah.security.remote-longer` (the password card: "To let sessions
 from other computers last longer."), shorter and sooner `remote-off`. The status JSON's `desktop` has
 `apps`, `pairing {open, until, may}`, `print`, `sessions`, `away`,
 `comeBack` (600 unless the owner chose) and `endAfter` (0 unless the owner
-chose). When pairing opens, the shell makes the six numbers
+chose), the company's when its file sets them, and `rules` ("Rules"). When pairing opens, the shell makes the six numbers
 (`QRandomGenerator::system()`), shows them on its card at the top right
 with Stop pairing, and sends `pair-open` to the line.
 
@@ -747,6 +751,149 @@ picked 31 Dec).
 - **The 24-hour test**, on both chips, before zirah.org says "for work": a
   moving picture, typing every few seconds, and a dropped line every 4 hours.
 
+## Rules
+
+A company sets once what Zirah Remote lets across, sees who used what, and
+takes a lost laptop off every Zirah at once (the board W9, picked 31 Dec:
+"A, all as recommended"). Nothing changes for an owner who sets nothing:
+the rules start as Zirah Remote was.
+
+**The rules**, kept by the security service (its saved file's `work`):
+
+| rule | what | from the start |
+|---|---|---|
+| `clipboard` | copying both ways, text and pictures | `true` |
+| `files` | files dropped on the app's window, and Files › Send to | `true` |
+| `printing` | printing on the app's computer | `true` |
+| `sound` | the Zirah's sound on the app's computer | `true` |
+| `microphone` | the app's microphone (still off until asked, each time) | `true` |
+| `comeBack` | seconds a dropped session is kept, 120 to 28800 | `600` |
+| `endAfter` | seconds after sign-in a session ends, 0 (never) or 3600 to 86400 | `0` |
+| `adminPairs` | pairing asks an administrator's password; `false`: the person signed in pairs with their own | `true` |
+| `logTo` | `""` (the log stays in Security Center) or the company's syslog server, `host[:port]`, port 6514 unless given | `""` |
+
+Control Panel › Remote access › Remote desktop shows them (RemoteRules.qml)
+and changes them with `SetRemoteRules(json)`: one or more names and their
+values. A name that isn't a rule, a value of the wrong kind or out of range,
+or a rule the company's file sets is refused, with why, and nothing changes.
+Less (a part off, a shorter `comeBack`, a sooner `endAfter`, administrators
+pairing) is polkit's `org.zirah.security.remote-off`, the person's own yes;
+more (a part on, longer, later or never, the person signed in pairing, and
+any change to `logTo`: decided 31 Dec, the log is the company's) is
+`org.zirah.security.remote-rules` (auth_admin_keep). It's decided again once
+polkit answers: a change that became more meanwhile is refused ("The rules
+were changed meanwhile; this needs an administrator."). `adminPairs` off,
+`OpenRemotePairing` asks `org.zirah.security.remote-pair` (auth_self)
+instead of `remote`, decided again after polkit too.
+
+The status's `desktop.rules`: the rules in force, with `own` (this Zirah's
+own), `set` (the names the company's file sets), `off` (the parts off, as the
+line names them: `clipboard`; `files` and `send` for `files`; `print`;
+`sound`; `mic`), `company` (below) and `log` (`{state: off | connecting |
+up | down | none, why, held, dropped, address, addresses}`).
+
+**At both ends, twice.** The shell hands the line `off` in `start` and
+`rules` when it changes. The line's HELLO_BACK `"desk"` leaves out what's
+off, and its `"off"` says which; what the app and the line agree is what
+both do, less those. The shell, at its end, takes no part that's off even
+if the line said it (`remoteparts.h` allowed), doesn't start the clipboard,
+the file keeper, the printer or Send to, or the sound helper for one that's
+off, and holds the microphone off. The clipboard, which older apps use
+without a desk name, is dropped by the line both ways, and the shell's
+RemoteClip isn't started.
+
+**Turned off while someone is in** (decided 31 Dec): off acts at once. The
+shell stops that part for every live session (`RemoteClip`, `RemoteFiles`,
+`RemotePrint::limit`, `RemoteSound`, or holds the microphone off), the line
+drops what still comes of it (sound: `to_screen::SOUND [0]`) and tells each
+app TURNED_OFF `{"off": [the parts newly off]}`; the app stops them too
+(`Session::has`, `clipboard`) and its page says which, with a row under the
+connection's details. An older app (remote-v0.1.0, v0.1.1) skips the kind
+and finds the parts gone. Turned on again, a part is for connections from
+then: those in keep it off until they connect again. The log says each.
+
+**The log.** Zirah Remote's lines in Security Center go, as they are, to the
+company's syslog server too while `logTo` is set, each with what it's about
+(its MSGID): `in` (who, which computer, from where and how, the key exchange),
+`out` (and how long), `dropped`, `refused`, `parts` (what the session works
+with), `files` (how many dropped on the window, their size), `send`, `print`
+(pages, when the PDF says them plainly, and the size), `clipboard` (at the
+session's end: how many copies each way, text and pictures, and their
+size), `mic` (on, off), `rules` (changed, taken, refused, turned off),
+`pairing`, `paired`, `forgot`, `desktop`, `relay`, `second-step`, `may`.
+Never what went across: no file's name, no page's title, nothing copied.
+Remote login's lines (OpenSSH) aren't Zirah Remote's and don't go.
+
+Each line is RFC 5424, `<PRI>1 TIMESTAMP HOST zirah-remote - MSGID - BOM MSG`,
+facility authpriv: notice (85), or warning (84) for refused, wrong and too
+many; 2048 bytes at most. It goes over TLS 1.2 or later (RFC 5425, octet
+counting), with Qt's TLS and this computer's certificate authorities, the
+server's certificate checked for `logTo`'s name. While the server can't be
+reached, the lines wait in memory, 1000 at most, the oldest dropped first,
+and a line says how many were dropped before the next ones go. A line the
+sender had but hadn't written when the connection went is sent again: after
+a drop a line can come twice, none is lost below the 1000.
+
+**The sender** (decided 31 Dec, "B"): `zirah-remote-logsend`, a program of
+its own, since the security service can't reach the network
+(`RestrictAddressFamilies=AF_UNIX AF_NETLINK`). Its feed is
+`zirah-remote-logsend.socket`, `ListenSequentialPacket=/run/zirah-remote-logsend.sock`,
+root's, mode 0600, `Accept=no`: only root can connect, and the sender
+(`DynamicUser`, started by the socket) takes one connection and keeps it
+only if `SO_PEERCRED` says uid 0 and that process's `/proc/<pid>/cgroup` is
+`0::/system.slice/zirah-securityd.service`; any other it closes. The feed is
+that one connection: no other program can put a line in it, take one out,
+or read one. The security service sends `to {"host", "port", "addresses"}`
+and `line {"n", "msg"}`; the sender answers `up {"address"}`, `sent {"n"}`
+(written to the TLS connection) and `down {"why"}` (`refused`, `time`,
+`closed`, `certificate`, `tls`, `unreachable`). It stops once its feed
+closes, or after 30 s without one. The security service looks the name up
+itself (as the relay's), every 10 minutes while it's set, a minute after a
+failure, and the sender connects only to those addresses, with the name for
+TLS. Walls: its unit has `IPAddressDeny=any`, and the security service sets
+`IPAddressAllow=` to those addresses (systemd's `SetUnitProperties`, for
+the running unit; refused, it stays denied and is asked again a minute
+later); OpenSnitch's `000-zirah-audit-log-to` lets only the sender's path
+reach those addresses and that port over TCP, only while `logTo` is set, and
+`060-zirah-audit-log-others` refuses the sender anything else, always.
+
+**The company's file**, for many Zirahs at once (decided 31 Dec: what this
+Zirah knows is taken). In `/etc/zirah/remote/`, root's and nobody else's to
+change (the folder too; links aren't followed):
+
+- `company.pub`: the company's Ed25519 public key, 64 hex digits (or PEM);
+  a weak key is refused. Control Panel sets it (`SetRemoteCompanyKey(key)`,
+  `""` takes it away; `remote-rules`), or the company's tools copy it.
+- `rules.json`: `{"company": "…", "serial": n, "rules": {…}, "forget": […]}`,
+  256 KB at most. `company`, its name as the page shows it (1 to 80
+  letters); `serial`, a whole number from 1, higher each time; `rules`, any
+  of the rules above; `forget`, apps to forget on every Zirah, each its
+  Ed25519 key (64 hex) or the first 8 bytes of that key's SHA-256 (16 hex),
+  10000 at most.
+- `rules.json.sig`: the Ed25519 signature of `rules.json`'s bytes, 64 bytes.
+
+The security service looks each tick (the files' device, inode, size, times,
+mode and owner). It takes the file when its signature is the key's, it
+parses, and its serial is higher than the highest it took with that key (a
+key's highest is kept with the file's SHA-256: the same serial and the same
+bytes is nothing new; the same serial with other bytes is refused, `reused`).
+Of `rules`, what this Zirah knows, with the right kind of value, is taken;
+names it doesn't know (there or beside `rules`) are left out, and shown on
+the page and in the log. A wrong kind of value, or a broken file, is refused
+whole. A refused file (`bad-key`, `no-signature`, `bad-signature`, `broken`,
+`older`, `reused`) leaves the rules taken before in force while their key
+is still `company.pub`'s; the page and the log say why. `rules.json` or
+`company.pub` taken away, the company's rules stop and this Zirah's own are
+in force again. The file taken is kept (key, bytes, signature) and checked
+again at start. An app on `forget` is forgotten when the file is taken (its
+session ends as any forgotten app's) and refused at the door after
+("Your company's rules don't let this app connect."). A rule the file sets
+is greyed on the page, "Set by your company", and can't be changed there.
+
+`zirah-remote-rules` makes and checks the file, with OpenSSL: `new-key DIR`
+(`company.key`, PEM, 0600, and `company.pub`), `sign KEY rules.json`
+(checks it, writes `rules.json.sig`), `check rules.json [company.pub]`.
+
 ## Control stream (app ↔ Zirah)
 
 One bidirectional stream, opened by the app. Framing: u32 big-endian length,
@@ -768,7 +915,8 @@ Zirah → app: `0x02` HELLO_BACK · `0x11` PAIR_ANSWER · `0x13` PAIR_CONFIRMED 
 `0x14` PAIR_DONE · `0x21` SIGN_IN_RESULT · `0x22` WAITING · `0x23` GO
 `{"can", "width", "height", "codec", "encoder"}` · `0x24` END `{"why"}` ·
 `0x25` COME_BACK_KEY `{"key", "seconds"}` · `0x27` COME_BACK_RESULT
-`{"ok", "why"}` · `0x2a` ENDS `{"in"}` ("Long days") · `0x45` SCREENS (if it
+`{"ok", "why"}` · `0x2a` ENDS `{"in"}` ("Long days") · `0x2b` TURNED_OFF
+`{"off": [part…]}` ("Rules") · `0x45` SCREENS (if it
 offers `"screens"`; an older app skips it) · `0x60` SCREEN · `0x61` STATS ·
 `0x50` CLIPBOARD · for work: `0x35` LAYOUT_SET ·
 `0x38` MIC · `0x39` CLIP_SET · `0x3a` FILE_GOT. Of STATS the app's line keeps
