@@ -202,6 +202,7 @@ target_link_libraries(zirah-remotedesktop-tests PRIVATE Qt6::Core Qt6::Test PkgC
 set(RD_LINE_TESTS ${CMAKE_CURRENT_BINARY_DIR}/zirah-remote-line-tests)
 file(WRITE ${RD_LINE_TESTS} "#!/bin/sh\n# Zirah Remote's line: its own tests (src/remotedesktop/CMakeLists.txt)\n"
     "exec env CARGO_TARGET_DIR='${CMAKE_CURRENT_BINARY_DIR}/cargo' CARGO_HOME='${CMAKE_CURRENT_BINARY_DIR}/cargo-home' CARGO_BUILD_JOBS=2 "
+    "ZIRAH_SHELL_DIR='${CMAKE_CURRENT_SOURCE_DIR}/../shell' "
     "'${RD_CARGO}' --config '${RD_LINE_COPY}/debian-cargo.toml' test --offline --release --manifest-path '${RD_LINE_COPY}/Cargo.toml'\n")
 file(CHMOD ${RD_LINE_TESTS} PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 add_custom_target(zirah-remote-line-tests

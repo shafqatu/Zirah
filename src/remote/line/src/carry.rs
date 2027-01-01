@@ -313,10 +313,13 @@ pub mod back {
 mod tests {
     use super::*;
 
-    // The shell's Send to wait is this one, so they can't drift apart
+    // The shell's Send to wait is this one, so they can't drift apart (its
+    // file from the tree around this crate, or where the build says: the
+    // build VM tests a copy of it, src/remotedesktop/CMakeLists.txt)
     #[test]
     fn send_wait_is_the_shells() {
-        let shell = include_str!("../../../shell/remoteprint.cpp");
+        let dir = std::env::var("ZIRAH_SHELL_DIR").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../../shell").into());
+        let shell = std::fs::read_to_string(format!("{dir}/remoteprint.cpp")).expect("the shell's remoteprint.cpp (ZIRAH_SHELL_DIR)");
         let line = shell.lines().find(|l| l.starts_with("constexpr qint64 kSendWaitMs = ")).expect("kSendWaitMs in remoteprint.cpp");
         let ms: u128 = line.trim_start_matches("constexpr qint64 kSendWaitMs = ").trim_end_matches(';').parse().unwrap();
         assert_eq!(ms, back::SEND_WAIT.as_millis());
