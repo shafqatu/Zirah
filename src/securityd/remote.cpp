@@ -147,10 +147,20 @@ void RemoteAccess::load(const QJsonObject &saved)
     m_comeBack = std::clamp(saved.value(QLatin1String("comeBack")).toInt(kComeBackDefault), kComeBackLeast, kComeBackMost);
     m_endAfter = endAfterOf(saved.value(QLatin1String("endAfter")).toInt(0));
     m_second = saved.value(QLatin1String("second")).toObject();
-    // (a setting that doesn't pass today's checks is no relay)
+    // (a setting that doesn't pass today's checks is no relay.) "relay" as
+    // 0.9.13 keeps it, host, port and key, since 0.9.13's check takes no
+    // other field; where it is (and whether that was guessed) beside it, in
+    // "relayWhere", used only while its host is the relay's: one 0.9.13 kept
+    // drops it, so the where is guessed again after going back and forth
     const QJsonObject relay = saved.value(QLatin1String("relay")).toObject();
+    const QJsonObject where = saved.value(QLatin1String("relayWhere")).toObject();
+    QJsonObject withWhere = relay;
+    if (!relay.isEmpty() && where.value(QLatin1String("host")) == relay.value(QLatin1String("host"))) {
+        for (const char *k : {"where", "guessed"})
+            if (where.contains(QLatin1String(k))) withWhere.insert(QLatin1String(k), where.value(QLatin1String(k)));
+    }
     Relay r;
-    if (!relay.isEmpty() && checkRelay(relay, &r).isEmpty()) m_relay = r;
+    if (!relay.isEmpty() && (checkRelay(withWhere, &r).isEmpty() || checkRelay(relay, &r).isEmpty())) m_relay = r;
     relayGone();
 }
 
@@ -160,13 +170,15 @@ QJsonObject RemoteAccess::saved() const
         {"login", partJson(m_login.on, m_login.owner, m_login.until, m_login.hours, m_login.where, m_login.networks, m_login.choices)},
         {"desktop", partJson(m_desktop.on, m_desktop.owner, m_desktop.until, m_desktop.hours, m_desktop.where, m_desktop.networks, m_desktop.choices)},
         {"trusted", m_trusted}, {"held", m_held}, {"apps", m_apps}, {"comeBack", m_comeBack}, {"endAfter", m_endAfter}, {"second", m_second},
-        {"relay", hasRelay() ? relayJson(m_relay) : QJsonObject()}};
+        {"relay", hasRelay() ? QJsonObject{{"host", m_relay.host}, {"port", m_relay.port}, {"key", m_relay.key}} : QJsonObject()},
+        {"relayWhere", hasRelay() ? relayWhereJson(m_relay) : QJsonObject()}};
 }
 
-QJsonObject RemoteAccess::relayJson(const Relay &r)
+// Where the relay is, as saved beside it (see load): {} for one by its numbers
+QJsonObject RemoteAccess::relayWhereJson(const Relay &r)
 {
-    QJsonObject o{{"host", r.host}, {"port", r.port}, {"key", r.key}};
-    if (!r.where.isEmpty()) o.insert(QStringLiteral("where"), r.where);
+    if (r.where.isEmpty()) return {};
+    QJsonObject o{{"host", r.host}, {"where", r.where}};
     if (r.guessed) o.insert(QStringLiteral("guessed"), true);
     return o;
 }

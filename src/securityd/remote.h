@@ -186,8 +186,9 @@ public:
     // ones). *KEPT_OUT: the other kind, when some were
     static QList<QHostAddress> usable(const QList<QHostAddress> &found, const QString &where, const QList<QHostAddress> &keep = {},
                                       const QString &key = QString(), QString *keptOut = nullptr);
-    // A setting as saved (and as checkRelay takes it)
-    static QJsonObject relayJson(const Relay &r);
+    // Where a relay is, as saved beside it ({"host", "where", "guessed"}; {}
+    // for one by its numbers): "relay" itself stays as 0.9.13 takes it
+    static QJsonObject relayWhereJson(const Relay &r);
     // "ip:port" or "[ip6]:port", as the line takes them
     static QString withPort(const QHostAddress &a, int port);
     // {host, port, key}, or {} to remove: "" or why not

@@ -490,6 +490,18 @@ key, where)`, the kinds in linerules.h `addressKind`):
   lookup that answers after the update picks it the same way, it is kept
   as `"guessed": true` and logged, and the page shows "Check: inside the
   office?" (or "on the internet?") until an administrator saves the relay.
+- In the security service's state.json, `remote.relay` stays as 0.9.13
+  keeps it, `{"host", "port", "key"}`, since 0.9.13's check takes no other
+  field and takes a relay with one for none at all. The where is beside it:
+  `remote.relayWhere` `{"host", "where", "guessed"}` (`{}` for a relay by
+  its numbers), used only while its `host` is the relay's. 0.9.13 ignores
+  it and leaves it out when it saves, so going back to 0.9.13 and forward
+  again keeps the relay, its port and its key, and loses only the where:
+  the first lookup then guesses it again, with "Check: inside the
+  office?", as for a relay set in 0.9.13 (tests/remote0913.h holds
+  0.9.13's check, from 8548c1f6, for tst_remotesecond's
+  `relayBackAndForth`). D-Bus (`SetRemoteRelay`) and the status say
+  `where` and `guessed` in the relay object itself, as above.
 
 The shell's messages for it:
 
