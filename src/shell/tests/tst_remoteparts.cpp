@@ -36,6 +36,26 @@ private slots:
         QVERIFY(remoteparts::newlyOff({QStringLiteral("print"), QStringLiteral("sound")}, {QStringLiteral("sound")}).isEmpty());
     }
 
+    // Copying, each way its own (the board A13); "clipboard" is both
+    void copyingEachWay()
+    {
+        const QStringList to = {QStringLiteral("copy-to")}, from = {QStringLiteral("copy-from")}, both = {QStringLiteral("clipboard")};
+        QCOMPARE(remoteparts::offOf(QVariantList{QStringLiteral("copy-to"), QStringLiteral("copy-from"), QStringLiteral("copy")}),
+                 (QStringList{QStringLiteral("copy-to"), QStringLiteral("copy-from")}));
+        QVERIFY(remoteparts::copyOff(to, true) && !remoteparts::copyOff(to, false));
+        QVERIFY(!remoteparts::copyOff(from, true) && remoteparts::copyOff(from, false));
+        QVERIFY(remoteparts::copyOff(both, true) && remoteparts::copyOff(both, false));
+        QVERIFY(!remoteparts::copyOff({QStringLiteral("files"), QStringLiteral("send")}, true));
+        // One way, then both: only the other way is new
+        QCOMPARE(remoteparts::newlyOff(to, both), (QStringList{QStringLiteral("copy-from"), QStringLiteral("clipboard")}));
+        // Both, then one way on again: nothing new is off
+        QVERIFY(remoteparts::newlyOff(both, to).isEmpty());
+        QVERIFY(remoteparts::newlyOff(both, from).isEmpty());
+        // Nothing, then both: each way and the clipboard
+        QCOMPARE(remoteparts::newlyOff({}, both), (QStringList{QStringLiteral("clipboard"), QStringLiteral("copy-to"), QStringLiteral("copy-from")}));
+        QCOMPARE(remoteparts::newlyOff({}, from), from);
+    }
+
     void pagesOfAPrint()
     {
         QByteArray pdf = "%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"

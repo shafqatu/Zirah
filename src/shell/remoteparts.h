@@ -14,9 +14,29 @@ namespace remoteparts
 // The parts the rules can turn off, as the line names them
 inline const QStringList &names()
 {
-    static const QStringList n = {QStringLiteral("clipboard"), QStringLiteral("files"), QStringLiteral("send"),
-                                  QStringLiteral("print"),     QStringLiteral("sound"), QStringLiteral("mic")};
+    static const QStringList n = {QStringLiteral("clipboard"), QStringLiteral("copy-from"), QStringLiteral("copy-to"),
+                                  QStringLiteral("files"),     QStringLiteral("send"),      QStringLiteral("print"),
+                                  QStringLiteral("sound"),     QStringLiteral("mic")};
     return n;
+}
+
+// Copying one way off: to this Zirah ("copy-to") or from it ("copy-from");
+// "clipboard" is both ways
+inline bool copyOff(const QStringList &off, bool toHere)
+{
+    return off.contains(QStringLiteral("clipboard")) || off.contains(toHere ? QStringLiteral("copy-to") : QStringLiteral("copy-from"));
+}
+
+// The list with copying said every way it can be ("clipboard" as both ways,
+// both ways as "clipboard"), so one list compares with another
+inline QStringList expanded(const QStringList &off)
+{
+    QStringList out = off;
+    const bool to = copyOff(off, true), from = copyOff(off, false);
+    if (to && !out.contains(QStringLiteral("copy-to"))) out << QStringLiteral("copy-to");
+    if (from && !out.contains(QStringLiteral("copy-from"))) out << QStringLiteral("copy-from");
+    if (to && from && !out.contains(QStringLiteral("clipboard"))) out << QStringLiteral("clipboard");
+    return out;
 }
 
 // The security service's desktop.rules.off: only names of parts, each once
@@ -38,12 +58,13 @@ inline QStringList allowed(const QStringList &desk, const QStringList &off)
     return out;
 }
 
-// Those off now that weren't
+// Those off now that weren't (copying compared every way it can be said)
 inline QStringList newlyOff(const QStringList &was, const QStringList &now)
 {
+    const QStringList w = expanded(was);
     QStringList out;
-    for (const QString &n : now)
-        if (!was.contains(n)) out << n;
+    for (const QString &n : expanded(now))
+        if (!w.contains(n)) out << n;
     return out;
 }
 

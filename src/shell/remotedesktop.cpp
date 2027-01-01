@@ -1549,8 +1549,10 @@ void RemoteDesktop::forWork(const QString &id)
     // (the microphone off by the rules: held off here too, whatever is asked)
     if (m_off.contains(QLatin1String("mic"))) RemoteSound::instance()->micOff(id);
     // The clipboard both ways (remoteclip.h): text for every app, pictures for
-    // those that take them; none while the rules turn it off
-    if (!m_off.contains(QLatin1String("clipboard"))) RemoteClip::instance()->start(id, it->clip);
+    // those that take them; each way only while the rules let it, none while
+    // they turn both off
+    const bool copyTo = !remoteparts::copyOff(m_off, true), copyFrom = !remoteparts::copyOff(m_off, false);
+    if (copyTo || copyFrom) RemoteClip::instance()->start(id, it->clip, copyTo, copyFrom);
     else if (it->clip >= 0) ::close(it->clip);
     it->clip = -1;
     // Files dropped on the app's window (remotefiles.h): the keeper, and the line
@@ -1582,7 +1584,9 @@ void RemoteDesktop::logParts(const QString &id)
     auto it = m_conns.constFind(id);
     if (it == m_conns.cend()) return;
     QStringList parts;
-    if (!m_off.contains(QLatin1String("clipboard"))) parts << QStringLiteral("copying");
+    if (!remoteparts::copyOff(m_off, true) && !remoteparts::copyOff(m_off, false)) parts << QStringLiteral("copying");
+    else if (!remoteparts::copyOff(m_off, false)) parts << QStringLiteral("copying from here");
+    else if (!remoteparts::copyOff(m_off, true)) parts << QStringLiteral("copying to here");
     if (it->desk.contains(QLatin1String("files"))) parts << QStringLiteral("files dropped here");
     if (it->desk.contains(QLatin1String("send"))) parts << QStringLiteral("Send to");
     if (it->desk.contains(QLatin1String("print"))) parts << QStringLiteral("printing there");
@@ -1726,17 +1730,25 @@ void RemoteDesktop::rulesNow(const QStringList &off)
     if (m_line) toLine("rules", QJsonObject{{"off", QJsonArray::fromStringList(off)}});
     if (newly.isEmpty()) return;
     static const QHash<QString, QString> words = {
-        {QStringLiteral("clipboard"), QStringLiteral("copying between the computers")}, {QStringLiteral("files"), QStringLiteral("files dropped here")},
+        {QStringLiteral("clipboard"), QStringLiteral("copying between the computers")}, {QStringLiteral("copy-from"), QStringLiteral("copying from here")},
+        {QStringLiteral("copy-to"), QStringLiteral("copying to here")}, {QStringLiteral("files"), QStringLiteral("files dropped here")},
         {QStringLiteral("send"), QStringLiteral("Send to")}, {QStringLiteral("print"), QStringLiteral("printing there")},
         {QStringLiteral("sound"), QStringLiteral("sound there")}, {QStringLiteral("mic"), QStringLiteral("its microphone")}};
     for (auto c = m_conns.begin(); c != m_conns.end(); ++c) {
         if (c->state != State::Live) continue;
         const QString id = c.key();
         QStringList stopped;
-        for (const QString &n : std::as_const(newly))
-            if (c->desk.contains(n) || (n == QLatin1String("clipboard") && c->deskOn)) stopped << words.value(n);
+        const bool copyBoth = newly.contains(QLatin1String("clipboard"));
+        for (const QString &n : std::as_const(newly)) {
+            const bool copying = n == QLatin1String("clipboard") || n == QLatin1String("copy-to") || n == QLatin1String("copy-from");
+            // (both ways off: said once, as copying between the computers)
+            if (copyBoth && copying && n != QLatin1String("clipboard")) continue;
+            if (c->desk.contains(n) || (copying && c->deskOn)) stopped << words.value(n);
+        }
         // Each stops here at once (the line drops what still comes of them)
-        if (newly.contains(QLatin1String("clipboard"))) RemoteClip::instance()->ended(id);
+        if (copyBoth) RemoteClip::instance()->ended(id);
+        else if (newly.contains(QLatin1String("copy-to")) || newly.contains(QLatin1String("copy-from")))
+            RemoteClip::instance()->turnOff(id, newly.contains(QLatin1String("copy-to")), newly.contains(QLatin1String("copy-from")));
         if (newly.contains(QLatin1String("files"))) RemoteFiles::instance()->ended(id);
         if (newly.contains(QLatin1String("print")) || newly.contains(QLatin1String("send")))
             RemotePrint::instance()->limit(id, c->desk.contains(QLatin1String("print")) && !off.contains(QLatin1String("print")),

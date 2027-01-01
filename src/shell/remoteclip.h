@@ -29,8 +29,12 @@ public:
 
     // Connection `id` is live in see and use: its screen's program's end of
     // the clipboard's socket is `fd` (the shell's end, taken here)
-    void start(const QString &id, int fd);
+    // (each way only if the rules let it: toHere, copies from the app to this
+    // Zirah; fromHere, copies made here to the app)
+    void start(const QString &id, int fd, bool toHere = true, bool fromHere = true);
     void ended(const QString &id);
+    // The rules turned copying off one way (or both): from now, for this connection
+    void turnOff(const QString &id, bool toHere, bool fromHere);
 
     // A copy from the app, as its screen's program passed it (u32 n, u8 what,
     // the copy): on this clipboard if it may be. Public for the tests
@@ -47,6 +51,7 @@ private:
         int fd = -1;
         QSocketNotifier *read = nullptr, *write = nullptr;
         QByteArray in, out;
+        bool toHere = true, fromHere = true;
     };
     void readable(const QString &id);
     void writable(const QString &id);
